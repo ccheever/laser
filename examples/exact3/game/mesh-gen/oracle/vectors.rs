@@ -233,7 +233,9 @@ fn exercise(name: &str, b: &mut MeshBuilder, s: Case) {
         }
         println!("\tlet {name}view={name}.as_slice().take({})", data.len());
     }
-    println!("\tvar v: FixedArray[u32,{v}]=fixed_new()\n\tvar t: FixedArray[u32,{t}]=fixed_new()\n\treturn mg_replay(s:,base: {base},prior: {prior},err: {e},hash: {h},src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice())");
+    let view = if t == 0 { ".take(0)" } else { "" };
+    let t = t.max(1);
+    println!("\tvar v: FixedArray[u32,{v}]=fixed_new()\n\tvar t: FixedArray[u32,{t}]=fixed_new()\n\treturn mg_replay(s:,base: {base},prior: {prior},err: {e},hash: {h},src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice(){view})");
 }
 fn cases() {
     let white = linear_rgba(0.9, 0.9, 0.9, 1.);
@@ -273,6 +275,36 @@ fn cases() {
     macro_rules! check{($name:expr,$k:expr,$($f:ident:$v:expr),*)=>{exercise($name,&mut MeshBuilder::new(),Case{kind:$k,col,$($f:$v,)*..Default::default()})}}
     let empty = MeshBuilder::new().finish().unwrap_err();
     println!("@export_abi\npub fn test_empty() -> bool:\n\tvar state: FixedArray[u32,5]=fixed_new()\n\tvar v: FixedArray[u32,1]=fixed_new()\n\treturn mg_finish(edit state: state.as_mut_slice(),v: v.as_slice(),t: v.as_slice())=={}",code(&empty));
+    let near = 1e-5_f32;
+    for (name, length, sides) in [
+        ("cylinder_below", near.next_down(), 3),
+        ("cylinder_at", near, 3),
+        ("cylinder_above", near.next_up(), 3),
+        ("cylinder_short", 5e-5, 3),
+        ("cylinder_two", 1., 2),
+        ("cylinder_three", 1., 3),
+    ] {
+        check!(name,4,q:V::Y * length,a:0.1,b:0.1,n:sides);
+    }
+    // Four vertices also force the small-loan observer through every
+    // chunked finish refusal, including a bad vertex in its second batch.
+    let tiny = 1e-10_f32;
+    for (name, height) in [
+        ("triangle_below", tiny.next_down()),
+        ("triangle_at", tiny),
+        ("triangle_above", tiny.next_up()),
+        ("triangle_small", 5e-10),
+        ("chunk_normal", 1.),
+        ("chunk_empty", 1.),
+    ] {
+        let mut vertices = [V::ZERO, V::X, V::Z * height, V::Y]
+            .map(|p| Vertex::new(p, V::Y)).to_vec();
+        if name == "chunk_normal" {
+            vertices[3] = Vertex::new(V::Y, V::ZERO);
+        }
+        let indices = if name == "chunk_empty" { vec![] } else { vec![0, 1, 2] };
+        check!(name,7,d:1.,shape:Some(Shape { vertices, indices }));
+    }
     check!("wire_shallow",5,q:V::new(10.,1.,3.),a:0.05,b:0.05,n:4,m:4);
     for (name, scale) in [("area_finite",1e9),("area_infinite",1e20)] {
         let shape = Shape {
