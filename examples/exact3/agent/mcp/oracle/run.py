@@ -34,7 +34,7 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     if cwd==rust: row['cwd']='$RUST_TREE'
     if cwd==work/'overlay': row['cwd']='$WORK/overlay'
     if mutation: row['mutation']=mutation
-    row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed '))]
+    row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed ','capture '))]
     e['rungs'][str(level)].append(row)
     ok=p.returncode==0 if not mutation else p.returncode!=0 and 'FAIL test_' in log
     if not ok:
@@ -64,11 +64,13 @@ def operation():
     constants=run(1,'./table','types.rs',stdin=(vendor/'operation.json').read_text())
     (work/'constants.lsrk').write_text(constants)
     base=''.join((root/'vendor/base/004'/(name+'.lsrk')).read_text() for name in ['text','codec'])
-    (work/'operation.lsrk').write_text(constants+base.replace('@export_abi\n','')+source('receipt sha256 wire form snapshot evaluate agent bridge'))
+    joined=constants+base.replace('pub fn base_', 'fn base_').replace('@export_abi\n','')+source('receipt sha256 wire form snapshot evaluate agent bridge')
+    (work/'operation.lsrk').write_text(joined.replace('base_', 'op_base_'))
     run(1,laser,'build','operation.lsrk','--release','--lean','--emit-abi','integration','--static-lib','liboperation.a')
 
 def harvest():
     artifacts=run(2,'cargo','build','--offline','--locked','-p','exact-agent-mcp','--message-format=json',cwd=rust)
+    run(2,'python3',root/'oracle/process.py','capture')
     libs={}
     deps=work/'deps'
     deps.mkdir(exist_ok=True)
@@ -155,6 +157,7 @@ def integrate(ref):
     os.environ['MCP_TRACE']=str(trace)
     run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-agent-mcp','--','--test-threads=1',cwd=overlay)
     del os.environ['MCP_TRACE']
+    run(3,'python3',root/'oracle/process.py','matched')
     records=vectors.load(trace)
     packets=vectors.compare(ref,records)
     assert packets==vectors.frozen(ref)

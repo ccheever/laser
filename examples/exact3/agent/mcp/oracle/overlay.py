@@ -5,8 +5,7 @@ here=Path(__file__).resolve().parent
 root=Path(os.environ['RUST_TREE'])
 work=Path(os.environ['S'])
 dest=work/'overlay'
-# The operation adapter's overlay expects a lane. Use the selected checkout
-# and leave agent/ available for the consumer, keeping its own types intact.
+# Keep agent/ writable in scratch. All application fixtures remain symlinks.
 upstream=here.parent/'vendor/operation/adapter/overlay.py'
 script=upstream.read_text().replace("{'store', 'Cargo.lock'","{'agent', 'store', 'Cargo.lock'")
 exec(compile(script,str(upstream),'exec'),{'__file__':str(upstream)})
@@ -16,13 +15,15 @@ src=crate/'src'
 orig=root/'agent/mcp'
 for rel in ['Cargo.toml']:
     link=crate/rel
-    if not link.is_symlink():link.symlink_to(orig/rel)
+    if link.is_symlink(): link.unlink()
+    link.symlink_to(orig/rel)
 tests=crate/'tests'
 if tests.is_symlink(): tests.unlink()
 tests.mkdir(exist_ok=True)
 for path in [*sorted((orig/'tests').glob('*.rs')),here/'extra.rs']:
     link=tests/path.name
-    if not link.is_symlink():link.symlink_to(path)
+    if link.is_symlink(): link.unlink()
+    link.symlink_to(path)
 def write(p,data):
     if not p.exists() or p.read_text()!=data:p.write_text(data)
 write(crate/'build.rs','''fn main(){
