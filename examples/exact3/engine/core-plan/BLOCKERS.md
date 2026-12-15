@@ -263,3 +263,12 @@ The per-group check at 95645d51d fails with LSR0102 on base_floor and
 base_validate at lines 710 and 755 of clocks.lsrk. The lead join passes
 with snapshot 005 math, snapshot 004 UTF-8 and the number helpers.
 The group owns its standalone script. See LEAD-NOTES.md.
+
+### Native harness
+
+At 95645d51d the native check asks rustc to create an executable named
+words in the same directory as the ABI directory called words. It
+reports `error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"`.
+The isolated slice passed and the full pinned Rust harvest produced
+the expected 113 rows when compiled to scan_words. Asked the group
+writer to change the executable name in LEAD-NOTES.md.

@@ -260,3 +260,22 @@ Before the incremental preview work the nine-directory graph passed
 all seven stages with 742 certified and 585 residual helper sites.
 The clocks standalone check did not include two dependencies. See
 LEAD-NOTES.md for the exact error and requested correction.
+
+The standalone catalogue check passed 1/1 on 28 vectors. Bytecode
+passed 8/8 on 74 and refused both mutations. Links passed 8/8 on
+85 and refused two mutations. Sites passed 1/1 on 113 and refused
+one mutation. No display test or K file had landed. Native's default
+check built the K archive then failed before replay.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+The separate native `./check.sh slice` passed 16/16 on 113 vectors,
+refused seven mutations and verified with 203 approved sites and 38
+residuals. As a separate diagnostic, building the unmodified
+native/oracle/words.rs against the full stock exact-core-plan rlib with
+rustc --edition=2024 and a distinct output name scan_words produced
+the identical 113 rows. The default command remains red. No writer's
+check or coverage was edited and the native claim remains at rung 1.

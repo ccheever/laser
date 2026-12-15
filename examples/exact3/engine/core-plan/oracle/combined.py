@@ -149,10 +149,10 @@ def execute(log, label, command, cwd, **details):
                 integration=rungs.get("3", []),
             )
             if "failure" in data:
-                item["failure"] = data["failure"]
+                item["failure"] = str(data["failure"]).replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR").replace(str(TARGET), "$CARGO_TARGET_DIR")[:240]
         if proc.returncode:
             item["diagnostics"] = [line.strip() for line in output.splitlines()
-                                   if re.search(r"\[LSR\d+\]|^error\[|^RuntimeError:", line)][:12]
+                                   if re.search(r"\[LSR\d+\]|^error\[|^error:|^RuntimeError: \$LASER", line)][:12]
         (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
         print(label, item["exit"], item.get("failure", ""), flush=True)
         for row in item.get("integration", []):
