@@ -1,6 +1,7 @@
 """Assemble an isolated Cargo workspace. No writes through symlinks to the pin."""
 from pathlib import Path
-import os, shutil, re, fcntl
+import os, shutil, re, fcntl, sys
+from . import thermal
 
 def replace(text, start, end, body):
     lo = text.index(start)
@@ -71,6 +72,7 @@ fn trace_file()->&'static std::fs::File {
     patch_lifecycle(src,adapter)
     patch_boundary(src,adapter,work,run)
     patch_crossing(src,adapter)
+    thermal.patch(src,replace)
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
         if 'tests' in rel.parts or path.name=='tests.rs':
@@ -86,7 +88,7 @@ def suite(game,work,run,name,label):
     trace=work/(name+'.'+label+'.calls')
     os.environ['ASH_CALLS']=str(trace)
     data=run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,
-             '--','--test-threads=2',cwd=game)
+             *(['--lib','--','thermal::tests::','--test-threads=1'] if label=='thermal' else ['--','--test-threads=2']),cwd=game)
     del os.environ['ASH_CALLS']
     (work/(name+'.'+label+'.log')).write_text(data)
     passed=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',data)))
@@ -103,6 +105,7 @@ def check_overlay(work,run):
     counts, calls, controls, covered = {}, {}, {}, {}
     required=set(Path('oracle/required-calls.txt').read_text().split())
     observed=set()
+    test_groups={}
     for name in names:
         expected,negative=reference[name]
         actual,rows=suite(game,work,run,name,'mixed')
@@ -111,6 +114,14 @@ def check_overlay(work,run):
         calls[name]=sorted(set(fn for _,fn in rows))
         covered[name]=len(set(case for case,_ in rows)&set(actual))
         observed.update(calls[name])
+        if name=='exact-android-shell':
+            seen={case for case,_ in rows}
+            for prefix in ['boundary::handlers::tests','boundary::handlers::tests::events',
+                           'boundary::handlers::tests::holders','crossing::lifecycle::tests',
+                           'crossing::tests','crossing::tests::release_order','view_reports::tests']:
+                group={case for case in actual if case.rpartition('::')[0]==prefix}
+                assert group and group<=seen,(prefix,group-seen)
+                test_groups[prefix]=len(group)
         def passes(records):
             return {'ash_clock','ash_wall','ash_derive'} <= {fn for _,fn in records}
         assert passes(rows),name
@@ -121,7 +132,19 @@ def check_overlay(work,run):
     assert not missing, sorted(missing)
     for fn in required:
         assert not required.issubset(observed-{fn}),fn
-    return dict(passed=counts,runtime_calls=calls,stock_bypass=controls,
+    src=game.parent/'android/shell/src'
+    if sys.platform=='darwin':
+        thermal.darwin_fixture(src)
+    pinned=Path(os.environ['RUST_TREE'])/'android/shell/src/android/thermal/tests.rs'
+    assert (src/'android/thermal/tests.rs').read_bytes()==pinned.read_bytes()
+    extra,rows=suite(game,work,run,names[0],'thermal')
+    assert set(extra)<={case for case,_ in rows}
+    bindings=sorted({fn for _,fn in rows})
+    assert {'ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup'}<=set(bindings)
+    test_groups['thermal::tests']=len(extra)
+    fixture=dict(passed=len(extra),bindings=bindings,host=sys.platform,
+                 extra_darwin_fixture=sys.platform=='darwin')
+    return dict(test_groups=test_groups,thermal=fixture,passed=counts,runtime_calls=calls,stock_bypass=controls,
                 required_bindings=len(required),named_threads_with_calls=covered,
                 stock_test_names_identical=True)
 
