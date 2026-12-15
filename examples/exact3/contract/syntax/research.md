@@ -1486,3 +1486,23 @@ on the 16-test join. Preparation resolved all 433 cursor and 45
 joint selectors. The cursor slice with expression effects approved
 1,915/3,106 sites, leaving 1,191 checked at runtime. See
 lead-evidence.json for the program hashes and selected failures.
+
+## Twenty-first join at a8f5b5be5
+
+The 15:38 UTC merge at 49a000de2 had no changes. Standalone and
+imported forms built for both targets with identical approval counts
+of 6,971/10,979. The increase of 33 residual checks since 5ac49c619
+accompanies the additional text and token copies and side record
+writes. All 115 native and Wasm traces matched, all 16 joint tests
+passed and 45 mutations were rejected. The older base 006 check at
+39a698bc3 passed expr, then decl. Decl reported 2,115 parity tests,
+52 rejected mutations, 168 integrations and one million generated
+inputs for each of 20 parser entries. Expr reported 316 parity tests
+and one million generated inputs per entry across 38 methods plus
+one million byte inputs. The updated lead evidence records these
+as older group stages.
+
+The twentieth tree comparison repeated the 28 passing tests and the
+same three stock and installed failures. Retired that superseded
+aggregate after tree finished with exit 0 as the shared disk approached
+capacity. The same upstream is in the twenty-first run.
