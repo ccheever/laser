@@ -1,0 +1,76 @@
+import os,subprocess,sys,re
+from pathlib import Path
+from harvest import prepare
+
+
+def replace(s,start,end,text):
+    pos=s.index(start)
+    return s[:pos]+text+s[s.index(end,pos+len(start)):]
+
+
+def part(name):
+    return Path('oracle/adapter',name+'.rs').read_text()+'\n'
+
+
+def install(work,rust,run):
+    tree=prepare(work,rust)
+    web=tree/'web'
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_data_adapter',
+        '-L','native='+str(work),'-l','static=webdata',work/'webdata.rs','-o',work/'libweb_data_adapter.rlib')
+    p=web/'build.rs'
+    p.write_text(p.read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));
+    println!("cargo:rerun-if-changed={}/libweb_data_adapter.rlib",env!("WEB_LIB_DIR"));'''))
+    p=web/'src/lib.rs'
+    p.write_text(p.read_text().replace('mod app_data;', 'extern crate web_data_adapter;\nmod app_data;'))
+    p=web/'src/app_data.rs'
+    s=p.read_text().replace('use exact_data_seam', 'use crate::web_data_adapter::ffi as k;\nuse exact_data_seam')
+    s=replace(s,'impl Count {','pub(crate) fn specialize',part('count'))
+    s=replace(s,'    !exact_plan::host_owned_source','fn reads_page','''    k::web_data_app_source(name.as_bytes(),plan.fetch_named(name).is_some(),plan.module_named(name).is_some()).unwrap()
+}
+
+fn fixed_lifetime(row:&exact_plan::ResourcesRow)->bool{
+    k::web_data_fixed(row.reader,row.keep,row.transient,row.placeholder.is_some(),row.each.len,row.gate.len).unwrap()
+}
+
+''')
+    s=replace(s,'    let mut reads = Vec::new();','fn fold(',part('reads'))
+    s=replace(s,'    let mut positions = Vec::new();','    for (index, &selected)','')
+    s=replace(s,'            positions.push(None);','    let bool_ty', '''        } else { answers.push(None); }
+    }
+''')
+    s=replace(s,'    for step in reads {','    let position =',part('fold'))
+    s=s.replace('names.len() == 1 && compiled.mutations.is_empty() && bytes.len() as u64 <= MODULE_BYTES','k::web_data_specialize(names.len() as u32,false,compiled.mutations.len() as u32,bytes.len() as u64).unwrap()==2')
+    p.write_text(s)
+    p=web/'src/app_data_rust_plan.rs'
+    s=p.read_text().replace('use super::{app_source', 'use super::k;\nuse super::{app_source')
+    s=replace(s,"    pub fn new(plan:",'    pub fn names',part('entry'))
+    s=replace(s,'    fn check_carrier(', "struct Evaluation",'}\n'+part('rows'))
+    s=replace(s,'fn record_type(', '    if !value.conforms',part('order'))
+    s=s.replace('answers: BTreeMap::new(),','answers: Vec::new(), cache: Vec::new(),').replace('answers: BTreeMap<Vec<u8>, Value>,','answers: Vec<Value>, cache: Vec<u8>,')
+    s=replace(s,'        let request = Value::record','        match (self.call)', '''        let args=Value::list(args.to_vec()).to_bytes();
+        let mut request=vec![0;10+name.len()+args.len()];
+        let n=k::web_rust_bake_entry_evaluate(name.as_bytes(),&args,&mut request).unwrap();
+        assert_eq!(n,request.len() as i64);
+        let hit=k::web_data_lookup(&self.cache,&request).unwrap();
+        if hit>0 {return Ok(self.answers[hit as usize-1].clone())}
+''')
+    s=s.replace('self.answers.insert(request, value.clone());','''let at=self.cache.len();
+                self.cache.resize(at+4+request.len(),0);
+                let n=k::web_data_remember(&request,&mut self.cache,at as u32).unwrap();
+                assert_eq!(n,self.cache.len() as i64);
+                self.answers.push(value.clone());''')
+    p.write_text(s)
+    return tree
+
+
+def cargo(tree,work,run,extra):
+    return run('cargo','test','--offline','--locked','--no-fail-fast',*extra,cwd=tree,env=dict(os.environ,WEB_LIB_DIR=str(work),TMPDIR=str(work)))
+
+
+if __name__=='__main__':
+    work=Path(os.environ['CARGO_TARGET_DIR'])/'webdata'
+    def call(*cmd,**kw):
+        subprocess.run(cmd,check=True,**kw)
+    tree=install(work,Path(os.environ['RUST_TREE']),call)
+    cargo(tree,work,call,sys.argv[1:])

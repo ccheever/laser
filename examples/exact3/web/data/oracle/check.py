@@ -10,7 +10,7 @@ rust=Path(env.get('RUST_TREE','.')).resolve()
 report=dict(compiler_pin=env["K_PIN"],rust_pin=env['EXACT3_PIN'],host=platform.platform(),failures=[])
 stage=report['rung1']=dict(commands=[])
 src=work/'webdata.lsrk'
-files=['count.lsrk']
+files=['count.lsrk','entry.lsrk','fold.lsrk','evaluate.lsrk','types_check.lsrk','protocol.lsrk']
 
 
 def clean(s):
@@ -26,7 +26,7 @@ def run(*args, reject=False, **kwargs):
     print(command[:155],flush=True)
     p=subprocess.run(args,capture_output=True,text=True,**kwargs)
     if bool(p.returncode)!=reject:
-        raise RuntimeError(command+'\n'+clean(p.stdout[-2500:]+p.stderr[-3000:]))
+        raise RuntimeError(command+'\n'+clean(p.stdout[:1400]+p.stdout[-500:]+p.stderr[-3000:]))
     return p.stdout
 
 
@@ -34,7 +34,9 @@ def join():
     run('python3','../../base/refresh.py','vendor/base')
     body='\n'.join(Path(f).read_text() for f in files)
     body=re.sub(r'^from .* import .*$', '',body,flags=re.M)
-    src.write_text(Path('vendor/base/text.lsrk').read_text()+'\n'+body)
+    paths=['vendor/base/'+f+'.lsrk' for f in ['fields','text','radix','number','pull','json']]+['vendor/plan/'+f+'.lsrk' for f in ['types','reader','layout','decode','sources']]+['../types.lsrk']
+    joined='\n'.join(Path(p).read_text() for p in paths)+'\n'+body
+    src.write_text(re.sub(r'^from .* import .*$', '',joined,flags=re.M))
 
 
 def build():

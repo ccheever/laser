@@ -1,0 +1,69 @@
+const WEB_DATA_SKIPPED: Slice[u8]=b"web.ts-check-skipped"
+
+// Dispatch after each synchronous dependency result. The first failing
+// stage wins even if a stale result is present for a subsequent stage.
+@export_abi
+pub fn web_data_types_check(tools, declarations, present, checked: bool) -> u32:
+	if not tools: return 1
+	if not declarations: return 2
+	if not present: return 3
+	if not checked: return 4
+	return 0
+
+@export_abi
+pub fn web_data_file(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	if path.len>dst.len: return -1
+	for i in 0..<path.len:
+		var b=path[i]
+		if b==92: b=47
+		dst[i]=b
+	return as_i64(path.len)
+
+// Columns from the checker count bytes. Range::in_text clamps to a scalar
+// boundary, then counts Unicode scalars for the user-facing column.
+@export_abi
+pub fn web_data_location(text: Slice[u8], line, column: u32, edit location: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if location.len<3: return 1
+	if base_validate(text)!=as_u64(text.len): return 2
+	var base: u32=0
+	var row: u32=1
+	while row<line and base<text.len:
+		if text[base]==10: row+=1
+		base+=1
+	var stop=base
+	if column>0:
+		stop=text.len
+		if column-1<text.len-base: stop=base+column-1
+	var at=base
+	var col: u32=1
+	while at<stop:
+		let next=as_u32(base_scalar(s: text, at:)>>32)
+		if next>stop: break
+		if text[at]==10:
+			row+=1
+			col=1
+		else:
+			col+=1
+		at=next
+	location[0]=at
+	location[1]=row
+	location[2]=col
+	return 0
+
+fn web_data_message(prefix, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(suffix)!=as_u64(suffix.len): return -2
+	if prefix.len>dst.len or suffix.len>dst.len-prefix.len: return -1
+	let at=web_data_copy(edit dst:, at: 0, src: prefix)
+	return as_i64(web_data_copy(edit dst:, at:, src: suffix))
+
+@export_abi
+pub fn web_data_type_message(status: u32, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if status==1: return web_data_message(prefix: b"TypeScript checking of app.ts and its Contract source signatures was skipped. ", suffix: reason, edit dst:)
+	if status==3: return web_data_message(prefix: b"Missing app.ts source declarations", suffix: b"", edit dst:)
+	if status==2 or status==4: return web_data_message(prefix: b"", suffix: reason, edit dst:)
+	return -3
