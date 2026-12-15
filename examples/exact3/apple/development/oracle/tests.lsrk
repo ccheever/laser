@@ -1,0 +1,29 @@
+const DEV_CAPACITY: Slice[u8]=b"\x58\x53\x54\x01\xca\x97\x81\x12\xca\x1b\xbd\xca\xfa\xc2\x31\xb3\x9a\x23\xdc\x4d\xa7\x86\xef\xf8\x14\x7c\x4e\x72\xb9\x80\x77\x85\xaf\xee\x48\xbb\xa5\xf3\x37\x73\x6e\xba\x21\x1d\x57\x30\xa5\xd8\x9e\xc0\x05\x26\x67\xd6\xea\x80\x8c\xf5\x03\x1c\x76\x7d\x8d\x5b\x86\xdd\xd4\x16"
+fn dev_case(table,old,fresh: Slice[u8], extra: bool, want: Slice[u8], n,h: u64) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var costs: FixedArray[u64,2]=fixed_new()
+  let rc=dev_bind(table:,old:,fresh:,excess: extra,edit dst: dst.as_mut_slice(),edit costs: costs.as_mut_slice())
+  if want.len==0: return rc==1 and dst[0]==0 and costs[0]==0 and costs[1]==0
+  if rc!=0 or costs[0]!=n or costs[1]!=h: return false
+  let bytes=dst.as_slice()
+  return bytes.eq_at(0,want)
+
+pub fn test_dev_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,68]=fixed_new()
+  var c: FixedArray[u64,2]=fixed_new()
+  var d: FixedArray[u8,67]=fixed_new()
+  var z: FixedArray[u64,1]=fixed_new()
+  let t=DEV_CAPACITY
+  let a=dev_bind(table: t,old: b"a",fresh: b"b",excess: false,edit dst: d.as_mut_slice(),edit costs: c.as_mut_slice())
+  let b=dev_bind(table: t,old: b"a",fresh: b"b",excess: false,edit dst: dst.as_mut_slice(),edit costs: z.as_mut_slice())
+  return a==2 and b==2 and dst[0]==0 and c[0]==0
+
+pub fn test_dev_binding_independent_of_checksum() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,68]=fixed_new()
+  var c: FixedArray[u64,2]=fixed_new()
+  let wrong=dev_bind(table: DEV_CAPACITY,old: b"z",fresh: b"b",excess: false,edit dst: d.as_mut_slice(),edit costs: c.as_mut_slice())
+  if wrong!=1 or d[0]!=0 or c[0]!=0: return false
+  return dev_bind(table: DEV_CAPACITY,old: b"a",fresh: b"b",excess: false,edit dst: d.as_mut_slice(),edit costs: c.as_mut_slice())==0

@@ -1,0 +1,2 @@
+if excess: => if not excess:
+table.eq_at(4,prior.as_slice()) => table.eq_at(3,prior.as_slice())

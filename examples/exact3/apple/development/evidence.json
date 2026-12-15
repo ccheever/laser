@@ -1,0 +1,246 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "status": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi . --static-lib libport.a",
+      "status": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --json --pilot-fuel 200000000",
+      "status": 0
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
+      "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
+      "status": 0
+    },
+    {
+      "command": "$TARGET/release/build/exact-apple-development/a4fd800a37412684/out/exact_apple_development-a4fd800a37412684 --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs  --extern [sha2] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./probe vectors",
+      "status": 0
+    },
+    {
+      "command": "./probe compare",
+      "status": 0
+    },
+    {
+      "command": "./probe bench",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs  --extern [sha2] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./skip control",
+      "status": 0
+    },
+    {
+      "command": "OMIT=dev_bind ./skip control",
+      "status": 101
+    },
+    {
+      "command": "rustc --edition=2021 -O lib.rs --test --extern [exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./mixed_test --test-threads=1",
+      "status": 0
+    }
+  ],
+  "sources": {
+    "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "selections.lsrk": "28c95bdd63b3998ad2c2cd89325046f2b55b34bc8f6a4e266d380b52403fbb1f"
+  },
+  "base": "006",
+  "vectors": 18,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": "167/190 CheckIr sites approved by Lean, 23 residual",
+  "wasm": {
+    "tests": 20,
+    "lean": "199/223"
+  },
+  "laser_test": {
+    "ok": true,
+    "passed": 20,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 1294.799
+  },
+  "stock": [
+    "reply_tests::abort_preserves_the_reply_for_retry",
+    "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
+    "reply_tests::design_replacement_settles_the_carriers_older_edits_in_order",
+    "reply_tests::duplicate_has_the_door_verdict_without_a_second_engine_turn",
+    "reply_tests::legacy_lookup_visits_each_catalogue_row_at_most_once",
+    "reply_tests::legacy_owner_can_retry_with_the_outstanding_record",
+    "reply_tests::legacy_owner_cannot_answer_ended_work",
+    "reply_tests::mounted_position_lookup_uses_the_installed_publication",
+    "reply_tests::old_construction_does_not_answer_the_reused_ticket",
+    "reply_tests::plan_flags_derive_runtime_bits_without_info_plist",
+    "reply_tests::seeded_null_and_corrupt_plan_return_zero_flags",
+    "reply_tests::the_wire_record_must_match_session_and_owner",
+    "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
+  ],
+  "generated": "bind 1000000",
+  "timing": {
+    "columns": [
+      "rust_ns",
+      "k_ns",
+      "control_rust_ns"
+    ],
+    "pairs": [
+      [
+        7709541,
+        14371708,
+        6994417
+      ],
+      [
+        2239584,
+        3583916,
+        2246458
+      ],
+      [
+        2935625,
+        4412917,
+        3464208
+      ],
+      [
+        2957167,
+        4402875,
+        2951125
+      ],
+      [
+        2931875,
+        4384042,
+        2927791
+      ],
+      [
+        2927958,
+        4119000,
+        2932750
+      ],
+      [
+        2247000,
+        3381500,
+        3149625
+      ],
+      [
+        3476000,
+        4385583,
+        2940417
+      ],
+      [
+        2924542,
+        14055625,
+        2929875
+      ],
+      [
+        5147417,
+        4423708,
+        2455000
+      ],
+      [
+        2235708,
+        3387875,
+        2234500
+      ],
+      [
+        7792292,
+        4372000,
+        8696500
+      ],
+      [
+        3324000,
+        4369750,
+        2929667
+      ],
+      [
+        2927166,
+        4376333,
+        2933792
+      ],
+      [
+        2972125,
+        4415833,
+        2950875
+      ]
+    ],
+    "median_ratio": 1.4950750999430849,
+    "range": [
+      0.5610672700663681,
+      4.806094424357728
+    ]
+  },
+  "skips_refused": [
+    "dev_bind"
+  ],
+  "integrated": [
+    "reply_tests::abort_preserves_the_reply_for_retry",
+    "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
+    "reply_tests::design_replacement_settles_the_carriers_older_edits_in_order",
+    "reply_tests::duplicate_has_the_door_verdict_without_a_second_engine_turn",
+    "reply_tests::legacy_lookup_visits_each_catalogue_row_at_most_once",
+    "reply_tests::legacy_owner_can_retry_with_the_outstanding_record",
+    "reply_tests::legacy_owner_cannot_answer_ended_work",
+    "reply_tests::mounted_position_lookup_uses_the_installed_publication",
+    "reply_tests::old_construction_does_not_answer_the_reused_ticket",
+    "reply_tests::plan_flags_derive_runtime_bits_without_info_plist",
+    "reply_tests::seeded_null_and_corrupt_plan_return_zero_flags",
+    "reply_tests::the_wire_record_must_match_session_and_owner",
+    "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
+  ],
+  "lines": {
+    "check.sh": 6,
+    "oracle/adapter/selections.rs": 28,
+    "oracle/check.py": 157,
+    "oracle/probe.rs": 107,
+    "oracle/tests.lsrk": 29,
+    "oracle/wasm.js": 14,
+    "selections.lsrk": 39,
+    "vendor/base/digest.lsrk": 261
+  }
+}
