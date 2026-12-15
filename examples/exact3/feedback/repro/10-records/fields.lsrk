@@ -1,0 +1,4 @@
+// Imported by app.lsrk in this directory. laser check 10-records/fields.lsrk -> af0e038d: K line 2: expected fn or pub fn. dc92ac9b: K line 3: public record fields require a fixed-width integer.
+pub record MdPoint:
+	x: f32
+	y: f32

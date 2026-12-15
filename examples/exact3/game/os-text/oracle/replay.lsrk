@@ -1,0 +1,11 @@
+fn replay_got_bitmap(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		let n=data.read_u32_le(i)
+		let expected=data.read_u32_le(i+4)
+		i+=8
+		let tail=data.tail(i)
+		if got_bitmap_len(tail.take(n))!=expected: return false
+		i+=n
+	return i==data.len

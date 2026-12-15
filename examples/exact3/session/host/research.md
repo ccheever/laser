@@ -13,3 +13,60 @@ No private mutable record crosses modules. Lean residuals retain checks.
 per sample. Alternate order across nine pairs of Rust and K nanoseconds.
 Collect each process peak RSS separately. Validation is included on K's
 byte boundary. The shipping Rust input is already validated.
+
+[observed] The host harness adds real scratch stage files and a locked
+lease, reclaims an expired claim, attempts contention and releases a stale
+claim before its replacement. The clock and PID are not replayed as
+constants. The stage writer uses the captured name with a fixed time.
+The timing comparison uses serde_json with fixed clock values. Lease
+deserialization, the complete error vocabulary, cross-process contention,
+native lifecycle callbacks and the full journal and registry are outside
+the evidence. The inline build test checks timing display and JSON in
+the overlay, with K formatting the record and Rust retaining serde. The generated
+bindings reuse unmodified diag SHA-256 and engine API verdicts. No
+existing location or style API kernel supplies the host wire model.
+
+[observed] K took more time in all nine splice pairs. The scratch adapter
+uses a single K call for each splice, and the benchmark records whole
+process peak RSS, not allocator bytes. No replacement conclusion follows.
+
+[observed] The display oracle includes the exact inline test record, a
+publication with ordered selections and a replaced plan, empty inputs,
+a reused step and zero steps. The stage reader handles escapes, ignored
+fields, either key order and the full unsigned millisecond domain.
+It returns a single invalid-record status in place of serde's detailed
+line and column diagnostics. The second run of the Rust vector generator
+through the overlay produced identical text for all 132 vectors. Several
+requests are still tested only as private transitions, including failed
+unlink and immutable output on a refused revision change.
+
+[observed] The stage adapter now performs requests from host_stage.
+A directory at the temporary path forces write failure. The live name
+still reads back as published. The timing adapter passes raw Value
+tags to K. A child process with timing enabled appends two rows,
+including nested maps, arrays, escaping, signed minimum, unsigned
+maximum and a negative fraction. The harness checks elapsed and epoch
+ranges on the live rows, then replays fixed seconds for byte equality.
+The base reader limits nesting to 127 containers. The adapter keeps
+the original panic boundary and provides borrowed buffers, process
+handles, file handles and clock readings. The earlier 132-vector
+run grew to 137 vectors with seven private tests and 45 refused edits.
+
+[observed] A second launch pass replaced the registry BTreeMap with K
+names, lengths, tags and stable callback slots. Rust keeps opaque
+closures in slot order. The stock oracle exercises UTF-8 names, cloning,
+replacement, missing and misnamed carriers. Seven manifest cases select
+a file through the original revision function. The test identifies the
+selected file by comparing revisions of distinct file contents. The
+manifest scanner checks nested fields, duplicate keys, escapes, invalid
+input and the fallback file. K also renders selection refusals, mount
+keys and diagnostic messages. The adapter retains the catalogue types.
+The Lean build gate refused a loop over table[0]. A local copy of the
+bound resolved it. No duplicate top-level names are needed.
+
+[observed] The final host pass matched all 164 generated vectors through
+the adapter. There are eight additional private cases. The 56 mutations
+were all rejected and the Wasm runner passed all 172 cases. The two
+crate tests include a compile-fail doctest. The real host-engine
+dependent passed 14 tests. This does not exercise every carrier or
+establish that the entire host is replaceable.

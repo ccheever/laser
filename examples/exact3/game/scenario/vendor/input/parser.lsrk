@@ -1,0 +1,126 @@
+// Rust split_whitespace uses Unicode White_Space. Input has passed
+// UTF-8 validation, so skip the whole delimiter, including CR in CRLF.
+fn gi_space_width(s: Slice[u8],i: u32) -> u32:
+	let c=s[i]
+	if c==32 or (c>=9 and c<=13): return 1
+	if c==194 and (s[i+1]==133 or s[i+1]==160): return 2
+	if c==225 and s[i+1]==154 and s[i+2]==128: return 3
+	if c==226:
+		let y=s[i+1]
+		let z=s[i+2]
+		if y==128 and ((z>=128 and z<=138) or z==168 or z==169 or z==175): return 3
+		if y==129 and z==159: return 3
+	if c==227 and s[i+1]==128 and s[i+2]==128: return 3
+	return 0
+
+record gi_Token:
+	at: u32
+	n: u32
+
+fn gi_token(s: Slice[u8],pos: u32) -> gi_Token:
+	var start=pos
+	for i in pos..<s.len:
+		if i<start: continue
+		let width=gi_space_width(s:,i:)
+		if width!=0:
+			if i>start: return gi_Token(at: start,n: i-start)
+			start+=width
+	return gi_Token(at: start,n: s.len-start)
+
+fn gi_player(s: Slice[u8]) -> u32:
+	if s.len<2 or s[0]!=112: return GI_NONE
+	var start: u32=1
+	if s[1]==43: start=2
+	if start==s.len: return GI_NONE
+	var p: u32=0
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return GI_NONE
+		p=p*10+as_u32(s[i])-48
+		if p>255: return GI_NONE
+	return p
+
+fn gi_line(edit h: Slice[u32],s: Slice[u8],line: u32,loose: bool) -> u32:
+	let t0=gi_token(s:,pos: 0)
+	if t0.n==0: return 0
+	let t1=gi_token(s:,pos: t0.at+t0.n)
+	let t2=gi_token(s:,pos: t1.at+t1.n)
+	let t3=gi_token(s:,pos: t2.at+t2.n)
+	if t3.n==0: return gi_syntax(edit h:,line:,prefix: b"too few tokens",s: b"",quote: false)
+	let player=s.tail(t0.at).take(t0.n)
+	let p=gi_player(player)
+	if p==GI_NONE: return gi_syntax(edit h:,line:,prefix: b"bad player `",s: player,quote: true)
+	let target=s.tail(t2.at).take(t2.n)
+	if not gi_valid_target(target): return gi_bad_name(edit h:,code: 406,s: target)
+	let verb=s.tail(t1.at).take(t1.n)
+	var tag: u32=3
+	let t4=gi_token(s:,pos: t3.at+t3.n)
+	if t4.n==0 and base_compare(a: verb,b: b"action")==0: tag=0
+	if base_compare(a: verb,b: b"axis")==0: tag=1
+	if base_compare(a: verb,b: b"composite")==0:
+		let t5=gi_token(s:,pos: t4.at+t4.n)
+		let t6=gi_token(s:,pos: t5.at+t5.n)
+		if t6.n!=0: tag=2
+	if tag==3: return gi_syntax(edit h:,line:,prefix: b"invalid `",s: verb,quote: true)
+	var keys: FixedArray[u32,4]=fixed_new()
+	var pos=t3.at
+	for i in 0..<4:
+		if tag!=2 and i!=0: break
+		let tok=gi_token(s:,pos:)
+		let name=s.tail(tok.at).take(tok.n)
+		var c=gi_parse_control(name)
+		if not gi_allowed(c:,tag:):
+			if not loose: return gi_bad_name(edit h:,code: 402,s: name)
+			c=0
+			if tag==1: c=GI_STICK
+		keys[i]=c
+		pos=tok.at+tok.n
+	var dz: u32=0
+	var scale: u32=0x3f800000
+	for j in 0..<s.len:
+		let tok=gi_token(s:,pos:)
+		if tok.n==0: break
+		pos=tok.at+tok.n
+		let opt=s.tail(tok.at).take(tok.n)
+		var eq=opt.len
+		for i in 0..<opt.len:
+			if opt[i]==61:
+				eq=i
+				break
+		if eq==opt.len: return gi_syntax(edit h:,line:,prefix: b"",s: opt,quote: false)
+		let key=opt.take(eq)
+		let val=opt.tail(eq+1)
+		let parsed=base_read_decimal(s: val,single: true)
+		if parsed.status!=0: return gi_syntax(edit h:,line:,prefix: b"bad `",s: val,quote: true)
+		if base_compare(a: key,b: b"scale")==0:
+			scale=as_u32(parsed.bits)
+		else:
+			if base_compare(a: key,b: b"dead_zone")!=0: return gi_syntax(edit h:,line:,prefix: b"unknown `",s: key,quote: true)
+			dz=as_u32(parsed.bits)
+	let cfg=gi_config(dz:,scale:)
+	let err=gi_config_error(edit h:,cfg:,limit: 0x44800000)
+	if err!=0: return err
+	return gi_insert_row(edit h:,p:,tag:,s: target,keys:,cfg:,check: false,now: false)
+
+@export_abi
+pub fn gi_parse(edit h: Slice[u32],s: Slice[u8],fault: u32) -> u32:
+	if gi_init(edit h:)!=0: return GI_FULL
+	if not gi_utf8(s): return GI_INVALID
+	var line: u32=1
+	var start: u32=0
+	var end=s.len
+	var status: u32=0
+	for i in 0..<s.len:
+		if s[i]==35 and end==s.len: end=i
+		if s[i]==10 or i==s.len-1:
+			if s[i]==10 and i<end: end=i
+			status=gi_line(edit h:,s: s.tail(start).take(end-start),line:,loose: fault==1)
+			if status!=0: break
+			start=i+1
+			if start<s.len: line+=1
+			end=s.len
+	if status==0 and fault!=2: status=gi_validate(edit h:)
+	if status!=0:
+		let _=gi_clear(edit h:,section: 1)
+		let _=gi_clear(edit h:,section: 0)
+	return status
+

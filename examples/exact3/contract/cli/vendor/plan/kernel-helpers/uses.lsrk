@@ -1,0 +1,24 @@
+const KH_NONE: u64=0
+
+@export_abi
+pub fn kh_with_grants(bits: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 18446744073709551615
+	var mask=bits
+	var pos: u32=0
+	var scratch: FixedArray[u8,1]=fixed_new()
+	while pos<s.len:
+		let rest=s.tail(pos)
+		let n=gr_find(s: rest,c: 10)
+		let raw=rest.take(n)
+		pos+=n
+		if pos<s.len: pos+=1
+		let start=gr_skip(s: raw,i: 0)
+		if start==n: continue
+		let line=raw.tail(start).take(gr_trim(raw)-start)
+		let word=line.take(gr_end(s: line,i: 0))
+		if not kh_own(s: line,word:): mask=mask|(as_u64(1)<<23)
+		if gr_line_presence(s: line,edit name: scratch.as_mut_slice())!=0: mask=mask|(as_u64(1)<<36)
+		if gr_eq(a: word,b: b"sqlite.open"): mask=mask|(as_u64(1)<<29)
+		if gr_eq(a: word,b: b"auth.session"): mask=mask|(as_u64(1)<<26)
+	return mask

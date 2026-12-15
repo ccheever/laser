@@ -1,0 +1,44 @@
+fn vim_case(s: Slice[u8], op: u32, expected,reg: Slice[u8], dirty: bool) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var m: FixedArray[u32,1808]=fixed_new()
+	if not vim_load(s:,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	for i in 0..<3:
+		var action=op
+		if op>=11:
+			if i==0: action=1
+			if i==1: action=11
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: action,row: 0,col: 1,er: 1,ec: 2,flags: 0,text: b"Z"): return false
+		if action==op: break
+	if dirty!=(m[2]!=m[3]): return false
+	if m[10]!=0 and not vim_equal(s: tmp.as_slice().take(m[11]), t: reg): return false
+	let n=vim_save(d: d.as_slice(),n: m[0],newline: false,edit b: tmp.as_mut_slice())
+	return vim_equal(s: tmp.as_slice().take(n), t: expected)
+
+fn vim_view(s: Slice[u8], cols,rows,expected: u32) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	var m: FixedArray[u32,1808]=fixed_new()
+	var v: FixedArray[u32,10]=fixed_new()
+	if not vim_load(s:,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	v[6]=cols
+	v[7]=rows
+	v[8]=m[1]
+	let n=vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: d.as_slice().take(m[0]),mode: b"normal",file: b"[No Name]",count: b"",pending: b"",cmd: b"",message: b"[No Name]",edit b: b.as_mut_slice())
+	var hash: u32=0
+	for i in 0..<n:
+		hash=hash*%31+%as_u32(b[i])
+	return hash==expected
+
+fn vim_matches(s,q: Slice[u8], count,sig: u32) -> bool:
+	facets no_gc, fuel
+	var hits: FixedArray[u32, 256]=fixed_new()
+	let n=as_u32(vim_search(d: s,n: s.len,q:,edit hits: hits.as_mut_slice()))
+	if n!=count: return false
+	var total: u32=0
+	for i in 0..<n:
+		total+=hits[3*i+1]*31+hits[3*i+2]
+	return total==sig

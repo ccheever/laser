@@ -1,10 +1,14 @@
 """Rebuild from the pinned sources. Only scratch copies are linked to the adapter."""
+import fcntl
 import os, platform, subprocess, sys, json, shlex, hashlib
 from workspace import Path, prepare, shutil, re
 
 root = Path.cwd()
 lane = Path(os.environ['LANE_ROOT'])
 scratch = lane / 'scratch'
+# The Cargo overlay and target directory are shared by the three checkouts.
+lease = (scratch / 'modules.lock').open('a')
+fcntl.flock(lease, fcntl.LOCK_EX)
 d = scratch / root.name
 d.mkdir(exist_ok=True)
 tools = scratch / 'bin'
@@ -13,7 +17,7 @@ if not (tools / 'ar').exists():
     (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
 os.environ['PATH'] = f'{tools}:/opt/homebrew/opt/llvm@22/bin:' + os.environ['PATH']
 laser = os.environ['LASER']
-work = scratch / 'stock'
+work = scratch / 'reference'
 name = 'exact-' + root.name
 crate = work / 'modules' / root.name
 oracle = root / 'oracle'
@@ -68,8 +72,11 @@ examples = crate/'examples'
 examples.mkdir(exist_ok=True)
 if not bench:
     evidence.unlink(missing_ok=True)
-    shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
-    vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
+    # Registry already has serde_json and the unmodified crate as dependencies.
+    harness=work/'modules/registry/examples'
+    harness.mkdir(exist_ok=True)
+    shutil.copyfile(oracle/'vectors.rs',harness/'vectors.rs')
+    vectors = canonical(cargo('run','--quiet','-p','exact-module-registry','--example','vectors'))
     (oracle/'vectors.txt').write_text(vectors)
     count = vectors.count('pub fn test_')
     assert count>0
@@ -115,15 +122,19 @@ def integrate():
     link=crate/'build.rs'
     tests=(lane/'rust/modules'/root.name/'src/tests.rs').read_bytes()
     assert tests==(source/'tests.rs').read_bytes()
+    info['adapter_sha256']=sha((oracle/'adapter/lib.rs').read_text())
+    info['dependent_tests_sha256']=hashlib.sha256((work/'modules/registry/src/tests.rs').read_bytes()).hexdigest()
     info['tests_sha256']=hashlib.sha256(tests).hexdigest()
     try:
         shutil.copyfile(oracle/'adapter/lib.rs',original)
         shutil.copyfile(d/'port.rs',k)
+        assert (source/'tests.rs').read_bytes()==tests
         link.write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=port");}\n')
         for key,pkg in [('crate',name),('dependent','exact-module-registry')]:
             result=cargo('test','--lib','-p',pkg)
             print(result,flush=True)
             info[key]=re.findall(r'test (\S+) \.\.\. ok',result)
+            info[key+'_passed']=len(info[key])
             assert len(info[key])==int(re.search(r'test result: ok. (\d+) passed',result)[1])>0
     finally:
         shutil.copyfile(lane/'rust/modules'/root.name/'src/lib.rs',original)

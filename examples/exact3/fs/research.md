@@ -90,3 +90,160 @@ the private Windows path module through its own bridge. Rung 3 remains
 unavailable with no consumer at the pin. The bridge still has host
 policy and allocation (see coverage), so these results do not establish
 replacement. Compiler dc92ac9b approved 610 sites and left 241 checked.
+
+## General grant operations
+
+[observed] The adapter now passes a row per grant into K (finite
+native-module lists expand into one row per operation). Vendored the
+remaining exact-grants dependencies for gr_permits. Rust's GrantSet
+is still the input API. The caller marshals family and scheme IDs.
+The joined test had 319 vectors plus private cleanup. All four builds
+passed after linking the installed wasm32 compiler builtins for
+__multi3, with no fs Rust in Wasm. The full failing linker message
+is in the lane BLOCKERS.md. An early mutation selection printed
+"redefinition of 'laser_test_efs_private_cleanup'". The harness now
+excludes test functions from its helper closure. Compiler errors do
+not count as refused mutations.
+
+## Observing seeded operations
+
+[observed] Compiled the pinned seeded.rs again against a recording
+facade over the reference. Its serial run emits 27 actual calls, including
+the loop over four escape attempts. Each captures the operation, source,
+destination, flags, permission answers, envelope, input, result category
+and byte, text or mode payload in oracle/seeded.txt. K replays admission
+and initial requests. This does not model effects on a real disk in
+Pilot. The Linux adapter run checks the physical fixtures. The remaining
+static Rust source case still exercises no filesystem API. After extending
+the private helper file a mutation compile failed with "redefinition of
+'laser_efs_seeded_case'". Selecting exactly the private test body fixed
+the runner. 347 checks passed with 39 mutations rejected.
+
+## Unix traversal and publication
+
+[observed] The 368 checks include 340 comparisons with the reference,
+27 observed calls and one private cleanup test. All 45 seeded mutations
+failed. 36 additional Linux observations agree across two executions of
+the same Rust script. K selects the native grant and path components,
+checks link ownership, decides recursive removal progress by batches,
+splits the publication source, orders syncs and retains guard refusals.
+The host owns the File loans, call stack, dynamic byte and identity
+buffers, metadata queries and resolver closure. Neither link races nor
+all host fault sequences have differential evidence. The unsupported
+platform branch of app_fs.rs does not compile into the Unix oracle.
+
+## Direct paths and document actions
+
+[observed] All 19 unconfined perform variants now have K requests and
+a separate real-disk differential script. K formats lock handles and
+unlock errors, rejects unsupported document operations before filesystem
+effects, checks location identity and renders DocumentError. The direct
+suite passed 409 tests, 51 mutation refusals, 55 paired Linux observations
+and the unchanged Rust tests. The first handle build reported
+"K line 1408: invalid assignment target" for rest /= 10. Assigning the
+quotient explicitly works. The handle parser and decimal conversion are
+local until a numbered base snapshot includes number.lsrk.
+
+## Private entry points
+
+[observed] The grant parser at grants/src/lib.rs accepts app, doc,
+home and bundle virtual roots. A desktop or music grant cannot be
+constructed through the same parser. The reference executable imports
+the pinned lib.rs as a module to call create_below directly, leaving
+all functions unchanged. Nine paired cases cover mkdir, exclusive writes,
+copy, non-regular input and atomic no-replace. Both binaries check for
+temp leakage. The adapter executable has no module from the reference.
+The 18 other private comparisons execute the exact text of the inactive
+app_fs.rs implementation module in scratch. They check the common
+fallback error and that callbacks do not run. This says nothing about
+the Rust cfg selection or NT. The first 436-check pass rejected 54
+changes. It compared lengths and existence for the private create paths.
+
+## Final differential and boundaries
+
+[observed] At fa6a2bcc with compiler dc92ac9b, 448 vectors and one
+private cleanup case passed on optimized native, forced ASan/UBSan,
+Pilot and Wasm32. Both Lean targets approved 1,172 sites and retained
+563 residual checks. All 59 focused changes produced failing tests.
+The 448 vectors consist of 394 public and lexical comparisons, 27
+serially observed dispatches, 18 inactive platform calls and nine
+create-only cases. Private creation transcripts now compare published
+bytes too. A separate Linux script matched 55 observations. The
+original seven tests pass with each library. The adapter also passed
+three unchanged portable path tests. No dependent exists in the pinned
+workspace. There is no rung 3 result.
+
+[observed] The test file is marked replayed because all six functional
+cases use the K-backed library and the seventh case's ten reads of
+seven distinct source files also went through the K bounded reader.
+The original test still runs against the original manifest directory.
+A second invocation of that assertion runs against a byte-checked mirror
+populated with those reads. Its text assertion has no bearing on the
+correctness of a Windows implementation. Pilot checks read transitions,
+admission and selected results. Only the Linux runs exercise actual I/O,
+file lifetime and directory contents.
+
+[observed] Copied text.lsrk from base snapshot 001 unchanged for
+base_compare and base_ascii. K sorts a permutation of directory entries
+with heapsort and no second byte arena. Hashing, JSON envelope sizes,
+lock text and the operation state machines use the K files named in
+order. Grant and SHA-512 sources remain unchanged. The numbered snapshot
+has no decimal, SHA-2 or JSON module. The local unsigned parser, lock ID
+formatter, byte accounting and path traversal functions remain candidates
+for sharing. A scan of the joined program found no duplicate top-level
+names, nonliteral eq_at calls, f32 uses or signed i64 slice arguments.
+
+[observed] The diagnostic for an attempted bounded mutable digest
+suffix was "[LSR0105] argument `s` of `base_ascii`: expected
+`MutSlice[u8]`, found `Slice[u8]`". The implementation now uppercases
+the scratch result before writing the diagnostic prefix. A minimal
+Arena export and both incompatible generated signatures are recorded
+in the lane BLOCKERS.md. Per WORKAROUNDS.md 05 and 09 the portable
+boundary uses scalar slices. Only the caller can grow these across
+requests.
+
+[inferred] Host allocations, recursive frames, some link and resolver
+checks and early error paths prevent an ownership claim for eight source
+files. The bridge may differ in diagnostics, non-UTF-8 inputs, reentrant
+provider calls, races and failures after partial writes. There is no
+evidence of parity on those paths. The four NT interfaces stay untouched.
+The fallback module and Windows lexical checks are the two complete
+source rows. The supplied per-file counts sum to 5,550 source and
+450 test lines, 6,000 total. Counts in coverage.csv follow the rows.
+
+[observed] The required repository check passed. The first npm invocation
+also triggered an automatic metadata lookup outside the lane network
+fence. The scratch npm log contains "http fetch GET 200
+https://registry.npmjs.org/npm 91ms". No package was installed.
+The follow-up check uses offline mode and disables the update notifier.
+
+## Final paired samples
+
+[observed] Same workload and limitations as the first baseline. The
+median for 950,000 operations was 494,332 ns for Rust and 1,763,848 ns
+for K, including the ABI call. Both share a process and peak RSS.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+491058 2329277 2360
+505158 1748656 2360
+490816 1826202 2360
+477898 1763848 2360
+482684 1805321 2360
+498468 1758300 2360
+494513 1753392 2360
+494332 1763037 2360
+498829 1791370 2360
+```
+
+## Handoff audit
+
+[observed] The first row audit using Python splitlines reported
+"AssertionError: (PosixPath('/home/ccheever/k-port/lanes/fs/rust/fs/src/app_fs.rs'), 179)".
+The brief counts newline bytes plus one, including a final empty line.
+All 15 rows match that convention and the itemized brief exactly.
+The disposable Rust tree has no .git directory. An attempted status
+check printed "fatal: not a git repository (or any of the parent
+directories): .git". The pin comes from the lane metadata. The
+ordered source SHA-256 matches evidence.json and each vendor file
+matches its source byte for byte.

@@ -31,33 +31,11 @@ fn ja_width(c: u32) -> u32:
 
 fn ja_utf8(s: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var i: u32=0
-  while i < s.len:
-    let c=as_u32(s[i])
-    if c < 128:
-      i+=1
-      continue
-    if c < 194 or c > 244: return false
-    let n=ja_width(c)
-    if n > s.len-i: return false
-    let b=as_u32(s[i+1])
-    if (c==224 and b<160) or (c==237 and b>=160): return false
-    if (c==240 and b<144) or (c==244 and b>=144): return false
-    for j in 1..<n:
-      let x=as_u32(s[i+j])
-      if x<128 or x>191: return false
-    i+=n
-  return true
+  return base_validate(s)==as_u64(s.len)
 
 fn ja_scalar(s: Slice[u8], i: u32) -> u32:
-  facets no_gc, fuel
-  let c=as_u32(s[i])
-  if c<128: return c
-  let n=ja_width(c)
-  var cp=c & (as_u32(127)>>n)
-  for j in 1..<n:
-    cp=(cp<<6) | (as_u32(s[i+j])&63)
-  return cp
+  facets no_gc
+  return as_u32(base_scalar(s:,at:i))
 
 fn ja_encode(edit buf: Slice[u8], at, cp: u32) -> u32:
   facets no_gc, fuel
@@ -118,7 +96,7 @@ fn ja_hex(s: Slice[u8], a, b: u32) -> u32:
 fn ja_unicode(s: Slice[u8], edit cur: JaCursor) -> u32:
   facets no_gc, fuel
   let a=cur.pos+2
-  var end=a+4
+  var end=a
   var cp: u32=0
   if ja_byte(s:,i:a)==123:
     end=a+1
@@ -127,8 +105,10 @@ fn ja_unicode(s: Slice[u8], edit cur: JaCursor) -> u32:
     cp=ja_hex(s:,a:a+1,b:end)
     end+=1
   else:
+    if s.len-a<4: return JA_BAD
+    end=a+4
     cp=ja_hex(s:,a:,b:end)
-  if cp>=55296 and cp<=56319 and ja_byte(s:,i:end)==92 and ja_byte(s:,i:end+1)==117:
+  if cp>=55296 and cp<=56319 and s.len-end>=6 and ja_byte(s:,i:end)==92 and ja_byte(s:,i:end+1)==117:
     let low=ja_hex(s:,a:end+2,b:end+6)
     if low>=56320 and low<=57343:
       cp=65536+((cp-55296)*1024)+(low-56320)
@@ -152,6 +132,7 @@ fn ja_escape(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8]) -> u32:
     cp=ja_unicode(s:,edit cur:)
     if cp==JA_BAD: return 4
   else if c==120:
+    if s.len-i<3: return 3
     cp=ja_hex(s:,a:i+1,b:i+3)
     if cp==JA_BAD: return 3
     cur.pos=i+3

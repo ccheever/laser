@@ -1,0 +1,265 @@
+// Runs extend a vector with cutoff row and known length. Steps hold
+// kind, key, row or alternating place/value pairs, and the Set cache.
+fn os_key(h: Arena[u32], row: u32) -> u32:
+	if os_tag(h:,a:row)!=4: return 0
+	return os_at(h:,v:row,i:h[OS_KEY])
+
+fn os_step(edit h: Arena[u32], kind,key,data: u32) -> u32:
+	let s=os_alloc(edit h:,n:5)
+	h[s]=kind
+	h[s+1]=key
+	h[s+2]=data
+	return s
+
+fn os_merged(edit h: Arena[u32], s,row: u32) -> u32:
+	if h[s+3]==row: return h[s+4]
+	let pairs=h[s+2]
+	var next=row
+	let n=h[pairs]/2
+	for i in 0..<n:
+		let at=h[h[pairs+1]+2*i]
+		let val=h[h[pairs+1]+2*i+1]
+		if not os_equiv(h:,a:h[h[row+1]+at],b:val):
+			if next==row:
+				let length=h[row]
+				next=os_copy(edit h:,src:row,n:length,tag:4)
+			h[h[next+1]+at]=val
+	h[s+3]=row
+	h[s+4]=next
+	return next
+
+fn os_frame(edit h: Arena[u32], v,asked: u32) -> unit:
+	h[v+3]=0
+	if h[v]>=asked:
+		if h[v]>0:
+			h[v+3]=h[h[v+1]+h[v]-1]
+		else if h[OS_ORDER]==OS_NONE:
+			h[v+3]=OS_NONE
+	h[v+4]=h[v]
+
+fn os_run(edit h: Arena[u32], src,asked: u32) -> u32:
+	let v=os_alloc(edit h:,n:5)
+	if src!=0:
+		for i in 0..<3:
+			h[v+i]=h[src+i]
+	let _=os_frame(edit h:,v:,asked:)
+	return v
+
+fn os_clone(edit h: Arena[u32], v: u32) -> u32:
+	let r=os_alloc(edit h:,n:5)
+	let _=os_append(edit h:,v:r,src:v)
+	h[r+3]=h[v+3]
+	h[r+4]=h[v+4]
+	return r
+
+fn os_shown(h: Arena[u32], v,limit: u32) -> u32:
+	if h[OS_ORDER]!=OS_NONE: return os_min(a:h[v+4],b:limit)
+	return os_min(a:h[v],b:limit)
+
+fn os_refs(h: Arena[u32], v: u32) -> u32:
+	return h[v]+os_bit(h[OS_ORDER]!=OS_NONE and h[v+3]!=0)
+
+fn os_order(h: Arena[u32], a,b: u32) -> i32:
+	let col=h[OS_ORDER]
+	let cmp=os_cmp(h:,a:os_at(h:,v:a,i:col),b:os_at(h:,v:b,i:col))
+	if cmp==0: return os_cmp(h:,a:os_key(h:,row:a),b:os_key(h:,row:b))
+	if h[OS_DESC]!=0: return 0-cmp
+	return cmp
+
+fn os_key_cmp(h: Arena[u32], a,b:u32) -> i32:
+	let cmp=os_cmp(h:,a:os_key(h:,row:a),b:os_key(h:,row:b))
+	if cmp!=0 or h[OS_EXT]==0 or h[OS_SECOND]==OS_NONE: return cmp
+	let col=h[OS_SECOND]
+	return os_cmp(h:,a:os_at(h:,v:a,i:col),b:os_at(h:,v:b,i:col))
+
+fn os_compare(h: Arena[u32], row,x,mode:u32) -> i32:
+	if mode==0: return os_cmp(h:,a:os_key(h:,row:),b:x)
+	if mode==1: return os_order(h:,a:row,b:x)
+	return os_key_cmp(h:,a:row,b:x)
+
+// Match Rust's fixed iteration binary_search_by and partition_point.
+// In the partition case equal keys stay in the upper half.
+fn os_find(h: Arena[u32], v,n,x,mode: u32) -> OsPlace:
+	facets fuel
+	if n==0: return OsPlace(at:0,found:false,probes:0)
+	var base: u32=0
+	var size=n
+	var probes: u32=1
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		let cmp=os_compare(h:,row:h[h[v+1]+mid],x:,mode:)
+		if cmp<0 or (mode==0 and cmp==0): base=mid
+		size-=half
+		probes+=1
+	let cmp=os_compare(h:,row:h[h[v+1]+base],x:,mode:)
+	if cmp<0: base+=1
+	return OsPlace(at:base,found:cmp==0,probes:)
+
+fn os_flat(edit h: Arena[u32], v,s: u32) -> unit:
+	let key=h[s+1]
+	let kind=h[s]
+	let data=h[s+2]
+	let pos=os_find(h:,v:,n:h[v],x:key,mode:0)
+	h[82]+=pos.probes
+	let at=pos.at
+	let limit=h[OS_LIMIT]
+	let visible=os_bit(at<limit)
+	if kind==1 and not pos.found:
+		let cut=h[v+3]
+		if cut==OS_NONE and h[key]!=0: return
+		if cut!=0 and cut!=OS_NONE and os_cmp(h:,a:key,b:os_key(h:,row:cut))>0: return
+		let _=os_add(edit h:,v:,x:data)
+		let last=h[v]-1
+		let _=os_rotate(edit h:,v:,start:last,end:at)
+		h[83]+=1
+		h[85]+=visible
+		if h[v]>limit: h[87]+=visible
+	else if pos.found:
+		let p=h[v+1]+at
+		if kind==4:
+			let _=os_remove(edit h:,v:,i:at,swap:false)
+			h[87]+=visible
+			if h[v]>=limit: h[85]+=visible
+		else if kind==2 or kind==3:
+			h[83]+=1
+			var next=data
+			if kind==3:
+				let old=h[p]
+				next=os_merged(edit h:,s:,row:old)
+				if next==old: return
+			h[p]=next
+			h[86]+=visible
+
+fn os_within(edit h: Arena[u32], row,cut: u32) -> bool:
+	if cut==0: return true
+	h[82]+=1
+	return os_order(h:,a:row,b:cut)<=0
+
+fn os_place_projected(edit h: Arena[u32], v,from,next: u32) -> u32:
+	let known=h[v+4]
+	let cut=h[v+3]
+	let visible=from<known
+	var tail=from
+	if visible: tail=OS_NONE
+	var row=next
+	var to=OS_NONE
+	var slot=OS_NONE
+	if row!=0:
+		h[83]+=1
+		if os_within(edit h:,row:,cut:):
+			let pos=os_find(h:,v:,n:known,x:row,mode:1)
+			h[82]+=pos.probes
+			to=pos.at-os_bit(visible and from<pos.at)
+			if to<OS_MAX_WINDOW: slot=to
+	if visible:
+		if known==OS_MAX_WINDOW and slot>=255:
+			var best: u32=0
+			if to!=OS_NONE: best=row
+			var promote=OS_NONE
+			let bound=h[v]
+			for i in known..<bound:
+				h[82]+=1
+				let candidate=h[h[v+1]+i]
+				if best==0 or os_order(h:,a:candidate,b:best)<0:
+					if os_within(edit h:,row:candidate,cut:):
+						promote=i
+						best=candidate
+			if promote!=OS_NONE:
+				let promoted=os_remove(edit h:,v:,i:promote,swap:true)
+				h[84]+=1+os_bit(promote<h[v])
+				if row!=0:
+					let _=os_add(edit h:,v:,x:row)
+				row=promoted
+				to=OS_NONE
+				slot=255
+		if slot!=OS_NONE:
+			h[h[v+1]+from]=row
+			let _=os_rotate(edit h:,v:,start:from,end:slot)
+			if from<slot:
+				h[84]+=slot-from
+			else:
+				h[84]+=from-slot
+		else:
+			let _=os_rotate(edit h:,v:,start:from,end:known-1)
+			h[84]+=known-from-1
+			h[v+4]=known-1
+			tail=known-1
+	else if slot!=OS_NONE:
+		let end=os_min(a:known,b:255)
+		if tail!=OS_NONE:
+			h[h[v+1]+tail]=h[h[v+1]+end]
+			h[h[v+1]+end]=row
+			h[84]+=os_bit(end!=tail)
+		else if end<h[v]:
+			let displaced=h[h[v+1]+end]
+			h[h[v+1]+end]=row
+			let _=os_add(edit h:,v:,x:displaced)
+			h[84]+=1
+		else:
+			let _=os_add(edit h:,v:,x:row)
+		h[v+4]=end+1
+		let _=os_rotate(edit h:,v:,start:end,end:slot)
+		h[84]+=end-slot
+	if slot==OS_NONE:
+		if tail==OS_NONE:
+			if row!=0:
+				let _=os_add(edit h:,v:,x:row)
+		else if row!=0:
+			h[h[v+1]+tail]=row
+		else:
+			h[84]+=os_bit(tail+1<h[v])
+			let _=os_remove(edit h:,v:,i:tail,swap:true)
+	if to==OS_NONE: return OS_NONE
+	return slot
+
+fn os_projected(edit h: Arena[u32], v,s: u32) -> unit:
+	let key=h[s+1]
+	let kind=h[s]
+	var from=OS_NONE
+	let bound=h[v]
+	for i in 0..<bound:
+		h[82]+=1
+		let row=h[h[v+1]+i]
+		let k=h[h[row+1]+h[OS_KEY]]
+		if h[key]!=h[k]: continue
+		var same=true
+		let bytes=h[k]
+		for j in 0..<bytes:
+			if h[h[k+1]+j]!=h[h[key+1]+j]:
+				same=false
+				break
+		if same:
+			from=i
+			break
+	if kind==1 and from!=OS_NONE: return
+	if kind>=3 and from==OS_NONE: return
+	var next=h[s+2]
+	if kind==3:
+		let old=h[h[v+1]+from]
+		next=os_merged(edit h:,s:,row:old)
+		if next==old:
+			h[83]+=1
+			return
+	let before=os_shown(h:,v:,limit:h[OS_LIMIT])
+	let to=os_place_projected(edit h:,v:,from:,next:)
+	let after=os_shown(h:,v:,limit:h[OS_LIMIT])
+	let was=from<before
+	let now=to<after
+	h[86]+=os_bit(was and now)
+	if was!=now:
+		h[85]+=os_bit(now or before==after)
+		h[87]+=os_bit(was or before==after)
+
+fn os_apply(edit h: Arena[u32], v,steps: u32) -> unit:
+	let bound=h[steps]
+	for i in 0..<bound:
+		let s=h[h[steps+1]+i]
+		if h[OS_ORDER]==OS_NONE:
+			let _=os_flat(edit h:,v:,s:)
+		else:
+			let _=os_projected(edit h:,v:,s:)
+
+fn os_reset_cost(edit h: Arena[u32]) -> unit:
+	for i in 82..<88:
+		h[i]=0

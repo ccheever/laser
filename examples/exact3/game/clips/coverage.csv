@@ -4,23 +4,23 @@ game/clips/examples/clips_digest_wasm.rs,11,example,untouched,0,,Rust reference
 game/clips/examples/indexed_fixture.rs,13,example,untouched,0,,Rust reference
 game/clips/examples/indexed_run.rs,88,example,untouched,0,,Rust reference
 game/clips/examples/indexed_wasm.rs,9,example,untouched,0,,Rust reference
-game/clips/src/blend.rs,427,src,untouched,0,,Rust reference
-game/clips/src/clip.rs,709,src,untouched,0,,Rust reference
-game/clips/src/curves.rs,31,src,untouched,0,,Rust reference
-game/clips/src/frame.rs,156,src,untouched,0,,Rust reference
-game/clips/src/interpolation.rs,23,src,untouched,0,,Rust reference
+game/clips/src/blend.rs,427,src,partial,2,blend.lsrk,"Fade weights and winner. Rust holds the mixed clock, sampling and world updates."
+game/clips/src/clip.rs,709,src,partial,2,clip.lsrk curves.lsrk interpolation.lsrk,"Key checks, cubic bounds, frame packing, lookup and weighted mixing. Rust stores the draft and channels and runs the Data codec."
+game/clips/src/curves.rs,31,src,partial,2,curves.lsrk interpolation.lsrk,Packed and indexed sampling and weighted blending including empty-run and invalid-weight refusal. Rust carries the callback and converts records.
+game/clips/src/frame.rs,156,src,partial,2,frame.lsrk,Single run position and moving flag. Rust captures frames and maps blend distances.
+game/clips/src/interpolation.rs,23,src,partial,2,interpolation.lsrk,"K owns linear, cubic, rotation and the ignored-tangents branch. Differential covers normal mode. The adapter selects the development seed."
 game/clips/src/lib.rs,179,src,untouched,0,,Rust reference
-game/clips/src/library.rs,378,src,partial,2,library.lsrk,ClipId and SpaceId names only
-game/clips/src/motion.rs,256,src,untouched,0,,Rust reference
-game/clips/src/play.rs,443,src,untouched,0,,Rust reference
+game/clips/src/library.rs,378,src,partial,2,library.lsrk,"Name hashes, line and triangle selection and clamped weights. Rust stores, validates, sorts and serializes the library."
+game/clips/src/motion.rs,256,src,partial,2,motion.lsrk wide.lsrk,"K owns evaluation, refusal codes, seeds, construction and retargeting. Rust exposes Data and diagnostic fragments."
+game/clips/src/play.rs,443,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
 game/clips/src/refusal.rs,171,src,untouched,0,,Rust reference
-game/clips/src/sample.rs,152,src,untouched,0,,Rust reference
+game/clips/src/sample.rs,152,src,partial,2,sample.lsrk wide.lsrk,Clamped sample and exact two-limb cursor. Rust owns Sampled views and dispatch.
 game/clips/tests/alloc.rs,119,test,untouched,0,,Rust reference
 game/clips/tests/blends.rs,410,test,untouched,0,,Rust reference
 game/clips/tests/bounds.rs,302,test,untouched,0,,Rust reference
 game/clips/tests/clips.rs,589,test,untouched,0,,Rust reference
 game/clips/tests/common/indexed.rs,204,test,untouched,0,,Rust reference
-game/clips/tests/common/key_forms.rs,141,test,untouched,0,,Rust reference
+game/clips/tests/common/key_forms.rs,141,test,replayed,2,curves.lsrk interpolation.lsrk,All 384 sampled prefix blends plus raw invalid and four-entry cases. Unmodified tests exercise the indexed bridge.
 game/clips/tests/common/mod.rs,343,test,untouched,0,,Rust reference
 game/clips/tests/common/table.rs,304,test,untouched,0,,Rust reference
 game/clips/tests/cost.rs,104,test,untouched,0,,Rust reference

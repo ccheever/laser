@@ -1,9 +1,50 @@
 # exact-layout-grid in Laser K
 
-The [plan](PLAN.md) fixes the interface and ownership split. [Coverage](coverage.csv)
-distinguishes implementation from planned names. The tracked Rust paths are
-relative to the Exact3 workspace. Run `./check.sh` after sourcing the lane
-environment. Use `./check.sh bench` for the paired comparison.
+**Named lines reached native rung 3.** K owns the identifier grammar, template
+scanner, repeat expansion, area validation, hash table, occurrence lists,
+clone and merge, and all placement-string queries. K has 843 lines under
+`names/`. The other 15 Rust source files remain in use. In particular
+`auto_repeat_count` still computes the number of copies from the width in
+Rust. K expands and numbers the copies it receives. The two repeated-line
+tests exercise their name calls in K and are counted as partial.
+
+See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
+[launcher assignments](GROUPS.tsv) and [results](research.md).
+The table below gives the intended public names for all groups. Entries
+above `valid_name` are pending. The no-std prelude is internal Rust glue.
+
+## Reproduce
+
+From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
+The lane environment supplies defaults. Use the compiler and Exact3
+revisions in [evidence.json](evidence.json). The Rust tree selects its
+own toolchain. The checks need Python 3, Node, Clang, LLVM ar and an
+offline Cargo cache.
+
+| Command | Work |
+|---|---|
+| `./check.sh build` | Build the native library with Lean, then verify the join with vendored layout API and units. No Rust checkout required. |
+| `./check.sh` | Harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
+| `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
+
+The main check verifies the signatures of two known compiler failures
+recorded under `targets`. The table cannot compile for Wasm and the
+runtime's inline buffer disagrees with Pilot on tiny explicit byte budgets.
+The production owner uses unbounded arenas with an explicit logical limit
+on key bytes. The native ABI accepts slices up to i32::MAX elements.
+Calls beyond the adapter's representable sizes and cross-thread sharing
+are outside the evidence. Rust handles ABI messages, allocation of the
+generated session shell and temporary transfer buffers, string conversion,
+Debug formatting and the host handle's lifetime. Only the scratch overlay
+replaces the original named-line bodies. Generated bindings compile as a
+separate crate to preserve the unsafe-code ban.
+
+Harness code totals 1,167 lines in oracle/ excluding the 217-line Rust
+adapter, recorded data and generated files. This comprises 728 Rust, 361
+Python, 57 K and 21 JavaScript lines. The shell entry point is 11 lines.
+None count toward the port.
 
 ## Public interface
 

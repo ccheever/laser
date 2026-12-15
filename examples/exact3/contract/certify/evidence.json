@@ -1,0 +1,11 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "cargo run --offline --locked --example harvest -p contract-certify",
+    "$LASER verify lib.lsrk --lean",
+    "$LASER test vectors.lsrk"
+  ],
+  "replay": "3-arm parity test vectors.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 747.15 ms\n"
+}

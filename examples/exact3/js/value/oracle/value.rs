@@ -55,7 +55,7 @@ fn main() {
             name = std::str::from_utf8(a).unwrap();
             continue;
         }
-        if !matches!(op,1..=6|8..=11|13..=17) {
+        if !matches!(op,1..=6|8..=11|13..=18) {
             *missed.entry(op).or_insert(0) += 1;
             continue;
         }

@@ -1,0 +1,40 @@
+tactic	range	packed&0xfcfcfcfc	packed&0xfcfcfcf8
+tactic	opposites	top^2	top^1
+tactic	adjacency	(top&1)==(right&1)	(top&1)!=(right&1)
+tactic	identity	0x03020100	0x02030100
+attempts	duplicates	code==0 or (seen&mask)!=0: return -1	code==0 or (seen&mask)==9: return -1
+attempts	emptyTail	if attempt==0: return -1	if attempt==255: return -1
+attempts	separator	word: b", "	word: b","
+attempts	none	at: start+4)==text.len	at: start+4)!=text.len
+attempts	flipOrder	(code<<shift)	(code<<0)
+attempts	capacity	-2-as_i64(count)	-1-as_i64(count)
+ratio	identity	flags: 1, widthBits: 0	flags: 2, widthBits: 0
+ratio	lone	h=0x3f800000	h=0x40000000
+ratio	negative	bits>0x80000000	bits>=0x80000000
+ratio	repeated	if (flags&1)!=0: return bad	if (flags&1)==0: return bad
+ratio	slash	text[p]==47:	text[p]==58:
+ratio	css	s: b" / "	s: b"/"
+ratio	preferred	f32_from_bits(w)/f32_from_bits(h)	f32_from_bits(w)*f32_from_bits(h)
+ratio	natural	or ks_aspect_ratio_preferred(value)==0	and ks_aspect_ratio_preferred(value)==0
+ratio	content	and ks_aspect_ratio_preferred(value)!=0	or ks_aspect_ratio_preferred(value)!=0
+basis	order	return index	return index+1
+basis	name	if unit==0: return 0x7776	if unit==0: return 0x7775
+basis	screen	if screen:	if not screen:
+basis	minZero	return w|h	return w&h
+basis	maxZero	return w&h	return w|h
+basis	nan	if x!=x: return h	if x!=x: return w
+basis	width	(unit&1)==0	(unit&1)!=0
+length	pixelLimit	value>limit	value>=0.0
+length	zero	c>=49 and c<=57	c>=48 and c<=57
+length	px	pattern: b"px"	pattern: b"pt"
+length	doubleRound	num_css_f64(number)	num_css_f32(number)
+length	case	c+=32	c+=31
+length	suffix	if end-first<len:	if end-first<len+2:
+diagnostic	lock	op: 1, key: 0	op: 5, key: 0
+diagnostic	lineFeed	key: 10	key: 13
+diagnostic	short	pos+=written	pos=text.len
+diagnostic	dropped	completion>1	completion>2
+diagnostic	interrupt	if completion==1: return newline	if completion==1: return release
+diagnostic	failedFormat	if completion!=0: return release	if completion==0: return release
+diagnostic	unlock	op: 4, key: 0	op: 5, key: 0
+diagnostic	zeroWrite	written==0 or	written==10 or
