@@ -347,3 +347,13 @@ facade materializes Vec<String> only from those output spans. Duplicate
 vectors include the first and second tokens repeated at position three.
 Private tests cover corrupt ends, trailing bytes, short tables, short
 outputs and exact fit. The native Plan encoder writes the error strings.
+
+## Local network
+
+K requests the prompt callback, release store, acquire loads and
+acquire-release exchange separately. The host runs those operations
+on the original two atomics and uses Once for exclusion and poisoning.
+K decides when to request each operation, the next value and whether the
+fact moved. The collector runs launch_once twice, refuses a second
+callback, and compares all sixteen ordered report transitions. This
+tests the serialized protocol. No scheduler exploration was performed.

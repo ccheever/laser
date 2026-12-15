@@ -691,6 +691,74 @@ seam_request_surface(f: 4,method: b"GET",url: b"",name: b"world",admitted: b"sur
 seam_request_surface(f: 4,method: b"GET",url: b"",name: b"world",admitted: b"surface.read world\x0asurface.write world\x0asurface.read map",scope: b"surface.read map",scoped: true,restore: false,edit dst: buf.as_mut_slice())==4
 seam_request_surface(f: 4,method: b"GET",url: b"",name: b"world",admitted: b"surface.read world\x0asurface.write world\x0asurface.read map",scope: b"surface.read world\x0asurface.write other",scoped: true,restore: false,edit dst: buf.as_mut_slice())==3
 seam_request_surface(f: 6,method: b"GET",url: b"",name: b"world",admitted: b"surface.read world\x0asurface.write world\x0asurface.read map",scope: b"surface.read world\x0asurface.write other",scoped: true,restore: false,edit dst: buf.as_mut_slice())==2
+seam_local_network_state_parse(b"granted")==1
+seam_local_network_state_parse(b"prompt")==2
+seam_local_network_state_parse(b"denied")==3
+seam_local_network_state_parse(b"unknown")==4
+seam_local_network_state_parse(b"Unknown")==0
+seam_local_network_state_parse(b"")==0
+seam_local_network_state_parse(b"denied ")==0
+seam_local_network_origin_name(id: 1,edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"device")
+seam_local_network_origin_name(id: 2,edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"wake")
+seam_local_network_origin_name(id: 3,edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"tool")
+seam_local_network_origin_name(id: 4,edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"action")
+seam_local_network_origin_name(id: 5,edit dst: buf.as_mut_slice())==3 and gr_eq(a: buf.as_slice().take(3),b: b"app")
+seam_local_network_state_name(id: 1,edit dst: buf.as_mut_slice())==7 and gr_eq(a: buf.as_slice().take(7),b: b"granted")
+seam_local_network_state_name(id: 2,edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"prompt")
+seam_local_network_state_name(id: 3,edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"denied")
+seam_local_network_state_name(id: 4,edit dst: buf.as_mut_slice())==7 and gr_eq(a: buf.as_slice().take(7),b: b"unknown")
+seam_test_network(op: 1,value: 0,prior: 1,ask: true,result: 0,state: 4,prompts: true)
+seam_test_network(op: 0,value: 1,prior: 4,ask: false,result: 0,state: 4,prompts: true)
+seam_test_network(op: 0,value: 0,prior: 4,ask: false,result: 0,state: 1,prompts: false)
+seam_test_network(op: 2,value: 0,prior: 1,ask: false,result: 0,state: 1,prompts: false)
+seam_test_network(op: 4,value: 1,prior: 1,ask: false,result: 0,state: 1,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 1,ask: false,result: 1,state: 1,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 1,risk: true)==0
+seam_test_network(op: 4,value: 2,prior: 1,ask: false,result: 1,state: 2,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 2,ask: false,result: 2,state: 2,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 2,risk: true)==1
+seam_test_network(op: 4,value: 3,prior: 1,ask: false,result: 1,state: 3,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 3,ask: false,result: 3,state: 3,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 3,risk: true)==2
+seam_test_network(op: 4,value: 4,prior: 1,ask: false,result: 1,state: 4,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 4,ask: false,result: 4,state: 4,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 4,risk: true)==1
+seam_test_network(op: 4,value: 1,prior: 2,ask: false,result: 1,state: 1,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 1,ask: false,result: 1,state: 1,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 1,risk: true)==0
+seam_test_network(op: 4,value: 2,prior: 2,ask: false,result: 0,state: 2,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 2,ask: false,result: 2,state: 2,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 2,risk: true)==1
+seam_test_network(op: 4,value: 3,prior: 2,ask: false,result: 1,state: 3,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 3,ask: false,result: 3,state: 3,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 3,risk: true)==2
+seam_test_network(op: 4,value: 4,prior: 2,ask: false,result: 1,state: 4,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 4,ask: false,result: 4,state: 4,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 4,risk: true)==1
+seam_test_network(op: 4,value: 1,prior: 3,ask: false,result: 1,state: 1,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 1,ask: false,result: 1,state: 1,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 1,risk: true)==0
+seam_test_network(op: 4,value: 2,prior: 3,ask: false,result: 1,state: 2,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 2,ask: false,result: 2,state: 2,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 2,risk: true)==1
+seam_test_network(op: 4,value: 3,prior: 3,ask: false,result: 0,state: 3,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 3,ask: false,result: 3,state: 3,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 3,risk: true)==2
+seam_test_network(op: 4,value: 4,prior: 3,ask: false,result: 1,state: 4,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 4,ask: false,result: 4,state: 4,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 4,risk: true)==1
+seam_test_network(op: 4,value: 1,prior: 4,ask: false,result: 1,state: 1,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 1,ask: false,result: 1,state: 1,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 1,risk: true)==0
+seam_test_network(op: 4,value: 2,prior: 4,ask: false,result: 1,state: 2,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 2,ask: false,result: 2,state: 2,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 2,risk: true)==1
+seam_test_network(op: 4,value: 3,prior: 4,ask: false,result: 1,state: 3,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 3,ask: false,result: 3,state: 3,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 3,risk: true)==2
+seam_test_network(op: 4,value: 4,prior: 4,ask: false,result: 0,state: 4,prompts: false)
+seam_test_network(op: 3,value: 0,prior: 4,ask: false,result: 4,state: 4,prompts: false)
+seam_local_network_refusal(origin: 3,substitute: 0,launch: 4,risk: true)==1
 seam_test_codec(s: b"",expected: b"",valid: true)
 seam_test_codec(s: b"AQ==",expected: b"\x01",valid: true)
 seam_test_codec(s: b"A",expected: b"",valid: false)

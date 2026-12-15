@@ -16,6 +16,7 @@ fn main() {
     requests::harvest();
     requests::vocab();
     boundary::harvest();
+    boundary::network();
     boundary::codecs();
     state::harvest();
     state::access();

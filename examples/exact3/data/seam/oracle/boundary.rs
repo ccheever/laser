@@ -404,3 +404,38 @@ pub fn codecs() {
         );
     }
 }
+
+pub fn network() {
+    use local_network::*;
+    let states = [State::Granted, State::Prompt, State::Denied, State::Unknown];
+    for word in ["granted","prompt","denied","unknown","Unknown","", "denied "] {
+        println!("seam_local_network_state_parse({})=={}",lit(word),State::parse(word).map_or(0,|v|v as u32+1));
+    }
+    for origin in [CallOrigin::Device,CallOrigin::Wake,CallOrigin::Tool,CallOrigin::Action,CallOrigin::App] {
+        bytes(format!("seam_local_network_origin_name(id: {},edit dst: buf.as_mut_slice())",origin as u32+1),origin.word().as_bytes());
+    }
+    for value in states {
+        bytes(format!("seam_local_network_state_name(id: {},edit dst: buf.as_mut_slice())",value as u32+1),value.word().as_bytes());
+    }
+    launch_once(||true);
+    launch_once(||panic!("repeat launch"));
+    println!("seam_test_network(op: 1,value: 0,prior: 1,ask: true,result: 0,state: {},prompts: {})",fact() as u32+1,prompts());
+    for on in [true,false] {
+        launch(on);
+        println!("seam_test_network(op: 0,value: {},prior: 4,ask: false,result: 0,state: {},prompts: {})",on as u32,fact() as u32+1,prompts());
+    }
+    println!("seam_test_network(op: 2,value: 0,prior: 1,ask: false,result: {},state: 1,prompts: false)",prompts() as u32);
+    for prior in states {
+        for value in states {
+            report(prior);
+            let changed=report(value);
+            let n=fact() as u32+1;
+            println!("seam_test_network(op: 4,value: {},prior: {},ask: false,result: {},state: {n},prompts: false)",value as u32+1,prior as u32+1,changed as u32);
+            println!("seam_test_network(op: 3,value: 0,prior: {n},ask: false,result: {n},state: {n},prompts: false)");
+            let ans=Reach{origin:CallOrigin::Tool,substitute:None}.refusal(true);
+            let tag=match ans {None=>0,Some("person-required")=>1,Some("local network access is denied")=>2,_=>unreachable!()};
+            println!("seam_local_network_refusal(origin: 3,substitute: 0,launch: {n},risk: true)=={tag}");
+        }
+    }
+    launch(false);
+}

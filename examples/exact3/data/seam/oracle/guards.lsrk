@@ -89,3 +89,14 @@ fn seam_guard_offer() -> bool:
 	if seam_request_socket_offer(url: b"ws:",names: b"ab",ends: ends.as_slice(),edit bytes: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice().tail_mut(1))!=5: return false
 	if dst[0]!=0 or offsets[0]!=0: return false
 	return seam_request_socket_offer(url: b"ws:",names: b"ab",ends: ends.as_slice(),edit bytes: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice())==0
+
+fn seam_guard_network() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	if seam_local_network_state_name(id: 5,edit dst: buf.as_mut_slice())!=SEAM_NONE: return false
+	if seam_local_network_origin_name(id: 6,edit dst: buf.as_mut_slice())!=SEAM_NONE: return false
+	if seam_local_network_decode(255)!=4: return false
+	if seam_local_network_step(op: 4,phase: 0,value: 5,observed: 0)!=SEAM_NONE: return false
+	if seam_local_network_step(op: 4,phase: 0,value: 0,observed: 0)!=SEAM_NONE: return false
+	if seam_local_network_step(op: 2,phase: 1,value: 0,observed: 1)!=1: return false
+	return seam_test_network(op: 1,value: 0,prior: 4,ask: false,result: 0,state: 1,prompts: false)
