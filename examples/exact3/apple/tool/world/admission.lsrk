@@ -1,0 +1,95 @@
+// The two build stages must both refuse before include_bytes!.
+@export_abi
+pub fn at_world_magic(bytes: Slice[u8]) -> bool:
+	facets no_gc
+	return bytes.len>=13 and bytes.eq_at(0,b"EXASBND1") and bytes[8]!=0
+
+@export_abi
+pub fn at_world_verifier(ok: bool) -> bool:
+	facets no_gc
+	return ok
+
+// Zero refuses a bake. x86_64 has an ld platform but no shader target.
+@export_abi
+pub fn at_world_target(target: Slice[u8]) -> u32:
+	facets no_gc
+	if target.len==21 and target.eq_at(0,b"aarch64-apple-ios-sim"): return 1
+	if target.len==17 and target.eq_at(0,b"aarch64-apple-ios"): return 2
+	if target.len==20 and target.eq_at(0,b"aarch64-apple-darwin"): return 3
+	return 0
+
+@export_abi
+pub fn at_world_filename(index: u64, assets: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:, edit n:, s: b"world-")
+	at_world_number(edit d:, edit n:, v: index, radix: 10)
+	if assets: at_world_put(edit d:, edit n:, s: b".assets")
+	else: at_world_put(edit d:, edit n:, s: b".shaders")
+	return at_world_done(n:, limit: d.len, bad: false)
+
+@export_abi
+pub fn at_world_bake_target(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	let tag=at_world_target(s)
+	if tag==1: at_world_put(edit d:, edit n:, s: b"ios-sim")
+	else if tag==2: at_world_put(edit d:, edit n:, s: b"ios")
+	else if tag==3: at_world_put(edit d:, edit n:, s: b"macos")
+	else:
+		at_world_put(edit d:, edit n:, s: b"unsupported Apple target triple for world baking: ")
+		at_world_debug(edit d:, edit n:, s:)
+		at_world_put(edit d:, edit n:, s: b"; supported: aarch64-apple-ios-sim, aarch64-apple-ios, aarch64-apple-darwin")
+	return at_world_done(n:, limit: d.len, bad: tag==0)
+
+@export_abi
+pub fn at_world_bundle(asset, ok: bool, s, package, dest: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if asset:
+		if at_world_magic(s): return 0
+		at_world_put(edit d:, edit n:, s: b"pre-embed asset bundle verification failed for ")
+		at_world_put(edit d:, edit n:, s: package)
+	else:
+		if at_world_verifier(ok): return 0
+		at_world_put(edit d:, edit n:, s: b"pre-embed Metal shader verification failed for ")
+		at_world_put(edit d:, edit n:, s: package)
+		at_world_put(edit d:, edit n:, s: b" (")
+		at_world_put(edit d:, edit n:, s:)
+		at_world_byte(edit d:, edit n:, v: 41)
+	at_world_put(edit d:, edit n:, s: b" at ")
+	at_world_put(edit d:, edit n:, s: dest)
+	if asset: at_world_put(edit d:, edit n:, s: b" (expected EXASBND1)")
+	return at_world_done(n:, limit: d.len, bad: true)
+
+fn at_world_flag(edit d: Slice[u8], edit n: u32, s: Slice[u8]) -> unit:
+	facets fuel
+	if s.len!=0:
+		if n!=0: at_world_byte(edit d:, edit n:, v: 31)
+		at_world_put(edit d:, edit n:, s:)
+
+fn at_world_flags_split(s: Slice[u8], plain: bool, edit d: Slice[u8], edit n: u32) -> unit:
+	facets fuel
+	var start: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		var split=c==31
+		if plain: split=c==9 or c==10 or c==12 or c==13 or c==32
+		if split:
+			at_world_flag(edit d:, edit n:, s: s.take(i).tail(start))
+			start=i+1
+	at_world_flag(edit d:, edit n:, s: s.tail(start))
+
+@export_abi
+pub fn at_world_flags(encoded, plain, extra: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if encoded.len!=0: at_world_flags_split(s: encoded, plain: false, edit d:, edit n:)
+	else if at_world_trim(plain)!=0: at_world_flags_split(s: plain, plain: true, edit d:, edit n:)
+	var p: u32=0
+	while p<extra.len:
+		let end=at_world_end(s: extra, p:)
+		if end==0: return -4294967296
+		at_world_flag(edit d:, edit n:, s: extra.take(end).tail(p+4))
+		p=end
+	return at_world_done(n:, limit: d.len, bad: false)

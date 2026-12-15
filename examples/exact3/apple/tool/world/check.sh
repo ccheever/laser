@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ -n ${LANE_ROOT:-} ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
+fi
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_NET_OFFLINE=true
+export TMPDIR="${CARGO_TARGET_DIR:?}/${WORLD_WORK:-world}"
+if [[ -n ${KMUTATE_ROOT:-} ]]; then export TMPDIR="$CARGO_TARGET_DIR/mutant-world"; ulimit -t 40; fi
+mkdir -p "$TMPDIR"
+if [[ $(uname) == Darwin ]]; then
+    sdk=com.apple.pkg.CLTools_SDK_macOS_LMOS
+    location=$(pkgutil --pkg-info "$sdk" | awk '/^location:/ {print $2}') || location=
+    rel=$(pkgutil --files "$sdk" | awk '/SDKs\/MacOSX26[.0-9]*\.sdk$/ && !seen++ {print}') || rel=
+    if [[ -n $rel && -d "${location%/}/$rel" ]]; then
+        export AT_SDKROOT="${location%/}/$rel"
+    fi
+fi
+exec python3 -B oracle/check.py "$@"

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/world.rs,858,src,untouched,0,,planned
-apple/tool/src/build/world_audit.rs,592,src,untouched,0,,planned
-apple/tool/src/build/world_audit_tests.rs,330,test,untouched,0,,planned
-apple/tool/src/build/world_target.rs,58,src,untouched,0,,planned
-apple/tool/src/build/world_tests.rs,830,test,untouched,0,,planned
+apple/tool/src/build/world.rs,858,src,partial,1,archive.lsrk emit.lsrk headers.lsrk recipes.lsrk manifest.lsrk table.lsrk refusal.lsrk,Host retains staging and lock choices and product storage
+apple/tool/src/build/world_audit.rs,592,src,partial,2,admission.lsrk audit.lsrk sets.lsrk policy.lsrk bytes.lsrk escape.lsrk,Host supplies directory and manifest operations
+apple/tool/src/build/world_audit_tests.rs,330,test,replayed,2,oracle/harvest.rs,Seven original cases observed with ordered answers
+apple/tool/src/build/world_target.rs,58,src,complete,1,target.lsrk manifest.lsrk,Checked manifest and child continuations
+apple/tool/src/build/world_tests.rs,830,test,partial,1,oracle/observe.rs,Original tests ran with earlier archive driver
 apple/tool/tests/plant_life_world.rs,112,test,untouched,0,,planned
