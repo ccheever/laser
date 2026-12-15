@@ -1,0 +1,137 @@
+// Boundary tests complement the Rust vectors where only K exposes a
+// capacity, a scratch buffer, or a resumable callback cursor.
+pub fn test_plan_code_schema() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,14]=fixed_new()
+	var short: FixedArray[u8,13]=fixed_new()
+	let schema=b"\x00\x01\x01X\x00\x01\x01\x01\x01\x06enum:X"
+	if plan_write_check_code(data: schema, edit dst: short.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: schema, edit dst: dst.as_mut_slice())!=14: return false
+	if dst[0]!=1 or dst[1]!=1 or dst[2]!=6 or dst[4]!=0 or dst[5]!=1: return false
+	if plan_write_check_code(data: b"\x01\x00\x00\x01\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x01\x00\x00\x00\x01\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x01\x01X\x01\x01\x01\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x00\x01\x02\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x00\x01\x00\x04", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x00\x01\x00\x00x", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x00\x01\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x00\x01\x00\x01\x03u64", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x01\x01X\x00\x01\x00\x01\x05idx:Y", edit dst: dst.as_mut_slice())!=0: return false
+	if plan_write_check_code(data: b"\x00\x01\x01X\x01\x00\x01\x00\x01\x06enum:Y", edit dst: dst.as_mut_slice())!=0: return false
+	return plan_write_check_code(data: b"\x00\x00\x01\x00\x01\x05enum:", edit dst: dst.as_mut_slice())==0
+
+pub fn test_plan_code_cursor() -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var small: FixedArray[u32,1]=fixed_new()
+	var short: FixedArray[u64,5]=fixed_new()
+	var buffer: FixedArray[u64,6]=fixed_new()
+	let data=b"\x04\xff\x28"
+	if plan_code_decode(data:, pos: 4, edit dst: buffer.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_decode(data:, pos: 0, edit dst: short.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_decode(data:, pos: 3, edit dst: buffer.as_mut_slice())!=PLAN_BAD_CODE: return false
+	if plan_code_iter(data:, edit cursor: small.as_mut_slice(), edit dst: buffer.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_iter(data:, edit cursor: cursor.as_mut_slice(), edit dst: short.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_iter(data:, edit cursor: cursor.as_mut_slice(), edit dst: buffer.as_mut_slice())!=1: return false
+	if buffer[0]!=0 or buffer[1]!=4 or cursor[0]!=1 or cursor[1]!=0: return false
+	if plan_code_iter(data:, edit cursor: cursor.as_mut_slice(), edit dst: buffer.as_mut_slice())!=2: return false
+	if buffer[0]!=1 or cursor[0]!=2 or cursor[1]!=1: return false
+	if plan_code_iter(data:, edit cursor: cursor.as_mut_slice(), edit dst: buffer.as_mut_slice())!=0: return false
+	cursor[1]=0
+	cursor[0]=3
+	if plan_code_iter(data:, edit cursor: cursor.as_mut_slice(), edit dst: buffer.as_mut_slice())!=0: return false
+	let empty=small.as_slice()
+	if plan_code_validate(data:, offset: 0, len: 3, low: 0, high: 0, lengths: empty, pages: empty, edit dst: cursor.as_mut_slice())!=PLAN_INVALID: return false
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=1
+	ids[1]=3
+	ids[2]=4
+	ids[3]=7
+	for i in 0..<9:
+		if plan_code_paged(pages: ids.as_slice(), index: i)!=(i==1 or i==3 or i==4 or i==7): return false
+	return true
+
+pub fn test_plan_code_writer() -> bool:
+	facets no_gc, fuel
+	var state=plan_asm_new()
+	var dst: Arena[u8]=arena_new(5)
+	var labels: Arena[u64]=arena_new(8)
+	var patches: Arena[PlanCodePatch]=arena_new(8)
+	let label=plan_asm_label(edit state:, edit labels:)
+	let bad=plan_asm_label(edit state:, edit labels:)
+	if bad.index!=PLAN_NONE or state.labels!=1: return false
+	if plan_asm_place(state:, dst:, edit labels:, label: bad): return false
+	if plan_asm_simple(state:, edit dst:, op: 61): return false
+	if not plan_asm_jump(edit state:, edit dst:, edit patches:, label:): return false
+	if not plan_asm_place(state:, dst:, edit labels:, label:): return false
+	if plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	if state.finished or dst.len!=5 or dst.at(1)!=0: return false
+	var more: Arena[u8]=arena_new(0)
+	if plan_asm_jump(edit state:, edit dst: more, edit patches:, label:): return false
+	if more.len!=0 or state.patches!=1: return false
+	if plan_asm_finish(edit state:, edit dst: more, labels:, patches:): return false
+	if not more.push(4): return false
+	if plan_asm_finish(edit state:, edit dst: more, labels:, patches:): return false
+	state.labels=0
+	if plan_asm_finish(edit state:, edit dst: more, labels:, patches:): return false
+	state.labels=1
+	state.patches=0
+	return not plan_asm_finish(edit state:, edit dst: more, labels:, patches:)
+
+pub fn test_plan_code_frames() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,5]=fixed_new()
+	rows[1]=1
+	rows[2]=PLAN_NONE
+	rows[3]=1
+	var cursor: FixedArray[u32,5]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	let ids=short.as_slice()
+	let empty=ids.take(0)
+	let alias=b"\x07\x00\x00\x00\x00\x28"
+	let r=rows.as_slice()
+	if plan_read_code(rows: r, pool: b"", body: alias)!=PLAN_CODE_BAD_ROW: return false
+	if plan_is_literal(rows: r, pool: b"", body: alias)!=PLAN_INVALID: return false
+	if plan_frame_cut(arms: ids, parents: empty, reader: 0, owner: PLAN_NONE)!=PLAN_CODE_BAD_ROW: return false
+	if plan_frame_cut(arms: empty, parents: ids, reader: 0, owner: PLAN_NONE)!=PLAN_CODE_BAD_ROW: return false
+	if plan_frame_cut(arms: ids, parents: ids, reader: 0, owner: PLAN_NONE)!=PLAN_CODE_BAD_ROW: return false
+	if plan_owner_frames(arms: empty, owner: 0, region: 0, edit cursor: cursor.as_mut_slice())!=PLAN_INVALID: return false
+	cursor[0]=PLAN_NONE
+	if plan_read_code_in(rows: r, arms: empty, pool: b"", body: alias, region: 0, edit cursor: cursor.as_mut_slice())!=PLAN_INVALID: return false
+	cursor[0]=1
+	if plan_read_code_in(rows: r, arms: empty, pool: b"", body: alias, region: 0, edit cursor: cursor.as_mut_slice())!=PLAN_INVALID: return false
+	cursor[0]=PLAN_NONE
+	cursor[3]=1
+	if plan_read_code_in(rows: r, arms: empty, pool: b"", body: alias, region: 0, edit cursor: cursor.as_mut_slice())!=PLAN_INVALID: return false
+	var tiny: FixedArray[u32,1]=fixed_new()
+	if plan_owner_frames(arms: empty, owner: PLAN_NONE, region: 0, edit cursor: tiny.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_read_code_in(rows: r, arms: empty, pool: b"", body: alias, region: 0, edit cursor: tiny.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_order(rows: r, pool: b"", edit dst: tiny.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_order(rows: r, pool: b"", edit dst: cursor.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_order(rows: r, pool: b"\xff", edit dst: cursor.as_mut_slice())!=PLAN_BAD_CODE: return false
+	var buffer: FixedArray[u64,1]=fixed_new()
+	if plan_code_walk_export(rows: r, pool: b"", body: alias, edit dst: buffer.as_mut_slice())!=PLAN_NONE: return false
+	if plan_code_walk_export(rows: r, pool: b"\x28", body: alias, edit dst: buffer.as_mut_slice())!=3: return false
+	var seen: Arena[u64]=arena_new(8)
+	if plan_code_visit(edit seen:, index: 63)!=1 or plan_code_visit(edit seen:, index: 63)!=0: return false
+	return plan_code_visit(edit seen:, index: 64)==2
+
+pub fn test_plan_code_pages() -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u32,5]=fixed_new()
+	var buffer: FixedArray[u8,4]=fixed_new()
+	var page: FixedArray[u32,1]=fixed_new()
+	var view: FixedArray[u32,4]=fixed_new()
+	let ids=page.as_slice()
+	let empty=ids.take(0)
+	let r=res.as_slice()
+	if plan_code_key(pool: b"", rows: empty, slots: empty, resources: empty, args: empty, resource: 0, offset: 0, len: 0, edit result: buffer.as_mut_slice())!=-37: return false
+	if plan_code_key(pool: b"", rows: empty, slots: empty, resources: r, args: empty, resource: 0, offset: 0, len: 1, edit result: buffer.as_mut_slice())!=-37: return false
+	buffer[0]=77
+	if plan_code_key(pool: b"", rows: empty, slots: empty, resources: r, args: empty, resource: 0, offset: 0, len: 0, edit result: buffer.as_mut_slice())!=5 or buffer[0]!=77: return false
+	let body=b"\x08\x00\x00\x00\x00\x30\x10\x00\x00\x00\x26\x00\x00\x0c\x00\x00\x21\x3a\x28"
+	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: empty, types: empty, fields: empty, edit dst: view.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: r, types: empty, fields: empty, edit dst: view.as_mut_slice())!=PLAN_INVALID: return false
+	if plan_code_project(data: body, derive: true, index: 0, rows: empty, pages: ids, resources: r, types: empty, fields: empty, edit dst: view.as_mut_slice())!=0: return false
+	var short: FixedArray[u32,3]=fixed_new()
+	return plan_code_project(data: body, derive: true, index: 0, rows: empty, pages: ids, resources: r, types: empty, fields: empty, edit dst: short.as_mut_slice())==PLAN_INVALID

@@ -6,7 +6,9 @@ mkdir -p "$TMPDIR"
 export TMPDIR=$(cd "$TMPDIR" && pwd)
 export CARGO_TARGET_DIR=$(dirname "$TMPDIR")
 if [[ ${1:-} != build ]]; then
-    export RUST_TREE=$(cd "${RUST_TREE:?}" && pwd)
+    : "${RUST_TREE:?}"
+    RUST_TREE=$(cd "$RUST_TREE" && pwd)
+    export RUST_TREE
     export PLAN_RUSTC="${RUSTC:-$(command -v rustc)}"
 fi
 exec python3 "$here/oracle/check.py" "$@"

@@ -82,7 +82,8 @@ fn project(p: &Plan, data: &[u8], derive: Option<usize>) -> Option<PageProjectio
         &mut dst,
     )
     .unwrap();
-    ok.then_some(PageProjection {
+    assert!(ok <= 1, "invalid page projection reference");
+    (ok == 1).then_some(PageProjection {
         resource: dst[0] as _,
         field: dst[1] as _,
         item: TypesId(dst[2]),

@@ -21,7 +21,7 @@ def replace_methods(original):
     assert len(forwarding)==29,forwarding
     return 'impl Asm {\n'+'\n'.join(forwarding)+'\n}\n'
 
-def prepare(run,work,rust):
+def copy_reference(work,rust):
     tree=work/"overlay"
     # A regular copy keeps every source and build out of the reference tree.
     if not tree.exists():
@@ -29,6 +29,32 @@ def prepare(run,work,rust):
         def ignore(folder,names):
             return [n for n in names if n in {".git","target"} or (Path(folder)/n)==target]
         shutil.copytree(rust,tree,symlinks=True,ignore=ignore)
+    return tree
+
+def runtime(run,work,tree,label):
+    tests=tree/"plan/tests"
+    module=tests/"code_vectors"
+    module.mkdir()
+    for file in ("vectors.rs","pages.rs","graph.rs"):
+        shutil.copyfile(here.parent/file,module/file)
+    probe=tests/"plan_code_audit.rs"
+    shutil.copyfile(here.parent/"audit.rs",probe)
+    answers=work/label
+    answers.mkdir()
+    os.environ["PLAN_ANSWERS"]=str(answers)
+    log=run(3,"cargo","test","--offline","--locked","--release","-p","exact-plan","--test","plan_code_audit",
+            cwd=tree,log=label+".log")
+    assert "2 passed; 0 failed" in log
+    expected={f.name for f in work.glob("*.bin")}-{"layout.bin","schema.bin"}
+    assert {f.name for f in answers.glob("*.bin")}==expected
+    for name in expected:
+        assert (answers/name).read_bytes()==(work/name).read_bytes(),name
+    probe.unlink()
+    shutil.rmtree(module)
+    return len(expected)
+
+def prepare(run,work,rust):
+    tree=copy_reference(work,rust)
     plan=tree/"plan"
     for name in ["asm","bytecode","unsettled"]:
         path=plan/"src"/(name+".rs")

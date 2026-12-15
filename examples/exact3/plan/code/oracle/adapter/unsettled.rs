@@ -16,6 +16,7 @@ impl Plan {
     }
     pub fn read_code<'a>(&'a self, code: &'a [u8]) -> (&'a [u8], Option<Option<ArmsId>>) {
         let i = k::plan_read_code(&rows(self), &self.code, code).unwrap();
+        assert_ne!(i, u32::MAX - 1, "invalid alias body");
         self.derives
             .get(i as usize)
             .map_or((code, None), |d| (self.code(d.body), Some(d.owner)))
@@ -53,6 +54,7 @@ impl Plan {
     pub fn frame_cut(&self, reader: Option<ArmsId>, owner: Option<ArmsId>) -> Option<u32> {
         let parents: Vec<_> = self.regions.iter().map(|r| index(r.arm)).collect();
         let n = k::plan_frame_cut(&arms(self), &parents, index(reader), index(owner)).unwrap();
+        assert_ne!(n, u32::MAX - 1, "invalid frame reference");
         (n != u32::MAX).then_some(n)
     }
     pub(crate) fn validate_unsettled(&self) -> Result<(), PlanError> {
@@ -84,7 +86,7 @@ fn frames_in<T>(
             0 => return Some((cursor[0], &frames[..cursor[1] as usize])),
             1 => answer = region(&frames[cursor[4] as usize]).unwrap_or(u32::MAX),
             2 => return None,
-            _ => unreachable!(),
+            _ => panic!("invalid alias or frame reference"),
         }
     }
 }

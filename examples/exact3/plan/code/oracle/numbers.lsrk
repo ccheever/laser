@@ -20,3 +20,14 @@ pub fn test_plan_code_numbers() -> bool:
 					if dst[j]!=data[p+j]: return false
 			p+=n
 	return true
+
+pub fn test_plan_code_numeric() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8,3]=fixed_new()
+	var exact: FixedArray[u8,4]=fixed_new()
+	if plan_code_number(bits: 0xbff0000000000000, literal: true, edit dst: short.as_mut_slice())!=-1: return false
+	if plan_code_number(bits: 0xbff0000000000000, literal: true, edit dst: exact.as_mut_slice())!=4: return false
+	if exact[0]!=40 or exact[3]!=41: return false
+	if plan_code_number(bits: 0x7ff0000000000000, literal: false, edit dst: short.as_mut_slice())!=-1: return false
+	if plan_code_number(bits: 0x7ff8000000000001, literal: false, edit dst: short.as_mut_slice())!=3: return false
+	return short[0]==78 and short[1]==97 and short[2]==78

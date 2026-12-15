@@ -1,3 +1,7 @@
+// A five-word projection cannot have this many rows. Keep a bad borrow
+// distinguishable from an absent alias or inaccessible frame.
+const PLAN_CODE_BAD_ROW: u32=4294967294
+
 // Synchronous projections, five u32s per derive in the order
 // offset, len, owner, unsettled, ty. No slice survives the call.
 @export_abi
@@ -31,6 +35,7 @@ pub fn plan_read_code(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
 	for i in 0..<64:
 		let next=plan_code_next_alias(rows:, pool:, body:, current:)
 		if next==PLAN_NONE: break
+		if not plan_code_fit(span: plan_code_derive(rows:, index: next), limit: pool.len): return PLAN_CODE_BAD_ROW
 		current=next
 	return current
 
@@ -41,11 +46,11 @@ pub fn plan_read_code(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
 @export_abi
 pub fn plan_owner_frames(arms: Slice[u32], owner, region: u32, edit cursor: Slice[u32]) -> u32:
 	facets no_gc
-	if cursor.len<5: return 2
+	if cursor.len<5: return PLAN_INVALID
 	if owner==PLAN_NONE:
 		cursor[1]=0
 		return 0
-	if owner>=arms.len: return 2
+	if owner>=arms.len: return PLAN_INVALID
 	if cursor[3]!=0:
 		cursor[3]=0
 		if region==arms[owner]: return 0
@@ -59,9 +64,12 @@ pub fn plan_owner_frames(arms: Slice[u32], owner, region: u32, edit cursor: Slic
 @export_abi
 pub fn plan_read_code_in(rows, arms: Slice[u32], pool, body: Slice[u8], region: u32, edit cursor: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if cursor.len<5: return 2
+	if cursor.len<5: return PLAN_INVALID
+	if cursor[0]!=PLAN_NONE and cursor[0]>=rows.len/5: return PLAN_INVALID
+	if cursor[3]!=0 and cursor[0]==PLAN_NONE: return PLAN_INVALID
 	while true:
 		if cursor[3]==0:
+			if cursor[0]!=PLAN_NONE and not plan_code_fit(span: plan_code_derive(rows:, index: cursor[0]), limit: pool.len): return PLAN_INVALID
 			let next=plan_code_next_alias(rows:, pool:, body:, current: cursor[0])
 			if next==PLAN_NONE: return 0
 			if cursor[2]>=64: return 2
@@ -78,9 +86,10 @@ pub fn plan_frame_cut(arms, parents: Slice[u32], reader, owner: u32) -> u32:
 	var arm=reader
 	var cut: u32=0
 	while arm!=owner:
-		if arm>=arms.len or cut>=arms.len: return PLAN_NONE
+		if arm==PLAN_NONE: return PLAN_NONE
+		if arm>=arms.len or cut>=arms.len: return PLAN_CODE_BAD_ROW
 		let region=arms[arm]
-		if region>=parents.len: return PLAN_NONE
+		if region>=parents.len: return PLAN_CODE_BAD_ROW
 		arm=parents[region]
 		cut+=1
 	return cut
@@ -134,7 +143,7 @@ fn plan_code_visit(edit seen: Arena[u64], index: u32) -> u32:
 	seen[word]=old|mask
 	return 1
 
-fn plan_code_walk_body(rows: Slice[u32], data: Slice[u8], literal: bool, edit seen: Arena[u64], edit stack: Arena[u32], edit result: Arena[PlanInstruction]) -> u32:
+fn plan_code_walk_body(pool_size: u32, rows: Slice[u32], data: Slice[u8], literal: bool, edit seen: Arena[u64], edit stack: Arena[u32], edit result: Arena[PlanInstruction]) -> u32:
 	facets no_gc, fuel
 	var r=plan_reader_new()
 	while r.pos<data.len:
@@ -151,7 +160,9 @@ fn plan_code_walk_body(rows: Slice[u32], data: Slice[u8], literal: bool, edit se
 			else:
 				let visit=plan_code_visit(edit seen:, index:)
 				if visit==2: return PLAN_CAPACITY
-				if visit==1 and not stack.push(index): return PLAN_CAPACITY
+				if visit==1:
+					if not plan_code_fit(span: plan_code_derive(rows:, index: index), limit: pool_size): return PLAN_INVALID
+					if not stack.push(index): return PLAN_CAPACITY
 		else:
 			if literal and ins.op>5 and ins.op!=40: return PLAN_BAD_CODE
 		if not literal and not result.push(ins): return PLAN_CAPACITY
@@ -161,16 +172,15 @@ fn plan_code_walk(rows: Slice[u32], pool, body: Slice[u8], literal: bool, edit r
 	facets no_gc, fuel
 	var stack: Arena[u32]=arena_new(0)
 	var seen: Arena[u64]=arena_new(0)
-	let initial=plan_code_walk_body(rows:, data: body, literal:, edit seen:, edit stack:, edit result:)
+	let initial=plan_code_walk_body(pool_size: pool.len, rows:, data: body, literal:, edit seen:, edit stack:, edit result:)
 	if initial!=0: return initial
 	while stack.len>0:
 		let n=stack.len
 		let index=stack.at(n-1)
 		stack.pop()
 		let span=plan_code_derive(rows:, index:)
-		if not plan_code_fit(span:, limit: pool.len): return PLAN_BAD_CODE
 		let tail=pool.tail(span.offset)
-		let status=plan_code_walk_body(rows:, data: tail.take(span.len), literal:, edit seen:, edit stack:, edit result:)
+		let status=plan_code_walk_body(pool_size: pool.len, rows:, data: tail.take(span.len), literal:, edit seen:, edit stack:, edit result:)
 		if status!=0: return status
 	return PLAN_OK
 
@@ -196,6 +206,7 @@ pub fn plan_code_walk_export(rows: Slice[u32], pool, body: Slice[u8], edit dst: 
 	var result: Arena[PlanInstruction]=arena_new(0)
 	let status=plan_bytecode_transitive_instructions(rows:, pool:, body:, edit result:)
 	if status!=0: return PLAN_NONE
+	if result.len>PLAN_NONE/6: return PLAN_NONE
 	if result.len>dst.len/6: return result.len
 	for i in 0..<result.len:
 		let ins=result.at(i)

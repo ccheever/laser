@@ -12,6 +12,8 @@ src = oracle.parent
 release = Path(env["CARGO_TARGET_DIR"])/"release"
 results = dict(host=platform.platform(), ok=False, rungs={"1":[],"2":[],"3":[]})
 def pin(name, variable, directory):
+    if variable=="LASER_COMMIT" and variable in env:
+        return env[variable]
     if env.get("KPORT"):
         path=Path(env["KPORT"])/(name+"-pin")
         if path.is_file():
@@ -56,7 +58,7 @@ def run(rung,*cmd,cwd=work,fail=None,log=None):
     return s
 
 def rustc(name,*args):
-    deps=sorted(set(p.parent for p in release.rglob("*.rlib")))
+    deps=[release/"deps"]
     run(2,env["PLAN_RUSTC"],"--edition=2021","-Copt-level=3","-Cpanic=abort","-Ccodegen-units=1","-Clto=thin",
         oracle/(name+".rs"),"--extern","exact_plan="+str(release/"libexact_plan.rlib"),
         *["-Ldependency="+str(d) for d in deps],*args,"-o",name)
@@ -130,11 +132,17 @@ def main():
     env["STDLIB_INDEX"]=str(len(json.loads((rust/"plan/tables/format.json").read_bytes())["enums"]))
     rustc("vectors")
     run(2,"./vectors")
+    assert sorted(f.name for f in work.glob("*.bin"))==sorted(f.name for f in (oracle/"vectors").glob("*.bin"))
+    for f in work.glob("*.bin"):
+        assert f.read_bytes()==(oracle/"vectors"/f.name).read_bytes(),f.name
     (work/"portable.lsrk").write_text(portable)
     run(1,laser,"verify","portable.lsrk","--target=wasm32","--lean","--json")
     run(1,laser,"build","portable.lsrk","--target=wasm32","--release","--lean","-o","portable.wasm")
     results["wasm_steps"]=int(run(2,"node",oracle/"wasm.js"))
     code,numbers=libraries(shared)
+    env["PLAN_OWNER"]=str(work/"ownerabi/owner.rs")
+    run(2,env["PLAN_RUSTC"],"--edition=2021",oracle/"owner.rs","-L.","-lstatic=owner","-o","test_owner")
+    run(2,"./test_owner")
     tests=code+join("generate")
     from schema import count_vectors
     results["vectors"]={}
@@ -145,7 +153,7 @@ def main():
             numbers+=embed(f.stem,data)
         elif f.stem!="layout":
             tests+=embed(f.stem,data)
-    tests+=join("oracle/replay","oracle/graph","oracle/pages")
+    tests+=join("oracle/replay","oracle/graph","oracle/pages","oracle/limits")
     numbers+=join("oracle/numbers")
     for name,source in [("test",tests),("numbers",numbers)]:
         (work/(name+".lsrk")).write_text(source)
@@ -177,7 +185,8 @@ def main():
         results["rungs"]["2"][-1]["mutation"]=line
     assert not failures,failures
     results["mutations_rejected"]=len((oracle/"mutations.tsv").read_text().splitlines())
-    from adapter.overlay import prepare
+    from adapter.overlay import prepare,copy_reference,runtime
+    results["stock_streams"]=runtime(run,work,copy_reference(work,rust),"stock-answers")
     tree=prepare(run,work,rust)
     for path in [rust,tree]:
         for crate in ["exact-plan","exact-plan-analysis"]:
@@ -187,12 +196,15 @@ def main():
             total=[sum(map(int,col)) for col in zip(*counts)]
             assert total==([164,3] if crate=="exact-plan" else [28,0]),total
             results["rungs"]["3"][-1].update(passed=total[0],ignored=total[1])
+    results["overlay_streams"]=runtime(run,work,tree,"k-answers")
     with (src/"coverage.csv").open() as f:
         rows=list(csv.DictReader(f))
     assert len(rows)==len({r["rust_path"] for r in rows})==4
     for row in rows:
         assert (rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
     results["files"]={r["rust_path"]:3 for r in rows}
+    assert results["compiler_pin"]==pin("compiler","LASER_COMMIT",Path(laser).resolve().parent)
+    assert results["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     results["ok"]=True
 
 try:
