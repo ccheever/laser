@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 778 lines of oracle code include the Rust observers, K replay driver,
+Its 1,186 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -53,3 +53,25 @@ returns all type keys used at the first mismatch. A short key output
 reports the full count for retry. The simulation caller creates and
 steps the histories. The group check also records the real Rust scratch
 tests. Rust still executes arbitrary user callbacks in those traces.
+
+## Resources and capability boundaries
+
+Resources currently specialize on one u32 payload per schema slot, as
+in the Counter game. Open a GcResourceSlot with gc_resources_new and
+two zeroed u64 loans. Reserve three words per retained version and one
+word per simultaneous borrower. Keep these pools private to that slot.
+Capture and restore use pinned handles. Drop each capture once via
+gc_resource_release. A shared version detaches on the first write.
+Read or mutable access returns a unique ticket. Use gc_resource_return
+to end it. Mutable access refuses content and frozen worlds. Hash after
+releasing the writer. K hashes the presence byte and canonical word
+with game/data's length-prefixed SipHash and invalidates the digest on
+change. A content owner supplies its sealed digest on replacement.
+
+gc_world_boundary borrows all capabilities, preserving the previous
+read-only setting. Pass a stable registration-order vector of hook bits
+to gc_world_next_hook. Complete each requested call once with
+gc_world_hook_result. A refusal immediately restores the caller's mode
+and releases the list. No hooks remain when the next index is u32 max
+and taken is false. The fixture executes the Probe and Dropper behavior.
+Arbitrary capability code needs a separate specialization.

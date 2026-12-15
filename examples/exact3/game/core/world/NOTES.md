@@ -53,3 +53,26 @@ open traits and callbacks. No K call falls through to Rust.
 arm. All seven native tests and both Wasm traces passed, and the 43
 seeded changes each failed a test. Lean approved 88/251 production
 sites per target. The remaining 163 checks still run.
+
+## Versioned resource and hook slice
+
+[observed] The Rust fixture macro required CARGO_PKG_NAME in the
+standalone recorder. The first clock probe attempted an unavailable
+Hasher.u32 method (E0599). The recorder now queries each registered
+rate and dt from World directly. The three boundary tests yielded
+27 ordered hook, history and release events. A separate input stream
+covers 15 rates and 972 resource actions, including two dereferences
+of one writer, reads held across a write request, writes while frozen,
+restore and stale version handling. The real game checks cached and
+uncached hashes. K compares its resource digest to the Rust encoder
+and hasher, including when a value is absent. The K library also
+preserves the prior freeze state across hook failure. It does not
+execute arbitrary Rust trait implementations.
+
+[observed] The initial release mutation was ambiguous in two places
+(`AssertionError: ('drop', 'pool[at]-=1')`). Targeting the final
+release separately from detachment made the edit unique. All 34
+resource mutations failed tests. The first manual Wasm comparison
+used the staging-only driver with no scratch export and returned
+`TypeError: run is not a function`. Rebuilding with the matching
+drivers passed all three traces. check.sh builds both from source.
