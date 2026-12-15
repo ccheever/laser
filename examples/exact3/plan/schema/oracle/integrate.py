@@ -35,3 +35,6 @@ def integrate(run, work, rust, src):
         log=run(3,'cargo','test','--offline','--locked','-p',crate,cwd=root)
         (work/(crate+'.log')).write_text(log)
         print('\n'.join(x for x in log.splitlines() if 'test result:' in x))
+    run(3,'rustc','--edition=2021','--test',src/'oracle/boundary.rs',
+        '-L.','--extern=schema_rows='+str(work/'libschema_rows.rlib'),'-o','boundary')
+    run(3,'./boundary')

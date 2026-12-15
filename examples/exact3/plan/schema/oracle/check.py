@@ -91,6 +91,7 @@ def harvest(bench=False):
         return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
     vectors = run(2,'./harvest')
+    assert vectors.encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
     assert stock
     from validate import validate
     report['schema_variants'] = validate(run, work, rust, stock)
@@ -150,6 +151,11 @@ def main():
         run(1,'./emit')
         wasm = run(1,'node',src/'oracle/wasm.js')
         report['wasm_matched_bytes'] = dict(re.findall(r'([\w.]+) matched (\d+)',wasm))
+    outputs=json.loads((src/'oracle/outputs.json').read_text())
+    assert len(outputs)==3
+    for name,digest in outputs.items():
+        assert hashlib.sha256((work/name).read_bytes()).hexdigest()==digest,name
+    report['output_sha256']=outputs
     from layout import audit, projections
     report['layout'] = audit(src,work)
     typed = (work/'typed.lsrk').read_text()
@@ -169,10 +175,22 @@ def main():
         return
     vectors, row_vectors = harvest().split('// rows')
     row_vectors, meta = row_vectors.split('// metadata')
-    replay('generation',generator+'\n'+join('oracle/small'),[
+    replay('generation',generator+'\n'+join('oracle/small','oracle/descriptor_limits'),[
         ('s[version]!=55','s[version]!=54'),('48+plan_schema_width(tag)','49+plan_schema_width(tag)'),
         ('Operand::Idx(', 'Operand::Enum('),('StdlibDefault::Number(f64::MAX)','StdlibDefault::Number(0.0)'),
         ('group==5 and ext','group==5 and not ext'),('wire==index','wire!=index')])
+    # Additional native executable probes cover all short writes without
+    # repeating the expensive capacity sweep in the interpreter.
+    from capacity import capacity
+    from refusals import validation_cases
+    extra=validation_cases()+'\n'+'\n'.join(capacity(n) for n in ['constants','typed','rust','vocab'])
+    probes=re.findall(r'^pub fn (test_\w+)\(',extra,re.M)
+    entry='pub fn main() -> u32:\n\tfacets no_gc, fuel\n'
+    entry+=''.join(f'\tif not {name}(): return {i+1}\n' for i,name in enumerate(probes))+'\treturn 0\n'
+    (work/'limits.lsrk').write_text(generator+'\n'+join('oracle/small')+'\n'+extra+'\n'+entry)
+    run(2,laser,'build','limits.lsrk','--exe','limits')
+    assert run(2,'./limits').strip()=='0'
+    report['native_limit_tests']=len(probes)
     replay('metadata',generator+'\n'+join('oracle/metadata_test')+'\n'+meta,[])
     if sys.argv[1:]==['meta']: return
     replay('projections',rows+'\n'+projections(work),[])
@@ -198,6 +216,7 @@ def main():
     report['schema_inputs']=dict(accepted=2,rejected=len(report['schema_variants'])-2)
     report['adapter'] = 'oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests'
     report['pins_sha256'] = {p:hashlib.sha256((rust/p).read_bytes()).hexdigest() for p in report['files']}
+    report['rust_lines']={p:(rust/p).read_bytes().count(b'\n') for p in report['files']}
     report['compiler_sha256'] = hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     report['ok'] = True
 

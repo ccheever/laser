@@ -53,7 +53,7 @@ fn row_width(t: &Table) -> usize {
     let tags: Vec<_> = t
         .fields
         .iter()
-        .map(|f| k::plan_schema_codec(f.codec.as_bytes()).unwrap() as u8)
+        .map(|f| u8::try_from(k::plan_schema_codec(f.codec.as_bytes()).unwrap()).unwrap())
         .collect();
     k::plan_schema_row_width(&tags).unwrap() as usize
 }
