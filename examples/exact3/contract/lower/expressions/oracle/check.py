@@ -132,6 +132,13 @@ from adapter.run import integrate,bench
 if mode==['bench']:
     bench(work,run,flags)
     sys.exit(0)
+run('generated_lib','rustc','--edition=2021','--crate-name=cl_ffi','--crate-type=rlib','-O',
+    '-L','.','-lstatic=expressions','abi/expressions.rs','-o','libgenerated.rlib')
+run('generated_build',*flags,oracle/'generated.rs','-L','.','--extern','cl_ffi=libgenerated.rlib')
+generated=run('generated','./generated')
+print(generated,flush=True)
+accepted,refused=map(int,re.search(r'(\d+) accepted, (\d+) refused',generated).groups())
+assert accepted+refused==1_000_000
 verify=run('verify',laser,'verify','expressions.lsrk','--lean')
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 suite=(prefix+body+'\n'+tests).replace('pub fn test_cl_expressions_', '@export_abi\npub fn test_cl_expressions_')
@@ -155,6 +162,7 @@ ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env
         vectors_sha256=hashlib.sha256(stored.read_bytes()).hexdigest(),
         rung1=dict(commands=['laser '+native,'laser verify expressions.lsrk --lean'],approved=approved,residual=sites-approved),
         rung2=dict(commands=[command_line,'rustc -O harvest.rs && ./harvest','laser test parity.lsrk','laser test fault.lsrk','laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],vectors=counts,tests=passed,wasm_tests=total,mutations_refused=len(faults)))
+ev['rung2']['generated_static_values']=dict(command='rustc -O oracle/generated.rs && ./generated',seed=1243,accepted=accepted,refused=refused)
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
     ev['rung3']=integrate(work,run)

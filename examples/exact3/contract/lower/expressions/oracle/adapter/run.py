@@ -170,6 +170,7 @@ impl FnBudget {
         self.expressions_body(asm.finish())
     }
 
+    /// Intern a complete body assembled by the K evaluation adapter.
     pub fn expressions_body(&mut self, bytes:Vec<u8>) -> Code {
 ''')
     path=lower/'asserts.rs'
