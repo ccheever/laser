@@ -11,7 +11,7 @@ js/ibex/src/runtime.rs,112,src,partial,3,runtime.lsrk,K signature cursor and typ
 js/ibex/src/tests.rs,1237,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
 js/ibex/src/turn_host.rs,197,src,partial,3,turn_host.lsrk,K binding slot and callback and install and pump protocol. Rust projects guest handles
 js/ibex/src/web_events.rs,831,src,partial,3,web_events.lsrk,K polls and snapshot decisions and abort reentry and commit order. Rust heap slots and DOM callbacks
-js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and reply growth and charging. Rust owns Plan data and guest conversion
+js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and root cursor and reserve and growth and charging. Rust owns Plan data and guest conversion
 js/ibex/src/wire/string_tests.rs,128,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
 js/ibex/src/wire/strings.rs,130,src,complete,3,strings.lsrk,K frame sizing and reservation and encoding. Caller lends storage
 js/ibex/tests/burst_and_pay_for_use.rs,1223,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases

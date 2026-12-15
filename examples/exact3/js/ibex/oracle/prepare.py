@@ -49,6 +49,8 @@ def adapt(abi):
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
+    change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
+                   for expr in ['items.len()','fields.len()','count']])
     replace_bodies('typed')
     replace_bodies('response')
     engine()

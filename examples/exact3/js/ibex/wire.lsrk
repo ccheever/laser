@@ -102,3 +102,33 @@ pub fn ibx_index(index: u64, edit buf: Slice[u8]) -> u32:
 		v=v/10
 		if v==0: return 19-i
 	return 0
+
+// Caller retains the root base. The current argument is addressed by
+// index so collections may move every previously decoded value.
+// 1 decode, 2 root, 3 check trailing bytes, 4 collect and pop,
+// 5 unwind to base, 6 bad arity before the first root.
+@export_abi
+pub fn ibx_args(edit cursor: Slice[u64], count, arity: u64, shaped: bool, done: u32, ok: bool) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=1: return 0
+	if not ok: return 5
+	if done==0:
+		if shaped and arity!=count: return 6
+		cursor[0]=0
+	if done==1: return 2
+	if done==2: cursor[0]+=1
+	if done==3: return 4
+	if cursor[0]<count: return 1
+	return 3
+
+@export_abi
+pub fn ibx_element_width(shape: u32) -> u32:
+	if shape==1: return 9
+	if shape==2: return 2
+	if shape>=3 and shape<=5: return 5
+	return 1
+
+@export_abi
+pub fn ibx_reserve(count: u64) -> u64:
+	if count>1024: return 1024
+	return count

@@ -389,3 +389,61 @@ pub fn test_ibx_meter_false() -> bool:
 	if state[1]!=0: return false
 	if not ibx_charge(edit state: state.as_mut_slice(), units: 19, deadline: false, flush: true): return false
 	return calls+1==2052 and fuelled+state[2]==2102294 and state[1]==0 and state[0]==2051
+@export_abi
+pub fn test_ibx_minimums() -> bool:
+	if ibx_element_width(0)!=1: return false
+	if ibx_element_width(1)!=9: return false
+	if ibx_element_width(2)!=2: return false
+	if ibx_element_width(3)!=5: return false
+	if ibx_element_width(4)!=5: return false
+	if ibx_element_width(5)!=5: return false
+	if ibx_element_width(6)!=1: return false
+	if ibx_element_width(7)!=1: return false
+	if ibx_reserve(0)!=0: return false
+	if ibx_reserve(1)!=1: return false
+	if ibx_reserve(1024)!=1024: return false
+	if ibx_reserve(1025)!=1024: return false
+	if ibx_reserve(67108864)!=1024: return false
+	return true
+@export_abi
+pub fn test_ibx_root_0() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 1]=fixed_new()
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 0,arity: 0,shaped: true,done: 0,ok: true)!=3: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 0,arity: 0,shaped: true,done: 3,ok: true)!=4: return false
+	return true
+@export_abi
+pub fn test_ibx_root_1() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 1]=fixed_new()
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 0,ok: true)!=1: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 1,ok: true)!=2: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 2,ok: true)!=1: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 1,ok: true)!=2: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 2,ok: true)!=3: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 3,ok: true)!=4: return false
+	return true
+@export_abi
+pub fn test_ibx_root_2() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 1]=fixed_new()
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 1,arity: 0,shaped: true,done: 0,ok: true)!=6: return false
+	return true
+@export_abi
+pub fn test_ibx_root_3() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 1]=fixed_new()
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 0,ok: true)!=1: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 1,ok: true)!=2: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 2,ok: true)!=1: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 2,shaped: true,done: 1,ok: false)!=5: return false
+	return true
+@export_abi
+pub fn test_ibx_root_4() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 1]=fixed_new()
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 1,arity: 1,shaped: true,done: 0,ok: true)!=1: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 1,arity: 1,shaped: true,done: 1,ok: true)!=2: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 1,arity: 1,shaped: true,done: 2,ok: true)!=3: return false
+	if ibx_args(edit cursor: c.as_mut_slice(),count: 1,arity: 1,shaped: true,done: 3,ok: false)!=5: return false
+	return true
