@@ -17,8 +17,7 @@ for line in (here/'vectors.txt').read_text().splitlines():
     extra+=f'    assert_eq!(cl_ffi::cl_grouped_accessory({s}).unwrap(),{v});\n'
 (work/'sample.rs').write_text(rust.replace('fn main(){','fn main(){\n'+extra))
 cases=(here/'cases.tsv').read_text()
-if os.environ['CG_MUTANT'] in ['rows.lsrk','sections.lsrk','dispatch.lsrk']:
-    cases+=(here/'plans.tsv').read_text()
+cases+=(here/'plans.tsv').read_text()
 (work/'sample.tsv').write_text(cases)
 for cmd in [[os.environ['LASER'],'build','groups.lsrk','--release','--lean','--static-lib','libgroups.a','--emit-abi','abi'],
             ['rustc','--edition=2024','sample.rs','-L.','-lstatic=groups','-o','sample'],

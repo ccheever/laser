@@ -13,6 +13,13 @@ fn cl_g_replay(rows: Slice[u8]) -> bool:
     if result!=answer: return false
     p+=n
     if size>0 and not cl_same(a: dst.as_slice().take(size), b: rows.tail(p).take(size)): return false
+    if answer==0:
+      if cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice().tail_mut(4096))!=0: return false
+    if size>0:
+      let base=4096-size
+      if cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice().tail_mut(base+1))!=CL_NONE: return false
+      if cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice().tail_mut(base))!=answer: return false
+      if not cl_same(a: dst.as_slice().tail(base), b: rows.tail(p).take(size)): return false
     p+=size
   return true
 

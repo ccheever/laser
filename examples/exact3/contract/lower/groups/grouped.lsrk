@@ -36,15 +36,16 @@ pub fn cl_grouped_split(x: Slice[u8], attrs: u32, edit dst: Slice[u8]) -> u32:
   var pos:u32=0
   var any=false
   while j<cl_g_end(x:, p: attrs):
-    if pos>=dst.len: return CL_NONE
-    dst[pos]=0
+    var action:u8=0
     if cl_g_prefix(x:, p: j, s: CL_GROUPED_MARK):
       any=true
-      dst[pos]=2
-      if cl_g_is(x:, p: j, s: b"ua:button-context") or cl_g_is(x:, p: j, s: b"ua:grouped-row-separator") or cl_g_is(x:, p: j, s: CL_GROUPED_ACTION_MARK): dst[pos]=1
+      action=2
+      if cl_g_is(x:, p: j, s: b"ua:button-context") or cl_g_is(x:, p: j, s: b"ua:grouped-row-separator") or cl_g_is(x:, p: j, s: CL_GROUPED_ACTION_MARK): action=1
+    if pos<dst.len: dst[pos]=action
     pos+=1
     j=cl_g_end(x:, p: j)
   if not any: return 0
+  if pos>dst.len: return CL_NONE
   return pos
 
 pub fn cl_grouped_unsheet(x: Slice[u8], children: u32, edit dst: Slice[u8]) -> u32:
@@ -58,12 +59,12 @@ pub fn cl_grouped_unsheet(x: Slice[u8], children: u32, edit dst: Slice[u8]) -> u
       while j<cl_g_end(x:, p: attrs):
         let strip=cl_g_prefix(x:, p: j, s: CL_GROUPED_MARK)
         if strip: any=true
-        if pos>=dst.len: return CL_NONE
-        dst[pos]=as_u8(cl_g_yes(strip))
+        if pos<dst.len: dst[pos]=as_u8(cl_g_yes(strip))
         pos+=1
         j=cl_g_end(x:, p: j)
     p=cl_g_body(x:, p:)
   if not any: return 0
+  if pos>dst.len: return CL_NONE
   return pos
 
 fn cl_g_error(x: Slice[u8], attrs, at: u32, edit dst: Slice[u8]) -> u32:
@@ -115,19 +116,24 @@ pub fn cl_grouped_choice(x: Slice[u8], edit dst: Slice[u8]) -> u32:
   let own=cl_g_has(x:, attrs:, key: b"listStyle")
   var a=cl_g_end(x:, p: attrs)
   if own: a=attrs
-  let n=cl_grouped_check(x:, list: true, attrs: a, edit dst:)
-  if n==0 or n==CL_NONE: return n
-  if dst[0]==69:
-    if not own: dst[0]=70
-    return n
+  // The longest successful style is inset-grouped. Keep both names
+  // private so an empty or one-byte reply needs no caller scratch.
+  var first:FixedArray[u8,13]=fixed_new()
+  let n=cl_grouped_check(x:, list: true, attrs: a, edit dst: first.as_mut_slice())
+  if n==0: return 0
+  if n==CL_NONE:
+    let size=cl_grouped_check(x:, list: true, attrs: a, edit dst:)
+    if size!=CL_NONE and not own: dst[0]=70
+    return size
   if own: return cl_put(edit dst:, pos: 0, part: b"Y")
-  let style=dst[0]
-  let m=cl_grouped_check(x:, list: true, attrs: cl_g_end(x:, p: a), edit dst:)
-  if m==0 or m==CL_NONE: return m
-  if dst[0]==69:
-    dst[0]=71
-    return m
-  if dst[0]!=style: return 0
+  let b=cl_g_end(x:, p: a)
+  var second:FixedArray[u8,13]=fixed_new()
+  let m=cl_grouped_check(x:, list: true, attrs: b, edit dst: second.as_mut_slice())
+  if m==CL_NONE:
+    let size=cl_grouped_check(x:, list: true, attrs: b, edit dst:)
+    if size!=CL_NONE: dst[0]=71
+    return size
+  if not cl_same(a: first.as_slice().take(n), b: second.as_slice().take(m)): return 0
   return cl_put(edit dst:, pos: 0, part: b"Y")
 
 pub fn cl_grouped_declaration_arms(x: Slice[u8], edit dst: Slice[u8]) -> u32:
