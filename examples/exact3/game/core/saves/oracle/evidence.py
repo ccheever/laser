@@ -52,7 +52,7 @@ for line in Path('generated.log').read_text().splitlines():
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
     assert int(ok)>0 and (name=='write' or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest'}
 seeded=int(Path('seeded').read_text())
 assert seeded>0
 evidence = dict(
