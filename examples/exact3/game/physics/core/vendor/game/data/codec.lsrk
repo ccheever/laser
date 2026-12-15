@@ -119,7 +119,7 @@ pub fn gd_put(edit dst: Slice[u8], at, kind: u32, bits: u64) -> u32:
 	return at+width
 
 fn gd_len(edit dst: Slice[u8], at: u32, size: u64) -> u32:
-	if size>4294967295: return GD_NONE
+	if not gd_limit(size): return GD_NONE
 	return gd_put(edit dst:, at:, kind: 3, bits: size)
 
 @export_abi
@@ -208,3 +208,8 @@ pub fn gd_byte_prefix(src: Slice[u8], pos: u32) -> GDReader:
 	if r.code==0:
 		if gd_take(edit r:, limit: src.len, size: as_u64(n)): r.written=n
 	return r
+
+// Check the host width before any allocation or conversion to a wire index.
+@export_abi
+pub fn gd_limit(size: u64) -> bool:
+	return size<=4294967295

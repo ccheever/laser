@@ -6,6 +6,7 @@ fn main() {
     fonts();
     raster();
     session();
+    painted();
     atlas();
     boundaries();
     inputs();
@@ -538,6 +539,65 @@ fn session() {
     println!();
 }
 
+// Whole rendered frames, hashed: headings, wrapped and aligned paragraphs,
+// a large font, fields with a value, a placeholder and a password, and a
+// button whose label joins nested text. The K-backed tree must print the
+// same rows, so every paint and measurement output reaches a comparison.
+fn painted() {
+    use exact_linux::{Host, Keys};
+    const PAGE: &str = r#"component App
+  state name = "Ada"
+  state pass = "hunter2"
+  action rename(v: string)
+    name = v
+  action keep(v: string)
+    pass = v
+  view
+    column gap=3 padding=5
+      text "Details" role="heading" aria-level=2
+      text "A paragraph long enough to wrap over several lines of a small display." testId="para"
+      text "Centred" text-align="center" width="100%"
+      text "Right" text-align="end" width="100%"
+      text "Big" font-size=32
+      input value=name input=rename aria-label="Name" testId="name"
+      input placeholder="Nothing yet" aria-label="Empty" testId="empty"
+      input type="password" value=pass input=keep aria-label="Pass" testId="pass"
+      button press=rename("x") testId="go":
+        text "Go "
+        text "now"
+"#;
+    let fnv = |pixels: &[u32]| {
+        pixels.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, p| {
+            (h ^ u64::from(*p)).wrapping_mul(0x0000_0100_0000_01b3)
+        })
+    };
+    let plan = contract::compile(PAGE).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut host = Host::boot(plan, "/", (), (), (200, 260)).unwrap();
+    host.keys_are(Keys::Keyboard);
+    for step in 0..4 {
+        match step {
+            1 => host.set_focus(host.find("name")),
+            2 => {
+                host.key_down(30, false).unwrap();
+                host.key_up(30);
+            }
+            3 => {
+                host.set_focus(host.find("pass"));
+                host.key_down(14, false).unwrap();
+                host.key_up(14);
+            }
+            _ => {}
+        }
+        let frame = host.frame().unwrap();
+        println!(
+            "painted {step} {} {} {:016x}",
+            frame.width,
+            frame.height,
+            fnv(&frame.pixels)
+        );
+    }
+}
+
 fn atlas() {
     let font = include_str!("../fonts/born2bsportyv2-16.bdf");
     print!("atlas {} x", hex(font));
@@ -769,7 +829,7 @@ fn review_cases() {
     use std::panic::{catch_unwind, set_hook, take_hook};
     let hook = take_hook();
     set_hook(Box::new(|_| {}));
-    for id in 0..=25 {
+    for id in 0..=29 {
         let result = catch_unwind(|| {
             let mut f = Frame::new(16, 12, 0x10203040);
             let mut r = Rect {
@@ -858,12 +918,26 @@ fn review_cases() {
                     r.x = i32::MAX;
                     r.y = 100;
                 }
+                // A corner whose radii multiply to the largest product
+                // the squared ellipse test fits in i64, and one past it.
+                26 | 27 => {
+                    r = Rect {
+                        x: 0,
+                        y: -1518,
+                        w: 1_000_000,
+                        h: 3000,
+                    };
+                    radii[0] = (if id == 26 { 999_671 } else { 999_672 }, 1519);
+                }
+                // The inset fits, but the bottom edge passes i32 on row 1.
+                28 => widths = [1, 1, -2_147_483_645, 1],
+                29 => r.x = 100,
                 _ => unreachable!(),
             }
             match id {
                 1 | 3 | 5 | 15 => f.invert(r, radii, clip),
-                6 | 16 | 23 => f.border(r, radii, widths, [255; 4], clip),
-                7 | 17 => f.picture(
+                6 | 16 | 23 | 28 => f.border(r, radii, widths, [255; 4], clip),
+                7 | 17 | 29 => f.picture(
                     &Picture {
                         width: 1,
                         height: 1,

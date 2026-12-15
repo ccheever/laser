@@ -3,20 +3,21 @@ from check import run, work, rust, oracle, report
 from pathlib import Path
 import os, re, shutil, json
 
-def visit(libs,out,cfg=False):
-    base=work/'cfg' if cfg else work
+def visit(libs,out,cfg=False,no_std=False):
+    base=work/'no_std' if no_std else work/'cfg' if cfg else work
     base.mkdir(exist_ok=True)
-    label='mounted' if cfg else 'default'
+    label='no_std' if no_std else 'mounted' if cfg else 'default'
     reference=rust/'engine/core-plan'
     (base/'modules').symlink_to(rust/'modules',target_is_directory=True)
     crate=base/'engine/core-plan'
     src=crate/'src'
     shutil.copytree(reference/'src',src)
-    source=(src/'lib.rs').read_text()+'\n'+(oracle/'visit.rs').read_text()
+    source=(src/'lib.rs').read_text()+'\n'+(oracle/('no_std.rs' if no_std else 'visit.rs')).read_text()
     tables=','.join(f't::NativeTables::select::<{i}>()' for i in range(256))
     source=source.replace('/* TABLES */',tables)
     (src/'lib.rs').write_text(source)
     args=['rustc','--edition=2021','--crate-name','probe','@paths.args']
+    if no_std: args+=['--cfg','exact_core_no_std']
     if cfg: args+=['--cfg','exact_native','--cfg','exact_scene_admission']
     for name in ['exact_core','exact_core_data','exact_core_eval','exact_core_regions','exact_motion',
                  'exact_num','exact_plan','exact_scene','exact_schema','libm']:
@@ -27,11 +28,11 @@ def visit(libs,out,cfg=False):
         os.environ.update(OUT_DIR=str(out),CARGO_MANIFEST_DIR=str(reference))
         run(2,*args,'-o','reference')
         expected=run(2,'./reference')
-        for name in ('native_tables.rs','presentation.rs','mounted.rs'):
+        for name in ('native_tables.rs','presentation.rs','mounted.rs','commands.rs'):
             shutil.copyfile(oracle/'adapter'/name,src/name)
         shutil.copyfile(work/'dispatch.rs',src/'dispatch.rs')
         native=(work/'native/native.rs').read_text()
-        native,hits=re.subn(r'(?m)^pub fn cp_.*?\{$',lambda m:m[0]+'\n    crate::HITS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);',native)
+        native,hits=re.subn(r'(?m)^pub fn cp_.*?\{$',lambda m:m[0]+'\n    crate::HITS.fetch_add(1,core::sync::atomic::Ordering::Relaxed);',native)
         assert hits
         (src/'native_abi.rs').write_text(native)
         (src/'lib.rs').write_text(source+"""
@@ -62,7 +63,7 @@ def dispatch():
     shutil.copyfile(oracle/'config.rs',work/'config.rs')
     run(2,'rustc','--edition=2021','-Lnative=native','-lstatic=native','config.rs')
     (work/'dispatch.rs').write_text(run(2,'./config'))
-    report['rungs']['2'][-1].update(descriptors=256)
+    report['rungs']['2'][-1].update(descriptors=sum(line.startswith('[') for line in (work/'dispatch.rs').read_text().splitlines()))
 
 def mounted():
     from check import target

@@ -6,8 +6,7 @@ export TMPDIR="$CARGO_TARGET_DIR/split-audit"
 mkdir -p "$TMPDIR"
 export CARGO_TARGET_DIR="$TMPDIR"
 for file in "$@"; do
+    rm -f "$TMPDIR/$file.tsv"
     kmutate "$file.lsrk" --root . --jobs 1 --max "${MUTATIONS:-3}" --seed 1 \
-        --run './check.sh replay' --out "$TMPDIR/$file.tsv" || {
-            test -f "$TMPDIR/$file.tsv" || exit 1
-        }
+        --run './check.sh replay' --out "$TMPDIR/$file.tsv"
 done

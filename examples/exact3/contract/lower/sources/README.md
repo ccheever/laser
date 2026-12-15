@@ -20,7 +20,7 @@ highest passed rung. Names in the right column are the K owners.
 | fetches::header_secrets | cl_header_secrets owns ordered secret ranges and originating line indices |
 | fetches::send_using | cl_send_using owns statement selection including nested calls and optional command sends |
 | fetches::check, Lowerer::declared_sources | cl_sources_untyped, cl_sources_check, cl_declared_sources own declaration admission, signatures and served restrictions |
-| Lowerer::declare_module_sources | cl_declare_module_sources owns used declarations, conflicts, sorted source and module publication |
+| Lowerer::declare_module_sources | cl_declare_module_sources owns used declarations, conflicts, sorted source and module publication. cl_sources_substitute extracts owner and scheme. cl_sources_options builds the options shape name |
 | module_sources::mark_compiled_effects | cl_mark_compiled_effects owns substitute selection and edits |
 | Lowerer::resource_args | cl_resource_args owns resource order, keep and scope decisions, argument, gate, page and context requests |
 | Lowerer::lower_pages | cl_lower_pages owns page checks and request sequence |
@@ -42,6 +42,11 @@ Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR`, `RUST_TREE`, `K_PIN` (or `LASER_PIN`) and `EXACT3_PIN`
 in the environment. Use the pinned Rust checkout and toolchain with
 the Cargo dependencies available offline. Node and Python 3 are required.
+The launcher disables Cargo release LTO so the standalone Rust drivers
+can link native objects on macOS and Linux. It checks all four private
+base files and the five used from the lead against the newest published
+snapshot, currently 006. Snapshot matches go to standard error so that
+the harvest remains a TSV stream.
 The normal run replaces the disposable `integration` copy in
 `$CARGO_TARGET_DIR/sources-check` and writes fresh `evidence.json` there.
 It leaves the checkout unchanged. The lead also runs a copy under the
@@ -59,7 +64,7 @@ report only after a successful check.
   in [seeds.tsv](oracle/seeds.tsv) must cause an actual failed test.
   The timer API returns an integer result or a diagnostic, including
   the Rust spelling of NaN. No floating-point NaN payload is an output.
-* `python3 -B oracle/mutate.py` runs the separate kmutate campaign.
+* `python3 -B oracle/mutate.py` runs the kmutate campaign independently.
   It builds the Pilot driver offline from the current Laser checkout.
   Each fresh group copy joins its own source and committed vectors
   with the staged foundation. The driver runs relevant cases and
@@ -67,16 +72,21 @@ report only after a successful check.
   implementation file. Set `CL_FAULTS` to change it and `CL_JOBS` for
   concurrency. Unexplained survivors and timeouts fail the run.
   Results go to `$CARGO_TARGET_DIR/sources-mutation/kmutate.tsv`.
-  The normal check validates [the committed sample](oracle/kmutate.tsv)
-  and its [equivalence notes](mutation-survivors.tsv) separately.
+  A full checkout with kmutate on PATH reruns the sample in the normal
+  check and compares all seeds and outcomes with [the committed sample](oracle/kmutate.tsv).
+  A reduced aggregate stage without the compiler workspace or a host
+  without kmutate can only validate the archive and
+  [equivalence notes](mutation-survivors.tsv). Its evidence records
+  `executed=false`.
 * The integration driver links the native library through Laser's
   generated Rust bindings. It runs both default Cargo suites before
   installing the extra test target. The same probes run against the
   unmodified Rust library. The driver compares refusal IDs, messages
   and spans. In scratch it instruments the bindings after successful
-  K calls and reruns a real test for each entry with that entry returning
-  early. A missing required call fails the check even if a particular
-  test permits the default return value. K calls four other exports
+  K calls. Each of the 34 host entries must run. The driver then reruns
+  a traced test binary for each entry, returning a default before that
+  foreign call. The control must reach the bypass, exit with test failure
+  and name at least one failing test. K calls four other exports
   internally, namely `cl_sources_checked`, `cl_sources_command`,
   `cl_sources_readonly` and `cl_sources_walk_message`.
 * [evidence.json](evidence.json) records commands, site counts, pins
@@ -99,7 +109,7 @@ operation that fails.
 
 K chooses the ordered names, effects and work. The Rust bridge provides
 the job's expression compiler, type resolution and unification, scope
-lookup, Plan bytecode and builder, extension discovery, and the origin
+lookup, checked Ty display and Debug strings, Plan bytecode and builder, extension discovery, and the origin
 attachment from the other groups. It walks the Rust enums to construct
 input rows and reconstructs the caller's HashMap, BTreeMap, SurfaceType,
 Fetch and LowerError values. The Plan and checked generation own the
@@ -108,9 +118,9 @@ It controls the used extents, indices, explicit stacks and admission.
 There is no persistent allocation in these entry points. Traces and
 generated bindings are test machinery only.
 
-The group implementation has 1,822 lines of production K. The
-2,743 vendored lines are dependencies. The oracle has 3,140 source
-lines outside adapter/ and the adapter has 1,805, including projection
+The group implementation has 1,830 lines of production K. The
+2,787 vendored lines are dependencies. The oracle has 3,532 source
+lines outside adapter/ and the adapter has 1,829, including projection
 code shared with the Rust differential. The shell launcher, vectors,
 results and generated build output are excluded from those source
 counts. All scaffolding is excluded from port coverage.

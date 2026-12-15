@@ -1,7 +1,7 @@
 fn cl_assets_axes(s: Slice[u8], m,a,b,c,d: u32) -> bool:
   facets no_gc, fuel
   var v: FixedArray[u32,4]=fixed_new()
-  let mask=cl_font_axes_read(s:, edit pairs: v.as_mut_slice())
+  let mask=cl_font_axes_read(s:, length: as_u64(s.len), table: false, edit pairs: v.as_mut_slice())
   return mask==m and v[0]==a and v[1]==b and v[2]==c and v[3]==d
 
 @export_abi
@@ -9,7 +9,7 @@ pub fn test_cl_assets_short_axes() -> bool:
   facets no_gc, fuel
   var v: FixedArray[u32,3]=fixed_new()
   v[0]=27
-  return cl_font_axes_read(s: b"", edit pairs: v.as_mut_slice())==4 and v[0]==27
+  return cl_font_axes_read(s: b"", length: 0, table: false, edit pairs: v.as_mut_slice())==4 and v[0]==27
 
 fn cl_assets_wav(s: Slice[u8], frames,rate,channels: u32, why,digest: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -260,6 +260,7 @@ fn cl_assets_targets(s,text,raw: Slice[u8]) -> bool:
 @export_abi
 pub fn test_cl_assets_sound_requests() -> bool:
   facets no_gc, fuel
+  var slots: FixedArray[u32,8]=fixed_new()
   var ends: FixedArray[u32,2]=fixed_new()
   ends[0]=8
   ends[1]=16
@@ -268,11 +269,11 @@ pub fn test_cl_assets_sound_requests() -> bool:
   var dst: FixedArray[u8,256]=fixed_new()
   var tiny: FixedArray[u8,1]=fixed_new()
   for phase in 0..<4:
-    let rc=cl_assets_sound_step(phase:,root: b"/app",real: b"/app/assets/a",text:,ends: ends.as_slice(),index: 0,present: true,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+    let rc=cl_assets_sound_step(phase:,root: b"/app",real: b"/app/assets/a",text:,ends: ends.as_slice(),index: 0,present: true,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())
     if phase<3 and rc!=phase+5: return false
     if phase==3 and rc!=3: return false
-  if cl_assets_sound_step(phase: 1,root: b"/app",real: b"",text:,ends: ends.as_slice(),index: 1,present: true,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
-  return cl_assets_sound_step(phase: 0,root: b"",real: b"",text:,ends: ends.as_slice(),index: 0,present: false,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: tiny.as_mut_slice())==CL_NONE
+  if cl_assets_sound_step(phase: 1,root: b"/app",real: b"",text:,ends: ends.as_slice(),index: 1,present: true,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8: return false
+  return cl_assets_sound_step(phase: 0,root: b"",real: b"",text:,ends: ends.as_slice(),index: 0,present: false,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: tiny.as_mut_slice(),edit slots: slots.as_mut_slice())==CL_NONE
 
 @export_abi
 pub fn test_cl_assets_font_limits() -> bool:
@@ -338,14 +339,14 @@ pub fn test_cl_assets_face_requests() -> bool:
   for i in 0..<5:
     var phase=i+10
     if i==0: phase=0
-    let next=cl_assets_font_step(phase:,ok: i<3,root: b"/r",real: b"/r/assets/a.ttf",source: b"assets/a.ttf",authored: authored.as_slice(),index: 0,data: b"",edit row: row.as_mut_slice())
+    let next=cl_assets_font_step(phase:,ok: i<3,root: b"/r",real: b"/r/assets/a.ttf",source: b"assets/a.ttf",authored: authored.as_slice(),index: 0,data: b"",length: 0,edit row: row.as_mut_slice())
     if i<4 and next!=i+11: return false
     if i==4 and next!=0: return false
   if row[3]!=400 or row[4]!=400 or row[5]!=1000 or row[6]!=1000: return false
   for i in 0..<3:
     var phase: u32=11
     if i==2: phase=12
-    let rc=cl_assets_font_step(phase:,ok: i==1,root: b"/r",real: b"/root/a.ttf",source: b"",authored: authored.as_slice(),index: 0,data: b"",edit row: row.as_mut_slice())
+    let rc=cl_assets_font_step(phase:,ok: i==1,root: b"/r",real: b"/root/a.ttf",source: b"",authored: authored.as_slice(),index: 0,data: b"",length: 0,edit row: row.as_mut_slice())
     if i==0 and rc!=9: return false
     if i>0 and rc!=10: return false
   return true
@@ -362,12 +363,13 @@ fn cl_assets_fontdecl(s: Slice[u8], supplied,format_error: bool, want: Slice[u8]
 
 fn cl_assets_sounddecl(s: Slice[u8], supplied,format_error: bool, want: Slice[u8]) -> bool:
   facets no_gc, fuel
+  var slots: FixedArray[u32,8]=fixed_new()
   var ends: FixedArray[u32,1]=fixed_new()
   ends[0]=s.len
   var info: FixedArray[u32,4]=fixed_new()
   var dst: FixedArray[u8,512]=fixed_new()
   for phase in 0..<4:
-    let code=cl_assets_sound_step(phase:,root: b"/media",real: b"/media/assets/test.wav",text: s,ends: ends.as_slice(),index: 0,present: supplied,error: b"",data: b"bad",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+    let code=cl_assets_sound_step(phase:,root: b"/media",real: b"/media/assets/test.wav",text: s,ends: ends.as_slice(),index: 0,present: supplied,error: b"",data: b"bad",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())
     if code==5+phase: continue
     if code!=1 and code!=3: return false
     return format_error==(code==3) and info[3]==want.len and dst.as_slice().eq_at(0,want)
@@ -380,6 +382,7 @@ fn cl_assets_role(s: Slice[u8], want: u32) -> bool:
 @export_abi
 pub fn test_cl_assets_commit() -> bool:
   facets no_gc, fuel
+  var slots: FixedArray[u32,8]=fixed_new()
   var a: FixedArray[u32,3]=fixed_new()
   var b: FixedArray[u32,2]=fixed_new()
   var h: FixedArray[u32,4]=fixed_new()
@@ -395,19 +398,19 @@ pub fn test_cl_assets_commit() -> bool:
   let ends=a.as_slice()
   let labels=b.as_slice()
   var short: FixedArray[u32,1]=fixed_new()
-  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: short.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
-  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: short.as_mut_slice(),edit header: h.as_mut_slice()): return false
-  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: short.as_mut_slice()): return false
-  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01\x00",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: short.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: short.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: short.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01\x00",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
   if h[1]!=2 or h[3]!=1: return false
-  if cl_assets_icon_commit(names: b"abcd",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abcd",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
   h[1]=CL_NONE
-  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
   if h[1]!=CL_NONE: return false
   h[1]=2
-  if not cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if not cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
   if x[0]!=1 or y[0]!=1 or h[0]!=2 or h[1]!=3 or h[2]!=1 or h[3]!=0: return false
-  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x02",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x02",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice(),edit slots: slots.as_mut_slice()): return false
   if h[1]!=3: return false
   if cl_assets_bundled_arm(names: b"abc",ends:,declared: b"AC",labels:)!=2: return false
   if cl_assets_stack_step(cached: 8,total: 0,ids: ends.take(0))!=4294967304: return false

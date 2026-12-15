@@ -1,0 +1,12 @@
+M1	strings	laser_test_ibx_ascii_block
+M2	strings	laser_test_ibx_stack_edge
+M3	strings	laser_test_ibx_text_75
+M4	strings	laser_test_ibx_length_overwrite
+M5	strings	laser_test_ibx_short_window
+M6	strings	laser_test_ibx_latin_blocks
+M7	capsec_carriers	laser_test_ibx_carriers
+M8	capsec_carriers	laser_test_ibx_carriers
+M9	capsec_carriers	laser_test_ibx_network
+M10	capsec_carriers	laser_test_ibx_carriers
+M11	capsec_carriers	laser_test_ibx_carriers
+M12	capsec_carriers	laser_test_ibx_network

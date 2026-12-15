@@ -109,7 +109,7 @@ fn color_standard(s: Slice[u8]) -> bool:
 @export_abi
 fn color_parse_profiled(input: Slice[u8],edit name: Slice[u8]) -> ColorParsed:
 	certify no_alloc
-	if not color_utf8(input): return color_empty(0)
+	if not num_utf8(input): return color_empty(0)
 	let lo=color_skip(s: input,lo: 0,hi: input.len)
 	let hi=color_end_trim(s: input,lo:,hi: input.len)
 	let tail=input.tail(lo)

@@ -110,3 +110,51 @@ expression owner supplies the constant of each region subject, the
 styles owner the printed pixel length of each written Height and
 MinHeight binding, and the contract owner the source locations. The
 regions owner supplies whether a region is an indexed route-name guard.
+
+## Snapshot navigation
+
+web_snapshot_navigation answers snapshot::navigation for one node: 1
+when its only handler is the router's single transition
+`nav = push(nav, url)` fed by a navigate event, or on an anchor by a
+press whose one argument is the same code as the node's first Href
+binding; 0 otherwise or without a router; -1 for a reference outside
+the tables. The caller passes the handlers the release lowered as route
+inputs (routes::lowered_inputs), which read as presses.
+
+## Credential address sinks
+
+address.lsrk carries web/src/address_check.rs. web_address_carries says
+whether a standard call's result carries its arguments (all but the
+seven length, flag and index functions). web_address_property and
+web_address_property_name list the eight URL properties and their
+names. web_url_arguments returns, per source in ascending string id
+(the BTreeMap key is the StrId, not the name), the fetch parameters its
+URL template reads; a later fetch of a source
+replaces an earlier one, and a template with an unclosed brace or an
+undeclared name refuses with the fetch's index, for which
+web_url_template_refusal writes the message. web_address_unique drops
+repeated mutation leaks, and web_address_field, web_address_sink,
+web_address_message and web_address_hint write the finding text.
+
+The callers keep what other owners compute: the leaks themselves
+(visit_writes::addresses), source ranges (provenance) and the
+accessibility label in Rust's `{:?}` form (projection props).
+
+## Credential payloads
+
+payloads.lsrk carries web/src/address_payloads.rs except the graph.
+web_address_credential_events answers has_credential_events from the
+handler, action and event-disposition tables. web_address_seeds returns,
+for each credential field, the action parameters its input, change and
+keyboard receivers fill, walking the field and its containing nodes.
+web_address_attach returns, in the order the Rust pass applies them, the
+edges the visit_writes graph adds: scroll keys of windowed lists (tag 1,
+region), then the shown properties and select options of each control
+and the href of each link under its navigate owner or every live
+navigation handler (tag 0, binding). The graph owner turns each request
+into an expression value and an edge.
+
+The callers supply what other owners compute: each event's lowered
+disposition (events), the windowed-scroll bit of a node (list_window),
+the first region at a node and arm (the plan children index), and the
+route inputs the release presents as presses.

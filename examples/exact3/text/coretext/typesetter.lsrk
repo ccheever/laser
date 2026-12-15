@@ -1,3 +1,14 @@
+from "state_rows.lsrk" import CtSource
+// Match the pinned Apple Rust f64::max/min, including unordered
+// operands and zero ties under the optimized oracle build.
+fn ct_max64(a,b: f64) -> f64:
+	if a!=a or a<b or (a==0.0 and b==0.0 and f64_to_bits(b)==0): return b
+	return a
+
+fn ct_min64(a,b: f64) -> f64:
+	if a!=a or a>b or (a==0.0 and b==0.0 and f64_to_bits(b)!=0): return b
+	return a
+
 // Style rows use layout/api discriminants. A property unsupported by
 // layout wins over any local refusal on the same row.
 @export_abi
@@ -40,8 +51,7 @@ pub fn ct_begin(units: Slice[u32], start: u32, collapse, rtl: bool, left, availa
 		if p==units.len: p=start
 	var pad: f64=0.0
 	if start==0: pad=indent
-	var width=available-pad
-	if width<0.0: width=0.0
+	let width=ct_max64(a: available-pad,b: 0.0)
 	var offset=pad
 	if not rtl: offset=left+pad
 	var request=width+CT_ALLOWANCE
@@ -87,9 +97,7 @@ pub fn ct_space(advance, space, width: f64, mode: u32, last: bool, edit dst: Sli
 		used=advance
 		trailing=0.0
 	else if mode==1 and last:
-		retained=width-ink
-		if retained<0.0: retained=0.0
-		if retained>space: retained=space
+		retained=ct_min64(a: space,b: ct_max64(a: width-ink,b: 0.0))
 	dst[0]=f64_to_bits(ink)
 	dst[1]=f64_to_bits(used)
 	dst[2]=f64_to_bits(trailing)
@@ -103,7 +111,7 @@ pub fn ct_retry(ink, hyphen, width, ask: f64, tries, count: u32, never: bool, tr
 	facets fuel
 	let over=ink+hyphen-(width+CT_ALLOWANCE)
 	if over<=0.0: return -1.0
-	if tries>=8 or never or count<=1: return 0.0
+	if over!=over or tries>=8 or never or count<=1: return 0.0
 	var sum: f64=0.0
 	var index: u64=0
 	var last: f64=0.0
@@ -116,20 +124,18 @@ pub fn ct_retry(ink, hyphen, width, ask: f64, tries, count: u32, never: bool, tr
 				index=ix
 				last=0.0
 			if ix==index: last=last+a
-	var shorter=sum-last/2.0
-	if shorter>ask-over: shorter=ask-over
+	let shorter=ct_min64(a: sum-last/2.0,b: ask-over)
 	if shorter>0.0: return shorter
 	return 0.0
 
 @export_abi
 pub fn ct_origin(left, indent, width, used, retained: f64, align: u32, rtl: bool) -> f64:
-	var free=width-used-retained
-	if free<0.0: free=0.0
+	let free=ct_max64(a: width-used-retained,b: 0.0)
 	var factor: f64=1.0
 	if align==2 or (align==0 and not rtl) or (align==1 and rtl): factor=0.0
 	else if align==4: factor=0.5
-	var origin=left
-	if not rtl: origin=origin+indent
+	var origin=left+0.0
+	if not rtl: origin=left+indent
 	return origin+free*factor
 
 // The host lends [block, probe, move count, band end]. An exhausted band
@@ -215,9 +221,9 @@ pub fn ct_box(faces: Slice[u64], authored: bool, line: f64, edit dst: Slice[u64]
 		let x=f64_from_bits(faces[j*3])
 		let y=f64_from_bits(faces[j*3+1])
 		let z=f64_from_bits(faces[j*3+2])
-		if x>a: a=x
-		if y>d: d=y
-		if z>gap: gap=z
+		a=ct_max64(a: a,b: x)
+		d=ct_max64(a: d,b: y)
+		gap=ct_max64(a: gap,b: z)
 	var height=a+d+gap
 	var baseline=a
 	if authored:
@@ -230,7 +236,7 @@ pub fn ct_box(faces: Slice[u64], authored: bool, line: f64, edit dst: Slice[u64]
 // Starts include glyphless boundaries and any visible soft hyphen.
 // Each output ends at the next greater start, clipped at visible.
 @export_abi
-pub fn ct_sources(edit starts: Slice[u32], glyphs: Slice[u32], visible: u32, edit ends: Slice[u32]) -> bool:
+fn ct_source_ends(edit starts: Slice[u32], glyphs: Slice[u32], visible: u32, edit ends: Slice[u32]) -> bool:
 	facets fuel
 	if ends.len<glyphs.len: return false
 	let count=ct_boundaries(edit values: starts)
@@ -266,16 +272,20 @@ pub fn ct_place(rows: Slice[u64], shown: u32, present, rtl: bool, origin, used, 
 		for i in 0..<rows.len/4:
 			if as_u32(rows[4*i])!=letter: continue
 			let x=f64_from_bits(rows[4*i+1])
-			if first: backward=rows[4*i+3]!=0
+			if first:
+				backward=rows[4*i+3]!=0
+				at=f64_from_bits(0xffefffffffffffff)
+				if backward: at=f64_from_bits(0x7fefffffffffffff)
 			if backward:
-				if first or x<at: at=x
+				at=ct_min64(a: at,b: x)
 			else:
 				let end=x+f64_from_bits(rows[4*i+2])
-				if first or end>at: at=end
+				at=ct_max64(a: at,b: end)
 			first=false
 	for i in 0..<positions.len:
 		let x=f64_from_bits(positions[i])
 		let same=i<rows.len/4 and found and as_u32(rows[i*4])==letter
+		positions[i]=f64_to_bits(x+0.0)
 		if present and x>=at-0.000001 and (not same or backward): positions[i]=f64_to_bits(x+hyphen)
 	return at
 
@@ -375,3 +385,50 @@ pub fn ct_gaps(cells: Slice[u32], blank, ink: Slice[u64], origin, used, retained
 		dst[n+2]=as_u32(width)
 		n=n+3
 	return n
+@export_abi
+pub fn ct_sources(cells: Slice[CtSource], edit starts: Slice[u32], clusters: Slice[u32], visible: u32, edit ends: Slice[u32], edit spans: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if clusters.len!=ends.len or spans.len/2<clusters.len: return false
+	if not ct_source_ends(edit starts:,glyphs: clusters,visible:,edit ends:): return false
+	return ct_publish_sources(cells:,clusters:,ends:,edit spans:)
+
+fn ct_publish_sources(cells: Slice[CtSource], clusters, ends: Slice[u32], edit spans: Slice[u32]) -> bool:
+	requires ends.len==clusters.len
+	facets no_gc, fuel
+	for i in 0..<clusters.len:
+		let first=ct_cell_at(cells:,byte: clusters[i])
+		if first>=cells.len: return false
+		let after=ct_cell_at(cells:,byte: ends[i])
+		var last=first
+		if after>first: last=after-1
+		spans[2*i]=cells[first].first
+		spans[2*i+1]=cells[last].last
+	return true
+
+fn ct_cell_at(cells: Slice[CtSource],byte: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=cells.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if cells[m].byte<byte: lo=m+1
+		else: hi=m
+	return lo
+
+// Core Text may place RTL trailing space on either end. Pick the
+// leftmost position belonging to ink, then apply retained space once.
+@export_abi
+pub fn ct_shift(origin, retained: f64, rtl, hyphen: bool, trim: u64, rows: Slice[u64]) -> f64:
+	facets no_gc, fuel
+	var lead: f64=0.0
+	var before: f64=0.0
+	if rtl:
+		var seen=false
+		for i in 0..<rows.len/2:
+			if rows[2*i]>=trim: continue
+			let x=f64_from_bits(rows[2*i+1])
+			if seen: lead=ct_min64(a: lead,b: x)
+			else: lead=x
+			seen=true
+		if not hyphen: before=retained
+	return origin-lead+before

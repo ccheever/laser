@@ -1,0 +1,56 @@
+@export_abi
+pub fn gc_cell_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=1824: return 1
+	var buf: FixedArray[u8, 5]=fixed_new()
+	let wire=buf.as_mut_slice()
+	var table: GcResourceCells=GcResourceCells()
+	if not table.register(): return 10
+	var projection: FixedArray[u64, 4]=fixed_new()
+	let words=projection.as_mut_slice()
+	var live: u32=0
+	var payload: u32=0
+	var saved: u32=0
+	var value: u32=0
+	for i in 0..<96:
+		let at=19*i
+		let op=input[at]
+		let revision=as_u64(i)+1
+		if op==1 or op==2:
+			if op==2 and words[3]!=1: return 2
+			payload=input.read_u32_le(at+1)
+			live=i+1
+			if op==1:
+				if table.swap(slot: 0, revision:, present: true, first: false)!=0: return 3
+			else:
+				if not table.set(slot: 0, revision:, present: true, known: false, digest: 0): return 11
+		else if op==3:
+			saved=live
+			value=payload
+		else if op==4 or op==5:
+			var token=saved
+			if op==5: token=0
+			if token!=live:
+				live=token
+				payload=value
+				if not table.set(slot: 0, revision:, present: live!=0, known: false, digest: 0): return 12
+		else if op!=0: return 4
+		if not table.read(slot: 0, edit words:): return 13
+		let tag=as_u8(words[3])
+		if tag!=input[at+5]: return 5
+		wire[0]=tag
+		var bytes: u32=1
+		if tag!=0:
+			for j in 0..<4:
+				wire[j+1]=as_u8((payload>>(j*8))&255)
+			bytes=5
+		if not gd_match(src: input, pat: wire.take(bytes), at: at+14): return 6
+		let digest=gc_resource_digest(wire.take(bytes))
+		if digest!=input.read_u64_le(at+6): return 7
+		let plan=gc_resource_hash_plan(content: false, rehash: false, cached: true, known: words[1]!=0, paged: false, memo: words[2])
+		if plan.action==4:
+			if not table.cache(slot: 0, digest:): return 14
+		else if plan.action!=2 or plan.digest!=digest: return 8
+		if not table.read(slot: 0, edit words:): return 15
+		if words[1]!=1 or words[2]!=digest: return 9
+	return 0

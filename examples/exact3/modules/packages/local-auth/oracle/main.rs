@@ -269,6 +269,30 @@ fn exercise() {
         grants: Default::default(),
         binding: Binding::Double,
     };
+    let input = ReducerInput::Call {
+        request_id: 1,
+        operation: "authenticate".into(),
+        args: Default::default(),
+    };
+    for count in [0, u64::MAX - 1, u64::MAX] {
+        let mut state = LocalAuthReducer.initial_state();
+        state.session["authenticatedCount"] = count.into();
+        let result = std::panic::catch_unwind(|| LocalAuthReducer.step(&state, &input, &env));
+        let next = match result {
+            Ok((value, _)) => value.session["authenticatedCount"].as_u64().unwrap(),
+            Err(payload) => {
+                assert_eq!(count, u64::MAX);
+                let message = payload
+                    .downcast_ref::<&str>()
+                    .copied()
+                    .or_else(|| payload.downcast_ref::<String>().map(String::as_str));
+                assert_eq!(message, Some("attempt to add with overflow"));
+                0
+            }
+        };
+        assert_eq!(next, count.wrapping_add(1));
+        println!("la_increment({count})=={next}");
+    }
     for name in ["authenticate", "canAuthenticate", "x"] {
         let state = LocalAuthReducer.initial_state();
         let (next, e) = LocalAuthReducer.step(

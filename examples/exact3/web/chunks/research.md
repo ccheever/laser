@@ -205,3 +205,51 @@ The combined release build with embed approved 1,153 sites and retained
 functions and passed 189 embed calls in Wasm. Assembly of all 41 groups
 with top-level K files still stops on NumWidth in the edits and modes
 vendor units. See [the note to the lead](NOTES.md).
+
+## Clean archive check
+
+The clean run used a fresh Cargo target and committed source exported at
+83f216529. All 340 Rust rows regenerated exactly. The 362 tests passed on
+optimized native, checked native with sanitizers, Pilot and wasm32. Running
+replay separately without RUST_TREE passed too. The eleven combined changes
+failed 120 comparisons. Per-site sampling rejected 223 of 226 changes with
+no timeout. The three equivalent edits affect the ratio's rounding offset,
+one redundant search at the end of the document and a keyword prefilter.
+All 40 closure mutations failed, including the row-shape guard sampled
+before the new fixture in the first full run.
+
+[Raw timing pairs](oracle/audit-bench.csv) give ratchets256 medians of
+13,714,538 ns for Rust and 14,169,261 ns for K with matching checksums.
+These calls use prepacked columns. The scale timings in [the clean
+evidence](evidence.json) include packing and output reconstruction. At
+80,000 distinct origins plus 8,000 repeats, Rust took 30,197 µs and the
+adapter took 271,544 µs. At 20,000 documents the values were 109,213 µs
+and 179,841 µs. The 4,097 MiB import-map check cost 8,867 µs and 815,426
+µs respectively. This last case spends most of its time moving bytes
+that the reference can skip. Each scale case ran once on a shared host.
+
+## Integration follow-up
+
+The [full gate](oracle/full-evidence.json) exited 1. Its replay had 358
+tests before the four new mutation regression tests landed. The clean
+run above supersedes its mutation result. No production code, generated
+binding logic or adapter changed between the two runs.
+
+Across 88 unfiltered web summaries, 1,036 passed, 48 failed and 250 were
+ignored. All seven chunk cases passed. The bake dependent passed seven.
+Routes passed 84, failed seven and ignored 21. The earlier unmodified
+controls from this lane contained the same seven failing routes and 47
+of the 48 failing web names. The logs include missing pinned esbuild,
+TypeScript and Playwright tools, recorded-output and byte-budget mismatches
+and retired fixtures. No tools were installed or records updated.
+
+The additional failure in web/tests/shadow.rs at line 300 expected a
+token edit to require a rebuild. Unmodified Cargo passed all 19 shadow
+tests on rerun. The first attempt to repeat the adapter suite from the
+cached binary lacked the disposable manifest directory and failed two
+unrelated path lookups. Restoring the original disposable tree and
+running in the package directory fixed both lookups. With two test
+threads, the Rust and adapted binaries each passed 30 isolated checks
+of the failing case and five complete suites, 95 tests each. See
+[the comparison](oracle/shadow-reruns.json). The original difference
+remains unexplained. No passing rerun changes its full-suite status.

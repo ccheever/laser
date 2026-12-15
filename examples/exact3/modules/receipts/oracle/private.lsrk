@@ -75,3 +75,44 @@ pub fn test_rc_lookup_capacity() -> bool:
     n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"z")
   if rc_support(s: buf.as_slice().take(n), start:, cell:, edit buf: dst.as_mut_slice().take_mut(52))!=n: return false
   return rc_run(op: 2, s: buf.as_slice().take(n), edit dst: dst.as_mut_slice())==-1
+
+pub fn test_rc_scan_order() -> bool:
+  let both=b"AgentClip.fixture."
+  var s: FixedArray[u8, 160]=fixed_new()
+  var dst: FixedArray[u8, 512]=fixed_new()
+  var p=rc_put(edit dst: s.as_mut_slice(), p: 0, value: b"S")
+  p=rc_put(edit dst: s.as_mut_slice(), p:, value: b"zAgentClip")
+  for i in 0..<2:
+    p=rc_put(edit dst: s.as_mut_slice(), p:, value: b"S")
+    p=rc_put(edit dst: s.as_mut_slice(), p:, value: both)
+  p=rc_put(edit dst: s.as_mut_slice(), p:, value: b"A")
+  p=rc_put(edit dst: s.as_mut_slice(), p:, value: both)
+  let n=rc_scan(s: s.as_slice().take(p), edit dst: dst.as_mut_slice())
+  if n<=0: return false
+  let out_bytes=dst.as_slice().take(as_u32(n))
+  let first=rc_skip(s: out_bytes, at: 0, count: 1)
+  if not rc_is(s: out_bytes, at: first, word: b"zAgentClip"): return false
+  let asset=rc_skip(s: out_bytes, at: 0, count: 6)
+  if not rc_is(s: out_bytes, at: asset, word: b"fixture-media"): return false
+  return rc_skip(s: out_bytes, at: asset, count: 3)==out_bytes.len
+
+pub fn test_rc_index_comparison() -> bool:
+  let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00z"
+  let asset=RcIndex(key: 0, mask: 4096)
+  let symbol=RcIndex(key: 5, mask: 4095)
+  if not rc_asset(4096) or rc_asset(4095): return false
+  if rc_compare_key(s: data, a: asset, b: symbol)!=1: return false
+  if rc_compare_key(s: data, a: symbol, b: asset)!=-1: return false
+  return not rc_less(s: data, a: asset, b: asset, by_offset: false)
+
+pub fn test_rc_short_status_output() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  let input=b"\x01\x00\x00\x000\x00\x00\x00\x00\x01\x00\x00\x00C"
+  return rc_promote(s: input, edit dst: dst.as_mut_slice())==-1
+
+pub fn test_rc_partial_roster() -> bool:
+  var dst: FixedArray[u8, 4096]=fixed_new()
+  if rc_verify_beta_roster(s: b"\x01\x00\x00\x001\x01\x00\x00\x00S\x0c\x00\x00\x00@exact/oauth", edit dst: dst.as_mut_slice())!=-2: return false
+  let n=rc_verify_beta_roster(s: b"\x01\x00\x00\x001\x01\x00\x00\x00S\x0c\x00\x00\x00@exact/oauth\x03\x00\x00\x00ios\x01\x00\x00\x001\x01\x00\x00\x00R\x0c\x00\x00\x00@exact/oauth\x03\x00\x00\x00ios\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+  if n<=0: return false
+  return base_find(s: dst.as_slice().take(as_u32(n)), needle: b"@exact/oauth lacks a passing E7 qualification receipt on ios", start: 0)>=0

@@ -1,0 +1,4 @@
+// tests/it/vocab/entries.rs, headings_answer_in_text_json_and_listings.
+// The K vocabulary answers h1. Admission of the same tag needs the driver.
+pub fn cli_v_repro_heading() -> u32:
+	return cli_compile(b"component App\n  view\n    h1 \"Title\"\n")

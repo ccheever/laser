@@ -33,7 +33,7 @@ def key(r):
     return tuple(r[k] for k in ("file","line","was","became"))
 known=Counter(key(r) for r in records("mutation-survivors.tsv") if r["reason"].strip())
 faults=records(sys.argv[1])
-assert faults and len(faults)==(17 if faults[0]["file"]=="lib.lsrk" else 40)
+assert faults and len(faults)=={"lib.lsrk":17,"fetch_template_native.lsrk":38}.get(faults[0]["file"],40)
 assert all(f["result"] in ("refused","SURVIVED") for f in faults)
 assert not (Counter(key(f) for f in faults if f["result"]=="SURVIVED")-known)
 assert int(sys.argv[2])==int(any(f["result"]=="SURVIVED" for f in faults))

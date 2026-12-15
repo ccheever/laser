@@ -10,9 +10,9 @@ measurements are a baseline on a shared host, with no speed or replacement
 claim. The paired checksums matched. After switching to the merged plan/page
 implementation I repeated it (oracle/bench-previous.csv). Median
 Rust took 1,342,544 ns, K took 3,345,559 ns, a 2.49 ratio. Each returned
-500,000 true answers per million inputs. On 2f0700f0 the eleven-pair
-rerun (oracle/bench.csv) gave medians of 1,057,047 ns for Rust and
-7,061,970 ns for K (6.68×) with the same checksums. The host was
+500,000 true answers per million inputs. On the compiler recorded in evidence.json the eleven-pair
+rerun (oracle/bench.csv) gave medians of 1,169,827 ns for Rust and
+8,486,884 ns for K (7.25×) with the same checksums. The host was
 running concurrent builds. There is substantial timing variance.
 This is the scalar workload only.
 Allocation accounting covers no dynamic storage, the four-byte word,
@@ -32,15 +32,19 @@ invalid names. The retry convention discards all output beyond the returned
 prefix. No user state survives between calls. The page comparison covered
 6570 vectors in each build and Wasm, with five refused mutations.
 
-All 61 vendored K files were checked byte for byte against the merged
-plan, num, js/value, data/seam and base snapshot 002 sources.
+The 58 non-base vendor files match the plan, num, js/value and data/seam
+sources frozen at ff2f0569f by Git blob identity. Later upstream additions
+are outside this snapshot. Six base files match snapshot 006 byte for byte.
+The check now verifies the latest published snapshot on each invocation.
 The frozen Plan types contain nested records and booleans. A scratch join
 keeps one declaration and lets helpers accept records within a module.
 
 Viewport uses base_display for Rust-style lengths, checks grid capacity
 before publication and treats validation of a fold separately from a
-viewport. All 1,438 cases matched on four builds. Nine mutations changed
-observable results. The output sizes assume the portable u32 limit.
+viewport. The two profiles now differ on unchecked product overflow.
+The caller assembles pages with a u64 cell cursor. A short loan for
+one page never publishes a partial grid. A late trap drops the Vec.
+See AUDIT-RESPONSE.md for the tested sizes and NaN convention.
 
 Device uses a static table of 35 rows with parallel indexes for policy,
 needs, conflicts and narrowing. The byte-for-byte oracle checks every
@@ -53,7 +57,9 @@ returns production authority for every tag. Base JSON validates complete
 metadata. The permissive extractor scans immediate members even when later
 data are truncated. A Wasm case starting with a quoted fragment exposed
 an absent-member bug, fixed by checking the occurrence count before
-unquoting. All 433 vectors then matched, with nine mutations rejected.
+unquoting. Boundary cases now include the first byte after the exact trust token,
+an empty store, escaped f and malformed g hex digits, and three compact
+size tests backed by real 1 MiB Rust inputs.
 
 Plan scans use a read-only column projection. The local plan.lsrk supplies
 string offsets, alias traversal and table indexing for this projection.
@@ -63,14 +69,17 @@ and reads the first argument of the accepted instruction. layout.lsrk
 commits the layout emitted by plan/code/generate.lsrk via the schema
 projection of plan/tables/format.json at the pin. The K build has no
 dependency on that JSON or the Rust tree. It assumes validated row links
-and acyclic ancestry. The dependency union ascends once from each candidate to its owning arm. Sorted insertion
-and string scans remain linear. No large-plan timing claim. The local
+and acyclic ancestry. The dependency union ascends once from each candidate to its owning arm. K appends five-byte dependency keys, heap-sorts the unsorted
+prefix and removes adjacent duplicates in place. This costs O(n log n)
+for n emitted keys, including duplicates. The temporary footprint can
+exceed the final set size. No new bound is claimed on walking ancestors
+or performing repeated string or derive scans. The local
 value reader in lib.lsrk canonicalizes boolean bytes, validates UTF-8,
 depth and counts and discards malformed placeholders. The seam's merged
 request.lsrk now supplies the 16 MiB host work limit. pa_answer returns a discriminant for BadArguments or Unavailable
 and the exact payload. This local boundary remains because the seam
-does not publish the matching Rust DataError interface. The 74 scan and 351 value cases include invalid code, alias and
-cycle boundaries and declaration failures, with nine mutations each.
+does not publish the matching Rust DataError interface. The scan and value cases cover invalid code, alias and cycle boundaries,
+declaration failures and nested Each depths on both sides of 64.
 
 Tools receives already constructed Shape and serde_json::Value nodes as
 typed bytes. The local adapter passes through field iteration order and
@@ -82,11 +91,16 @@ no matching Shape and serde_json node interface. The six inline inputs and
 Surface record decoding uses a local iterative JSON reader because this
 API exposes byte offsets and custom errors for malformed strings, keys
 and numbers. It uses exact-num's num_read_decimal and a temporary tape
-of eight u32 words per node, decoded text and 33 shape frames. Matching
-115 cases includes duplicate escaped keys, surrogate pairs, list maxima,
-missing records and published host fields. Nine seeded faults failed.
+of eleven u32 words per node, decoded text and 33 shape frames.
+Two child links and a height per node let each object index its keys
+in an AVL tree. The original sibling list still determines iteration
+order. A fixed path of 48 links exceeds the possible AVL height in
+a u32-indexed tape. Each key lookup or insertion takes O(log n) key
+comparisons. The cost of comparing the bytes depends on common prefixes.
+The cases include duplicate escaped keys, surrogate pairs, list maxima,
+missing records and published host fields.
 Native limits tests compare actual inputs one byte below the limit, at
-it and one byte above it. The literal vectors cover the size message.
+it and one byte above it. Compact length vectors exercise the same size predicate inside K and Wasm.
 
 Viewport reads use operand offsets into the immutable bytecode and a
 two-ended stack for temporaries and locals. K counts equal Code pairs,
@@ -133,7 +147,7 @@ and requires the same test names as stock Cargo across analysis and the
 nine tests in exact-plan-kernel-helpers. Many of the dependent tests touch
 only vocabulary. oracle/wake.rs exercises its real activation path through
 K, including a width comparison, query and match result. oracle/boundaries.rs
-adds 20 comparisons against the stock native library. They include actual
+compares native results and all published ROM with stock Rust. They include actual
 delivery and surface byte limits, empty reads, Rust trait presentation,
 page projections, default fold, infinite and negative-zero fields and a nested 66-level default. The
 adapter also regenerates ten answer files and six panic files for byte
@@ -143,47 +157,32 @@ development authority even when presented with valid metadata.
 
 ## Standalone audit
 
-The Update 2 run used compiler 378c10b8. Update 3 changed the installed
-compiler to 2f0700f0 during the audit. The final archive run starts from
-238fd2754 with the new binary and Rust 1.100.1. The upstream merge of
-2f0700f0 made no changes under this crate. The driver records the Git HEAD
-of the compiler checkout, the binary SHA-256 and the actual rustc version.
-No silent finding named this crate. There are no f32 expressions in the
-local K. The test generators read Rust inline inputs only for replay.
-The production build uses committed K, including the layout and device
-tables. With RUST_TREE unset, a scratch directory containing only
-the K files, vendor, order and join.py produced the same joined source,
-native archive and Wasm module byte for byte as the full archive run
-on 2f0700f0. The archive comparison hashes all files in this crate before
-and after the complete check. Verification was on Linux x86-64.
-macOS arm64 was unavailable.
+The Update 5 run takes the compiler pin from the environment, hashes
+the executable and records the actual rustc version. See REPORT.md for
+the archive and Lean counts. The production join and build also ran
+in a separate directory containing only K files, vendor, order and
+join.py with RUST_TREE unset. Neither the device table nor the plan
+layout requires Rust to generate it. All tests ran on Linux x86-64.
+The Python scripts use 3.9-compatible syntax. A macOS run is unverified.
 
 The Rust panic oracle runs in debug mode to allow unwinding. It checks
 invalid public row indices, missing handlers and derives, bad code spans,
 reads of known facts on the default carrier, and grid product overflow.
-Fifty-one range and two capacity refusals are separate from recoverable
+Fifty-one range and three checked overflows are separate from recoverable
 output exhaustion. The adapter turns terminal refusals back into panics.
 Short loans and checked wide products have private tests. Grid counts
 and gap validity precede multiplication, while an invalid surface type
 precedes malformed JSON. Table contents and relationships still need to
 satisfy the internal input contract in README.md.
 
-The initial kmutate sample accepted 129 of 858 changes. The additions
-cover Unicode spaces and near misses, escaped scalars, exact and short
-buffers, absent element types, typed placeholder wire values, sorted
-insertion, settled aliases, depth 32, the last viewport fact and empty
-operand stacks. I reran affected files after expanding the suite. The
-final sample rejected 840 changes. Each of the 18 survivors has an
-argument in mutation-survivors.tsv, scoped to the adapter and replay
-domains. The directory includes the raw rows and counts. layout.lsrk
-and types.lsrk had no applicable changes. The 61 frozen vendor files
-are dependencies and were excluded from the local fault campaign.
-The sample used the 378c10b8 Pilot. The permanent 79 negative tests
-run on every full check. Each hand-seeded test gets its own changed
-declaration and renamed transitive callers, so a failed assertion in
-another fault cannot satisfy it. The entry probes reached all 131 local
-K functions on both 378c10b8 and 2f0700f0, including private helpers. This says nothing about unvisited
-branches within a function.
+The Update 5 Pilot sample tested all 26 top-level K files, including
+layout.lsrk and types.lsrk which had no applicable change. It rejected
+837 of 858 changes, with no timeouts. The sample and per-file counts
+are in oracle/kmutate*.tsv. mutation-survivors.tsv explains the 21
+equivalent changes and two further reviewer cases. The entry probes
+reached all 144 local K functions. Entry alone cannot show branch
+coverage. Each of the 85 permanent faults in the full check must fail
+its own test. See AUDIT-RESPONSE.md for the evidence and gaps.
 
 ## Failures and corrections
 
@@ -210,3 +209,14 @@ Large plans, highly nested JSON, arbitrary floating-point round trips and
 peak memory under sustained load need more measurement. Lean's residual
 sites retain their runtime checks. Independent rung 4 review belongs to
 the coordinator. Shipping Rust remains unchanged.
+
+## Audit run corrections
+
+| Observation | Correction |
+|---|---|
+| Before the grid fix Pilot reported `viewport #1436` with `Return(Int(4294967293))` against `Return(Int(76))`. The wrapping single-cell case also returned PA_LIMIT instead of a one-byte result. | Preserve release multiplication behavior and use a separate checked operation for the debug panic oracle. |
+| Infinite width produced NaNs whose sign bits differed across builds. | Compare NaNs by class on grid output and retain every other bit. |
+| `error: failed to get bitcode from object file for LTO (Can't find section .llvmbc)` | Disable release Cargo LTO and remove the standalone fat-LTO link. |
+| E0277 on copying a Device and E0308 on Value::str in the new generator | Sample the device by index and pass a borrowed string. |
+| The first bytecode generator emitted a u32 operand for a narrower opcode and stock Reads panicked at viewport_reads.rs:152 on a nonexistent derive. | Generate the random u32 payload only for four-byte operands. Keep the deliberate missing-derive and truncated-body panic cases in panics.rs. |
+| E0015 and E0658 on stable Rust const evaluation | Keep delivery partial. Test the const representation separately from runtime K calls as described in BLOCKERS.md. |

@@ -1,0 +1,37 @@
+"""Collect the observed controls. Never promote a missing or failed run."""
+from pathlib import Path as P
+import re,subprocess,os,json,collections
+
+def native(work,report):
+    import shutil
+    shutil.copy('oracle/fuzz.rs',work)
+    args=['rustc','-Awarnings','--edition=2021','-O',work/'fuzz.rs','-L',work,'-lstatic=output','-o',work/'fuzz']
+    subprocess.run(args,check=True)
+    counts=subprocess.check_output([work/'fuzz'],text=True)
+    result=dict(zip(['local','html','module_bytes','inventory'],map(int,counts.split())))
+    assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000
+    report['native_fuzz']=result
+    report['commands']+=[' '.join(map(str,args)).replace(str(work),'$TMPDIR'),'$TMPDIR/fuzz']
+
+def verify_trace(report):
+    web=report['integrated']['exact-static-web']
+    required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_write','web_output_inventory',
+              'web_measure_brotli_parallel','web_local_delivery_check','web_output_revision',
+              'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare']
+    web['missing_calls']=[entry for entry in required if not web['calls'].get(entry)]
+    return not web['missing_calls'] and all(
+        row['exit']==0 and row.get('passed',0)>0 and row['calls']
+        for row in report['integrated'].values())
+
+def prior(report):
+    report['earlier_attempts']=[
+        dict(stage='Contract overlay',exit=101,output='oracle/initial-build.txt',resolution='documented web_bytes and rebuilt'),
+        dict(package='exact-session-web',exit=101,output='oracle/exact-session-web.txt',
+             summary='sandbox denied ps and loopback. Interrupted nested exact-cli builds without offline and locked flags.')]
+
+if __name__=='__main__':
+    work=P(os.environ['CARGO_TARGET_DIR'])/'web-output'
+    report=json.loads(P('evidence.json').read_text())
+    native(work,report)
+    print(report['native_fuzz'])
+    (work/'fuzz.json').write_text(json.dumps(report['native_fuzz']))

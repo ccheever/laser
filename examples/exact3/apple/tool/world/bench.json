@@ -1,0 +1,62 @@
+{
+  "workload": "100000 mixed asset admissions with error formatting",
+  "samples": [
+    {
+      "rust_ns": 4400458,
+      "k_ns": 738375,
+      "rust_first": true,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 5303209,
+      "k_ns": 879875,
+      "rust_first": false,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 5545917,
+      "k_ns": 841792,
+      "rust_first": true,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 3455958,
+      "k_ns": 727833,
+      "rust_first": false,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 3540583,
+      "k_ns": 728917,
+      "rust_first": true,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 3540583,
+      "k_ns": 847375,
+      "rust_first": false,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 3433250,
+      "k_ns": 726042,
+      "rust_first": true,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 3365166,
+      "k_ns": 755916,
+      "rust_first": false,
+      "error_bytes": 3850000
+    },
+    {
+      "rust_ns": 3716667,
+      "k_ns": 730250,
+      "rust_first": true,
+      "error_bytes": 3850000
+    }
+  ],
+  "max_child_rss": 243253248,
+  "memory_scope": "maximum of build and benchmark children in host getrusage units",
+  "k_output_bytes": 128
+}

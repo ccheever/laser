@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lease.lsrk	8	1	>	>=	refused	4	if exit>1: return 2
+lease.lsrk	9	1	exit==1	false	refused	4	if exit==1: return 0
+lease.lsrk	25	1	ttl>18446744073709551615-taken	false	refused	4	if ttl>18446744073709551615-taken: return 18446744073709551615
+lease.lsrk	33	1	and	or	refused	4	if alive and (not timed or expires>now): return 3
+lease.lsrk	39	1	or	and	refused	4	if released or not exists or not host_equal(a: token, b: stored): return 0
+lease.lsrk	40	1	not attempted	false	refused	5	if not attempted: return 1
+lease.lsrk	57	1	expires>now	false	SURVIVED	5	if expires>now: wait=expires-now
+lease.lsrk	68	1	prev==0	true	refused	4	if prev==0:
+lease.lsrk	69	1	op==1 and code!=0	false	refused	5	if op==1 and code!=0: return 0
+lease.lsrk	71	1	==	!=	refused	5	if prev==1: return 2
+lease.lsrk	71	1	prev==1	true	refused	4	if prev==1: return 2
+lease.lsrk	74	1	op==2	false	refused	4	if op==2: return 12
+lease.lsrk	74	1	op==2	true	refused	4	if op==2: return 12
+lease.lsrk	80	1	prev==5	false	refused	4	if prev==5:
+lease.lsrk	91	1	==	!=	refused	5	if prev==8: return 9
+lease.lsrk	96	1	==	!=	refused	4	if code==0: return 16
+lease.lsrk	99	1	prev==14	true	refused	6	if prev==14: return 15
+lease.lsrk	101	1	==	!=	refused	4	if prev==16: return 0
+lease.lsrk	106	1	and	or	refused	4	return found and host_equal(a: actual, b: expected)
+lease.lsrk	116	1	or	and	refused	5	if offsets.len==0 or order.len!=offsets.len-1 or offsets[0]!=0: return false
+lease.lsrk	116	1	==	!=	refused	4	if offsets.len==0 or order.len!=offsets.len-1 or offsets[0]!=0: return false
+lease.lsrk	128	1	base_compare(a: prior.take(offsets[last+1]-offsets[last]), b: key)<=0	true	refused	4	if base_compare(a: prior.take(offsets[last+1]-offsets[last]), b: key)<=0: break
+lease.lsrk	175	1	host_equal(a: key, b: b"expires_at_ms")	true	refused	4	if host_equal(a: key, b: b"expires_at_ms"): return 7
+lease.lsrk	177	1	host_equal(a: key, b: b"holder")	true	SURVIVED	5	if host_equal(a: key, b: b"holder"): return 9
+lease.lsrk	184	1	base_pull(s:, edit state: st.as_mut_slice())!=3	true	refused	4	if base_pull(s:, edit state: st.as_mut_slice())!=3: return -2
+lease.lsrk	185	1	false	true	refused	4	var holder=false
+lease.lsrk	194	1	event>=16 or event==0	false	SURVIVED	4	if event>=16 or event==0: return -2
+lease.lsrk	194	1	>=	>	SURVIVED	4	if event>=16 or event==0: return -2
+lease.lsrk	195	1	==	!=	refused	4	if event==4 or event==2:
+lease.lsrk	197	1	!=	==	refused	4	if (seen&60)!=60: return -2
+lease.lsrk	205	1	==	!=	SURVIVED	4	if index==2: field=5
+lease.lsrk	206	1	index==3	true	SURVIVED	4	if index==3: field=4
+lease.lsrk	209	1	event!=5	false	SURVIVED	4	if event!=5: return -2
+lease.lsrk	215	1	field==10	false	SURVIVED	4	if field==10:
+lease.lsrk	227	1	field==8	false	refused	4	else if field==8:
+lease.lsrk	227	1	field==8	true	refused	4	else if field==8:
+lease.lsrk	230	1	event==8	true	refused	4	if event==8: slots[8]=1
+lease.lsrk	233	1	event!=9 or (field==5 and st[6]!=0)	false	SURVIVED	6	if event!=9 or (field==5 and st[6]!=0): return -2
+lease.lsrk	237	1	event!=6	false	SURVIVED	5	if event!=6: return -2
+lease.lsrk	237	1	event!=6	true	refused	4	if event!=6: return -2

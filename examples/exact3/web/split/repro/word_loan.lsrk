@@ -1,0 +1,6 @@
+fn first(edit words: Slice[u32]) -> u32:
+	return words[0]
+pub fn probe() -> u32:
+	var a: Arena[u32]=arena_new(0)
+	if not a.push(0): return 1
+	return first(edit words: a.as_mut_slice())

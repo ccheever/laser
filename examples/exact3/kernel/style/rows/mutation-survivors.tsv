@@ -1,0 +1,3 @@
+file	line	change	reason
+css.lsrk	6	< becomes <=	Only the exact magnitudes +1e9 and -1e9 switch branches. Their shortest f32 decimal is the same integer text on both branches.
+finite.lsrk	25	>= becomes >	Schema sc_next returns a bit from 0 through 255 or SC_NONE equal to 4294967295. It cannot return 256.

@@ -1,0 +1,13 @@
+from "block.lsrk" import CliVDocBlock
+
+// A heading clears the section. Search only within the completed prefix.
+pub fn cli_v_previous(src: Slice[u8], rows: Arena[CliVDocBlock], at: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if at>=rows.len: return 0xffffffff
+	let first=rows.at(at).section
+	var i=at
+	while i>first:
+		i=i-1
+		let b=rows.at(i)
+		if b.head-b.info==key.len and src.eq_at(b.info,key): return i
+	return 0xffffffff

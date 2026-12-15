@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/regions/data_arms.rs,358,src,partial,1,selector.lsrk arms.lsrk,Selection graph movement and deferred runtime over Oxc and plan rows
-web/src/regions/data_library.rs,539,src,partial,1,library.lsrk,Share and rewrite over Oxc facts. Rust reads and reparses modules
-web/src/regions/data_split.rs,370,src,partial,1,documents.lsrk publication.lsrk runtime.lsrk,Assembly groups and import maps. Rust retains routing SDUI and census publication
-web/src/regions/data_split_tests.rs,1091,test,partial,0,,16 pass in partial adapter. Two eligibility-only checks call regions
-web/tests/delivery-cold-scroll.rs,106,test,untouched,0,,Stale startup fixture assertion at line 28 before first build
+web/src/regions/data_arms.rs,358,src,partial,2,selector.lsrk arms.lsrk,K checks the wrapper and moves views. Rust decodes plan operations and Oxc validates edited modules
+web/src/regions/data_library.rs,539,src,partial,2,library.lsrk initializer.lsrk,K classifies initializers and rewrites declarations. Rust supplies Oxc trees and scope facts and reparses
+web/src/regions/data_split.rs,370,src,partial,2,documents.lsrk publication.lsrk runtime.lsrk census.lsrk,K rewrites SDUI styles and emits census JSON. Rust supplies plan and header facts and converts to Value and commits files
+web/src/regions/data_split_tests.rs,1091,test,replayed,1,arms.lsrk census.lsrk documents.lsrk initializer.lsrk library.lsrk publication.lsrk runtime.lsrk selector.lsrk,16 unchanged tests reached K. Includes two through the regions admission provider
+web/tests/delivery-cold-scroll.rs,106,test,untouched,0,,Pinned startup fixture fails the original assertion at line 28 before build

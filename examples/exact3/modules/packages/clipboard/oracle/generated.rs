@@ -147,6 +147,9 @@ fn markup(r: &mut Rng, i: usize, s: &mut String) {
     if i % 5 == 1 && s.is_char_boundary(at) {
         s.truncate(at)
     }
+    if i % 997 == 1 {
+        s.push_str("&#x10FFFF0;|&#11141110;|&#x10fffe0;|&#X10FFFF;");
+    }
     if i % 50000 == 0 {
         s.clear()
     }
@@ -228,8 +231,42 @@ fn main() {
         }
         counts[6] += 1;
     }
+    // Compare raw Unix path order, including invalid UTF-8 and NUL. The
+    // second insertion either retains the first handle or links left/right.
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+    let mut rng = Rng(SEED);
+    let mut pairs = [0; 3];
+    for i in 0..1_000_000 {
+        let mut a = [0; 32];
+        let mut b = [0; 32];
+        let size = rng.next() % 33;
+        let len = rng.next() % 33;
+        for c in a.iter_mut().chain(b.iter_mut()) {
+            *c = *rng.pick(b"/.//...//ab\0\x01\x05\xfe\xff");
+        }
+        let common = (rng.next() % (size + 1)).min(len);
+        b[..common].copy_from_slice(&a[..common]);
+        let a = &a[..size];
+        let b = &b[..len];
+        let left = Path::new(std::ffi::OsStr::from_bytes(a));
+        let right = Path::new(std::ffi::OsStr::from_bytes(b));
+        let mut rows = [0u32; 18];
+        let root = clip_tracker(&mut rows, 0, a, b"", 1, 1).unwrap();
+        assert_eq!(root, 0x200000006);
+        let result = clip_tracker(&mut rows, 6, b, a, 1, 2).unwrap();
+        let order = match (result >> 32, rows[6], rows[7]) {
+            (2, 12, 0) => std::cmp::Ordering::Greater,
+            (2, 0, 12) => std::cmp::Ordering::Less,
+            (3, 0, 0) => std::cmp::Ordering::Equal,
+            _ => panic!("bad tracker links {rows:?}"),
+        };
+        assert_eq!(order, left.cmp(right), "path pair {i} {left:?} {right:?}");
+        pairs[(order as i32 + 1) as usize] += 1;
+    }
+    assert!(pairs.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"seed":SEED,"html":counts[0],"plain":counts[1],"invalid_utf8":counts[2],"crc":counts[3],"png_accepted":counts[4],"png_refused":counts[5],"png":counts[6]})
+        serde_json::json!({"path_pairs":pairs.iter().sum::<usize>(),"path_order":pairs,"seed":SEED,"html":counts[0],"plain":counts[1],"invalid_utf8":counts[2],"crc":counts[3],"png_accepted":counts[4],"png_refused":counts[5],"png":counts[6]})
     );
 }

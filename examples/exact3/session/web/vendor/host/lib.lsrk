@@ -148,3 +148,14 @@ pub fn host_problem(schema: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if schema: return host_copy(s: b"state schema mismatch. Close and open the app on the current source.", edit dst:)
 	return host_copy(s: b"Host reply exceeds 16 MiB.", edit dst:)
+
+// A missing column requests one source snapshot, even on line zero.
+// Bits 32..33 indicate complete None, complete Some, or read source.
+pub fn host_resolve(explicit: bool, column, line: u32, returned, found: bool, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if explicit: return 4294967296|as_u64(column)
+	if not returned: return 8589934592
+	if not found: return 0
+	let n=host_column(s:, line:)
+	if n==0: return 0
+	return 4294967296|as_u64(n)

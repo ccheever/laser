@@ -14,7 +14,7 @@ assert set(families)=={Path(s).stem for s in (src/'sources.txt').read_text().spl
 def audit(key):
     path=out/(key+'.tsv')
     path.unlink(missing_ok=True)
-    run='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py --native '+key
+    run='if [ -n "${CL_VALUES_ENV:-}" ]; then . "$CL_VALUES_ENV"; fi; python3 -B oracle/mutate.py --native '+key
     cmd=['kmutate',key+'.lsrk','--root','.', '--run',run,'--out',str(path)]
     p=subprocess.run(cmd,cwd=src,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (out/(key+'.log')).write_text(p.stdout)

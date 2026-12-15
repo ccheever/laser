@@ -117,7 +117,11 @@ fn web_routespec_body(d: Slice[u8], rows: Arena[WebRoutespecRow], body: WebRoute
 			pop=ins.b
 			if op==41: pop=ins.c
 		else if op==42 or op==54 or op==55: push=false
-		else if op==46: pop=a*2
+		else if op==46:
+			// Popping past the bottom has no effect. Bound the number
+			// of pairs before doubling the u32 NativeProps operand.
+			pop=top.depth
+			if a<=top.depth/2: pop=a*2
 		else if op==48 or op==49:
 			callback=true
 			next=web_routespec_target(ops:, pc: a, missing: frame.end)

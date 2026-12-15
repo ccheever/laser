@@ -1,0 +1,131 @@
+// Convert a typed JSON record into the host snapshot's row format.
+// The row stays unpublished until host_build_text or host_mount succeeds.
+fn sa_number(s: Slice[u8], pos: u32) -> u64:
+	facets no_gc, fuel
+	if pos>=s.len: return 0
+	var bits: FixedArray[u64, 1]=fixed_new()
+	let stop=sa_end(s:, pos:)
+	if base_integer(s: s.tail(pos).take(stop-pos), is_signed: false, edit dst: bits.as_mut_slice())!=0: return 0
+	return bits[0]
+
+fn sa_pack(edit row: Slice[u8], at: u32, x: u64, width: u32) -> u32:
+	if at>row.len or width>row.len-at: return SA_FAIL
+	for i in 0..<width:
+		let shift: u32=i*8
+		row[at+i]=as_u8((x>>shift)&255)
+	return at+width
+
+fn sa_pack_text(s: Slice[u8], pos: u32, edit row: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>row.len or row.len-at<4: return SA_FAIL
+	let end=sa_text(s:, p: pos, edit dst: row, at: at+4)
+	if end==SA_FAIL: return end
+	let prefix=sa_pack(edit row:, at:, x: as_u64(end-at-4), width: 4)
+	return end
+
+fn sa_option(s: Slice[u8], pos: u32, edit row: Slice[u8], at: u32) -> u32:
+	if sa_some(s:, p: pos): return sa_byte(edit dst: row, at:, c: 1)
+	return sa_byte(edit dst: row, at:, c: 0)
+
+fn sa_pack_file(s: Slice[u8], obj: u32, edit row: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let file=sa_field(s:, obj:, name: b"file")
+	let range=sa_field(s:, obj:, name: b"range")
+	let end=sa_pack_text(s:, pos: file, edit row:, at:)
+	var n=sa_option(s:, pos: range, edit row:, at: end)
+	var pos=sa_first(s:, p: range)
+	while pos<s.len:
+		n=sa_pack(edit row:, at: n, x: sa_number(s:, pos:), width: 4)
+		pos=sa_next_item(s:, p: pos)
+	return n
+
+fn sa_pack_publication(s: Slice[u8], obj: u32, edit row: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=sa_pack(edit row:, at:, x: 0, width: 4)
+	var count: u64=0
+	var key=sa_first(s:, p: sa_field(s:, obj:, name: b"selection"))
+	while key<s.len:
+		let value=sa_value(s:, key:)
+		n=sa_pack_text(s:, pos: key, edit row:, at: n)
+		n=sa_pack_text(s:, pos: value, edit row:, at: n)
+		count+=1
+		key=sa_next_item(s:, p: value)
+	let size=sa_pack(edit row:, at:, x: count, width: 4)
+	n=sa_pack_text(s:, pos: sa_field(s:, obj:, name: b"cache_key"), edit row:, at: n)
+	n=sa_pack(edit row:, at: n, x: sa_number(s:, pos: sa_field(s:, obj:, name: b"bundle_bytes")), width: 8)
+	n=sa_pack(edit row:, at: n, x: sa_number(s:, pos: sa_field(s:, obj:, name: b"executable_bytes")), width: 8)
+	let opened=sa_field(s:, obj:, name: b"open_reused")
+	var tag: u8=0
+	if sa_some(s:, p: opened):
+		tag=1
+		if s[opened]==116: tag=2
+	n=sa_byte(edit dst: row, at: n, c: tag)
+	let installed=sa_field(s:, obj:, name: b"reinstalled")
+	var flag: u8=0
+	if installed<s.len and s[installed]==116: flag=1
+	n=sa_byte(edit dst: row, at: n, c: flag)
+	let replaced=sa_field(s:, obj:, name: b"plan_replaced_in_place")
+	n=sa_option(s:, pos: replaced, edit row:, at: n)
+	if sa_some(s:, p: replaced): n=sa_pack_file(s:, obj: replaced, edit row:, at: n)
+	let live=sa_field(s:, obj:, name: b"live_plan_revision")
+	n=sa_option(s:, pos: live, edit row:, at: n)
+	if sa_some(s:, p: live): n=sa_pack(edit row:, at: n, x: sa_number(s:, pos: live), width: 8)
+	return n
+
+fn sa_build(s: Slice[u8], obj: u32, edit row: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=sa_first(s:, p: sa_field(s:, obj:, name: b"steps"))
+	var step=start
+	var n: u32=4
+	while step<s.len:
+		var flag: u8=0
+		if sa_is(s:, pos: sa_field(s:, obj: step, name: b"status"), word: b"rebuilt"): flag=1
+		n=sa_byte(edit dst: row, at: n, c: flag)
+		step=sa_next_item(s:, p: step)
+	let header=sa_pack(edit row:, at: 0, x: as_u64(n-4), width: 4)
+	n=sa_pack_text(s:, pos: sa_field(s:, obj:, name: b"target"), edit row:, at: n)
+	n=sa_pack_text(s:, pos: sa_field(s:, obj:, name: b"key"), edit row:, at: n)
+	let previous=sa_field(s:, obj:, name: b"previous_key")
+	n=sa_option(s:, pos: previous, edit row:, at: n)
+	if sa_some(s:, p: previous): n=sa_pack_text(s:, pos: previous, edit row:, at: n)
+	let publication=sa_field(s:, obj:, name: b"publication")
+	n=sa_option(s:, pos: publication, edit row:, at: n)
+	if sa_some(s:, p: publication): n=sa_pack_publication(s:, obj: publication, edit row:, at: n)
+	step=start
+	while step<s.len:
+		n=sa_pack_text(s:, pos: sa_field(s:, obj: step, name: b"name"), edit row:, at: n)
+		let reason=sa_field(s:, obj: step, name: b"reason")
+		n=sa_option(s:, pos: reason, edit row:, at: n)
+		if sa_some(s:, p: reason): n=sa_pack_text(s:, pos: reason, edit row:, at: n)
+		let marker=n
+		n=sa_pack(edit row:, at: n, x: 0, width: 4)
+		var count: u64=0
+		var file=sa_first(s:, p: sa_field(s:, obj: step, name: b"inputs"))
+		while file<s.len:
+			n=sa_pack_file(s:, obj: file, edit row:, at: n)
+			count+=1
+			file=sa_next_item(s:, p: file)
+		let size=sa_pack(edit row:, at: marker, x: count, width: 4)
+		let elapsed=sa_field(s:, obj: step, name: b"elapsed_ms")
+		n=sa_option(s:, pos: elapsed, edit row:, at: n)
+		if sa_some(s:, p: elapsed): n=sa_pack(edit row:, at: n, x: sa_number(s:, pos: elapsed), width: 8)
+		step=sa_next_item(s:, p: step)
+	if n>row.len: return SA_FAIL
+	let result=host_build_text(src: row.take(n), single: false, clear: false, edit dst:)
+	if result<0: return SA_FAIL
+	return as_u32(result)
+
+fn sa_mount(s: Slice[u8], obj: u32, edit row: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len: return SA_FAIL
+	let site=sa_number(s:, pos: sa_field(s:, obj:, name: b"site"))
+	let use_id=sa_field(s:, obj:, name: b"use_id")
+	var p=sa_first(s:, p: sa_field(s:, obj:, name: b"keys"))
+	var n: u32=0
+	while p<s.len:
+		n=sa_pack_text(s:, pos: p, edit row:, at: n)
+		p=sa_next_item(s:, p:)
+	if n>row.len: return SA_FAIL
+	let result=host_mount(site:, keys: row.take(n), has_use: sa_some(s:, p: use_id), id: as_u32(sa_number(s:, pos: use_id)), edit dst: dst.tail_mut(at))
+	if result<0: return SA_FAIL
+	return at+as_u32(result)

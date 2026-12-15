@@ -19,10 +19,6 @@ impl Default for Classes {
 }
 
 impl Classes {
-    pub(crate) fn keys(&self) -> &[u8] {
-        &self.arena[..self.index[1] as usize]
-    }
-
     pub(crate) fn store(&mut self, name: &str, action: u32, kept: Vec<Attr>, omitted: Vec<Attr>) {
         self.index.resize(6 + 3 * self.index[0] as usize, 0);
         self.arena.resize(self.index[1] as usize + 4 + name.len(), 0);
