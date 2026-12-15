@@ -1,0 +1,26 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "command": "laser verify design.lsrk --lean",
+    "approved": 7,
+    "residual": 12
+  },
+  "replay": {
+    "command": "laser test tests.lsrk --json",
+    "ok": true,
+    "passed": 3,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 63126.26
+  }
+}
