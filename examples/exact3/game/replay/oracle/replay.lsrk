@@ -1,4 +1,8 @@
 fn gr_check_envelope(row: Slice[u8]) -> bool:
+	let short=gr_next(src: b"EX3CAP04\x01\x00\x01\x02\x00\x00\x00a", at: 8, suffix: false, unchecked: false)
+	if short.code!=901 or short.detail!=3 or short.at!=11: return false
+	let cut=gr_next(src: b"EX3CAP04\x01\x00\x01\x02\x00\x00", at: 8, suffix: false, unchecked: false)
+	if cut.code!=901 or cut.detail!=0 or cut.at!=14: return false
 	return gr_envelope(row.tail(4))==row.read_u32_le(0)
 
 fn gr_check_digest(row: Slice[u8]) -> bool:
