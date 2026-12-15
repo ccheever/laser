@@ -88,3 +88,6 @@ carrier	if replaced: counter[0]+=1	if not replaced: counter[0]+=1
 carrier	done==1 and not success	done==2 and not success
 carrier	done==3: return 1	done==3: return 0
 carrier	done==7 or done==9	done==7 or done==8
+runtime	cursor[1]<params	cursor[1]<=params
+runtime	done==2: return 6	done==2: return 7
+runtime	kind==1 and decoded	kind==1 and not decoded
