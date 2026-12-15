@@ -75,4 +75,55 @@ fn main() {
         let src = ProceduralTerrain::shader_source(c);
         println!("// shader {c} {} {}", src.len(), digest(src.bytes()));
     }
+    edge_payloads(lighting);
+    edge_normals();
+}
+
+// Compare the individual encoded words, including both representations of zero.
+// Exercise cloud component four in each packed row independently of lighting.
+fn edge_payloads(mut lighting: SceneLighting) {
+    lighting.cloud_shadow.storm_axis_xz = [0., 1.];
+    for (i, value) in [-0., 0., -1., f32::NAN, f32::from_bits(1), 1.].into_iter().enumerate() {
+        lighting.sun.illuminance = value;
+        lighting.fill.illuminance = value;
+        lighting.environment.ambient = value;
+        let patch = TerrainPatch::from_lighting(&lighting, RoadProfile::default());
+        let bytes = patch.encode();
+        println!("@export_abi\npub fn test_lighting{i}() -> bool:\n\tvar a: FixedArray[u32,48]=fixed_new()\n\tvar b: FixedArray[u8,256]=fixed_new()");
+        for at in [3, 10, 23] {
+            println!("\ta[{at}]={}", value.to_bits());
+        }
+        for (j, f) in patch.cloud_packed.into_iter().flatten().enumerate() {
+            println!("\ta[{}]={}", 24+j, f.to_bits());
+        }
+        println!("\tif tr_encode(r: tr_default(),a: a.as_slice(),edit bytes: b.as_mut_slice())!=0: return false");
+        for j in [3, 11, 19].into_iter().chain(28..40) {
+            let at = j*4;
+            let word = u32::from_le_bytes(bytes[at..at+4].try_into().unwrap());
+            println!("\tif b.as_slice().read_u32_le({at})!={word}: return false");
+        }
+        println!("\treturn true");
+    }
+}
+
+fn edge_normals() {
+    let road = RoadProfile {
+        road_half_width: 3.5, verge_width: 1.5, rut_offset: 1., rut_width: 0.45,
+        rut_depth: 0.06, hill_amp: 10., hill_freq: 10., road_curve: 0.,
+    };
+    let floor = 1e-5_f32;
+    for (i, step) in [5e-5, floor.next_down(), floor, floor.next_up()].into_iter().enumerate() {
+        let grid = ProceduralTerrain::new(1, [0.; 2], [step; 2], 1, 1, road);
+        let (bytes, _) = grid.try_build_mesh().unwrap();
+        println!("@export_abi\npub fn test_normal_floor{i}() -> bool:");
+        println!("\tlet step=f32_from_bits({})", step.to_bits());
+        println!("\tlet g=TrGrid(cascades: 1,x: 0.0,z: 0.0,right: step,back: step,sx: 1,sz: 1)");
+        println!("\tlet r=TrRoad(half: 3.5,verge: 1.5,offset: 1.0,width: 0.45,depth: 0.06,amp: 10.0,freq: 10.0,curve: 0.0)");
+        println!("\tvar v: FixedArray[u8,96]=fixed_new()\n\tvar h: FixedArray[f32,4]=fixed_new()\n\tvar t: FixedArray[u32,6]=fixed_new()");
+        println!("\tif tr_mesh(g:,r:,edit heights: h.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice())!=0: return false");
+        for (j, word) in bytes.chunks_exact(4).enumerate() {
+            println!("\tif v.as_slice().read_u32_le({})!={}: return false", j*4, u32::from_le_bytes(word.try_into().unwrap()));
+        }
+        println!("\treturn true");
+    }
 }
