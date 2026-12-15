@@ -9,7 +9,7 @@ def audit(work,stage,parts):
         shutil.copyfile(src,folder/src.name)
     for name in parts:
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$TIMER_MUTATE"'
-        cmd=['kmutate',name+'.lsrk','--root','.','--run',command,'--seed','1172','--max','40','--jobs','2','--timeout','300','--out','../'+name+'.tsv']
+        cmd=['kmutate',name+'.lsrk','--root','.','--run',command,'--seed','1172','--max','40','--jobs',os.environ.get('TIMER_JOBS','2'),'--timeout','300','--out','../'+name+'.tsv']
         stage['commands'].append('TIMER_PART='+name+' TIMER_MUTATE=$GROUP/oracle/mutate.py '+shlex.join(cmd))
         print(stage['commands'][-1],flush=True)
         p=subprocess.run(cmd,cwd=folder,env=dict(os.environ,TIMER_PART=name,TIMER_MUTATE=str(Path('oracle/mutate.py').resolve())),capture_output=True,text=True)
@@ -21,3 +21,12 @@ def audit(work,stage,parts):
         counts=Counter(r['result'] for r in rows)
         assert rows and set(counts)<={'SURVIVED','refused'}
         stage[name]=dict(counts)
+        with Path("mutation-survivors.tsv").open() as notes:
+            reviewed=list(csv.DictReader(notes,delimiter='\t'))
+        assert all(r['reason'].strip() for r in reviewed)
+        def key(r):
+            return tuple(r[f] for f in ('file','line','class','was','became'))
+        actual=Counter(key(r) for r in rows if r['result']=='SURVIVED')
+        expected=Counter(key(r) for r in reviewed if r['file']==name+'.lsrk')
+        if actual!=expected:
+            raise RuntimeError(f'Unexplained mutations {actual-expected} or stale reviews {expected-actual}')
