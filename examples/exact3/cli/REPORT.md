@@ -117,10 +117,16 @@ joined targets approved 6,499 sites and kept 3,749 runtime checks.
 The 15:00 and 15:09 reruns included the boundary probes. It passed 6,100 tests
 per arm and 46,466 Wasm calls with the same layout and Lean counts.
 The admission component passed 3,285 tests and 18,560 Wasm calls.
+The 15:26 compiler switch invalidated the original mixed session
+counts in 3958addc4c. The 14:41 full run was stopped during release
+mutations for the same reason. See scratch/session/mixed.log and
+scratch/combined26.log. The replacement combined check below used
+3214567e throughout. The earlier session comparison, baseline and
+mutation sample finished before the change on 335a4d45.
 The Contract session client refused all nine mutations. Its
 combined admission replay passed 3,287 tests on each arm and
 18,583 Wasm calls.
-On 335a4d45 the combined K check passed 6,102 tests per arm,
+On 3214567e the combined K check passed 6,102 tests per arm,
 46,489 Wasm calls, 13 layout tests and 7 shared tests.
 The native join approved 6,571 sites with 3,846 checks retained.
 Wasm approved 6,571 with 3,846 retained.
