@@ -63,3 +63,13 @@ selected five strings and failed the single-hit guard with
 `AssertionError: css CSS Filter Effects 1`. Including the name filter
 in the selector targets one entry. All 39 seeded mutations then failed
 the checks. No full lowering or platform claims follow from these rows.
+
+## Dependency refresh
+
+At 4c2a6677 all eleven direct dependencies have at least some K source.
+The snapshot includes the new contract/analyze, contract/types, kernel/style,
+host/svg-file and forma files. The style snapshot has no public StyleId
+mask constants. Keep the table's pinned mask bytes, cross-checked through
+the Rust enum, until that interface lands. No transitive dependency is
+joined twice. Separate plan subcrates have their own Cargo manifests and
+are outside this snapshot.
