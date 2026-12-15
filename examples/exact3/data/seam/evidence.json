@@ -3,7 +3,7 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "binary_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "aggregate_vectors": 1764,
+  "aggregate_vectors": 1798,
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "reference": [
     5,
@@ -167,11 +167,13 @@
     "$LASER test $TMPDIR/mutant129.lsrk --json",
     "$LASER test $TMPDIR/mutant130.lsrk --json",
     "$LASER test $TMPDIR/mutant131.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant132.lsrk --json",
+    "$LASER test $TMPDIR/mutant133.lsrk --json",
     "rustc -V",
     "cargo test --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p caltrain-data -p exact-plan-analysis"
   ],
-  "k_sha256": "0a970387abdc5d79555342c18e7d9bb03c5aa91aab5083fbb1d0f9bfd55e4a35",
-  "hosted_sha256": "08dbfe952eb5e486fbfb025013e4df627677d09363f27e1dadcb612e7fcd1454",
+  "k_sha256": "4c567c6a61d5177becc2be142c21c78918da9a43c7972146e22cd2e561e5daff",
+  "hosted_sha256": "a44a54e0f53d85ef60bfac8f49681cd58940c3fefda73938df9f91a46fb73e66",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
@@ -281,6 +283,15 @@
       "request//continuation",
       "encoding//push_to",
       "encoding/impl std::fmt::Display for Num/fmt",
+      "grants//validate",
+      "grants//parse_with",
+      "grants//secrets",
+      "grants//launch_names",
+      "grants//presence",
+      "grants//admitting_request",
+      "grants//refusal",
+      "grants//declared",
+      "grants//with_declared",
       "request//check_surface_grant",
       "request//summary",
       "request//body_written",
@@ -379,7 +390,7 @@
       1,
       0
     ],
-    "paired_vector_rows": 1764,
+    "paired_vector_rows": 1798,
     "additional_dependents": {
       "packages": [
         "caltrain-data",
@@ -395,19 +406,19 @@
   },
   "rung1": {
     "native64": {
-      "approved": 3536,
-      "residual": 1728,
-      "functions": 541
+      "approved": 3588,
+      "residual": 1752,
+      "functions": 548
     },
     "wasm32": {
-      "approved": 3536,
-      "residual": 1728,
-      "functions": 541
+      "approved": 3588,
+      "residual": 1752,
+      "functions": 548
     },
     "hosted": {
-      "approved": 5099,
-      "residual": 2425,
-      "functions": 914
+      "approved": 5151,
+      "residual": 2449,
+      "functions": 921
     }
   },
   "rung2": {
@@ -420,12 +431,12 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 73437.936,
+      "elapsed_ms": 75804.333,
       "pointer_width": 64
     },
     "native_vectors": 50,
-    "vectors": 1714,
-    "tests": 146,
+    "vectors": 1748,
+    "tests": 149,
     "private": [
       "seam_guard_failure()",
       "seam_guard_presence()",
@@ -457,7 +468,8 @@
       "seam_guard_encoding_edge()",
       "seam_guard_encoding_end()",
       "seam_guard_template()",
-      "seam_guard_template_limits()"
+      "seam_guard_template_limits()",
+      "seam_guard_grant_columns()"
     ],
     "native_private": [
       "seam_guard_socket_error()",
@@ -469,7 +481,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 146,
+    "wasm": 149,
     "refused": [
       [
         "request_http",
@@ -589,7 +601,7 @@
       [
         "launch_env",
         "b\"EXACT_\"",
-        1
+        2
       ],
       [
         "launch_env",
@@ -619,7 +631,7 @@
       [
         "listen",
         "w.e!=line.len",
-        3
+        4
       ],
       [
         "listen",
@@ -1129,6 +1141,16 @@
       [
         "fetch_template_native",
         "if index==JV_END: return absent",
+        1
+      ],
+      [
+        "grants",
+        "if accepted: return 1",
+        2
+      ],
+      [
+        "grants",
+        "if code==1: return gr_process_message",
         1
       ]
     ]
