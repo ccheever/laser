@@ -7,12 +7,103 @@
     "base_snapshot": "005",
     "root_aliases": 48,
     "joined_files": 76,
-    "sha256": "30897a663d6ee6ab1915a7cc2485aced3969c3736cf7f0d02b6b71d0e55adb2f",
+    "sha256": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "schema_imports": [
+      "MotionSpan",
+      "MotionProgress",
+      "MotionSerialRequest",
+      "MotionHoldToken",
+      "MotionPathTrack",
+      "MotionContactKey",
+      "MotionGestureId",
+      "MotionGestureCommit",
+      "MotionHapticCue",
+      "MotionProgramId"
+    ],
+    "module_sha256": {
+      "motion.lsrk": "e3e29341f7bf8f1f5d75c042f3fa8c53a9988cd2b35772b9eac1cc248e31d44c",
+      "schema.lsrk": "ff59e07172947cf7a2d19de74f0d3c448576b79780960b617e7711a46a6c0fcd"
+    },
     "commands": [
+      "python3 -B oracle/schemas.py $LANE_ROOT/scratch/motion/imports",
       "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion/abi --static-lib $LANE_ROOT/scratch/motion/abi/libmotion.a --json",
       "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion/abi"
     ],
+    "record_probe": {
+      "commands": [
+        "$LASER check app.lsrk --target=native64 --json",
+        "$LASER check app.lsrk --target=wasm32 --json",
+        "$LASER test app.lsrk --json",
+        "$LASER verify app.lsrk --target=native64 --lean --json",
+        "$LASER verify app.lsrk --target=wasm32 --lean --json"
+      ],
+      "checks": 492,
+      "records": 188,
+      "qualified": [
+        "MotionSpan",
+        "MotionProgress",
+        "MotionKey",
+        "MotionSerialRequest",
+        "MotionAnimationErrorRepeatedData",
+        "MotionAnimationErrorEasingData",
+        "MotionAnimationErrorDarkWithoutLightData",
+        "MotionEasingStepsData",
+        "MotionEngineErrorTransitionData",
+        "MotionOwnerHeldData",
+        "MotionOwnerReturningData",
+        "MotionSlotHasher",
+        "MotionJoiningPlaysData",
+        "MotionHoldToken",
+        "MotionPathTrack",
+        "MotionNamedTimelineSourceData",
+        "MotionContactKey",
+        "MotionSpecStateTapData",
+        "MotionGestureId",
+        "MotionGestureCommitKindReorderDropData",
+        "MotionGestureCommit",
+        "MotionGestureClauseProgramData",
+        "MotionGestureClauseRecognizerData",
+        "MotionDslRelationSimultaneousData",
+        "MotionDslRelationExclusiveData",
+        "MotionDslRelationSequenceData",
+        "MotionDslRelationRequireFailureData",
+        "MotionHapticCue",
+        "MotionProgramId",
+        "MotionHoldOutcomeLandedData",
+        "MotionReorderStepActionMoveToListData",
+        "MotionGestureRuntime",
+        "MotionScriptActionDetachNodeData",
+        "MotionGestureErrorUnobservedSlotData",
+        "MotionGestureErrorEngineRefusedData",
+        "MotionTouchAction",
+        "MotionParseErrorInvalidData",
+        "MotionParseErrorInvalidAnimationData",
+        "MotionTransitionPropertyPropertyData",
+        "MotionTimingFunctionEasingData",
+        "MotionTransitionErrorEasingData",
+        "MotionTransitionErrorSpringData",
+        "MotionUikitErrorCoefficientsData"
+      ],
+      "refused_fields": 145,
+      "refused_sums": 58,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "roundtrips": 43,
+      "verified": {
+        "native64": {
+          "approved": 0,
+          "total": 0
+        },
+        "wasm32": {
+          "approved": 0,
+          "total": 0
+        }
+      }
+    },
     "native64": {
       "approved": 5716,
       "residual": 4039,
@@ -217,6 +308,7 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_clock_tolerance.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_clock_wait.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_coverage.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_defer.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_delay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_descriptor.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_dirty.lsrk --json",
@@ -229,6 +321,8 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_first_frame_sample.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_first_frame_start.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_first_frame_takeover.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_first_frame_zero_sign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_first_frame_zero_tie.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_held.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_hold_cancel.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_hold_cleanup.lsrk --json",
@@ -284,6 +378,7 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_played_resume.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_played_retire.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_played_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_played_unobserved.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_played_wait.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_quiescent.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_rest.lsrk --json",
@@ -291,6 +386,7 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_retire.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_schedule_earliest.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_schedule_lowered.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_schedule_pending_run.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_schedule_step.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_schedule_track.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_settle.lsrk --json",
@@ -356,10 +452,12 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_changed.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_compete.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_cone.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_distant_tap.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_drift.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_finish.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_generation.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_minimum_pinch.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_pair.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_pan.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_arena_step_pending.lsrk --json",
@@ -441,6 +539,7 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_lower.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_map.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_mask.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_narrow_clamp.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_near.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_node.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_gesture_program_opacity.lsrk --json",
@@ -645,6 +744,7 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_property_byte.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_property_color.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_property_css.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_property_css_alias.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_property_finite.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_property_fits.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_property_identity.lsrk --json",
@@ -688,6 +788,8 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_shadow.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_slope.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_starts.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_types_invalid_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_types_stale_tag.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_band.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_bounce_error.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_bracket.lsrk --json",
@@ -732,17 +834,17 @@
       "animation_parse": 327,
       "engine_slots": 15904,
       "engine_links": 1173,
-      "engine": 7728,
-      "engine_clock": 1185,
+      "engine": 7734,
+      "engine_clock": 1198,
       "engine_animate": 1632,
       "engine_played": 368,
       "engine_hold": 1606,
       "gesture_types": 5421,
       "gesture_commit": 490,
-      "gesture_program": 3384,
+      "gesture_program": 3385,
       "gesture_dsl": 297,
       "gesture_script": 814,
-      "gesture_arena_mod": 1854,
+      "gesture_arena_mod": 1903,
       "gesture_reorder_mod": 508,
       "gesture_runtime": 379
     },
@@ -769,7 +871,7 @@
       }
     },
     "wasm32": {
-      "approved": 7191,
+      "approved": 7193,
       "residual": 5617,
       "functions": 1326,
       "fully_verified": 791
@@ -1395,7 +1497,18 @@
       "gesture_runtime/cancelNode",
       "gesture_arena_step/tangent",
       "gesture_arena_mod/hypot",
-      "engine_clock/negative_zero"
+      "engine_clock/negative_zero",
+      "engine/defer",
+      "engine_first_frame/zero_tie",
+      "engine_played/unobserved",
+      "engine_schedule/pending_run",
+      "gesture_arena_step/distant_tap",
+      "gesture_arena_step/minimum_pinch",
+      "gesture_program/narrow_clamp",
+      "property/css_alias",
+      "types/invalid_tag",
+      "types/stale_tag",
+      "engine_first_frame/zero_sign"
     ],
     "mutation_context": [
       "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -1628,8 +1741,8 @@
       "functions": 1148,
       "fully_verified": 736
     },
-    "motion_bytes": 895243,
-    "replay_bytes": 8537102,
+    "motion_bytes": 662593,
+    "replay_bytes": 8293365,
     "tests": [
       "laser_test_motion_velocity",
       "laser_test_motion_platform",
@@ -1691,6 +1804,161 @@
       "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-motion -- --test-threads=4",
       "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-web-motion -- --test-threads=4"
     ],
+    "groups": {
+      "foundation": {
+        "files": 6,
+        "rust_lines": 1638,
+        "dependencies": [],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "springs": {
+        "files": 4,
+        "rust_lines": 1677,
+        "dependencies": [
+          "foundation"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "paint": {
+        "files": 6,
+        "rust_lines": 1571,
+        "dependencies": [
+          "foundation"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "transitions": {
+        "files": 3,
+        "rust_lines": 1272,
+        "dependencies": [
+          "foundation",
+          "springs",
+          "paint"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "animation": {
+        "files": 5,
+        "rust_lines": 2972,
+        "dependencies": [
+          "foundation",
+          "paint",
+          "transitions"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "engine": {
+        "files": 6,
+        "rust_lines": 2333,
+        "dependencies": [
+          "foundation",
+          "paint",
+          "transitions",
+          "animation"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "playback": {
+        "files": 13,
+        "rust_lines": 3119,
+        "dependencies": [
+          "foundation",
+          "paint",
+          "transitions",
+          "animation",
+          "engine"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "holds": {
+        "files": 3,
+        "rust_lines": 1880,
+        "dependencies": [
+          "foundation",
+          "paint",
+          "transitions",
+          "animation",
+          "engine",
+          "playback"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "programs": {
+        "files": 8,
+        "rust_lines": 4505,
+        "dependencies": [
+          "foundation",
+          "springs",
+          "paint",
+          "transitions"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "arena": {
+        "files": 4,
+        "rust_lines": 3812,
+        "dependencies": [
+          "foundation",
+          "paint",
+          "playback",
+          "programs"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "reorder": {
+        "files": 5,
+        "rust_lines": 3645,
+        "dependencies": [
+          "foundation",
+          "holds",
+          "programs",
+          "arena"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      },
+      "runtime": {
+        "files": 3,
+        "rust_lines": 1588,
+        "dependencies": [
+          "foundation",
+          "springs",
+          "paint",
+          "transitions",
+          "animation",
+          "engine",
+          "playback",
+          "holds",
+          "programs",
+          "arena",
+          "reorder"
+        ],
+        "state": "done",
+        "ready": "yes",
+        "check": "combined"
+      }
+    },
     "stock": {
       "exact-motion": 273,
       "exact-web-motion": 13

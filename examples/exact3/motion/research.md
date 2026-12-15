@@ -228,39 +228,6 @@
 
 [observed] The [tracker baseline before sibling imports](oracle/baseline-before-imports.json) matched in all nine rounds. Median ns per drag were 126.90 stock, 127.65 duplicate control and 204.77 K. Paired median change was +65.22%, with ranks 3 and 7 at +51.95% and +69.71%. The control changed by −2.93% with those ranks at −11.66% and +4.75%. Peak process RSS medians remained 2,113,536 bytes stock and control, 1,998,848 bytes K. K held 392 inline bytes and the stock Vec header held 24 bytes plus a separate allocation.
 
-## Final evidence on the pinned compiler
-
-[observed] [Machine evidence](evidence.json) supports all 39 source rows and 27 Rust test rows through rung 3. Residual Lean sites retain runtime checks. All combined build tests use the complete join. The [negative builds](oracle/isolated.py) retain each replay's statically reachable functions, with unmodified controls.
-
-The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20ddd0171 2026-11-25). The compiler pin is `2f0700f0c59dbe568fb89bcc0548a577065dcede`. The Rust pin is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The library digest is `30897a663d6ee6ab1915a7cc2485aced3969c3736cf7f0d02b6b71d0e55adb2f`.
-
-| Check | Observed |
-| --- | --- |
-| Library join | 76 sources and 48 root aliases |
-| Native Lean | 5,716 approved and 4,039 residual sites |
-| Wasm32 library Lean | 5,716 approved and 4,039 residual sites |
-| Wasm32 replay Lean | 7,191 approved and 5,617 residual sites |
-| Differential | 89,384 records across 29 captures |
-| Combined replay | 51 tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 |
-| Wasm32 product probes | 1,024 |
-| Focused negative tests | 29 clean controls and 615 refused mutations, 0 reused receipts |
-| Original suites | 273 motion and 13 web-motion tests in each of stock and integrated builds |
-| Generated text | 21,000,000 comparisons on 1,000,000 inputs per entry |
-| Adapter omissions | 37 rejected module faults across 423 binding functions, 273 tests passed without the fault |
-
-[observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
-
-| Operation | Differing results | Largest finite gap in ULP | Differences involving nonfinite results |
-| --- | ---: | ---: | ---: |
-| sin | 167 | 1 | 0 |
-| cos | 214 | 1 | 0 |
-| hypot | 291 | 1 | 4 |
-| tan | 1,689 | 2 | 0 |
-
-[observed] The assignment uses newline-delimited fields including the terminal empty field for its source line convention. The ledger matches all 66 supplied counts. A separate scan resolved the K names, variant payloads and grouped fields for the 996 public interface rows. The 27 Rust test files compare byte for byte with the oracle in the integrated workspace. The full stock workspace requires a Git dependency outside this package closure. The four-package test workspace preserves the original packages, tests, profile and libm version.
-
-[inferred] The strongest evidence is for this host and this test surface. The omission check establishes that the motion suite reaches every exported module. It cannot certify every possible adapter path or replace a review of storage and failure ownership. The nine compile-time Rust methods require runtime calls in the adapter. Consumers that need const evaluation remain outside the integration result. Extremely close gesture thresholds can depend on the platform-level differences above. Allocation failure in host backing storage can abort the process. The K tracker was slower in the measured workload. No independent review or shipping change is claimed.
-
 ## Motion group publication and imports
 
 [observed] [The manifest](GROUPS.tsv) consolidates the original eighteen assignments into twelve groups of 1,272 to 4,505 lines. All 66 paths had already reached rung 3 before publication. The first merge incorporated compiler 2f0700f0 and the shared porting guidance. It brought no separate motion group directory or request.
@@ -284,3 +251,41 @@ The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20
 [inferred] Shared machine load makes these timings noisy. This is a baseline for the seven-sample drag including adapter calls. It does not isolate the cost of imports or predict the rest of the engine.
 
 [observed] The [second sample](oracle/kmutate.tsv) used the same command, seed and two-fault budget across all 41 files. All unchanged copies passed. All 80 seeded changes were refused, with no timeouts. The edit to engine_first_frame.lsrk changed its two sampled positions. The permanent suite includes the original mixed-zero comparison explicitly. No surviving fault was set aside as equivalent.
+
+## Final evidence on the pinned compiler
+
+[observed] [Machine evidence](evidence.json) supports all 39 source rows and 27 Rust test rows through rung 3. Residual Lean sites retain runtime checks. All combined build tests use the complete join. The [negative builds](oracle/isolated.py) retain each replay's statically reachable functions, with unmodified controls.
+
+The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20ddd0171 2026-11-25). The compiler pin is `2f0700f0c59dbe568fb89bcc0548a577065dcede`. The Rust pin is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The SHA-256 digest of the 76 input files joined in order is `2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8`. The two generated modules have separate digests in evidence.json.
+
+| Check | Observed |
+| --- | --- |
+| Group coverage | 12 groups and 66 paths, all done at rung 3 |
+| Library | 76 input files, 48 root aliases, two generated modules |
+| Declaration probes | 492 checks across two targets, 43 round trips on each native arm |
+| Native library Lean | 5,716 approved and 4,039 residual sites |
+| Wasm32 library Lean | 5,716 approved and 4,039 residual sites |
+| Wasm32 replay Lean | 7,193 approved and 5,617 residual sites |
+| Differential | 89,453 records across 29 captures |
+| Combined replay | 51 tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 |
+| Wasm32 product probes | 1,024 |
+| Focused negative tests | 29 clean controls and 626 refused mutations, 0 reused receipts |
+| Additional sampled audit | 41 clean controls and 80 refused mutations, 0 survivors or timeouts |
+| Original suites | 273 motion and 13 web-motion tests in each of stock and integrated builds |
+| Generated text | 21,000,000 comparisons on 1,000,000 inputs per entry |
+| Adapter omissions | 37 rejected module faults across 423 binding functions, 273 tests passed without the fault |
+
+[observed] The merged tree at f871cbfb9 included the same motion sources. A second `./check.sh resume` ran from an archive of that tree with RUST_TREE set and no lane configuration in the checker. It reused 626 matching mutation receipts. The other checks ran again. Group coverage, module digests, declaration tests, Lean counts, reference rows, refusals, wasm32 results and both integrated suites agreed with the fresh run. The shared files in base 006 matched all 14 vendored files from 005 byte for byte.
+
+[observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
+
+| Operation | Differing results | Largest finite gap in ULP | Differences involving nonfinite results |
+| --- | ---: | ---: | ---: |
+| sin | 167 | 1 | 0 |
+| cos | 214 | 1 | 0 |
+| hypot | 291 | 1 | 4 |
+| tan | 1,689 | 2 | 0 |
+
+[observed] The assignment uses newline-delimited fields including the terminal empty field for its source line convention. The ledger matches all 66 supplied counts. A separate scan resolved the K names, variant payloads and grouped fields for the 996 public interface rows. The 27 Rust test files compare byte for byte with the oracle in the integrated workspace. The full stock workspace requires a Git dependency outside this package closure. The four-package test workspace preserves the original packages, tests, profile and libm version.
+
+[inferred] The strongest evidence is for this host and this test surface. The omission check establishes that the motion suite reaches every exported module. It cannot certify every possible adapter path or replace a review of storage and failure ownership. The nine compile-time Rust methods require runtime calls in the adapter. Consumers that need const evaluation remain outside the integration result. Extremely close gesture thresholds can depend on the platform-level differences above. Allocation failure in host backing storage can abort the process. The K tracker was slower in the measured workload. No independent review or shipping change is claimed.
