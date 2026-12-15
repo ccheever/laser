@@ -1456,3 +1456,19 @@ Four frame tests passed on all native arms and Wasm. They include
 the existing snapshot scope reader over exported K tables. The first
 sweep caught 39 of 40. A misplaced argument on a noncomponent frame
 now tests the named predicate. The final sweep caught all 40.
+
+### Snapshot view tables
+
+The six view, token, tuple, collection, region and journal interfaces
+in shared/views.lsrk serve the same two rows (1,841 group lines). The
+first sweep rejected 38 changes. A test of an invalid root now detects
+a dropped insertion refusal. The final sweep rejected 39 of 40. The
+remaining ordering comparison is equivalent for distinct operands.
+The combined native and Wasm builds on the pre-merge inputs had 11,079
+approved and 6,691 residual sites each. The 549c1a092f merge changed
+group sources during the run, so retain that evidence in scratch.
+A new joined check includes the merged implementations. Every base
+copy is byte-identical to a file in 007. The seven partial rows remain.
+Three view tests passed on all arms and Wasm. The scratch evidence says
+passed. The outer command exited 1 with “Source changed during check”
+and correctly declined to replace the evidence for the current tree.

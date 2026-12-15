@@ -121,3 +121,17 @@ neither table. Lookup searches from the leaf to the outermost frame.
 For the existing scope reader, export into seven words per frame, one
 payload word per frame and four words per binding. Short loans are
 untouched.
+
+## Mounted snapshot views
+
+Import CeMountedView, CeViewToken, CeCollectionLink and CeActiveRegion
+from shared/views.lsrk and CeSpan, CeSsrCollection and CeSsrCollectionRow
+from types.lsrk. Keep the four arenas and the text pool with the snapshot.
+
+| Functions from views.lsrk | Contract |
+| --- | --- |
+| ce_view_new, ce_view_get, ce_view_tuple | Allocate one-based view IDs in visit order. Zero refuses allocation. Read the site, frame leaf and tuple by ID. Updating a tuple returns its previous value. |
+| ce_token_put, ce_token_find | Replace a style's text and token name span or add a new style. The name span addresses the text pool. Lookup returns a one-based token link or zero. |
+| ce_collection_begin, ce_collection_add, ce_collection_next | Begin a list once, even for an empty list. Retain the full item count. Append only the first mounted root of each visible item, in increasing order and below index 32. Follow links starting at collection.rows until zero. |
+| ce_region_insert, ce_region_lower | Insert a region, arm and optional component into a sorted set. Presence distinguishes None from Some(0). Results are one for insertion, two for a duplicate and zero on allocation failure. Lower bound is a zero-based position. |
+| ce_snapshot_note | Append a nonzero text handle in diagnostic order. |

@@ -17,3 +17,4 @@ shared/clock_source.lsrk	28	0	1	On every issued request ce_state_read_begin copi
 shared/clock_source.lsrk	29	1	0	The assigned serial and the last serial are equal after ce_state_read_begin returns three. No other status constructs a request.
 shared/clock_source.lsrk	37	0	1	The subsequent write of request.serial to row one precedes the call. ce_state_read_complete never reads row zero.
 shared/clock_source.lsrk	45	status==0	true	The result loan starts with the previous reading and ce_state_read_complete writes it only on success. A failure copies the previous reading back unchanged.
+shared/views.lsrk	110	<	<=	The branch is reached only for distinct optional-presence values. Strict and non-strict comparison give the same order there.

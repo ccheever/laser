@@ -139,6 +139,25 @@ from an unknown feature. No native or shared declaration change.
 
 ## snapshot
 
+For the same two style_snapshot rows import CeMountedView, CeViewToken,
+CeCollectionLink and CeActiveRegion from shared/views.lsrk. Import CeSpan,
+CeSsrCollectionRow and CeSsrCollection directly from types.lsrk.
+
+* In emit_node replace alloc, sites.insert and tuples.insert with
+  ce_view_new(node_id.0, current leaf, parent_tuple) on the views arena.
+  Save the mode override via ce_view_tuple. Use ce_view_get for reads.
+* At tokens.insert call ce_token_put with the view, style, span of name
+  handles and authored text handle. Use ce_token_find in row_token and
+  view_row_token. Follow the links for node_tokens.
+* In emit_list_children call ce_collection_begin with the exact count
+  even if the row arm is absent. Call ce_collection_add once per
+  nonempty child list using row_children.first(). Use ce_collection_next
+  in collection. Nested list rows need not occupy adjacent slots.
+* In emit_region and emit_list_children replace active_regions.insert
+  with ce_region_insert. Use ce_region_lower to query the stored set.
+  Replace journal.push in both keyframe branches with ce_snapshot_note.
+
+
 For src/style_snapshot/builder.rs and src/style_snapshot/mod.rs import
 CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put,
 ce_frame_lookup and ce_frame_export from shared/frames.lsrk. The two
