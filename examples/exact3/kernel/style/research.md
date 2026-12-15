@@ -970,3 +970,12 @@ one and reserves the session counter.
 Removed unused copies of 002, 003 and 004 and checked every file
 against the published bytes. The isolated build checks the same
 SHA-256 values even without a neighboring base directory.
+
+[observed] The combined root check on 2f0700f0 compared
+14,504 fixed records and 41,000,000 generated inputs across entries.
+All 575 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 368 seeded changes
+and distinguished all 113 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,439 approved and 1,397 residual
+sites. Wasm had 3,439 approved and 1,397 residual sites.
