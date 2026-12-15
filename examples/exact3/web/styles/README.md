@@ -15,15 +15,15 @@ with a fresh buffer. Byte writer results follow the web PLAN.
 | styles::HtmlCss, html_css | context tag, web_styles_html_css | K sink writer |
 | reads_local_inset, local_insets | web_styles_reads, web_styles_local_insets | K token scan and ordered alias writer |
 | part, pattern_length | web_styles_part, web_styles_pattern_length | immutable row facts |
-| control_paint | web_styles_control | K paint deltas, census commits |
-| node_styles | web_styles_node | K partition and gap pair, census commits |
+| control_paint | web_styles_paint_request, web_styles_paint_error, web_styles_control | K paint deltas, census commits |
+| node_styles | web_styles_node, web_styles_owner, web_styles_finish | K partition and gap pair, census commits |
 | LayoutDefaults, mark, css | WebLayoutDefaults, web_styles_mark, web_styles_layout_css | caller retains accumulated bits per document |
 | ROOT_CHAIN, ROOT_HEIGHT_ROWS, root_value | WEB_STYLES_ROOT_CHAIN, web_styles_height, web_styles_root | K constants and percentage decision |
 | paired_shadow, paired_value | web_styles_paired | K scans nested paint tags |
 | Printer, Disposition, disposition | numeric tags, web_styles_disposition | K immutable registry |
-| css_name, STYLES | web_styles_name, web_styles_rows | K property table in StyleId order |
-| unsupported, declaration, value | web_styles_unsupported, web_styles_print, web_styles_value | K row writer and refusal, caller commits inset and container flags |
-| font_faces | web_styles_faces | K quoting and ordered family emission |
+| css_name, STYLES | web_styles_css_name, web_styles_name, web_styles_rows | K property table in StyleId order |
+| unsupported, declaration, value | web_styles_request, web_styles_drag, web_styles_unsupported, web_styles_print, web_styles_value | K row writer and refusal, caller commits inset and container flags |
+| font_faces, stack | web_styles_path_key, web_styles_families, web_styles_faces, web_styles_stack | K quoting and ordered family emission |
 | keyframes::stylesheet | web_keyframes_emit | K name set and ordered rule writer |
 | option_color::payload | web_styles_payload | K per-body predecessor proof and common literal |
 | styles_tests::Case, key, cases, Outcome, lower, SEEDS | Rust oracle only | Rust fixture builder and browser record |
@@ -51,12 +51,33 @@ mask and flags for percent, container and rejection. Reads can inspect
 the mask of a malformed fragment. Only a successful comparison commits
 facts to the publication.
 
-The style adapter still relies on typed Rust row projection, plan and
-census traversal, asset resolution, mode lowering, transition hooks and
-the const css_name lookup required by css_sheet. In particular supplying
-canonical structured CSS exercises only the web decisions downstream
-of that conversion. Length tokenization covers the observed subset.
-See research.md and coverage.csv for what the evidence establishes.
+The adapter lends the typed row tag and relative flag to K. K asks
+for a specific completion, such as a dimension, relative projection,
+rotation axis, font stack, shadow validation or a canonical text value.
+Rust invokes the corresponding dependency method on its borrowed
+object. The kernel-style CSS codecs, mode and height-drag hooks, asset
+map and plan accessors are external services. The comparisons here
+cover web behavior given those results. They do not establish that the
+dependency implementations have been replaced.
+
+For each node the adapter commits K's requested census effects and
+packs successful declarations with their destinations and end offsets.
+K produces both output strings, including deferred gaps. The font
+writer checks asset availability before emitting any rules. It returns
+only the first error if a later family has a missing asset.
+
+The original Rust css_sheet GROUPS constant needs a const lookup.
+The installer scopes a generated table to that single constant's helper
+in the scratch copy. The table comes from the K library. Runtime callers
+use web_styles_css_name and keep the result for Rust's static borrow.
+All 256 outcomes, including absent entries, are replayed from the pin.
+
+The harness adds scratch-only sibling adapters beside the original
+Rust functions. Each of 22 probes first checks equality with Rust and
+then requires the same comparison to fail after an injected early return.
+Two upstream dial tests have no web call. The harness observes the plan
+inputs to their predicates, including the swapped theme value, and
+replays all seven snapshots in K. The original binaries stay unchanged.
 
 ## Reproduction
 
@@ -67,7 +88,10 @@ three K builds, tests Wasm, runs seeded mutations and links both suites.
 The integrated run writes evidence and returns failure if a suite fails.
 The original Rust files and tests stay unchanged. All compiler output
 and disposable copies live in scratch. The Linux runner inherits the
-lead's offline restriction.
+lead's offline restriction. The crate run asks Cargo for all targets,
+runs the library, all 86 integration targets in batches of three, and
+the doc tests. It releases each batch's executables under the build
+cache. None of the test programs or fixtures are edited.
 
 | Command | Scope |
 |---|---|
@@ -79,7 +103,7 @@ lead's offline restriction.
 | `./check.sh integrate` | Relink scoped, crate and dependent tests after vectors |
 | `./check.sh bench` | Seven timed pairs for the HTML attribute workload and peak RSS |
 
-The harness counts 1,769 lines of Python, Rust, JavaScript and K under
-oracle, plus 511 Rust lines in oracle/adapter. The integration driver
-also selects Rust fragments from the reference in scratch. Neither
-scaffolding nor dependencies count toward source coverage.
+The harness counts 2,886 lines of Python, Rust, JavaScript and K under
+oracle, plus 784 Rust lines in oracle/adapter. The integration driver
+retains the Rust type declarations and literal root constants in scratch.
+Scaffolding and dependencies are excluded from source coverage.

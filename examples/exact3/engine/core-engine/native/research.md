@@ -207,3 +207,47 @@ numeric fields of accepted drops, extracted gesture bytes, parsed
 route keys, autofill traits, dialog choices and alert parts. It
 does not compare the allocation layout of foreign scene tables.
 The fixed packets still run independently on every K target.
+
+## Second independent audit and compiler Update 4
+
+The second review found no different answer on its own inputs. Its
+eight surviving changes exposed a gap between replaying many scenes
+and reaching a particular branch. For example, random 64-bit pixels
+almost never round up to a new exponent. The tests now step across
+the midpoint before 2^61. A bitwise OR loses a carry when the old
+exponent already has its low bit set. An asymmetric pushed key also
+makes the word order visible. The eight deliberately changed programs
+all failed their own named tests on the first rerun.
+
+The generated publication probes use a reader held by a real tab
+application. The navigation inputs name children of the same live
+parent. A duplicate, a single non-scroll node and a valid scroll node
+exercise three different outcomes with the same selector. The adapter
+formats the text using the detail handle from K. Comparing the entire
+Rust result checks both the tag and the handle. Tab cases change the
+scene texts and the presented outlet and compare published rows.
+
+The ordinary typography scene has no colour scope columns. Selecting
+scene-admission.rs also requires selecting its two extra fields in the
+generated exhaustive visitor. The first compile reported E0027 for
+titles and scopes. The generated run now selects both in scratch.
+The source and adapter colour routines run with the same PaintInputs.
+Direct constructors in the scratch column module build retained values
+for the real drop-policy reader. The suite restores all these inputs
+before harvesting and running the original Rust tests. A lock protects
+the edited tree if a diagnostic and the default runner overlap.
+
+The carrier checks the framed input size before allocating text. Its
+limit counts the length words and pool prefix. The Rust transfer output
+limit counts only concatenated bytes. The check proves the adapter
+reports the transfer error at its capacity boundary with synthetic
+lengths. It does not allocate multi-gigabyte strings or establish
+equivalence for a payload fitting u32 whose framed inputs exceed it.
+
+The combined K assembly changes as the lead adds providers. Its report
+now includes a hash of the joined source so a count difference can be
+traced to a changed input. The standalone counts changed on both targets
+with the base and schema refresh. The native group has nine additional
+approved checks and two additional residual checks. The encoder gained
+three approvals. The new shared schema capacity guard checks the
+destination range before copying. Runtime bounds checks stay enabled.

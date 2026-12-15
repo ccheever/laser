@@ -1,0 +1,2 @@
+file	line	was	became	reason
+colours/dynamic_colours.lsrk	82	<=	<	The input is a byte divided by 255. The values for 10 and 11 bracket 0.04045 strictly, and no byte can produce equality.

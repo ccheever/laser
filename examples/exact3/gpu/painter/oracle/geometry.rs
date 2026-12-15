@@ -276,4 +276,19 @@ fn audit_cases() {
     for x in 3..=6 {
         vector(26,&[x,2,4,2,2,97,98],0,0,Some(vec![mask.coverage(x,2) as u32]));
     }
+
+    let triangle = vec![Contour { points: vec![[0.,0.],[2.,0.],[1.,2.]], closed: true }];
+    for width in [0., -0., f32::from_bits(1), f32::from_bits(2), 1.] {
+        let style = StrokeStyle {width, ..Default::default()};
+        let mut left = Allowance(100);
+        let result=stroke_within(triangle.clone(),style,id,&mut left).unwrap();
+        vector(27,&pack::stroke_words(&triangle,style,id),100,left.0 as u64,
+               Some(pack::contour_words(&result)));
+    }
+    let big=Path::round_rect(0.,0.,4.,4.,[1.;4]);
+    let scale=Transform::scale(3e7,3e7);
+    let mut left=Allowance(200000);
+    let contours=big.user_contours_within(scale,&mut left).unwrap();
+    let words=pack::contour_words(&contours);
+    vector(28,&pack::path_words(&big,scale),200000,words.len() as u64,Some(vec![]));
 }

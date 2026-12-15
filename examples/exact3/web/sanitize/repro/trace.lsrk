@@ -1,0 +1,14 @@
+// Look for a whole test name in the first column of the call trace,
+// reduced to unique newline-terminated names by trace.py.
+fn web_sanitize_recorded(names, test: Slice[u8]) -> bool:
+	facets fuel
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=10: continue
+		if i-start==test.len:
+			var same=true
+			for j in 0..<test.len:
+				if names[start+j]!=test[j]: same=false
+			if same: return true
+		start=i+1
+	return false

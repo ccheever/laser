@@ -81,9 +81,13 @@ pub fn cr_table(p: Slice[u32], edit h: Slice[u32]) -> u32:
     let r=rtNew(kind: RT_MAP, edit h:)
     let _=rtPut(a: r, key: b"name", v: cr_text(p:, s: p[j], edit h:), edit h:)
     let _=rtPut(a: r, key: b"pattern", v: cr_text(p:, s: p[j+1], edit h:), edit h:)
-    if p[j+2]!=CR_NONE:
-      let _=rtPut(a: r, key: b"parent", v: rtN(n: p[j+2], edit h:), edit h:)
-    let _=rtPut(a: r, key: b"tab", v: rtBool(v: p[j+3]!=0, edit h:), edit h:)
+    if p[j+2]!=CR_NONE or (p[j+3]&2)!=0:
+      // The route index reserves MAX for absence. Give a present MAX
+      // the first out-of-bounds index so rtCheck rejects it in row order.
+      var parent=p[j+2]
+      if parent==CR_NONE: parent=nr
+      let _=rtPut(a: r, key: b"parent", v: rtN(n: parent, edit h:), edit h:)
+    let _=rtPut(a: r, key: b"tab", v: rtBool(v: (p[j+3]&1)!=0, edit h:), edit h:)
     let _=rtPut(a: r, key: b"notfound", v: rtBool(v: p[j+4]!=0, edit h:), edit h:)
     let pages=p[j+5]
     if pages!=0:

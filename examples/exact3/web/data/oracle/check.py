@@ -77,7 +77,7 @@ def count():
 
 
 def replay():
-    tests=cases()
+    tests=cases().replace('\t','  ')
     path=src.parent/'replay.lsrk'
     code=src.read_text()
     path.write_text(code+'\n'+tests)
@@ -109,6 +109,7 @@ def replay():
 def harvest():
     run('python3','-B','oracle/harvest.py')
     results.vectors(work,stage,mode=='harvest')
+    stage['list_diagnostics']=int(run('python3','-B','oracle/limits.py'))
 
 
 def audit():

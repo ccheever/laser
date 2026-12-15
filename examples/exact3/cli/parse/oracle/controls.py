@@ -46,6 +46,8 @@ def mutations(run, body, tests):
         ('suggestion', 'parse_44', 'b"Did you mean `"', 'b"Maybe `"'),
         ('version', 'parse_6', 'if verb==0 and not asked:', 'if verb==0 and asked:'),
         ('redirect', 'parse_5', 'if asked and verb!=0:', 'if asked and verb==0:'),
+        ('edited text','edited_0','begin=as_u64(xcli_p_start(line:, i: first)-base)','begin=0'),
+        ('edited words','edited_0','if i!=0: p=xcli_copy(edit dst:, at: p, text: b" ")','if i==0: p=xcli_copy(edit dst:, at: p, text: b" ")'),
         ('position', 'parse_24', 'if g.read_u32_le(ref+8)!=0 and start<words:', 'if g.read_u32_le(ref+8)==0 and start<words:'),
     ]
     parts = re.split(r'(?=^pub fn test_|^fn |^const )', tests, flags=re.M)

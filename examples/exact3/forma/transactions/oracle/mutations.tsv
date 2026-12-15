@@ -1,0 +1,109 @@
+axis	axis_default	no operation reorders	no operation sorts
+axis	axis_later	why: FORMA_AXIS_MOVED	why: b"changed"
+axis	axis_dark	no operation changes an axis	no operation writes an axis
+axis	axis_remove	no operation removes an axis	no operation drops an axis
+axis	axis_add	tag: 10	tag: 11
+axis	axis_insert	tag: 11	tag: 12
+axis	axis_drop	tag: 31	tag: 30
+declarations	token_tag	b"token"	b"tokens"
+declarations	param_tag	b"param"	b"params"
+declarations	history_space	b" | "	b", "
+declarations	history_meta	c==37	c==38
+declarations	history_name	b"component "	b"components "
+declarations	history_quoted	quote=true	quote=false
+versions	repeated_axis	names an axis twice	names an axis once
+versions	repeated_value	one `when` twice	one `when` once
+versions	ambiguous_file	the file now	the current file
+versions	ambiguous_after	the version after	the later version
+versions	ambiguous_before	the version before	the earlier version
+versions	icon_duplicate	b"icon"	b"icons"
+versions	condition_value	a==b: return true	a!=b: return true
+union	union_anchor	next=old	next=0
+union	union_spelling	work[other+4]=1	work[other+4]=0
+union	earliest	work[id+version]==0	true
+edits	other_label	b"exports"	b"export"
+edits	history_order	phase=0	phase=4
+edits	ambiguous_revert	b"declarations"	b"declaration"
+edits	token_add	tag: 12	tag: 22
+revert	later	if not forma_hsame(s: text,x: c[7],y: c[8]): return forma_hconflict(s:,text:,c:,why: FORMA_LATER	if not forma_hsame(s: text,x: c[7],y: c[8]): return forma_hconflict(s:,text:,c:,why: b"later"
+revert	respelling	why: FORMA_RESPELLED	why: b"changed"
+revert	declaration	why: FORMA_CANNOT	why: b"changed"
+revert	dial_add	no operation adds or removes a dial	no operation adds a dial
+revert	dial_restored	a dial by that name	a dial of that name
+revert	param_gone	the param has been removed	the param was removed
+revert	token_gone	the token has been removed	the token was removed
+revert	param_metadata	no operation restores a param	no operation restores that param
+revert	token_set	tag: 21	tag: 20
+history	history_work	work.len-scratch<6*max+3	work.len-scratch<=6*max+3
+history	history_read	tag: 1	tag: 2
+history	history_version	version==2 and not revert	version==1 and not revert
+diff	diff_header	b"--- "	b"-- "
+diff	diff_mark	No newline at end of file	No newline
+diff	diff_offset	count!=0: line+=1	count!=0: line+=2
+diff	diff_plus	not line.eq_at(0,b"+++")	true
+diff	diff_minus	not line.eq_at(0,b"---")	true
+file	file_metadata	if not file:	if file:
+file	file_stale	the design changed	the design moved
+file	file_read	read a design file	read a file
+file	file_retry	retry the edit	retry
+file	file_regular	edit a regular design file	edit a design file
+file	file_cleanup	return 0x100000008	return 0x100000000
+file	file_creation	step==2: return 0x200000000	step==2: return 0x100000000
+file	file_publish	step==5 and	step==4 and
+file	file_callback	step==7 or step==9	step==7 or step==8
+file	file_resolution	step<=5: return 11	step<5: return 11
+debug	debug_host	b"Host("	b"Error("
+debug	debug_file	b"File("	b"Files("
+debug	debug_design	b"Design(["	b"Errors(["
+debug	debug_hex	0123456789abcdef	123456789abcdef0
+debug	debug_control	c==13:	c==14:
+debug	debug_ranges	4*m)<=c	4*m)<c
+retention	retain_none	if role or (flags&8)!=0: return true	if role or (flags&8)!=0: return false
+retention	retain_bind	(flags&1)==0	(flags&1)!=0
+retention	retain_color	(flags&2)!=0	(flags&2)==0
+retention	retain_number	(flags&4)!=0	(flags&4)==0
+retention	retain_export	s.read_u32_le(28)==0	s.read_u32_le(28)!=0
+retention	retain_word	cmp==0: return true	cmp==0: return false
+retention	retain_icon	field=12+4*group	field=12+0*group
+retention	retain_branch	token+28)+1	token+28)+0
+retention	retain_roots	roots=forma_count(s:,field: 48)	roots=as_u32(0)
+shape	shape_icon	b"icon "	b"image "
+shape	shape_axis	b"axis "	b"axes "
+shape	shape_dial	b"dial "	b"dials "
+shape	shape_fixed	t+12)!=0	t+12)==0
+shape	shape_vary	if n<2: return false	if n<3: return false
+shape	shape_accent	row.len>=7	row.len>=70
+shape	shape_system	r+4)!=0	r+4)==0
+shape	shape_font	tag==7:	tag==6:
+shape	shape_family	else if not all and tag==8: p=forma_debug(s: s.tail(s.read_u32_le(v+16)+4).take(forma_count(s:,field: v+16)),edit dst:,pos: p)	else if not all and tag==8: p=forma_debug(s: b"fallback",edit dst:,pos: p)
+shape	shape_custom	css.len-i>=3	css.len-i>=99
+shape	shape_keyframe	b"folded "	b"frozen "
+shape	shape_tilde	not name.eq_at(0,b"~")	not name.eq_at(0,b"!")
+session	class_live	b"live"	b"reload"
+session	class_rebuild	b"rebuild"	b"build"
+session	prior	prior or profile_a	false or profile_a
+session	profile_b	profile_b or motion	false or motion
+session	both	or not both	or both
+session	moved	motion or not both	false or not both
+session	kept	not forma_equal(a: kept_a,b: kept_b)	false
+session	shape	not forma_equal(a: shape_a,b: shape_b)	false
+session	applied	tag=6	tag=1
+session	undo_app	tag=7	tag=3
+session	undo_file	tag=3	tag=7
+session	unknown	` is no file	` is not a file
+session	dedup	b: index)!=1	b: index)==1
+session	same	not forma_equal(a:,b:)	forma_equal(a:,b:)
+synthetic	profile_text	b"color(--"	b"color(-x"
+synthetic	profile_limit	s.len<8	s.len<=8
+synthetic	profile_parse	if s.len==0: return true	if s.len==0: return false
+synthetic	strict	s.read_u32_le(expr+4)!=0	s.read_u32_le(expr+4)==0
+synthetic	expr_name	b"~"	b"-"
+synthetic	expr_filter	keep[i]=0	keep[i]=1
+delta	motion	kind==5 or kind==6	kind==7 or kind==8
+delta	numbers	not forma_numeric_equal	false and not forma_numeric_equal
+delta	value_css	b: shape): return false	b: shape): return true
+delta	removed	if u!=0 and forma_delta_equal	if false and forma_delta_equal
+delta	patch_name	label=forma_entry(s:,field: 12,i:)	label=t
+delta	colors	v+4)==0	v+4)!=0
+delta	new_value	if tab[x+2]!=0: continue	if tab[x+2]==0: continue
+session	synthetic_default	file: 0,exprs: 0	file: 1,exprs: 0

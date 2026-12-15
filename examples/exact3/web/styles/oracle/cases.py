@@ -80,3 +80,60 @@ def projections():
         state,style,value,css,expected=json.loads(row)
         calls.append(f'web_styles_control_case(state: {state}, id: {style}, value: {literal(value)}, css: {literal(css)}, expected: {literal(expected)})')
     return P('oracle/projection.lsrk').read_text()+'\n'+tests('fonts',calls)
+
+def requests():
+    names=[f'web_styles_name_case(id: {i}, exists: {str(name is not None).lower()}, want: {literal(name or "")})'
+           for i,name in map(json.loads,P('oracle/names.jsonl').read_text().splitlines())]
+    # Printer rows from the pinned Rust match, columns in adapter tag order.
+    replies=[[255]*13 for _ in range(11)]
+    for p,tags in enumerate([[2],[2,4],[1,2],[1],[5,6],[7],[1],[3,8,9,10,11],[],[1],[1]]):
+        for t in tags: replies[p][t]=t
+    replies[8][1]=14
+    return P('oracle/requests.lsrk').read_text()+'\n'+tests('css_names',names)+f"""
+pub fn test_web_styles_row_requests() -> bool:
+	facets fuel
+	let table={literal(bytes(sum(replies,[])))}
+	for p in 0..<11:
+		for t in 0..<13:
+			let want=as_u32(table[p*13+t])
+			if web_styles_request(id: 255, printer: p, tag: t, present: true, relative: false)!=want: return false
+			if web_styles_request(id: 0, printer: p, tag: t, present: true, relative: true)!=12: return false
+			if web_styles_request(id: 0, printer: p, tag: t, present: false, relative: true)!=0: return false
+	if web_styles_request(id: 256, printer: 2, tag: 1, present: true, relative: false)!=255: return false
+	if web_styles_request(id: 62, printer: 11, tag: 1, present: false, relative: false)!=255: return false
+	return web_styles_request(id: 62, printer: 7, tag: 1, present: true, relative: false)==13
+"""
+
+def dials():
+    from struct import pack
+    calls=[]
+    for i,row in enumerate(P('oracle/dials.jsonl').read_text().splitlines()):
+        bindings,nodes,theme,selected,count,inherit,auth=json.loads(row)
+        raw=b''.join(pack('<BH',*r) for r in bindings)
+        members=b''.join(pack('<HBHH',*r) for r in nodes)
+        pairs=b''.join(pack('<HH',len(n.encode()),len(v.encode()))+n.encode()+v.encode() for n,v in theme)
+        want=b''.join(pack('<HH',*r) for r in selected)
+        calls.append(f'web_styles_dials(bindings: {literal(raw)}, nodes: {literal(members)}, theme: {literal(pairs)}, selected: {literal(want)}, count: {count}, inherited: {str(inherit).lower()}, authored: {str(auth).lower()}, mapped: {str(i<6).lower()})')
+    assert len(calls)==7
+    return P('oracle/dials.lsrk').read_text()+'\n'+tests('dials',calls)
+
+def families():
+    from struct import pack
+    calls=[]
+    fonts=list(map(json.loads,P('oracle/fonts.jsonl').read_text().splitlines()))
+    for first in fonts:
+        for second in fonts:
+            records=text=b''
+            expected=''
+            failed=0
+            for name,src,url,found,a,b,c,d,italic,result in (first,second):
+                offsets=[]
+                for field in (name,src,url):
+                    text+=field.encode()
+                    offsets.append(len(text))
+                records+=pack('<9H',*offsets,found,a,b,c,d,italic)
+                if not failed:
+                    if found: expected+=result['Ok']
+                    else: failed,expected=1,result['Err']
+            calls.append(f'web_styles_font_batch(records: {literal(records)}, text: {literal(text)}, want: {literal(expected)}, missing: {failed})')
+    return P('oracle/families.lsrk').read_text()+'\n'+tests('family_batches',calls)
