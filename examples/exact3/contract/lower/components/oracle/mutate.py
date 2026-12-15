@@ -3,6 +3,8 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('sharing_subject','return bodies.at(body).code_id','return 0','subject_guard',''),
+    ('sharing_thunks','prior[i]=CL_NONE','prior[i]=0','thunk_chain',''),
     ('visits','if hidden and not derives','if hidden and derives','visit_tree',''),
     ('places','sites[p]=head','sites[p]=i','place_rows',''),
     ('vertices','flags=flags|8','flags=flags|4','vertex_inputs',''),

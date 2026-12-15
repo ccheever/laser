@@ -293,6 +293,90 @@ fn main() {
 // The input word and case number reproduce the whole projection.
 fn rows(i: u32, r: u32) {
     let ids = [r % 5, i % 5, (r >> 8) % 5, r % 5, (i >> 3) % 5, 0, 4];
+    let bits = match i % 32 {
+        0 => 0,
+        1 => 1,
+        2 => 1 << 63,
+        3 => f64::INFINITY.to_bits(),
+        4 => f64::NEG_INFINITY.to_bits(),
+        5 => 0x7ff8_0000_0000_1234,
+        6 => 0xfff0_0000_0000_0001,
+        7 => f64::MAX.to_bits(),
+        8 => f64::MIN_POSITIVE.to_bits(),
+        9 => 0x000f_ffff_ffff_ffff,
+        _ => ((r as u64) << 32) | i as u64,
+    };
+    let expr = [0, 0, 0, bits as u32, (bits >> 32) as u32];
+    let mut code = [255; 10];
+    let locals = r & 65535;
+    assert_eq!(
+        cl_sharing_subject(
+            i.into(),
+            i,
+            i,
+            locals,
+            NONE,
+            &expr,
+            &[],
+            &[],
+            &mut [0; 10],
+            &mut code
+        )
+        .unwrap(),
+        10
+    );
+    assert_eq!(code[0], 0);
+    assert_eq!(&code[1..9], &bits.to_le_bytes());
+    assert_eq!(code[9], 40);
+    assert_eq!(
+        cl_sharing_subject(
+            i.into(),
+            i,
+            i,
+            locals,
+            i,
+            &expr,
+            &[],
+            &code,
+            &mut [0; 10],
+            &mut []
+        )
+        .unwrap(),
+        i
+    );
+    let triples: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .flat_map(|(j, &x)| [x % 2, x, ids[(j + 1) % 7] % 2])
+        .collect();
+    let classes = ids.map(|x| (x ^ r) % 3);
+    let mut prior = [NONE; 7];
+    for exact in [false, true] {
+        let eq: &[u32] = if exact { &classes } else { &[] };
+        assert_eq!(
+            cl_sharing_thunks(i.into(), &triples, eq, &mut [0; 28], &mut prior).unwrap(),
+            0
+        );
+        let mut seen = Vec::new();
+        for j in 0..7 {
+            let key = &triples[3 * j..3 * j + 3];
+            let mut expected = 0;
+            for &k in &seen {
+                let prev: &[u32] = &triples[3 * k..3 * k + 3];
+                if exact && key == prev && classes[k] == classes[j] {
+                    expected = NONE;
+                    break;
+                }
+                if key == prev || (exact && key[..2] == prev[..2]) {
+                    expected = k as u32 + 1;
+                }
+            }
+            assert_eq!(prior[j], expected);
+            if expected != NONE {
+                seen.push(j);
+            }
+        }
+    }
     let mut refs = [NONE; 6];
     let tree = [0, 0, 0, 0, 1, 1, ids[0], 1, 1, 1, ids[0], 1];
     let hidden = ids[0] == ids[1];

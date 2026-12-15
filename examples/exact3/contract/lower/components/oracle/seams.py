@@ -17,6 +17,9 @@ def imports(parent,work,paths):
             if key not in names: continue
             for name in line.split(' import ')[1].split(', '):
                 if name not in names[key]: names[key].append(name)
+    if len(paths)>1:
+        # The group library shares the expressions join with the folds.
+        names['typed']=[]
     out='from "table.lsrk" import base_map_bytes\n' if len(paths)>1 else ''
     for module,items in names.items():
         if not items: continue

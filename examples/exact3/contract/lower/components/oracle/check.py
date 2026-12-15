@@ -103,7 +103,7 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry','vertices','visits'):
+        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects'):
             text+='\n'+(root/(name+'.lsrk')).read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):

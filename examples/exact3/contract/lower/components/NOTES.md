@@ -20,6 +20,19 @@ Entry also needs the per-definition mapping set and Plan transaction
 described below to persist the specialized body across builder calls.
 
 
+For sharing.rs, thunks.lsrk uses ClOccurrence and ClExpansionOwner
+twice, first requesting syntax equality within an instance, span and
+owner, then selecting insertions from those equality classes. subjects.lsrk
+uses cl_typed_emit for checked literal and reference region subjects
+under the supplied locals and cl_typed_commit against the actual Code
+offset and bytes. The missing service is a checked expression visitor
+that emits postorder nodes with resolved handles, shared-expression
+substitution and inline fn budget for arbitrary subjects and lazy
+thunks. Also needed are origin-window projection, frame cuts, SVG
+child selection, and transactional publication of arms, regions and
+derives into the live builder. The standalone adapter translates the
+K bytes via Plan instructions because Builder::code accepts only Asm.
+
 No frozen record change requested. Entry must keep the checked type and
 syntax generations alive for each request. Supply selective expansion,
 resolved class rows and family stacks, scope and expression equality,

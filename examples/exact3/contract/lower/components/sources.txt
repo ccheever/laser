@@ -16,3 +16,5 @@ preparation.lsrk
 registry.lsrk
 vertices.lsrk
 visits.lsrk
+thunks.lsrk
+subjects.lsrk
