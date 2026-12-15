@@ -158,8 +158,26 @@ def ids():
         ('unknown_name','let unknown=b"unknown"','let unknown=b"Unknown"'),
         ('digest','pos: 5+12*id','pos: 4+12*id')])
     evidence['lookup_vectors']=256
+    return ['--extern','exact_plan='+str(libs['libexact_plan']),*flags]
 
-def runtime():
+def exercise(flags):
+    from names import write
+    write(work)
+    env.update(FIELD_NAMES=str(work/'field_names.rs'),
+               PLAN_LABELS=str(plan/'semantics/oracle/adapter/labels.rs'))
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'generated.rs',
+        *flags,'-L.','-lstatic=native','-o','exercise')
+    names=['decode','decode_static','decode_admitted','decode_admitted_static',
+           'decode_terminal','decode_terminal_admitted','decode_snapshot']
+    counts={}
+    for line in run(2,'./exercise').splitlines():
+        op,accepted,refused=map(int,line.split())
+        assert accepted>0 and refused>0 and accepted+refused>=1_000_000
+        counts[names[op]]=dict(accepted=accepted,refused=refused)
+    assert list(counts)==names
+    evidence['generated']=counts
+
+def runtime(flags):
     from replay import read,prepare,structures,validations,lifetime
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
     run(2,'python3',plan/'oracle/format_inputs.py','codec')
@@ -183,6 +201,7 @@ def runtime():
     evidence['native']=dict(calls=len(rows),accepted=64,refused=1996,
                             input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
+    exercise(flags)
     run(2,laser,'test','wire.lsrk','--target=native64','--json')
     assert evidence['rungs']['2'][-1]['passed']==348
     evidence['three_arm_calls']=2059
@@ -213,8 +232,7 @@ if sys.argv[1:]!=["emit"]:
 descriptors()
 if sys.argv[1:]==['emit']:
     sys.exit(0)
-ids()
-runtime()
+runtime(ids())
 evidence['files']['plan/build/codec.rs']=2
 assert initial==compiler_digest(), 'compiler changed during check'
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()

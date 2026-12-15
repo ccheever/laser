@@ -61,3 +61,14 @@ editing a pooled string can relocate every string in the pool.
 
 The fixed buffer sizes in oracle/probe.lsrk apply only to the fixture
 checks. Production uses caller-sized slices and growing arenas.
+
+## Generated comparisons
+
+The native check streams a seeded corpus through all seven Rust
+decoders. A single immutable allocation backs the static calls. Each
+decode variant sees one million inputs. Compare success bytes and
+the named Rust errors, including the nested code location, diagnostics
+and requested host. The generator varies the fixed prefix, UTF-8,
+header mask, extension digest, sparse directory, pools and typed body.
+Use a real builder source for snapshots requiring refresh. A snapshot
+entry without that source or an activity exercises WrongEntry.
