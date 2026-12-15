@@ -314,3 +314,9 @@ record SpaceNearestRound:
 	keys: u64
 	fallback: bool
 	all: bool
+
+record SpaceMeter:
+	action: u32
+	slot: u32
+	bytes: u32
+	ok: bool

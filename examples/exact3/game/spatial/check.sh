@@ -35,6 +35,7 @@ if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
 source oracle/examples.sh
 source oracle/rounds.sh
 source oracle/front.sh
+source oracle/meter.sh
 bash -eu -o pipefail oracle/graph_store.sh
 bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
@@ -66,5 +67,5 @@ bash -eu -o pipefail oracle/portable.sh && bash -eu -o pipefail oracle/mutations
 wait "$supplement" || status=1
 if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
-python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check
+python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check meter_check
 python3 oracle/evidence.py "$dir"
