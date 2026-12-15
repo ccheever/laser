@@ -196,7 +196,7 @@ def runtime(flags):
     rows=list(read(inputs))
     assert len(rows)==1949 and sum(not row[-1] for row in rows)==40
     extra=list(read(work/'extra'))
-    assert len(extra)==111 and sum(not row[-1] for row in extra)==24
+    assert len(extra)==113 and sum(not row[-1] for row in extra)==24
     rows.extend(extra)
     body=prepare(rows,json.loads((work/'format.json').read_text()),work)
     build('native',body,'native64')
@@ -215,6 +215,7 @@ def runtime(flags):
     assert evidence['rungs']['2'][-1]['passed']==348
     evidence['three_arm_calls']=sum(len(raw)<=1_000_000 for *_,raw,error in rows)
     replay('short',(work/'short.lsrk').read_text(),[
+        ('header_first','if plan_sticky_failed(r): return h\n\text=PlanMask','if false: return h\n\text=PlanMask'),
         ('digest_check','if expected!=actual:', 'if expected==actual:'),
         ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
         ('trailing','if r.pos!=data.len: return plan_error(tag: PLAN_TRAILING_BYTES','if r.pos>data.len: return plan_error(tag: PLAN_TRAILING_BYTES'),

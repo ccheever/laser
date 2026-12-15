@@ -55,6 +55,13 @@ fn main() {
         case(&wire(bit, &[0; 4]));
         case(&wire(bit, &[1, 0, 0, 0, 255]));
     }
+    // A truncated snapshot_refresh takes priority over a complete,
+    // incompatible entry or surface earlier in the same header.
+    case(&wire(8 | 32, &[1, 0, 0, 0, b'x', 0, 0]));
+    let mut surface = 8u32.to_le_bytes().to_vec();
+    surface.extend_from_slice(b"terminal");
+    surface.extend([0, 0]);
+    case(&wire(16 | 32, &surface));
     case(&wire(128, &[0; 8]));
     case(&wire(128, &[1, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
     for pm in [1, 2, 4, 8, 128, 255] {

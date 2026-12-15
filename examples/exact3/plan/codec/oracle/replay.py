@@ -139,7 +139,8 @@ pub fn test_plan_wire_{i}() -> bool:
 	return tag=={tag} and {result}
 """
         tests.append(test)
-        if i in (0,2,5,11,53,59,64,73,1945): small.append(test)
+        if i in (0,2,5,11,53,59,64,73,1945) or (i>=1949 and len(b)>28 and b[28] in (40,48)):
+            small.append(test)
     (work/'probes.bin').write_bytes(binary)
     (work/'expected.txt').write_text('\n'.join(outputs)+'\n')
     # One prefix of the same original plan in owned and static mode
