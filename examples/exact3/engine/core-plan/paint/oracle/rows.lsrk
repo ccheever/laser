@@ -521,3 +521,37 @@ pub fn test_cp_paint_role_choice_bounds() -> bool:
 	inputs[4]=1
 	choices[0]=1
 	return cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())==1
+
+@export_abi
+pub fn test_cp_paint_placeholder_choices() -> bool:
+	facets no_gc, fuel
+	// Two PlaceholderColour values with a shared light colour. The
+	// second word also distinguishes retained animation exit modes.
+	var ops: FixedArray[u32,14]=fixed_new()
+	var forms: FixedArray[u32,10]=fixed_new()
+	var keys: FixedArray[u32,14]=fixed_new()
+	for i in 0..<2:
+		forms[i*5]=1
+		forms[i*5+1]=i+1
+		forms[i*5+3]=CP_PAINT_MISSING
+		forms[i*5+4]=i
+	for mode in 0..<2:
+		for i in 0..<2:
+			let at=i*7
+			if mode==0:
+				ops[at]=9
+				ops[at+1]=0xff0000ff
+				ops[at+2]=0x000000ff
+			else:
+				ops[at]=7
+				ops[at+1]=17
+				ops[at+2]=0
+		if cp_paint_bind(forms: forms.as_slice(), ops: ops.as_slice(), edit keys: keys.as_mut_slice())!=0: return false
+		if keys[1]!=1 or cp_paint_choice_index(keys: keys.as_slice(), kind: 1, lo: 2, hi: 0)!=0: return false
+		if mode==0: ops[9]=0x00ff00ff
+		else: ops[9]=1
+		if cp_paint_bind(forms: forms.as_slice(), ops: ops.as_slice(), edit keys: keys.as_mut_slice())!=0: return false
+		if keys[1]!=2: return false
+		if cp_paint_choice_index(keys: keys.as_slice(), kind: 1, lo: 1, hi: 0)!=0: return false
+		if cp_paint_choice_index(keys: keys.as_slice(), kind: 1, lo: 2, hi: 0)!=1: return false
+	return true

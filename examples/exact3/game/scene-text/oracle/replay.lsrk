@@ -60,7 +60,8 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var state: FixedArray[u64,6]=fixed_new()
 	var at: u32=0
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let flags=data[at]
 		at+=1
 		if flags==8:
@@ -71,10 +72,16 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 			var names: FixedArray[u8,128]=fixed_new()
 			var dst: FixedArray[u8,160]=fixed_new()
 			var n: u32=0
-			for j in 0..<count:
+			var name_index: u32=0
+			while name_index<count:
+				let j=name_index
+				name_index+=1
 				let len=data.read_u32_le(at)
 				at+=4
-				for i in 0..<len:
+				var char_index: u32=0
+				while char_index<len:
+					let i=char_index
+					char_index+=1
 					names[n]=data[at+i]
 					n+=1
 				ends[j]=n
@@ -89,12 +96,18 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 		if state[2]!=data.read_u64_le(at+8): return at
 		if st_account(edit state: state.as_mut_slice(), op: 0, n: 113)!=data.read_u64_le(at+16): return at
 		at+=24
-		for i in 0..<4:
+		var hold_index: u32=0
+		while hold_index<4:
+			let i=hold_index
+			hold_index+=1
 			if st_account(edit state: state.as_mut_slice(), op: 1, n: data.read_u64_le(at))!=as_u64(data[at+8]): return at
 			at+=9
 		if st_account(edit state: state.as_mut_slice(), op: 2, n: 1)!=data.read_u64_le(at): return at
 		at+=8
-		for j in 0..<14:
+		var query_index: u32=0
+		while query_index<14:
+			let j=query_index
+			query_index+=1
 			let size=data.read_u32_le(at)
 			at+=4
 			let word=data.tail(at).take(size)
@@ -104,7 +117,10 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 			let reset=st_account(edit state: state.as_mut_slice(), op: 4, n: 0)
 			var winner: FixedArray[u8,256]=fixed_new()
 			var answer: i64= -3
-			for i in 0..<count:
+			var candidate_index: u32=0
+			while candidate_index<count:
+				let i=candidate_index
+				candidate_index+=1
 				let n=data.read_u32_le(at)
 				at+=4
 				if answer== -3:
@@ -121,6 +137,7 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 			at+=len
 			if st_account(edit state: state.as_mut_slice(), op: 3, n: 0)!=data.read_u64_le(at) or state[2]!=data.read_u64_le(at+8): return at
 			at+=16
+	if at!=data.len: return 1
 	return 0
 
 pub fn test_st_short_lex() -> bool:
@@ -197,18 +214,26 @@ fn st_edits(data: Slice[u8]) -> u32:
 	var rows: FixedArray[u32,5123]=fixed_new()
 	var place: FixedArray[u32,3]=fixed_new()
 	var dst: FixedArray[u8,2048]=fixed_new()
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let mode=data[at]
 		let count=data.read_u32_le(at+1)
 		at+=5
 		let tags=data.tail(at).take(count)
 		at+=count
-		for j in 0..<count:
+		var token_index: u32=0
+		while token_index<count:
+			let j=token_index
+			token_index+=1
 			ends[j]=data.read_u32_le(at)
 			at+=4
 		let pool=data.tail(at).take(ends[count-1])
 		at+=pool.len
-		for j in 0..<count*2:
+		let limit=count*2
+		var span_index: u32=0
+		while span_index<limit:
+			let j=span_index
+			span_index+=1
 			spans[j]=data.read_u32_le(at)
 			at+=4
 		let old=data.tail(at+4).take(data.read_u32_le(at))
@@ -232,6 +257,7 @@ fn st_edits(data: Slice[u8]) -> u32:
 		at+=4
 		if not data.eq_at(at,dst.as_slice().take(as_u32(n))): return at
 		at+=as_u32(n)
+	if at!=data.len: return 1
 	return 0
 
 fn st_exact(data: Slice[u8]) -> u32:
@@ -589,10 +615,14 @@ fn st_reports(data: Slice[u8]) -> u32:
 	var records: FixedArray[u8,512]=fixed_new()
 	var ends: FixedArray[u32,4]=fixed_new()
 	var at: u32=0
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let s=data.tail(at+4).take(data.read_u32_le(at))
 		at+=4+s.len
-		for i in 0..<3:
+		var mode_index: u32=0
+		while mode_index<3:
+			let i=mode_index
+			mode_index+=1
 			let want=data.tail(at+4).take(data.read_u32_le(at))
 			at+=4+want.len
 			if st_fault_text(input: s, mode: (i+2)%3, edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return at
@@ -600,7 +630,10 @@ fn st_reports(data: Slice[u8]) -> u32:
 		let count=as_u32(data[at])
 		at+=1
 		var n: u32=0
-		for j in 0..<count:
+		var diagnostic_index: u32=0
+		while diagnostic_index<count:
+			let j=diagnostic_index
+			diagnostic_index+=1
 			let part=data.tail(at+4).take(data.read_u32_le(at))
 			at+=4+part.len
 			if not st_emit(edit dst: records.as_mut_slice(), edit n:, s: part): return at
@@ -609,6 +642,7 @@ fn st_reports(data: Slice[u8]) -> u32:
 		at+=4+expected.len
 		if st_report(records: records.as_slice().take(n), ends: ends.as_slice().take(count), edit dst: buf.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return at
 		if not buf.as_slice().eq_at(0,expected): return at
+	if at!=data.len: return 1
 	return 0
 
 fn st_bounds(data: Slice[u8]) -> u32:

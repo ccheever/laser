@@ -1,0 +1,198 @@
+// One payload per issued ticket. A pending slot returns to the job as
+// soon as a reply arrives. Its payload stays here until the last check.
+// Short replies finish synchronously, ahead of the deferred FIFO.
+record LaSessionShapes:
+	session: u64
+	generation: u64
+	tree: u32
+	identity: u64
+	serial: u64
+	next: u32
+	used: u32
+	free: u32
+	first: u32
+	last: u32
+	immediate: u32
+	closed: bool
+
+const LA_SESSION_SHAPE_WORDS: u32=12
+
+fn la_session_shapes(job: LaLayoutJob, identity: u64) -> LaSessionShapes:
+	return LaSessionShapes(session: job.session, generation: job.generation, tree: job.tree, identity:, serial: job.serial, next: 0, used: 0, free: 0, first: 0, last: 0, immediate: 0, closed: false)
+
+fn la_session_shape_owner(s: LaSessionShapes, job: LaLayoutJob, m: Slice[u64]) -> bool:
+	if s.closed or job.session!=s.session or job.generation!=s.generation or job.tree!=s.tree: return false
+	if m.len<LA_TREE_HEADER or m[4]!=s.identity: return false
+	return m[1]<=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW)
+
+// Reserve after the job has built the batch. Publish in run index order.
+// On a short loan, grow and retry the same ticket before publishing it.
+fn la_session_shape_post(edit s: LaSessionShapes, job: LaLayoutJob, stack,m: Slice[u64], edit pending: Slice[u64], edit bindings: Slice[u32], edit rows: Slice[u64], ticket: LaShapeTicket, index,input: u32) -> bool:
+	facets fuel
+	if not la_session_shape_owner(s:, job:, m:) or not job.active or job.depth==0 or job.depth>stack.len/10: return false
+	if ticket.session!=s.session or ticket.generation!=s.generation or ticket.job_id!=job.serial: return false
+	if ticket.run_index>=job.next_run or job.serial<s.serial or (job.serial==s.serial and ticket.run_index<s.next): return false
+	if pending.len<12 or bindings.len<(pending.len-3)/9: return false
+	let frame=la_job_frame_top(job:, stack:)
+	if index>=frame.shaping.count: return false
+	let cap=rows.len/LA_SESSION_SHAPE_WORDS
+	if s.used>cap or (s.used==cap and s.free==0): return false
+	let slot=la_job_pending(edit data: pending, ticket:, index:, issue: true)
+	if slot==0 or slot==0xffffffff: return false
+	var id=s.free
+	if id==0:
+		s.used=s.used+1
+		id=s.used
+	let p=(id-1)*LA_SESSION_SHAPE_WORDS
+	if s.free!=0: s.free=as_u32(rows[p])
+	rows[p]=0
+	rows[p+1]=ticket.job_id
+	rows[p+2]=la_tree_pack(ticket.node)
+	rows[p+3]=ticket.epoch
+	rows[p+4]=as_u64(ticket.run_index)
+	rows[p+5]=(as_u64(input)<<32)|as_u64(index)
+	rows[p+6]=(as_u64(frame.handle)<<32)|as_u64(job.depth)
+	rows[p+7]=0
+	bindings[slot-1]=id
+	s.serial=job.serial
+	s.next=ticket.run_index+1
+	return true
+
+// Return 0 for an unknown ticket, 1 for a late reply, 2 for a live
+// reply and 3 for a loan to retry. Both 1 and 2 consume the ticket.
+fn la_session_shape_receive(edit s: LaSessionShapes, edit job: LaLayoutJob, m: Slice[u64], validating: bool, edit pending: Slice[u64], edit bindings: Slice[u32], edit rows: Slice[u64], ticket: LaShapeTicket, result: LaShapeResult, glyphs: u32) -> u32:
+	facets fuel
+	if ticket.session!=s.session or ticket.generation!=s.generation: return 0
+	if not la_session_shape_owner(s:, job:, m:) or s.immediate!=0: return 3
+	if pending.len<12 or bindings.len<(pending.len-3)/9 or s.used>rows.len/LA_SESSION_SHAPE_WORDS: return 3
+	let present=la_layout_tree_contains(m:, node: ticket.node)
+	var epoch: u64=0
+	if present: epoch=la_layout_tree_epoch(m:, node: ticket.node)
+	let take=la_layout_job_deliver_shaping(edit job:, edit pending:, ticket:, validating:, present:, epoch:)
+	if take.id==0: return 0
+	let id=bindings[take.id-1]
+	bindings[take.id-1]=0
+	let p=(id-1)*LA_SESSION_SHAPE_WORDS
+	rows[p+7]=(la_tree_bit(result.ok)<<32)|as_u64(result.run)
+	rows[p+8]=as_u64(glyphs)
+	rows[p+9]=0
+	rows[p+10]=0
+	rows[p+11]=0
+	if not result.ok:
+		rows[p+10]=2
+		rows[p+11]=as_u64(result.failure)
+	if not result.ok or glyphs<=LA_JOB_GLYPHS:
+		s.immediate=id
+	else:
+		if s.last==0: s.first=id
+		else: rows[(s.last-1)*LA_SESSION_SHAPE_WORDS]=as_u64(id)
+		s.last=id
+	if take.present: return 2
+	return 1
+
+fn la_session_shape_front(s: LaSessionShapes) -> u32:
+	if s.closed: return 0
+	if s.immediate!=0: return s.immediate
+	return s.first
+
+fn la_session_shape_ticket(s: LaSessionShapes, rows: Slice[u64], p: u32) -> LaShapeTicket:
+	return LaShapeTicket(session: s.session, generation: s.generation, job_id: rows[p+1], node: la_tree_unpack(rows[p+2]), epoch: rows[p+3], run_index: as_u32(rows[p+4]))
+
+// The provider lends the original input and run under their two handles.
+// Read the preceding cluster from the same immutable run on resumption.
+// Return 0 on a missing loan, 1 to continue, 2 on success or 3 on error.
+fn la_session_shape_check(s: LaSessionShapes, edit rows: Slice[u64], ticket: LaShapeTicket, input,run: u32, req: LaShapeRequest, store: Slice[u8], size_bits: u32, words: Slice[u32]) -> u32:
+	facets fuel
+	let id=la_session_shape_front(s)
+	if id==0 or s.used>rows.len/LA_SESSION_SHAPE_WORDS: return 0
+	let p=(id-1)*LA_SESSION_SHAPE_WORDS
+	if not la_job_ticket_same(a: ticket, b: la_session_shape_ticket(s:, rows:, p:)): return 0
+	if input!=as_u32(rows[p+5]>>32) or run!=as_u32(rows[p+7]): return 0
+	if rows[p+10]!=0: return as_u32(rows[p+10])+1
+	let n=as_u32(rows[p+8])
+	if words.len%5!=0 or words.len/5!=n: return 0
+	let start=as_u32(rows[p+9])
+	let end=la_job_chunk(start:, end: n, limit: LA_JOB_GLYPHS)
+	var previous=la_job_none()
+	if start!=0: previous=LaOptionalId(present: true, id: words[start*5-1])
+	let valid=la_job_check_shape(req:, store:, size_bits:, words: words.tail(start*5).take((end-start)*5), first: start==0, previous:)
+	rows[p+9]=as_u64(end)
+	let stage=la_job_shape_stage(checked: end, total: n, valid:)
+	if stage==1: return 1
+	if stage==0:
+		rows[p+10]=2
+		rows[p+11]=as_u64(LA_SHAPE_FAILURE_INVALID_REPLY)
+		return 3
+	rows[p+10]=1
+	return 2
+
+// A valid late run is still eligible for caching. Transfer or retire
+// the input and run once on 1 (stale) or 2 (installed). A return of
+// zero keeps the entire row, including a completed validation, for retry.
+fn la_session_shape_finish(edit s: LaSessionShapes, edit rows: Slice[u64], ticket: LaShapeTicket, edit job: LaLayoutJob, m: Slice[u64], validating: bool, edit stack: Slice[u64], edit answers: Slice[u64]) -> u32:
+	let id=la_session_shape_front(s)
+	if id==0 or s.used>rows.len/LA_SESSION_SHAPE_WORDS or not la_session_shape_owner(s:, job:, m:): return 0
+	let p=(id-1)*LA_SESSION_SHAPE_WORDS
+	if rows[p+10]==0 or not la_job_ticket_same(a: ticket, b: la_session_shape_ticket(s:, rows:, p:)): return 0
+	let present=la_layout_tree_contains(m:, node: ticket.node)
+	var epoch: u64=0
+	if present: epoch=la_layout_tree_epoch(m:, node: ticket.node)
+	let live=la_job_shape_is_current(active: job.active, validating:, serial: job.serial, present:, epoch:, ticket:)
+	let decision=la_job_shape_finish(live:, success: rows[p+10]==1)
+	if decision!=0:
+		if job.depth==0 or job.depth>stack.len/10 or job.depth!=as_u32(rows[p+6]): return 0
+		var frame=la_job_frame_top(job:, stack:)
+		let span=frame.shaping
+		let index=as_u32(rows[p+5])
+		if frame.handle!=as_u32(rows[p+6]>>32) or index>=span.count or span.start>answers.len or span.count>answers.len-span.start: return 0
+		let at=span.start+index
+		if answers[at]!=0: return 0
+		if decision==1:
+			answers[at]=rows[p+7]
+		else:
+			frame.provisional=LaOptionalRevision(present: true, value: job.serial)
+			let _=la_job_frame_pop(edit job:, edit stack:, provisional: LaOptionalRevision(present: false, value: 0))
+			let _=la_job_frame_push(edit job:, edit stack:, f: frame)
+			answers[at]=0x200000000|rows[p+11]
+	if s.immediate!=0:
+		s.immediate=0
+	else:
+		s.first=as_u32(rows[p])
+		if s.first==0: s.last=0
+	rows[p+1]=0
+	rows[p]=as_u64(s.free)
+	s.free=id
+	if live: return 2
+	return 1
+
+// Read the handles and the full ticket before lending immutable payloads.
+// Stage 0 requires a check. Stage 1 can enter the cache. Stage 2 carries
+// an error and may still own a rejected run that the caller must retire.
+record LaSessionShapeLoan:
+	ticket: LaShapeTicket
+	input: u32
+	run: LaOptionalId
+	stage: u32
+	failure: u32
+
+fn la_session_shape_loan(s: LaSessionShapes, rows: Slice[u64]) -> LaSessionShapeLoan:
+	let id=la_session_shape_front(s)
+	if id==0 or s.used>rows.len/LA_SESSION_SHAPE_WORDS:
+		let ticket=LaShapeTicket(session: s.session, generation: s.generation, job_id: 0, node: LaNodeKey(index: 0, generation: 0), epoch: 0, run_index: 0)
+		return LaSessionShapeLoan(ticket:, input: 0, run: la_job_none(), stage: 3, failure: 0)
+	let p=(id-1)*LA_SESSION_SHAPE_WORDS
+	return LaSessionShapeLoan(ticket: la_session_shape_ticket(s:, rows:, p:), input: as_u32(rows[p+5]>>32), run: la_graph_id(rows[p+7]), stage: as_u32(rows[p+10]), failure: as_u32(rows[p+11]))
+
+// At session close the caller detaches the pending table and bindings.
+// Consume one row per call, skipping previously transferred handles.
+// 0 is exhausted, 1 is a hole, 2 transfers input and optional run.
+fn la_session_shape_retire(edit s: LaSessionShapes, rows: Slice[u64], edit released: Slice[u64]) -> u32:
+	if s.used>rows.len/LA_SESSION_SHAPE_WORDS or released.len<2: return 3
+	s.closed=true
+	if s.used==0: return 0
+	s.used=s.used-1
+	let p=s.used*LA_SESSION_SHAPE_WORDS
+	if rows[p+1]==0: return 1
+	released[0]=rows[p+5]>>32
+	released[1]=rows[p+7]
+	return 2

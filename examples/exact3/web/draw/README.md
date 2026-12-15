@@ -20,10 +20,10 @@ distinguishes a domain diagnostic from a successful byte result.
 | drawing_module::Module { bytes, pixels }, check | web_draw_module | Served bytes and mode admitted together |
 | drawing::WRAPPER | WEB_DRAW_WRAPPER | Static stylesheet |
 | Transport::{Worker,PageTrial} | u8 0, 1 | Publication chooses transport |
-| Drawings, Drawings::read | WebDrawings, web_draw_request, web_draw_file, web_drawing_emit | K owns file requests, sorted rows, carrier, address and asset deltas. Host resolves and reads files |
+| Drawings, Drawings::read | WebDrawings, web_draw_manifest, web_draw_request, web_draw_file, web_drawing_emit | K owns file requests, sorted rows, carrier, address and asset deltas. Host resolves and reads files |
 | Drawings::enabled, any_surface, can_share_data | web_draw_enabled, web_draw_any_surface, web_draw_can_share_data | Immutable surface facts |
 | Drawings::on_route, admits | web_draw_on_route, web_draw_admits | Regions supplies inclusion, K selects surfaces |
-| codes, children | web_draw_codes, web_draw_children | K orders expressions and emits canvas, census owns expression effects, world owns fallback |
+| codes, children | web_draw_codes, web_draw_scope, web_draw_children | K orders expressions and emits canvas, census owns expression effects, world owns fallback |
 | runtime, turn | web_draw_runtime, web_draw_turn | K selects and replaces hooks and reports the first error |
 
 ## Calls and owners
@@ -36,6 +36,15 @@ metadata cells hold outcome, fixed input size and writer bits. K accepts a
 validated core Wasm module and publishes stripped bytes and the pixel flag.
 General validation still runs in Rust. Never treat this reader as a
 standalone validator of arbitrary WebAssembly.
+
+Selection takes a table of all surface calls and a sequence of framed
+names. Each call contains a framed name, a named-mode byte, a u32 argument
+count, a signature-presence byte and a framed checked signature. K filters
+calls, checks named and missing arguments, keeps the first matching call
+and orders layouts by name. A borrowed manifest row is a sequence of
+framed field names followed by 0 for other values, 1 for a framed string
+or 2 for a little-endian u64. K selects the path and page facts and
+rejects the obsolete arguments field in the original order.
 
 For each selected drawer, start a private four-word job with nonzero epoch,
 zero-based slot and two zero words. The owner must use a distinct live
@@ -52,8 +61,9 @@ Each carrier input row has three length-prefixed byte strings (name,
 checked arguments and served module) and one pixel byte. The result holds
 the carrier URL, concatenated framed names, then asset path and content
 pairs. The Rust publication owner applies those pairs. It still owns the
-manifest, plan traversal and predicate, Contract compilation, diagnostic
-conversion, region selection, census callbacks and world fallback. The
+upstream manifest Value, plan traversal, Contract compilation, source-map
+access, host diagnostic conversion, region selection, census callbacks
+and world fallback. K retains no cross-call loan. The
 test bridge evaluates K once for the WRAPPER constant and compares it
 with the original declaration. See [research](research.md) for limits and missed cases.
 
@@ -76,11 +86,15 @@ map-body.rs against generated declarations. K checks the resulting Wasm.
 | ./check.sh cases | Capture Rust test calls and replay distinct inputs on all builds |
 | ./check.sh seeds | Replay targeted K edits against their test subsets |
 | ./check.sh audit | Run kmutate on each production file |
-| ./check.sh focused | Trace drawing and run the dependent |
+| ./check.sh focused | Trace drawing, skip each K entry once and run the dependent |
 | ./check.sh linked | Add the full web suite, split by Cargo target |
 | ./check.sh bench | Seven paired samples of 500 viewport turns on mutation.js |
 
-The handwritten adapter has 436 Rust lines including the wire encoder.
-The remaining oracle and benchmark programs have 1,355 lines of Rust,
+The handwritten adapter has 446 Rust lines including the wire encoder.
+The remaining oracle and benchmark programs have 1,562 lines of Rust,
 Python and JavaScript. These totals exclude generated bindings, vectors,
 K tests, shell entry point and logs. None counts as ported Rust.
+
+See [open parity checks](repro/README.md) for three separately reproducible
+failures. The group has 1,939 production K lines, excluding base imports
+and tests. The 14 files in [order](order) form one unit.

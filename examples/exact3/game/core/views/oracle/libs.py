@@ -1,6 +1,7 @@
 import json, sys
 from pathlib import Path
-artifacts = [json.loads(row) for row in open(sys.argv[1])]
+messages = map(json.loads, Path(sys.argv[1]).read_text().splitlines())
+artifacts = [m for m in messages if m["reason"] == "compiler-artifact"]
 dirs = {str(Path(f).parent) for a in artifacts for f in a.get("filenames", [])}
 for path in sorted(dirs):
     print("-Ldependency=" + path)

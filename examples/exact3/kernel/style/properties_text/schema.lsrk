@@ -1,0 +1,49 @@
+// CSS keyword modes are decoration, snap type, snap align and the
+// exact canonical spelling of touch-action. Use the schema image.
+@export_abi
+fn ks_pt_enum(mode: u32,s: Slice[u8]) -> u32:
+	if mode<3: return sc_css(mode:,s:)
+	if mode!=3 or not num_utf8(s): return SC_NONE
+	return sc_locate(rows: sc_values(b"TouchAction"),key: s,col: SC_NONE)
+
+@export_abi
+fn ks_pt_flags(mode,id: u32) -> u32:
+	if mode==1: return sc_axes(id)|sc_flag(on: sc_mandatory(id),mask: 4)
+	if mode==2:
+		let a=sc_along(value: id,vertical: true)
+		let b=sc_along(value: id,vertical: false)
+		return (a&255)|((b&255)<<8)
+	if mode==3: return sc_pans(id)|sc_flag(on: sc_pinch(id),mask: 256)
+	return SC_NONE
+
+@export_abi
+fn ks_pt_font(s: Slice[u8],axes: bool,edit pairs: Slice[u32]) -> u32:
+	return sc_font_parse(s:,axes:,edit pairs:)
+
+@export_abi
+fn ks_pt_font_text(pairs: Slice[u32],axes: bool,edit dst: Slice[u8]) -> u32:
+	return sc_font_css(pairs:,axes:,edit dst:)
+
+@export_abi
+fn ks_pt_lookup(pairs: Slice[u32],tag: u32) -> u64:
+	return sc_font_get(pairs:,tag:)
+
+@export_abi
+fn ks_pt_axes(src: Slice[u32],edit pairs: Slice[u32]) -> u32:
+	return sc_from_axes(src:,edit pairs:)
+
+// A static name borrow is a span into the packed spellings for one
+// family. Derive the boundaries from the schema ROM. Return no span
+// for an unknown family or an id at or beyond its count.
+@export_abi
+fn ks_pt_name(mode,id: u32) -> u64:
+	var rows: u32=0
+	if mode==0: rows=sc_values(b"TextDecorationLine")
+	else if mode==1: rows=sc_values(b"ScrollSnapType")
+	else if mode==2: rows=sc_values(b"ScrollSnapAlign")
+	else if mode==3: rows=sc_values(b"TouchAction")
+	if id>=sc_len(rows): return 0
+	var first: u32=0
+	for i in 0..<id: first+=sc_len(sc_child(p: rows,i:))
+	let end=first+sc_len(sc_child(p: rows,i: id))
+	return (as_u64(end)<<32)|as_u64(first)

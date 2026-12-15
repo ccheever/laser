@@ -119,7 +119,12 @@ fn entries() {
         33,
         fields(sites::Site::with_styles(p, child, None, Some(crate::CLIPS)))
     );
-    observe!(control, cp_sites_control_id, 0, site.control(p));
+    observe!(control, cp_sites_control_id, 0, {
+        let mut bad = site;
+        bad.control = Some(exact_plan::StrId(p.strings.len() as u32));
+        let invalid = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| bad.control(p)));
+        (site.control(p), invalid.is_err())
+    });
     observe!(editor_sizing, 22, sites::editor_sizing(p, n, &ty));
     observe!(
         literal_prop,

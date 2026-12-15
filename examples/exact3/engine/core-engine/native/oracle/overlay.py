@@ -1,13 +1,22 @@
+import fcntl
 import os,shutil,subprocess,re,json
 from pathlib import Path as P
 tmp=P(os.environ['TMPDIR'])
 original=P(os.environ['RUST_TREE'])
+# Serialize scratch edits even when a single stage is invoked separately.
+lease=(tmp/'overlay.lock').open('a')
+fcntl.flock(lease,fcntl.LOCK_EX)
 root=tmp/'tree'
 src=root/'engine/core-engine/src'
 env=dict(os.environ,RUSTFLAGS='--cfg exact_native --cfg exact_typography',LEAN_NUM_THREADS='2',RUST_TEST_THREADS='1',CE_TRACE=str(tmp/'trace'))
 def prepare():
     if not root.exists():
         shutil.copytree(original,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
+    # Also recover the reference inputs if a previous generated run was interrupted.
+    for rel in ['engine/core-engine/build.rs','scene/src/lib.rs','engine/core/src/scene_delta_columns.rs',
+                'engine/core/src/scene_delta_properties.rs']:
+        if (root/rel).read_bytes()!=(original/rel).read_bytes():
+            shutil.copy(original/rel,root/rel)
     for rel in ["Cargo.lock","engine/core-engine/Cargo.toml","engine/core-link/tests/fixtures/body.expr"]:
         shutil.copy(original/rel,root/rel)
     for name in ['native.rs','native_menus.rs','tab_bar.rs']:

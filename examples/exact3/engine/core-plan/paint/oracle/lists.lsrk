@@ -124,3 +124,12 @@ pub fn test_cp_paint_shadow_inset() -> bool:
 	if cp_shadow_list_layers(layer.as_slice())!=1: return false
 	layer[25]=2
 	return cp_shadow_list_layers(layer.as_slice())==CP_PAINT_MISSING
+
+@export_abi
+pub fn test_cp_paint_anim_property_end() -> bool:
+	if cp_paint_easing_start(size: 24, props: 9)!=0: return false
+	if cp_paint_easing_start(size: 25, props: 9)!=25: return false
+	if cp_paint_easing_start(size: 26, props: 9)!=25: return false
+	if cp_paint_easing_start(size: 8, props: 9)!=0: return false
+	if cp_paint_easing_start(size: 0xffffffff, props: 0xfffffff0)!=0: return false
+	return cp_paint_easing_start(size: 0xffffffff, props: 0xffffffef)==0xffffffff

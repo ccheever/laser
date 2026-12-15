@@ -69,9 +69,9 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 1123,
-    "residual": 371,
-    "source_sha256": "bdd39b0802e0b2c7298c5f62049e2710cd5c2cd4ad5b679b585fe5d12deb8d27",
+    "approved": 1213,
+    "residual": 376,
+    "source_sha256": "8798534c73fddf35bb4ff0d93498a7c91a2ea069f8e9794933300be36b3b53b0",
     "holds": {
       "approved": 6,
       "residual": 12,

@@ -122,10 +122,6 @@ pub fn st_some_of(names: Slice[u8], ends: Slice[u32], total: u64, edit dst: Slic
 		if not st_emit(edit dst:, edit n:, s: b" more"): return -1
 	return as_i64(n)
 
-@export_abi
-pub fn st_near_rate() -> u64:
-	return ST_NEAR_PER_BYTE
-
 // Slot 4 packs the winning byte length above the distance. A zero-byte
 // candidate is a real winner. Only the distance sentinel denotes absence.
 // Supply an empty completion at EOF. -3 asks for one more candidate,
