@@ -1,0 +1,74 @@
+// World turn. s[0..8] is closed, suspended, covered, minimised, owed,
+// acquired (0 shown,1 again,2 lost,3 device), stale, debug seed.
+// s[8..14] receives turns, idle, frames, rests, wants, ready.
+// s[14..21] is the continuation: failed, shows, due repaint, turn draw,
+// zero ticks, arriving, shown (0 none,1 done,2 again,3 lost).
+// Requests 1 follow, 2 ready, 3 wants_frame, 4 resting/nudged, 5 live,
+// 6 serve, 7 arrived, 8 upload, 9 draw, 10 rest. Final 11 wait,
+// 12 display sleep, 13 tick sleep, 14 frame, 15 stop. Only complete
+// the requested operation. A refused operation ends the turn at once.
+@export_abi
+pub fn gn_turn(request, reply: u32, edit s: Slice[u32]) -> u32:
+	requires s.len>=21
+	let seed=s[7]
+	if request==0:
+		if s[0]!=0: return 15
+		return 1
+	if request==1:
+		s[8]=1
+		if s[1]!=0:
+			s[9]=1
+			return 11
+		return 2
+	if request==2:
+		s[13]=reply
+		if s[5]==1 or s[5]==2 or (s[6]!=0 and seed!=3): s[14]=1
+		if s[14]!=0 or s[5]==3: s[4]=1
+		if seed==2 or (s[2]==0 and s[3]==0 and reply!=0): s[15]=1
+		if seed==1 or (s[4]!=0 and s[15]!=0): s[16]=1
+		if s[15]!=0: return 3
+		return 4
+	if request==3:
+		s[12]=reply
+		return 4
+	if request==4:
+		if reply==1 and s[16]==0 and s[12]==0:
+			s[9]=1
+			if s[5]==1 and s[13]==0 and s[2]==0 and s[3]==0: return 12
+			return 11
+		return 5
+	if request==5:
+		s[17]=reply&1
+		s[18]=(reply>>1)&1
+		return 6
+	if request==6: return 7
+	if request==7 and reply==0:
+		s[19]=1
+		return 8
+	if request==7 or request==8:
+		if (s[19]==0 or seed==4) and s[15]!=0 and s[14]==0 and (s[16]!=0 or s[17]!=0): return 9
+	if request==10:
+		if reply==0: return 13
+		s[11]=1
+		return 11
+	if request==9: s[20]=reply
+	let shown=s[20]
+	if shown!=0: s[4]=1
+	if shown==1 or seed==5: s[4]=0
+	if shown==1: s[10]=1
+	else: s[9]=s[18]
+	if shown==1 or shown==3: return 14
+	if s[5]==1 or shown==2: return 12
+	if s[4]!=0 and s[15]!=0 and seed!=6: return 14
+	if seed==1: return 13
+	return 10
+
+// Return the new streak in the low byte. The high flag is the refusal.
+// A completed upload is not a shown frame and cannot reset the streak.
+@export_abi
+pub fn gn_observe(streak, shown: u32, frame: bool) -> u32:
+	if shown==1 and frame: return 0
+	if shown!=3: return streak
+	if streak==255: return 511
+	if streak>=4: return streak+257
+	return streak+1

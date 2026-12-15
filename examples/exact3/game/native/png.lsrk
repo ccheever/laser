@@ -13,6 +13,9 @@ fn gn_crc(edit dst: Slice[u8], start, end: u32) -> u32:
 	let crc=base_crc32(prior: 0, s: dst.tail(start+4).take(end-start-4), castagnoli: false)
 	return gn_be(edit dst:, at: end, value: crc)
 
+fn gn_final_block(bytes: u32) -> bool:
+	return bytes<=65535
+
 @export_abi
 pub fn gn_held_png(pixels: Slice[u8], width, height: u32, flipped: bool, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
@@ -44,7 +47,7 @@ pub fn gn_held_png(pixels: Slice[u8], width, height: u32, flipped: bool, edit ds
 		let rest=length-offset
 		var n=rest
 		dst[pos]=1
-		if n>65535:
+		if not gn_final_block(n):
 			n=65535
 			dst[pos]=0
 		dst[pos+1]=as_u8(n)

@@ -66,11 +66,56 @@ def replay(line):
             if i==18: expr=f'({expr}&0xe000)'
             yield f'if {expr}!={v}: return false'
         yield 'return true'
+    elif op in ('name','logical','unhex'):
+        yield 'var buf: FixedArray[u8, 133]=fixed_new()'
+        if op=='name':
+            name,file,valid=row
+            n=len(file)//2 if valid=='true' else 0
+            yield f'if gn_file_name(name: {literal(name)}, edit dst: buf.as_mut_slice())!={n}: return false'
+            if n: yield f'if not buf.as_slice().eq_at(0, {literal(file)}): return false'
+            value=name if n else '-'
+        if op=='logical': file,value=row
+        n=len(row[-1])//2 if op=='unhex' else len(value)//2
+        if op=='unhex':
+            data,rc,value=row
+            yield f'if gn_reload_decode(s: {literal(data)}, edit dst: buf.as_mut_slice())!={rc}: return false'
+        else:
+            yield f'if gn_logical_name(file: {literal(file)}, edit dst: buf.as_mut_slice())!={n}: return false'
+        yield f'return buf.as_slice().eq_at(0,{literal(value)})'
+    elif op=='coded':
+        yield f'return gn_start_coded({literal(row[0])})=={row[1]}'
+    elif op=='limit':
+        yield f'return gn_reload_limit({row[0]})=={row[1]}'
+    elif op=='root':
+        yield f'return gn_default_store(platform: {row[0]}, home: {literal(row[1])}, xdg: {literal(row[2])}, app: {literal(row[3])})=={row[4]}'
+    elif op=='grab':
+        yield f'return gn_grab_words(start: {row[0]}, expected: {literal(row[1])})'
+    elif op=='wheel':
+        yield 'var a: FixedArray[u64, 3]=fixed_new()'
+        yield f'if not gn_wheel(x: {row[1]}, y: {row[2]}, pixels: {row[0]}, scale: {row[3]}, edit dst: a.as_mut_slice()): return false'
+        yield 'return '+' and '.join(f'a[{i}]=={v}' for i,v in enumerate(row[4:]))
+    elif op=='observe':
+        yield f'return gn_observe(streak: {row[0]}, shown: {row[1]}, frame: {row[2]})=={row[3]}'
+    elif op=='turn':
+        args=', '.join(f'{k}: {x}' for k,x in zip('bits seed action owed turns idle frames rests live uploads draws'.split(),row))
+        yield f'return gn_run_turn({args})'
+    elif op=='same':
+        yield f'return gn_display_same(target: {literal(row[0])}, window: {literal(row[1])}, bgra: {row[2]})=={row[3]}'
+    elif op in ('recover','renew','displays','poll'):
+        name,params={'recover':('gn_recover','tries gives_up restored'),'renew':('gn_vulkan_due','replacements since gap'),
+            'displays':('gn_displays','held window screenshot report'),'poll':('gn_display_poll','committed reads target armed window')}[op]
+        args=', '.join(f'{k}: {x}' for k,x in zip(params.split(),row))
+        value={'0':'0','1':'2','2':'1'}[row[-1]] if op=='poll' else row[-1]
+        yield f'return {name}({args})=={value}'
+    elif op=='choose':
+        yield f'let start=gn_choice(bundle: {row[0]}, attempted: false, success: false)'
+        yield f'if (start==1)!={row[2]}: return false'
+        yield f'return (gn_choice(bundle: {row[0]}, attempted: {row[2]}, success: {row[1]})==2)=={row[3]}'
     else:
         raise ValueError(op)
 
 def joined(files):
-    deps={'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    deps={'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
     names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
     return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
 

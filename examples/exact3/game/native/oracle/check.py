@@ -1,6 +1,6 @@
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
-from reference import metrics,command,writer,codecs,pacing
+from reference import command_stress,metrics,display,turn,pointer,names,command,writer,codecs,pacing
 from replay import program,joined
 
 env=os.environ
@@ -15,7 +15,8 @@ def run(*args,fail=False,cwd=None):
     args=list(map(str,args))
     desc=' '.join(args).replace(laser,'$LASER').replace(str(work),'$WORK')
     if env.get('RUST_TREE'): desc=desc.replace(env['RUST_TREE'],'$RUST_TREE')
-    commands.append(desc)
+    desc=desc.replace(str(target),'$CARGO_TARGET_DIR')
+    commands.append(desc if len(desc)<800 else desc.split(' -Ldependency=')[0]+' -Ldependency=<Cargo artifact directories>')
     r=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
     if fail:
         if r.returncode and 'FAIL test_gn_' in r.stdout: return r.stdout
@@ -56,6 +57,10 @@ if 'record' in sys.argv:
     print(vectors('pacing',pacing(rust)))
     print(vectors('writer',writer(rust)))
     print(vectors('command',command(rust)))
+    print(vectors('names',names(rust)))
+    print(vectors('pointer',pointer(rust)))
+    print(vectors('turn',turn(rust)))
+    print(vectors('display',display(rust)))
     print(vectors('metrics',metrics(rust)))
     print(vectors('codecs',codecs(rust)))
     sys.exit()
@@ -92,40 +97,60 @@ if 'bench' in sys.argv:
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'bench.rs','--extern','native='+str(binding),'-o',work/'bench')
     print(run(work/'bench'),end='')
     sys.exit()
-counts={'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
-bindings()
-stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
-(work/'stress.rs').write_text(stress)
-run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
-proof['stress']=run(work/'stress').strip()
-suite=work/'replay.lsrk'
-suite.write_text(program(files))
-report=run(laser,'test',suite)
-print(report,flush=True)
-passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
-assert passed==total and total>=sum(counts.values())
-mutations=[
- ('command','targets[count-1]>=v[0]','targets[count-1]>v[0]'),
- ('metrics','>=0.5','>0.5'),
- ('writer','attempt<1023','attempt<=1023'),
- ('pacing','elapsed_seconds>=1', 'elapsed_seconds>1'),
- ('pacing','1000000000000/', '100000000000/'),
- ('pacing','step.nanos=1', 'step.nanos=2'),
- ('png','if flipped:', 'if not flipped:'),
- ('envelope','save>room','save>=room'),
- ('metrics','r==255 and g==255','r==254 and g==255'),
- ('metrics','>=threshold','>threshold'),
- ('metrics','if x<half','if x<=half'),
-]
-for i,(name,old,new) in enumerate(mutations):
-    bad=work/f'mutant{i}.lsrk'
-    src=program([name])
-    assert old in src
-    bad.write_text(src.replace(old,new,1))
-    run(laser,'test',bad,fail=True)
-proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
-                    mutations_refused=len(mutations),reference='Original pinned function bodies in isolation')
-proof['rung3']=None
+if 'integrate' in sys.argv:
+    saved=json.loads(P('evidence.json').read_text())
+    for key in ('compiler','exact3','binary','rung1','rustc'):
+        assert proof[key]==saved[key],key
+    proof=saved
+else:
+    counts={'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    bindings()
+    stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
+    (work/'stress.rs').write_text(stress)
+    run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
+    proof['stress']=[run(work/'stress').strip()]
+    for label,code in [('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+                       ('command_stress',command_stress(rust))]:
+        path=work/(label+'.rs')
+        path.write_text(code)
+        run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
+            path,'--extern','native='+str(binding),'-o',work/label)
+        proof['stress'].append(run(work/label).strip())
+    print(proof['stress'],flush=True)
+    suite=work/'replay.lsrk'
+    suite.write_text(program(files))
+    report=run(laser,'test',suite)
+    print(report,flush=True)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
+    assert passed==total and total>=sum(counts.values())
+    mutations=[
+     ('display','tries>=3','tries>3'),
+     ('turn','streak>=4','streak>4'),
+     ('pointer','scale*16.0','scale*15.0'),
+     ('names','xdg[0]==47','xdg[0]!=47'),
+     ('command','targets[count-1]>=v[0]','targets[count-1]>v[0]'),
+     ('metrics','>=0.5','>0.5'),
+     ('writer','attempt<1023','attempt<=1023'),
+     ('pacing','elapsed_seconds>=1', 'elapsed_seconds>1'),
+     ('pacing','1000000000000/', '100000000000/'),
+     ('pacing','step.nanos=1', 'step.nanos=2'),
+     ('png','bytes<=65535','bytes<65535'),
+     ('png','if flipped:', 'if not flipped:'),
+     ('envelope','save>room','save>=room'),
+     ('metrics','r==255 and g==255','r==254 and g==255'),
+     ('metrics','>=threshold','>threshold'),
+     ('metrics','if x<half','if x<=half'),
+    ]
+    for i,(name,old,new) in enumerate(mutations):
+        bad=work/f'mutant{i}.lsrk'
+        src=program([name])
+        assert old in src
+        bad.write_text(src.replace(old,new,1))
+        run(laser,'test',bad,fail=True)
+    proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
+                        mutations_refused=len(mutations),reference='Original pinned function bodies in isolation')
+    proof['rung3']=None
+    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
 if 'isolated' not in sys.argv:
     from adapter.overlay import overlay
     commands.clear()
@@ -134,7 +159,7 @@ if 'isolated' not in sys.argv:
     libs=[P(file) for a in artifacts if a.get('reason')=='compiler-artifact' for file in a['filenames'] if file.endswith(('.rlib','.dylib','.so'))]
     reference=next(f for f in libs if f.name.startswith('libexact_game_native'))
     options=['--extern','exact_game_native='+str(reference)]+['-Ldependency='+str(d) for d in sorted(set(f.parent for f in libs))]
-    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs)]}
+    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command)]}
     proof['linked']=dict(vectors=linked,commands=commands.copy())
     commands.clear()
     game=overlay(rust.parents[2],work)
@@ -142,11 +167,15 @@ if 'isolated' not in sys.argv:
     for package in ('exact-game-native','exact-game-native-sound'):
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
         commands.append(' '.join(cmd))
+        trace=work/package
+        trace.mkdir()
+        env['GN_TRACE']=str(trace)
         r=subprocess.run(cmd,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         report=r.stdout.replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
         (target/(package+'.log')).write_text(report)
         totals=re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',report)
         stats={k:sum(map(int,nums)) for k,nums in zip(['passed','failed','ignored'],zip(*totals))}
+        stats['entries']=sorted(p.name for p in trace.iterdir())
         stats['exit']=r.returncode
         if r.returncode or not stats.get('passed'):
             stats['output']=report[-4000:]

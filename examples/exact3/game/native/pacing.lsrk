@@ -32,10 +32,13 @@ fn gn_future(last, now, period: GnDuration) -> GnDuration:
 	var rem=gn_minus(a: now, b: last)
 	// Subtract whole periods in powers of two. A double is representable
 	// exactly when its half fits in the space left after one subtraction.
-	while not gn_later(a: step, b: rem):
+	// A Duration in nanoseconds has at most 94 significant bits.
+	for outer in 0..<94:
+		if gn_later(a: step, b: rem): break
 		var d=step
 		var left=gn_minus(a: rem, b: d)
-		while not gn_later(a: d, b: left):
+		for inner in 0..<94:
+			if gn_later(a: d, b: left): break
 			d=gn_plus(a: d, b: d)
 			left=gn_minus(a: rem, b: d)
 		rem=left

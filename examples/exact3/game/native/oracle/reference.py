@@ -40,7 +40,9 @@ def writer(src):
 
 def command(src,linked=False):
     body=(src/'lib.rs').read_text()
-    return command_code(body,linked)+Path('oracle/command.rs').read_text()
+    seeds=body.split('seeds! {')[1].split('}')[0].replace(',',' ').split()
+    inputs=''.join(f'cases.push("--seed {seed}".into());\n' for seed in seeds)
+    return command_code(body,linked)+Path('oracle/command.rs').read_text().replace('for text in cases {',inputs+'for text in cases {')
 
 def command_code(body,linked=False):
     if linked: return 'use exact_game_native::Command; use std::path::PathBuf;\n'
@@ -48,3 +50,59 @@ def command_code(body,linked=False):
     macro=span(macro,'macro_rules! seeds','            /// The session')+'        }\n    };\n}\n'+macro[macro.index('seeds! {'):]
     parse=span(body,'#[derive(Clone, Debug, Default, PartialEq)]\npub struct Command','    /// Whether the run')+'}\n'
     return 'use std::path::PathBuf;\n'+macro+parse
+
+def names(src):
+    d=(src/'durable.rs').read_text()
+    g=(src.parents[1]/'durable/src/lib.rs').read_text()
+    r=(src/'reload.rs').read_text()
+    start=(src/'start.rs').read_text()
+    result=('use std::{ffi::OsStr,path::PathBuf};\n'+span(g,'pub const MAX_NAME:', ';')+';\n'
+        +'#[derive(Debug)]\n'+span(g,'pub enum Refusal {','\n}')+'\n}\n'
+        +span(g,'pub fn valid_name(', '\n}')+'\n}\n'
+        +span(d,'const BLOB:', ';')+';\n'+span(d,'fn file_name(', 'fn create_durable(').replace('exact_game_durable::','')
+        +span(r,'const MAX_LINE_BYTES:', ';')+';\n'+span(r,'fn encode_hex(', '/// Extracts a string')
+        +'fn coded(error:&str)->bool{'+span(start,'let coded =','let reason =')+'coded}\n')
+    fn=span(start,'pub fn default_store(', '\n}')+'\n}\n'
+    for platform in ('mac','linux','other'):
+        body=fn.replace('default_store(',platform+'(').replace('exact_game_durable::','').replace('e.to_string()', 'format!("{e:?}")')
+        for system,tag in [('macos','mac'),('linux','linux')]:
+            body=body.replace('target_os = "'+system+'"','all()' if tag==platform else 'any()')
+        result+=body
+    return result+Path('oracle/names.rs').read_text()
+
+
+def command_stress(src):
+    code=command_code((src/'lib.rs').read_text())
+    module=code[:code.index('    pub fn parse(')]+Path('oracle/adapter/command.rs').read_text()+'}\n'
+    return (code+'mod adapted { use native as gn;\n'+module+Path('oracle/adapter/seeds.rs').read_text()+'}\n'
+            +Path('oracle/command_stress.rs').read_text())
+
+def pointer(src):
+    window=(src/'window.rs').read_text()
+    ptr=(src/'window/pointer.rs').read_text()
+    buttons=span(window,'    fn cancel_contact','        #[cfg(all(test, debug_assertions))]')+'self.forward(Event::Button(button,down));\n    }'
+    capture=span(ptr,'pub(super) trait Cursor','#[cfg(test)]').replace('pub(super) ','')
+    capture=capture[:capture.index('impl Cursor for Arc<Window>')]+capture[capture.index('struct Grab<'):]
+    capture=capture.replace(' = Arc<Window>','')
+    screen=span(ptr,'    struct Screen {','    fn restores(')
+    table=(src.parents[1]/'session/tests/fixtures/wheel-travel.txt').read_text()
+    return Path('oracle/pointer.rs').read_text().replace('// BUTTONS',buttons).replace('// CAPTURE',capture).replace('// SCREEN',screen).replace('include_str!("wheel-travel.txt")','r#"'+table+'"#')
+
+def turn(src):
+    body=span((src/'world.rs').read_text(),'    fn observe(', '    /// Runs turns')
+    return Path('oracle/turn.rs').read_text().replace('// RUST_BODY',body)
+
+def display(src):
+    d=(src/'display.rs').read_text()
+    v=(src/'vulkan/screen.rs').read_text()
+    c=(src/'chosen.rs').read_text()
+    lib=(src/'lib.rs').read_text()
+    pieces=(span(d,'fn same(', 'impl<D: Screen> Drop')+
+            span(v,'const RETRY_SPACING:', '#[derive(Clone, Copy, PartialEq, Eq)]')+
+            span(c,'fn stay(', '\n}')+'\n}\n'+span(c,'pub(crate) fn choose<T>', '\n}')+'\n}\n'
+            +'struct Command {held:bool,window:bool,screenshot:Option<()>,report:Option<()>}\nimpl Command{'
+            +span(lib,'    fn displays(', '\n}')+'\n}\n')
+    return (Path('oracle/display.rs').read_text().replace('// FUNCTIONS',pieces)
+        .replace('// RECOVER',span(d,'    fn recover(&mut self)', '\n}'))
+        .replace('// RENEW',span(v,'    fn renewal_due(', '    fn renew('))
+        .replace('// DONE',span(d,'let done = |committed','while Instant::now()').replace('&D|','&bool|')))
