@@ -1,0 +1,26 @@
+from "http_reply.lsrk" import TuiHttpReplyRow, tui_http_reply_create, tui_http_reply_find, tui_http_reply_edit
+
+pub fn test_tui_http_reply_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiHttpReplyRow]=arena_new(0)
+	var full: Arena[TuiHttpReplyRow]=arena_new(1)
+	var item=TuiHttpReplyRow(owner: 1, token: 1, kind: 1, status: 1, headers: 1, body: 1, socket_id: 1, upgrade: 1, latest: 1)
+	if tui_http_reply_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_http_reply_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_http_reply_create(edit rows:,item:)!=0: return false
+	if tui_http_reply_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_http_reply_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_http_reply_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.kind=2
+	item.owner=2
+	if tui_http_reply_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_http_reply_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=1: return false
+	if tui_http_reply_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_http_reply_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=2: return false
+	if tui_http_reply_create(edit rows:,item:)!=2: return false
+	return tui_http_reply_find(rows:,owner: 1,token: 1)==2 and tui_http_reply_find(rows:,owner: 1,token: 2)==1

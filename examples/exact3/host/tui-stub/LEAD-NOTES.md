@@ -129,6 +129,7 @@ not free the rest of a source file.
 | --- | --- | --- | --- |
 | RootFrame | root_frame.lsrk | tui_root_frame | serve_js/helpers.rs, serve_js.rs |
 | PropertyRequest | property_request.lsrk | tui_property_request | serve_js/helpers.rs, serve_js.rs |
+| HttpReply | http_reply.lsrk | tui_http_reply | serve_js/net_rt.rs, serve_js.rs |
 
 ### kernel
 

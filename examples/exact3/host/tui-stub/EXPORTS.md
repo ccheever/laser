@@ -68,3 +68,4 @@ The VM or platform supplies the actual completion.
 | reload_hook.lsrk | TuiReloadHookRow | tui_reload_hook_create, tui_reload_hook_find, tui_reload_hook_edit, tui_reload_hook_request | Commit, Dispose, Status |
 | timer_hooks.lsrk | TuiTimerHooksRow | tui_timer_hooks_create, tui_timer_hooks_find, tui_timer_hooks_edit, tui_timer_hooks_request | SetTimeout, SetInterval, ClearTimeout, ClearInterval |
 | generation_ring.lsrk | TuiGenerationRingRow | tui_generation_ring_create, tui_generation_ring_find, tui_generation_ring_edit | generation, plan, ibc, ordinal, retired |
+| http_reply.lsrk | TuiHttpReplyRow | tui_http_reply_create, tui_http_reply_find, tui_http_reply_edit | kind, status, headers, body, socket_id, upgrade, latest |
