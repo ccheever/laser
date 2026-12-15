@@ -9,6 +9,8 @@ import re
 group = Path(os.environ["GROUP"])
 receipt=json.loads(Path("differential.json").read_text())
 assert Path('vectors').read_bytes()==Path('adapter-vectors').read_bytes()
+receipt['rung2']['wasm_calls']=int(Path('wasm.count').read_text())
+assert receipt['rung2']['wasm_calls']==108
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())

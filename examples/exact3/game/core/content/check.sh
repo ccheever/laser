@@ -6,6 +6,8 @@ export GROUP="$PWD"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
+# Workaround 32. Export-only edits can otherwise reuse an archive without the new symbols.
+export LASER_CACHE_DIR="$(mktemp -d "$LASER_CACHE_DIR/content.XXXXXXXX")"
 if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(realpath "$RUST_TREE")"; fi
 w=$(mktemp -d "$CARGO_TARGET_DIR/content.XXXXXXXX")
 export TMPDIR="$(realpath "$w")"

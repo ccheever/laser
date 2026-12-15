@@ -185,3 +185,20 @@ gave medians of 22.47 ms for Rust and 21.81 ms for K. Each of the nine
 pairs had checksum 9530260944857441600. Combined peak RSS was 10752 KiB.
 The variation across runs on this shared machine exceeds the difference
 between these medians. These samples cover hashing alone.
+
+[Observed] The preparatory Cargo --no-run build failed at the native
+link, `rust-lld: error: undefined symbol: laser_gc_registration_computed`.
+The compiler reused an object from before two registration exports.
+A fresh cache yielded identical binding bytes and included both global
+functions according to nm. See BLOCKERS.md for the probe. I rebuilt the
+native archive, relinked decimal and rebuilt Wasm on the same verified
+join. The Cargo run uses the fresh archive. The driver now isolates the
+cache for every run. Source and bindings can be regenerated in scratch
+without rewriting byte-identical Rust files.
+
+[Observed] The new Wasm build passed 108 calls including both descriptor
+constructors and a short-buffer retry check. The fresh native archive and
+the linked exact-game-core rlib both defined laser_gc_registration_computed
+and laser_gc_registration_supplied. The separate short-row and short-bake
+slices passed on the intact builds. Removing either guard yielded a bounds
+trap in the corresponding test and a failing native result on both builds.
