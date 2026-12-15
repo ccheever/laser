@@ -14,7 +14,7 @@ transform	gm_transform(p: parent,	gm_transform(p: local,
 register	if s[5]==0: return false	if s[5]!=0: return false
 default	let tint=p[at+9]	let tint=p[at+10]
 scope	p[at+13]==as_u32(scope>>32)	p[at+13]==as_u32(scope)
-rank	rows[6*i+4]=rank	rows[6*i+4]=0
+rank	rows[6*i+4]=work[2*stride+slot]	rows[6*i+4]=0
 relocate	p[slot]=fresh	p[slot]=old
 write	if p[at+11]!=0:	if p[at+11]==0:
 wgsl	unpack4x8unorm(record.word0)	unpack4x8unorm(record.word1)
@@ -42,4 +42,17 @@ early-failure	else if pass==1:	else if true:
 transfer	if pass==0 or at==GMSH_NONE	if pass!=0 or at==GMSH_NONE
 leaving-model	rows[at+1]!=model	rows[at+1]==model
 leaving-part	rows[at+2]!=part	rows[at+2]==part
-vertex-byte-maximum	vertices>268435455	vertices>=268435455
+vertex-byte-maximum	size[1]=vertices	size[1]=vertices&0xfffffff
+vertex-window	count>geometry.len/16	count>=geometry.len/16
+skip-first-extreme	for vertex in start..<end:	for vertex in start+1..<end:
+first-colour	vertices[indices[start]].colour	vertices[indices[end-1]].colour
+tint-divisor	/130050	/130051
+merge-tail	if mid>n: mid=n	if false: mid=n
+merge-exhausted	a<mid and gmsh_compare	a<=mid and gmsh_compare
+empty-keys	if n==0: return 0\n\tlet stride=pool.len/4	if false: return 0\n\tlet stride=pool.len/4
+late-conflict	if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):	if false:
+bound-result	p[slot*GMSH_PART+11]=1\n\treturn true	p[slot*GMSH_PART+11]=1\n\treturn false
+model-end	model<models.len/4 and part<	model<=models.len/4 and part<
+release-empty	if work[head]==0: return true	if work[head]==0: return false
+sync-empty	if count==0: return 0\n\tlet indexed=gmsh_claims_by_owner	if false: return 0\n\tlet indexed=gmsh_claims_by_owner
+repeat-link	if early and p[at+14]==0:	if true:

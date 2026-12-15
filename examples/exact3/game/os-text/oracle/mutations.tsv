@@ -44,3 +44,4 @@ discard-empty	if written==0: return 0	if false: return 0
 locked-once	if s[2]==1:	if true:
 badge-limit	if badge>maximum:	if false:
 exact-cache	pool.len<at+len	pool.len<=at+len
+empty-first-line	if doc[0]!=0:	if doc[1]!=0:

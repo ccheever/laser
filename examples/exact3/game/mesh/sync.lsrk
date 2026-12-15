@@ -7,26 +7,16 @@ fn gmsh_target(models: Slice[u32], model, part: u32) -> u32:
 fn gmsh_same_scope(p: Slice[u32], at: u32, scope: u64) -> bool:
 	return p[at+12]==as_u32(scope) and p[at+13]==as_u32(scope>>32)
 
-// Tint changes borrow owner tokens from the typed host. Zero is unclaimed.
-// Rows contain token, model, part, colour, rank and presence.
-fn gmsh_leaving(rows: Slice[u32], owner, model, part: u32) -> bool:
-	facets no_gc, fuel
-	let n=rows.len/6
-	for i in 0..<n:
-		let at=(n-1-i)*6
-		if rows[at]==owner: return rows[at+5]==0 or rows[at+1]!=model or rows[at+2]!=part
-	return false
+// A one-based row number identifies the last change for an owner.
+fn gmsh_leaving(rows: Slice[u32], last, model, part: u32) -> bool:
+	if last==0: return false
+	let at=(last-1)*6
+	return rows[at+5]==0 or rows[at+1]!=model or rows[at+2]!=part
 
-// The Rust preflight overwrites earlier changes for the same owner.
-// Only the last row can claim a target, including in the uniqueness scan.
-fn gmsh_final(rows: Slice[u32], i: u32) -> bool:
-	facets no_gc, fuel
-	let n=rows.len/6
-	for j in 0..<n:
-		if j>i and rows[6*j]==rows[6*i]: return false
-	return true
-
-fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: Slice[u32]) -> u32:
+// The first column holds the earliest claimant rank for each target.
+// The second maps canonical tokens to final changes. A second walk selects
+// the first error in owner order, independent of input order.
+fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: Slice[u32], edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let changes=meshes.len/2
 	for i in 0..<changes:
@@ -36,6 +26,19 @@ fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: 
 			reason[1]=0
 			return 1
 	let n=rows.len/6
+	if n==0: return 0
+	let slots=p.len/GMSH_PART
+	for i in 0..<work.len: work[i]=0
+	for i in 0..<n: work[slots+rows[6*i]]=i+1
+	for i in 0..<n:
+		let r=6*i
+		if rows[r+5]==0 or work[slots+rows[r]]!=i+1: continue
+		let model=rows[r+1]
+		let part=rows[r+2]
+		if not gmsh_held(models:, model:, part:): continue
+		let slot=models[4*model+2]+part
+		let priority=rows[r+4]+1
+		if work[slot]==0 or priority<work[slot]: work[slot]=priority
 	var result: u32=0
 	var rank: u32=GMSH_NONE
 	for i in 0..<n:
@@ -43,17 +46,14 @@ fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: 
 		let model=rows[r+1]
 		let part=rows[r+2]
 		if rows[r+5]==0 or rows[r+4]>=rank: continue
-		if not gmsh_final(rows:, i:): continue
-		var unique=true
-		for j in 0..<n:
-			let b=j*6
-			if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false
+		if work[slots+rows[r]]!=i+1: continue
 		var code: u32=1
 		if gmsh_held(models:, model:, part:):
 			let at=gmsh_target(models:, model:, part:)
 			let by=p[at+14]
 			let same=gmsh_same_scope(p:, at:, scope:)
-			if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue
+			let unique=work[at/GMSH_PART]==rows[r+4]+1
+			if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, last: work[slots+by], model:, part:)))): continue
 			code=2
 		result=code
 		rank=rows[r+4]
@@ -73,26 +73,54 @@ fn gmsh_tint(edit p: Slice[u32], at, tint: u32, edit log: Slice[u32]) -> bool:
 		log[2]=n+1
 	return true
 
-fn gmsh_release(edit p: Slice[u32], scope: u64, owner, keep: u32, edit log: Slice[u32]) -> bool:
+// The same scratch now stores one-based next links and list heads.
+// Reverse insertion preserves the OrderedMap first-part lookup.
+fn gmsh_claims_by_owner(p: Slice[u32], scope: u64, edit work: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	let count=p.len/GMSH_PART
-	for i in 0..<count:
+	let slots=p.len/GMSH_PART
+	for i in 0..<work.len: work[i]=0
+	for j in 0..<slots:
+		let i=slots-1-j
 		let at=i*GMSH_PART
-		if p[at+14]==owner and gmsh_same_scope(p: p.tail(0), at:, scope:):
-			if at==keep: return true
-			p[at+14]=0
-			let tint=p[at+9]
-			return gmsh_tint(edit p:, at:, tint:, edit log:)
+		let owner=p[at+14]
+		if owner!=0 and gmsh_same_scope(p:, at:, scope:):
+			work[i]=work[slots+owner]
+			work[slots+owner]=i+1
+	return true
+
+fn gmsh_release(edit p: Slice[u32], owner, keep: u32, edit log: Slice[u32], edit work: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let head=p.len/GMSH_PART+owner
+	if work[head]==0: return true
+	let slot=work[head]-1
+	let at=slot*GMSH_PART
+	if at==keep: return true
+	work[head]=work[slot]
+	p[at+14]=0
+	let tint=p[at+9]
+	return gmsh_tint(edit p:, at:, tint:, edit log:)
+
+// Only the injected single-pass protocol needs to update the live index
+// during assignment. Insert a new claimant in part order.
+fn gmsh_link(edit work: Slice[u32], head, slot: u32) -> bool:
+	facets no_gc, fuel
+	var link=head
+	while work[link]!=0 and work[link]-1<slot:
+		link=work[link]-1
+	work[slot]=work[link]
+	work[link]=slot+1
 	return true
 
 @export_abi
-pub fn gmsh_sync(s, models: Slice[u32], edit p: Slice[u32], meshes, rows: Slice[u32], scope: u64, edit log: Slice[u32]) -> u32:
+pub fn gmsh_sync(s, models: Slice[u32], edit p: Slice[u32], meshes, rows: Slice[u32], scope: u64, edit log: Slice[u32], edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	log[2]=0
 	if (s[1]&32)==0:
-		let status=gmsh_preflight(models:, p: p.tail(0), meshes:, rows:, scope:, edit reason: log)
+		let status=gmsh_preflight(models:, p: p.tail(0), meshes:, rows:, scope:, edit reason: log, edit work:)
 		if status!=0: return status
 	let count=rows.len/6
+	if count==0: return 0
+	let indexed=gmsh_claims_by_owner(p: p.tail(0), scope:, edit work:)
 	for pass in 0..<2:
 		let early=(s[1]&8)!=0
 		if early and pass==0: continue
@@ -109,12 +137,14 @@ pub fn gmsh_sync(s, models: Slice[u32], edit p: Slice[u32], meshes, rows: Slice[
 					log[1]=part
 					return 1
 			if pass==0 or early:
-				let released=gmsh_release(edit p:, scope:, owner:, keep: at, edit log:)
+				let released=gmsh_release(edit p:, owner:, keep: at, edit log:, edit work:)
 			if pass==0 or at==GMSH_NONE: continue
 			if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):
 				log[0]=model
 				log[1]=part
 				return 2
+			if early and p[at+14]==0:
+				let linked=gmsh_link(edit work:, head: p.len/GMSH_PART+owner, slot: at/GMSH_PART)
 			p[at+12]=as_u32(scope)
 			p[at+13]=as_u32(scope>>32)
 			p[at+14]=owner

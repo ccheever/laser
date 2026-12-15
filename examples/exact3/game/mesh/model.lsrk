@@ -50,12 +50,11 @@ pub fn gmsh_reserve(s: Slice[u32], vertices: u32, indices, ranges: Slice[u32], e
 	if code!=0: return code
 	let reason=gmsh_model(registered: s[2]!=0, vertices:, indices:, ranges:, edit reason: size)
 	if reason!=0: return reason
-	// Check the returned byte and word extents before any addition.
-	if vertices>268435455 or s[4]>268435455-vertices: return 5
+	// The vertex loan is local to this model. Its extent counts rows.
 	if s[5]>0xffffffff-indices.len: return 5
 	if s[3]>=1073741823 or s[6]>171798691-ranges.len/2: return 5
 	size[0]=(s[3]+1)*4
-	size[1]=(s[4]+vertices)*16
+	size[1]=vertices
 	size[2]=s[5]+indices.len
 	size[3]=(s[6]+ranges.len/2)*GMSH_PART
 	return 0
@@ -65,33 +64,56 @@ fn gmsh_word(edit dst: Slice[u8], at, value: u32) -> bool:
 		dst[at+j]=as_u8(value>>(8*j))
 	return true
 
-fn gmsh_bounds(vertices, indices: Slice[u32], start, end: u32, edit p: Slice[u32], at: u32) -> bool:
+pub record GmshVertex:
+	x: u32
+	y: u32
+	z: u32
+	colour: u32
+
+// Registration lends successive windows of the contiguous output buffer.
+// Word offsets stay local even when the full buffer exceeds four GiB.
+@export_abi
+pub fn gmsh_pack(vertices: Slice[GmshVertex], count: u32, edit geometry: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if count>vertices.len or count>geometry.len/16: return 0
+	for i in 0..<count:
+		let v=vertices[i]
+		let x=gmsh_word(edit dst: geometry, at: i*16, value: v.x)
+		let y=gmsh_word(edit dst: geometry, at: i*16+4, value: v.y)
+		let z=gmsh_word(edit dst: geometry, at: i*16+8, value: v.z)
+		let c=gmsh_word(edit dst: geometry, at: i*16+12, value: v.colour)
+	return count*16
+
+fn gmsh_bounds(vertices: Slice[GmshVertex], indices: Slice[u32], start, end: u32, edit p: Slice[u32], at: u32) -> bool:
 	facets no_gc, fuel
 	for axis in 0..<3:
 		var low=f32_from_bits(0x7f7fffff)
 		var high=f32_from_bits(0xff7fffff)
-		for j in start..<end:
-			let x=f32_from_bits(vertices[indices[j]*4+axis])
+		for vertex in start..<end:
+			let v=vertices[indices[vertex]]
+			var bits=v.x
+			if axis==1: bits=v.y
+			if axis==2: bits=v.z
+			let x=f32_from_bits(bits)
 			low=gm_min(a: low, b: x)
 			high=gm_max(a: high, b: x)
 		p[at+2+axis]=f32_to_bits(low)
 		p[at+5+axis]=f32_to_bits(high)
-	p[at+8]=vertices[indices[start]*4+3]
+	p[at+8]=vertices[indices[start]].colour
 	return true
 
-// The caller lends the four exact extents returned by reserve. Publication
+// The caller lends the model rows and the cumulative index and part tables. Publication
 // is the final header update after all copies and bounding boxes.
 @export_abi
-pub fn gmsh_append(edit s: Slice[u32], edit models: Slice[u32], edit geometry: Slice[u8], edit ix: Slice[u32], edit p: Slice[u32], vertices, indices, ranges, materials: Slice[u32]) -> u32:
+pub fn gmsh_append(edit s: Slice[u32], edit models: Slice[u32], edit ix: Slice[u32], edit p: Slice[u32], vertices: Slice[GmshVertex], count: u32, indices, ranges, materials: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if count>vertices.len: return GMSH_NONE
 	let id=s[3]
 	let n=ranges.len/2
 	models[id*4]=s[4]
 	models[id*4+1]=s[5]
 	models[id*4+2]=s[6]
 	models[id*4+3]=n
-	for i in 0..<vertices.len:
-		let wrote=gmsh_word(edit dst: geometry, at: s[4]*16+i*4, value: vertices[i])
 	for i in 0..<indices.len:
 		ix[s[5]+i]=indices[i]
 	for i in 0..<n:
@@ -108,7 +130,8 @@ pub fn gmsh_append(edit s: Slice[u32], edit models: Slice[u32], edit geometry: S
 		for j in 0..<10:
 			p[at+15+j]=materials[11*i+j]
 	s[3]+=1
-	s[4]+=vertices.len/4
+	// Rust records only the low 32 bits of the cumulative base as i32.
+	s[4]=s[4]+%count
 	s[5]+=indices.len
 	s[6]+=n
 	return id

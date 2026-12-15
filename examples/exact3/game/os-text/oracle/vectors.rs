@@ -265,7 +265,20 @@ fn banner() {
     ];
     let mut engine = OsGlyphEngine::new_fallback();
     let mut data = vec![];
-    for gap in [6.0f32, f32::NAN, -1.0, 0.0] {
+    let empty = [
+        ("", 115.125, true, 0, 0),
+        ("A\n⚡", 14., false, 0, 0),
+        ("", 16., false, 0, 0),
+        ("", 18., false, 0, 0),
+    ];
+    let cases = [
+        (lines, 6.0f32),
+        (lines, f32::NAN),
+        (lines, -1.0),
+        (lines, 0.0),
+        (empty, 0.0),
+    ];
+    for (lines, gap) in cases {
         let doc = engine.shape_banner_doc(&lines, gap);
         words(&mut data, &[gap.to_bits(), doc.source_text.len() as u32]);
         data.extend(doc.source_text.as_bytes());
@@ -280,7 +293,7 @@ fn banner() {
             }
         }
     }
-    emit("got_banner", 4, &data);
+    emit("got_banner", cases.len(), &data);
     let mut limits = vec![];
     for n in [4095u32, 4096, 4097] {
         let mut raw = vec![0; 24 + 20 * n as usize];
