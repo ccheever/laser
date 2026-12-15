@@ -1,3 +1,9 @@
+from "shared.lsrk" import CliSourceGraph, CliSource, CliPackage, CliRange, CliCompileError, CliSpan, CliRelatedLocation
+from "source_graph.lsrk" import CliGraphStart, cli_graph_begin, cli_graph_find, cli_graph_seal, cli_graph_owner
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_find, cli_source_unit, cli_source_resolve
+from "diagnostics.lsrk" import cli_diagnostic, CliDiagnosticBatch, cli_diagnostics, cli_diagnostic_push, cli_diagnostic_write
+from "shared.lsrk" import CliContractOp, CliParamLine, CliAtRow
+from "contract_op.lsrk" import CliEditTarget, cli_contract_store, cli_contract_field, cli_contract_declared
 from "shared.lsrk" import CliCompileCx, CliCompileSession, CliActivePolicy, CliWorkspacePolicy
 from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_held_contract_text, cli_contract_text, cli_advance_design_text
 from "session_state.lsrk" import cli_session_new, cli_session_contract, cli_session_design, cli_session_enter, cli_session_leave

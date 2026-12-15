@@ -36,6 +36,14 @@ def install():
     replace('contract','files',(ad/'files.rs').read_text())
     replace('contract','state_edit',(ad/'state_projection.rs').read_text()+(ad/'state.rs').read_text())
     replace('contract','split',(ad/'split.rs').read_text())
+    replace('contract','set_row','')
+    s=p.read_text().replace('pub(crate) enum ContractOp','enum WireOp')
+    s=s[:s.index('impl ContractOp')]+(ad/'frozen.rs').read_text()+s[s.index("/// The app's own"):]
+    i=s.index('pub(crate) fn edit(')
+    s=s[:i]+s[i:].replace('match op {','match &op.wire() {',1).replace('ContractOp::','WireOp::').replace('WireOp::RemoveParam { component, name } = op','WireOp::RemoveParam { component, name } = &op.wire()')
+    i=s.index('            // A param added or removed alone')
+    s=s[:i]+(ad/'diagnostic.rs').read_text()+s[s.index('            return Err(refused);',i):]
+    p.write_text(s)
     replace('contract','string_literal',(ad/'literal.rs').read_text())
     shutil.copy(ad/'params.rs',src/'forma_param_lines.rs')
     for module,file,names in [('history','history','scan border overlap'),('contract','lines','depth inverse restore file_diff'),('rows','rows','value_range')]:

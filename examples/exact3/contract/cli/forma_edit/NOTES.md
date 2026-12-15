@@ -12,7 +12,7 @@ Please assign cli_history_compare to Forma in the crate interface. This
 group uses that spelling to avoid a duplicate definition.
 
 Stage the module in sources.txt order with text.lsrk and digest.lsrk from
-base 006. oracle/vendor.py builds fe_syntax.lsrk from the unmodified
+base 007. oracle/vendor.py builds fe_syntax.lsrk from the unmodified
 syntax copies. During a joined build the lead can use the already-linked
 cs_state_of instead. The retained-snapshot pass uses nine u64 cells per request or completion
 in shared field order. Local op 21 asks whether the path relative to
@@ -41,3 +41,19 @@ still takes a borrowed BTreeMap. cli_session_leave currently accepts only
 the returned context and cannot invoke a path compiler or carry its
 result across the ABI. The source-only fixture also calls
 compile_path_source_all without going through a session.
+
+### forma_contract.rs
+
+The linked plan now reads frozen fields, target and phase from K. It
+uses the shared graph, source table, session, overlay and diagnostic
+operations. The provider API still returns CompileError with an already
+resolved path. It does not lend the compiler's Sources, related span
+table, checked file, cache or validation callback. The diagnostic bridge
+therefore indexes the returned primary paths in batch order. Graph
+approval borrows source paths and origins, and obtains package directory
+reads and package.json names from Rust. The current arena ABI cannot
+return a live Arena[CliAtRow] or Arena[CliParamLine] to an independent
+later call. Please provide a transaction store that lends these two
+arenas, cells and strings through validation and refusal. In the meantime
+the consumer keeps the complete field projection and the referenced
+strings and pairs, and only constructs a Rust view at a typed edit.

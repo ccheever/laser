@@ -3,7 +3,19 @@ from stage import *
 
 def install():
     ad=here/'adapter'
-    with (src/'lib.rs').open('a') as f:f.write('\n#[allow(dead_code)] mod fe;\n')
+    # Keep the library's forbid(unsafe_code). Only the generated FFI is
+    # compiled as a separate local crate, with no new registry packages.
+    shim=work/'fe-abi'
+    shim.mkdir(exist_ok=True)
+    (shim/'Cargo.toml').write_text('[package]\nname="fe-abi"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    (shim/'lib.rs').write_text('#[path="../tree/contract/cli/src/fe.rs"] pub mod fe;\n')
+    p=src.parent/'Cargo.toml'
+    p.write_text(p.read_text().replace('[dependencies]','[dependencies]\nfe-abi={path="../../../fe-abi"}',1))
+    p=tree/'Cargo.lock'
+    s=p.read_text()
+    i=s.index('dependencies = [',s.index('name = "contract"\n'))+len('dependencies = [')
+    p.write_text(s[:i]+'\n "fe-abi",'+s[i:]+'\n[[package]]\nname = "fe-abi"\nversion = "0.1.0"\n')
+    with (src/'lib.rs').open('a') as f:f.write('\nuse fe_abi::fe;\n')
     p=src/'retained.rs'
     s=p.read_text()
     s=s[:s.index('pub(crate) struct RetentionState')]+(ad/'retained.rs').read_text()+s[s.index('fn cleared('):]
@@ -38,3 +50,9 @@ def install():
         assert_eq!(result[1],1);
         held.1=text.into();'''+s[j:]
     p.write_text(s)
+    p=src/'forma_contract.rs'
+    s=p.read_text()
+    i=s.index('    let mut packages: Vec<PathBuf>')
+    s=s[:i]+'    let mut packages=Vec::<PathBuf>::new();'+s[s.index('\n',i):]
+    i=s.index('    // A link back')
+    p.write_text(s[:i]+(ad/'graph.rs').read_text()+s[s.index('\n}',i):])

@@ -9,7 +9,7 @@ def wasm(source,tests,run):
     count,driver=wasm_driver(tests)
     (work/'wasm_tests.lsrk').write_text(source+'\n'+tests+driver)
     shutil.copy(here/'wasm.js',work)
-    run(1,[os.environ['LASER'],'build','wasm_tests.lsrk','--target=wasm32','--lean','--release','--wasm-export','laser_cli_fe_wasm','--wasm-ld-arg','-zstack-size=1048576','-o','tests.wasm'])
+    run(1,[os.environ['LASER'],'build','wasm_tests.lsrk','--target=wasm32','--lean','--release','--wasm-export','laser_cli_fe_wasm','-o','tests.wasm'])
     run(2,['node','wasm.js'])
     return count
 def mutations(source,tests,run):
