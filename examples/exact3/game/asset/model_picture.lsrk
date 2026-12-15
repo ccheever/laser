@@ -1,0 +1,25 @@
+@export_abi
+pub fn ga_block(enc: u32) -> u32:
+	if enc==0: return 1
+	if enc==2: return 8
+	return 4
+
+@export_abi
+pub fn ga_unit(enc: u32) -> u32:
+	if enc==0: return 4
+	return 16
+
+@export_abi
+pub fn ga_level_bytes(enc, side: u32) -> u64:
+	let width=as_u64(ga_block(enc))
+	let blocks=(as_u64(side)+width-1)/width
+	return blocks*blocks*as_u64(ga_unit(enc))
+
+@export_abi
+pub fn ga_chain_bytes(enc, side: u32) -> u64:
+	var total: u64=0
+	for i in 0..<32:
+		let size=side>>i
+		if size==0: break
+		total+=ga_level_bytes(enc:, side: size)
+	return total

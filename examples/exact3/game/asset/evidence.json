@@ -1,0 +1,45 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "source_sha256": "0a6f58b7e25af0b102e67377218bd459e1cc6c6ce1ec345adf83dc28dac98541",
+  "1": {
+    "commands": [
+      "laser build --release --lean --target=native64 --emit-abi",
+      "laser verify --lean --target={native64,wasm32} --json",
+      "laser build --release --lean --target=wasm32"
+    ],
+    "native64": {
+      "approved": 3,
+      "residual": 6,
+      "functions": 4
+    },
+    "wasm32": {
+      "approved": 3,
+      "residual": 6,
+      "functions": 4
+    }
+  },
+  "2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-game-asset -p exact-game-core",
+      "rustc oracle/vectors.rs + run",
+      "python3 oracle/replay.py",
+      "laser test suite.lsrk --target=native64",
+      "node oracle/wasm.mjs",
+      "python3 oracle/mutate.py"
+    ],
+    "vectors": {
+      "chain": 268
+    },
+    "parity_tests": 3,
+    "wasm": "wasm32 3 passed",
+    "mutations": [
+      "refused chain"
+    ]
+  },
+  "3": {
+    "commands": [],
+    "passed": 0
+  }
+}

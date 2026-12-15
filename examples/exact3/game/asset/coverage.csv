@@ -10,7 +10,7 @@ game/asset/src/catalogue.rs,738,src,untouched,0,,Pending
 game/asset/src/facts.rs,126,src,untouched,0,,Pending
 game/asset/src/lib.rs,215,src,untouched,0,,Pending
 game/asset/src/model.rs,349,src,untouched,0,,Pending
-game/asset/src/model_picture.rs,211,src,untouched,0,,Pending
+game/asset/src/model_picture.rs,211,src,partial,2,model_picture.lsrk,Block and chain arithmetic only
 game/asset/src/record.rs,775,src,untouched,0,,Pending
 game/asset/src/skeleton.rs,89,src,untouched,0,,Pending
 game/asset/tests/animation.rs,117,test,untouched,0,,Pending
