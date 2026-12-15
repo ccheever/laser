@@ -65,3 +65,6 @@ extensions	v.tag!=0 and core_extension	v.tag==0 and core_extension
 extensions	tokens[i]=tokens.at(i-1)	tokens[i]=entry
 extension_budget	if not tokens.push(entry): return CORE_ALLOCATION_REFUSED	if not tokens.push(entry): return CORE_OK
 extension_budget	&~core_typography_keyword(tokens:, p: 62)	|core_typography_keyword(tokens:, p: 62)
+mark_budget	while marks.len>start:	while marks.len>=start:
+mark_budget	while pages.len>start:	while pages.len>=start:
+visit	while visit.remaining==0:	while visit.remaining!=0:

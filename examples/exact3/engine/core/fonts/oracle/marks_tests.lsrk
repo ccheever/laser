@@ -29,8 +29,19 @@ fn core_fonts_marks(data: Slice[u8]) -> bool:
 		if marks.at(i)!=0: return false
 	return true
 
+// Grow from a live prefix. A rollback must stop immediately before
+// its final entry, even when the two pushes fail at different times.
+fn core_fonts_rollback() -> bool:
+	facets no_gc, fuel
+	var words: Arena[u64]=arena_new(24)
+	var indices: Arena[u32]=arena_new(8)
+	if not words.push(9) or not indices.push(0): return false
+	if core_named_cover(edit marks: words, edit pages: indices, slot: 128)!=CORE_ALLOCATION_REFUSED: return false
+	return words.len==1 and indices.len==1 and words.at(0)==9 and indices.at(0)==0
+
 pub fn test_core_fonts_mark_budget() -> bool:
 	facets no_gc, fuel
+	if not core_fonts_rollback(): return false
 	var held=CoreHeld(link: 0, listed: 0)
 	var marks: Arena[u64]=arena_new(24)
 	var pages: Arena[u32]=arena_new(8)
@@ -53,6 +64,7 @@ pub fn test_core_fonts_mark_budget() -> bool:
 
 pub fn test_core_fonts_visit() -> bool:
 	facets no_gc, fuel
+	if not core_fonts_rollback(): return false
 	var held=CoreHeld(link: 5, listed: 0)
 	var marks: Arena[u64]=arena_new(0)
 	var pages: Arena[u32]=arena_new(0)

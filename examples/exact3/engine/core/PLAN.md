@@ -152,7 +152,8 @@ owns lib.rs. Keep each joined input under 1,501 lines.
 
 ## Frozen join contract
 
-The common file is **types.lsrk**, frozen with 80 records and 27 sums.
+The common file is **types.lsrk**. The first 80 records and 27 sums
+retain their original layout. The lead appends new shared definitions.
 Its spellings, field order, status numbers and tag order govern the join.
 Each writer joins this same file once. Keep implementation-private rows
 in their group. No group duplicates or edits a shared type. Cross-owner

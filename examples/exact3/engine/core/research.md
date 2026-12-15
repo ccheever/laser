@@ -731,3 +731,12 @@ the original ComputedStyle. The kernel cannot hold the product
 function table as a record. The compiler rejects the field type at
 line two of the reproducer in BLOCKERS.md. The overlay still uses
 the original Baked trait there.
+
+The combined 20-test replay rejected 67 seeded faults. In the
+independent mutation survey, changing the rollback condition to
+include equality could pop an empty arena indefinitely. A new
+nonempty prefix check observes the lost word or page before the
+empty test. Each mutation fails on all three arms. Replacing the
+reader's bit loop by ctz64 also makes a broken page scan fail
+immediately. A separate three-test replay rejected that mutation
+and both rollback changes. All three are in the next full gate.

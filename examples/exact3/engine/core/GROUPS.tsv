@@ -1,7 +1,7 @@
 group	paths	needs	ready	state
 lead	engine/core/src/slot.rs,engine/core/src/table_work.rs,engine/core/src/vm/action.rs,engine/core/src/window2d.rs,engine/core/tests/window2d.rs	-	yes	done
 storage	engine/core/src/shared.rs,engine/core/src/directory.rs,engine/core/src/ordered.rs,engine/core/src/codec.rs	lead	yes	done
-fonts	engine/core/build.rs,engine/core/src/style_ir/face.rs,engine/core/src/style_ir/literal.rs,engine/core/src/style_ir/named.rs,engine/core/src/style_ir/range.rs,engine/core/src/style_ir/typography.rs	lead	yes	lead
+fonts	engine/core/build.rs,engine/core/src/style_ir/face.rs,engine/core/src/style_ir/literal.rs,engine/core/src/style_ir/named.rs,engine/core/src/style_ir/range.rs,engine/core/src/style_ir/typography.rs	lead	yes	done
 order	engine/core/src/order_tree.rs,engine/core/src/order_tree/storage.rs,engine/core/src/splices.rs	lead,storage	yes	open
 style	engine/core/src/style_ir.rs,engine/core/src/style_ir/admitted.rs,engine/core/src/style_ir/compute.rs,engine/core/src/style_ir/tokens.rs,engine/core/src/style_ir/wire.rs,engine/core/src/style_ir/border_tests.rs,engine/core/tests/shipped_ir.rs	fonts,storage	yes	open
 protocol	engine/core/src/journal.rs,engine/core/src/door.rs,engine/core/tests/door_schedules.rs,engine/core/tests/door_schedules/subject.rs	lead,storage	yes	open

@@ -91,9 +91,7 @@ fn core_named_next(held: CoreHeld, marks: Arena[u64], pages: Arena[u32], roots: 
 			else:
 				marked=marked&~masks[page]
 		visit.remaining=marked
-	var bit: u32=0
 	let word=visit.remaining
-	while ((word>>bit)&1)==0:
-		bit+=1
+	let bit=ctz64(word)
 	visit.remaining=word&(word-1)
 	return visit.page*64+bit
