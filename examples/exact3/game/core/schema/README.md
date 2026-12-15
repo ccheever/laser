@@ -205,6 +205,6 @@ including both signs of zero.
 Physical line counts exclude generated artifacts and data vectors.
 The production group has 963 K lines. The oracle has 1,890 Rust lines
 (including the benchmark), 951 Python lines, 494 K lines of private
-checks and 15 JavaScript lines. The adapter adds 439 Rust lines and
-283 Python lines. The shell entry has 15 lines. Shared source files
+checks and 15 JavaScript lines. The adapter adds 442 Rust lines and
+295 Python lines. The shell entry has 15 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.

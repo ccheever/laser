@@ -40,16 +40,20 @@ controls["stock_rust"]=negative(stock, rows|registry|engine)
 print("Integrated limits and Rust fallback controls passed", flush=True)
 for crate in ['exact-game-core','exact-game-drift']:
     path = work/(crate+'.log')
-    with path.open('w') as log:
+    # Keep test progress on stdout separate from binding markers on stderr.
+    # Otherwise a concurrent test can splice its name into a caller name.
+    trace = work/(crate+'-calls.log')
+    with path.open('w') as log, trace.open('w') as marks:
         proc = subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p',crate],
-            cwd=work/'integrated/game',stdout=log,stderr=subprocess.STDOUT)
+            cwd=work/'integrated/game',stdout=log,stderr=marks)
     text = path.read_text()
+    calls = trace.read_text()
     if proc.returncode:
-        print(text[-3500:])
+        print(calls[-2000:],text[-3500:])
         sys.exit(1)
     required = (registry | (engine-derived)) if crate=="exact-game-core" else {"gc_schema_new"}
-    observed[crate] = require(text,required)
-    controls[crate]=skip_entries(text,required,None,work/"integrated/game"/crate.removeprefix("exact-game-"))
+    observed[crate] = require(calls,required)
+    controls[crate]=skip_entries(calls,required,None,work/"integrated/game"/crate.removeprefix("exact-game-"))
     matches = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',text)
     assert matches
     counts[crate] = dict(passed=sum(int(p) for p,_ in matches),ignored=sum(int(i) for _,i in matches))

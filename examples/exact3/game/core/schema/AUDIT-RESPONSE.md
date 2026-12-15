@@ -68,7 +68,8 @@ The check forces each required binding to return before the K call and
 requires its return check to fail. It also rejects the stock executable
 and a real Rust-only read_rows fallback even though they produce the
 correct answers. The separate [typed entry](oracle/adapter/data.py)
-continues to require K acceptance and refusal codes. Stock tests remain
+requires K acceptance and refusal codes and checks that a Rust-only
+repeat of both test binaries produces none. Stock tests remain
 unchanged. The extra probe and repeated test cases do not increase the
 reported core and Drift totals.
 
