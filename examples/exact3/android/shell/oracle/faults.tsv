@@ -83,3 +83,6 @@ boundary	mount(open)	mount(opex)
 post	step==2 and wake	step==2 or wake
 post	q[8+slot]=stamp	q[8+slot]=0
 post	if q[1]>128	if q[1]>=128
+windows	(step/2)*256+1+step%2	(step/2)*256+1
+windows	if not local: return 0	if local: return 0
+windows	else if a[i]!=b[i]	else if a[i]==b[i]

@@ -42,7 +42,7 @@ def selected(program,module):
     # always runs every test, including the wasm replay.
     if module!='platform':
         program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
+    groups = dict(planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage handoff',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
         input='distance pad input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
         events='events motion_requests', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())

@@ -27,18 +27,6 @@ events.lsrk	53	1	index==4	true	refused	1	if index==4: return 17
 events.lsrk	63	1	index==4	false	refused	1	if index==4: return 23
 events.lsrk	75	1	or	and	refused	1	if kind==1 or kind==6:
 events.lsrk	76	1	(flags&32)!=0	false	refused	1	if (flags&32)!=0: return 4
-windows.lsrk	38	1	==	!=	refused	1	if s[9+i]==0: return false
-windows.lsrk	41	1	!=	==	refused	1	if s[29+i]!=0:
-windows.lsrk	69	1	false	true	refused	1	if slot==0: return false
-windows.lsrk	69	1	slot==0	true	refused	1	if slot==0: return false
-windows.lsrk	71	1	or	and	refused	1	if s[3]!=as_u64(slot) or ash_ended(s: s, slot: slot): return false
-windows.lsrk	74	1	old==0	true	refused	1	if old==0:
-windows.lsrk	88	1	==	!=	refused	1	if slot==0 or id!=s[1]: return 0
-windows.lsrk	96	1	id!=s[1] or s[4]==0	true	refused	1	if id!=s[1] or s[4]==0: return false
-windows.lsrk	124	1	s[9+i]!=0 and ash_ended(s: s, slot: i)	true	refused	1	if s[9+i]!=0 and ash_ended(s: s, slot: i): flags=1
-windows.lsrk	151	1	all and s[4]==2	false	refused	1	if all and s[4]==2:
-windows.lsrk	151	1	==	!=	refused	1	if all and s[4]==2:
-windows.lsrk	156	1	or	and	refused	1	return n!=0 or handoff[1]!=0
 crossing.lsrk	4	1	<	<=	refused	1	if left<right: return -1
 crossing.lsrk	4	1	left<right	true	refused	1	if left<right: return -1
 crossing.lsrk	12	1	!=	==	refused	1	if seconds!=0: return 1000000000
@@ -199,46 +187,6 @@ lifecycle.lsrk	105	1	!=	==	refused	3	if closed or words[3]!=0: result+=2
 lifecycle.lsrk	105	1	closed or words[3]!=0	true	refused	2	if closed or words[3]!=0: result+=2
 lifecycle.lsrk	105	1	or	and	refused	2	if closed or words[3]!=0: result+=2
 lifecycle.lsrk	105	1	closed or words[3]!=0	false	refused	4	if closed or words[3]!=0: result+=2
-view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
-view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
-view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b
-view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	9	1	<=	<	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	12	1	<	<=	refused	1	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
-view.lsrk	16	1	or	and	refused	1	if bits==0 or bits>=0x7f800000: return false
-view.lsrk	16	1	bits==0 or bits>=0x7f800000	true	refused	1	if bits==0 or bits>=0x7f800000: return false
-view.lsrk	16	1	==	!=	refused	1	if bits==0 or bits>=0x7f800000: return false
-view.lsrk	16	1	false	true	refused	1	if bits==0 or bits>=0x7f800000: return false
-view.lsrk	17	1	true	false	refused	1	return true
-view.lsrk	23	1	<	<=	refused	1	return back>=n-0.5 and back<n+0.5
-view.lsrk	23	1	and	or	refused	1	return back>=n-0.5 and back<n+0.5
-view.lsrk	30	1	rects.len!=16 or dest.len!=9	true	refused	1	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	30	1	!=	==	refused	1	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	30	1	or	and	refused	1	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	30	1	rects.len!=16 or dest.len!=9	false	refused	1	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	30	1	!=	==	refused	2	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	31	1	false	true	refused	1	if not ash_density(bits): return false
-view.lsrk	31	1	not ash_density(bits)	true	refused	1	if not ash_density(bits): return false
-view.lsrk	31	1	not ash_density(bits)	false	refused	1	if not ash_density(bits): return false
-view.lsrk	31	1	not	(removed)	refused	1	if not ash_density(bits): return false
-view.lsrk	32	1	not ash_extent(w: w, h: h)	false	refused	1	if not ash_extent(w: w, h: h): return false
-view.lsrk	32	1	not	(removed)	refused	1	if not ash_extent(w: w, h: h): return false
-view.lsrk	32	1	not ash_extent(w: w, h: h)	true	refused	1	if not ash_extent(w: w, h: h): return false
-view.lsrk	32	1	false	true	refused	1	if not ash_extent(w: w, h: h): return false
-view.lsrk	38	1	<	<=	refused	0	for i in 0..<2:
-view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	true	refused	1	if not ash_rounds_to(back: back, n: n): return false
-view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	false	refused	1	if not ash_rounds_to(back: back, n: n): return false
-view.lsrk	43	1	not	(removed)	refused	1	if not ash_rounds_to(back: back, n: n): return false
-view.lsrk	45	1	<	<=	refused	0	for i in 0..<4:
-view.lsrk	49	1	false	true	refused	1	if not ash_finite(side): return false
-view.lsrk	49	1	not ash_finite(side)	true	refused	1	if not ash_finite(side): return false
-view.lsrk	49	1	not ash_finite(side)	false	refused	1	if not ash_finite(side): return false
-view.lsrk	49	1	not	(removed)	refused	1	if not ash_finite(side): return false
-view.lsrk	51	1	<	<=	refused	0	for i in 0..<9:
-view.lsrk	53	1	true	false	refused	1	return true
 post.lsrk	7	1	<	<=	refused	1	if q.len<136: return 4
 post.lsrk	7	1	q.len<136	true	refused	1	if q.len<136: return 4
 post.lsrk	12	1	op==0	false	refused	3	if op==0:
@@ -279,3 +227,83 @@ post.lsrk	108	1	step==1	false	refused	3	if step==1: return 2
 post.lsrk	108	1	step==1	true	refused	2	if step==1: return 2
 post.lsrk	109	1	step==2 and wake	false	refused	3	if step==2 and wake: return 3
 post.lsrk	109	1	and	or	refused	1	if step==2 and wake: return 3
+view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
+view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
+view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b
+view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	<=	<	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	12	1	<	<=	refused	1	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
+view.lsrk	16	1	or	and	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	bits==0 or bits>=0x7f800000	true	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	==	!=	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	false	true	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	17	1	true	false	refused	1	return true
+view.lsrk	23	1	<	<=	refused	1	return back>=n-0.5 and back<n+0.5
+view.lsrk	23	1	and	or	refused	1	return back>=n-0.5 and back<n+0.5
+view.lsrk	30	1	rects.len!=16 or dest.len!=9	true	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	!=	==	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	or	and	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	rects.len!=16 or dest.len!=9	false	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	!=	==	refused	2	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	31	1	false	true	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not ash_density(bits)	true	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not ash_density(bits)	false	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not	(removed)	refused	1	if not ash_density(bits): return false
+view.lsrk	32	1	not ash_extent(w: w, h: h)	false	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	not	(removed)	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	not ash_extent(w: w, h: h)	true	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	false	true	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	38	1	<	<=	refused	0	for i in 0..<2:
+view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	true	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	false	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	43	1	not	(removed)	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	45	1	<	<=	refused	0	for i in 0..<4:
+view.lsrk	49	1	false	true	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not ash_finite(side)	true	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not ash_finite(side)	false	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not	(removed)	refused	1	if not ash_finite(side): return false
+view.lsrk	51	1	<	<=	refused	0	for i in 0..<9:
+view.lsrk	53	1	true	false	refused	1	return true
+windows.lsrk	15	1	or	and	refused	2	return slot!=0 and (s[13+slot]!=0 or s[21+slot]!=0)
+windows.lsrk	20	1	s[21+slot]!=0	true	refused	1	if s[21+slot]!=0:
+windows.lsrk	26	1	true	false	refused	2	return true
+windows.lsrk	37	1	<	<=	refused	0	for i in 1..<5:
+windows.lsrk	40	1	<	<=	refused	0	for i in 1..<5:
+windows.lsrk	44	1	false	true	refused	1	full=false
+windows.lsrk	51	1	<	<=	refused	2	for i in 1..<5:
+windows.lsrk	62	1	retired	true	refused	2	if retired: return i+8
+windows.lsrk	69	1	slot==0	true	refused	2	if slot==0: return false
+windows.lsrk	70	1	staged	false	refused	1	if staged:
+windows.lsrk	74	1	==	!=	refused	1	if old==0:
+windows.lsrk	74	1	old==0	true	refused	2	if old==0:
+windows.lsrk	76	1	true	false	refused	1	let ended=ash_end(edit s: s, slot: latest, stamped: true, wall: wall)
+windows.lsrk	82	1	true	false	refused	2	return true
+windows.lsrk	88	1	==	!=	refused	2	if slot==0 or id!=s[1]: return 0
+windows.lsrk	88	1	slot==0 or id!=s[1]	true	refused	2	if slot==0 or id!=s[1]: return 0
+windows.lsrk	88	1	slot==0 or id!=s[1]	false	refused	1	if slot==0 or id!=s[1]: return 0
+windows.lsrk	89	1	!=	==	refused	2	if ash_ended(s: s, slot: slot) or s[29+slot]!=0: return 0
+windows.lsrk	90	1	and	or	refused	2	if s[4]!=0 and same: return 1
+windows.lsrk	90	1	s[4]!=0 and same	true	refused	2	if s[4]!=0 and same: return 1
+windows.lsrk	104	1	slot!=0	false	refused	2	if slot!=0: s[9+slot]=0
+windows.lsrk	124	1	s[9+i]!=0 and ash_ended(s: s, slot: i)	false	refused	3	if s[9+i]!=0 and ash_ended(s: s, slot: i): flags=1
+windows.lsrk	127	1	s[4]==2	true	refused	2	if s[4]==2: return flags|4
+windows.lsrk	135	1	ash_ended(s: s, slot: latest)	true	refused	2	if ash_ended(s: s, slot: latest):
+windows.lsrk	151	1	all and s[4]==2	true	refused	2	if all and s[4]==2:
+windows.lsrk	151	1	==	!=	refused	2	if all and s[4]==2:
+windows.lsrk	163	1	<	<=	refused	1	if step<n*2:
+windows.lsrk	165	1	n!=0	true	refused	2	if n!=0:
+windows.lsrk	165	1	n!=0	false	refused	1	if n!=0:
+windows.lsrk	168	1	step==0 and pending	true	refused	2	else if step==0 and pending: return 4
+windows.lsrk	182	1	false	true	refused	2	if a.len!=19 or b.len!=19: return false
+windows.lsrk	183	1	<	<=	refused	1	for i in 0..<19:
+windows.lsrk	184	1	==	!=	refused	2	if i==2:
+windows.lsrk	184	1	i==2	true	refused	1	if i==2:
+windows.lsrk	185	1	false	true	refused	2	if f32_from_bits(a[i])!=f32_from_bits(b[i]): return false
+windows.lsrk	186	1	!=	==	refused	2	else if a[i]!=b[i]: return false
+windows.lsrk	186	1	a[i]!=b[i]	false	refused	2	else if a[i]!=b[i]: return false
+windows.lsrk	193	1	!=	==	refused	2	if s[9+i]!=0: return false
+windows.lsrk	193	1	s[9+i]!=0	false	refused	2	if s[9+i]!=0: return false
+windows.lsrk	194	1	==	!=	refused	1	return s[2]==0

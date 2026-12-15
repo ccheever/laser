@@ -66,3 +66,7 @@ ash_register
 ash_inbox_io
 ash_return_stamp
 ash_post_grow
+ash_same_facts
+ash_staged_slot
+ash_handoff
+ash_windows_empty

@@ -154,3 +154,41 @@ pub fn ash_drain(edit s: Slice[u64], all: bool, edit handoff: Slice[u64]) -> boo
 		handoff[0]=s[2]
 		s[2]=0
 	return n!=0 or handoff[1]!=0
+
+// Release in FIFO order. Drop the owner before signalling its end.
+// Publish the collected receipts together before transferring a new owner.
+// The low byte is the action, the high byte is the release index.
+@export_abi
+pub fn ash_handoff(n, step: u32, pending: bool) -> u32:
+	if step<n*2:
+		return (step/2)*256+1+step%2
+	if n!=0:
+		if step==n*2: return 3
+		if step==n*2+1 and pending: return 4
+	else if step==0 and pending: return 4
+	return 0
+
+@export_abi
+pub fn ash_staged_slot(s: Slice[u64], id: u64, local: bool) -> u32:
+	facets fuel
+	if not local: return 0
+	return ash_find(s: s, id: id)
+
+// Width, height, density, then four rectangles. Rust f32 equality
+// equates the two zeros and rejects even identical NaN payloads.
+@export_abi
+pub fn ash_same_facts(a, b: Slice[u32]) -> bool:
+	facets fuel
+	if a.len!=19 or b.len!=19: return false
+	for i in 0..<19:
+		if i==2:
+			if f32_from_bits(a[i])!=f32_from_bits(b[i]): return false
+		else if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn ash_windows_empty(s: Slice[u64]) -> bool:
+	facets fuel
+	for i in 1..<5:
+		if s[9+i]!=0: return false
+	return s[2]==0

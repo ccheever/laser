@@ -34,24 +34,47 @@ pub(super) struct Handoff<W> {
 }
 impl<W: Send + 'static> Handoff<W> {
     pub(super) fn take(self, shared: &Arc<Shared<W>>) -> Option<Window<W>> {
-        for entry in &self.releases {
-            drop(entry.take());
-            entry.id.end.complete();
-        }
-        if !self.releases.is_empty() {
-            shared.update(|state| {
-                for entry in &self.releases {
-                    state.windows.complete(&entry.id)
+        for step in 0.. {
+            let request =
+                ash::ash_handoff(self.releases.len() as u32, step, self.pending.is_some()).unwrap();
+            let index = (request >> 8) as usize;
+            match request & 255 {
+                0 => return None,
+                1 => drop(self.releases[index].take()),
+                2 => self.releases[index].id.end.complete(),
+                3 => shared.update(|state| {
+                    for entry in self.releases.iter().rev() {
+                        state.windows.complete(&entry.id)
+                    }
+                }),
+                4 => {
+                    let entry = self.pending.as_ref().unwrap();
+                    return Some(Window {
+                        id: entry.id.clone(),
+                        opened_at_ns: entry.opened_at_ns,
+                        owner: Some(entry.take()),
+                        shared: shared.clone(),
+                    });
                 }
-            });
+                _ => unreachable!(),
+            }
         }
-        self.pending.map(|entry| Window {
-            id: entry.id.clone(),
-            opened_at_ns: entry.opened_at_ns,
-            owner: Some(entry.take()),
-            shared: shared.clone(),
-        })
+        unreachable!()
     }
+}
+fn raw_words(facts: RawViewFacts) -> [u32; 19] {
+    let mut words = [0; 19];
+    words[..3].copy_from_slice(&[facts.width_px, facts.height_px, facts.density.to_bits()]);
+    words[3..].copy_from_slice(
+        [
+            facts.status.0,
+            facts.navigation.0,
+            facts.caption.0,
+            facts.cutout.0,
+        ]
+        .as_flattened(),
+    );
+    words
 }
 impl<W: Send + 'static> Windows<W> {
     fn snapshot(&self) -> [u64; 34] {
@@ -163,16 +186,24 @@ impl<W: Send + 'static> Windows<W> {
         facts: RawViewFacts,
         at_ns: u64,
     ) -> bool {
-        let slot = ash::ash_find(&self.state, id.sequence).unwrap();
-        if self.ids[slot as usize].as_ref() != Some(id) {
-            return false;
-        }
+        let local = self.ids[self.state[3] as usize]
+            .as_ref()
+            .is_some_and(|other| Arc::ptr_eq(&other.crossing, &id.crossing));
+        let slot = ash::ash_staged_slot(&self.state, id.sequence, local).unwrap();
         self.publish(slot, true, facts, at_ns)
     }
     pub(super) fn update(&mut self, id: &WindowId, facts: RawViewFacts) -> (bool, bool) {
         self.state = self.snapshot();
-        let result =
-            ash::ash_update(&mut self.state, id.sequence, self.facts == Some(facts)).unwrap();
+        let result = ash::ash_update(
+            &mut self.state,
+            id.sequence,
+            ash::ash_same_facts(
+                self.facts.map(raw_words).as_slice().as_flattened(),
+                &raw_words(facts),
+            )
+            .unwrap(),
+        )
+        .unwrap();
         if result == 2 {
             self.facts = Some(facts);
             self.density = Some(facts.density);
@@ -228,6 +259,6 @@ impl<W: Send + 'static> Windows<W> {
     }
     #[cfg(test)]
     pub(super) fn is_empty(&self) -> bool {
-        self.ids.iter().all(Option::is_none) && self.state[2] == 0
+        ash::ash_windows_empty(&self.state).unwrap()
     }
 }

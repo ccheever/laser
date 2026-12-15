@@ -353,3 +353,39 @@ pub fn test_ash_post_growth() -> bool:
 	if ash_post_grow(q.as_slice(),130)!=0: return false
 	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=3: return false
 	return ash_post(edit q: q.as_mut_slice(), op: 4, arg: 500, stamp: 0, rearm: true)==0 and q[2]==0 and q[6]==0
+
+pub fn test_ash_handoff() -> bool:
+	if ash_handoff(n: 0, step: 0, pending: false)!=0: return false
+	if ash_handoff(n: 0, step: 0, pending: true)!=4: return false
+	if ash_handoff(n: 0, step: 1, pending: true)!=0: return false
+	if ash_handoff(n: 2, step: 0, pending: true)!=1: return false
+	if ash_handoff(n: 2, step: 1, pending: true)!=2: return false
+	if ash_handoff(n: 2, step: 2, pending: true)!=257: return false
+	if ash_handoff(n: 2, step: 3, pending: true)!=258: return false
+	if ash_handoff(n: 2, step: 4, pending: true)!=3: return false
+	if ash_handoff(n: 2, step: 5, pending: true)!=4: return false
+	if ash_handoff(n: 2, step: 5, pending: false)!=0: return false
+	if ash_handoff(n: 2, step: 6, pending: true)!=0: return false
+	var s: FixedArray[u64,34]=fixed_new()
+	if not ash_windows_empty(s.as_slice()): return false
+	s[2]=1
+	if ash_windows_empty(s.as_slice()): return false
+	s[2]=0
+	s[13]=99
+	if ash_windows_empty(s.as_slice()): return false
+	if ash_staged_slot(s.as_slice(),99,false)!=0 or ash_staged_slot(s.as_slice(),99,true)!=4: return false
+	var a: FixedArray[u32,19]=fixed_new()
+	var b: FixedArray[u32,19]=fixed_new()
+	if ash_same_facts(a: a.as_slice().take(18), b: b.as_slice()): return false
+	if ash_same_facts(a: a.as_slice(), b: b.as_slice().take(18)): return false
+	b[2]=0x80000000
+	b[0]=0x80000000
+	if ash_same_facts(a: a.as_slice(), b: b.as_slice()): return false
+	b[0]=0
+	if not ash_same_facts(a: a.as_slice(), b: b.as_slice()): return false
+	b[18]=1
+	if ash_same_facts(a: a.as_slice(), b: b.as_slice()): return false
+	b[18]=0
+	b[2]=0x7fc00000
+	a[2]=0x7fc00000
+	return not ash_same_facts(a: a.as_slice(), b: b.as_slice())
