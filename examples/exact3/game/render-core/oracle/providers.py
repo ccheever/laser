@@ -28,3 +28,12 @@ def pose_math():
 
 if __name__=='__main__':
     print(pose_math())
+
+
+def index_data():
+    """AVL operations through gd_op, including the provider's free links."""
+    root=Path(__file__).resolve().parents[1]/'vendor/game/data'
+    none=re.search(r'^const GD_NONE:.*$',(root/'text.lsrk').read_text(),re.M)[0]
+    types=(root/'types.lsrk').read_text()
+    index=(root/'index.lsrk').read_text().split('@export_abi\npub fn gd_walk')[0]
+    return none+'\n'+types+'\n'+index+'\n'

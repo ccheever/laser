@@ -18,10 +18,12 @@ pub fn test_ea_json_edges() -> bool:
 	var dst: FixedArray[u8,80]=fixed_new()
 	var tape: FixedArray[u32,128]=fixed_new()
 	if ea_fields_complete(schema: 22, seen: 0) or ea_fields_complete(schema: 3, seen: 0) or ea_fields_complete(schema: 3, seen: 3): return false
+	if ea_json_fields(schema: 3, s: b"[1]", edit ranges: tape.as_mut_slice()): return false
+	if ea_json_fields(schema: 4, s: b"[1,2]", edit ranges: tape.as_mut_slice()): return false
 	if ea_json_fields(schema: 3, s: b"[1,2,3,4]", edit ranges: tape.as_mut_slice()): return false
 	if ea_json_fields(schema: 3, s: b"{\x22unknown\x22:1}", edit ranges: tape.as_mut_slice()): return false
 	if base_accept(b"\x22\\ud800XuDC00\x22") or base_accept(b"\x22\\ud800\\nDC00\x22"): return false
-	if base_accept(b"trux") or base_accept(b"0e123456789123456789123456789x"): return false
+	if base_accept(b"[,1]") or base_accept(b"trux") or base_accept(b"0e123456789123456789123456789x"): return false
 	if not base_accept(b"0e123456789123456789123456789"): return false
 	if base_escape(edit dst: dst.as_mut_slice().take_mut(6), at: 0, x: 1)!=6: return false
 	if ea_unquote(s: b"\x22\\t\x22", edit dst: dst.as_mut_slice())!=1 or dst[0]!=9: return false
@@ -96,7 +98,7 @@ pub fn test_ea_quote_boundaries() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,8]=fixed_new()
 	if not gm_escape(128) or not gm_escape(127) or gm_escape(32): return false
-	if not gm_escape(160) or gm_escape(161): return false
+	if not gm_escape(173) or not gm_escape(160) or gm_escape(161): return false
 	if gm_quote(s: b"\t\r", p: 0, n: 2, edit dst: dst.as_mut_slice(), at: 0)!=6: return false
 	return base_compare(a: dst.as_slice().take(6), b: b"\x22\\t\\r\x22")==0
 
@@ -122,6 +124,8 @@ pub fn test_ea_collection_heap() -> bool:
 	let a=ca_bytes(edit h: h.as_mut_slice(), s: b"ab")
 	let b=ca_bytes(edit h: h.as_mut_slice(), s: b"a")
 	let c=ca_bytes(edit h: h.as_mut_slice(), s: b"ac")
+	let padded=ca_bytes(edit h: h.as_mut_slice(), s: b"a\x00")
+	if ca_cmp(h: h.as_slice(), a: padded, b:)!=1: return false
 	if ca_cmp(h: h.as_slice(), a:, b:)!=1 or ca_cmp(h: h.as_slice(), a:, b: a)!=0: return false
 	if ca_cmp(h: h.as_slice(), a:, b: c)!=-1 or ca_cmp(h: h.as_slice(), a: c, b:)!=1: return false
 	if ca_cmp(h: h.as_slice(), a: c, b: a)!=1: return false

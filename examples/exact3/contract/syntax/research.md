@@ -403,3 +403,51 @@ The first compilation of the scratch argument projection failed with
 “error: missing documentation for a function” at arg_position and
 after_else_capture. Documented both projections. The rerun captured
 58 argument lists and nine else continuations.
+
+[observed] The argument replay added 58 call lists and nine else
+continuations. The 40 tests passed across all three builds. K compares
+the unmodified parser's error locations, key spellings, numeric bits,
+expression occurrences and extents, end position and depth. Child
+expressions are restricted to numeric tokens in these vectors. The
+test supplies one occurrence per number and stages row IDs in its own
+store. Production tree allocation and arrow parsing await other groups.
+The 21-source join certified 1,078 of 1,994 sites with 916 residual.
+
+[observed] The 14 additional declaration and call mutations all failed
+the intended tests on the 40-check development module. A subsequent
+margin and retirement replay passed 43/43 tests with 1,095 of 2,044
+sites approved and 949 residual. The 60 values came from public
+parse_source_partial_raw with source ID 47, including 24 spanning
+multiple lines. A scratch projection captured the grammar's input
+ranges for the same strings. K selects bytes, normalizes CRLF between
+lines, and preserves the first-line diagnostic span. The caller owns
+the map keyed by the attribute span until the tree group lands.
+Separate tests checked invalid scalar boundaries and refused writes
+into both edit and diagnostic tables. Six retired-view cases compare
+messages and edit text against the Rust parser method.
+
+[observed] The seven additional margin and retirement mutations
+failed the expected assertions. The combined snapshot from the fourth
+merge still uses base 002. The later module takes fields, text, radix
+and number unchanged from base 004. Compared all four with cmp. The
+standalone join flattens number's field import as in base/oracle/run.py.
+base_nibble handles hex and decimal digits, base_whitespace tests
+decoded scalars, and base_encode_scalar writes escaped scalars.
+Syntax retains escape length, braces, surrogate and error handling.
+Both target builds of the 23-source module passed without Rust.
+Lean certified 1,118 of 2,077 sites and retained 959 checks.
+
+[observed] Base 004 passed the same 61 focused lexer and 43 cursor tests
+across optimized native, forced sanitizers and Pilot.
+
+[observed] With base 004 and call resolution, verification certified
+1,148 of 2,125 sites and retained 977 checks. All 45 three-arm tests
+passed. A test-only projection inserts a pending free call or method
+before the original parser reads declarations, then records the real
+file's errors, deferred entries and replacement order. Four spellings
+crossed with all 32 combinations of declaration, hidden name, members
+file host, in-block and method flags gave 128 cases. The free-call
+message comes from the caller. The K pass selects the disposition,
+writes method-shadowing messages and appends edit IDs. A capacity
+test retries three calls after the last edit exhausts its loan. The
+expression group still needs to produce these calls in integrated K.

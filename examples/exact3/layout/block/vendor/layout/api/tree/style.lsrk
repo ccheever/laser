@@ -31,12 +31,12 @@ fn la_length_value_is_auto_or_intrinsic(v: LaLengthValue) -> bool:
 	return v.tag==0 or la_length_value_is_intrinsic_keyword(v)
 
 fn la_calc_expression_reads_basis(e: LaCalcExpression) -> bool:
-	return e.fraction!=0.0 or e.percent.coeff_hi!=0 or e.percent.coeff_lo!=0
+	return la_lengths_reads(expr: e)
 
 // The lengths owner supplies the authored term in raw units.
 fn la_calc_expression_at(e: LaCalcExpression, basis: i32) -> f64:
 	facets fuel
-	return (e.px*64.0+e.fraction*i32_to_f64(basis)+la_authored_percentage_raw_units(p: e.percent, basis: basis))/64.0
+	return la_lengths_linear_at(expr: e, basis:)
 
 fn la_tree_expression(h: Slice[u64], table: LaSpan, id: u32) -> LaCalcExpression:
 	if id>=table.count:
@@ -190,43 +190,37 @@ fn la_tree_text_deps(t: LaTextStyle, h: Slice[u64], table: LaSpan) -> LaSubtreeD
 
 // Freeze the lengths group's seven-word rows for dependency reads. Tree
 // never needs to interpret a comparison's argument list just to read it.
-fn la_tree_import_calc(edit m: Slice[u64], edit h: Slice[u64], data: Slice[u32], count: u32) -> bool:
+fn la_tree_import_calc(edit m: Slice[u64], edit h: Slice[u64], data: Slice[u32], table: LaCalcTable) -> bool:
 	facets fuel
-	if count>data.len/7 or m[1]!=0: return false
+	let count=table.count
+	if count>data.len/7 or m[1]!=0 or m[16]!=0: return false
 	let id=la_tree_alloc(edit h:, words: count*LA_TREE_CALC_EXPRESSION_WORDS)
 	if count!=0 and id==0: return false
 	for i in 0..<count:
-		let at=i*7
-		let px=as_u64(data[at])|(as_u64(data[at+1])<<32)
-		let f=as_u64(data[at+2])|(as_u64(data[at+3])<<32)
-		let p=LaAuthoredPercentage(coeff_lo: data[at+4], coeff_hi: data[at+5], exponent: as_i32(data[at+6]))
-		let e=LaCalcExpression(px: f64_from_bits(px), fraction: f64_from_bits(f), percent: p)
+		let e=la_lengths_read_expr(data:, at: i*7)
 		let _=la_tree_write_calc_expression(edit m: h, at: id+i*LA_TREE_CALC_EXPRESSION_WORDS, v: e)
 	let _=la_tree_drop(edit h:, id: as_u32(m[15]))
 	m[14]=as_u64(count)
 	m[15]=as_u64(id)
+	m[17]=la_tree_bit(table.compare)
 	return true
 
-fn la_calc_table_insert(edit m: Slice[u64], edit h: Slice[u64], expression: LaCalcExpression) -> LaOptionalId:
-	facets fuel
-	let n=as_u32(m[14])
-	if n>=0xffffffff/LA_TREE_CALC_EXPRESSION_WORDS: return LaOptionalId(present: false, id: 0)
-	let used=n*LA_TREE_CALC_EXPRESSION_WORDS
-	let id=la_tree_resize(edit h:, id: as_u32(m[15]), count: used, need: used+LA_TREE_CALC_EXPRESSION_WORDS)
-	if id==0: return LaOptionalId(present: false, id: 0)
+fn la_calc_table_insert(edit table: LaCalcTable, edit rows: Slice[u32], expression: LaCalcExpression) -> LaOptionalId:
+	let n=table.count
+	if n>=rows.len/7: return LaOptionalId(present: false, id: 0)
 	var e=expression
-	if (f64_to_bits(e.fraction)&0x7fffffffffffffff)==0x7ff0000000000000: e.px=f64_from_bits(0x7ff8000000000000)
-	let _=la_tree_write_calc_expression(edit m: h, at: id+used, v: e)
-	m[14]=as_u64(n+1)
-	m[15]=as_u64(id)
+	if la_lengths_infinite(e.fraction): e.px=f64_from_bits(0x7ff8000000000000)
+	let _=la_lengths_write_expr(edit data: rows, at: n*7, expr: e)
+	table.count=n+1
 	return LaOptionalId(present: true, id: n)
 
-fn la_calc_table_get(m, h: Slice[u64], id: u32) -> LaCalcExpression:
-	return la_tree_expression(h:, table: la_layout_tree_calc_table(m), id:)
+fn la_calc_table_get(table: LaCalcTable, rows: Slice[u32], id: u32) -> LaCalcExpression:
+	if id>=table.count or id>=rows.len/7: return la_lengths_px(f64_from_bits(0x7ff8000000000000))
+	return la_lengths_read_expr(data: rows, at: id*7)
 
-// A comparison reply comes from the lengths service at this exact basis.
-fn la_calc_table_resolve(m, h: Slice[u64], id: u32, basis: i32, round: u32, comparison: bool, reply: f64) -> LuResult:
+fn la_calc_table_resolve(table: LaCalcTable, rows: Slice[u32], id: u32, basis: i32, round: u32) -> LuResult:
 	facets fuel
-	let e=la_calc_table_get(m:, h:, id:)
-	if comparison and (f64_to_bits(e.fraction)&0x7fffffffffffffff)==0x7ff0000000000000: return lu_quantize(px: reply, mode: round)
-	return lu_quantize(px: la_calc_expression_at(e:, basis:), mode: round)
+	let e=la_calc_table_get(table:, rows:, id:)
+	if table.compare and la_lengths_infinite(e.fraction):
+		return lu_saturating(px: la_resolve_comparison(rows:, id:, basis:), mode: round)
+	return lu_saturating(px: la_calc_expression_at(e:, basis:), mode: round)

@@ -14,9 +14,14 @@ fn cd_shape(plan: &Plan, ty: TypesId) -> Vec<u8> {
         let ft = plan.type_(f.ty);
         out.push(ft.kind as u8);
         cd_text(&mut out, plan.str(f.name));
-        if ft.kind == TypeKind::String {
-            out.extend(ft.fields.len.to_le_bytes());
-            for c in ft.fields.iter() {
+        let choices = if ft.kind == TypeKind::List {
+            ft.elem.map(|e| plan.type_(e)).unwrap_or(ft)
+        } else {
+            ft
+        };
+        if choices.kind == TypeKind::String {
+            out.extend(choices.fields.len.to_le_bytes());
+            for c in choices.fields.iter() {
                 cd_text(&mut out, plan.str(plan.field(c).name));
             }
         } else {

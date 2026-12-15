@@ -1,8 +1,10 @@
 {
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "816dbbfd5125f3835ce9c8f64172fe373e9bf2c6a0bd3a5c62a29e800a9ef778",
+  "source_sha256": "b2b74650c41b2eebebceb56659d5566e5b67b25dc680bd19e3047b3e89ec6557",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,14 +12,14 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 1213,
-      "residual": 1558,
-      "functions": 247
+      "approved": 1222,
+      "residual": 1586,
+      "functions": 266
     },
     "wasm32": {
-      "approved": 1213,
-      "residual": 1558,
-      "functions": 247
+      "approved": 1222,
+      "residual": 1586,
+      "functions": 266
     }
   },
   "2": {
@@ -36,6 +38,8 @@
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "refusals": 117,
+      "limit": 280,
       "seeded": 16,
       "paint": 4,
       "delivery": 4,
@@ -65,8 +69,8 @@
       "owner": 2,
       "chain": 268
     },
-    "parity_tests": 71,
-    "wasm": "wasm32 71 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
+    "parity_tests": 133,
+    "wasm": "wasm32 133 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
       "refused model",
       "refused motion",
@@ -113,8 +117,8 @@
       "refused paint",
       "refused header"
     ],
-    "vector_count": 1707,
-    "vectors_sha256": "91bf25c9d3fbfaa6a37e12654e167d3483a669919c0bfca8170efa9b7ee05ea9",
+    "vector_count": 2104,
+    "vectors_sha256": "b50522e3c9b8b1b549a6811337107396265dec38cad1e57f7ca34d6e2fd0b3cc",
     "mutation_count": 44
   },
   "3": {
@@ -136,8 +140,9 @@
       }
     },
     "example_exports": 3,
-    "probe_lines": 190,
-    "probe_sha256": "8b70fd28ea5215d00fa63ad6794ef72eba5a7a288b18d57a6182ebaa078a2786",
-    "const_adapter": "RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only"
+    "probe_lines": 196,
+    "probe_sha256": "8fe0166d85bb1c9bf7b8385b92279f70492364369642cd0b96c6e6436bbbbb48",
+    "const_adapter": "RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only",
+    "functions_entered": 178
   }
 }

@@ -26,7 +26,7 @@ the observed failures. Run `./check.sh bench` separately to print one
 sticky-window workload, its paired samples and a heap probe.
 
 Run `./check.sh mutate` with `kmutate` on PATH for the additional
-fault survey of the 14 implementation files in the lead and storage
+fault survey of the 15 implementation files in the lead and storage
 assignments. To rerun one file use `./check.sh mutate lead/slot.lsrk`.
 The driver prints its output directory first. It generates Rust vectors
 once and runs a matching subset of the replay tests on each changed
@@ -48,9 +48,13 @@ the importable subset, group manifests and integration procedure.
   true for quarantine and false for immediate reuse. The head and row
   preimages belong to that turn. Rewind to the saved length on refusal,
   discard the log on commit and advance acknowledgement independently.
+  The bounded variants count slot preimages and report remaining
+  records. See [the protocol notes](LEAD-NOTES.md#protocol).
   Column payloads are u64 words or indices into typed pools. Directory
   lookups return stable indices for the life of each page. K updates
-  rows through exclusive edits. Rust still provides generic typed
+  rows through exclusive edits. For the debug equivalent of `Pages::rows`,
+  call `core_pages_next` with zero and resume at each returned slot plus
+  one until `CORE_NO_SLOT`. This includes empty cells of a present page. Rust still provides generic typed
   borrows, stable addresses and the connection to the full journal.
 - Debug counter sites edit a private copy and publish once with
   `core_table_work_count`. A release site omits the work field and skips
@@ -75,6 +79,8 @@ the importable subset, group manifests and integration procedure.
 
 - Storage owns handles for word payloads, persistent sparse directories,
   ordered maps, binary records, keyed indices and byte-table rows.
+  The native paged `CoreWordPool` can release all backing blocks when
+  the emptied pool exceeds the 64 KiB retention threshold.
   See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
   These owners have separate differential checks. The integrated adapter
   still uses Rust's generic storage. The table aligns byte offsets.
@@ -89,7 +95,8 @@ test scope, seeding exhausted counters for 72 steps across eight traces.
 The debug and release traces agree for 654 allocator operations.
 At 39 checkpoints the K replay compares all six heads and all 3,328
 rows against the public debug slot image, including unoccupied rows.
-Only the relevant column and lifetime subsequences from slot_identity
+A separate debug iterator replay compares 1,344 rows across sparse page
+insertion, stale writes, discard and reuse. Only the relevant column and lifetime subsequences from slot_identity
 are exercised. That multi-topic test file stays with the session group.
 No crate-wide test harvesting or integrated slot replacement is claimed.
 A `replayed` row requires every input in the file.
@@ -104,9 +111,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,130 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,268 lines of harness and measurement
 code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,543 lines.
+The storage check and its oracle contribute another 1,801 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract

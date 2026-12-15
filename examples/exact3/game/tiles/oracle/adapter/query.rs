@@ -34,7 +34,7 @@ impl Layer {
         h: Vec2,
         m: Vec3,
         max: f32,
-        mut send: impl FnMut(TileHit),
+        mut send: impl FnMut(&[i32]),
     ) -> [i32; 67] {
         let mut state = [0; 67];
         let packed = shape.map(Placed::tile_words);
@@ -61,32 +61,30 @@ impl Layer {
             .unwrap()
             {
                 0 | 1 => return state,
-                2 => send(decode(&state)),
+                2 => send(&state),
                 403 => {
-                    let why = exact_game_collide::Placed::new(
-                        &exact_game_collide::Shape::Box { half: v(h) },
-                        Vec3::ZERO,
-                        &exact_game_core::math::Pose {
-                            translation: v(p),
-                            ..exact_game_core::math::Pose::IDENTITY
-                        },
-                    )
-                    .unwrap_err();
                     if cfg!(any(
                         exact_delivery_refusals,
                         all(target_arch = "wasm32", not(debug_assertions))
                     )) {
                         panic!("E0403")
                     }
+                    let why = match state[11] {
+                        1 => exact_game_collide::Unplaced::Size(exact_game_collide::Shape::Box {
+                            half: v(h),
+                        }),
+                        2 => exact_game_collide::Unplaced::Pose(exact_game_core::math::Pose {
+                            translation: v(p),
+                            ..exact_game_core::math::Pose::IDENTITY
+                        }),
+                        _ => unreachable!(),
+                    };
                     panic!("E0403: {why}")
                 }
                 404 => panic!("E0404: keep swept bounds within 4194304 cells of the origin"),
                 405 => panic!("tile query exceeds 65536 cells; shorten the query"),
                 407 => panic!("tile motion must be finite; supply finite components"),
-                308..=310 => {
-                    exact_game_collide::ray_direction(v(p), m, max);
-                    unreachable!()
-                }
+                code @ 308..=310 => Touch::tile_refusal(code, v(p), m, max),
                 code => panic!("invalid K query {code}"),
             }
         }
@@ -106,29 +104,22 @@ impl Layer {
         let s = self.run(2, None, p, h, v(m), 0., |_| {});
         (s[18] != 0).then(|| decode(&s))
     }
-    pub fn sweep(&self, shape: &Placed, m: Vec3, hit: impl FnMut(TileHit)) {
-        self.run(3, Some(shape), Vec2::ZERO, Vec2::ZERO, m, 0., hit);
+    pub fn sweep(&self, shape: &Placed, m: Vec3, mut hit: impl FnMut(TileHit)) {
+        self.run(3, Some(shape), Vec2::ZERO, Vec2::ZERO, m, 0., |s| {
+            hit(decode(s))
+        });
     }
     #[cfg(debug_assertions)]
     pub fn seed_sweep_listed(&self, p: Vec2, h: Vec2, m: Vec2) -> Option<TileHit> {
-        let mut hits = Vec::new();
-        self.run(3, None, p, h, v(m), 0., |t| hits.push(t));
-        hits.into_iter().reduce(|a, b| {
-            if k::gt_select(
-                b.touch.distance.to_bits(),
-                a.touch.distance.to_bits(),
-                b.cell[0],
-                b.cell[1],
-                a.cell[0],
-                a.cell[1],
-            )
-            .unwrap()
-            {
-                b
-            } else {
-                a
-            }
-        })
+        let mut words = Vec::new();
+        self.run(3, None, p, h, v(m), 0., |hit| {
+            let used = words.len() as u32;
+            let request = k::gt_append(hit, &mut words, used).unwrap();
+            words.resize(usize::try_from(request).unwrap(), 0);
+            assert_eq!(k::gt_append(hit, &mut words, used).unwrap(), 0);
+        });
+        let at = k::gt_best(&words).unwrap();
+        (at != u32::MAX).then(|| decode(&words[at as usize..]))
     }
     #[cfg(debug_assertions)]
     pub fn sweep_work(&self, p: Vec2, h: Vec2, m: Vec2, full: bool) -> (u64, u64) {

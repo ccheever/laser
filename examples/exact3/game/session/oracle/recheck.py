@@ -1,0 +1,47 @@
+"""Run kmutate inside the copied tree. Reuse the normal committed-vector decoders."""
+from pathlib import Path as P
+import os, re, struct, subprocess, sys, tempfile
+import inputs
+
+name = sys.argv[1]
+modules = {
+    'clock': ('clock', 'clock_can_live', 'dormant_clock'),
+    'seed': ('seed keys', 'seeded', 'disabled_faults'),
+    'work': ('work', 'work', 'reader_capacity'),
+    'held': ('held', 'hold|take', 'sparse'),
+    'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
+    'keys': ('keys seed', 'keys|key_request', 'disabled_faults|key_guard'),
+    'hosted': ('hosted', 'supported|rebuild|reopen', 'rebuild'),
+}
+order, match, guards = modules[name]
+if name=='held':
+    order+=' devices deliver'
+code = '\n'.join(P(x+'.lsrk').read_text() for x in ('types '+order).split())+'\n'
+data = P('oracle/inputs.txt').read_text()
+def select(src, pattern):
+    return ''.join(t for t in re.split('(?=pub fn test_gs_)',src)
+                   if re.match(r'pub fn test_gs_(?:policy_)?('+pattern+r')(?:_|\()',t))
+
+if name=='clock':
+    traces=[]
+    for row in P('oracle/clock.csv').read_text().splitlines():
+        op,arg,n,p,seed,hz,rest,period,until=map(int,row.split(','))
+        if op==0:traces.append(bytearray())
+        traces[-1]+=struct.pack('<IQQIIBBxxII',op,arg,n,p,hz,seed,rest,period,until)
+    code+=P('oracle/clock.lsrk').read_text()+'\n'
+    for i,case in enumerate(traces):
+        literal=''.join('\\x%02x'%b for b in case)
+        code+=f'pub fn test_gs_trace_{i}() -> bool:\n\treturn gs_replay_clock(b"{literal}")\n'
+if name=='seed':
+    code+=P('oracle/seed.lsrk').read_text()+'\n'
+if name=='settings':
+    code+=P('oracle/settings.lsrk').read_text().split('pub fn test_gs_')[0]
+relevant='\n'.join(line for line in data.splitlines() if re.match('(?:check )?('+match+') ',line))
+assert relevant
+code+=select(inputs.replay(relevant),match)
+code+=select(P('oracle/guards.lsrk').read_text(),guards)
+assert 'pub fn test_gs_' in code
+with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as temp:
+    k=P(temp)/'check.lsrk'
+    k.write_text(code)
+    sys.exit(subprocess.run([os.environ['LASER'],'test',k],env={**os.environ,'TMPDIR':temp}).returncode)

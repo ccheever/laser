@@ -17,7 +17,7 @@ impl Bookmark {
     pub fn changed(&mut self,first:usize,end:usize) {
         (self.first,self.end)=unpack(k::la_bookmark_changed(self.first as u32,self.end as u32,first as u32,end as u32).unwrap());
     }
-    pub fn dirty_range(&self)->(usize,usize) {(self.first,self.end)}
+    pub fn dirty_range(&self)->(usize,usize) {unpack(k::la_obs_dirty_range(self.first as u32,self.end as u32).unwrap())}
 }
 impl Bookmarks {
     pub fn get(&self,node:&NodeKey)->Option<&Bookmark> {

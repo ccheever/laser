@@ -10,3 +10,10 @@ the predicate and call boundary only. It cannot establish release parity.
 reference fixtures. Changing <= to < fails at 65,536. The first driver
 link failed with E0463 for contract_lower because the pinned Cargo places
 dependencies under build/package/hash/out. Supplying those paths fixed it.
+
+[observed] At 378c10b8 the joined evaluator, coverage counts and panel
+walk passed verify --lean (622/1484 sites certified). The remaining sites
+keep runtime checks. This is structural evidence only. The VM uses a
+private explicit block chain, immutable values and copied branch prefixes.
+The Rust tests also exercise four non-formatting fault modes in Pass,
+which have corresponding K paths. The ordinary entry selects none.

@@ -17,12 +17,16 @@ cd "$g"
 mapfile -t parts < join
 cat "${parts[@]}" >> "$w/pages.lsrk"
 cd "$w"
+python3 "$g/oracle/audit.py" pages.lsrk | tee audit.log
 for target in native64 wasm32; do
     "$LASER" verify pages.lsrk --lean --target="$target" --json > "$target.json"
 done
 "$LASER" build pages.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libpages.a > build.log
 "$LASER" build pages.lsrk --release --lean --target=wasm32 -o pages.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
+rustc --version | tee rustc.log
+if [[ -f "${KPORT:-.}/compiler-pin" ]]; then cat "$KPORT/compiler-pin" > compiler.log
+else echo "${COMPILER_PIN:?provide the compiler commit}" > compiler.log; fi
 cd "$RUST_TREE/game"
 cp core/src/paged_index.rs "$w/reference.rs"
 if [[ ${1:-check} == bench ]]; then
@@ -64,6 +68,7 @@ cmp registration.txt "$g/oracle/registration.txt"
 cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk
 cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" "$g/oracle/order.lsrk" "$g/oracle/boundaries.lsrk" vectors.lsrk > tests.lsrk
+python3 "$g/oracle/audit.py" tests.lsrk | tee -a audit.log
 "$LASER" test tests.lsrk | tee tests.log
 python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
 ( source "$g/oracle/numeric.sh" )

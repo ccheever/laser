@@ -123,8 +123,9 @@ pub fn request_rows(plan: &Plan, row: &FetchesRow, args: &[V]) -> (Vec<u8>, Vec<
     (types, values)
 }
 pub fn projection(plan: &Plan, row: &FetchesRow, ty: exact_plan::TypesId) -> Vec<u8> {
-    let mut b = vec![(plan.str(row.body) == "graphql") as u8];
+    let mut b = Vec::new();
     le_word(&mut b, ty.0 as usize);
+    blob(&mut b, plan.str(row.body));
     blob(&mut b, plan.str(plan.sources[row.source.0 as usize].name));
     blob(&mut b, plan.str(row.pointer));
     blob(&mut b, "");

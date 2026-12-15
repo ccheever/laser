@@ -1,0 +1,93 @@
+fn te_store_case(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var rows: Arena[TeItem]=arena_new(0)
+	var map: Arena[TeStorePair]=arena_new(0)
+	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	let n=data.read_u32_le(0)
+	let count=data.read_u32_le(4)
+	let t=data.tail(8)
+	let text=t.take(n)
+	if not te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text:, source: 17, style: 3, limit: n, virtual_edge: false): return false
+	if rows.len!=count or bytes.len!=n: return false
+	for i in 0..<n:
+		if bytes.at(i).value!=text[i]: return false
+	var p=8+n
+	var buf: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<count:
+		if not te_items_items(rows:, state:, at: i, edit dst: buf.as_mut_slice()): return false
+		for k in 0..<7:
+			if buf[k]!=data.read_u32_le(p): return false
+			p+=4
+		p+=4
+	let size=n+2
+	for i in 0..<size:
+		let got=te_items_offset(map:, byte: i, length: n, state:)
+		let expected=data.read_u32_le(p)
+		if expected==0xffffffff:
+			if got!=-1: return false
+		else if got!=as_i64(expected): return false
+		p+=4
+	return p==data.len
+
+fn te_store_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		p+=4
+		let tail=data.tail(p)
+		if not te_store_case(tail.take(n)): return false
+		p+=n
+	return true
+
+pub fn test_te_nested_store() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var rows: Arena[TeItem]=arena_new(0)
+	var map: Arena[TeStorePair]=arena_new(0)
+	var opens: Arena[TeStoreOpen]=arena_new(0)
+	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	var item: FixedArray[u32, 8]=fixed_new()
+	item[0]=1
+	item[2]=42
+	item[3]=42
+	item[5]=7
+	for i in 0..<4:
+		item[6]=i
+		if i>0: item[7]=1
+		if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	item[0]=2
+	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if rows.len!=6 or opens.len!=3 or bytes.len!=3: return false
+	let r=rows.at(4)
+	if r.kind!=3 or r.payload!=1 or r.source_start!=42 or r.source_end!=42: return false
+	item[6]=12
+	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if opens.len!=3: return false
+	item[6]=0
+	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if opens.len!=0 or rows.len!=8: return false
+	var text: FixedArray[u8, 3]=fixed_new()
+	if not te_items_text(bytes:, state:, at: 0, edit dst: text.as_mut_slice()): return false
+	if text[0]!=0xe2 or text[1]!=0x81 or text[2]!=0xa0: return false
+	if te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text: b"abc", source: 0, style: 0, limit: 5, virtual_edge: false): return false
+	if state.state!=1: return false
+	if te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text: b"\xff", source: 0, style: 0, limit: 5, virtual_edge: false): return false
+	return state.state==2 and not te_items_text(bytes:, state:, at: 0, edit dst: text.as_mut_slice())
+
+pub fn test_te_plain_store() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var rows: Arena[TeItem]=arena_new(0)
+	var map: Arena[TeStorePair]=arena_new(0)
+	var opens: Arena[TeStoreOpen]=arena_new(0)
+	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	var item: FixedArray[u32, 8]=fixed_new()
+	item[0]=1
+	item[7]=1
+	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	item[0]=2
+	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if rows.len!=3 or rows.at(1).payload!=0: return false
+	return not te_items_items(rows:, state:, at: 0, edit dst: item.as_mut_slice())

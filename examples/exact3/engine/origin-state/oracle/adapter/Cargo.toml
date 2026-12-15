@@ -81,3 +81,7 @@ test=false
 debug=0
 [profile.test]
 debug=0
+[[bin]]
+name="adapter_notebook"
+path="notebook.rs"
+test=false

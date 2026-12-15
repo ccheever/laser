@@ -3,25 +3,15 @@
 // replies and the forwarding inset must come from the joined K services.
 fn la_peer_host(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let axes=LaIndexPair(first: src[1], second: src[2])
-	let extent=LaUnitPair(first: as_i32(src[3]), second: as_i32(src[4]))
-	let block=LaHostBlock(axes:, extent:)
-	let border=la_read_sides(src:, i: 7)
-	let padding=la_read_edges(src:, i: 11)
-	let inset=la_read_edges(src:, i: 19)
-	let margin=la_read_edges(src:, i: 27)
-	let size=LaLengthPair(first: la_read_length(src:, i: 35), second: la_read_length(src:, i: 37))
-	let max_size=LaLengthPair(first: la_read_length(src:, i: 39), second: la_read_length(src:, i: 41))
-	var style=LaHostStyle(position: src[5], box_sizing: src[6], size:, max_size:, margin:, padding:, border:, inset:)
-	let layer=la_host_block_top_layer_style(style)
-	dst[0]=layer.position
-	let table=LaCalcTable(count: 0, compare: false)
-	let action=la_lengths_host_root(block:, edit style:, table:, rows: src.take(0))
-	if action.request!=0 and action.request!=9: return 0
-	if (action.request==0)!=(action.diagnostic==0): return 0
-	dst[1]=action.diagnostic
-	let _=la_store_style(edit dst:, style:)
-	return 23
+	var fields: FixedArray[u32, 91]=fixed_new()
+	for i in 1..<11:
+		fields[i]=src[i]
+	for j in 0..<16:
+		let field=11+(5*j)
+		let pair=11+(2*j)
+		fields[field]=src[pair]
+		fields[field+1]=src[pair+1]
+	return la_joined_host(src: fields.as_slice(), rows: src.take(0), edit dst:)
 
 fn la_peer_scroll(edit src: Slice[u32]) -> bool:
 	facets no_gc

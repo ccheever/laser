@@ -196,3 +196,42 @@ pub fn upload(start: bool, loaded: u64, total: u64) -> crate::Message {
     });
     crate::Message { event, id, data, ..Default::default() }
 }
+
+pub fn static_text(
+    words: &'static [&'static str],
+    write: impl FnOnce(&mut [u8]) -> Result<u32, seam_k::LaserError>,
+) -> &'static str {
+    let mut bytes = [0; 192];
+    let n = write(&mut bytes).unwrap() as usize;
+    words.iter().copied().find(|w| w.as_bytes() == &bytes[..n]).unwrap()
+}
+
+pub fn http_reason(preload: bool) -> &'static str {
+    static_text(&["exactPreload must match ^[a-z][a-z0-9-]*$",
+        "exactPrefetch requires a plain HTTP read"],
+        |b| seam_k::seam_request_http_reason(preload,b))
+}
+
+pub fn offer(url: &str, names: impl IntoIterator<Item = impl Into<String>>) -> Result<Vec<String>, String> {
+    let mut tape = Vec::new();
+    let mut ends = Vec::new();
+    for name in names {
+        tape.extend(name.into().into_bytes());
+        ends.push(tape.len().try_into().unwrap());
+    }
+    let mut bytes = vec![0; tape.len()];
+    let mut offsets = vec![0; ends.len()];
+    let result = seam_k::seam_request_socket_offer(url.as_bytes(), &tape, &ends, &mut bytes, &mut offsets).unwrap();
+    if result != 0 {
+        let i = (result >> 32) as usize;
+        let begin = if i == 0 { 0 } else { ends[i-1] as usize };
+        let name = &tape[begin..ends[i] as usize];
+        return Err(text(96 + name.len()*10, |dst| seam_k::seam_request_socket_error(result as u32, name, dst)));
+    }
+    let mut p = 0;
+    Ok(offsets.into_iter().map(|n| {
+        let s = String::from_utf8(bytes[p..n as usize].to_vec()).unwrap();
+        p = n as usize;
+        s
+    }).collect())
+}

@@ -1,0 +1,98 @@
+// Readers borrow only a completed prefix. All indexes below are relative
+// to that flow, including after an in-place whitespace transformation.
+fn te_cell_byte(cell: TeCell) -> u32:
+	return cell.byte
+
+fn te_flow_byte(rows: Arena[TeFlowRaw], j: TeFlowTask, index: u32) -> u32:
+	if index>=j.written: return j.bytes
+	return rows.at(index).byte
+
+fn te_flow_source_start(row: TeFlowRaw) -> u32:
+	return row.lo
+
+fn te_flow_source_end(row: TeFlowRaw) -> u32:
+	return row.hi
+
+// Store endpoints independently. They may originate in different runs.
+fn te_flow_source(row: TeFlowRaw) -> u64:
+	return (as_u64(te_flow_source_end(row))<<32)|as_u64(te_flow_source_start(row))
+
+fn te_flow_atomic(row: TeFlowRaw) -> u32:
+	if row.tag==7 or row.tag==8: return row.item
+	return 0xffffffff
+
+fn te_flow_cell_kind(row: TeFlowRaw) -> TeItemKind:
+	if row.tag==0: return TeItemKind(tag: 0, payload: 0)
+	if row.tag==1: return TeItemKind(tag: 5, payload: 0)
+	if row.tag==2: return TeItemKind(tag: 6, payload: 0)
+	if row.tag==3: return TeItemKind(tag: 7, payload: 0)
+	if row.tag==4: return TeItemKind(tag: 3, payload: 0)
+	if row.tag==5: return TeItemKind(tag: 3, payload: 1)
+	if row.tag==6: return TeItemKind(tag: 8, payload: row.cp)
+	return TeItemKind(tag: 4, payload: te_flow_atomic(row))
+
+fn te_flow_edge_bound(edges: Arena[TeFlowEdge], byte: u32, inclusive: bool) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=edges.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let pos=edges.at(mid).at
+		if pos<byte or (inclusive and pos==byte): lo=mid+1
+		else: hi=mid
+	return lo
+
+fn te_flow_edges_at(edges: Arena[TeFlowEdge], byte: u32) -> TeSpan:
+	facets fuel
+	let first=te_flow_edge_bound(edges:, byte:, inclusive: false)
+	let end=te_flow_edge_bound(edges:, byte:, inclusive: true)
+	return TeSpan(start: first, count: end-first)
+
+// -1 identifies a close, 0 a paint-only opening and 1 a decorated opening.
+fn te_flow_opening_decoration(edge: TeFlowEdge) -> i32:
+	if edge.kind!=1: return -1
+	if edge.paint_only!=0: return 0
+	return 1
+
+fn te_flow_opens_inline_at(edges: Arena[TeFlowEdge], byte: u32) -> bool:
+	facets fuel
+	let span=te_flow_edges_at(edges:, byte:)
+	for i in 0..<span.count:
+		if te_flow_opening_decoration(edges.at(span.start+i))>=0: return true
+	return false
+
+fn te_flow_resumes_outer_text_at(edges: Arena[TeFlowEdge], byte: u32) -> bool:
+	facets fuel
+	let span=te_flow_edges_at(edges:, byte:)
+	return span.count!=0 and not te_flow_opens_inline_at(edges:, byte:)
+
+fn te_flow_same_text_item(edges: Arena[TeFlowEdge], left, right: TeFlowRaw) -> bool:
+	facets fuel
+	if left.style!=right.style: return false
+	let next=te_flow_edge_bound(edges:, byte: left.byte, inclusive: true)
+	return next==edges.len or edges.at(next).at>right.byte
+
+// Bits 0..4 select source, style, paint, place and byte-index storage.
+// An identity source or all-zero style table needs no side allocation.
+fn te_flow_properties(rows: Arena[TeFlowRaw], j: TeFlowTask) -> u32:
+	facets fuel
+	var bits: u32=0
+	for i in 0..<j.written:
+		let row=rows.at(i)
+		if row.lo!=row.byte or row.hi!=te_flow_byte(rows:, j:, index: i+1): bits=bits|1
+		if row.style!=0: bits=bits|2
+		if row.tag==4 or row.tag==5 or row.tag==8: bits=bits|4
+		if row.tag==8: bits=bits|8
+	if te_flow_needs_indices(length: j.bytes, count: j.written): bits=bits|16
+	return bits
+
+fn te_flow_push_copied_cell(edit rows: Arena[TeFlowRaw], edit j: TeFlowTask, source: TeFlowRaw) -> bool:
+	facets no_gc
+	let width=te_flow_width(source.cp)
+	if j.bytes>0xffffffff-width: return false
+	var copy=source
+	copy.byte=j.bytes
+	if not rows.push(copy): return false
+	j.written+=1
+	j.bytes+=width
+	return true

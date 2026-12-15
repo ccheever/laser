@@ -85,7 +85,10 @@ impl Object {
             bridge::blob(&mut b, s.as_bytes());
         }
         let reply = k::jv_member(op, &b, key.as_bytes()).unwrap();
-        ((reply >> 32) as u32, reply as u32 as usize)
+        (
+            u32::try_from(reply >> 32).unwrap(),
+            usize::try_from(reply & 0xffff_ffff).unwrap(),
+        )
     }
     pub fn get(&self, key: &str) -> Option<&Json> {
         match self.command(0, key) {
@@ -208,10 +211,9 @@ impl Index<usize> for Json {
 impl IndexMut<&str> for Json {
     fn index_mut(&mut self, key: &str) -> &mut Json {
         let tag = self.raw().0;
-        if k::jv_payload(tag, 0, 9).unwrap() != 5 {
-            panic!("cannot set a member of a JSON value that is not an object");
-        }
-        if tag != 5 {
+        let action = bridge::call(|dst| k::jv_edit(tag, dst).unwrap())
+            .unwrap_or_else(|message| panic!("{message}"));
+        if action[0] != 0 {
             *self = Json::Object(Object::new());
         }
         let Json::Object(o) = self else {
@@ -249,5 +251,23 @@ impl PartialEq<&str> for Json {
 impl PartialEq<String> for Json {
     fn eq(&self, s: &String) -> bool {
         self == s.as_str()
+    }
+}
+impl PartialEq<bool> for Json {
+    fn eq(&self, other: &bool) -> bool {
+        let (tag, bits) = self.raw();
+        k::jv_scalar_equal(tag, bits, 1, u64::from(*other)).unwrap()
+    }
+}
+impl PartialEq<i32> for Json {
+    fn eq(&self, other: &i32) -> bool {
+        let (tag, bits) = self.raw();
+        k::jv_scalar_equal(tag, bits, 7, i64::from(*other) as u64).unwrap()
+    }
+}
+impl PartialEq<u64> for Json {
+    fn eq(&self, other: &u64) -> bool {
+        let (tag, bits) = self.raw();
+        k::jv_scalar_equal(tag, bits, 6, *other).unwrap()
     }
 }

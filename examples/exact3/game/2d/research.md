@@ -135,3 +135,24 @@ joined test and Wasm drivers.
 the first custom table test. The successful fixture used '?' as its
 first sorted entry. Keep that case and also select 'V', last in the
 sorted table, so the same mutation must fail.
+
+## Screen reports and examples
+
+[observed] The report probes use the original describe, describe_text
+and local_bounds bodies with borrowed test projections of the private
+Seen and Posed types. K owns whether to request a texture sample, the
+tint math and local bounds. The view still projects through render-core.
+The text example's no_mangle attribute hit the oracle library's forbid
+unsafe_code. Keep its function body and omit the export attribute from
+the private copy. A scalar digest and 19 console bytes carry its output.
+The three measuring pages use a common K length and byte writer. No
+browser scene or memory-lifetime claim. The packet fixture uses bytes
+with lengths around 0, 48 and 256.
+
+[observed] The 8192-wide row mutant survived with a sole full-width
+image. Wrapping an empty row is indistinguishable. Append width 1 to
+8191 and check both placements. Do not remove the original mutation.
+An integration probe now records the first invocation of every binding
+per test thread, and takes one real payload input when the encoder is
+visited. The reference re-encodes that sample. This is additional
+evidence, not exhaustive coverage of every call or every test file.

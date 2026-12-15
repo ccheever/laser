@@ -98,3 +98,10 @@ if (process.argv[6]) {
   }
   console.log('wasm32 matches Rust on', ops, 'map and set operations')
 }
+
+if (process.argv[7] === '--private') {
+  const reply = new Uint32Array(memory.buffer, base, 1)
+  reply[0] = 0xffffffff
+  assert.equal(instance.exports.laser_la_private_checks(base), 0)
+  assert.equal(reply[0], 0, 'private test index')
+}

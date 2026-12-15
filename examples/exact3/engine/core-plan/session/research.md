@@ -95,10 +95,50 @@ The ratio includes message dispatch, UTF-8 validation and repacking.
 The process measurements include the input vector and runtime and
 cannot resolve differences in queue allocation. Keep shipping Rust.
 
-The 573 operations in 23 traces and two private tests passed on three
-arms, and 61 launch and bounds operations passed under wasm32 in Node.
-The 40 source mutations were refused. The two private cases force
+The 573 operations in 23 traces and three private tests passed on all
+three arms (26/26). Lean certified 311 sites with 144 residual checks.
+The 61 launch and bounds vectors passed in Node on wasm32 with 355
+certified sites and no residual checks. All 40 source mutations were
+refused. The first two private cases force
 reservation failure, check retry and probe invalid action or bounds
 requests. A further protocol test checks failed launch, missing
 capacity, empty clock loan, invalid UTF-8 and nested sampling. No
 claim for the other graph or renderer cases follows from these tests.
+
+The additional `kmutate` pass sampled four changes in each of eight
+files. Run from the crate root with `kmutate session/clock.lsrk --root . --max 4 --run 'cd session && python3 -B oracle/replay.py'`
+and repeat for the other files. The empty clock loan and the loop
+truncating a partially created root table initially survived. The private
+tests now take a zero-length mutable loan and force failure after one
+slot in a 48-byte arena, then retry with one slot. All eight mutations
+of the two affected files were refused on rerun. The final 32 results
+are in oracle/faults.tsv.
+
+## Retained storage and command effects
+
+The third adapted run failed
+`the_first_revision_holds_what_its_rows_use` at phases.rs:158. The
+one-row cost was 156,072 bytes with a 155,000 limit. A rerun of both
+phase binaries with one thread and --show-output measured 149,600
+bytes on stock and reproduced 156,072 in the overlay. At 10,000 rows
+the figures were 81,677,684 and 81,684,156. Each added row cost 8,153
+in both cases. The difference was constant across sizes.
+
+The generated native size function reserved 6,496 bytes for a single
+slot with six arenas. The previous five-arena slot reserved 5,424.
+Three ordered partitions now occupy one word arena. The separate drain
+arena still preserves an earlier result across a partial allocation
+failure. The size function now requests 4,368 bytes. The adapter
+does not change the Rust counting allocator. It materializes the
+borrowed modal slice from complete K rows after each show or close,
+including command effects. The data group still filters carried ids.
+The host still owns the Rust graph, all nonnumeric payloads and the
+unported journal and command installation paths.
+
+The new trace inserts a journal line and edits modal order while commands
+are queued. After each drain it compares every journal line and modal
+as well as kept and drained commands. Insertion near the beginning of
+the arena can move later rows. The modal-only benchmark does not
+measure that cost. The updated nine pairs matched checksums, median
+K/Rust 2.20 and median peak RSS 3,840 KiB for each. The earlier run is
+in baseline.before-compact.json.

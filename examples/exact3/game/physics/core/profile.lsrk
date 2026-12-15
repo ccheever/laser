@@ -120,3 +120,31 @@ pub fn pc_accounted(profile: PcProfile, data: Slice[u64]) -> PcTime:
 		if i>=25: at=119+%(i-%25)*%8
 		total=pc_time_add(a: total, b: PcTime(lo: data[at], hi: data[at+%1]))
 	return total
+
+// Begin, record, relax, narrow. The host supplies clock samples to
+// the corresponding completion operation and lends the storage asked for.
+pub fn pc_profile_request(p: PcProfile, op, name_bytes: u32) -> PcProfileRequest:
+	var words=115+8*p.stages
+	var bytes=p.bytes
+	if op==1:
+		words+=8
+		bytes+=name_bytes
+	if op==2:
+		words+=16
+		bytes+=12
+	return PcProfileRequest(sample: op!=0, words:, bytes:)
+
+// Print actions carry a borrowed row offset and the next cursor.
+// No reference to the host's mutable directory escapes this call.
+pub fn pc_profile_line(p: PcProfile, data: Slice[u64], cursor: u32) -> PcPrint:
+	facets no_gc, fuel
+	if cursor<p.stages:
+		let at=115+cursor*8
+		let a=as_u32(data[at])
+		return PcPrint(tag: 1, next: cursor+1, at:, a:, b: a+as_u32(data[at+1]))
+	let i=cursor-p.stages
+	for k in 0..<25:
+		if k>=i and data[k*4+3]!=0:
+			return PcPrint(tag: 2, next: p.stages+k+1, at: k*4, a: k/5, b: k%5)
+	if i<=25: return PcPrint(tag: 3, next: p.stages+26, at: 100, a: 105, b: 110)
+	return PcPrint(tag: 4, next: 0, at: 0, a: 0, b: 0)

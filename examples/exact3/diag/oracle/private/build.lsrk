@@ -30,3 +30,14 @@ pub fn test_dg_blanks() -> bool:
 	if dg_id(b: b".a.", a:) or dg_id(b: b"a.B", a:) or dg_id(b: b"ab.", a:): return false
 	if dg_id(b: b".ab", a:) or dg_id(b: b"abc", a:): return false
 	return dg_id(b: b"a..", a:)
+
+pub fn test_dg_bad_build_fields() -> bool:
+	facets no_gc, fuel
+	let bytes=b" \xff "
+	if dg_trimmed(bytes)!=3: return false
+	var t: FixedArray[u64,64]=fixed_new()
+	t[19]=32
+	t[32]=2
+	t[33]=dg_span(lo: 0, hi: 1)
+	t[34]=17
+	return dg_text(t: t.as_slice(), b: b"k", n: 16, key: b"k")==0
