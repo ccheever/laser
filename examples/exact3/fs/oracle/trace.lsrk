@@ -179,3 +179,31 @@ pub fn test_efs_private_transfer_faults() -> bool:
 				break
 		if action!=9: return false
 	return true
+
+fn efs_growth_case(length: u32,handle: u64) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,20]=fixed_new()
+	let n=efs_capacity(words: 0)
+	if n!=2 or efs_capacity(words: 2)!=4 or efs_capacity(words: 2147483648)!=0: return false
+	var index: u32=0
+	for i in 0..<length:
+		index=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return index>=2 and slots[index]==handle and efs_lock_count(slots.as_slice())==length
+
+fn efs_stream_case(size: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	state[1]=size
+	var event: u32=0
+	for i in 0..<4:
+		var err: u32=0
+		if i==1: err=13
+		var used: u32=0
+		if i==2: used=3
+		let input=b"abc"
+		event=efs_stream(edit state: state.as_mut_slice(),event:,err:,bytes: input.take(used),edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice())
+		if i<3 and (event!=1 or state[2]!=262144): return false
+	return event==2 and gr_eq(a: h.as_slice().take(state[2]),b: expected)

@@ -10,7 +10,7 @@ import subprocess as sp
 import sys
 import tempfile
 
-from audit import audit
+from audit import audit, joined
 s = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ.get("RUST_TREE",".")).resolve()
 laser = os.environ["LASER"]
@@ -170,7 +170,7 @@ def focused(program, roots):
 
 def check():
     global phase, libs
-    body = "\n".join(Path(f).read_text().expandtabs(2) for f in Path("order").read_text().split())
+    body = joined()
     (s/"efs.lsrk").write_text(body)
     report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     report["audit"]=audit(body)

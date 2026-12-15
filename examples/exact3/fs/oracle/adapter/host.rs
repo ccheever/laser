@@ -153,29 +153,33 @@ pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
         buf.truncate(n as usize);
         return Err(String::from_utf8(buf).unwrap());
     }
-    let mut block = vec![0; 256 << 10];
+    let mut state = [0, size, 0, 0];
     let (mut h, mut wide, mut text) = ([0; 26], [0; 25], [0; 128]);
-    let mut flags = 1;
+    let mut event = efs_stream(&mut state, 0, 0, b"", &mut h, &mut wide, &mut text).unwrap();
+    let mut block = vec![0; state[2] as usize];
     loop {
         let read = f.read(&mut block);
-        let err = read
-            .as_ref()
-            .err()
-            .map_or(0, |e| if code(e) == 13 { 13 } else { 9 });
+        let err = read.as_ref().err().map_or(0, |e| code(e).max(1));
         let n = read.as_ref().copied().unwrap_or_default();
-        match efs_hash_next(err, n as u64).unwrap() {
+        event = efs_stream(
+            &mut state,
+            event,
+            err,
+            &block[..n],
+            &mut h,
+            &mut wide,
+            &mut text,
+        )
+        .unwrap();
+        match event {
             1 => continue,
-            2 => flags |= 2,
-            3 => return Err(read.unwrap_err().to_string()),
-            _ => {}
+            2 => return Ok(String::from_utf8(text[..state[2] as usize].to_vec()).unwrap()),
+            _ => {
+                return Err(read
+                    .err()
+                    .map_or_else(|| "digest refused".into(), |e| e.to_string()))
+            }
         }
-        if !efs_digest(size, flags, &block[..n], &mut h, &mut wide, &mut text).unwrap() {
-            return Err("digest refused".into());
-        }
-        if flags & 2 != 0 {
-            return Ok(String::from_utf8(text[..size as usize * 2].to_vec()).unwrap());
-        }
-        flags = 0;
     }
 }
 fn names(source: &Parent, limit: u64) -> Answer<FsResult> {

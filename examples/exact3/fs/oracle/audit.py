@@ -5,6 +5,16 @@ from pathlib import Path
 
 BUILTINS=set("as_u32 as_u64 as_u8 as_i32 as_i64 as_slice as_mut_slice fixed_new read_u32_le read_u64_le tail tail_mut take".split())
 
+def joined():
+    parts=[]
+    for name in Path("order").read_text().split():
+        part=Path(name).read_text()
+        if name.endswith("/number.lsrk"):
+            # Only the integral API, no decimal floating point tables.
+            part=part[part.index("pub fn base_integer"):part.index("// Compare numerator plus")]
+        parts.append(part.expandtabs(2))
+    return "\n".join(parts)
+
 def audit(source):
     text=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*',lambda m:'b""' if m[0].startswith('b') else '',source)
     names=Counter(re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)",text,re.M))
@@ -22,4 +32,4 @@ def audit(source):
     return dict(symbols=len(names),max_local_array_bytes=largest,unresolved=0,duplicates=0)
 
 if __name__=="__main__":
-    print(audit("\n".join(Path(f).read_text() for f in Path("order").read_text().split())))
+    print(audit(joined()))

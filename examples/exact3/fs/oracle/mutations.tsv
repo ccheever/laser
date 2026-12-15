@@ -44,7 +44,7 @@ sort	UTF8 order	base_compare(a:,b:)<0	base_compare(a:,b:)>0
 names	name delimiter	if used>0:	if used>1 and used<3:
 tree	directory completion	if count==0: next=4	if count==0: next=7
 direct	direct arity	if op>18 or (efs_second(op) and not has)	if op>18 or (efs_second(op) and has)
-handle	decimal handle	as_u8(rest%10+48)	as_u8(rest%10+49)
+handle	decimal handle	base_digits(bits: id,	base_digits(bits: id+1,
 unlockmsg	missing lock	b"unlock: no lock "	b"unlock: missing lock "
 displaydoc	document display	b"document Io"	b"document IO"
 doc_action	document operation cutoff	if op>7 and op!=9: return 109	if op>11 and op!=9: return 109
@@ -62,3 +62,8 @@ source	invalid published leaf	if not gr_utf8(leaf) or gr_eq	if not gr_utf8(leaf)
 transfer	publish second sync	if event==3 and err==2:	if event==3 and err==4:
 create	no-follow ancestor	else if op!=5 and state[3]==0:	else if op!=5 and state[3]==2:
 create	component cursor	let span=efs_walk(s: path,cursor: state[2])	let span=efs_walk(s: path,cursor: 0)
+growth	loan capacity	return words*2	return words+1
+take	lock number	s.take(b).tail(a),is_signed: false,edit dst:)==0	s.take(b).tail(a),is_signed: false,edit dst:)!=0
+lock	interrupted flock	code==4 or code==13	code==4
+stream	stream chunk	state[2]=262144	state[2]=65536
+stream	interrupted read	if err==13: return 1	if err==14: return 1

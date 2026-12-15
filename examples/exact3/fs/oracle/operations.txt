@@ -588,3 +588,96 @@ pub fn test_efs_span_4() -> bool:
 	var span: FixedArray[u32,3]=fixed_new()
 	if efs_publish_source(path:,edit span: span.as_mut_slice())!=0: return false
 	return gr_eq(a: path.take(span[2]).tail(span[1]),b: b"\x78") and gr_eq(a: path.take(span[0]),b: b"\x2f")
+pub fn test_efs_stream_256() -> bool:
+	facets no_gc, fuel
+	return efs_stream_case(size: 32,expected: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+pub fn test_efs_stream_384() -> bool:
+	facets no_gc, fuel
+	return efs_stream_case(size: 48,expected: b"cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7")
+pub fn test_efs_stream_512() -> bool:
+	facets no_gc, fuel
+	return efs_stream_case(size: 64,expected: b"ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+pub fn test_efs_growth_0() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 1,handle: 1)
+pub fn test_efs_growth_1() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 2,handle: 2)
+pub fn test_efs_growth_2() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 3,handle: 3)
+pub fn test_efs_growth_3() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 4,handle: 4)
+pub fn test_efs_growth_4() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 5,handle: 5)
+pub fn test_efs_growth_5() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 6,handle: 6)
+pub fn test_efs_growth_6() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 7,handle: 7)
+pub fn test_efs_growth_7() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 8,handle: 8)
+pub fn test_efs_growth_8() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 9,handle: 9)
+pub fn test_efs_growth_9() -> bool:
+	facets no_gc, fuel
+	return efs_growth_case(length: 10,handle: 10)
+pub fn test_efs_take_0() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x30")>=2)==false and efs_lock_count(slots.as_slice())==10
+pub fn test_efs_take_1() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2b\x31")>=2)==true and efs_lock_count(slots.as_slice())==9
+pub fn test_efs_take_2() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x31")>=2)==true and efs_lock_count(slots.as_slice())==9
+pub fn test_efs_take_3() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x20\x32")>=2)==false and efs_lock_count(slots.as_slice())==10
+pub fn test_efs_take_4() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x36")>=2)==false and efs_lock_count(slots.as_slice())==10
+pub fn test_efs_take_5() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2d\x32")>=2)==false and efs_lock_count(slots.as_slice())==10
+pub fn test_efs_take_6() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x31\x30")>=2)==true and efs_lock_count(slots.as_slice())==9
+pub fn test_efs_take_7() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x30\x33")>=2)==true and efs_lock_count(slots.as_slice())==9
+pub fn test_efs_take_8() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,12]=fixed_new()
+	for j in 0..<10:
+		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2b")>=2)==false and efs_lock_count(slots.as_slice())==10

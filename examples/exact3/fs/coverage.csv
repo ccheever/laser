@@ -7,7 +7,7 @@ fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles.
 fs/src/documents.rs,417,src,partial,2,documents.lsrk,Lease actions redaction and location identity. Host retains lease data descriptors and provider guard
 fs/src/fs.rs,1023,src,partial,2,fs.lsrk,Direct requests admission normalization reach bounded reads and directory budgets. Host retains buffers and link walk loop
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Platform-specific Windows handles. No NT test host
-fs/src/fs_more.rs,244,src,partial,2,fs_more.lsrk,Digest session locks handle text and modes. Host grows storage and retains file mutex and clock
+fs/src/fs_more.rs,244,src,complete,2,fs_more.lsrk + fs.lsrk + vendor/base/002/number.lsrk,K directs flock clock sleep slot growth streaming SHA and extended operation requests. Host loans files and storage
 fs/src/fs_roots.rs,466,src,partial,2,fs_roots.lsrk,Resolver paths and sticky guard decisions. Rust retains resolver closure and protected identity storage
 fs/src/lib.rs,144,src,partial,2,lib.lsrk,Error rendering and gr_permits for nine families. Adapter marshals enum layouts and host entropy
 fs/src/windows_directory.rs,693,src,untouched,0,,Platform-specific Windows handles. No NT test host

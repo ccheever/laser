@@ -1111,6 +1111,10 @@ pub fn test_efs_lock() -> bool:
 	let i=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	if i<2 or slots[i]!=1: return false
 	if efs_wait(completion: 1,elapsed: 0,timeout: 0)!=5: return false
+	if efs_acquire(event: 1,code: 4,elapsed: 0,timeout: 0)!=2: return false
+	if efs_acquire(event: 1,code: 13,elapsed: 0,timeout: 0)!=2: return false
+	if efs_acquire(event: 2,code: 0,elapsed: 1,timeout: 2)!=20: return false
+	if efs_acquire(event: 1,code: 9,elapsed: 0,timeout: 0)!=9: return false
 	if (efs_locks(edit slots: other.as_mut_slice(),command: 1,handle: b"1")==0)!=true: return false
 	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=i: return false
 	let j=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")

@@ -58,6 +58,7 @@ fn main() {
     grant::custom();
     fixtures::cases(source);
     paths::publication();
+    more::completions();
 }
 
 #[cfg(not(bench))]
