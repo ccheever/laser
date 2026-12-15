@@ -57,3 +57,18 @@ alpha-places	byte/255.0*scale	byte/254.0*scale
 wide-link	if not linked or color_is_hdr	if linked or color_is_hdr
 to-p3	let out_pixel=color_srgb8_to_p3(c)	let out_pixel=color_p3_8_to_srgb(c)
 to-srgb	let converted=color_p3_8_to_srgb(c)	let converted=color_srgb8_to_p3(c)
+list-version	this host reads 1	this host reads 2
+list-name	b"unknown opcode "	b"unknown op "
+list-count	b" operands"	b" operand"
+list-object	 before it was created	 after it was created
+list-index	offsets[count]=bad	offsets[count]=bad+1
+list-arity	if a==255 or dst.len==0	if a==254 or dst.len==0
+list-display	b"malformed canvas list: "	b"malformed list: "
+list-scalar	dst[n]=u32_to_f64(as_u32(pair))	dst[n]=u32_to_f64(0)
+layout-lines	i+1>=lines	i+1>lines
+layout-bytes	used+length>bytes	used+length>=bytes
+layout-round	mode: 3,frac: 3	mode: 3,frac: 2
+layout-escape	return lo%2==1	return lo%2==0
+layout-pixels	 pixels)	 px)
+writer-ops	((count+1)<<32)	((count+2)<<32)
+writer-capacity	if requested<8: return 8	if requested<8: return 7

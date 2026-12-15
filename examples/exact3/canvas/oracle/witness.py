@@ -11,7 +11,11 @@ import os
 
 families = {
     'scan': 'text-scan magic',
-    'list': 'operand-limit object',
+    'list': 'operand-limit object list-version list-name list-count list-object list-index',
+    'opcode': 'list-arity',
+    'malformed': 'list-display',
+    'scalars': 'list-scalar',
+    'layout': 'layout-lines layout-bytes layout-round layout-escape layout-pixels',
     'write': 'append',
     'base64': 'padding',
     'reply': 'surrogate pair array frame',

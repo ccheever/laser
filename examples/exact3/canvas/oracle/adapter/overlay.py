@@ -8,17 +8,24 @@ def replace(start,end,body):
     global s
     at=s.index(start)
     s=s[:at]+body+s[s.index(end,at):]
+s=s.replace("use exact_num::{Fixed, Shortest};","")
+s=s.replace("bytes.clamp(HEADER, SEAL_BYTES)", "ffi::canvas_writer_capacity(bytes as u64).unwrap() as usize")
 replace("bytes.extend_from_slice(&MAGIC", "Writer { bytes", """bytes.resize(8, 0);
         assert_eq!(port_canvas::ffi::canvas_writer_new(&mut bytes).unwrap(), 8);
         """)
 replace("self.bytes.reserve(8", "self.ops += 1", """let values: Vec<_> = operands.iter().map(|v| v.to_bits()).collect();
         let at = self.bytes.len();
         self.bytes.resize(at + 8 + 8 * values.len(), 0);
-        let end = port_canvas::ffi::canvas_writer_op(&mut self.bytes, at.try_into().unwrap(), op as u32, &values).unwrap();
-        assert_eq!(end as usize, self.bytes.len());
+        let state=((self.ops as u64)<<32)|at as u64;
+        let result=ffi::canvas_writer_push(&mut self.bytes,state,op as u32,&values).unwrap();
+        assert_eq!(result as u32 as usize,self.bytes.len());
+        self.ops=(result>>32) as usize;
         """)
-replace("pub fn draws_text(", "\n}", """pub fn draws_text(bytes: &[u8]) -> bool {
-    port_canvas::ffi::canvas_draws_text(bytes).unwrap()""")
+s=s.replace("self.ops += 1;","")
+replace("/// A string as list operands", "/// Appends records", "")
+replace("impl std::fmt::Display for Malformed", "#[cfg(test)]",Path(__file__).with_name("list.rs").read_text()+"\n")
+replace("        f64::from_le_bytes(self.raw", "\n    }", """        assert!(i<self.len());
+        f64::from_bits(ffi::canvas_record_word(self.raw,i as u32).unwrap())""")
 p.write_text(s)
 p.with_name("outline.rs").write_text(Path(__file__).with_name("outline.rs").read_text())
 p=p.with_name("font.rs")
@@ -29,7 +36,7 @@ s=s[:s.rindex("}",0,s.index("#[cfg(test)]"))+1]+"\n"+s[s.index("#[cfg(test)]"):]
 replace("impl Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
 p.write_text(s)
 p=p.with_name("geom.rs")
-s=p.read_text()
+s=p.read_text().replace("use std::f64::consts::{FRAC_PI_2, TAU};", "#[cfg(test)] use std::f64::consts::{FRAC_PI_2, TAU};")
 replace("    /// "+chr(96)+"self × m", "    /// The six list operands.", "")
 replace("/// The end angle Chrome", "/// One "+chr(96)+"roundRect", "")
 # Preserve the radius type and the complete cfg(test) section.

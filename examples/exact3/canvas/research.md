@@ -139,10 +139,8 @@ The harvest covers every alpha byte and both directions of pixel
 conversion in addition to the 2,056 cases from the previous run.
 Host and context allocation, pattern IDs, per-handle identity, cross-list
 persistence, fonts supplied by an external engine and arbitrary chains
-of object calls are outside the standalone numeric recorder. List errors
-compare categories, with IDs through the last successful operation.
-The human-readable record description and all error strings are still
-missing. Independent library builds passed without the reference tree.
+of object calls are outside the standalone numeric recorder. The first list comparison
+checked error categories and the IDs published at each refusal. Independent library builds passed without the reference tree.
 
 One run of `./check.sh bench` scanned the same resident list of 64 lines
 followed by StrokeText. Both processes asserted 100,000 true answers.
@@ -156,3 +154,27 @@ rust peak RSS 2140 KiB
 k 100000 calls 15235077 ns
 k peak RSS 2240 KiB
 ```
+
+## List publication and layout
+
+After the color integration, 2,588 vectors ran in 221 tests per arm,
+59 mutations failed, and the original 26 + 32 Rust tests passed.
+The next revision keeps the category oracle and adds exact message
+bytes for both semantic checks and structural decoding. The checks also
+compare object IDs and every record boundary. The Rust overlay borrows
+the accepted spans and uses K at runtime for scalar extraction, writer
+publication, validation, indexing, text conversion and description.
+The Rust enum declaration, iterator facade, backing Vec and the getters
+on it remain. The row stays partial. K flags invalid writer arity as a
+refusal where a Rust debug writer asserts its caller invariant.
+
+The layout implementation uses num's fixed and shortest formatting.
+The Unicode 18 table stores the toggle points of the scalar escape
+property. It was generated once using the installed Rust toolchain.
+For supplementary inputs the oracle includes 32 seeded strings with
+16 random scalar candidates each. It also tests control characters,
+quotes, a combining character, invalid Unicode values, positive and
+negative infinity, negative zero, sub-millidecimal numbers and the
+largest finite binary64. Truncation follows the original line budget,
+including the reserved last line. Empty output and the malformed-list
+marker have separate vectors.
