@@ -41,7 +41,7 @@ fn effect(
                 }
                 r as i64
             }
-            6 => libc::mkdirat(fd, path(a), q.b) as i64,
+            6 => libc::mkdirat(fd, path(a), q.b as libc::mode_t) as i64,
             7 => libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) as i64,
             8 => libc::read(fd, bytes[a..a + b].as_mut_ptr().cast(), b) as i64,
             9 => libc::unlinkat(fd, path(a), b as i32) as i64,

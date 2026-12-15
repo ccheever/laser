@@ -32,7 +32,7 @@ def run(rung, name, args, cwd=Path(".")):
     for k in ("cwd", "command"):
         entry[k] = entry[k].replace(str(s), "$TMPDIR").replace(laser, "$LASER")
     path = s / f"check-{name}.log"
-    print("running", name, flush=True)
+    print(f"running {name}", flush=True)
     with path.open("w") as log:
         proc = subprocess.run(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
     entry.update(exit=proc.returncode, log=path.name)
@@ -51,7 +51,7 @@ def run(rung, name, args, cwd=Path(".")):
         ("wasm_sites", r"LEAN \d+/(\d+)"),
         ("seeded", r"(\d+) kmutate faults,"),
         ("refused", r"kmutate faults, (\d+) refused"),
-        ("equivalent", r"refused, (\d+) survived"),
+        ("survived", r"refused, (\d+) survived"),
         ("snapshot", r"files match (\d+)"),
         ("vectors", r"(\d+) native vectors matched"),
         ("tests", r"(\d+)/\d+ passed \(Native"),
@@ -113,11 +113,11 @@ if not build["exit"] and not harvest["exit"]:
             failed.append("incomplete replay")
         run(2, "mutations", ["python3", "oracle/mutate.py"])
     adapter = stage(3, "integrate")
-    if not adapter["exit"]:
+    if not adapter["exit"] and reference.get("passed") and adapter.get("passed"):
         adapter.update(original_tests=reference.get("passed"),
                        extra_api_tests=adapter["passed"] - reference["passed"],
                        matched_direct_observations=harvest["direct_observations"])
-        if not reference.get("passed") or adapter["passed"] <= reference["passed"]:
+        if adapter["passed"] <= reference["passed"]:
             failed.append("incomplete integration")
         run(3, "bypass", ["python3", "-u", "oracle/bypass.py"])
         dep = run(3, "contract", ["cargo", "test", "--offline", "--locked", "-p", "contract",
@@ -127,6 +127,8 @@ if not build["exit"] and not harvest["exit"]:
             new = set(dep.get("failures", [])) - set(stock.get("failures", []))
             evidence["dependent_delta"] = dict(only_in_adapter=sorted(new),
                 only_in_stock=sorted(set(stock.get("failures", [])) - set(dep.get("failures", []))))
+    elif not adapter["exit"]:
+        failed.append("incomplete integration")
     faults.result()
     pool.shutdown()
 if pin_path and pin_path.exists() and pin != pin_path.read_text().strip():
