@@ -254,6 +254,26 @@ fn generated_urls() {
     let mut refused = 0;
     let mut domain = [0; 4096];
     let mut key = [0; 4110];
+    let allowed = [
+        "https://[::1]",
+        "http://127.0.0.1",
+        "wss://api.example.test",
+    ];
+    let actor = crate::IbexActorRuntime::new(
+        crate::EngineConfig::default(),
+        7,
+        exact_js_api::ExecutionMode::StatefulActor,
+        allowed.map(String::from),
+    )
+    .unwrap();
+    let mut records = [0u8; 256];
+    let mut used = 0;
+    for input in allowed {
+        let n = k::ibx_origin(input.as_bytes(), &mut domain, &mut key).unwrap() as usize;
+        used = k::ibx_insert_origin(&mut records, used, &key[..n]).unwrap();
+        assert!(used != 0);
+    }
+    let mut hits = 0;
     let schemes = [
         "http", "https", "WS", "wss", "ftp", "ht+tps", "file", "hTtP",
     ];
@@ -312,6 +332,26 @@ fn generated_urls() {
             "origin {i}: {url:?} {:?}",
             String::from_utf8_lossy(&key[..n])
         );
+        let expected_gate = match actor.check_origin_grant(&url) {
+            Ok(()) => {
+                hits += 1;
+                0
+            }
+            Err(RuntimeFault::BadArguments { detail }) => {
+                assert_eq!(detail, format!("invalid URL origin: {url}"));
+                3
+            }
+            Err(RuntimeFault::ForbiddenGlobal { name }) => {
+                assert_eq!(name, format!("fetch({expected})"));
+                1
+            }
+            other => panic!("origin {i} {url:?} {other:?}"),
+        };
+        assert_eq!(
+            expected_gate,
+            k::ibx_grant(0, &records[..used as usize], &key[..n]).unwrap(),
+            "grant {i} {url:?}"
+        );
         if n == 0 {
             refused += 1;
         } else {
@@ -319,6 +359,8 @@ fn generated_urls() {
         }
     }
     report("origin", accepted, refused);
+    assert!(hits > 0 && hits < N);
+    println!("IBX_ORIGIN_GRANTS {hits} {}", N - hits);
 }
 
 #[test]
