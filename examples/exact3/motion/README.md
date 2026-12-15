@@ -2,9 +2,11 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9143 lines of harness and 6147 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9170 lines of harness and 6147 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 ## Replay
+
+The default invocation repeats every mutation. For interrupted development runs, `./check.sh resume` can reuse a previously rejected standalone mutant only when its complete joined K file (including its replay vectors), command, host, pins, compiler, verifier and LLVM tool hashes match. The report names reused cases and their scratch keys. This option always regenerates the oracle, verifies the library, replays the clean joined tests, builds wasm32 and runs both integrated suites.
 
 The checker recreates a four-package workspace with the original source trees, package metadata, release profile and pinned libm checksum. Cargo uses `--offline --locked`. The full workspace attempted to fetch an unrelated Git dependency offline. The test runner links the checked K library through generated bindings in the integrated workspace only. The original workspace and stock oracle stay unchanged.
 
