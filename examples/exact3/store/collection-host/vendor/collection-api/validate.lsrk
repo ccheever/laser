@@ -1,0 +1,151 @@
+fn ca_validate_page(edit h: Slice[u64], d, c, page: u32) -> u32:
+	let ticket=as_u32(h[page])
+	if h[ticket+2]!=h[c]: return ca_fail(edit h:, code: CA_PAGE)
+	if ca_bound(edit h:, d:, source: as_u32(h[ticket+1]), id: as_u32(h[c]))==0: return 0
+	let span=as_u32(h[ticket+3])
+	let bounds=ca_span(edit h:, c:, span:)
+	if bounds==0: return 0
+	let rows=as_u32(h[page+2])
+	let count=as_u32(h[rows])
+	let seen=ca_vec(edit h:, n: count)
+	if seen==0: return 0
+	for i in 0..<count:
+		let pos=ca_position(edit h:, c:, row: as_u32(h[rows+1+i]))
+		if pos==0: return 0
+		if not ca_starts(h:, v: as_u32(h[pos]), prefix: as_u32(h[span])): return ca_fail(edit h:, code: CA_PAGE)
+		let k=ca_position_key(edit h:, c:, pos:)
+		if k==0: return 0
+		if ca_cmp(h:, a: as_u32(h[bounds]), b: k)>0 or ca_cmp(h:, a: k, b: as_u32(h[bounds+1]))>=0: return ca_fail(edit h:, code: CA_PAGE)
+		let id=ca_key(edit h:, c:, key: as_u32(h[pos+1]))
+		if id==0: return 0
+		for j in 0..<i:
+			if ca_cmp(h:, a: id, b: as_u32(h[seen+1+j]))==0: return ca_fail(edit h:, code: CA_PAGE)
+		h[seen+1+i]=as_u64(id)
+	return 1
+
+fn ca_validate_delta(edit h: Slice[u64], d, p: u32) -> u32:
+	let c=ca_collection(edit h:, d:, id: as_u32(h[p]))
+	if c==0: return 0
+	let op=as_u32(h[p+1])
+	let item=as_u32(h[op+1])
+	if h[op]==0:
+		let pos=ca_position(edit h:, c:, row: item)
+		if pos==0: return 0
+		return ca_position_key(edit h:, c:, pos:)
+	if h[op]==1: return ca_key(edit h:, c:, key: item)
+	if h[op]==2: return ca_validate_page(edit h:, d:, c:, page: item)
+	return ca_span(edit h:, c:, span: as_u32(h[item]))
+
+fn ca_located(edit h: Slice[u64], c, at, prefix: u32) -> u32:
+	let identity=as_u32(h[at])
+	if h[identity]!=h[c]: return ca_fail(edit h:, code: CA_COLLECTION)
+	let pos=as_u32(h[at+1])
+	if not ca_starts(h:, v: as_u32(h[pos]), prefix:) or not ca_key_same(h:, a: as_u32(h[identity+1]), b: as_u32(h[pos+1])): return ca_fail(edit h:, code: CA_PROJECTION)
+	return ca_position_key(edit h:, c:, pos:)
+
+fn ca_presented(edit h: Slice[u64], c, item, prefix: u32) -> u32:
+	let at=as_u32(h[item])
+	if ca_located(edit h:, c:, at:, prefix:)==0: return 0
+	let pos=ca_position(edit h:, c:, row: as_u32(h[item+1]))
+	if pos==0: return 0
+	let expected=as_u32(h[at+1])
+	for i in 0..<2:
+		if not ca_key_same(h:, a: as_u32(h[pos+i]), b: as_u32(h[expected+i])): return ca_fail(edit h:, code: CA_PROJECTION)
+	return 1
+
+fn ca_validate_receipt(edit h: Slice[u64], d, p: u32) -> u32:
+	let c=ca_collection(edit h:, d:, id: as_u32(h[p+6]))
+	if c==0: return 0
+	let prefix=as_u32(h[p+7])
+	for i in 0..<2:
+		let edge=as_u32(h[p+9+i])
+		if ca_cut_key(edit h:, c:, prefix:, cut: as_u32(h[edge+1]))==0: return 0
+	let anchor=as_u32(h[p+8])
+	if h[anchor]!=0:
+		if ca_located(edit h:, c:, at: as_u32(h[anchor+1]), prefix:)==0: return 0
+	let changes=as_u32(h[p+11])
+	let items=as_u32(h[changes+1])
+	let n=as_u32(h[items])
+	for i in 0..<n:
+		let item=as_u32(h[items+1+i])
+		if h[changes]==0:
+			if ca_presented(edit h:, c:, item:, prefix:)==0: return 0
+		else:
+			let op=as_u32(h[item+1])
+			if h[item]==1:
+				let id=as_u32(h[op+1])
+				if h[id]!=h[c]: return ca_fail(edit h:, code: CA_COLLECTION)
+				if ca_key(edit h:, c:, key: as_u32(h[id+1]))==0: return 0
+			else:
+				if h[item]==2:
+					if ca_located(edit h:, c:, at: as_u32(h[op+2]), prefix:)==0: return 0
+				else:
+					if ca_presented(edit h:, c:, item: as_u32(h[op+1]), prefix:)==0: return 0
+	return 1
+
+fn ca_validate(edit h: Slice[u64], d, tag, p: u32) -> u32:
+	if tag==1:
+		let source=as_u32(h[p])
+		if ca_named(h:, list: as_u32(h[d]), id: source)==0: return ca_fail(edit h:, code: CA_SOURCE)
+		let deltas=as_u32(h[p+4])
+		let n=as_u32(h[deltas])
+		for i in 0..<n:
+			let delta=as_u32(h[deltas+1+i])
+			if ca_bound(edit h:, d:, source:, id: as_u32(h[delta]))==0: return 0
+			if ca_validate_delta(edit h:, d:, p: delta)==0: return 0
+			let op=as_u32(h[delta+1])
+			if h[op]==2:
+				let page=as_u32(h[op+1])
+				let ticket=as_u32(h[page])
+				if h[ticket+1]!=h[p]: return ca_fail(edit h:, code: CA_PAGE)
+		return 1
+	if tag==2: return ca_validate_delta(edit h:, d:, p:)
+	if tag==3:
+		let c=ca_bound(edit h:, d:, source: as_u32(h[p+1]), id: as_u32(h[p+2]))
+		if c==0: return 0
+		return ca_span(edit h:, c:, span: as_u32(h[p+3]))
+	if tag==4:
+		if h[p]!=2: return 1
+		let at=as_u32(h[p+1])
+		let c=ca_collection(edit h:, d:, id: as_u32(h[as_u32(h[at])]))
+		if c==0: return 0
+		return ca_located(edit h:, c:, at:, prefix: 0)
+	if tag==5:
+		let c=ca_collection(edit h:, d:, id: as_u32(h[p]))
+		if c==0: return 0
+		let prefix=as_u32(h[p+1])
+		if ca_prefix_key(edit h:, c:, prefix:)==0: return 0
+		let anchor=as_u32(h[p+2])
+		if h[anchor]!=2: return 1
+		return ca_located(edit h:, c:, at: as_u32(h[anchor+1]), prefix:)
+	if tag==8: return ca_validate_receipt(edit h:, d:, p:)
+	if tag<1 or tag>10: return ca_fail(edit h:, code: CA_TAG)
+	return 1
+
+fn ca_valid_record(edit h: Slice[u64], d, tag, p: u32) -> bool:
+	let mark=h[0]
+	let ok=ca_validate(edit h:, d:, tag:, p:)
+	h[0]=mark
+	return ok!=0
+
+fn ca_decode(edit h: Slice[u64], d, tag: u32, s: Slice[u8]) -> u32:
+	let mark=h[0]
+	let p=ca_decode_structure(edit h:, s:, tag:)
+	if p!=0 and ca_valid_record(edit h:, d:, tag:, p:): return p
+	h[0]=mark
+	return 0
+
+fn ca_encode(edit h: Slice[u64], d, tag, p: u32, edit dst: Slice[u8]) -> u64:
+	if not ca_valid_record(edit h:, d:, tag:, p:): return h[1]
+	var w=CaWriter(pos: 0, error: 0)
+	if not ca_packet(h:, tag:, p:, edit dst:, edit w:): return as_u64(w.error)
+	return as_u64(w.pos)<<32
+
+@export_abi
+fn ca_checked(spec: Slice[u32], s: Slice[u8], tag: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> u64:
+	if not ca_init(edit h:): return 13
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return h[1]
+	let p=ca_decode(edit h:, d:, tag:, s:)
+	if p==0: return h[1]
+	return ca_encode(edit h:, d:, tag:, p:, edit dst:)
