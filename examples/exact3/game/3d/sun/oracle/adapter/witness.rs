@@ -1,0 +1,40 @@
+// Test-only instrumentation. Log a successful native return once per
+// entry per named libtest thread. Workers with no test name earn no credit.
+fn g3_witness(entry: &'static str) {
+    use std::{cell::RefCell, collections::BTreeSet, io::Write};
+    std::thread_local! {
+        static SEEN: RefCell<BTreeSet<&'static str>> = RefCell::new(BTreeSet::new());
+    }
+    if !SEEN.with(|seen| seen.borrow_mut().insert(entry)) {
+        return;
+    }
+    let thread = std::thread::current();
+    let Some(test) = thread.name() else { return };
+    if entry == "g3_shadow_receiver_wgsl" {
+        if let Some(path) = std::env::var_os("G3_RECEIVER_TRACE") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if !matches!(
+        test.split("::").next(),
+        Some("shadow" | "shadow_quality" | "cover" | "cascades" | "seams")
+    ) {
+        return;
+    }
+    if let Some(path) = std::env::var_os("G3_TEST_TRACE") {
+        let row = format!("{test}\t{entry}\n");
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap()
+            .write_all(row.as_bytes())
+            .unwrap();
+    }
+}

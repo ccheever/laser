@@ -9,7 +9,7 @@ def exercise(run,work,src,flags):
     names=set()
     for sub in ('values','sun'):
         for p in (here.parent/sub).glob('*.lsrk'):
-            names.update(re.findall(r'@export_abi\s+pub fn (g3_\w+)\(',p.read_text()))
+            names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
     seen=set()
     def early(m):
         name=m[1]

@@ -112,6 +112,24 @@ def registry(entries):
     }''')
     return '\n'.join(code).replace('G3_LIST_NAME',label)+'\n'
 
+def witnessed(binding):
+    # Trace *after* the generated wrapper has checked the ABI status.
+    helper=(here.parents[1]/'sun/oracle/adapter/witness.rs').read_text()
+    def insert(m):
+        return m[0]+f'\n    crate::g3_witness("{m[1]}");'
+    result=re.sub(r'(?ms)^pub fn (g3_\w+)\((?:(?!\n\}).)*?LaserError::from_status\(st\)\?;',insert,binding)+helper
+    assert result.count('crate::g3_witness(')==len(re.findall(r'(?m)^pub fn g3_',binding))>0
+    return result
+
+def witnesses(debug,trace):
+    ok=set(re.findall(r'(?m)^test ((?:cascades|cover|seams|shadow|shadow_quality)::\w+)(?: - should panic)? \.\.\. ok$',debug))
+    hits={}
+    for line in trace.read_text().splitlines():
+        test,entry=line.split('\t')
+        hits.setdefault(test,set()).add(entry)
+    assert ok and ok==hits.keys(),(ok-hits.keys(),hits.keys()-ok)
+    return {key:sorted(hits[key]) for key in sorted(ok)}
+
 def prepare(run,work,tree):
     dest=work/'overlay'
     dest.mkdir()
@@ -125,7 +143,7 @@ def prepare(run,work,tree):
     # A separate dependency keeps generated unsafe FFI out of forbid(unsafe_code).
     bind=dest/'g3-native'
     bind.mkdir()
-    shutil.copy(binding,bind/'lib.rs')
+    (bind/'lib.rs').write_text(witnessed(binding.read_text()))
     shutil.copy(work/'libg3.a',bind)
     (bind/'Cargo.toml').write_text('''[package]
 name = "g3-native"
@@ -164,7 +182,7 @@ path = "lib.rs"
     run('./sun_constants')
     for name in ('cascade.rs','shadow_quality.rs'):
         shutil.copy(addition/name,src)
-    for sub in ['3d/tests','3d/examples','sky/tests','3d/src/text']:
+    for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     for p in (tree/'game/3d/src').rglob('*.rs'):
@@ -185,10 +203,13 @@ def integrate(run,work,tree):
         '-p','exact-game-3d','-p','exact-game-sky','--','--test-threads=2',cwd=game,merged=True)
     # shadow_quality.rs is compiled only with debug assertions. Exercise
     # every sun module in development as well as the full release workspace.
+    trace=work/'test-entries.tsv'
+    os.environ['G3_TEST_TRACE']=str(trace)
     debug=run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite','--',
         'cascades::','cover::','seams::','shadow::','shadow_quality::','--test-threads=2',
         cwd=game,merged=True)
-    del os.environ['G3_FIT_TRACE']
+    del os.environ['G3_TEST_TRACE'],os.environ['G3_FIT_TRACE']
+    entries=witnesses(debug,trace)
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
@@ -211,6 +232,20 @@ def integrate(run,work,tree):
     assert results and 'finishes_preserve_the_surface_pattern_and_inherited_light ... ok' in output
     assert 'seeded_crlf_keeps_the_same_shader_bytes ... ok' in output
     assert 'sky_and_vortex_validate_coexist_with_bloom_and_occlude_foreground ... ok' in output
+    # Both optional world producers import the public receiver generator.
+    dependents={}
+    for name in ('terrain','foliage'):
+        receiver=work/(name+'-receivers.txt')
+        os.environ['G3_RECEIVER_TRACE']=str(receiver)
+        log=run('cargo','test','--offline','--locked','--release','--no-fail-fast',
+            '-p','exact-game-'+name,'--','--test-threads=2',cwd=game,merged=True)
+        del os.environ['G3_RECEIVER_TRACE']
+        rows=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
+        assert rows and any(int(n)>0 for n,_ in rows)
+        tests=sorted(set(receiver.read_text().splitlines()))
+        assert tests and any('test '+t+' ... ok' in log for t in tests),name
+        dependents[name]=dict(programs=len(rows),passed=sum(int(n) for n,_ in rows),
+                               ignored=sum(int(n) for _,n in rows),receiver_tests=tests)
     # Re-run the very same wire harness against the integrated public API.
     # Use a separate example only after the unchanged package tests finish.
     shutil.copy(here.parent/'wire.rs',game/'3d/examples/g3_values_wire.rs')
@@ -218,8 +253,9 @@ def integrate(run,work,tree):
         '--example','g3_values_wire',cwd=game)
     for name in ['wire','metadata']:
         assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
-    return dict(profile='release', packages=counts,shader_check=shader_check,
-                sun_tests=len(sun_tests),sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
+    return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
+                sun_tests=len(sun_tests),sun_entries=entries,
+                sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),
                 programs=len(results), archive_sha256=hashlib.sha256((work/'libg3.a').read_bytes()).hexdigest())
