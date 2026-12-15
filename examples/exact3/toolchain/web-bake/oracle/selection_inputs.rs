@@ -6,7 +6,7 @@ mod k {
 }
 fn main() {
     let mut seed = 0xbabe21u32;
-    let mut counts = [0u32; 10];
+    let mut counts = [0u32; 12];
     let mut a = [0; 2048];
     let mut b = [0; 256];
     let mut spans = [0; 4];
@@ -125,6 +125,38 @@ fn main() {
         // Mutate the wire, including tags, lengths, depth and every
         // truncation point. The record and list consume two depth levels.
         use exact_plan::Value as V;
+        // Compare exactly the prefix that precedes the requested children.
+        let (kind, payload, text, value, children) = match i % 8 {
+            0 => (0, 0, "", V::Unit, 0),
+            1 => (1, (x >> 31) as u64, "", V::Bool(x >> 31 != 0), 0),
+            2 => (2, 0, "", V::NONE, 0),
+            3 => (3, 0, "", V::some(V::Unit), 1),
+            4 => {
+                let bits = ((x as u64) << 32) | x as u64;
+                (4, bits, "", V::Number(f64::from_bits(bits)), 0)
+            }
+            5 => (5, 0, name.as_str(), V::str(&name), 0),
+            kind => {
+                let n = x as usize % 11;
+                let items = vec![V::Unit; n];
+                let v = if kind == 6 {
+                    V::record(items)
+                } else {
+                    V::list(items)
+                };
+                (kind as u32, n as u64, "", v, n)
+            }
+        };
+        let wire = value.to_bytes();
+        let expected = &wire[..wire.len() - children];
+        let action = k::wb_wire(kind, payload, text.as_bytes(), &mut a[..expected.len()]).unwrap();
+        assert_eq!(
+            action,
+            ((children as u64) << 32) | expected.len() as u64,
+            "{value:?}"
+        );
+        assert_eq!(&a[..expected.len()], expected, "{value:?}");
+        counts[10] += 1;
         let mut input = V::record(vec![V::str(&name), V::list(vec![V::Unit])]).to_bytes();
         input.pop();
         match i % 12 {

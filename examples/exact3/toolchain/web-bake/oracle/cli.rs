@@ -118,6 +118,45 @@ fn main() {
         let reference = run(&stock, app, &target, &["plan", pkg], &input);
         let adapted = run(&k, app, &other, &["plan", pkg], &input);
         assert_eq!(&reference[..67], format!("\"{digest}\"\n").as_bytes());
+        if !dev {
+            if let Some(bin) = env::var_os("WB_PROBE") {
+                let observe = |skip: &str| {
+                    let mut child = Command::new(&bin)
+                        .current_dir(app)
+                        .env("CARGO_TARGET_DIR", &other)
+                        .env("SKIP", skip)
+                        .arg("plan")
+                        .arg(app)
+                        .arg(pkg)
+                        .stdin(Stdio::piped())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped())
+                        .spawn()
+                        .unwrap();
+                    child.stdin.take().unwrap().write_all(&input).unwrap();
+                    child.wait_with_output().unwrap()
+                };
+                let baseline = observe("");
+                assert!(baseline.status.success(), "{:?}", baseline);
+                assert_eq!(baseline.stdout, adapted);
+                let hooks = [
+                    "metadata",
+                    "export_type",
+                    "project",
+                    "build",
+                    "publish",
+                    "line",
+                ];
+                for hook in hooks {
+                    let output = observe(hook);
+                    assert!(
+                        !output.status.success() || output.stdout != adapted,
+                        "bypass survived {hook}"
+                    );
+                }
+                fs::write(work.join("bypasses"), hooks.join(" ")).unwrap();
+            }
+        }
         let artifacts = fs::read_dir(other.join("wasm32-unknown-unknown/release")).unwrap();
         let guest = artifacts
             .filter_map(Result::ok)

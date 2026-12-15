@@ -29,7 +29,7 @@ function run(mod, skip) {
 const reference = run(stock)
 assert.equal(reference.readDoubleLE(1), 3)
 assert.deepEqual(run(linked, 0), reference)
-const names = ['open', 'alloc', 'free', 'give', 'answer']
+const names = ['open', 'alloc', 'free', 'give', 'answer', 'wire']
 for (const [i,name] of names.entries()) {
     let got
     try { got = run(linked, i+1) } catch (e) {
@@ -38,4 +38,21 @@ for (const [i,name] of names.entries()) {
     }
     assert.notDeepEqual(got, reference, name)
 }
-console.log(JSON.stringify(names))
+// Errors across this Wasm ABI are traps. Use fresh instances so no
+// subsequent case depends on unwinding or on memory after a panic.
+const head = [7,2,0,0,0,2,0,0,0,0]
+const empty = [6,0,0,0,0]
+const bad = [
+    [], [3], [7,0,0,0,0], [...head,3], [...head,...empty,0],
+    [...head,6,1,0,0,0,8], [...head,6,1,0,0,0,...Array(63).fill(5),3],
+    [...head,6,1,0,0,0,2,1,0,0,0,255], [...head,...empty],
+]
+for (const input of bad) {
+    for (const mod of [stock, linked]) {
+        const e = new WebAssembly.Instance(mod).exports
+        const obj = e.open(), p = e.alloc(input.length)
+        new Uint8Array(e.memory.buffer, p, input.length).set(input)
+        assert.throws(() => e.answer(obj,p,input.length), WebAssembly.RuntimeError)
+    }
+}
+console.log(JSON.stringify({names, traps: bad.length}))
