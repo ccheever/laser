@@ -1,9 +1,9 @@
 from pathlib import Path
 import hashlib, re, shlex, json, os, platform, shutil, subprocess, sys
 
-root = Path.cwd()
+from module import joined
 env = os.environ
-laser = env['LASER']
+laser = str(Path(shutil.which(env['LASER'])).resolve())
 def pin(name,checkout):
     if env.get("KPORT"):
         value=(Path(env["KPORT"])/(name+"-pin")).read_text().strip()
@@ -12,20 +12,13 @@ def pin(name,checkout):
     assert re.fullmatch("[0-9a-f]{40}",value)
     return value
 
-compiler_dir=Path(laser).resolve().parent
+compiler_dir=Path(laser).parent
 compiler_pin=pin("compiler",compiler_dir)
-rust = Path(env['RUST_TREE']).resolve()
-tmp = Path(env['CARGO_TARGET_DIR']).resolve() / ('bgbench' if sys.argv[1:]==['bench'] else 'background')
+mode=sys.argv[1:]
+if mode not in ([], ['build'], ['bench']):
+    sys.exit('usage: check.sh [build|bench]')
+tmp = Path(env['CARGO_TARGET_DIR']).resolve() / ('background' + ('-'+mode[0] if mode else ''))
 tmp.mkdir(exist_ok=True, parents=True)
-tree = tmp / 'workspace'
-pkg = tree / 'modules/packages/background'
-if tree.exists(): shutil.rmtree(tree)
-shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
-(pkg/'examples').mkdir(exist_ok=True)
-shutil.copyfile('oracle/vectors.rs',pkg/'examples/bg_vectors.rs')
-(pkg/'examples/doors').mkdir(exist_ok=True)
-shutil.copyfile('oracle/doors.rs',pkg/'examples/doors/mod.rs')
-cargo = ['cargo','run','--offline','--locked','-q','-p','exact-pkg-background','--example','bg_vectors']
 def lit(s):
     return 'b"' + ''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in (s if isinstance(s,bytes) else s.encode())) + '"'
 
@@ -79,9 +72,7 @@ def tests():
 	return base_compare(a: dst.as_slice().take(n), b: {lit(result)})==0
 """
 
-src = '\n'.join(line for p in Path("order").read_text().split() for line in Path(p+'.lsrk').read_text().split('\n') if not line.startswith("from "))
-bench_mode=sys.argv[1:]==['bench']
-assert bench_mode or len(sys.argv)==1
+src = joined()
 commands=[]
 def run(name, args, expect=True, cwd=tmp):
     commands.append(shlex.join(['$LASER' if a==laser else a for a in args]).replace("'$LASER'",'$LASER'))
@@ -98,13 +89,24 @@ def sha(s):
 
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)
 assert len(declared)==len(set(declared))
-if not bench_mode:
-    Path('evidence.json').unlink(missing_ok=True)
 (tmp/'background.lsrk').write_text(src)
 proof=json.loads(run("verify",[laser,"verify","background.lsrk","--lean","--json"]))
 assert proof["ok"] and proof["lean_certify_ok"]
 run('build',[laser,'build','background.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libbg.a'])
-if bench_mode:
+if mode==['build']:
+    print(tmp/'libbg.a')
+    sys.exit()
+rust = Path(env['RUST_TREE']).resolve()
+tree = tmp / 'workspace'
+pkg = tree / 'modules/packages/background'
+if tree.exists(): shutil.rmtree(tree)
+shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
+(pkg/'examples').mkdir(exist_ok=True)
+shutil.copyfile('oracle/vectors.rs',pkg/'examples/bg_vectors.rs')
+(pkg/'examples/doors').mkdir(exist_ok=True)
+shutil.copyfile('oracle/doors.rs',pkg/'examples/doors/mod.rs')
+cargo = ['cargo','run','--offline','--locked','-q','-p','exact-pkg-background','--example','bg_vectors']
+if mode==['bench']:
     from bench import bench
     bench(pkg,tmp.parent,tmp)
     sys.exit()
@@ -118,7 +120,8 @@ evidence=dict(rust_pin=pin("exact3",rust),
         residual=proof["lean_total_sites"]-proof["lean_approved_sites"]))
 commands=[]
 vectors=run('oracle',cargo,cwd=tree)
-Path('oracle/vectors.jsonl').write_text(vectors)
+(tmp/'vectors.jsonl').write_text(vectors)
+assert vectors==Path('oracle/vectors.jsonl').read_text(), 'Rust oracle differs from committed vectors'
 rows=[json.loads(line) for line in vectors.split('\n') if line]
 cases=list(tests())
 private=['pub fn test_bg_'+piece for piece in Path('oracle/private.lsrk').read_text().split('pub fn test_bg_')[1:]]
@@ -142,5 +145,6 @@ counts=integrated(rust,tree,pkg,tmp,run)
 evidence['rung3']=dict(commands=commands,crates=counts)
 assert compiler_pin==pin("compiler",compiler_dir)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(tmp/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(json.dumps(counts))
+print(tmp/'evidence.json')

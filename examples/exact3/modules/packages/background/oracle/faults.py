@@ -12,7 +12,8 @@ def pack(x):
 def run(name,args):
     subprocess.run(args,check=True)
 
-src='\n'.join(line for p in Path("order").read_text().split() for line in Path(p+'.lsrk').read_text().split('\n') if not line.startswith("from "))
+from module import joined
+src=joined()
 private=Path('oracle/private.lsrk').read_text().replace('pub fn test_', 'fn test_')
 src+='\n'+private+'\n@export_abi\npub fn bg_private() -> u32:\n\tfacets fuel\n'
 for fn in private.split('fn test_')[1:]:
