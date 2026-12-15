@@ -28,15 +28,15 @@ deterministic u64 pairs, including allocation of each returned string.
 ## Build and evidence
 
 Use the compiler and Lean checker from LASER and LASER_LEAN_CHECK. Set
-CARGO_TARGET_DIR and LASER_CACHE_DIR to private scratch paths. KPORT supplies
-compiler-pin, or set LASER_PIN. The runner joins the files in order, builds
+CARGO_TARGET_DIR and LASER_CACHE_DIR to private scratch paths. Supply K_PIN or
+LASER_PIN and EXACT3_PIN or RUST_PIN. The runner joins the files in order, builds
 the release library without reading the Rust tree, then copies the reference
 workspace into the target directory. Its two Cargo installations use the
 same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 202 answers again. The handle cases cross send and receive. The text
+all 205 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
 For a record kind, sa_encode consumes one JSON value and emits fields in
@@ -52,11 +52,13 @@ sa_write supplies the next byte offset, flush request or terminal status.
 
 Rust still constructs and visits the foreign typed values using serde and
 serde_json, including the public derives. Its writer supplies the serialized
-representation to K. Its reader converts the K result to T. K is authoritative
-for local schema traversal, field order, option omission, UTF-8, numeric
-bounds, framing and display. Open generic payloads and foreign
+representation to K. Its reader converts the K result to T. For a rejected
+line the foreign visitor also handles error details and ignored data,
+including unknown fields nested beyond the Value decoder limit. K
+checks canonical schema traversal, field ordering, omission rules,
+UTF-8, numeric bounds, framing and display. Open generic payloads and foreign
 subtrees without local type codes retain the supplied representation.
-The main API remains partial. See research.md for gaps.
+All three API source files remain partial. See research.md for gaps.
 
 ## Record ownership
 
@@ -83,7 +85,32 @@ The standalone mutation runner joins sources relative to its working
 directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
-Scaffolding includes 515 Rust oracle lines, 35 benchmark lines,
-168 Python runner lines, 22 replay lines, 11 Wasm driver lines and
-300 adapter lines including the installer. The 93 private K test lines
+Scaffolding includes 526 Rust vector lines, 186 generated-input lines,
+47 probe lines, 35 benchmark lines, 310 Python runner and observation
+lines, 22 replay lines, 11 Wasm driver lines and 325 adapter lines
+including the installer. The 121 private K test lines
 are separate from the implementation.
+
+Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
+time. The default is one. Every mutant uses a separate source path
+and diagnostic log. A compiler failure cannot satisfy the directed
+test gate.
+
+## Clean checkout
+
+Use the environment above and Rust 1.100.1. Run ./check.sh build with
+RUST_TREE unset to verify and build K alone. For the full ./check.sh and
+./check.sh bench set RUST_TREE to the pinned export. All build outputs
+go under $CARGO_TARGET_DIR/exact-session-api, including build.json,
+evidence.json and bench.csv. The committed files are snapshots copied
+after successful runs. The runner never updates files in the checkout.
+
+The full check also builds oracle/generated.rs with the unmodified API
+package and links the release K archive. It runs one million seeded
+iterations. For integration, oracle/observe.py instruments a scratch copy
+of the generated Rust bindings. It records a hit only after a successful
+native call, checks oracle/required.txt and repeats an exercising command
+with each binding separately returning early. The test or its output
+comparison must fail. The runner refuses a compile failure in place of
+a skipped call. The extra probe runs against both installations and
+compares their output byte for byte. See research.md for its scope.

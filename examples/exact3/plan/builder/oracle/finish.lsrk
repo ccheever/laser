@@ -1,0 +1,32 @@
+pub fn test_plan_builder_finish() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var header=plan_codec_empty_header()
+	var b=plan_builder_empty()
+	if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 11, compiler_identity: 97): return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var labels: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pending: Arena[PlanText]=arena_new(0)
+	var targets: Arena[u64]=arena_new(0)
+	var saved: Arena[u8]=arena_new(0)
+	var strings: FixedArray[u8,256]=fixed_new()
+	var raw: FixedArray[u8,16]=fixed_new()
+	var instructions: FixedArray[u8,16]=fixed_new()
+	var scratch: FixedArray[u32,256]=fixed_new()
+	if plan_builder_theme_entry(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, name: b"accent", role: b"", value: b"#fedcba")!=0: return false
+	if b.delayed!=1 or pool.count!=2: return false
+	if not plan_builder_query_param(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"q"): return false
+	let e=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if e.tag!=0 or not b.finished or b.delayed!=0 or pool.count!=4: return false
+	let theme=plan_theme_read(t: tables.at(PLAN_TABLE_THEME), cells:, data: b"", id: 0)
+	if theme.value.index!=3 or not strings.as_slice().eq_at(spans.at(3).offset,b"#fedcba"): return false
+	let second=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	return second.tag==PLAN_INVALID

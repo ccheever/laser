@@ -96,7 +96,7 @@ def sources(groups):
                     files.append(file)
         else:
             files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
-        if group.name in ('geometry','place','tracks','sizing','support'):
+        if group.name in ('geometry','place','tracks','sizing','lanes','support','lane_updates'):
             expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
             assert expected=={p for p in files if p.parent==group},group
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
@@ -128,6 +128,11 @@ def production(groups, names, distribution=True):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
     audit_join(text)
     return text
+
+def update_source():
+    code=production([Path('geometry')],schema.read_text(),distribution=False)
+    code+='\n'+Path('lanes/packing.lsrk').read_text()+'\n'+Path('lanes/rules.lsrk').read_text()
+    return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('lane_updates')]))
 
 def joined(run, laser, work, groups, names):
     src=work/"joined.lsrk"

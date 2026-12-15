@@ -1,0 +1,176 @@
+// Rust's unsigned decimal parser admits a leading plus and leading zeros.
+fn tc_number_part(s: Slice[u32], a, pos: u32) -> tc_Number:
+	facets no_gc, fuel
+	let bad=tc_Number(value: 0, end: 0)
+	let n=s.at(a+2)
+	var i=pos
+	if i<n and s.at(a+5+i)==43: i+=1
+	let start=i
+	var value: u64=0
+	while i<n:
+		let b=s.at(a+5+i)
+		if b<48 or b>57: break
+		value=value*10+as_u64(b-48)
+		if value>4294967295: return bad
+		i+=1
+	if i==start: return bad
+	return tc_Number(value: as_u32(value), end: i)
+
+fn tc_version(s: Slice[u32], a: u32, edit parts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<3:
+		let part=tc_number_part(s:, a:, pos:)
+		if part.end==0: return false
+		parts[i]=part.value
+		pos=part.end
+		if i<2:
+			if pos==s.at(a+2) or s.at(a+5+pos)!=46: return false
+			pos+=1
+	if pos<s.at(a+2):
+		if s.at(a+5+pos)!=45: return false
+		pos+=1
+	parts[3]=pos
+	return true
+
+fn tc_forward(s: Slice[u32], old, new: u32) -> u32:
+	facets no_gc, fuel
+	var l: FixedArray[u32, 4]=fixed_new()
+	var r: FixedArray[u32, 4]=fixed_new()
+	if not tc_version(s:, a: old, edit parts: l.as_mut_slice()): return 1
+	if not tc_version(s:, a: new, edit parts: r.as_mut_slice()): return 2
+	for i in 0..<3:
+		if l.at(i)<r.at(i): return 0
+		if l.at(i)>r.at(i): return 3
+	var a=l.at(3)
+	var b=r.at(3)
+	if a==s.at(old+2): return 3
+	if b==s.at(new+2): return 0
+	while b<s.at(new+2):
+		if a==s.at(old+2): return 0
+		let x=s.at(old+5+a)
+		let y=s.at(new+5+b)
+		if x!=y:
+			if x<y: return 0
+			return 3
+		a+=1
+		b+=1
+	return 3
+
+fn tc_manifest_pos(s: Slice[u32], a, old: u32) -> u32:
+	facets no_gc, fuel
+	let prefix=b"\"toolchainRelease\": \""
+	let n=s.at(a+2)
+	for i in 0..<n:
+		if not tc_match(s:, a:, pos: i, t: prefix): continue
+		let start=i+prefix.len
+		if n-start<=s.at(old+2): continue
+		var ok=true
+		let len=s.at(old+2)
+		for k in 0..<len:
+			if s.at(a+5+start+k)!=s.at(old+5+k): ok=false
+		if ok and s.at(a+5+start+len)==34: return start
+	return n
+
+fn tc_update(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], old, new, manifest, sources: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(old)!=5 or s.at(new)!=5 or s.at(manifest)!=5 or s.at(sources)!=6: return false
+	let status=tc_forward(s:, old:, new:)
+	if status!=0:
+		if status==1:
+			let wrote79=tc_put(edit d:, edit w:, t: b"invalid from_version `")
+			let wrote80=tc_text(edit d:, edit w:, s:, a: old)
+		if status==2:
+			let wrote82=tc_put(edit d:, edit w:, t: b"invalid to_version `")
+			let wrote83=tc_text(edit d:, edit w:, s:, a: new)
+		if status==3:
+			let wrote85=tc_put(edit d:, edit w:, t: b"refused non-forward upgrade `")
+			let wrote86=tc_text(edit d:, edit w:, s:, a: old)
+			let wrote87=tc_put(edit d:, edit w:, t: b"` -> `")
+			let wrote88=tc_text(edit d:, edit w:, s:, a: new)
+		let wrote89=tc_put(edit d:, edit w:, t: b"`")
+		return true
+	let wrote91=tc_put(edit d:, edit w:, t: b"{\"from_version\":")
+	let wrote92=tc_string(edit d:, edit w:, s:, a: old)
+	let wrote93=tc_put(edit d:, edit w:, t: b",\"to_version\":")
+	let wrote94=tc_string(edit d:, edit w:, s:, a: new)
+	let wrote95=tc_put(edit d:, edit w:, t: b",\"edits\":[")
+	let pos=tc_manifest_pos(s:, a: manifest, old:)
+	let found=pos<s.at(manifest+2)
+	var comma=found
+	if found:
+		let wrote100=tc_put(edit d:, edit w:, t: b"{\"file\":\"app.json\",\"description\":")
+		let wrote101=tc_quote(edit d:, edit w:)
+		let wrote102=tc_put(edit d:, edit w:, t: b"Update toolchainRelease ")
+		let wrote103=tc_text(edit d:, edit w:, s:, a: old)
+		let wrote104=tc_put(edit d:, edit w:, t: b" -> ")
+		let wrote105=tc_text(edit d:, edit w:, s:, a: new)
+		let wrote106=tc_quote(edit d:, edit w:)
+		let wrote107=tc_put(edit d:, edit w:, t: b",\"updated_content\":")
+		let wrote108=tc_quote(edit d:, edit w:)
+		for i in 0..<pos:
+			let wrote110=tc_char(edit d:, edit w:, b: s.at(manifest+5+i))
+		let wrote111=tc_text(edit d:, edit w:, s:, a: new)
+		var k=pos+s.at(old+2)
+		while k<s.at(manifest+2):
+			let wrote114=tc_char(edit d:, edit w:, b: s.at(manifest+5+k))
+			k+=1
+		let wrote116=tc_quote(edit d:, edit w:)
+		let wrote117=tc_put(edit d:, edit w:, t: b"}")
+	let legacy=b"@exact/legacy-"
+	for pass in 0..<2:
+		if pass==1:
+			let wrote121=tc_put(edit d:, edit w:, t: b"],\"manual_steps\":[")
+			comma=not found
+			if not found:
+				let wrote124=tc_put(edit d:, edit w:, t: b"{\"file\":\"app.json\",\"line\":1,\"reason\":")
+				let wrote125=tc_quote(edit d:, edit w:)
+				let wrote126=tc_put(edit d:, edit w:, t: b"Set toolchainRelease to \"")
+				let wrote127=tc_text(edit d:, edit w:, s:, a: new)
+				let wrote128=tc_put(edit d:, edit w:, t: b"\" manually")
+				let wrote129=tc_quote(edit d:, edit w:)
+				let wrote130=tc_put(edit d:, edit w:, t: b"}")
+		var j=sources+5
+		while j<s.at(sources+1):
+			if not tc_strings(s:, a: j) or s.at(j+2)!=2: return false
+			let file=j+5
+			let body=s.at(file+1)
+			var i: u32=0
+			if pass==0 and tc_has(s:, a: body, t: legacy):
+				if comma:
+					let wrote139=tc_put(edit d:, edit w:, t: b",")
+				comma=true
+				let wrote141=tc_put(edit d:, edit w:, t: b"{\"file\":")
+				let wrote142=tc_string(edit d:, edit w:, s:, a: file)
+				let wrote143=tc_put(edit d:, edit w:, t: b",\"description\":\"Rewrite deprecated @exact/legacy-* import prefix to @exact/\",\"updated_content\":")
+				let wrote144=tc_quote(edit d:, edit w:)
+				while i<s.at(body+2):
+					if tc_match(s:, a: body, pos: i, t: legacy):
+						let wrote147=tc_put(edit d:, edit w:, t: b"@exact/")
+						i+=legacy.len
+					else:
+						let wrote150=tc_char(edit d:, edit w:, b: s.at(body+5+i))
+						i+=1
+				let wrote152=tc_quote(edit d:, edit w:)
+				let wrote153=tc_put(edit d:, edit w:, t: b"}")
+			if pass==1:
+				var line: u32=1
+				var reported=false
+				while i<s.at(body+2):
+					if s.at(body+5+i)==10:
+						line+=1
+						reported=false
+					if not reported and tc_match(s:, a: body, pos: i, t: b"storage.sqlite"):
+						if comma:
+							let wrote163=tc_put(edit d:, edit w:, t: b",")
+						comma=true
+						reported=true
+						let wrote166=tc_put(edit d:, edit w:, t: b"{\"file\":")
+						let wrote167=tc_string(edit d:, edit w:, s:, a: file)
+						let wrote168=tc_put(edit d:, edit w:, t: b",\"line\":")
+						let wrote169=tc_dec(edit d:, edit w:, v: as_u64(line))
+						let wrote170=tc_put(edit d:, edit w:, t: b",\"reason\":\"Project storage.sqlite via opt-in @exact/migrate-v2 (LLP 1209.008 D4)\"}")
+					i+=1
+			j=s.at(j+1)
+	let wrote173=tc_put(edit d:, edit w:, t: b"]}")
+	return true

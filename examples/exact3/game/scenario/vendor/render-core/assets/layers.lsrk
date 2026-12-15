@@ -1,0 +1,93 @@
+@export_abi
+pub fn rc_layer_widest(fmt,bound: u32, whole: bool) -> u32:
+	if whole: return 0xffffffff
+	var blocks=bound/gd_bytes(fmt)
+	if blocks==0: blocks=1
+	let width=as_u64(blocks)*as_u64(gd_block(fmt))
+	if width>0xffffffff: return 0xffffffff
+	return as_u32(width)
+
+fn rc_within(at,n,side: u32) -> bool:
+	return n!=0 and at<=side and n<=side-at
+
+@export_abi
+pub fn rc_layer_accept(w: RcLayerWrite, fmt,cols,rows,layers,levels,bound: u32, bytes: u64) -> bool:
+	if w.layer>=layers or w.mip>=levels: return false
+	if not rc_within(at: w.x,n: w.width,side: cols) or not rc_within(at: w.y,n: w.height,side: rows): return false
+	let b=gd_block(fmt)
+	if w.x%b!=0 or w.y%b!=0: return false
+	if w.width%b!=0 and w.x+w.width!=cols: return false
+	if w.height%b!=0 and w.y+w.height!=rows: return false
+	let pitch=gd_row(fmt:,n: w.width)
+	return pitch<=as_u64(bound) and pitch*as_u64(gd_rows(fmt:,n: w.height))==bytes
+
+@export_abi
+pub fn rc_layer_bound(fmt,cols,bound: u32) -> bool:
+	return gd_row(fmt:,n: cols)<=as_u64(bound)
+
+// The caller provides one queue head and current frame credit. A zero
+// row count preserves progress. Publish the next row only after copying.
+@export_abi
+pub fn rc_layer_plan(w: RcLayerWrite, fmt,room: u32, whole: bool, edit plan: Slice[u32]) -> bool:
+	if plan.len<8 or w.width==0: return false
+	let pitch64=gd_row(fmt:,n: w.width)
+	if pitch64>0xffffffff: return false
+	let pitch=as_u32(pitch64)
+	let total=gd_rows(fmt:,n: w.height)
+	if w.row>total: return false
+	var n=total-w.row
+	if not whole and n>room/pitch: n=room/pitch
+	let b=gd_block(fmt)
+	let length=n*pitch
+	var y=w.height
+	if w.row<total: y=w.row*b
+	var h=w.height-y
+	if n<total-w.row: h=n*b
+	plan[0]=n
+	plan[1]=pitch
+	plan[2]=length
+	plan[3]=w.y+y
+	plan[4]=h
+	plan[5]=0
+	if length<room: plan[5]=room-length
+	plan[6]=w.row+n
+	plan[7]=0
+	if w.row+n==total: plan[7]=1
+	return true
+
+// Upload reads the producer's current pixels. Enqueue writes a contiguous
+// rectangle into the retained level. Check all ranges before writing.
+@export_abi
+pub fn rc_layers_write(w: RcLayerWrite, fmt,cols: u32, mip_base: u64, n: u32, upload,first: bool, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let b=gd_block(fmt)
+	let stride=gd_row(fmt:,n: cols)
+	let pitch=gd_row(fmt:,n: w.width)
+	let total=gd_rows(fmt:,n: w.height)
+	if w.row>total or n>total-w.row: return false
+	if n==0: return true
+	if mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride: return false
+	let x=as_u64(w.x/b)*as_u64(gd_bytes(fmt))
+	if x+pitch>stride: return false
+	var row=as_u64(w.y/b)
+	var step=stride
+	if first: step=0
+	else: row+=as_u64(w.row)
+	if row>0xffffffff: return false
+	let base=mip_base+row*stride+x
+	if base>0xffffffff: return false
+	let end=base+as_u64(n-1)*step+pitch
+	let bytes=as_u64(n)*pitch
+	if upload:
+		if end>as_u64(src.len) or bytes>as_u64(dst.len): return false
+	else:
+		if bytes>as_u64(src.len) or end>as_u64(dst.len): return false
+	let width=as_u32(pitch)
+	for r in 0..<n:
+		let at=as_u32(base)+r*as_u32(step)
+		let offset=r*width
+		if upload:
+			for j in 0..<width: dst[offset+j]=src[at+j]
+		else:
+			for j in 0..<width: dst[at+j]=src[offset+j]
+	return true

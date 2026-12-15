@@ -1,0 +1,64 @@
+// Consecutive input and result rows are delta-coded independently.
+// Compare every word, including the unmodified fields of the packet.
+@export_abi
+pub fn lb_flow_check(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,177]=fixed_new()
+	var expected: FixedArray[u32,177]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let kind=data[pos]
+		pos+=1
+		if kind==0:
+			if data.len-pos<52: return false
+			var args: FixedArray[u32,12]=fixed_new()
+			for j in 0..<12: args[j]=data.read_u32_le(pos+j*4)
+			if lb_flow_alignment(args.as_slice())!=data.read_u32_le(pos+48): return false
+			pos+=52
+		else if kind==2:
+			let n=data.read_u32_le(pos)
+			pos+=4
+			var reply: FixedArray[u32,3]=fixed_new()
+			if not lb_flow_relative(data: data.tail(pos).take(n),edit dst: reply.as_mut_slice()): return false
+			pos+=n
+			for j in 0..<3:
+				if reply[j]!=data.read_u32_le(pos+j*4): return false
+			pos+=12
+		else:
+			let count=as_u32(data[pos])
+			pos+=1
+			for k in 0..<count:
+				let idx=as_u32(data[pos])
+				row[idx]=data.read_u32_le(pos+1)
+				pos+=5
+			let changes=as_u32(data[pos])
+			pos+=1
+			for k in 0..<changes:
+				let idx=as_u32(data[pos])
+				expected[idx]=data.read_u32_le(pos+1)
+				pos+=5
+			var result=row
+			if not lb_flow_turn(edit row: result.as_mut_slice(),debug: true): return false
+			for j in 0..<177:
+				if result[j]!=expected[j]: return false
+	return pos!=0
+
+@export_abi
+pub fn lb_flow_contract() -> bool:
+	facets no_gc, fuel
+	var args: FixedArray[u32,177]=fixed_new()
+	var empty: FixedArray[u8,432]=fixed_new()
+	var tiny: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	if lb_flow_relative(data: empty.as_slice().take(431),edit dst: dst.as_mut_slice()): return false
+	if lb_flow_relative(data: empty.as_slice(),edit dst: tiny.as_mut_slice()): return false
+	var short: FixedArray[u32,176]=fixed_new()
+	if lb_flow_turn(edit row: short.as_mut_slice(),debug: true): return false
+	if lb_flow_alignment(args.as_slice())!=0xffffffff: return false
+	args[0]=2
+	if lb_flow_turn(edit row: args.as_mut_slice(),debug: true): return false
+	return true
+
+pub fn test_lb_flow_contract() -> bool:
+	facets no_gc, fuel
+	return lb_flow_contract()

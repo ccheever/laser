@@ -19,6 +19,9 @@ def replay(vectors):
         elif op=="axis":
             a,w,b,t,x,y=v
             expr=f'term_grid_intersect_axis(a: {a},w: {w},b: {b},v: {t})=={((int(x)&0xffffffff)<<32)+int(y)}'
+        elif op=="offer":
+            space,kind,w,expected=v
+            expr=f'term_measure_offer(space: {space},kind: {kind},width: f32_from_bits({w}))=={expected}'
         elif op=="columns":
             a,n=v
             expr=f'term_measure_columns(f32_from_bits({a}))=={n}'
@@ -29,9 +32,12 @@ def replay(vectors):
             name,a,b,c=v
             s=lit(name)
             expr=f'term_surface_pixel_format_parse({s})=={a} and term_surface_raster_mode_parse({s})=={b} and term_surface_scale_fit_parse({s})=={c}'
+        elif op=="half":
+            w,h,cols,rows,data=v
+            expr=f'term_check_half(w: {w},h: {h},cols: {cols},rows: {rows},expected: {lit(data)})'
         elif op=="frame":
-            w,h,d,n,status,need=v
-            expr=f'term_check_frame(w: {w},h: {h},d: {d},n: {n},status: {status},need: {need})'
+            w,h,d,n,status,need,error=v
+            expr=f'term_check_frame_message(w: {w},h: {h},d: {d},n: {n},status: {status},need: {need},error: {lit(error)})'
         elif op=="slot":
             op,node,a,b,t,g,y,w,h,m,f,gen,ack,sub,pres,flush=v
             events.append(f'\tif term_surface_transition(edit slot: slot.as_mut_slice(),op: {op},node: {node},a: {a},b: {b},token: {t},guarded: {g})!={y}: return false')
@@ -46,8 +52,11 @@ def replay(vectors):
             data,y,a,b=v
             expr=f'term_check_osc(s: {lit(data)},code: {y},start: {a},end: {b})'
         elif op=="fixture":
-            m,url,y=v
+            m,url,y,*texts=v
             expr=f'term_check_fixture(method: {lit(m)},url: {lit(url)})=={y}'
+            for i,t in enumerate(texts):
+                if i==3 and y!="0" or i>=4 and y=="0": continue
+                expr+=f' and term_check_handler(op: {i},method: {lit(m)},url: {lit(url)},want: {lit(t)})'
         elif op=="key":
             spec,tag,chord=v
             expr=f'term_check_key(spec: {lit(spec)},tag: {tag},chord: {lit(chord)})'
@@ -67,7 +76,7 @@ def replay(vectors):
             rows.sort(key=lambda v: not (v[0]=="_6162206364" and v[3]=="4" and v[4]=="true"))
         cases.extend(batch(op,rows))
     if keys:
-        cases.extend(["pub fn test_term_key_trace() -> bool:","\tvar st: FixedArray[u32,20]=fixed_new()","\tvar paste: FixedArray[u8,128]=fixed_new()",*keys,"\treturn true"])
+        cases.extend(["pub fn test_term_key_trace() -> bool:","\tvar st: FixedArray[u32,23]=fixed_new()","\tvar paste: FixedArray[u8,128]=fixed_new()",*keys,"\treturn true"])
     if events:
         cases.extend(["pub fn test_term_slot_trace() -> bool:","\tvar slot: FixedArray[u64,9]=fixed_new()",*events,"\treturn true"])
     for i in range(0, len(lines), 16):
@@ -82,12 +91,12 @@ def batch(op,rows):
     layout,condition={
         "protocol":("hbhhu","term_image_protocol(request: a,mux: b,term: c,program: d)==e"),
         "emit":("uuh","term_check_protocol(protocol: a,len: b,expected: c)"),
-        "cluster":("hxu","term_measure_cluster_cols(g: a,natural: b)==c"),
+        "cluster":("hxu","term_measure_natural(a)==b and term_measure_cluster_cols(a)==c"),
         "fit":("iiuuuuuh","term_check_fit(w: a,h: b,sw: c,sh: d,fit: e,cw: f,ch: g,answer: h)"),
         "screen":("uuuhhbuh","term_check_screen(mode: a,w: b,h: c,data: d,prev: e,prior: f,at: g,expected: h)"),
         "field":("hhhubbh","term_check_field(text: a,offsets: b,widths: c,limit: d,multi: e,secure: f,answer: g)"),
         "poll":("uuuu","term_unix_ready(input: a,wake: b,extra: c,rd: 1,wr: 2,hup: 4,err: 8)==d"),
-        "scroll":("uuuuuhu","f32_to_bits(term_host_scroll(rel: f32_from_bits(a),h: f32_from_bits(b),view: f32_from_bits(c),cur: f32_from_bits(d),content: f32_from_bits(e),block: f))==g"),
+        "scroll":("uuuuuhu","term_check_float(value: term_host_scroll(rel: f32_from_bits(a),h: f32_from_bits(b),view: f32_from_bits(c),cur: f32_from_bits(d),content: f32_from_bits(e),block: f),bits: g)"),
         "paste":("hbh","term_check_paste(s: a,multi: b,expected: c)"),
         "queries":("hu","term_vt_queries(a)==b"),
         "view":("uuuuuuu","term_check_view(total: a,top: b,rows: c,overlay: d,layer: e,start: f,show: g)"),

@@ -1,0 +1,103 @@
+// Orientations are checked only after grouping each undirected edge.
+fn p3_mesh_next(edge: u32) -> u32:
+	if edge%3==2: return edge-2
+	return edge+1
+
+fn p3_mesh_key(s: Slice[u32], at, edge: u32) -> u64:
+	let x=s[at+edge]
+	let y=s[at+p3_mesh_next(edge)]
+	if x<y: return (as_u64(x)<<32)|as_u64(y)
+	return (as_u64(y)<<32)|as_u64(x)
+
+fn p3_mesh_corner(s: Slice[u32], m: P3Mesh, tri, j: u32) -> GMV3:
+	let v=s[m.triangles.start+tri*3+j]
+	return p3_mesh_vec(s:, at: m.vertices.start+v*3)
+
+fn p3_mesh_coord(s: Slice[u32], at, tri, axis: u32) -> f32:
+	let i=at+tri*3
+	let a=f32_from_bits(s[11+3*s[i]+axis])
+	let b=f32_from_bits(s[11+3*s[i+1]+axis])
+	let c=f32_from_bits(s[11+3*s[i+2]+axis])
+	return pc_norm_zero(a+b+c)
+
+fn p3_mesh_first(s: Slice[u32], at, a, b, axis: u32) -> bool:
+	if axis==3:
+		let left=p3_mesh_key(s:, at:, edge: a)
+		let right=p3_mesh_key(s:, at:, edge: b)
+		if left!=right: return left<right
+	else:
+		let x=p3_mesh_coord(s:, at:, tri: a, axis:)
+		let y=p3_mesh_coord(s:, at:, tri: b, axis:)
+		if x!=y: return x<y
+	return a<b
+
+fn p3_mesh_merge(s: Slice[u32], at, lo, mid, hi, axis: u32, edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	var a=lo
+	var b=mid
+	for j in lo..<hi:
+		var left=b==hi
+		if a<mid and b<hi: left=p3_mesh_first(s:, at:, a: tmp[a], b: tmp[b], axis:)
+		if left:
+			tmp[tmp.len/2+j]=tmp[a]
+			a=a+1
+		else:
+			tmp[tmp.len/2+j]=tmp[b]
+			b=b+1
+	return hi
+
+// Stable merges on the ordinal array. First order edges by their endpoints,
+// then reuse the same workspace for triangle centroid splits.
+fn p3_mesh_sort(s: Slice[u32], at, start, count, axis: u32, edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	let end=start+count
+	var step: u32=1
+	while step<count:
+		var lo=start
+		while lo<end:
+			var mid=lo+step
+			if mid>end: mid=end
+			var hi=mid+step
+			if hi>end: hi=end
+			lo=p3_mesh_merge(s:, at:, lo:, mid:, hi:, axis:, edit tmp:)
+		for j in start..<end: tmp[j]=tmp[tmp.len/2+j]
+		step=step+step
+	return count
+
+fn p3_mesh_adjacency(edit s: Slice[u32], m: P3Mesh, edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	let t=m.triangles.count
+	let n=m.vertices.count
+	let at=m.triangles.start
+	let head=m.incident.start
+	var prefix: u32=0
+	for i in 0..<n:
+		prefix=prefix+s[head+i]
+		s[head+i]=prefix
+	s[head+n]=prefix
+	// Fill backwards so each vertex sees faces in original ordinal order.
+	let len=3*t
+	for k in 0..<len:
+		let i=len-1-k
+		let v=s[at+i]
+		let j=s[head+v]-1
+		s[head+v]=j
+		s[head+n+1+j]=i/3
+		tmp[k]=k
+	let sorted=p3_mesh_sort(s:, at:, start: 0, count: len, axis: 3, edit tmp:)
+	var i: u32=0
+	while i<sorted:
+		let a=tmp[i]
+		let key=p3_mesh_key(s:, at:, edge: a)
+		var end=i+1
+		while end<sorted:
+			if p3_mesh_key(s:, at:, edge: tmp[end])!=key: break
+			end=end+1
+		if end-i>2: return 5
+		if end-i==2:
+			let b=tmp[i+1]
+			if s[at+a]==s[at+b]: return 6
+			s[m.neighbors.start+a]=b/3
+			s[m.neighbors.start+b]=a/3
+		i=end
+	return 0

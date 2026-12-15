@@ -1,0 +1,91 @@
+# exact-toolchain in Laser K
+
+Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) is the
+implementation ledger. This table fixes the interface before implementation.
+A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
+types, request words, release rules and group build order. Shipping Rust
+remains the reference. The nested [api](api/README.md) port is independent.
+
+## Public surface
+
+Each unqualified function in the K column takes the prefix at the start
+of its row, retaining the Rust spelling unless a mapping is given.
+Constants use XTC_ and the original name. Struct fields have the Rust
+names unless listed here. K owns validation, refusal and publication.
+The caller retains the immutable input and releases complete outputs.
+The host holds actual OS resources until K transfers or releases them.
+
+| Rust module and public items | K counterpart | State owner |
+|---|---|---|
+| exact_toolchain_api::* including android_sdk, cohort, release_matrix and their reexports | tc_run and the [API item table](api/README.md#interface-and-ownership) | API document job owns checked schema rows, tagged results and serialized bytes |
+| Target, ALL, tag, parse, TARGET, ArtifactTarget, tag, parse, Component, from_part_name, validate_pack_target, accepts_host_target | tc_tag, tc_tag_id, tc_Component_id, tc_pack, tc_accepts | API tag table and checked target selection |
+| File, Manifest, Part, Use, Pack, Fetch, Packed, Installed, ReleaseHead, ReleaseReceipt, Result, Refusal, new, with_remedy, Display, Error | tc_ schemas and tc_refuse | API job owns typed rows and errors, archive job owns retained files |
+| android_sdk::{TARGET_SDK, root, resolve_platform_jar} | tc_TARGET_SDK, tc_root, tc_jar | SDK job ranks host observations |
+| cohort::{CohortReceipt, CohortBuildPlan, CohortRefusal, CatalogReleaseStatus, as_str, CatalogPartPin, CatalogReleasePin, CodemodEdit, ManualStep, UpdatePlan, resolve_cohort_release, plan_per_cohort_ota, plan_exact_update} | API schemas, tc_resolve, tc_ota, tc_update | API job owns pins, edits, ordering and selection |
+| release_matrix::{DistributionProfile, ALL, parse, as_str, permits_native_code_ota, ReleasePlatform, HostEnvironment, HostBuildMode, plan_host_target, plan_ios_build_mode, generate_privacy_manifest, StabilityRow, StabilityStatus, STABILITY_INVENTORY, OsSupportPolicy, BETA_OS_SUPPORT_POLICY} | tc_DistributionProfile, tc_profile, tc_host, tc_privacy, tc_inventory, tc_policy | API job owns platform policy and output |
+| digest | xtc_digest via base_sha256 | K hash state, caller receives lowercase hex |
+| pack, pack_component, pack_component_verified, component_entry, manifest | xtc_ | Archive job owns canonical names, ordered files, tar and gzip bytes, validated manifest and stage |
+| install, install_pinned, pin, verify, verify_part | xtc_ | Archive job requests cache lock and publishes admitted directory |
+| AIRGAPPED_ORIGIN, parts_for, install_core_parts, install_parts, part_directories | XTC_AIRGAPPED_ORIGIN, xtc_parts_ operations | Part job owns selection, deadline and PATH order |
+| payload::{verify_android_so, verify_ios_binary, verify_ios_unsigned_binary, verify_host_executable} | xtc_payload with the kinds in PLAN | K owns format checks and first failure, caller lends bytes and path |
+| payload::verify_directory | xtc_payload_step | Walk owns stack, sorted names, mobile count and per-file checks |
+| local::{Parent, CWD, directory, read_confined_optional, read_confined, located, require_origin, apart, separate} | XtcHandle, working directory sentinel, xtc_local_ | Storage job owns retained parents, link policy, bounds, exclusion and identity checks |
+| local::Places::{path, confirm, holds} | XtcPlace table, xtc_local_ | Places job holds snapshots through confirmation, then releases descriptors |
+| http::{validate_origin_url, get_bounded_optional, get_bounded} | xtc_http_ | Transport job owns URL rules, size, timeout and response classification |
+| release::{HEAD_FILE, HEAD_LIMIT, RECORD_LIMIT, QUALIFICATION_LIMIT, ReleaseHead, ReleaseReceipt} | XTC_ constants and tc_ schemas | Immutable constants and checked API rows |
+| release::{read, read_initial_root, read_at, observe, commit_path, read_record, blob_path, read_blob, staged_file, sync_after_replace} | xtc_release_ | Release job owns bounded reads, observation order, temporary inode and durability |
+| release::{signature_hex, trusted_key, signed_message, unix_time, verify_head, is_valid_semver_label} | xtc_release_ | Release job checks key, clock, labels and canonical signed input |
+| release::CommitRecord {commit}, parse, core_hash, core_bytes, target, tree, version, parts_map, verify_archives, VerifiedArchive {hash, bytes} | XtcCommit, xtc_release_ accessors and verifier, XtcArchive.data | Release job owns record, parts and verified file rows until transfer |
+| Status::{Current, Available, Updated}, Update, Update::text, hold | XtcUpdate.status, XtcUpdate, xtc_update_text, xtc_hold | Client job owns previous pin, new pin, sequence, age and warning |
+| update, update_in_cache, update_in_cache_with_airgap, update_core_in_cache, update_core_in_cache_with_airgap | xtc_ | Client job owns locked transaction, staged files, receipt, exchange and rollback |
+| trust_bridge::{TRUST_STATE_REL, load_state, enroll_trust, bootstrap_trust, save_state, verify_and_persist_update, verify_head_against_targets} | XTC_TRUST_STATE_REL, xtc_trust_bridge_ | Client job owns trust prefix, enrollment and durable state, including on later refusal |
+| catalog::{CATALOG_DOMAIN, CATALOG_PAGE_DOMAIN, CATALOG_FILE, CATALOG_DIR, PAGE_LIMIT, ROWS_PER_PAGE, MAX_PAGES} | XTC_ constants | Catalog policy |
+| catalog::{CatalogPage, VerifiedCatalog, text, PreparedCatalog, install} | XtcCatalogPage, XtcVerifiedCatalog, xtc_catalog_text, XtcPreparedCatalog, xtc_catalog_install | Catalog job owns verified rows, optional links and ordered immutable writes |
+| catalog::{derive_rows, build_signed_catalog, verify_catalog, verify_history_page, list_releases, list_releases_at, targets_digest} | xtc_catalog_ | Catalog job owns history, withdrawal state, pagination, verification and read-only anchor |
+| trust_publish::{TRUST_SUBDIR, TARGETS_FILE, TIMESTAMP_FILE, CHECKPOINT_LIMIT, OriginCheckpoint} | XTC_ constants and XtcCheckpoint | Signing job owns authenticated digests and high-water marks |
+| trust_publish::{ensure_directory_confined, open_existing_directory_confined, init_root, verify_prior_root_self_signed, verify_prior_root_for_rotation, rotate_root} | xtc_trust_publish_ | Signing job requests directory handles and validates predecessor and new root |
+| trust_publish::{sign_targets_and_timestamp, sign_targets_and_timestamp_with_options, format_checkpoint_payload, parse_checkpoint_with_header, sign_origin_checkpoint, sign_origin_checkpoint_with_options, verify_targets_against_root} | xtc_trust_publish_ | Signing job owns canonical bytes, keys, ordered signatures and threshold checks |
+| trust_publish::{OriginFloorState, origin_floor_state, origin_floor_state_with_signer, next_timestamp_floor, origin_has_trust_metadata, require_origin_trust_matches_head, require_origin_trust_matches_head_with_signer} | XtcOriginFloor, xtc_origin_ | Origin job owns chain, floor, clock, witnesses and comparison with signer |
+| trust_publish::{root_dir_time_floor_at, write_or_sync_root_at, write_or_sync_root_at_with_options, write_origin_trust_metadata, write_origin_trust_metadata_at, write_origin_trust_metadata_with_signer} | xtc_origin_ | Origin job orders immutable exposure and sync, preserves forward recovery |
+| trust_publish::PreparedOriginTrust::{prepare, prepare_with_signer, targets_bytes, checkpoint, install, Drop} | XtcPrepared, xtc_origin_ | Origin job owns trust lock and stages through installation or cancellation |
+
+Private modules expose no further library names. The bootstrap and publish
+binaries map to xtc_bootstrap and xtc_publish_main. Windows Parent::held
+and WorkingDirectory map to the same parent handle convention. Internal
+cache operations lock, write_tree, differs, unread, restamp, fast,
+archive_bytes, stage, publish and sweep map to xtc_cache_.
+
+## Running the payload slice
+
+Supply the pinned compiler and checker in LASER and LASER_LEAN_CHECK,
+writable LASER_CACHE_DIR and CARGO_TARGET_DIR, EXACT3_PIN, K_PIN or
+LASER_PIN, and the unmodified Exact3 workspace in RUST_TREE. Use the
+workspace's pinned Rust toolchain. The Unix driver needs Git and the
+locked dependencies available offline. Node and wasm-ld enable Wasm.
+On macOS pass a short scratch directory in TMPDIR or XTC_SESSION_TMP
+for the CLI's Unix sockets. A 55-byte temporary path worked on this
+host. The [evidence](evidence.json) records the exact commands and results.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Verify and build, compare fresh Rust answers, replay, seed faults and run the toolchain and CLI suites in a scratch copy |
+| `./check.sh build` | Build the verified static library and bindings without a Rust source tree |
+| `./check.sh replay` | Run three K arms against the committed answers and private tests |
+| `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
+| `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
+| `./check.sh web` | Rebuild and run the supplementary packed web dependent with toolchain |
+| `./oracle/sweep.sh` | Sample six faults per implementation file with kmutate and one worker |
+| `./check.sh bench` | Print seven alternating process pairs and controls |
+
+Use `./check.sh harvest` only to regenerate reviewed vector files. The
+ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
+workspaces, generated K, host driver and Cargo logs are under xtc/
+there. The CLI uses the caller's temporary directory for session work. The root coverage
+ledger excludes the nested API and vendored sources.
+
+The K implementation has 962 lines in payload/ and 200 shared declaration
+lines. Scaffolding comprises 1,344 lines in oracle/ outside the adapter,
+165 lines of Rust and 62 of Python in oracle/adapter/, plus a twelve-line
+launcher. Counts exclude generated code, manifests, locks and data.
+The driver and byte layout are in [PLAN.md](PLAN.md). See the
+[study](research.md) for unported modules, host limits and test gaps.

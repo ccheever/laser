@@ -5,12 +5,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 192,
-        "residual": 212
+        "approved": 195,
+        "residual": 211
       },
       "wasm32": {
-        "approved": 192,
-        "residual": 212
+        "approved": 195,
+        "residual": 211
       }
     },
     "2": {
@@ -86,11 +86,15 @@
         "passed": 5,
         "failed": 1,
         "ignored": 0,
-        "error": " result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/45b0d923933f04f1/out/game_loop-45b0d923933f04f1)\n\nrunning 3 tests\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/cdd8f45766332b37/out/render_end_to_end-cdd8f45766332b37)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (170096) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
+        "error": "inished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/d5ab9a68976367cb/out/game_loop-d5ab9a68976367cb)\n\nrunning 3 tests\n@done=got_inspect\n@done=got_install\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/714d4ddbefb18127/out/render_end_to_end-714d4ddbefb18127)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\n@done=got_inspect\n@done=got_install\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (2948116) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
       }
     }
   },
   "commands": [
+    {
+      "command": "cat $LASER_PIN_FILE",
+      "code": 0
+    },
     {
       "command": "rustc --version",
       "code": 0
@@ -116,7 +120,7 @@
       "code": 0
     },
     {
-      "command": "/usr/bin/llvm-ar rcs libport.a port.o",
+      "command": "llvm-ar rcs libport.a port.o",
       "code": 0
     },
     {
@@ -125,6 +129,14 @@
     },
     {
       "command": "cargo build --message-format=json --offline --locked -p exact-game-os-text -p exact-gpu-painter -p exact-game-host",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/d297b46a5f4a873d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-os-text/d12986fe11346f88/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/cab8c50684452c45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/f9e7d75b0046c540/out --extern exact_game_os_text=$CARGO_TARGET_DIR/debug/libexact_game_os_text.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/libexact_game_host.rlib $OUT/generated.rs -O -C debug-assertions=yes -C overflow-checks=yes -C link-arg=$OUT/port.o -o $OUT/generated",
+      "code": 0
+    },
+    {
+      "command": "./generated",
       "code": 0
     },
     {
@@ -348,6 +360,78 @@
       "code": 101
     },
     {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/8155d3d177f069da/out/exact_game_os_text-8155d3d177f069da --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/12e5c1a19c2eca16/out/os_glyphs-12e5c1a19c2eca16 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/8155d3d177f069da/out/exact_game_os_text-8155d3d177f069da --test-threads=1",
+      "code": 101
+    },
+    {
       "command": "cat $LASER_PIN_FILE",
       "code": 0
     }
@@ -355,7 +439,22 @@
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "59e614ed4a1e3c27cded917e50863fdfa05ef6bfa259d2eceb0a7ba291d3f920",
+  "source_sha256": "c677f544fc50ca9112a7be2115ce43effb279bb24353b86dccec0c66efe79ec2",
+  "generated": {
+    "encode_shaped_line": 1000000,
+    "decode_shaped_line": 1000000,
+    "encode_rasterized_glyph": 1000000,
+    "decode_rasterized_glyph": 1000000,
+    "utf8": 1000000,
+    "web": 1000000,
+    "rasterize": 1000000,
+    "fallback_shape_line": 1000000,
+    "host_shape_line": 1000000,
+    "shape_banner_doc": 1000000
+  },
+  "platform_skips": [
+    "CoreText and CoreGraphics Apple-only tests"
+  ],
   "stock": {
     "passed": 4,
     "failed": 0,
@@ -365,6 +464,100 @@
     "passed": 5,
     "failed": 1,
     "ignored": 0,
-    "error": "result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/75bc351ee894f95f/out/game_loop-75bc351ee894f95f)\n\nrunning 3 tests\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/af26389a4cbb2fb6/out/render_end_to_end-af26389a4cbb2fb6)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (4035915) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
+    "error": "result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/75bc351ee894f95f/out/game_loop-75bc351ee894f95f)\n\nrunning 3 tests\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/af26389a4cbb2fb6/out/render_end_to_end-af26389a4cbb2fb6)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (2784342) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
+  },
+  "integration_calls": [
+    "got_bitmap_len",
+    "got_decode_bitmap",
+    "got_decode_line",
+    "got_doc_finish",
+    "got_doc_next",
+    "got_encode_bitmap",
+    "got_encode_line",
+    "got_inspect",
+    "got_install",
+    "got_line_words",
+    "got_lookup",
+    "got_raster",
+    "got_scratch",
+    "got_shape",
+    "got_shape_request",
+    "got_shape_space",
+    "got_store",
+    "got_web"
+  ],
+  "refused_skips": {
+    "got_bitmap_len": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_decode_bitmap": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_decode_line": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_doc_finish": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_doc_next": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_encode_bitmap": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_encode_line": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_inspect": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_install": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_line_words": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_lookup": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_raster": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_scratch": {
+      "test": "unittests src/lib.rs",
+      "exit": 101
+    },
+    "got_shape": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_shape_request": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_shape_space": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_store": {
+      "test": "tests/os_glyphs.rs",
+      "exit": 101
+    },
+    "got_web": {
+      "test": "unittests src/lib.rs",
+      "exit": 101
+    }
   }
 }

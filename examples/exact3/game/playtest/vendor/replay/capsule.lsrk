@@ -186,3 +186,14 @@ pub fn gr_inspect_slot(starting: bool, count, step: u32) -> u32:
 		index=step-1
 	if index>=count: return GD_NONE
 	return index
+
+// The core owner reads the encoded pending list before any frame.
+// A delivery rejects the topic before the recording-specific refusal.
+@export_abi
+pub fn gr_pending_gate(pending: Slice[u8], delivery: bool, edit reason: Slice[u8]) -> u32:
+	let status=gc_sim_check_capsule_inputs(pending:)
+	if status!=761: return status
+	var code=status
+	if delivery: code=760
+	if gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE: return GD_NONE
+	return code

@@ -1,0 +1,2 @@
+trait GcAuthoringAuthored:
+	fn gc_list() -> u32

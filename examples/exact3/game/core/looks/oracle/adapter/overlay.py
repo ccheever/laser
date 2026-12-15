@@ -33,8 +33,16 @@ mod gc {
 for path in (root/'game').rglob('*.rs'):
     if 'tests' in path.parts or path.name.endswith('_tests.rs'):
         assert path.read_bytes()==(reference/path.relative_to(root)).read_bytes()
-env=dict(os.environ,LOOKS_ABI=skip.instrument(work,src),LOOKS_SKIP="",RUSTFLAGS=f'-Lnative={work}',
+env=dict(os.environ,LOOKS_ABI=skip.instrument(work,src),LOOKS_SKIP="",CARGO_ENCODED_RUSTFLAGS=f'-Lnative={work}',
          CARGO_TARGET_DIR=str(work/'integrated'),CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_DEV_OPT_LEVEL='1')
+# Follow game/web/bun-pin.mjs when the system Bun predates the game.
+# An explicit BUN has already been put on PATH by the shell driver.
+if not os.getenv('BUN') and os.getenv('HOME'):
+    manager=json.loads((reference/'package.json').read_text())['packageManager']
+    version=re.fullmatch(r'bun@(\d+\.\d+\.\d+)',manager)[1]
+    pinned=Path(os.environ['HOME'])/('.bun-'+version)/'bin'
+    if os.access(pinned/'bun',os.X_OK):
+        env['PATH']=str(pinned)+os.pathsep+env['PATH']
 result={}
 for package in ['exact-game-core','exact-game-session']:
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]

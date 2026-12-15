@@ -224,7 +224,7 @@ macro_rules! export_devices {
         $crate::export_devices!(@controls $bindings, $wheel);
         $crate::calls! {
             devices_wants(s) -> u32 = u32::from(s.shared().wants_pointer());
-            devices_lock(s, held: u32) -> u32 = $crate::devices::lock(s, held != 0);
+            devices_lock(s, held: u32) -> u32 = $crate::devices::lock(s, $crate::k::gw_flag(held).unwrap());
             devices_motion(s, x: f64,y: f64) -> u32 = $crate::devices::motion(s,[x,y]);
         }
     };
@@ -233,11 +233,11 @@ macro_rules! export_devices {
         $crate::calls! {
             devices_epoch(s) -> u32 = s.shared().device_epoch();
             devices_install(s) -> u32 = $crate::devices::install_with_wheel::<$wheel>(s, $bindings);
-            devices_key(s, down: u32) -> u32 = $crate::devices::key(s, down != 0);
-            devices_button(s, button: u32, down: u32) -> u32 = $crate::devices::button(s, button, down != 0);
+            devices_key(s, down: u32) -> u32 = $crate::devices::key(s, $crate::k::gw_flag(down).unwrap());
+            devices_button(s, button: u32, down: u32) -> u32 = $crate::devices::button(s, button, $crate::k::gw_flag(down).unwrap());
             devices_pointer(s, x: f64, y: f64, left: f64, top: f64, phase: u32) -> u32 = $crate::devices::pointer(s, [x, y], [left, top], phase);
-            devices_focus(s, focused: u32) -> u32 = $crate::devices::focus(s, focused != 0);
-            devices_action(s, down: u32) -> u32 = $crate::devices::action(s, down != 0);
+            devices_focus(s, focused: u32) -> u32 = $crate::devices::focus(s, $crate::k::gw_flag(focused).unwrap());
+            devices_action(s, down: u32) -> u32 = $crate::devices::action(s, $crate::k::gw_flag(down).unwrap());
             devices_rebind(s) -> u32 = $crate::devices::rebind_with_wheel::<$wheel>(s);
         }
     };
@@ -353,7 +353,7 @@ macro_rules! export_gamepad {
             devices_pad_resume(s) -> u32 = $crate::devices::pad_resume(s);
             devices_pad_join(s, index: u32) -> u32 = $crate::devices::pad_join(s, index);
             devices_pad_leave(s, index: u32) -> u32 = $crate::devices::pad_leave(s, index);
-            devices_pad_button(s, index: u32, button: u32, down: u32) -> u32 = $crate::devices::pad_button(s, index, button, down != 0);
+            devices_pad_button(s, index: u32, button: u32, down: u32) -> u32 = $crate::devices::pad_button(s, index, button, $crate::k::gw_flag(down).unwrap());
             devices_pad_axis(s, index: u32, axis: u32, value: f32) -> u32 = $crate::devices::pad_axis(s, index, axis, value);
         }
     };

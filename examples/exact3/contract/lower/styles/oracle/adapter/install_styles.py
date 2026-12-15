@@ -20,10 +20,12 @@ def replace(text, signature, body):
 def install_styles(lower, tag_data):
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
+    shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
+        file.write('\nmod lower_fold_graph;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
         path = lower/(module+'.rs')
@@ -147,27 +149,43 @@ def length_bridge(text):
 
 
 def type_bridge(text):
-    return replace(text,'fn longhands(','''
-    let mut dst=[0;5];
-    let n=cl_ffi::cl_styles_type_longhands(value.as_bytes(),&mut dst).unwrap();
-    crate::tags::record("type_longhands");
-    (n!=0).then(||dst[..n as usize].iter().map(|&id|StyleId::ALL[id as usize]).collect())''')
+    text=text.replace('use exact_kernel_style::style::theme::typeface;', '')
+    start=text.index('    pub(super) fn theme_stacks(')
+    end=text.index("\n}\n",start)
+    text=text[:start]+(here/'stacks.rs').read_text()+(here/'type_bindings.rs').read_text()+text[end:]
+    text+='\n'+(here/'stack_input.rs').read_text()
+    text=text[:text.index('/// The rows a type value')] + text[text.index('impl Lowerer'):]
+    text=text[:text.index("/// A type token's written")] + text[text.index('/// The tokens of'):]
+    text+='\n'+(here/'faces.rs').read_text()+(here/'named.rs').read_text()
+    return replace(text,'fn tokens_named(','''
+    let (leaves,spans) = named_stream(cx,a);
+    let data=face_data(font,declared);
+    let mut dst=vec![0; a.name.len()+2*leaves.len()+data.len()+384];
+    let status=cl_ffi::cl_styles_tokens_named(a.name.as_bytes(),&leaves,&data,kind as u32,element_children,&mut dst).unwrap();
+    crate::tags::record("tokens_named");
+    let choice=(status>>32) as u32;
+    if choice==0 { return Ok(None); }
+    let bytes=&dst[..status as u32 as usize];
+    if choice==1 {
+        return Ok(Some(bytes.iter().map(|&id|StyleId::ALL[id as usize]).collect()));
+    }
+    let span=if choice==2 { a.value.span() } else { spans[(choice-3) as usize] };
+    let (id,message)=std::str::from_utf8(bytes).unwrap().split_once(char::from(0)).unwrap();
+    let id=match id {
+        "lower-font-face"=>"lower-font-face",
+        "forma-kind"=>"forma-kind",
+        "forma-type-longhands"=>"forma-type-longhands",
+        "forma-inherited-axis"=>"forma-inherited-axis",
+        _=>panic!("invalid token diagnostic"),
+    };
+    err(id,message,span)''')
 
 
 def frame_bridge(text):
-    def method(source, name, body):
-        start=source.index('{', source.index(name))+1
-        end=source.index('\n    }',start)
-        return source[:start]+'\n        '+body+source[end:]
-    text=method(text,'fn diagnostic(self,','display_limit(self, span)')
-    text=method(text,'fn visit(&mut self,', 'charge(self, 0, count)')
-    text=method(text,'fn check_string<const SVG:', """#[cfg(test)]
-        if self.skip_string_limit {
-            return Some(());
-        }
-        charge(self, 1 + u32::from(SVG), len)""")
-    text=text.replace('steps: FOLD_STEPS,','steps: cl_ffi::cl_styles_fold_budget().unwrap() as usize,')
-    text+='\n'+(here/'budget.rs').read_text()
+    limit=text[text.index('#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub(crate) enum Limit'):text.index('impl Limit {')]
+    limit+='impl Limit {\n    pub(crate) fn diagnostic(self, span: contract_syntax::Span) -> String { display_limit(self, span) }\n}\n'
+    tokens=text[text.index('/// A colour keyframe'):]
+    text=(here/'fold.rs').read_text()+'\n'+limit+(here/'budget.rs').read_text()+'\n'+tokens
     return replace(text,'fn tokens(','''
     use contract_syntax::{Expr,Span};
     let mut stream=crate::tags::attrs::Stream::new();

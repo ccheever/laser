@@ -238,3 +238,11 @@ pub fn test_gi_axis_edges() -> bool:
 	let v=gi_Vector(x: 0.5,y: 0.0)
 	let res=gi_pulse(h:,r: GI_HEADER,v:,base: gi_absent())
 	return res.x==0.0 and res.y==0.0
+
+pub fn test_gi_player_and_verb() -> bool:
+	var a: FixedArray[u32,640]=fixed_new()
+	let h=a.as_mut_slice()
+	if gi_parse(edit h:,s: b"p: action a Space",fault: 0)!=407: return false
+	if gi_parse(edit h:,s: b"p10 action a Space",fault: 0)!=0: return false
+	if gi_parse(edit h:,s: b"p0 unknown a KeyW KeyS KeyA KeyD",fault: 0)!=407: return false
+	return gi_parse(edit h:,s: b"p0 composite a KeyW KeyS KeyA KeyD",fault: 0)==0

@@ -20,11 +20,27 @@ def prepare(root,rust,work):
     lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
     from .product import product
     lib=product(lib)
+    for i,name in enumerate(['emit','emit_images','emit_tier2','emit_images_tier2','emit_terminal','emit_terminal_module']):
+        lib=body(lib,name,f'selected_emit(p,{i})')
+    lib+='\n'+(adapter/'terminal.rs').read_text()
+    lib=body(lib,'emit_collection',"""
+    let mut dst=[0;160];
+    let n=bridge::ffi::cl_emit_collection(&bridge::product::collection(plan),&mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()""")
     (src/'lib.rs').write_text(lib+'\nmod bridge;\n')
-    shutil.copyfile(adapter/'development.rs',src/'development.rs')
+    (src/'development.rs').write_text((adapter/'development.rs').read_text()+(work/'catalogue.txt').read_text())
     (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text()+(adapter/'caps.rs').read_text())
     shutil.copyfile(adapter/'tier2.rs',src/'tier2.rs')
+    with (src/'bridge.rs').open('a') as f:
+        f.write('mod columns { extern crate alloc;\n'+(root/'vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs').read_text()+'}\n')
     pred=(base/'predicates.rs').read_text()
+    pred=body(pred,'plan_uses_material','crate::bridge::surface(p)&1!=0')
+    pred=body(pred,'plan_uses_scroll_edge','crate::bridge::surface(p)&2!=0')
+    pred=body(pred,'plan_uses_android_transforms',"""
+    let angles=plan.bindings.iter().filter_map(|b|exact_core_plan::presentation::planar_rotation(plan,&b)).map(f32::to_bits).collect::<Vec<_>>();
+    crate::bridge::ffi::cl_android_transforms(plan_uses_standalone_translate(plan),&angles).unwrap()""")
+    pred=body(pred,'plan_uses_dialogs','crate::bridge::command(p,256)')
+    pred=body(pred,'plan_uses_hrefs','crate::bridge::command(p,512)')
     for suffix,fields in [('images','kinds'),('vectors','kinds'),('native_views','kinds'),
                           ('paragraphs','kinds parents'),('color_scheme','styles'),('accent_color','styles')]:
         name='plan_uses_'+suffix
@@ -41,6 +57,10 @@ def prepare(root,rust,work):
     pred=pred[:pred.index('fn dataset_has_unconditional_gesture')]+pred[pred.index('/// Whether `p` declares any non-'): ]
     (src/'predicates.rs').write_text(pred)
     paint=(base/'paint_values.rs').read_text()
+    paint=body(paint,'foreground_blur_radius',"""
+    let first=match filters.0.first(){Some(FilterFn::Blur(n))=>Some(n.to_bits()),_=>None};
+    let result=crate::bridge::ffi::cl_blur(crate::bridge::size(filters.0.len()),first.is_some(),first.unwrap_or(0)).unwrap();
+    u32::try_from(result).ok().map(f32::from_bits)""")
     for bit,suffix in enumerate(['box_shadow','gradient','translate','animations']):
         paint=body(paint,'plan_uses_'+suffix,f'crate::bridge::paints(p).0 & {1<<bit} != 0')
     paint=body(paint,'press_feedback_bindings','crate::bridge::presses(p).into_iter()')
@@ -51,6 +71,14 @@ def prepare(root,rust,work):
     native=body((base/'native.rs').read_text(),'clipboard_writer','crate::bridge::clipboard(plan,manifest)')
     native=body(native,'clipboard_admission_link','crate::bridge::clipboard_link(plan)')
     native=body(native,'body_links','crate::bridge::bodies(p,session,development)')
+    native=native[:native.index('/// Read the app')]+(adapter/'native.rs').read_text()
+    for name in ['uikit','appkit']:
+        i=native.index('fn '+name+'(')
+        native=native[:i]+native[native.index('\n}',i)+2:]
+    for i,name in enumerate(['emit_native','emit_native_with_colours','emit_uikit','emit_uikit_development','emit_appkit','emit_appkit_development']):
+        literal='literal_colours' if i==1 else 'false'
+        native=body(native,name,f'target(p,{i},with_images,tier2,native,scene_admission,{literal})')
+    native=body(native,'emit_module_development','target(p,6,images,tier2,false,false,false)')
     (src/'native.rs').write_text(native)
     fonts=(base/'fonts.rs').read_text()
     counts='p.faces.len() as u32,p.families.len() as u32,p.stacks.len() as u32'
@@ -72,9 +100,9 @@ def prepare(root,rust,work):
     }''')
     (src/'fonts.rs').write_text(fonts.replace('use std::fmt::Write;',''))
     (src/'bridge.rs').open('a').write((adapter/'values.rs').read_text())
-    box=body((base/'box_values.rs').read_text(),'units',"""
-    let v=crate::bridge::ffi::cl_units(n.to_bits(),scale as u32).unwrap();
-    u32::try_from(v).ok().map(|r|r as i32)""")
+    box=(adapter/'box.rs').read_text()
+    for name in ('box_rows','dimension_rows'):
+        box+='\nmod '+name+' {\n'+(root/'oracle'/(name+'.rs')).read_text()+'}\n'
     (src/'box_values.rs').write_text(box)
     style=body((base/'style.rs').read_text(),'pack_grid_placement',"""
     let p=exact_kernel_style::style::grid::GridPlacement::parse(text)?;
@@ -82,11 +110,13 @@ def prepare(root,rust,work):
     let (e,b)=crate::bridge::line(&p.end);
     let r=crate::bridge::ffi::cl_grid_placement(s,a,e,b).unwrap();
     (r!=u64::MAX).then_some([r as u32,(r>>32) as u32])""")
-    (src/'style.rs').write_text(style)
+    style=body(style,'returns','crate::bridge::ffi::cl_returns(code,crate::bridge::size(at)).unwrap()')
+    (src/'style.rs').write_text(style.replace('fn returns(code: &[u8], mut at:', 'fn returns(code: &[u8], at:'))
     grid=body((base/'grid.rs').read_text(),'tracks',"""
     let parsed=exact_kernel_style::style::GridTracks::parse(text)?;
     crate::bridge::tracks(parsed.css())""")
     grid=grid[:grid.index('fn lower(')]+grid[grid.index('pub const LINK:'):]
+    grid=grid[:grid.index('fn configure_with(')]+(adapter/'configure.rs').read_text()
     (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
     with (src/'bridge.rs').open('a') as f:
         f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+'}\n')
@@ -94,8 +124,19 @@ def prepare(root,rust,work):
     math=(base/'math.rs').read_text()
     for name,arg in [('reads_env','ops'),('format_op','op')]:
         math=body(math,name,f'crate::bridge::{name}({arg})')
+    shared=root/'vendor/engine/core-layout/oracle/adapter'
+    with (src/'bridge.rs').open('a') as f:
+        f.write('pub use font_math::eval_font_ops; mod font_math { use super::MathOp; use ::cl_abi::ffi as cl_abi; use exact_core::layout_seam::FontCalculation;\n')
+        f.write((shared/'font.rs').read_text()+(shared/'eval.rs').read_text()+'}\n')
+    math=math.replace('exact_core_layout::math::eval_font_ops(', 'crate::bridge::eval_font_ops(')
     start=math.index('        if usize::from(fixed)')
     math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
+    math=math[:math.index('pub(super) fn intern(')]+math[math.index('pub(crate) fn resolve_font('):]
+    for name in ('lower_viewport_unit','lower_dimension'):
+        i=math.index('fn '+name+'(')
+        a=math.rfind('\n',0,i)+1
+        math=math[:a]+math[math.index('\n}',i)+2:]
+    math+='\n'+(root/'oracle/dimension_rows.rs').read_text()+(adapter/'dimensions.rs').read_text()
     (src/'math.rs').write_text(math)
     shutil.copyfile(adapter/'cli.rs',src/'bin/exact-core-link.rs')
     return dest

@@ -104,6 +104,12 @@ fn cp_col(x: i64,w: u32) -> f32:
 	if x>=(as_i64(w)<<16): return gp_float(w)
 	return gp_float(as_u32((x+32768)/65536))
 
+// Bound both ends of the scan, including rectangles wholly offscreen.
+fn cp_row(row: i64,height: u32) -> i64:
+	if row<0: return 0
+	if row>as_i64(height): return as_i64(height)
+	return row
+
 fn cp_aliased(edit h: Slice[u64],pts: Arena[gp_P],cs: Arena[gp_Contour],edit left: u64) -> u32:
 	facets no_gc, fuel
 	var edges: Arena[cp_Edge]=arena_new(0)
@@ -130,8 +136,8 @@ fn cp_aliased(edit h: Slice[u64],pts: Arena[gp_P],cs: Arena[gp_Contour],edit lef
 			if not edges.push(cp_Edge(top:,bottom:,x: (x+cp_down(x: slope*dy,k: 65536))<<10,slope:)): return 90
 			if top<first: first=top
 			if bottom>last: last=bottom
-	if first<0: first=0
-	if last>as_i64(h[2]): last=as_i64(h[2])
+	first=cp_row(row: first,height: as_u32(h[2]))
+	last=cp_row(row: last,height: as_u32(h[2]))
 	let w=as_u32(h[1])
 	let p=cp_alloc(edit h:,n: 1,refs: 0)
 	if p==0: return cp_GROW

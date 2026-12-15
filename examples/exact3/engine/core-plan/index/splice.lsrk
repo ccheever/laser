@@ -8,11 +8,14 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 	let count=moves.len/2
 	let n=s.length-(end-start)+count
 	if s.armed:
+		let visits=s.tree_visits
+		let _=cp_index_save_visits(edit s:, count: visits)
 		let cost=cp_index_copy_cost(s)
 		s.journal_work+=cost
 		s.entries+=cost
 	var next=s
 	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
+	if next.base==s.base: next.tree_visits=s.tree_visits
 	next.front=0
 	next.back=0
 	next.active_bytes=0
@@ -38,6 +41,8 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 				let known=nodes.at(s.start+s.base+s.head+old)
 				if known.count!=key.len or not cp_index_equal(bytes:, first: known.first, key:): return 8
 			if (old!=CP_MISS and (old<start or old>=end)) or cp_index_lookup(s: next, nodes:, bytes:, key:, hash:)!=CP_MISS:
+				// Only the prefix and already reused middle rows were read.
+				s.entries=next.entries+as_u64(start)
 				msg[8]=as_u64(j)
 				return 3
 			if old==CP_MISS:
@@ -63,7 +68,13 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 	// length. Filling the tree reads n more rows and checks its root.
 	let kept_total=s.length-(end-start)
 	next.entries+=as_u64(kept_total)*2+as_u64(n)+1
-	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+	if not cp_index_rebuild(edit s: next, edit nodes:):
+		// Rust copies the key slices only after a successful rebuild.
+		// Reusing the old capacity requires a second fill to restore it.
+		s.entries=next.entries-as_u64(kept_total)
+		if next.base==s.base:
+			s.entries+=as_u64(s.length)+4*as_u64(s.base-1)
+		return 5
 	s=next
 	return 0
 
@@ -73,6 +84,11 @@ fn cp_size_index_splice_keys(edit s: CpIndexState, edit nodes: Arena[CpIndexNode
 	let size=bytes.len
 	let status=cp_index_splice_rows(edit s:, edit nodes:, edit bytes:, keys:, moves:, edit msg:)
 	if status!=0:
+		// Rust moved the buffered ends into the central rows before
+		// testing membership. Rollback still restores the original split.
+		if status==3 or status==5 or status==7:
+			s.front=0
+			s.back=0
 		let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
 	else:
 		let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)

@@ -1,0 +1,10 @@
+pub fn test_ps_visit_edges() -> bool:
+	var a: FixedArray[u32, 6]=fixed_new()
+	var b: FixedArray[u32, 6]=fixed_new()
+	if not ps_visit(refused: false, window: a.as_slice(), bounds: b.as_slice()): return false
+	if ps_visit(refused: true, window: a.as_slice(), bounds: b.as_slice()): return false
+	b[0]=0x3f800000
+	if ps_visit(refused: false, window: a.as_slice(), bounds: b.as_slice()): return false
+	if ps_facet(pieces: 1, index: 0)!=0 or ps_facet(pieces: 2, index: 2)!=3 or ps_facet(pieces: 2, index: 3)!=8: return false
+	if ps_face_platform(was: false, sided: 1) or not ps_face_platform(was: false, sided: 2): return false
+	return ps_face_platform(was: true, sided: 0) and ps_release(used: 2049, listed: 4)==1

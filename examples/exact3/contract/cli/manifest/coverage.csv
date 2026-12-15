@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/manifest.rs,930,src,untouched,0,,manifest
+contract/cli/src/manifest/activities.rs,70,src,untouched,0,,manifest
+contract/cli/src/manifest/auth.rs,387,src,untouched,0,,manifest
+contract/cli/src/manifest/schema.rs,644,src,untouched,0,,manifest
+contract/cli/src/manifest/watch.rs,128,src,untouched,0,,manifest
+contract/cli/src/manifest/widgets.rs,344,src,untouched,0,,manifest
+contract/cli/src/strings.rs,236,src,untouched,0,,manifest
+contract/cli/tests/it/declared_source.rs,119,test,untouched,0,,manifest

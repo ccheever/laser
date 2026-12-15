@@ -144,7 +144,7 @@ fn cl_tx_equal(data: Slice[u8], left, right: u32) -> bool:
   facets no_gc, fuel
   let n=cl_tx_size(data:, id: left)
   if n==CL_NONE or n!=cl_tx_size(data:, id: right): return false
-  return data.eq_at(left+4,data.tail(right+4).take(n))
+  return cl_same(a: data.tail(left+4).take(n), b: data.tail(right+4).take(n))
 
 fn cl_tx_shape(data: Slice[u8], nodes: Slice[u32], count, payload: u32) -> u32:
   facets no_gc, fuel
@@ -175,19 +175,19 @@ pub fn cl_native_typed_prop_schema(data: Slice[u8], nodes: Slice[u32], depth: u3
     if at>nodes.len or nodes.len-at<2: return 0
     let kind=nodes[at]
     let payload=nodes[at+1]
+    var child: u32=0
+    var descend=false
     if kind==7 or kind==8 or kind==9:
       if field[top]==0:
-        if top>=16: return 0
         if kind==7:
           pos=cl_put(edit dst:, pos:, part: b"{\x22o\x22:")
         else:
           pos=cl_put(edit dst:, pos:, part: b"{\x22l\x22:")
         field[top]=1
-        top=top+1
-        pending[top]=payload
-        field[top]=0
-        continue
-      pos=cl_put(edit dst:, pos:, part: b"}")
+        child=payload
+        descend=true
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"}")
     else:
       if kind==10:
         if field[top]==0:
@@ -202,7 +202,6 @@ pub fn cl_native_typed_prop_schema(data: Slice[u8], nodes: Slice[u32], depth: u3
         let len=nodes[row+2]
         if first>nodes.len or len>(nodes.len-first)/2: return 0
         if field[top]<len:
-          if top>=16: return 0
           let p=first+field[top]*2
           let id=nodes[p]
           let size=cl_tx_size(data:, id:)
@@ -215,21 +214,26 @@ pub fn cl_native_typed_prop_schema(data: Slice[u8], nodes: Slice[u32], depth: u3
           if written<0: return CL_NONE
           pos=cl_put(edit dst:, pos: pos+as_u32(written), part: b",")
           field[top]=field[top]+1
-          top=top+1
-          pending[top]=nodes[p+1]
-          field[top]=0
-          continue
-        pos=cl_put(edit dst:, pos:, part: b"]}")
+          child=nodes[p+1]
+          descend=true
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"]}")
       else:
         if kind>5 or kind==2: return 0
         pos=cl_put(edit dst:, pos:, part: b"0")
-    if top==depth: return pos
-    top=top-1
+    if descend:
+      if top>=16: return 0
+      top=top+1
+      pending[top]=child
+      field[top]=0
+    else:
+      if top<=depth: return pos
+      top=top-1
   return 0
 
 fn cl_tx_match(data: Slice[u8], id: u32, name: Slice[u8]) -> bool:
   facets no_gc, fuel
-  return cl_tx_size(data:, id:)==name.len and id!=CL_NONE and data.eq_at(id+4,name)
+  return cl_tx_size(data:, id:)==name.len and id!=CL_NONE and cl_same(a: data.tail(id+4).take(name.len), b: name)
 
 fn cl_tx_copy(data: Slice[u8], id: u32, edit dst: Slice[u8], pos: u32) -> u32:
   facets no_gc, fuel
@@ -269,7 +273,7 @@ fn cl_tx_list_has(data: Slice[u8], list: u32, name: Slice[u8]) -> bool:
   while i<items.len:
     let n=cl_tx_size(data: items, id: i)
     if n==CL_NONE: return false
-    if n==name.len and items.eq_at(i+4,name): return true
+    if n==name.len and cl_same(a: items.tail(i+4).take(n), b: name): return true
     i=i+4+n
   return false
 

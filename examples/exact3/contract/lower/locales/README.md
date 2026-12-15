@@ -73,10 +73,14 @@ scratch, compares them with the committed file, replays the same fixture
 through the adapter and exercises all six replaced modules. It then
 checks the native library, three-arm replay, Wasm, seeded faults and
 unmodified crate and dependent tests, including their ignored cases.
-Only the complete command records all three rungs in evidence.json.
+The complete command records all three rungs in the scratch evidence.json
+printed at exit. The lead stages a copy without evidence and receives
+a new file in that copy. Existing tracked evidence is left intact.
 
-`./check.sh harvest` explicitly replaces the committed vectors.
-`./check.sh replay` replays them directly. `./check.sh differential` stops
+`./check.sh harvest` writes fresh vectors.tsv in the scratch directory.
+`./check.sh replay` replays the committed file directly.
+`env -u RUST_TREE ./check.sh k-only` builds native and Wasm and replays
+the committed cases without reading the Rust tree. `./check.sh differential` stops
 after rung 2. Run `oracle/mutate.sh intersect live_time projection frames
 media direction strings formats` for the additional development sweep.
 It runs kmutate on one implementation file at a time with the reachable
@@ -85,9 +89,41 @@ executable branches.
 
 ## Scaffolding
 
-The adapter has 640 source lines under oracle/adapter, including the
+The adapter has 658 source lines under oracle/adapter, including the
 installer and isolated suite runner. The remaining oracle drivers,
-generators, mutation tools and K tests have 1,913 lines, plus the
-eight-line check.sh. These counts exclude vectors.tsv, benchmark samples
+generators, mutation tools and K tests have 2,720 lines, plus the
+eleven-line check.sh. These counts exclude vectors.tsv, benchmark samples
 and generated bindings. None of the scaffolding counts toward the 909
 assigned Rust lines.
+
+## Native audit inputs
+
+Set RUST_TREE, LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR
+in the environment. The pin variables are EXACT3_PIN and K_PIN or
+LASER_PIN. Cargo's JSON artifact messages locate the actual libraries
+selected for that build. The check regenerates the Debug escape property
+from the active Rust toolchain across the complete Unicode scalar space
+and compares it with unicode.lsrk. The runtime adapter has no serde
+derives. The oracle compares refusals with their spans, IDs and messages.
+No exported function returns a float. Numeric input rows preserve raw
+binary64 bits, including signed zeros. Debug observations of NaN use the
+NaN class. No platform math operations are used.
+
+Both native drivers compile generated.rs. They use the same fixed seed,
+grammar and expression producer. The reference writes length-prefixed
+answers into a pipe. The K-backed driver checks each answer before
+advancing, including the complete formatting bytes, diagnostic text,
+assembly results, selected key/value rows and metadata requests. Every
+entry has a million cases. The byte projection check includes all 256
+kind bytes, truncated lengths, controls and invalid UTF-8, which cannot
+be passed to the typed Rust string API. The per-call omission test
+returns a default from each K boundary in turn and requires a different
+result or a failed fixture, with a marker proving that fault ran.
+
+The generated bindings check slice lengths before passing u32 counts.
+The record pool is fixed and its maximum output size is checked against
+the batch stride for every listed locale. The adapter checks the byte
+product before allocation. The diagnostic low word and command low word
+are fields of packed values. No count is narrowed from an unchecked
+host length. On invalid checked-table input such as a missing base
+the K declaration pass returns CL_NONE and the Rust shim panics.

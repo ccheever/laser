@@ -12,7 +12,7 @@ struct Chunks<'a> {
 impl Read for Chunks<'_> {
     fn read(&mut self,buf:&mut [u8])->io::Result<usize>{
         let step=self.trace.len()/4;
-        self.trace.extend((buf.len() as u16).to_le_bytes());
+        self.trace.extend((u16::try_from(buf.len()).unwrap()).to_le_bytes());
         if self.fail==step {
             self.trace.extend([self.kind,0]);
             return Err(match self.kind {

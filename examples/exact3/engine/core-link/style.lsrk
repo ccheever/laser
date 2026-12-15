@@ -13,3 +13,19 @@ pub fn cl_grid_placement(start, a, end, b: u32) -> u64:
 	let hi=cl_line(tag: end, raw: b)
 	if lo==0xffffffff or hi==0xffffffff: return 0xffffffffffffffff
 	return (as_u64(hi)<<32)|as_u64(lo)
+
+// The template suffix may only drop locals and follow strictly
+// forward jumps before Return. Each jump is an absolute byte offset.
+@export_abi
+pub fn cl_returns(code: Slice[u8], start: u32) -> bool:
+	facets fuel
+	var at=start
+	var args: FixedArray[u64, 4]=fixed_new()
+	while at<code.len:
+		let next=ce_instruction(s: code,pc: at, edit args: args.as_mut_slice())
+		if next==CE_BAD: return false
+		if args[0]==40: return true
+		if args[0]==39: at=next
+		else if args[0]==29 and args[1]>as_u64(at): at=as_u32(args[1])
+		else: return false
+	return false

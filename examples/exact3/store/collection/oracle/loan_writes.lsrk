@@ -1,0 +1,50 @@
+fn col_count(b: Slice[u8], at: u32) -> u64:
+	var val: u64=0
+	for i in 0..<4:
+		val=(val<<8)|as_u64(b[at+i])
+	return val
+
+fn col_buf_matches(h: Slice[u32],data,b: Slice[u8],offset: u32) -> bool:
+	var pos=offset
+	var pair: FixedArray[u32,4]=fixed_new()
+	for j in 0..<h[1]:
+		let kind=col_buf_fetch(h: h,data: data,index: j,edit pair: pair.as_mut_slice())
+		if kind==0 or pair[1]!=2: return false
+		let slice=b.tail(pos)
+		if col_buf_cmp(data: data,pos: pair[0]-4,key: slice.take(2))!=0: return false
+		if col_buf_lower(h: h,data: data,key: slice.take(2))!=j: return false
+		if (kind==1)!=(b[pos+2]==255): return false
+		if kind==2 and as_u32(b[pos+2])!=pair[3]: return false
+		pos+=3
+		for t in 0..<pair[3]:
+			if data[pair[2]+t]!=b[pos+t]: return false
+		pos+=pair[3]
+	return pos==b.len
+
+@export_abi
+pub fn test_col_buf_writes() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,4096]=fixed_new()
+	var h: FixedArray[u32,512]=fixed_new()
+	var p: FixedArray[u64,8]=fixed_new()
+	if col_buf_command(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),edit state: p.as_mut_slice(),op: 0,arg: 64,limited: true,key: b"",value: b"")!=0: return false
+	let trace=TRACE
+	var at: u32=0
+	for i in 0..<COUNT:
+		let n=as_u32(trace[at])
+		let rest=trace.tail(at+1)
+		let b=rest.take(n)
+		let op=b[0]
+		let k=as_u32(b[2])
+		let v=as_u32(b[3])
+		let inputs=b.tail(18)
+		let key=inputs.take(k)
+		let values=inputs.tail(k)
+		let answer=col_buf_command(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),edit state: p.as_mut_slice(),op: as_u32(op)+1,arg: 0,limited: true,key:,value: values.take(v))
+		if op!=5 and answer!=as_u32(b[1]): return false
+		if h[1]!=as_u32(b[4]) or p[5]!=as_u64(b[5]): return false
+		if p[0]!=col_count(b:, at: 6) or p[1]!=col_count(b:, at: 10): return false
+		if answer==2 and (p[6]!=col_count(b:, at: 14) or p[7]!=64): return false
+		if not col_buf_matches(h: h.as_slice(),data: data.as_slice(),b:,offset: 18+k+v): return false
+		at+=1+n
+	return at==trace.len

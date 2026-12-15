@@ -1,0 +1,35 @@
+// Fault completions not injectable by the public store.
+pub fn test_gn_cleanup() -> bool:
+	for step in 6..<9:
+		for code in 1..<3:
+			let cleanup=gn_write(request: step, result_code: code, attempt: 0, seed: 0, stop: 0, full: 0)
+			if cleanup!=9+code: return false
+			if gn_write(request: cleanup, result_code: 1, attempt: 0, seed: 0, stop: 0, full: 0)!=100+code: return false
+	return true
+
+pub fn test_gn_collision() -> bool:
+	if gn_write(request: 5, result_code: 3, attempt: 1022, seed: 0, stop: 0, full: 0)!=5: return false
+	if gn_write(request: 5, result_code: 3, attempt: 1023, seed: 0, stop: 0, full: 0)!=101: return false
+	if gn_write(request: 5, result_code: 2, attempt: 0, seed: 0, stop: 0, full: 0)!=102: return false
+	if gn_write(request: 12, result_code: 1, attempt: 0, seed: 1, stop: 0, full: 0)!=101: return false
+	return gn_write(request: 9, result_code: 2, attempt: 0, seed: 0, stop: 0, full: 0)==100
+
+fn gn_writer_case(seed, stop, full, trace, recorded, status, published: u32, left: bool) -> bool:
+	var req: u32=0
+	var log: u32=0
+	var done: u32=0
+	var disk: u32=0
+	var temp=false
+	for i in 0..<20:
+		req=gn_write(request: req, result_code: 0, attempt: 0, seed:, stop:, full:)
+		if req>=100:
+			return req==status and log==trace and done==recorded and disk==published and temp==left
+		if req>=1 and req<=4: log=log*10+req
+		if req==5: temp=true
+		if req==8:
+			temp=false
+			disk=1
+		if req==10 or req==11: temp=false
+		if req==12: disk=2
+		if req>=13 and req<=16: done=done*10+req-12
+	return false

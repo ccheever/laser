@@ -67,7 +67,10 @@ pub(crate) fn select_with(s: &[u8], sel: &Selection, page: Page) -> (Option<Valu
     page.left.set(match a.t[7] {
         3 => Err(Limit::Aggregate),
         4 => Err(Limit::List(
-            std::num::NonZeroU32::new(a.t[12] as u32).unwrap(),
+            std::num::NonZeroU32::new(
+                u32::try_from(a.t[12]).expect("K returned a list limit outside u32"),
+            )
+            .unwrap(),
         )),
         _ => Ok((a.t[13], a.t[14] as usize)),
     });
@@ -77,8 +80,8 @@ pub(crate) fn select_with(s: &[u8], sel: &Selection, page: Page) -> (Option<Valu
 pub(crate) fn identical(a: &Value, b: &Value) -> bool {
     crate::listed::tests::compared();
     let mut wire = Wire::new();
-    let x = wire.loan(a);
-    let y = wire.loan(b);
+    let Ok(x) = wire.loan(a) else { return false };
+    let Ok(y) = wire.loan(b) else { return false };
     k::fetch_loan_identity(&wire.w, &wire.b, x, y).unwrap()
 }
 #[cfg(test)]

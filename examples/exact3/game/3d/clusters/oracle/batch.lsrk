@@ -1,0 +1,42 @@
+@export_abi
+pub fn test_g3_lamp_batch() -> bool:
+	facets fuel
+	let trace=G3_LAMP_BATCH
+	for i in 0..<3:
+		if g3_lamp_list(i)!=trace.read_u64_le(i*8): return false
+	if g3_lamp_list(3)!=0: return false
+	if g3_lamp_hooks(sockets: false, socket_entry: false)!=1: return false
+	if g3_lamp_hooks(sockets: true, socket_entry: true)!=2: return false
+	if g3_lamp_hooks(sockets: true, socket_entry: false)!=3: return false
+	if g3_lamp_hooks(sockets: false, socket_entry: true)!=4: return false
+	var requests: FixedArray[u32, 24]=fixed_new()
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var cursor: u32=28
+	let n=trace.read_u32_le(24)
+	for i in 0..<n:
+		let count=trace.read_u32_le(cursor)
+		let result=trace.read_u32_le(cursor+4)
+		cursor=cursor+8
+		let length=count*8
+		for j in 0..<length:
+			requests[j]=trace.read_u32_le(cursor+j*4)
+			rows[j]=76
+		cursor=cursor+length*4
+		for k in 0..<count:
+			let a=k*8
+			let l=g3_lamp_new(r: requests[a+1], g: requests[a+2], b: requests[a+3], intensity: requests[a+4], range: requests[a+5])
+			if l.red!=requests[a+1] or l.green!=requests[a+2] or l.blue!=requests[a+3] or l.intensity!=requests[a+4] or l.range!=requests[a+5]: return false
+			let spot=g3_spot_new(lamp: k, inner: requests[a+6], outer: requests[a+7])
+			if spot.lamp!=k or spot.inner!=requests[a+6] or spot.outer!=requests[a+7]: return false
+		if g3_lamp_batch(requests: requests.as_slice().take(length), edit rows: rows.as_mut_slice().take_mut(length))!=result: return false
+		for j in 0..<length:
+			if result==0:
+				if rows[j]!=trace.read_u32_le(cursor+j*4): return false
+			else:
+				if rows[j]!=76: return false
+		if result==0: cursor=cursor+length*4
+	if cursor!=trace.len: return false
+	if g3_lamp_batch(requests: requests.as_slice().take(7), edit rows: rows.as_mut_slice())!=1: return false
+	if g3_lamp_batch(requests: requests.as_slice(), edit rows: rows.as_mut_slice().take_mut(23))!=1: return false
+	requests[0]=3
+	return g3_lamp_batch(requests: requests.as_slice().take(8), edit rows: rows.as_mut_slice())==1

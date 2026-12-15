@@ -4,6 +4,7 @@ vendor/game/store/save/staged.lsrk
 world.lsrk
 liveness.lsrk
 staged.lsrk
+transform.lsrk
 scratch.lsrk
 proof.lsrk
 resources.lsrk
@@ -11,6 +12,7 @@ access.lsrk
 hash_plan.lsrk
 columns.lsrk
 restore.lsrk
+difference.lsrk
 writes.lsrk
 vendor/game/store/base/listed_slot.lsrk
 directory.lsrk
@@ -21,9 +23,12 @@ vendor/game/store/base/column_stats.lsrk
 column.lsrk
 holds.lsrk
 guards.lsrk
+transform_guard.lsrk
 vendor/game/store/query/mask.lsrk
 vendor/game/store/query/dense.lsrk
 dense/order.lsrk
 dense/geometry.lsrk
 dense/twins.lsrk
+dense/readers.lsrk
+dense/checkpoints.lsrk
 dense/digest.lsrk

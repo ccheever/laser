@@ -114,8 +114,13 @@ fn dash_cuts(gaps: Arena[u32],period: f32,edit pieces: Arena[DashPiece],edit cho
 
 fn dash_cut(gaps: Arena[u32],total: u32,q: Slice[u64],edit trace: Slice[u64],edit result: Arena[u64]) -> u32:
 	facets no_gc, fuel
+	var staged: Arena[gp_Verb]=arena_new(0)
+	return dash_cut_from(gaps:,total:,q:,staged:,edit trace:,edit result:)
+
+fn dash_cut_from(gaps: Arena[u32],total: u32,q: Slice[u64],staged: Arena[gp_Verb],edit trace: Slice[u64],edit result: Arena[u64]) -> u32:
+	facets no_gc, fuel
 	if q.len<14 or trace.len!=4: return 3
-	if q[13]>as_u64((q.len-14)/4): return 3
+	if not dash_extent(q:,staged:): return 3
 	if gaps.len==0 or not dash_active(f32_from_bits(total)): return 3
 	let t=cp_transform(cp_matrix(h: q,i: 7))
 	let shift=gp_D(x: cp_d(h: q,i: 2),y: cp_d(h: q,i: 3))
@@ -124,7 +129,7 @@ fn dash_cut(gaps: Arena[u32],total: u32,q: Slice[u64],edit trace: Slice[u64],edi
 	var chords: Arena[DashChord]=arena_new(0)
 	var paths: Arena[DashMeasured]=arena_new(0)
 	var m=dash_meter(q[1])
-	let measured=dash_measure(q:,t:,edit pieces:,edit chords:,edit paths:,edit m:)
+	let measured=dash_measure_from(q:,staged:,t:,edit pieces:,edit chords:,edit paths:,edit m:)
 	var ok=false
 	if measured:
 		ok=dash_cuts(gaps:,period: f32_from_bits(total),edit pieces:,edit chords:,paths:,rectangle: q[4]!=0,offset: cp_d(h: q,i: 6),frame:,edit m:,edit result:)
@@ -132,7 +137,15 @@ fn dash_cut(gaps: Arena[u32],total: u32,q: Slice[u64],edit trace: Slice[u64],edi
 	trace[1]=m.work
 	trace[2]=m.visits
 	trace[3]=as_u64(DASH_LIMIT-m.remaining)
-	if ok and dash_reply_fits(result.len): return 0
+	return dash_outcome(ok:,m:,words: result.len)
+
+// A wide reply is still a success. The caller collects the same wire
+// sequence in multiple loans, with the two header words counted in u64.
+const DASH_CHUNKS: u32=5
+
+fn dash_outcome(ok: bool,m: DashMeter,words: u32) -> u32:
+	if ok and dash_reply_fits(words): return 0
+	if ok: return DASH_CHUNKS
 	if m.error==DASH_INVALID: return DASH_INVALID
 	if m.error==DASH_TRANSITIONS: return DASH_TRANSITIONS
 	return DASH_EXHAUSTED

@@ -2,6 +2,15 @@ import json, re
 import subprocess
 
 seeds=[
+    ('intern M1','v.available.first.tag==0','v.available.first.tag<=1'),
+    ('lane M6',' or list.count==0xffffffff',''),
+    ('lane M8',' or x.value.span!=y.value.span',''),
+    ('intern M12','for i in 0..<37:', 'for i in 0..<36:'),
+    ('child release cursor','if cursor.count<=LA_INLINE_LIST_CAP: return 0','if cursor.count==0: return 0'),
+    ('lane readback','a[p+4+i]=row[i]','a[p+4+i]=0'),
+    ('lane debug','b" chunks: ["','b" chunks: !"'),
+    ('intern growth','a[193]<as_u64(cap)*2','a[193]<=as_u64(cap)*2'),
+    ('lane rehash','a[head]=as_u64(p)\n\t\tp=as_u32(a[p+3])','a[head]=0\n\t\tp=as_u32(a[p+3])'),
     ('child event order','a[dir+4+i])\n\t\t\tlet foreign=a[p+1]', 'a[dir+4+hi-1-i])\n\t\t\tlet foreign=a[p+1]'),
     ('child event reservation','if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)):', 'if true:'),
     ('lane snapshot offset','if LA_LANE_WORDS>items.count-as_u32(slot):','if false:'),
@@ -89,7 +98,7 @@ def reject(laser,folder,source):
     for name,old,new in seeds:
         prefix='intern'
         if name.startswith('lane '): prefix='lane|snapshot'
-        if name.startswith('child '): prefix='child_(0|1|4|5|32|33|65)$|inline_drop|writer|child_retry|child_drain|child_limits|child_order'
+        if name.startswith('child '): prefix='child_(0|1|4|5|32|33|65)$|inline_drop|writer|child_retry|child_drain|child_limits|child_order|child_inline_cursor|child_short|child_capacity'
         if name.startswith('hash ') or name in ['inline calc','block percent','fixed inline','block offer','clearance','inline proof']:
             prefix='spaces'
         if prefix not in groups:

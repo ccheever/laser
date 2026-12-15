@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/host/engine/src/lib.rs,772,src,partial,3,journal.lsrk actions.lsrk storage.lsrk diagnostic.lsrk capture.lsrk effects.lsrk,K drives directory and revision I/O and reopen. Rust still owns client and scene resources and translates typed responses
-session/host/engine/src/reader_sequences_tests.rs,284,test,replayed,3,journal.lsrk actions.lsrk storage.lsrk diagnostic.lsrk capture.lsrk effects.lsrk,Observed trace and full unmodified test
-session/host/engine/src/reply_tests.rs,297,test,replayed,3,journal.lsrk actions.lsrk storage.lsrk diagnostic.lsrk capture.lsrk effects.lsrk,Observed trace and full unmodified test
+session/host/engine/src/lib.rs,771,src,partial,3,journal.lsrk actions.lsrk storage.lsrk diagnostic.lsrk capture.lsrk effects.lsrk,K owns journal and request sequencing. Rust owns OS handles and file calls plus client scene callbacks typed response matching and error conversion
+session/host/engine/src/reader_sequences_tests.rs,283,test,replayed,3,journal.lsrk actions.lsrk storage.lsrk diagnostic.lsrk capture.lsrk effects.lsrk,Observed trace and full unmodified test
+session/host/engine/src/reply_tests.rs,296,test,replayed,3,journal.lsrk actions.lsrk storage.lsrk diagnostic.lsrk capture.lsrk effects.lsrk,Observed trace and full unmodified test

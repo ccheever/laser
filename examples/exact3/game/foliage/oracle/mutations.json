@@ -202,5 +202,17 @@
   [
     "base_validate(road)!=",
     "base_validate(road)=="
+  ],
+  [
+    "for j in 52..<56:",
+    "for j in 52..<55:"
+  ],
+  [
+    "for j in 52..<56:",
+    "for j in 53..<56:"
+  ],
+  [
+    "as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3",
+    "as_u64(a+%b+%c+%d+%3)"
   ]
 ]

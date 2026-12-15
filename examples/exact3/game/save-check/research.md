@@ -20,9 +20,13 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 207.48 | 138.12–268.63 | 2304–2304 |
-| K | 218.72 | 133.98–285.08 | 2304–2304 |
+| Rust | 131.62 | 84.94–144.62 | 9984–10752 |
+| K | 133.32 | 64.64–191.96 | 9984–11520 |
 
 ## Recorded checks
 
 [Evidence](evidence.json) records 18 Rust comparisons in one group. Optimized native, forced sanitizer checks and Pilot agreed. The WebAssembly group passed under Node. The suite rejected 17 source mutations. Lean approved 125 sites with 67 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
+
+## Generated comparisons
+
+The seeded run compared 2,000,000 results across 2 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.

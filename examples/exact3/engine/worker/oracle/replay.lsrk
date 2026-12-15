@@ -1,0 +1,71 @@
+// Same private mutations as the Rust tests, confined to the test driver.
+fn ew_reorder(edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p=ew_row(s[EW_HEAD])
+	while s[p]!=s[EW_TAIL]:
+		p=ew_row(s[p])
+	let q=ew_row(s[EW_TAIL])
+	for i in 1..<EW_WIDTH:
+		let save=s[p+i]
+		s[p+i]=s[q+i]
+		s[q+i]=save
+	return true
+
+// Each entry holds the arguments, return, two operation-specific outputs,
+// and the post-state observed inside the Rust lock. Zero-length suffixes
+// are omitted. Return a one-based step and field on the first mismatch.
+@export_abi
+pub fn ew_replay(data: Slice[u8], edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var row: FixedArray[u64,30]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	var pos: u32=0
+	var n: u32=0
+	while pos<data.len:
+		n+=100
+		let length=as_u32(data[pos])
+		pos+=1
+		for i in 0..<30:
+			var word: u64=0
+			if i<length:
+				var shift: u32=0
+				while true:
+					let b=as_u32(data[pos])
+					pos+=1
+					word=word|(as_u64(b&127)<<shift)
+					if b<128: break
+					shift+=7
+			row[i]=word
+		let op=row[0]
+		let seed=row[29]
+		let cap=s[EW_LIMIT]
+		if seed==7 and op!=15 and op!=16: s[EW_LIMIT]=18446744073709551615
+		if seed==2 and op==20 and s[EW_RUNNING]==14: s[EW_LATCH]=0
+		let status=ew_step(edit s:, x: row.as_slice().take(10), edit y: y.as_mut_slice())
+		if seed==7: s[EW_LIMIT]=cap
+		if seed==5 and op==23 and s[EW_COUNT]!=0: s[EW_LATCH]=1
+		if seed==6 and status==EW_PUSH and op==12 and s[EW_COUNT]>1:
+			let swapped=ew_reorder(edit s:)
+		if as_u64(status)!=row[10]: return n+1
+		if status==EW_PUSH or status==EW_REPLACE or status==EW_CALL or status==EW_RELEASE:
+			if y[1]!=row[11]: return n+2
+		if (op==21 or op==22 or op==28) and y[0]!=row[11]: return n+7
+		if op==19 and (y[0]!=row[11] or y[1]!=row[12]): return n+3
+		if op==20 and (y[0]!=row[11] or y[2]!=row[12]): return n+4
+		if op==23 and (y[5]!=row[11] or y[2]!=row[12]): return n+5
+		if status==EW_RELEASE and (y[4]!=0)!=(row[11]!=0): return n+8
+		if op==30 and status==0 and (y[0]!=row[11] or y[3]!=row[12]): return n+6
+		if length==30:
+			for j in 0..<16:
+				if s[j]!=row[13+j]: return n+10+j
+	return 0
+
+fn ew_restore(src: Slice[u8], edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=src.len/8
+	for i in 0..<n:
+		var word: u64=0
+		for j in 0..<8:
+			word=word|(as_u64(src[(i*8)+j])<<(j*8))
+		s[i]=word
+	return true

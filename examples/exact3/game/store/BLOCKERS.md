@@ -242,6 +242,22 @@ pub fn test_gs_import() -> bool:
 
 `"$LASER" test app.lsrk` passes all three arms. Both `"$LASER" build app.lsrk --target=wasm32 --release --lean -o x.wasm` and `"$LASER" verify app.lsrk --target=native64 --lean` give `--target requires a standalone K or Beam source file`. Keep the standalone target checks and Wasm suite. A module graph taking the same explicit targets would remove the second build form.
 
+### Owner loan length on native
+
+In src/work.rs, Work::note_tie accepts a Rust String. On 2f0700f0 save this in request.lsrk and run `"$LASER" build request.lsrk --owner Queue --release --lean --emit-abi request --static-lib librequest.a`.
+
+```
+owner Queue:
+	bytes: u64=0
+
+	fn put(key: Slice[u8]) -> u64:
+		facets no_gc
+		bytes=as_u64(key.len)
+		return bytes
+```
+
+The build succeeded. In request/request.rs the generated check is `if arg_key.len() > i32::MAX as usize { return Err(Error::Bounds); }`. GsWork has the same check on gs_note and gs_copy. A standalone `@export_abi` function returning `as_u64(key.len)` instead uses `u32::try_from(key.len())`. I wanted matching checked loan ranges and a way to own a segmented text buffer with a u64 byte total across calls. A key above 2,147,483,647 bytes or a queue crossing the u32 text range can exceed the current representation on a 64-bit host. This is a generated-code observation. I did not allocate a multi-gigabyte string. The work row remains partial. Public list lookup already passes short consecutive loans.
+
 ### Wasm checked products
 
 In src/column_stats.rs, written bytes use saturating_mul. Reproduced on dc92ac9b using `"$LASER" build mul.lsrk --target=wasm32 --release --lean -o mul.wasm`.
@@ -446,3 +462,92 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | src/paged.rs, src/paged_cursor.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
 | examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
 | Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. Only tests/hash.rs has every case replayed. |
+
+## Group reproductions on 2f0700f0
+
+Save each snippet separately and run `"$LASER" check file.lsrk`. These show which parts of the Rust interface cannot be expressed directly. A span or index works for internal state. Returning a borrowed value by projection requires an input loan with the correct lifetime.
+
+### generic
+
+```
+fn copy_value[T](value: T) -> T:
+	return value.clone()
+```
+
+```
+generic.lsrk: K line 1: use fn name(parameters) -> type:
+```
+
+### call
+
+```
+fn choose(key: fn(u32) -> u64, id: u32) -> u64:
+	return key(id)
+```
+
+```
+call.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+### guard
+
+```
+record Guard:
+	rows: Slice[u8]
+
+fn count(g: Guard) -> u32:
+	return g.rows.len
+```
+
+```
+check guard.lsrk: FAILED (0.34 ms, 1 diags, 0/0 checks deleted)
+  [LSR1001] Error line 1:1 (0..13): record `Guard` field `rows` stores a second-class view type (violates Law 1/2)
+    hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+```
+
+### loan
+
+```
+fn lend(rows: Slice[u8]) -> Slice[u8]:
+	return rows
+```
+
+```
+check loan.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
+  [LSR1002] Error line 1:1 (0..38): function `lend` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+    hint: Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.
+```
+
+### Index
+
+The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. These gaps also prevent full replay of the band and arrival tests.
+
+### Holds
+
+The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The shape, fallback and lending suites require those typed contracts for complete replay.
+
+### Store
+
+The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. Full fallback, soundness, poison and store replay still require these operations.
+
+### Save
+
+The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The remaining span and staging tests require execution of arbitrary user codecs. The limits example and tests also require dynamic Wasm allocation. The LaserArena reproducer applies to them.
+
+### Shortening a writable watch loan
+
+```
+fn clear(edit keys: Slice[u32]) -> bool:
+	if keys.len!=0: keys[0]=0
+	return true
+
+fn call_clear() -> bool:
+	var keys: FixedArray[u32, 64]=fixed_new()
+	return clear(edit keys: keys.as_mut_slice().take(4))
+```
+
+In the watch replay this produced LSR0105, expected MutSlice[u32], found Slice[u32]. Passing the used length separately and checking it against the entire mutable loan works. A writable prefix operation would keep that range in the type.
+
+### Marks
+
+The call and guard examples cover arbitrary whole-page predicates, transformations and callbacks that retain rows. The generic example applies to typed before and after encoding in debug watches. A row selected by a presence mask still needs its original layout and validity. The allocation and derivation tests also require these guard and unwind behaviors.

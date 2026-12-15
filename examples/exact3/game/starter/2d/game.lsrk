@@ -30,6 +30,15 @@ fn st_limit(value, bound: i32) -> i32:
 // translation and arrived writes in that order. No bit publishes on refusal.
 @export_abi
 pub fn st_tick(at, target: i32, stride: u8, lh, lp, rh, rp: bool, edit dst: Slice[u32]) -> u32:
+	return st_motion(at:, target:, stride:, lh:, lp:, rh:, rp:, checked: true, edit dst:)
+
+@export_abi
+pub fn st_tick_release(at, target: i32, stride: u8, lh, lp, rh, rp: bool, edit dst: Slice[u32]) -> u32:
+	return st_motion(at:, target:, stride:, lh:, lp:, rh:, rp:, checked: false, edit dst:)
+
+// Rust checks i32 overflow in debug. Release wraps each operation before
+// clamping it, including the final movement when the distance wrapped.
+fn st_motion(at, target: i32, stride: u8, lh, lp, rh, rp, checked: bool, edit dst: Slice[u32]) -> u32:
 	if dst.len<3: return 8
 	var dir: i32=0
 	if rh or rp: dir=dir+1
@@ -38,12 +47,13 @@ pub fn st_tick(at, target: i32, stride: u8, lh, lp, rh, rp: bool, edit dst: Slic
 	let requested=as_i64(target)+as_i64(dir)*as_i64(stride)
 	let low: i64=-2147483648
 	let high: i64=2147483647
-	if requested<low or requested>high: return 16
-	let goal=st_limit(value: as_i32(requested), bound: ST_REACH)
+	if checked and (requested<low or requested>high): return 16
+	let wrapped=target+%(dir*as_i32(stride))
+	let goal=st_limit(value: wrapped, bound: ST_REACH)
 	let delta=as_i64(goal)-as_i64(at)
-	if delta<low or delta>high: return 32
-	let step=st_limit(value: as_i32(delta), bound: ST_GLIDE)
-	let pos=at+step
+	if checked and (delta<low or delta>high): return 32
+	let step=st_limit(value: goal-%at, bound: ST_GLIDE)
+	let pos=at+%step
 	if pos==at and goal==target: return 0
 	dst[0]=as_u32(pos)
 	dst[1]=as_u32(goal)

@@ -1,5 +1,5 @@
 """Compose one production library and run the writers' gates in handoff order."""
-import csv, hashlib, json, re, subprocess
+import csv, hashlib, json, re, shutil, tempfile
 from pathlib import Path
 
 def rows():
@@ -25,17 +25,26 @@ def checks(run,info):
     for group in extras():
         gate=group/'check.sh'
         if not gate.is_file():
-            if (group/'sources.order').is_file():
+            if (group/'sources.order').is_file() or any(group.glob('*.lsrk')):
                 failures.append(str(group)+' has sources but no check.sh')
             continue
         print('Checking',group,flush=True)
         try:
-            run('bash','./check.sh',cwd=group.resolve())
-            command=info['commands'][-1]
-            command['cwd']=str(group)
-            ev=group/'evidence.json'
-            raw=ev.read_bytes()
-            result=json.loads(raw)
+            # Writers regenerate evidence as part of checking. Isolate their
+            # trees, including sibling imports. A stale committed receipt
+            # cannot substitute for output from this invocation.
+            with tempfile.TemporaryDirectory(prefix='group_') as scratch:
+                staged=Path(scratch)/'3d'
+                shutil.copytree(Path.cwd(),staged,ignore=shutil.ignore_patterns('__pycache__','.git'))
+                cwd=staged/group
+                ev=cwd/'evidence.json'
+                ev.unlink(missing_ok=True)
+                run('env','G3_JOIN_CHECK=1','bash','./check.sh',cwd=cwd)
+                info['commands'][-1]['cwd']=str(group)
+                raw=ev.read_bytes()
+                result=json.loads(raw)
+            if group.name in ('sun','clusters'):
+                (group/'evidence.json').write_bytes(raw)
             evidence[str(group)]=dict(command=len(info['commands'])-1,
                 sha256=hashlib.sha256(raw).hexdigest(),rungs=result.get('rungs',{}))
         except (SystemExit,ValueError,OSError) as e:
@@ -68,7 +77,8 @@ def compose(code,info,only=None):
     included=['values']
     for group in extras(only):
         if not (group/'sources.order').exists():
-            if (group/'check.sh').exists(): raise SystemExit(f'{group}: missing sources.order')
+            if (group/'check.sh').exists() or any(group.glob('*.lsrk')):
+                raise SystemExit(f'{group}: missing sources.order')
             continue
         if (group/'providers.order').exists(): deps.extend(order(group,'providers.order'))
         for p in order(group,'sources.order'):

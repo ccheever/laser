@@ -39,13 +39,13 @@ fn roots() {
             let mut indices = Vec::new();
             let mut slots = Vec::new();
             for (i, &name) in names.iter().enumerate() {
-                end += name.len() as u32;
+                end += crate::pack::count(name.len());
                 ends.push(end);
                 if one[name] == i {
-                    indices.push(i as u32);
+                    indices.push(crate::pack::count(i));
                     match map[name] {
-                        Ok(n) => slots.extend([0, n as u32]),
-                        Err(n) => slots.extend([1, n as u32]),
+                        Ok(n) => slots.extend([0, crate::pack::count(n)]),
+                        Err(n) => slots.extend([1, crate::pack::count(n)]),
                     }
                 }
             }

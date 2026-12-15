@@ -2,15 +2,21 @@
 set -euo pipefail
 adapter=$(cd "$(dirname "$0")" && pwd -P)
 out=$1
-if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
+# Prefer the caller's Bun. Some installations keep separate versions
+# next to BUN_INSTALL, named for the Rust tree's packageManager pin.
+version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$RUST_TREE/package.json")
+install=${BUN_INSTALL:-"$HOME/.bun"}
+if [[ -n ${BUN:-} ]]; then
+    export PATH="$(dirname "$BUN"):$PATH"
+elif [[ $(bun --version 2>/dev/null || true) != "$version" && -x "$install-$version/bin/bun" ]]; then
+    export PATH="$install-$version/bin:$PATH"
+fi
 bun --version > "$out/bun-version"
 export TMPDIR="$out"
-export SAVES_ABI="$out/abi/saves.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
+export SAVES_ABI="$out/audit.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
-export SAVES_LABELS="$out/labels.rs"
-rustc --edition 2021 -Lnative="$out" -lstatic=saves "$adapter/labels.rs" -o "$out/labels"
-"$out/labels" > "$SAVES_LABELS"
-python3 "$(dirname "$0")/overlay.py" "$out"
+python3 "$adapter/overlay.py" "$out"
+python3 "$adapter/bypass.py" instrument "$out"
 cd "$out/integrated/game"
 for package in exact-game-core exact-game-drift; do
     cargo test --offline --locked -p "$package" > "$out/$package.log" 2>&1 || {
@@ -27,3 +33,4 @@ bash "$adapter/extra.sh" "$out" > "$out/extra.log" 2>&1 || {
     exit 1
 }
 grep '^test result:' "$out/extra.log"
+python3 "$adapter/bypass.py" check "$out"

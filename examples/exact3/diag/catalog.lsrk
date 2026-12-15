@@ -109,10 +109,22 @@ fn dg_explain(t: Slice[u64], b: Slice[u8], list, entry, root: u32, input, raw, r
 		let ok2947=dg_render(t:, b:, list:, root:, edit w:, edit dst:)
 		if w.full: return false
 		var i=start
+		var end=start
 		var extra: u32=0
+		// Compact CRLF before expanding indentation backwards. Preserve lone CR.
 		while i<w.pos:
-			if dst[i]==10: extra+=2
+			let current=dst[i]
 			i+=1
+			if current==13 and i<w.pos and dst[i]==10: continue
+			if current==10:
+				if dst.len-extra<2:
+					w.full=true
+					return false
+				extra+=2
+			dst[end]=current
+			end+=1
+		i=end
+		w.pos=end
 		if extra>dst.len-w.pos:
 			w.full=true
 			return false

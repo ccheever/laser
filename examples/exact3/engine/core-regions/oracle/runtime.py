@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import subprocess
 
 
 def instrument(abi):
@@ -14,11 +15,26 @@ def instrument(abi):
         prefix, name = match.groups()
         assert name not in seen
         seen.add(name)
-        return prefix + """
+        signature, body = prefix.split("\n", 1)
+        bypass = """
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("REGIONS_SKIP").as_deref() == Ok("NAME")) {
+        std::fs::write(std::env::var_os("REGIONS_BYPASS").unwrap(), "NAME").unwrap();
+        return Err(LaserError::ContractViolation);
+    }
+""".replace("NAME", name)
+        return signature + bypass + body + """
     static SEEN: std::sync::Once = std::sync::Once::new();
     SEEN.call_once(|| {
         let root = std::path::PathBuf::from(std::env::var_os("REGIONS_HITS").unwrap());
-        std::fs::write(root.join("NAME"), []).unwrap();
+        use std::io::Write;
+        let mut file = match std::fs::File::create_new(root.join("NAME")) {
+            Ok(f) => f,
+            Err(e) if e.kind()==std::io::ErrorKind::AlreadyExists => return,
+            Err(e) => panic!("{e}"),
+        };
+        writeln!(file, "{}", std::env::current_exe().unwrap().display()).unwrap();
+        writeln!(file, "{}", std::thread::current().name().unwrap_or("")).unwrap();
     });""".replace("NAME", name)
 
     code = re.sub(r"(?ms)^(pub fn (cr_\w+)\([^\n]*?\{\n(?:(?!^}).)*?LaserError::from_status\(st\)\?;)", trace, source)
@@ -44,7 +60,7 @@ def record(section, path):
 
 def summarize(section, exports):
     seen = set().union(*section["completed_calls"].values())
-    assert seen <= exports
+    assert seen == exports, ("skipped K exports", sorted(exports - seen))
     section["observed_exports"] = len(seen)
     section["unobserved_exports"] = sorted(exports - seen)
 
@@ -79,6 +95,11 @@ def functions(report, work):
                     rung = 3
                 writer.writerow([file, name, rung, " ".join(stages), " ".join(cases)])
                 counts[rung] += 1
+    # A return from a different suite must not hide a missing adapter path.
+    with open("functions.csv", newline="") as f:
+        for r in csv.DictReader(f):
+            for stage in r["completed_in"].split():
+                assert r["function"] in suites[stage], ("missing call", stage, r["function"])
     report["function_rungs"] = dict(counts)
 
 
@@ -103,3 +124,32 @@ def coverage(report, rust):
                                    for p in paths))
             assert claims and claims <= bodies & reached, (row, claims - (bodies & reached))
     report["rust_lines"] = files
+
+def challenge(section, ws, work):
+    """Run one real caller per export with the binding returning before K."""
+    stages = section["completed_calls"]
+    root = ws.parent / "hits"
+    log = work / "skip"
+    log.mkdir(exist_ok=True)
+    rejected = {}
+    for name in sorted(set().union(*stages.values())):
+        stage = next(k for k in ("app-modules", "exact-core-regions", "exact-core-products",
+                                  "exact-core-plan") if name in stages[k])
+        exe, test = (root/stage/name).read_text().splitlines()
+        path = root / ("without-" + name)
+        path.mkdir()
+        flag = path / "early-return"
+        env = dict(os.environ, REGIONS_SKIP=name, REGIONS_HITS=str(path), REGIONS_BYPASS=str(flag))
+        command = [exe]
+        cwd = Path.cwd()
+        if stage != "app-modules":
+            cwd = ws / "engine" / stage.removeprefix("exact-")
+            if test and test != "main":
+                command += ["--exact", test]
+        result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, timeout=180)
+        (log/(name+".log")).write_bytes(result.stdout+result.stderr)
+        assert flag.exists() and flag.read_text()==name, (stage, name, test, result.stderr[-400:])
+        assert not (path/name).exists()
+        assert result.returncode != 0, ("bypass survived", name, stage, test)
+        rejected[name] = [stage, test, result.returncode]
+    section["early_returns_rejected"] = rejected

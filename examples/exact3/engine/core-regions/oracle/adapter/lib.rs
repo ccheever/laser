@@ -48,12 +48,13 @@ impl Counts {
         extent(key.len(), 1, at).expect("key pool exceeds K capacity");
         self.pool.extend_from_slice(key.as_bytes());
         let size = regions_k::ffi::cr_numbered(&self.pool, at, kept, &mut self.table, out).unwrap();
-        usize::try_from(size).unwrap()
+        if size == -4 { panic!("attempt to add with overflow") }
+        usize::try_from(size).expect("invalid numbered key projection")
     }
 }
 
 fn numbered(text: String, repeats: &mut Counts) -> String {
-    let size = extent(text.len(), 1, 12).expect("key exceeds K capacity");
+    let size = extent(text.len(), 1, 22).expect("key exceeds K capacity");
     let mut out = vec![0; size as usize];
     let len = repeats.add(&text, false, &mut out);
     out.truncate(len);
