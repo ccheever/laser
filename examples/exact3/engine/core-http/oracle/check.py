@@ -1,18 +1,28 @@
 import json,os,platform,sys,subprocess,re,shutil
 from pathlib import Path
 import replay
-lane=Path(os.environ['LANE_ROOT'])
-rust=lane/'rust'
+import hashlib
+import shlex
 laser=os.environ['LASER']
 here=Path.cwd()
-rel=here.relative_to(lane/'laser/examples/exact3')
-pkg=re.search('name = "([^"]+)"',(rust/rel/'Cargo.toml').read_text())[1]
-d=lane/'scratch'/pkg
-d.mkdir(exist_ok=True)
+rel=Path(*here.parts[-2:])
+pkg='exact-'+'-'.join(rel.parts[-1:] if rel.parts[0]=='engine' else rel.parts)
+target_dir=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+d=target_dir/'exact3-k'/pkg
+d.mkdir(parents=True,exist_ok=True)
+os.environ['TMPDIR']=str(d)
+os.environ['CARGO_TARGET_DIR']=str(target_dir)
+os.environ['CARGO_NET_OFFLINE']='true'
+rust=Path(os.getenv('RUST_TREE','.')).resolve()
+pin=os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a')
+def portable(s):
+    for name,value in [('LASER',laser),('CRATE',here),('K_OUT',d),('CARGO_TARGET_DIR',target_dir),('RUST_TREE',rust)]:
+        s=s.replace(str(value),'$'+name)
+    return s
 commands=[]
 def run(*args,cwd=None,expect=True):
     cmd=list(map(str,args))
-    commands.append(' '.join(cmd))
+    commands.append(portable('cd '+str(cwd or here)+' && '+shlex.join(cmd)))
     print('+',*cmd[:5],flush=True)
     p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (d/'latest.log').write_text(p.stdout)
@@ -33,16 +43,23 @@ def join():
 code=join()
 src=d/'port.lsrk'
 src.write_text(code)
+if 'build' in sys.argv:
+    for target in ('native64','wasm32'):
+        run(laser,'build',src,'--lean','--release','--target='+target,*(['--emit-abi',d] if target=='native64' else ['-o',d/'port.wasm']))
+    sys.exit()
 if 'dev' in sys.argv:
     print(run(laser,'verify',src,'--lean',expect=None)[:900])
     sys.exit()
+if not (rust/rel/'Cargo.toml').is_file(): sys.exit('Set RUST_TREE to the Exact3 checkout')
+os.environ['RUST_TREE']=str(rust)
 def stock():
-    log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,cwd=rust)
+    log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,'-p','exact-core-layout',cwd=rust)
     names={}; paths=set()
     for l in log.splitlines():
         if not l.startswith('{'): continue
         item=json.loads(l)
         for f in item.get('filenames',[]):
+            if f.endswith(".dylib"): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
     return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
 deps=stock()
@@ -56,17 +73,20 @@ def bench():
     log=run(d/'bench')
     print(log)
     Path('oracle/bench.csv').write_text(log)
-if 'bench' in sys.argv and (d/'port.c').exists():
+if 'bench' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
     bench()
     sys.exit()
 compile_rs('main')
 vectors=run(d/'main')
 Path('oracle/vectors.txt').write_text(vectors)
+if "harvest" in sys.argv: sys.exit()
 tests='\n'.join(replay.replay(vectors.splitlines()))
 test=d/'suite.lsrk'
 test.write_text(code+'\n'+tests)
 log=run(laser,'test',test)
 print(log[-400:])
+if "trial" in sys.argv: sys.exit()
 lean={}
 for target in ['native64','wasm32']:
     v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -74,14 +94,16 @@ for target in ['native64','wasm32']:
     lean[target]=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'])
     run(laser,'build',src,'--target='+target,'--lean','--release',*(['--emit-abi',d] if target=='native64' else ['-o',d/'port.wasm']))
 seeds=Path('seeds').read_text().splitlines()
+killed=[]
 for seed in seeds:
     before,after=seed.split('@')
-    assert before in code
+    assert code.count(before)==1, before
     mutant=d/'seed.lsrk'
     mutant.write_text(code.replace(before,after,1)+'\n'+tests)
     result=run(laser,'test',mutant,expect=False)
+    killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
-evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=re.search('Current pin: (\\w+)',(Path(os.environ['KPORT'])/'COMPILER.md').read_text())[1],host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds)),commands=commands)
+evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=pin,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
 run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
@@ -90,7 +112,8 @@ w=d/'workspace'
 release=run('cargo','test','--offline','--locked','--release','--no-fail-fast','-p',pkg,cwd=w)
 evidence['release_passed']=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',release)))
 run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','http_decoder_size',cwd=w)
-evidence['examples']=1
-if 'bench' in sys.argv: bench()
+shutil.copyfile('oracle/probe.rs',w/rel/'examples/k_http_decoder_size.rs')
+run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','k_http_decoder_size',cwd=w)
+evidence['examples']=2
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

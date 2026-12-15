@@ -1,3 +1,4 @@
+mod matching;
 use exact_core::CoreFault;
 use exact_core_http::Tokens;
 fn hex(b: &[u8]) -> String {
@@ -5,6 +6,8 @@ fn hex(b: &[u8]) -> String {
 }
 fn main() {
     numbers();
+    skip_cases();
+    matching::harvest();
     let mut cases = vec![
         br#""\uD83D\uDE80\n\"\\""#.to_vec(),
         b" \"hello\"".to_vec(),
@@ -83,6 +86,52 @@ fn numbers() {
                 _ => panic!(),
             };
             println!("number {} {} {} {}", k as u8, hex(s.as_bytes()), code, bits)
+        }
+    }
+}
+
+fn skip_cases() {
+    let cases = [
+        "[]x",
+        "[true,null,false]#",
+        "[null,]",
+        "[1,2",
+        "[1 2]",
+        "{}]",
+        "{\"x\":[]}!",
+        "{\"x\":null,}",
+        "{3:4}",
+        "{\"x\" null}",
+        "true ",
+        "false!",
+        "falseX",
+        "flse",
+        "null\t",
+        "nul",
+        "1.2e-3,",
+        "1e",
+        "0",
+        "\"abc\",",
+        "\"\\udc00\"",
+        " ",
+        "",
+        " [ [3] ] ",
+    ];
+    for raw in cases {
+        for base in [0, 63, 64] {
+            let mut tokens = Tokens::new(raw.bytes(), 64);
+            let code = match tokens.skip(base) {
+                Ok(()) => 1,
+                Err(CoreFault::MalformedRecord) => 2,
+                Err(CoreFault::BudgetExceeded) => 3,
+                Err(CoreFault::DepthBudgetExceeded) => 4,
+                _ => panic!(),
+            };
+            println!(
+                "skip {base} {} {code} {}",
+                hex(raw.as_bytes()),
+                tokens.peek().map_or(256, u32::from)
+            );
         }
     }
 }

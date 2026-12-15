@@ -50,3 +50,18 @@ The same four failures reproduced with stock Rust. Additional dependent
 attempts stopped at an engine fixture missing Links.clipboard and the
 Apple source limits on Swift lines and static state. See lane BLOCKERS.md.
 No successful integrated dependent suite yet.
+
+[observed] Also tried exact-session-verify with a prebuilt CLI. Its
+unmodified tests gave 114 passed, six failed, 16 ignored. Two reports
+expected a different number of held claims. The remaining failures
+involved a missing value, a static inventory, retired syntax and a
+missing Notes guard. See lane BLOCKERS.md for locations. This attempt
+did not establish whether the observation port affected the failures.
+The reproducible gate remains contract-difftest.
+
+[observed] The portable rerun has 101 differential and 101 wasm tests.
+It adds the precise byte boundary, a schema exceeding 64 nested levels,
+Unicode error cases and finite decimal extremes. Seven mutations are
+caught. The three crate tests still pass. The 98 passes and four
+failures in contract-difftest are unchanged. The newer Plan value owner
+uses Arena records. This slice adapter cannot share them on wasm32.

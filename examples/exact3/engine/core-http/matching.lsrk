@@ -2,7 +2,7 @@
 // move count, move cursor, anchor, delete cursor. Budget and debug
 // counts live in the separate wide loan. Zero is the absent rank.
 // Each old rank has a next link, a pending bit and a queue head/tail.
-// The core index returns an opaque queue number (one based).
+// The key index returns an opaque queue number (one based).
 const HTTP_LOOKUP: u32=20
 const HTTP_COMPARE: u32=21
 const HTTP_HAS: u32=22
@@ -159,15 +159,23 @@ pub fn http_resolve(old, reply: u32, finish: bool, ids: Slice[u64], edit s: Slic
 		cost[2]+=1
 		s[3]=0
 		return HTTP_UPDATE
-	// SlotId's derived order compares slot before generation.
+	// SlotId order compares slot before generation. The move buffer
+	// is dead now. Reuse it for the unconsumed permutation, once.
 	if s[1]>0:
-		var least: u32=0
-		let stop=s[0]+1
-		for i in 1..<stop:
-			if links[4*i+1]!=0 and (least==0 or ids[i-1]<ids[least-1]): least=i
-		links[4*least+1]=0
+		if s[3]==8:
+			var count: u32=0
+			let stop=s[0]+1
+			for i in 1..<stop:
+				if links[4*i+1]!=0:
+					work[count]=ids[i-1]
+					runs[count]=i
+					count+=1
+			let _=base_sort64(keys: work.take(count), edit p: actions)
+			s[7]=0
+			s[3]=9
+		s[9]=runs[actions[s[7]]]
+		s[7]+=1
 		s[1]-=1
-		s[9]=least
 		return HTTP_DELETE
 	if s[0]<old:
 		s[0]+=1

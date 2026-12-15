@@ -233,3 +233,21 @@ pub fn http_literal(kind: u32, edit dst: Slice[u8]) -> u32:
 	if kind==14: off=9
 	for i in 0..<len: dst[i]=words[off+i]
 	return len
+
+// Decide whether the iterator may be polled before acquiring lookahead.
+// This matters for side-effecting and input-metered iterators.
+@export_abi
+pub fn http_skip_gate(base: u32, stack: Slice[u32]) -> u32:
+	if stack[1]==4 and stack[0]==0: return HTTP_END
+	if stack[1]==0 and base+stack[0]>=64: return HTTP_DEPTH
+	return HTTP_MORE
+
+@export_abi
+pub fn http_string_poll(consumed, limit: u64) -> bool:
+	return consumed==0 or consumed<limit
+
+@export_abi
+pub fn http_bound(n, added, maximum: u64, name: bool) -> u32:
+	if http_room(n:, added:, maximum:): return HTTP_END
+	if name: return HTTP_MORE
+	return HTTP_BAD
