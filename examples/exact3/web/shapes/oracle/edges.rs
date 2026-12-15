@@ -141,7 +141,8 @@ fn style(printer: Printer, prop: &str, value: &str) -> String {
 mod layout { include!("def-cases.rs"); }
 fn main() {
     layout::run();
-    for base in [u32::MAX-3,u32::MAX-2,u32::MAX-1,u32::MAX] {
+    let last=u32::MAX as usize;
+    for base in [last-3,last-2,last-1,last,last+1,(1usize<<45)+7] {
         for kind in [RegionKind::Each,RegionKind::Match,RegionKind::When] {
             let scope=expr::Scope::default();
             let mut census=census::Census::default();

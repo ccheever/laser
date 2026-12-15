@@ -24,3 +24,15 @@ pub fn test_web_shapes_arena_bytes() -> bool:
 	var a: Arena[u32]=arena_new(8)
 	if not a.push(9) or not a.push(12): return false
 	return not a.push(27) and a.len==2 and a.at(1)==12
+
+pub fn test_web_shapes_large_empty_arm() -> bool:
+	facets fuel
+	var a: FixedArray[u32,23]=fixed_new()
+	var e: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	a[0]=1
+	a[1]=1
+	a[14]=4294967293
+	let n=web_shapes_emit(op: 10, a: a.as_slice(), e: e.as_slice(), t: b"", edit d: d.as_mut_slice())
+	let want=b"N0...(?[]:[])"
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
