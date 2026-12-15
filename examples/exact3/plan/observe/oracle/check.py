@@ -3,7 +3,7 @@ from pathlib import Path
 import replay
 import hashlib
 import shlex
-laser=os.environ['LASER']
+laser=str(Path(shutil.which(os.environ['LASER'])).resolve())
 here=Path.cwd()
 rel=Path(*here.parts[-2:])
 pkg='exact-'+'-'.join(rel.parts[-1:] if rel.parts[0]=='engine' else rel.parts)
@@ -15,6 +15,8 @@ os.environ['TMPDIR']=str(d)
 os.environ['CARGO_TARGET_DIR']=str(target_dir)
 os.environ['CARGO_NET_OFFLINE']='true'
 rust=Path(os.getenv('RUST_TREE','.')).resolve()
+if 'mutate' not in sys.argv:
+    print('Check outputs',d,flush=True)
 def portable(s):
     for name,value in [('LASER',laser),('LASER_BIN',Path(shutil.which(laser)).resolve().parent),('CRATE',here),('K_OUT',d),('CARGO_TARGET_DIR',target_dir),('RUST_TREE',rust)]:
         s=s.replace(str(value),'$'+name)
@@ -90,7 +92,7 @@ if 'build' in sys.argv:
 if 'dev' in sys.argv:
     print(run(laser,'verify',src,'--lean',expect=None)[:900])
     sys.exit()
-if not (rust/rel/'Cargo.toml').is_file(): sys.exit('Set RUST_TREE to the Exact3 checkout')
+if not os.getenv('RUST_TREE') or not (rust/rel/'Cargo.toml').is_file(): sys.exit('Set RUST_TREE to the Exact3 checkout')
 os.environ['RUST_TREE']=str(rust)
 # Use the actual compiler checkout. The environment pin can predate an
 # upgrade. A standalone distribution may supply its build revision.
@@ -112,6 +114,7 @@ def stock():
         if not l.startswith('{'): continue
         item=json.loads(l)
         for f in item.get('filenames',[]):
+            if f.endswith((".dylib",".so")): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
     return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
 deps=stock()
@@ -124,20 +127,24 @@ def bench():
     compile_rs('bench',['--extern','port='+str(d/'libport.rlib')])
     log=run(d/'bench')
     print(log)
-    Path('oracle/bench.csv').write_text(log)
+    (d/'bench.csv').write_text(log)
 if 'bench' in sys.argv:
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
     bench()
     sys.exit()
 compile_rs('main')
 vectors=run(d/'main')
-Path('oracle/vectors.txt').write_text(vectors)
+(d/'vectors.txt').write_text(vectors)
+if "harvest" in sys.argv: sys.exit()
+assert vectors==Path('oracle/vectors.txt').read_text(), 'Rust vectors changed, compare scratch vectors.txt'
 tests='\n'.join(replay.replay(vectors.splitlines()))
 test=d/'suite.lsrk'
 test.write_text(code+'\n'+tests)
 audit(test.read_text())
 log=run(laser,'test',test)
 print(log[-400:])
+test_count=test.read_text().count('pub fn test_')
+assert f'{test_count}/{test_count} passed' in log,log[-400:]
 lean={}
 for target in ['native64','wasm32']:
     v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -154,10 +161,11 @@ for seed in seeds:
     result=run(laser,'test',mutant,expect=False)
     killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
-evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds),killed=killed),commands=commands)
+evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
 run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
+assert evidence['wasm']==test_count
 evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'contract-difftest',run)
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())
