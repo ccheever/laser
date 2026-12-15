@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/save.rs,957,src,partial,2,head.lsrk,identity_of only
+game/core/src/save.rs,957,src,partial,2,saves/head.lsrk saves/parse.lsrk saves/inspect.lsrk,Identity admission at rung 2. Wider evidence pending
 game/core/src/save/adopt.rs,138,src,untouched,0,,saves
 game/core/src/save/migration.rs,915,src,untouched,0,,saves
 game/core/tests/inspect.rs,69,test,untouched,0,,saves

@@ -25,3 +25,27 @@ uses per-artifact dependency directories. Reading Cargo JSON fixed it.
 bytes, K return 32 bytes, no per-call allocation, mixed process peak
 2,304 KiB. Median Rust 40.51 ms and K 18.53 ms. The control shifted by
 tens of milliseconds. No integrated performance conclusion follows.
+
+## Parsed sections, routing and adoption
+
+The shared base/data.join now supplies GDReader, the codec and shape
+reader. Events supplies validation, including legacy input normalization.
+A scratch reader holds three offsets per entry. A one-byte destination
+asks the LZ decoder to validate the complete packet before allocation.
+The adapter retries table exhaustion with detached storage, and converts
+K-selected shapes and ranges back into the existing Data types.
+
+Inspection passed 55 distinct three-arm cases from 91 calls. The Wasm
+reader matched those calls and every one of 1,918 truncations including
+the refusal offset. 40 sampled header mutations were refused. Route tests
+use direct and chained registrations from the pinned crate. Fault sampling
+exposed a missing conflicting-target test and an untested short diagnostic
+buffer. On reviewing decimal writes, gd_decimal signals exhaustion by zero.
+The refusal formatter now checks that result and exercises every short prefix.
+The initial fixture tap missed two is_err calls. Its call-count assertion
+stopped the run. The updated pattern catches all 17 sites in save_loading.
+rustc also required the original package name for components! expansion.
+
+The Rust continuation table still owns Migration closures and target shapes.
+The K route result supplies the edge sequence. No Simulation owner from
+History was present at the merge. Rust retains construction and publication.

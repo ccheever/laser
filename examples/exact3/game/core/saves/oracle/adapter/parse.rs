@@ -1,0 +1,93 @@
+    fn head(r: &mut Reader<'a>) -> Result<(u32, Identity), LoadError> {
+        let h = crate::ks::gc_saves_head(r.rest()).unwrap();
+        match h.code {
+            0 => { r.take(28)?; Ok((h.version, Identity {logic:h.logic, content:h.content})) },
+            1 => Err(LoadError::NotASave),
+            2 => Err(LoadError::Version {saved:h.version}),
+            3 => Err(DecodeError::End {at:h.at as usize}.into()),
+            _ => unreachable!(),
+        }
+    }
+
+    fn read_counted<const SCAN: bool>(
+        bytes: &'a [u8], work: &mut impl FnMut(),
+    ) -> Result<Parsed<'a>, LoadError> {
+        use crate::ks as k;
+        let mut rows = vec![0; 96];
+        let mut nodes = vec![0; 512];
+        let p = loop {
+            let p = k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap();
+            match p.code {
+                12 => rows.resize((p.detail as usize * 3).max(rows.len()*2), 0),
+                13 => nodes.resize(nodes.len()*2, 0),
+                _ => break p,
+            }
+        };
+        for _ in 0..p.order { work(); }
+        let at = p.at as usize;
+        let id = p.detail;
+        match p.code {
+            0 => (),
+            1 => return Err(LoadError::NotASave),
+            2 => return Err(LoadError::Version {saved:p.version}),
+            3 => return Err(DecodeError::End {at}.into()),
+            4 => {
+                let what = match p.why {
+                    2 => "a length within the bytes",
+                    3 => "a count within the bytes",
+                    4 => "UTF-8",
+                    5 => "the end of the value",
+                    6 => "a shape",
+                    7 => "a shape nested at most 64 deep",
+                    8 => "unique field tags; give each field its own tag",
+                    9 => "a count whose entries fit in the remaining bytes",
+                    10 => "resources in increasing id order; write each resource once in id order",
+                    11 => "valid compact save section",
+                    _ => unreachable!(),
+                };
+                return Err(DecodeError::Invalid {at, what}.into());
+            }
+            5 => return Err(LoadError::Chance {saved:id,current:CHANCE_ID}),
+            6 => return Err(LoadError::UnknownStorage {id,storage:p.why as u8}),
+            7 => return Err(LoadError::DuplicateResource {id}),
+            8 => return Err(LoadError::ContentSection {id}),
+            9 => return Err(LoadError::DuplicateCapability {
+                name:std::str::from_utf8(&bytes[at..at+p.why as usize]).unwrap().into()
+            }),
+            _ => unreachable!(),
+        }
+        let blob = |at:u32| -> &'a [u8] {
+            Reader::new(&bytes[at as usize..]).bytes().unwrap()
+        };
+        let mut entries = Vec::new();
+        let mut values = Vec::new();
+        let mut caps = Vec::new();
+        let mut offsets = rows.chunks_exact(3);
+        for triple in offsets.by_ref().take((p.columns+p.resources) as usize) {
+            let r = &mut Reader::new(&bytes[triple[0] as usize..triple[1] as usize]);
+            let (id, tag) = (r.u64()?,r.u8()?);
+            let digest = (tag==CONTENT).then(|| r.u64().unwrap());
+            let shape = (tag!=CONTENT).then(|| Shape::decode(r).unwrap());
+            entries.push(Entry {id, shape, digest, compact:tag==COMPACT});
+            let raw = blob(triple[2]);
+            values.push(if tag==COMPACT {
+                let mut dst = vec![0;k::gc_section_capacity(raw,true).unwrap() as usize];
+                let block = k::gc_lz_decompress(raw,&mut dst).unwrap();
+                assert_eq!(block.status,0);
+                Cow::Owned(dst)
+            } else { Cow::Borrowed(raw) });
+        }
+        for triple in offsets.take(p.caps as usize) {
+            caps.push((std::str::from_utf8(blob(triple[0])).unwrap(),blob(triple[2])));
+        }
+        let resources = entries.split_off(p.columns as usize);
+        let resource_values = values.split_off(p.columns as usize);
+        Ok(Parsed {
+            version:p.version, identity:Identity {logic:p.logic,content:p.content},
+            hz:p.hz, args_shape:Shape::decode(&mut Reader::new(&bytes[40..p.shape_end as usize]))?,
+            columns:entries, resources, tick:p.tick, seed:p.seed, args:blob(p.args),
+            content_args:blob(p.content_args), allocator:blob(p.allocator), column_rows:values,
+            resource_values, input:blob(p.input), messages:blob(p.messages), cues:blob(p.cues),
+            digest:p.digest, capabilities:caps,
+        })
+    }

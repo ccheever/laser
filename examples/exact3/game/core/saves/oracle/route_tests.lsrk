@@ -1,0 +1,61 @@
+fn gc_saves_test_route(chain: bool, edges: Slice[u64], edit paths: Slice[u64], edit route: Slice[u32]) -> u32:
+	let n=edges.len/4
+	var invalid=false
+	var used: u32=0
+	if chain:
+		let validation=gc_saves_routes(paths: paths.take(0), edges:, current_logic: 103, current_content: 1, build_logic: 103, build_content: 1)
+		if validation.code!=0: return 100
+	for i in 0..<n:
+		let from_id=edges[i*4]
+		if chain:
+			let flattened=gc_saves_flatten(edges:, start: i, logic: 103, content: 1, edit route:)
+			if flattened.code!=0: return 100+used
+			var x=from_id
+			let count=flattened.count
+			for j in 0..<count:
+				let k=route[j]*4
+				if edges[k]!=x: return 999
+				x=edges[k+2]
+			if x!=103: return 999
+		else:
+			if gc_saves_direct(paths: paths.take(i*2), logic: from_id, content: 1, current_logic: edges[i*4+2], current_content: 1, build_logic: 103, build_content: 1)!=0: invalid=true
+		paths[2*i]=from_id
+		paths[2*i+1]=1
+		used+=1
+	if invalid: return 100+used
+	return used
+
+pub fn test_gc_saves_outcome_counters() -> bool:
+	var a: FixedArray[u64, 7]=fixed_new()
+	if gc_saves_outcome(changed: false, saved: b"old", current: b"new", counters: a.as_slice())!=1: return false
+	if gc_saves_outcome(changed: false, saved: b"a", current: b"ab", counters: a.as_slice())!=1: return false
+	if gc_saves_outcome(changed: true, saved: b"a", current: b"a", counters: a.as_slice())!=1: return false
+	for i in 0..<7:
+		a[i]=1
+		if gc_saves_outcome(changed: false, saved: b"a", current: b"a", counters: a.as_slice())!=1: return false
+		a[i]=0
+	return gc_saves_outcome(changed: false, saved: b"a", current: b"a", counters: a.as_slice())==0
+
+pub fn test_gc_saves_route_capacity() -> bool:
+	var path: FixedArray[u64, 4]=fixed_new()
+	path[2]=1
+	var route: FixedArray[u32, 1]=fixed_new()
+	let full=gc_saves_flatten(edges: path.as_slice(), start: 0, logic: 1, content: 0, edit route: route.as_mut_slice().take_mut(0))
+	let target=gc_saves_target(paths: path.as_slice(), logic: 1, content: 1, invalid: false)
+	return full.code==12 and full.count==0 and target==0
+
+pub fn test_gc_saves_conflicting_target() -> bool:
+	var a: FixedArray[u64, 3]=fixed_new()
+	let r=gc_saves_routes(paths: a.as_slice().take(0), edges: a.as_slice().take(0), current_logic: 1, current_content: 8, build_logic: 1, build_content: 9)
+	let unpaired=gc_saves_routes(paths: a.as_slice(), edges: a.as_slice().take(0), current_logic: 1, current_content: 9, build_logic: 1, build_content: 9)
+	let short_edge=gc_saves_routes(paths: a.as_slice().take(0), edges: a.as_slice(), current_logic: 1, current_content: 9, build_logic: 1, build_content: 9)
+	return r.code==139 and r.from_content==8 and r.to_content==9 and unpaired.code==139 and short_edge.code==139
+
+pub fn test_gc_saves_refusal_capacity() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gc_saves_refusal(logic: 0, content: 18446744073709551615, candidate_logic: 83, candidate_content: 5, edit dst: dst.as_mut_slice())
+	if n>256: return false
+	for i in 0..<n:
+		let size=gc_saves_refusal(logic: 0, content: 18446744073709551615, candidate_logic: 83, candidate_content: 5, edit dst: dst.as_mut_slice().take_mut(i))
+		if size!=GD_NONE: return false
+	return gc_saves_refusal(logic: 0, content: 18446744073709551615, candidate_logic: 83, candidate_content: 5, edit dst: dst.as_mut_slice().take_mut(n))==n

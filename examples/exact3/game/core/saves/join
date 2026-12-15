@@ -1,1 +1,7 @@
 head.lsrk
+parse.lsrk
+inspect.lsrk
+routes.lsrk
+adopt.lsrk
+digest.lsrk
+write.lsrk

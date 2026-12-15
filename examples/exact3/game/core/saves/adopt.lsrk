@@ -1,0 +1,50 @@
+// Inspection and reported load are separate requests. An ordinary failure
+// carries the reason returned by that owner. Identity rejection is local.
+record GcSavesAdoption:
+	action: u32
+	known: bool
+	changed: bool
+
+@export_abi
+pub fn gc_saves_adopt(inspected, accepted: bool, logic, content, candidate_logic, candidate_content: u64) -> GcSavesAdoption:
+	if not inspected: return GcSavesAdoption(action: 0, known: false, changed: false)
+	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+	let same=gc_saves_same(a: logic, b: content, x: candidate_logic, y: candidate_content)
+	return GcSavesAdoption(action: 2, known: true, changed: not same)
+
+// A description contains hz, chance, ordered content ids, canonical args
+// and ordered id/shape pairs for columns and ordinary resources. Counters
+// omit ids, field tags and visited, which never indicate a change.
+@export_abi
+pub fn gc_saves_outcome(changed: bool, saved, current: Slice[u8], counters: Slice[u64]) -> u32:
+	if changed or saved.len!=current.len: return 1
+	if not saved.eq_at(0, current): return 1
+	for i in 0..<counters.len:
+		if counters[i]!=0: return 1
+	return 0
+
+@export_abi
+pub fn gc_saves_label(kind: u32, edit dst: Slice[u8]) -> u32:
+	if kind==0: return gd_copy(edit dst:, at: 0, src: b"continued")
+	if kind==1: return gd_copy(edit dst:, at: 0, src: b"restored")
+	if kind==2: return gd_copy(edit dst:, at: 0, src: b"restarted")
+	return GD_NONE
+
+fn gc_saves_show(edit dst: Slice[u8], start: u32, logic, content: u64) -> u32:
+	var n=gd_copy(edit dst:, at: start, src: b"Identity { logic: ")
+	if n>dst.len: return GD_NONE
+	let a=gd_decimal(edit dst: dst.tail_mut(n), n: logic)
+	if a==0: return GD_NONE
+	n=gd_copy(edit dst:, at: n+a, src: b", content: ")
+	if n>dst.len: return GD_NONE
+	let b=gd_decimal(edit dst: dst.tail_mut(n), n: content)
+	if b==0: return GD_NONE
+	return gd_copy(edit dst:, at: n+b, src: b" }")
+
+@export_abi
+pub fn gc_saves_refusal(logic, content, candidate_logic, candidate_content: u64, edit dst: Slice[u8]) -> u32:
+	var n=gd_copy(edit dst:, at: 0, src: b"held save identity ")
+	n=gc_saves_show(edit dst:, start: n, logic:, content:)
+	n=gd_copy(edit dst:, at: n, src: b" does not match candidate ")
+	n=gc_saves_show(edit dst:, start: n, logic: candidate_logic, content: candidate_content)
+	return gd_copy(edit dst:, at: n, src: b" and no migration upgraded it")

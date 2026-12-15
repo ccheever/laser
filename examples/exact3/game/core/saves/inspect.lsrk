@@ -1,0 +1,27 @@
+// Inputs are the exact bytes selected by parse. Version 3 has no
+// press/contact lists. Expand it before using the current semantic gate.
+@export_abi
+pub fn gc_saves_input(src: Slice[u8], tick: u64, version: u32, capsule, delivery, slots: bool, edit scratch: Slice[u8]) -> u32:
+	var reader=gc_events_start()
+	let s=gc_events_parse_pending(src:, version:, slots:, edit r: reader)
+	if reader.error!=0: return reader.error
+	if reader.pos!=src.len: return 8
+	if capsule or delivery:
+		let rest=src.tail(s.queue)
+		let pending=gc_events_pending_reserved(rest.take(s.presses-s.queue))
+		if pending==1:
+			if delivery: return 760
+			return 761
+	if version!=3: return gc_events_validate(src:, now: tick, slots:)
+	let current=gc_events_pending(src:, version:, slots:, hashing: false, edit dst: scratch)
+	if current.status!=0: return current.status
+	return gc_events_validate(src: scratch.take(current.length), now: tick, slots:)
+
+@export_abi
+pub fn gc_saves_inspect(src: Slice[u8], capsule, delivery, slots: bool, edit rows: Slice[u32], edit nodes: Slice[u64], edit scratch: Slice[u8]) -> GcSavesParsed:
+	let p=gc_saves_parse(src:, scan: false, edit rows:, edit nodes:)
+	if p.code!=0: return p
+	let input=src.tail(p.input+4)
+	let status=gc_saves_input(src: input.take(src.read_u32_le(p.input)), tick: p.tick, version: p.version, capsule:, delivery:, slots:, edit scratch:)
+	if status!=0: return gc_saves_bad(p:, code: 10, at: p.input, why: status, detail: 0)
+	return p

@@ -5,11 +5,12 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
 export PYTHONDONTWRITEBYTECODE=1
+if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
 work=$(mktemp -d "$CARGO_TARGET_DIR/saves.XXXXXXXX")
 export TMPDIR="$work"
 echo "Results in $work"
 cd "$here"
-while read -r part; do cat "$part"; done < join > "$work/saves.lsrk"
+python3 oracle/join.py "$work/saves.lsrk"
 cd "$work"
 for target in native64 wasm32; do
     "$LASER" verify saves.lsrk --lean --target="$target" --json > "$target.json"
@@ -20,7 +21,7 @@ if [[ ${1:-} == build ]]; then exit; fi
 pin() {
     if [[ -f ${KPORT:-.}/$1-pin ]]; then cat "$KPORT/$1-pin"; else printenv "$2"; fi
 }
-pin compiler COMPILER_PIN > compiler
+printf '%s\n' "${K_PIN:-$(pin compiler COMPILER_PIN)}" > compiler
 pin exact3 EXACT3_PIN > exact3
 cd "${RUST_TREE:?}/game"
 cargo build --offline --locked --release -p exact-game-core -p exact-game-drift --message-format=json > "$work/artifacts"
@@ -32,7 +33,12 @@ if [[ ${1:-} == bench ]]; then
     rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 -Lnative="$work" -lstatic=saves \
         "${libs[@]}" --extern exact_game_core="$rel/libexact_game_core.rlib" \
         --extern exact_game_drift="$rel/libexact_game_drift.rlib" "$here/oracle/bench.rs" -o "$work/bench"
-    /usr/bin/time -f 'peak_kib=%M' "$work/bench"
+    python3 - "$work/bench" <<'PYBENCH'
+import resource, subprocess, sys
+subprocess.run([sys.argv[1]], check=True)
+rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+print('peak_kib=',rss//1024 if sys.platform=='darwin' else rss)
+PYBENCH
     exit
 fi
 rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
@@ -41,13 +47,20 @@ rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
     "$here/oracle/record.rs" -o "$work/record"
 cd "$work"
 ./record > heads.tsv
-if [[ ${1:-} == harvest ]]; then cp heads.tsv "$here/oracle/"; exit; fi
+rustc --edition 2021 -C overflow-checks=yes "${libs[@]}" --extern exact_game_core="$rel/libexact_game_core.rlib" \
+    --extern exact_game_drift="$rel/libexact_game_drift.rlib" "$here/oracle/routes.rs" -o routes
+./routes > routes.tsv
+source "$here/oracle/fixtures.sh" "$here"
+if [[ ${1:-} == harvest ]]; then cp routes.tsv cases.tsv cuts.tsv heads.tsv "$here/oracle/"; exit; fi
+cmp routes.tsv "$here/oracle/routes.tsv"
 cmp heads.tsv "$here/oracle/heads.tsv"
+cmp cases.tsv "$here/oracle/cases.tsv"
+cmp cuts.tsv "$here/oracle/cuts.tsv"
 python3 "$here/oracle/replay.py" > vectors.lsrk
 cat saves.lsrk vectors.lsrk > replay.lsrk
 "$LASER" test replay.lsrk | tee tests.log
-sed 's/v<3/v<4/' replay.lsrk > mutant.lsrk
-if "$LASER" test mutant.lsrk > mutant.log 2>&1; then exit 1; fi
-grep -q 'test_gc_saves_head' mutant.log
+node "$here/oracle/wasm.mjs" | tee wasm.json
+python3 "$here/oracle/seeds.py" "$LASER" > seeded
+bash "$here/oracle/adapter/run.sh" "$work"
 cmp compiler <(pin compiler COMPILER_PIN)
 python3 "$here/oracle/evidence.py" "$here"

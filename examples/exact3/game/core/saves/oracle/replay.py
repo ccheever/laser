@@ -14,5 +14,21 @@ def headers():
         print('\treturn ' + ' and '.join(f'h.{k}=={v}' for k, v in zip(fields, expected.split(), strict=True)))
 
 
+def inspect():
+    print(Path(__file__).with_name('inspect.lsrk').read_text())
+    for i, line in enumerate(dict.fromkeys(Path('cases.tsv').read_text().splitlines())):
+        raw, code, want = line.split('\t')
+        print(f'pub fn test_gc_saves_case_{i}() -> bool:')
+        print(f'\treturn gc_saves_case(src: {literal(bytes.fromhex(raw))}, code: {code}, meta: {literal(bytes.fromhex(want))})')
+
+
 if __name__ == '__main__':
-    headers()
+    import sys
+    group = sys.argv[1] if len(sys.argv)>1 else 'all'
+    if group in ('all','head'):
+        headers()
+    if group in ('all','parse','inspect'):
+        inspect()
+    if group in ('all','routes','adopt'):
+        from routes import routes
+        routes()
