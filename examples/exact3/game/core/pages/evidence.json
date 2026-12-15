@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "audit": [
@@ -9,7 +9,7 @@
     "projection.lsrk 18 unique names, max local array bytes per function 64",
     "fixture_store.lsrk 28 unique names, max local array bytes per function 64"
   ],
-  "binary": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "binary": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "source": "5ac36f59ea1b7802b9cd77e1976a0a67f37957cfe26443b6da3890c7159d8954",
   "rung1": {
     "commands": [
@@ -17,12 +17,12 @@
       "laser build pages.lsrk --release --lean --target=TARGET"
     ],
     "native64": {
-      "approved": 669,
-      "residual": 819
+      "approved": 670,
+      "residual": 818
     },
     "wasm32": {
-      "approved": 669,
-      "residual": 819
+      "approved": 670,
+      "residual": 818
     }
   },
   "rung2": {
