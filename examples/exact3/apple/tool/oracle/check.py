@@ -145,6 +145,10 @@ def main():
     plan_count, plan_tests = plan.fixtures()
     module = suite("replay.lsrk", source + "\n" + tests, len(rows))
     plan_rows = suite("plan_replay.lsrk", joined + plan_tests, plan_count)
+    (work / "plan_portable.lsrk").write_text(joined +
+        plan_tests.replace("pub fn test_", "@export_abi\npub fn test_"))
+    plan_wasm = compile_k("plan_portable.lsrk", "--target=wasm32", "-o", "plan_portable.wasm")
+    print(run(["node", "oracle/wasm.js", str(work / "plan_portable.wasm"), str(plan_count)]), flush=True)
     (work / "portable.lsrk").write_text(source + "\n" +
                                       tests.replace("pub fn test_", "@export_abi\npub fn test_"))
     portable = compile_k("portable.lsrk", "--target=wasm32", "-o", "portable.wasm")
@@ -181,12 +185,13 @@ def main():
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         rustc=run(["rustc", "--version"]).strip(), host=platform.platform(),
         invocation=" ".join(["./check.sh", *mode]), inventory=manifest,
-        rung1=dict(library=library, joined_plan=table, wasm_with_assertions=portable),
+        rung1=dict(library=library, joined_plan=table, wasm_with_assertions=portable, plan_wasm=plan_wasm),
         rung2=dict(commands=[cargo, "cmp actual.jsonl oracle/vectors.jsonl",
+                             "node oracle/wasm.js plan_portable.wasm " + str(plan_count),
                              "node oracle/wasm.js portable.wasm " + str(len(rows)),
                              "laser test mutant.lsrk (one per explicit seed)", "./oracle/mutants.sh"],
                    vectors=len(rows), generated=generated, native=module, borrowed_and_materialized=plan_rows,
-                   wasm_passed=len(rows), explicit_failures=explicit, kmutate=results),
+                   wasm_passed=len(rows), plan_wasm_passed=plan_count, explicit_failures=explicit, kmutate=results),
         rung3=dict(claimed=False, adapter_probe=probe, adapter_build="oracle/adapter/overlay.py install()",
                    results=integrated))
     report = "integration.json" if mode == ["integrate"] else "evidence.json"

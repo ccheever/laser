@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -46,28 +46,191 @@
     }
   ],
   "rung1": {
-    "approved": 151,
-    "residual": 58,
-    "ir_hash": "7159fffaf39610e1007763e0a150139cf78365c22f58d61915391839ee90cd84"
+    "approved": 2944,
+    "residual": 1819,
+    "ir_hash": "20b71ff519046a47224c1813a59fbf9196388f44d08f279f884d8089cc373d19"
   },
   "rung2": {
+    "worker_plans": 7,
+    "native_links": 257,
     "generated": 1000000,
-    "names": 94,
+    "vectors": {
+      "config": 139,
+      "extra": 148,
+      "permissions": 16,
+      "emit": 92,
+      "links": 514,
+      "names": 94
+    },
     "replay": {
       "ok": true,
-      "passed": 267,
+      "passed": 648,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 4163.285
+      "failures": [],
+      "elapsed_ms": 26061.892
     },
     "refused": {
       "c==95": 9,
       "b\"ExactApp\"": 6
+    },
+    "sweep_commands": [
+      "./check.sh sweeps"
+    ],
+    "recorded_sweeps": {
+      "admit": {
+        "refused": 8
+      },
+      "build": {
+        "refused": 7,
+        "SURVIVED": 1
+      },
+      "bytes": {
+        "refused": 30,
+        "SURVIVED": 2
+      },
+      "calls": {
+        "refused": 37
+      },
+      "captured": {
+        "refused": 35,
+        "SURVIVED": 5
+      },
+      "config": {
+        "refused": 40
+      },
+      "documents": {
+        "refused": 7,
+        "SURVIVED": 1
+      },
+      "launch": {
+        "refused": 40
+      },
+      "links": {
+        "refused": 40
+      },
+      "links_desktop": {
+        "refused": 40
+      },
+      "links_optional": {
+        "refused": 40
+      },
+      "manifest": {
+        "refused": 6,
+        "timeout": 1,
+        "SURVIVED": 1
+      },
+      "native_views": {
+        "refused": 18
+      },
+      "package": {
+        "refused": 8
+      },
+      "plist": {
+        "refused": 8
+      },
+      "prebuilt": {
+        "refused": 8
+      },
+      "providers": {
+        "refused": 8
+      },
+      "publish": {
+        "refused": 8
+      },
+      "reader": {
+        "refused": 33,
+        "SURVIVED": 5
+      },
+      "resources": {
+        "refused": 8
+      },
+      "select": {
+        "refused": 8
+      },
+      "updates": {
+        "refused": 11
+      },
+      "validate": {
+        "refused": 7,
+        "SURVIVED": 1
+      },
+      "weights": {
+        "SURVIVED": 2,
+        "refused": 6
+      },
+      "workspace": {
+        "refused": 8
+      }
     }
   },
-  "rung3": "pending"
+  "rung3": {
+    "exact-macos": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
+      "status": 0,
+      "suites": 14,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "trace": {
+        "cases": 200,
+        "observed": 88,
+        "all_observed": [
+          "host/macos/src/admit_tests.rs",
+          "host/macos/src/resources_tests.rs",
+          "host/macos/tests/app_modules.rs",
+          "host/macos/tests/motion_admission.rs",
+          "host/macos/tests/tabs/selection.rs",
+          "host/macos/tests/worker.rs"
+        ]
+      }
+    },
+    "exact-cli": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+      "status": 101,
+      "suites": 21,
+      "passed": 166,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ],
+      "diagnostics": [
+        "push.evolution-refused: the CLI produces",
+        "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+        "error: 1 target failed:"
+      ]
+    }
+  },
+  "reference_failures": {
+    "exact-macos": {
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "status": 101,
+      "failed": true,
+      "diagnostics": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.00s"
+      ]
+    },
+    "exact-cli": {
+      "command": "cargo test --offline --locked -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture",
+      "status": 101,
+      "failed": true,
+      "diagnostics": [
+        "push.evolution-refused: the CLI produces",
+        "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s"
+      ]
+    }
+  },
+  "rung3_passed": false
 }

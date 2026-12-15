@@ -62,7 +62,9 @@ fn studio_match(edit s: Slice[u64], x: u64, method,url,verb,target: Slice[u8]) -
 @export_abi
 pub fn studio_worker(edit s: Slice[u64], x,y: u64, method,url,verb,target: Slice[u8]) -> u32:
 	facets fuel
+	if s.len<14: return 3
 	let pc=s[SW_PC]
+	if (pc==13 or pc==20) and x==2: return studio_end(edit s:, reason: 19)
 	if pc==0:
 		if s[SW_MODE]==4:
 			s[SW_EXTRA]=1

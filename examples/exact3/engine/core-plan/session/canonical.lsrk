@@ -1,0 +1,92 @@
+// Canonical EXC1 header and slot prefix. Every output loan is a page
+// starting at skip bytes. The counter advances even after the page fills.
+fn cp_session_emit(edit dst: Slice[u64], skip, cursor, bits: u64, width: u32) -> u64:
+	facets no_gc, fuel
+	for i in 0..<width:
+		let at=cursor+as_u64(i)
+		if at>=skip:
+			let pos=at-skip
+			if pos/8<as_u64(dst.len-3):
+				let index=3+as_u32(pos/8)
+				let byte=(bits>>(i*8))&255
+				dst[index]=dst[index]|(byte<<(as_u32(pos%8)*8))
+	return cursor+as_u64(width)
+
+fn cp_session_canonical(s: CpSessionMeta, bytes: Slice[u8], ends: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<4: return 8
+	let skip=msg[0]
+	let settled=msg[1]
+	let flags=msg[2]
+	let router=msg[3]
+	if flags>7 or router>as_u64(ends.len): return 8
+	if not s.mounted and ends.len!=0: return 8
+	var end: u64=0
+	for i in 0..<ends.len:
+		if ends[i]<end or ends[i]>as_u64(bytes.len): return 8
+		end=ends[i]
+	if end!=as_u64(bytes.len): return 8
+	for i in 3..<msg.len: msg[i]=0
+	var cursor=cp_session_emit(edit dst: msg, skip:, cursor: 0, bits: 0x31435845, width: 4)
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: s.clock, width: 8)
+	msg[2]=flags&1
+	msg[1]=0
+	if not s.mounted:
+		msg[0]=cursor+1
+		return 0
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: 1, width: 1)
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: settled, width: 8)
+	let count=as_u64(ends.len)
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: count, width: 8)
+	msg[1]=count
+	if (flags&4)!=0:
+		if count==0: msg[1]=1
+		else: msg[1]=count+count*count
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=as_u32(ends[i])
+		if router!=as_u64(i)+1 and (i!=0 or (flags&2)==0):
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(i), width: 4)
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(stop-start), width: 8)
+			for j in start..<stop:
+				cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(bytes[j]), width: 1)
+		start=stop
+	msg[0]=cursor
+	return 0
+
+// Ordered modal frames are resident. Timers borrow the arm bit and raw
+// deadline, including any non-finite value. A disarmed timer has no payload.
+fn cp_session_canonical_tail(s: CpSessionMeta, rows: Arena[u64], timers: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not s.mounted or msg.len<3 or timers.len%2!=0: return 8
+	let count=timers.len/2
+	for t in 0..<count:
+		if timers[2*t]>1: return 8
+	let skip=msg[0]
+	for i in 1..<msg.len: msg[i]=0
+	var at=s.journal_end
+	var n: u64=0
+	while at<s.modal_end:
+		at+=cp_session_width(rows.at(at))
+		n+=1
+	var cursor=cp_session_emit(edit dst: msg, skip:, cursor: 0, bits: n, width: 8)
+	at=s.journal_end
+	while at<s.modal_end:
+		let size=rows.at(at)>>32
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: size, width: 8)
+		at+=1
+		var left=as_u32(size)
+		while left>0:
+			var width=left
+			if width>8: width=8
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: rows.at(at), width:)
+			left-=width
+			at+=1
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(count), width: 8)
+	for t in 0..<count:
+		let armed=timers[2*t]
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: armed, width: 1)
+		if armed!=0:
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: timers[2*t+1], width: 8)
+	msg[0]=cursor
+	return 0

@@ -1,0 +1,45 @@
+// A successful writer returns length in the high half and zero in the low half.
+// Status values are the one-based WireError ordinals used by sdui/wire.
+const SH_SDV1_BYTES: u32=65536
+const SH_SDV1_RUNS: u32=512
+const SH_SDV1_MAGIC: Slice[u8]=b"SDV1"
+const SH_BOLD: u32=1
+const SH_CENTERED: u32=2
+
+fn sh_result(c: SwIO) -> u64:
+	if c.err!=0: return as_u64(c.err)
+	return as_u64(c.p)<<32
+
+fn sh_word(edit b: Slice[u8], edit c: SwIO, v, n: u32) -> unit:
+	let _=sw_put(edit b:, edit c:, x: as_u64(v), n:)
+	return
+
+fn sh_span(b: Slice[u8]) -> u64:
+	return sw_span(p: 0, n: b.len)
+
+record ShDomain:
+	xmin: f64
+	xmax: f64
+	ymin: f64
+	ymax: f64
+	dx: f64
+	dy: f64
+	total: f64
+	pad: f32
+	w: f32
+	h: f32
+	vw: f32
+	vh: f32
+
+// Scene header: arena, profile span, skeleton, revision. The node stride
+// includes host-only fields so a delta can observe changes omitted on wire.
+// 0..6 idx, parent, slot, generation, kind, tag, style
+// 7..14 text, label, value, number, bool, placeholder, aria, binding
+// 15..19 min, max, step, component and island slot
+// 20..24 mark, series, format, series hash, chart index
+// 25..28 action kind, assignments, action name, optional-float mask
+const SH_ABSENT: u64=0xffffffffffffffff
+const SH_STRIDE: u32=29
+const SH_PRJ1_MAGIC: Slice[u8]=b"PRJ1"
+const SH_FULL: u32=1
+const SH_DELTA: u32=2

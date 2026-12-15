@@ -1,0 +1,63 @@
+// The two sides share the canonical Plan value tags 0..7. The schema
+// numbers are number, bool, string, unit, option, list and record. A
+// missing row is 7. A VM object arrives as 6, null/undefined as 3/4.
+// Status 10..20 requests an error from the VM binding.
+@export_abi
+pub fn tui_wire_action(reply: bool, depth, kind, tag: u32, elem: bool, bits: u64) -> u32:
+	if depth>64:
+		if reply: return 11
+		return 10
+	if kind>6: return 12
+	if not reply:
+		if kind<=3 and tag==kind: return tag
+		if kind==4 and tag==4: return 4
+		if kind==4 and tag==5:
+			if not elem: return 13
+			return 5
+		if kind==5 and tag==6:
+			if not elem: return 14
+			return 6
+		if kind==6 and tag==7: return 7
+		return 15
+	if kind==0:
+		if tag!=0: return 16
+		if (bits&0x7ff0000000000000)==0x7ff0000000000000: return 17
+		return 0
+	if kind==1:
+		if tag!=1: return 18
+		return 1
+	if kind==2: return 2
+	if kind==3: return 3
+	if kind==4:
+		if tag==3 or tag==4: return 4
+		if not elem: return 13
+		return 5
+	if kind==5:
+		if not elem: return 14
+		if tag!=6: return 19
+		return 6
+	if tag!=6: return 20
+	return 7
+
+// Produce a single canonical extent. Containers publish their header,
+// followed by an extent per child in schema order. The caller publishes
+// the whole byte loan only once the final rooted VM read has completed.
+@export_abi
+pub fn tui_wire_emit(action: u32, payload: u64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if action>7: return 0xffffffff
+	var buf: Arena[u8]=arena_new(0)
+	if not plan_writer_u8(edit dst: buf,v: as_u8(action)): return 0xffffffff
+	if action==0:
+		if not plan_writer_f64(edit dst: buf,v: payload): return 0xffffffff
+	else if action==1:
+		if payload>1: return 0xffffffff
+		if not plan_writer_u8(edit dst: buf,v: as_u8(payload)): return 0xffffffff
+	else if action==2:
+		if not plan_writer_string(edit dst: buf,s: text): return 0xffffffff
+	else if action>=6:
+		if payload>0xffffffff: return 0xffffffff
+		if not plan_writer_u32(edit dst: buf,v: as_u32(payload)): return 0xffffffff
+	let n=buf.len
+	if not plan_writer_into_vec(edit dst: buf,edit result: dst): return 0xffffffff
+	return n

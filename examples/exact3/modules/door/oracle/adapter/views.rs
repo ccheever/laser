@@ -119,13 +119,15 @@ impl PublishedSnapshots {
             &[
                 self.k.name(&pkg.into()),
                 self.k.name(&name.into()),
-                self.k.value(0, 0, &value),
+                self.k.write_value(0, 0, &value, true),
             ],
         );
+        assert_eq!(self.k.call(136, &[]), 1);
     }
     pub fn freeze_turn(&mut self) {
         let k = &self.k;
         k.call(48, &[]);
+        assert_eq!(k.call(136, &[]), 1);
         self.frozen = k
             .rows(47)
             .map(|p| {

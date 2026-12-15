@@ -1,0 +1,13 @@
+file	line	column	was	became	first_failing_test
+atlas.lsrk	138	5	start>rgba.len	start>=rgba.len	laser_test_g2_colour_0
+font.lsrk	84	21	as_u64(0)-%raw	as_u64(0)-raw	laser_test_g2_format_0
+font.lsrk	105	11	0..<19	0..<18	laser_test_g2_format_48
+hud.lsrk	4	5	end<before or end!=end or	end<before or	laser_test_g2_zeroanchor_0
+layers.lsrk	12	5	layer>=count	layer>count	laser_test_g2_layer_0
+pixel.lsrk	47	13	0xff000000	0x00000000	laser_test_g2_grid
+refusal.lsrk	185	2	return even	return not even	laser_test_g2_roundtie_0
+report.lsrk	132	22	a-hx	hx-a	laser_test_g2_report_0
+report.lsrk	181	5	b<a or a!=a	b<=a or a!=a	laser_test_g2_zero_ties
+shader.lsrk	176	5	op>=5	op>5	laser_test_g2_shader_windows
+shapes.lsrk	126	28	or row[7]>0x80000000	(removed)	laser_test_g2_shape_plan
+shapes.lsrk	98	5	(a&0x7fffffff)>0x7f800000 or	(removed)	laser_test_g2_shape_faults

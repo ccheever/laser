@@ -5,6 +5,7 @@ from overlay_tools import binding, replace, section, controls
 def overlay(tree):
     root=tree/"metal/src"
     p=root/"resources.rs"
+    section(p,"    fn finish_pipelines(", "fn sampler(",Path("resources/oracle/adapter/batch.rs").read_text())
     section(p,"        for &b in bytes {","    fn finish(&self)", """        for part in bytes.chunks(u32::MAX as usize) {
             self.0=gm_resources::gm_resources_bytes(self.0,part).unwrap();
         }
@@ -47,7 +48,9 @@ fn gm_compare_map_hash(){
             for anchor in ["        for part in bytes.chunks", "        self.0=gm_resources::gm_resources_word"]])
     finally:
         p.write_text(saved)
-    return hashes+controls(tree,cargo,run,"resources",[
+    return hashes+controls(tree,cargo,run,"pipeline",[
+        ("resources.rs","        let mut op=gm_resources::gm_resources_batch",
+         '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [
             ("        let mut lengths=[0;POOL_SLOTS]", "        return (3,4096);", "steady_indexed_indirect_frames_make_zero_allocations"),
             ("    let plan=gm_resources::gm_resources_reserve", "    return Ok(None);", "parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu"),

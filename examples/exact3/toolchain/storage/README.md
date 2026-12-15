@@ -35,7 +35,7 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 296 vectors plus a protocol suite
+against the pinned library and replays 324 vectors plus a protocol suite
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
@@ -43,7 +43,8 @@ trace. It does not provide an independent oracle for the syscall order.
 The other vectors cover 15 schemes, 49 ordered sets of cache names,
 11 conversions of Windows timestamps, 28 JSON path pairs, 20 Unix
 component sequences, 35 completion markers, 5 Windows error decisions,
-56 Windows stamps, 16 manifest stamp maps and 3 error strings. The native comparisons
+56 Windows stamps, 28 Windows write traces, 16 manifest stamp maps and
+3 error strings. The native comparisons
 use unchanged private bodies and derives extracted from the reference
 into scratch. The harness also seeds changes in the K implementation
 and requires Wasm comparisons to fail.
@@ -170,3 +171,46 @@ valid and stale entries to missing, damaged, unreadable and extra files.
 Stock and K runs compare complete serialized markers or the full refusal.
 The Unix crate suite did not invoke xtc_admit_step. These 40 comparisons
 are a separate differential check and receive no crate-test credit.
+
+## Cache tree installation
+
+Use xtc_cache_tree with a six-word job and the ordered file count.
+Request 1 computes the manifest digest. Each request 2 selects the
+next file by index in word 3 and runs an install job. Request 3 walks
+the installed tree, request 4 encodes its marker and request 5 writes
+it exclusively. Return a ticket and error flag after each request.
+Word 5 becomes one only after the marker write succeeds. A failure
+leaves the staging directory with its caller, who owns its cleanup.
+Cancel only before issuing the pending operation.
+
+The oracle compares twelve pairs of installation results and visible
+trees. It checks the stamps in each marker against that tree before
+masking file identities and timestamps for comparison across trees.
+
+## Directory identity before use
+
+The five-word recheck job consumes ordered triples of presence, device
+and inode. A missing saved identity skips a fresh path lookup, but can
+never prove that an open handle belongs to a checked directory. Supply
+one triple in held mode and a ticket, presence flag and observed identity
+for each completion. K stops on the first discrepancy and returns the
+directory-changed refusal. The live oracle compares 42 cases over six
+changes to the same three directories with two descriptors held open.
+
+
+## Windows write requests
+
+Pass a zeroed sixteen-word job and the ordered input count to
+xtc_winwrite_step. The root handle is cloned for each input. Each
+directory component is opened before requesting private creation on
+a NotFound reply. A child replaces the previous handle and K orders
+the previous handle released. Interrupted writes retry at the current
+offset. Short writes advance the offset. A zero-byte completion while
+data remains selects the write-all error. Drain outstanding releases
+after canceling an unissued operation.
+
+The extracted Windows write_files function runs against a deterministic
+model of open, clone, directory, private file, write and drop operations.
+The 28 traces compare every handle, leaf and byte suffix with that
+function. The K suite also cancels at ten operation boundaries. This
+does not exercise the actual NT filesystem or private permissions.

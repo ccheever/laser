@@ -1,0 +1,47 @@
+// Return an instruction to the host. Zero denotes an error in dst.
+// Payload is a family index or seed on success and a byte count on error.
+fn lcl_refuse(s: Slice[u8], edit result: Slice[u64], edit dst: Slice[u8]) -> i32:
+	facets fuel
+	let n=lc_ranges_copy(s:, edit dst:)
+	if n<0: return -1
+	result[0]=as_u64(n)
+	return 0
+
+fn lcl_action(argc: u32, verb: Slice[u8]) -> i32:
+	facets fuel
+	if argc==1 or argc==2:
+		if base_compare(a: verb, b: b"capture")==0: return 1
+		if base_compare(a: verb, b: b"refresh-ledger")==0: return 4
+		if base_compare(a: verb, b: b"cluster")==0: return 7
+	if argc==1:
+		if base_compare(a: verb, b: b"recapture")==0: return 2
+		if base_compare(a: verb, b: b"check")==0: return 3
+	if argc==2:
+		if base_compare(a: verb, b: b"case")==0: return 5
+		if base_compare(a: verb, b: b"reduce")==0: return 6
+	return 0
+
+@export_abi
+pub fn lc_main_run(argc: u32, verb, arg: Slice[u8], unwind: bool, edit result: Slice[u64], edit dst: Slice[u8]) -> i32:
+	facets fuel
+	if result.len==0: return -1
+	if base_validate(verb)!=as_u64(verb.len) or base_validate(arg)!=as_u64(arg.len): return -2
+	let action=lcl_action(argc:, verb:)
+	if action==0:
+		return lcl_refuse(s: b"usage: exact-layout-corpus capture [FAMILY] | recapture | check | refresh-ledger [FAMILY] | case SEED | reduce SEED | cluster [FAMILY]", edit result:, edit dst:)
+	if action>=3 and not unwind:
+		return lcl_refuse(s: b"Use the default Cargo profile to classify solver traps", edit result:, edit dst:)
+	result[0]=0xffffffffffffffff
+	if argc==1: return action
+	if action==5 or action==6:
+		if base_integer(s: arg, is_signed: false, edit dst: result)!=0:
+			return lcl_refuse(s: b"Expected a development seed number", edit result:, edit dst:)
+		return action
+	let family=lc_ranges_selected(name: arg)
+	if family==LC_RANGES_NONE:
+		let n=lc_ranges_error(name: arg, edit dst:)
+		if n<0: return -1
+		result[0]=as_u64(n)
+		return 0
+	result[0]=as_u64(family)
+	return action

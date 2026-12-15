@@ -7,11 +7,20 @@ def install(src,group,original_src):
     with (src/"lib.rs").open("a") as f:f.write("\nmod co;\n")
     path=src/"collections.rs"
     s=path.read_text()
-    s=s[:s.index("/// Refuse the second collection")]+'include!("count.rs");\n\n'+s[s.index("/// Each field"):]
-    s=s[:s.index("pub(super) fn window_error")]+s[s.index("impl Collections {\n    fn check_windows"):]
-    s=s[:s.index("/// Each field")]+'include!("row.rs");\n'+s[s.index("pub(super) fn declare"):]
-    s=s[:s.index("    for decl in &checked.declarations")]+'    for d in &checked.declarations{check_row(d,shapes)?;}\n'+s[s.index("    if !checked.reads.is_empty()"):]
-    s=s[:s.index("impl Collections {")]+ '#[path="lookup_input.rs"] mod lookup_input;\ninclude!("lookup.rs");\n'+s[s.index('include!("count.rs");'):]
+    s=s[:s.index("impl Collections {")]+"""
+#[path="bind_input.rs"] mod bind_input;
+#[path="lookup_input.rs"] mod lookup_input;
+#[path="window_input.rs"] mod window_input;
+#[path="register_input.rs"] mod register_input;
+include!("count.rs");
+include!("lookup.rs");
+include!("row.rs");
+include!("windows.rs");
+include!("register.rs");
+#[path="write_input.rs"] mod write_input;
+include!("write.rs");
+#[path="place_input.rs"] mod place_input;
+include!("place.rs");
+"""+s[s.index("/// The width check"):]
     path.write_text(s)
     (src/"bindings.rs").replace(src/"collections/bindings.rs")
-    with path.open("a") as f:f.write('\n#[path="bind_input.rs"] mod bind_input;\n')

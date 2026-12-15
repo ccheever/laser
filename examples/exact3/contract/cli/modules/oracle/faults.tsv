@@ -1,0 +1,3 @@
+same	if tag!=3 and tag!=4: return false	if tag!=3 or tag!=4: return false
+schema	if k==5:	if k==55:
+written	if k==3: cli_m_put(edit d:, edit b:, word: b"option<")	if k==3: cli_m_put(edit d:, edit b:, word: b"Option<")

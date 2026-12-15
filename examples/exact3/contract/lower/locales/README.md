@@ -30,7 +30,7 @@ Report raw elapsed nanoseconds and peak process RSS. No parity claim.
 
 ## Joining and ownership
 
-The lead supplies the common base 005 modules, number, the frozen lowering
+The lead supplies the common base 006 modules, number, the frozen lowering
 types and foundation once. Append the files in [sources.txt](sources.txt)
 in order. `python3 -B oracle/join.py` prints the standalone join with this
 prefix. No Rust files or generators are needed for that build. The group's
@@ -91,8 +91,8 @@ executable branches.
 
 The adapter has 658 source lines under oracle/adapter, including the
 installer and isolated suite runner. The remaining oracle drivers,
-generators, mutation tools and K tests have 2,720 lines, plus the
-eleven-line check.sh. These counts exclude vectors.tsv, benchmark samples
+generators, mutation tools and K tests have 2,777 lines, plus the
+ten-line check.sh. These counts exclude vectors.tsv, benchmark samples
 and generated bindings. None of the scaffolding counts toward the 909
 assigned Rust lines.
 
@@ -101,7 +101,10 @@ assigned Rust lines.
 Set RUST_TREE, LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR
 in the environment. The pin variables are EXACT3_PIN and K_PIN or
 LASER_PIN. Cargo's JSON artifact messages locate the actual libraries
-selected for that build. The check regenerates the Debug escape property
+selected for that build. Release LTO is disabled so rustc can link the
+reference driver to those libraries on either host. Each check prints
+the snapshot matching each K file in the lead's shared vendor/base and
+rejects stale or unpublished bytes. The check regenerates the Debug escape property
 from the active Rust toolchain across the complete Unicode scalar space
 and compares it with unicode.lsrk. The runtime adapter has no serde
 derives. The oracle compares refusals with their spans, IDs and messages.
@@ -120,6 +123,13 @@ be passed to the typed Rust string API. The per-call omission test
 returns a default from each K boundary in turn and requires a different
 result or a failed fixture, with a marker proving that fault ran.
 
+The Unicode and transform key vectors exercise the byte before uppercase
+A, uppercase A itself, the next letter and the last digit allowed by
+the alphanumeric scanner. The full check also changes each comparison
+at A and requires a replay failure. Production comparisons of variable
+strings use the foundation byte loop. Expected output bytes in replay
+are compared by an independent loop.
+
 The generated bindings check slice lengths before passing u32 counts.
 The record pool is fixed and its maximum output size is checked against
 the batch stride for every listed locale. The adapter checks the byte
@@ -127,3 +137,13 @@ product before allocation. The diagnostic low word and command low word
 are fields of packed values. No count is narrowed from an unchecked
 host length. On invalid checked-table input such as a missing base
 the K declaration pass returns CL_NONE and the Rust shim panics.
+
+
+## Input limits and scaling
+
+One projected byte slice fits in u32. Format batches reserve 4,096
+bytes per table, so one call can hold up to 1,048,575 tables. A larger
+batch fails checked conversion in the Rust shim. Rust can represent
+larger lengths on 64-bit machines. Duplicate variant detection scans
+previous variants, taking quadratic time on many distinct variants.
+The independent audit observed matching answers through 4,000 variants.

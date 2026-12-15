@@ -1,6 +1,8 @@
 import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
-from prepare import tree, work, original, overlay
+from prepare import tree, work, original
+from integrate import integrate
+import faults
 
 laser = os.environ['LASER']
 report = dict(host=platform.platform(), rust_pin=os.environ['EXACT3_PIN'],
@@ -10,7 +12,16 @@ src = work/'aa.lsrk'
 archive = work/'libaa.a'
 binding = work/'abi/aa.rs'
 cargo = ['--locked','--offline','-p','exact-apple-auth']
-parts = Path('sources').read_text().splitlines()
+def providers():
+    current=Path('../..')
+    base=current/'base/snapshot'
+    latest=sorted(p for p in base.iterdir() if p.is_dir())[-1]
+    for p in sorted(Path('vendor').glob('*/*.lsrk')):
+        crate=p.parent.name
+        repo={'base':latest,'oauth':current/'auth/oauth'}.get(crate,current/crate)
+        assert p.read_bytes()==(repo/p.name).read_bytes(), f'Changed vendor {p}'
+    print('base text snapshot',latest.name)
+    report['base_snapshot']=latest.name
 
 def run(*args, cwd=None, negative=False):
     cmd = shlex.join(map(str,args))
@@ -21,13 +32,14 @@ def run(*args, cwd=None, negative=False):
     print(cmd, flush=True)
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if bool(p.returncode) != negative:
+        (work/'failed.log').write_text(p.stdout)
         raise RuntimeError(cmd+'\n'+p.stdout[-6000:])
     return p.stdout
 
-def source():
-    return '\n'.join(Path(p+'.lsrk').read_text() for p in parts)
+from replay import joined as source, cases
 
 def build():
+    providers()
     report['rustc']=run('rustc','--version').strip()
     src.write_text(source())
     report['rung1']['sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
@@ -49,28 +61,46 @@ def replay():
     saved=Path('oracle/vectors.lsrk')
     (work/'vectors.lsrk').write_text(vectors)
     assert saved.read_text()==vectors, 'different Rust answers in $WORK/vectors.lsrk'
+    info['vectors']=vectors.count('pub fn test_aa_')
+    info['sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     tests=work/'replay.lsrk'
-    tests.write_text(source()+'\n'+vectors)
+    data=source()+'\n'+cases()
+    tests.write_text(data)
     result=json.loads(run(laser,'test',tests,'--json'))
-    assert result['ok'] and result['passed']==vectors.count('pub fn test_aa_')>0
+    assert result['ok'] and result['passed']==data.count('pub fn test_aa_')>0,result
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    info.update(arms=result['arms'],tests=result['passed'],rejected=[])
-    for row in Path('oracle/mutations.tsv').read_text().splitlines():
-        name,old,new=row.split('\t')
-        assert source().count(old)==1, row
-        m=work/'mutant.lsrk'
-        m.write_text(source().replace(old,new)+'\n'+vectors)
-        res=json.loads(run(laser,'test',m,'--json',negative=True))
-        assert not res['ok'] and res['passed']<result['passed']
-        info['rejected'].append(name)
+    info.update(arms=result['arms'],tests=result['passed'])
+    wasm=work/'replay.wasm'
+    run(laser,'build',tests,'--target=wasm32','--lean','--release','-o',wasm)
+    info['wasm32']=int(run('node','oracle/wasm.js',wasm))
+    assert info['wasm32']==result['passed']
+    mutants,keys=faults.program()
+    path=work/'mutants.lsrk'
+    path.write_text(mutants)
+    result=json.loads(run(laser,'test',path,'--json',negative=True))
+    assert not result['ok'] and result['passed']==0 and result['failed']==len(keys),result
+    info['rejected']=keys
+    info['generated']=json.loads(example('direct',cwd))
+    assert set(info['generated'])=={'sheet','read','answer'}
+    assert all(sum(v)==1000000 and min(v)>0 for v in info['generated'].values())
+
+def example(name,cwd):
+    # rustc sees a new metadata key after an external archive change.
+    digest=hashlib.sha256(archive.read_bytes()).hexdigest()[:16]
+    run('cargo','rustc',*cargo,'--release','--example',name,'--',
+        '-Lnative='+str(work),'-lstatic=aa','-Cmetadata='+digest,cwd=cwd)
+    return run(work.parent/'release/examples'/name)
+
+def integration():
+    global commands
+    commands=report['rung3']['commands']=[]
+    integrate(run,report)
 
 if __name__=='__main__':
     build()
     if sys.argv[1:]==['bench']:
-        cwd=original()
-        run('cargo','rustc',*cargo,'--release','--example','bench','--',
-            '-Lnative='+str(work),'-lstatic=aa',cwd=cwd)
-        print(run(work.parent/'release/examples/bench'),end='')
+        print(example('bench',original()),end='')
         sys.exit()
     replay()
+    integration()
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

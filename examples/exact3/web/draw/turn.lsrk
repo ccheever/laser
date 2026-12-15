@@ -1,0 +1,59 @@
+// Each replacement may introduce another hook. Search the preceding result.
+fn web_draw_hook(s, hook, replacement: Slice[u8], edit buf: Arena[u8]) -> i32:
+	let at=base_find(s:, needle: hook, start: 0)
+	if at<0: return 5
+	let end=as_u32(at)+hook.len
+	if base_find(s:, needle: hook, start: end)>=0: return 5
+	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
+	if not web_draw_put(edit buf:, s: replacement): return 1
+	if not web_draw_put(edit buf:, s: s.tail(end)): return 1
+	return 0
+
+fn web_draw_hook_error(code: i32, hook: Slice[u8], edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if code==1: return -1
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf:, s: b"event attachment needs exactly one \""): return -1
+	if not web_draw_put(edit buf:, s: hook): return -1
+	if not web_draw_put(edit buf:, s: b"\" hook; restore the DOM attachment seam"): return -1
+	status[0]=5
+	return web_draw_copy(s: buf.as_slice(), edit dst:)
+
+@export_abi
+pub fn web_draw_turn(source, script: Slice[u8], mode: u8, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if mode>2: return -3
+	if status.len==0: return -1
+	if not web_draw_text(source) or not web_draw_text(script): return -2
+	let runtime=b"/*draw.runtime*/"
+	let finish=b"/*draw.end*/"
+	let begin=b"/*draw.begin*/"
+	let abort=b"/*draw.abort*/"
+	let normal=b"finally{drawDepth--;finishDraw();}"
+	let viewport=b"finally{viewportEnd();drawDepth--;finishDraw();}"
+	let start=b"const drawStart=drawBatch.length;drawDepth++;"
+	let undo=b"drawBatch.length=drawStart;"
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	var c: Arena[u8]=arena_new(0)
+	var d: Arena[u8]=arena_new(0)
+	var n=script.len
+	var m=start.len
+	var k=undo.len
+	var length=normal.len
+	if mode==0:
+		n=0
+		m=0
+		k=0
+		length=0
+	var rc=web_draw_hook(s: source, hook: runtime, replacement: script.take(n), edit buf: a)
+	if rc!=0: return web_draw_hook_error(code: rc, hook: runtime, edit status:, edit dst:)
+	if mode==2:
+		rc=web_draw_hook(s: a.as_slice(), hook: finish, replacement: viewport, edit buf: b)
+	else:
+		rc=web_draw_hook(s: a.as_slice(), hook: finish, replacement: normal.take(length), edit buf: b)
+	if rc!=0: return web_draw_hook_error(code: rc, hook: finish, edit status:, edit dst:)
+	rc=web_draw_hook(s: b.as_slice(), hook: begin, replacement: start.take(m), edit buf: c)
+	if rc!=0: return web_draw_hook_error(code: rc, hook: begin, edit status:, edit dst:)
+	rc=web_draw_hook(s: c.as_slice(), hook: abort, replacement: undo.take(k), edit buf: d)
+	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
+	status[0]=0
+	return web_draw_copy(s: d.as_slice(), edit dst:)

@@ -1,0 +1,69 @@
+// The current candidate is kept until all equal requests are
+// answered. Return 0 wait for another candidate, 1 advance only,
+// 2 mark deletion, 3 copy value or 4 take the large block.
+@export_abi
+pub fn sw_run_answer(asked, key: Slice[u8], size: u32, deleted, past: bool) -> u32:
+	facets no_gc, fuel
+	let cmp=sa_compare(a: asked, b: key)
+	if cmp>0: return 0
+	if cmp<0: return 1
+	if deleted:
+		if past or size>4096: return 1
+		return 2
+	if size>4096: return 4
+	return 3
+
+@export_abi
+pub fn sw_run_answered(position, held: u64, pointed: bool) -> u64:
+	if pointed: return held-1-position
+	return held
+
+// The block becomes the last answer. Move forward because the
+// source lies at or above the destination.
+@export_abi
+pub fn sw_run_compact(edit block: Slice[u8], start, size: u32) -> bool:
+	facets no_gc, fuel
+	if start>block.len or size>block.len-start: return false
+	for i in 0..<size: block[i]=block[start+i]
+	return true
+
+@export_abi
+pub fn sw_run_possible(first, key: Slice[u8], size: u32, filter: Slice[u8], hash: u32) -> bool:
+	facets no_gc, fuel
+	if size>4096: return sa_compare(a: first, b: key)==0
+	return sw_run_admits(filter:, hash:)
+
+// A named index page must pass verification before the cache may
+// publish it. State is the last operation and cache-miss count.
+// 0 start, 1 probe, 2 read, 3 repeat the seeded read, 4 verify,
+// 5 cache the loan, 6 release the result and SW_NONE reject.
+@export_abi
+pub fn sw_run_page_io(edit c: Slice[u64], cached, twice, hit: bool, size, maximum, longest: u32) -> u32:
+	facets no_gc, fuel
+	if c.len!=2: return SW_NONE
+	let op=c[0]
+	if op==0 and cached:
+		c[0]=1
+		return 1
+	if op==1 and hit:
+		c[0]=6
+		return 6
+	if op<=1:
+		if cached: c[1]+=1
+		if size>4096: return SW_NONE
+		c[0]=2
+		return 2
+	if op==2 and twice:
+		c[0]=3
+		return 3
+	if op==2 or op==3:
+		c[0]=4
+		return 4
+	if op==4:
+		if longest>maximum: return SW_NONE
+		if cached:
+			c[0]=5
+			return 5
+	if op!=4 and op!=5: return SW_NONE
+	c[0]=6
+	return 6
