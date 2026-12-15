@@ -46,7 +46,7 @@ def overlay():
     (crate/'examples').mkdir(exist_ok=True)
     fixture=(crate/'src/launch.rs').read_text().split('    fn config() -> AuthConfig {',1)[1].split('    #[test]',1)[0]
     (crate/'examples/fixture.rs.inc').write_text('use exact_auth_oauth::AuthConfig; pub fn config() -> AuthConfig {'+fixture)
-    for name in (['bench'] if mode in (['bench'],['bench-release']) else ['vectors','grammar']):
+    for name in (['bench'] if mode in (['bench'],['bench-release']) else ['vectors','grammar','large']):
         shutil.copy(root/f'oracle/{name}.rs',crate/f'examples/ao_{name}.rs')
 
 def cargo(*args):
@@ -95,6 +95,17 @@ if mode in (['bench'],['bench-release']):
     exe=work.parent/('release' if release else 'debug')/'examples/ao_bench'
     subprocess.run(['time','-l' if sys.platform=='darwin' else '-v',exe],check=True)
     sys.exit()
+if mode in ([],['large']):
+    cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_large','--','-O','-L',work/'abi','-lstatic=origin')
+    exe=work.parent/'debug/examples/ao_large'
+    report['large']={}
+    for case in ['lossy','view','record']:
+        name,n=run(exe,case).split()
+        assert name==case
+        report['large'][name]=int(n)
+    if mode==['large']:
+        print(report['large'])
+        sys.exit()
 if mode in ([],['grammar']):
     cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_grammar','--','-O','-L',work/'abi','-lstatic=origin')
     count,h,r=map(int,run(work.parent/'debug/examples/ao_grammar').split())

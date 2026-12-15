@@ -115,6 +115,12 @@ fn records() {
         format!("{good}\nnotes.key\nother.key\nnotes.key"),
         good.replace("openid profile", "openid openid"),
         good.replace("openid profile", "openid custom"),
+        good.replace("openid profile", "a\u{a0}b"),
+        good.replace("openid profile", "a\u{a0}b")
+            .replace("auth.access_token", ".bad"),
+        good.replace("auth.access_token", ".bad"),
+        good.replace("openid profile", "a b c d e f g h i j"),
+        format!("{good}\na\nb\nc\nd\ne\nf\ng\nh\ni"),
         good.replace("/authorize", "/authorize?aa=1&bb=2"),
         good.replace("/authorize", "/authorize?aa=1&aa=2"),
         good.replace("https://id.example/token", "ftp://id.example/token"),
@@ -362,7 +368,7 @@ fn view() {
             let mut n = 0;
             let ptr = exact_account_view_error(v, &mut n);
             let msg = std::slice::from_raw_parts(ptr, n);
-            println!("pub fn test_ao_view_text_{i}() -> bool:\n\tvar buf: FixedArray[u8,{n}]=fixed_new()\n\tif ao_view_text(s: {},edit msg: buf.as_mut_slice())!={n}: return false\n\treturn buf.as_slice().eq_at(0,{})",literal(raw),literal(msg));
+            println!("pub fn test_ao_view_text_{i}() -> bool:\n\tvar buf: FixedArray[u8,{n}]=fixed_new()\n\tif ao_view_text(s: {},offset: 0,edit msg: buf.as_mut_slice())!={n}: return false\n\treturn buf.as_slice().eq_at(0,{})",literal(raw),literal(msg));
             exact_account_view_error(v, &mut n);
             assert_eq!(n, 0);
             exact_account_view_free(v);

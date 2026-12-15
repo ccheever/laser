@@ -1,7 +1,13 @@
 pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
     let s = record.as_bytes();
-    let mut spans = vec![0; s.len() + 7];
-    let count = crate::k::ao_record(s, &mut spans).unwrap();
+    let mut spans = vec![0; 16];
+    let count = loop {
+        let n = crate::k::ao_record(s, &mut spans).unwrap();
+        if n != -10 {
+            break n;
+        }
+        spans.resize(spans.len() * 2, 0);
+    };
     let refusal = |code, bad: &[u8]| {
         let mut dst = vec![0; bad.len() + 128];
         let n = crate::k::ao_explain(code, bad, &mut dst).unwrap();
@@ -13,11 +19,20 @@ pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
         return Err(refusal(count, &[]));
     }
     spans.truncate(count as usize);
-    let room = 16 + 9 * s.len();
+    // Only URL operations need scratch. Client, secret, scope and
+    // grant spans are borrowed from the original string.
+    let url_bytes: usize = [0, 1, 2, 4]
+        .into_iter()
+        .map(|i| {
+            let span = spans[i];
+            (span >> 32) as usize - span as u32 as usize
+        })
+        .sum();
+    let room = 16 + 9 * url_bytes;
     let tag = crate::k::ao_validate(
         s,
         &spans,
-        &mut vec![0; s.len() * 5],
+        &mut [],
         &mut vec![0; room],
         &mut vec![0; room],
         &mut vec![0; 2 * room],
@@ -28,8 +43,14 @@ pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
         return Err(refusal(tag.into(), &[]));
     }
     let text = |x: u64| record[x as u32 as usize..(x >> 32) as usize].to_owned();
-    let mut grants = vec![0; s.len() + 1];
-    let n = crate::k::ao_grants(s, spans[5], spans[6], &mut grants).unwrap();
+    let mut grants = vec![0; 8];
+    let n = loop {
+        let n = crate::k::ao_grants(s, spans[5], spans[6], &mut grants).unwrap();
+        if n != -10 {
+            break n;
+        }
+        grants.resize(grants.len() * 2, 0);
+    };
     if n < 0 {
         return Err(refusal(n, text(grants[0]).as_bytes()));
     }

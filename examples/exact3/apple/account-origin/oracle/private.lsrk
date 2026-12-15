@@ -58,12 +58,15 @@ fn ao_same(s: Slice[u8],span: u64,expected: Slice[u8]) -> bool:
 
 fn ao_check_config(s: Slice[u8],fields: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	var a: FixedArray[u8,1024]=fixed_new()
-	var b: FixedArray[u8,2048]=fixed_new()
-	var c: FixedArray[u8,2048]=fixed_new()
-	var d: FixedArray[u8,4096]=fixed_new()
-	var e: FixedArray[u8,4096]=fixed_new()
-	return ao_validate(s:,fields:,edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var c: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var e: FixedArray[u8,512]=fixed_new()
+	let packed=ao_validate(s:,fields:,edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+	let direct=ao_validate(s:,fields:,edit wire: a.as_mut_slice().take_mut(0),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+	if packed!=direct: return 99
+	return direct
 
 pub fn test_ao_record_room() -> bool:
 	var slots: FixedArray[u64,8]=fixed_new()
