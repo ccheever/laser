@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from integrate import prepare, integrated
+from bypass import answers, controls
 from mutant import suite
 from pins import pins
 from replay import source
@@ -50,13 +51,20 @@ def run(rung, *cmd, cwd=work, refuse=False, **info):
 
 
 def harness():
-    prepare(rust,tree,"oracle")
+    prepare(rust,tree,"oracle",work/"abi")
     data = run(2,"cargo","test","--offline","--locked","-p","exact-core-plan","--lib","cp_clock_",
                "--","--nocapture","--test-threads=1",cwd=tree)
-    assert "5 passed; 0 failed" in data
+    summary=re.search(r"test result: ok. (\d+) passed; 0 failed",data)
+    assert summary, data[-1500:]
+    generated={name:dict(inputs=int(count),detail=detail) for name,count,detail in
+               re.findall(r"GENERATED (\w+) (\d+) ([^\n]+)",data)}
+    assert set(generated)=={"math","text","keys"} and all(r["inputs"]>=1000000 for r in generated.values())
+    print(generated,flush=True)
     rows = "".join(s.split("CLOCK ",1)[1]+"\n" for s in data.splitlines() if "CLOCK " in s)
     assert rows and rows == Path("oracle/vectors.tsv").read_text(), "oracle drift"
-    ev["rungs"]["2"][-1].update(passed=5, vectors=len(rows.splitlines()))
+    ev["rungs"]["2"][-1].update(passed=int(summary[1]), vectors=len(rows.splitlines()), generated=generated)
+    prepare(rust,tree,"probe",work/"abi")
+    controls(tree,answers(data),ev["rungs"]["2"])
     return rows
 
 
@@ -84,9 +92,9 @@ def check():
         return
     shutil.copyfile("../types.lsrk", work/"types.lsrk")
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
-    run(1, laser, "test", "schema.lsrk", expected=1)
+    run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
     (work/"loans.lsrk").write_text(impl+Path("oracle/loans.lsrk").read_text())
-    run(2, laser, "test", "loans.lsrk", expected=2)
+    run(2, laser, "test", "loans.lsrk", expected=Path("oracle/loans.lsrk").read_text().count("pub fn test_"))
     data = harness()
     tests = suite(data)
     count = len(re.findall(r"^pub fn test_cp_clocks_\w+\(", tests, re.M))
@@ -97,6 +105,10 @@ def check():
     run(1, laser, "build", "replay.lsrk", "--release", "--lean", "--target=wasm32", "-o","replay.wasm")
     run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()), expected=count)
     seeds = {
+        "gate selection": ("gate_tag==3 and gate_bits==1", "gate_tag==3 and gate_bits==0"),
+        "invoke restore": ("frame[3]=frame[1]", "frame[3]=0"),
+        "prune": ("if not live:\n\t\t\tlet _=cp_clocks_erase", "if live:\n\t\t\tlet _=cp_clocks_erase"),
+        "publish": ("if effects[0]!=0: return 11", "if effects[0]==0: return 11"),
         "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
         "key zero": ("f64_from_bits(bits)==0.0", "f64_from_bits(bits)!=0.0"),
         "rearm phase": ("var next=done+interval", "var next=done-interval"),
