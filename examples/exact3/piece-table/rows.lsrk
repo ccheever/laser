@@ -147,7 +147,7 @@ fn pt_subset(t: Slice[u64], b: Slice[u8], x, y: u32) -> bool:
 			else:
 				z=pt_next(t:, n: z)
 			if t[a]!=t[z]: return false
-			if t[a]==1:
+			if t[a]==1 or t[a]==7 or t[a]==8:
 				if pt_cmp(b:, a: t[a+2], z: t[z+2])!=1: return false
 			else if t[a+2]!=t[z+2]: return false
 			if pt_first(t:, n: a)!=0:

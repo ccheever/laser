@@ -11,15 +11,27 @@
         "laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm"
       ],
       "targets_verified": 2,
+      "verified_port": {
+        "native64": {
+          "approved": 436,
+          "total": 945,
+          "residual": 509
+        },
+        "wasm32": {
+          "approved": 436,
+          "total": 945,
+          "residual": 509
+        }
+      },
       "native_port": {
-        "approved": 354,
-        "total": 815,
-        "residual": 461
+        "approved": 436,
+        "total": 945,
+        "residual": 509
       },
       "wasm_replay": {
-        "approved": 428,
-        "total": 889,
-        "residual": 461
+        "approved": 529,
+        "total": 1038,
+        "residual": 509
       }
     },
     "2": {
@@ -33,25 +45,35 @@
         "node oracle/wasm.js port.wasm"
       ],
       "reference": {
+        "suites": [
+          {
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          }
+        ],
         "passed": 6,
         "failed": 0,
         "failures": []
       },
-      "vectors": 70,
-      "passed": 77,
+      "vectors": 89,
+      "passed": 96,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 77,
+      "wasm_passed": 96,
       "additional_native": [
         "5000 source counts matched",
         "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",
         "602 revisions matched failures, checked limits and 4816 owners",
         "1000 classifications matched"
       ],
-      "refused": 11,
+      "refused": 15,
       "mutations": [
         "extension",
         "lexical",
@@ -63,10 +85,36 @@
         "checked",
         "absorb",
         "reason",
-        "retire"
+        "retire",
+        "datetime",
+        "float",
+        "overflow",
+        "dotted"
       ]
     },
     "3": {
+      "suites": [
+        {
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "passed": 20,
+          "failed": 0
+        },
+        {
+          "passed": 1,
+          "failed": 3
+        },
+        {
+          "passed": 18,
+          "failed": 0
+        }
+      ],
       "passed": 45,
       "failed": 3,
       "failures": [
@@ -78,6 +126,28 @@
       "dependent": "exact-governs",
       "exit_code": 1,
       "stock": {
+        "suites": [
+          {
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          },
+          {
+            "passed": 20,
+            "failed": 0
+          },
+          {
+            "passed": 1,
+            "failed": 3
+          },
+          {
+            "passed": 18,
+            "failed": 0
+          }
+        ],
         "passed": 45,
         "failed": 3,
         "failures": [
