@@ -49,3 +49,13 @@ two boundary tests replace the old doubling guard. See
 [mutation equivalents](mutation-survivors.tsv) for the unused storage
 and redundant web validation changes. The first pass and the later
 resampling of replies used 40 seeds per file.
+
+## Pinned benchmark
+
+[Eight pairs](oracle/bench.csv) of 2,500 scene encodings per side
+gave a Rust median of 54.97 ms (35.13–66.67) and a K median of
+57.10 ms (35.80–65.29). K won 2 pairs. The paired child process
+peaked at 25,060 KiB RSS according to wait4. This number can include
+the process launch footprint. It cannot distinguish implementations.
+Other jobs were running on this machine. These samples replace the
+earlier timing file and do not establish integrated performance parity.

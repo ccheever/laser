@@ -48,3 +48,13 @@ approved 527 sites, leaving 359 checks. All seven original seeds failed.
 The dependent passed its one test, three explicit session checks passed
 and the adapter reproduced all 53 Rust vectors. The crate still has zero
 tests of its own. The full sampled faults are in [the log](oracle/kmutate.tsv).
+
+## Pinned benchmark
+
+[Eight pairs](oracle/bench.csv) of 50,000 refusal serializations per side
+gave a Rust median of 13.43 ms (7.91–22.12) and a K median of
+43.30 ms (24.16–51.81). K won 0 pairs. The paired child process
+peaked at 26,160 KiB RSS according to wait4. This number can include
+the process launch footprint. It cannot distinguish implementations.
+Other jobs were running on this machine. These samples replace the
+earlier timing file and do not establish integrated performance parity.

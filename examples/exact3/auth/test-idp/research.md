@@ -79,3 +79,41 @@ output allocation and equality included. Rust took 1.41–1.59 ms and K
 3.90–4.00 ms. K lost all eight pairs. Peak RSS was 2,272 KiB for the
 joint process. This isolates one algorithm. It gives no estimate of
 integrated request latency, thread overhead or separate heap use.
+
+## Pre-audit rerun
+
+The original suite passed under the updated compiler and Rust 1.100.1.
+The expanded Rust harness now covers 195 requests across 23 traces and
+25 wire reads. It compares malformed forms before custom faults, denial
+before unknown accounts, chosen error bodies and redirects, failed
+refreshes followed by retry, and additional callback boundaries. Unicode
+spaces in content lengths and media types use the same trimming rule as
+Rust. Truncating a status at three bytes can panic in Rust. The K result
+-3 requests that panic from the adapter before publication. A leading
+plus in a three-byte decimal status is accepted. The integrated command
+line now runs the adapter binary through launch and error handling.
+
+Additional K cases check invalid UTF-8, clock and decimal boundaries,
+grant order independent of key order, one-byte reads, invalid method
+delimiters, issuer limits, release state, missing entropy and short-loan
+precedence. They retain the earlier refusal and epoch assertions. The
+test-only Lean cutpoint failures for functions 192 and 198 were resolved
+by separating concerns and making three seed inserts explicit. The old
+header parser used ASCII whitespace only. The new Rust vector for
+nonbreaking spaces and an ideographic space around +3 checks that fix.
+
+The initial 35-second kmutate timeout for fields.lsrk line 26 came from
+forcing the break condition to false. For a truncated multibyte suffix,
+base_scalar returns a replacement with zero consumed bytes. Without
+that break the loop never advances. The malformed suffix in
+test_id_field_bounds reproduces this. This timeout is counted separately.
+
+## Pinned benchmark
+
+[Eight pairs](oracle/bench.csv) of 20,000 PKCE challenges per side
+gave a Rust median of 9.41 ms (2.98–14.99) and a K median of
+29.25 ms (17.94–51.88). K won 0 pairs. The paired child process
+peaked at 26,712 KiB RSS according to wait4. This number can include
+the process launch footprint. It cannot distinguish implementations.
+Other jobs were running on this machine. These samples replace the
+earlier timing file and do not establish integrated performance parity.
