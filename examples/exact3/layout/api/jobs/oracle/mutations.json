@@ -27,18 +27,18 @@
     "equivalent": 0,
     "refused": 40,
     "seeded": 40,
-    "sha256": "e5de4b2e0163c375209635fd1a79f040bc263c8667c5f238197ccf096ea05d43"
+    "sha256": "8be64c4847571dcdf619db09ac81002cc50912e3720ee8dadd0bd5cd10bc287f"
   },
   "scheduler.lsrk": {
-    "equivalent": 2,
-    "refused": 38,
+    "equivalent": 1,
+    "refused": 39,
     "seeded": 40,
-    "sha256": "5deda372d3cb17b378f453cc6b086d4973d40ac0459bd090a6c88269578a7850"
+    "sha256": "3b5f00ab659bd712a6ced7bf18d7127105daa38be88b4e5b71261f8f4bb60d31"
   },
   "shaping.lsrk": {
     "equivalent": 1,
     "refused": 39,
     "seeded": 40,
-    "sha256": "410410ab54b342749a7997a9316a58905ee7c8de9155cd5df572a9e1d7ef8f11"
+    "sha256": "2a8f6432f418efa71d506c3ba0034cfdb6c1b2e08d50b2f7f5c2e3953e0ddee9"
   }
 }
