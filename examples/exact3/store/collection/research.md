@@ -825,3 +825,43 @@ ten alternating pairs. Median time for one million prefixes was
 3.312 ms for Rust and 4.031 ms for K. Peak child RSS was 2,064,384
 bytes. The two arms produced the same checksum in every pair. This
 shared-host result covers only prefix formation and the call boundary.
+
+The initial sample records 970 refusals, 188 survivors and two timeouts.
+On 9d7587d8 the ticket run covered all 40 sites, including its 13
+initial survivors. I separately replayed the remaining 177 survivors
+and timeouts against the new tests. When the sampled token occurred
+more than once in a source line, the directed replay tried each
+matching position. These rechecks agreed with all final dispositions.
+The other initial refusals are credited to the initial sample.
+Running `./check.sh audit` repeats the entire sample on the installed
+compiler and writes a fresh table in the scratch directory.
+
+The checked guarded multiplication reproducer still fails at link
+time on 9d7587d8 with `undefined symbol: __multi3`. The split product
+in col_probe_wait remains covered by arithmetic and limit tests.
+A fixed local array of five numeric ColSpan records passed to a
+Slice[ColSpan] reader built and ran on Wasm with 3 of 3 sites approved.
+
+## Enabled archive result
+
+I ran the default gate from a git archive of ccad7951a on macOS
+arm64. SHA-256 hashes of all 37,234 extracted files were unchanged.
+The installed compiler was 9d7587d8 and rustc was 1.100.1. The
+standalone gate also passed there without either Rust tree variable.
+The same implementation and test sources are in this checkout.
+
+The default check passed 5,691 fixed vectors and 20,000,000 generated
+comparisons. Three-arm parity covered 144 engine tests, five buffer
+tests and six owner tests. Wasm ran 143 engine exports, five buffer
+exports and six arena exports. The extra native engine case is a
+vendor self-test. All 588 deterministic changes failed their checks.
+
+The adapter passed 313 collection, 16 collection-host, 322 file-host
+collection, 14 probe and three native mark cases. These are 668 enabled
+instances and the same 64 ignored instances as before. CLI help,
+stock and adapter origin confirmation and four supplementary ABI
+tests passed. All 324 early returns were observed and rejected, with
+294 witnesses from the existing suites and 30 supplementary witnesses.
+See [the generated evidence](evidence.json) for the exact cases.
+The extended schedules above are historical results on the earlier
+compiler. Linux execution was unavailable on this host.
