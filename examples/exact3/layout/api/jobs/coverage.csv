@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/job.rs,1489,src,untouched,0,,Interface planned
+layout/api/src/job/cold.rs,931,src,untouched,0,,Interface planned
+layout/api/src/job/shaping.rs,429,src,untouched,0,,Interface planned
+layout/api/src/retirement.rs,200,src,untouched,0,,Interface planned
+layout/api/tests/frame_stack.rs,315,test,untouched,0,,Interface planned
+layout/api/tests/jobs.rs,688,test,untouched,0,,Interface planned
+layout/api/tests/support/pair.rs,138,test,untouched,0,,Interface planned
