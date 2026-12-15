@@ -6,9 +6,9 @@ sdk	dev and loopback	loopback	url_3
 diagram	return 255	return 2	kind_5
 diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES	diagram_19
 diagram	v>u and rank	v<u and rank	diagram_0
-diagram	y-SS_PT_8	y-SS_PT_6	diagram_1
-diagram	radius>SS_PT_220	radius>SS_PT_190	diagram_24
-diagram	h: SS_PT_18	h: SS_PT_16	diagram_0
+diagram	y-pt_8	y-pt_6	diagram_1
+diagram	radius>pt_220	radius>pt_190	diagram_24
+diagram	h: pt_18	h: pt_16	diagram_0
 diagnostics	!=by or ss_fold	==by or ss_fold	edit_1
 diagnostics	return fallback	return 0	closest_3
 diagnostics	onClick|	onMiss|	field_0
@@ -150,3 +150,4 @@ lib	frames[n]=pos	frames[n]=pos+1	batch_1
 lib	frames[n+1]=as_u32(d[11])	frames[n+1]=0	batch_2
 lib	if r!=0: return r	if r!=0: return 0	batch_3
 diagram	1.5707963267948966	1.5707963267948968	angle_1
+diagram	return (w+inset-ss_float(count)*step)*half	return (w+inset-ss_float(count)*step)	scale_0

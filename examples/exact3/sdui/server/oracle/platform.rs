@@ -27,6 +27,21 @@ fn main() {
         }
         rows.push_str(&format!("pub fn test_ss_angle_{n}() -> bool:\n\treturn ss_check_angle(n: {n},expected: b\"{data}\")\n"));
     }
+    // Include large internal operands where f32 rounding changes a sum.
+    for (i, (w, n)) in [
+        (168.0f32, 1u32),
+        (10248., 64),
+        (536870912., 1),
+        (536870912., 1_048_577),
+        (4_294_967_296., 3_355_445),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let width = 8.0f32 + (n as f32) * 160.0f32;
+        let x = (w + 32.0f32 - (n as f32) * 160.0f32) * 0.5f32;
+        rows.push_str(&format!("pub fn test_ss_scale_{i}() -> bool:\n\treturn f32_to_bits(ss_grid_left(w: f32_from_bits({}),count: {n}))=={} and f32_to_bits(ss_grid_width({n}))=={}\n",w.to_bits(),x.to_bits(),width.to_bits()));
+    }
     std::fs::write(std::env::args().nth(1).unwrap(), rows).unwrap();
     println!("{{\"function_order\":[\"sin\",\"cos\"],\"cases_each\":{cases},\"differing\":{differences:?},\"max_ulp\":{max_ulp:?},\"after_f32\":{rounded:?}}}");
 }
