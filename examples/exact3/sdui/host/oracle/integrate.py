@@ -17,11 +17,12 @@ def integrate(run,root,work):
     run(3,'python3','oracle/adapter/wire.py',cwd=root)
     run(3,'python3','oracle/adapter/install.py',cwd=root)
     cargo=['cargo','test','--offline','--locked','--profile','host-dev','-p']
+    skipped,observed=set(),set()
     for package in ['exact-sdui-host','exact-sdui-server']:
         path=work/(package+'.calls')
         path.write_text('')
         os.environ['SH_TRACE']=str(path)
-        row,log=run(3,*cargo,package,cwd=work/'reference')
+        row,log=run(3,*cargo,package,'--message-format=json',cwd=work/'reference')
         row['cases']=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
         row['passed']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
         assert row['passed']==len(row['cases'])>0
@@ -35,7 +36,41 @@ def integrate(run,root,work):
         if package=='exact-sdui-host':
             assert {'sh_host','sh_node','sh_frame','sh_commit','sh_edit','sh_mount','sh_index','sh_json','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
         del os.environ['SH_TRACE']
-    name='widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles'
-    row,log=run(3,'env','SH_REFUSE=sh_node',*cargo,'exact-sdui-host','--test','scene_projection',name,'--','--exact',cwd=work/'reference',fail=True)
-    assert 'negative control refused sh_node' in log and '1 failed' in log
-    row['refused']=name
+        controls(run,log,package,calls,skipped,work)
+        observed.update(seen)
+    assert skipped==observed,observed-skipped
+
+def binaries(log,package):
+    for line in log.splitlines():
+        if not line.startswith('{"reason"'): continue
+        row=json.loads(line)
+        if row.get('reason')!='compiler-artifact' or not row['profile']['test']: continue
+        if package+'@' in row['package_id'] and row.get('executable'):
+            yield row['executable']
+
+def controls(run,log,package,calls,seen,work):
+    # Use Cargo's emitted executable paths, even on toolchains without
+    # a deps directory. Try each entry on a test that actually reached it.
+    tests={}
+    for exe in binaries(log,package):
+        _,listing=run('skip',exe,'--list',cwd=work/'reference/sdui'/package.split('-')[-1])
+        for case in re.findall(r'^(.+): test$',listing,re.M):
+            tests[case]=exe
+    assert tests,package
+    candidates={}
+    for name,syms in calls.items():
+        if name in tests:
+            for symbol in syms:
+                candidates.setdefault(symbol,[]).append(name)
+    for symbol in sorted(set(candidates)-seen):
+        # Prefer the shortest trace, so that a skipped call is not
+        # hidden by an earlier expected refusal.
+        for case in sorted(candidates[symbol],key=lambda x:(len(calls[x]),x)):
+            row,err=run('skip','env','SH_SKIP='+symbol,tests[case],case,'--exact','--nocapture',
+                        cwd=work/'reference/sdui'/package.split('-')[-1],observe=True)
+            row.update(symbol=symbol,case=case)
+            if row['exit'] and 'skipped before K '+symbol in err and '1 failed' in err:
+                seen.add(symbol)
+                break
+        else:
+            raise AssertionError((symbol,candidates[symbol],err[-600:]))

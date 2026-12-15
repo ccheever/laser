@@ -13,9 +13,9 @@ ev=dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'], exact3=os.e
         rungs={},passed=False)
 def save():
     report.write_text(json.dumps(ev,indent=2)+'\n')
-def run(rung,*cmd,cwd=work,fail=False):
+def run(rung,*cmd,cwd=work,fail=False,observe=False):
     def short(s):
-        return s.replace(os.environ['CARGO_TARGET_DIR']+'/release','$CARGO_TARGET_DIR/release').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE')
+        return s.replace(os.environ['CARGO_TARGET_DIR']+'/release','$CARGO_TARGET_DIR/release').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     group=ev['rungs'].setdefault(str(rung),[])
     row=dict(command=short(shlex.join(map(str,cmd))),cwd=short(str(cwd)))
     group.append(row)
@@ -24,7 +24,7 @@ def run(rung,*cmd,cwd=work,fail=False):
     p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
     (work/f'{rung}-{len(group)}.log').write_text(p.stdout)
     row['exit']=p.returncode
-    if bool(p.returncode)!=fail:
+    if not observe and bool(p.returncode)!=fail:
         row['output']=short(p.stdout[-2600:])
         save()
         sys.exit(row['output'] or 'unexpected exit')
@@ -48,7 +48,7 @@ if mode==['record'] or full or bench:
     if mode==['record']: sys.exit()
 if full:
     row,log=run(1,'python3','../../base/refresh.py','vendor/base',cwd=root)
-    row['snapshots']=log.replace(str(root),'$CRATE').splitlines()
+    row['snapshots']=log.replace(str(root),'$CRATE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').splitlines()
     for path in sorted(Path('vendor').rglob('*.lsrk')):
         if path.parts[1]!='base': assert path.read_bytes()==(Path('../..')/path.relative_to('vendor')).read_bytes(),path
 from join import joined
