@@ -1,0 +1,9 @@
+pub fn test_web_routing_failure() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	if web_routing_select(s: b"abc", name: b"x", selected: 0, edit dst: buf.as_mut_slice())!=-1: return false
+	if web_routing_select(s: b"\xff", name: b"x", selected: 0, edit dst: buf.as_mut_slice())!=-2: return false
+	if web_routing_select(s: b"", name: b"\xff", selected: 0, edit dst: buf.as_mut_slice())!=-2: return false
+	if web_routing_select(s: b"", name: b"x", selected: 2, edit dst: buf.as_mut_slice())!=-3: return false
+	if web_routing_select(s: b"/*x{*/", name: b"x", selected: 1, edit dst: buf.as_mut_slice())!=-3: return false
+	return web_routing_select(s: b"/*x{*//*}else{*/", name: b"x", selected: 0, edit dst: buf.as_mut_slice())==-3

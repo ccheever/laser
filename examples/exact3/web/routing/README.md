@@ -33,3 +33,4 @@ disposable pin. Use ./check.sh bench for the template workload. Compare
 alternating optimized pairs on the same route session and require the
 entire paired interval below parity for a speed claim. Include a Rust
 repeat as noise control. Integrated publication must independently pass.
+First pass has 58 Rust harness lines and 119 Python driver lines. No adapter yet.

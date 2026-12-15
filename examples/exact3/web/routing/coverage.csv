@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/route_requests.rs,811,src,untouched,0,,pending
 web/src/route_requests_tests.rs,603,test,untouched,0,,pending
 web/src/route_tests.rs,179,test,untouched,0,,pending
-web/src/routes.rs,1377,src,untouched,0,,pending
+web/src/routes.rs,1377,src,partial,1,bytes.lsrk,template selection only
 web/src/routes_tests.rs,543,test,untouched,0,,pending
 web/tests/route_requests.rs,753,test,untouched,0,,pending
 web/tests/routed_items.rs,89,test,untouched,0,,pending

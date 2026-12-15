@@ -1,0 +1,40 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER build $TMPDIR/webrouting.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebrouting.a",
+      "$LASER build $TMPDIR/webrouting.lsrk --release --lean --target=wasm32 -o $TMPDIR/webrouting.wasm"
+    ],
+    "sha256": "53159a41e9ea00a9f7f90ef80ddfd9b47dae77623966c7d37aa968b5e82e7c20",
+    "native": {
+      "approved": 89,
+      "residual": 75
+    },
+    "wasm32": {
+      "approved": 89,
+      "residual": 75
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "vectors": 42,
+    "passed": 43,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "choice inversion"
+    ]
+  }
+}

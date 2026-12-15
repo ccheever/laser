@@ -1,0 +1,30 @@
+# Routing research under LLP 0042
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Selecting session alternatives
+
+[observed] The standalone harness compiles the unchanged private Rust
+function from routes.rs and reads the same instance and session templates
+as routes_tests.rs. The first pass agreed on 42 vectors including seed
+0x1020abc, empty and multibyte branches. The private test checked truncated
+markers, invalid UTF-8, tags and short storage. Rust expects a sound template
+and panics on incomplete choices. K returns -3 so the owner can drop the draft.
+
+[observed] [Initial timings](baseline.json) include allocation, the K
+boundary and checking its output string. Both reserve 19,552 bytes per
+output. Rust also builds two marker strings. K borrows the name and uses
+base snapshot 006 for validation. Median paired K/Rust was 13.02 with
+middle half 11.88 to 14.96 over 15 samples, 100 calls each. This is a
+regression. Rust starts with trusted text and uses optimized substring
+search. No matched integrated evidence yet. Keep Rust.
+
+[inferred] Check ASCII runs and consolidate repeated passes on already
+validated input before proposing syntax. A negative signed cursor and
+explicit byte windows keep publication visible. No new language change
+proposed. Astra 6.3, Fable and Neon seats remain open under the lane's
+ban on independent review.
