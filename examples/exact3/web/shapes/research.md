@@ -33,7 +33,7 @@ exact space on the same buffer and rejects UTF-8 split across fields.
 The first 8 direct Rust cases and one misuse test passed on all three
 arms. Changing the emitted function name or decimal radix failed.
 
-[observed] The initial [declare400 run](baseline.json) gave 7.35 ms
+[observed] The initial [declare400 run](initial.json) gave 7.35 ms
 median for K and 4.49 ms for Rust, ratio 1.64 [1.28, 1.96]. Peak
 process RSS medians were 2,949,120 and 2,883,584 bytes respectively.
 The bridge builds a byte store and endpoints and splits copied results.
@@ -66,7 +66,7 @@ HTML and JS in preorder without building a second tree. Scratch holds
 one draft at a time. Vendored markdown files are unchanged apart from
 the md_ filename prefix, which avoids a json.lsrk basename conflict.
 The K Markdown archive runs through the existing Markdown lane's Piece
-adapter. Link URL admission and scale and indent display still use Rust.
+adapter. At this stage URL admission, scale and indent display still used Rust.
 The 751-vector replay includes capture of all five renderings from each
 observed source and a small hand-selected syntax corpus. Separate
 measurements of the parser and presentation paths remain open. The

@@ -70,7 +70,7 @@ def prepare(work, capture, run):
 def suites(work, capture, run, full=False):
     tree=prepare(work,capture,run)
     env=environment()
-    name='stock' if capture else 'adapter'
+    name='stock' if capture else ('adapter' if full else 'focused')
     if capture:
         trace=work/'trace.tsv'
         trace.write_text('')
@@ -172,4 +172,29 @@ def edges(work,run):
     trace=work/'extra.tsv'
     trace.write_text('')
     run(work/'edges',env=dict(os.environ,WEB_SHAPES_TRACE=str(trace)))
+    return ''.join(s+'\n' for s in sorted(set(line.split('\t',1)[1] for line in trace.read_text().splitlines())))
+
+def boundaries(work,run):
+    rust=Path(os.environ['RUST_TREE'])/'web/src'
+    def function(s,name):
+        i=s.index('fn '+name+'(')
+        return s[i:s.index('\n}',i)+2]+'\n'
+    source=(rust/'markup.rs').read_text()
+    (work/'picker.rs').write_text(function(source,'fixed_text')+function(source,'text_binding'))
+    s=(rust/'shapes.rs').read_text()
+    i=s.index('let params = (0..handler.args.len)')
+    formatter=s.index('format!(\n',s.index('self.function(',i))
+    (work/'action.rs').write_text('{'+s[i:s.index('self.function(',i)]+s[formatter:s.index(',\n        )',formatter)]+'}')
+    (work/'env.rs').write_text(function(s,'environment')+function(s,'inputs'))
+    i=s.index('let value = if site.stringify')
+    (work/'site.rs').write_text('{'+s[i:s.index('let read =',i)]+'format!("{count}return {value}")}')
+    (work/'hooks.rs').write_text(function(s,'hooks'))
+    (work/'replace.rs').write_text('pub(crate) '+function((rust/'events.rs').read_text(),'replace_once'))
+    i=s.index('for rows in siblings.values_mut()')
+    (work/'runs.rs').write_text('{'+s[i:s.index('\n        out\n',i)]+'}')
+    shutil.copy('oracle/boundaries.rs',work)
+    run('rustc','--edition=2021','-O',work/'boundaries.rs','-o',work/'boundaries')
+    trace=work/'boundary.tsv'
+    trace.write_text('')
+    run(work/'boundaries',env=dict(os.environ,WEB_SHAPES_TRACE=str(trace)))
     return ''.join(s+'\n' for s in sorted(set(line.split('\t',1)[1] for line in trace.read_text().splitlines())))

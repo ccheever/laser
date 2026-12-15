@@ -1,0 +1,7 @@
+file	line	was	became	equivalence
+environment.lsrk	94	<	<=	The prologue has already emitted a nonempty prefix or failed. Zero is unreachable at this branch.
+factories.lsrk	53	>	>=	Equal arity and bound count add an empty half-open range and emit no bytes.
+shapes.lsrk	21	hits>1	false	The input bounds the count by u32 length. A second or later hit always fails the same uniqueness test regardless of scanning the suffix.
+shapes.lsrk	33	>	>=	On equality the growth loop is empty and the shift writes every byte back to the same index.
+shapes.lsrk	61	>	>=	The preceding unequal guard rules out equality.
+shapes.lsrk	94	<	<=	At equality the extra iteration reads no rows and has length one so emits nothing. The seven-word row bound leaves room for the increment.

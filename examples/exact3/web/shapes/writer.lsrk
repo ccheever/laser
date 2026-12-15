@@ -1,5 +1,6 @@
 from "types.lsrk" import WebSpan
 from "text.lsrk" import base_validate
+from "number.lsrk" import base_display
 
 // The first failure sticks. Only the caller can publish the completed draft.
 fn web_shapes_put(edit p: i64, edit d: Slice[u8], s: Slice[u8]) -> unit:
@@ -52,6 +53,7 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 	if op==30: return web_shapes_content(a:, e:, t:, edit d:)
 	if op==31: return web_shapes_binding(a:, e:, t:, edit d:)
 	if op==32: return web_shapes_fixed(a:, e:, t:, edit d:)
+	if op==33: return web_shapes_metrics(a:, e:, edit d:)
 	if op==40: return web_shapes_path(a:, edit d:)
 	if op==41: return web_shapes_frame(a:, edit d:)
 	if op==42: return web_markup_row(a:, e:, t:, edit d:)

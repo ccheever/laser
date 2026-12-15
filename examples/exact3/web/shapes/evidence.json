@@ -5,6 +5,8 @@
     "$TMPDIR/declare",
     "rustc --edition=2021 -O $TMPDIR/edges.rs -o $TMPDIR/edges",
     "$TMPDIR/edges",
+    "rustc --edition=2021 -O $TMPDIR/boundaries.rs -o $TMPDIR/boundaries",
+    "$TMPDIR/boundaries",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --static-lib $TMPDIR/libshapes.a --emit-abi $TMPDIR",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --target=wasm32 -o $TMPDIR/shapes.wasm",
     "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
@@ -60,7 +62,14 @@
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
     "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
-    "node oracle/wasm.mjs $TMPDIR/fault.wasm"
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --static-lib $TMPDIR/together/libtogether.a --emit-abi $TMPDIR/together",
+    "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --target=wasm32 -o $TMPDIR/together/together.wasm",
+    "node oracle/wasm.mjs $TMPDIR/together/together.wasm",
+    "rustc --edition=2021 -O $TMPDIR/together/combined.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/combined",
+    "$TMPDIR/together/combined"
   ],
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -107,17 +116,17 @@
     "row_markdown_requires_a_row_key_field": 28
   },
   "native64": {
-    "approved": 740,
-    "residual": 350
+    "approved": 892,
+    "residual": 493
   },
   "wasm32": {
-    "approved": 740,
-    "residual": 350
+    "approved": 892,
+    "residual": 493
   },
-  "wasm_vectors": 1077,
+  "wasm_vectors": 1293,
   "tests": {
     "ok": true,
-    "passed": 1079,
+    "passed": 1295,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -127,7 +136,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8203.371
+    "elapsed_ms": 15700.199
   },
   "vectors": {
     "1": 150,
@@ -136,27 +145,28 @@
     "22": 27,
     "23": 431,
     "30": 60,
-    "31": 17,
-    "32": 5,
+    "31": 50,
+    "32": 14,
     "40": 8,
     "41": 8,
     "42": 15,
     "43": 18,
     "44": 2,
-    "50": 36,
-    "51": 10,
+    "50": 43,
+    "51": 24,
     "52": 10,
-    "53": 8,
-    "54": 21,
+    "53": 72,
+    "54": 32,
     "55": 4,
     "56": 92,
-    "57": 1,
+    "57": 9,
     "58": 12,
-    "59": 2,
-    "20": 12
+    "59": 6,
+    "20": 12,
+    "33": 66
   },
-  "wasm_refusals": 65,
-  "bypass_refused_ops": 24,
+  "wasm_refusals": 67,
+  "bypass_refused_ops": 25,
   "mutant_refused_ops": [
     1,
     10,
@@ -167,6 +177,7 @@
     30,
     31,
     32,
+    33,
     40,
     41,
     42,
@@ -183,5 +194,9 @@
     58,
     59
   ],
-  "differential": true
+  "differential": true,
+  "joined": {
+    "wasm": 1293,
+    "ratchets": 90
+  }
 }

@@ -16,7 +16,7 @@ def mutants(work,run,src,counts):
     return refused
 
 def bypass(work,run):
-    for file in ['calls.rs','vectors.tsv']:
+    for file in ['calls.rs','decode.rs','vectors.tsv']:
         path=Path('oracle/adapter' if file.endswith('rs') else 'oracle')/file
         (work/file).write_text(path.read_text())
     for fault in [False,True]:

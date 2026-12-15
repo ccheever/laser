@@ -3,6 +3,8 @@ from pathlib import Path
 from collections import Counter
 from results import clean,report
 from seeds import mutants,bypass
+from overlay import suites,harvest,edges,boundaries
+from combined import combined
 
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
@@ -70,6 +72,14 @@ if mode=='replay':
     replay()
     sys.exit()
 log.update(host=platform.platform(),rustc=run('rustc','--version').strip(),compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'])
+if mode=='focused':
+    build()
+    linked=suites(work,False,run)
+    Path('focused.json').write_text(json.dumps(linked,indent=2)+'\n')
+    sys.exit(int(any(r['exit'] or not r.get('passed') for r in linked.values())))
+if mode=='joined':
+    print(combined(work,run))
+    sys.exit()
 if mode=='bench':
     declare()
     build()
@@ -79,19 +89,21 @@ if mode=='bench':
     from bench import benchmark
     benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
     sys.exit()
-from overlay import suites,harvest,edges
-if mode not in ('capture','check','differential','resume'):
-    raise SystemExit('Use check, differential, replay, capture or bench')
-if mode=='resume':
+if mode not in ('capture','check','differential','resume','regenerate'):
+    raise SystemExit('Use check, differential, replay, capture, joined, focused or bench')
+if mode in ('resume','regenerate'):
     log['oracle']=json.loads((work/'capture.json').read_text())
 else:
     log['oracle']=suites(work,True,run)
     (work/'capture.json').write_text(json.dumps(log['oracle']))
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 rows,log['observed']=harvest(work)
-data=declare()+rows+edges(work,run)
+expected=set(Path('oracle/cases.txt').read_text().splitlines())
+assert all(log['observed'][case] for case in expected), expected-log['observed'].keys()
+log['calls']=sum(log['observed'].values())
+data=declare()+rows+edges(work,run)+boundaries(work,run)
 actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
-if mode=='capture': vectors.write_text(actual)
+if mode in ('capture','regenerate'): vectors.write_text(actual)
 assert actual==vectors.read_text()
 build()
 replay()
@@ -100,10 +112,14 @@ log['bypass_refused_ops']=bypass(work,run)
 log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
 assert log['bypass_refused_ops']==len(log['vectors'])
 log['differential']=True
+log['joined']=combined(work,run)
 def save():
     Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
 save()
 if mode=='check':
+    from audit import audit
+    log['audit']=audit()
+    save()
     linked=suites(work,False,run,True)
     log['integration']=linked
     save()

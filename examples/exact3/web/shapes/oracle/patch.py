@@ -113,6 +113,11 @@ def markup(src,capture):
         s+='\n'+table+'\n'+Path('oracle/content.rs').read_text()
     else:
         s=s[:s.index('struct Node {')]+s[s.index('pub(crate) fn content'):s.index('fn parse(source:')]
+        i=table.index('        fields.extend([piece.text')
+        j=table.index(']);',i)+3
+        table=table[:i]+"""        let metrics=crate::shapes_bridge::emit(33,&[piece.scale.to_bits(),piece.indent.to_bits()],&[]);
+        let (scale,indent)=metrics.split_once(',').unwrap();
+        fields.extend([piece.text,href.to_owned(),scale.to_owned(),indent.to_owned()]);"""+table[j:]
         s+=table.replace('exact_markdown::','crate::shapes_markdown::')+'\n'+Path('oracle/adapter/content.rs').read_text()
     path.write_text(s)
 
