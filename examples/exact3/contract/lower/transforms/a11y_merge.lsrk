@@ -1,9 +1,9 @@
 @export_abi
-pub fn cl_a11y_merge_needs_pass(data: Slice[u8], attrs: Slice[u32]) -> bool:
+pub fn cl_a11y_merge_needs_pass(data: Slice[u8], tree, attrs: Slice[u32]) -> bool:
   facets no_gc, fuel
-  let n=attrs.len/4
-  for i in 0..<n:
-    if cl_tx_match(data:, id: attrs[i*4], name: b"a11y-merge"): return true
+  let count=tree.len/12
+  for i in 0..<count:
+    if tree[i*12]==0 and cl_tx_attr(data:, tree:, attrs:, node: i, name: b"a11y-merge", last: false)!=CL_NONE: return true
   return false
 
 fn cl_tx_interactive(data: Slice[u8], tree, attrs: Slice[u32], node: u32) -> bool:

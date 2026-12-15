@@ -1,3 +1,5 @@
+from "types.lsrk" import ClDeclaredView
+
 const CL_EVENT_MARKER: Slice[u8]=b"exact:event:"
 
 // Pack the trimmed half-open byte range. Caller has validated UTF-8.

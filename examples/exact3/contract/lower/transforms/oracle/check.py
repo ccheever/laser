@@ -27,6 +27,9 @@ def harvest():
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod vectors;\n')
     shutil.copyfile(oracle/'vectors.rs',src/'vectors.rs')
+    shutil.copyfile(oracle/"trees.rs",src/"trees.rs")
+    (src/"tx_tree.rs").write_text((oracle/"adapter/tree.rs").read_text().replace("crate::projection","super::projection"))
+    env["TRANSFORM_DETAILS"]=str(work/"reference-trees.txt")
     for path in [oracle/'typed.rs',oracle/'schema_cases.rs',oracle/'adapter/ty.rs',oracle/'adapter/schema.rs',oracle/'adapter/projection.rs']:
         shutil.copyfile(path,src/path.name)
     ctor=(src/'asserts.rs').read_text().split('let mut l = ',1)[1].split('\n    };',1)[0]
@@ -50,6 +53,16 @@ def replay(raw):
         tag,*a=line.split('\t')
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
+        elif tag in ('chrome','a11y','swipe'):
+            if tag=='swipe':
+                labels='data rows props changed kept sizes message'
+                fn='swipe'
+            else:
+                fn='edits'
+                labels='data rows props ds rs chrome present expected message'
+                if tag=='a11y': a[3:3]=['','']
+                a.insert(5,str(tag=='chrome').lower())
+            test='cl_tx_replay_'+fn+'('+', '.join(k+': '+(x if k in ('chrome','changed','present') else lit(x)) for k,x in zip(labels.split(),a))+')'
         elif tag=='attr':
             test=f'cl_tx_replay_attr(tag: {lit(a[0])}, name: {lit(a[1])}, left: {a[2]}, expected: {lit(a[3])})'
         elif tag=='type':
@@ -64,7 +77,7 @@ def replay(raw):
         else:
             raise ValueError(line)
         cases[tag].append('  if not ('+test+'): return false\n')
-    tests=(oracle/'replay.lsrk').read_text()
+    tests=(oracle/'replay.lsrk').read_text()+'\n'+(oracle/'tree_replay.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),12):
             tests+=f'\npub fn test_cl_transforms_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
