@@ -1,0 +1,35 @@
+// Rows hold owner tag, two scope words, key span, part and two costs.
+// Keep the original index for the caller's permutation.
+fn fx_before(rows: Slice[u32], keys: Slice[u8], x, y: u32) -> bool:
+	let a=x*8
+	let b=y*8
+	for i in 0..<3:
+		if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
+	let n=rows[a+4]
+	let m=rows[b+4]
+	let left=keys.tail(rows[a+3])
+	let right=keys.tail(rows[b+3])
+	let rank=base_compare(a: left.take(n), b: right.take(m))
+	if rank!=0: return rank<0
+	return rows[a+5]<rows[b+5]
+
+@export_abi
+pub fn fx_admission(rows: Slice[u32], keys: Slice[u8], slots, rings: u32, edit order: Slice[u32]) -> u32:
+	let n=rows.len/8
+	if n!=order.len or rows.len%8!=0: return 0xffffffff
+	for i in 0..<n:
+		var j=i
+		for k in 0..<i:
+			let prior=order[j-1]
+			if not fx_before(rows:, keys:, x: i, y: prior): break
+			order[j]=prior
+			j-=1
+		order[j]=i
+	var left=slots
+	var history=rings
+	for i in 0..<n:
+		let p=order[i]*8
+		if rows[p+6]>left or rows[p+7]>history: return i
+		left-=rows[p+6]
+		history-=rows[p+7]
+	return n

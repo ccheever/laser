@@ -1,0 +1,32 @@
+@export_abi
+pub fn test_ibx_signature_0() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"ping")==true
+@export_abi
+pub fn test_ibx_signature_1() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"process")==true
+@export_abi
+pub fn test_ibx_signature_2() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"exact")==false
+@export_abi
+pub fn test_ibx_signature_3() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"exactTime")==false
+@export_abi
+pub fn test_ibx_signature_4() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"exactFake")==false
+@export_abi
+pub fn test_ibx_signature_5() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"exac")==true
+@export_abi
+pub fn test_ibx_signature_6() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"Exact")==true
+@export_abi
+pub fn test_ibx_signature_7() -> bool:
+	facets no_gc, fuel
+	return ibx_signature(b"startActivity")==true

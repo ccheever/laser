@@ -1,0 +1,294 @@
+// Inputs are immutable projections of the tree and lengths services.
+// Keyword is one-based, including stretch. A zero keyword means absent.
+record LaLeafLength:
+	auto_value: bool
+	keyword: u32
+	reads: bool
+	percentage: bool
+	resolved: LaResolvedLength
+
+record LaLeafAxis:
+	size: LaLeafLength
+	lower: LaLeafLength
+	upper: LaLeafLength
+	fixed: LaFixed
+	available: LaAvailable
+	ignore_size: bool
+	ignore_bounds: bool
+	gutter: i32
+
+record LaLeafFrame:
+	sizing: LaLeafSizing
+	mode: u32
+	position: u32
+	insets: LaAxes
+	overflow: LaIndexPair
+	border_box: bool
+	ratio_content: bool
+	has_ratio: bool
+	ratio: LaAspectRatio
+	font: f32
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	inset: LaLayoutSides
+	padding_error: u32
+	x: LaLeafAxis
+	y: LaLeafAxis
+	zero_lower: LaResolvedLength
+	intrinsic: bool
+	inline_basis: bool
+	fresh: bool
+	offset: LaOptionalUnit
+	strut: LaMarginStrut
+	exclusions: LaOptionalId
+	children: bool
+	text: bool
+	unsupported: bool
+
+record LaLeafBounds:
+	edge: i32
+	lower: i32
+	upper: i32
+	known: LaOptionalUnit
+
+record LaLeafPlan:
+	x: LaLeafBounds
+	y: LaLeafBounds
+	replaced: bool
+	positioned: bool
+	cyclic: bool
+	preferred: bool
+	maximum: bool
+	round_trip: bool
+	ratio: bool
+	natural: bool
+	border_ratio: bool
+	simple: bool
+	answer: LaLeafMetrics
+
+fn la_leaf_min(a, b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn la_leaf_max(a, b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn la_leaf_content(v, edge: i32) -> i32:
+	return la_leaf_max(a: 0, b: lu_sub(a: v, b: edge))
+
+fn la_leaf_clamp(bounds: LaLeafBounds, value: i32) -> i32:
+	return la_leaf_max(a: bounds.lower, b: la_leaf_min(a: bounds.upper, b: value))
+
+fn la_leaf_positioned(position: u32) -> bool:
+	return position==LA_POSITION_ABSOLUTE or position==LA_POSITION_FIXED
+
+fn la_leaf_apply_block_offer(offer: LaAvailable, fixed, measured: bool, sizing: LaLeafSizing, ignore: bool, float_side: u32, length: LaResolvedLength, aspect: bool, position: u32, parent: LaOptionalId) -> LaResolvedLength:
+	let skip=LaResolvedLength(ok: true, diagnostic: 0, value: la_leaf_none())
+	if offer.tag!=LA_AVAILABLE_DEFINITE or fixed or not measured: return skip
+	if sizing.tag==LA_LEAF_SIZING_BLOCK_TEXT:
+		if float_side!=LA_FLOAT_SIDE_NONE or ignore: return skip
+	else:
+		if sizing.tag!=LA_LEAF_SIZING_BLOCK: return skip
+	if not ignore:
+		if not length.ok: return length
+		if length.value.present: return skip
+	if aspect or la_leaf_positioned(position): return skip
+	if parent.present and parent.id!=LA_DISPLAY_BLOCK and parent.id!=LA_DISPLAY_INLINE_BLOCK: return skip
+	return LaResolvedLength(ok: true, diagnostic: 0, value: la_leaf_some(offer.raw))
+
+fn la_leaf_cyclic(f: LaLeafFrame) -> bool:
+	return f.intrinsic and la_leaf_sizing_is_replaced(f.sizing) and not f.inline_basis
+
+fn la_leaf_length_error(f: LaLeafFrame) -> u32:
+	if f.padding_error!=0: return f.padding_error
+	if not f.x.size.resolved.ok: return f.x.size.resolved.diagnostic
+	if not f.y.size.resolved.ok: return f.y.size.resolved.diagnostic
+	if not f.x.lower.resolved.ok: return f.x.lower.resolved.diagnostic
+	if not f.y.lower.resolved.ok: return f.y.lower.resolved.diagnostic
+	if la_leaf_cyclic(f) and not f.zero_lower.ok: return f.zero_lower.diagnostic
+	if not f.x.upper.resolved.ok: return f.x.upper.resolved.diagnostic
+	return f.y.upper.resolved.diagnostic
+
+fn la_leaf_extent(a, b, c, d: i32) -> i32:
+	return lu_add(a: lu_add(a: lu_add(a:, b:), b: c), b: d)
+
+fn la_leaf_resolve(v: LaLeafLength, edge, deduction: i32, fallback: i32) -> i32:
+	if not v.resolved.value.present: return fallback
+	if v.keyword==LA_SIZE_KEYWORD_STRETCH+1: return la_leaf_content(v: v.resolved.value.raw, edge:)
+	return la_leaf_content(v: v.resolved.value.raw, edge: deduction)
+
+fn la_leaf_bounds(axis: LaLeafAxis, edge: i32, border_box: bool, zero_lower: LaOptionalUnit) -> LaLeafBounds:
+	var deduction=axis.gutter
+	if border_box: deduction=edge
+	var lower=la_leaf_resolve(v: axis.lower, edge:, deduction:, fallback: 0)
+	var upper=la_leaf_resolve(v: axis.upper, edge:, deduction:, fallback: LU_MAX)
+	if zero_lower.present:
+		lower=la_leaf_max(a: zero_lower.raw, b: 0)
+		if border_box: lower=la_leaf_content(v: zero_lower.raw, edge:)
+	if axis.ignore_bounds:
+		lower=0
+		upper=LU_MAX
+	var bounds=LaLeafBounds(edge:, lower:, upper:, known: la_leaf_none())
+	if axis.fixed.present:
+		let value=la_leaf_content(v: axis.fixed.raw, edge:)
+		bounds.known=la_leaf_some(la_leaf_clamp(bounds:, value:))
+	else:
+		if not axis.ignore_size and axis.size.resolved.value.present:
+			let value=la_leaf_resolve(v: axis.size, edge:, deduction:, fallback: 0)
+			bounds.known=la_leaf_some(la_leaf_clamp(bounds:, value:))
+	return bounds
+
+fn la_leaf_plan(f: LaLeafFrame) -> LaLeafPlan:
+	let p=f.padding
+	let b=f.inset
+	let vertical=f.mode!=LA_WRITING_MODE_HORIZONTAL_TB
+	var first=la_leaf_extent(a: p.left, b: p.right, c: b.left, d: b.right)
+	var second=la_leaf_extent(a: p.top, b: p.bottom, c: b.top, d: b.bottom)
+	var insets=f.insets.x
+	if vertical:
+		let temp=first
+		first=second
+		second=temp
+		insets=f.insets.y
+	let cyclic=la_leaf_cyclic(f)
+	var zero=la_leaf_none()
+	if cyclic: zero=f.zero_lower.value
+	var x=la_leaf_bounds(axis: f.x, edge: first, border_box: f.border_box, zero_lower: zero)
+	let y=la_leaf_bounds(axis: f.y, edge: second, border_box: f.border_box, zero_lower: la_leaf_none())
+	let positioned=la_leaf_positioned(f.position)
+	let replaced=la_leaf_sizing_is_replaced(f.sizing)
+	if positioned and not replaced and insets and not x.known.present and (not y.known.present or not f.has_ratio) and not f.intrinsic and f.x.available.tag==LA_AVAILABLE_DEFINITE:
+		let v=la_leaf_content(v: f.x.available.raw, edge: first)
+		x.known=la_leaf_some(la_leaf_clamp(bounds: x, value: v))
+	let preferred=cyclic and not f.x.ignore_size and f.x.size.reads
+	let maximum=cyclic and not f.x.ignore_bounds and f.x.upper.reads
+	let empty=la_leaf_metrics_fixed(LaUnitPair(first: 0, second: 0))
+	return LaLeafPlan(x:, y:, replaced:, positioned:, cyclic:, preferred:, maximum:, round_trip: preferred and f.x.size.percentage, ratio: false, natural: false, border_ratio: false, simple: false, answer: empty)
+
+fn la_leaf_available(axis: LaLeafAxis, bounds: LaLeafBounds) -> LaOptionalUnit:
+	if axis.available.tag==LA_AVAILABLE_DEFINITE:
+		return la_leaf_some(la_leaf_content(v: axis.available.raw, edge: bounds.edge))
+	return la_leaf_none()
+
+fn la_leaf_transfer(f: LaLeafFrame, plan: LaLeafPlan, block: bool, value: i32) -> i32:
+	facets fuel
+	var before=plan.x.edge
+	var after=plan.y.edge
+	if block:
+		before=plan.y.edge
+		after=plan.x.edge
+	var start=value
+	if plan.border_ratio: start=lu_add(a: start, b: before)
+	var transferred: i32=0
+	if plan.natural:
+		var components=LaUnitPair(first: 0, second: 0)
+		if plan.replaced: components=plan.answer.size
+		let result=la_leaf_transfer_natural(ratio: plan.answer.ratio, size: components, block:, value: start)
+		transferred=result.raw
+	else:
+		let vertical=f.mode!=LA_WRITING_MODE_HORIZONTAL_TB
+		transferred=la_aspect_ratio_transfer(ratio: f.ratio, raw: start, to_width: block!=vertical)
+	if plan.border_ratio: return la_leaf_content(v: transferred, edge: after)
+	return la_leaf_max(a: transferred, b: 0)
+
+fn la_leaf_keyword(k: u32, sizes: LaMinMaxSizes, available: LaOptionalUnit) -> LaOptionalUnit:
+	if k==LA_INTRINSIC_SIZE_KEYWORD_MIN_CONTENT: return la_leaf_some(sizes.min_content)
+	if k==LA_INTRINSIC_SIZE_KEYWORD_MAX_CONTENT: return la_leaf_some(sizes.max_content)
+	if k==LA_INTRINSIC_SIZE_KEYWORD_FIT_CONTENT:
+		if not available.present: return la_leaf_some(sizes.max_content)
+		let v=la_leaf_min(a: available.raw, b: sizes.max_content)
+		return la_leaf_some(la_leaf_max(a: sizes.min_content, b: v))
+	return la_leaf_none()
+
+fn la_leaf_has_keyword(axis: LaLeafAxis) -> bool:
+	let a=axis.size.keyword
+	let b=axis.lower.keyword
+	let c=axis.upper.keyword
+	return (a>0 and a<=3) or (b>0 and b<=3) or (c>0 and c<=3)
+
+fn la_leaf_keywords(f: LaLeafFrame, plan: LaLeafPlan, block: bool) -> LaLeafBounds:
+	facets fuel
+	var a=f.x
+	var bounds=plan.x
+	var other=plan.y.known
+	var sizes=plan.answer.inline_sizes
+	if block:
+		a=f.y
+		bounds=plan.y
+		other=plan.x.known
+		sizes=plan.answer.block_sizes
+	if not la_leaf_has_keyword(a): return bounds
+	let stretch=plan.positioned and a.fixed.present and a.size.auto_value
+	let ratio_only=plan.ratio and not plan.answer.has_natural_size
+	if plan.ratio and other.present and (not block or stretch):
+		sizes=la_leaf_fixed_pair(la_leaf_transfer(f:, plan:, block: not block, value: other.raw))
+	else:
+		if ratio_only:
+			if not block: return bounds
+			let available=la_leaf_available(axis: f.x, bounds: plan.x)
+			let width=la_leaf_or(value: plan.x.known, fallback: la_leaf_or(value: available, fallback: 0))
+			let clamped=la_leaf_clamp(bounds: plan.x, value: width)
+			sizes=la_leaf_fixed_pair(la_leaf_transfer(f:, plan:, block: false, value: clamped))
+	let available=la_leaf_available(axis: a, bounds:)
+	if not a.ignore_bounds:
+		let lower=la_leaf_keyword(k: a.lower.keyword, sizes:, available:)
+		let upper=la_leaf_keyword(k: a.upper.keyword, sizes:, available:)
+		if lower.present: bounds.lower=la_leaf_max(a: bounds.lower, b: lower.raw)
+		if upper.present: bounds.upper=la_leaf_min(a: bounds.upper, b: upper.raw)
+	if not a.fixed.present or stretch:
+		if not a.ignore_size and not (block and ratio_only) and not bounds.known.present:
+			bounds.known=la_leaf_keyword(k: a.size.keyword, sizes:, available:)
+		if bounds.known.present: bounds.known=la_leaf_some(la_leaf_clamp(bounds:, value: bounds.known.raw))
+	return bounds
+
+fn la_leaf_scrollable(v: u32) -> bool:
+	return v==LA_OVERFLOW_AUTO or v==LA_OVERFLOW_SCROLL or v==LA_OVERFLOW_HIDDEN
+
+fn la_leaf_scroll(f: LaLeafFrame) -> bool:
+	return la_leaf_scrollable(f.overflow.first) or la_leaf_scrollable(f.overflow.second)
+
+fn la_leaf_prepare(f: LaLeafFrame, seed: LaLeafPlan, m: LaLeafMetrics, authored: bool) -> LaLeafPlan:
+	facets fuel
+	var plan=seed
+	let natural=(seed.replaced and f.sizing.ratio_from_host) or not authored
+	plan.natural=natural
+	plan.ratio=not natural or m.has_ratio
+	plan.border_ratio=not natural and f.border_box and not f.ratio_content
+	plan.simple=not seed.replaced and not f.has_ratio and not m.has_ratio and not la_leaf_scroll(f) and not la_leaf_has_keyword(f.x)
+	var answer=m
+	if seed.replaced and not m.has_natural_size and plan.ratio:
+		var pair=m.inline_sizes
+		pair.min_content=0
+		if not f.x.size.reads: pair.max_content=0
+		answer.inline_sizes=pair
+	plan.answer=answer
+	// Resolve block limits before transferring a definite height to width.
+	if seed.replaced:
+		plan.y=la_leaf_keywords(f:, plan:, block: true)
+		plan.x=la_leaf_keywords(f:, plan:, block: false)
+	return plan
+
+fn la_leaf_used(bounds: LaLeafBounds, v: i32) -> i32:
+	let raw=la_leaf_or(value: bounds.known, fallback: la_leaf_clamp(bounds:, value: v))
+	return lu_add(a: raw, b: bounds.edge)
+
+fn la_leaf_size_for(f: LaLeafFrame, plan: LaLeafPlan, width, height: i32) -> LaUnitPair:
+	facets fuel
+	let x=plan.x
+	let y=plan.y
+	var w=la_leaf_or(value: x.known, fallback: width)
+	var h=la_leaf_or(value: y.known, fallback: height)
+	if plan.ratio:
+		if not x.known.present and y.known.present:
+			w=la_leaf_transfer(f:, plan:, block: true, value: h)
+		if not y.known.present:
+			if not plan.answer.has_natural_size and not x.known.present:
+				w=la_leaf_max(a: w, b: la_leaf_transfer(f:, plan:, block: true, value: 0))
+			w=la_leaf_clamp(bounds: x, value: w)
+			h=la_leaf_transfer(f:, plan:, block: false, value: w)
+			let limited=la_leaf_clamp(bounds: y, value: h)
+			let back=plan.replaced and (plan.answer.has_natural_size or plan.positioned or plan.round_trip)
+			if not x.known.present and (h!=limited or back):
+				w=la_leaf_transfer(f:, plan:, block: true, value: limited)
+	return LaUnitPair(first: la_leaf_used(bounds: x, v: w), second: la_leaf_used(bounds: y, v: h))

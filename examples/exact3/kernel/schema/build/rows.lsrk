@@ -147,7 +147,7 @@ fn sc_pascal(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 		if sc_space(c) or c==45 or c==95:
 			upper=true
 			continue
-		if n==dst.len: return SC_NONE
+		if n==dst.len: return SC_SHORT
 		dst[n]=c
 		if upper and c>=97 and c<=122: dst[n]=c-32
 		n+=1

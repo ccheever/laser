@@ -1,3 +1,5 @@
+from "cursor.lsrk" import base_append
+from "radix.lsrk" import base_padded
 from "text.lsrk" import base_validate
 from "text.lsrk" import base_compare
 from "text.lsrk" import base_find
@@ -16,22 +18,14 @@ fn cl_same(a, b: Slice[u8]) -> bool:
 // A failed append poisons the cursor. Only the successful prefix is lent back.
 fn cl_put(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if pos==CL_NONE or pos>dst.len: return CL_NONE
-  if part.len>dst.len-pos: return CL_NONE
-  for i in 0..<part.len:
-    dst[pos+i]=part[i]
-  return pos+part.len
+  if pos==CL_NONE: return CL_NONE
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=pos
+  if not base_append(s: part, edit dst:, edit state: state.as_mut_slice()): return CL_NONE
+  return state[0]
 
 fn cl_decimal(edit dst: Slice[u8], pos, value: u32) -> u32:
   facets no_gc, fuel
-  var left=value
-  var n: u32=1
-  while left>=10:
-    left=left/10
-    n+=1
-  if pos>dst.len or n>dst.len-pos: return CL_NONE
-  left=value
-  for j in 0..<n:
-    dst[pos+n-1-j]=as_u8(48+left%10)
-    left=left/10
-  return pos+n
+  let end=base_padded(x: as_u64(value), hex: false, upper: false, width: 0, at: pos, edit dst:)
+  if end<0: return CL_NONE
+  return as_u32(end)

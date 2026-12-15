@@ -1,0 +1,144 @@
+fn plan_schema_enum(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor, name, arr: u32) -> bool:
+	facets no_gc, fuel
+	let op=name>s.len
+	let n=plan_schema_count(s:, ends:, arr:)
+	var v=PlanSchemaSlot(name:, field: 0, codec: 0, i: n)
+	if op:
+		if not plan_schema_put(edit dst:, edit w:, text: b"#[repr(u8)] #[derive(Clone,Copy,PartialEq,Eq,Hash)] "): return false
+	else:
+		if not plan_schema_put(edit dst:, edit w:, text: b"#[repr(u8)] #[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,PartialOrd,Ord)] "): return false
+	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a"): return false
+	for i in 0..<n:
+		v.field=plan_schema_name(s:, ends:, arr:, i:)
+		v.i=i
+		if op:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f=$i,\x0a"): return false
+		else:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$F=$i,\x0a"): return false
+	v.i=n
+	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"}\x0aimpl $n { pub const ALL: [Self;$i]=["): return false
+	for i in 0..<n:
+		v.field=plan_schema_name(s:, ends:, arr:, i:)
+		if op:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Self::$f,"): return false
+		else:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Self::$F,"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"];\x0apub fn from_wire(v:u8)->Option<Self>{ Self::ALL.get(schema_rows::wire(v as u32,Self::ALL.len())?).copied() }\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"const NAMES:&'static str=concat!("): return false
+	for i in 0..<n:
+		v.field=plan_schema_name(s:, ends:, arr:, i:)
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x22$f\x22,\x22\x5c0\x22,"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b");\x0a"): return false
+	if not op:
+		if not plan_schema_put(edit dst:, edit w:, text: b"pub fn from_name(s:&str)->Option<Self>{Self::ALL.get(schema_rows::ordinal(Self::NAMES,s)?).copied()}\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn name(self)->&'static str {schema_rows::name(Self::NAMES,self as u32)}}\x0a"): return false
+	return true
+
+fn plan_schema_stdlib_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor, arr: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn arity(self)->usize { schema_rows::call(self.params().len(),self.defaults().len(),0,self.localized(),0) }\x0apub fn min_arity(self)->usize { schema_rows::call(self.params().len(),self.defaults().len(),0,false,1) }\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn omitted(self,given:usize)->&'static [StdlibDefault] { let d=self.defaults(); &d[schema_rows::call(self.params().len(),d.len(),given,false,2)..] }\x0a"): return false
+	for part in 0..<4:
+		if part==0:
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn params(self)->&'static [&'static str] { match self {\x0a"): return false
+		else if part==1:
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn returns(self)->&'static str { match self {\x0a"): return false
+		else if part==2:
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn localized(self)->bool {schema_rows::bit(b\x22"): return false
+		else:
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn defaults(self)->&'static [StdlibDefault] { match self {\x0a"): return false
+		var entry=arr+1
+		while entry<ends[arr]-1:
+			let v=plan_schema_slot(s:, ends:, name: 0, field: entry, i: 0)
+			if part!=2:
+				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Self::$F=>"): return false
+			if part==0:
+				let args=plan_stdlib_params(s:, ends:, entry:)
+				if not plan_schema_put(edit dst:, edit w:, text: b"&"): return false
+				if not plan_schema_copy(edit dst:, edit w:, s:, a: args, b: ends[args]): return false
+			else if part==1:
+				let ret=plan_stdlib_returns(s:, ends:, entry:)
+				if not plan_schema_copy(edit dst:, edit w:, s:, a: ret, b: ends[ret]): return false
+			else if part==2:
+				if plan_stdlib_localized(s:, ends:, entry:):
+					if not plan_schema_put(edit dst:, edit w:, text: b"1"): return false
+				else:
+					if not plan_schema_put(edit dst:, edit w:, text: b"0"): return false
+			else:
+				if not plan_schema_put(edit dst:, edit w:, text: b"&["): return false
+				let range=plan_stdlib_omitted(s:, ends:, entry:, given: 0)
+				let count=range.len
+				for i in 0..<count:
+					let def=plan_stdlib_defaults(s:, ends:, entry:, i:)
+					if def.is_text:
+						if not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Str(\x22\x22),"): return false
+					else:
+						if not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),"): return false
+				if not plan_schema_put(edit dst:, edit w:, text: b"]"): return false
+			if part!=2:
+				if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
+			entry=ends[entry]+1
+		if part==2:
+			if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0a"): return false
+		else:
+			if not plan_schema_put(edit dst:, edit w:, text: b"}}\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"}\x0a"): return false
+	return true
+
+fn plan_schema_opcode_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor, arr: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_put(edit dst:, edit w:, text: b"impl core::fmt::Debug for Opcode { fn fmt(&self,f:&mut core::fmt::Formatter<'_>)->core::fmt::Result { f.write_str(self.name()) }}\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"fn requires_pages(self)->bool {schema_rows::bit(b\x22"): return false
+	var p=arr+1
+	while p<ends[arr]-1:
+		if plan_opcode_requires_pages(s:, ends:, op: p):
+			if not plan_schema_put(edit dst:, edit w:, text: b"1"): return false
+		else:
+			if not plan_schema_put(edit dst:, edit w:, text: b"0"): return false
+		p=ends[p]+1
+	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { match self {\x0a"): return false
+	p=arr+1
+	while p<ends[arr]-1:
+		var v=plan_schema_slot(s:, ends:, name: 0, field: p, i: 0)
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Self::$f=>&["): return false
+		let args=plan_schema_get(s:, ends:, obj: p, key: b"operands")
+		var a=args+1
+		while a<ends[args]-1:
+			v.codec=a
+			let tag=plan_schema_kind(s:, ends:, p: a)
+			if tag==1:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Operand::U8,"): return false
+			else if tag==2:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Operand::U16,"): return false
+			else if tag==3:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Operand::U32,"): return false
+			else if tag==4:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Operand::F64,"): return false
+			else if tag==5:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,"): return false
+			else if tag==6:
+				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Enum(\x22$t\x22),"): return false
+			else:
+				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Idx(\x22$t\x22),"): return false
+			a=ends[a]+1
+		if not plan_schema_put(edit dst:, edit w:, text: b"],\x0a"): return false
+		p=ends[p]+1
+	if not plan_schema_put(edit dst:, edit w:, text: b"}}}\x0a"): return false
+	return true
+
+fn plan_schema_vocab(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
+	facets no_gc, fuel
+	let enums=plan_schema_list(s:, ends:, key: b"enums")
+	var p=enums+1
+	while p<ends[enums]-1:
+		let arr=ends[p]+1
+		if not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: p, arr:): return false
+		p=ends[arr]+1
+	let std=plan_schema_list(s:, ends:, key: b"stdlib")
+	let ops=plan_schema_list(s:, ends:, key: b"opcodes")
+	if not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: s.len, arr: std): return false
+	if not plan_schema_stdlib_emit(s:, ends:, edit dst:, edit w:, arr: std): return false
+	if not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: s.len+1, arr: ops): return false
+	return plan_schema_opcode_emit(s:, ends:, edit dst:, edit w:, arr: ops)

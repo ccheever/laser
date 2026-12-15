@@ -84,3 +84,4 @@ control median was 2.171 ms. Empty and populated body tables took
 with 3.044, 3.197 and 3.687 ms. The 25 percent budget is unchanged.
 The failure output is in the lane report. Timing remains a risk.
 The check runs the matrix last and returns failure on an assertion.
+The final full check passed all six schema cases in 778.99 seconds.

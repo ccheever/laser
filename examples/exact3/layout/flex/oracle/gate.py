@@ -5,13 +5,15 @@ import json
 import lzma
 import os
 import platform
+import sys
+import shutil
 from pathlib import Path
-from workspace import FLEX, HERE, LASER, OUT, ROOT, RUST, harvest, run, rust_flags, suite
+from workspace import FLEX, HERE, LASER, OUT, RUST, harvest, run, rust_flags, suite
 
-from review import axes_blocks, mutate_axes, test, wasm
+from review import axes_blocks, line_blocks, weight_blocks, mutate_axes, mutate_rounds, test, wasm
 from adapter.integrate import integrated
 
-SOURCES = ["core/alignment.lsrk"]
+SOURCES = ["shared.lsrk", "core/alignment.lsrk", "core/distribution.lsrk"]
 PIN = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 
 
@@ -36,13 +38,16 @@ def scope():
 
 
 def source():
-    return "\n".join(Path(p).read_text() for p in SOURCES)
+    return "\n".join(line for p in SOURCES for line in Path(p).read_text().splitlines()
+                     if not line.startswith('from "shared.lsrk" import ')) + "\n"
 
 
 def answers():
+    data = (FLEX / "src/distribution.rs").read_text()
+    (OUT / "stock.rs").write_text(data.replace("//!", "//", 1))
     run("rustc", *rust_flags(), HERE / "oracle/answers.rs", "-o", OUT / "answers", cwd=RUST)
     run(OUT / "answers")
-    return (OUT / "axes.bin").read_bytes()
+    return {name: (OUT / (name + ".bin")).read_bytes() for name in ("axes","weights","lines")}
 
 
 def verify():
@@ -59,42 +64,78 @@ def verify():
         build = json.loads(run(LASER, "build", *args, "--release", *flags,
                                log=target + "-build.json").stdout)
         assert build["ok"]
+    for path in ("shared.lsrk", "core/distribution.lsrk"):
+        shutil.copyfile(path, OUT / Path(path).name)
+    native = json.loads(run(LASER, "build", "distribution.lsrk", "--release", "--lean",
+                            "--emit-abi", "imports", "--json", log="imports.json").stdout)
+    assert native["ok"] and native["modules"] == 2
+    report["native_imports"] = dict(approved=native["lean_approved"], total=native["lean_total"],
+                                    residual=native["lean_total"]-native["lean_approved"])
     print("Lean", report)
     return report
 
 
 def replay(data):
-    code = source() + "\n" + Path("oracle/replay.lsrk").read_text()
-    summary = test(code, axes_blocks(data), "replay")
-    counts = {"axes": len(data)//48}
-    wasm(code, counts)
-    return dict(arms=summary["arms"], tests=summary["passed"], vectors=counts,
-                sha256=sha(data), refused=mutate_axes(code, data))
+    code = source()
+    axis = code + Path("oracle/replay.lsrk").read_text()
+    rounds = code + Path("oracle/rounds.lsrk").read_text()
+    tests = [test(axis, axes_blocks(data["axes"]), "axes"),
+             test(rounds, weight_blocks(data["weights"]), "weights"),
+             test(rounds, line_blocks(data["lines"]), "lines")]
+    run("clang", "-O3", "-std=c11", "-ffp-contract=off", "-c", "flex.c", "-o", "batch.o")
+    run("rustc", *rust_flags(), f"-Clink-arg={OUT / 'batch.o'}", HERE / "oracle/batch.rs",
+        "-o", OUT / "batch", cwd=RUST)
+    batch = json.loads(run(OUT / "batch").stdout)
+    print("native batch", batch)
+    counts = {"axes": len(data["axes"])//48, "weights": len(data["weights"])//40,
+              "lines": batch["lines"]}
+    wasm(axis + "\n" + Path("oracle/rounds.lsrk").read_text(), counts)
+    rejected = mutate_axes(axis, data["axes"])
+    contracts, rounds_rejected = mutate_rounds(code, counts)
+    rejected.extend(contracts)
+    print("refused", len(rejected), "alignment and", len(rounds_rejected), "distribution mutations")
+    return dict(arms=tests[0]["arms"], tests=sum(t["passed"] for t in tests), vectors=counts,
+                sha256={name:sha(buf) for name,buf in data.items()}, batch=batch,
+                refused=dict(alignment=rejected, distribution=rounds_rejected))
 
 
 def gate(e):
     e["rust_files_sha256"] = scope()
     e["source"] = dict(paths=SOURCES, sha256=sha(source().encode()))
-    e["rung1"] = dict(commands=["laser verify flex.lsrk --target=<target> --lean --json",
+    e["rung1"] = dict(commands=["laser build distribution.lsrk --release --lean --emit-abi imports --json",
+                                  "laser verify flex.lsrk --target=<target> --lean --json",
                                   "laser build flex.lsrk --target=<target> --release --lean --json"],
                        targets=verify())
     e["stock"] = suite(RUST)
     e["observed"] = harvest()
     assert e["observed"]["passed"] == e["stock"]["passed"] and e["stock"]["ignored"] == 0
     data = answers()
-    assert data == lzma.decompress(Path("oracle/axes.xz").read_bytes()), "changed oracle answers"
+    for name, buf in data.items():
+        assert buf == lzma.decompress(Path("oracle", name + ".xz").read_bytes()), name
     e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout-flex --message-format=json",
                                  "rustc --edition=2021 -Clto=thin -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/answers.rs with Cargo artifacts",
-                                 "./answers", "laser test replay.lsrk --target=native64 --json",
+                                 "./answers", "laser test <axes|weights|lines>.lsrk --target=native64 --json",
+                                 "clang -O3 -std=c11 -ffp-contract=off -c flex.c -o batch.o",
+                                 "rustc with Cargo artifacts and batch.o oracle/batch.rs && ./batch",
+                                 "laser build offer.lsrk --target=wasm32 --release --lean and node oracle/offers.mjs",
+                                 "rebuild each distribution mutation with --target=wasm32 --release --lean and replay",
                                  "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs",
-                                 "laser test axis_seed_N.lsrk --target=native64 --json"], **replay(data))
+                                 "laser test axis_seed_N.lsrk --target=native64 --json",
+                                 "rebuild two weakened alignment contracts and eight direct guards for oracle/offers.mjs"], **replay(data))
     e["rung3"] = dict(scope=SOURCES, suites=integrated())
+    e["rung3"]["adapter"] = "oracle/adapter/integrate.py using clang -O3 -ffp-contract=off and llvm-ar for native and wasm32"
     assert e["rung3"]["suites"][0]["passed"] == e["stock"]["passed"]
     e["ok"] = True
 
 
 if __name__ == "__main__":
-    e = dict(rust_pin=PIN, compiler_pin=(Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip(),
+    if sys.argv[1:] == ["build"]:
+        verify()
+        sys.exit(0)
+    pin = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
+    compiler = pin.read_text().strip() if pin.exists() else os.environ.get(
+        "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+    e = dict(rust_pin=PIN, compiler_pin=compiler, compiler_sha256=sha(Path(LASER).read_bytes()),
              host=platform.platform(), rustc=run("rustc", "--version", cwd=RUST).stdout.strip(), ok=False)
     try:
         gate(e)

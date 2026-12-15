@@ -64,6 +64,19 @@ def native(p,base,cases,mutations):
                 if not i:raise AssertionError((idx,status,n.value,got[:1000],expected[:1000]))
                 print(name,'refused at',idx,'status',status,flush=True)
                 break
+            if not i:
+                original=int.from_bytes(data[:4],'little')
+                for size in [79,original-1,original,original+1,original+40,original+256,
+                             original+512,original+800,original+1200,original+2000]:
+                    if p=='cc':c.memset(c.addressof(bufs[-2]),0,8)
+                    args[0].n=size
+                    status=run(Slice(c.addressof(b),len(data)),*args,c.byref(n))
+                    assert status==0,(idx,size,status)
+                    if n.value==0xffffffff:
+                        if p=='cc':assert bufs[-2].raw[:4]==bytes(4)
+                    else:
+                        assert bufs[-1].raw[:n.value]==expected,(idx,size,n.value)
+                args[0].n=262144
         else:
             if i:raise AssertionError('survived '+name)
             print(len(cases),'native vectors',flush=True)

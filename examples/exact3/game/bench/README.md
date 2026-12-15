@@ -1,8 +1,46 @@
 # exact-game-bench in Laser K
 
-The table specifies the intended interface and ownership. Record fields travel with their record. See [coverage](coverage.csv) for implemented subsets. Unported operations and storage remain with the Rust reference. The frozen core declarations are copied verbatim in vendor/game/core.
+## Implemented scope
 
-Run `./check.sh` for evidence or `./check.sh bench` for paired timings from a sourced lane environment. Scaffolding initially contains zero lines.
+K selects workload cells, computes the independent page laws, maintains
+first-write and promotion state, saves old words into borrowed journal
+storage and executes packed and bitmap-driven joins. The timer consumes
+one elapsed time per host callback. A capture action orders release and
+capture around a simulation tick.
+
+In the adapter Rust still owns Sim, checkpoint handles, live component
+columns, the production query traversal, retained page payloads, clocks
+and report formatting. The independent K column and journal replays do
+not replace that engine. No Cargo package at the pin depends on this
+benchmark.
+
+## Checks
+
+Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` set. The Rust tree is the root above
+`game/`. A sourced lane also supplies a default tree. Cargo runs locked
+and offline. The harness joins production K in the order listed in
+`modules`, verifies both targets with Lean, compares regenerated vectors
+with [the recorded answers](oracle/vectors.txt), runs three K execution
+arms and Wasm, and rejects seeded edits. The Rust suite runs both on
+stock and on a separate adapter copy. A failing test leaves a nonzero
+exit and is retained in [evidence](evidence.json).
+
+Run `./check.sh bench` for six alternating pairs with checksums and peak
+process RSS. The [samples](oracle/bench.csv) time only the named workload
+in [research](research.md). All build products stay under the target
+directory. The harness and replay contain 449 lines and the adapter
+contains 112 lines. These are physical lines of Rust, K, Python and
+JavaScript under the two oracle directories, excluding vectors, mutation
+data and generated bindings. The shell launcher adds 21 lines.
+
+## Interface plan
+
+The table covers the Rust surface, including planned names. Consult the
+[ledger](coverage.csv) for the implemented subset. A planned name alone
+does not imply a callable function. Shared core declarations are vendored
+unchanged. The production modules avoid imports so private types can cross
+the joined source and the same file can build for Wasm.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
@@ -21,3 +59,12 @@ Run `./check.sh` for evidence or `./check.sh bench` for paired timings from a so
 | joins | read, read_each, read_by_hand, read_packed, write, write_each, write_packed | gb_read, gb_read_each, gb_hand, gb_read_packed, gb_write, gb_write_each, gb_write_packed | Borrow pages for each query, edit C only on a write. |
 | joins | Row(shape, rows, write, law, counts, iter, each, hand, packed), measure | GbRow, gb_join_measure | Runner owns packed baselines and times. |
 | main | main (binary) | gb_report | Host prints measurement rows and bars. |
+
+## Additional implemented entries
+
+| Rust module | Rust surface | K counterpart | Owner and lifetime |
+|---|---|---|---|
+| lib | least callback | gb_time, gb_elapsed | K requests one sample at a time and retains the least. |
+| copies | Run.tick, Journal.tick | gb_capture, gb_journal | Host performs ordered capture actions. K writes row and page loans. |
+| joins | rows, read and write | gb_rows, gb_query | K updates matching entries of the borrowed C column. |
+| main | verdict and relative cost | gb_met, gb_bar, gb_added, gb_dearer | Host prints the result. |

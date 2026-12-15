@@ -1,11 +1,11 @@
 use exact_game_physics_core::wide::*;
 use exact_game_math::{Vec3,Quat,Pose};
-fn f(a:f32)->String{format!("f32_from_bits({})",a.to_bits())}
+pub fn f(a:f32)->String{format!("f32_from_bits({})",a.to_bits())}
 fn d(a:f64)->String{format!("f64_from_bits({})",a.to_bits())}
-fn v(a:Vec3)->String{format!("GMV3(x: {}, y: {}, z: {})",f(a.x),f(a.y),f(a.z))}
+pub fn v(a:Vec3)->String{format!("GMV3(x: {}, y: {}, z: {})",f(a.x),f(a.y),f(a.z))}
 fn q(a:Quat)->String{format!("GMQuat(x: {}, y: {}, z: {}, w: {})",f(a.x),f(a.y),f(a.z),f(a.w))}
-fn pose(a:Pose)->String{format!("GMPose(t: {}, q: {}, s: {})",v(a.translation),q(a.rotation),v(a.scale))}
-fn p(a:Point)->String{let [x,y,z]=a.0;format!("PcPoint(x: {}, y: {}, z: {})",d(x),d(y),d(z))}
+pub fn pose(a:Pose)->String{format!("GMPose(t: {}, q: {}, s: {})",v(a.translation),q(a.rotation),v(a.scale))}
+pub fn p(a:Point)->String{let [x,y,z]=a.0;format!("PcPoint(x: {}, y: {}, z: {})",d(x),d(y),d(z))}
 fn point(call:&str,a:Point){println!("pc_wide_point(a: pc_{call}, b: {})",p(a));}
 fn scalar(call:&str,a:f64){println!("pc_wide_scalar(a: pc_{call}, bits: {})",a.to_bits());}
 fn vec3(call:&str,a:Vec3){println!("pc_wide_vec(a: pc_{call}, b: {})",v(a));}

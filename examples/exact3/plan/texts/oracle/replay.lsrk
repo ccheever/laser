@@ -38,15 +38,45 @@ pub fn test_plan_texts_constants() -> bool:
 	if base_compare(a: rest.take(first.len), b: first)!=0: return false
 	return base_compare(a: rest.tail(first.len), b: last)==0 and plan_texts_max_string()==67108864
 
-pub fn test_plan_texts_refusal() -> bool:
+fn plan_texts_refusal(limit: u32) -> bool:
 	facets no_gc, fuel
-	var dst: Arena[u8]=arena_new(1024)
-	for i in 0..<1023:
+	var dst: Arena[u8]=arena_new(0)
+	let mark=limit-1
+	for i in 0..<mark:
 		if not dst.push(17): return false
 	let bad=b"\\?"
 	let x=plan_texts_span(a: 0, b: 2)
-	if plan_validate_message(data: bad, text: x, edit error: dst): return false
-	if dst.len!=1023 or dst.at(1022)!=17: return false
+	if plan_texts_validate_bounded(data: bad, text: x, limit:, edit error: dst): return false
+	if dst.len!=mark or dst.at(mark-1)!=17: return false
 	dst.clear()
 	if plan_validate_message(data: bad, text: x, edit error: dst): return false
-	return dst.len!=0
+	let size=dst.len
+	if size==0: return false
+	dst.clear()
+	if plan_texts_validate_bounded(data: bad, text: x, limit: size-1, edit error: dst): return false
+	if dst.len!=0: return false
+	if plan_texts_validate_bounded(data: bad, text: x, limit: size, edit error: dst): return false
+	return dst.len==size
+
+pub fn test_plan_texts_refusal() -> bool:
+	facets no_gc, fuel
+	return plan_texts_refusal(8) and plan_texts_refusal(1024) and plan_texts_refusal(1500)
+
+pub fn test_plan_texts_slots() -> bool:
+	facets no_gc, fuel
+	var result: FixedArray[u8, 1]=fixed_new()
+	result[0]=99
+	if plan_texts_call(op: 22, data: b"", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if plan_texts_call(op: 22, data: b"\x02", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if plan_texts_call(op: 12, data: b"\x06", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	return result[0]==99
+
+pub fn test_plan_texts_wrong_size() -> bool:
+	let bad=PLAN_TEXTS_UNSIZED
+	if plan_texts_request(pc: 0, count: 0x7ffffffffffffffd, at: 0, limit: bad)!=1: return false
+	if plan_texts_request(pc: 0, count: 0x7ffffffffffffffe, at: 0, limit: bad)!=bad: return false
+	if plan_texts_request(pc: 4, count: 0, at: 36, limit: 37)!=bad: return false
+	if plan_texts_request(pc: 4, count: 0, at: 36, limit: 36)!=0: return false
+	if plan_texts_advance(at: 33, n: 3, limit: 35)!=bad: return false
+	if plan_texts_advance(at: 36, n: 0, limit: 35)!=bad: return false
+	return plan_texts_advance(at: 33, n: 3, limit: 36)==36

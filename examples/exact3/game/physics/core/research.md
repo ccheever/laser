@@ -99,3 +99,83 @@ reconciliation consumes ordered snapshots in full. The Rust PagedMap
 skips shared pages and thus retains a cost advantage. These paths
 increase allocation and do not establish cost parity. The 36 additional
 vectors and eight mutations passed, including 3,000 pairs in Pilot.
+
+### Convex geometry
+K builds a five-word hull header, xyz triples, edge pairs and oriented faces.
+The host supplies the vertex list and storage. Nine hull fixtures exercise
+rounded, planar, spatial, degenerate and solid features. Across 360
+nearest/sweep comparisons the hit flags, travel, witness coordinates,
+normals and debug feature counts matched. Five targeted changes were caught.
+
+### Query requests
+Ninety request comparisons cover all six variants, malformed coordinates
+and distances, planar flattening, boxes of dimension 0 through 3, bounds
+and final hits. Thirty-five list operations cover budgets including zero,
+signed zeros and tied hits. Mutating the slack initially touched an
+unrelated equal literal. The final mutation anchors the expression.
+
+### Edit debts and sessions
+The vendored game/data reader, count checks and canonical writer are
+joined by dependency. The K preflight records exactly how much the
+Rust reader consumed, including its cursor on failure. Truncated counts
+and partial u32s differ. One empty checkpoint costs zero even though
+retained() includes the supplied native header. Owed vectors cover 77
+valid or malformed prefixes and trailing data. Session counters use
+exclusive K record updates across the optional debug callback. Boundary
+actions remain dependent on World and the tier's mark reader.
+
+### Dependency refresh at a4758abd
+Vendored the updated data, spatial, collide and game/core implementation
+groups unchanged. Adopted base order from snapshot 003 for permutations.
+Its scalar comparator cannot replace compound rows or counting passes.
+Game/core has paged *declaration* validation and staging utilities now,
+but no K interface for typed world access, marks or retained map traversal.
+The record import change at dc92ac9b covers public integer fields only.
+The shared geometry and settings functions still need a join.
+
+### Included tier modules
+The archived private Rust functions are compiled verbatim from the pin
+for small comparisons, with Vec3 body projections for straight paths.
+The adapter replaces bodies in the copies included by both tiers. Both
+library suites run unmodified, including the 64-body pile. The inactive
+plane transfer sign change survived 250 final-answer tests. A vector
+taken from Rust's inner transfer now checks both the first release and
+the surviving impulse, killing this mutation and a reversed minimum.
+The 301 comparisons also cover near-parallel planes, the full positive
+binary32 inverse-mass range, support states, clocks and closing faces.
+Projection uses dense scratch sized for all planes, which can require
+more memory than Rust's incremental active set. No performance parity
+is claimed. Query filter and leaf choices are integrated but graded
+conservatively pending their own differential evidence.
+
+### Saved rows and authoring
+Thirty-three layouts use raw scalar leaf words in declaration order.
+Options retain fixed slots internally and omit absent payloads on wire.
+Rust supplies Named and Data metadata and retains the actual typed store.
+The adapter for indexed rows currently serializes them to project leaves.
+It allocates and does not establish the original steady-state allocation
+contract. Pose comparison uses numeric equality and canonical signs. The
+primitive collider stand-in follows collide's sphere, capsule and half-box
+variants and defaults (layer 1, touches all). The vendored collide K has
+placement math and filters but no typed Collider constructor. The shared
+identical-write tests execute in both tiers. The profile, manifests and
+remaining cold traversal are separate steps.
+
+### Registration, profiles and cold traversal
+K emits and validates the shared, dimension and rolling list commands
+using game/core's page-declaration checks. Rust supplies typed list
+constructors. Profiles use sorted phase rows and a text buffer. A pair of
+u64s keeps Rust's u128 nanoseconds. The deterministic clock vectors and
+a separate Instant smoke test exercise accounting and printed partitions.
+The cold rebuild cursor requests low lookup, candidate lookup, subshape
+seek and a terminal low check through explicit actions. Every attempt
+consumes one quota slot, including empty ranges. 108 cursor comparisons
+cover pending, exhausted, resumed and empty scans. The adapter drives
+the original world callbacks. ColdNeighbors still retains its host Vec.
+
+The additional 3D durable_save check failed on the original too. Both
+sides printed byte-for-byte identical left and right arrays, respectively,
+in the failure at shared/durable_save.rs:132. This comparison is recorded
+as a failure on each side in evidence.json. The default check compares
+outcomes without counting either as passing. Extended runs return Cargo's
+failing status and preserve all paired assertions.

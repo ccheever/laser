@@ -343,9 +343,15 @@ fn game_space_extent(low, high: i32) -> u64:
 fn game_space_saturating(a, b: u64) -> u64:
 	facets no_gc
 	let limit: u64=0xffffffffffffffff
-	if b==0: return 0
-	if a>limit/b: return limit
-	return a*%b
+	let upper=a>>32
+	let high=b>>32
+	if upper!=0 and high!=0: return limit
+	let left=a&0xffffffff
+	let right=b&0xffffffff
+	let low=left*%right
+	let carry=upper*%right+%high*%left
+	if carry>0xffffffff or (low>>32)+%carry>0xffffffff: return limit
+	return low+%(carry<<32)
 
 @export_abi
 pub fn game_space_cells(low, high: SpaceWide3, size: f32, short: bool, coarse: u64) -> SpaceCellSpan:

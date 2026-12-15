@@ -1,0 +1,22 @@
+# Render core integration notes
+
+The lead owns schedule, storage and root files. The original sync
+group split at arrival.rs. Arrival owns the shelf model and readiness
+tests. Schedule includes post_baseline.rs and its three replayed cases.
+Sync owns the renderer, pose map and world transactions. See
+[GROUPS.tsv](GROUPS.tsv) for the complete partition.
+
+## All groups
+
+Keep all work in your group directory. Put one relative K source path
+per line in sources.order in dependency order. Include production
+sources only. Exclude the shared types file, tests, generated joins and
+duplicate copies of provider sources. Use local imports from types.lsrk
+for native modules. The lead stages a single copy of the schema. Use
+group-specific prefixes for private helpers. Keep public names as in
+the interface table. The aggregate check runs each local check.sh in
+its own directory.
+
+Use NOTES.md under the heading `## For the lead` to request a schema
+change, dependency or build decision. No group requests were present
+at the first merge of a4758abd.

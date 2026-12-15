@@ -1,0 +1,118 @@
+from .settings import replace
+pose='''
+fn pc_pose(p:Pose)->pc_abi::GMPose{
+    let v=|v:exact_game_math::Vec3|pc_abi::GMV3{x:v.x,y:v.y,z:v.z};
+    let q=p.rotation;
+    pc_abi::GMPose{t:v(p.translation),q:pc_abi::GMQuat{x:q.x,y:q.y,z:q.z,w:q.w},s:v(p.scale)}
+}
+'''
+def overlay(src):
+    p=src/'authoring.rs'
+    code=p.read_text()+'\nuse crate::pc_abi;\n'+pose+'''
+fn pc_source(source:ShapeSource)->pc_abi::PcShape{
+    let mut s=pc_abi::PcShape::default();
+    match source{
+        ShapeSource::Sealed(r)=>{s.kind=3;s.table_kind=r.table_kind;s.ordinal=r.ordinal;}
+        ShapeSource::Primitive(shape)=>match shape{
+            Shape::Sphere{radius}=>s.extent.x=radius,
+            Shape::Capsule{radius,half_height}=>{s.kind=1;s.extent.x=radius;s.extent.y=half_height;}
+            Shape::Box{half}=>{s.kind=2;s.extent=pc_abi::GMV3{x:half.x,y:half.y,z:half.z};}
+            _=>unreachable!(),
+        }
+    }
+    s
+}
+'''
+    code=replace(code,'fn new(source:', '''
+        let source=source.into();
+        let r=pc_abi::pc_body_shape_new(&pc_source(source)).unwrap();
+        Self{source,pose:Pose::IDENTITY,layers:r.layers,touches:r.touches,sensor:r.sensor}''')
+    code=replace(code,'fn rows(','''
+        let r=pc_abi::pc_body_shape_rows(&pc_abi::PcBodyShape{source:pc_source(self.source),pose:pc_pose(self.pose),layers:self.layers,touches:self.touches,sensor:self.sensor}).unwrap();
+        let vec=|v:pc_abi::GMV3|Vec3::new(v.x,v.y,v.z);
+        let shape=match r.kind{
+            0=>Shape::Sphere{radius:r.extent.x},
+            1=>Shape::Capsule{radius:r.extent.x,half_height:r.extent.y},
+            2=>Shape::Box{half:vec(r.extent)},_=>unreachable!(),
+        };
+        (Collider{shape,offset:vec(r.offset),on:r.layers,touches:r.touches,sensor:r.sensor},
+         r.sealed.then_some(ShapeRef{table_kind:r.table_kind,ordinal:r.ordinal}))''')
+    code=replace(code,'fn new(motion:', '''
+        let b=pc_abi::pc_body_new(motion as u32,&pc_pose(pose)).unwrap();
+        Self{motion,pose,linear_velocity:V::default(),angular_velocity:A::default(),sleep_allowed:b.sleep_allowed,
+             gravity_scale:b.gravity_scale,linear_damping:b.linear_damping,angular_damping:b.angular_damping,swept:b.swept,
+             material:Material{friction:b.friction,restitution:b.restitution},mass:BodyMass::Density(b.density)}''')
+    code=replace(code,'fn ccd_mode(', 'pc_abi::pc_ccd_mode(self.swept).unwrap() as u8')
+    code=replace(code,'fn distance(','''
+        let key=|e:Entity|u64::from(e.index)<<32|u64::from(e.generation);
+        let j=pc_abi::pc_joint_distance(key(a),key(b),rest_length).unwrap();
+        Self{endpoints:[a,b],anchors:[V::default(),V::default()],rest_length:j.rest_length,hertz:j.hertz,damping_ratio:j.damping_ratio}''')
+    p.write_text(code)
+    p=src/'tier_inputs.rs'
+    code=p.read_text()+pose
+    code=replace(code,'fn same(','''
+        let raw=p.inputs.pose;
+        pc_abi::pc_same_pose(root(p),now.is_some(),raw.is_some(),&pc_pose(now.map(|v|v.0).unwrap_or_default()),&pc_pose(raw.unwrap_or_default()),&pc_pose(p.body.pose)).unwrap()''',code.index('impl Indexed for Transform'))
+    code+='''
+fn pc_same<T:exact_game_data::Data>(root:bool,row:u32,now:Option<T>,old:Option<T>)->bool{
+    let mut a=[0;20]; let mut b=[0;20];
+    let read=|obj:Option<T>,dst:&mut [u64]|obj.map_or(0,|v|{
+        let bytes=exact_game_data::encode(&v);
+        let result=pc_abi::pc_row_decode(row,&bytes,dst).unwrap();
+        assert_eq!(result.code,0);
+        result.written as usize
+    });
+    let n=read(now,&mut a);
+    let m=read(old,&mut b);
+    pc_abi::pc_same_input(root,row,&a[..n],&b[..m]).unwrap()
+}
+'''
+    for ty,row,prior in [('Rigid',3,'Some(p.body.rigid)'),('Velocity',5,'Some(p.body.saved)'),('Forces',7,'Some(p.body.force)'),('Mass',9,'p.inputs.mass'),('ShapeRef',12,'p.inputs.shape'),('Material',11,'Some(p.material)'),('RollingResistance',32,'Some(RollingResistance{arm:p.rolling})')]:
+        i=str(row)+('+u32::from(array(V::ZERO).len()==3)' if row<10 else '')
+        code=replace(code,'fn same(',f'pc_same(root(p),{i},now,{prior})',code.index('impl Indexed for '+ty))
+    p.write_text(code)
+    p=src/'tier_authoring.rs'
+    code=p.read_text()
+    code=code.replace('match code {','match pc_abi::pc_motion(code.into()).unwrap() as u8 {')
+    code=code.replace('density.is_finite() && density > 0.','pc_abi::pc_density(density).unwrap()')
+    code=code.replace('v.flags != 0 || v.quiet_ticks != 0','pc_abi::pc_wake(v.flags.into(),v.quiet_ticks.into()).unwrap()')
+    code=code.replace('read::<Velocity>(w, root).flags & FLAG_ASLEEP != 0','pc_abi::pc_asleep(read::<Velocity>(w, root).flags.into()).unwrap()')
+    for start,end,expr in [('def.material.friction.is_finite()',',\n        "body material"','pc_abi::pc_body_material(def.material.friction,def.material.restitution).unwrap()'),
+                           ('def.gravity_scale.is_finite()',',\n        "body coefficients"','pc_abi::pc_body_coefficients(def.gravity_scale,def.linear_damping,def.angular_damping).unwrap()'),
+                           ('[linear, angular]',',\n        "body coefficients"','pc_abi::pc_body_coefficients(0.,linear,angular).unwrap()')]:
+        a=code.index(start);b=code.index(end,a)
+        code=code[:a]+expr+code[b:]
+    code=replace(code,'let reciprocal =','pc_abi::pc_reciprocal(inverse).unwrap()')
+    code=code.replace('if shape != old {','let action=pc_abi::pc_replace_shape(shape!=old,mass!=old_mass).unwrap(); if action&1!=0 {')
+    code=code.replace('if mass != old_mass {','if action&2!=0 {').replace('if shape != old || mass != old_mass {','if action&4!=0 {')
+    p.write_text(code)
+    p=src/'tier_kinematic.rs'
+    code=p.read_text()+pose
+    code=code.replace('dt.is_finite() && dt > 0.','pc_abi::pc_kinematic_dt(true,dt).unwrap()==0')
+    code=code.replace('position(pose.0) != position(target.pose) || pose.0.rotation != target.pose.rotation','pc_abi::pc_kinematic_mover(target.active,&pc_pose(pose.0),&pc_pose(target.pose),array(V::ZERO).len()==2).unwrap()')
+    code=code.replace('sort_unique(&mut movers);','''let key=|id:EntityKey|u64::from(id.index)<<32|u64::from(id.generation);
+    let keys=movers.into_iter().map(key).collect::<Vec<_>>();
+    let mut movers=vec![0;keys.len()];
+    let count=pc_abi::pc_movers(&keys,&mut vec![0;keys.len()],&mut movers).unwrap();
+    movers.truncate(count as usize);''')
+    code=code[:code.index('    let mut pushes = Vec::new();')]+'''
+    let mut pairs=Vec::new();
+    for k in pushed.unwrap_or_default(){
+        if let Some((a,b))=index.body(k.low).zip(index.body(k.high)){
+            pairs.extend([key(a.body.id),key(b.body.id),u64::from(a.body.dynamic())+2*u64::from(b.body.dynamic())]);
+        }
+    }
+    let mut rows=vec![0;pairs.len()/3*8];
+    let count=pc_abi::pc_pushes(&movers,&pairs,&mut rows,&mut vec![0;pairs.len()/3*8]).unwrap();
+    let pushes=rows[..count as usize*4].chunks_exact(4).map(|r|KinematicPush{
+        mover:EntityKey{index:r[0],generation:r[1]},body:EntityKey{index:r[2],generation:r[3]}}).collect();
+    Ok((report,pushes))
+}
+'''+pose
+    code=replace(code,'fn put_target(','''
+        let row=w.get::<KinematicTarget>(entity).map(|x|*x);
+        let old=row.unwrap_or_default();
+        if pc_abi::pc_target_write(row.is_some(),old.active,&pc_pose(old.pose),&pc_pose(pose)).unwrap(){
+            w.insert(entity,KinematicTarget{pose,active:1});
+        }''')
+    p.write_text(code)

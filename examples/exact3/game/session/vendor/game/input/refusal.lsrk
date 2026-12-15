@@ -1,0 +1,88 @@
+// A refusal lives until the next operation on this owner. Each argument
+// carries its kind and payload length in words. Keep floats as raw bits.
+fn gi_reset(edit h: Slice[u32]) -> unit:
+	h[GI_ERROR]=0
+	h[11]=h[10]
+
+fn gi_fail(edit h: Slice[u32],code: u32) -> u32:
+	h[GI_ERROR]=code
+	return code
+
+fn gi_number(edit h: Slice[u32], v: u64) -> unit:
+	let x=gi_append(edit h:,section: 10,n: 4)
+	h[x]=0
+	h[x+1]=2
+	let _=gi_store(edit h:,at: x+2,v:)
+
+fn gi_string(edit h: Slice[u32],s: Slice[u8]) -> unit:
+	let x=gi_append(edit h:,section: 10,n: s.len+2)
+	h[x]=2
+	h[x+1]=s.len
+	let _=gi_copy(edit h:,at: x+2,s:)
+
+fn gi_bad_name(edit h: Slice[u32],code: u32,s: Slice[u8]) -> u32:
+	if as_u64(s.len)+2>as_u64(gi_space(h)): return GI_FULL
+	let _=gi_string(edit h:,s:)
+	return gi_fail(edit h:,code:)
+
+fn gi_bad_config(edit h: Slice[u32],code,bits: u32) -> u32:
+	if gi_space(h)<3: return GI_FULL
+	let x=gi_append(edit h:,section: 10,n: 3)
+	h[x]=1
+	h[x+1]=1
+	h[x+2]=bits
+	return gi_fail(edit h:,code:)
+
+fn gi_clock_error(edit h: Slice[u32],code: u32,v,last: u64) -> u32:
+	if gi_space(h)<8: return GI_FULL
+	let _=gi_number(edit h:,v:)
+	if code==412 or code==400 or code==401:
+		let _=gi_number(edit h:,v: last)
+	return gi_fail(edit h:,code:)
+
+fn gi_syntax(edit h: Slice[u32],line: u32,prefix,s: Slice[u8],quote: bool) -> u32:
+	if as_u64(s.len)+as_u64(prefix.len)+7>as_u64(gi_space(h)): return GI_FULL
+	let _=gi_number(edit h:,v: as_u64(line))
+	let _=gi_string(edit h:,s: prefix)
+	let x=gi_append(edit h:,section: 10,n: s.len)
+	let _=gi_copy(edit h:,at: x,s:)
+	if quote:
+		let j=gi_append(edit h:,section: 10,n: 1)
+		h[j]=96
+	let base=h[10]+5
+	h[base]=h[11]-base-1
+	return gi_fail(edit h:,code: 407)
+
+fn gi_arg_label(edit h: Slice[u32],r,key: u32) -> unit:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var n: u32=0
+	if key!=GI_NONE:
+		n=gi_write_name(edit d: buf.as_mut_slice(),at: 0,c: key)
+	else:
+		for i in 0..<4:
+			if i!=0:
+				if h[r+1]!=2: break
+				buf[n]=47
+				n+=1
+			n=gi_write_name(edit d: buf.as_mut_slice(),at: n,c: h[r+2+i])
+	let _=gi_string(edit h:,s: buf.as_slice().take(n))
+	let len=h[r+9]
+	let x=gi_append(edit h:,section: 10,n: len+2)
+	h[x]=2
+	h[x+1]=len
+	let first=gi_target(h:,r:)
+	for i in 0..<len:
+		h[x+2+i]=h[first+i]
+
+fn gi_overlap(edit h: Slice[u32],a,b,ch: u32) -> u32:
+	if as_u64(h[a+9])+as_u64(h[b+9])+268>as_u64(gi_space(h)): return GI_FULL
+	let p=h[a]
+	let _=gi_number(edit h:,v: as_u64(p))
+	var first=GI_NONE
+	var second=GI_NONE
+	if h[a+1]==2: first=ch
+	if h[b+1]==2: second=ch
+	let _=gi_arg_label(edit h:,r: a,key: first)
+	let _=gi_arg_label(edit h:,r: b,key: second)
+	return gi_fail(edit h:,code: 405)
+

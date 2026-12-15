@@ -78,3 +78,40 @@ covers fragment.rs at fa6a2bcc. It names the intended counterparts.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE set. The oracle links the pinned crate
 offline. Build products stay below CARGO_TARGET_DIR.
+
+## What runs
+
+The [join notes](NOTES.md) give the storage layout, preconditions and
+handoffs. The interface table includes contracts for services still
+under development. K owns the following decisions in this experiment.
+
+* Slot selection and retirement, reference counts, FIFO order, inline
+  multiplicity, release on the last hold, and reacquisition.
+* Fixed fragment fields, baseline clamping, parent overflow, child
+  matching, intrinsic normalization and memo initialization.
+* Cache hit, promotion, eviction and drop, proof replay and provisional
+  suppression. Column validation, hold transfer, retirement order
+  and natural flag updates.
+* Space normalization via lists, edge acquisition batches, bounded
+  cursor transitions and refusal before publication.
+
+Rust still provides the backing allocations in the adapter. It keeps
+a mirror decoded from K rows for borrowed callbacks and receipt code.
+It also supplies ChildList, directories, column piece and break byte
+payloads, actual value and line interners, observation objects and
+destructors. The K session and poll protocols are tested separately.
+They cannot replace the missing producers in the combined program.
+The test cases that edit the tree still use Rust. Neither test file
+has full K owner coverage.
+
+Run `./check.sh build` without Rust sources to verify and build the K
+library on both targets. Run `./check.sh` for the differential, mutation,
+Wasm and adapted suite checks. Run `./check.sh bench` on Linux for paired
+wall time and process high-water memory. The benchmark first checks all
+three vector programs with each optimized library. The harness changes its
+scratch copies of fragment.rs. No test source is edited.
+
+The scaffold includes 1,072 lines under oracle/adapter (888 Rust and
+Python plus 184 K ABI lines) and 990 other oracle source lines.
+The production K totals 1,079 lines. The private checks add 249.
+None of the scaffold counts toward port coverage.
