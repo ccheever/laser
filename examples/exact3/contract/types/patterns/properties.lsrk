@@ -1,0 +1,72 @@
+// Names in declaration order are (kind, offset, length).
+// Action = 0, state = 1, mutation = 2, derive = 3.
+fn ct_pa_lookup(p: Slice[u32],a,key: Slice[u8],low,high: u32) -> u32:
+	for i in 0..<p[2]:
+		let at=3+3*i
+		if p[at]<low or p[at]>high: continue
+		if ct_ag_eq(a: key,b: a.tail(p[at+1]).take(p[at+2])): return i+1
+	return 0
+
+@export_abi
+pub fn ct_patterns_property(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let mode=p[0]
+	if mode<2:
+		if p[1]==5 or p[1]==12: return 0
+		if mode==0: return ct_ag_msg(code: 8,fmt: b"`requires` expects `bool`, given `$b`",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 9,fmt: b"property `expect` expects `bool`, given `$b`",a:,b:,c:,d:,edit dst:)
+	if mode==2: return 0x200000000
+	if mode==3: return 0x300000000
+	if mode==7:
+		if p[1]!=0: return 0
+		return ct_ag_msg(code: 7,fmt: b"property names unknown state/derive `$b`",a:,b:,c:,d:,edit dst:)
+	if mode==6:
+		if ct_pa_lookup(p:,a:,key: b,low: 1,high: 2)!=0: return 0
+		return ct_ag_msg(code: 6,fmt: b"`only writes` names `$b`, which is not a state or mutation of `$c`",a:,b:,c:,d:,edit dst:)
+	let found=ct_pa_lookup(p:,a:,key: b,low: 0,high: 0)
+	if mode==4:
+		if found!=0: return 0
+		return ct_ag_msg(code: 1,fmt: b"`never refuses` names unknown action `$b` in `$c`",a:,b:,c:,d:,edit dst:)
+	if found!=0: return ct_ag_result(code: 4+found,n: 0)
+	return ct_ag_msg(code: 4,fmt: b"`after` names unknown action `$b` in `$c`",a:,b:,c:,d:,edit dst:)
+
+// Expression rows follow the names. Each contains the constructor,
+// exclusive subtree end, spelling offset and length. Index zero is
+// the root. A refusal replaces all tentative edits with its message
+// and returns the one-based node whose span the caller should use.
+fn ct_pa_is_old(p: Slice[u32],a: Slice[u8],at: u32) -> bool:
+	return p[at]==1 and ct_ag_eq(a: a.tail(p[at+2]).take(p[at+3]),b: b"old")
+
+fn ct_pa_hidden(p: Slice[u32],a: Slice[u8],start,i: u32) -> u32:
+	let end=p[start+4*i+1]
+	var child=i+1
+	for j in i+1..<end:
+		if j==p[start+4*child+1]: child=j
+		if ct_pa_is_old(p:,a:,at: start+4*j): return child+1
+	return 0
+
+@export_abi
+pub fn ct_patterns_old(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let start=3+3*p[2]
+	var n: u32=0
+	var i: u32=0
+	let end=p[start+1]
+	while i<end:
+		let at=start+4*i
+		let next=p[at+1]
+		if p[at]>9:
+			let hidden=ct_pa_hidden(p:,a:,start:,i:)
+			if hidden!=0: return ct_ag_msg(code: hidden,fmt: b"`old(...)` is not supported inside this subexpression",a:,b:,c:,d:,edit dst:)
+			i=next
+			continue
+		if not ct_pa_is_old(p:,a:,at:):
+			i=i+1
+			continue
+		if p[1]==0: return ct_ag_msg(code: i+1,fmt: b"`old(...)` is only allowed inside `after` properties",a:,b:,c:,d:,edit dst:)
+		if next!=i+2 or p[at+4]!=0:
+			return ct_ag_msg(code: i+1,fmt: b"`old(...)` takes one bare state or derive identifier",a:,b:,c:,d:,edit dst:)
+		let slot=a.tail(p[at+6]).take(p[at+7])
+		if ct_pa_lookup(p:,a:,key: slot,low: 1,high: 3)==0:
+			return ct_ag_msg(code: i+2,fmt: b"`old($b)` must name a state, derive, or mutation of `$c`",a:,b: slot,c:,d:,edit dst:)
+		n=ct_ca_selector(n:,k: i,edit dst:)
+		i=next
+	return ct_ag_result(code: 0,n:)

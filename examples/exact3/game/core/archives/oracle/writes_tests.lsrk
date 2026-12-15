@@ -1,0 +1,73 @@
+// Replays oracle/writes.lsrk. Each record holds the K inputs of one small
+// section or root write the K-backed host made in a scenario whose puts equal
+// the unmodified Rust's, and the bytes that write produced, which the store
+// received. K redoes each call from its inputs and must produce those bytes.
+fn gc_ar_rw_u64s(rec: Slice[u8], at: u32, edit dst: Slice[u64]) -> u32:
+	let n=rec.read_u32_le(at)
+	for i in 0..<n:
+		dst[i]=rec.read_u64_le(at+4+i*8)
+	return n
+
+fn gc_ar_rw_u32s(rec: Slice[u8], at: u32, edit dst: Slice[u32]) -> u32:
+	let n=rec.read_u32_le(at)
+	for i in 0..<n:
+		dst[i]=rec.read_u32_le(at+4+i*4)
+	return n
+
+fn gc_ar_rw_small(rec: Slice[u8]) -> bool:
+	let small=rec.tail(14).take(rec.read_u32_le(10))
+	let at=14+small.len
+	var parts: FixedArray[u32, 256]=fixed_new()
+	let np=gc_ar_rw_u32s(rec:, at:, edit dst: parts.as_mut_slice())
+	let expect=rec.tail(at+8+np*4).take(rec.read_u32_le(at+4+np*4))
+	var dst: FixedArray[u8, 65536]=fixed_new()
+	let n=gc_archives_small(data: small, parts: parts.as_slice().take(np), content: rec[1]!=0, digest: rec.read_u64_le(2), edit dst: dst.as_mut_slice())
+	return n==expect.len and dst.as_slice().eq_at(0, expect)
+
+// Tag, page rows, generation, attempt, then meta, entries, pages, data,
+// prior root, prior index, and the root and delta the store received.
+fn gc_ar_rw_write(rec: Slice[u8], room: u32) -> GcArchivesWriter:
+	var meta: FixedArray[u64, 16]=fixed_new()
+	var entries: FixedArray[u64, 1024]=fixed_new()
+	var pages: FixedArray[u32, 8192]=fixed_new()
+	var index: FixedArray[u32, 8192]=fixed_new()
+	var columns: FixedArray[u8, 262144]=fixed_new()
+	var dst: FixedArray[u8, 262144]=fixed_new()
+	var delta: FixedArray[u8, 262144]=fixed_new()
+	var at: u32=21
+	let nm=gc_ar_rw_u64s(rec:, at:, edit dst: meta.as_mut_slice())
+	at+=4+nm*8
+	let ne=gc_ar_rw_u64s(rec:, at:, edit dst: entries.as_mut_slice())
+	at+=4+ne*8
+	let np=gc_ar_rw_u32s(rec:, at:, edit dst: pages.as_mut_slice())
+	at+=4+np*4
+	let data=rec.tail(at+4).take(rec.read_u32_le(at))
+	at+=4+data.len
+	let prior=rec.tail(at+4).take(rec.read_u32_le(at))
+	at+=4+prior.len
+	let ni=gc_ar_rw_u32s(rec:, at:, edit dst: index.as_mut_slice())
+	at+=4+ni*4
+	let root=rec.tail(at+4).take(rec.read_u32_le(at))
+	at+=4+root.len
+	let blob=rec.tail(at+4).take(rec.read_u32_le(at))
+	let d=GcAutosaveDelta(revision: 0, history: 0, generation: 0, attempt: 0, full: 0, page_rows: rec.read_u32_le(1), spans: 0, rows: 0)
+	let stats=GcAutosaveStats(generation: rec.read_u64_le(5), attempt: rec.read_u64_le(13), spans_encoded: 0, rows_encoded: 0, compacted_spans: 0, delta_bytes: 0, root_bytes: 0, puts: 0, reclaimed_blobs: 0)
+	var loan=delta.len
+	if room<loan: loan=room
+	let got=gc_archives_write(d:, stats:, meta: meta.as_slice().take(nm), entries: entries.as_slice().take(ne), pages: pages.as_slice().take(np), data:, prior:, index: index.as_slice().take(ni), edit columns: columns.as_mut_slice(), edit dst: dst.as_mut_slice(), edit delta: delta.as_mut_slice().take_mut(loan))
+	if room<delta.len: return got
+	if got.root!=root.len or got.blob!=blob.len: return GcArchivesWriter(root: 0, blob: 0)
+	if not dst.as_slice().eq_at(0, root) or not delta.as_slice().eq_at(0, blob): return GcArchivesWriter(root: 0, blob: 0)
+	return got
+
+// Zero when every record is reproduced, else one plus the first that is not.
+// A delta loan too short for its header refuses every write.
+fn gc_ar_rw_one(rec: Slice[u8]) -> bool:
+	if rec[0]==2: return gc_ar_rw_small(rec)
+	if gc_ar_rw_write(rec:, room: GD_NONE).root==0: return false
+	return gc_ar_rw_write(rec:, room: 15).root==GD_NONE
+
+pub fn gc_archives_writes_run() -> u32:
+	for i in 0..<GC_AR_WRITES_COUNT:
+		if not gc_ar_writes_check(i): return i+1
+	return 0

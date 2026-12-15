@@ -14,8 +14,9 @@ fn display<'a>(file: &'a Path, app: &Path) -> Result<Cow<'a, str>, String> {
     if offset < 0 {
         return Err(source_message(2, &key(file), 0));
     }
+    let end = k::web_records_path_end(raw(file), offset as u32, true).unwrap();
     Ok(key(Path::new(std::ffi::OsStr::from_bytes(
-        &raw(file)[offset as usize..],
+        &raw(file)[offset as usize..end as usize],
     ))))
 }
 

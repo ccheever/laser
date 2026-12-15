@@ -2,7 +2,7 @@
 import os,sys,subprocess,shutil,re,csv,json
 from pathlib import Path
 from join import dependencies
-from replay import replay
+from replay import replay, traces
 
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'profiles'
 laser=os.environ['LASER']
@@ -24,7 +24,7 @@ def stage(module,prefix='audit_'):
         'share':('walk share picker',suite(2)),
         'picker':('walk share picker',suite(2)+suite(5)),
         'watch':('columns walk watch',suite(4)+suite(0)+Path('oracle/plain.lsrk').read_text()),
-        'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+suite(4)+suite(6)+suite(9))
+        'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+traces(Path('oracle/traces.tsv').read_text(),lit)+suite(4)+suite(6)+suite(9))
     }
     names,tests=groups[module]
     src='\n'.join(Path(n+'.lsrk').read_text() for n in names.split())
@@ -48,7 +48,7 @@ def audit(module):
     out.unlink(missing_ok=True)
     cmd=('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
          'cat pre '+module+'.lsrk tests > sample.lsrk && exec "$LASER" test sample.lsrk')
-    args=['kmutate',module+'.lsrk','--root','.','--run',cmd,'--max','5','--timeout','360','--seed','1','--out',str(out)]
+    args=['kmutate',module+'.lsrk','--root','.','--run',cmd,'--timeout','600','--seed','1','--out',str(out)]
     with (work/(module+'-audit.log')).open('w') as log:
         code=subprocess.call(args,cwd=d,stdout=log,stderr=subprocess.STDOUT)
     rows=list(csv.DictReader(out.open(),delimiter='\t'))
@@ -57,7 +57,7 @@ def audit(module):
                 survivors=[r for r in rows if r['result']!='refused'])
     print(module,report['refused'],report['survivors'],flush=True)
     (work/(module+'-audit.json')).write_text(json.dumps(report,indent=2))
-    if code not in (0,1) or not rows: raise RuntimeError(module)
+    if code not in (0,1) or not rows or any(r['result'] not in ('refused','SURVIVED') for r in rows): raise RuntimeError(module)
 
 if __name__=='__main__':
     for module in sys.argv[1:] or Path('order').read_text().split():

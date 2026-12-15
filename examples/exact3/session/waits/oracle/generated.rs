@@ -36,7 +36,7 @@ fn main() {
     let blanks = ["", " ", "  ", "\t"];
     let mut buf = [0u8; 160];
     let mut stack = [0; 64];
-    let mut seed_cases = 0;
+    let (mut operands_count, mut utf8_count) = (0, 0);
     for i in 0..1_000_000 {
         let a = atoms[draw(atoms.len())];
         let b = atoms[draw(atoms.len())];
@@ -79,6 +79,7 @@ fn main() {
             _ => panic!("bad reply {r} for {s:?}"),
         };
         assert_eq!(actual, expected, "case {i} {s:?}");
+        operands_count += 1;
         let mut raw = s.into_bytes();
         let len = draw(raw.len());
         raw[len] = draw(256) as u8;
@@ -88,19 +89,21 @@ fn main() {
             std::str::from_utf8(&raw).is_ok(),
             "input {i} {raw:?}"
         );
-        seed_cases += 1;
+        utf8_count += 1;
     }
-    assert_eq!(seed_cases, typed());
-    assert_eq!(seed_cases, bytecode());
-    println!("{seed_cases}");
+    let (typed_count, table_checks) = typed();
+    let instructions = bytecode();
+    println!(
+        r#"{{"operands":{operands_count},"utf8":{utf8_count},"typed":{typed_count},"table_checks":{table_checks},"bytecode":{instructions}}}"#
+    );
 }
 
 #[allow(dead_code)]
 #[path = "../vendor/observe/oracle/adapter/wire.rs"]
 mod columns;
 
-fn typed() -> usize {
-    let mut total = 0;
+fn typed() -> (usize, usize) {
+    let (mut typed_count, mut table_checks) = (0, 0);
     let plan = contract::compile(include_str!(concat!(env!("OUT_DIR"), "/fixture1"))).unwrap();
     let ty = plan
         .slots
@@ -156,6 +159,8 @@ fn typed() -> usize {
             assert_eq!(bytes, &text[..bytes.len()]);
             accepted += 1;
         }
+        typed_count += 1;
+        // Private offset and duplicate-key invariants, separate from Rust derive.
         let mut table = vec![];
         for offset in [12, 12 + s.len(), 12 + 2 * s.len()] {
             table.extend((offset as u32).to_le_bytes());
@@ -187,10 +192,10 @@ fn typed() -> usize {
             expected,
             "lookup {i} {table:?} {needle:?}"
         );
-        total += 1;
+        table_checks += 1;
     }
     assert!(accepted > 0 && accepted < 1_000_000);
-    total
+    (typed_count, table_checks)
 }
 
 fn bytecode() -> usize {

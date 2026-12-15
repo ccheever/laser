@@ -114,6 +114,10 @@ fn main() {
         });
     }
     let _ = build_document_csp_with_connect(&[h], Default::default(), &[]);
+    let origins = ["ws://z", "ws://a", "ws://z", "ws://b", "ws://a", "ws://ab", "ws://b", "ws://c"];
+    for n in 2..=origins.len() {
+        let _ = build_document_csp_with_connect(&[h], Default::default(), &origins[..n]);
+    }
     for origin in [
         "ws://",
         "wss://",
@@ -332,6 +336,11 @@ fn documents() {
     let other = String::from("z.html");
     let mut files = BTreeMap::from([(other.clone(), b"<script>z</script>".to_vec())]);
     let _ = policies(&[], &files, &ImportMap::new(), false, false);
+    let docs = ["z", "a", "zz", "b", "b", "a", "", "é"].map(str::to_string);
+    let sorted = docs.iter().map(|k| (k.clone(), format!("<script>{k}</script>").into_bytes())).collect();
+    for n in 1..=docs.len() {
+        let _ = policies(&docs[..n], &sorted, &ImportMap::new(), false, false);
+    }
     for (bytes, start, end, digest) in [
         (
             &b"<script>a</script>X<script>b</script>"[..],

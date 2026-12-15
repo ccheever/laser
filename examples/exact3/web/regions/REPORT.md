@@ -1,86 +1,124 @@
 # Web regions handoff
 
-Keep shipping Rust. The experimental loader is complete at rung 2.
-The seven other source files still share ownership with Rust. No row
-qualifies for rung 3. The lane brief excludes reviewers and remote work.
-Astra 6.3, Fable and Neon were unavailable under that restriction.
+**Keep shipping Rust.** The loader has a complete experimental K
+implementation at rung 2. The other seven source rows still depend
+on Rust. Neither the crate nor a dependent passed the integration
+gate. The loader timing also regressed. The brief bars reviewers,
+agents and remote commands. The Astra 6.3, Fable and Neon seats
+remained open. There was no independent review.
 
-| Highest rung | Paths | Rust lines | Extent |
+| Highest rung | Paths | Rust lines | Evidence |
 |---|---:|---:|---|
-| 2 | 8 | 3,288 | One complete loader (126 lines) and seven partial files (3,162 lines) |
-| 1 | 3 | 440 | Replayed continuation, scalar and shared-document tests |
-| 0 | 2 | 413 | Publication inputs replayed, browser outcomes unavailable |
-| 3 or above | 0 | 0 | No adoption |
-| Total | 13 | 4,141 | Counts refer to source rows, including unported parts |
+| 3 or higher | 0 | 0 | No integrated acceptance |
+| 2 | 8 | 3,288 | Loader 126 lines, seven partial sources 3,162 lines |
+| 1 | 3 | 440 | Continuation, scalar and shared document test inputs |
+| 0 | 2 | 413 | Browser publication inputs reached the adapter, browser assertions unavailable |
+| Total | 13 | 4,141 | Each assigned path occurs once across the coverage tables |
 
-## Checks
+Line counts cover full source rows, including parts still owned by Rust.
+The group contains 1,815 top-level K lines in twelve files. The [coverage
+table](coverage.csv) specifies the portions tested.
 
-* The production library passed Lean on native and wasm32. Native
-  reported 1,986 approved sites and 911 residual runtime checks.
-  The release wasm32 artifact was 280,282 bytes.
-* All 697 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
-  The deterministic suite refused 27 seeded faults. The separate
-  optimized generator matched four million comparisons across four
-  entry points. Stock Rust generated 104 loader vectors and 562
-  private observations. All 562 matched through the final adapter.
-* The 25 active region library tests passed with one ignored. Nine
-  are in the three assigned active library test files. A separate
-  K loader fault made the unchanged Rust hook test fail on the data
-  marker, and the restored control passed. The early-return probe
-  changed 23 observations and triggered two panics. It did not reach
-  17 of the 42 bindings referenced by adapter code.
-* The ignored loading publication passed explicitly. The 52 generated
-  cold cases completed 208 builds. Of 32 additional route fixtures,
-  31 published and visit-resource.contract returned a credential-field
-  refusal. All 16 stock app builds succeeded.
-* The six-group build verified native and wasm32. It exposed all 49
-  region functions. The embed smoke test made 189 calls. The Laser
-  repository checks passed, including 22 cap tests.
+## What passed
 
-## Failed gates and remaining dependencies
+* On compiler 91ed8193 with the matching Lean checker and rustc 1.100.1
+  at Exact3 fa6a2bcc, both release builds passed. Native reported 2,151
+  approved sites and 1,004 residual runtime checks. The wasm32 artifact
+  was 294,852 bytes. The nine vendored base files match snapshot 006.
+  An early failure on base_scale10 during rollout cleared when the
+  matching checker arrived. [The reduced case](BLOCKERS.md) is retained.
+* All 713 tests passed on native O3, ASan/UBSan, Pilot and wasm32.
+  No test exhausted fuel. All 39 deterministic faults were rejected.
+  Seven separate K examples distinguish missing provider inputs.
+* Rust generated 104 loader vectors and 565 private observations.
+  All 565 matched through the adapter. The 25 active region library
+  tests passed with one ignored. The ignored route loading publication
+  also passed when invoked explicitly. An injected loader fault caused
+  the unchanged Rust hook test to fail on its first marker. Restoring
+  the K library restored the passing test.
+* Five million generated comparisons covered template offsets, SRI,
+  path overlap, ordered substitution and selection. [Two million more](paths.json)
+  tested literal routes and captured parameters. The [focused adapter
+  comparison](bypass.json) adds one million comparisons each for typed JSON rows,
+  continuation declarations and full loader assembly. All ten million
+  generated comparisons matched.
+* The expanded probe matched ten stock observations, including a form
+  publication and isolated cover decisions. It detected all 61 early
+  returns before K calls. Of these, 53 changed output, five failed tests
+  and three caused caught panics. The original broad probe missed 18
+  calls. Both records are retained. The focused check is part of future
+  full checks.
+* The [loader mutation sample](oracle/mutation) rejected 33 of 36 faults
+  with zero timeouts. All four unmodified copies passed. The script
+  constants had no candidate operators. The command returned 1 for
+  [three equivalent changes](mutation-survivors.tsv).
+* The joined embed, chunks, sanitize, routing, pages and regions build
+  at 513a16a27 passed native and wasm32 with 3,646 approvals and 1,735
+  residual checks each. It exposed 66 region functions. Embed made
+  189 smoke calls. This verifies linkage and the smoke path.
+* The repository check hit its 60-second budget during reference
+  validation. Its four components passed in separate invocations.
+  All seven budget categories, 22 cap tests, issue formatting and
+  2,089 references across 310 LLP documents passed.
 
-The full earlier partial adapter run of exact-static-web returned 101
-with 1,042 passed, 43 failed and 250 ignored. Its library alone passed
-455 with 117 ignored. The earlier exact-session-web run returned 101
-with 6 passed, 74 failed and one ignored. The sanitizer group's stock
-logs contain all those failing names at this pin. Causes were not
-independently matched for every failure. Failures include byte limits,
-snapshots, retired source syntax, browser dependencies, hostless
-comparisons and publication assertions. Separate rustdoc runs passed
-after adding the K library to its dependency search and extern list.
+## Integration results
 
-The final exact-web-routes-check and its local stock control returned
-101 with 86 passed, five failed and 21 ignored each. Two awaited-record
-assertions report missing region records. The other failures concern
-the release split byte delta, the keyboard seed and the tabs line
-limit. An earlier run also failed two file writes. Creating target
-in the private workspace fixed those. Stock and adapted authored-data
-tests produced the same unexpected provenance hash.
+The [update 4 run](integration-update4.json) and [update 5 run](evidence.json)
+used separate scratch trees. The broad command failed. The focused
+session and bypass checks ran separately on the same production K.
 
-Bun reports "Cannot find module .../node_modules/playwright-core"
-from tools/browser/launch.mjs. Both active cold-entries tests failed
-at line 185 in stock and adapter builds. The explicitly invoked typed
-navigation test failed at regions_tests.rs line 168. No install was
-permitted. The later runs checked the final adapter on scoped tests,
-harvest and routes. The full web and session runs were on an earlier
-checkpoint. Results come from separate invocations, not one green run.
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-static-web | 1,043 | 43 | 250 |
+| exact-web-routes-check | 86 | 5 | 21 |
+| exact-session-web with original temporary directory | 6 | 74 | 1 |
+| exact-session-web with shorter temporary directory | 7 | 73 | 1 |
 
-The remaining owners are route matching and helper generation, static
-page expansion and projection, immutable plan traversal and VM
-settlement, active operations, controls, resource and expression
-lowering, full ECMAScript closure and local-delivery analysis, census
-and file publication. The K chunks parser covers a fragment. The pages
-root validator cannot supply activation spans. NOTES.md requests the
-needed interfaces. Keep the existing owner until these are integrated
-and the browser and regression checks pass.
+The web library alone passed 455 tests with 117 ignored. The 43 web
+failures match the update 4 names and occur in the sanitize group's
+stock web log. They span byte limits, snapshots, browser dependencies
+and publication assertions. The original session run failed 74 tests.
+The stock session log includes all but the reader A7 relaunch test.
 
-Loader-five took longer in K in 10 of 11 pairs. The median paired
-ratio was 1.918, with second and tenth order statistics 1.148 and
-2.465. K retained 377 bytes and Rust 512 for 293 bytes of output.
-Peak memory and integrated performance are unresolved.
+The short [session retry](session.json) eliminated the macOS socket
+length failures and restored the reader A7 relaunch test. Many of
+the remaining failures report a missing browser driver. The routes dependent also failed on the local stock
+control with the same five names. They concern two awaited records,
+the split byte delta, keyboard seed and tabs line limit. Matching test
+names alone cannot establish that all causes match.
 
-See examples/exact3/web/regions in Laser for coverage.csv, evidence.json,
-integration.json, combined.json, baseline.csv, research.md and NOTES.md.
-BLOCKERS.md in the lane root records compiler friction. The next step
-is to integrate the missing upstream providers, then rerun the full
-crate and dependent comparisons before any performance adoption decision.
+Both cold-entries tests and the explicitly invoked ignored typed
+navigation test failed at browser launch. Bun could not find
+node_modules/playwright-core from tools/browser/launch.mjs.
+The brief prohibits installing it. The earlier [publication inventory](integration.json)
+records 208 builds for 52 cold cases, 16 stock builds and 31 of 32
+additional route fixtures accepted. The remaining fixture returned
+a credential-field refusal. Browser results remain unverified.
+
+## Missing providers
+
+[BLOCKERS.md](BLOCKERS.md) gives affected line ranges, fractions and
+a K example for every partial source.
+
+* literal_regions.rs needs settled URL projections and reachable reads.
+* region_cold.rs needs page activation, control and runtime output.
+* region_drafts.rs needs a match against the compiled route table.
+* regions.rs needs timer guard results with tracked reads.
+* eligibility.rs needs transitive active operations for resource inputs.
+* name_guards.rs needs view and root VM evaluation results.
+* scalar_region.rs needs expression lowering with helpers and diagnostics.
+
+The host also retains the plan cache, file publication, query rewrites,
+parts of JSON emission, control and resource lookups and full JavaScript
+closure analysis. [NOTES.md](NOTES.md) describes the interfaces requested
+from the owning groups.
+
+## Performance
+
+In [eleven pairs](baseline.csv) of 10,000 calls, loader-five took
+longer in K every time. The median paired K/Rust ratio was 1.676.
+The second and tenth ordered ratios were 1.573 and 1.794. Machine
+contention limits interpretation. The 293-byte result retained 377
+bytes in K and 512 in Rust. Peak memory, integrated timings and
+performance parity remain unresolved. See [research.md](research.md)
+for the method, ownership limitations and proposed profiling work.

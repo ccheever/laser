@@ -273,3 +273,64 @@ pub fn test_ses_compact_scope() -> bool:
 	if ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: false, edit slots: slots.as_mut_slice(), edit bodies: bodies.as_mut_slice().take_mut(2))!=4294967295: return false
 	flags[2]=2
 	return ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: true, edit slots: slots.as_mut_slice(), edit bodies: bodies.as_mut_slice())==4294967295
+
+// Exercise the projected instruction stream before Plan validation.
+// All four tables have exactly one row. MoreResource and RetryResource
+// are demands, so neither one contributes a path or a refusal.
+pub fn test_ses_load_limits() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,5]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var body: FixedArray[u8,6]=fixed_new()
+	rows[1]=6
+	body[5]=40
+	let codes=b"\x06\x07\x08\x2b\x2c\x2d\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c"
+	for i in 0..<codes.len:
+		body[0]=codes[i]
+		for ix in 0..<3:
+			body[1]=as_u8(ix)
+			let r=ses_wait_paths(names: SES_EDGE_A, derives: SES_EDGE_A, slots: SES_EDGE_A, resources: SES_EDGE_A, mutations: SES_EDGE_A, rows: rows.as_slice(), pool: body.as_slice(), edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if i==10 or i==11:
+				if r!=0: return false
+			else if ix!=0:
+				if r!=SES_WAIT_BAD: return false
+			else if i==0:
+				if r!=1 or ids[0]!=0: return false
+			else if i==1:
+				if r!=0: return false
+			else if (r>>32)!=5: return false
+	return true
+
+pub fn test_ses_loan_limits() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not ses_wait_invalid_loan(id: 4294967294, count: 4294967295): return false
+	if ses_wait_invalid_loan(id: 4294967293, count: 4294967295): return false
+	if not ses_wait_invalid_loan(id: 1, count: 1): return false
+	if ses_wait_invalid_loan(id: 0, count: 1): return false
+	if ses_wait_execute(derives: b"", name: b"a", lowered: b"\x01", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_execute(derives: SES_EDGE_A, name: b"\xff", lowered: b"\x01", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	var bindings: FixedArray[u32,1]=fixed_new()
+	var fresh: FixedArray[u8,1]=fixed_new()
+	bindings[0]=77
+	if ses_observed(paths: SES_EDGE_A, slots: SES_EDGE_A, owned: b"\x00", values: 1, edit bindings: bindings.as_mut_slice().take_mut(0), edit unsettled: fresh.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_SPACE: return false
+	if fresh[0]!=0 or bindings[0]!=77: return false
+	if ses_observed(paths: SES_EDGE_A, slots: SES_EDGE_A, owned: b"\x00", values: 1, edit bindings: bindings.as_mut_slice(), edit unsettled: fresh.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return bindings[0]==0 and fresh[0]==1
+
+pub fn test_ses_alias_limits() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	let names=b"\x0c\x00\x00\x00\x0d\x00\x00\x00\x0e\x00\x00\x00ab"
+	let code=b"\x07\x01\x00\x00\x00\x28\x06\x00\x00\x00\x00\x28"
+	rows[1]=6
+	rows[5]=6
+	rows[6]=7
+	rows[8]=1
+	ids[0]=77
+	if ses_wait_paths(names: SES_EDGE_A, derives: names, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: code, edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	rows[6]=6
+	if ses_wait_paths(names: SES_EDGE_A, derives: names, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: code, edit indices: ids.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=SES_WAIT_SPACE+1: return false
+	if ids[0]!=77: return false
+	if ses_wait_paths(names: SES_EDGE_A, derives: names, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: code, edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return ids[0]==0
