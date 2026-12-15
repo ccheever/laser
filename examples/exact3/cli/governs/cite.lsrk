@@ -1,0 +1,83 @@
+fn gv_digit(x: u8) -> bool:
+	facets no_gc
+	return x>=48 and x<=57
+
+fn gv_upper(x: u8) -> bool:
+	facets no_gc
+	return x>=65 and x<=90
+
+fn gv_alnum(x: u8) -> bool:
+	facets no_gc
+	return gv_digit(x) or gv_upper(x) or x>=97 and x<=122
+
+fn gv_digits(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var j=i
+	while j<s.len and gv_digit(s[j]):
+		j+=1
+	return j
+
+fn gv_number_end(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var j=gv_digits(s:, i:)
+	if j-i!=4: return i
+	while j<s.len and s[j]==46:
+		let next=gv_digits(s:, i: j+1)
+		if next-j!=4: break
+		j=next
+	return j
+
+fn gv_section(s: Slice[u8], end: u32) -> u32:
+	facets no_gc, fuel
+	if end>=s.len or s[end]!=32: return end
+	let i=end+1
+	let step=dg_at(s:, i:, v: b"step ")
+	if step or dg_at(s:, i:, v: b"\xc2\xa7"):
+		var start=i+2
+		if step: start=i+5
+		if start>=s.len or not gv_digit(s[start]): return end
+		var j=start
+		while j<s.len and (gv_alnum(s[j]) or s[j]==46):
+			j+=1
+		while j>start and s[j-1]==46:
+			j-=1
+		if step and gv_digits(s:, i: start)!=j: return end
+		return j
+	var k=i
+	while k<s.len and gv_upper(s[k]):
+		k+=1
+	if k==i or k-i>2: return end
+	let stop=gv_digits(s:, i: k)
+	if stop==k or stop<s.len and gv_alnum(s[stop]): return end
+	return stop
+
+// Emit triples (start, end, section end). Equal ends mean no section.
+// A short output or invalid UTF-8 discards the entire prefix.
+@export_abi
+pub fn gv_scan(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not dg_utf(s): return ~1
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		if s[i]!=76 or not dg_at(s:, i:, v: b"LLP "):
+			i+=1
+			continue
+		let at=i
+		i+=4
+		if at>0 and (gv_alnum(s[at-1]) or s[at-1]==95): continue
+		var start=i
+		while start<s.len:
+			let end=gv_number_end(s:, i: start)
+			if end==start: break
+			i=gv_section(s:, end:)
+			if dst.len-n<3: return ~0
+			dst[n]=start
+			dst[n+1]=end
+			dst[n+2]=i
+			n+=3
+			if dg_at(s:, i:, v: b", "): start=i+2
+			else if dg_at(s:, i:, v: b" and "): start=i+5
+			else if dg_at(s:, i:, v: b" or "): start=i+4
+			else: break
+	return n

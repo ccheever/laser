@@ -1,0 +1,11 @@
+fn sq_serial(bytes: u32) -> u64:
+	let serial=as_u64(bytes)*2+12
+	return as_u64((63-clz64(serial))/7)+1
+
+@export_abi
+pub fn sq_record(key, value: u32) -> u64:
+	return 1+sq_serial(key)+sq_serial(value)+as_u64(key)+as_u64(value)
+
+@export_abi
+pub fn sq_cell(key, value: u32, local: u64) -> bool:
+	return value==0 or sq_record(key:, value:)<=local

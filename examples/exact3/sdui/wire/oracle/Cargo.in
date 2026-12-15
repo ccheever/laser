@@ -12,3 +12,6 @@ path="@WIRE@/tests/sdui_wire.rs"
 [[bin]]
 name="compare"
 path="@DIR@/oracle/main.rs"
+[[bin]]
+name="record"
+path="@DIR@/oracle/record.rs"

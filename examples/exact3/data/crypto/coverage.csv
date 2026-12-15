@@ -1,2 +1,2 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-data/crypto/src/lib.rs,205,complete,uuid.lsrk stream.lsrk sha512.lsrk digest.lsrk tests.lsrk,oracle/run.sh oracle/mutate.sh,Four inline tests and differential checks
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+data/crypto/src/lib.rs,205,src,complete,3,uuid.lsrk stream.lsrk sha512.lsrk digest.lsrk,108 vector operations and 165 exact-js-ibex tests

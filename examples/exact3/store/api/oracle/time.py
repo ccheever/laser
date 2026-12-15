@@ -10,7 +10,7 @@ assert one('k')[2:]==one('rust')[2:]
 print('Pair | Rust ms | K ms | Rust peak B | K peak B')
 print('---|---:|---:|---:|---:')
 changes=[]
-for i in range(9):
+for i in range(3):
     order=['rust','k'] if i%2==0 else ['k','rust']
     pair={a:one(a) for a in order}
     r,k=pair['rust'],pair['k']

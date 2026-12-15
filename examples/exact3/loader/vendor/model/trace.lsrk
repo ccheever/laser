@@ -1,0 +1,112 @@
+// Record payload is command, reads, writes, effects, verdict, releases,
+// waits, cancellations, observation, parent, hex start and local index.
+
+fn model_parse_list(edit m: Slice[u64], s: u64, head: u32, bad: u32) -> u32:
+	facets no_gc, fuel
+	let wrote3=model_scan(edit m:, s:)
+	if not model_more(edit m:): return model_error(edit m:, code: bad)
+	let first=model_word(edit m:)
+	let n=model_number(edit m:, s: first, width: 64, bad: 14)
+	while model_more(edit m:) and m[1]==0:
+		let t=model_word(edit m:)
+		let v=model_number(edit m:, s: t, width: 64, bad: 14)
+		let wrote10=model_append(edit m:, head:, value: v)
+	if n!=as_u64(model_count(m:, head:)): return model_error(edit m:, code: bad+1)
+	return 0
+
+fn model_trace_row(edit m: Slice[u64], line: u64, head: u32, parent: u32) -> u64:
+	facets no_gc, fuel
+	let f=model_alloc(edit m:, n: 8)
+	let r=model_row(edit m:, head:, n: 12)
+	if f==0 or r==0: return 0
+	m[r+10]=as_u64(parent)
+	let wrote18=model_scan(edit m:, s: line)
+	for i in 0..<8:
+		let field=model_split(edit m:, c: 9)
+		if (model_stop(s: field)==model_stop(s: line))!=(i==7): return as_u64(model_error(edit m:, code: 16))
+		m[f+i]=field
+	let wrote23=model_scan(edit m:, s: m[f+2])
+	while model_more(edit m:) and m[1]==0:
+		let token=model_word(edit m:)
+		let k=model_number(edit m:, s: token, width: 16, bad: 17)
+		let v=model_take(edit m:, width: 63)
+		let wrote28=model_set(edit m:, head: r+2, key: k, value: v, duplicate: 18)
+	let index=model_number(edit m:, s: m[f], width: 64, bad: 19)
+	if index!=as_u64(model_count(m:, head:)-1): return as_u64(model_error(edit m:, code: 20))
+	m[r+12]=index
+	let wrote32=model_parse_list(edit m:, s: m[f+5], head: r+6, bad: 21)
+	let wrote33=model_parse_list(edit m:, s: m[f+7], head: r+8, bad: 23)
+	let wrote34=model_command(edit m:, s: m[f+1], head: r+1)
+	let wrote35=model_scan(edit m:, s: m[f+3])
+	let wrote36=model_proposal(edit m:, writes: r+3, effects: r+4)
+	m[r+5]=as_u64(model_named(edit m:, s: m[f+4], table: MODEL_VERDICTS, bad: 5))
+	if model_eq(m:, s: m[f+6], t: b"-"): return 0
+	return model_unhex(edit m:, s: m[f+6])
+// Descend explicitly so malformed nesting cannot exhaust the call stack.
+
+fn model_parse_trace(edit m: Slice[u64], s: u64, head: u32) -> u32:
+	facets no_gc, fuel
+	var target=head
+	var parent: u32=0
+	var next=s
+	var header=true
+	while m[1]==0:
+		let wrote47=model_scan(edit m:, s: next)
+		if header:
+			let h=model_split(edit m:, c: 10)
+			if not model_eq(m:, s: h, t: b"exact-trace 2"): return model_error(edit m:, code: 15)
+			header=false
+		if m[2]==m[3]:
+			if parent==0: break
+			next=m[parent+11]
+			parent=model_ptr(m:, i: parent+10)
+			target=head
+			if parent!=0: target=parent+7
+		else:
+			let line=model_split(edit m:, c: 10)
+			next=model_rest(m:)
+			let waits=model_trace_row(edit m:, line:, head: target, parent:)
+			if waits!=0 and m[1]==0:
+				parent=model_last(m:, head: target)
+				target=parent+7
+				m[parent+11]=next
+				next=waits
+				header=true
+	return head
+
+fn model_trace_text(edit m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	let wrote70=model_write(edit m:, s: b"exact-trace 2\n")
+	var r=model_ptr(m:, i: head)
+	var close=false
+	while r!=0 and m[1]==0:
+		if not close:
+			let wrote75=model_num(edit m:, v: m[r+12])
+			let wrote76=model_put(edit m:, c: 9)
+			let wrote77=model_command_text(edit m:, c: model_ptr(m:, i: r+1))
+			let wrote78=model_put(edit m:, c: 9)
+			let wrote79=model_pairs_text(edit m:, head: r+2)
+			let wrote80=model_put(edit m:, c: 9)
+			let wrote81=model_proposal_text(edit m:, writes: r+3, effects: r+4)
+			let wrote82=model_put(edit m:, c: 9)
+			let wrote83=model_name(edit m:, k: model_ptr(m:, i: r+5), table: MODEL_VERDICTS)
+			let wrote84=model_put(edit m:, c: 9)
+			let wrote85=model_list_text(edit m:, head: r+6)
+			let wrote86=model_put(edit m:, c: 9)
+			if m[r+7]!=0:
+				m[r+11]=m[0]
+				let wrote89=model_write(edit m:, s: b"exact-trace 2\n")
+				r=model_ptr(m:, i: r+7)
+				continue
+			let wrote92=model_put(edit m:, c: 45)
+		else:
+			let wrote94=model_hex(edit m:, start: model_ptr(m:, i: r+11))
+		let wrote95=model_put(edit m:, c: 9)
+		let wrote96=model_list_text(edit m:, head: r+8)
+		let wrote97=model_put(edit m:, c: 10)
+		close=m[r]==0
+		if close:
+			r=model_ptr(m:, i: r+10)
+		else:
+			r=model_ptr(m:, i: r)
+	return 0

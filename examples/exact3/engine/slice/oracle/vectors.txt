@@ -1,0 +1,78 @@
+pub fn test_slice_0() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"", pairs: b"")==0
+pub fn test_slice_1() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"", pairs: b"\x03\x00\x00\x00\x75\x72\x6c\x04\x00\x00\x00\x73\x65\x65\x6e")==2
+pub fn test_slice_2() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\x77\x72\x69\x74\x65\x73", pairs: b"\x06\x00\x00\x00\x77\x72\x69\x74\x65\x73\x04\x00\x00\x00\x73\x65\x65\x6e")==0
+pub fn test_slice_3() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\x77\x72\x69\x74\x65\x73", pairs: b"")==1
+pub fn test_slice_4() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\x77\x72\x69\x74\x65\x73", pairs: b"\x03\x00\x00\x00\x75\x72\x6c\x04\x00\x00\x00\x73\x65\x65\x6e")==3
+pub fn test_slice_5() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\x77\x72\x69\x74\x65\x73", pairs: b"\x06\x00\x00\x00\x77\x72\x69\x74\x65\x73\x04\x00\x00\x00\x73\x65\x65\x6e\x03\x00\x00\x00\x75\x72\x6c\x04\x00\x00\x00\x73\x65\x65\x6e")==3
+pub fn test_slice_6() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==3
+pub fn test_slice_7() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"")==0
+pub fn test_slice_8() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==0
+pub fn test_slice_9() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"")==0
+pub fn test_slice_10() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==3
+pub fn test_slice_11() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"")==0
+pub fn test_slice_12() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==3
+pub fn test_slice_13() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==2
+pub fn test_slice_14() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"")==1
+pub fn test_slice_15() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==2
+pub fn test_slice_16() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"")==1
+pub fn test_slice_17() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==2
+pub fn test_slice_18() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"")==1
+pub fn test_slice_19() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==2
+pub fn test_slice_20() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==0
+pub fn test_slice_21() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==2
+pub fn test_slice_22() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"")==1
+pub fn test_slice_23() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"")==0
+pub fn test_slice_24() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: false, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==3
+pub fn test_slice_25() -> bool:
+	facets no_gc, fuel
+	return slice_wrong(holds: true, fails: b"\xc3\xa9", pairs: b"\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e\x02\x00\x00\x00\xc3\xa9\x04\x00\x00\x00\x73\x65\x65\x6e")==2

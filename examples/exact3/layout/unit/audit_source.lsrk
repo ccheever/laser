@@ -1,0 +1,273 @@
+// Return the byte after a quoted literal or lifetime. Non-literals
+// leave the cursor alone. Rust permits b, c and raw prefixes.
+fn lu_skip_literal(s: Slice[u8],start,end: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	if s[p]==39:
+		p+=1
+		if p>=end: return p
+		if s[p]==92:
+			p=lu_until(s:,start: p+%2,end:,c: 39)
+		else:
+			let c=s[p]
+			p+=1
+			if c>=192: p+=1
+			if c>=224: p+=1
+			if c>=240: p+=1
+			if p>=end or s[p]!=39:
+				p=start+%1
+				while p<end and lu_word(s[p]):
+					p+=1
+				return p
+		if p<end: p+=1
+		return p
+	var raw=false
+	for j in 0..<2:
+		if p>=end: break
+		let c=s[p]
+		if c!=98 and c!=99 and c!=114: break
+		if c==114: raw=true
+		p+=1
+	let mark=p
+	while raw and p<end and s[p]==35:
+		p+=1
+	if p>=end or s[p]!=34: return start
+	let hashes=p-%mark
+	p+=1
+	while p<end:
+		let c=s[p]
+		p+=1
+		if not raw and c==92:
+			if p<end: p+=1
+			continue
+		if c==34:
+			var n: u32=0
+			while n<hashes and p<end and s[p]==35:
+				p+=1
+				n+=1
+			if n==hashes: break
+	return p
+
+fn lu_tokens(s: Slice[u8],src: LuText,edit tokens: Arena[LuToken]) -> bool:
+	facets no_gc, fuel
+	var p=src.lo
+	let end=src.hi
+	var line: u32=1
+	while p<end:
+		let start=p
+		let c=s[p]
+		if c<=32 or c>=128:
+			p+=1
+		else if lu_at(s:,p:,end:,w: b"//"):
+			p=lu_until(s:,start: p,end:,c: 10)
+		else if lu_at(s:,p:,end:,w: b"/*"):
+			p+=2
+			var depth: u32=1
+			while p<end and depth!=0:
+				if lu_at(s:,p:,end:,w: b"/*"):
+					depth+=1
+					p+=2
+				else if lu_at(s:,p:,end:,w: b"*/"):
+					depth=depth-%1
+					p+=2
+				else: p+=1
+		else:
+			p=lu_skip_literal(s:,start:,end:)
+			if p==start:
+				p+=1
+				if lu_word(c):
+					while p<end:
+						if lu_word(s[p]): p+=1
+						else if lu_digit(c) and s[p]==46 and p+%1<end and lu_digit(s[p+%1]): p+=1
+						else: break
+				if not tokens.push(LuToken(text: lu_range(lo: start,hi: p),line:)): return false
+		var j=start
+		while j<p:
+			if s[j]==10: line+=1
+			j+=1
+	return true
+
+fn lu_token(t: Arena[LuToken],i: u32) -> LuText:
+	if i>=t.len: return lu_empty()
+	let tok=t[i]
+	return tok.text
+
+fn lu_is(s: Slice[u8],t: Arena[LuToken],i: u32,w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return lu_eq(s:,t: lu_token(t:,i:),w:)
+
+fn lu_float(s: Slice[u8],text: LuText) -> bool:
+	facets no_gc, fuel
+	if lu_eq(s:,t: text,w: b"c_float") or lu_eq(s:,t: text,w: b"c_double"): return true
+	let n=text.hi-%text.lo
+	if n<3: return false
+	if n>3 and (not lu_digit(s[text.lo]) or lu_prefix(s:,t: text,w: b"0x")): return false
+	let tail=lu_range(lo: text.hi-%3,hi: text.hi)
+	return lu_eq(s:,t: tail,w: b"f32") or lu_eq(s:,t: tail,w: b"f64")
+
+fn lu_item_end(s: Slice[u8],t: Arena[LuToken],start: u32) -> u32:
+	facets no_gc, fuel
+	var braces: u32=0
+	var brackets: u32=0
+	var i=start
+	while i<t.len:
+		let text=lu_token(t:,i:)
+		let c=s[text.lo]
+		if c==40 or c==91: brackets+=1
+		if (c==41 or c==93) and brackets>0: brackets=brackets-%1
+		if c==123: braces+=1
+		if c==125:
+			if braces<=1: return i+%braces
+			braces=braces-%1
+		if c==59 and brackets==0 and braces==0: return i+%1
+		i+=1
+	return t.len
+
+fn lu_aliases(s: Slice[u8],t: Arena[LuToken],edit names: Arena[LuText]) -> bool:
+	facets no_gc, fuel
+	let limit_i_t=t.len
+	for i in 0..<limit_i_t:
+		let alias=lu_is(s:,t:,i:,w: b"type")
+		if not alias and not lu_is(s:,t:,i:,w: b"use"): continue
+		let end=lu_item_end(s:,t:,start: i)
+		var j=i+%1
+		var assigned=false
+		while j<end:
+			let a=lu_token(t:,i: j)
+			if lu_eq(s:,t: a,w: b"="): assigned=true
+			if lu_float(s:,text: a) or lu_known(s:,names:,name: a):
+				var target=lu_empty()
+				if alias and assigned: target=lu_token(t:,i: i+%1)
+				if not alias and j+%2<end and lu_is(s:,t:,i: j+%1,w: b"as"): target=lu_token(t:,i: j+%2)
+				if target.hi>0 and not lu_known(s:,names:,name: target):
+					if not names.push(target): return false
+			j+=1
+	return true
+
+fn lu_introduces(s: Slice[u8],a: LuText) -> bool:
+	facets no_gc, fuel
+	return lu_eq(s:,t: a,w: b"fn") or lu_eq(s:,t: a,w: b"type") or lu_eq(s:,t: a,w: b"trait") or lu_eq(s:,t: a,w: b"const") or lu_eq(s:,t: a,w: b"static")
+
+fn lu_definition(s: Slice[u8],a: LuText) -> bool:
+	facets no_gc, fuel
+	return lu_eq(s:,t: a,w: b"struct") or lu_eq(s:,t: a,w: b"enum") or lu_eq(s:,t: a,w: b"union")
+
+fn lu_declared(s: Slice[u8],file: LuText,t: Arena[LuToken],names: Arena[LuText],edit sites: Arena[LuAuditSite],edit modules: Arena[LuModule]) -> bool:
+	facets no_gc, fuel
+	var item=lu_empty()
+	var defined=lu_empty()
+	var depth: u32=0
+	var limit: u32=0
+	var i: u32=0
+	while i<t.len:
+		let tok=t[i]
+		let a=tok.text
+		let next=lu_token(t:,i: i+%1)
+		let prev=lu_token(t:,i: i-%1)
+		if lu_eq(s:,t: a,w: b"#"):
+			let inner=lu_eq(s:,t: next,w: b"!")
+			let open=i+%1+%as_u32(inner)
+			if lu_is(s:,t:,i: open,w: b"[") and lu_is(s:,t:,i: open+%1,w: b"cfg"):
+				var j=open+%2
+				var test=false
+				var keep=false
+				while j<t.len and not lu_is(s:,t:,i: j,w: b"]"):
+					if lu_is(s:,t:,i: j,w: b"test"): test=true
+					if lu_is(s:,t:,i: j,w: b"any") or lu_is(s:,t:,i: j,w: b"not"): keep=true
+					j+=1
+				if test and not keep:
+					if inner: return true
+					i=lu_item_end(s:,t:,start: j+%1)
+					if lu_is(s:,t:,i: i-%1,w: b";") and lu_is(s:,t:,i: i-%3,w: b"mod"):
+						if not modules.push(LuModule(file:,name: lu_token(t:,i: i-%2))): return false
+					continue
+		if lu_eq(s:,t: a,w: b"use"):
+			i=lu_item_end(s:,t:,start: i)
+			continue
+		if lu_eq(s:,t: a,w: b"("): depth+=1
+		if lu_eq(s:,t: a,w: b")") and depth>0: depth=depth-%1
+		if lu_definition(s:,a:) and (not lu_eq(s:,t: a,w: b"union") or lu_is(s:,t:,i: i+%2,w: b"{") or lu_is(s:,t:,i: i+%2,w: b"<")):
+			depth=0
+			let end=lu_item_end(s:,t:,start: i)
+			if end>limit: limit=end
+			defined=next
+		else if lu_eq(s:,t: a,w: b"impl"): item=a
+		else if lu_introduces(s:,a:) and not (lu_eq(s:,t: a,w: b"const") and lu_eq(s:,t: prev,w: b"*")):
+			if next.hi>0 and lu_word(s[next.lo]) and not lu_digit(s[next.lo]) and not lu_eq(s:,t: next,w: b"fn") and not lu_eq(s:,t: next,w: b"unsafe"): item=next
+		var hit=lu_float(s:,text: a)
+		if not hit and lu_known(s:,names:,name: a):
+			let before=lu_token(t:,i: i-%3)
+			let variant=lu_eq(s:,t: prev,w: b":") and lu_is(s:,t:,i: i-%2,w: b":") and before.hi>0 and s[before.lo]>=65 and s[before.lo]<=90
+			let declares=lu_introduces(s:,a: prev) or lu_definition(s:,a: prev) or lu_eq(s:,t: prev,w: b"mod")
+			let stands=i>=limit or depth>0 or lu_eq(s:,t: prev,w: b":") or lu_eq(s:,t: prev,w: b"<") or lu_eq(s:,t: prev,w: b"&") or lu_eq(s:,t: prev,w: b">")
+			hit=stands and not variant and not declares
+		if hit:
+			var owner=item
+			var kind: u32=1
+			if i<limit:
+				owner=defined
+				kind=0
+			if not lu_emit_site(edit sites:,file:,item: owner,kind:,line: tok.line): return false
+		i+=1
+	return true
+
+fn lu_test_module(s: Slice[u8],path: LuText,modules: Arena[LuModule]) -> bool:
+	facets no_gc, fuel
+	let limit_i_modules=modules.len
+	for i in 0..<limit_i_modules:
+		let m=modules[i]
+		let f=m.file
+		var slash=f.lo
+		let limit_j_f=f.hi-%f.lo
+		for j in 0..<limit_j_f:
+			if s[f.lo+%j]==47: slash=f.lo+%j+%1
+		let leaf=lu_range(lo: slash,hi: f.hi)
+		var end=f.hi-%3
+		if lu_eq(s:,t: leaf,w: b"lib.rs") or lu_eq(s:,t: leaf,w: b"main.rs") or lu_eq(s:,t: leaf,w: b"mod.rs"): end=slash-%1
+		let p=path.lo+%(end-%f.lo)
+		let q=p+%1+%(m.name.hi-%m.name.lo)
+		if q>=path.hi or s[p]!=47: continue
+		if lu_compare(s:,a: lu_range(lo: f.lo,hi: end),b: lu_range(lo: path.lo,hi: p))!=0: continue
+		if lu_compare(s:,a: m.name,b: lu_range(lo: p+%1,hi: q))!=0: continue
+		if s[q]==47 or lu_eq(s:,t: lu_range(lo: q,hi: path.hi),w: b".rs"): return true
+	return false
+
+// The host supplies source files grouped by crate. Complete the alias
+// closure before making any declarations visible.
+fn lu_sources(s: Slice[u8],files: Arena[LuModule],edit sites: Arena[LuAuditSite]) -> bool:
+	facets no_gc, fuel
+	var names: Arena[LuText]=arena_new(0)
+	var modules: Arena[LuModule]=arena_new(0)
+	var tokens: Arena[LuToken]=arena_new(0)
+	var local: Arena[LuAuditSite]=arena_new(0)
+	var first: u32=0
+	let limit_f_files=files.len
+	for f in 0..<limit_f_files:
+		let file=files[f]
+		if file.file.hi!=file.file.lo: continue
+		var again=true
+		while again:
+			let before=names.len
+			var i=first
+			while i<f:
+				let row=files[i]
+				tokens.clear()
+				if not lu_tokens(s:,src: row.name,edit tokens:): return false
+				if not lu_aliases(s:,t: tokens,edit names:): return false
+				i+=1
+			again=names.len!=before
+		var k=first
+		while k<f:
+			let row=files[k]
+			tokens.clear()
+			if not lu_tokens(s:,src: row.name,edit tokens:): return false
+			if not lu_declared(s:,file: row.file,t: tokens,names:,edit sites: local,edit modules:): return false
+			k+=1
+		first=f+%1
+		names.clear()
+	let limit_j_local=local.len
+	for j in 0..<limit_j_local:
+		let site=local[j]
+		if not lu_test_module(s:,path: site.file,modules:):
+			if not sites.push(site): return false
+	return true

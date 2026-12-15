@@ -1,0 +1,55 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "command": "bash oracle/run.sh",
+      "native64": {
+        "approved": 529,
+        "residual": 35
+      },
+      "wasm32": {
+        "approved": 529,
+        "residual": 35
+      }
+    },
+    "2": {
+      "replay": {
+        "command": "bash oracle/run.sh",
+        "three_arm_passed": 35,
+        "wasm_passed": 33,
+        "vectors": 108,
+        "differential": [
+          "1280 draws, 128 clones and 3456 digest comparisons passed",
+          "1000 UUID comparisons and short-buffer retries passed"
+        ]
+      },
+      "command": "bash oracle/mutate.sh",
+      "mutations_refused": 8
+    },
+    "3": {
+      "command": "bash oracle/integrate.sh",
+      "crate": "exact-data-crypto",
+      "crate_passed": 4,
+      "dependent": "exact-js-ibex",
+      "dependent_passed": 165,
+      "ignored": 1
+    }
+  },
+  "reference": {
+    "command": "bash oracle/reference.sh",
+    "passed": 10,
+    "ignored": 0
+  },
+  "replay": {
+    "command": "bash oracle/run.sh",
+    "three_arm_passed": 35,
+    "wasm_passed": 33,
+    "vectors": 108,
+    "differential": [
+      "1280 draws, 128 clones and 3456 digest comparisons passed",
+      "1000 UUID comparisons and short-buffer retries passed"
+    ]
+  }
+}

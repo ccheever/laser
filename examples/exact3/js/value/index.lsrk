@@ -1,9 +1,5 @@
 // A token addresses a machine-sized array. Keep the full result separate
 // from success because even the largest representable index is legal.
-record JvIndex:
-	value: u64
-	ok: bool
-
 const JV_SIZE: usize=~0
 
 @export_abi

@@ -1,0 +1,108 @@
+fn loc_expect(op: u32, raw: Slice[u8], key: Slice[u8], want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 1024]=fixed_new()
+  let p=loc_run(edit a: mem.as_mut_slice(), op: op, raw: raw, key: key, config: b"")
+  return p!=0 and mem[1]==0 and mem[2]==0 and loc_is(a: mem.as_slice(), s: p, b: want)
+
+pub fn test_loc_search() -> bool:
+  facets no_gc, fuel
+  if not loc_expect(op: 10, raw: b"/doc#tab?sort=recent", key: b"sort", want: b""): return false
+  if not loc_expect(op: 10, raw: b"/doc?sort=asc#tab?sort=recent", key: b"sort", want: b"asc"): return false
+  if not loc_expect(op: 10, raw: b"/doc?sort=asc#tab?other=1", key: b"other", want: b""): return false
+  if not loc_expect(op: 10, raw: b"/doc?#tab?sort=recent", key: b"sort", want: b""): return false
+  if not loc_expect(op: 10, raw: b"/doc?#sort=recent", key: b"sort", want: b""): return false
+  return loc_expect(op: 10, raw: b"/doc?a=1&b=hello+world#sec?c=3", key: b"b", want: b"hello world")
+
+pub fn test_loc_schemes() -> bool:
+  facets no_gc, fuel
+  if not loc_expect(op: 3, raw: b"myapp:/posts/42", key: b"", want: b"/posts/42"): return false
+  if not loc_expect(op: 3, raw: b"myapp:///posts/42", key: b"", want: b"/posts/42"): return false
+  if not loc_expect(op: 3, raw: b"myapp://posts/42", key: b"", want: b"/posts/42"): return false
+  if not loc_expect(op: 3, raw: b"file:///tmp/x", key: b"", want: b"/tmp/x"): return false
+  return loc_expect(op: 3, raw: b"myapp:/posts/42?a=1#h", key: b"", want: b"/posts/42?a=1#h")
+
+fn loc_table_case(config: Slice[u8], code: u32, detail: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 4096]=fixed_new()
+  let p=loc_run(edit a: mem.as_mut_slice(), op: 11, raw: b"", key: b"", config: config)
+  return mem[1]==0 and mem[2]==code and loc_is(a: mem.as_slice(), s: mem[3], b: detail)
+
+pub fn test_loc_duplicate_root() -> bool:
+  facets no_gc, fuel
+  if not loc_table_case(config: b"root|/||M\nother|/||M", code: 1, detail: b"other"): return false
+  return loc_table_case(config: b"root|/||M", code: 0, detail: b"")
+
+pub fn test_loc_overlap() -> bool:
+  facets no_gc, fuel
+  if not loc_table_case(config: b"one|/fixed/:id|id:0:1|M\ntwo|/:id/fixed|id:0:1|M", code: 1, detail: b"two"): return false
+  return loc_table_case(config: b"two|/:id/fixed|id:0:1|M\none|/fixed/:id|id:0:1|M", code: 1, detail: b"one")
+
+fn loc_case(config: Slice[u8], op: u32, raw: Slice[u8], code: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 8192]=fixed_new()
+  let p=loc_run(edit a: mem.as_mut_slice(), op: op, raw: raw, key: b"", config: config)
+  if mem[1]!=0 or mem[2]!=code: return false
+  if code!=0: return mem[4]!=0
+  return p!=0 and loc_is(a: mem.as_slice(), s: p, b: want)
+
+pub fn test_loc_root() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_ROOT, op: 13, raw: b"/", code: 0, want: b"/"): return false
+  if not loc_case(config: LOC_ROOT, op: 13, raw: b"/?", code: 0, want: b"/"): return false
+  if not loc_case(config: LOC_ROOT, op: 13, raw: b"/notes/1", code: 0, want: b"/notes/1"): return false
+  if not loc_case(config: LOC_ROOT, op: 13, raw: b"/notes/%31", code: 0, want: b"/notes/1"): return false
+  if not loc_case(config: LOC_ROOT, op: 13, raw: b"/notes/%c3%a9", code: 0, want: b"/notes/%C3%A9"): return false
+  if not loc_case(config: LOC_ROOT, op: 13, raw: b"/?q=1", code: 6, want: b""): return false
+  return true
+
+pub fn test_loc_lowercase() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: b"root|/|q|M", op: 13, raw: b"/?q=%c3%a9+", code: 0, want: b"/?q=%C3%A9%2B"): return false
+  return true
+
+pub fn test_loc_safe() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_NOTES, op: 13, raw: b"/notes/9007199254740991?offset=-9007199254740991", code: 0, want: b"/notes/9007199254740991?offset=-9007199254740991"): return false
+  if not loc_case(config: LOC_NOTES, op: 13, raw: b"/notes/9007199254740992", code: 9, want: b""): return false
+  if not loc_case(config: LOC_NOTES, op: 13, raw: b"/notes/1?offset=-9007199254740992", code: 9, want: b""): return false
+  if not loc_case(config: LOC_NOTES, op: 13, raw: b"/notes/7#sec", code: 2, want: b""): return false
+  return true
+
+pub fn test_loc_fragment() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_NOTES, op: 14, raw: b"/notes/7# section ", code: 0, want: b"/notes/7#%20section"): return false
+  if not loc_case(config: LOC_NOTES, op: 14, raw: b"/notes/7#section 1", code: 0, want: b"/notes/7#section%201"): return false
+  if not loc_case(config: LOC_NOTES, op: 14, raw: b"/notes/7#section%202", code: 0, want: b"/notes/7#section%202"): return false
+  if not loc_case(config: LOC_NOTES, op: 14, raw: b"/notes/7#", code: 0, want: b"/notes/7"): return false
+  return true
+
+pub fn test_loc_canonical() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_PRODUCT, op: 13, raw: b"/products/00042?variant=0003", code: 0, want: b"/products/42?variant=3"): return false
+  if not loc_case(config: LOC_PRODUCT, op: 13, raw: b"/%70roducts/%34%32?%76ariant=3", code: 0, want: b"/products/42?variant=3"): return false
+  if not loc_case(config: LOC_PRODUCT, op: 13, raw: b"/products/42?_context=%2fshop", code: 0, want: b"/products/42"): return false
+  if not loc_case(config: LOC_PRODUCT, op: 13, raw: b"/products/42?", code: 0, want: b"/products/42"): return false
+  if not loc_case(config: LOC_PRODUCT, op: 13, raw: b"/products/42?variant=3&_context=%2Fsearch%3Fq%3Da%2Bb", code: 0, want: b"/products/42?_context=%2Fsearch%3Fq%3Da%252Bb&variant=3"): return false
+  return true
+
+pub fn test_loc_outlet() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/a?_outlet.secondary=%2Fdocuments%2Fb", code: 0, want: b"/documents/a?_outlet.secondary=%2Fdocuments%2Fb"): return false
+  if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/.", code: 9, want: b""): return false
+  if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/..", code: 9, want: b""): return false
+  if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/a%2Fb", code: 9, want: b""): return false
+  if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/a%5Cb", code: 9, want: b""): return false
+  if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/a?preview=1", code: 9, want: b""): return false
+  return true
+
+pub fn test_loc_restore() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_DESIGN, op: 18, raw: b"/documents/a", code: 0, want: b"/documents/a"): return false
+  if not loc_case(config: LOC_DESIGN, op: 18, raw: b"/documents/a?_outlet.secondary=%2Fdocuments%2Fb", code: 0, want: b"/documents/a?_outlet.secondary=%2Fdocuments%2Fb"): return false
+  if not loc_case(config: LOC_DESIGN, op: 18, raw: b"/documents/a#hello%20world", code: 0, want: b"/documents/a#hello%20world"): return false
+  return true
+
+pub fn test_loc_restore_safe() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_NOTES, op: 18, raw: b"/notes/9007199254740991?offset=-9007199254740991", code: 0, want: b"/notes/9007199254740991?offset=-9007199254740991"): return false
+  return true

@@ -1,0 +1,86 @@
+{
+  "crate": "exact-num",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser_sha256": "d1f7531fa7983c678dc83e965418406ddb4816208a1acc9e0f728311c8d4d35b",
+  "library_sha256": "94de94878e1ceff23e770c18a66b81a83b93cd72ed57541d84948c25008309e7",
+  "command": "./check.sh",
+  "rung": 3,
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/join.sh",
+        "bash oracle/build.sh",
+        "laser verify num.lsrk --target={native64,wasm32} --lean --json",
+        "laser build num.lsrk --target={native64,wasm32} --lean --release"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 321,
+          "total": 501,
+          "residual": 180
+        },
+        "wasm32": {
+          "approved": 321,
+          "total": 501,
+          "residual": 180
+        }
+      },
+      "wasm_bytes": 37699
+    },
+    "2": {
+      "commands": [
+        "bash oracle/stock.sh",
+        "bash oracle/harvest.sh",
+        "laser test literals.lsrk --target=native64 --json",
+        "python3 oracle/batches.py",
+        "python3 oracle/mutate.py",
+        "bash oracle/build.sh",
+        "bash oracle/build.sh --force-all-checks"
+      ],
+      "rust_tests": 17,
+      "three_arm_binary": {
+        "shards": 108,
+        "vectors": 1837619,
+        "groups": 5973,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "sha256": "dd3f8c4a9ab3ba34473780c9b628853da872c07ed848e61b6d899da7bb1640b6"
+      },
+      "three_arm_literal_vectors": 84,
+      "literal_sha256": "41784bf89d3ebbbfbc1533f3aef3a44e39ca6592533e3b8de1b6fba1fdf267cf",
+      "direct_tests": 24,
+      "mutations_refused": 36,
+      "native_and_wasm_vectors_each_normal_and_forced": 1837619,
+      "forced_checks_emitted": 343,
+      "native_additional": {
+        "css_tuples": 20000,
+        "basis_points": 20000,
+        "dates": 801005,
+        "names": 19,
+        "debug": 80,
+        "template_writes": 30000,
+        "utf8": 131072
+      },
+      "wasm_node_strings": 20000
+    },
+    "3": {
+      "commands": [
+        "bash oracle/integrate.sh",
+        "cargo test --offline --locked --release -j 1 -p exact-num -p exact-color -- --test-threads=1"
+      ],
+      "adapter": "oracle/adapter",
+      "tests_passed": {
+        "exact-num": 17,
+        "exact-color": 22
+      },
+      "failed": 0,
+      "ignored": 0
+    }
+  }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "web-vectors"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+[dependencies]
+exact-store-web = {path = "../../../../../../rust/store/web"}
+exact-store-api = {path = "../../../../../../rust/store/api"}
+exact-store-files = {path = "../../../../../../rust/store/files"}
+[[bin]]
+name = "web-vectors"
+path = "main.rs"
+[[bin]]
+name = "web-bench"
+path = "bench.rs"
+[features]
+monitor = ["exact-store-web/observe"]

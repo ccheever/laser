@@ -1,5 +1,5 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-js/admit/src/analysis.rs,574,partial,words.lsrk analysis.lsrk analysis_test.lsrk,test_ja_keys_and_targets,Helpers in K. Full admission oracle pending
-js/admit/src/lex.rs,934,partial,unicode.lsrk text.lsrk words.lsrk tokens.lsrk number.lsrk lex.lsrk,oracle/lexer.sh,Token streams and error spans matched. Full Finding diagnostics pending
-js/admit/src/lib.rs,934,partial,report.lsrk,oracle/thin.sh,Rust still owns admission and rewrite
-js/admit/tests/matrix.rs,508,partial,predicates.lsrk,oracle/thin.sh,Only strict versus rewritten predicate assertion
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/admit/src/analysis.rs,574,src,complete,3,records.lsrk words.lsrk analysis.lsrk,Full report comparison
+js/admit/src/lex.rs,934,src,complete,3,records.lsrk unicode.lsrk text.lsrk words.lsrk tokens.lsrk number.lsrk lex.lsrk output.lsrk,Token streams and diagnostics
+js/admit/src/lib.rs,934,src,complete,3,records.lsrk report.lsrk output.lsrk context.lsrk policy.lsrk lib.lsrk,Admission and rewrite
+js/admit/tests/matrix.rs,508,test,complete,3,matrix.lsrk matrix_helpers.lsrk,Restated before rule revision

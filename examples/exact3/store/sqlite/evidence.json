@@ -1,0 +1,59 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "cargo run --offline --locked --release -p exact-store-sqlite --example vectors",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER verify store.lsrk --lean --target=native64 --json",
+    "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
+    "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
+    "ar rcs libstore.a store.o",
+    "cargo test --offline --locked --release -p exact-store-sqlite",
+    "cargo test --offline --locked --release -p exact-store-file-host --test conformance"
+  ],
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 126,
+    "mutations": [
+      "boundary",
+      "empty",
+      "header CRC",
+      "selector CRC",
+      "incarnation",
+      "canonical log",
+      "slot count",
+      "sibling",
+      "selector end"
+    ]
+  },
+  "rung1": {
+    "native64": {
+      "approved": 135,
+      "residual": 93
+    }
+  },
+  "integration": {
+    "own": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "dependent": {
+      "passed": 12,
+      "ignored": 1
+    }
+  }
+}

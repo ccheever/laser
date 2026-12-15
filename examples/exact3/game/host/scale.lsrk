@@ -7,11 +7,6 @@ const GH_HAPTIC_NOTIFY_SUCCESS: u8=4
 const GH_HAPTIC_NOTIFY_WARNING: u8=5
 const GH_HAPTIC_NOTIFY_ERROR: u8=6
 
-record GhWorldHaptic:
-	kind: u8
-	intensity: f32
-	sharpness: f32
-
 @export_abi
 pub fn gh_pressure_max_hz(memory, thermal, ceiling: u32) -> u32:
 	facets no_gc
@@ -20,16 +15,14 @@ pub fn gh_pressure_max_hz(memory, thermal, ceiling: u32) -> u32:
 	return ceiling
 
 // The caller opens the requested set. Only retry if this says to.
-record GhOpen:
-	request: u32
-	retry: bool
-
-fn gh_negotiate_capabilities(required, optional: u32) -> GhOpen:
+@export_abi
+pub fn gh_negotiate_capabilities(required, optional: u32) -> GhOpen:
 	facets no_gc
 	let request=required|optional
 	return GhOpen(request:, retry: request!=required)
 
-fn gh_open_result(plan: GhOpen, required: u32, success: bool) -> GhOpen:
+@export_abi
+pub fn gh_open_result(plan: GhOpen, required: u32, success: bool) -> GhOpen:
 	facets no_gc
 	if success or not plan.retry: return GhOpen(request: plan.request, retry: false)
 	return GhOpen(request: required, retry: true)
@@ -63,11 +56,8 @@ pub fn gh_from_thermal(level: u32) -> u32:
 	if level>=3: return 0
 	return 4-level
 
-record GhScaled:
-	facts: GhView
-	size: GhPixels
-
-fn gh_scale_view_facts(tier: u32, v: GhView) -> GhScaled:
+@export_abi
+pub fn gh_scale_view_facts(tier: u32, v: GhView) -> GhScaled:
 	facets no_gc
 	let surface=gh_pixels(v:)
 	let full=GhScaled(facts: v, size: surface)

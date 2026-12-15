@@ -1,0 +1,43 @@
+// Inputs and expected answers are emitted by the Rust oracle before K
+// compilation. No parsing with the codec under test for fixture framing.
+fn plan_replay_entry(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<blob.len:
+		let n=blob.read_u32_le(i)
+		i+=4
+		let tail=blob.tail(i)
+		let text=tail.take(n)
+		i+=n
+		if plan_entry_identifier(text)!=(blob[i]!=0): return false
+		i+=1
+	return i==blob.len
+
+fn plan_replay_read(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var trace: FixedArray[u64, 15]=fixed_new()
+	var i: u32=0
+	while i<blob.len:
+		let size=blob.read_u32_le(i)
+		let saved=blob.read_u32_le(i+4)
+		let op=blob.read_u32_le(i+8)
+		let arg=blob.read_u32_le(i+12)
+		let sticky=blob.read_u32_le(i+16)!=0
+		i+=20
+		let tail=blob.tail(i)
+		let data=tail.take(saved)
+		i+=saved
+		if saved==size:
+			if not plan_probe_read(data:, op:, n: arg, sticky:, edit trace: trace.as_mut_slice()): return false
+			for j in 0..<15:
+				if trace[j]!=blob.read_u64_le(i+j*8): return false
+		else:
+			// The zero padding in the three 64 MiB inputs is implicit
+			// here. Full buffers run in the native and Wasm ABI replays.
+			let n=data.read_u32_le(0)
+			let valid=plan_count_fits(n:, remaining: size-4)
+			if valid!=(blob.read_u64_le(i+32)==0): return false
+			if valid and as_u64(n)!=blob.read_u64_le(i+16): return false
+			if not valid and as_u64(n)!=blob.read_u64_le(i+40): return false
+		i+=120
+	return i==blob.len

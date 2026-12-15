@@ -87,6 +87,7 @@ name = "sv-oracle"
 version = "0.1.0"
 dependencies = [
  "exact-session-verify-api",
+ "serde",
  "serde_json",
 ]
 
