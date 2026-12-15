@@ -1,6 +1,6 @@
 // Compiled as the test module of a scratch copy of the stock binary.
 // Local names instrument calls from the unchanged, included test bodies.
-include!(concat!(env!("LANE_ROOT"), "/rust/filesystem/src/tests.rs"));
+include!(concat!(env!("RUST_TREE"), "/filesystem/src/tests.rs"));
 
 fn snapshot(root: &std::path::Path) -> Value {
     fn walk(base: &Path, dir: &Path, map: &mut serde_json::Map<String, Value>) {

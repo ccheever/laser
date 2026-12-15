@@ -1,6 +1,6 @@
 // The caller holds all supplied descriptors and loans for the entire
 // synchronous call. Only K requests creation, transfer and release.
-include!(concat!(env!("LANE_ROOT"), "/scratch/build/fs.rs"));
+include!(concat!(env!("TMPDIR"), "/build/fs.rs"));
 #[link(name = "kfilesystem", kind = "static")]
 unsafe extern "C" {}
 
