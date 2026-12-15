@@ -168,16 +168,53 @@ def differential():
     return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
 
 
+# Only the test build changes a successful ABI return. The public
+# operation must observe the altered status, output bytes or state.
+changes = {
+    'doc_saf': 'out_ret = 2;',
+    'doc_write': 'out_ret = 9;',
+    'doc_open': 'out_ret = 2;',
+    'doc_count': 'out_ret += 1;',
+    'doc_get': 'out_ret = 0;',
+    'doc_keep': 'out_ret = 3 << 32;',
+    'doc_boundary': 'out_ret = false;',
+    'doc_header': 'out_ret = 0;',
+    'doc_read': 'out_ret = 0;',
+}
+
+
 def watch(bindings):
-    # Record only successful ABI returns in this scratch test build.
     result=[]
+    patched=set()
     for line in bindings.splitlines(True):
         if line.startswith('pub fn '):
             entry=line.split('(')[0].split()[-1]
         result.append(line)
-        if line.strip()=='LaserError::from_status(st)?;':
-            result.append(f'    #[cfg(test)] crate::calls::hit("{entry}");\n')
+        if line.strip()=='LaserError::from_status(st)?;' and entry in changes:
+            patched.add(entry)
+            result.append(f'    #[cfg(test)] if crate::calls::hit("{entry}") '
+                          f'{{ {changes[entry]} }}\n')
+    assert patched==set(changes)
     return ''.join(result)
+
+
+def discarded_answer(original, bindings, info):
+    # In a separate scratch build, leave the reference answer intact
+    # after calling the binding with the probe's arguments. A missing
+    # call, compile error or unrelated panic cannot satisfy this control.
+    case='calls::saf'
+    text=original.read_text().replace('#![forbid(unsafe_code)]', '')
+    start=text.index('{',text.index('pub fn validate_android_saf_uri('))+1
+    ignored='let _ = k::doc_saf(uri.as_bytes()).unwrap();'
+    seeded=text[:start]+'\n    '+ignored+text[start:]+'\n#[cfg(test)] mod k;\n'
+    original.write_text(seeded)
+    bindings.write_text(watch((d/'port.rs').read_text()))
+    cmd=['cargo','test','--offline','--locked','--lib','-p',name,'--','--exact',case]
+    commands.append('(cd $WORK && '+shlex.join(cmd)+')')
+    p=subprocess.run(cmd,cwd=work,capture_output=True,text=True)
+    assert (p.returncode==101 and f'test {case} ... FAILED' in p.stdout
+            and 'ignored K result doc_saf' in p.stdout), p.stderr[-2000:]+p.stdout
+    info['discard_refused']=dict(test=case,sha256=sha(seeded))
 
 
 def integrate():
@@ -210,11 +247,12 @@ def integrate():
         failed=sorted(re.findall(r'test (calls::\S+) \.\.\. FAILED',p.stdout))
         assert p.returncode==101 and len(failed)==p.stdout.count('missing K call')>0, p.stderr[-2000:]+p.stdout
         info['rust_bypass_refused']=failed
+        link.write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}\n')
+        os.environ['PORT_DIR'] = str(d)
+        discarded_answer(original,k,info)
         shutil.copyfile(oracle/'adapter/lib.rs',original)
         shutil.copyfile(d/'port.rs',k)
         assert (source/'tests.rs').read_bytes()==tests
-        link.write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}\n')
-        os.environ['PORT_DIR'] = str(d)
         for key,pkg in [('crate',name),('dependent','exact-module-registry')]:
             result=cargo('test','--lib','-p',pkg)
             print(result,flush=True)
@@ -239,7 +277,9 @@ def integrate():
         result=cargo(*args)
         passed=sorted(re.findall(r'test (calls::\S+) \.\.\. ok',result))
         assert failed==passed, result
-        print('Rust bypasses refused and K calls observed',len(passed),flush=True)
+        print('Rust bypasses refused and changed K answers observed',len(passed),flush=True)
+        info['result_dependencies']=passed
+        info['instrumented_sha256']=sha(k.read_text())
         info['k_calls']=passed
     finally:
         (source/'calls.rs').unlink(missing_ok=True)
