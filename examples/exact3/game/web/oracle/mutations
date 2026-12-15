@@ -147,3 +147,7 @@ prefix priority|length>65506|length>=65506
 extent widths|extra>4294967295-length|extra>=4294967295-length
 reader reader|if not failed|if failed
 turn widths|ticks>4294967295|ticks>=4294967295
+walk walk_one_left|x>0|x>1
+quote invalid_adoption_text|if not gd_utf8(text)|if false
+time signed_zero_clock|now>0.0 and now<|now<
+receipt invalid_receipt_mode|or mode>2|or mode>3
