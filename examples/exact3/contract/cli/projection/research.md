@@ -148,6 +148,9 @@ of already packed inputs from conversion on each call.
 | Login, prepared | 1.725 | 0.619–3.564 | 0.901 | 2,646 / 1,331 |
 | Badge, prepared | 0.962 | 0.928–0.996 | 1.002 | 2,706 / 5,254 |
 
+The [full run](evidence.json) yielded integrated medians of 3.258 for
+login and 1.613 for Badge. The prepared Badge comparison in that run
+had a median of 0.966 and a central range of 0.702–1.017.
 The prepared Badge result excludes conversion. The adapter still needs
 the input copied and packed on both integrated paths. The control
 spread for the second Rust run was 0.856–2.757 on integrated Badge
@@ -187,8 +190,15 @@ No adoption or independent review is claimed.
 The adapter run of tests/it attempted 1,413 cases before and including
 the small-stack abort. The continuation attempted the other 515.
 The sets were disjoint and their union matched the 1,928 names from
-Cargo's list. The 41 declaration tests also ran separately. Do not add
-that focused count to the full total. The compiled-components target
+Cargo's list. Both runs have the same inventory. A follow-up check on
+the two logs also refused a copy missing the expected-panic case. The
+driver now enforces this check when it resumes an aborted binary.
+The 41 declaration tests also passed in two focused runs. The
+[combined binary](oracle/joint.json) linked laser_cs_lex, laser_cs_scan_raw
+and both K JSON writers. Its build passed Lean with 1,897 of 3,291
+sites approved. The five separate limits tests passed on all three
+builds, including two dependency tests shared with the replay.
+Do not add focused counts to the full total. The compiled-components target
 passed 32. On 74 plans the native harness tried 726 node/use pairs and
 read 247 mounted test ID results. It compared 445 known values and 52
 unknown results on the bindings.
@@ -206,7 +216,7 @@ An early combined Rust run also emitted E0463 for contract_lower and
 exact_plan_kernel_helpers during doctests. The final driver serializes
 Cargo invocations. The separate Notes cost control printed
 `33969710 instructions exceed 33762858`. The full adapter run printed
-`35386390 instructions exceed 33762858`. Preserve the threshold and
+`34897241 instructions exceed 33762858`. Preserve the threshold and
 the unmodified tests.
 
 The complete adapter and control runs each recorded 2,274 passes,
@@ -214,7 +224,7 @@ The complete adapter and control runs each recorded 2,274 passes,
 `stack_depth::deep_whens_fit_a_small_stack`. The ordered failure lists
 match, including 34 failures after resumption. Six targets fail on
 both trees. compile_cost exceeds the Notes limit (the final unmodified
-control measured 35,221,488 instructions), it aborts on a small stack,
+control measured 34,810,489 instructions), it aborts on a small stack,
 llp1248_wave1 reports a syntax error in the Shop module, pages reports
 a wire hash mismatch, ported reports plan and omission differences,
 and vnext reports style refusals and formatting drift. The final
@@ -222,14 +232,14 @@ doctests completed on both sides. Full logs live under the scratch
 directory named in the README. The evidence includes both commands
 and the names of failing tests. Equal failure sets do not meet rung 3.
 
-The repository check twice printed `LLP references and metadata:
+The latest repository check printed `LLP references and metadata:
 spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
 Running each component separately passed all seven budget categories,
-22 cap tests, issue formatting and reference validation (310 docs,
-2,089 references, zero errors or unchecked references).
+22 cap tests, issue formatting and reference validation (328 docs,
+2,169 references, zero errors or unchecked references).
 
 The unmodified direct dependent exact-agent-mcp passed all 19 tests.
 The separate full check retains the failing exits for both contract
-runs, their continuations and the full engine build. The full check and the later bench run used
-the same production K sources and committed corpus. No shared source
+runs, their continuations and the full engine build. The full check
+and bench used the same production K sources and committed corpus. No shared source
 or reference test changed.

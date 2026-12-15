@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "2": {
@@ -37,6 +37,51 @@
       "harvest": {
         "command": "./harvest",
         "cwd": "$WORK",
+        "exit": 0
+      },
+      "decl_stage": {
+        "command": "env TMPDIR=$WORK python3 $GROUP/vendor/syntax/oracle/adapter/install.py",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_build": {
+        "command": "$LASER build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_bindings": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps --crate-type=rlib --crate-name syntax_ffi abi/syntax.rs -Lnative=. -lstatic=syntax",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_parser": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps --crate-type=rlib --crate-name syntax_k work/contract/syntax/src/lib.rs --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/3ea0b9c7b84f5ff4/out/libexact_motion-3ea0b9c7b84f5ff4.rlib --extern syntax_ffi=libsyntax_ffi.rlib",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_link": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps decl.rs -Ldependency=. --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/ba9de15f01d7dff6/out/libcontract_syntax-ba9de15f01d7dff6.rlib --extern syntax_k=libsyntax_k.rlib",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_compare": {
+        "command": "./decl",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_test": {
+        "command": "$LASER test cases.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_wasm_build": {
+        "command": "$LASER build verify.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-export laser_cli_check_decl -o verify.wasm --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_wasm": {
+        "command": "node decl.js",
+        "cwd": "$WORK/decl",
         "exit": 0
       },
       "compile_quote": {
@@ -85,10 +130,51 @@
         "cwd": "$WORK",
         "exit": 0
       },
+      "mounts": {
+        "command": "./harvest mounts",
+        "cwd": "$WORK",
+        "exit": 0
+      },
       "timing": {
         "command": "./harvest bench",
         "cwd": "$WORK",
         "exit": 0
+      },
+      "skip_bindings": {
+        "command": "rustc --edition=2024 -Cpanic=abort -O --crate-type=rlib projection.rs -Lnative=. -lstatic=projection",
+        "cwd": "$WORK/skip",
+        "exit": 0
+      },
+      "skip_link": {
+        "command": "rustc --edition=2024 -Cpanic=abort -O harvest.rs -Ldependency=deps --extern projection=libprojection.rlib --extern reference=$CARGO_TARGET_DIR/release/libcontract.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/ba9de15f01d7dff6/out/libcontract_syntax-ba9de15f01d7dff6.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/7ac9acf5881e5223/out/libexact_plan-7ac9acf5881e5223.rlib",
+        "cwd": "$WORK/skip",
+        "exit": 0
+      },
+      "skip_control": {
+        "command": "./harvest",
+        "cwd": "$WORK/skip",
+        "exit": 0
+      },
+      "native_bypass": {
+        "command": "SKIP_ENTRY=<name> ./harvest [generated for quote]",
+        "refused": [
+          "cli_projection_quote",
+          "cli_tests_json",
+          "cli_authored_json",
+          "cli_use_views_new",
+          "cli_use_views_resolve",
+          "cli_use_views_nodes",
+          "cli_resolved_node_arms",
+          "cli_resolved_node_use_source",
+          "cli_resolved_node_bindings",
+          "cli_resolved_node_id_binding",
+          "cli_resolved_node_caller_frames",
+          "cli_resolved_node_argument",
+          "cli_resolved_node_argument_alias_in",
+          "cli_resolved_node_argument_alias",
+          "cli_resolved_node_literal_value",
+          "cli_resolved_node_test_id"
+        ]
       },
       "mutations": {
         "command": "python3 oracle/audit.py alias debug debug_layouts evaluator layouts quote resolved_use tests_json",
@@ -147,7 +233,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -- --test-threads=1",
         "cwd": "$WORK/workspace",
         "exit": 101,
-        "failure": "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35386390 instructions exceed 33762858; reduce compile work\"\nerror: test failed, to rerun pass `-p contract --test compile_cost`\nthread '<unknown>' (1024442808) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`"
+        "failure": "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34897241 instructions exceed 33762858; reduce compile work\"\nerror: test failed, to rerun pass `-p contract --test compile_cost`\nthread '<unknown>' (1028525208) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`"
       },
       "contract-list": {
         "command": "cargo test --offline --locked -p contract --test it -- --list",
@@ -164,7 +250,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -- --test-threads=1",
         "cwd": "$RUST_TREE",
         "exit": 101,
-        "failure": "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35221488 instructions exceed 33762858; reduce compile work\"\nerror: test failed, to rerun pass `-p contract --test compile_cost`\nthread '<unknown>' (1024859472) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`"
+        "failure": "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34810489 instructions exceed 33762858; reduce compile work\"\nerror: test failed, to rerun pass `-p contract --test compile_cost`\nthread '<unknown>' (1029304144) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`"
       },
       "control-list": {
         "command": "cargo test --offline --locked -p contract --test it -- --list",
@@ -192,6 +278,7 @@
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": "006",
+  "joined_declarations": 204,
   "lean": {
     "ok": true,
     "language": "k",
@@ -203,10 +290,10 @@
     "cache_hits": 5,
     "opt": "-O3",
     "verification_mode": "lean4",
-    "elapsed_ms": 2727.875,
+    "elapsed_ms": 2445.895,
     "checks_elided": 712,
     "checks_emitted": 1038,
-    "cache_bytes": 349316969,
+    "cache_bytes": 355335120,
     "lean_approved": 1430,
     "lean_total": 2518
   },
@@ -217,10 +304,53 @@
   "plans_vectors": 74,
   "aliases_vectors": 11,
   "accepted": 59,
+  "declarations_replay": {
+    "native": {
+      "lean_total": 1156,
+      "lean_approved": 668,
+      "lsri_hash": "ad4e4556f409b803a7c3495360aa28da292d3d4b90fbe0e7cc9d403bbedb9966"
+    },
+    "inputs": 173,
+    "refused": 114,
+    "generated": 1000000,
+    "errors": 736083,
+    "replay": {
+      "ok": true,
+      "passed": 173,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 5428.638
+    },
+    "wasm_build": {
+      "ok": true,
+      "target": "wasm32",
+      "module": "verify",
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "checks_elided": 350,
+      "checks_emitted": 505,
+      "wasm_bytes": 79408,
+      "out": "verify.wasm",
+      "elapsed_ms": 6291.731,
+      "lean_approved": 683,
+      "lean_total": 1198
+    },
+    "wasm": {
+      "checked": 173,
+      "corruptions_rejected": 173
+    }
+  },
   "quote_vectors": 46,
   "replay": {
     "ok": true,
-    "passed": 208,
+    "passed": 209,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -230,7 +360,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 13866.282
+    "elapsed_ms": 15411.97
   },
   "wasm_build": {
     "ok": true,
@@ -242,7 +372,7 @@
     "checks_emitted": 1038,
     "wasm_bytes": 85562,
     "out": "projection.wasm",
-    "elapsed_ms": 2074.039,
+    "elapsed_ms": 6306.659,
     "lean_approved": 1430,
     "lean_total": 2518
   },
@@ -255,72 +385,144 @@
     "invalid_utf8": 124944,
     "unknown": 351948
   },
+  "mounts": {
+    "seed": "bb7b5482",
+    "cases": 1000000,
+    "aliases": 173628
+  },
   "samples": [
+    "limits 34 matched",
+    "2646 1331 2646 prepared_login requested_bytes",
+    "3079291 2831667 2113417 prepared_login ns_per_512",
+    "693250 1192917 1435709 prepared_login ns_per_512",
+    "669167 1177959 688666 prepared_login ns_per_512",
+    "679666 1177125 695042 prepared_login ns_per_512",
+    "682042 2379834 3711584 prepared_login ns_per_512",
+    "658000 1106791 1225167 prepared_login ns_per_512",
+    "1837334 1872292 1597292 prepared_login ns_per_512",
+    "676500 1476250 654875 prepared_login ns_per_512",
+    "673792 1104958 677583 prepared_login ns_per_512",
+    "673209 1102166 678042 prepared_login ns_per_512",
+    "668875 1096833 665709 prepared_login ns_per_512",
+    "669875 1090083 662042 prepared_login ns_per_512",
+    "660250 1096083 678375 prepared_login ns_per_512",
+    "675834 1086750 663542 prepared_login ns_per_512",
+    "608125 1076167 611625 prepared_login ns_per_512",
+    "613500 1080417 603542 prepared_login ns_per_512",
+    "617083 1085584 623000 prepared_login ns_per_512",
+    "623917 1089625 616500 prepared_login ns_per_512",
+    "621792 1157125 1706792 prepared_login ns_per_512",
+    "611667 1096000 613583 prepared_login ns_per_512",
+    "2706 5254 2706 prepared_badge requested_bytes",
+    "660542 463375 1934542 prepared_badge ns_per_512",
+    "406000 355000 353125 prepared_badge ns_per_512",
+    "663000 529209 357333 prepared_badge ns_per_512",
+    "362625 347000 354292 prepared_badge ns_per_512",
+    "354375 350792 353250 prepared_badge ns_per_512",
+    "348959 348041 344334 prepared_badge ns_per_512",
+    "338625 328125 332833 prepared_badge ns_per_512",
+    "332541 321250 334208 prepared_badge ns_per_512",
+    "335750 336959 319167 prepared_badge ns_per_512",
+    "316375 324291 317375 prepared_badge ns_per_512",
+    "317041 321334 316958 prepared_badge ns_per_512",
+    "320541 325875 316708 prepared_badge ns_per_512",
+    "317709 313875 316417 prepared_badge ns_per_512",
+    "326875 312167 317000 prepared_badge ns_per_512",
+    "320500 335125 319333 prepared_badge ns_per_512",
+    "315667 264583 423042 prepared_badge ns_per_512",
+    "731708 524166 321583 prepared_badge ns_per_512",
+    "755250 326000 313625 prepared_badge ns_per_512",
+    "564833 545667 313792 prepared_badge ns_per_512",
+    "540542 342916 338708 prepared_badge ns_per_512",
     "2646 11239 2646 login requested_bytes",
-    "630500 2573875 1281125 login ns_per_512",
-    "669416 1828500 542875 login ns_per_512",
-    "669791 1884833 660500 login ns_per_512",
-    "612666 1784708 627292 login ns_per_512",
-    "546459 1647000 510833 login ns_per_512",
-    "508375 1482917 503291 login ns_per_512",
-    "507417 1468458 498125 login ns_per_512",
-    "508959 1508750 502500 login ns_per_512",
-    "499083 1487042 502041 login ns_per_512",
-    "496708 1456500 501917 login ns_per_512",
-    "497291 1429625 490583 login ns_per_512",
-    "504083 1445125 494041 login ns_per_512",
-    "497583 1518208 494375 login ns_per_512",
-    "509084 1457459 489250 login ns_per_512",
-    "483208 1423792 480417 login ns_per_512",
-    "475458 1422708 477000 login ns_per_512",
-    "555042 1490083 501875 login ns_per_512",
-    "493666 1386292 507166 login ns_per_512",
-    "537625 1511500 487666 login ns_per_512",
-    "493833 1397291 498667 login ns_per_512",
+    "600250 1788333 616208 login ns_per_512",
+    "1016833 1786292 628750 login ns_per_512",
+    "1067166 2216917 1157125 login ns_per_512",
+    "2077541 3475125 1037917 login ns_per_512",
+    "713042 3129541 1382250 login ns_per_512",
+    "1000667 4612541 639708 login ns_per_512",
+    "722792 2411959 678334 login ns_per_512",
+    "638250 2438791 869333 login ns_per_512",
+    "614084 3611209 1435541 login ns_per_512",
+    "1688167 2626333 612792 login ns_per_512",
+    "633708 2809292 1278667 login ns_per_512",
+    "1075416 1840000 1153834 login ns_per_512",
+    "991583 3151750 1029959 login ns_per_512",
+    "617500 3458375 686792 login ns_per_512",
+    "634750 2469792 2611291 login ns_per_512",
+    "611083 3156167 1965042 login ns_per_512",
+    "1929583 2965541 604125 login ns_per_512",
+    "1027083 2634458 1962333 login ns_per_512",
+    "606542 1737833 1525500 login ns_per_512",
+    "617209 3181000 689042 login ns_per_512",
     "3042 7176 3042 badge requested_bytes",
-    "325166 683042 336375 badge ns_per_512",
-    "390667 478167 402583 badge ns_per_512",
-    "295875 538208 299583 badge ns_per_512",
-    "291291 501834 283333 badge ns_per_512",
-    "311916 413417 244750 badge ns_per_512",
-    "244458 413750 242708 badge ns_per_512",
-    "243917 415750 247917 badge ns_per_512",
-    "240708 418750 245833 badge ns_per_512",
-    "296375 477292 266458 badge ns_per_512",
-    "278584 439042 260625 badge ns_per_512",
-    "252750 418167 252000 badge ns_per_512",
-    "290875 490334 323916 badge ns_per_512",
-    "366167 450834 251542 badge ns_per_512",
-    "239250 391333 236542 badge ns_per_512",
-    "230875 386292 222292 badge ns_per_512",
-    "228292 387083 224000 badge ns_per_512",
-    "222791 387459 230458 badge ns_per_512",
-    "224125 395084 228292 badge ns_per_512",
-    "223083 385291 226208 badge ns_per_512",
-    "241500 502583 315834 badge ns_per_512"
+    "320417 551958 320083 badge ns_per_512",
+    "312083 531125 317042 badge ns_per_512",
+    "314250 531750 308125 badge ns_per_512",
+    "323417 523750 317833 badge ns_per_512",
+    "311833 535417 327000 badge ns_per_512",
+    "331875 556959 319417 badge ns_per_512",
+    "322292 543750 323917 badge ns_per_512",
+    "320375 554416 321459 badge ns_per_512",
+    "454583 634583 331458 badge ns_per_512",
+    "934959 1140083 323250 badge ns_per_512",
+    "330209 578917 328042 badge ns_per_512",
+    "588417 561792 326375 badge ns_per_512",
+    "909292 585625 334666 badge ns_per_512",
+    "337958 554833 349166 badge ns_per_512",
+    "3454125 517708 316916 badge ns_per_512",
+    "323208 519000 314417 badge ns_per_512",
+    "326750 524334 320875 badge ns_per_512",
+    "495833 685541 320208 badge ns_per_512",
+    "730916 537042 324666 badge ns_per_512",
+    "331500 532875 327834 badge ns_per_512"
   ],
   "login": {
     "k_rust": [
-      2.904,
-      2.808,
-      3.014
+      3.258,
+      1.673,
+      5.165
     ],
     "noise": [
-      0.989,
-      0.907,
-      1.024
+      1.098,
+      0.5,
+      2.515
     ]
   },
   "badge": {
     "k_rust": [
-      1.694,
-      1.325,
-      1.819
+      1.613,
+      0.735,
+      1.723
     ],
     "noise": [
-      1.005,
-      0.899,
-      1.034
+      0.981,
+      0.368,
+      1.016
+    ]
+  },
+  "prepared_login": {
+    "k_rust": [
+      1.726,
+      1.608,
+      1.861
+    ],
+    "noise": [
+      1.006,
+      0.968,
+      2.071
+    ]
+  },
+  "prepared_badge": {
+    "k_rust": [
+      0.966,
+      0.702,
+      1.017
+    ],
+    "noise": [
+      0.985,
+      0.539,
+      1.005
     ]
   },
   "engine-library": {
