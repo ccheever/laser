@@ -221,3 +221,31 @@ fn test_core_slot_undo_steps() -> bool:
 	if second.completed!=1 or second.remaining!=0 or second.status!=0 or undo.len!=1: return false
 	let done=core_slots_commit(edit undo:)
 	return undo.len==0 and core_slots_contains(rows:, id: retry.id)
+
+fn test_core_slot_tail_budget() -> bool:
+	facets no_gc, fuel
+	var state=core_slots_new()
+	var rows: Arena[CoreMeta]=arena_new(0)
+	var setup: Arena[CoreSlotUndo]=arena_new(0)
+	var undo: Arena[CoreSlotUndo]=arena_new(208)
+	let first=core_slots_stamp(turn: 1, watermark: 0)
+	let a=core_slots_allocate(edit state:, edit rows:, edit undo: setup, stamp: first)
+	let b=core_slots_allocate(edit state:, edit rows:, edit undo: setup, stamp: first)
+	if a.status!=0 or b.status!=0: return false
+	if core_slots_release(edit state:, edit rows:, edit undo: setup, stamp: first, id: a.id, waiting: true, epoch: 9)!=0: return false
+	let discarded=core_slots_commit(edit undo: setup)
+	let next=core_slots_stamp(turn: 2, watermark: 0)
+	// The new mount stack cell is slot 1. The old tail at slot 0
+	// requires a third undo record even though the final write does not.
+	let refusal=core_slots_release(edit state:, edit rows:, edit undo:, stamp: next, id: b.id, waiting: true, epoch: 10)
+	if refusal!=CORE_ALLOCATION_REFUSED or undo.len!=2 or not core_slots_contains(rows:, id: b.id): return false
+	let noop=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 2, limit: 3)
+	if noop.status!=0 or noop.completed!=0 or noop.remaining!=0 or undo.len!=2: return false
+	let same=core_slots_discard_step(edit undo:, mark: 2, limit: 3)
+	if same.status!=0 or same.completed!=0 or same.remaining!=0 or undo.len!=2: return false
+	if not core_slots_rewind(edit state:, edit rows:, edit undo:, mark: 0): return false
+	let head=state.heads
+	if head.last!=0 or head.first!=0 or head.released_mounts!=1: return false
+	let retry=core_slots_release(edit state:, edit rows:, edit undo: setup, stamp: next, id: b.id, waiting: true, epoch: 10)
+	let old=rows.at(0)
+	return retry==0 and old.next==1 and setup.len==3
