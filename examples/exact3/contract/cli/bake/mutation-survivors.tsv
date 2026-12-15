@@ -6,3 +6,4 @@ settle.lsrk	52	false	true	Recomputing a fixed point before an additional row rea
 settle.lsrk	58	p==before	false	A round without progress leaves every future readiness predicate unchanged. Extra iterations up to n emit nothing.
 settle.lsrk	125	pos==PA_FULL	false	If the nine-byte prefix failed then the longer suffix cannot fit either. The final result is still short storage. The digit loop only writes inside the slice and no failed output is published.
 lint.lsrk	5	>	>=	When i equals the byte length the second disjunct rejects the zero remaining bytes. The two versions have identical results.
+frames.lsrk	22	>	>=	At exactly 32 list rows assigning 32 again leaves the count unchanged.

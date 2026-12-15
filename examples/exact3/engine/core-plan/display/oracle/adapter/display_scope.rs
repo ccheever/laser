@@ -7,7 +7,11 @@ pub struct DisplayScope<'p> {
     pub(super) order: &'p [usize],
     pub(super) inputs: Option<Inputs>,
 }
-pub(super) struct Inputs(Query, Vec<u32>);
+pub(super) struct Inputs {
+    components: bool,
+    query: Query,
+    work: Vec<u32>,
+}
 
 fn check(q: &Query, op: u32, work: &mut Vec<u32>) -> bool {
     loop {
@@ -25,10 +29,22 @@ pub fn display_in_scope<const COMPONENTS: bool>(
     node: &NodesRow,
     binding: &BindingsRow,
 ) -> bool {
-    let op = if scope.inputs.is_some() { 11 } else { 10 };
-    let Inputs(q, w) = scope
+    // The mode determines both the caller table and the readiness workspace.
+    if scope
         .inputs
-        .get_or_insert_with(|| Inputs(Query::inputs(scope.plan, scope.order, COMPONENTS), vec![]));
+        .as_ref()
+        .is_some_and(|x| x.components != COMPONENTS)
+    {
+        scope.inputs = None;
+    }
+    let op = if scope.inputs.is_some() { 11 } else { 10 };
+    let Inputs {
+        query: q, work: w, ..
+    } = scope.inputs.get_or_insert_with(|| Inputs {
+        components: COMPONENTS,
+        query: Query::inputs(scope.plan, scope.order, COMPONENTS),
+        work: vec![],
+    });
     let base = q.a.len();
     let pc = q.expression(scope.plan, binding.expr);
     q.guard(node.arm, pc, 0);

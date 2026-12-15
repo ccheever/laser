@@ -50,6 +50,11 @@ def replay(row):
             return prefix+'if (code>>32)!=3: return false\n'+writer(
                 'web_census_account(name: text.tail(as_u32(code)),edit dst: dst.as_mut_slice())',bytes.fromhex(answer))
         return prefix+f'return (code>>32)=={which} and web_census_equal(a: text.take(as_u32(code)),b: {raw(answer)})'
+    if op == 'entries':
+        data,dest,order = args
+        indices = order.split(',') if order else []
+        checks = ''.join(f' and ids[{i}]=={v}' for i,v in enumerate(indices))
+        return f'var ids: FixedArray[u32,{max(1,len(indices))}]=fixed_new()\nreturn web_census_entries(data: {raw(data)},destination: {dest},edit order: ids.as_mut_slice())=={len(indices)}{checks}'
     if op == 'refuse':
         store,order = args
         indices = order.split(',')

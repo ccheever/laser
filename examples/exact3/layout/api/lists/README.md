@@ -37,7 +37,7 @@ This group implements the three lists rows of the layout API plan. All three sou
 | `PlacedChild { offset, fragment }` | `LaPlacedChild` |
 | `ChildList` | `LaChildList` |
 | `ChildList<Default>::default` | `la_child_list_default` |
-| `ChildList<Debug>::fmt` | `la_child_list_debug_write` |
+| `ChildList<Debug>::fmt` | `la_child_list_debug_write_flags` |
 | `ChildList<PartialEq>::eq` | `la_child_list_partial_eq` |
 | `ChildList<Hash>::hash` | `la_child_list_hash` |
 | `ChildList<Clone>::clone` | `la_child_list_clone` |
@@ -71,7 +71,7 @@ This group implements the three lists rows of the layout API plan. All three sou
 | `LANE_CHUNK_SIZE` | `LA_LANE_CHUNK_SIZE` |
 | `LaneItemRecord { start_lane, span, stack_start, outer_stack }` | `LaLaneItemRecord` |
 | `LaneItemList` | `LaLaneItemList` |
-| `LaneItemList<Debug>::fmt` | `la_lane_item_list_debug_fmt` |
+| `LaneItemList<Debug>::fmt` | `la_lane_item_list_debug_fmt_flags` |
 | `LaneItemList<PartialEq>::eq` | `la_lane_item_list_partial_eq` |
 | `LaneItemList<Clone>::clone` | `la_lane_item_list_clone` |
 | `LaneItemList::with_capacity` | `la_lane_item_list_with_capacity` |
@@ -106,6 +106,9 @@ while another reader exists. `la_released_take_directory` transfers any
 remaining pins when the last reader disappears between polls. The graph
 charges one step per remaining pin. See [NOTES.md](NOTES.md).
 
+Interner payloads have separate free stacks by size. Short keys and
+37-word spaces have exact sizes. Other keys use power-of-two capacities
+up to 2³¹ words. Index growth uses the shared coalescing allocator.
 Each interner starts with two 64-bucket directories. K doubles them
 when an insertion would exceed two live entries per bucket on average.
 The lane table grows at one per bucket. It maintains separate links
@@ -122,14 +125,20 @@ and Lean checker in `LASER` and `LASER_LEAN_CHECK`, cache and output
 directories in `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`, the Cargo job limit
 in `CARGO_BUILD_JOBS` and Exact3 at the reference pin in `RUST_TREE`.
 Set RUSTUP_TOOLCHAIN to 1.100.1. Set `K_PIN` or `LASER_PIN` to the compiler
-commit. The check compares it with the lead's compiler pin. With only
+commit. The check compares it with `oracle/compiler-pin` and the supplied toolchain pin. With only
 the shared toolchain environment, the script uses `EXACT3_BASE` as the
 reference and creates a temporary build directory. On macOS
 the paid-by-use example test requires llvm-nm or GNU nm.
 Use Python 3.9 or newer,
 Node, Rust and a populated offline Cargo cache. The gate uses the lead's
 join, verification and workspace helpers. It writes scratch copies for
-input tracing and for the Rust adapter. It compares seven binary streams and the audit transcript,
+input tracing and for the Rust adapter. The release comparison checks seven
+binary streams and the audit transcript. A separate unwind build compares
+[formatter output and panic messages](oracle/flags.txt) and a seeded
+[interner workload](oracle/churn.rs) up to a million inputs per kind.
+The gate checks the shared table against published base snapshots. An
+isolated copy of layout/api uses the [published hashes](oracle/table-snapshots.json).
+The gate
 runs the tests and mutations, checks the grid dependency path, and writes
 [evidence.json](evidence.json). See [NOTES.md](NOTES.md) for call order
 and status codes.
@@ -163,7 +172,7 @@ done < SOURCES
 
 ## Scope and scaffolding
 
-The four files in SOURCES contain 1,545 K lines. The shared declarations,
+The four files in SOURCES contain 1,679 K lines. The shared declarations,
 core and vendored layout unit are supplied once by the lead. K owns the
 allocator inside each buffer, reference counts, edits, equality and hash
 streams, snapshot contents, validation and release decisions. Its lists
@@ -178,8 +187,9 @@ loan writes back on the next access or drop. Every lane snapshot read decodes th
 K fields, spans, checkpoint vectors and items. K compares the decoded
 value with the original before allowing the adapter to preserve Rc
 identity. The original cannot supply missing fields. K also writes
-compact and pretty ChildList and LaneItemList debug output. The Rust formatter
-remains the sink. Interner views exist only for live IDs. Graph, scheduling and
+compact and pretty ChildList and LaneItemList debug output, including
+numeric flags, signs, radix prefixes, width and UTF-8 padding. Rust passes
+the pinned formatter options and writes the bytes to the sink. Interner views exist only for live IDs. Graph, scheduling and
 every other group remain the original Rust in these integration tests.
 
 The following scaffolding is excluded from coverage. Counts are physical
@@ -187,11 +197,11 @@ lines and exclude generated bindings, vectors and the lead's tools.
 
 | Component | Lines |
 |---|---:|
-| Rust adapter modules | 1,139 |
+| Rust adapter modules | 1,220 |
 | Shared Rust wire conversion | 105 |
-| K call adapters including the normalization probe | 404 |
-| Rust oracle and benchmark | 655 |
-| K replay helpers and private tests | 1,149 |
-| Python including adapter setup | 545 |
+| K call adapters including the normalization probe | 407 |
+| Rust oracle and benchmark | 832 |
+| K replay helpers and private tests | 1,273 |
+| Python including adapter setup | 591 |
 | Node Wasm drivers | 35 |
 | Shell launcher | 18 |

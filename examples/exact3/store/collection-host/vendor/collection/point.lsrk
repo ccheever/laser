@@ -156,21 +156,27 @@ owner ColWrites:
 		return col_lower(data:, entries:, key:)
 
 	fn lengths(index: u32, edit pair: Slice[u32]) -> u32:
-		if pair.len!=2 or index>=entries.len: return 0
-		let row=entries[index]
-		pair[0]=row.width
-		pair[1]=row.size
-		if row.deleted: return 1
-		return 2
+		return col_entry_lengths(entries:,index:,edit pair:)
 
 	fn fetch(index: u32, edit key: Slice[u8], edit value: Slice[u8], keys_only: bool) -> bool:
-		if index>=entries.len: return false
-		let row=entries[index]
-		if key.len!=row.width: return false
-		if not keys_only and value.len!=row.size: return false
-		for i in 0..<key.len:
-			key[i]=data[row.key+4+i]
-		if not keys_only:
-			for j in 0..<value.len:
-				value[j]=data[row.value+j]
-		return true
+		return col_entry_fetch(data:,entries:,index:,edit key:,edit value:,keys_only:)
+
+fn col_entry_lengths(entries: Arena[ColEntry], index: u32, edit pair: Slice[u32]) -> u32:
+	if pair.len!=2 or index>=entries.len: return 0
+	let row=entries[index]
+	pair[0]=row.width
+	pair[1]=row.size
+	if row.deleted: return 1
+	return 2
+
+fn col_entry_fetch(data: Arena[u8], entries: Arena[ColEntry], index: u32, edit key: Slice[u8], edit value: Slice[u8], keys_only: bool) -> bool:
+	if index>=entries.len: return false
+	let row=entries[index]
+	if key.len!=row.width: return false
+	if not keys_only and value.len!=row.size: return false
+	for i in 0..<key.len:
+		key[i]=data[row.key+4+i]
+	if not keys_only:
+		for j in 0..<value.len:
+			value[j]=data[row.value+j]
+	return true

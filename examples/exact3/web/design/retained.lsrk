@@ -1,0 +1,26 @@
+// Covered rows retain lexical bindings until the DOM write.
+@export_abi
+pub fn web_design_retained(flat: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flat>1: return -3
+	let head=b"function"
+	let name=b" retainedRegion"
+	let args=b"(id,key,visible,version,compute,members"
+	let site=b",site"
+	let body=b"){\nreturn region(id,key,visible||(typeof hostReading!=='undefined'&&hostReading&&regionCache.has(id+'|'+key)),version,compute,members"
+	let end=b");\n}"
+	var n=head.len+args.len+body.len+end.len
+	if flat==1: n+=name.len+site.len+site.len
+	if n>dst.len: return -1
+	var pos=web_design_write(edit dst:, pos: 0, src: head)
+	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
+	pos=web_design_write(edit dst:, pos:, src: args)
+	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+	pos=web_design_write(edit dst:, pos:, src: body)
+	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+	return as_i64(web_design_write(edit dst:, pos:, src: end))
+
+fn web_design_write(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<src.len: dst[pos+i]=src[i]
+	return pos+src.len

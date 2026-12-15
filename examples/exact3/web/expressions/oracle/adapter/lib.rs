@@ -12,7 +12,7 @@ pub fn wire(flags: u32, src: &str) -> Result<String,String> {
     if failed { Err(text) } else { Ok(text) }
 }
 
-pub use k::{web_dataset_text,web_expr_arity,web_expr_conditional,web_expr_disposition,
+pub use k::{web_lower_definitions,web_dataset_definitions,web_dataset_text,web_expr_arity,web_expr_conditional,web_expr_disposition,
     web_expr_finite_helper,web_expr_page,web_expr_primitive,web_expr_print,web_expr_script};
 
 pub fn write(f: impl Fn(&mut [u8]) -> i64) -> Option<String> {

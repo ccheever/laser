@@ -9,6 +9,9 @@ fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
 	return st_roll_case(op:,p:,bytes:,roll: 0xffffffffffffffff)
 
 fn st_roll_case(op,p: u32,bytes: Slice[u8],roll: u64) -> bool:
+	return st_rate_case(op:,p:,bytes:,roll:,rate: 0x40000000,hz: 10)
+
+fn st_rate_case(op,p: u32,bytes: Slice[u8],roll: u64,rate,hz: u32) -> bool:
 	var a: FixedArray[u32,22]=fixed_new()
 	var dst: FixedArray[u32,7]=fixed_new()
 	a[6]=0x3f800000
@@ -19,8 +22,8 @@ fn st_roll_case(op,p: u32,bytes: Slice[u8],roll: u64) -> bool:
 	a[14]=0x40800000
 	a[15]=7
 	a[16]=0x40800000
-	a[17]=0x40000000
-	a[18]=10
+	a[17]=rate
+	a[18]=hz
 	a[19]=p
 	a[21]=op
 	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: roll,edit dst: dst.as_mut_slice())!=0: return false

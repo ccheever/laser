@@ -25,5 +25,10 @@
   "observers": [
     "./through",
     "./chunked"
-  ]
+  ],
+  "neutral": {
+    "mg_init": "New state starts at zero.",
+    "mg_import": "The ordinary path already fits in a single loan.",
+    "mg_windows": "Both paths must produce the same public result."
+  }
 }
