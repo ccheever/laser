@@ -1,0 +1,116 @@
+// A session assigns each pool a distinct nonzero id. A handle is consumed
+// by release or take. Pool values are words or indices in the value owner.
+record CorePool:
+	id: u32
+	issued: u32
+	free: u32
+	live: u32
+	reclaims: u64
+	refuse_page: bool
+
+record CorePoolCell:
+	count: u64
+	value: u64
+	next: u32
+
+record CoreHandle:
+	pool: u32
+	slot: u32
+
+fn core_pool_new(id: u32) -> CorePool:
+	facets no_gc
+	return CorePool(id:, issued: 0, free: CORE_NO_SLOT, live: 0, reclaims: 0, refuse_page: false)
+
+fn core_pool_put(edit pool: CorePool, edit cells: Arena[CorePoolCell], value: u64) -> CoreHandle:
+	facets no_gc, fuel
+	let refused=CoreHandle(pool: pool.id, slot: CORE_NO_SLOT)
+	var slot=pool.free
+	if slot==CORE_NO_SLOT:
+		slot=pool.issued
+		if slot>=CORE_SLOT_LIMIT: return refused
+		if slot==cells.len:
+			if pool.refuse_page:
+				pool.refuse_page=false
+				return refused
+			let blank=CorePoolCell(count: 0, value: 0, next: CORE_NO_SLOT)
+			for i in 0..<16:
+				if not cells.push(blank):
+					while cells.len>slot:
+						cells.pop()
+					return refused
+		pool.issued+=1
+	let old=cells.at(slot)
+	cells[slot]=CorePoolCell(count: 1, value:, next: CORE_NO_SLOT)
+	pool.free=old.next
+	pool.live+=1
+	return CoreHandle(pool: pool.id, slot:)
+
+fn core_handle_identical(a, b: CoreHandle) -> bool:
+	facets no_gc
+	return a.pool==b.pool and a.slot==b.slot
+
+fn core_handle_valid(pool: CorePool, cells: Arena[CorePoolCell], h: CoreHandle) -> bool:
+	facets no_gc
+	if h.pool!=pool.id or h.slot>=pool.issued: return false
+	let cell=cells.at(h.slot)
+	return cell.count!=0
+
+fn core_handle_sole(pool: CorePool, cells: Arena[CorePoolCell], h: CoreHandle) -> bool:
+	facets no_gc
+	if not core_handle_valid(pool:, cells:, h:): return false
+	let cell=cells.at(h.slot)
+	return cell.count==1
+
+fn core_handle_get(pool: CorePool, cells: Arena[CorePoolCell], h: CoreHandle) -> CoreColumnRead:
+	facets no_gc
+	if not core_handle_valid(pool:, cells:, h:): return CoreColumnRead(value: 0, present: false)
+	let cell=cells.at(h.slot)
+	return CoreColumnRead(value: cell.value, present: true)
+
+fn core_handle_read(pool: CorePool, cells: Arena[CorePoolCell], h: CoreHandle) -> CoreColumnRead:
+	facets no_gc
+	return core_handle_get(pool:, cells:, h:)
+
+fn core_handle_write(pool: CorePool, edit cells: Arena[CorePoolCell], h: CoreHandle, value: u64) -> bool:
+	facets no_gc
+	if not core_handle_sole(pool:, cells:, h:): return false
+	var cell=cells.at(h.slot)
+	cell.value=value
+	cells[h.slot]=cell
+	return true
+
+fn core_handle_retain(pool: CorePool, edit cells: Arena[CorePoolCell], h: CoreHandle) -> bool:
+	facets no_gc
+	if not core_handle_valid(pool:, cells:, h:): return false
+	var cell=cells.at(h.slot)
+	if cell.count!=18446744073709551615:
+		cell.count+=1
+		cells[h.slot]=cell
+	return true
+
+// The client drops a returned value after ending the edit loan. This
+// permits a branch to release children from its own pool.
+fn core_handle_take_sole(edit pool: CorePool, edit cells: Arena[CorePoolCell], h: CoreHandle) -> CoreColumnRead:
+	facets no_gc
+	let none=CoreColumnRead(value: 0, present: false)
+	if not core_handle_valid(pool:, cells:, h:): return none
+	var cell=cells.at(h.slot)
+	if cell.count==18446744073709551615: return none
+	cell.count-=1
+	if cell.count>0:
+		cells[h.slot]=cell
+		return none
+	cells[h.slot]=CorePoolCell(count: 0, value: 0, next: pool.free)
+	pool.free=h.slot
+	pool.live-=1
+	pool.reclaims+=1
+	return CoreColumnRead(value: cell.value, present: true)
+
+fn core_pool_give_back(edit pool: CorePool, edit cells: Arena[CorePoolCell]) -> unit:
+	facets no_gc, fuel
+	// A Rust Entry<u64> occupies 24 bytes at the native pin.
+	if pool.live==0 and as_u64(pool.issued)*24>65536:
+		while cells.len>0:
+			cells.pop()
+		pool.issued=0
+		pool.free=CORE_NO_SLOT

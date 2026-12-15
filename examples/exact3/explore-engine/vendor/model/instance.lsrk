@@ -1,0 +1,107 @@
+fn model_mix(h: u64, c: u64) -> u64:
+	facets no_gc, fuel
+	return (h^c)*%0x100000001b3
+
+fn model_mix_int(h: u64, value: u64, n: u32) -> u64:
+	facets no_gc, fuel
+	var x=h
+	for i in 0..<n:
+		let shift=i*8
+		x=model_mix(h: x, c: (value>>shift)&as_u64(255))
+	return x
+
+fn model_owner_key(m: Slice[u64], p: u32) -> u64:
+	facets no_gc, fuel
+	let domain: Slice[u8]=b"exact.instance-key.v1\x00"
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<domain.len:
+		h=model_mix(h:, c: as_u64(domain[i]))
+	h=model_mix_int(h:, value: m[p], n: 8)
+	h=model_mix_int(h:, value: m[p+1], n: 4)
+	h=model_mix_int(h:, value: as_u64(model_count(m:, head: p+2)), n: 8)
+	var rowkey=as_u32(m[p+2])
+	while rowkey!=0:
+		let s=m[rowkey+1]
+		let end=model_stop(s:)
+		h=model_mix_int(h:, value: as_u64(end-as_u32(s)), n: 8)
+		for i in as_u32(s)..<end:
+			h=model_mix(h:, c: m[i])
+		rowkey=as_u32(m[rowkey])
+	h=model_mix_int(h:, value: m[p+3], n: 8)
+	h=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	h=(h^(h>>27))*%0x94d049bb133111eb
+	return h^(h>>31)
+
+fn model_create_command(edit m: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	let wrote29=model_write(edit m:, s: b"create ")
+	let wrote30=model_num(edit m:, v: m[p])
+	let wrote31=model_write(edit m:, s: b" Component ")
+	return model_num(edit m:, v: model_owner_key(m:, p:))
+
+fn model_same_list(m: Slice[u64], left: u32, right: u32) -> bool:
+	facets no_gc, fuel
+	var a=as_u32(m[left])
+	var b=as_u32(m[right])
+	while a!=0 and b!=0:
+		let x=m[a+1]
+		let y=m[b+1]
+		let n=model_stop(s: x)-as_u32(x)
+		if n!=model_stop(s: y)-as_u32(y): return false
+		for i in 0..<n:
+			if m[as_u32(x)+i]!=m[as_u32(y)+i]: return false
+		a=as_u32(m[a])
+		b=as_u32(m[b])
+	return a==b
+
+fn model_compatible(m: Slice[u64], a: u32, b: u32) -> bool:
+	facets no_gc, fuel
+	return m[a]==m[b] and m[a+1]==m[b+1] and model_same_list(m:, left: a+2, right: b+2)
+
+fn model_compatible_slots(m: Slice[u64], a: u32, b: u32, left: u32, right: u32) -> bool:
+	facets no_gc, fuel
+	return model_compatible(m:, a:, b:) and model_same_list(m:, left:, right:)
+
+fn model_child(edit m: Slice[u64], a: u32, b: u32) -> u32:
+	facets no_gc, fuel
+	if model_count(m:, head: b+2)>1: return model_error(edit m:, code: 48)
+	let path=model_alloc(edit m:, n: 1)
+	if path==0: return 0
+	var p=as_u32(m[a+2])
+	while p!=0:
+		let wrote56=model_append(edit m:, head: path, value: m[p+1])
+		p=as_u32(m[p])
+	let tail=model_last(m:, head: path)
+	m[tail]=m[b+2]
+	m[b+2]=m[path]
+	return b
+
+fn model_key_api(edit m: Slice[u64], mode: u32) -> u32:
+	facets no_gc, fuel
+	let a=model_instance(edit m:)
+	if m[1]!=0: return 0
+	var b: u32=0
+	var ok=false
+	if mode>=14:
+		b=model_instance(edit m:)
+		if m[1]!=0: return 0
+		if mode==14:
+			let lists=model_alloc(edit m:, n: 2)
+			if lists==0: return 0
+			let wrote73=model_strings(edit m:, head: lists)
+			let wrote74=model_strings(edit m:, head: lists+1)
+			ok=model_compatible_slots(m:, a:, b:, left: lists, right: lists+1)
+		if mode==15:
+			let wrote77=model_child(edit m:, a:, b:)
+	if model_peek(edit m:)!=0 or m[2]!=m[3] or m[1]!=0: return model_error(edit m:, code: 48)
+	let start=as_u32(m[0])
+	if mode==12:
+		let wrote81=model_num(edit m:, v: model_owner_key(m:, p: a))
+	if mode==13:
+		let wrote83=model_create_command(edit m:, p: a)
+	if mode==14:
+		if ok: return model_put(edit m:, c: 49)
+		return model_put(edit m:, c: 48)
+	if mode==15:
+		let wrote88=model_object_text(edit m:, p: b, schema: 16, fields: MODEL_FIELDS, n: 4)
+	return start

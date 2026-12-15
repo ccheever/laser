@@ -92,6 +92,17 @@ fn fetch_sync(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p, v: u32) ->
 	if old<w[held+2]: w[p+12]=old+1
 	return v
 
+// The same traversal that checks element conformance records positional
+// sharing. Reading that bit needs no second identity comparison.
+fn fetch_places(w: Slice[u32], v: u32, edit dst: Slice[u32]) -> u32:
+	dst[0]=0
+	let n=w[v+2]
+	for i in 0..<n:
+		if w[w[v+1]+2*i+1]==0:
+			dst[2+dst[0]]=i
+			dst[0]=dst[0]+1
+	return 1
+
 // Output has place count and run word count (NONE means no remap),
 // followed by n place slots and up to n triples. Allocate before walking.
 @export_abi
@@ -99,12 +110,13 @@ pub fn fetch_listed(w: Slice[u32], b: Slice[u8], v, held: u32, shifted, asked: b
 	if dst.len<2: return 0
 	dst[0]=FETCH_NONE
 	dst[1]=FETCH_NONE
-	if not asked or v==held: return 1
+	if v==0 or not asked or v==held: return 1
 	dst[0]=0
 	if held==0 or w[v]!=FETCH_LIST or w[held]!=FETCH_LIST: return 1
 	let n=w[v+2]
 	let m=w[held+2]
 	if n>(dst.len-2)/4: return 0
+	if not shifted and n==m: return fetch_places(w:, v:, edit dst:)
 	var r=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
 	let runs=2+n
 	var old: u32=0
@@ -160,5 +172,6 @@ pub fn fetch_listed(w: Slice[u32], b: Slice[u8], v, held: u32, shifted, asked: b
 				dst[at+1]=i
 				dst[at+2]=1
 				len+=3
-	if moved: dst[1]=len
+	if not moved: return fetch_places(w:, v:, edit dst:)
+	dst[1]=len
 	return 1

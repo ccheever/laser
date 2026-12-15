@@ -82,8 +82,11 @@ pub(crate) fn encode<'a>(
                 ops: values,
             } => {
                 if let Some(set) = values {
-                    mask = 0;
-                    ops = set.iter().cloned().collect::<Vec<_>>().join(",");
+                    mask = 256;
+                    for op in set {
+                        use std::fmt::Write;
+                        write!(ops, "{:08x}{op}", op.len()).unwrap();
+                    }
                 }
                 (9, module.clone())
             }
@@ -107,6 +110,9 @@ pub(crate) fn encode<'a>(
         let a = bytes.len();
         bytes.extend(text.bytes());
         let b = bytes.len();
+        if f <= 2 && id >= 6 {
+            bytes.extend(schemes[id].bytes());
+        }
         bytes.extend(ops.bytes());
         rows.extend([
             f,

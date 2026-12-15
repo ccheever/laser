@@ -29,5 +29,9 @@ pub fn test_cli_cap_refusals() -> bool:
 	rows[2]=4294967295
 	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
 	rows[2]=0
+	rows[3]=1
+	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
+	rows[3]=0
 	rows[8]=1
+	if cli_cap_diagnostics(buf: b"\xff", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
 	return cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())==-2

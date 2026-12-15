@@ -1,0 +1,175 @@
+@export_abi
+pub fn fx_sub(a:u32, b:u32)->u32:
+	if a>=b:
+		return a-b
+	return (as_u32(4294967295)-b)+a+as_u32(1)
+@export_abi
+pub fn fx_mul(a:u32, b:u32)->u32:
+	let low=(a&as_u32(65535))*(b&as_u32(65535))
+	let cross=(((a>>as_u32(16))*(b&as_u32(65535)))&as_u32(65535))+(((b>>as_u32(16))*(a&as_u32(65535)))&as_u32(65535))+(low>>as_u32(16))
+	return (low&as_u32(65535))|((cross&as_u32(65535))<<as_u32(16))
+@export_abi
+pub fn fx_mix(word:u32)->u32:
+	let a=fx_mul(a: word^(word>>as_u32(16)), b: as_u32(2146121005))
+	let b=fx_mul(a: a^(a>>as_u32(15)), b: as_u32(2221713035))
+	return b^(b>>as_u32(16))
+@export_abi
+pub fn fx_draw(seed:u32, slot:u32, birth:u32, channel:u32)->u32:
+	return fx_mix(word: seed^fx_mix(word: slot^as_u32(2654435769))^fx_mix(word: birth)^fx_mix(word: channel^as_u32(2246822507)))
+@export_abi
+pub fn fx_fraction(word:u32)->f32:
+	return gm_f32(x: word>>as_u32(8))/f64_to_f32(16777216.0)
+@export_abi
+pub fn fx_admit(draw:u32, density:u32)->bool:
+	return (draw>>as_u32(16))<density
+@export_abi
+pub fn fx_div(hi:u32, lo:u32, phase:u32, period:u32, quotient:bool)->u32:
+	let a=hi>>as_u32(24)
+	let b=((a%period)<<as_u32(8))|((hi>>as_u32(16))&as_u32(255))
+	let c=((b%period)<<as_u32(8))|((hi>>as_u32(8))&as_u32(255))
+	let d=((c%period)<<as_u32(8))|(hi&as_u32(255))
+	let e=((d%period)<<as_u32(8))|(lo>>as_u32(24))
+	let f=((e%period)<<as_u32(8))|((lo>>as_u32(16))&as_u32(255))
+	let g=((f%period)<<as_u32(8))|((lo>>as_u32(8))&as_u32(255))
+	let h=((g%period)<<as_u32(8))|(lo&as_u32(255))
+	let i=((h%period)<<as_u32(8))|phase
+	if quotient:
+		return ((f/period)<<as_u32(24))|((g/period)<<as_u32(16))|((h/period)<<as_u32(8))|(i/period)
+	return i%period
+@export_abi
+pub fn fx_offset(slot:u32, q:u32, m:u32)->u32:
+	return (slot/m)*q+((slot%m)*q)/m
+@export_abi
+pub fn fx_slot(tlo:u32, thi:u32, phase:u32, slo:u32, shi:u32, start_phase:u32, ulo:u32, uhi:u32, ended:bool, offset:u32, period:u32, burst:bool, quotient:bool)->u32:
+	if not gm_exact_track_started(tick_lo: tlo, tick_hi: thi, start_lo: slo, start_hi: shi):
+		return as_u32(4294967295)
+	let low=fx_sub(a: tlo, b: slo)
+	let high=thi-shi-gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: tlo<slo))
+	if high==as_u32(0) and low==as_u32(0) and phase<start_phase:
+		return as_u32(4294967295)
+	let borrow=gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: phase<start_phase))
+	let dl=fx_sub(a: low, b: borrow)
+	let dh=high-gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: low<borrow))
+	let dp=(phase+as_u32(256)-start_phase)&as_u32(255)
+	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
+		return as_u32(4294967295)
+	let rem=fx_div(hi: dh, lo: dl, phase: dp, period: period, quotient: false)
+	let age=(rem+period-offset)%period
+	if burst and (dh!=as_u32(0) or dl>(period>>as_u32(8)) or dl*as_u32(256)+dp>=period):
+		return as_u32(4294967295)
+	let phase_borrow=gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: phase<(age&as_u32(255))))
+	let back=(age>>as_u32(8))+phase_borrow
+	let blo=fx_sub(a: tlo, b: back)
+	let bhi=thi-gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: tlo<back))
+	if ended and gm_exact_track_started(tick_lo: blo, tick_hi: bhi, start_lo: ulo, start_hi: uhi):
+		return as_u32(4294967295)
+	if quotient:
+		if burst:
+			return as_u32(0)
+		return fx_sub(a: fx_div(hi: dh, lo: dl, phase: dp, period: period, quotient: true), b: gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: rem<offset)))
+	return age
+@export_abi
+pub fn fx_a(drag:f32, age:f32)->f32:
+	let x=drag*age
+	if x<f64_to_f32(1.0):
+		let s8=f64_to_f32(1.0)/f64_to_f32(362880.0)-x*f64_to_f32(1.0)/f64_to_f32(3628800.0)
+		let s7=f64_to_f32(1.0)/f64_to_f32(40320.0)-x*s8
+		let s6=f64_to_f32(1.0)/f64_to_f32(5040.0)-x*s7
+		let s5=f64_to_f32(1.0)/f64_to_f32(720.0)-x*s6
+		let s4=f64_to_f32(1.0)/f64_to_f32(120.0)-x*s5
+		let s3=f64_to_f32(1.0)/f64_to_f32(24.0)-x*s4
+		let s2=f64_to_f32(1.0)/f64_to_f32(6.0)-x*s3
+		let s1=f64_to_f32(1.0)/f64_to_f32(2.0)-x*s2
+		return age*(f64_to_f32(1.0)-x*s1)
+	return (f64_to_f32(1.0)-gm_exp(x: -x))/drag
+@export_abi
+pub fn fx_b(drag:f32, age:f32)->f32:
+	let x=drag*age
+	if x<f64_to_f32(1.0):
+		let s8=f64_to_f32(1.0)/f64_to_f32(3628800.0)-x*f64_to_f32(1.0)/f64_to_f32(39916800.0)
+		let s7=f64_to_f32(1.0)/f64_to_f32(362880.0)-x*s8
+		let s6=f64_to_f32(1.0)/f64_to_f32(40320.0)-x*s7
+		let s5=f64_to_f32(1.0)/f64_to_f32(5040.0)-x*s6
+		let s4=f64_to_f32(1.0)/f64_to_f32(720.0)-x*s5
+		let s3=f64_to_f32(1.0)/f64_to_f32(120.0)-x*s4
+		let s2=f64_to_f32(1.0)/f64_to_f32(24.0)-x*s3
+		let s1=f64_to_f32(1.0)/f64_to_f32(6.0)-x*s2
+		return age*age*(f64_to_f32(0.5)-x*s1)
+	return (age-fx_a(drag: drag, age: age))/drag
+@export_abi
+pub fn fx_motion(origin:f32, velocity:f32, gravity:f32, drag:f32, age:f32)->f32:
+	return origin+velocity*fx_a(drag: drag, age: age)+gravity*fx_b(drag: drag, age: age)
+@export_abi
+pub fn fx_velocity(velocity:f32, gravity:f32, drag:f32, age:f32)->f32:
+	return velocity*gm_exp(x: -drag*age)+gravity*fx_a(drag: drag, age: age)
+@export_abi
+pub fn fx_life(life:f32, jitter:f32, word:u32)->f32:
+	return life+jitter*fx_fraction(word: word)
+@export_abi
+pub fn fx_origin(shape:u32, axis:u32, dimensions:u32, x:f32, y:f32, z:f32, r0:f32, r1:f32, r2:f32)->f32:
+	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
+		return f64_to_f32(0.0)
+	if shape==as_u32(3):
+		if axis==as_u32(0):
+			return (r0*f64_to_f32(2.0)-f64_to_f32(1.0))*x
+		if axis==as_u32(1):
+			return (r1*f64_to_f32(2.0)-f64_to_f32(1.0))*y
+		return (r2*f64_to_f32(2.0)-f64_to_f32(1.0))*z
+	let angle=r0*f64_to_f32(6.2831855)
+	if shape==as_u32(1):
+		if dimensions==as_u32(2):
+			let radius=gm_sqrt(x: r1)*x
+			if axis==as_u32(0):
+				return gm_cos(x: angle)*radius
+			return gm_sin(x: angle)*radius
+		let height=r1*f64_to_f32(2.0)-f64_to_f32(1.0)
+		let radius=gm_powf(x: r2, y: f64_to_f32(0.33333334))*x
+		if axis==as_u32(1):
+			return height*radius
+		let side=gm_sqrt(x: gm_max(a: f64_to_f32(0.0), b: f64_to_f32(1.0)-height*height))*radius
+		if axis==as_u32(0):
+			return gm_cos(x: angle)*side
+		return gm_sin(x: angle)*side
+	let along=gm_powf(x: r2, y: gm_select(f: f64_to_f32(0.33333334), t: f64_to_f32(0.5), c: dimensions==as_u32(2)))
+	if axis==as_u32(1):
+		return along*y
+	if dimensions==as_u32(2):
+		return (r0*f64_to_f32(2.0)-f64_to_f32(1.0))*x*along
+	let radius=gm_sqrt(x: r1)*x*along
+	if axis==as_u32(0):
+		return gm_cos(x: angle)*radius
+	return gm_sin(x: angle)*radius
+@export_abi
+pub fn fx_direction(axis:u32, dimensions:u32, spread:f32, r0:f32, r1:f32)->f32:
+	if dimensions==as_u32(2):
+		let angle=(r0*f64_to_f32(2.0)-f64_to_f32(1.0))*spread
+		if axis==as_u32(0):
+			return gm_sin(x: angle)
+		if axis==as_u32(1):
+			return gm_cos(x: angle)
+		return f64_to_f32(0.0)
+	let height=f64_to_f32(1.0)-r0*(f64_to_f32(1.0)-gm_cos(x: spread))
+	if axis==as_u32(1):
+		return height
+	let radius=gm_sqrt(x: gm_max(a: f64_to_f32(0.0), b: f64_to_f32(1.0)-height*height))
+	let angle=r1*f64_to_f32(6.2831855)
+	if axis==as_u32(0):
+		return gm_cos(x: angle)*radius
+	return gm_sin(x: angle)*radius
+@export_abi
+pub fn fx_frame(first:u32, frames:u32, fraction:f32)->u32:
+	return first+gm_u32(x: gm_min(a: gm_f32(x: frames-as_u32(1)), b: gm_max(a: f64_to_f32(0.0), b: fraction)*gm_f32(x: frames)))
+@export_abi
+pub fn fx_initial(seed:u32, slot:u32, birth:u32, axis:u32, dimensions:u32, spread:f32, low:f32, high:f32)->f32:
+	let speed=gm_exact_lerp(a: low, b: high, t: fx_fraction(word: fx_draw(seed: seed, slot: slot, birth: birth, channel: as_u32(7))))
+	return fx_direction(axis: axis, dimensions: dimensions, spread: spread, r0: fx_fraction(word: fx_draw(seed: seed, slot: slot, birth: birth, channel: as_u32(5))), r1: fx_fraction(word: fx_draw(seed: seed, slot: slot, birth: birth, channel: as_u32(6))))*speed
+@export_abi
+pub fn fx_place(seed:u32, slot:u32, birth:u32, axis:u32, dimensions:u32, shape:u32, x:f32, y:f32, z:f32, extent:f32, initial:f32, gravity:f32, drag:f32, seconds:f32)->f32:
+	let origin=fx_origin(shape: shape, axis: axis, dimensions: dimensions, x: x, y: y, z: z, r0: fx_fraction(word: fx_draw(seed: seed, slot: slot, birth: birth, channel: as_u32(2))), r1: fx_fraction(word: fx_draw(seed: seed, slot: slot, birth: birth, channel: as_u32(3))), r2: fx_fraction(word: fx_draw(seed: seed, slot: slot, birth: birth, channel: as_u32(4))))*extent
+	return fx_motion(origin: origin, velocity: initial, gravity: gravity, drag: drag, age: seconds)
+@export_abi
+pub fn fx_tint_channel(a:u32, b:u32)->u32:
+	return (a*b+as_u32(127))/as_u32(255)
+@export_abi
+pub fn fx_tint(colour:u32, tint:u32)->u32:
+	return fx_tint_channel(a: colour&as_u32(255), b: tint&as_u32(255))|(fx_tint_channel(a: (colour>>as_u32(8))&as_u32(255), b: (tint>>as_u32(8))&as_u32(255))<<as_u32(8))|(fx_tint_channel(a: (colour>>as_u32(16))&as_u32(255), b: (tint>>as_u32(16))&as_u32(255))<<as_u32(16))|(fx_tint_channel(a: colour>>as_u32(24), b: tint>>as_u32(24))<<as_u32(24))

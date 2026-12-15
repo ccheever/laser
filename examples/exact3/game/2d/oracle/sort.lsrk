@@ -1,0 +1,13 @@
+fn g2_w(s: Slice[u8], i: u32) -> u32:
+	return s.read_u32_le(i*4)
+
+fn g2_wide(s: Slice[u8], i: u32) -> u64:
+	return as_u64(g2_w(s:, i:))|(as_u64(g2_w(s:, i: i+1))<<32)
+
+fn g2_check_sort(s: Slice[u8]) -> bool:
+	let b=g2_w(s:, i: 0)
+	let k=g2_pack(blend: b, layer: g2_w(s:, i: 1), mode: g2_w(s:, i: 2), word: g2_w(s:, i: 3))
+	if k!=g2_wide(s:, i: 5): return false
+	if g2_decode_order(k)!=g2_wide(s:, i: 7): return false
+	if g2_rekey_y(key: k, bits: g2_w(s:, i: 4))!=g2_wide(s:, i: 9): return false
+	return g2_band(b)==g2_wide(s:, i: 11) and g2_band(b+1)==g2_wide(s:, i: 13)

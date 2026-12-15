@@ -8,7 +8,7 @@ The first overlay selected exact-game-bits because a loop variable shadowed the 
 
 ## Narrow phase and placement
 
-Each pair call borrows two 17-word geometry rows, a three-word motion and eight result slots. K owns validation, normalized placement, box and capsule bounds, padding for the spatial index, witness selection including triangle edges, minimum penetration axis, sweep progress, exactness and exhaustion. Face and edge order are observable at equal distances. The eight interval breaks for segment versus box stay on the stack. Both triangle/triangle entry paths return 318 before access. Nested floating rows stay in a fixed join. The original Rust facet trait, public types, ray postprocessing, world and source iteration still exist. No host callback inside geometric search.
+Each pair call borrows two 17-word geometry rows, a three-word motion and eight result slots. K owns validation, normalized placement, box and capsule bounds, padding for the spatial index, witness selection including triangle edges, minimum penetration axis, sweep progress, exactness and exhaustion. Face and edge order are observable at equal distances. The eight interval breaks for segment versus box stay on the stack. Both triangle/triangle entry paths return 318 before access. Nested floating rows stay in a fixed join. At this checkpoint the Rust facet trait and ray postprocessing were still present. The later ray pass removes both. No host callback inside geometric search.
 
 The original 89-vector suite missed a seeded negative next-up rounding fault. The private above and below functions are now extracted verbatim from wide.rs for sixteen independent checks. All 105 vectors pass on three arms and Wasm and all eight mutations fail. The unchanged collision and Rigid Source suites pass with the adapter. These results do not imply independent vector coverage of all the randomized worlds.
 
@@ -23,3 +23,56 @@ The first delivery build stopped at E0277 in delivery_refusals.rs:200.
 The erased dyn Facets made Placed fail RefUnwindSafe. The overlay now
 uses the only actual marker, Triangles, since K dispatches all pair tests.
 No test bytes or catch_unwind bounds changed. Both opt-in tests also run.
+
+## Heightfields and revisions
+
+K uses closed intervals before saturating to i32 and returns the requested
+cell range. Four ordered callback results yield each pair of triangles.
+The audit stores the last ordinal instead of a 2^64 count. It sends at most
+4096 coordinate requests at a time, digests canonical sample bits through
+the game/data Sip implementation and returns a window slot and next index.
+The original one-window, extreme grid, zero/NaN and opt-in runs passed.
+The release harness exercises the source's real callback order and changes
+API. Debug-only audit traces are integrated, with the Sip digest separately
+compared to Hasher. The 170 vectors include a real World spawn, mask change,
+repeat and removal. The Rust overlay still owns leases, mark collection,
+world mutation, source invocation, callback array
+storage, query batching and debug work counters.
+
+
+## Ray and facet integration
+
+The current overlay removes the old near implementations, keeping the
+constructor tags in Rust. K supplies facet equality and Debug bytes. K now handles ray validation, the
+zero-distance inside override, swept bounds and narrowing to Touch.
+The first removal also lost the path attribute registering triangles.rs.
+That run passed only 90 default tests. Restoring the original registration
+and checking the original pass and ignore counts recovered 91. The three
+quaternion-only fallback fixture values are now harvested for direct replay.
+
+## Delivery bytes
+
+The oracle extracts every literal Refusal fixture, the original encoder,
+zeroing helper and wire verdict from delivery_refusals.rs. It flattens
+typed argument records in preorder while preserving float bits. K writes
+the wire representation with the game/data refusal and codec helpers.
+The K vectors include expected receipts, absent and zeroed receipts, and a
+nested shape fragment. The host still raises and catches the actual Rust
+panic. The oracle classifies Any in Rust and replays absent, shared and wrong-type tags with the receipt bytes in K.
+The receipt writer itself has rung 2 evidence. The file's integrated
+rung covers the K decisions reached by the four steering or five collision
+delivery tests. There is no cross-language unwind claim.
+
+## Final integration
+
+The closed triangle marker uses a tag. The wide ABI covers all vector operations, including nonfinite extrema and all-NaN normalization. The private bounded lists specialize to eight scalar cuts or streamed axes. K requests the four ordered samples, computes source hit outcomes, handles version checks, sorts dirty indices and builds stable hit permutations. Rust supplies callbacks, Reader migration, typed debug operands, World and spatial access, work cells and retained result buffers. No replacement World is simulated.
+
+The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
+
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is merge a4758abd. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
+## Final measurements
+
+The final check ran 275 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 279 tests including private checks. All 43 seeded changes were detected. Lean approved 1019 of 1405 sites per target under entry assumptions. The other 386 sites retain runtime checks. The integration runs exercise additional cases beyond the vector corpus.
+
+For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 58,125 ns and K including the ABI took 97,458 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

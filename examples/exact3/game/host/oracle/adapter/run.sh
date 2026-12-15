@@ -1,18 +1,31 @@
-source /home/ccheever/k-port/lanes/game-host/lane-env.sh
-set -euo pipefail
-here="$LANE_ROOT/laser/examples/exact3/game/host"
-cd "$LANE_ROOT/scratch"
-python3 "$here/oracle/workspace.py" integrated
-python3 "$here/oracle/adapter/prepare.py"
-diff -r "$LANE_ROOT/rust/game/host/tests" integrated/host/tests
-diff -r "$LANE_ROOT/rust/game/mount" integrated/mount
-"$LASER" build adapter.lsrk --release --lean --target=native64 --emit-abi kbindings --static-lib libadapter.a > adapter.log
-head -3 adapter.log
-export RUSTFLAGS="-L native=$PWD"
-cd integrated
-for mode in debug release; do
-    flags=()
-    if [ "$mode" = release ]; then flags+=(--release); fi
-    cargo test --offline --locked --target-dir "$CARGO_TARGET_DIR/integrated" -p exact-game-host -p exact-game-mount "${flags[@]}" > "../integrated-$mode.log" 2>&1 || { tail -100 "../integrated-$mode.log"; exit 1; }
-    grep 'test result' "../integrated-$mode.log"
+# check.sh already built the exact API archive used for the integration.
+python3 "$H/oracle/workspace.py" integrated
+python3 "$H/oracle/adapter/prepare.py"
+diff -r "$RUST_TREE/game/host/tests" integrated/host/tests
+diff -r "$RUST_TREE/game/mount" integrated/mount
+for build in stock integrated; do
+    tree="$RUST_TREE/game"
+    if [[ $build == integrated ]]; then tree="$GH_WORK/integrated"; fi
+    (
+        cd "$tree"
+        export CARGO_TARGET_DIR="$GH_WORK/$build-target"
+        if [[ $build == integrated ]]; then export RUSTFLAGS="${RUSTFLAGS:-} -Lnative=$GH_WORK"; fi
+        rustc --version > "$GH_WORK/$build-rustc"
+        cargo --version > "$GH_WORK/$build-cargo"
+        cargo build --offline --locked --release -p exact-game-host --message-format=json > "$GH_WORK/$build-artifacts.jsonl"
+        for profile in debug release; do
+            flags=()
+            if [[ $profile == release ]]; then flags+=(--release); fi
+            for member in host mount; do
+                log="$GH_WORK/$build-$profile-$member.log"
+                cargo test --offline --locked -p "exact-game-$member" "${flags[@]}" > "$log" 2>&1 || { tail -80 "$log"; exit 1; }
+                grep 'test result' "$log"
+            done
+        done
+    )
+    python3 "$H/oracle/link.py" "$build"-probes-only
+    "./$build-probes" | tee "$build-probes.log"
 done
+cmp stock-rustc integrated-rustc
+cmp stock-cargo integrated-cargo
+python3 -u "$H/oracle/adapter/mutations.py" | tee integrated-mutations

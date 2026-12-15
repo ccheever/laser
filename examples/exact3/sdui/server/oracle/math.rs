@@ -31,6 +31,7 @@ fn math() {
         r"\begin{matrix}x\end{bmatrix}",
         "λ+😊",
         r"\lim \to \neq \geq \infty",
+        r"\left\sum x\right.",
     ] {
         inputs.push(s.into());
     }

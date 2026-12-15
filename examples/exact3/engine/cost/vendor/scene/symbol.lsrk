@@ -1,0 +1,40 @@
+// Inputs are tint as zero or two words and palette as ordered triples.
+// The third swatch exists only for a palette of exactly three colours.
+@export_abi
+fn scene_for_image(node, fit, extend: u32, tint: Slice[u32], symbol_ink, rendering: u32, palette: Slice[u32], edit row: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if tint.len!=0 and tint.len!=2: return 2
+	if palette.len%3!=0: return 2
+	if fit==0 and extend==0 and tint.len==0 and symbol_ink==0 and rendering==0: return 0
+	if row.len<18: return 2
+	row[0]=node
+	row[1]=fit
+	row[2]=extend
+	row[3]=tint.len/2
+	row[4]=0
+	row[5]=0
+	if tint.len==2:
+		row[4]=tint[0]
+		row[5]=tint[1]
+	row[6]=symbol_ink
+	row[7]=rendering
+	row[8]=palette.len/3
+	for i in 0..<9:
+		var v: u32=0
+		if i<palette.len and (i<6 or palette.len==9): v=palette[i]
+		row[i+9]=v
+	return 1
+
+@export_abi
+fn test_scene_tint_and_palette() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 18]=fixed_new()
+	var colours: FixedArray[u32, 12]=fixed_new()
+	var tint: FixedArray[u32, 2]=fixed_new()
+	tint[0]=42
+	tint[1]=17
+	for j in 0..<12:
+		colours[j]=j+1
+	if scene_for_image(node: 3, fit: 0, extend: 0, tint: tint.as_slice(), symbol_ink: 0, rendering: 0, palette: colours.as_slice(), edit row: row.as_mut_slice())!=1: return false
+	if row[4]!=42 or row[5]!=17 or row[8]!=4 or row[14]!=6 or row[15]!=0: return false
+	return row[3]==1 and row[0]==3

@@ -1,0 +1,22 @@
+fn la_u32_page_key_slot(index: u32) -> LaPageKey:
+	facets no_gc
+	return LaPageKey(lo: as_u64(index), hi: 0)
+
+fn la_fragment_id_page_key_slot(id: u32) -> LaPageKey:
+	facets no_gc
+	return la_u32_page_key_slot(id)
+
+fn la_node_key_page_key_slot(node: LaNodeKey) -> LaPageKey:
+	facets no_gc
+	let lo=as_u64(node.index)|(as_u64(node.generation)<<32)
+	return LaPageKey(lo:, hi: 0)
+
+fn la_scene_key_page_key_slot(key: LaSceneKey) -> LaPageKey:
+	facets no_gc
+	let low=la_node_key_page_key_slot(key.node)
+	return LaPageKey(lo: low.lo, hi: as_u64(key.index))
+
+// Public callers with a custom PageKey supply the complete pair directly.
+fn la_page_key_slot(lo, hi: u64) -> LaPageKey:
+	facets no_gc
+	return LaPageKey(lo:, hi:)

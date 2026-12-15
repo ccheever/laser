@@ -1,0 +1,178 @@
+fn ga_db(x: f32) -> f32:
+	let floor: f32=0.000001
+	if x<=floor: return -120.0
+	let scale: f32=20.0
+	let ln10: f32=2.302585092994046
+	return scale*gm_ln(x)/ln10
+
+// Meter rows are peak, rms, clipped, silent. The first master bus wins.
+@export_abi
+pub fn ga_facts(rate: u32, samples: Slice[f32], levels, onsets: Slice[u64], dropped, late: u32, edit dst: Slice[u64]) -> u32:
+	let ga_silent: f32=0.00000095367431640625
+	let ga_nil: f32=0.0
+	let frames=samples.len/2
+	var peak=ga_nil
+	var rms=ga_nil
+	var clipped: u64=0
+	var silent: u64=1
+	let n=levels.len/4
+	for i in 0..<n:
+		let p=ga_float(levels[i*4])
+		let r=ga_float(levels[i*4+1])
+		if p>peak: peak=p
+		if r>rms: rms=r
+		clipped=ga_add(a: clipped, b: levels[i*4+2])
+		if levels[i*4+3]==0: silent=0
+	var total: f64=0.0
+	for i in 0..<samples.len:
+		let x=samples[i]
+		total=total+f32_to_f64(x)
+		if n==0 and gm_abs(x)>peak: peak=gm_abs(x)
+	if n==0 and peak>ga_silent: silent=0
+	var first=GA_MAX
+	for i in 0..<onsets.len:
+		if onsets[i]<first: first=onsets[i]
+	var seam=ga_nil
+	if frames>=2:
+		let j=(frames-1)*2
+		seam=gm_abs(samples[j]-samples[0])
+		let right=gm_abs(samples[j+1]-samples[1])
+		if right>seam or seam!=seam: seam=right
+	dst[0]=as_u64(rate)
+	dst[1]=as_u64(frames)
+	dst[2]=0
+	if rate!=0: dst[2]=ga_bits(ga_real(frames)/ga_real(rate))
+	dst[3]=ga_bits(peak)
+	dst[4]=ga_bits(ga_db(peak))
+	dst[5]=ga_bits(rms)
+	dst[6]=ga_bits(ga_db(rms))
+	dst[7]=clipped
+	dst[8]=silent
+	dst[9]=0
+	if samples.len>0: dst[9]=ga_bits(f64_to_f32(total/u32_to_f64(samples.len)))
+	dst[10]=ga_bits(seam)
+	dst[11]=first
+	dst[12]=as_u64(dropped)
+	dst[13]=as_u64(late)
+	dst[14]=as_u64(onsets.len)
+	return 15
+
+@export_abi
+pub fn ga_clean_audible(edit e: Slice[u64]) -> u32:
+	e[0]=59
+	e[1]=0
+	e[2]=ga_bits(0.05)
+	for i in 3..<7:
+		e[i]=0
+	return 7
+
+@export_abi
+pub fn ga_check(f, e: Slice[u64], edit result: Slice[u64]) -> u32:
+	let mask=e[0]
+	var errors: u32=0
+	if (mask&1)!=0 and f[7]>0: errors=errors|1
+	if (mask&2)!=0 and f[8]!=0: errors=errors|2
+	if (mask&4)!=0 and ga_float(f[10])>ga_float(e[1]): errors=errors|4
+	if (mask&8)!=0 and gm_abs(ga_float(f[9]))>ga_float(e[2]): errors=errors|8
+	if (mask&16)!=0 and f[12]>e[3]: errors=errors|16
+	if (mask&32)!=0 and f[13]>e[4]: errors=errors|32
+	if (mask&64)!=0:
+		if f[14]==0: return errors|64
+		let latency=ga_sub(a: f[11], b: e[5])
+		result[0]=latency
+		if latency>e[6]: errors=errors|128
+	return errors
+
+// Format a fixed number of decimal places. Scale the binary32
+// significand exactly before rounding once to nearest, ties to even.
+// Long integer parts use decimal digits so no 128-bit host is needed.
+fn ga_places(edit dst: Slice[u8], at: u32, bits: u64, places: u32) -> u32:
+	facets no_gc, fuel
+	let e=as_u32((bits>>23)&255)
+	if e==255: return ga_number(edit dst:, pos: at, value: bits, mode: 2)
+	var p=at
+	if (bits>>31)!=0: p=gd_copy(edit dst:, at: p, src: b"-")
+	var n=bits&8388607
+	if e!=0: n=n|8388608
+	for i in 0..<places:
+		n=n*10
+	if e<150:
+		let shift=150-e
+		if shift>=64:
+			n=0
+		else:
+			let one: u64=1
+			let half=one<<(shift-1)
+			let rest=n&((one<<shift)-1)
+			n=n>>shift
+			if rest>half or (rest==half and (n&1)!=0): n+=1
+	var digits: FixedArray[u8,48]=fixed_new()
+	for i in 0..<48:
+		digits[i]=as_u8(n%10)
+		n=n/10
+	if e>150:
+		let steps=e-150
+		for i in 0..<steps:
+			var carry: u32=0
+			for j in 0..<48:
+				let d=2*as_u32(digits[j])+carry
+				carry=d/10
+				digits[j]=as_u8(d%10)
+	var started=false
+	for j in 0..<48:
+		let i=47-j
+		if digits[i]!=0 or i==places: started=true
+		if started:
+			if i+1==places: p=gd_copy(edit dst:, at: p, src: b".")
+			if p>=dst.len: return GD_NONE
+			dst[p]=digits[i]+48
+			p+=1
+	return p
+
+@export_abi
+pub fn ga_finding(f, e: Slice[u64], ordinal: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var delay: FixedArray[u64,1]=fixed_new()
+	let mask=ga_check(f:, e:, edit result: delay.as_mut_slice())
+	var n: u32=0
+	var p: u32=0
+	for i in 0..<8:
+		if ((mask>>i)&1)==0: continue
+		if n!=ordinal:
+			n+=1
+			continue
+		if i==0:
+			p=gd_copy(edit dst:, at: p, src: b"audio clipped ")
+			p=ga_number(edit dst:, pos: p, value: f[7], mode: 0)
+			p=gd_copy(edit dst:, at: p, src: b" samples pre-clamp (peak=")
+			p=ga_places(edit dst:, at: p, bits: f[3], places: 3)
+		if i==1:
+			p=gd_copy(edit dst:, at: p, src: b"audio mix was silent (peak=")
+			p=ga_places(edit dst:, at: p, bits: f[3], places: 6)
+		if i<2:
+			p=gd_copy(edit dst:, at: p, src: b", ")
+			p=ga_places(edit dst:, at: p, bits: f[4], places: 1)
+			return gd_copy(edit dst:, at: p, src: b" dBFS)")
+		if i==2 or i==3:
+			if i==2:
+				p=gd_copy(edit dst:, at: p, src: b"loop seam discontinuity ")
+			else:
+				p=gd_copy(edit dst:, at: p, src: b"dc offset ")
+			p=ga_places(edit dst:, at: p, bits: f[12-i], places: 4)
+			p=gd_copy(edit dst:, at: p, src: b" exceeds max ")
+			return ga_places(edit dst:, at: p, bits: e[i-1], places: 4)
+		if i==4 or i==5:
+			if i==4: p=gd_copy(edit dst:, at: p, src: b"dropped ")
+			p=ga_number(edit dst:, pos: p, value: f[8+i], mode: 0)
+			if i==4:
+				p=gd_copy(edit dst:, at: p, src: b" voices (max ")
+			else:
+				p=gd_copy(edit dst:, at: p, src: b" late audio commands (max ")
+			p=ga_number(edit dst:, pos: p, value: e[i-1], mode: 0)
+			return gd_copy(edit dst:, at: p, src: b")")
+		if i==6: return gd_copy(edit dst:, at: p, src: b"expected an audible onset span, found none")
+		p=gd_copy(edit dst:, at: p, src: b"onset latency ")
+		p=ga_number(edit dst:, pos: p, value: delay[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" samples exceeds max ")
+		return ga_number(edit dst:, pos: p, value: e[6], mode: 0)
+	return 0

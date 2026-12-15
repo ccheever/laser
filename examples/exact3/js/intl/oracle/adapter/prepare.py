@@ -28,6 +28,10 @@ path="abi.rs"
     types=types[:types.rindex('#[derive')]
     types=types.replace('Debug, PartialEq, Eq, Hash)]\npub struct NumberOptions',
                         'Debug, Eq, Hash)]\npub struct NumberOptions')
-    mod.write_text('pub const MAX_FORMATTER_CACHE_ENTRIES:usize=64;\n'+types+
+    for name in ['NumberOptions','DateTimeOptions']:
+        start=types.index('impl Default for '+name)
+        types=types[:start]+types[types.index('#[derive',start):]
+    cap=Path('cache.lsrk').read_text().split('const INTL_CAP: u32=')[1].splitlines()[0]
+    mod.write_text(f'pub const MAX_FORMATTER_CACHE_ENTRIES:usize={cap};\n'+types+
                    (adapter/'catalogue.rs').read_text()+'\n'+tests)
     assert mod.read_text().endswith(tests)

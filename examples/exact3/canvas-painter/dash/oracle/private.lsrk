@@ -5,7 +5,7 @@ pub fn test_dash_cursor() -> bool:
 	if dash_next(edit m:,edit pos:,end: 1,around: false): return false
 	if pos!=1 or m.error!=0 or m.work!=1: return false
 	if dash_next(edit m:,edit pos:,end: 1,around: true): return false
-	return pos==0 and m.error==1 and m.left==0 and m.work==1
+	return pos==0 and m.error==DASH_EXHAUSTED and m.left==0 and m.work==1
 
 pub fn test_dash_last_transition() -> bool:
 	var m=dash_meter(0)
@@ -13,9 +13,9 @@ pub fn test_dash_last_transition() -> bool:
 	m.remaining=1
 	if not dash_transition(edit m:): return false
 	if dash_transition(edit m:): return false
-	return m.remaining==0 and m.error==2
+	return m.remaining==0 and m.error==DASH_TRANSITIONS
 
 pub fn test_dash_short_storage() -> bool:
 	var m=dash_meter(4)
 	if dash_pay(edit m:,n: 5): return false
-	return m.left==4 and m.work==0 and m.error==1
+	return m.left==4 and m.work==0 and m.error==DASH_EXHAUSTED

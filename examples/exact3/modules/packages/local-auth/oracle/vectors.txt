@@ -1,0 +1,68 @@
+{"package_id":"@exact/local-auth","kind":"first-party","version":"0.1.0","doc":"Biometric and passcode local authentication paired cleanly with secret.keep.","allowed_profiles":[],"coordinators":[],"shapes":[{"name":"LocalAuthCapabilities","fields":[{"name":"biometry","type":{"kind":"named","name":"BiometricStrength"},"optional":false,"doc":"Strongest available biometric tier."},{"name":"canProtectSecrets","type":{"kind":"bool"},"optional":false,"doc":"Whether hardware-backed secret protection is available."}],"doc":"Hardware local authentication capabilities."}],"enums":[{"name":"BiometricStrength","members":["none","weak-class2","strong-class3"],"doc":"Biometric authentication strength tier."}],"slices":[{"name":"core","link_unit":"exact_pkg_local_auth_core","shared_rust_core":"exact-pkg-local-auth","host_services":[],"grants":[{"kind":"capability","name":"local-auth"}],"contributions":[{"kind":"info-plist","key":"NSFaceIDUsageDescription","value":"Authenticate to protect sensitive data."},{"kind":"android-permission","name":"android.permission.USE_BIOMETRIC"}],"required_config_keys":[],"doc":"Local biometric and passcode authentication."}],"providers":[{"name":"default","default_for_targets":["ios","macos","android","windows"],"targets":[{"target":"ios","supported":true,"min_os":null,"refusal_reason":null,"binding":"LocalAuthentication","predicates":[],"receipt_class":"attended"},{"target":"macos","supported":true,"min_os":null,"refusal_reason":null,"binding":"LocalAuthentication","predicates":[],"receipt_class":"attended"},{"target":"android","supported":true,"min_os":null,"refusal_reason":null,"binding":"AndroidXBiometricPrompt","predicates":[],"receipt_class":"attended"},{"target":"windows","supported":true,"min_os":null,"refusal_reason":null,"binding":"WindowsHelloUserConsentVerifier","predicates":[],"receipt_class":"attended"},{"target":"web","supported":false,"min_os":null,"refusal_reason":"Use @exact/passkeys for browser user verification.","binding":null,"predicates":[],"receipt_class":"attended"},{"target":"tvos","supported":false,"min_os":null,"refusal_reason":"tvOS has no local biometric authentication.","binding":null,"predicates":[],"receipt_class":"attended"},{"target":"linux","supported":false,"min_os":null,"refusal_reason":"No uniform Linux biometric prompt API.","binding":null,"predicates":[],"receipt_class":"attended"}],"contributions":[],"required_config_keys":[]}],"operations":[{"name":"canAuthenticate","slice":"core","affinity":"pool","sync_from_owner":false,"args":[],"result":{"kind":"named","name":"LocalAuthCapabilities"},"errors":[],"resources":[],"coordinators":[],"contention":"queue","retain_lease_across_callbacks":false,"callbacks":[],"durable":null,"grants":[],"requires_user_activation":false,"requires_foreground":false,"doc":"Inspect available biometric strength and secret protection support."},{"name":"authenticate","slice":"core","affinity":"main","sync_from_owner":false,"args":[{"name":"reason","type":{"kind":"string","max_bytes":256},"optional":false,"doc":"Localized prompt message explaining why authentication is requested."}],"result":{"kind":"bool"},"errors":["UserCancelled","BiometryLockedOut"],"resources":[{"package_id":"@exact/local-auth","resource_name":"prompt"}],"coordinators":[],"contention":"busy","retain_lease_across_callbacks":false,"callbacks":[],"durable":null,"grants":[{"kind":"capability","name":"local-auth"}],"requires_user_activation":true,"requires_foreground":true,"doc":"Prompt user for local biometric or passcode verification."}],"published_values":[],"streams":[],"views":[],"activation_roots":[]}
+la_trace(op: 1,fg: true,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: true,activation: true,gesture: true,protect: false,prompt: 0,store: 0)==3
+la_trace(op: 2,fg: true,activation: true,gesture: true,protect: true,prompt: 4,store: 0)==4
+la_trace(op: 3,fg: true,activation: true,gesture: true,protect: true,prompt: 0,store: 8)==8
+la_trace(op: 2,fg: false,activation: false,gesture: true,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: true,gesture: false,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: false,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: false,gesture: false,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: true,gesture: false,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: false,gesture: false,protect: true,prompt: 0,store: 0)==2
+la_trace(op: 2,fg: false,activation: false,gesture: true,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: true,gesture: false,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: false,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: false,gesture: false,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: true,gesture: false,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: false,gesture: false,protect: true,prompt: 0,store: 0)==2
+la_trace(op: 2,fg: false,activation: false,gesture: true,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: true,gesture: false,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: false,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: false,gesture: false,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: true,gesture: true,protect: true,prompt: 0,store: 0)==0
+la_trace(op: 2,fg: false,activation: true,gesture: false,protect: true,prompt: 0,store: 0)==1
+la_trace(op: 2,fg: true,activation: false,gesture: false,protect: true,prompt: 0,store: 0)==2
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 0,count: 1)==0
+la_message(tag: 1,expected: b"local-auth failed: ForegroundRequired")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 1,count: 0)==1
+la_message(tag: 2,expected: b"local-auth failed: UserActivationRequired")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 2,count: 0)==2
+la_message(tag: 3,expected: b"local-auth failed: WeakBiometryRefused")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 3,count: 0)==3
+la_message(tag: 4,expected: b"local-auth failed: UserCancelled")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 4,count: 0)==4
+la_message(tag: 5,expected: b"local-auth failed: BiometryLockedOut")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 5,count: 0)==5
+la_message(tag: 6,expected: b"local-auth failed: SecretUnavailable")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 6,count: 0)==6
+la_message(tag: 7,expected: b"local-auth failed: Unavailable")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 7,count: 0)==7
+la_message(tag: 8,expected: b"local-auth failed: NotFound")
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 8,count: 0)==8
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x41",outcome: 0,count: 1)==0
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x42",outcome: 0,count: 1)==0
+la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b",outcome: 0,count: 1)==0
+la_attempt(reason: b"",outcome: 0,count: 0)==13
+la_attempt(reason: b"\x20\x20",outcome: 0,count: 0)==13
+la_attempt(reason: b"\x09",outcome: 0,count: 0)==13
+la_attempt(reason: b"\xe3\x80\x80",outcome: 0,count: 0)==13
+la_reduce(call: true,name: b"authenticate")==2
+la_reduce(call: true,name: b"canAuthenticate")==1
+la_reduce(call: true,name: b"x")==0
+la_capable(strength: 0,passcode: false,simulator: false)==false
+la_capable(strength: 0,passcode: false,simulator: true)==false
+la_capable(strength: 0,passcode: true,simulator: false)==true
+la_capable(strength: 0,passcode: true,simulator: true)==false
+la_capable(strength: 1,passcode: false,simulator: false)==false
+la_capable(strength: 1,passcode: false,simulator: true)==false
+la_capable(strength: 1,passcode: true,simulator: false)==true
+la_capable(strength: 1,passcode: true,simulator: true)==false
+la_capable(strength: 2,passcode: false,simulator: false)==true
+la_capable(strength: 2,passcode: false,simulator: true)==true
+la_capable(strength: 2,passcode: true,simulator: false)==true
+la_capable(strength: 2,passcode: true,simulator: true)==true

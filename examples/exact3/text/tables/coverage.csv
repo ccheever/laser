@@ -4,4 +4,4 @@ text/tables/src/gen_grapheme.rs,493,src,complete,3,gen_grapheme.lsrk grapheme.ls
 text/tables/src/gen_lb.rs,668,src,complete,3,gen_lb.lsrk lb.lsrk trie.lsrk,Version and both tries
 text/tables/src/gen_script.rs,924,src,complete,3,gen_script.lsrk script.lsrk trie.lsrk,Script and ordered extension sets
 text/tables/src/lib.rs,290,src,complete,3,trie.lsrk lb.lsrk bidi.lsrk grapheme.lsrk script.lsrk oracle/replay.lsrk tests.lsrk,All exports and five unit cases
-text/tables/tests/ucd_roundtrip.rs,328,test,partial,3,ucd.lsrk tests.lsrk gen_names.lsrk vendor/base/text.lsrk,Rung 3 for table_budget only. Full roundtrip on reconstructed inputs only. Official UCD 18.0.0 missing.
+text/tables/tests/ucd_roundtrip.rs,328,test,complete,3,ucd.lsrk tests.lsrk gen_names.lsrk vendor/base/text.lsrk,Budget and full roundtrip on SHA-256 pinned Unicode 18.0.0 inputs and reconstructed data

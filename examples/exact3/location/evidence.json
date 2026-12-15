@@ -1,10 +1,12 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "machine": "arm64",
   "check_exit": 0,
   "rust_commands": [
+    "rustc --version",
     "cargo test --offline --locked --release -p exact-location",
     "cargo test --offline --locked -p exact-location"
   ],
@@ -18,7 +20,8 @@
     4,
     0
   ],
-  "vectors_sha256": "288517e8ae3a03d4143fdd9ebf0883db47c2edf8653f0431349f78a63dd6e2fe",
+  "vectors_sha256": "04270593ad457cd0c42391d83b45b817be7470208f4e015a17ce6f4039449d9a",
+  "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
   "joined_k_sha256": "7cf66452136d69939101259777c095f444266f1e7c96bc22b49a6bbbea6b78a1",
   "rungs": {
     "1": {
@@ -55,35 +58,67 @@
         "python3 oracle/three.py focused",
         "python3 oracle/three.py url",
         "python3 oracle/mutate.py",
-        "bash oracle/link.sh probe && ./probe"
+        "bash oracle/link.sh probe && ./probe",
+        "./replay loans.bin",
+        "./forced-check loans.bin",
+        "node oracle/wasm.js location.wasm loans.bin"
       ],
+      "workspace_probes": {
+        "native": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        },
+        "forced": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        },
+        "wasm": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        }
+      },
       "native": {
-        "matched": 161549,
+        "matched": 162736,
         "failed": 0
       },
       "forced": {
-        "matched": 161549,
+        "matched": 162736,
         "failed": 0
       },
       "wasm": {
-        "matched": 161549,
+        "matched": 162736,
         "failed": 0
       },
       "by_operation": {
-        "0": 2062,
-        "1": 2062,
-        "2": 2062,
-        "3": 2067,
-        "4": 2068,
-        "5": 2062,
+        "0": 2220,
+        "1": 2190,
+        "2": 2190,
+        "3": 2076,
+        "4": 2074,
+        "5": 2190,
         "6": 2062,
         "7": 2062,
-        "8": 2062,
-        "9": 2062,
-        "10": 2068,
+        "8": 2598,
+        "9": 2086,
+        "10": 2075,
         "11": 15,
-        "12": 6,
-        "13": 20374,
+        "12": 9,
+        "13": 20377,
         "14": 9,
         "15": 1902,
         "16": 2577,
@@ -92,7 +127,7 @@
         "20": 1902,
         "21": 1902,
         "22": 1902,
-        "23": 25,
+        "23": 82,
         "25": 20215,
         "26": 20002,
         "27": 10,
@@ -126,14 +161,16 @@
         "batches": 1
       },
       "focused": {
-        "passed": 182,
-        "total": 182,
+        "passed": 242,
+        "total": 242,
         "batches": 2
       },
       "url": {
-        "passed": 22699,
-        "total": 22699,
-        "batches": 178
+        "passed": 2978,
+        "total": 2978,
+        "batches": 24,
+        "vectors": 23823,
+        "complete": true
       },
       "probes": [
         "10000 policy conversions matched",
@@ -142,6 +179,28 @@
         "4 ordered callback requests and completions matched"
       ],
       "mutations_refused": [
+        "m01-scalar",
+        "m02-surrogate",
+        "m03-protocol-first",
+        "m04-bare-key",
+        "m05a-duplicate-target",
+        "m05b-capture",
+        "m15-overlap",
+        "m14-leading-slash",
+        "m12-empty-pages",
+        "m13-prefix",
+        "m08-nodes",
+        "m22-pipe",
+        "m23-quote",
+        "m24-star",
+        "m26-greater",
+        "m27-backtick",
+        "m06a-del",
+        "m06b-cr",
+        "m07-overflow",
+        "m09-dot-fold",
+        "m10-http-fold",
+        "m25-required-map",
         "lossy",
         "hash",
         "policy-number",
@@ -187,7 +246,8 @@
         "4": 1,
         "7": 2,
         "6": 2,
-        "12": 6,
+        "12": 9,
+        "23": 82,
         "44": 1,
         "43": 1,
         "15": 1,
@@ -199,7 +259,6 @@
         "22": 1,
         "13": 10,
         "14": 9,
-        "23": 25,
         "11": 15,
         "26": 1,
         "25": 1,
@@ -250,10 +309,10 @@
         45,
         49
       ],
-      "distinct_pilot_vectors": 22868,
+      "distinct_pilot_vectors": 24052,
       "full_three_arm": false,
       "limit": "Pilot has 5,000,000 fuel per test. Only the operation sets listed above have complete Pilot replay.",
-      "mutation_count": 32
+      "mutation_count": 54
     },
     "3": {
       "commands": [

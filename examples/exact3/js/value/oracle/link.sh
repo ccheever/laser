@@ -1,9 +1,9 @@
-source /home/ccheever/k-port/lanes/js-value/lane-env.sh
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
 export RUSTUP_TOOLCHAIN=1.100.1
-d=$LANE_ROOT/scratch
+d=$JV_OUT
 export TMPDIR="$d"
-(cd "$LANE_ROOT/rust"; cargo build -p exact-js-value --release --offline --locked --message-format=json) > "$d/art"
+(cd "$RUST_TREE"; cargo build -p exact-js-value --release --offline --locked --message-format=json) > "$d/art"
 libs=()
 while read -r file; do
     libs+=("-Ldependency=$(dirname "$file")")

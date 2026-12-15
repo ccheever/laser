@@ -1,5 +1,5 @@
 """Rebuild each test in scratch. Record only completed checks."""
-from audit import snapshots
+from audit import audit, snapshots
 import hashlib
 import json
 import os
@@ -28,10 +28,11 @@ os.environ["PATH"] = f"{tools}:" + os.environ["PATH"]
 laser = os.environ["LASER"]
 pin = os.environ.get("COMPILER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": pin, "host": platform.platform(),
+    "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+    "host": platform.platform(),
     "entry": "./check.sh", "setup": commands, "modules": {},
     "rust_files": 0, "rung3": "No assigned Rust crate, test files or dependent",
 }
@@ -43,6 +44,7 @@ def command(*args, **kw):
     prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES") if k in env)
     commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
                     .replace(str(root), ".").replace(str(scratch), "$CARGO_TARGET_DIR/base-check")
+                    .replace(str(bin_dir), "$CARGO_TARGET_DIR/release")
                     .replace(laser, "$LASER"))
     p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.STDOUT, **kw)
     return p
@@ -95,6 +97,8 @@ def check(name):
     commands = info["rung2"]["commands"]
     print(name, flush=True)
     vectors = run(bin_dir / "vectors", name)
+    if name == "pull":
+        assert run(bin_dir / "vectors", "powers").strip() in Path("pull.lsrk").read_text()
     count = vectors.count("pub fn test_base_replay_")
     assert count > 0
     (d / "vectors.lsrk").write_text(vectors)
@@ -110,11 +114,18 @@ def check(name):
         shutil.copy(fields, d)
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
-    if name == "json":
-        for dep in ["text", "number", "radix"]:
+    inputs = {"json": ["text", "number", "radix", "pull"],
+              "pull": ["text", "radix"], "ignore": ["radix"]}
+    if name in inputs:
+        for dep in inputs[name]:
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
-            deps += re.sub(r"(?m)^from .*\n", "", path.read_text())
+            source = path.read_text()
+            if dep == "number":
+                # JSON needs only Display. Drop the independent decimal parser
+                # in the standalone target unit, after copying the real module.
+                source = source[:source.index("fn base_exact(")] + source[source.index("@export_abi\npub fn base_digits("):]
+            deps += re.sub(r"(?m)^from .*\n", "", source)
     if raw.startswith("from "):
         imported = d / "imports.lsrk"
         imported.write_text(raw + "\n" + tests)
@@ -122,8 +133,15 @@ def check(name):
         assert result["ok"] and result["passed"] == tests.count("pub fn test_base_")
         raw = re.sub(r"(?m)^from .*\n", "", raw)
     src = d / (name + ".lsrk")
-    src.write_text(deps + raw + "\n" + tests + "\n" + vectors)
+    def join(body):
+        lines = (deps + body + "\n" + tests + "\n" + vectors).splitlines()
+        if name == "digest":
+            lines = [l.replace("\t", "  ") for l in lines]
+        return "\n".join(l for l in lines if l.strip() and not l.lstrip().startswith("//"))+"\n"
+    src.write_text(join(raw))
     assert len(src.read_text().splitlines()) <= 1500
+    info["joined_audit"] = audit([src])
+    assert len(Path(name + ".lsrk").read_text().splitlines()) <= 1500
     verdict = json.loads(run(laser, "test", src, "--json"))
     assert verdict["ok"] and verdict["passed"] == count + tests.count("pub fn test_base_")
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
@@ -136,7 +154,7 @@ def check(name):
             continue
         assert old in raw, old
         mutant = d / ("mutation%d.lsrk" % len(info["rung2"]["rejected"]))
-        mutant.write_text(deps + raw.replace(old, new, 1) + "\n" + tests + "\n" + vectors)
+        mutant.write_text(join(raw.replace(old, new, 1)))
         p = command(laser, "test", mutant, "--json")
         if not p.returncode or not json.loads(p.stdout)["failed"]:
             raise RuntimeError(line + "\n" + p.stdout)
@@ -164,6 +182,54 @@ def check(name):
     print("Lean", info["rung1"]["native64"], "Wasm", info["wasm32"], flush=True)
 
 
+def upstream_tests(manifest):
+    # Use an isolated copy so that even a write to Cargo.lock cannot
+    # change the shared registry source. Its dev dependencies are optional
+    # for the base replay, which links the unmodified release crate.
+    src = work / "serde_json"
+    shutil.copytree(manifest.parent, src)
+    env = dict(os.environ)
+    if "SERDE_TEST_CARGO_HOME" in env:
+        env["CARGO_HOME"] = env["SERDE_TEST_CARGO_HOME"]
+    suites = ["debug", "map", "regression", "stream", "test"]
+    flags = [arg for name in suites for arg in ("--test", name)]
+    raw = run("cargo", "test", "--manifest-path", src / "Cargo.toml",
+              "--offline", "--locked", *flags, env=env)
+    counts = re.findall(r"test result: ok. (\d+) passed", raw)
+    assert len(counts) == len(suites)
+    report["upstream"] = dict(zip(suites, map(int, counts)))
+    print("upstream", report["upstream"], flush=True)
+
+
+def bulk():
+    global commands
+    commands = []
+    d = work / "bulk"
+    d.mkdir()
+    src = d / "bulk.lsrk"
+    vectors = run(bin_dir / "vectors", "bulk")
+    bodies = [Path(name + ".lsrk").read_text()
+              for name in ("text", "radix", "pull", "oracle/bulk")]
+    src.write_text(re.sub(r"(?m)^from .*\n", "", "\n".join(bodies)) + "\n" + vectors)
+    assert len(src.read_text().splitlines()) <= 1500
+    info = {"commands": commands, "source_sha256": sha(src.read_text()),
+            "joined_audit": audit([src]), "numeric_cases": 100000,
+            "literal_cases": int(run(bin_dir / "vectors", "literal_count"))}
+    print("bulk", flush=True)
+    result = json.loads(run(laser, "test", src, "--json"))
+    assert result["ok"] and result["passed"] == vectors.count("pub fn test_base_replay_")
+    assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    info.update(arms=result["arms"], tests=result["passed"])
+    info["native64"] = verify(src, "native64", d)
+    info["wasm32"] = verify(src, "wasm32", d)
+    run(laser, "build", src, "--target=wasm32", "--lean", "--release", "-o", d / "test.wasm")
+    result = run("node", "oracle/wasm.js", d / "test.wasm")
+    info["wasm32"]["passed"] = int(result.split()[-1])
+    assert info["wasm32"]["passed"] == info["tests"]
+    report["bulk"] = info
+    print("bulk passed", info["tests"], info["literal_cases"], info["numeric_cases"],flush=True)
+
+
 if sys.argv[1:] == ["bench"]:
     d = scratch / "bench"
     d.mkdir(exist_ok=True)
@@ -175,14 +241,30 @@ else:
     evidence = Path("evidence.json") if full else scratch / "partial.json"
     report["silent_audit"] = snapshots(modules)
     run("cargo", "build", *cargo, "--bin", "vectors")
+    metadata = json.loads(run("cargo","metadata",*cargo[:-1],"--format-version","1"))
+    package, = [p for p in metadata["packages"] if p["name"]=="serde_json"]
+    os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
+    report["serde_json"] = package["version"]
+    if sys.argv[1:] == ["upstream"] or (full and "SERDE_TEST_CARGO_HOME" in os.environ):
+        upstream_tests(Path(package["manifest_path"]))
+        if not full:
+            evidence.write_text(json.dumps(report, indent=2)+"\n")
+            sys.exit(0)
     if full:
+        run("cargo", "build", *cargo, "--bin", "forms")
+        report["derive"] = run(bin_dir / "forms").strip()
+        print(report["derive"],flush=True)
         run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
         assert run(work / "unicode") in Path("text.lsrk").read_text()
         report["case_tables_verified"] = 2
     print("scratch", work, flush=True)
     for name in requested:
-        check(name)
+        if name == "bulk":
+            bulk()
+        else:
+            check(name)
     if full:
+        bulk()
         commands = report["consumer_commands"] = []
         client = work / "client"
         client.mkdir()

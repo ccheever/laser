@@ -1,15 +1,21 @@
-# Port study
+# Walking and trigger pairs
 
-Primary microbenchmark uses the same seeded scalar inputs and checksums across optimized implementations. Alternate order and retain elapsed nanoseconds and process peak RSS. No adoption claim.
+## Results
 
-First slice covered Pair low endpoint only. See oracle/bench.txt for eleven pairs of 100000 calls and combined process memory. These scalar paths allocate no heap. Boundary overhead is included. The differential harness follows game/collide with separate regenerated vectors per crate.
+The 52 vectors passed optimized native, forced sanitizer, Pilot and freestanding Wasm replay. Thirteen mutations failed. Lean approved 609 of 797 sites per target, leaving 188 runtime checks. The reference and overlay each passed 116 cases. The observer recorded K calls on all 113 integration test threads and both placement unit test threads. The remaining case is a compile-fail doctest. Physics Core passed 37 tests. Its triggers_continue_after_an_edit_save_and_load case entered K.
 
-## Walking and triggers
+The initial Tiles attempt passed 57 suite cases and failed every_test_file_is_registered because the overlay lacked the root package manifest. The retry with the manifest reached the pinned Bun guard, which rejected 1.3.14 against 1.4.5. Both runs are recorded in the lane report. No test was altered.
 
-Walks, slides and steps use separate value records. Each path requests the next sweep, ray or checked move. K projects the motion, saves crease planes, chooses the next leg and controls snapping and landing. The host still holds the world, collision and body lists, support probes, and saved attachment publication. The vendor math library needs shader expansion even for a vector-only use. Joining the unexpanded library failed the no_alloc gate on lerp and four callers. The vendored K expander rebuilds the definitions before verification.
+## Boundaries
 
-Trigger updates use pairs of canonical u64 entity words in the existing scratch buffer. K heap-sorts and compacts that loan, computes phases and checks net growth before publication. Rust still drives engine mark enumeration, collision calls, PagedMap mutation and Rc source leases. The rollback, paging, warmed allocation, seed and digest checks passed on this mixed path. K has no function pointer parameter for the Changes and Source traits. The producer must hand each operation a fresh loan. Source identities cannot be fabricated from owner IDs because one owner may provide multiple sources.
+K issues the next slide, step, sweep or motion request, retaining the crease, attempted position, landing and snap decisions across calls. It orders moves with the unchanged base snapshot 002 order.lsrk and computes platform anchor coordinates. A new set of reusable host buffers keeps sort keys, permutation and opaque move records, increasing peak storage. Core owns the world and revisions. Collide and Source still supply actual sweeps, support hits, admission, body discovery and borrowed contacts. Rust orchestrates penetration recovery, collision lists and publication of attachments.
 
-The sensor and walking setups come from the original tests. The flat replay supplies a simple floor completion. The digest vector only checks the final two-word reduction, while the native integration suite runs all 600 ticks including restoration. The benchmark motion generator does not include a simulated world. Neither the Wasm run nor the scalar timing establishes end-to-end portability or parity.
+Pairs use two canonical u64 entity words. K heap-sorts and compacts them in place because base's scalar sort cannot retain the full pair as its key. K ranks repeated sources, computes phases, checks net growth, counts work and selects checkpoint operations. Rust enumerates engine marks, mutates PagedMap, and holds the Rc observation identities. A change handle cannot be derived from an owner ID because one owner may provide multiple sources. The Rust registry still supplies the compile-time bounds, trait hooks, data codecs, typed panic payloads and formatting.
 
-The initial Tiles dependent attempt passed 57 tests in suite and failed every_test_file_is_registered with ENOENT for overlay/package.json. The repository pins Bun 1.4.5 and this environment has older versions. Physics Core exercises the same public sibling capability in tests/siblings.rs and passed as the required dependent.
+The unchanged math, data, core, spatial and collide sources were copied from the integration branch through 4c2a6677. The build list selects math and its data helpers. The unexpanded math module failed the no_alloc gate at lerp and callers. The vendored K expander produced definitions.lsrk once. The committed expansion keeps the build independent of Rust. oracle/expand.py reproduces it for comparison. Float, nested pose and request records and record-valued calls still require joining. Integer-only record imports do not remove that dependency.
+
+## Limits of the samples
+
+The differential harness uses the original course and sensor builders, literal constructor inputs, boundary and seeded pair keys, refused character configurations and motion, example turns and script digest. The flat replay supplies a simple ground completion. Only the final two-word reduction of the 600-tick digest runs portably. The native mixed suite runs the full script with restoration. These traces do not replay every original world as K vectors. The benchmark example still needs a host clock and a simulated world.
+
+The eleven pairs in oracle/bench.txt time 100,000 Pair::of low-endpoint calls per arm. Median Rust time was 45,042 ns and K took 77,000 ns including the ABI. The shared process reached 1,949,696 bytes maximum resident size. No simulation or per-arm memory comparison follows from this scalar workload.

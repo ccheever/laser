@@ -11,6 +11,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import assembly
+import schema
+import diagnostic_check
+import literal_check
+
+EXTRA = diagnostic_check.MODULES + literal_check.MODULES
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -37,7 +43,7 @@ def run(*args, cwd=work, reject=False):
         info = info.replace(str(path),key)
     stage["commands"].append(info)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if bool(p.returncode) != reject:
+    if bool(p.returncode) != reject or (reject and "--json" in args and not p.stdout.lstrip().startswith("{")):
         (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])
         raise RuntimeError(f"unexpected exit {p.returncode}")
@@ -83,12 +89,12 @@ def step(name):
     return stage
 
 def stage_sources():
-    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),*sorted(Path("lead").glob("*.lsrk"))]:
+    for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
         shutil.copy(p,work/p.name)
     (work/"abi").mkdir()
 
 def build_native():
-    for module,archive in [("url","ct"),("frames","frames")]:
+    for module,archive in [("url","ct"),("frames","frames")]+[(m,m) for m in EXTRA]:
         log=run(laser,"build",module+".lsrk","--lean","--release","--emit-abi",work/"abi",
                 "--static-lib",work/f"lib{archive}.a")
         print(log.splitlines()[0])
@@ -97,16 +103,16 @@ def build_only():
     # All data comes from committed K. No fixture, Rust checkout or adapter.
     stage_sources()
     build_native()
-    paths=["text","shared","url","frame","frames"]
-    code="\n".join((work/(name+".lsrk")).read_text() for name in paths)
-    joint=re.sub(r"(?m)^from .*\n","",code)
-    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",joint)
-    assert len(set(names))==len(names)
-    (work/"ct.lsrk").write_text(joint)
-    print("Production Wasm Lean",verify("ct.lsrk","--target=wasm32"))
-    run(laser,"build","ct.lsrk","--target=wasm32","--lean","--release","-o","ct.wasm")
+    assembly.join(sys.modules[__name__])
 
 def check():
+    ctx=sys.modules[__name__]
+    assembly.group_checks(ctx)
+    assembly.join(ctx)
+    probe=step("schema_imports")
+    probe.update(schema.probe(ctx))
+    print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
+    step("reference")
     run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
     stage_sources()
     r = step("rung2")
@@ -164,12 +170,15 @@ def check():
     frame_check.check(sys.modules[__name__])
     for name in ["lead/frame.lsrk","lead/frames.lsrk","oracle/frame.tsv"]:
         report["hashes"][name] = sha(Path(name))
+    diagnostic_check.check(ctx)
+    literal_check.check(ctx)
     from integrate import integrate
     integration = step("rung3")
-    integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]
+    integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
     bindings()
     integrate(run,rust,root,work,integration)
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
+    inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")
     report["rust_inputs"]={str(p.relative_to(rust)):sha(p) for p in inputs}
     for p in [Path("vendor/base/text.lsrk"), *sorted(Path("oracle/adapter").glob("*.rs"))]:
@@ -183,6 +192,9 @@ def bindings():
         for mod in ["frame","frames"]:
             code+=f'pub mod {mod} {{ include!("abi/{mod}.rs"); }}\n'
         libraries+=["-lstatic=frames"]
+    for mod in EXTRA:
+        code+=f'pub mod {mod} {{ include!("abi/{mod}.rs"); }}\n'
+        libraries+=["-lstatic="+mod]
     (work/"ffi.rs").write_text(code)
     run("rustc","--edition=2021","-O","--crate-name","ct_ffi","--crate-type=rlib",
         work/"ffi.rs","-Lnative="+str(work),*libraries,"-o",work/"libct_ffi.rlib",cwd=rust)
@@ -202,6 +214,8 @@ def bench():
     print(run("./bench"),end="")
     print(run("./bench","frame"),end="")
 
+    diagnostic_check.bench(sys.modules[__name__])
+    literal_check.bench(sys.modules[__name__])
     integrated_bench()
 
 def integrated_bench():

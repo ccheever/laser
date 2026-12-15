@@ -14,19 +14,19 @@
         "laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)"
       ],
       "table": {
-        "approved": 232,
-        "residual": 97,
+        "approved": 233,
+        "residual": 106,
         "no_alloc": 2
       },
       "op": {
-        "approved": 602,
-        "residual": 619,
-        "no_alloc": 17
+        "approved": 692,
+        "residual": 705,
+        "no_alloc": 19
       },
       "operation_with_bridge": {
-        "approved": 633,
-        "residual": 664,
-        "no_alloc": 22
+        "approved": 723,
+        "residual": 750,
+        "no_alloc": 24
       }
     },
     "2": {
@@ -42,7 +42,7 @@
         "node oracle/wasm.js $S/all.wasm"
       ],
       "reference_tests": 33,
-      "instrumented_tests": 32,
+      "instrumented_tests": 34,
       "host_only": [
         "form_runtime_manifest_has_no_dependencies",
         "form_seeded_manifest_guard_checks_target_dependencies",
@@ -54,19 +54,19 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "schema_tests": 9,
+      "schema_tests": 18,
       "rust_table_constants": 32,
-      "focused_tests": 36,
+      "focused_tests": 42,
       "wasm32_focused": {
-        "passed": 36,
-        "bytes": 215255,
-        "approved": 1052,
-        "residual": 664
+        "passed": 42,
+        "bytes": 312821,
+        "approved": 1200,
+        "residual": 752
       },
       "batches": 115,
-      "chunk_tests": 28135,
-      "frames": 980494,
-      "corpus_sha256": "a8d62e7e8d7d13ab3f89bb0ae280c7d40eeff4a9fa1b6c0e9e5463a7623cdd9b",
+      "chunk_tests": 28138,
+      "frames": 980504,
+      "corpus_sha256": "7317ca7113f95cd30715611a8f86e12359bf297a9ed5ed71dcc964cb20c75fc5",
       "decode_and_execution_counts": {
         "agent_seeded_affordance_probe_separates_ready_and_refused": [
           3,
@@ -87,6 +87,14 @@
         "agent_seeded_receipt_detects_toctou_drift_without_allocating": [
           2,
           6
+        ],
+        "audit_instruction_boundary": [
+          2,
+          0
+        ],
+        "audit_observed_slots_and_collections": [
+          4,
+          4
         ],
         "extra_boundaries": [
           1351,
@@ -185,59 +193,106 @@
           18
         ]
       },
-      "decode": 611982,
-      "execution": 368512,
-      "rejected_mutants": 39,
+      "decode": 611988,
+      "execution": 368516,
+      "full_native_mutant_failures": {
+        "a09_group": [
+          "audit_observed_slots_and_collections",
+          "model_seeded_generated_trees_agree_with_the_map_evaluator"
+        ],
+        "a11_text": [
+          "audit_observed_slots_and_collections",
+          "generated_seeded_generated_bytes_round_trip_and_decode_safely_without_allocating"
+        ]
+      },
+      "audit_edits": 20,
+      "rejected_mutants": 64,
       "failed_tests_by_source_edit": {
-        "magic": 33,
-        "digest": 33,
-        "parameter_limit": 1,
-        "type_error": 2,
-        "read_order": 1,
-        "slot_order": 26,
-        "field_order": 1,
-        "utf8": 3,
-        "encoding": 1,
-        "fields": 14,
-        "checked": 17,
-        "literal": 7,
-        "stack": 1,
-        "values": 12,
-        "signed": 1,
-        "bytes": 1,
-        "key_error": 3,
-        "field_error": 3,
-        "proposal": 10,
-        "work": 1,
-        "fault": 1,
-        "footprint": 1,
-        "receipt": 4,
-        "nonce": 1,
-        "collection": 2,
-        "ceiling": 1,
+        "a01_count": 1,
+        "a02_operand": 1,
+        "a03_field": 1,
+        "a04_order": 2,
+        "a05_e0": 1,
+        "a06_sha": 9,
+        "a07_rows": 1,
+        "a08_allow": 3,
+        "a09_group": 1,
+        "a10_hex": 1,
+        "a11_text": 1,
+        "a12_ceiling": 1,
+        "a13_effect": 1,
+        "a14_lookup": 2,
+        "a15_bool": 1,
+        "a16_stored": 1,
+        "a17_count": 1,
+        "a18_arity": 2,
+        "a19_bytes": 1,
+        "a20_drift": 3,
         "approval": 3,
-        "field_budget": 1,
-        "row_budget": 1,
-        "catalog": 2,
-        "hex": 1,
-        "sha256": 6,
-        "before_value": 1,
+        "before_value": 2,
+        "bytes": 1,
         "capacity": 1,
-        "key_request": 1,
+        "catalog": 3,
+        "ceiling": 1,
+        "checked": 19,
+        "checked_copy": 17,
+        "collection": 2,
+        "diff_request": 1,
+        "diff_value": 1,
+        "digest": 37,
+        "encoding": 1,
+        "fault": 1,
+        "field_budget": 1,
+        "field_error": 4,
+        "field_order": 1,
         "field_request": 1,
-        "view": 1
+        "fields": 15,
+        "footprint": 1,
+        "hex": 2,
+        "key_error": 3,
+        "key_request": 1,
+        "literal": 9,
+        "magic": 37,
+        "nonce": 1,
+        "parameter_limit": 1,
+        "probe_limit": 1,
+        "proposal": 11,
+        "read_order": 1,
+        "receipt": 5,
+        "row_budget": 1,
+        "sha256": 7,
+        "signed": 1,
+        "slot_order": 27,
+        "stack": 1,
+        "type_error": 2,
+        "utf8": 3,
+        "values": 13,
+        "view": 1,
+        "work": 1
       },
       "other_mutants": [
         "retired tag collision",
+        "unchecked capacities",
         "allocation in certified decoder"
       ]
     },
     "3": {
       "commands": [
         "bash oracle/adapter/run.sh",
+        "bash oracle/adapter/extra.sh",
+        "python3 oracle/adapter/negative.py",
         "cargo test --target-dir $S/integrated-target --release --offline --locked -p exact-operation -- --test-threads=1",
         "cargo test --target-dir $S/integrated-target --offline --locked -p exact-agent-mcp -- --test-threads=1"
       ],
+      "negative_controls": {
+        "probe_id": "probe_id_and_prefix",
+        "op_probe": "agent::seeded_affordance_probe_separates_ready_and_refused",
+        "op_diff": "agent::seeded_receipt_detects_toctou_drift_without_allocating",
+        "op_checked": "generated::seeded_generated_bytes_round_trip_and_decode_safely_without_allocating"
+      },
+      "large_input_comparisons": 6,
+      "raw_boundary_checks": 16,
+      "adapter_edge_tests": 2,
       "exact-operation": 33,
       "exact-agent-mcp": 19
     }

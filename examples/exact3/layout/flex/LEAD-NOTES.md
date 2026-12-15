@@ -1,0 +1,84 @@
+# Flex group integration
+
+The [assignments](GROUPS.tsv) match [the plan](PLAN.md). Each group
+owns its named directory. Keep your standalone oracle, local substitutes,
+check, coverage rows and adapter fragment there. Keep the original Rust
+tests as the reference. Use the root schema unchanged. Give the lead
+your production file order and any required schema changes in NOTES.md.
+
+Core includes alignment, distribution and geometry. To use only the
+arithmetic, take shared.lsrk once, core/alignment.lsrk,
+then core/distribution.lsrk. Drop the sibling import of shared.lsrk
+when joining. For a direct native build, stage distribution.lsrk and
+shared.lsrk as siblings. No vendor library is needed by these three files.
+
+* Pass La keyword tags to fx_justify, fx_lines and fx_cross_packing.
+  Provide index < count to fx_before. For fx_share_prefix use a positive
+  count and include the final boundary index when needed.
+* For the fast stack, initialize fx_shares and call fx_next in reverse
+  order with the recorded CSS-order prefix. Install late minima and
+  prior through values before ordinary line work.
+* For a precharged layout step, use fx_run with credit 1 on a line or
+  use fx_advance for its row at s.index and fx_boundary at s.index == n.
+  These calls return 1 to continue or 2 to finish. Map 3 to saturated
+  length refusal. Status 0 indicates invalid state. A trap leaves no
+  usable draft or progress. For batch offers debit exactly progress.paid.
+  Only fx_run accepts repeated completed polls.
+
+The root gate links all three core bodies. The other flex groups are
+absent. The upstream snapshot includes partial services. See the
+dependency section in research.md for the available pieces and limits.
+
+
+## Combined checks
+
+At both steering merges through a4758abd no other group had landed and
+there were no schema requests. Core now includes geometry. Layout includes
+resume and frame includes both edge files. All eight open groups can
+start against the frozen interface. See PLAN.md for SOURCES conventions.
+The root driver runs each landed check.sh from its own group directory,
+then compiles the available production sources together. Keep group
+coverage.csv local to your group. Use a heading named "For the lead" in
+NOTES.md for shared declaration requests.
+
+All 30 shared records import as siblings. Native tests may import them
+directly without --target. Join record-valued callers and explicit-target
+builds. All schema field names and layouts are unchanged.
+
+## Core geometry
+
+Use core/SOURCES in its given order following the vendor slice in
+core/GEO_SOURCES and one shared.lsrk. The production group uses
+geometry.lsrk for axes, placement, solver tags and source order,
+lengths.lsrk for the temporary local resolver, metrics.lsrk for sizing
+and style.lsrk for projections of LaBoxStyle. The root driver selects
+each file once. No changes to shared.lsrk.
+
+* Use fx_unit(raw), fx_physical(axis, mode), fx_dimensions(width, height,
+  mode), fx_physical_size(first, second, mode), fx_axis_sides(axis, mode),
+  fx_sides(axis, mode, reverse) and fx_physical_reverse(mode, reverse).
+  Return pairs use FxPair. Supply writing.mode, with reverse as the two
+  logical bits. fx_point takes mode, reverse, both i64 positions, logical
+  child and inner FxPair, then the physical left/top padding and border.
+* fx_align takes the parent align_items and item align_self tags. Use
+  fx_cross_alignment(parent, item, cross) with LaBoxStyle values.
+  fx_solver takes the display tag.
+* Lend 100 u32 words to fx_style_words(s, basis, inline_basis,
+  include_gutter, comparisons, edit d) or fx_container_words(s, space,
+  comparisons, edit d). Pass d and the API seven-word expressions to
+  fx_box_new or fx_container_new, with 33 u32 output words. Use status
+  zero only. Others are LU diagnostics. Preserve the output for clamp,
+  ratio and used_inner. fx_set_intrinsic_inline edits the same storage.
+  fx_basis takes the presence and definiteness masks and an item bool.
+* fx_box_metrics(m, padding, border, ratio) and fx_container(m, metrics,
+  writing) project the 33-word storage to the frozen records. Supply
+  frame slot numbers. Store fx_outer(m) and fx_outer(m.tail(4)) for
+  the two sides records. Ratio words are m[31] and m[32].
+* Initialize fx_source_order(nodes) with the backing slot. Lend four
+  u64 words initially. fx_source_push_back(edit s, edit rows, node, hint)
+  returns zero after insertion. MAX signals invalid state. Other values
+  request a new capacity. Call fx_source_relocate(edit s, rows, edit dst)
+  with a distinct larger loan. On true release the old loan and retry
+  insertion. On false retain the old loan and discard the new one.
+  fx_source_pop_front(edit s, rows, edit dst) returns zero when empty,
+  one after writing a single packed node and MAX for invalid input.

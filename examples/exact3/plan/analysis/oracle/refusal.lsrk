@@ -1,0 +1,10 @@
+pub fn test_pa_refusal() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 15]=fixed_new()
+	var w: FixedArray[u32, 1]=fixed_new()
+	let s=b"\x00\x00\x00\x00"
+	d[0]=42
+	let first=pa_page(op: 0, s:, edit d: d.as_mut_slice().take_mut(14), edit w: w.as_mut_slice())
+	if first!=PA_FULL or d[0]!=42: return false
+	let n=pa_page(op: 0, s:, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())
+	return n==15 and d[0]==0 and d[2]==1

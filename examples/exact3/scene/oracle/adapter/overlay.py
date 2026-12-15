@@ -39,13 +39,10 @@ patch("walk_stub.rs","        if value.trim()",None,"""
     }
 }""")
 
-# The image catalogue assigns different Kind discriminants. Scope the two
-# core-specific ABI projections to lib.rs and leave images.rs unchanged.
-for name in ("read","row_pairs"):
-    (root/(name+"_core.rs")).write_text((root/(name+".rs")).read_text())
+# Tier dispatch is specific to the core catalogue.
+(root/"read_core.rs").write_text((root/"read.rs").read_text())
 lib=root/"lib.rs"
-lib.write_text(lib.read_text().replace("mod read;",'#[path="read_core.rs"] mod read;')
-               .replace("pub mod row_pairs;",'#[path="row_pairs_core.rs"] pub mod row_pairs;'))
+lib.write_text(lib.read_text().replace("mod read;",'#[path="read_core.rs"] mod read;'))
 patch("read_core.rs","        Some(self.sides.tier(","    }\n", """
         let order=self.row::<PaintOrder>(node);
         let value=scene_k::ffi::scene_tier(host as u32,n.kind,n.flags,
@@ -53,15 +50,103 @@ patch("read_core.rs","        Some(self.sides.tier(","    }\n", """
             order.map_or(1,|(p,_)|p.rank as u64), order.map_or(0,|(p,_)|p.isolated)).unwrap();
         Tier::of(value)""")
 packet=(src.parent/"pairs.rs").read_text().split("    let mut data=vec![];",1)[1].split("    let mut f=OpenOptions",1)[0]
-patch("row_pairs_core.rs","    collect_inner(","}\n\n/// Look up", """
-    let (t,r,parents,pos)=(held,rev,list_parents,held_pos);
-    let mut data=vec![];"""+packet+"""
-    let mut scratch=vec![0;data.len()*2];
-    let mut rows=vec![0;r.nodes.len()*2];
-    let mut reads=[0];
-    let count=scene_k::ffi::scene_collect_from_revision(&data,&mut scratch,&mut rows,&mut reads).unwrap();
-    rows.chunks_exact(2).take(usize::try_from(count).unwrap())
-        .map(|pair|Replace::new(pair[0],pair[1])).collect()
-""")
+patch("row_pairs.rs","    collect_inner(","}\n\n/// Look up",
+      "    k_pairs(held,rev,list_parents,held_pos,None,0,None)")
+patch("row_pairs.rs","    collect_inner(","}\n\nenum Positions",
+      "    k_pairs(held,rev,list_parents,None,Some(lookup),0,None)")
+patch("row_pairs.rs","    collect_inner(",None,
+      "    k_pairs(held,rev,list_parents,held_pos,None,seed as u32,held_visits)\n}\n"+
+      (src/"pair_bridge.rs").read_text().replace("// PACKET",packet))
 patch("presented_stack.rs","pub(crate) struct PresentedIndex", "#[cfg(test)]\nmod tests",
       (src/"positions.rs").read_text())
+patch("pixel_grid.rs","use super::", "#[cfg(test)]\n#[path", (src/"grid.rs").read_text())
+patch("walk_stub.rs","        if let Some(work)","    }\n}", """
+        let mut counts=self.work.map_or([0;3], |w| w.get());
+        counts[2]=scene_k::ffi::scene_input_count(self.work.is_some(),counts[0] as u64,
+                   counts[1] as u64,counts[2] as u64).unwrap() as usize;
+        if let Some(work)=self.work {work.set(counts)}
+""")
+
+layout=root.parent/"codegen_layout.rs"
+head=layout.read_text().replace("use std::fmt::Write;","").split("impl<'a> Layout",1)[0]
+layout.write_text(head.replace("pub extent: usize,", "pub extent: usize,\n    data:Vec<u8>, sizes:Vec<u64>,")+
+                  (src/"layout.rs").read_text())
+kotlin=root.parent/"codegen_kotlin.rs"
+kotlin.write_text(kotlin.read_text().replace("fields, padding, extent }", "fields, padding, extent, .. }"))
+
+# These build scripts generate source. The adapter only projects the
+# already parsed JSON values, supplies writable storage and forwards.
+def generator(name, family, targets):
+    tys=",".join(["String"]*targets)
+    calls=",".join(f"render({i})" for i in range(targets))
+    (root.parent/("codegen_"+name+".rs")).write_text((src/"spec.rs").read_text()+f"""
+pub(super) fn generate(table:&serde_json::Value)->({tys}){{
+    let data=spec(table,{family});
+    let render=|target|{{
+        let mut bytes=vec![0;16384];
+        loop {{
+            let size=scene_k::ffi::scene_generate_{name}(&data,target,&mut bytes).unwrap();
+            if size == -1 {{bytes.resize(bytes.len()*2,0);continue}}
+            bytes.truncate(usize::try_from(size).unwrap());
+            break String::from_utf8(bytes).unwrap();
+        }}
+    }};
+    ({calls})
+}}
+""")
+generator("exgl",0,3)
+generator("shadow",1,3)
+generator("motion",2,2)
+
+(root.parent/"native_build.rs").write_text((src/"native.rs").read_text()+"""
+pub fn generate(table:&serde_json::Value,rust:&mut String,swift:&mut String) {
+    let packet=native_packet(table,std::env::var_os("CARGO_CFG_EXACT_CANVAS_FIELD_EVENTS").is_some());
+    let mut slots=vec![0;packet.len()];
+    let mut dst=vec![0;16384];
+    for (language,output) in [(false,rust),(true,swift)] {
+        loop {
+            let n=scene_k::ffi::scene_generate_native(&packet,language,&mut slots,&mut dst).unwrap();
+            if n== -1 {dst.resize(dst.len()*2,0);continue}
+            output.push_str(std::str::from_utf8(&dst[..usize::try_from(n).expect("native schema")]).unwrap());
+            break
+        }
+    }
+}
+""")
+(root.parent/"vector_build.rs").write_text((src/"vector.rs").read_text())
+
+# Keep the declarations generated by K and remove the generated Rust
+# implementations. The adapter only packs and unpacks the replay ABI.
+import re
+def codec(name, marker, packet):
+    messages=set()
+    for module in ("exgl","motion","shadow"):
+        source=(src.parent.parent/(module+".lsrk")).read_text()
+        messages.update(re.findall(r'msg: b("[^"]*")',source))
+    common=(src/"wire.rs").read_text().replace("/* STATIC K ERRORS */",",".join(sorted(messages)))
+    wrapper=root.parent/("forward_"+name+".rs")
+    wrapper.write_text(common+"\n"+packet+"\n"+(src/(name+".rs")).read_text())
+    path=root.parent/("codegen_"+name+".rs")
+    body=path.read_text().replace("break String::from_utf8(bytes).unwrap();",f"""
+            let mut source=String::from_utf8(bytes).unwrap();
+            if target==0 {{
+                source.truncate(source.find("{marker}").expect("codec implementation"));
+                source.push_str(include_str!("forward_{name}.rs"));
+            }}
+            break source;""")
+    path.write_text(body)
+
+wire=(src.parent/"wire.rs").read_text()
+doc=(src.parent/"exgl.rs").read_text()
+codec("exgl","/// Encode a document",doc[doc.index("fn document("):doc.index("fn decode_raw(")])
+codec("shadow","fn encode_base64(",wire[wire.index("fn layers("):wire.index("fn encode_bytes(")])
+codec("motion","fn validate_easing(",wire[wire.index("fn easing("):wire.index("type Pair=")])
+
+# Test the native tab fixtures through the real inert() method.
+for module in ("read.rs","read_core.rs"):
+    expr="        self.inert_reading(node, None, self.authored_inert != 0)"
+    patch(module,expr,"    }\n", """        #[cfg(not(exact_native))]
+        {self.inert_reading(node,None,self.authored_inert!=0)}
+        #[cfg(exact_native)]
+        {
+"""+(src/"inert.rs").read_text()+"        }")

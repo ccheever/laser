@@ -1,0 +1,80 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "commands": [
+    "rustc oracle/main.rs with Cargo artifacts",
+    "clang -dumpversion",
+    "laser build $WORK/package.lsrk --release --lean --emit-abi abi --static-lib libpkg.a",
+    "cargo run --quiet --offline --locked -p exact-pkg-keyboard --example harvest",
+    "laser test $WORK/replay.lsrk --lean",
+    "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+    "node ./oracle/wasm.cjs",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "cargo run --quiet --offline --locked -p exact-pkg-keyboard --example harvest",
+    "cargo test --offline --locked -p exact-pkg-keyboard",
+    "cargo test --offline --locked -p exact-module-registry"
+  ],
+  "rung1": {
+    "approved": 35,
+    "residual": 49
+  },
+  "rung2": {
+    "vectors": 37,
+    "parity": "38/38 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 38,
+    "refused": [
+      "kind==1 => kind==0",
+      "kind==2 => kind==0",
+      "if s[0]!=0: return false => if s[0]!=0: return true",
+      "s[2]=1 => s[2]=0",
+      "s[3]=now+16 => s[3]=now+17",
+      "s[9]=as_u64(height) => s[9]=0",
+      "s[10]=s[10]+1 => s[10]=s[10]+2",
+      "s[5]=as_u64(height) => s[5]=as_u64(duration)",
+      "if visible: return pos => if not visible: return pos",
+      "now>host[0] => now<host[0]",
+      "if flag: return 2 => if flag: return 1",
+      "if flag: return 3 => if flag: return 4",
+      "ids[i]=ids[n] => ids[i]=id",
+      "end>=ids.len => end>ids.len"
+    ]
+  },
+  "rung3": {
+    "exact-pkg-keyboard": {
+      "passed": 8,
+      "ignored": 0
+    },
+    "exact-module-registry": {
+      "passed": 41,
+      "ignored": 23
+    }
+  }
+}

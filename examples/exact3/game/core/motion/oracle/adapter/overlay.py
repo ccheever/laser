@@ -1,0 +1,28 @@
+"""Keep sampling.rs available to the tests that compile the reference apart."""
+import os, re, shutil
+from pathlib import Path
+src=Path(os.environ["RUST_TREE"])
+out=Path.cwd()
+dst=out/'integrated'
+shutil.copytree(src,dst,symlinks=True)
+core=dst/'game/core/src'
+shutil.copyfile(Path(__file__).with_name('deadlines.rs'),core/'deadlines.rs')
+with (core/'sample_adapter.rs').open('w') as stream:
+    print('pub const TEXT: &str=include_str!(env!("MOTION_TEXT"));',file=stream)
+    functions=re.findall(r'pub fn gc_sampling_(exact_track_\w+)\(([^)]*)\)->(\w+):',Path('sampling.lsrk').read_text())
+    assert len(functions)==8
+    for name,args,ret in functions:
+        vals=','.join(arg.split(':')[0] for arg in args.split(','))
+        print(f'pub fn {name}({args})->{ret}{{ crate::motion::gc_sampling_{name}({vals}).unwrap() }}',file=stream)
+lib=core/'lib.rs'
+lib.write_text(lib.read_text().replace('pub mod sampling;', '#[path="sample_adapter.rs"]\npub mod sampling;')+'''
+#[allow(unsafe_code,unused_imports,dead_code)]
+mod motion {
+    #[link(name="motion", kind="static")]
+    extern "C" {}
+    include!(env!("MOTION_ABI"));
+}
+''')
+for path in (dst/'game').rglob('*.rs'):
+    if 'tests' in path.parts or path.name.endswith('_tests.rs'):
+        assert path.read_bytes()==(src/path.relative_to(dst)).read_bytes()

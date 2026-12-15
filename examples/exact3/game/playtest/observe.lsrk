@@ -1,0 +1,160 @@
+@export_abi
+pub fn pt_contains(mask,part: u32) -> bool:
+	return (mask&part)==part
+@export_abi
+pub fn pt_union(a,b: u32) -> u32:
+	return a|b
+@export_abi
+pub fn pt_destructive(mask: u32) -> bool:
+	return (mask&44)!=0
+
+@export_abi
+pub fn pt_channels(mask: u32) -> u32:
+	var requests=mask&127
+	if (mask&6)!=0: requests=requests|128
+	return requests
+
+@export_abi
+pub fn pt_look_request(reset,dirty: bool) -> u32:
+	if reset: return 1
+	if dirty: return 2
+	return 0
+
+// Each delta points back into one of two immutable provider tables.
+// Emit new and changed rows in current order, then missing old keys.
+@export_abi
+pub fn pt_delta(prev,now: Slice[u8], edit dst: Slice[u64]) -> u32:
+	var p: u32=0
+	var n: u32=0
+	for i in 0..<now.len:
+		if p==now.len: break
+		let data=now.tail(p+4)
+		let old=pt_lookup(s: prev,key: data.take(now.read_u32_le(p)))
+		let pos=pt_after(s: now,p:)
+		if pt_changed(a: prev,b: now,x: old,y: pos):
+			if n==dst.len: return 0xffffffff
+			dst[n]=as_u64(i)
+			if old!=0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)
+			n+=1
+		p=pt_after(s: now,p: pos)
+	p=0
+	for i in 0..<prev.len:
+		if p==prev.len: break
+		let data=prev.tail(p+4)
+		if pt_lookup(s: now,key: data.take(prev.read_u32_le(p)))==0:
+			if n==dst.len: return 0xffffffff
+			dst[n]=(as_u64(p)<<32)|as_u64(i|0x80000000)
+			n+=1
+		p=pt_after(s: prev,p: pt_after(s: prev,p:))
+	return n
+
+// Clock, ring head, live count, losses. Each push returns the slot to
+// publish into. Draining returns the next occupied slot, then NONE.
+@export_abi
+pub fn pt_session(edit state: Slice[u64], op: u32, saved: u64) -> u32:
+	if state.len<4: return 0xffffffff
+	let cap=as_u64(PT_MAX_EVENTS_RETAINED)
+	if op==0:
+		state[0]=saved
+		state[1]=0
+		state[2]=0
+		state[3]=0
+	if op==1:
+		state[0]=pt_add(a: state[0],b: 1)
+	if op==2:
+		let at=(state[1]+state[2])%cap
+		if state[2]==cap:
+			state[1]=(state[1]+1)%cap
+			state[3]=pt_add(a: state[3],b: 1)
+		else:
+			state[2]=state[2]+1
+		return as_u32(at)
+	if op==3:
+		if state[2]==0:
+			state[3]=0
+			return 0xffffffff
+		let at=state[1]
+		state[1]=(at+1)%cap
+		state[2]=state[2]-1
+		return as_u32(at)
+	return 0
+
+// Projection of the provider's look table. The first owner is an
+// optional search key. Overlay selection and the cap apply in row order.
+@export_abi
+pub fn pt_filter(src: Slice[u8], overlay: bool, edit dst: Slice[u32]) -> u32:
+	let cap=src.read_u32_le(8)
+	let key=src.read_u32_le(12)
+	var p=16+key
+	var n: u32=0
+	for i in 0..<src.len:
+		if p==src.len or n==cap: break
+		let q=pt_after(s: src,p:)
+		let matched=key==0 or pt_owner_eq(src:,a: 12,b: p)
+		if matched and (not overlay or (src[q]&8)!=0):
+			if n==dst.len: return 0xffffffff
+			dst[n]=i
+			n+=1
+		p=q+29
+	return n
+
+fn pt_order(s: Slice[u8], a,b: u32) -> u32:
+	if s[a+1]<s[b+1]: return 0
+	if s[a+1]>s[b+1]: return 2
+	let m=s.read_u32_le(a+2)
+	let n=s.read_u32_le(b+2)
+	for j in 0..<m:
+		if j==n: return 2
+		if s[a+6+j]<s[b+6+j]: return 0
+		if s[a+6+j]>s[b+6+j]: return 2
+	if m<n: return 0
+	return 1
+
+// True held actions come from the simulation, not the lease table.
+// Keep first occurrences sorted by (player, UTF-8 bytes).
+@export_abi
+pub fn pt_actions(s: Slice[u8], player: u32, edit dst: Slice[u32]) -> u32:
+	var n: u32=0
+	var p: u32=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		if s[p]==1 and (player>255 or player==as_u32(s[p+1])):
+			var at=n
+			var known=false
+			for j in 0..<n:
+				let order=pt_order(s:,a: p,b: dst[j])
+				if order<=1:
+					known=order==1
+					at=j
+					break
+			if not known:
+				if n==dst.len: return 0xffffffff
+				var k=n
+				while k>at:
+					dst[k]=dst[k-1]
+					k-=1
+				dst[at]=p
+				n+=1
+		p=pt_row_end(s:,p:)
+	return n
+
+// Events and baselines are published as a tick followed by immutable
+// name or fact bytes. Nothing is written until the whole loan fits.
+@export_abi
+pub fn pt_retain(tick: u64, data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if as_u64(dst.len)<as_u64(data.len)+8: return false
+	let _=pt_put(edit dst:,p: 0,x: as_u32(tick))
+	let _=pt_put(edit dst:,p: 4,x: as_u32(tick>>32))
+	let _=pt_append(edit dst:,at: 8,data:)
+	return true
+
+// The high word identifies the old value or removed key. The low
+// word keeps the typed row index and change category.
+@export_abi
+pub fn pt_observe(prev,now: Slice[u8], tick: u64, edit changes: Slice[u64], edit next: Slice[u8]) -> u32:
+	var start: u32=0
+	if prev.len!=0: start=8
+	let count=pt_delta(prev: prev.tail(start),now:,edit dst: changes)
+	if count==0xffffffff: return count
+	if not pt_retain(tick:,data: now,edit dst: next): return 0xffffffff
+	return count

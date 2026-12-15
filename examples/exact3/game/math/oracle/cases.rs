@@ -9,10 +9,8 @@ fn bits(x: f32) -> u32 {
     }
 }
 
-fn reference(src: &[u32]) -> Vec<u32> {
-    let [a, b, t] = std::array::from_fn(|i| f32::from_bits(src[i]));
-    use m::{Pose, Quat, Vec2, Vec3};
-    let mut out = vec![
+fn scalars(a: f32, b: f32, t: f32) -> [u32; 16] {
+    [
         bits(a.lerp(b, t)),
         bits(m::sin(a)),
         bits(m::cos(a)),
@@ -29,7 +27,13 @@ fn reference(src: &[u32]) -> Vec<u32> {
         bits(m::sqrt(a)),
         bits(m::atan2(a, b)),
         bits(m::powf(a, b)),
-    ];
+    ]
+}
+
+fn reference(src: &[u32]) -> Vec<u32> {
+    let [a, b, t] = std::array::from_fn(|i| f32::from_bits(src[i]));
+    use m::{Pose, Quat, Vec2, Vec3};
+    let mut out = Vec::from(scalars(a, b, t));
     let u = Vec2::new(a, b);
     let v = Vec2::new(t, a);
     let c = f32::from_bits(src[0] ^ 0x3fac31ce);
@@ -213,4 +217,33 @@ fn main() {
         check(&[next(), next(), next()]);
     }
     println!("Rust {count} cases");
+    let mut extra = BufWriter::new(std::fs::File::create("scalars.bin").unwrap());
+    for i in 0..1_000_000 {
+        let mut src = [next(), next(), next()];
+        // Include both sides of branch cuts, large reductions, ties and invalid domains.
+        let boundary = [
+            0x32800000, 0x32800001, 0x4affffff, 0xbfc00000, 0x3fc00000, 0x6a09e668, 0xc2cff1b4,
+            0x7f7fffff, 0x7f800000, 0x3f800001, 0x80000001, 0x7f800001, 0x7e967699, 0x7b400000,
+            0x00000001, 0x80000000,
+        ];
+        if i < boundary.len() {
+            src = [boundary[i], 0, 0x3f000000];
+        }
+        if i == 16 {
+            src = [0xc1000000, 0x3eaaaaab, 0];
+        }
+        if i == 17 {
+            src = [0x40000000, (-149.0f32).to_bits(), 0];
+        }
+        if i == 18 {
+            src = [0x80000000, (-3.0f32).to_bits(), 0];
+        }
+        if i == 19 {
+            src = [0xc0000000, 16777216f32.to_bits(), 0];
+        }
+        let [a, b, t] = src.map(f32::from_bits);
+        for v in src.into_iter().chain(scalars(a, b, t)) {
+            extra.write_all(&v.to_le_bytes()).unwrap();
+        }
+    }
 }

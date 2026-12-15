@@ -1,0 +1,59 @@
+fn gc_pages_scan_sum(p: Slice[u64], h, start: u64) -> u64:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	let _=gc_pages_find(p:, h:, key: start, edit path: path.as_mut_slice(), mode: 3)
+	var digest: u64=0
+	while path[0]>0:
+		let r=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+		digest=digest*%7919+%r.key+%(as_u64(r.slot)*%111)
+	return digest
+
+fn gc_pages_trace(data: Slice[u8]) -> u32:
+	facets fuel
+	var buf: FixedArray[u64, 1444]=fixed_new()
+	let h=gc_paged_map_new(edit p: buf.as_mut_slice())
+	var held: u64=0
+	for i in 0..<112:
+		if i==32 or i==68:
+			if held!=0:
+				if not gc_pages_release(edit p: buf.as_mut_slice(), h: held): return 1000
+			held=gc_paged_map_clone(edit p: buf.as_mut_slice(), h:)
+		let off=i*24
+		let op=data.read_u32_le(off)
+		let key=as_u64(data.read_u32_le(off+4))
+		let old=data.read_u32_le(off+8)
+		let r=gc_pages_edit(edit p: buf.as_mut_slice(), h:, op:, key:, slot: i)
+		if r.status>1: return 100+i
+		if (old==4294967295)!=(r.status==0): return 300+i
+		if r.status==1 and r.slot!=old: return 500+i
+		if r.copies!=data.read_u32_le(off+12): return 700+i
+		if gc_paged_map_len(p: buf.as_slice(), h:)!=as_u64(data.read_u32_le(off+16)): return 900+i
+		if gc_paged_map_depth(p: buf.as_slice(), h:)!=data.read_u32_le(off+20): return 1100+i
+	for j in 0..<6:
+		var root=h
+		if j>=3: root=held
+		var start: u64=0
+		if j%3==1: start=27
+		if j%3==2: start=4294967295
+		if gc_pages_scan_sum(p: buf.as_slice(), h: root, start:)!=data.read_u64_le(2688+8*j): return 1300+j
+	if not gc_pages_release(edit p: buf.as_mut_slice(), h: held): return 1400
+	if not gc_pages_release(edit p: buf.as_mut_slice(), h:): return 1401
+	if buf[0]!=buf[2]: return 1402
+	return 0
+
+pub fn test_gc_pages_retry() -> bool:
+	var buf: FixedArray[u64, 292]=fixed_new()
+	let h=gc_paged_map_new(edit p: buf.as_mut_slice())
+	if h==0: return false
+	for i in 0..<32:
+		let r=gc_pages_edit(edit p: buf.as_mut_slice(), h:, op: 0, key: as_u64(i), slot: i)
+		if r.status!=0: return false
+	let held=gc_paged_map_clone(edit p: buf.as_mut_slice(), h:)
+	let fail_edit=gc_pages_edit(edit p: buf.as_mut_slice(), h:, op: 0, key: 32, slot: 32)
+	if fail_edit.status!=2 or fail_edit.need!=3: return false
+	if gc_paged_map_len(p: buf.as_slice(), h:)!=32: return false
+	if not gc_pages_release(edit p: buf.as_mut_slice(), h: held): return false
+	let retry=gc_pages_edit(edit p: buf.as_mut_slice(), h:, op: 0, key: 32, slot: 32)
+	if retry.status!=0 or gc_paged_map_depth(p: buf.as_slice(), h:)!=2: return false
+	if gc_pages_release(edit p: buf.as_mut_slice(), h: held): return false
+	return gc_pages_release(edit p: buf.as_mut_slice(), h:)

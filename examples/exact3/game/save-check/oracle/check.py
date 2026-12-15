@@ -110,16 +110,17 @@ def replay(code):
         sha256=hashlib.sha256(data.encode()).hexdigest())
 
 def cargo_tests(root,pkg):
-    r=run("cargo","test","--offline","--locked","-p",pkg,cwd=root,allow=True)
+    r=run("cargo","test","--no-fail-fast","--offline","--locked","-p",pkg,cwd=root,allow=True)
     counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
     result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
     if r.returncode or not counts:
-        result["error"]=clean(r.stdout[-2000:])
+        result["error"]=clean(r.stdout)[-2600:]
     print(pkg,result,flush=True)
     return result
 
 def integrated():
     info["stock"]=cargo_tests(game,package)
+    info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     if not Path("oracle/adapter/lib.rs").exists(): return
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))

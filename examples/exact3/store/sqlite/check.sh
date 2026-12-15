@@ -1,6 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-source "${LANE_ROOT:-$(cd ../../../../.. && pwd)}/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export TMPDIR="$CARGO_TARGET_DIR/store-sqlite/tmp"
+mkdir -p "$TMPDIR"
 exec python3 oracle/run.py "$@"

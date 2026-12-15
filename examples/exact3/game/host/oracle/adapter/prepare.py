@@ -43,30 +43,6 @@ anchors = read("anchors.rs")
 write("anchors.rs", anchors[:anchors.index("/// Projects ")] +
       anchors[anchors.index("/// Compact"):anchors.index("impl AnchorTable")] + shim("anchors.rs") + inline(anchors))
 
-# The unchanged mutation fixture includes three modules with alternate
-# constants or a faulty callback. Generate those alternate bodies in K too.
-record = (host / "record.lsrk").read_text()
-writer = record[record.index("@export_abi\npub fn gh_write_str"):record.index("// The caller")]
-pixels = (host / "view.lsrk").read_text()
-seeds = pixels[pixels.index("fn gh_side"):].replace("gh_side","gh_seed_side").replace(
-    "gh_pixels","gh_seed_pixels").replace("bias: f32=0.5","bias: f32=0.75")
-seeds += writer.replace("gh_write_str","gh_seed_write_str").replace("GH_MAX_RECORD_BYTES","as_u64(65537)")
-seeds += """
-@export_abi
-pub fn gh_age(began, stamp: u64) -> u64:
-	facets no_gc
-	if stamp>=began: return 0
-	return began-stamp
-
-@export_abi
-pub fn gh_seed_place(k: u32, elapsed: u64) -> u32:
-	facets no_gc
-	if k==0: return 0
-	if elapsed>=as_u64(k): return 257
-	return k-as_u32(elapsed)
-"""
-Path("adapter.lsrk").write_text(Path("api.lsrk").read_text() + seeds)
-
 # Isolate the compiler-generated unsafe FFI from the forbid(unsafe_code) crate.
 binding = root / "binding"
 (binding / "src").mkdir(exist_ok=True, parents=True)
@@ -75,8 +51,8 @@ name = "laser-host-binding"
 version = "0.1.0"
 edition = "2021"
 """)
-(binding / "src/lib.rs").write_text("""include!("../../../kbindings/adapter.rs");
-#[link(name="adapter", kind="static")]
+(binding / "src/lib.rs").write_text("""include!("../../../kapi/api.rs");
+#[link(name="api", kind="static", modifiers="-bundle")]
 unsafe extern "C" {}
 """)
 with (root / "host/Cargo.toml").open("a") as f:

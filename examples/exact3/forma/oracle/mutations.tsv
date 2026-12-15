@@ -1,11 +1,78 @@
-initial_digit	b==95	b==95 or b==48
-empty_segment	return not initial	return true
-dotted	else if b==46:	else if b==44:
-hyphens	or b==45	or b==43
-selector_limit	FORMA_SELECTORS: u32=4096	FORMA_SELECTORS: u32=4095
-selector_start	pick[i]=i	pick[i]=i+1
-selector_empty	if size>n:	if size>=n:
-selector_step	pick[pivot]+1	pick[pivot]+0
-selector_reset	base+(i-pivot)	base+(i-pivot)*0
-selector_capacity	if size>pick.len: return 2	if size>pick.len: return 0
-selector_state	p>=n or (i>0	p>n+20 or (i>0
+name	initial_digit	b==95	b==95 or b==48
+name	empty_segment	return not initial	return true
+name	dotted	else if b==46:	else if b==44:
+name	hyphens	or b==45	or b==43
+selectors	selector_limit	FORMA_SELECTORS: u32=4096	FORMA_SELECTORS: u32=4095
+selectors	selector_start	pick[i]=i	pick[i]=i+1
+selectors	selector_empty	if size>n:	if size>=n:
+selectors	selector_step	pick[pivot]+1	pick[pivot]+0
+selectors	selector_reset	base+(i-pivot)	base+(i-pivot)*0
+selectors	selector_capacity	if size>pick.len: return 2	if size>pick.len: return 0
+selectors	selector_state	p>=n or (i>0	p>n+20 or (i>0
+name	ident_initial	if s.len==0 or not forma_name_start(s[0])	if s.len==0 or not forma_name_rest(s[0])
+lex	comments	s[at+1]==47	s[at+1]==46
+lex	quotes	mode!=2 and c==39	mode!=2 and c==38
+lex	escapes	if c==92: scan.escaped=1	if c==91: scan.escaped=1
+lex	nested	scan.depth+=1	scan.depth+=0
+lex	separator	else if c==sep:	else if c==sep+1:
+lex	words	mode: 1, sep: 32	mode: 1, sep: 31
+lex	indent	if src[start]==9: tag=1	if src[start]==8: tag=1
+lex	line_position	rows[slot+5]=(start-raw)+1	rows[slot+5]=(start-raw)+0
+lex	whitespace	c==12288	c==12289
+lex	tight	dst[kept]=61	dst[kept]=62
+lex	decode	if b==110: b=10	if b==110: b=11
+lex	invalid_escape	unknown escape	unknown Escape
+lex	trailing_escape	escaping nothing	escaping Nothing
+lex	hex_name	before!=35 and	before!=36 and
+lex	function_name	s[at]!=40	s[at]!=41
+lex	substitute	s: answer, start: 0, end: answer.len	s: answer, start: 0, end: 0
+lex	indent_message	indent with spaces	indent with Spaces
+lex	unicode	if start==0 and base_validate(s)!=as_u64(s.len)	if start==0 and base_validate(s)==as_u64(s.len)
+budget	import_limit	50331648	50331647
+budget	reimport_limit	25165824	25165825
+budget	nested_limit	state[2]=state[2]+1	state[2]=1
+budget	last_unit	if amount>state[1]:	if amount>=state[1]:
+budget	overspend	state[3]=1	state[3]=0
+budget	remaining	state[1]=state[1]-amount	state[1]=state[1]-0
+budget	measurement	before-forma_work_left(state)	before-before
+budget	release	state[2]=state[2]-1	state[2]=state[2]-0
+budget	message	or aliases multiply	or aliases Multiply
+budget	json_string	if tag==3: cost+=n	if tag==3: cost+=0
+budget	json_keys	cost+=key	cost+=0
+budget	json_members	if i!=0 or not members: cost+=8	if i!=0 or not members: cost+=7
+budget	json_charge	amount: charge)	amount: 0)
+budget	tree_error	error[code.len+1]=1	error[code.len+1]=0
+conditions	role_prefix	b"-exact-"	b"-other-"
+conditions	param_file	b!=47 and b!=64	b!=47 and b!=33
+conditions	stable_key	cmp==1 and a>b	cmp==1 and a<b
+conditions	same_conds	if first>=split: return false	if first>=split: return true
+grammar	header_name	if forma_is_ident(name):	if not forma_is_ident(name):
+grammar	duplicate_block	seen=seen|(1<<block)	seen=seen|0
+grammar	component_name	s.len<10 or not s.eq_at	s.len<10 or s.eq_at
+grammar	duplicate_param	start: offset, stop: pos, tag: 9	start: offset, stop: pos, tag: 12
+grammar	param_when	indent>entry and s.len>=5	indent<entry and s.len>=5
+grammar	axis_scheme	size!=11 or not tmp.eq_at	size!=12 or not tmp.eq_at
+grammar	range_start	j==0 or j+2>=size	j!=0 or j+2>=size
+grammar	dial_names	if kind==1: return forma_add	if kind==11: return forma_add
+grammar	dial_kind	if dial and forma_kind(kind)==3	if dial and forma_kind(kind)!=3
+grammar	token_label	if not meta: end=i+1	if not meta: end=i
+grammar	conditions_order	at=forma_skip(s: tmp, start: at, stop: size)	at=size
+grammar	export_name	not forma_is_name(s) and not forma_role_spelling(s)	forma_is_name(s) and not forma_role_spelling(s)
+grammar	diagnostic_bound	if size>1024:	if size>2048:
+grammar	header_errors	if lines[p]==0: continue	if lines[p]!=0: continue
+grammar	deeper_indent	deeper!=0 and deeper!=indent	deeper!=0 and deeper==indent
+grammar	token_col	pos: n, v: col+start)	pos: n, v: col+start+1)
+grammar	value_col	v: col+eq+1+first	v: col+eq+2+first
+grammar	meta_decode	if (decoded>>32)==1:	if (decoded>>32)==0:
+grammar	publish_errors	if dst.read_u32_le(from+4)>=100	if dst.read_u32_le(from+4)<100
+fmt	axis_separator	b" | "	b" / "
+fmt	when_spaces	s: b"when")	s: b"when ")
+fmt	replace_value	if replace:	if not replace:
+fmt	metadata_spaces	if i<count: n=forma_add	if i>count: n=forma_add
+fmt	range_spacing	b"  in "	b" in "
+fmt	comment_indent	indent>entry: level=2	indent>entry: level=1
+fmt	blank_lines	blank and not opened	blank and opened
+fmt	header_layout	s: b"forma ")	s: b"forma  ")
+fmt	validate_first	(parsed>>32)==1	(parsed>>32)==2
+fmt	line_endings	n=forma_add(edit dst:, pos: n, s: b"\n")	n=forma_add(edit dst:, pos: n, s: b"\r")
+fmt	validate_layout	(checked>>32)==1	(checked>>32)==0

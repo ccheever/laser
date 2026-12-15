@@ -28,7 +28,7 @@ fn main() {
                     a.len(),
                     b.len()
                 );
-                if count < 4 {
+                if count < 6 {
                     std::fs::write(format!("{}.blob", count), a).unwrap()
                 }
                 println!("{count} {}", a.len());
@@ -66,6 +66,34 @@ fn main() {
     compare(Some(&["en--GB"]), None);
     compare(Some(&["en-u"]), None);
     compare(Some(&["en-u-ca-roc-u-ca-roc"]), None);
+    for raw in [
+        "en-u-c8",
+        "en-u-aa-b1",
+        "en-1901-1901",
+        "de-1996-1901-1996",
+        "en-t-k0",
+        "en-t-en-k0",
+        "en-t-en-k0-x",
+        "en-t-k0-k1-foo",
+        "en-!",
+        "en-x-a",
+        "en-u-sd-gbsct",
+        "en-u-sd-ustx",
+        "es-u-sd-mxcmx",
+        "zh-u-sd-twfoo",
+        "en-001-u-sd-001z",
+        "en-u-sd-ustx-abc",
+        "en-u-sd-ustx-sd-ustx",
+        "de-1996-1901",
+        "sl-rozaj-biske-1994",
+        "en-t-fr-latn-FR-k0-abc",
+        "en-u-ca-roc-u-co-phonebk",
+        "en-0-abc",
+        "en-u-a",
+        "zh-Hant-HK-u-sd-hkxxx",
+    ] {
+        compare(Some(&[raw]), None);
+    }
     let mut seed = 97u32;
     let names = [
         "fr",

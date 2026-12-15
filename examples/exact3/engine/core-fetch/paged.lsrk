@@ -44,3 +44,25 @@ pub fn fetch_cursor(base, key, token: Slice[u8], edit dst: Slice[u8]) -> u32:
 	n=fetch_encode(s: token, edit dst:, at: n+1)
 	if n==FETCH_NONE: return 0
 	return n
+
+// Publication order matters. A preflight pointer error precedes the
+// reader, whereas an absent row projection masks a bad token.
+@export_abi
+pub fn fetch_continuation(v: u32, t: Slice[u64], cursor: bool) -> u32:
+	if t[17]==9: return 1
+	if v==0: return 2
+	if not cursor: return 3
+	if t[17]!=0: return 1
+	if t[16]==0: return 0
+	return 4
+
+// Aggregate refusal traps before any report is staged. Only the missing
+// or malformed envelope needs the JSON failure pass.
+@export_abi
+pub fn fetch_page(v: u32, t: Slice[u64], report: bool) -> u32:
+	if t[7]==3: return 1
+	if v!=0: return 0
+	if not report: return 2
+	if t[7]==4: return 3
+	if t[7]==5: return 4
+	return 5

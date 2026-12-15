@@ -1,32 +1,32 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk,K timer table and turn fence. Rust owns labels and engine and origins
-js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage debit and turn reset. Rust lease and grant ledger
-js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk,K address and redirect and header checks. Rust transport and URL
-js/ibex/src/carrier.rs,242,src,untouched,0,,Rust reference
-js/ibex/src/carrier/local.rs,268,src,untouched,0,,Rust reference
-js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy copy and log allowance. Rust VM bindings and OS
-js/ibex/src/intl.rs,769,src,untouched,0,,Rust reference
-js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K section end and messages plus limits and exception priority. Rust header verifier and VM
-js/ibex/src/runtime.rs,112,src,untouched,0,,Rust reference
-js/ibex/src/tests.rs,1237,test,untouched,0,,Rust reference
-js/ibex/src/turn_host.rs,197,src,untouched,0,,Rust reference
-js/ibex/src/web_events.rs,831,src,untouched,0,,Rust reference
-js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk,K untyped framing and reply growth plus metering and index formatting. Rust owns typed traversal and VM
+js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk origins.lsrk,K timer slots and grants and lifecycle. Rust owns labels and VM. URL compatibility incomplete
+js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage and atomic budget and session epochs. Rust ledger keys and grant graph
+js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk response.lsrk,K HTTP steps and redirect method and response cursor and address and headers. Rust owns transport and URL and grants
+js/ibex/src/carrier.rs,242,src,partial,3,carrier.lsrk,K app selection and invocation and worker protocol. Rust PlanShapes and guest execution
+js/ibex/src/carrier/local.rs,268,src,partial,3,local.lsrk,K request policy and pending IDs and completion frames. Rust projects Shapes and realm
+js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy refill protocol and prelude slots and log allowance. Rust VM bindings and OS
+js/ibex/src/intl.rs,769,src,partial,3,intl.lsrk,K option tables and truthiness and digit ranges and currency. Rust catalogue and guest options
+js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K cache eligibility and promises and section end and messages and limits. Rust header verifier and VM
+js/ibex/src/runtime.rs,112,src,partial,3,runtime.lsrk,K signature cursor and typed reply selection. Rust PlanShapes and dispatcher
+js/ibex/src/tests.rs,1237,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/src/turn_host.rs,197,src,partial,3,turn_host.lsrk,K binding slot and callback and install and pump protocol. Rust projects guest handles
+js/ibex/src/web_events.rs,831,src,partial,3,web_events.lsrk,K polls and snapshot decisions and abort reentry and commit order. Rust heap slots and DOM callbacks
+js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and root cursor and reserve and growth and charging. Rust owns Plan data and guest conversion
 js/ibex/src/wire/string_tests.rs,128,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
-js/ibex/src/wire/strings.rs,130,src,partial,3,strings.lsrk,K sizing and conversion. Vec reservation differs
-js/ibex/tests/burst_and_pay_for_use.rs,1223,test,untouched,0,,Rust reference
-js/ibex/tests/capsec_phase_b.rs,1174,test,untouched,0,,Rust reference
-js/ibex/tests/carrier_direct_bytes.rs,474,test,untouched,0,,Rust reference
-js/ibex/tests/conformance_1209.rs,179,test,untouched,0,,Rust reference
-js/ibex/tests/fault_locations.rs,412,test,untouched,0,,Rust reference
-js/ibex/tests/host_copies.rs,350,test,untouched,0,,Rust reference
-js/ibex/tests/ibc_fuzz.rs,605,test,untouched,0,,Rust reference
-js/ibex/tests/ota_fuzz_and_profiles.rs,894,test,untouched,0,,Rust reference
-js/ibex/tests/pair_c_and_containment.rs,1266,test,untouched,0,,Rust reference
-js/ibex/tests/sdk_matrix/burst.rs,259,test,untouched,0,,Rust reference
-js/ibex/tests/sdk_matrix/ledger.rs,217,test,untouched,0,,Rust reference
-js/ibex/tests/sdk_matrix/replay.rs,358,test,untouched,0,,Rust reference
-js/ibex/tests/sdk_matrix/turn_host.rs,193,test,untouched,0,,Rust reference
-js/ibex/tests/sdk_matrix_15.rs,728,test,untouched,0,,Rust reference
-js/ibex/tests/slab_wire.rs,116,test,untouched,0,,Rust reference
-js/ibex/tests/web_events_and_bounds.rs,1240,test,untouched,0,,Rust reference
+js/ibex/src/wire/strings.rs,130,src,complete,3,strings.lsrk,K frame sizing and reservation and encoding. Caller lends storage
+js/ibex/tests/burst_and_pay_for_use.rs,1223,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/capsec_phase_b.rs,1174,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/carrier_direct_bytes.rs,474,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/conformance_1209.rs,179,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/fault_locations.rs,412,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/host_copies.rs,350,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/ibc_fuzz.rs,605,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/ota_fuzz_and_profiles.rs,894,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/pair_c_and_containment.rs,1266,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/sdk_matrix/burst.rs,259,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/sdk_matrix/ledger.rs,217,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/sdk_matrix/replay.rs,358,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/sdk_matrix/turn_host.rs,193,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/sdk_matrix_15.rs,728,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/slab_wire.rs,116,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/web_events_and_bounds.rs,1240,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases

@@ -1,0 +1,57 @@
+pub fn test_painted_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if painted_line(kind: 4, depth: 0, platform: false, fields: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_line(kind: 0, depth: 1, platform: false, fields: b"\x00", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_line(kind: 2, depth: 0, platform: false, fields: b"\x00", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_line(kind: 3, depth: 0, platform: false, fields: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if painted_require(tags: b"\x00", edit dst: buf.as_mut_slice())!= -1: return false
+	if painted_read(revision: 1, full: false, rows: b"x", pool: b"", colour: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_read(revision: 0, full: false, rows: b"", pool: b"", colour: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	return painted_line(kind: 0, depth: 9, platform: false, fields: b"", edit dst: buf.as_mut_slice())== -1
+
+pub fn test_painted_sibling_ranks() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 600]=fixed_new()
+	// The second root keeps its structural position. Within the first,
+	// a negative rank precedes two tied siblings. The first owns a child.
+	rows[104]=1
+	rows[204]=2
+	rows[304]=1
+	rows[404]=1
+	rows[395]=128
+	rows[595]=255
+	let view=rows.as_slice()
+	if painted_next(rows: view, i: 0)!=3: return false
+	if painted_next(rows: view, i: 3)!=1: return false
+	if painted_next(rows: view, i: 1)!=2: return false
+	if painted_next(rows: view, i: 2)!=4: return false
+	if painted_next(rows: view, i: 4)!=5: return false
+	return painted_next(rows: view, i: 5)==6
+
+pub fn test_painted_sheet_boundary() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 300]=fixed_new()
+	rows[22]=2
+	rows[104]=1
+	rows[204]=2
+	if not painted_blocked(rows: rows.as_slice(), i: 2, authored: true): return false
+	if painted_blocked(rows: rows.as_slice(), i: 2, authored: false): return false
+	rows[156]=1
+	if painted_blocked(rows: rows.as_slice(), i: 2, authored: true): return false
+	rows[156]=0
+	rows[196]=1
+	if painted_blocked(rows: rows.as_slice(), i: 2, authored: true): return false
+	rows[16]=1
+	return painted_blocked(rows: rows.as_slice(), i: 2, authored: true) and painted_blocked(rows: rows.as_slice(), i: 2, authored: false)
+
+pub fn test_painted_stream_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if painted_text(access: true, src: b"\x04", edit dst: dst.as_mut_slice())!= -2: return false
+	if painted_text(access: true, src: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if painted_text(access: false, src: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if painted_text(access: false, src: b"\x02\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!= -2: return false
+	if painted_text(access: false, src: b"\x03\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!= -2: return false
+	if painted_text(access: false, src: b"\x02\x00\x01\x00\x00\x00", edit dst: dst.as_mut_slice())!= -2: return false
+	return painted_text(access: true, src: b"\x00", edit dst: dst.as_mut_slice())== -2

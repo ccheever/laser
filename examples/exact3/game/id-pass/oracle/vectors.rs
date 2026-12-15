@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();
+    more();frame_vectors();owners();errors();predicate();audit_vectors();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -74,4 +74,107 @@ fn more(){
     let raw:String=rgba.iter().map(|x|format!("\\x{x:02x}")).collect();
     let c=b.coverage(&t).unwrap();
     println!("idp_counts(data: b\"{raw}\", first: {}, second: {}, right: {})",c[0].1.visible_pixels,c[1].1.visible_pixels,c[0].1.bounds[2]);
+}
+fn frame_vectors(){
+    use exact_gpu_device::{Command,Handle};
+    use exact_gpu_device::{encode,Frame};
+    let literal=|bytes:&[u8]|bytes.iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+    for n in [0,1,2,9] {
+        let draws=vec![Command::EndRenderPass;n];
+        let bytes=vec![42,0,255,13,8];
+        let src=encode(&Frame{commands:draws.clone(),bytes:bytes.clone()});
+        let spec=IdTargetSpec{width:4001,height:197,texture:Handle::new(23,83),view:Handle::new(1050,42),readback_id:u64::MAX-42};
+        let frame=build_id_readback_frame(spec,draws,bytes);
+        println!("idp_frame_order(draws: b\"{}\", expected: b\"{}\")",literal(&src),literal(&encode(&frame)));
+    }
+    let (v,i)=quad(-1.0,-1.0,1.0,1.0,0.9);
+    for masked in [false,true] {
+        let item=IdDrawItem{id:7,mvp:IDENTITY,vertices:v.clone(),indices:i.clone(),
+            alpha_mask:masked.then(||IdAlphaMask{width:2,height:2,alpha:vec![0,255,255,255],cutoff:128})};
+        let scene=IdScene{width:16,height:16,items:vec![item]};
+        for baked in [false,true]{
+            let frame=build_geometry_id_frame_with_shader(&scene,0,1,99,baked.then_some(exact_gpu_device::ShaderKey([0x42;32]))).unwrap();
+            let end=frame.bytes.len()-96-80-24-if masked{4}else{0};
+            let h=frame.bytes[..end].iter().fold(0u32,|h,b|h.wrapping_mul(16777619)^u32::from(*b));
+            println!("idp_frame_vector(masked: {masked}, baked: {baked}, commands: {}, bytes: {}, header: {h})",frame.commands.len(),frame.bytes.len());
+        }
+    }
+    for (w,h,stride,size) in [(1,1,4,4),(2,2,12,24),(0,4,5,10),(2,2,7,32),(4,3,16,47),(1,2,usize::MAX,0)] {
+        let code=match IdBuffer::from_strided(w,h,stride,&vec![0;size]){
+            Ok(_)=>0,Err(IdError::InvalidDimensions{..})=>1,Err(IdError::StrideTooSmall{..})=>2,
+            Err(IdError::ByteLengthMismatch{..})=>3,_=>unreachable!()
+        };
+        println!("idp_size_case(w: {w}, h: {h}, stride: {stride}, size: {size})=={code}");
+    }
+}
+
+fn owners(){
+    let target=OwnerRef::Instance{scope:(4,8),key:b"ab"};
+    for (scope,s) in [((4,8),"ab"),((4,8),"a"),((4,8),"ac"),((4,7),"ab"),((3,8),"ab")] {
+        let owner=Owner::Instance{scope,key:s.as_bytes().into()};
+        println!("idp_matches(kind: 1, a: 4, b: 8, key: b\"ab\", other: 1, x: {}, y: {}, bytes: b\"{s}\")=={}",scope.0,scope.1,target.matches(&owner));
+    }
+    let mut t=ProducerIdTable::new();
+    t.reserve_producer("a",33,2).unwrap();
+    for (j,(s,opaque)) in [("b",true),("a",true),("a",false),("a",false)].into_iter().enumerate(){
+        let id=t.register(s,Owner::Entity(entity(42)),opaque).unwrap_or(0);
+        println!("idp_credit(step: {j}, id: {id}, translucent: {})",t.has_translucent(|_|true));
+    }
+}
+
+fn errors(){
+    for pixel in [0x01000007u32,0x80ffffff,0xfe572146,0x00123456] {
+        let Err(IdError::CorruptAlpha{id,alpha})=decode_id(pixel.to_le_bytes()) else {panic!()};
+        println!("idp_alpha_payload(pixel: {pixel}, id: {id}, alpha: {alpha})");
+    }
+    for code in [3,4,5,6,7,9] {
+        let (vertices,indices)=quad(-1.0,-1.0,1.0,1.0,0.9);
+        let mut item=IdDrawItem{id:1,mvp:IDENTITY,vertices,indices,alpha_mask:None};
+        match code {
+            3=>{item.indices.pop();}
+            4=>item.indices[0]=u32::MAX,
+            5=>item.vertices[0].position[0]=f32::NAN,
+            6=>item.mvp[0][0]=f32::INFINITY,
+            _=>item.alpha_mask=Some(IdAlphaMask{width:if code==7 {0}else{1},height:2,alpha:vec![],cutoff:0})
+        }
+        let scene=IdScene{width:1,height:1,items:vec![item]};
+        let Err(IdError::InvalidGeometry(msg))=scene.validate() else {panic!()};
+        println!("idp_message_vector(code: {code}, expected: b\"{msg}\")");
+    }
+}
+
+fn predicate(){
+    use std::cell::Cell;
+    for accept in [0,1,2,3] {
+        let mut t=ProducerIdTable::new();
+        t.reserve_producer("œ",4,3).unwrap();
+        for i in 1..=3 {t.register("œ",Owner::Entity(entity(i)),i==2).unwrap();}
+        let Err(IdError::RangeExhausted{producer})=t.register("œ",Owner::Entity(entity(4)),true) else {panic!()};
+        let calls=Cell::new(0);
+        let matched=t.has_translucent(|o|{calls.set(calls.get()+1);*o==Owner::Entity(entity(accept))});
+        println!("idp_predicate_case(accept: {accept}, calls: {}, size: {}, matched: {matched})",calls.get(),producer.len());
+    }
+}
+
+fn audit_vectors(){
+    let (vertices,indices)=quad(-1.0,-1.0,1.0,1.0,0.5);
+    let mut t=ProducerIdTable::new();
+    t.reserve_producer("a",1,2).unwrap();
+    for i in 1..=2 {t.register("a",Owner::Entity(entity(i)),true).unwrap();}
+    for empty in [false,true] {
+        let item=IdDrawItem{id:1,mvp:IDENTITY,vertices:vertices.clone(),indices:if empty {vec![]}else{indices.clone()},alpha_mask:None};
+        let scene=IdScene{width:2,height:2,items:vec![item]};
+        for id in [0,1,2] {
+            let p=if id==0 {[0;4]} else {encode_id(id).unwrap()};
+            let front=IdBuffer::from_rgba8(2,2,p.repeat(4)).unwrap();
+            let v=audit_geometry_visibility(&scene,&front,&t,OwnerRef::Entity(entity(1))).unwrap();
+            let (tag,total)=match v {
+                ExactVisibility::OffScreen=>(1,0),
+                ExactVisibility::Visible{total_pixels,..}=>(2,total_pixels),
+                ExactVisibility::OccludedBy{..}=>(4,if empty {0}else{4}),
+                _=>unreachable!()
+            };
+            println!("idp_audit_vector(slot: {id}, empty: {empty}, tag: {tag}, total: {total})");
+        }
+    }
 }

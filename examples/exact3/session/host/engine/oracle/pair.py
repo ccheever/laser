@@ -1,0 +1,77 @@
+"""Install both adapters together with independent native namespaces."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+
+target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
+work = target / "session-pair"
+work.mkdir(parents=True, exist_ok=True)
+lock = (target / "session-port.lock").open("w")
+fcntl.flock(lock, fcntl.LOCK_EX)
+workspace = target / "session-reference"
+os.environ["SESSION_PAIR_ABI"] = str(work)
+laser = os.environ["LASER"]
+os.environ["TMPDIR"] = str(target.parent)
+engine = Path.cwd()
+api = engine.parents[1] / "api"
+report = {"commands": [], "passed": {}, "sources": {}}
+
+
+def run(cwd, *args):
+    cmd = shlex.join(list(map(str, args))).replace(str(target), "$CARGO_TARGET_DIR").replace(laser, "$LASER")
+    print(cmd, flush=True)
+    report["commands"].append(cmd)
+    p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (work / "last.log").write_text(p.stdout)
+    if p.returncode:
+        raise RuntimeError(p.stdout[-3000:])
+    return p.stdout
+
+
+def build(root, name):
+    src = work / (name + ".lsrk")
+    abi = work / name
+    if abi.exists():
+        shutil.rmtree(abi)
+    raw = "".join(re.sub(r"(?m)^from .*\n", "", (root / f).read_text()) + "\n"
+                  for f in (root / "order").read_text().splitlines())
+    src.write_text(raw)
+    report["sources"][name] = hashlib.sha256(raw.encode()).hexdigest()
+    run(root, laser, "build", src, "--symbol-prefix", name + "_", "--release", "--lean",
+        "--emit-abi", abi, "--static-lib", abi / ("lib" + name + ".a"))
+
+
+def install(root, rel, name):
+    crate = workspace / rel
+    for original in (tree / rel / "src").glob("*.rs"):
+        shutil.copyfile(original, crate / "src" / original.name)
+    run(root, "python3", "-B", "oracle/adapter/prepare.py", crate)
+    env = name.upper() + "_ABI"
+    os.environ[env] = str(work / name)
+    lib = crate / "src/lib.rs"
+    lib.write_text(lib.read_text().replace('env!("K_ABI")',f'env!("{env}")').replace('"/port.rs"',f'"/{name}.rs"'))
+    shutil.copyfile(root / "oracle/adapter/build.rs", crate / "build.rs")
+    for prefix in ("bench_", "vectors_"):
+        (crate / "examples" / (prefix + crate.name + ".rs")).unlink(missing_ok=True)
+
+
+build(api, "sa")
+build(engine, "she")
+tree = Path(os.environ["RUST_TREE"]).absolute()
+if not workspace.exists():
+    shutil.copytree(tree, workspace, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
+install(api, "session/api", "sa")
+install(engine, "session/host/engine", "she")
+for package in ["exact-session-api", "exact-session-host-engine", "exact-session-host-conformance"]:
+    result = run(workspace, "cargo", "test", "--offline", "--locked", "-p", package)
+    count = sum(map(int, re.findall(r"test result: ok\. (\d+) passed;", result)))
+    assert count > 0
+    report["passed"][package] = count
+    print(package, count, flush=True)
+Path("oracle/paired.json").write_text(json.dumps(report,indent=2)+"\n")

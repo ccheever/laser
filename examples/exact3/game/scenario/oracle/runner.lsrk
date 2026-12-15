@@ -1,0 +1,168 @@
+fn sc_check_plan(row: Slice[u8]) -> bool:
+	let n=as_u32(row[9])
+	var offsets: FixedArray[u64,8]=fixed_new()
+	for i in 0..<n:
+		offsets[i]=row.read_u64_le(10+8*i)
+	var state: FixedArray[u64,2]=fixed_new()
+	state[0]=7
+	var rows: FixedArray[u64,24]=fixed_new()
+	let data=offsets.as_slice()
+	let length=sc_plan(edit state: state.as_mut_slice(),tag: as_u32(row[0]),ticks: row.read_u64_le(1),offsets: data.take(n),edit rows: rows.as_mut_slice())
+	var at=10+8*n
+	if row[at]==255: return length==SC_NONE
+	if length!=as_u32(row[at]): return false
+	at+=1
+	for i in 0..<length:
+		if rows[i*3]!=as_u64(row[at]) or rows[i*3+1]!=row.read_u64_le(at+1): return false
+		if rows[i*3]==12 and rows[i*3+2]!=as_u64(i): return false
+		at+=9
+	let pins=sc_plan(edit state: state.as_mut_slice(),tag: 13,ticks: 0,offsets: data.take(0),edit rows: rows.as_mut_slice())
+	return pins==1 and rows[0]==13 and rows[1]==row.read_u64_le(at) and rows[2]==row.read_u64_le(at+8)
+
+fn sc_check_names(row: Slice[u8]) -> bool:
+	let len=row.read_u32_le(0)
+	let tail=row.tail(4)
+	let data=tail.take(len)
+	var order: FixedArray[u32,16]=fixed_new()
+	let n=sc_actions(data:,edit order: order.as_mut_slice())
+	var at=4+len
+	for i in 0..<n:
+		let start=order[i]
+		let size=data.read_u32_le(start)+4
+		for j in 0..<size:
+			if data[start+j]!=row[at+j]: return false
+		at+=size
+	return at==row.len
+
+fn sc_check_unit(row: Slice[u8]) -> bool:
+	return sc_unit(row.read_u32_le(0))==as_i32(row.read_u32_le(4))
+
+fn sc_check_range(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,40]=fixed_new()
+	let n=sc_range(last: row[0]!=0,ticks: row.read_u64_le(1),edit dst: dst.as_mut_slice())
+	let data=dst.as_slice()
+	return n+9==row.len and base_compare(a: data.take(n),b: row.tail(9))==0
+
+fn sc_check_budget_name(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,24]=fixed_new()
+	let n=sc_budget_name(kind: as_u32(row[0]),edit dst: dst.as_mut_slice())
+	let data=dst.as_slice()
+	return n+1==row.len and base_compare(a: data.take(n),b: row.tail(1))==0
+
+fn sc_check_budget(row: Slice[u8]) -> bool:
+	let n=as_u32(row[1])
+	var zero: FixedArray[u64,3]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	let values=zero.as_slice()
+	let result=sc_budget(values: values.take(n),limit: row.read_u64_le(4),counted: row[3]!=0,bytes: row[0]==3,edit index: index.as_mut_slice())
+	if result>=2: return row[2]==3
+	if index[0]+1!=n or result!=as_u32(row[2]): return false
+	if n==1: return base_compare(a: row.tail(12),b: b"maximum 0 at tick 1")==0
+	return base_compare(a: row.tail(12),b: b"maximum 0 at tick 3")==0
+
+fn sc_check_wait(row: Slice[u8]) -> bool:
+	var tick: u64=0
+	for i in 0..<12:
+		let result=sc_wait(holds: tick==2,elapsed: tick,limit: as_u64(row[0]))
+		if result!=2:
+			if result!=as_u32(row[1]): return false
+			let stop=sc_stop(stopped: 0,position: 1,status: result)
+			if stop==0: return row[2]==0 and as_u64(row[3])==tick+1
+			return row[2]==2 and as_u64(row[3])==tick
+		tick+=1
+	return false
+
+fn sc_check_rollback(row: Slice[u8]) -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	for i in 1..<row.len:
+		a[i-1]=as_u64(row[i])
+	let data=a.as_slice()
+	return sc_rollback(ticks: 2,offsets: data.take(row.len-1))==(row[0]==0)
+
+fn sc_check_pin(row: Slice[u8]) -> bool:
+	let moved=sc_pin(flags: as_u32(row[0]),world: row.read_u64_le(2),emitted: row.read_u64_le(10),want_world: row.read_u64_le(18),want_emitted: row.read_u64_le(26))
+	return (moved==0)==(row[1]==0)
+
+fn sc_check_dimensions(row: Slice[u8]) -> bool:
+	var facts: FixedArray[u32,7]=fixed_new()
+	for i in 0..<4:
+		facts[i]=row.read_u32_le(1+4*i)
+	return sc_dimensions(values: facts.as_slice(),width: row.read_u32_le(17),height: row.read_u32_le(21))==as_u32(row[0])
+
+fn sc_check_point(row: Slice[u8]) -> bool:
+	return sc_point(present: row[0]!=0,x: row.read_u32_le(2),y: row.read_u32_le(6),w: 0x43a00000,h: 0x43700000)==as_u32(row[1])
+
+fn sc_check_geometry(row: Slice[u8]) -> bool:
+	var facts: FixedArray[u32,18]=fixed_new()
+	let n=(row.len-1)/4
+	for i in 0..<n:
+		facts[i]=row.read_u32_le(1+4*i)
+	let data=facts.as_slice()
+	var result: FixedArray[u32,12]=fixed_new()
+	return sc_look(facts: data.take(n),edit result: result.as_mut_slice())==as_u32(row[0])
+
+fn sc_check_binding(row: Slice[u8]) -> bool:
+	return sc_binding(player: as_u32(row[0]),owner: as_u32(row[1]),shaped: row[2]!=0)==(row[3]!=0)
+
+fn sc_check_caption(row: Slice[u8]) -> bool:
+	let x=sc_end(row,17)
+	let y=sc_end(row,x)
+	let z=sc_end(row,y)
+	let key=row.tail(21)
+	let detail=row.tail(x+4)
+	let scope=row.tail(y+4)
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=sc_caption(tag: as_u32(row[0]),a: row.read_u64_le(1),b: row.read_u64_le(9),key: key.take(x-21),detail: detail.take(y-x-4),scope: scope.take(z-y-4),edit dst: buf.as_mut_slice())
+	let bytes=buf.as_slice()
+	return n==row.len-z and base_compare(a: bytes.take(n),b: row.tail(z))==0
+
+
+fn sc_check_journal(row: Slice[u8]) -> bool:
+	let end=sc_end(row,11)
+	let text=row.tail(15)
+	let n=sc_matches(data: row.tail(end),name: text.take(end-15),source: row[2]!=0,index: row.read_u32_le(3),generation: row.read_u32_le(7))
+	return n!=SC_NONE and (n==as_u32(row[1]))==(row[0]==0)
+
+fn sc_check_wire(row: Slice[u8]) -> bool:
+	let args=row.tail(28)
+	let length=row.read_u32_le(24)
+	let start=28+length
+	let size=row.read_u32_le(start)
+	let inputs=row.tail(start+4)
+	let p=start+4+size
+	let n=as_u32(row[p])
+	var pins: FixedArray[u64,8]=fixed_new()
+	for i in 0..<n:
+		pins[i]=row.read_u64_le(p+1+i*8)
+	let data=pins.as_slice()
+	let expected=row.tail(p+1+n*8)
+	var buf: FixedArray[u8,512]=fixed_new()
+	let used=sc_encode(args: args.take(length),seed: row.read_u64_le(0),logic: row.read_u64_le(8),content: row.read_u64_le(16),inputs: inputs.take(size),pins: data.take(n),edit dst: buf.as_mut_slice())
+	let bytes=buf.as_slice()
+	return used==expected.len and base_compare(a: bytes.take(used),b: expected)==0
+
+fn sc_check_pair(row: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=sc_pair(x: row.read_u32_le(0),y: row.read_u32_le(4),edit dst: buf.as_mut_slice())
+	let bytes=buf.as_slice()
+	return n==row.len-8 and base_compare(a: bytes.take(n),b: row.tail(8))==0
+
+fn sc_check_cli(row: Slice[u8]) -> bool:
+	let m=as_u32(row[1])
+	let p=as_u32(row[2])
+	let e=as_u32(row[3])
+	let input=row.tail(4)
+	let path=input.tail(m)
+	let detail=path.tail(p)
+	var st: FixedArray[u32,3]=fixed_new()
+	var ok=true
+	var code: u32=0
+	for i in 0..<4:
+		code=sc_cli(edit state: st.as_mut_slice(),argc: 2,mode: input.take(m),ok:,count: 0)
+		if code>=6: break
+		ok=code==1 and row[0]!=7
+	if code!=as_u32(row[0]) or sc_exit(false)!=2 or sc_exit(true)!=0: return false
+	var buf: FixedArray[u8,192]=fixed_new()
+	let n=sc_cli_message(code:,path: path.take(p),error: detail.take(e),edit dst: buf.as_mut_slice())
+	let text=buf.as_slice()
+	return n==detail.len-e and base_compare(a: text.take(n),b: detail.tail(e))==0

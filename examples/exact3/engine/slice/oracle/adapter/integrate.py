@@ -96,10 +96,21 @@ def overlay(src):
     ]:
         assert old in src,old
         src=src.replace(old,new)
+    cut("        if !posted", '            fail("do", format!("{posted:?}"));', """
+        let status=posted.as_ref().map(|v|v.iter().map(|x|*x as u32).collect::<Vec<_>>()).unwrap_or_default();
+        if !k::slice_posted(posted.is_ok(),&status).unwrap(){""")
+    src=src.replace("Verdict::Idle => break,", "v if k::slice_idle(v as u32).unwrap()=>break,")
+    cut("            let reply = match (&r.failed, body)", "            match (labels.get", """
+            let reply=match k::slice_reply(r.failed.is_some(),body.is_ok(),r.status.is_some(),r.status.unwrap_or(0) as u32).unwrap(){
+                65536=>Ok(Reply::Failed{kind:exact_engine_api::FailureKind::Network,message:r.failed.clone().unwrap()}),
+                131072=>Err(body.unwrap_err()),
+                code=>Ok(Reply::Response{status:code as u16,headers:vec![],body:body.unwrap()})
+            };""")
+    cut("fn take<E: Engine>", "mod labels {", Path("oracle/adapter/take.rs").read_text())
     return src
 
-def integrate(cargo,workspace,lane,crate,dest,report):
-    orig=lane/"rust"/crate
+def integrate(cargo,workspace,tree,crate,dest,report):
+    orig=tree/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"slice.rs")
     os.environ["SLICE_OBSERVE"]=str(Path("oracle/adapter/observe.rs").resolve())

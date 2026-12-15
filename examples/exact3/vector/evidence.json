@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 1824,
-          "residual": 367
+          "approved": 2849,
+          "residual": 760
         },
         "wasm32": {
-          "approved": 1824,
-          "residual": 367
+          "approved": 2849,
+          "residual": 760
         }
       }
     },
@@ -27,6 +27,7 @@
         "rustc oracle/vectors.rs and run harvest",
         "cargo test --locked --offline --release -p exact-vector --test lowering --no-run",
         "rustc oracle/plans.rs and run plans",
+        "rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)",
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
@@ -35,17 +36,25 @@
       "vectors": {
         "seed": 162,
         "wire": 79,
+        "shape": 142,
+        "transform": 12,
+        "arc": 12,
+        "geometry": 183,
+        "template": 27,
         "lower": 602,
         "numeric": 8,
         "overflow": 6,
         "encode": 89,
-        "geometry": 182,
         "bake": 6,
-        "refusal": 2
+        "refusal": 2,
+        "edges": 5,
+        "graph": 11,
+        "retirement": 7,
+        "forbidden": 3
       },
-      "vectors_sha256": "c4c0171f9af396b8e5e77785d9f58060b8205d7667ad50b0f85ae2658d918967",
-      "three_arm_tests": 105,
-      "wasm_tests": 105,
+      "vectors_sha256": "b5533ad66e25c07c564f962a80e5f806bbe5472a264cfeada093ef45b7b49025",
+      "three_arm_tests": 125,
+      "wasm_tests": 125,
       "native_differential": [
         "7168 dash checks",
         "20000 wire cases, 12278 canonical reencodings, Swift guards"
@@ -72,7 +81,23 @@
         "px",
         "box",
         "repeat",
-        "numeric"
+        "numeric",
+        "normal-reach",
+        "retired",
+        "isolation",
+        "kernel",
+        "presence",
+        "swift",
+        "template",
+        "template-error",
+        "shape-radius",
+        "circle",
+        "line",
+        "points",
+        "transform",
+        "matrix",
+        "short-points",
+        "short-transform"
       ]
     },
     "3": {
@@ -91,7 +116,7 @@
       "bypassed": [
         "record.rs (wire, geometry, dash budget)",
         "lib.rs (catalogue after lowering)",
-        "lower.rs (view box, aspect, length, dashes)"
+        "lower.rs (view box, aspect, length, dashes, path data, templates, shapes, transforms)"
       ]
     }
   }

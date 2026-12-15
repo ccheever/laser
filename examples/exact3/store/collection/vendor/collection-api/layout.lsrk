@@ -1,0 +1,165 @@
+// Access issues read_many(keys) in phase 1 and visit([lo,hi),1,forward)
+// in phases 2 (adoption), 3 (records) and 4 (apart fields). Phase 0
+// terminates. Only a successful terminal state publishes staged writes.
+fn ca_is_paged(h: Slice[u64], bytes: u32) -> bool:
+	return bytes!=0 and h[bytes]>=54 and h[bytes]%4==2
+
+fn ca_layout_error(edit h: Slice[u64], id, why: u32) -> u32:
+	return ca_error(edit h:, code: 114, a: id, b: why, c: 0)
+
+fn ca_layout_read(edit h: Slice[u64], d, c, stored: u32, allow_local: bool) -> CaLayout:
+	let id=as_u32(h[c])
+	let local=allow_local and ca_owner(h:, d:, id:)==0
+	var result=CaLayout(fields: 0, local:, adopt: local and stored==0)
+	if stored==0:
+		result.fields=ca_vec(edit h:, n: 0)
+		return result
+	let size=as_u32(h[stored])
+	let n=size-(size%4)
+	if size-n>1 or (size!=n and ca_byte(h:, p: stored, i: n)!=0):
+		let bad=ca_layout_error(edit h:, id:, why: 17)
+		return result
+	if local!=(size!=n):
+		let bad=ca_error(edit h:, code: 113, a: id, b: 0, c: 0)
+		return result
+	let p=ca_copy(edit h:, p: stored, n: 1+n/8+as_u32(n%8!=0))
+	if p!=0: h[p]=as_u64(n)
+	result.fields=p
+	return result
+
+fn ca_unmarked(edit h: Slice[u64], layout: CaLayout, id: u32) -> bool:
+	if h[layout.fields]==0: return true
+	let bad=ca_layout_error(edit h:, id:, why: 21)
+	return false
+
+fn ca_layout_fields(edit h: Slice[u64], c: u32) -> u32:
+	let fields=as_u32(h[c+4])
+	let n=as_u32(h[fields])
+	if n>CA_NONE/4: return ca_fail(edit h:, code: CA_FULL)
+	let p=ca_reserve(edit h:, n: n*4)
+	if p==0: return 0
+	var at: u32=0
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		if h[f+3]==0: continue
+		for j in 0..<4:
+			let ok=ca_put(edit h:, p:, i: at+j, v: as_u8(as_u32(h[f])>>(24-j*8)))
+		at+=4
+	h[p]=as_u64(at)
+	return p
+
+fn ca_apart_rows(edit h: Slice[u64], c, records: u32) -> u32:
+	let n=as_u32(h[records])
+	if n>CA_NONE/2: return ca_fail(edit h:, code: CA_FULL)
+	let keys=ca_vec(edit h:, n: n*2)
+	if keys==0: return 0
+	h[keys]=0
+	for i in 0..<n:
+		let record=as_u32(h[records+1+i])
+		let more=ca_apart_keys(edit h:, c:, record:)
+		if more==0: return 0
+		if h[more]>as_u64(CA_MAX_APART): return ca_fail(edit h:, code: CA_PROJECTION)
+		let added=ca_push(edit h:, list: keys, item: record)
+		if h[more]!=0:
+			let field=ca_push(edit h:, list: keys, item: as_u32(h[more+1]))
+	return keys
+
+fn ca_rows_complete(h: Slice[u64], keys, values, failure: u32) -> u32:
+	if failure!=0: return ca_store_refusal(code: failure-1)
+	if h[values]!=h[keys]: return 17
+	return CA_NONE
+
+fn ca_open_layouts(edit h: Slice[u64], d, keys: u32, allow_local: bool) -> CaAccess:
+	let writes=ca_vec(edit h:, n: as_u32(h[keys]))
+	if writes!=0: h[writes]=0
+	return CaAccess(phase: 1, d:, allow_local:, keys:, stored: 0, index: 0, lo: 0, hi: 0, wanted: 0, first: 4294967296, writes:)
+
+fn ca_probe_layout(edit h: Slice[u64], edit a: CaAccess, key, phase: u32) -> u32:
+	let n=as_u32(h[key])
+	if n<7: return ca_fail(edit h:, code: CA_LENGTH)
+	let count=1+n/8+as_u32(n%8!=0)
+	let lo=ca_copy(edit h:, p: key, n: count)
+	let hi=ca_copy(edit h:, p: key, n: count)
+	if hi==0: return 0
+	if phase==2:
+		h[lo]=6
+		var carry=true
+		for i in 0..<6:
+			let at=5-i
+			let byte=ca_byte(h:, p: hi, i: at)
+			if byte!=255:
+				let ok=ca_put(edit h:, p: hi, i: at, v: byte+1)
+				h[hi]=as_u64(at+1)
+				carry=false
+				break
+		if carry: return ca_fail(edit h:, code: CA_LENGTH)
+	else:
+		var family: u8=1
+		if phase==4: family=6
+		let low=ca_put(edit h:, p: lo, i: 6, v: family)
+		let high=ca_put(edit h:, p: hi, i: 6, v: family+1)
+	a.phase=phase
+	a.lo=lo
+	a.hi=hi
+	return phase
+
+fn ca_layout_edit(edit h: Slice[u64], edit a: CaAccess, layout: CaLayout, key, id, wanted: u32) -> u32:
+	a.wanted=wanted
+	if layout.adopt: return ca_probe_layout(edit h:, edit a:, key:, phase: 2)
+	if wanted==0:
+		let ok=ca_unmarked(edit h:, layout:, id:)
+		return 0
+	if ca_cmp(h:, a: layout.fields, b: wanted)==0: return 0
+	return ca_probe_layout(edit h:, edit a:, key:, phase: 3)
+
+fn ca_layout_write(edit h: Slice[u64], edit a: CaAccess, id, key: u32) -> bool:
+	let local=a.allow_local and ca_owner(h:, d: a.d, id:)==0
+	var n: u32=0
+	if a.wanted!=0: n=as_u32(h[a.wanted])
+	var value: u32=0
+	if n!=0 or local:
+		value=ca_reserve(edit h:, n: n+as_u32(local))
+		if value==0: return false
+		if n!=0:
+			let used=ca_append(edit h:, dst: value, offset: 0, src: a.wanted, desc: false)
+	let op=ca_pair(edit h:, a: as_u64(key), b: as_u64(value))
+	if op==0: return false
+	if a.first>4294967295: a.first=as_u64(id)
+	return ca_push(edit h:, list: a.writes, item: op)
+
+// failure is zero or one plus the store refusal discriminant.
+fn ca_access_step(edit h: Slice[u64], edit a: CaAccess, values, failure: u32, found: bool) -> u32:
+	facets fuel
+	let phase=a.phase
+	a.phase=0
+	if phase==0: return ca_fail(edit h:, code: CA_TAG)
+	let cs=as_u32(h[a.d+1])
+	if phase==1:
+		if failure!=0: return ca_layout_error(edit h:, id: 0, why: ca_store_refusal(code: failure-1))
+		if h[values]!=h[a.keys] or h[cs]!=h[values]: return ca_layout_error(edit h:, id: 0, why: 17)
+		a.stored=values
+	else:
+		let c=as_u32(h[cs+1+a.index])
+		let id=as_u32(h[c])
+		let key=as_u32(h[a.keys+1+a.index])
+		if failure!=0: return ca_layout_error(edit h:, id:, why: ca_store_refusal(code: failure-1))
+		if found:
+			if phase==2: return ca_error(edit h:, code: 113, a: id, b: 0, c: 0)
+			return ca_layout_error(edit h:, id:, why: 21)
+		if phase==3: return ca_probe_layout(edit h:, edit a:, key:, phase: 4)
+		if not ca_layout_write(edit h:, edit a:, id:, key:): return 0
+		a.index=a.index+1
+	while as_u64(a.index)<h[cs]:
+		let c=as_u32(h[cs+1+a.index])
+		let id=as_u32(h[c])
+		let key=as_u32(h[a.keys+1+a.index])
+		let stored=as_u32(h[a.stored+1+a.index])
+		if ca_is_paged(h:, bytes: stored): return ca_error(edit h:, code: 115, a: id, b: 0, c: 0)
+		let layout=ca_layout_read(edit h:, d: a.d, c:, stored:, allow_local: a.allow_local)
+		if h[1]!=0: return 0
+		let wanted=ca_layout_fields(edit h:, c:)
+		if wanted==0: return 0
+		let request=ca_layout_edit(edit h:, edit a:, layout:, key:, id:, wanted:)
+		if request!=0 or h[1]!=0: return request
+		a.index=a.index+1
+	return 0
