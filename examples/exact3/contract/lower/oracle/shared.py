@@ -3,7 +3,7 @@ import hashlib
 import re
 import runpy
 import shutil
-from cli import stage_cli
+from cli import check_cli, stage_cli
 from join import import_records, joined, library
 
 
@@ -63,5 +63,6 @@ def shared_checks(run, src, work, laser):
                   'cli_rows':['rows_ops','types','table'], 'cli_params':['params_ops','types']}[name]
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()
                                        for dep in [*deps,'fields']}
-    assert results
+    # A shared native export collision is invisible to individual consumers.
+    results['cli_plan']['combined_consumer']=check_cli(src,work)
     return results

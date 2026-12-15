@@ -1,5 +1,6 @@
 """Stage the lower operations used by CLI consumers, from production sources."""
 import argparse
+import hashlib
 import os
 import subprocess
 import re
@@ -92,17 +93,27 @@ def check_cli(src,work):
                 imports.setdefault(prefix,set()).update(n.strip() for n in names.split(','))
             else:
                 tests.append(line)
+    from cli_vectors import replay
+    tests.extend(replay(src))
     header=[prefix+' import '+', '.join(sorted(names)) for prefix,names in imports.items()]
     (work/'suite.lsrk').write_text('\n'.join(header+tests)+'\n')
     names=re.findall(r'^pub fn (test_cl_\w+)\(', '\n'.join(tests),re.M)
     assert names and len(names)==len(set(names))
     def run(*args):
-        subprocess.run(args,cwd=work,env=dict(os.environ,TMPDIR=str(work.resolve())),check=True)
+        result=subprocess.run(args,cwd=work,env=dict(os.environ,TMPDIR=str(work.resolve())),
+                              text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        print(result.stdout.strip(),flush=True)
+        result.check_returncode()
+        return result.stdout
     laser=os.environ['LASER']
-    run(laser,'test','suite.lsrk')
+    native=run(laser,'test','suite.lsrk')
+    assert '3-arm parity' in native and f'{len(names)}/{len(names)} passed' in native
     flags=[arg for name in names for arg in ('--wasm-export','laser_'+name)]
-    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
-    run('node',src/'styles/oracle/wasm.js',str(len(names)))
+    build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
+    wasm=run('node',src/'styles/oracle/wasm.js',str(len(names)))
+    assert f'{len(names)} wasm tests passed' in wasm
+    return dict(tests=names, native=native.strip(), wasm=wasm.strip(), build=build.strip(),
+                sha256=hashlib.sha256((work/'suite.lsrk').read_bytes()).hexdigest())
 
 
 if __name__=='__main__':

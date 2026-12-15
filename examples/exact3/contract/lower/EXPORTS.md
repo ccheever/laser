@@ -232,9 +232,10 @@ From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
 unchanged. All three services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all four CLI modules and run its twenty tests on
-native and Wasm. With this flag omit `suite.*` and build outputs when
-vendoring. The generator selects entire K declarations from the producing
+one consumer of all four CLI modules and run 20 direct tests plus
+662 comparisons to Rust in 46 groups on native and Wasm. With
+this flag omit `suite.*` and build outputs when vendoring.
+The generator selects entire K declarations from the producing
 groups and their dependencies. Never concatenate the generated helpers
 into the aggregate lower build, which includes those bodies already.
 

@@ -1476,3 +1476,17 @@ The five app tests cover early stops, root shape, state ownership,
 sorted distinct action writes and duplicate displayed warnings.
 All eleven changes missed by those five cases were refused by
 additional malformed-input, contract and capacity tests.
+
+## Differential check of the vendored CLI interfaces
+
+The direct checks establish that all four modules can be imported
+together. The same consumer now checks selected rows of the existing
+Rust vectors via the public CLI calls. These cases reuse the committed
+answers, including bytecode, bounds and diagnostic text. There are 520
+valued attributes, 44 name lookups, 9 parameter line batches, 14 ranges,
+4 assertion batches, 58 expression trees, 2 route selections, 7 warning
+orders and 4 refusal merges at the entry limit of 20. The other refusal
+limits are covered by the foundation check. On compiler 335a4d45,
+46 batches covering the 662 comparisons and 20 direct tests passed
+on both targets. Wasm approved 2,396 of 3,537 sites. No additional
+Rust rows are counted.
