@@ -288,3 +288,16 @@ GDReader. It uses the layout compiled once in the joined core.
 Tags 0 through 5 denote unit, bool, u32, u64, f32 and f64 in that
 order. Select the tag from registration. Never take it from a message.
 Aggregate types need a separate schema and traversal.
+
+## Typed look access
+
+Use shared/typed.lsrk with look_buffer.lsrk and boxes.lsrk. The
+registry must map every distinct concrete game type to a distinct
+look ID. Keep both active claims live for the duration of a read.
+
+| Name | Contract |
+|---|---|
+| GcTypedLook | Contains status, value, has_before and before. Only status 1 carries a value. A zero value is valid. |
+| gc_look_downcast | Return 0 for a different requested type, 1 for a match, 2 for an empty or invalid committed claim. |
+| gc_look_typed | Read current and the visible prior box. An absent or differently typed prior value clears has_before. |
+| gc_look_typed_reason | Emit the empty committed value message for 2. Returns zero for no message or 4294967295 on a short buffer. |

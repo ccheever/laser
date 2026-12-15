@@ -2227,3 +2227,23 @@ shared suites passed 42 tests on all native arms and Wasm.
 The joined build in core.zQPBreNT passed on both targets with
 7,279/13,090 checks approved and 5,811 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+## Typed look reads
+
+[observed] An erased committed box can be empty, contain the requested
+type or hold a different type. The original implementation evaluates
+both as_any calls before attempting the typed read when the previous
+value is visible. An empty previous value can therefore fail even on
+a current type miss. Hidden previous boxes stay unread.
+
+[observed] The test compiles the original Buffer and typed helpers for
+two game types. Three current states, three prior states, two visibility
+choices and two requested types give 36 cases. All 144 words matched
+on native and Wasm. Empty boxes gave the original message. Short
+destinations and mismatched handles were also tested. Both bypass
+controls failed. Two tests passed on every arm at 37/64 approved and
+27 residual per target. The sweep refused 52/52 with no timeouts.
+Four waiting paths account for 3,734 lines.
+The joined build in core.pcJnFR46 passed on both targets with
+7,284/13,095 checks approved and 5,811 residual checks per target.
+The production Wasm module occupies 572,062 bytes.

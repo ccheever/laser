@@ -15,7 +15,7 @@ sim::Calls.present / view	callback	game/core/src/present.rs,game/core/src/sim.rs
 sim::Calls.setup / tick	callback	game/core/src/content.rs,game/core/src/sim.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/edges.rs,game/core/tests/poison.rs,game/core/tests/scratch.rs	4067	published
 input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	published
 sim::DecodeArgs / EncodeArgs	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/data.rs,game/core/tests/edges.rs	3842	published
-looks::LookValue::as_any	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/publish.rs,game/core/src/view.rs	3734	open
+looks::LookValue::as_any	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/publish.rs,game/core/src/view.rs	3734	published
 looks::Owner::Instance key	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3723	open
 game/store::Capture / Column	storage	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3489	open
 game/store::Staged / Kind	storage	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	open

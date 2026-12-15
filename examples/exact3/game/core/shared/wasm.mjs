@@ -177,3 +177,17 @@ if (name === 'pending') {
   }
   console.log('Wasm matched', values.length, 'Rust pending observations')
 }
+
+if (name === 'typed') {
+  const values = readFileSync(new URL('../oracle/base/typed.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 144)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 144, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 144 * 8).fill(0xff)
+  assert.equal(k.laser_gc_typed_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 144)], values)
+  console.log('Wasm matched', values.length, 'Rust typed observations')
+}

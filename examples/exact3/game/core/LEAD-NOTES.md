@@ -2337,3 +2337,25 @@ In src/save.rs encode a scalar sealed argument with gc_wire_encode
 from shared/argwire.lsrk into the output frame. Pass the exact value
 span to gc_wire_decode on load and forward gc_wire_reason for errors.
 Validate the surrounding schema and frame before installing the claim.
+
+## Typed look reads
+
+### Looks
+
+For src/looks.rs and src/publish.rs use shared/typed.lsrk in place of
+LookValue::as_any and typed for one-word game types. Pass changed
+serial equality as visible. Read before only when has_before is
+true. Status 2 takes the existing failure path. For removals read
+before the last claim is released.
+
+### Frames
+
+For src/present.rs check the actual value type through gc_look_downcast
+before dispatching the game comparison. A type miss cannot establish
+equality. Keep the candidate's concrete type when replacing a box.
+
+### Views
+
+For src/view.rs use gc_look_typed from shared/typed.lsrk with a
+view-local table. A type miss returns absence. Empty committed boxes
+must report the failure, even when the requested type differs.
