@@ -16,7 +16,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 10841.522,
+      "elapsed_ms": 10757.08,
       "wasm": 2,
       "census_sha256": "71416da548956da818edde07f60a51d6be8566ba1cec42c54417d5063ac48957"
     }
