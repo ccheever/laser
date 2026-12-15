@@ -185,3 +185,80 @@ pub fn test_gesture_idle_inputs() -> bool:
 	if apple_gesture_same_target(present: true, x: 0.0, y: 1.0, tx: 0.0, ty: 0.0): return false
 	if apple_gesture_same_target(present: true, x: 1.0, y: 0.0, tx: 0.0, ty: 0.0): return false
 	return apple_gesture_same_target(present: true, x: 0.0, y: 1.0, tx: -0.0, ty: 1.0)
+
+@export_abi
+pub fn test_gesture_pack_drop() -> bool:
+	var w: FixedArray[u64,7]=fixed_new()
+	var v: FixedArray[u64,6]=fixed_new()
+	var p: FixedArray[u8,7]=fixed_new()
+	w[0]=91
+	p[0]=65
+	if apple_gesture_commit_size(wire: 8, item: 1, before: 0, src: 1, dst: 1)!= -1: return false
+	if apple_gesture_commit_size(wire: 18, item: 1, before: 0, src: 1, dst: 1)!= -1: return false
+	if apple_gesture_commit_size(wire: 9, item: 1, before: 0, src: 1, dst: 1)!=0: return false
+	if apple_gesture_commit_size(wire: 17, item: 0xffffffff, before: 2, src: 0, dst: 1)!=4294967298: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"xyz", before: b"M", src: b"AB", dst: b"C", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice().take_mut(6))!= -2: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"xyz", before: b"M", src: b"AB", dst: b"C", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"\xff", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if w[0]!=91 or p[0]!=65: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"xyz", before: b"M", src: b"AB", dst: b"C", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+	if not p.as_slice().eq_at(0,b"xyzMABC") or w[0]!=17 or w[5]!=1: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 0, capacity: 7)!=3: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 1, capacity: 7)!=0x300000001: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 2, capacity: 7)!=0x400000002: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 3, capacity: 7)!=0x600000001: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 3, capacity: 6)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 3, capacity: 5)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 4, capacity: 7)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 1, capacity: 0)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+	return apple_gesture_commit_range(words: w.as_slice(), field: 1, capacity: 0)==0
+
+@export_abi
+pub fn test_gesture_pack_numeric() -> bool:
+	var w: FixedArray[u64,7]=fixed_new()
+	var v: FixedArray[u64,6]=fixed_new()
+	var p: FixedArray[u8,1]=fixed_new()
+	for i in 0..<6: v[i]=0x8000000000000000+as_u64(i)
+	if apple_gesture_commit_pack(wire: 8, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 13, values: v.as_slice().take(5), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 13, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice().take_mut(6), edit pool: p.as_mut_slice())!= -2: return false
+	for tag in 9..<17:
+		if apple_gesture_commit_pack(wire: tag, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+		if w[0]!=as_u64(tag): return false
+		var n: u32=0
+		if tag==13: n=6
+		if tag==11 or tag==12 or tag==16: n=2
+		for i in 0..<6:
+			if i<n and w[i+1]!=v[i]: return false
+			if i>=n and w[i+1]!=0: return false
+	return true
+
+@export_abi
+pub fn test_gesture_cue_transfer() -> bool:
+	var h: FixedArray[u64,5]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var old: FixedArray[u64,1]=fixed_new()
+	var kinds: FixedArray[u64,2]=fixed_new()
+	var ops: FixedArray[u64,2]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	var codes: FixedArray[u32,2]=fixed_new()
+	h[0]=1
+	h[3]=2
+	a[0]=21
+	a[1]=22
+	old[0]=3
+	ops[1]=0x100000000
+	var incoming: FixedArray[u64,1]=fixed_new()
+	incoming[0]=4
+	if apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: incoming.as_slice(), edit kinds: kinds.as_mut_slice()): return false
+	incoming[0]=1
+	if apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: incoming.as_slice(), edit kinds: kinds.as_mut_slice().take_mut(1)): return false
+	if not apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: incoming.as_slice(), edit kinds: kinds.as_mut_slice()): return false
+	if kinds[0]!=3 or kinds[1]!=1: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice().take_mut(1))!= -2: return false
+	if h[3]!=2 or ids[0]!=0: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 1, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())!=1: return false
+	if h[3]!=1 or kinds[0]!=1 or a[0]!=22 or ids[0]!=21 or codes[0]!=3: return false
+	return apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())==1 and codes[0]==1 and ids[0]==22

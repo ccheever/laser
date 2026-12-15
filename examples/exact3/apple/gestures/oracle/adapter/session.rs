@@ -27,8 +27,8 @@ pub struct AppleGestureSession {
     request: [u64; 6],
     cue_rows: Vec<u64>,
     commit_rows: Vec<u64>,
-    pending_haptics: Vec<HapticCue>,
-    pending_commits: Vec<GestureCommit>,
+    pending_haptics: Vec<u64>,
+    pending_commits: Vec<CommitStorage>,
     last_events: Vec<GestureProgramEvent>,
 }
 impl Drop for AppleGestureSession {
@@ -42,22 +42,6 @@ impl Default for AppleGestureSession {
     }
 }
 
-fn project<T: Clone>(
-    ops: &[u64],
-    old: &[T],
-    events: &[GestureProgramEvent],
-    decode: impl Fn(&GestureProgramEvent) -> T,
-) -> Vec<T> {
-    ops.iter()
-        .map(|&op| {
-            if op >> 32 == 0 {
-                old[op as usize].clone()
-            } else {
-                decode(&events[op as u32 as usize])
-            }
-        })
-        .collect()
-}
 impl AppleGestureSession {
     pub fn new() -> Self {
         let mut header = [0; 5];
@@ -96,8 +80,9 @@ impl AppleGestureSession {
         self.cue_rows.resize(a.len().max(self.cue_rows.len()), 0);
         self.commit_rows
             .resize(b.len().max(self.commit_rows.len()), 0);
+        let mut grant = self.header;
         let state = apple_gesture_record(
-            &mut self.header,
+            &mut grant,
             &mut self.cue_rows,
             &mut self.commit_rows,
             &mut a,
@@ -109,16 +94,34 @@ impl AppleGestureSession {
         )
         .unwrap();
         assert!(state >= 0);
-        self.cue_rows.truncate(self.header[3] as usize);
-        self.commit_rows.truncate(self.header[4] as usize);
-        self.pending_haptics = project(&a, &self.pending_haptics, &events, |e| match e {
-            Haptic(c) => *c,
-            _ => unreachable!(),
-        });
-        self.pending_commits = project(&b, &self.pending_commits, &events, |e| match e {
-            Commit(c) => c.clone(),
-            _ => unreachable!(),
-        });
+        let incoming: Vec<_> = events
+            .iter()
+            .map(|e| match e {
+                Haptic(c) => c.kind as u64,
+                _ => u64::MAX,
+            })
+            .collect();
+        let mut kinds = vec![0; a.len()];
+        assert!(apple_gesture_cues(&a, &self.pending_haptics, &incoming, &mut kinds).unwrap());
+        let commits = b
+            .iter()
+            .zip(&self.commit_rows)
+            .map(|(&op, &node)| {
+                let i = op as u32 as usize;
+                if op >> 32 == 0 {
+                    std::mem::take(&mut self.pending_commits[i])
+                } else if let Commit(c) = &events[i] {
+                    CommitStorage::from_motion(c, node)
+                } else {
+                    unreachable!()
+                }
+            })
+            .collect();
+        self.header = grant;
+        self.cue_rows.truncate(grant[3] as usize);
+        self.commit_rows.truncate(grant[4] as usize);
+        self.pending_haptics = kinds;
+        self.pending_commits = commits;
         self.last_events = events;
         state as u32
     }
@@ -129,9 +132,33 @@ impl AppleGestureSession {
         &self.last_events[..apple_gesture_last_events(&self.header).unwrap() as usize]
     }
     fn cues(&mut self, cap: u32) -> Vec<HapticCue> {
-        let n = apple_gesture_take_haptics(&mut self.header, &mut self.cue_rows, cap).unwrap();
+        let mut ids = vec![0; self.cue_rows.len()];
+        let mut codes = vec![0; ids.len()];
+        let n = apple_gesture_drain_cues(
+            &mut self.header,
+            &mut self.cue_rows,
+            &mut self.pending_haptics,
+            cap,
+            &mut ids,
+            &mut codes,
+        )
+        .unwrap();
         self.cue_rows.truncate(self.header[3] as usize);
-        self.pending_haptics.drain(..n as usize).collect()
+        self.pending_haptics.truncate(self.header[3] as usize);
+        let kinds = [
+            HapticKind::Selection,
+            HapticKind::ImpactLight,
+            HapticKind::ImpactMedium,
+            HapticKind::Commit,
+        ];
+        ids.into_iter()
+            .zip(codes)
+            .take(usize::try_from(n).unwrap())
+            .map(|(node, kind)| HapticCue {
+                node,
+                kind: kinds[kind as usize],
+            })
+            .collect()
     }
     pub fn take_haptics(&mut self) -> Vec<HapticCue> {
         self.cues(u32::MAX)
@@ -139,7 +166,10 @@ impl AppleGestureSession {
     pub fn take_commits(&mut self) -> Vec<GestureCommit> {
         let n = apple_gesture_take_commits(&mut self.header).unwrap();
         self.commit_rows.truncate(self.header[4] as usize);
-        self.pending_commits.drain(..n as usize).collect()
+        self.pending_commits
+            .drain(..n as usize)
+            .map(CommitStorage::project)
+            .collect()
     }
     pub fn observe(&mut self, node: u64, property: Property, value: Value, time_s: f64) -> bool {
         let mut step = 0;

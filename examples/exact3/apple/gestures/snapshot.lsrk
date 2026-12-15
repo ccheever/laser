@@ -21,6 +21,7 @@ fn apple_gesture_reply(r: AppleRequest, c: AppleCompletion) -> AppleProgress:
 
 @export_abi
 pub fn apple_gesture_complete(edit q: Slice[u64], op: u32, session,generation,ticket: u64, status: i32) -> i32:
+	if q.len<6: return -1
 	let r=apple_gesture_pending(q)
 	let c=AppleCompletion(operation: op, session:, generation:, ticket:, status:, handle: r.handle, count: as_u64(r.len))
 	let p=apple_gesture_reply(r:, c:)
