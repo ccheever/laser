@@ -153,3 +153,13 @@ fn st_print_case(value: u64,text: Slice[u8]) -> bool:
 	for i in 0..<19:
 		if dst[i]!=text[i]: return false
 	return true
+
+pub fn test_st_school_plan() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	let full=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: false,fault: 0,values: args.as_slice())
+	if full.code!=0 or full.lists!=9 or full.k!=8 or full.exclude!=0: return false
+	let small=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: true,fault: 22,values: args.as_slice())
+	if small.lists!=2 or small.exclude!=1 or small.k!=7: return false
+	args[2]=0xff800000
+	if st_school_plan(movers: 0,results: 0,limit: 1,retained: 0,all: false,fault: 0,values: args.as_slice()).code!=3: return false
+	return st_slot(present: true,stored: 3,required: 3) and not st_slot(present: true,stored: 4,required: 3)
