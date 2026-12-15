@@ -21,8 +21,7 @@ pub(crate) fn observe_rows(s:&[u8],sel:&Selection,path:&[String])->Option<Value>
     hostile=(pin.parent/'tests/hostile.rs').read_text()
     examples=hostile[hostile.index('const PLAN'):hostile.index('fn decode(')]+hostile[hostile.index('fn bodies()'):hostile.index('#[test]')]
     (src/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+examples)
-    wire=Path('oracle/adapter/wire.rs').read_text().split('pub fn value(')[0]
-    (src/'wire.rs').write_text(wire+'}\n')
+    shutil.copyfile('oracle/input.rs',src/'wire.rs')
     for f in ('select/bound/tests.rs','select/tests.rs','listed/tests.rs','select/paged_tests.rs'):
         text=(pin/f).read_text()
         if 'bound/' in f:

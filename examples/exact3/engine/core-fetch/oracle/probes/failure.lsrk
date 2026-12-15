@@ -20,3 +20,17 @@ pub fn test_fetch_short_diagnostics() -> bool:
 pub fn test_fetch_native_overflow() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	return fetch_failure(spec: b"", name: b"T", source: b"s", path: b"", body: b"1.7976931348623158e308", ty: 0, graphql: false, page: true, maximum: 0, edit dst: dst.as_mut_slice())>5 and dst[0]==2
+
+@export_abi
+pub fn test_fetch_plan_projection() -> bool:
+	var w: FixedArray[u32, 64]=fixed_new()
+	var b: FixedArray[u8, 64]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	let spec=b"\x0e\x01\x00\x00\x00\x07\x00\x00\x00\x05\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00x\x02"
+	if fetch_plan(spec:, root: 0, start: 16, offset: 3, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=16: return false
+	if info[0]!=37 or info[1]!=4 or info[2]!=1 or w[16]!=6 or w[17]!=21 or w[20]!=7: return false
+	if w[21]!=7 or w[23]!=1 or w[24]!=31 or w[26]!=1 or w[31]!=3 or w[32]!=1 or w[33]!=26 or b[3]!=120: return false
+	if fetch_plan(spec:, root: 0, start: 34, offset: 0, edit w: w.as_mut_slice().take_mut(54), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
+	if fetch_plan(spec:, root: 0, start: 16, offset: 64, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
+	if fetch_plan(spec: b"\x08\x00\x00\x00\x00", root: 0, start: 16, offset: 0, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=1: return false
+	return b.as_slice().eq_at(0,b"a shape nests deeper than 64")
