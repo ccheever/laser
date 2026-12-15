@@ -139,3 +139,32 @@ matched optimized settings, publication bytes and peak live memory.
 The existing microbenchmark excludes the CLI and the full publisher.
 The raw sample distribution is wide and even its lower quartile is
 well above parity. The experiment remains a regression on that workload.
+
+## Joining providers and checking the reference
+
+[observed] The local integration branch gained history and expressions
+at 74a884c05. The first whole-package pass links routing only. The second
+probe compiles the unchanged scroll writer and script wrapper and the
+private helpers they call in the declared group order. Its eight actual
+publication cases reached history 1,096 times and expressions twice.
+The 505 files still match, and the same ten size checks fail. See
+[providers.json](providers.json). The script wrapper is needed only in
+the stateless branch. No other group is credited to this lane.
+
+[observed] A stock control rebuilt the two packages from the unmodified
+sources under the same host restrictions as the linked run. Both web
+runs passed 1,038, failed 46 and ignored 250. Both dependent runs passed
+85, failed six and ignored 21. The failing test names agree for each
+package. The stock control owns a writable target folder in its scratch
+copy. An earlier dependent run without it lost two additional report
+writers. The comparison counts outer results only. The browser fixture
+itself starts nested test programs. A failed release publication still
+leaves a complete output inventory for comparison. No test, threshold,
+fixture, expected value or ignore attribute was changed to obtain a pass.
+
+[inferred] The agreement bounds the regression risk on this corpus. It
+cannot prove full code replacement. In particular a source-only test
+still looks at the unmodified Rust text. The adapter calculates flags
+eagerly and transports host strings, so an early sibling error or a cost
+difference can escape vector checks. The remaining plan, codec, owner
+and history transitions need integrated counterparts before adoption.
