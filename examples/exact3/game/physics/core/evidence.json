@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
@@ -54,7 +54,7 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
@@ -1669,7 +1669,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 5423.357
+      "elapsed_ms": 4470.997
     },
     "wasm": 25,
     "tests": [
@@ -1717,9 +1717,7 @@
         "--lean",
         "--release",
         "--wasm-ld-arg",
-        "-z",
-        "--wasm-ld-arg",
-        "stack-size=1048576",
+        "-zstack-size=1048576",
         "-o",
         "suite.wasm"
       ],
@@ -1737,7 +1735,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 7658.535
+      "elapsed_ms": 6414.743
     },
     "wasm": 3,
     "sha256": "a3ff9350edf98052aa20f5946a03669ba98b347d1f295feaf159548c45aed44d"

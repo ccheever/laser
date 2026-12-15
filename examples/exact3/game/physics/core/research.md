@@ -457,3 +457,12 @@ reset needs the live tier cache. The five tier includes still require
 private body transactions, prescription integration, proxy traversal,
 placed supports and carried flight samples. None of these mixed rows
 establishes a complete Rust-free solver.
+
+The final call trace recorded at least one successful K return in
+31 core cases, the runtime physics-sources case, 149 of 154 selected
+planar cases and 151 of 154 selected spatial cases. The remaining
+five planar cases include two spatial-only checks that returned early.
+The [trace](oracle/observed.json) supports 36 replayed test files and
+leaves 29 uncredited. Both builds agreed on all 1,051 default outcomes
+and 52 kept-scene outcomes. Extended mode returned 101 for the stock
+assertions listed above.
