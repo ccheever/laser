@@ -482,3 +482,48 @@ encoding, tile bounds in two graphs and frame capacity, plus both
 scheduled pass constructors. The capacity comparison used next
 power of two and the declared maximum. No adoption or performance
 claim follows from these checks.
+
+## Invariants on dynamic loops
+
+[observed] [Requests 44 and 45](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+arrived while testing 966e659. The earlier closed-call fix diagnosed
+the displaced clause as an unknown function. With 966e659 the
+[frontend](../crates/laser-syntax/src/compact/statements.rs) leaves the
+whole condition of a loop with clauses for Beam to lower. This keeps the
+clauses at the head of the loop. Misplaced clauses now have a placement
+error. Unknown identifiers in K contracts get normal name lookup.
+Requires, ensures and invariants require boolean conditions.
+
+[observed] A loop header containing a call or index can produce a
+sequence of statements ending in a conditional exit. Pilot must execute
+that guard before checking the invariant on each entered iteration.
+The IR carries the length of that prefix, maintained during drop
+insertion and field capture. This adds guard_len to the Rust While
+variant. The [tests](../crates/laser-cli/tests/outcomes/loops.rs)
+cover zero iterations, short circuits, continue, comments, two clauses,
+entry failure and preservation failure. A proof obligation still applies
+at the loop head. Invariants are proof inputs and Pilot assertions.
+An unproved invariant does not automatically create a native assertion
+or fail a build that makes no certification claim.
+
+[observed] At Exact3 port 3980f2a7 the route oracle join and device
+sources.order produce 2,339 and 2,983 lines. Both pass check, verify,
+native and Wasm builds with the original loop spellings. Respectively
+1,644/1,896 and 1,183/2,663 sites passed Lean replay. The remaining
+checks stay live. One route test and eleven device tests passed all
+three execution arms. Replacing depth <= 128 with depth > 0 in
+rtJson produced LEAN_CUTPOINT_FAIL at the loop on line 513. Other
+unproved clauses, including rtQuoted, gd_replay and gd_sessions,
+remain visible. Request 45 was fixed separately in c3e1cbf by giving
+the writable row test a separate executable.
+
+[observed] The updated port report also identifies the formula behind
+request 03. Using the original sw_compose before 9fe613e08, with only
+entry visibility changed, a new sweep compared the script x coordinate
+for 300 point sizes (6 through 80.75 by quarters) and 601 widths
+(0 through 600 divided by 9) cycling tags 7, 8 and 9. The Rust
+calculation was width + max(pt * 0.14, 1.5) * 0.35 at f32 precision.
+The 378c10b8-era compiler differed on 8,868 of 180,300 coordinates
+on each of native and Wasm. The fix on the compiler branch yielded
+zero differences on both. This is a separate grid from the lane's
+5,335 mismatches. It checks one coordinate, not full formula layouts.
