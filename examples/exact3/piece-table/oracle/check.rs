@@ -4,6 +4,7 @@ mod k {
 use exact_piece_table as reference;
 fn main() {
     scan();
+    tables();
     let mut x = 4921u32;
     for i in 0..1000 {
         x = x.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -33,4 +34,39 @@ fn scan(){
         }
     }
     println!("5000 source counts matched");
+}
+fn run(op:u32,old:&str,new:&str,msg:&str,ret:&str,files:&str)->Result<String,String>{
+ let n=old.len()+new.len()+files.len()+ret.len()+64;
+ let mut t=vec![42;n*12];
+ let mut b=vec![0;n];
+ let mut dst=vec![0;4096+n*2];
+ let status=k::pt_run(op,old.as_bytes(),new.as_bytes(),msg.as_bytes(),ret.as_bytes(),files.as_bytes(),&mut t,&mut b,&mut dst).unwrap();
+ assert_ne!(status,u64::MAX,"{op} {n}");
+ dst.truncate(status as u32 as usize);
+ let s=String::from_utf8(dst).unwrap();
+ if status>>32==0 {Ok(s)} else {Err(s)}
+}
+fn tables(){
+ let full=std::fs::read_to_string(format!("{}/rust/pieces.toml",env!("LANE_ROOT"))).unwrap();
+ let check=|s:&str|{
+    let expected=reference::ceilings(s).map(|map| map.into_iter().map(|(k,v)|format!("{k}\0{v}\0")).collect::<String>());
+    assert_eq!(run(2,"",s,"","",""),expected,"{}",s.chars().take(120).collect::<String>());
+ };
+ check(&full);
+ for s in ["","piece=1","piece=[{}]","[[piece]]\nceiling=10\nceiling=12\npath='leaf'\n","[[piece]]\npath='leaf'\nceiling=10\nceiling=12\n","[[piece]]\npath='a'\n[[piece]]\npath='a'","piece=[{path=\"\\u00e9\",ceiling=0x10}]"] {check(s);}
+ for shape in ["grow=''","grow=[1]","grow=[[1]]","grow=[[1,'',3]]","grow=[[1,'\u{3000}']]","grow=[['1','reason']]","grow=[[1,'x'],[1,'x']]","grow=[[-11,'too low']]","grow=[[9223372036854775807,'a'],[9223372036854775807,'b']]","grow=[[9223372036854775807,'a'],[9223372036854775807,'b'],[-10,'c']]","grow=[[-9223372036854775808,'a'],[9223372036854775807,'b']]"]{
+  check(&format!("[[piece]]\npath='leaf'\nceiling=10\n{shape}\n"));
+ }
+ for (input,want) in [("",""),("ceiling=1","1"),("ceiling=5\ngrow=[[-2,'a']]","3")] {
+   assert_eq!(run(0,"",input,"","",""),Ok(want.into()));
+ }
+ let mut x=124375u32;
+ for _ in 0..400{
+    x=x.wrapping_mul(1664525).wrapping_add(1013904223);
+    let a=format!("[[piece]]\npath='x'\nceiling={}\ngrow=[[2,'a']]\n",x%12);
+    let b=format!("[[piece]]\npath='x'\nceiling={}\ngrow={}\n",x%12+x%3,["[]","[[2,'a']]","[[2,'b']]","[[-1,'b'],[2,'a']]","[[2,'a'],[-11,'low']]"][(x%5) as usize]);
+    check(&b);
+    assert_eq!(run(3,&a,&b,"","",""),reference::transition(&a,&b).map(|_|String::new()));
+ }
+ println!("419 ceiling maps or exact errors, 3 single rows and 400 transitions matched");
 }
