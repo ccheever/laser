@@ -85,3 +85,10 @@ EDITS.update({
     "collision": ("if bytes.at(first+i)!=key[i]: return false", "if false: return false"),
     "collision_anchor": ("if bytes.at(row.first+i)!=bytes.at(prior.first+i):", "if false:"),
 })
+
+EDITS.update({
+    "range_spread": ("if n>s.length: n=s.length", "if true: n=s.length"),
+    "splice_unused": ("if first!=keys.len: return 8", "if false: return 8"),
+    "splice_reversed": ("if msg[0]>msg[1] or msg[1]>as_u64(s.length)", "if msg[1]>as_u64(s.length)"),
+    "splice_odd": ("or (moves.len&1)!=0: return 8", ": return 8"),
+})
