@@ -334,6 +334,7 @@ fn gr_check_pause(row: Slice[u8]) -> bool:
 	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause:, edit nodes: nodes.as_mut_slice())==(row[4]!=0)
 
 fn gr_check_attempt(row: Slice[u8]) -> bool:
+	if gr_window_valid(0) or not gr_window_valid(1): return false
 	if not gr_check_timeline(): return false
 	let advance=row.read_u64_le(40)!=0
 	var a=gr_attempt(now: row.read_u64_le(0), frontier: row.read_u64_le(8), tick: row.read_u64_le(16), slots: row.read_u64_le(24), window: row.read_u64_le(32), advance:, flags: 0)

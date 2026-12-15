@@ -111,3 +111,4 @@ archive	if gr_history_retain(tick: ticks[i], from_tick:): return i	if gr_history
 structure	if length>4294967295: return GrToken	if length>=4294967295: return GrToken
 structure	if length>GR_MAX_CAPSULE_BYTES: return 900	if length>=GR_MAX_CAPSULE_BYTES: return 900
 field	if not is_record: return 4294967296	if is_record: return 4294967296
+attempt	return window!=0	return window==0

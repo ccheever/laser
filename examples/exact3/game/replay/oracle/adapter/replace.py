@@ -606,3 +606,4 @@ def apply(src):
             return Err(e);
         }
         Ok(step.unwrap())''')
+    swap('rollback','assert!(window > 0,','assert!(grbindings::ffi::gr_window_valid(window).unwrap(),')
