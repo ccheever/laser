@@ -235,9 +235,9 @@ the wider cost of the activation owner has been profiled.
 ## Earlier integration record
 
 [Integration results](integration.json) separate the earlier broad runs
-from the final adapter. The 43 failed static-web cases and 74 failed
-session-web cases are also named in the sanitizer group's stock logs at
-the same Rust pin. That is a comparison of test names only. For example,
+from the final adapter. The sanitizer group's stock logs at the same Rust pin
+name all 43 web failures and 73 of the 74 session failures. The extra
+reader A7 conformance failure passed with the short temporary directory. That is a comparison of test names only. For example,
 the stock browser harness in that group stopped earlier than the one in
 this lane. For the routes dependent this lane ran its own stock control
 in the same workspace and observed the same five failed tests. All 562
@@ -305,3 +305,16 @@ long strings, depth 160, all loader flag combinations, embedded marker
 text and optional press rows. This adds three million comparisons to the
 seven million in the broader run. These checks measure equality of
 emitted bytes on native code. They do not test arbitrary VM graphs.
+
+
+[observed] Both compiler runs on the expanded adapter produced the
+same 43 failed web names and the same 74 failed session names. The
+session library ran into a macOS socket length limit. A path that
+fits when a temporary directory is allocated may be too long after
+the session appends its PID and timestamp. The [retry](session.json)
+passed a 54-byte scratch path to Cargo for the dependent. This removed
+the socket length messages and restored the reader A7 relaunch test.
+The other 73 names all occur in the stock log. Browser launch still
+requires a dependency absent from the reference checkout. Shortening
+a socket path does not address that. No missing test was treated as
+a pass.
