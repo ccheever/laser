@@ -64,3 +64,28 @@ def check(work, calls):
     if survived: raise RuntimeError(f'Uncaught adapter bypasses {survived}')
     print('Adapter bypasses rejected',len(calls),flush=True)
     return calls
+
+def check_removed(work, adapter):
+    """Replacing any forwarding site by a Rust expression must not shrink the gate."""
+    import shutil
+    import tempfile
+    removed = []
+    with tempfile.TemporaryDirectory(dir=work) as scratch:
+        copy = shutil.copytree(adapter, scratch+'/adapter')
+        required(copy)
+        for path in sorted([copy/'run.py', *copy.glob('*.rs')]):
+            src = path.read_text()
+            for call in re.finditer(r'cl_ffi::(cl_\w+)\(', src):
+                path.write_text(src[:call.start()] + 'rust_answer(' + src[call.end():])
+                try:
+                    required(copy)
+                except RuntimeError as failure:
+                    if call[1] not in str(failure):
+                        raise
+                    removed.append(path.name+' '+call[1])
+                else:
+                    raise RuntimeError(f'Undetected removal of {call[1]}')
+                finally:
+                    path.write_text(src)
+    print('Missing forwarding sites rejected',len(removed),flush=True)
+    return removed

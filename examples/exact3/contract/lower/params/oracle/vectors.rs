@@ -89,6 +89,7 @@ mod word {
         for s in [
             "a param.fill b param.nope",
             "param.fill param.fill",
+            "param.filler param.fill0 param.fill",
             "é param.fill param.x, param.y",
             "'param.fill'",
             "",
@@ -331,6 +332,8 @@ mod vars {
         }
         for (s, x) in [
             ("xvar(--ink)", 0),
+            ("var(--ink0)", 0),
+            ("var(--inked, blue)", 0),
             (" var(--ink)", 0),
             ("var(--", 1),
             ("var(", 1),
@@ -776,6 +779,8 @@ fn resolver() {
         ("var(--x)", 52),
         ("x", 1),
         ("var(ünicode, 1)", 2),
+        ("abcéname", 1),
+        ("var(", 1),
     ] {
         let values = vec![(Default::default(), s.to_string()); count];
         let warning = contract_lower::var_tokens::fallback_warning(&values);
@@ -829,6 +834,7 @@ fn declarations() {
                 ("control", "select"),
                 ("control", "color"),
                 ("options", ""),
+                ("option", "a"),
                 ("step", "0"),
                 ("step", "-1"),
                 ("step", "abc"),
@@ -1005,6 +1011,7 @@ fn audit_edges() {
         ("a#foo", "t", "foo", vec![""]),
         ("a#foo", "t", "a#foo", vec![]),
         ("a#Card.r", "", "Card.r", vec![]),
+        ("a#Card.r", "T", "Card.r", vec!["", "b#Card"]),
         ("a#Card.r", "", "", vec![]),
         ("a#.x", "t", ".x", vec![]),
         ("a#C.x", "\0", "C.x", vec![]),

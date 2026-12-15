@@ -43,12 +43,13 @@ def rust(name,*flags):
 def run_generated():
     import skip
     calls=skip.instrument(work,oracle/'adapter')
+    removed=skip.check_removed(work, oracle/'adapter')
     env['CL_ADAPTER']=str(oracle/'adapter')
     rust('generated','-L','.', '-l','static=params')
     refused=skip.check(work,calls)
     result=run('generated','./generated')
     print(result,flush=True)
-    return dict(skips_refused=refused,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
+    return dict(skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -165,7 +166,7 @@ if __name__=='__main__':
         ('if count==2: return cl_put', 'if count==3: return cl_put'),
         ('b"min-height"', 'b"min-Height"'),
 
-        ('if cl_same(a: old, b: file): break','if not cl_same(a: old, b: file): break'),
+        ('if not cl_same(a: old, b: file):','if cl_same(a: old, b: file):'),
         ('if size>best.value-best.key:', 'if size<best.value-best.key:'),
         ('if text[i-1]==35 or','if text[i-1]==36 or'),
         ('part: names.tail(p.value).take(p.end-p.value))\n      pos=end','part: b"wrong")\n      pos=end'),
