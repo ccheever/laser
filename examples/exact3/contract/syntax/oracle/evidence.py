@@ -142,6 +142,12 @@ def combined():
     assert (graph["approved"],graph["sites"])==(approved,total)
     assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
     graph["replay"]="node oracle/wasm.js graph.wasm"
+    tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
+    assert tests==total_tests and tests>=3
+    mutations=get("assembly.negative.log").splitlines()
+    assert len(mutations)>=6 and all(s.endswith(" rejected") for s in mutations)
+    graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
+                           sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}
     for group in get("groups.txt").splitlines():
         if group=="lex":

@@ -350,3 +350,23 @@ the binder text and some body for an option match. Pass that tuple
 or the arm list as selected to cs_p_match_cells. Publish statement
 type 51 with the variant returned by close. A short loan leaves the
 cells unchanged. The native adapter still uses Rust for this child.
+
+## Joining the tree and expression owners
+
+The full join also includes assembly.lsrk. It depends on CsTree.
+The cursor-only build ends at cell production so that group-specific
+tests still run without the tree or expression modules. Use the same
+document cursor before and after cs_p_parse_match_pattern. Store each
+returned pattern with cs_p_arm_row. Pass only live arm IDs to
+cs_p_match_row. For an option match the tuple is constructed there.
+The caller lends a validated token stream, decoded text and slots
+from cs_p_match_init. The result is a checked Stmt row, ready for a
+parent list. The file owner retains sole authority to commit the root.
+
+For if chains pass only the initialized arm triples to cs_p_if_row.
+Use a real empty list for an absent else. The builder places each
+nested conditional in a singleton list and preserves the source span
+of each branch. The current condition and then-list handles must belong
+to the same tree. Both builders use a private copy of all allocation
+lengths. An exhausted row, cell, list or text loan leaves those lengths
+unchanged. Discard out-of-prefix bytes before retrying.

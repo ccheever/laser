@@ -35,6 +35,13 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 if [[ $# == 0 ]]; then
     python3 -B "$src/oracle/evidence.py" --ledger
     failed=()
+    cat graph.lsrk "$src/oracle/assembly.lsrk" > assembled.lsrk
+    echo "Checking cursor, tree and expression integration"
+    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+        python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
+    else
+        failed+=(assembly)
+    fi
     while read -r group; do
         if [[ $group == lex ]]; then continue; fi
         if [[ ! -f $src/$group/check.sh ]]; then

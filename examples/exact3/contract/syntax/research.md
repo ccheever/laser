@@ -733,3 +733,29 @@ slots outside the discarded parser tables, so an otherwise disabled
 option arm still fills its slot. A disabled enum arm is omitted from
 the published list. The comparison confirmed this distinction in both
 orders. The native parser still constructs the original match body.
+
+## Combined statement construction
+
+All sixteen seeded match changes and the reselected send opener failed
+in their intended tests. There are 179 cursor mutation selectors.
+The ninth aggregate on 9a723f226 included the expression owner, the
+declaration owner and the view owner. Its 77 sources resolved 343
+distinct calls and imported 11 records. Both builds approved 3,930
+of 6,373 sites, leaving 2,443 runtime checks.
+
+Three additional tests on the 79-source graph passed on all three
+builds. They exercise private allocation prefixes and row relationships
+unobservable through the Rust AST. Two consume lexer output and the
+expression owner's lookahead, and call its actual pattern parser for
+qualified, string and wildcard patterns. The option case checks the
+tuple and name range. The nested conditional test supplies one checked
+body to both arms. One cell short of the final allocation the fold
+returns CS_NONE without advancing any live length. The exact-size
+retry preserves the inner and outer source lines. The three checks
+run with the full graph. Mutations use the corresponding standalone
+declarations needed by each test. The scope excludes general child
+expression evaluation and the top-level file commit.
+
+Six assembly mutations failed in the intended tests. They changed
+nested spans, inner and outer publication, pattern row type, tuple
+type and rollback after the last row failed.

@@ -740,7 +740,8 @@ files in KPORT. Set RUST_TREE to the pinned Exact3 root. From this
 directory run './check.sh'. For a standalone K build use './check.sh build'
 without RUST_TREE. Both commands assemble the production sources from
 GROUPS.tsv in [plan](PLAN.md) order, verify the module with Lean and
-build native64 and wasm32. The full command runs each landed group's
+build native64 and wasm32. The full command tests conditional publication
+and match arms against the checked tree builder, then runs each landed group's
 check, then the original lex suite. See LEAD-NOTES.md for join details.
 
 The check prints a fresh scratch directory first. The pinned compiler,
@@ -767,9 +768,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,006 lines in check.sh and
+Scaffolding measured with wc -l comprises 2,231 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 4,601 lines, including its adapter. The compiler
+check and oracle add 4,562 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge

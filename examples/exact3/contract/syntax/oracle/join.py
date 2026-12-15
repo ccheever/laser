@@ -77,6 +77,8 @@ for row in groups:
         landed.append(name)
     if name=="lex":
         lex_count = len(files)
+if len(sys.argv)==2 and {"tree","cursor","expr"}<=set(landed):
+    files.append(src/"cursor/assembly.lsrk")
 assert len(files)==len(set(files))
 def join(paths):
     parts = []

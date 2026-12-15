@@ -226,3 +226,12 @@ Keep the manifests and physical counts you supplied. The scratch
 inventory uses the final empty split from the lead brief. Expression
 log kinds 0, 1 and 3 are preserved. No schema change requested.
 All eight landed groups joined in order from 77 sources.
+
+### cursor and expr
+
+The full join now adds cursor/assembly.lsrk after all manifests.
+Use cs_p_arm_row after cs_p_parse_match_pattern and cs_p_match_row
+to form a checked statement. cs_p_if_row folds checked conditional
+children. The integration fixtures in oracle/assembly.lsrk exercise
+both production paths including retry. Standalone group commands
+retain their original dependencies.
