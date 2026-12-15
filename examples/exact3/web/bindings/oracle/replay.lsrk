@@ -1,0 +1,22 @@
+fn web_bindings_compare(op, flags: u32, source, expected: Slice[u8], code: u32) -> bool:
+	facets fuel
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,32768]=fixed_new()
+	let n=expected.len
+	status[0]=9
+	let size=web_bindings_emit(op:, flags:, source:, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+	if size!=as_i64(n) or status[0]!=code: return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	status[0]=9
+	let short=web_bindings_emit(op:, flags:, source:, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))
+	return short== -1 and status[0]==9
+
+pub fn test_web_bindings_failure() -> bool:
+	facets fuel
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_bindings_emit(op: 0, flags: 0, source: b"\xff", edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_emit(op: 999, flags: 0, source: b"", edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_bindings_emit(op: 0, flags: 2, source: b"", edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return web_bindings_emit(op: 0, flags: 0, source: b"", edit status: status.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())== -1

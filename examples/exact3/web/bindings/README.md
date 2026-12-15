@@ -40,3 +40,11 @@ Run `./check.sh` with the environment in [PORTING](../../PORTING.md) and
 RUST_TREE pointing to Exact3. Run `./check.sh bench` for paired samples.
 Use the lead's lexical order for production sources. Tests and adapters
 under oracle are scaffolding and earn no port credit.
+
+The harness adds a test-only child module in a disposable copy to call
+the original private Rust bodies. The pin contains no public entry to
+them. The first probe has 22 lines of Rust, the timing driver 36 and
+the forwarding adapter 22. The anonymous build products stay under
+CARGO_TARGET_DIR. Regenerate the fixture with `./check.sh harvest`
+only when adding oracle inputs. A normal run compares fresh results with
+the checked-in bytes and fails on drift.

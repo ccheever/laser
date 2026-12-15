@@ -1,0 +1,58 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/webbindings.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/webbindings.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/webbindings.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebbindings.a",
+      "$LASER build $TMPDIR/webbindings.lsrk --release --lean --target=wasm32 -o $TMPDIR/webbindings.wasm",
+      "rustc --version"
+    ],
+    "sha256": "6aa0079db6d1cf07515c4d7cc094236309cf308fc0be353432cbef6c1c72be04",
+    "native64": {
+      "approved": 32,
+      "residual": 25
+    },
+    "wasm32": {
+      "approved": 32,
+      "residual": 25
+    }
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "cargo test --manifest-path $TMPDIR/reference/Cargo.toml --offline --locked -p exact-static-web --lib harvest_web_bindings",
+      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm"
+    ],
+    "passed": 33,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 32,
+    "wasm_calls": 64,
+    "mutations": [
+      [
+        "cacheRefuse();",
+        "cacheAccept();"
+      ],
+      [
+        "first==buf.len",
+        "first!=buf.len"
+      ],
+      [
+        "buf.len>dst.len",
+        "buf.len>=dst.len"
+      ]
+    ]
+  },
+  "rung3": {
+    "commands": [],
+    "complete": false
+  }
+}
