@@ -13,20 +13,20 @@ engine.lsrk	cancellation	b[pos]=wm_number(2)	b[pos]=wm_number(1)
 spring.lsrk	settle duration	if t>end: end=t	if t>end: end=t+0.001
 holds.lsrk	paired serial	s[q+10]=b[2]	s[q+10]=0
 holds.lsrk	stale token	if serial==0: return 0	if serial!=0: return 0
-gesture.lsrk	detent projection	v+speed*0.15	v+speed*0.0
-gesture.lsrk	reject unordered	v<=f64_from_bits(a[6+i])	v>=f64_from_bits(a[6+i])
+gesture.lsrk	detent projection	velocity: speed,tau:,d:	velocity: 0.0,tau:,d:
+programs.lsrk	reject unordered	motion_gesture_program_validate(a:,d:,h:,c:)!=0	motion_gesture_program_validate(a:,d:,h:,c:)==999
 gesture.lsrk	touch action	bits=bits&19	bits=bits&28
 gesture.lsrk	gesture begin	kind=0	kind=1
 abi.lsrk	hit capacity	id>64	id>=64
 abi.lsrk	scratch wrap	id&3	id&1
-abi.lsrk	gesture threshold	f64_to_bits(64.0)	f64_to_bits(65.0)
-abi.lsrk	error status	b[0]>1: return 2	b[0]>1: return 1
+abi.lsrk	gesture threshold	motion_gesture_constants(as_u32(i))	motion_gesture_constants(as_u32(i)+1)
+abi.lsrk	error status	if op==16 and b[0]>1: return 2	if op==16 and b[0]>1: return 1
 abi.lsrk	events clear	m[5]=as_u64(size)	m[5]=0
 abi.lsrk	node cast	a[1]=wm_cast(id)	a[1]=wm_cast(id)+1
 recognizers.lsrk	press deadline	next=end	next=end+1.0
 recognizers.lsrk	photo translation	i: q+5+i)+delta	i: q+5+i)-delta
 recognizers.lsrk	tap commit	s[g+42]>=2	s[g+42]>2
-gesture.lsrk	swipe threshold	current>=knee	current>=knee+500.0
+gesture.lsrk	swipe threshold	projected>=knee	projected>=knee+500.0
 gesture.lsrk	edge refusal	f64_from_bits(a[6])>=0.0	f64_from_bits(a[6])>= -1.0
 gesture.lsrk	DSL rollback	s[56]=last	s[56]=last+1
 abi.lsrk	input bound	text.take(as_u32(m[6])).take(len)	text.take(len)

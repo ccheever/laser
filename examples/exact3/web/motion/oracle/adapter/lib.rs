@@ -9,6 +9,9 @@ pub mod codec;
 #[cfg(harvest)]
 pub use exact_web_motion::codec;
 mod events;
+mod program;
+#[cfg(test)]
+include!("../programs.rs");
 #[cfg(harvest)]
 #[path = "../harvest.rs"]
 mod harvest;
@@ -243,43 +246,11 @@ impl Motion {
         &mut self,
         program: GestureProgram,
     ) -> Result<ProgramId, GestureError> {
-        let mut a = vec![30, program.node(), 0];
-        match program {
-            GestureProgram::Single(p) => {
-                let resistance = match p.bounds {
-                    TransferBounds::RubberBand { resistance, .. } => resistance,
-                    _ => 1.,
-                };
-                match p.release {
-                    ReleaseRule::SnapDetents { detents, .. } => {
-                        a.extend([1, p.property as _, resistance.to_bits(), detents.len() as _]);
-                        a.extend(detents.iter().map(|x| x.to_bits()));
-                    }
-                    ReleaseRule::CommitThreshold {
-                        threshold,
-                        direction,
-                        committed_target,
-                        ..
-                    } => a.extend([
-                        2,
-                        direction as _,
-                        resistance.to_bits(),
-                        threshold.to_bits(),
-                        committed_target.is_some() as _,
-                        committed_target.unwrap_or(0.).to_bits(),
-                    ]),
-                    _ => a.push(0),
-                }
-            }
-            GestureProgram::TransformPair(p) => a.extend([
-                3,
-                p.center[0].to_bits(),
-                p.center[1].to_bits(),
-                p.min_scale.to_bits(),
-                p.max_scale.to_bits(),
-            ]),
-        }
+        let a = program::pack(&program);
+        #[cfg(not(harvest))]
         let r = self.req(&a);
+        #[cfg(harvest)]
+        let r = self.engine.0.borrow_mut().register(&a, program);
         gesture_ok(&r)?;
         Ok(ProgramId(r[1] as _))
     }

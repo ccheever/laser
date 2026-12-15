@@ -1,0 +1,136 @@
+// Stable program IDs survive node insertion. The shared motion header
+// occupies 144..181, followed by cue and companion rows. 21..36 hold
+// the last armed side for each cue. The mutable state stays in K.
+fn wm_index(x: f64) -> u64:
+	return as_u64(f64_to_i64_sat(x))
+
+fn wm_allocate(edit s: Slice[u64],node: u32,kind: u64) -> u32:
+	var cost: u64=1
+	if kind==3: cost=3
+	if kind==4: cost=2
+	if s[59]+cost>256 or s[56]>=4294967295: return 0
+	s[59]+=cost
+	let g=wm_program(s:,i: as_u32(s[58]))
+	s[58]+=1
+	for i in 0..<WM_PROGRAM:
+		s[g+i]=0
+	s[56]+=1
+	s[g]=s[56]
+	s[g+1]=kind
+	s[g+123]=cost
+	s[g+63]=s[node]
+	return g
+
+fn wm_bind(edit s: Slice[u64],node: u32,a,d,h,c: Slice[f64],handle: bool) -> u64:
+	if motion_gesture_program_validate(a:,d:,h:,c:)!=0: return 0
+	var kind: u64=1
+	if a[13]==2.0: kind=2
+	if a[0]==1.0: kind=3
+	if handle: kind=4
+	let g=wm_allocate(edit s:,node:,kind:)
+	if g==0: return 0
+	for i in 0..<38:
+		s[g+144+i]=f64_to_bits(a[i])
+	for i in 0..<h.len:
+		s[g+182+i]=f64_to_bits(h[i])
+	for i in 0..<c.len:
+		s[g+246+i]=f64_to_bits(c[i])
+	s[g+278]=as_u64(h.len/4)
+	s[g+279]=as_u64(c.len/8)
+	s[g+62]=wm_index(a[4])+1
+	s[g+3]=f64_to_bits(a[8])
+	s[g+42]=f64_to_bits(a[6])
+	s[g+43]=f64_to_bits(a[7])
+	if kind<=2:
+		s[g+2]=wm_index(a[1])
+		s[g+4]=as_u64(d.len)
+		for i in 0..<d.len:
+			s[g+5+i]=f64_to_bits(d[i])
+		s[g+44]=wm_index(a[16])
+		s[g+45]=wm_index(a[17])
+		s[g+46]=f64_to_bits(a[18])
+		s[g+48]=wm_index(a[2])
+	else:
+		s[g+44]=s[g+42]
+		s[g+45]=s[g+43]
+		s[g+42]=f64_to_bits(a[1])
+		s[g+43]=f64_to_bits(a[2])
+	return s[g]
+
+fn wm_unpack_companions(a: Slice[u64],edit companions: Slice[f64],n: u32) -> unit:
+	for i in 0..<n:
+		let j=116+7*i
+		companions[8*i]=u32_to_f64(as_u32(a[j+1]))
+		companions[8*i+1]=u32_to_f64(as_u32(a[j]))
+		companions[8*i+2]=u32_to_f64(as_u32(a[j]>>32))
+		for k in 0..<4:
+			companions[8*i+3+k]=f64_from_bits(a[j+2+k])
+		companions[8*i+7]=u32_to_f64(as_u32(a[j+6]))
+
+fn wm_typed(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
+	var header: FixedArray[f64,38]=fixed_new()
+	var cues: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,16]=fixed_new()
+	var companions: FixedArray[f64,32]=fixed_new()
+	var nh=0
+	var nd=0
+	var nc=0
+	let kind=a[3]
+	let id=s[node]
+	if a.len<160 or a[24]>16 or a[50]>16 or a[115]>4: return 0
+	nd=as_u32(a[24])
+	nh=4*as_u32(a[50])
+	nc=8*as_u32(a[115])
+	let _=motion_gesture_program_with_node(edit a: header.as_mut_slice(),node: id)
+	for i in 1..<21:
+		header[i]=f64_from_bits(a[i+3])
+		if i==1 or i==2 or i==4 or i==5 or i==9 or i==11 or i==13 or i==16 or i==17 or i==19: header[i]=u32_to_f64(as_u32(a[i+3]))
+	for i in 21..<30:
+		header[i]=f64_from_bits(a[i+20])
+		if i==21 or i==25: header[i]=u32_to_f64(as_u32(a[i+20]))
+	if kind==11:
+		header[0]=1.0
+		header[1]=f64_from_bits(a[144])
+		header[2]=f64_from_bits(a[145])
+		for i in 0..<3:
+			header[6+i]=f64_from_bits(a[146+i])
+		header[34]=u32_to_f64(as_u32(a[149]))
+		for i in 0..<4:
+			header[30+i]=f64_from_bits(a[150+i])
+	let count=nd
+	for i in 0..<count:
+		stops[i]=f64_from_bits(a[25+i])
+	let cue_cells=nh
+	for i in 0..<cue_cells:
+		cues[i]=f64_from_bits(a[51+i])
+		if i%2==1: cues[i]=u32_to_f64(as_u32(a[51+i]))
+	let _=wm_unpack_companions(a:,edit companions: companions.as_mut_slice(),n: nc/8)
+	return wm_bind(edit s:,node:,a: header.as_slice(),d: stops.as_slice().take(nd),h: cues.as_slice().take(nh),c: companions.as_slice().take(nc),handle: false)
+
+fn wm_register(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
+	var header: FixedArray[f64,38]=fixed_new()
+	var cues: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,16]=fixed_new()
+	var companions: FixedArray[f64,32]=fixed_new()
+	var nh=0
+	var nd=0
+	var nc=0
+	let kind=a[3]
+	let id=s[node]
+	if kind==1:
+		if a[6]>16 or a[6]>as_u64(a.len-7): return 0
+		nd=as_u32(a[6])
+		let count=nd
+		for i in 0..<count:
+			stops[i]=f64_from_bits(a[7+i])
+		nh=motion_gesture_program_sheet_detents(node: id,p: as_u32(a[4]),d: stops.as_slice().take(nd),resistance: f64_from_bits(a[5]),edit a: header.as_mut_slice(),edit h: cues.as_mut_slice())
+	else if kind==2:
+		nh=motion_gesture_program_swipe(node: id,direction: as_u32(a[4]),knee: f64_from_bits(a[6]),resistance: f64_from_bits(a[5]),has: a[7]!=0,target: f64_from_bits(a[8]),edit a: header.as_mut_slice(),edit h: cues.as_mut_slice())
+	else if kind==3:
+		nh=motion_gesture_program_photo_transform(node: id,x: f64_from_bits(a[4]),y: f64_from_bits(a[5]),low: f64_from_bits(a[6]),high: f64_from_bits(a[7]),edit a: header.as_mut_slice())
+	else if kind==4:
+		nh=motion_gesture_program_photo_transform(node: id,x: 0.0,y: 0.0,low: 1.401298464324817e-45,high: 3.4028234663852886e38,edit a: header.as_mut_slice())
+	else if kind==10 or kind==11: return wm_typed(edit s:,node:,a:)
+	else: return 0
+	if nh>64: return 0
+	return wm_bind(edit s:,node:,a: header.as_slice(),d: stops.as_slice().take(nd),h: cues.as_slice().take(nh),c: companions.as_slice().take(nc),handle: kind==4)

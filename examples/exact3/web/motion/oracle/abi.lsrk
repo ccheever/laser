@@ -2,7 +2,7 @@
 pub fn test_wm_abi() -> u32:
 	facets no_gc, fuel
 	let data=WM_ABI
-	var s: FixedArray[u64, 8192]=fixed_new()
+	var s: FixedArray[u64, 16384]=fixed_new()
 	var a: FixedArray[u64, 17]=fixed_new()
 	var text: FixedArray[u8, 256]=fixed_new()
 	var hits: FixedArray[u64, 64]=fixed_new()

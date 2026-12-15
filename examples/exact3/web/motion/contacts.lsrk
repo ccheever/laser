@@ -13,18 +13,7 @@ fn wm_contact(edit s: Slice[u64],pointer,phase: u64) -> u32:
 	return 1
 
 fn wm_span(dx,dy: f64) -> f64:
-	let ax=color_magnitude(dx)
-	let ay=color_magnitude(dy)
-	let m=color_larger(a: ax,b: ay)
-	if m==0.0: return 0.0
-	if m<1.0e150: return f64_sqrt(ax*ax+ay*ay)
-	return m*f64_sqrt((ax/m)*(ax/m)+(ay/m)*(ay/m))
-
-fn wm_scale_band(x,lo,hi,power: f64) -> f64:
-	let safe=color_larger(a: x,b: 0.000001)
-	if safe<lo: return lo*color_pow(x: safe/lo,y: power)
-	if safe>hi: return hi*color_pow(x: safe/hi,y: power)
-	return safe
+	return f64_from_bits(base_hypot(x: f64_to_bits(dx),y: f64_to_bits(dy)))
 
 fn wm_photo_publish(edit s: Slice[u64],node,g,q: u32,now: f64,edit b: Slice[u64],start: u32) -> u32:
 	var pos=start
@@ -120,8 +109,8 @@ fn wm_photo_pair(edit s: Slice[u64],node,g,q: u32,a: Slice[u64],now: f64,edit b:
 			let hi=wm_f(s:,i: g+45)
 			var next=color_clamp(v: v*ratio,lo:,hi:)
 			if not handle:
-				let raw=wm_scale_band(x: v,lo:,hi:,power: 5.0)
-				next=wm_scale_band(x: raw*ratio,lo:,hi:,power: 0.2)
+				let raw=motion_gesture_program_scale_rubber_band_inv(x: v,low: lo,high: hi,resistance: wm_f(s:,i: g+3))
+				next=motion_gesture_program_scale_rubber_band(x: raw*ratio,low: lo,high: hi,resistance: wm_f(s:,i: g+3))
 			let k=next/v
 			for c in 0..<2:
 				var f=x

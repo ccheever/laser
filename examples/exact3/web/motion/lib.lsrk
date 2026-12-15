@@ -12,8 +12,8 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		if op==30 or op==31:
 			var need=1
 			if op==31:
-				for i in 0..<text.len:
-					if (text[i]==59 or text[i]==44) and need<256: need+=1
+				need=as_u32(motion_dsl_capacity(text)>>32)
+				if need>256: need=256
 			memory+=need*WM_PROGRAM
 			let n=wm_find(s:,id: a[1])
 			if n==required or s[n]!=a[1]: memory+=WM_ROW

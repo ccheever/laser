@@ -1,0 +1,70 @@
+// Additional typed inputs outside the page's fixed constructors.
+#[test]
+fn zz_programs() {
+    let mut m = Motion::new();
+    let mut program = GestureProgram::sheet_detents(31, Property::Height, vec![0., 100.], 0.2);
+    let GestureProgram::Single(ref mut p) = program else {
+        unreachable!()
+    };
+    p.initial_value = Some(Value::scalar(20.));
+    p.input_scale = 2.;
+    p.bounds = TransferBounds::Clamp { min: 10., max: 90. };
+    p.haptics = vec![HapticThreshold {
+        value: 50.,
+        hysteresis: 1.,
+        kind: HapticKind::ImpactLight,
+        direction: CrossingDirection::Rising,
+    }];
+    p.companions = vec![CompanionBinding {
+        node: 32,
+        property: Property::Opacity,
+        map: RangeMap {
+            in_min: 0.,
+            in_max: 80.,
+            out_min: 0.,
+            out_max: 1.,
+            clamp: true,
+        },
+    }];
+    let mut invalid = program.clone();
+    if let GestureProgram::Single(ref mut p) = invalid {
+        p.input_scale = 0.;
+    }
+    assert!(m.register_gesture_program(invalid).is_err());
+    let id = m.register_gesture_program(program).unwrap();
+    assert_eq!(id.0, 1);
+    let step = |m: &mut Motion, ph, y, t| {
+        m.gesture_pointer(PointerSample::new(1, ph, 40., y, t), &[31])
+            .unwrap()
+    };
+    use PointerPhase::*;
+    step(&mut m, Down, 0., 0.);
+    step(&mut m, Move, 10., 0.01);
+    let changed = step(&mut m, Move, 50., 0.02);
+    assert_eq!(changed.len(), 4);
+    step(&mut m, Up, 50., 0.03);
+    m.remove_gesture_program(id);
+    m.observe(31, [0., 0., 0., 0., 1., 0., 1.], None, 0.04)
+        .unwrap();
+    let mut rest = GestureProgram::default_swipe(31, CommitDirection::Positive);
+    if let GestureProgram::Single(ref mut p) = rest {
+        p.release = ReleaseRule::ReturnToRest;
+        p.bounds = TransferBounds::Unbounded;
+        p.channel = InputChannel::PanXY;
+        p.spring = None;
+        p.haptics.clear();
+    }
+    let id = m.register_gesture_program(rest).unwrap();
+    step(&mut m, Down, 0., 0.05);
+    step(&mut m, Move, 10., 0.06);
+    step(&mut m, Move, 30., 0.07);
+    step(&mut m, Up, 30., 0.08);
+    m.remove_gesture_program(id);
+    let id = m
+        .register_gesture_program(GestureProgram::photo_transform(31, [10., 20.], 0.5, 4.))
+        .unwrap();
+    step(&mut m, Down, 0., 0.1);
+    step(&mut m, Move, 20., 0.11);
+    step(&mut m, Cancel, 20., 0.12);
+    m.remove_gesture_program(id);
+}

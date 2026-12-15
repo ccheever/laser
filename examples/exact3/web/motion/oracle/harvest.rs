@@ -122,30 +122,6 @@ impl Driver {
                     b[0] = 0
                 }
             }
-            30 => {
-                let prog = match p {
-                    1 => GestureProgram::sheet_detents(
-                        n,
-                        codec::property_from_u32(a[4] as _).unwrap(),
-                        a[7..7 + a[6] as usize].iter().copied().map(f).collect(),
-                        f(a[5]),
-                    ),
-                    2 => GestureProgram::swipe(
-                        n,
-                        codec::commit_direction_from_u32(a[4] as _).unwrap(),
-                        f(a[6]),
-                        f(a[5]),
-                        (a[7] != 0).then(|| f(a[8])),
-                    ),
-                    3 => GestureProgram::photo_transform(n, [v.x, v.y], v.z, v.w),
-                    _ => panic!(),
-                };
-                if let Ok(id) = m.register_gesture_program(prog) {
-                    b.push(id.0 as _)
-                } else {
-                    b[0] = 0
-                }
-            }
             31 => {
                 if let Ok(ids) = m.register_gesture_dsl(n, t) {
                     b.extend(ids.iter().map(|i| i.0 as u64))
@@ -176,6 +152,16 @@ impl Driver {
             37 => b = ev(Ok(m.gesture_cancel_node(n))),
             _ => panic!(),
         }
+        self.record(a, t, b)
+    }
+    pub fn register(&mut self, a: &[u64], program: GestureProgram) -> Vec<u64> {
+        let b = match self.0.register_gesture_program(program) {
+            Ok(id) => vec![1, id.0 as _],
+            Err(_) => vec![0],
+        };
+        self.record(a, "", b)
+    }
+    fn record(&self, a: &[u64], t: &str, b: Vec<u64>) -> Vec<u64> {
         let text = t.bytes().map(|v| format!("{v:02x}")).collect::<String>();
         print!("TRACE {} {} {} {text}|", self.1, a.len(), b.len());
         for v in a.iter().chain(&b) {
