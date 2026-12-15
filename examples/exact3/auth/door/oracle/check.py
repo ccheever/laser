@@ -193,6 +193,10 @@ def generated():
     length=int(run(work.parent/'debug/examples/door_generate','wide-header'))
     assert length==int(Path('oracle/wide-header.tsv').read_text().splitlines()[1].split('\t')[2])
     evidence['wide_header_bytes']=length
+    size=1<<31
+    expanded=int(run(work.parent/'debug/examples/door_generate','handle-expansion',str(size)))
+    assert expanded==size+1
+    evidence['expanded_header_bytes']=expanded
     evidence['packet_and_window_cases']=int(run(work.parent/'debug/examples/door_generate','wide-packets'))
     assert evidence['packet_and_window_cases']>0
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))

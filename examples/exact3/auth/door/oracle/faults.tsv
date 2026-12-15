@@ -37,3 +37,4 @@ sign_in.lsrk	if phase!=1 and phase!=2: return false	if phase!=1 and phase!=2: re
 sign_in.lsrk	state[0]=state[0]+%1	state[0]=state[0]+%2
 refresh.lsrk	flight[0]=flight[0]+%1	flight[0]=flight[0]+%2
 refresh.lsrk	if event==5 or event==6:	if event==6:
+kept.lsrk	dst.len-n<3	dst.len-n<2
