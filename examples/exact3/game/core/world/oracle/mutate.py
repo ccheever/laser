@@ -5,6 +5,12 @@ import subprocess
 import sys
 
 edits = {
+    'probe_order': ('action: 1, slot: checked)', 'action: 1, slot: 1)'),
+    'probe_match': ('action: 2, slot: checked-1)', 'action: 2, slot: checked)'),
+    'probe_new': ('action: 3, slot: count)', 'action: 2, slot: count)'),
+    'probe_end': ('if checked==count: return GcScratchProbe', 'if checked!=count: return GcScratchProbe'),
+    'probe_past': ('if checked>count or (matched', 'if checked<count or (matched'),
+    'probe_first': ('(matched and checked==0)', '(matched and checked<=1)'),
     'table_size': ('return gc_scratch_at(types)', 'return types'),
     'table_limit': ('if types>(4294967295-4)/6:', 'if types>=(4294967295-4)/6:'),
     'table_overflow': ('if types>(4294967295-4)/6: return 0', 'if types>(4294967295-4)/6: return 4'),
@@ -278,6 +284,42 @@ if sys.argv[1:] == ['owned']:
         'wrong_share': ('next=meta[src*2+j]', 'next=meta[dst*2+j]'),
         'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
         'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
+    }
+if sys.argv[1:] == ['emission']:
+    suite = 'emission_tests'
+    edits = {
+        'category': ('event>2 or declaration>2', 'event>3 or declaration>2'),
+        'answer': ('or declaration>2:', 'or declaration>3:'),
+        'schema': ('(event!=1 or frozen)', '(event!=1 and frozen)'),
+        'read_only': ('if frozen:', 'if not frozen:'),
+        'charge': ('action: event+2', 'action: event+1'),
+        'ask': ('action: 1, split: 0', 'action: 2, split: 0'),
+        'missing': ('if declaration==1:', 'if declaration==2:'),
+        'kind': ('split: at, written: n', 'split: n, written: n'),
+        'message': ('b"a message"', 'b"a cue"'),
+        'cue': ('event==1: p=gd_copy', 'event==0: p=gd_copy'),
+        'break': ('b"a break"', 'b"a jump"'),
+        'detail': ('only read the world', 'cannot change the world'),
+        'short': ('if text.len<128: return bad\n\t\tvar p', 'if text.len<127: return bad\n\t\tvar p'),
+        'name_space': ('if text.len<128: return bad\n\t\t\tlet at', 'if text.len<127: return bad\n\t\t\tlet at'),
+    }
+if sys.argv[1:] == ['diagnostics']:
+    suite = 'message_tests'
+    edits = {
+        'empty': ('if count!=0:', 'if count==0:'),
+        'label': ('changes the hash at tick', 'changes the hash by tick'),
+        'recovery': ('overwrite it before reading', 'overwrite it before writing'),
+        'decimal': ('n: tick)', 'n: tick+%1)'),
+        'quotes': ('dst[0]=34', 'dst[0]=39'),
+        'order': ('if index+1<count:', 'if index+1<=count:'),
+        'escape': ('return (lo&1)!=0', 'return (lo&1)==0'),
+        'tab': ('if x==9:', 'if x==11:'),
+        'pair': ('192|(x>>6)', '193|(x>>6)'),
+        'triple': ('224|(x>>12)', '225|(x>>12)'),
+        'quad': ('240|(x>>18)', '241|(x>>18)'),
+        'surrogate': ('scalar>=55296', 'scalar>55296'),
+        'range': ('scalar>1114111', 'scalar>1114112'),
+        'room': ('if dst.len<128:', 'if dst.len<127:'),
     }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():

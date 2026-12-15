@@ -26,6 +26,17 @@ pub fn gc_scratch_replay(data: Slice[u8]) -> u32:
 			let fresh=data[pos+9]!=0
 			let clear=data[pos+10]!=0
 			let busy=as_u32(data[pos+11])
+			let n=as_u32(slots[1])
+			var search=gc_scratch_probe(count: n, checked: 0, matched: false)
+			for i in 0..<n:
+				if search.action!=1: break
+				if search.slot!=i: return err
+				let matched=slots[gc_scratch_at(i)]==key
+				search=gc_scratch_probe(count: n, checked: i+1, matched:)
+			if search.slot!=slot: return err
+			if slot==n:
+				if search.action!=3: return err
+			else if search.action!=2: return err
 			let charges=slots[3]
 			let loan=gc_world_with_scratch(edit slots:, key:, repeated:, fresh:)
 			if loan.status!=busy or loan.slot!=slot: return err
