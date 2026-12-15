@@ -152,17 +152,18 @@ def replay(groups):
     return body
 
 def audit_used_base():
-    # These are exactly the base modules pulled in by library(syntax=True).
-    # The lead checks other groups' modules in its aggregate.
+    # Check the entire shared base directory, including modules outside the join.
     snapshots=root.parents[1]/'base/snapshot'
     latest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdigit())
     matches={}
-    for module in ['fields','text','checksum','radix','cursor','number']:
-        file=module+'.lsrk'
-        data=(root/'vendor/base'/file).read_bytes()
+    vendor=root/'vendor/base'
+    for path in sorted(vendor.rglob('*.lsrk')):
+        file=path.relative_to(vendor).as_posix()
+        data=path.read_bytes()
         assert data==(latest/file).read_bytes(), 'base snapshot drift: '+file
         matches[file]=latest.name
         print('base',file,latest.name,flush=True)
+    assert {'fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk','number.lsrk'}<=matches.keys()
     return matches
 
 def program():
@@ -247,6 +248,10 @@ if __name__=='__main__':
     with ThreadPoolExecutor(max_workers=1) as pool:
         sweep=pool.submit(mutations,src,work)
         seeds=[
+            ('guard','let pct=s.len>0 and s[s.len-1]==37','let pct=v.len>0 and v[v.len-1]==37'),
+            ('abs',r'\x90\x93\x94\x9f"',r'\x90\x93\x94\xa0"'),
+            ('edit','if s.len!=0 and s[0]==45: i=1','if false: i=1'),
+            ('metric','not written or kind!=1 or sc_named(text)==SC_NONE','not written or sc_named(text)==SC_NONE'),
             ('guard','if row==174:', 'if row==175:'),
             ('field','if allowed or first==0:', 'if allowed and first==0:'),
             ('describe','if code==39: return cl_put','if code==40: return cl_put'),
