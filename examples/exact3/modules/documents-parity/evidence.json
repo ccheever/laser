@@ -11,19 +11,22 @@
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_lines": {
     "lib.rs": 397,
@@ -117,12 +120,12 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 953,
-      "residual": 483
+      "approved": 955,
+      "residual": 481
     },
     "wasm32": {
-      "approved": 953,
-      "residual": 483
+      "approved": 955,
+      "residual": 481
     },
     "wasm_tests": 109
   },
@@ -131,6 +134,7 @@
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-documents-parity --example compare_documents_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/documents-parity -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_documents_parity 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- calls::)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- --exact calls::saf)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
       "(cd $WORK && cargo run --offline --locked --quiet -p exact-documents-parity --example store)",
@@ -151,7 +155,7 @@
       },
       "sha256": "f24e99aa8e6d3f9740091953f3f29268289d41c25a5a1904d6730488c66a32dd"
     },
-    "calls_sha256": "d36c79e5e405ed0e002047f278afae31d01740b9d3a34efd899c4b4eff052c2e",
+    "calls_sha256": "062a671b10b61abe0daace8f7a73355e95e83d44eb02b4f19c1d6ccd2dcd412d",
     "rust_bypass_refused": [
       "calls::get",
       "calls::header",
@@ -164,16 +168,20 @@
       "calls::saf",
       "calls::write"
     ],
+    "discard_refused": {
+      "test": "calls::saf",
+      "sha256": "4337d8ac6bca2ba1c9b2bc1840656ecf07c3d8652f880b5afc2d0706126752fe"
+    },
     "crate": [
       "tests::seeded_refuses_non_saf_uris_and_corrupted_kept_manifest",
       "tests::windows_ntfs_and_android_saf_kept_documents_survive_relaunch_and_stream_over_64mib"
     ],
     "crate_passed": 2,
     "dependent": [
-      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
@@ -190,6 +198,19 @@
       "runtime::policy_and_short_reads",
       "runtime::exhausted_document"
     ],
+    "result_dependencies": [
+      "calls::get",
+      "calls::header",
+      "calls::is_empty",
+      "calls::keep",
+      "calls::len",
+      "calls::new",
+      "calls::open",
+      "calls::read",
+      "calls::saf",
+      "calls::write"
+    ],
+    "instrumented_sha256": "7000a2ce7467c7a7ea8a7f2904494967326d1e977980486bcf3c635f00c3cf00",
     "k_calls": [
       "calls::get",
       "calls::header",
