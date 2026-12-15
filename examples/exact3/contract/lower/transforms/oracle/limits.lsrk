@@ -193,3 +193,35 @@ pub fn test_cl_transforms_identity_0() -> bool:
   a[5]=0x7ff80000
   b[2]=0x7ff80000
   return not cl_tx_expr_equal(data: b"", left: a.as_slice(), right: b.as_slice())
+
+pub fn test_cl_transforms_swipe_bounds_0() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,4]=fixed_new()
+  var d: FixedArray[u32,1]=fixed_new()
+  let empty=a.as_slice().take(0)
+  for kind in 3..<6:
+    if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 0, kind:, warning: false)!=0: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 0, kind: 6, warning: false)!=128: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"button", context: 0, kind: 0, warning: true)!=0: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"button", context: 8, kind: 0, warning: true)!=264: return false
+  let data=b"\x01\x00\x00\x00x"
+  if cl_swipe_rows_order(data:, attrs: a.as_slice(), own: 1, outer: true, edit dst: d.as_mut_slice().tail_mut(1))!=CL_NONE: return false
+  return cl_swipe_rows_order(data:, attrs: a.as_slice(), own: 1, outer: true, edit dst: d.as_mut_slice())==1 and d[0]==0
+
+pub fn test_cl_transforms_ranges_0() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,12]=fixed_new()
+  var a: FixedArray[u32,4]=fixed_new()
+  let data=b"\x00\x00\x00\x00"
+  t[0]=13
+  t[1]=1
+  t[2]=CL_NONE
+  t[6]=4
+  if not cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
+  t[7]=1
+  if cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
+  t[7]=0
+  t[6]=1
+  if cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
+  t[6]=8
+  return not cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice())

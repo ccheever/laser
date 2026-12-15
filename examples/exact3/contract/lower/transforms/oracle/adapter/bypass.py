@@ -37,7 +37,6 @@ def check_bypasses(work, dst, env, tests, reached):
         elif details.read_bytes()!=(work/'reference-trees.txt').read_bytes():
             reason='syntax mismatch'
         else:
-            assert set(entries)-seen
-            reason='missing ABI call'
+            raise AssertionError(f'No result changed when {name} was bypassed')
         outcomes[name]=reason
     return dict(command=' '.join(cmd),tests=tests,refused=outcomes)

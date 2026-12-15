@@ -119,6 +119,15 @@ fn direct_transforms() {
 
 #[test]
 fn adapter_boundaries() {
+    for decl in ["string", "number", "enum<red|blue>"] {
+        let ty = Ty::String;
+        let wire = crate::native_typed::wire::ty_bytes(&ty);
+        for literal in ["red","other"] {
+            let admitted = reference::fits(decl,&ty) || reference::names_case(decl,literal);
+            let step = cl_native_prop_step(decl.as_bytes(),&wire,literal.as_bytes(),true,true,false,false).unwrap();
+            assert_eq!(step,u32::from(!admitted),"{decl} {literal}");
+        }
+    }
     let mut file=contract_syntax::parse("component App\n  view\n    text \"ok\"\n").unwrap();
     let checked=contract_types::check(&file,crate::is_module_tag).unwrap();
     let root=&checked.types.components[0];
