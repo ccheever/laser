@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/build.rs,42,build,untouched,0,,Interface only
+web/src/active.rs,1029,src,untouched,0,,Interface only
+web/src/auth.rs,274,src,untouched,0,,Interface only
+web/src/auth_tests.rs,139,test,untouched,0,,Interface only
+web/src/live_reader.rs,50,src,untouched,0,,Interface only
+web/src/live_replies.rs,183,src,untouched,0,,Interface only
+web/tests/account_admission.rs,386,test,untouched,0,,Interface only
+web/tests/reply_mount.rs,126,test,untouched,0,,Interface only
+web/tests/request_retirement_1247.rs,368,test,untouched,0,,Interface only
