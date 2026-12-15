@@ -336,3 +336,12 @@ See [stock](oracle/runs/stock_children.json) and
 The repeated and unsolicited answer test from the earlier isolated pipe
 timeout passed in both full session runs. The group still reports two
 partial files at rung 1. The lead leaves that claim with its writer.
+
+With both pinned tools linked in scratch, the [earlier carrier
+adapter](oracle/runs/prior/carriers.json) and its control each passed
+52 of 54 JS carrier cases. The [full totals](oracle/runs/prior/carrier_totals.json)
+show a difference in the two failing sets. Both lacked ../../runner.
+The stock account test saw an empty string instead of signed-out.
+The linked module-only binary had 1,035 writer-backed symbols instead
+of zero. This comparison belongs to the provider at 513a16a27, before
+the launch and inline changes at 7ed7c602af.

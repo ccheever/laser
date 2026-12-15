@@ -219,3 +219,16 @@ Keep this failure visible on each path.
 No new shared declaration is needed. The joined replay includes the
 new boundaries. Keep the 14 independent audit mutations and Rust
 substitution probes in the group's own check.
+
+### carriers with the cached TypeScript tools
+
+The 513a16a27 comparison showed equal counts but unequal failures.
+Stock and linked JS carrier suites each passed 52 and failed two.
+Both lacked ../../runner. Only stock failed
+`carrier_work_is_one_build_and_one_runtime_per_login` at account_ibex.rs
+line 319 with empty text instead of signed-out. Only the linked module
+failed `the_module_only_entry_runs_without_writer_symbols` at
+module_only.rs line 116 with 1,035 writer-backed symbols instead of
+zero. Keep the module-only path independent of the collection writer,
+and compare the complete failure names. The 7ed7c602af adapter
+needs its own run. Do not waive this link assertion.

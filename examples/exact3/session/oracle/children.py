@@ -66,8 +66,7 @@ def summaries(target,evidence):
             result[phase][name]=counts
     out=Path("oracle/runs/carrier_totals.json")
     out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(json.dumps(result,indent=2)+"
-")
+    out.write_text(json.dumps(result,indent=2)+"\n")
 
 
 if __name__=="__main__":
