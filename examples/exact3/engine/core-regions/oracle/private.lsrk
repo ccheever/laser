@@ -371,3 +371,15 @@ pub fn test_cr_leaf_plan() -> bool:
 	if cr_leaf_field(literal: false, style: false)!=0: return false
 	if cr_binding(text: true, cached: true, prior: 1, size: 2, offset: 1, len: 2)!=2: return false
 	return cr_binding(text: false, cached: true, prior: 1, size: 2, offset: 1, len: 2)==1
+
+fn cr_end_case(items: Slice[u8], old, new, len: u32) -> bool:
+	var state: FixedArray[u32, 5]=fixed_new()
+	var cost: FixedArray[u64, 1]=fixed_new()
+	var reply: u32=0
+	for step in 0..<12:
+		let op=cr_end_probe(old: 4, size: items.len, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply:, bytes: 25)
+		if op==0: return len==0
+		if op!=1: return op<5 and state[2]==old and state[3]==new and state[4]==len
+		reply=2
+		if as_u32(items[state[3]+state[1]])==97+state[2]+state[1]: reply=1
+	return false

@@ -78,6 +78,7 @@ fn main() {
         path_case(&format!("/{x}"), &"x".repeat((x % 31) as usize));
     }
     println!("\treturn true");
+    end_edits();
 }
 
 use exact_core_regions::template::delivered::{own, resource};
@@ -949,6 +950,54 @@ fn named() {
         println!(
             "\tif cr_scalar(s: {}, tag: {tag})!={expected}: return false",
             lit(arg.as_bytes())
+        );
+    }
+    println!("\treturn true");
+}
+
+struct Prefix;
+impl exact_core_regions::template::Kept for Prefix {
+    fn stands(&self, i: usize, v: &exact_plan::Value) -> Option<usize> {
+        (["a", "b", "c", "d"].get(i).copied() == v.as_str()).then_some(25)
+    }
+    fn identity(&self, _: usize, _: &exact_plan::Value) -> Option<String> {
+        None
+    }
+    fn at(&self, i: usize) -> &str {
+        ["s:a", "s:b", "s:c", "s:d"][i]
+    }
+    fn unique_len(&self, _: bool) -> Option<usize> {
+        Some(4)
+    }
+    fn identity_index(&self, k: &str) -> Option<usize> {
+        ["s:a", "s:b", "s:c", "s:d"].iter().position(|s| *s == k)
+    }
+}
+
+fn end_edits() {
+    use exact_plan::Value;
+    let p = simple_plan();
+    let f = forest(&p);
+    println!("pub fn test_cr_end_edits() -> bool:");
+    for s in ["abcdx", "xabcd", "ab", "cd", "axc", "abcd", ""] {
+        let items = Value::list(s.chars().map(|c| Value::str(&c.to_string())).collect());
+        let answer = f
+            .occurrences(
+                0,
+                &p,
+                &mut Landing {
+                    items,
+                    record: Value::Unit,
+                },
+                &Prefix,
+            )
+            .unwrap();
+        let (a, b, n) = answer.runs.as_ref().map_or((0, 0, 0), |r| {
+            assert_eq!(r.len(), 1);
+            r[0]
+        });
+        println!(
+            "\tif not cr_end_case(items: b\"{s}\", old: {a}, new: {b}, len: {n}): return false"
         );
     }
     println!("\treturn true");
