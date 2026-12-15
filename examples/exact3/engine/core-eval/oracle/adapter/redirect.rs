@@ -14,8 +14,8 @@ fn scope_table(r: &routes::Routes, rows: Value, keys: Value) -> Vec<u8> {
 // concrete parameter names and redirect targets in place of plan IDs.
 fn resolve(r: &routes::Routes, raw: &str) -> Value {
     fn text(p: &mut Vec<u32>, s: &str) -> u32 {
-        let start = p.len() as u32;
-        p.push(s.len() as u32);
+        let start = narrow(p.len());
+        p.push(narrow(s.len()));
         p.extend(s.bytes().map(u32::from));
         start
     }
@@ -30,7 +30,7 @@ fn resolve(r: &routes::Routes, raw: &str) -> Value {
         .into_iter()
         .enumerate()
     {
-        p[34 + i] = x as u32;
+        p[34 + i] = narrow(x);
     }
     for (i, name) in r.names.iter().enumerate() {
         p[names + i] = text(&mut p, name)
@@ -38,15 +38,15 @@ fn resolve(r: &routes::Routes, raw: &str) -> Value {
     for (i, t) in r.table.routes.iter().enumerate() {
         let pages = t.allowed_values.as_ref().map_or(0, |xs| {
             let refs = xs.iter().map(|s| text(&mut p, s)).collect::<Vec<_>>();
-            let a = p.len() as u32;
-            p.push(xs.len() as u32);
+            let a = narrow(p.len());
+            p.push(narrow(xs.len()));
             p.extend(refs);
             a
         });
         let row = [
             text(&mut p, &t.name),
             text(&mut p, &t.pattern),
-            t.parent.map_or(u32::MAX, |x| x as u32),
+            t.parent.map_or(u32::MAX, |x| narrow(x)),
             t.tab as u32,
             t.notfound as u32,
             pages,
@@ -55,7 +55,7 @@ fn resolve(r: &routes::Routes, raw: &str) -> Value {
     }
     for (i, t) in r.typed_params.iter().enumerate() {
         let row = [
-            t.route_index as u32,
+            narrow(t.route_index),
             text(&mut p, &t.name),
             t.kind as u32,
             text(&mut p, &t.enum_values.join(",")),

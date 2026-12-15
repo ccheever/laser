@@ -106,13 +106,25 @@ fn fx_geo_guards() -> bool:
 	s=fx_source_order(0)
 	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice().tail_mut(1))!=FX_ORDER_INVALID: return false
 	if not fx_relocate_guards(): return false
+	if not fx_length_guards(): return false
 	return fx_sizing_guards()
 
 fn fx_relocate_guards() -> bool:
 	facets fuel
-	var s=FxSourceOrder(nodes: 9, head: 1, length: 3)
+	if fx_source_capacity(n: 0x7fffffff, live: 0x7fffffff, hint: 0)!=FX_ORDER_INVALID: return false
+	if fx_source_capacity(n: 0x7fffffff, live: 0x7ffffffe, hint: 1)!=0: return false
+	if fx_source_capacity(n: 0x7ffffffe, live: 0x7ffffffe, hint: 0)!=0xfffffffc: return false
+	if fx_source_capacity(n: 0, live: 0, hint: 0)!=8: return false
+	if fx_source_capacity(n: 9, live: 9, hint: 31)!=18: return false
+	if fx_source_capacity(n: 3, live: 3, hint: 15)!=15: return false
+	var s=FxSourceOrder(nodes: 9, head: 4, length: 0)
 	var a: FixedArray[u64, 4]=fixed_new()
 	var b: FixedArray[u64, 8]=fixed_new()
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 83, hint: 0)!=0: return false
+	if s.head!=0 or s.length!=1 or a[0]!=83: return false
+	s.head=1
+	s.length=3
 	a[1]=101
 	a[2]=103
 	a[3]=105
@@ -138,6 +150,42 @@ fn fx_sizing_guards() -> bool:
 	if fx_box_new(d: d.as_slice(), calc: d.as_slice(), edit dst: dst.as_mut_slice().tail_mut(1))!=LU_INVALID_BUFFER: return false
 	if fx_set_intrinsic_inline(d: d.as_slice().take(99), calc: d.as_slice(), border: 0, transfer: false, edit dst: dst.as_mut_slice())!=LU_INVALID_BUFFER: return false
 	if fx_set_intrinsic_inline(d: d.as_slice(), calc: d.as_slice(), border: 0, transfer: true, edit dst: dst.as_mut_slice().tail_mut(1))!=LU_INVALID_BUFFER: return false
+	if fx_used_inner(axis: 0, content: 39, m: dst.as_slice())!=39: return false
 	d[24]=4
 	if fx_box_new(d: d.as_slice(), calc: d.as_slice().take(0), edit dst: dst.as_mut_slice())!=LU_NAN_INPUT: return false
 	return true
+
+// The outer reader's precondition must reject a three-word view before
+// indexing. Use a scalar ABI result to distinguish contract and bounds traps.
+@export_abi
+fn fx_sides_contract(d: Slice[u32]) -> i32:
+	let sides=fx_outer(d)
+	return sides.left
+
+fn fx_length_guards() -> bool:
+	var d: FixedArray[u32, 100]=fixed_new()
+	var four: FixedArray[u32, 4]=fixed_new()
+	let sides=LaLayoutSides(top: 17, right: -3, bottom: 5, left: 7)
+	if fx_side_array(s: sides, edit dst: four.as_mut_slice().tail_mut(1)): return false
+	if not fx_side_array(s: sides, edit dst: four.as_mut_slice()): return false
+	let roundtrip=fx_outer(four.as_slice())
+	if roundtrip.top!=17 or roundtrip.right!= -3 or roundtrip.bottom!=5 or roundtrip.left!=7: return false
+	d[90]=3
+	d[91]=101
+	let missing=fx_inline_basis(d.as_slice())
+	if missing.present: return false
+	d[90]=4
+	let inline=fx_inline_basis(d.as_slice())
+	if not inline.present or inline.raw!=101: return false
+	d[0]=3
+	d[1]=0
+	d[2]=1
+	d[9]=1
+	d[10]=2
+	d[11]=4
+	d[16]=17
+	d[23]=41
+	let scroll=fx_scroll_style(d.as_slice())
+	if scroll.mode!=3 or scroll.sizing!=1 or not scroll.content_ratio: return false
+	if scroll.overflow.first!=2 or scroll.overflow.second!=4: return false
+	return scroll.border.top==17 and scroll.gutter.left==41

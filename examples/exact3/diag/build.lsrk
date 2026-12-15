@@ -63,9 +63,8 @@ fn dg_find(t: Slice[u64], b: Slice[u8], list: u32, id: u64) -> u32:
 		j=dg_next(t:, n: j)
 	return 0
 
-fn dg_catalog(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], table: Slice[u8]) -> u32:
+fn dg_rows(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
 	facets no_gc, fuel
-	let root=dg_table(edit p:, edit t:, edit b:, s: table, single: false)
 	if root==0 or dg_count(t:, n: root)!=2: return 0
 	let budget=dg_get(t:, b:, n: root, key: b"budget")
 	let ids=dg_get(t:, b:, n: budget, key: b"ids")
@@ -101,13 +100,7 @@ fn dg_ids(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edit dst: Sl
 	var ordinal: u64=0
 	while n!=0:
 		let ok3228=dg_put(edit w:, edit dst:, v: b"const DG_")
-		let id=t[n+7]
-		let size=dg_len(id)
-		for i in 0..<size:
-			var x=b[as_u32(id)+i]
-			if x==45 or x==46: x=95
-			if x>=97: x=x-32
-			let ok3405=dg_byte(edit w:, edit dst:, x:)
+		if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
 		let ok3440=dg_put(edit w:, edit dst:, v: b": u32=")
 		let ok3483=dg_number(edit w:, edit dst:, high: 0, low: ordinal)
 		let ok3538=dg_put(edit w:, edit dst:, v: b"\n")

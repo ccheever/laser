@@ -1,0 +1,27 @@
+// An unterminated string can still emit a complete escape before EOF.
+pub fn test_obs_partial_escape() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	var used: u32=0
+	let end=obs_read(s: b"\"\\u+041", start: 0, edit dst: dst.as_mut_slice(), edit used:)
+	return end==0 and used==1 and dst[0]==65
+
+pub fn test_obs_truncated_rows() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[3]=2
+	rows[5]=1
+	if obs_encode(rows: rows.as_slice().take(2), text: b"x", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if obs_encode(rows: rows.as_slice(), text: b"x", edit stack: stack.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	return obs_encode(rows: rows.as_slice(), text: b"x", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))==-1
+
+pub fn test_obs_invalid_bytes() -> bool:
+	var ty: FixedArray[u32,7]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	ty[0]=1
+	let n=obs_decode(s: b"true\xff", root: 0, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return n==0 and meta[0]==0

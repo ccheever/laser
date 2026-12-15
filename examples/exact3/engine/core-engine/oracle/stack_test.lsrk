@@ -60,10 +60,12 @@ fn test_ce_missing_children() -> bool:
 @export_abi
 fn test_ce_stack_facts() -> bool:
 	facets fuel
+	if not ce_stack_effect(ce_stack_pack(flags:1,z:0)): return false
 	if ce_stack_read(kind:0,mode:4,display:0,parent:0,z:13,opacity:0,image:b"",semantic:b"",material:b"")!=0: return false
 	if ce_stack_read(kind:0,mode:4,display:0,parent:3,z:0,opacity:0,image:b"",semantic:b"",material:b"")!=ce_stack_pack(flags:130,z:0): return false
 	if ce_stack_read(kind:0,mode:5,display:0,parent:0,z:-2147483647,opacity:0,image:b"",semantic:b"",material:b"")!=ce_stack_pack(flags:131,z:-2147483645): return false
 	if ce_stack_read(kind:0,mode:4,display:0,parent:1,z:2147483647,opacity:0,image:b"",semantic:b"",material:b"")!=ce_stack_pack(flags:130,z:2147483645): return false
+	if ce_stack_read(kind:2,mode:0,display:0,parent:0,z:0,opacity:0,image:b"symbol:",semantic:b"",material:b"")!=ce_stack_pack(flags:6,z:0): return false
 	if ce_stack_read(kind:2,mode:0,display:0,parent:0,z:0,opacity:0,image:b"symbol:x",semantic:b"",material:b"")!=ce_stack_pack(flags:6,z:0): return false
 	if ce_stack_read(kind:0,mode:0,display:0,parent:0,z:0,opacity:0,image:b"",semantic:b"",material:b"sheet")!=ce_stack_pack(flags:6,z:0): return false
 	if ce_stack_read(kind:0,mode:8,display:0,parent:0,z:0,opacity:1065353216,image:b"",semantic:b"",material:b"sheets")!=0: return false

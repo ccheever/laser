@@ -1,20 +1,20 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "rung1": {
-    "sha256": "dc0cace2cde482231a44113ffe625b0595ef44df2b29b28ff471c4613ae12211",
+    "sha256": "223cf1aa70563f38797a851b4e1f92f62095d7c60004b53a697391709518f1db",
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion/abi --static-lib $LANE_ROOT/scratch/motion/abi/libmotion.a --json",
       "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion/abi"
     ],
     "native64": {
-      "approved": 2652,
-      "residual": 1102,
-      "functions": 502,
-      "fully_verified": 354
+      "approved": 2868,
+      "residual": 1256,
+      "functions": 576,
+      "fully_verified": 405
     }
   },
   "rung2": {
@@ -46,6 +46,10 @@
       "$LANE_ROOT/scratch/motion/harvest_animation",
       "rustc --edition=2021 $LANE_ROOT/scratch/motion/animation_parse.rs --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-color/703a8ae529c2c2bd/out -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-num/f8bc1451b04c67eb/out -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/libm/d7f30915411924e9/out -o $LANE_ROOT/scratch/motion/harvest_animation_parse",
       "$LANE_ROOT/scratch/motion/harvest_animation_parse",
+      "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/private/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/private --lib -p exact-motion slot_observer::capture -- --nocapture --test-threads=1",
+      "rustc --edition=2021 $LANE_ROOT/scratch/motion/engine_links.rs --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-color/703a8ae529c2c2bd/out -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-num/f8bc1451b04c67eb/out -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/libm/d7f30915411924e9/out -o $LANE_ROOT/scratch/motion/harvest_engine_links",
+      "$LANE_ROOT/scratch/motion/harvest_engine_links",
+      "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/observe/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/observe --lib -p exact-motion engine_probe:: -- --nocapture --test-threads=1",
       "$LASER verify $LANE_ROOT/scratch/motion/replay.lsrk --target=wasm32 --lean --json",
       "$LASER test $LANE_ROOT/scratch/motion/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_animation_axes.lsrk --json",
@@ -127,6 +131,52 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_order.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_solver.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_step.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_base.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_cause.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_coverage.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_delay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_descriptor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_dirty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_end.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_environment.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_held.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_index_insertion.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_index_remove_node.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_index_retention.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_initial.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_clock.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_default.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_dispatch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_finite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_first.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_shape.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_unchanged.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_links_velocity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_physical.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_quiescent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_rest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_retarget.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_retire.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_settle.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_settled.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_shorten.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_compact.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_entries.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_growth.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_held.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_live.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_materialize.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_remove.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_remove_node.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_signed_zero.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_space.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_slots_threshold.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_snap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_spatial.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_engine_validation.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_math_cos.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_math_exp.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_math_expm1.lsrk --json",
@@ -247,20 +297,23 @@
       "transition": 653,
       "parse": 223,
       "animation": 679,
-      "animation_parse": 327
+      "animation_parse": 327,
+      "engine_slots": 15904,
+      "engine_links": 1173,
+      "engine": 7728
     },
     "wasm32": {
-      "approved": 3264,
-      "residual": 1727,
-      "functions": 580,
-      "fully_verified": 373
+      "approved": 3618,
+      "residual": 2019,
+      "functions": 674,
+      "fully_verified": 430
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 22,
+    "passed": 26,
     "refused": [
       "velocity/window",
       "velocity/order",
@@ -445,10 +498,62 @@
       "animation_parse/quote",
       "animation_parse/abscissa",
       "animation_parse/separator",
-      "animation_parse/diagnostic"
+      "animation_parse/diagnostic",
+      "engine_slots/identity",
+      "engine_slots/signed_zero",
+      "engine_slots/space",
+      "engine_slots/live",
+      "engine_slots/held",
+      "engine_slots/entries",
+      "engine_slots/compact",
+      "engine_slots/remove_node",
+      "engine_slots/materialize",
+      "engine_slots/remove",
+      "engine_slots/threshold",
+      "engine_slots/growth",
+      "engine_links/default",
+      "engine_links/dispatch",
+      "engine_links/name",
+      "engine_links/clock",
+      "engine_links/finite",
+      "engine_links/shape",
+      "engine_links/velocity",
+      "engine_links/unchanged",
+      "engine_links/first",
+      "engine/initial",
+      "engine/identity",
+      "engine/dirty",
+      "engine/validation",
+      "engine/coverage",
+      "engine/environment",
+      "engine/held",
+      "engine/retarget",
+      "engine/shorten",
+      "engine/delay",
+      "engine/cause",
+      "engine/snap",
+      "engine/settled",
+      "engine/end",
+      "engine/retire",
+      "engine/descriptor",
+      "engine/spatial",
+      "engine/quiescent",
+      "engine/rest",
+      "engine/base",
+      "engine/settle",
+      "engine/physical",
+      "engine_index/insertion",
+      "engine_index/retention",
+      "engine_index/remove_node"
     ]
   },
   "rung3": {
+    "commands": [
+      "rustc --edition=2021 oracle/link_table.rs --extern laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib -Lnative=$LANE_ROOT/scratch/motion/abi -o $LANE_ROOT/scratch/motion/link_table",
+      "$LANE_ROOT/scratch/motion/link_table",
+      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-motion -- --test-threads=4",
+      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-web-motion -- --test-threads=4"
+    ],
     "bypassed": [
       "motion/src/velocity.rs",
       "motion/src/word.rs",
@@ -464,11 +569,10 @@
       "motion/src/parse.rs",
       "motion/src/animation.rs",
       "motion/src/animation/schedule.rs",
-      "motion/src/animation/parse.rs"
-    ],
-    "commands": [
-      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-motion -- --test-threads=4",
-      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-web-motion -- --test-threads=4"
+      "motion/src/animation/parse.rs",
+      "motion/src/engine/slots.rs",
+      "motion/src/engine/links.rs",
+      "motion/src/engine.rs"
     ],
     "passed": {
       "exact-motion": 273,
@@ -483,13 +587,13 @@
       "node oracle/wasm.mjs $LANE_ROOT/scratch/motion/replay.wasm"
     ],
     "wasm32": {
-      "approved": 2652,
-      "residual": 1102,
-      "functions": 502,
-      "fully_verified": 354
+      "approved": 2868,
+      "residual": 1256,
+      "functions": 576,
+      "fully_verified": 405
     },
-    "motion_bytes": 493854,
-    "replay_bytes": 4130807,
+    "motion_bytes": 520177,
+    "replay_bytes": 5572465,
     "tests": [
       "laser_test_motion_velocity",
       "laser_test_motion_word",
@@ -512,12 +616,17 @@
       "laser_test_motion_animation",
       "laser_test_motion_animation_refuse",
       "laser_test_motion_animation_parse",
-      "laser_test_motion_animation_parse_refusal"
+      "laser_test_motion_animation_parse_refusal",
+      "laser_test_motion_engine_slots",
+      "laser_test_motion_engine_slots_reserve",
+      "laser_test_motion_engine_links",
+      "laser_test_motion_engine"
     ],
     "wide_products": 1024
   },
   "setup": {
     "commands": [
+      "rustc --version",
       "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-motion -- --test-threads=4",
       "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-web-motion -- --test-threads=4"
     ],
@@ -527,5 +636,6 @@
     }
   },
   "crate_rung3": false,
-  "failures": []
+  "failures": [],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

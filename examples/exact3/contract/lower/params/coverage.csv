@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/motion.rs,507,src,untouched,0,,params
+contract/lower/src/params.rs,1044,src,partial,2,params.lsrk,Token and full names
+contract/lower/src/params/rewrite.rs,951,src,untouched,0,,params
+contract/lower/src/scale.rs,210,src,untouched,0,,params
+contract/lower/src/var_tokens.rs,1014,src,untouched,0,,params

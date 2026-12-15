@@ -23,20 +23,17 @@ fn ea_parse_reading(bytes: Slice[u8]) -> EaArrival:
 	if base_float(s: bytes, single: false, edit dst: dst.as_mut_slice())!=0: return ea_absent()
 	return ea_arrival(f64_from_bits(dst[0]))
 
-// Accept the scalar and the two-key representation emitted by this writer.
 fn ea_decode_arrival(bytes: Slice[u8]) -> EaArrival:
 	facets no_gc, fuel
-	if bytes.len==0: return ea_absent()
-	if bytes[0]!=123: return ea_parse_reading(bytes)
-	let first=b"{\x22ingress_ms\x22:"
-	let delim=b",\x22observed_ms\x22:"
-	if bytes.len<first.len or bytes[bytes.len-1]!=125: return ea_absent()
-	if base_compare(a: bytes.take(first.len), b: first)!=0: return ea_absent()
-	let i=base_find(s: bytes, needle: delim, start: first.len)
-	if i<0: return ea_absent()
-	let j=as_u32(i)+delim.len
-	if j>=bytes.len: return ea_absent()
-	let a=ea_parse_reading(bytes.take(as_u32(i)).tail(first.len))
-	let b=ea_parse_reading(bytes.take(bytes.len-1).tail(j))
+	let at=base_space(s: bytes, start: 0)
+	if at>=bytes.len: return ea_absent()
+	if bytes[at]!=123:
+		if not base_accept(bytes): return ea_absent()
+		let end=ea_json_end(s: bytes, start: at)
+		return ea_parse_reading(bytes.take(end).tail(at))
+	var r: FixedArray[u32,4]=fixed_new()
+	if not ea_json_fields(schema: EA_TIME_SCHEMA, s: bytes, edit ranges: r.as_mut_slice()): return ea_absent()
+	let a=ea_parse_reading(bytes.take(r[1]).tail(r[0]))
+	let b=ea_parse_reading(bytes.take(r[3]).tail(r[2]))
 	if b.ingress==0: return ea_absent()
 	return ea_with_observation(a:, ms: ea_ms(b))

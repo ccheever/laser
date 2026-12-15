@@ -140,7 +140,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         c: &mut HostCoordinatorRegistry,
         owner: u64,
     ) -> Result<HostReply, DoorError> {
-        self.call(d, c, owner, "getInfo", 1)
+        self.call(d, c, owner, 1)
     }
     pub fn get_network(
         &mut self,
@@ -148,20 +148,19 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         c: &mut HostCoordinatorRegistry,
         owner: u64,
     ) -> Result<HostReply, DoorError> {
-        self.call(d, c, owner, "getNetwork", 2)
+        self.call(d, c, owner, 2)
     }
     fn call(
         &mut self,
         d: &mut ModuleDoor,
         c: &mut HostCoordinatorRegistry,
         owner: u64,
-        name: &str,
         action: u64,
     ) -> Result<HostReply, DoorError> {
         let (ctx, a) = d.admit_call(
             c,
             PACKAGE_ID,
-            name,
+            &command(action, ""),
             &BTreeMap::new(),
             owner,
             CallOrigin::App,
@@ -258,20 +257,27 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         d: &mut ModuleDoor,
         c: &mut HostCoordinatorRegistry,
     ) -> Result<(Json, Json), DoorError> {
-        let owner = dev_scenario(0).unwrap();
-        let a = self.get_info(d, c, owner)?;
-        self.observe_network(
-            dev_scenario(1).unwrap(),
-            crate::unpack(dev_scenario(3).unwrap()),
-        );
-        self.advance_clock(dev_scenario(2).unwrap());
-        let b = self.get_network(d, c, owner)?;
-        self.destroy(d, c);
+        let mut data = [0; 2];
+        let mut replies = [None, None];
+        for step in 0.. {
+            match dev_script(step, &mut data).unwrap() {
+                1 => replies[0] = Some(self.get_info(d, c, data[0])?),
+                2 => self.observe_network(data[0], crate::unpack(data[1])),
+                3 => self.advance_clock(data[0]),
+                4 => replies[1] = Some(self.get_network(d, c, data[0])?),
+                5 => {
+                    self.destroy(d, c);
+                    break;
+                }
+                _ => unreachable!(),
+            }
+        }
+        let [a, b] = replies.map(Option::unwrap);
         match (a, b) {
             (HostReply::Done(x), HostReply::Done(y)) => Ok((x, y)),
             other => Err(DoorError::Custom {
-                code: "PENDING".into(),
-                message: format!("canonical scenario left a call pending: {other:?}"),
+                code: command(3, ""),
+                message: command(4, &format!("{other:?}")),
             }),
         }
     }
@@ -300,4 +306,10 @@ impl Grants {
         let i = dev_wakes(&mut self.0, false, 0, 0).unwrap() as usize;
         (i != 0).then(|| (self.0[i], LeaseId(self.0[i + 1])))
     }
+}
+
+fn command(op: u64, s: &str) -> String {
+    let mut dst = vec![0; 64 + s.len()];
+    let n = dev_command(op, s.as_bytes(), &mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }

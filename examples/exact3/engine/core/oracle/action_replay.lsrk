@@ -37,6 +37,7 @@ fn core_replay_actions(data: Slice[u8]) -> bool:
 		p+=1+name.len
 		let mark=names.len
 		var fault=core_action_boundary(edit names:, err:, argument: arg, action: a, name: n)
+		if fault.payload!=0 or fault.expected!=0 or fault.actual!=0: return false
 		if core_action_tag(fault.kind)!=expected or names.len-mark!=action.len+name.len: return false
 		if not core_action_equal(names:, span: fault.action, bytes: action): return false
 		if not core_action_equal(names:, span: fault.name, bytes: name): return false
@@ -61,3 +62,35 @@ fn test_core_action_rejected_names() -> bool:
 	if not core_action_equal(names:, span: a.name, bytes: b"arg"): return false
 	var short: FixedArray[u8,1]=fixed_new()
 	return core_action_export(error: 0, argument: true, action: b"x", name: b"y", edit dst: short.as_mut_slice())==3 and short[0]==0
+
+fn test_core_action_tags() -> bool:
+	facets no_gc
+	if core_action_tag(CoreActionKind.UnknownAction)!=0 or core_action_tag(CoreActionKind.Event)!=1: return false
+	if core_action_tag(CoreActionKind.Trap)!=2 or core_action_tag(CoreActionKind.Core)!=3: return false
+	if core_action_tag(CoreActionKind.Arity)!=4 or core_action_tag(CoreActionKind.ArgumentType)!=5: return false
+	if core_action_tag(CoreActionKind.NonFiniteValue)!=6 or core_action_tag(CoreActionKind.NonFiniteDerive)!=7: return false
+	if core_action_tag(CoreActionKind.SlotType)!=8 or core_action_tag(CoreActionKind.StringTooLong)!=9: return false
+	if core_action_tag(CoreActionKind.NonFiniteClock)!=10 or core_action_tag(CoreActionKind.ClockOutOfRange)!=11: return false
+	return core_action_tag(CoreActionKind.MissingRouter)==12 and core_action_tag(CoreActionKind.RouterRefused)==13
+
+fn test_core_action_budgets() -> bool:
+	facets no_gc, fuel
+	var names: Arena[u8]=arena_new(4)
+	let first=core_action_write(edit names:, err: CoreValueError.Type, name: b"n")
+	if core_action_tag(first.kind)!=8 or not core_action_equal(names:, span: first.name, bytes: b"n"): return false
+	let bad=core_action_argument(edit names:, err: CoreValueError.Type, action: b"\xff", name: b"")
+	let verdict=bad.verdict
+	if core_action_tag(bad.kind)!=3 or names.len!=1 or core_fault_code(verdict.fault)!=CORE_TYPE_MISMATCH: return false
+	let a=core_action_argument(edit names:, err: CoreValueError.Type, action: b"long", name: b"")
+	let b=core_action_argument(edit names:, err: CoreValueError.Type, action: b"abc", name: b"x")
+	let refused=b.verdict
+	if core_action_tag(a.kind)!=3 or core_action_tag(b.kind)!=3 or core_fault_code(refused.fault)!=CORE_ALLOCATION_REFUSED: return false
+	if names.len!=1 or names.at(0)!=110: return false
+	let c=core_action_argument(edit names:, err: CoreValueError.Type, action: b"id", name: b"A")
+	if core_action_tag(c.kind)!=5 or names.len!=4: return false
+	if not core_action_equal(names:, span: c.action, bytes: b"id") or not core_action_equal(names:, span: c.name, bytes: b"A"): return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	if core_action_export(error: 3, argument: true, action: b"x", name: b"A", edit dst: dst.as_mut_slice())!=3 or dst[0]!=0: return false
+	if core_action_export(error: 2, argument: true, action: b"x", name: b"A", edit dst: dst.as_mut_slice())!=9 or dst[0]!=65: return false
+	let got=core_action_export(error: 0, argument: true, action: b"x", name: b"y", edit dst: dst.as_mut_slice())
+	return got==4294967301 and dst[0]==120 and dst[1]==121

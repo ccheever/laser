@@ -157,3 +157,94 @@ fn cs_p_use_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit dec
     count+=1
     if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
   return cs_p_use_tail(edit p:, tokens:, text:, start: head.value, count:, edit decl:)
+
+fn cs_p_unit_text(id: u32, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var idx: u32=0
+  for i in 0..<CS_KNOWN_UNITS.len:
+    if CS_KNOWN_UNITS[i]!=0: continue
+    if idx==id:
+      let rest=CS_KNOWN_UNITS.tail(start)
+      return cs_bytes(edit dst:, pos:, src: rest.take(i-start))
+    idx+=1
+    start=i+1
+  return CS_NONE
+
+fn cs_p_describe(t: CsToken, text: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  if t.kind==CS_T_IDENT or t.kind==CS_T_PUNCT:
+    var n=cs_bytes(edit dst:, pos:, src: b"\x60")
+    n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+    return cs_bytes(edit dst:, pos: n, src: b"\x60")
+  if t.kind==CS_T_NUMBER:
+    let at=cs_bytes(edit dst:, pos:, src: b"number ")
+    return cs_p_print_atom(t:, text:, edit dst:, pos: at)
+  if t.kind==CS_T_UNIT:
+    var at=cs_bytes(edit dst:, pos:, src: b"unit \x60")
+    if at==CS_NONE: return CS_NONE
+    let size=base_display(bits: t.bits, single: false, json: false, edit dst: dst.tail_mut(at))
+    if size<0: return CS_NONE
+    at=cs_p_unit_text(id: t.unit_id, edit dst:, pos: at+as_u32(size))
+    return cs_bytes(edit dst:, pos: at, src: b"\x60")
+  if t.kind==CS_T_STR: return cs_bytes(edit dst:, pos:, src: b"a string")
+  if t.kind==CS_T_TEMPLATE: return cs_bytes(edit dst:, pos:, src: b"a template string")
+  if t.kind==CS_T_NEWLINE: return cs_bytes(edit dst:, pos:, src: b"end of line")
+  if t.kind==CS_T_INDENT: return cs_bytes(edit dst:, pos:, src: b"an indented block")
+  if t.kind==CS_T_DEDENT: return cs_bytes(edit dst:, pos:, src: b"the end of a block")
+  return cs_bytes(edit dst:, pos:, src: b"end of file")
+
+fn cs_p_case_value(t: CsToken, text: Slice[u8]) -> bool:
+  var value=t.kind==CS_T_STR or t.kind==CS_T_NUMBER or t.kind==CS_T_TEMPLATE
+  if t.kind==CS_T_IDENT:
+    value=not cs_token_word(t:, text:, word: b"some") and not cs_token_word(t:, text:, word: b"none")
+  return value
+
+fn cs_p_case_word(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let t=cs_p_peek(p:, tokens:)
+  if cs_p_case_value(t:, text:): return CsResult(status: CS_P_EXPECTED, value: p.pos)
+  return cs_p_expect_word(edit p:, tokens:, text:, word:)
+
+// Given the offending token ID from expect, render an error without
+// moving the parser or borrowing an already-published error buffer.
+fn cs_p_expected_message(tokens: Slice[u32], text, word: Slice[u8], id: u32, option_case: bool, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: id)
+  if option_case and cs_p_case_value(t:, text:):
+    var at=cs_bytes(edit dst:, pos: 0, src: b"a \x60match\x60 case is \x60some(x)\x60 or \x60none\x60, found ")
+    at=cs_p_describe(t:, text:, edit dst:, pos: at)
+    return cs_bytes(edit dst:, pos: at, src: b": \x60match\x60 takes an option; to choose by a value, compare it: \x60if x == \x22a\x22\x60 in a view or an action, \x60x == \x22a\x22 ? a : b\x60 in an expression")
+  var n=cs_bytes(edit dst:, pos: 0, src: b"expected \x60")
+  n=cs_bytes(edit dst:, pos: n, src: word)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60, found ")
+  return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+fn cs_p_newline_message(tokens: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: id)
+  var n=cs_bytes(edit dst:, pos: 0, src: b"expected end of line, found ")
+  n=cs_p_describe(t:, text:, edit dst:, pos: n)
+  if t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word: b"="):
+    return cs_bytes(edit dst:, pos: n, src: b"; \x60==\x60 compares, and only a statement assigns")
+  if t.kind==CS_T_IDENT and cs_token_word(t:, text:, word: b"if"):
+    return cs_bytes(edit dst:, pos: n, src: b"; a value chosen by a condition is \x60cond ? a : b\x60")
+  if id!=0 and t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word: b"("):
+    let prev=cs_token_at(tokens:, idx: id-1)
+    if prev.kind==CS_T_IDENT and cs_token_word(t: prev, text:, word: b"action"):
+      return cs_bytes(edit dst:, pos: n, src: b"; an action prop is declared \x60action\x60, and what it is called with is inferred")
+  return n
+
+fn cs_p_name_message(tokens: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: id)
+  if t.kind==CS_T_IDENT:
+    let rest=text.tail(t.text.start)
+    return cs_reserved_message(w: rest.take(t.text.end-t.text.start), edit dst:)
+  let n=cs_bytes(edit dst:, pos: 0, src: b"expected a name, found ")
+  return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+fn cs_p_duplicate(what, name: Slice[u8], first: CsSpan, edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: what)
+  n=cs_bytes(edit dst:, pos: n, src: b" \x60")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60 is declared twice; first declared at ")
+  if n==CS_NONE: return CS_NONE
+  let size=cs_span_fmt(span: first, edit dst: dst.tail_mut(n))
+  if size==CS_NONE: return CS_NONE
+  return n+size

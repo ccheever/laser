@@ -193,3 +193,16 @@ copy. It also checks every available capacity through an exact fit,
 the inactive slot configuration and malformed inputs. All 40 faults
 in the default sample were refused. The full harness regenerates
 the selected Rust vectors and checks their contents before replay.
+
+## Command fields on the updated compiler
+
+An application may supply any Data implementation, including its own
+field order. The scratch Writer now has an optional scalar sink. Only
+development::event selects it. The application visits the fields and
+passes their kind and raw bits. K writes their canonical widths and
+NaN patterns, computes the envelope size, and copies the topic and
+payload. The surrounding Rust type still supplies NAME and reconstructs
+its own typed value. The K reader returns matching message indices,
+including repeats, in arrival order. The Rust caller requests a typed
+read only on advancing the iterator. This separates the open game
+declaration from the closed field operations. No host address enters K.

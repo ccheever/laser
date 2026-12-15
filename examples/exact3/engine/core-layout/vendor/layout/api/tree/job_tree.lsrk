@@ -1,0 +1,107 @@
+// LaSimpleTree session layout. Row offsets never escape as NodeKeys.
+// Header holds turn, slot count, free head (+1), natural generation,
+// source id, next revision, journal subscription, removed length, leaf
+// storage flag, ordinal writes, refusal visits and crossed length.
+const LA_TREE_HEADER: u32=24
+const LA_TREE_ROW: u32=56
+const LA_TREE_NONE: u32=0xffffffff
+
+// Slot offsets. A zero parent is absent, otherwise parent index plus one.
+//  0 generation, 1 live, 2 parent/free link, 3 epoch, 4 style epoch
+//  5 box, 6 text style, 7 text, 8 bytes, 9 version, 10 class, 11 limit
+// 12 leaf state, 13 source, 14 final, 15 local refusal, 16 unsupported
+// 17 child vector, 18 length, 19 capacity, 20 flag length, 21 flags set
+// 22 anchor or absolute position, 23 group size, 24 offset
+// 25 keyword children, 26 unread, 27 display, 28 position, 29 keywords
+// 30..40 total deps and hints, 41..51 own deps and hints, 52 anonymous refusal
+record LaSimpleTree:
+	identity: u64
+
+fn la_tree_row(i: u32) -> u32:
+	return LA_TREE_HEADER+i*LA_TREE_ROW
+
+fn la_simple_tree_new(edit m: Slice[u64], edit h: Slice[u64], identity: u64) -> bool:
+	facets fuel
+	if m.len<LA_TREE_HEADER or h.len<2: return false
+	for i in 0..<LA_TREE_HEADER:
+		m[i]=0
+	m[4]=identity
+	h[0]=2
+	h[1]=0
+	return true
+
+fn la_tree_key(m: Slice[u64], i: u32) -> LaNodeKey:
+	return LaNodeKey(index: i, generation: as_u32(m[la_tree_row(i)]))
+
+fn la_tree_pack(k: LaNodeKey) -> u64:
+	return (as_u64(k.generation)<<32)|as_u64(k.index)
+
+fn la_tree_unpack(word: u64) -> LaNodeKey:
+	return LaNodeKey(index: as_u32(word), generation: as_u32(word>>32))
+
+fn la_simple_tree_contains(m: Slice[u64], key: LaNodeKey) -> bool:
+	if m.len<LA_TREE_HEADER or as_u64(key.index)>=m[1]: return false
+	let r=la_tree_row(key.index)
+	return m[r+1]!=0 and m[r]==as_u64(key.generation&0x7fffffff)
+
+fn la_tree_writable(m: Slice[u64], key: LaNodeKey) -> bool:
+	return not la_node_key_is_anonymous_text(key) and la_simple_tree_contains(m:, key:)
+
+@export_abi
+pub fn la_tree_mutations_turn(m: Slice[u64]) -> u64:
+	return m[0]
+
+@export_abi
+pub fn la_tree_mutations_begin_turn(edit m: Slice[u64]) -> bool:
+	if m.len==0 or m[0]==0xffffffffffffffff: return false
+	m[0]=m[0]+1
+	return true
+
+@export_abi
+pub fn la_tree_mutations_removed_nodes(edit m: Slice[u64]) -> u32:
+	m[6]=1
+	return as_u32(m[7])
+
+fn la_tree_journal(edit m: Slice[u64], edit removed: Slice[u64], key: LaNodeKey) -> bool:
+	if m[6]==0: return true
+	let n=as_u32(m[7])
+	if n>=removed.len: return false
+	removed[n]=la_tree_pack(key)
+	m[7]=as_u64(n+1)
+	return true
+
+fn la_simple_tree_set_epoch(edit m: Slice[u64], key: LaNodeKey, epoch: u64) -> bool:
+	if not la_tree_writable(m:, key:): return false
+	m[la_tree_row(key.index)+3]=epoch
+	return true
+
+@export_abi
+pub fn la_tree_mutations_touch_local(edit m: Slice[u64], index, generation: u32) -> bool:
+	let epoch=m[0]
+	return la_simple_tree_set_epoch(edit m:, key: LaNodeKey(index:, generation:), epoch:)
+
+fn la_simple_tree_touch_local(edit m: Slice[u64], key: LaNodeKey) -> bool:
+	return la_tree_mutations_touch_local(edit m:, index: key.index, generation: key.generation)
+
+fn la_simple_tree_begin_turn(edit m: Slice[u64]) -> bool:
+	return la_tree_mutations_begin_turn(edit m:)
+
+fn la_simple_tree_turn(m: Slice[u64]) -> u64:
+	return la_tree_mutations_turn(m)
+
+fn la_tree_touch(edit m: Slice[u64], parent: u32, local: bool) -> void:
+	facets fuel
+	var p=parent
+	while p!=0:
+		let r=la_tree_row(p-1)
+		if m[r+3]==m[0]: return
+		m[r+3]=m[0]
+		if local: return
+		p=as_u32(m[r+2])
+
+fn la_simple_tree_touch(edit m: Slice[u64], key: LaNodeKey) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:): return false
+	let _=la_tree_touch(edit m:, parent: key.index+1, local: false)
+	return true
+
