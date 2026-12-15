@@ -14,7 +14,7 @@ scheduling, text, styles, the graph and other file groups still run in Rust.
 The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
-plus Metrics construction and dimension resolution.
+plus Metrics construction and 13 dimension and signed-margin operations.
 Both rows remain partial. Both cases in tests/features/margin_trim.rs
 exercise the K resolver. Cold and resumed layout still use Rust scheduling.
 
@@ -103,7 +103,7 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,137 source lines
+The differential, build and measurement harness under oracle has 1,149 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

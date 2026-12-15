@@ -10,7 +10,7 @@ PLAN.md for the fixed join where calls use records, for Wasm and for tests.
 The root check runs each landed check.sh in its group directory. An optional
 SOURCES lists local production paths in order, one per line. Include no
 vendored or shared files in that list. Send requests under `## For the lead`
-in your group's NOTES.md. No requests were present at a4758abd.
+in your group's NOTES.md. No requests were present at e1c90be60.
 
 ## Geometry
 
@@ -34,8 +34,9 @@ for pixel bits, fraction bits, signed coefficient bits and exponent (low 32).
 An empty loan suffices for styles without CalcId. lb_sides accepts
 LaLengthSides, LaOptionalUnit and the same loan. lb_block_margins adds a
 u8 trim bitset after the length sides. Helpers with public records are
-in geometry/metrics.lsrk. The local resolver will follow the API service
-once the lengths writer publishes it.
+in geometry/metrics.lsrk. The byte loan now feeds the published
+layout/api lengths implementation, including signed edges and stretch.
+The call signatures and all 34 Lb declarations are unchanged.
 
 ## Margin trimming
 
@@ -43,3 +44,13 @@ lb_block_margin_trim_resolve borrows the tree through a request and reply
 loop. The K entry takes a u32 tag, a byte row and two editable u32 slices.
 The frozen LbTrimEdge layout stays unchanged. The full protocol and a
 consumer are under geometry/README.md and geometry/oracle/adapter/trim.rs.
+
+## Dependency update at e1c90be60
+
+Use the published La sources in vendor/layout/api. The lead joins core,
+lengths, text, lists, tree, graph, scene, views and leaf. See oracle/groups.py
+for the exact order and the Lu, base and Te source lists. The two API
+manifests that include base text use the single joined copy of snapshot
+003. Use one declaration per symbol. Run tests on the joined program
+when a single file does not import its dependencies. Compiler 378c10b8
+rejects previously unresolved calls.

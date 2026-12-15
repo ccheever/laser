@@ -22,6 +22,18 @@ the input bytes and 21 u32 result words, starting with the diagnostic.
 The sizing oracle covers fixed and intrinsic dimensions, both automatic
 minimums, all comparison forms, arithmetic, transfer and invalid units.
 
+Thirteen additional operations read frame metrics, including natural
+width, growth, bounds, inner dimensions, contributions and signed sides.
+Their input row begins with a tag and two scalar arguments, followed by
+twenty metric words. Style-dependent operations also carry a sizing row.
+The 21 response words start with the diagnostic. The recorder sorts and
+deduplicates complete calls outside Rust. K compares every output word.
+
+The API resolver now evaluates all lengths, signed edges and stretch.
+The original byte loan is still accepted. Each referenced CalcId is
+projected onto at most 64 consecutive seven-word rows, the API limit on
+one expression. A calculation can start anywhere in the session table.
+
 ## Margin trimming
 
 The K resolver allocates and retires stack frames and edge slots from two
@@ -43,5 +55,5 @@ metadata and borrowed style bytes. The Wasm driver checks each credential
 and the entire live state before and after a capacity refusal. The native
 private test interleaves opposite traversals and retries a short loan.
 
-The 1,451 lines of harness code and 191 adapter lines in oracle are excluded
+The 1,806 lines of harness code and 231 adapter lines in oracle are excluded
 from the port. The remaining geometry and logical bodies are in progress.

@@ -246,3 +246,36 @@ made 230 midwalk growth requests. Every short request preserved state
 and the entire drafted edge buffer byte for byte. The block and parity
 suites passed with the native shim. The resumed feature test also runs
 unported Rust control flow. Its replay credit covers the trim calls only.
+
+## API adoption at e1c90be60
+
+All 93 vendored K files match their sources byte for byte. The standalone
+base text copy used by API text and tree is snapshot 002. The full link
+uses text 003 once for the API and text engine, plus table 002 for API
+core. The layout/api, layout/unit, text/engine and text/tables SNAPSHOT
+files identify the upstream revision. There was no group request or
+landed block group other than the lead at this merge.
+
+The temporary resolver and comparison evaluator are gone. The public
+byte loan feeds layout/api/lengths through rebased seven-word rows.
+A CSS expression has at most 64 contiguous terms. Each of four sides
+has its own window. Missing IDs stay invalid. This preserves the public
+loan without bounding the session table. The mutation checks now target
+the joined API code, including comparison, decimal, clamp and signed
+edge semantics. Additional mutations alter the window start, length and
+comparison permission. No vendored source is changed on disk.
+
+All five layout/block scan results were classified as false alarms in the
+compiler team's report. With 378c10b8 the signed i64 store built for Wasm,
+the one-byte refusal passed all three arms and system ar produced a native
+archive. The sibling record tests still passed and all four record or arena
+signature probes were rejected with LSR0102. The nested record, owner and
+Wasm imports are still unsupported. The portable band index still needs
+bounded storage because the growable Wasm Arena probe fails in clang.
+
+The updated compiler and Rust 1.100.1 reran the [band sweep](oracle/baseline.csv).
+Median elapsed time was 14.627 ms in Rust and 21.495 ms in K. K's paired
+median increase was 62.7%, with pairs from -25.9% to +442.9%. Rust against
+itself ranged from -39.4% to +47.5%. Peak process RSS medians were
+2,883,584 and 3,047,424 bytes respectively. These are noisy shared-machine
+measurements of a single component. The same checksum appears in every row.
