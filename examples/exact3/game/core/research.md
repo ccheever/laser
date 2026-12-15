@@ -354,3 +354,12 @@ Rust packages. Keep the preceding receipt until those runs pass. Each
 ticket, epoch, first-use decision, retry and mismatch key is selected
 by K. The callback and ownership of the arbitrary typed S stay in Rust.
 The extra host token table and metadata loan have no measured cost yet.
+
+[observed] The 103-source Pages run passed 54 Rust tests, 672 Wasm
+edits, 25 three-arm tests and its initial mutations before numeric.rs
+reported Rust E0463 for exact_game_core. The saved Pages dependency
+path identified d3bb236c3dc068fb (debuginfo 2). The top-level
+libexact_game_core.rlib had the same inode as 4cebd7e7b9c95802,
+built by a simultaneous standalone World check (debuginfo 0).
+The combined runner now isolates Cargo artifacts by run. Its groups
+still share the cache in sequence. This consumes more build space.

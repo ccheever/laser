@@ -80,3 +80,14 @@ Delivery supplies libgc.a with the base and Delivery functions. I fixed
 the lead overlay to select this archive by default. The combined
 check explicitly passes --joined for libjoined.a with World's clock
 and resource hashing. Keep Delivery's adapter invocation unchanged.
+
+### pages
+
+In the first 103-source run numeric.rs:3:5 reported
+``error[E0463]: can't find crate for `exact_game_core```.
+A standalone World run shared the top-level debug archive with
+Pages. Pages had captured the dependency paths for debuginfo 2 and
+World rebuilt the archive with debuginfo 0. The root check now uses
+a separate Cargo target directory per combined run. No change to
+Pages is required. Standalone invocations sharing a target directory
+must finish before another debug profile can replace the archive.
