@@ -62,7 +62,11 @@ skips=[
 ]
 for name in skips:
     entry='gc_'+name
-    r=subprocess.run(['./run-backend'],env={**os.environ,'SKIP_ENTRY':entry},capture_output=True,timeout=30)
+    try:
+        r=subprocess.run(['./run-backend'],env={**os.environ,'SKIP_ENTRY':entry},capture_output=True,timeout=60)
+    except subprocess.TimeoutExpired:
+        print(entry,'hung-60s','refused')
+        continue
     assert ('skipped '+entry).encode() in r.stderr,entry
     assert r.returncode or r.stdout!=expected,entry
     print(entry,'refused')

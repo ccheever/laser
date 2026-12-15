@@ -1,6 +1,6 @@
 //! @ref LLP 0041.004#conversions — use ordinary preconditions for
 //! narrowing so Pilot, native code and the verifier see the same guard.
-use crate::elaborate::FnElab;
+use crate::elaborate::{FnElab, FnSigInfo};
 use crate::*;
 use laser_syntax::{BinOp, CallArg, ParamMode, Span};
 
@@ -54,7 +54,18 @@ impl FnElab<'_, '_> {
         let callee = if let Some(f) = helpers.iter().find(|f| f.name == name) {
             f.id
         } else {
-            let id = FnId((self.elab.fn_sigs.len() + helpers.len()) as u32);
+            // @ref LLP 0043.025.006#concrete-obligations — a conversion and
+            // a specialized call can be discovered in either order.
+            let id = FnId(self.elab.fn_sigs.len() as u32);
+            self.elab.fn_sigs.push(FnSigInfo {
+                params: vec![("value".into(), ParamMode::In, Ty::Scalar(from), false)],
+                ret_ty: Ty::Scalar(to),
+                facets: FacetSet {
+                    no_gc: true,
+                    ..Default::default()
+                },
+                requires_named_args: false,
+            });
             helpers.push(narrowing(id, name, from, to, span));
             id
         };
@@ -131,30 +142,30 @@ fn narrowing(id: FnId, name: &str, from: ScalarTy, to: ScalarTy, span: Span) -> 
 }
 
 // @ref LLP 0041.004#conversions — the Lean checker accepts contracts
-// of earlier callees only. Keep the original order among user functions
-// and move just the generated narrowing helper before its callers.
-pub(crate) fn prepend_helpers(functions: &mut Vec<IrFunction>, helpers: &mut Vec<IrFunction>) {
-    if helpers.is_empty() {
+// of earlier callees only. Prepend narrowing helpers to the resolved order.
+// Ordinary modules without operation parameters keep declaration order.
+pub(crate) fn order_functions(
+    functions: &mut Vec<IrFunction>,
+    helpers: &mut Vec<IrFunction>,
+    expanded: bool,
+) {
+    if !expanded && helpers.is_empty() {
         return;
     }
-    let users = functions.len() as u32;
-    let offset = helpers.len() as u32;
-    let relocate = |id: &mut FnId| {
-        id.0 = if id.0 < users {
-            id.0 + offset
-        } else {
-            id.0 - users
-        };
-    };
+    let offset = helpers.len();
     functions.append(helpers);
-    functions.rotate_right(offset as usize);
-    for f in functions {
-        relocate(&mut f.id);
-        relocate_calls(&mut f.body, &relocate);
+    functions.rotate_right(offset);
+    let mut positions = vec![FnId(0); functions.len()];
+    for (index, f) in functions.iter().enumerate() {
+        positions[f.id.0 as usize] = FnId(index as u32);
+    }
+    for (index, f) in functions.iter_mut().enumerate() {
+        f.id = FnId(index as u32);
+        visit_calls(&mut f.body, &mut |id| *id = positions[id.0 as usize]);
     }
 }
 
-fn relocate_calls(stmts: &mut [IrStmt], relocate: &impl Fn(&mut FnId)) {
+pub(crate) fn visit_calls(stmts: &mut [IrStmt], relocate: &mut impl FnMut(&mut FnId)) {
     for stmt in stmts {
         match stmt {
             IrStmt::Call { callee, .. }
@@ -163,34 +174,34 @@ fn relocate_calls(stmts: &mut [IrStmt], relocate: &impl Fn(&mut FnId)) {
                 ..
             } => relocate(callee),
             IrStmt::ForCounted { body, .. } | IrStmt::While { body, .. } => {
-                relocate_calls(body, relocate)
+                visit_calls(body, relocate)
             }
             IrStmt::WithLock {
                 init_call, body, ..
             } => {
                 if let Some(call) = init_call {
-                    relocate_calls(std::slice::from_mut(call.as_mut()), relocate)
+                    visit_calls(std::slice::from_mut(call.as_mut()), relocate)
                 }
-                relocate_calls(body, relocate);
+                visit_calls(body, relocate);
             }
             IrStmt::If {
                 then_body,
                 else_body,
                 ..
             } => {
-                relocate_calls(then_body, relocate);
-                relocate_calls(else_body, relocate);
+                visit_calls(then_body, relocate);
+                visit_calls(else_body, relocate);
             }
             IrStmt::Match { arms, .. } => {
                 for arm in arms {
-                    relocate_calls(&mut arm.body, relocate)
+                    visit_calls(&mut arm.body, relocate)
                 }
             }
             IrStmt::SwitchInt { arms, default, .. } => {
                 for arm in arms {
-                    relocate_calls(&mut arm.body, relocate)
+                    visit_calls(&mut arm.body, relocate)
                 }
-                relocate_calls(default, relocate);
+                visit_calls(default, relocate);
             }
             _ => {}
         }

@@ -1,0 +1,81 @@
+# Web regions blockers on compiler update 5
+
+Run `./check.sh boundaries` in the group with the lane environment.
+The seven files under `repro/` join directly to production K and
+exercise both sides of the dependent decision. The compiler accepted
+all seven on native O3, ASan/UBSan and Pilot. The missing capabilities
+are upstream services. There is no compiler rejection to reproduce.
+These tests isolate what changes when a fact is absent. They do not
+count as Rust comparisons.
+
+Each row identifies one necessary capability. The fractions measure
+the inclusive source ranges in the pinned Rust tree tied to that
+capability. They include K decisions that consume the fact and remain
+dependent on its producer. Other unported work is named in coverage.csv.
+The complement of a fraction is not a port percentage.
+
+| Rust source under web/src | Capability holding back integration | Affected ranges and share | K example |
+|---|---|---|---|
+| literal_regions.rs | Settle the document URL to its projected route arms and reachable access stream. A missing access changes whether two documents conflict. | 365–395, 31/431 (7.2%) | [Cross-document access](repro/literal_regions.lsrk) |
+| region_cold.rs | Project the cold plan into a complete page activation, including the controls and runtime. Without the body even the wrapper is invalid. | 487–501, 15/541 (2.8%) | [Activation](repro/region_cold.lsrk) |
+| region_drafts.rs | Match each URL against the compiled route table. The wrong match changes both sample and press target. | 46–56, 11/601 (1.8%) | [Route samples](repro/region_drafts.lsrk) |
+| regions.rs | Return the value and reads actually taken by a timer guard. Omitting a read can wrongly drop a timer. | 570–612, 43/759 (5.7%) | [Tracked guard](repro/regions.lsrk) |
+| regions/eligibility.rs | Traverse resource input code and transitive derives through active::walk. A direct scan misses a router load. | 7–9, 134–141, 222, 256, 266–267, 15/306 (4.9%) | [Transitive input](repro/eligibility.lsrk) |
+| regions/name_guards.rs | Obtain view and root VM completions with distinct failure and non-Boolean outcomes. The latter must never retry at the root. | 167–169, 188–197, 13/209 (6.2%) | [VM request](repro/name_guards.lsrk) |
+| scalar_region.rs | Lower a plan expression in the activation scope with its helper definitions and diagnostics. A span alone cannot supply its bytes. | 181–184, 254–255, 263–264, 271–272, 10/315 (3.2%) | [Binding span](repro/scalar_region.lsrk) |
+
+The adapter uses the existing Rust producers in a private workspace.
+K holds indices, tagged results, byte spans and explicit request state.
+The plan still owns the snapshot, lifetime, lazy cache and dependencies.
+No owner has been removed from shipping Rust. See [the lead requests](NOTES.md).
+
+## Friction
+
+A duplicate name for the draft press target selector collided with the
+literal action helper. A declaration scan before staging caught it.
+The exported name is now `web_regions_press_targets`. A qualified
+module import that retained the group namespace after joining would
+avoid hand-managed global names.
+
+A parameter called `when` gave LSR0013, “expected expression” near
+the end of the signature. `is_when` compiled. A diagnostic pointing
+to the reserved identifier would shorten this investigation.
+
+The request-render exclusion initially appeared in both address
+detection and data eligibility. This masked the original seeded
+admission in the route-requests fixture. The exclusion now belongs to
+address detection and the test checks both the real and overridden
+answer. The corrected scoped run passed all 25 active tests.
+
+## Compiler change during the integration run
+
+The full check started under update 4. The sourced compiler changed to
+91ed8193ec878057442a32463ff2c33e4a7b57be during Cargo integration.
+A clean-cache release build of the unchanged base snapshot 006 number
+module then failed on base_scale10 and seven other functions. The loader
+needs base_display for numeric JSON cells. The minimal case reduces the
+second loop of base_scale10 to its power accumulator. The upstream Rust
+entry is web/src/regions/loader.rs lines 6–8, the serializer for rows.
+The new pin blocked renewing the proof for the entire production unit.
+
+From this group, with build outputs in scratch, run
+
+```
+"$LASER" build repro/compiler/cutpoint.lsrk --release --lean --json --static-lib "$TMPDIR/libcutpoint.a"
+```
+
+With a fresh LASER_CACHE_DIR the compiler returned 1 and printed
+
+```
+Lean certify gate failed on `cutpoint` (2 residual site(s)): cutpoint.web_regions_power (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. See the loop on K line 5.
+```
+
+The required capability is verification of the bounded multiplication
+loop with runtime checks retained. No private fork of base, reduced
+proof level or compiler modification was used.
+
+**Resolved during rollout.** At 09:19 Pacific on December 15 the
+matching Lean checker replaced the previous executable. With the same
+compiler and unchanged source, the reproducer certified on a fresh
+cache, the route probe built, and the native and wasm builds passed.
+The failure above was transient. The seven missing services remain.

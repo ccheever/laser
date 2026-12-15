@@ -11,6 +11,9 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    if std::env::args().nth(1).as_deref() == Some("dates") {
+        return sweep::dates();
+    }
     sweep::run();
     locale_diff();
     numbers();

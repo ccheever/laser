@@ -1,0 +1,8 @@
+from "routingproviders.lsrk" import web_mutation_emit
+
+// The stateful path needs an activation draft before K can append modal
+// and navigation helpers. The handle layout here is provisional.
+@export_abi
+pub fn web_routing_probe_activation(plan, page, census: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_mutation_emit(plan: plan, page: page, census: census, edit dst: dst)

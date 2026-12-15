@@ -530,12 +530,26 @@ fn g_parts_store(r: &mut GRng, edit: Option<u64>) -> GStore {
 /// A store of commits: a log of strict and relaxed records in native group
 /// frames, under one root with no parts.
 fn g_log_store(r: &mut GRng) -> (GStore, Vec<usize>) {
-    let ids6 = ids(6);
-    let mut log = first_unit(&ids6);
-    let mut place = begin(&mut log, &ids6, 0xA);
-    let mut view = crate::writer_tests::Log::new(1, 1);
-    let commits = r.below(5) as usize;
-    let mut ends = vec![place];
+    g_log_store_of(r, None)
+}
+
+/// A segment frame for log `number` at `at`, and its copy a unit later, opening
+/// a segment whose view begins with format 1's first unit for `epoch`, `first`.
+fn g_segment(log: &mut Vec<u8>, ids: &[u8; 24], session: u64, at: usize, number: u32, epoch: u64, first: u64) -> usize {
+    let mut data = vec![0; HOST];
+    data[0] = SEGMENT;
+    data[8..16].copy_from_slice(&(at as u64).to_le_bytes());
+    data[24..28].copy_from_slice(&number.to_le_bytes());
+    data[32..68].copy_from_slice(&engine_unit(epoch, first)[..36]);
+    lay(log, at, FIRST, ids, session, at, usize::MAX, &data);
+    data[1] = 1;
+    lay(log, at + UNIT, FIRST, ids, session, at, usize::MAX, &data);
+    log.resize(at + 4 * UNIT, 0);
+    at + 4 * UNIT
+}
+
+/// Commits of format 1 records laid as copied groups from `place`; each place after.
+fn g_commits(r: &mut GRng, log: &mut Vec<u8>, ids: &[u8; 24], mut place: usize, view: &mut crate::writer_tests::Log, commits: usize, ends: &mut Vec<usize>) -> usize {
     for c in 0..commits {
         let n = 1 + r.below(3);
         let batch: Vec<crate::writer_tests::Entry> = (0..n)
@@ -552,11 +566,59 @@ fn g_log_store(r: &mut GRng) -> (GStore, Vec<usize>) {
         }
         let range = view.records.last().unwrap().clone();
         let data = view.bytes[range.clone()].to_vec();
-        place = copied(&mut log, &ids6, 0xA, place, range.start, &data);
+        place = copied(log, ids, 0xA, place, range.start, &data);
         ends.push(place);
     }
+    place
+}
+
+/// A store of commits under one root with no parts: one log segment; or a
+/// frozen and a live segment in one file; or each in its own file, the frozen
+/// one to the end the root names.
+fn g_log_store_of(r: &mut GRng, fixed: Option<usize>) -> (GStore, Vec<usize>) {
+    let shape = if fixed.is_some() { 0 } else { r.pick(&[0u8, 0, 1, 2]) };
+    let ids6 = ids(6);
+    let mut log = first_unit(&ids6);
+    let mut place = begin(&mut log, &ids6, 0xA);
+    let mut view = crate::writer_tests::Log::new(1, 1);
+    let commits = fixed.unwrap_or(r.below(5) as usize);
+    let mut ends = vec![place];
+    place = g_commits(r, &mut log, &ids6, place, &mut view, commits, &mut ends);
+    let mut files = BTreeMap::new();
+    let mut frozen = GSeg::default();
+    let mut frozen_end = 0;
+    let mut live = GSeg { log: 2, file: 2, id: 6, frame: UNIT as u64, first: 1, epoch: 1 };
+    if shape != 0 {
+        // The frozen view is padded, as a writer leaves it before it moves on.
+        view.pad();
+        let epoch = 1 + r.below(2);
+        let first = view.next;
+        frozen = live;
+        let mut next_view = crate::writer_tests::Log::new(epoch, first);
+        let more = r.below(4) as usize;
+        if shape == 1 {
+            let at = place.next_multiple_of(UNIT);
+            ends.push(at);
+            let p = g_segment(&mut log, &ids6, 0xA, at, 3, epoch, first);
+            ends.push(p);
+            g_commits(r, &mut log, &ids6, p, &mut next_view, more, &mut ends);
+            live = GSeg { log: 3, file: 2, id: 6, frame: at as u64, first, epoch };
+        } else {
+            log.resize(place.next_multiple_of(UNIT), 0);
+            frozen_end = log.len() as u64;
+            if r.chance(20) { frozen_end += UNIT as u64 * r.pick(&[1u64, 2]); }
+            let ids7 = ids(7);
+            let mut other = first_unit(&ids7);
+            let p = g_segment(&mut other, &ids7, 0xB, UNIT, 3, epoch, first);
+            let mut other_ends = vec![p];
+            g_commits(r, &mut other, &ids7, p, &mut next_view, more, &mut other_ends);
+            other.resize(other.len().next_multiple_of(UNIT), 0);
+            files.insert("l3".into(), other);
+            live = GSeg { log: 3, file: 3, id: 7, frame: UNIT as u64, first, epoch };
+        }
+        if r.chance(10) { frozen.log = r.pick(&[3u32, 4]); }
+    }
     log.resize(log.len().next_multiple_of(UNIT), 0);
-    let live = GSeg { log: 2, file: 2, id: 6, frame: UNIT as u64, first: 1, epoch: 1 };
     let mut layout = vec![0u8; 96];
     layout.extend(0u32.to_le_bytes());
     let root = GSlot {
@@ -564,17 +626,16 @@ fn g_log_store(r: &mut GRng) -> (GStore, Vec<usize>) {
         store: STORE,
         generation: 1,
         epoch: 1,
-        next: 3,
+        next: if shape == 0 { 3 } else { 4 + r.below(2) as u32 },
         flags: 0,
-        segs: [GSeg::default(), live],
-        frozen_end: 0,
+        segs: [frozen, live],
+        frozen_end,
         commit: 0,
         root: 0,
         ends: [0, 0],
         durable: 0,
         layout,
     };
-    let mut files = BTreeMap::new();
     files.insert("l2".into(), log);
     (GStore { files, root, commit: 0 }, ends)
 }
@@ -618,6 +679,10 @@ fn g_slots(r: &mut GRng, store: &GStore, ends: &[usize]) -> Vec<u8> {
             _ => log_len,
         };
         h.ends = [0, end];
+        if h.segs[0].log != 0 {
+            h.ends = if h.segs[0].file == h.segs[1].file { [end, end] } else { [r.pick(&[h.frozen_end, h.frozen_end + UNIT as u64, end]), end] };
+            if r.chance(10) { h.ends[0] = h.ends[0].wrapping_add(UNIT as u64); }
+        }
         h.flags = r.pick(&[0, 2, 2, 1, 3]);
         heads.push(h);
     }
@@ -665,6 +730,19 @@ fn g_slots(r: &mut GRng, store: &GStore, ends: &[usize]) -> Vec<u8> {
     units.concat()
 }
 
+/// Whether the newest head, or the durable head it names, names a root above
+/// every valid root: the case where the synced reader reads the newest root whole.
+fn g_above(slots: &[u8]) -> bool {
+    if slots.len() != SLOTS * UNIT {
+        return false;
+    }
+    let Ok(Some(h)) = newer_head(&STORE, slots) else { return false };
+    let roots: Vec<u64> = slots[..3 * UNIT].chunks_exact(UNIT).filter_map(root_generation).collect();
+    let prior = slots[3 * UNIT..].chunks_exact(UNIT).filter_map(|u| head_slot(u, &STORE))
+        .find(|p| p.generation == h.durable && p.root != h.root);
+    roots.iter().all(|&g| g < h.root) || prior.is_some_and(|p| roots.iter().all(|&g| g < p.root))
+}
+
 fn g_outcome(o: &Outcome) -> String {
     match o {
         Outcome::Store(s) => format!("Store({} rows, last {}, epoch {}, runs {:?}, logs {:?})", s.rows.len(), s.last_commit, s.epoch, s.runs, s.logs),
@@ -693,6 +771,78 @@ fn g_emit(out: &mut std::fs::File, mode: u32, image: &Image, outcome: &Outcome) 
     }
 }
 
+/// AUDIT finding 1, built as the auditor built it: one root at generation 2;
+/// a head of generation 4 naming root 1 with durable generation 2; a head of
+/// generation 2 naming root 3, above every root, with its live end at 4096;
+/// a log of two commits. Rust reads the newest root whole.
+fn g_audit_images() -> Vec<Image> {
+    let mut images = Vec::new();
+    for (flags_new, flags_old, commits, end_old) in [(2u32, 2u32, 2usize, 4096u64), (0, 0, 2, 4096), (2, 0, 3, 4096), (0, 2, 2, 8192), (2, 2, 4, 0)] {
+        let mut r = GRng(0x1d2e3f ^ u64::from(flags_new) << 8 ^ commits as u64);
+        let (store, _) = g_log_store_of(&mut r, Some(commits));
+        let log_len = store.files["l2"].len() as u64;
+        let mut root = store.root.clone();
+        root.generation = 2;
+        let mut newest = store.root.clone();
+        newest.kind = HEAD;
+        newest.generation = 4;
+        newest.root = 1;
+        newest.durable = 2;
+        newest.ends = [0, log_len];
+        newest.flags = flags_new;
+        let mut prior = newest.clone();
+        prior.generation = 2;
+        prior.root = 3;
+        prior.durable = 0;
+        prior.ends = [0, end_old];
+        prior.flags = flags_old;
+        let mut slots = root.render();
+        slots.resize(3 * UNIT, 0);
+        slots.extend(newest.render());
+        slots.extend(prior.render());
+        slots.resize(SLOTS * UNIT, 0);
+        let mut image = store.files.clone();
+        image.insert("0".into(), slots);
+        images.push(image);
+    }
+    images
+}
+
+/// Commit counters at the top of their range (AUDIT, native.lsrk:79): a frozen
+/// segment whose log ends at commit u64::MAX, then a live one that begins at
+/// u64::MAX, which Rust refuses as out of sequence; and the same a step lower.
+fn g_counter_images() -> Vec<Image> {
+    let mut images = Vec::new();
+    for (root_commit, frozen_first, commits, live_first) in [
+        (u64::MAX - 2, u64::MAX - 1, 2usize, u64::MAX),
+        (u64::MAX - 3, u64::MAX - 2, 2, u64::MAX),
+        (u64::MAX - 1, u64::MAX, 0, u64::MAX),
+        (u64::MAX - 2, u64::MAX - 1, 1, u64::MAX),
+    ] {
+        let ids6 = ids(6);
+        let mut log = first_unit(&ids6);
+        let mut r = GRng(0x77 ^ root_commit);
+        let place = g_segment(&mut log, &ids6, 0xA, UNIT, 2, 1, frozen_first);
+        let mut view = crate::writer_tests::Log::new(1, frozen_first);
+        let mut ends = Vec::new();
+        let place = g_commits(&mut r, &mut log, &ids6, place, &mut view, commits, &mut ends);
+        let at = place.next_multiple_of(UNIT);
+        g_segment(&mut log, &ids6, 0xA, at, 3, 1, live_first);
+        let mut layout = vec![0u8; 96];
+        layout.extend(0u32.to_le_bytes());
+        let root = GSlot {
+            kind: ROOT, store: STORE, generation: 1, epoch: 1, next: 4, flags: 0,
+            segs: [GSeg { log: 2, file: 2, id: 6, frame: UNIT as u64, first: frozen_first, epoch: 1 },
+                   GSeg { log: 3, file: 2, id: 6, frame: at as u64, first: live_first, epoch: 1 }],
+            frozen_end: 0, commit: root_commit, root: 0, ends: [0, 0], durable: 0, layout,
+        };
+        let mut slots = root.render();
+        slots.resize(SLOTS * UNIT, 0);
+        images.push(Image::from([("0".into(), slots), ("l2".into(), log)]));
+    }
+    images
+}
+
 #[test]
 fn generated_native_images() {
     let count: u64 = std::env::var("GEN_IMAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(20000);
@@ -702,9 +852,23 @@ fn generated_native_images() {
     let mut classes: BTreeMap<(u32, String, u64), u64> = BTreeMap::new();
     let mut kept = 0u64;
     let mut interesting_kept = 0u64;
+    let mut above_kept = 0u64;
+    let mut shapes: BTreeMap<(u64, bool, u32), u64> = BTreeMap::new();
     let mut differences: Vec<String> = Vec::new();
     let mut calls = 0u64;
     let mut stores = 0u64;
+    for (j, image) in g_audit_images().iter().chain(&g_counter_images()).enumerate() {
+        for mode in [0u32, 1] {
+            let rust = if mode == 0 { read_native(7, &s, image) } else { read_native_synced(7, &s, image) };
+            let k = g_k(|| crate::adapter::native(7, &s, image, mode));
+            assert_eq!(k.as_ref().ok(), Some(&rust), "audit image {j} mode {mode}: Rust {}", g_outcome(&rust));
+            if let Some(out) = out.as_mut() {
+                g_emit(out, mode, image, &rust);
+                kept += 1;
+            }
+        }
+        std::println!("fixed image {j}: plain {}, synced {}", g_outcome(&read_native(7, &s, image)), g_outcome(&read_native_synced(7, &s, image)));
+    }
     for i in 0..count {
         let mut r = GRng(seed ^ (i.wrapping_mul(0x9E37_79B9_7F4A_7C15)) | 1);
         for _ in 0..4 { r.next(); }
@@ -717,6 +881,11 @@ fn generated_native_images() {
             g_log_store(&mut r)
         };
         let slots = g_slots(&mut r, &store, &ends);
+        // What the image is made of, so that each kind is kept for the K replay.
+        let segs = store.root.segs;
+        let mut shape = u64::from(parts) | u64::from(segs[0].log != 0) << 1 | u64::from(segs[0].log != 0 && segs[0].file != segs[1].file) << 2
+            | u64::from(segs[0].log != 0 && segs[0].log >= segs[1].log) << 3;
+        if g_above(&slots) { shape |= 1 << 5; }
         let mut image: Image = store.files.clone();
         image.insert("0".into(), slots);
         // A byte flipped with no reseal, a file cut or dropped.
@@ -738,21 +907,24 @@ fn generated_native_images() {
         } else if damage < 18 && name != "0" {
             image.remove(&name);
         }
-        let mut compare = |what: &str, mode: u32, rust: Outcome, k: Result<Outcome, String>, image: &Image, interesting: bool| {
+        let mut compare = |what: &str, mode: u32, rust: Outcome, k: Result<Outcome, String>, image: &Image, interesting: u8| {
             calls += 1;
             match k {
                 Ok(k) if k == rust => {
                     if matches!(rust, Outcome::Store(_)) { stores += 1; }
-                    let class = (mode, format!("{:?}", crate::kcheck::expected(&rust).0), edit.unwrap_or(99) * 100 + u64::from(flipped.is_some()));
+                    let class = (mode, format!("{:?}", crate::kcheck::expected(&rust).0), (edit.unwrap_or(99) * 100 + u64::from(flipped.is_some())) * 64 + shape);
                     let seen = classes.entry(class).or_default();
                     *seen += 1;
-                    let small = image.values().map(Vec::len).sum::<usize>() < 60_000;
+                    let small = image.values().map(Vec::len).sum::<usize>() < 100_000;
                     if let Some(out) = out.as_mut() {
-                        let wanted = *seen <= 2 || (interesting && interesting_kept < 120);
-                        if wanted && small && mode <= 1 && kept < 520 {
+                        // Each class twice, then the synced answers the heads decided, with
+                        // a budget of their own for a head above every root (finding 1).
+                        let wanted = *seen <= 2 || (interesting == 1 && interesting_kept < 100) || (interesting == 2 && above_kept < 150);
+                        if wanted && small && mode <= 1 && kept < 1600 {
                             g_emit(out, mode, image, &rust);
                             kept += 1;
-                            interesting_kept += u64::from(interesting && *seen > 2);
+                            if *seen > 2 && interesting == 1 { interesting_kept += 1; }
+                            if *seen > 2 && interesting == 2 { above_kept += 1; }
                         }
                     }
                 }
@@ -765,11 +937,15 @@ fn generated_native_images() {
             }
         };
         let plain = read_native(7, &s, &image);
+        *shapes.entry((shape & 15, edit.is_some() || flipped.is_some() || damage < 18, crate::kcheck::expected(&plain).0)).or_default() += 1;
         let k = g_k(|| crate::adapter::native(7, &s, &image, 0));
-        compare("read_native", 0, plain.clone(), k, &image, false);
+        compare("read_native", 0, plain.clone(), k, &image, 0);
         // Where the synced reader answers otherwise than the plain one, the heads decided.
         let rust = read_native_synced(7, &s, &image);
-        let interesting = rust != plain;
+        // The durable head decided when the newest head's own read was refused as missing.
+        let durable = under_head(7, &s, &image, &image, false) == Outcome::CannotRecover(Rule::Missing);
+        let above = durable && image.get("0").is_some_and(|b| g_above(b));
+        let interesting = if above { 2 } else { u8::from(rust != plain) };
         let k = g_k(|| crate::adapter::native(7, &s, &image, 1));
         compare("read_native_synced", 1, rust, k, &image, interesting);
         // A writer that moves: the reads return this image and edits of it in turn.
@@ -794,7 +970,7 @@ fn generated_native_images() {
         let rust = read_native_moving(7, &s, attempts, || { a += 1; script[(a - 1) % script.len()].clone() });
         let k = g_k(|| crate::adapter::moving(7, &s, attempts, || { b += 1; script[(b - 1) % script.len()].clone() }));
         let reads_differ = a != b;
-        compare("read_native_moving", 3, rust, k, &image, false);
+        compare("read_native_moving", 3, rust, k, &image, 0);
         if reads_differ {
             differences.push(format!("image {i}: moving reads Rust {a} K {b}"));
         }
@@ -806,12 +982,13 @@ fn generated_native_images() {
                 k => differences.push(format!("image {i}: native_head Rust {rust:?} K {k:?}")),
             }
         }
-        if let Some(log) = image.get("l2") {
+        for (name, file) in [("l2", 6u64), ("l3", 7)] {
+            let Some(log) = image.get(name) else { continue };
             let n = log.len() as u64;
             for from in [UNIT as u64, r.pick(&ends) as u64, n, n + 1 + r.below(1 << 33), r.below(n + 1)] {
                 calls += 1;
-                let rust = native_log_end(STORE, 6, from as usize, log);
-                match g_k(|| crate::adapter::end(STORE, 6, from as usize, log)) {
+                let rust = native_log_end(STORE, file, from as usize, log);
+                match g_k(|| crate::adapter::end(STORE, file, from as usize, log)) {
                     Ok(k) if k == rust => {}
                     k => differences.push(format!("image {i}: native_log_end({from}) Rust {rust:?} K {k:?}")),
                 }
@@ -820,7 +997,8 @@ fn generated_native_images() {
     }
     let reached: std::collections::BTreeSet<_> = classes.keys().map(|c| c.1.clone()).collect();
     std::println!("outcome classes reached: {reached:?}");
-    std::println!("{kept} generated cases written");
+    std::println!("read_native outcomes by (shape, edited, code): {shapes:?}");
+    std::println!("{kept} generated cases written ({above_kept} with a head above every root)");
     assert!(differences.is_empty(), "{} differences; first: {}", differences.len(), differences[0]);
     std::println!("{count} generated native images matched ({calls} calls, {stores} stores)");
 }
@@ -857,4 +1035,164 @@ fn generated_claimed_log() {
     assert_eq!(rust, k);
     std::println!("claimed log of {units} units matched: Rust {rust_time:?}, K {k_time:?}");
     assert!(k_time.as_secs() < 60, "K took {k_time:?}");
+}
+
+/// Seeded numbered stores: logs of strict and relaxed commits, runs of rows
+/// and of deletes, manifests in both slots; then a record field rewritten and
+/// resealed, a stale record left past the end, a manifest field changed, a
+/// byte flipped, a file cut or dropped. Rust and K read each one (WORKAROUNDS
+/// R11; AUDIT finding 8).
+#[test]
+fn generated_numbered_stores() {
+    use crate::writer_tests::{self as w, Entry, Log};
+    let count: u64 = std::env::var("GEN_NUMBERED").ok().and_then(|v| v.parse().ok()).unwrap_or(100000);
+    let seed: u64 = std::env::var("GEN_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5eed);
+    let mut out = std::env::var("GEN_NUMBERED_OUT").ok().map(|p| std::fs::File::create(p).unwrap());
+    let mut classes: BTreeMap<(u32, u64), u64> = BTreeMap::new();
+    let (mut kept, mut stores) = (0u64, 0u64);
+    let mut differences: Vec<String> = Vec::new();
+    for i in 0..count {
+        let mut r = GRng(seed ^ 0xA5A5_0000_0000 ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        for _ in 0..4 { r.next(); }
+        let epoch = 1 + r.below(9);
+        let nruns = r.below(3) as usize;
+        let mut runs: Vec<(u32, w::Run)> = Vec::new();
+        let mut last = 0u64;
+        for j in 0..nruns {
+            last += 1 + r.below(5);
+            let n = 1 + r.below(6);
+            let mut keys: Vec<Vec<u8>> = (0..n).map(|_| vec![b'k', b'0' + r.below(9) as u8, b'a' + r.below(3) as u8]).collect();
+            keys.sort();
+            keys.dedup();
+            let run = if r.chance(30) && j + 1 < nruns {
+                let entries: Vec<Entry> = keys.iter().map(|k| (k.clone(), if r.chance(40) { None } else { Some(vec![j as u8; r.below(30) as usize]) })).collect();
+                w::layer(&entries, last)
+            } else {
+                let rows: Vec<(Vec<u8>, Vec<u8>)> = keys.iter().map(|k| (k.clone(), vec![j as u8 + 1; r.below(30) as usize])).collect();
+                w::run(&rows, last)
+            };
+            runs.push((3 + j as u32, run));
+        }
+        runs.reverse();
+        let first = last + 1;
+        let nlogs = 1 + r.below(2) as usize;
+        let mut logs: Vec<Log> = Vec::new();
+        let mut next = first;
+        for l in 0..nlogs {
+            let mut log = Log::new(epoch + l as u64 * r.below(2), next);
+            for c in 0..r.below(5) {
+                let batch: Vec<Entry> = (0..1 + r.below(3)).map(|x| (vec![b'k', b'0' + r.below(9) as u8, b'a' + x as u8], if r.chance(15) { None } else { Some(vec![c as u8; r.below(50) as usize]) })).collect();
+                if r.chance(50) { log.strict(&batch); } else { log.relaxed(&batch); }
+            }
+            if l + 1 < nlogs || r.chance(30) { log.pad(); }
+            next = log.next;
+            logs.push(log);
+        }
+        let mut manifest = w::Manifest {
+            generation: 2 + r.below(3),
+            epoch,
+            next: 9,
+            runs: runs.iter().map(|(n, run)| run.named(*n)).collect(),
+            logs: (0..nlogs as u32).map(|l| 5 + l).collect(),
+            first,
+        };
+        let edit = r.below(14);
+        let mut files = w::Files::new();
+        // A record field rewritten under its own checksum, in a record within one unit.
+        if edit == 0 || edit == 1 {
+            let log = &mut logs[r.below(nlogs as u64) as usize];
+            let whole: Vec<_> = log.records.iter().filter(|x| x.start / UNIT == (x.end - 1) / UNIT).cloned().collect();
+            if !whole.is_empty() {
+                let range = whole[r.below(whole.len() as u64) as usize].clone();
+                let field = r.pick(&[4usize, 8, 16, 24, 8, 16]);
+                let width = if field == 4 || field == 24 { 4 } else { 8 };
+                let at = range.start + field;
+                let old = u64::from_le_bytes({ let mut b = [0; 8]; b[..width].copy_from_slice(&log.bytes[at..at + width]); b });
+                let v = match r.below(6) { 0 => old.wrapping_add(1), 1 => old.wrapping_sub(1), 2 => 0, 3 => old ^ 1, 4 => u64::MAX, _ => old.wrapping_add(2) };
+                log.bytes[at..at + width].copy_from_slice(&v.to_le_bytes()[..width]);
+                w::reseal(&mut log.bytes, range.start..range.end - 4, range.end - 4);
+            }
+        }
+        // A stale record a unit or more past the end, the witness a lost flush leaves.
+        if edit == 2 || edit == 3 {
+            let log = &mut logs[nlogs - 1];
+            let at = log.bytes.len().next_multiple_of(UNIT) + UNIT * r.below(3) as usize;
+            let num = log.next.wrapping_add(r.below(3)).wrapping_sub(1);
+            let flushed = match r.below(6) { 0 => num, 1 => num.wrapping_sub(1), 2 => num + 1, 3 => log.next.wrapping_sub(1), 4 => log.next, _ => 0 };
+            let body = w::entries(&[(b"zz".to_vec(), Some(b"stale".to_vec()))]);
+            w::put_record(&mut log.bytes, at, UNIT, (num, flushed, r.next() as u32), &body);
+            if r.chance(50) { let n = log.bytes.len().next_multiple_of(UNIT); log.bytes.resize(n, 0); }
+        }
+        if edit == 4 {
+            match r.below(6) {
+                0 => manifest.first = manifest.first.wrapping_add(r.pick(&[1, u64::MAX])),
+                1 => manifest.next = r.pick(&[0, 3, 5, 6, u32::MAX]),
+                2 => manifest.epoch = r.pick(&[0, u64::MAX, epoch + 1]),
+                3 => if let Some(run) = manifest.runs.first_mut() { run.1 += r.pick(&[1, u64::MAX]); },
+                4 => if let Some(run) = manifest.runs.first_mut() { run.2 ^= 1; },
+                _ => manifest.logs.reverse(),
+            }
+        }
+        if edit == 5 && !runs.is_empty() {
+            let k = r.below(runs.len() as u64) as usize;
+            let run = runs[k].1.clone();
+            let block = r.below(run.filters.len() as u64) as usize;
+            runs[k].1 = run.filtered(block, [r.next() as u8; 16]);
+            manifest.runs[k] = runs[k].1.named(runs[k].0);
+        }
+        let other = w::Manifest { generation: r.pick(&[1, 1, manifest.generation, manifest.generation + 1]), epoch: 0, next: 3, runs: vec![], logs: vec![], first: 1 };
+        let (a, b) = if r.chance(50) { (manifest.slot(), other.slot()) } else { (other.slot(), manifest.slot()) };
+        files.insert(0, a);
+        if r.chance(85) { files.insert(1, b); }
+        for (n, run) in &runs { files.insert(*n, run.bytes.clone()); }
+        for (l, log) in logs.iter().enumerate() { files.insert(5 + l as u32, log.bytes.clone()); }
+        let ids: Vec<u32> = files.keys().copied().collect();
+        let id = ids[r.below(ids.len() as u64) as usize];
+        if edit == 6 || edit == 7 {
+            let b = files.get_mut(&id).unwrap();
+            if !b.is_empty() { let at = r.below(b.len() as u64) as usize; b[at] ^= 1 << r.below(8); }
+        } else if edit == 8 {
+            let b = files.get_mut(&id).unwrap();
+            let n = r.below(b.len() as u64 + 1) as usize;
+            b.truncate(n);
+        } else if edit == 9 {
+            files.remove(&id);
+        } else if edit == 10 {
+            files.insert(40 + r.below(3) as u32, vec![r.next() as u8; r.below(64) as usize]);
+        }
+        let rust = crate::read(&files);
+        let k = g_k(|| crate::adapter::read(&files));
+        match k {
+            Ok(k) if k == rust => {
+                if matches!(rust, Outcome::Store(_)) { stores += 1; }
+                let (code, _) = crate::kcheck::expected(&rust);
+                let seen = classes.entry((code, edit)).or_default();
+                *seen += 1;
+                let size: usize = files.values().map(Vec::len).sum();
+                if let Some(out) = out.as_mut() {
+                    if *seen <= 3 && size < 48_000 && kept < 600 {
+                        use std::io::Write;
+                        let (input, dir) = crate::kcheck::packed(&files);
+                        let (code, bytes) = crate::kcheck::expected(&rust);
+                        for word in [dir.len() as u32, input.len() as u32, code, bytes.len() as u32].into_iter().chain(dir) {
+                            out.write_all(&word.to_le_bytes()).unwrap();
+                        }
+                        out.write_all(&input).unwrap();
+                        out.write_all(&bytes).unwrap();
+                        kept += 1;
+                    }
+                }
+            }
+            k => {
+                let text = format!("numbered store {i} (seed {seed}, edit {edit}): Rust {} K {}", g_outcome(&rust), k.map(|o| g_outcome(&o)).unwrap_or_else(|e| format!("panic {e}")));
+                if differences.len() < 30 { std::println!("{text}"); }
+                differences.push(text);
+            }
+        }
+    }
+    let reached: std::collections::BTreeSet<_> = classes.keys().map(|c| c.0).collect();
+    std::println!("numbered outcome classes reached: {reached:?}");
+    std::println!("{kept} generated numbered cases written");
+    assert!(differences.is_empty(), "{} differences; first: {}", differences.len(), differences[0]);
+    std::println!("{count} generated numbered stores matched ({stores} stores)");
 }

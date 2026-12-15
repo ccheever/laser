@@ -33,8 +33,13 @@
     "routing/scripts.lsrk",
     "routing/session.lsrk",
     "routing/startup.lsrk",
+    "routing/tables.lsrk",
     "routing/transport.lsrk",
+    "pages/common.lsrk",
+    "pages/head.lsrk",
+    "pages/native_route.lsrk",
     "pages/root.lsrk",
+    "pages/static_pages.lsrk",
     "regions/bytes.lsrk",
     "regions/cold.lsrk",
     "regions/continuation.lsrk",
@@ -57,27 +62,27 @@
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-    "webjoined.lsrk": "391525b1ad4ac7bafb4aa59c55b5b9336aa7a6b642e35d24aed3b1bd8c35b00a"
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "webjoined.lsrk": "2386afefdfeea78c70be83df32deadf21c7fbd724faaff00d33ce0ac528181d5"
   },
   "native64": {
-    "approved": 3209,
-    "residual": 1505
+    "approved": 3646,
+    "residual": 1735
   },
   "wasm32": {
-    "approved": 3209,
-    "residual": 1505
+    "approved": 3646,
+    "residual": 1735
   },
   "public_functions": {
     "embed": 10,
     "chunks": 13,
     "sanitize": 16,
-    "routing": 43,
-    "pages": 1,
-    "regions": 49
+    "routing": 53,
+    "pages": 38,
+    "regions": 66
   },
   "embed": {
     "calls": 189,
-    "bytes": 427672
+    "bytes": 461404
   }
 }

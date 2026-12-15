@@ -179,3 +179,81 @@ in the scratch pool module works there as well as inside the library.
 A trial metadata build of the Rust test interface caught a missing Debug
 implementation on Tickets. The generated ABI stays private and the Rust
 test files remain untouched.
+
+## Audit notes
+
+The ten paired samples for this checkout have medians of 22.41 ms for Rust
+and 37.78 ms for K. Process maxima for the two separate runs are 1,933,312
+bytes each. The native microbenchmark includes the ABI crossing.
+Machine contention and the small workload make these poor predictors for
+a device session.
+
+The first linked phase matched 197 vectors plus 33 private tests, and two
+Plan publication vectors. The ordinary command compares a fresh Cargo
+example with the checked-in captures. The separate registry phase extracts
+the private Rust ownership record and checks the set ordering independently.
+Seeded faults clone a function and its witness in one Wasm module. This
+avoids recompiling the shared numeric tables for every change. The
+kmutate samples are additional checks, not an exhaustive audit. See
+oracle/*tsv for the samples, before files for earlier misses, and
+mutation-survivors.tsv for equivalences. The path-end miss in the first
+pool sample now has a private boundary check.
+
+The live run first stopped after the Plan mutation. The in-memory Python
+source loader predated the registry module and printed
+`TypeError: joined() got an unexpected keyword argument 'registry'`.
+A fresh process resumed at integrated() with the prior rung data and same
+compiler. The registry, combined archive and tests all load from disk.
+The earlier checks used the lane environment pin 9d7587d8. When the
+environment moved to 91ed8193 I stopped that run during the stock
+command phase (exit 143) and restarted both the benchmark and full check
+with the new compiler and Lean checker. The timings above use this pin.
+
+A direct rustc preview of the adapter first needed the canvas fixture
+and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
+the ibex library used by a preview. After that, the test executable said
+`test result: FAILED. 43 passed; 1 failed; 38 ignored; 0 measured; 1 filtered out`.
+The one failure at resident_tests.rs:690 included
+`fatal: not a git repository (or any of the parent directories): .git`.
+Apple input discovery runs git ls-files with --others. A private empty
+repository at the root of the workspace copy fixes discovery. I stopped
+the duplicate preview during the ensuing Apple release build, leaving
+that case to the main Cargo invocation. The interrupted test reported
+`test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out`.
+
+The repository's timed npm run check failed on the shared machine.
+
+```
+caps tests: spawnSync /Users/ccheever/.volta/tools/image/node/22.23.2/bin/node ETIMEDOUT
+issues: spawnSync /Users/ccheever/.volta/tools/image/node/22.23.2/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.77s.
+```
+
+The prescribed untimed runs of node scripts/caps.mjs,
+node scripts/caps.test.mjs, node scripts/issue.mjs check and
+python3 -B ref-check passed. They checked seven budget categories,
+22 cap tests, issue format and 1,840 references in 36,189 files
+(299 LLP documents, zero errors, zero unchecked).
+
+## Provider update at 74a884c05
+
+The new Forma edit and folding groups and session/carriers now have K.
+I copied their published order lists' implementation files and both shared
+type files unchanged. oracle/providers records this separate inventory.
+The check compares it byte for byte with the providers. The four joined
+local sources still match the ones under test. The channel's mailbox
+decisions belong to session, distinct from the iOS ticket and response
+state. The typed channel, worker callbacks and app-call transport in the
+overlay still run in Rust. The new Forma checked edits call sibling
+providers. The adapter still uses exact_forma for the typed edit and
+contract::forma_params::fold_with with the contract vocabulary and
+compiled design selection. Those paths are not replaced by copying an
+isolated editor. No generated Rust binding or copied file is port credit.
+
+The merge to 0b618a2e6 added session/editing's stage, line and call
+modules, now in oracle/providers. Its own coverage still places target
+selection and edit proof in Rust. Refreshing the changed Forma files
+and Plan schema rows left all four joined K inputs byte identical. The
+updated public row iterator is outside the reachable Plan decoder.

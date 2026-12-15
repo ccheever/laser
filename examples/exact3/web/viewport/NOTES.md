@@ -75,3 +75,52 @@ still a failure. For the repeated fixture, compare both pages to the control
 and replay all six ordered writer calls separately on each test backend. The missing browser package blocks the end-to-end comparison.
 The retained byte corpus is a selection, and the mutation sample is bounded.
 Shipping Rust stays until the integrated tests and performance gate pass.
+
+## Paint input selection
+
+The projection owner supplies optional painted reads. Call
+web_viewport_paint_source first. Request 0 immediately emits the embedded
+mount refusal, 1 uses analysis of the plan and 2 borrows the painted set.
+For each field web_viewport_query returns 0 for skip, 1 for comparisons
+and 2 for media. The bridge transfers analysis replies into the six-word
+records used by the writer. It converts the external Rust Reads through
+its public accessors because its fields are private.
+
+## Region requests
+
+web_viewport_region_action returns 0 to preserve the input, 1 to emit an
+inline function or 2 to request an interned name from the census. The
+native bypass now supplies ordered dependency values and scope names to
+the shapes group's operation 54. Window selection, enabled and retained
+are checked against the original entry points during capture.
+
+## Row continuation
+
+The publication owner lends resource columns to web_viewport_snapshot
+before specialization and passes the resulting store to web_viewport_resume
+with the specialization status. Each six-word record has a name, two
+offset and length pairs and a reader bit. The last original declaration
+wins even if specialization reorders or duplicates the resources. An
+unsuccessful specialization returns without writes. The snapshot stays
+private to a single attempt. The adapter copies the changed columns back
+into the borrowed plan. web_viewport_refresh checks action instruction
+pairs and web_viewport_row_request selects local, wall or projected work.
+The native bypass links the timers group's wall-time K and adapter.
+
+## Pointer resource replies
+
+An evaluator resource request now supplies its declaration arity, field
+index and sample ordinal to web_viewport_resource. The returned bytes are
+a complete evaluator record. Reuse the reply storage only after ce_drive
+has consumed it. web_viewport_passive accepts node flags and a byte per
+binding. A Prop Id or a nonliteral unlowered binding precludes mounting.
+
+## For bindings
+
+Use `web_viewport_enabled(platforms:,regions:)` as the viewport list bit in
+scope_runtime. Pass the platform predicate for the current plan and the
+ordered flag bytes described above. For example, an Each with no window
+has byte 1, a windowed Each has byte 3. With platforms true, only the
+first enables the list. WebPlan itself contains six handles. The owner
+should compute the bit once on that generation and supply it to bindings.
+No second plan scan is needed in scope_runtime.

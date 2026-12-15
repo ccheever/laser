@@ -2,7 +2,7 @@
 
 This group owns the failure, library entry points and command dispatch
 in the six paths in coverage.csv. The table maps the interface, including planned child owners.
-K owns failure.rs and main.rs. The simulator decoder in lib.rs remains partial.
+K owns the three source rows, including raw simulator input and typed errors.
 The pinned Swift ratchet prevents a rung 3 claim.
 
 | Rust item | K counterpart | Owner |
@@ -19,7 +19,7 @@ The pinned Swift ratchet prevents a rung 3 claim.
 | artifact | at_artifact | K emits the relative path, byte count and SHA-256 revision after a read completion |
 | envelope, envelope_of | at_envelope_of | Command owns the receipt, outcome and ordered fixes until transfer |
 | build_request, test_request, build_request_from, target | at_build_request, at_test_request | K checks host and target before borrowing child build or test job |
-| qualify, SUITE, qualification_outcome | at_qualification_step, at_qualify, at_suite, at_qualification_outcome | K orders cleanup, child, evidence and artifact requests, then publishes findings |
+| qualify, SUITE, qualification_outcome | at_qualification_step, at_qualification_decode, at_qualify, at_suite, at_qualification_outcome | K orders cleanup, child, evidence and artifact requests, then publishes findings |
 | AppTarget, parse_app_target, USAGE, operation, main | at_cli_args, at_parse_app_target, at_operation, at_main, at_cli_read, at_effect_step | Command chooses the first error or child, captures its result and orders output and exit |
 | admit, admit_ios_plan, IosAdmissionRefusal | at_admit_ios_plan, AtIosAdmissionRefusal | Admission group |
 | build, interactive, launch, ledger, ratchets, selection, simulator | at_build, at_select_simulator, at_schedule, at_ledger_of_link_map, at_ratchets_check, at_selection_required_inputs, at_simulator_start | Respective product, device, measurement, symbol and selection groups |
@@ -31,7 +31,7 @@ Join the files listed in `order` in that order. The local driver
 normalizes indentation in scratch and leaves the vendor files intact.
 The group uses the scalar representations in the lead plan directly.
 No shared declarations are duplicated. The data sources are base 006
-text and digest, diag revision, and cli/op JSON, diagnostics, records,
+text, digest, JSON, pull, fields, number and radix, diag revision, and cli/op JSON, diagnostics, records,
 request and envelope. The Unicode table is checked in as K data.
 
 `at_diagnostics` accepts a mode and a typed JSON tuple. See
@@ -63,9 +63,37 @@ means already published, 3 means a mismatched or unsolicited completion
 and 4 means cancellation. The caller releases all borrowed captures
 and windows after publication or abandonment. No job owns a persistent
 OS handle. Child owners still construct products, run device commands
-and provide their results. Rust retains the OS resources, public types,
-serde conversions and output streams. No claim covers arbitrary malformed
-serde diagnostic records or in-process execution of other groups' jobs.
+and provide their results. Rust retains OS resources, public type
+storage and output streams. No credit here covers the child jobs.
+
+Artifact display follows Unix Path component matching. For example,
+removing the root `/a/b` from `/a/./b//c//d/.` leaves `c//d`. A failed
+match preserves the original bytes, then display replaces invalid
+UTF-8. The caller lends a display buffer, 71 bytes for the revision
+and one u64 for the size. Discard both byte windows on 0xffffffff.
+Only a successful call publishes the size.
+
+The simulator accepts raw bytes through `at_qualification_decode`.
+It runs the base 006 JSON reader, orders keys and collapses duplicate
+names before visiting the findings. Schema checks include positional
+records, optional fields, nested consequences, edit and command actions,
+unit variants, integer limits and the first error in traversal order.
+A positive length publishes the canonical document. A negative length
+publishes that many error bytes in magnitude. Zero requests more
+storage. The adapter doubles the windows and retries this pure step.
+Only accepted documents enter the typed mode 52 path.
+
+The ABI for `at_diagnostics_encode` takes a UTF-8 loan and pairs of
+u64 cells. Tags 0 through 5 carry null, Boolean, unsigned and signed
+integers, float bits and exclusive string ends. Arrays and maps (6 and
+7) carry child counts including map keys. Records (8 through 18) use
+declaration order. Class, severity, applicability and action occupy
+19 through 22. The caller lends three u32 cells per open container.
+K writes JSON keys and values. Zero refuses malformed framing and
+0xffffffff requests output growth. `at_diagnostics_unpack` takes a
+completed writer result and publishes the scalar fields and byte spans
+needed to reconstruct Rust values. The Rust projections borrow fields
+and construct public types without calling a serde codec.
 
 The typed failure adapter lends the compiler's raw pass, id and
 message bytes followed by each path and note. The first three u32
@@ -84,8 +112,12 @@ the serialized K envelope directly. Operation 28 requests the selected
 child, 29 writes to handle 1 or 2 and 30 requests process exit. The
 terminal job spends one remaining line on each stderr completion.
 The shim maps child names to their public APIs and performs each primitive.
-The library still uses Rust serde for public typed projections and for
-raw simulator Value and Vec<Diagnostic> decoding. See repro/qualification.lsrk.
+The original plain-label test runs again with the lead's selection
+and stamp providers. Its six plans also have separate Rust reference
+vectors for requests, catalogue bits, theme words, presentation flags,
+stamp answers and refusal rows. The
+joined check uses the shared types and provider files in the parent
+Apple tool checkout without changing them.
 
 ## Reproduction
 
@@ -97,8 +129,15 @@ checker, Node, Python 3 and kmutate. A detached group copy can specify
 `AT_BASE_SNAPSHOTS` to locate the base snapshot directory.
 
 * `./check.sh build` verifies the production library with no Rust tree.
-* `./check.sh replay` also reconstructs all Rust vectors, rejects drift
-  and runs the native three-arm tests.
+* `./check.sh replay` also regenerates the reference vectors, rejects
+  drift and runs the diagnostics three-arm tests. The default command
+  adds the joined label replay and its negative control.
+* `./check.sh integration` runs the other groups' Cargo integration
+  targets in scratch and writes integration.json. Use a separate
+  CARGO_TARGET_DIR if running it concurrently with the main check.
+* `./check.sh baseline` restores the pin, reruns the failing integration
+  targets from integration.json and records baseline.json. Both extra
+  commands propagate a failing test after writing their results.
 * `./check.sh generated` runs the optimized generated comparisons.
 * `./check.sh bench` prints paired nanoseconds, checksums and peak RSS.
 * `./check.sh` runs the correctness checks, including Wasm, mutation,
@@ -114,9 +153,8 @@ signal zero for the kernel permission and existence probes. This keeps
 the tests from signaling unrelated processes. The separate continuation
 tests exercise the original TERM text. No successful live TERM is claimed.
 
-The 1,158 production K lines include one generated data line and exclude
-vendor code. Scaffolding outside the adapter totals 1,772 lines under
-oracle (973 Rust, 451 Python, 335 K tests and 13 JavaScript) and 14
-shell lines. The adapter and probes add 1,132 lines (984 Rust and 148
-Python). The two repro files add 14 K lines. Counts exclude JSONL
-vectors, timings and generated bindings.
+The 1,688 production K lines include one generated data line and exclude
+vendor code. The oracle outside the adapter has 2,736 lines (1,533 Rust,
+751 Python, 439 K test and 13 JavaScript). The adapter and probes
+add 1,558 lines (1,349 Rust and 209 Python). The shell driver has 23 lines.
+Counts exclude JSONL data, timings and generated bindings.

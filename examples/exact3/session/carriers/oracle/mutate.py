@@ -2,9 +2,9 @@
 from pathlib import Path
 import os,subprocess
 from generate import trace_tests
-from run import replay
+from render import wake_tests
 src="\n".join(Path(p).read_text() for p in ("wake.lsrk","channel.lsrk"))
-src+="\n"+replay(Path("oracle/wake.tsv").read_text())+trace_tests(Path("oracle/trace.tsv").read_text())
+src+="\n"+wake_tests(Path("oracle/wake.tsv").read_text())+trace_tests(Path("oracle/trace.tsv").read_text())
 if os.getenv("SES_STARTUP"):
     import shutil
     shutil.copy(os.environ["SES_STARTUP"],"types.lsrk")

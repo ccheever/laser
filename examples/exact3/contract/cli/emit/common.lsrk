@@ -69,6 +69,10 @@ fn cli_emit_extra_name(p: Slice[u8], id: u32) -> bool:
 
 fn cli_emit_valid(p: Slice[u8]) -> bool:
 	facets fuel
+	return cli_emit_valid_mode(p:, editor: false)
+
+fn cli_emit_valid_mode(p: Slice[u8], editor: bool) -> bool:
+	facets fuel
 	if p.len<104: return false
 	let exportCount=p.read_u32_le(92)
 	let extraCount=p.read_u32_le(84)
@@ -98,7 +102,7 @@ fn cli_emit_valid(p: Slice[u8]) -> bool:
 		if base_validate(p.tail(p.read_u32_le(96)+span.offset).take(span.size))!=as_u64(span.size): return false
 	for i in 0..<typeCount:
 		let t=cli_emit_type(p:, i: i)
-		if t.kind>6 or t.name>=strCount: return false
+		if t.kind>8 or (not editor and t.kind>6) or t.name>=strCount: return false
 		if t.start>fieldCount or t.size>fieldCount-t.start: return false
 		if t.elem!=CLI_EMIT_NONE and t.elem>=typeCount: return false
 	for i in 0..<fieldCount:

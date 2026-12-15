@@ -1,3 +1,12 @@
+    let constant=|b:exact_plan::BindingsRow|{
+        let mut value=[0];
+        match k::web_window_literal(plan.code(b.expr),&mut value).unwrap(){
+            1=>Some(Value::Number(f64::from_bits(value[0]))),
+            2=>Some(Value::Bool(value[0]!=0)),
+            3=>Some(Value::str(plan.str(exact_plan::StrId(value[0] as u32)))),
+            _=>None,
+        }
+    };
     let facts=|n:&NodesRow| {
         let mut words=Vec::new();
         for bid in n.bindings.iter(){
@@ -17,9 +26,15 @@
         }
         words
     };
-    let (_,region)=plan.regions_at(Some(id),node.arm).next()?;
-    let arm=region.arms.iter().next()?;
-    let (root,row)=plan.nodes_at(None,Some(arm)).next()?;
+    let mut ids=vec![0;plan.nodes.len().max(plan.regions.len())];
+    let mut out=[0;3];
+    let ok=k::web_window_root(id.0,node.arm.map_or(u32::MAX,|a|a.0),&index.rows,&index.regions,&index.arms,&mut ids,&mut out).unwrap();
+    if ok==0{return None}
+    assert_eq!(ok,1);
+    let region=plan.region(RegionsId(out[0]));
+    let arm=exact_plan::ArmsId(out[1]);
+    let root=out[2] as usize;
+    let row=plan.node(NodesId(out[2]));
     let mut constrained=0;
     let (mut parent,mut outer)=(node.parent,node.arm);
     while parent.is_some()||outer.is_some(){
@@ -32,10 +47,8 @@
             (parent,outer)=(region.parent,region.arm);
         }
     }
-    let topology=[node.node_type as u32,0,plan.nodes_at(Some(id),node.arm).count() as u32,
-        plan.regions_at(Some(id),node.arm).count() as u32,region.kind as u32,region.key.len as u32,
-        region.arms.len as u32,plan.nodes_at(None,Some(arm)).count() as u32,
-        plan.regions_at(None,Some(arm)).count() as u32,row.node_type as u32,constrained];
+    let topology=[node.node_type as u32,0,0,1,region.kind as u32,region.key.len as u32,
+        region.arms.len as u32,1,0,row.node_type as u32,constrained];
     let mut result=[0;3];
     let status=k::web_window_pitch(&topology,&facts(node),&facts(&row),&mut result).unwrap();
     k::observed("pitch");
@@ -56,7 +69,12 @@
         false
     };
     visit(&row,0);
-    descendants(plan,Some(NodesId(root as u32)),row.arm,0,&visit);
+    let mut walk=vec![0;plan.nodes.len()*2];
+    let size=k::web_window_walk(root as u32,arm.0,&index.rows,&index.regions,&index.arms,&mut ids,&mut walk).unwrap();
+    walk.truncate(size.try_into().unwrap());
+    k::observed("walk");
+    let descendants=|f:&dyn Fn(&NodesRow,u32)->bool| walk.chunks_exact(2).any(|v| f(&plan.node(NodesId(v[0])),v[1]));
+    descendants(&visit);
     let mask=k::web_window_descendants(&nodes.into_inner()).unwrap();
     let mut handlers=Vec::new();
     for id in node.handlers.iter(){
@@ -72,11 +90,13 @@
     let fragments=mask&16384!=0;
     let patch_items=mask&32768!=0;
     let (lazy,recycle,item_only_key)=lazy::classify(plan,arm,&row,root,&region,fragments,patch_items,
-        &|p,pa,ar,d,f|descendants(p,pa,ar,d,&|n,dep|f(n,dep)));
+        &|_,_,_,_,f|descendants(f));
+    let items=k::web_window_items(id.0+1,mask as u32,u32::from(margin.is_some()),item_only_key).unwrap();
+    assert_eq!(items.window,id.0+1);
     Some(Window{
         pitch:f64::from_bits(result[0]),port:(result[1]!=0).then(||f64::from_bits(result[1])),
-        measured,document:result[2]&1!=0,pins:mask&64!=0,fragments,patch_items,
-        fragment_children:mask&131072!=0,start:events&2048!=0,end:events&4096!=0,
-        scroll:events&8192!=0,edge_margin:events&262144!=0,margin,lazy,recycle,item_only_key,row_root:root,
+        measured,document:result[2]&1!=0,pins:mask&64!=0,fragments,patch_items:items.patch_items!=0,
+        fragment_children:items.fragment_children!=0,start:events&2048!=0,end:events&4096!=0,
+        scroll:events&8192!=0,edge_margin:events&262144!=0,margin:margin.filter(|_|items.margin!=0),lazy,recycle,item_only_key:items.item_only_key!=0,row_root:root,
     })
 }

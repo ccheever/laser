@@ -11,6 +11,16 @@ use crate::names::{c_field, c_payload};
 use crate::param_passing::{c_param_passing, ParamPassing};
 
 impl<'a> CEmitter<'a> {
+    // @ref LLP 0044.008#commit-empty-descriptors — the slot and
+    // ordinary local paths use exactly the same layout and budget.
+    pub(crate) fn init_arena(&mut self, pad: &str, place: &str, elem: Ty, budget: &str) {
+        let ety = c_ty(elem, self.module);
+        let _ = writeln!(
+            self.c,
+            "{pad}laser_arena_init(&{place}, (LaserLayoutDesc){{ (uint32_t)sizeof({ety}), (uint32_t)_Alignof({ety}), NULL }}, (size_t)({budget}));"
+        );
+    }
+
     // @ref LLP 0035.001#borrowed-rows — a writable slice may be lent
     // read-only. C has distinct struct types even though the element
     // pointer can gain const. Use the already evaluated argument once.
@@ -309,17 +319,25 @@ impl<'a> CEmitter<'a> {
                         dst.0, arena.0, arena.0
                     );
                 }
-                IrStmt::FixedAsSlice { dst, array, .. } => {
+                IrStmt::FixedAsSlice {
+                    dst, array, field, ..
+                } => {
+                    let Some(len) = s.fixed_view_len(&f.locals, &self.module.records) else {
+                        self.unbound = Some("invalid fixed storage projection".into());
+                        continue;
+                    };
                     let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
-                    let len = match f.locals[array.0 as usize].ty {
-                        Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len,
-                        _ => 0,
-                    };
-                    let ptr_expr = if self.is_ptr_param(*array, f) {
-                        format!("l_{}->data", array.0)
+                    let op = if self.is_ptr_param(*array, f) {
+                        "->"
                     } else {
-                        format!("l_{}.data", array.0)
+                        "."
                     };
+                    let mut ptr_expr = format!("l_{}{op}", array.0);
+                    if let (Some(i), Ty::Record(id)) = (field, f.locals[array.0 as usize].ty) {
+                        ptr_expr.push_str(&c_field(self.module.record(id), *i as usize));
+                        ptr_expr.push('.');
+                    }
+                    ptr_expr.push_str("data");
                     let _ = writeln!(self.c, "{pad}l_{} = ({dty}){{ {ptr_expr}, {len}u }};", dst.0);
                 }
                 IrStmt::SliceEqAt {
@@ -465,12 +483,7 @@ impl<'a> CEmitter<'a> {
                     ..
                 } => {
                     let b_s = self.emit_checked_expr(budget_bytes, f, indent);
-                    let ety = c_ty(*elem, self.module);
-                    let _ = writeln!(
-                        self.c,
-                        "{pad}laser_arena_init(&l_{}, (LaserLayoutDesc){{ (uint32_t)sizeof({ety}), (uint32_t)_Alignof({ety}), NULL }}, (size_t)({b_s}));",
-                        dst.0
-                    );
+                    self.init_arena(&pad, &format!("l_{}", dst.0), *elem, &b_s);
                 }
                 IrStmt::ArenaPush {
                     dst, arena, value, ..
@@ -1037,6 +1050,14 @@ impl<'a> CEmitter<'a> {
                                     Some(format!("missing parameter {} of {target_fn}", idx + 1));
                                 return;
                             };
+                            // @ref LLP 0043.019#revised-writeback — a temporary
+                            // address would discard edits to a non-place.
+                            if self.module.closed_calls && *mode == laser_syntax::ParamMode::InOut
+                                && !matches!(a, PureExpr::Local(..))
+                            {
+                                self.unbound = Some(format!("missing edit place for {target_fn}"));
+                                return;
+                            }
                             let passing = c_param_passing(*formal, *mode, &self.module.records);
                             let carg = self.emit_call_arg(a, passing, f, indent);
                             let (val_expr, len_expr) = match passing {

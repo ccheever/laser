@@ -13,3 +13,51 @@ pub fn crypto_digest(sha: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
     return 32
   if sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512: return 0
   return crypto_sha512(prefix: b"", data:, short: sha==CRYPTO_SHA384,edit dst:)
+
+// A digest of more bytes than one slice holds. The state is eight words,
+// which the part with `before` 0 sets. Every part but the last holds whole
+// 128-byte blocks.
+fn crypto_digest_run(sha: u32,edit state: Slice[u64],data: Slice[u8],before: u64,last: bool) -> bool:
+  facets no_gc, fuel
+  if state.len!=8 or (before&127)!=0: return false
+  if sha==CRYPTO_SHA256:
+    var h: FixedArray[u32,8]=fixed_new()
+    let _=crypto_sha256_start(edit h:)
+    if before!=0:
+      for i in 0..<8:
+        h[i]=as_u32(state[i]&0xffffffff)
+    let _=crypto_sha256_part(edit h:,data:,before:,last:)
+    for i in 0..<8:
+      state[i]=as_u64(h[i])
+    return true
+  if sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512: return false
+  var h: FixedArray[u64,8]=fixed_new()
+  let _=crypto_sha512_start(short: sha==CRYPTO_SHA384,edit h:)
+  if before!=0:
+    for i in 0..<8:
+      h[i]=state[i]
+  let _=crypto_sha512_part(edit h:,prefix: b"",data:,before:,last:)
+  for i in 0..<8:
+    state[i]=h[i]
+  return true
+
+@export_abi
+pub fn crypto_digest_part(sha: u32,edit state: Slice[u64],data: Slice[u8],before: u64) -> bool:
+  facets no_gc, fuel
+  if (data.len&127)!=0: return false
+  return crypto_digest_run(sha:,edit state:,data:,before:,last: false)
+
+@export_abi
+pub fn crypto_digest_last(sha: u32,edit state: Slice[u64],data: Slice[u8],before: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var size: u32=64
+  if sha==CRYPTO_SHA256: size=32
+  if sha==CRYPTO_SHA384: size=48
+  if dst.len<size: return 0
+  if not crypto_digest_run(sha:,edit state:,data:,before:,last: true): return 0
+  for i in 0..<size:
+    if sha==CRYPTO_SHA256:
+      dst[i]=as_u8(state[i>>2]>>((as_u32(3)-(i&3))*8))
+    else:
+      dst[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+  return size
