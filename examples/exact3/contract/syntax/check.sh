@@ -36,6 +36,8 @@ python3 -B "$src/oracle/graph.py"
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
+    mkdir records
+    (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
     node "$src/oracle/actions.js" actions.bin | tee actions.log
     K_ACTION_ABI="$here/graph_abi/graph.rs" rustc --edition 2024 -O -L "$here" -l static=graph "$src/oracle/actions.rs" -o actions
     ./actions | tee -a actions.log

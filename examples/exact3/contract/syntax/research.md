@@ -1723,3 +1723,22 @@ new cursor generator passed one million cases on 91ed8193 with
 refusals. Both this generator and omissions.sh are now in the
 cursor check. The Debug comparison observes the parts of the
 partial parse that Rust prints, with no claim on opaque fields.
+
+## Compiler 335a4d45 and shared records
+
+[observed] The pin moved at 19:45 UTC while the tree check ran.
+Merged b6a8643bd7. All 123 isolated readers passed. Constructing
+each record with typed arguments and checking every scalar, including
+the nested fields, passed 123 three-arm checks. Both target builds
+succeeded. The joined graph uses 17 distinct records of the 123.
+Its native and Wasm builds agree on 7,014/11,068 approved sites.
+
+[observed] Repeated the CsFlag import from the original experiment.
+A public sum import is still outside the supported surface, LSR0203.
+Passing Slice[CsMark] to a sibling with an active boolean field
+fails LSR1003. A single CsMark can be imported. The schema therefore
+keeps the existing storage layout and imports all used records. The
+full join also tests every record even when unused by the landed
+groups. The 48 sums and private functions remain local. The new
+private operation arguments cannot accept the typed capturing Rust
+callbacks used by the remaining parser stages.

@@ -141,6 +141,14 @@ def combined():
     assert (graph["approved"],graph["sites"])==(approved,total)
     assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
     graph["replay"]="node oracle/wasm.js graph.wasm"
+    accepted,declared,sums=numbers("records.log",r"(\d+)/(\d+) records accepted (\d+) sums")
+    passed,attempted=numbers("records.log",r"(\d+)/(\d+) passed")
+    records=json.loads(get("records/imports.json"))
+    assert not records["rejected"] and accepted==declared==passed==attempted==len(records["accepted"])
+    assert records["accepted"]==re.findall(r"^pub record (\w+):",get("syntax_fields.lsrk"),re.M)
+    assert set(graph["imports"])<=set(records["accepted"])
+    graph["records"]=dict(command="python3 -B oracle/imports.py",declared=declared,
+                          passed=passed,local_sums=sums)
     roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
     assert roots+refusals+controls==115 and roots and refusals and controls==2
     assert (roots,refusals,controls)==(44,69,2)
