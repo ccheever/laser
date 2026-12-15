@@ -5,3 +5,12 @@ pub fn test_ibx_row_errors() -> bool:
 	if ibx_row(edit cursor: c.as_mut_slice(), rows: 2, params: 2, done: 2, include_row: true, ok: false)!=6: return false
 	if ibx_row(edit cursor: c.as_mut_slice(), rows: 2, params: 2, done: 3, include_row: true, ok: false)!=7: return false
 	return ibx_answer(1,true)==1 and ibx_answer(1,false)==2 and ibx_answer(2,false)==3 and ibx_answer(3,false)==4
+
+@export_abi
+pub fn test_ibx_runtime_bad_input() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 2]=fixed_new()
+	var bad: FixedArray[u64, 1]=fixed_new()
+	if ibx_signature(b"\xff") or ibx_signature(b"src\xc3"): return false
+	if ibx_row(edit cursor: bad.as_mut_slice(), rows: 1, params: 0, done: 0, include_row: false, ok: true)!=0: return false
+	return ibx_row(edit cursor: c.as_mut_slice(), rows: 1, params: 1, done: 1, include_row: true, ok: false)==0

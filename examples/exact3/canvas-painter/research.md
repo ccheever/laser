@@ -15,7 +15,8 @@ shared geometry graph. Update 4 supports flat public floating-point
 records across modules. Builds set -ffp-contract=off and disable Cargo
 release LTO for the direct Rust links. The engine has 1,579 Lean-certified
 sites and 1,007 residual checks, compared with 1,560 and 990 on the
-previous pin. The new area helper retains checked products and additions
+2f0700f0 pin. The totals were identical on 9d7587d8 and 91ed8193.
+The area helper retains checked products and additions
 on the 32-bit halves. The generated C checks those operations before using
 the results. Tests include a zero side, an exact maximum and area overflow.
 The smaller solid entry has six of each. Those counts include the joined
@@ -179,7 +180,10 @@ so cp_row and test_cp_scan_limits now exercise the clamped bounds
 directly, including a canvas of height u32::MAX. The native mutation
 driver counts compiler refusals and checked traps as rejections. The
 fixed negative suite requires an actual failing test. See the audit
-response for the second full campaign.
+response for both subsequent campaigns. The most recent one rejected
+553 of 560 after replaying the 13 initial survivors and one timeout.
+[The ledger](oracle/second-audit-faults.tsv) maps these 14 edits to the
+six new checks, one existing test and seven equivalence explanations.
 
 ## Timing and memory
 
@@ -189,14 +193,14 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-1,413,800 ns for Rust, 1,200,328 ns for K and 1,406,917 ns for control.
-Paired K/Rust ratios range from 0.799 to 0.858 with median 0.836.
-Control/Rust ranges from 0.931 to 1.133. Every checksum agreed. The
-control spread and concurrent builds make speed comparisons unreliable.
+2,021,433 ns for Rust, 1,745,083 ns for K and 2,020,971 ns for control.
+Paired K/Rust ratios range from 0.853 to 0.866 with median 0.863.
+Control/Rust ranges from 0.994 to 1.005. Every checksum agreed. The
+workload isolates one conversion kernel on a shared host.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,192, 2,204 and 2,176 KiB of
+bench executable three more times measured 2,232, 2,220 and 2,184 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.
@@ -221,3 +225,10 @@ in the generated header. This keeps the unused GPU module entry private
 and leaves its vendored K unchanged. The resulting module imports
 nothing. Node invokes the actual translation ABI with five image
 rectangles at exact and one-short credit.
+
+
+Compiler 91ed8193 supplies the missing high product helper. On Linux
+the reduced extent example linked to a 1,232-byte module and the engine
+with all dependency exports linked to a 285,544-byte module. The check
+continues to expose the painter ABI alone. Its 34 solid cases and ten
+engine cases passed on this pin as well.

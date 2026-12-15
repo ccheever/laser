@@ -49,7 +49,7 @@ families = {
     'state_route': ['state_route'],
     'state_fold': ['state_fold'],
     'shorthand_bind': ['shorthand_bind'],
-    'style_values': ['style_values'],
+    'style_values': ['style_values','style_family'],
     'component': ['component'],
     'border': ['border'],
     'state_order': ['state_order'],

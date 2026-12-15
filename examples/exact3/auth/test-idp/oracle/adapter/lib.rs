@@ -140,6 +140,10 @@ impl State {
         if n == -3 {
             panic!("invalid status code slice");
         }
+        if n == -5 {
+            // Rust aborts when a workspace allocation fails.
+            std::alloc::handle_alloc_error(std::alloc::Layout::new::<u8>());
+        }
         data.truncate(usize::try_from(n).unwrap());
         Answer {
             data,

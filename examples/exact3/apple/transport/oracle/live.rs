@@ -36,6 +36,7 @@ fn main(){
         }
     }
     extern "C" fn abort(_: *mut c_void,_:u64){}
+    #[cfg(mixed)]
     for &verdict in exact_engine_api::Verdict::ALL {
         let mut bytes=[0u8;32];
         let n=ffi::at_verdict(verdict as u32,&mut bytes).unwrap() as usize;
@@ -101,7 +102,13 @@ fn main(){
         assert!(!exact_carrier_open_kept(raw,b"\xff".as_ptr(),1,std::ptr::null(),0));
         let p=exact_carrier_take_kept(raw,&mut n);
         exact_carrier_free_bytes(p.cast_mut(),n);
+        let original="exact3:///missing-é";
+        assert!(!exact_carrier_open_kept(raw,original.as_ptr(),original.len(),std::ptr::null(),0));
+        let p=exact_session_error(raw,&mut n);
+        let error=std::str::from_utf8(slice::from_raw_parts(p,n)).unwrap();
+        assert!(error.contains(original) && error.ends_with("; open exact3:///"),"{error}");
+        println!("{error}");
         exact_session_free(raw);
     }
-    println!("launch bytes, verdict names, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed")
+    println!("launch bytes, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed")
 }

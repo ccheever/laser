@@ -82,7 +82,8 @@ path = "lib.rs"
     if n<0 {
         return Err(input_error(0,&path.to_string_lossy(),""));
     }
-    Ok(Path::new(std::ffi::OsStr::from_bytes(&raw(path)[n as usize..])))
+    let end=k::web_records_path_end(raw(path),n as u32,false).unwrap();
+    Ok(Path::new(std::ffi::OsStr::from_bytes(&raw(path)[n as usize..end as usize])))
 }
 ''')
     replace('    if name.extension()', '#[cfg(test)]','''    let keep=|absent|k::web_records_consulted(raw(name),absent).unwrap();

@@ -6,17 +6,15 @@ from bypass import instrument, refusals
 
 def integrate(tree,work,run):
     overlay=work/'adapted'
-    if not overlay.exists():
-        shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.rmtree(overlay,ignore_errors=True)
+    shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     lower=overlay/'contract/lower/src'
-    shutil.rmtree(lower)
-    shutil.copytree(tree/'contract/lower/src',lower)
     install(lower)
     names=instrument(work)
     run('bindings','rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
         'instrumented.rs','-O','-L','.','-l','static=values','-o','libcl_ffi.rlib',rung=3)
-    flags=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib'
-    os.environ.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
+    flags='\x1f'.join(['-L',f'dependency={work}','--extern',f'cl_ffi={work}/libcl_ffi.rlib'])
+    os.environ.update(CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
     results={}
     for package in ['contract-lower','exact-core-eval']:
         trace=work/(package+'.trace')
@@ -51,7 +49,7 @@ def adapter_replay(work,overlay,lower,run,names):
     os.environ.update(CL_VALUES_VECTORS=str(output),CL_VALUES_TRACE=str(trace))
     log=run('adapter_replay','cargo','test','--offline','--locked','-p','contract-lower','--lib',
         'values::values_capture::','--','--test-threads=1',cwd=overlay,rung=3)
-    assert counts(log)['passed']==5
+    assert counts(log)==counts((work/'harvest.log').read_text())
     a=(work/'answers.tsv').read_text().splitlines()
     b=output.read_text().splitlines()
     assert len(a)==len(b)

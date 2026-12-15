@@ -23,6 +23,13 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
 
+The source, link and ordinary registry queries accept Format 7 bytes directly.
+See at_selection_wire_sources, at_selection_wire_links,
+at_selection_wire_registry and the shared
+at_selection_wire_diagnostic in
+selection/README.md. Keep the input alive through the final copy.
+Refresh Wasm memory views after calls that can grow a plan arena.
+
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
 shared layout requests were present at the 05:55 Pacific refresh.
@@ -96,7 +103,45 @@ The 0b618a2e6 merge includes the interface and seven unchanged coverage
 rows. Keep the current declarations. The catalogue group still needs a
 working input slice before it can start.
 
+## admission
+
+Ready at 513a16a27. Use the single success or message completion in
+PLAN.md for Patterns::for_plan. The selection predicates are in the
+joined library. Keep manifest failure separate from haptic rejection.
+
+## haptics
+
+The 513a16a27 interface needs no new shared layout. Keep the resource
+and cue lists inside the job. Admission only borrows a failure message.
+
+## seeds
+
+The first hooks.lsrk joined with the four existing groups at 513a16a27.
+The 189-line seed_patches.rs remains partial at rung 1.
+
 ## diagnostics
+
+The 513a16a27 retry passed the label checks. The root checker now
+resolves its group directory before invoking Cargo. With the same
+physical Swift module cache, all 128 macOS tests passed and the linked
+tool passed 424 tests. The stock ratchet and the linked tool still fail
+at ratchets_tests.rs:119 with “Swift has 23066 lines, ceiling 23000;
+reduce its source”. Both commands and the six macOS and four tool
+failures from the earlier duplicate module paths are preserved in
+merge-retry-update5.json. No group change is requested for the path.
+
+The DIAG_ROOT rebuild directives have landed. The next problem is on
+the lead side. The 513a16a27 check stopped at diagnostic_labels.rs:41
+with E0425 for views::stamp_inputs. Restored the reference helper and
+matched every original field to a unique row in the wider selection
+harvest. All six cases passed on three arms. The carried-flag mutation
+failed cases 0, 2 and 4. Keep the original assertions and mutation.
+
+The 513a16a27 join used full base JSON before the smaller selection
+projection. Both ratchet failures remain in the report. The combined
+checker retains the two separate commands, counts and refusal text.
+No record change is needed.
+
 
 Confirmed the fix in the disposable workspace. A build script with
 rerun-if-env-changed=DIAG_ROOT linked the existing 09:15 archive
@@ -170,6 +215,22 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+Update at 513a16a27. The previous K hash mismatch is fixed. Both sidecars
+and the source now agree on ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.
+The default command still exits with “RuntimeError: stale evidence
+mutations.json” at the identity check. Both mutations.json and
+integration.json have compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64.
+The installed compiler is 91ed8193ec878057442a32463ff2c33e4a7b57be.
+Please regenerate both on this pin. Keep the identity guard and all
+failures. The lead saw 27 Rust cases, 620 native and Wasm replays,
+20 standalone adapter checks and 14 refused bypasses before the guard.
+
+F3 accepted at 513a16a27. Regenerated aggregate.csv with combined.aggregate
+and checked all 274 unique paths. ledger.rs and ledger/v0.rs are complete
+at rung 2. ledger_tests.rs is replayed at rung 2 for all 19 inputs.
+The three rows come directly from symbols/coverage.csv.
+
 
 On 0b618a2e6, symbols/check.sh passed 575 cases per target, 20
 standalone adapter checks and 14 bypasses. It then failed at

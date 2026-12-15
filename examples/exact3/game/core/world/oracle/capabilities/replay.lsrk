@@ -3,6 +3,7 @@
 @export_abi
 pub fn gc_capabilities_replay(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	var text: FixedArray[u8, 128]=fixed_new()
 	var pos: u32=0
 	while pos<data.len:
 		let err=pos+1
@@ -33,4 +34,14 @@ pub fn gc_capabilities_replay(data: Slice[u8]) -> u32:
 				done=true
 		if done!=found: return err
 		if not found and (search.action!=0 or search.slot!=count): return err
+		if not found:
+			let size=as_u32(data[pos])
+			let path=data.tail(pos+1).take(size)
+			pos+=1+size
+			let expected=as_u32(data[pos])
+			pos+=1
+			let dst=text.as_mut_slice()
+			let n=gc_world_capability_missing(name: path, edit dst: dst.take_mut(expected))
+			if n!=expected or not data.eq_at(pos, dst.take(n)): return err
+			pos+=expected
 	return 0

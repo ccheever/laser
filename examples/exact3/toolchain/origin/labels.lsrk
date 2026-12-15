@@ -1,0 +1,10 @@
+@export_abi
+pub fn xtc_origin_marker(kind: u32, version: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind>2 or dst.len<48: return 0
+	var n: u32=0
+	if kind==0: n=xtc_origin_put(edit dst:,off: 0,text: b".trust-active.")
+	else if kind==1: n=xtc_origin_put(edit dst:,off: 0,text: b".trust-prev-targets.")
+	else: n=xtc_origin_put(edit dst:,off: 0,text: b".trust-ts-targets.")
+	let end=xtc_origin_number(edit dst:,off: n,seq: version)
+	return xtc_origin_put(edit dst:,off: end,text: b".txt")

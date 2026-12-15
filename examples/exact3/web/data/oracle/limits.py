@@ -1,11 +1,25 @@
-"""Link the exact-plan artifact from Cargo to the original private diagnostic."""
+"""Link the pinned plan and diagnostic libraries reported by Cargo itself."""
 from pathlib import Path
 import json,os,subprocess
 
+def libraries(work):
+    command=['cargo','build','--locked','--offline','--message-format=json','-p','exact-plan','-p','exact-diag']
+    messages=subprocess.check_output(command,cwd=work/'linked',text=True)
+    paths=set()
+    libs={}
+    for line in messages.splitlines():
+        event=json.loads(line)
+        if event.get('reason')!='compiler-artifact': continue
+        for filename in event['filenames']:
+            file=Path(filename)
+            paths.add(file.parent)
+            if file.suffix=='.rlib':
+                libs[event['target']['name']]=file
+    args=[arg for name in ['exact_plan','exact_diag','serde_json'] for arg in ['--extern',name+'='+str(libs[name])]]
+    return command,args+[arg for path in sorted(paths) for arg in ['-L','dependency='+str(path)]]
+
 def compare(work,rust):
-    debug=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
-    deps=list((debug/'build').rglob('*.rlib'))+list((debug/'deps').glob('*.rlib'))
-    plan=max((p for p in deps if p.name.startswith('libexact_plan-')),key=lambda x:x.stat().st_mtime_ns)
+    command,args=libraries(work)
     source=(rust/'web/src/list_maximum.rs').read_text()
     original=work/'original_limit.rs'
     original.write_text(source[source.index('pub(crate) fn without_carrier('):source.index('pub(crate) fn visit(')])
@@ -13,14 +27,13 @@ def compare(work,rust):
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','api',
         '-L','native='+str(work),'-l','static=webdata',work/'webdata.rs','-o',archive],check=True)
     exe=work/'limit-comparison'
-    paths=sorted({p.parent for p in deps} | {p.parent for p in debug.rglob('*.so')})
-    subprocess.run(['rustc','--edition=2021','oracle/limits.rs','-o',exe,
-        '--extern','api='+str(archive),'--extern','exact_plan='+str(plan),
-        *[arg for path in paths for arg in ['-L','dependency='+str(path)]]],
+    subprocess.run(['rustc','--edition=2021','-O','oracle/limits.rs','-o',exe,
+        '--extern','api='+str(archive),*args],
         env=dict(os.environ,ORIGINAL_LIMIT=str(original)),check=True)
     n=int(subprocess.check_output([exe]))
     assert n==432
-    (work/'limits.json').write_text(json.dumps({'command':'python3 -B oracle/limits.py','matched':n})+'\n')
+    report={'command':'python3 -B oracle/limits.py','artifacts':' '.join(command),'matched':n}
+    (work/'limits.json').write_text(json.dumps(report)+'\n')
     return n
 
 if __name__=='__main__':
