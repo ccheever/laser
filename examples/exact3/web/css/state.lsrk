@@ -1,0 +1,195 @@
+from "text.lsrk" import base_validate, base_compare, base_find
+from "mode.lsrk" import web_modes_pin, web_modes_retained
+
+const WEB_CSS_MARK: Slice[u8]=b"\x1d"
+const WEB_CSS_SLOT: Slice[u8]=b"\x1dS\x1d"
+
+@export_abi
+pub fn web_css_share(enabled, split, region: bool) -> bool:
+	return enabled and not (split and region)
+
+// Binding facts are ID in bits 0..15, Style, keep, pointer, link, literal.
+// A dropped style may still protect its longhand against folding.
+@export_abi
+pub fn web_css_site(rows: Slice[u32], changing, window, tuples: u32, edit dynamic: Slice[u8]) -> i64:
+	facets fuel
+	if dynamic.len<256: return -1
+	for i in 0..<256:
+		dynamic[i]=0
+	var live=false
+	var blocked=false
+	for i in 0..<rows.len:
+		let row=rows[i]
+		let id=row&65535
+		let kind=(row>>16)&1
+		if kind==0 or web_modes_pin(kind:, id:): continue
+		let special=(row&0xc0000)!=0
+		let expr=(row&0x100000)==0
+		if id<256 and (special or expr): dynamic[id]=1
+		if (row&0x20000)==0: continue
+		if special: blocked=true
+		if expr: live=true
+	if blocked: return 0
+	if not live: return 1
+	if tuples>1 or web_modes_retained(changing:, enabled: window): return 0
+	return 2
+
+// Private words: enabled, finalized, document, entry count, byte count.
+// Each entry holds byte start, length, uses, documents, last document,
+// and rank plus one. Only the census holding this sheet can lend it.
+fn web_css_header(s: Slice[u32]) -> bool:
+	return s.len>=5 and s[0]<=1 and s[1]<=1 and s[3]<=(s.len-5)/6
+
+fn web_css_valid(s: Slice[u32], data: Slice[u8]) -> bool:
+	facets fuel
+	if not web_css_header(s) or s[4]>data.len: return false
+	var end: u32=0
+	for i in 0..<s[3]:
+		let r=5+i*6
+		if s[r]!=end or s[r+1]>s[4]-end: return false
+		if s[r+2]<s[r+3] or s[r+4]>s[2] or s[r+5]>s[3]: return false
+		end+=s[r+1]
+	return end==s[4]
+
+@export_abi
+pub fn web_css_enabled(s: Slice[u32]) -> bool:
+	return web_css_header(s) and s[0]!=0
+
+// Blocker bits in Rust order: development, fragment, embed, grouped,
+// split routes, edit-only, paint. The string pool needs no boundaries
+// because the reserved marker is a single byte.
+@export_abi
+pub fn web_css_init(blockers: u32, strings: Slice[u8], edit s: Slice[u32]) -> i64:
+	facets fuel
+	if s.len<5: return -1
+	if base_validate(strings)!=as_u64(strings.len): return -2
+	for i in 0..<5:
+		s[i]=0
+	if blockers==0 and base_find(s: strings, needle: WEB_CSS_MARK, start: 0)<0: s[0]=1
+	return 0
+
+@export_abi
+pub fn web_css_next(edit s: Slice[u32]) -> bool:
+	if not web_css_header(s) or s[2]==0xffffffff: return false
+	s[2]+=1
+	return true
+
+@export_abi
+pub fn web_css_apply(edit s: Slice[u32], blockers: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_header(s): return -3
+	if blockers!=0: s[0]=0
+	if s[0]==0: return 0
+	return web_css_put(edit dst:, pos: 0, s: WEB_CSS_SLOT)
+
+fn web_css_charge(edit s: Slice[u32], r, count: u32) -> bool:
+	if count>0xffffffff-s[r+2]: return false
+	let doc=s[2]
+	if s[r+4]!=doc:
+		if s[r+3]==0xffffffff: return false
+		s[r+3]+=1
+		s[r+4]=doc
+	s[r+2]+=count
+	return true
+
+@export_abi
+pub fn web_css_snapshot(s: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if not web_css_header(s): return -3
+	if s[0]==0 or s[1]!=0: return 0
+	if dst.len<s[3]: return -1
+	for i in 0..<s[3]:
+		dst[i]=s[7+i*6]
+	return as_i64(s[3])
+
+@export_abi
+pub fn web_css_diff(s, prev: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if not web_css_header(s): return -3
+	if s[0]==0 or s[1]!=0: return 0
+	var n: u32=0
+	for i in 0..<s[3]:
+		var before: u32=0
+		if i<prev.len: before=prev[i]
+		let uses=s[7+i*6]
+		if uses>before:
+			if dst.len-n<2: return -1
+			dst[n]=i
+			dst[n+1]=uses-before
+			n+=2
+	return as_i64(n)
+
+@export_abi
+pub fn web_css_replay(edit s: Slice[u32], deltas: Slice[u32]) -> bool:
+	facets fuel
+	if not web_css_header(s) or deltas.len%2!=0: return false
+	if s[0]==0 or s[1]!=0: return true
+	// Repeated IDs are legal. Preflight their cumulative charge.
+	for i in 0..<deltas.len/2:
+		let id=deltas[2*i]
+		if id>=s[3]: continue
+		let r=5+id*6
+		var room=0xffffffff-s[r+2]
+		if s[r+4]!=s[2] and s[r+3]==0xffffffff: return false
+		for j in 0..<i+1:
+			if deltas[2*j]!=id: continue
+			let n=deltas[2*j+1]
+			if n>room: return false
+			room-=n
+	for i in 0..<deltas.len/2:
+		let id=deltas[2*i]
+		if id<s[3]:
+			let _=web_css_charge(edit s:, r: 5+6*id, count: deltas[2*i+1])
+	return true
+
+fn web_css_before(s: Slice[u32], data: Slice[u8], a, b: u32) -> bool:
+	facets fuel
+	let x=as_u64(s[a+2]-s[a+3])*as_u64(s[a+1])
+	let y=as_u64(s[b+2]-s[b+3])*as_u64(s[b+1])
+	if x!=y: return x>y
+	return base_compare(a: data.tail(s[a]).take(s[a+1]), b: data.tail(s[b]).take(s[b+1]))<0
+
+fn web_css_name_len(rank: u32) -> u32:
+	facets fuel
+	var v=rank
+	var n: u32=2
+	while v>=36:
+		v=v/36
+		n+=1
+	return n
+
+// Subtract common costs before multiplying. This also avoids overflowing
+// the sum of two large positive costs.
+fn web_css_saves(uses, docs, size, width, extra: u32) -> bool:
+	if uses<=docs: return false
+	let saved=as_u64(uses-docs)*as_u64(size)
+	let overhead=as_u64(docs)*as_u64(4+width)+as_u64(uses)*as_u64(width)+as_u64(extra)
+	return overhead<saved
+
+@export_abi
+pub fn web_css_finalize(edit s: Slice[u32], data: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_valid(s:, data:): return -3
+	if s[0]==0:
+		s[1]=1
+		return 0
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<s[3]:
+		let r=5+6*i
+		if s[r+2]<=s[r+3]: continue
+		var at=order.len
+		if not order.push(r): return -1
+		while at>0:
+			let prev=order.at(at-1)
+			if not web_css_before(s:, data:, a: r, b: prev): break
+			order[at]=prev
+			at-=1
+		order[at]=r
+	var rank: u32=0
+	for i in 0..<order.len:
+		let r=order.at(i)
+		if web_css_saves(uses: s[r+2], docs: s[r+3], size: s[r+1], width: web_css_name_len(rank), extra: 0):
+			rank+=1
+			s[r+5]=rank
+	s[1]=1
+	return as_i64(rank)

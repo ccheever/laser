@@ -3,6 +3,32 @@
 Experimental interface for the Exact3 pin in [PORTING.md](../PORTING.md).
 See [coverage.csv](coverage.csv) for implementation status. Shipping callers still use Rust.
 
+## Size limits and partial coverage
+
+**markdown/src/lib.rs is partial at rung 3.** K handles dispatch but
+the Rust host lends a single contiguous region and chooses the retry
+size. Each K slice has a u32 element count. The workspace can hold at
+most 4,294,967,295 words, including all intermediate and result bytes.
+The host can run out of memory earlier. An input field of 4 GiB or
+more cannot be passed. Exhausting these limits can panic in the adapter
+where the stock Rust implementation answers.
+
+For a dense parse of n UTF-8 bytes with L line feeds and A argument
+bytes, K requests at least `4096 + 51*n + 16*L + A` words. This admits
+at most 84,214,964 bytes with no line feeds or 64,103,928 bytes of line
+feeds, before configuration and output. Dense segments use 13 in place
+of 51. These are bounds on the initial loan. Output expansion and
+configuration can reduce the usable size.
+
+[stream.lsrk](stream.lsrk) handles unconfigured plain and plain-range
+requests above 16,384 bytes that need parsing. It keeps complete blocks
+or resolved parts of a multiline paragraph, reuses the parser columns
+and accumulates just the requested output. The dense bound applies to
+one window. A long unresolved block can still force a document-sized
+window, for example an unclosed fenced block. Configured plain, style,
+pieces, editing and selection still use document-wide tables. The
+successful large plain comparisons do not cover those cases.
+
 ## Interface and ownership
 
 A synchronous call borrows UTF-8 bytes and UTF-16 selection endpoints.
@@ -26,7 +52,7 @@ jobs or references into an earlier request.
 | Atom | md_recognize owns source range, kind index, source, href and default or resolved label |
 | Provider {YouTube, X, Instagram, TikTok}, name, Embed, embed, video | md_embed owns provider name, id, original URL, frame and poster. md_video returns an extension predicate |
 | Segment {Text, Image, Video, Embed, Table, Fence, Widget}, segments, segments_with_fences | md_segments owns text, caption, target, embed fields, cell rows, language or widget kind, body and closed flag. Split flag selects ordinary fences |
-| plain, plain_with, plain_range | md_plain owns the clipped text with substituted labels |
+| plain, plain_with, plain_range | md_plain owns the clipped text with substituted labels. md_plain_stream reuses K tables for unconfigured ranges |
 | Role {Ink, Code, Link, Marker, Quote}, Piece, AtomPiece, pieces, pieces_with, spoken | md_pieces owns text, scale, weight, italic, mono, strike, href, role, optional source range, indent, hang, optional atom metadata and spoken concatenation |
 | ReplyRun, reply_runs | md_reply owns optional inert text, strong and code rows |
 | Selection, selection | md_selection owns common formats, mixed bit, link and unavailable commands |
@@ -42,7 +68,13 @@ crosses the production interface. Rust under oracle is test scaffolding only.
 Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR set by the caller. Set RUST_TREE to the pinned
 Exact3 workspace for the differential, integration and timing runs.
-The toolchain also includes clang, Cargo, rustc, Python 3 and Node.
+The toolchain also includes clang, Cargo, rustc, Python 3, Node and
+wasm-ld. For macOS use an ld64.lld that reads the selected SDK stubs.
+The third auditor found LLD 21 incompatible with MacOSX27.2. Both
+linkers are LLD 22.1.8 on the lane host. The gate runs the full
+256 MB stock comparison in one process with the adapter. Allow ample
+memory for Rust's analysis tables (about 33 GB peak RSS in a local
+paired run).
 Supply a populated Cargo cache including the locked ibex3 git dependency.
 No network access is needed.
 
@@ -172,6 +204,8 @@ Wasm build and compares the stored vectors and private guard tests.
 [Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
 [Second sweep](oracle/mutation-counts-2.tsv) records seed 5 with 24 edits
 for entry, base and inline, and up to ten elsewhere.
+[Third sweep](oracle/mutation-counts-3.tsv) uses seed 6 and samples
+32 changes in stream, 12 in entry and up to six in each other file.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains
@@ -184,7 +218,7 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 3,434 lines (3,412 under oracle
+The oracle and check harness occupy 3,647 lines (3,625 under oracle
 excluding adapter and data, plus 22 in check.sh). The adapter occupies
 826 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the

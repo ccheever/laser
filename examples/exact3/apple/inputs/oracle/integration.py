@@ -8,7 +8,7 @@ from pathlib import Path
 import os, re, sys, tempfile
 from adapter.install import install
 from linked import libraries
-from worker_link import compile_worker
+from worker_link import compile_worker, counted_library, observer
 
 def extern(libs, names):
     result=[]
@@ -46,6 +46,8 @@ def check_calls(pkg,tests,hits):
         required=set(Path('oracle/required-calls').read_text().split())
         seen={fn for names in hits.values() for fn in names}
         assert not required-seen,sorted(required-seen)
+        url='worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme'
+        assert 'ai_location' in hits[url],hits[url]
     else:
         assert direct,'no dependent test called the input library'
     return len(direct)
@@ -86,6 +88,8 @@ def integrated(run,tree,root):
             worker=compile_worker(run,tree,root,flags,libs)
             both=[('exact_engine_worker='+worker if str(v).startswith('exact_engine_worker=') else v)
                   for v in command]
+            counted_library(root,run)
+            both[both.index('static=fixture')]='static=observed'
             both[-1]=root/'worker_input_tests'
             run(*both)
             with tempfile.TemporaryDirectory(dir=root) as ops:
@@ -96,8 +100,9 @@ def integrated(run,tree,root):
                 finally:
                     del env['EW_CALLS']
                     env['INPUTS_CALL_LOG']=log.name
-                opcodes=sorted(int(p.name) for p in Path(ops).iterdir())
-            assert opcodes and sorted(combined.pop('tests'))==sorted(mixed[pkg]['tests'])
+                opcodes=observer().read(root,Path(ops).name)
+            assert {0,18,37,38,40}<=set(opcodes),opcodes
+            assert sorted(combined.pop('tests'))==sorted(mixed[pkg]['tests'])
             assert combined['passed']==mixed[pkg]['passed'] and combined['ignored']==mixed[pkg]['ignored']
             library=root/'libexact_apple_inputs.rlib'
             run(*args,'--crate-type=rlib','-o',library)
@@ -126,5 +131,64 @@ def integrated(run,tree,root):
         count=check_calls(pkg,a,hits[pkg])
         print(pkg,stock[pkg],count,'test threads called K',flush=True)
         assert stock[pkg]==mixed[pkg] and hits[pkg],(stock,mixed,hits)
-    return dict(stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
+    extras=['--features','clipboard-writer,worker-haptics']
+    reference=totals(run('cargo','test','--offline','--locked','-p',inputs,*extras,cwd=tree))
+    flags,libs=libraries(run,tree,inputs,*extras)
+    binary=root/'feature_tests'
+    run('rustc','--test','--edition=2021','--crate-name','exact_apple_inputs',
+        '--cfg','feature="captured-carrier"','--cfg','feature="clipboard-writer"',
+        '--cfg','feature="worker-haptics"',*flags,'-L',root,'-l','static=inputs',
+        '-l','static=fixture',*extern(libs,direct+' '+dev+mac),src/'lib.rs','-o',binary)
+    with tempfile.TemporaryDirectory(dir=root) as logs:
+        env['INPUTS_CALL_LOG']=logs
+        try:
+            feature=totals(run(binary,cwd=tree/'apple/inputs'))
+        finally:
+            del env['INPUTS_CALL_LOG']
+        # cargo also runs the standalone, ignored instruction counter on macOS.
+        expected=[t for t in reference.pop('tests') if t!=('scroll_window_cost','ignored')]
+        actual=feature.pop('tests')
+        assert sorted(expected)==sorted(actual),(expected,actual)
+        feature['direct']=check_calls(inputs,actual,calls(logs))
+    print('feature unit tests',feature,flush=True)
+    producer=producer_traces(run,tree,root)
+    return dict(producer=producer,features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
                 with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')
+
+def producer_traces(run,tree,root):
+    from adapter.install import replace
+    path=root/'commands.rs'
+    path.write_bytes(Path('oracle/commands.rs').read_bytes())
+    functions=[]
+    for mixed in (False,True):
+        args=[]
+        for name in ('commands','haptics'):
+            text=(tree/'apple/inputs'/('worker_'+name+'.rs')).read_text()
+            if mixed:
+                inc=Path('oracle/adapter/worker_'+name+'.inc')
+                for fragment in inc.read_text().split('// @')[1:]:
+                    fn,body=fragment.split('\n',1)
+                    functions.append(fn)
+                    default='false' if fn.startswith('publish_') else '()'
+                    skip='if std::env::var("INPUTS_SKIP").as_deref()==Ok("'+fn+'") {return '+default+';}'
+                    text=replace(text,fn,skip+'\n'+body)
+            (root/(name+'.inc')).write_text(text)
+        if mixed: args=['--cfg','mixed','-L',root,'-lstatic=inputs']
+        exe=root/('commands_k' if mixed else 'commands_stock')
+        run('rustc','--edition=2021','--cfg','exact_mac_modules','--cfg','exact_core_product',
+            '--cfg','exact_host_appkit','--cfg','feature="worker-haptics"','--cfg','feature="clipboard-writer"',
+            *args,path,'-o',exe)
+        trace=run(exe).splitlines()
+        if not mixed:
+            reference=trace
+        else:
+            assert len(reference)==len(trace)>0
+            for before,after in zip(reference,trace): assert before==after,(before,after)
+    for fn in functions:
+        os.environ['INPUTS_SKIP']=fn
+        try:
+            assert run(exe).splitlines()!=reference,fn
+        finally:
+            del os.environ['INPUTS_SKIP']
+    return dict(traces=len(reference),bypass_detected=functions)

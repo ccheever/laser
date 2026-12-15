@@ -232,3 +232,39 @@ pinned to the scratch overlay of this Rust revision.
 
 A single sample of 100,000 dashed-path validations took 14,042,721 ns in
 Rust and 11,202,119 ns in K. The process peaks were 11,896 and 11,920 KiB.
+
+## Audit F1–F4 and compiler update 5
+
+The size-only integration test passed when all four coordinates of
+a line were zeroed. The new verifier, given that witness alone, refused
+the run with UNDETECTED BYPASS. The reference geometry for the new
+input was Move(1.25, -2.5) then Line(37.0, 8.75). The comparison passed
+on the original overlay and failed by name with exit 101 when the
+line conversion returned zero. All 23 skips had named failures. The
+original tests caught 19. The four supplemental witnesses cover the
+line, runtime decoder and two template entries. The earlier trace-only
+claim for the shape conversion was too strong.
+
+The segment guard now runs on actual Rust encoding results for
+65,534 through 65,537 segments. Three more mutations required tests
+of a bad verb, invalid label bytes and the final u32 size boundary.
+The last case uses the writer's actual size check with a synthetic
+counter. There was no 4 GiB allocation. Repeating the sample rejected
+all 12 encoder mutations. The new region diagnostic vectors cover
+five argument tests and three folding budget cases. The tests reuse
+the compiler and the original operand descriptions. Engine and style
+snapshots remain outside this K graph.
+
+The SVG subset is from 49a000de2 and supplies the trigonometry used
+by arc conversion. The platform math comparison found a maximum of
+one ULP with no class mismatches. Compiler update 5 approved 4,760
+of 5,647 sites on both widths. The other checks run at runtime.
+All 269 tests passed on the native arms and Wasm with 2,873 vectors.
+The 51 named mutations each produced an actual failed test.
+The repeated workspace comparison uses independent files and verifies
+old bytes before reuse. The dev libraries and release artifacts still
+come from Cargo messages.
+
+For 100,000 dashed-path checks, Rust took 21,239,765 ns and K took
+11,156,226 ns. Peak process RSS was 11,952 KiB for Rust and 11,816
+KiB for K. This is a single shared-host sample.

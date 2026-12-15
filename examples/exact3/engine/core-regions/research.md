@@ -11,7 +11,7 @@ BRIEF.md restricts this lane to one author and local commands. Astra 6.3,
 Fable and Neon seats remain open. No adoption decision.
 
 The following sections record the first pass chronologically. For the
-current result see [the independent audit](#independent-audit-and-compiler-update-3) and the
+current result see [update 5](#compiler-update-5) and the
 [coverage inventory](coverage.csv).
 
 ## Address round trip
@@ -789,3 +789,208 @@ distinct exports in total. The separate app-modules harness reached
 with status 101 for all 70 individually skipped exports. Each bypass
 marker was present and the corresponding completion marker was absent.
 See [evidence](evidence.json) and the [function inventory](functions.csv).
+
+## Second audit and compiler update 4
+
+[observed] The Linux audit at 3b547634 confirmed the earlier six
+coverage rows on 2f0700f0. It reported VERIFIED WITH GAPS and closed
+the nine first-round findings. [The response](AUDIT-RESPONSE.md)
+records the new G1–G6 results. The first revision used integration base
+74a884c05, compiler 9d7587d8 and the unchanged Exact3 fa6a2bcc pin.
+
+### Correctness and residual checks
+
+[observed] The original K failed the new release sequence and maximum
+region case at 91322c7d1. Each isolated run reported one failure.
+Counters now wrap under the release profile and the adapter preserves
+both checked panic sites in debug. A zero count after wrapping can
+still be found past colliding keys. The direct maximum region case
+distinguishes u32::MAX from an absent frame. The new cursor test also
+disproved the conjecture that M13 was equivalent. An invalid externally
+resumed record with n equal to size plus one can reach this guard.
+The unmodified routine rejected it and the changed one advanced.
+
+[observed] Replacing the component fixed point with a worklist removed
+the repeated whole-table scans. K uses head indices for active, waiting
+and visited entries. A definition opens once. It releases just the
+paths that waited for its own outlet. Hash chains distinguish paths
+with different target definitions, including cycles. Work still depends
+on the number of distinct reachable pairs and the fan-out at a fill.
+The measurements below do not prove linear worst-case time on every
+possible graph.
+
+[observed] The update made local arenas available on both targets.
+K now constructs type and field tables for the existing js/value
+builder. This removed the Rust validation boundary of mounted.rs.
+The first Wasm run with the depth case reported
+`Error: laser_test_cr_shapes_depth`. A direct export call returned
+status zero and byte one in the new memory buffer, while the old
+JavaScript view had length zero. Reacquiring the result view after
+the call fixed the runner. No assertion was dropped.
+
+[observed] On the previous implementation Lean approved 961 sites
+and retained 892 checks. The new unit has more operations, including
+mutable arena accesses, hash buckets, graph edges, height memoization
+and the new checked versus wrapping paths. Native and Wasm use the
+same K program. The compiled ABI still converts slice lengths to u32
+before entry. No result is claimed for an unrepresentable projection.
+A separate absent value fixes the maximum region ambiguity in cr_cut.
+The compiler still checks the slice length before entering K, even
+when the return type is u64.
+
+### Paired release measurements
+
+[observed] [Raw component samples](oracle/chains-update4.csv) cover
+eight synthetic graphs. Each measurement includes allocation. The
+projected column starts from flat inputs. The K column also constructs
+the six projections from the Plan and converts the result to Rust
+ComponentScope values. Shipping Rust is the unmodified component_scopes.
+The check compared every output row on every iteration. Closed cycles
+were compared for correctness separately. All graph timings are in ms.
+
+| Definitions | Depth | Rust | Projected K | K including projection | Median paired K / Rust | Middle half |
+|---:|---:|---:|---:|---:|---:|---:|
+| 250 | 250 | 0.0223 | 0.0044 | 0.0059 | 0.260 | 0.250–0.273 |
+| 500 | 500 | 0.0502 | 0.0092 | 0.0118 | 0.236 | 0.231–0.249 |
+| 1,000 | 1,000 | 0.1015 | 0.0189 | 0.0251 | 0.244 | 0.239–0.249 |
+| 2,000 | 2,000 | 0.2168 | 0.0385 | 0.0486 | 0.221 | 0.217–0.230 |
+| 64 | 16 | 0.0040 | 0.0011 | 0.0017 | 0.402 | 0.361–0.425 |
+| 2,000 | 16 | 0.2234 | 0.0390 | 0.0480 | 0.215 | 0.208–0.225 |
+| 8,000 | 16 | 1.0028 | 0.1498 | 0.1841 | 0.184 | 0.179–0.188 |
+| 32,000 | 16 | 4.3440 | 0.6553 | 0.8146 | 0.186 | 0.182–0.225 |
+
+[observed] Both K columns won all 15 measured pairs after two warmups
+at each size. The order alternates. For each n the graph includes n
+definitions, 2n arms, n callers, n use frames and n slots. Projection
+requires 9n u32 words. The output takes n words, work 5n and caller
+links n. Pending pairs occupy up to n three-word records on these
+inputs. A deferred step adds one visited and one waiting record. These
+are logical storage costs and exclude allocator slack and foreign plan
+and result storage. Rust uses per-arm and per-definition lists and an
+ordered set of visited pairs. Peak resident memory was not measured.
+
+[observed] The [address samples](oracle/address-update4.csv) still
+favor Rust. For 100,000 round trips the medians were 2.589 ms shipping,
+3.983 ms UTF-8 checking Rust and 30.154 ms K. The median paired ratios
+were 11.801 (middle half 11.634–15.172) and 7.559 (7.516–8.098).
+The noise control ratio was 1.000 (0.998–1.005). The output reservation
+is 47 bytes for every arm and K also uses 20 decimal scratch bytes.
+All checksums matched. K lost all 15 address pairs. Keep shipping Rust.
+Synthetic scope results cannot establish parity for full application
+rendering or compensate for a different primary workload.
+
+### Language and integration
+
+[observed] A local arena let the worklist use one record per path and
+one-based links. There is no fixed graph-size guess in the K source.
+The tradeoff is that each insertion can fail. In the first replay,
+forcing failure at the resumption push in components.lsrk line 54 made
+the original and a mutant that always refused agree. The replay printed
+`FAILED ('components.lsrk', 54, 7) ('deny', {'ok': True`. The successful
+resume case distinguishes that mutant. The replay still injects failures
+for mutations that discard the failure signal. This exercises the
+control flow without a host allocation large enough to exhaust memory.
+
+[observed] The spelling `as_u64(data.len)` compiles but cannot recover
+a length already rejected by the native binding. This is the practical
+case for [target-sized integers](../../../../llp/0041.004-target-sized-integers.rfc.md).
+The change would need to include slice lengths, indexing and the ABI.
+The existing [scoped calls proposal](scoped-calls.rfc.md) concerns a
+different problem. Local arenas hold path records and value shapes.
+They cannot currently keep the caller's live evaluator, instance writer
+or compiled frame through a nested call. The three negative ownership
+probes still diagnose LSR1002, LSR1003 and LSR1001 respectively.
+
+## Compiler update 5
+
+[observed] The archive at 29755b76a reached all three Rust suites,
+the adapter comparison and the fault challenges. The shared compiler
+changed while the suites ran. Before publishing, the driver stopped
+with `AssertionError: Compiler changed during run`. The update 4
+timings above were taken before the change. No end-to-end evidence
+from the interrupted run is used here.
+
+[observed] After merging 0b618a2e6 the standalone byte check reported
+`AssertionError: ../core-eval/wire.lsrk`. Using that entire upstream
+file restored byte identity. The newly changed helpers are outside
+the selected declarations. The joined implementation hash stayed
+the same. For the rerun I made private copies of compiler 91ed8193
+and the rebuilt Lean checker and retained the shared lane cache.
+The compiler and checker SHA-256 values at launch were
+`1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16`
+and `adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2`.
+
+[observed] All three ownership probes reproduced their earlier
+diagnostics. An array in a private record can contain local state.
+It cannot provide the shared live owner needed for the evaluator,
+instance service or compiled callbacks. A new generated binding for
+the length probe still narrows before entry. The compiler now rejects
+a u64 slice index, so merely widening arithmetic in K also cannot
+remove G5.
+
+### New paired measurements
+
+[observed] [Component samples](oracle/chains-91ed8193.csv) use the
+same graph generators, projections and storage as the update 4 table.
+The benchmark ran in its own target directory while the full check was
+replaying mutations on this shared host. Values are median ms and the
+middle half of paired ratios. No observations were discarded.
+
+| Definitions | Depth | Rust | Projected K | K including projection | Median paired K / Rust | Middle half | K wins |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 250 | 250 | 0.0222 | 0.0043 | 0.0059 | 0.266 | 0.252–0.274 | 15/15 |
+| 500 | 500 | 0.0514 | 0.0093 | 0.0126 | 0.239 | 0.231–0.251 | 15/15 |
+| 1,000 | 1,000 | 0.1011 | 0.0186 | 0.0238 | 0.237 | 0.222–0.243 | 15/15 |
+| 2,000 | 2,000 | 0.2624 | 0.0391 | 0.0511 | 0.190 | 0.075–0.230 | 15/15 |
+| 64 | 16 | 0.0033 | 0.0010 | 0.0013 | 0.381 | 0.362–0.423 | 15/15 |
+| 2,000 | 16 | 0.8150 | 0.0395 | 0.0580 | 0.088 | 0.057–0.213 | 14/15 |
+| 8,000 | 16 | 1.0125 | 0.1534 | 0.1887 | 0.187 | 0.183–0.191 | 15/15 |
+| 32,000 | 16 | 4.3450 | 0.6420 | 0.7753 | 0.179 | 0.172–0.249 | 15/15 |
+
+[observed] At 2,000 definitions and depth 16, Rust ranged from 0.238
+to 3.310 ms and K including projection from 0.046 to 0.782 ms. K lost
+round 11. That median ratio is especially sensitive to machine load.
+The preprojected call won all 120 pairs. All rows matched the reference.
+
+[observed] [Address samples](oracle/address-91ed8193.csv) again gave
+15 losses in 15 pairs. Median times were 2.641 ms for shipping Rust,
+4.046 ms for validating Rust and 33.041 ms for K. Median paired ratios
+were 12.119 (middle half 10.379–14.068) and 7.901 (6.515–9.353).
+The noise ratio was 0.999 (0.958–1.000). All checksums were 8,100,000.
+The per-call storage is unchanged. The graph improvement does not
+justify adoption given the address regression, the unmeasured end-to-end
+cost and the ownership and size limits.
+
+### Verification on the new pin
+
+[observed] From outside a new scoped archive of 0046aa61c on macOS
+arm64, the full check and then the K-only check with RUST_TREE unset
+left all 261 entries unchanged. The archive contains the crate, its
+upstream sources and the published base snapshots. The comparison
+covered file contents, modes, timestamps and symlink targets. The
+executable hashes matched the shared tools again at completion.
+The [evidence](evidence.json) records Rust 1.100.1 and fa6a2bcc.
+This rerun did not include Linux.
+
+[observed] All 104 tests passed on native O3, ASan/UBSan, Pilot and
+Wasm. The 56 generated cases have 1,044 comparisons. Another 48 tests
+inspect private state and failures. All 101 directed mutations failed.
+The cumulative replay rejected 123 observations across 134 possible
+token positions. The four sample files and survivor ledger matched
+their recorded hashes. Lean approved 988 sites and kept 916 checks.
+On this same joined source update 4 approved 987 and kept 917. The
+additional proof leaves the total at 1,904 sites. The native archive
+was 83,936 bytes and the Wasm test module 213,184 bytes. The largest
+local array in the joined test source held 3,072 bytes.
+
+[observed] Ten comparisons ran two million times each. The typed
+argument comparison ran 1,743,189 times. The five release counting
+sequences and 16 graph cases matched. The unchanged regions, products
+and plan library suites passed 3, 21 and 195 cases and reached 4, 48
+and 63 exports respectively, or 64 distinct exports. The app-modules
+harness reached 55 exports and reproduced all 163,748 vector bytes.
+Across all stages, each of 71 bypasses caused an exit of 101, with
+no completion marker for that call. The three successful default
+returns also caused assertion failures. After the five caps explained
+in the [response](AUDIT-RESPONSE.md), [functions.csv](functions.csv)
+records 59 functions at rung 3, 25 at rung 2 and one at rung 1.

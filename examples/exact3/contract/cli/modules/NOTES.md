@@ -13,3 +13,10 @@ lead's compiler wrapper with this group's static library and Rust
 binding. For an aggregate adapter build, include the three exports in
 the combined binding before running oracle/adapter/install.py in the
 scratch root. It preserves the inline tests.
+
+Only the isolated suite sets CLI_MODULE_TRACE. Its generated binding
+counts K answers and install.py checks the calling thread's count on
+return. Leave this variable unset for an ordinary combined binding.
+Object sorting borrows temporary space between the payload cursor and
+the private directory. As with other status 2 replies, retry using
+larger loans and the same original input.

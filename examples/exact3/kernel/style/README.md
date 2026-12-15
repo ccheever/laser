@@ -770,3 +770,9 @@ grammars. [The ABI](properties_text/NOTES.md) describes
 ownership of opaque payloads, packing and rejection. The
 [ledger](properties_text/coverage.csv) separates these decisions
 from borrowed typed storage, inheritance and publication.
+
+The [lengths group](lengths/README.md) covers metrics, relative
+units, scales, theme lookups and typeface parsing. Its
+[interface](lengths/NOTES.md) explains callback order and wire
+progress on refusal. See [the ledger](lengths/coverage.csv) for
+the Rust owners of typed payloads, thread state and callbacks.

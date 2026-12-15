@@ -35,8 +35,12 @@ bodies with the original typed lookup and value readers. A constructor
 in the scratch plan crate instantiates typed rows and a string pool
 from the decoder's words and bytes.
 
-The plan aggregate at 3b5476346 marked launch_set.rs untouched.
-The loader therefore has a local implementation of the part it uses.
+The plan aggregate at 74a884c05 marked launch_set.rs untouched.
+The loader implemented the rows it uses on the decoded table loans.
+The plan group's new launch port at 0b618a2e6 takes internal
+arenas and borrowed wire spans. That interface cannot take the
+published slices passed across the loader ABI. The loader retains
+its implementation for the flat cells and the owned string pool.
 derive.lsrk works on the plan decoder's own packed table cells. It
 counts source IDs, records placeholder and theme membership and indexes
 the first declared fetch by name. terms.lsrk reads Format 7 expressions,
@@ -133,33 +137,33 @@ rows extend the original unconditional fixture.
 | Fault tables | 9 |
 | History and plan projection | 2 |
 | Private loan, dispatch, token, diagnostic and history checks | 6 |
-| Audit witnesses and Debug boundaries | 7 |
+| Audit witnesses and Debug boundaries | 10 |
 | Query restrictions, bytecode, sources and row limits | 19 |
 | Launch rows | 10 |
 | Loader route boundaries | 3 |
 | Vendored location policy and route geometry | 2 |
 
-All 306 pass optimized native, forced ASan/UBSan, Pilot and wasm32 in
-Node. 269 are Rust-derived comparisons, 35 are private checks and two
+All 309 pass optimized native, forced ASan/UBSan, Pilot and wasm32 in
+Node. 269 are Rust-derived comparisons, 38 are private checks and two
 are upstream. The production builds and test builds use Lean. The
-loader has 1,261 approved and 1,385 residual sites per target. The launch
-join has 3,929 approved and 824 residual sites per target. The plan
-reader adds 1,162 approved and 540 residual sites on each target.
-Compared with update 3, the same loader source gained four approvals
-and lost four residual checks. The native reader and launch counts
-are unchanged. No library lost approval sites. The residual
+loader has 1,262 approved and 1,384 residual sites per target. The launch
+join has 3,950 approved and 823 residual sites per target. The plan
+reader adds 1,164 approved and 538 residual sites on each target.
+The location refresh added 20 approved sites on 9d7587d8. With
+identical joined sources, 91ed8193 approved one more site each in
+loader and launch and two more in the shared plan reader. The residual
 counts in evidence.json are retained runtime checks. The application
 invariants still depend on these checks.
 
 The default check requires a failing test for each of 20 independent
-K mutations and the four audit witnesses. The 20 edits
+K mutations and eight audit mutations. The 20 edits
 cover the freshness boundary, duplicate completion, clock, pruning,
 fault timing and counts, URL policy, manifest row count, digest offset
 and input, last-waiter abort, packed length, drive progress, retained
 URL offsets, plan termination, document restrictions, local
 loads, source collisions, escaping and guard purity. Rejection
 of these 20 requires a nonzero failure count from the three-arm
-runner. Each of the four witnesses must fail at runtime in wasm32.
+runner. Each audit mutation must fail its named test at runtime in wasm32.
 A compile failure is insufficient.
 
 The separate kmutate sweep uses one trial
@@ -180,8 +184,8 @@ mixed history positions, stale revalidation, undersized output loans
 and corrupted bookkeeping. The EXLS harness expands a fixture marker
 into 65,537 bytes of static data so the size checks can run above and
 at the wire cap without exhausting the wasm stack.
-The focused run makes 309 test invocations,
-including repeated checks. These are supplementary to the 306 tests
+The focused run makes 312 test invocations,
+including repeated checks. These are supplementary to the 309 tests
 above. The sweep samples up to 64 faults per file and does not measure
 vendored providers or the Rust plan implementation.
 
@@ -228,7 +232,10 @@ names with declarations in the 18 local files and the two shared plan
 entry points. It requires an entry for each function. The unmodified suites link the original libraries
 after the observer is removed. A separate public-API example compares
 30 diagnostics including malformed binary fields, simultaneous errors,
-empty prefixes and zero counts, plus six pairs of flag queries and a route-dependent gate. K-only tests cover internal loan
+empty prefixes and zero counts, plus six pairs of flag queries, a route-dependent
+gate and seven cache probes. The latter compare the second request
+and deliveries for zero-age responses, duplicate validators and the
+saturated stale deadline. K-only tests cover internal loan
 refusals and lengths above 32 bits without allocating 4 GiB.
 
 The per-case trace corpus is native integration evidence. It does not
@@ -290,6 +297,19 @@ high concurrency. Key metadata for published generations can grow
 even when the byte cap holds.
 
 ## Friction and corrected failures
+
+The last cache audit rerun started with 9d7587d8 and the compiler
+changed during the mutation stage. The first retry with 91ed8193
+reported `launch.num_rounded (function 412), declared on K line 5321:
+Lean cutpoint check failed`. The simultaneous standalone build reported
+``error: `laser-lean-check` binary not found`` while the checker was
+being installed. Both builds succeeded unchanged after the new
+checker was available. The final rerun uses its own target directory.
+
+The first cache probe expected immediate delivery when it completed
+the exchange. The unmodified loader reported `left: Queued` and
+`right: Accepted`. The probe now checks Queued and pumps the loader
+before observing delivery and starting the second request.
 
 The first archive check finished while the lane was switching
 compilers. A separate provenance assertion comparing its evidence
@@ -382,9 +402,9 @@ The workload is 4,096 calls per sample to the eight-byte SHA-256 prefix
 of a 1,024-byte input. Rust is optimized with thin LTO. K uses the
 release binding and clang -O3 with FP contraction disabled. The order
 alternates. All twelve pairs have equal checksums. After two warm-up
-pairs the medians are 25.42 ms in Rust and 33.48 ms in K. The median
-paired K/Rust ratio is 1.295. Independent single-arm processes reported
-peak RSS of 2,048 KiB for each implementation via getrusage.
+pairs the medians are 16.23 ms in Rust and 19.39 ms in K. The median
+paired K/Rust ratio is 1.196. Independent single-arm processes reported
+peak RSS of 1,920 KiB for each implementation via getrusage.
 On Darwin the probe converts bytes to KiB.
 The two peaks are repeated in oracle/bench.csv for convenience. They
 include process overhead. Clang reports 56 bytes of static stack in
