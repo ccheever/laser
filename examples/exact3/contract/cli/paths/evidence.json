@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -81,8 +81,8 @@
         "cwd": "$WORK",
         "command": "$LASER build exports.lsrk --release --lean --emit-abi abi --static-lib libexports.a",
         "exit": 0,
-        "approved": 570,
-        "residual": 451
+        "approved": 568,
+        "residual": 453
       },
       {
         "name": "verify_glob",
@@ -113,8 +113,8 @@
         "cwd": "$WORK",
         "command": "$LASER build manifest.lsrk --release --lean --emit-abi abi --static-lib libmanifest.a",
         "exit": 0,
-        "approved": 709,
-        "residual": 560
+        "approved": 707,
+        "residual": 562
       },
       {
         "name": "verify_resolve",
@@ -129,24 +129,80 @@
         "cwd": "$WORK",
         "command": "$LASER build resolve.lsrk --release --lean --emit-abi abi --static-lib libresolve.a",
         "exit": 0,
-        "approved": 755,
-        "residual": 621
+        "approved": 753,
+        "residual": 623
       },
       {
         "name": "verify_package",
         "cwd": "$WORK",
         "command": "$LASER verify package.lsrk --lean",
         "exit": 0,
-        "approved": 106,
-        "residual": 203
+        "approved": 107,
+        "residual": 202
       },
       {
         "name": "build_package",
         "cwd": "$WORK",
         "command": "$LASER build package.lsrk --release --lean --emit-abi abi --static-lib libpackage.a",
         "exit": 0,
-        "approved": 861,
-        "residual": 824
+        "approved": 860,
+        "residual": 825
+      },
+      {
+        "name": "verify_missing",
+        "cwd": "$WORK",
+        "command": "$LASER verify missing.lsrk --lean",
+        "exit": 0,
+        "approved": 10,
+        "residual": 21
+      },
+      {
+        "name": "build_missing",
+        "cwd": "$WORK",
+        "command": "$LASER build missing.lsrk --release --lean --emit-abi abi --static-lib libmissing.a",
+        "exit": 0,
+        "approved": 193,
+        "residual": 128
+      },
+      {
+        "name": "join_filesystem",
+        "cwd": "$WORK",
+        "command": "python3 $PATHS/oracle/directory.py join",
+        "exit": 0
+      },
+      {
+        "name": "verify_filesystem",
+        "cwd": "$WORK",
+        "command": "$LASER verify fs.lsrk --lean",
+        "exit": 0,
+        "approved": 792,
+        "residual": 409
+      },
+      {
+        "name": "build_filesystem",
+        "cwd": "$WORK",
+        "command": "$LASER build fs.lsrk --release --lean --emit-abi abi --static-lib libkfilesystem.a",
+        "exit": 0
+      },
+      {
+        "name": "join_schema",
+        "cwd": "$WORK/local-schema",
+        "command": "python3 $PATHS/oracle/local_schema.py",
+        "exit": 0
+      },
+      {
+        "name": "verify_schema",
+        "cwd": "$WORK/local-schema",
+        "command": "$LASER verify cli_local.lsrk --lean",
+        "exit": 0,
+        "approved": 6077,
+        "residual": 2955
+      },
+      {
+        "name": "build_schema",
+        "cwd": "$WORK/local-schema",
+        "command": "$LASER build cli_local.lsrk --symbol-prefix cli_local_ --release --lean --static-lib libcli_local.a --emit-abi abi",
+        "exit": 0
       }
     ],
     "2": [
@@ -297,6 +353,12 @@
         "malformed": 525433
       },
       {
+        "name": "stage_filesystem",
+        "cwd": "$WORK",
+        "command": "python3 $PATHS/oracle/directory.py stage",
+        "exit": 0
+      },
+      {
         "name": "compile_read_cases",
         "cwd": "$WORK",
         "command": "rustc @read_cases.args",
@@ -417,7 +479,11 @@
         "name": "workspace",
         "cwd": "$WORK",
         "command": "./read_cases",
+        "env": {
+          "FS_TRACE": "$WORK/directory.trace"
+        },
         "exit": 0,
+        "directory_trace_bytes": 8153952,
         "comparisons": 8404
       },
       {
@@ -643,6 +709,55 @@
         "negative": 375910
       },
       {
+        "name": "prepare_missing",
+        "cwd": "$WORK",
+        "command": "python3 $PATHS/oracle/missing_prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_missing_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @missing_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "missing_answers",
+        "cwd": "$WORK",
+        "command": "./missing_vectors",
+        "exit": 0,
+        "cases": 330
+      },
+      {
+        "name": "generate_missing",
+        "cwd": "$WORK",
+        "command": "python3 missing_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_missing",
+        "cwd": "$WORK",
+        "command": "$LASER test missing_test.lsrk",
+        "exit": 0,
+        "passed": 331,
+        "tests": 331
+      },
+      {
+        "name": "compile_missing_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @missing_sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "generated_missing",
+        "cwd": "$WORK",
+        "command": "./missing_sweep",
+        "exit": 0,
+        "seed": "51983c11",
+        "cases": 1000000,
+        "absent": 832045,
+        "invalid_utf8": 407228
+      },
+      {
         "name": "compile_resolver_vectors",
         "cwd": "$WORK",
         "command": "rustc @resolver_vectors.args",
@@ -653,7 +768,7 @@
         "cwd": "$WORK",
         "command": "./resolver_vectors",
         "exit": 0,
-        "cases": 429
+        "cases": 434
       },
       {
         "name": "generate_resolution",
@@ -674,8 +789,31 @@
         "cwd": "$WORK",
         "command": "$LASER test package_test.lsrk",
         "exit": 0,
-        "passed": 276,
-        "tests": 276
+        "passed": 282,
+        "tests": 282
+      },
+      {
+        "name": "schema_overlay",
+        "cwd": "$WORK/local-schema",
+        "command": "python3 $PATHS/oracle/local_schema.py stage",
+        "exit": 0
+      },
+      {
+        "name": "schema_bindings",
+        "cwd": "$WORK/local-schema",
+        "command": "rustc --edition=2021 --crate-name schema_k --crate-type=rlib abi/cli_local.rs -Lnative=. -lstatic=cli_local -o libschema_k.rlib",
+        "exit": 0
+      },
+      {
+        "name": "schema_cargo",
+        "cwd": "$WORK/local-schema/schema-tree",
+        "command": "cargo rustc --offline --locked --message-format=json -p exact-module-schema --lib -- -L dependency=$WORK/local-schema --extern schema_k=$WORK/local-schema/libschema_k.rlib -C metadata=cli_local_adapter",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/local-schema/target",
+          "CARGO_PROFILE_DEV_DEBUG": "0",
+          "RUSTFLAGS": "-Cmetadata=cli_local_graph"
+        },
+        "exit": 0
       },
       {
         "name": "compile_resolution_cases",
@@ -767,6 +905,13 @@
         "refused": true
       },
       {
+        "name": "bypass_resolver_missing_file_key",
+        "cwd": "$WORK",
+        "command": "./resolution_cases missing_file_key",
+        "exit": 7,
+        "refused": true
+      },
+      {
         "name": "bypass_resolver_root",
         "cwd": "$WORK",
         "command": "./resolution_cases root",
@@ -799,8 +944,8 @@
         "cwd": "$WORK",
         "command": "./resolution_cases",
         "exit": 0,
-        "cases": 4641,
-        "refused": 3852
+        "cases": 4644,
+        "refused": 3853
       },
       {
         "name": "compile_resolver_sweep",
@@ -823,6 +968,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate root.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/root-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test root_test.lsrk'",
         "exit": 0,
+        "possible": 403,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -833,6 +979,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate workspace_policy.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/workspace_policy-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test workspace_policy_test.lsrk'",
         "exit": 0,
+        "possible": 308,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -843,6 +990,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/read-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test read_test.lsrk'",
         "exit": 1,
+        "possible": 601,
         "seeded": 40,
         "refused": 38,
         "survivors": [
@@ -853,7 +1001,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "3",
             "source": "if used>=total: return 0"
           },
           {
@@ -863,7 +1011,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "3",
             "source": "if n<0: return -2"
           }
         ],
@@ -874,6 +1022,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate walk.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/walk-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test walk_test.lsrk'",
         "exit": 1,
+        "possible": 466,
         "seeded": 40,
         "refused": 36,
         "survivors": [
@@ -884,7 +1033,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "3",
             "source": "return base_compare(a: left, b: right)<0"
           },
           {
@@ -894,7 +1043,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "3",
             "source": "if not cli_walk_swap(a: i, b: j, edit rows:): return false"
           },
           {
@@ -904,7 +1053,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "3",
             "source": "if not cli_walk_sift(data:, start: i, count:, edit rows:): return false"
           },
           {
@@ -914,7 +1063,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "3",
             "source": "while i>1:"
           }
         ],
@@ -925,6 +1074,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate exports.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/exports-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test exports_test.lsrk'",
         "exit": 0,
+        "possible": 493,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -935,6 +1085,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate glob.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/glob-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test glob_test.lsrk'",
         "exit": 0,
+        "possible": 300,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -945,6 +1096,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/manifest-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test manifest_test.lsrk'",
         "exit": 1,
+        "possible": 361,
         "seeded": 40,
         "refused": 35,
         "survivors": [
@@ -955,7 +1107,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "12",
+            "seconds": "7",
             "source": "if length>dst.len: return -1"
           },
           {
@@ -965,7 +1117,7 @@
             "was": "matched<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "13",
+            "seconds": "7",
             "source": "if matched<0: return -1"
           },
           {
@@ -975,7 +1127,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "11",
+            "seconds": "8",
             "source": "if n<0: return n"
           },
           {
@@ -985,7 +1137,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "8",
             "source": "if size>=0: meta[0]=as_u32(size)"
           },
           {
@@ -995,7 +1147,7 @@
             "was": "chosen<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "9",
             "source": "if chosen<0: return chosen"
           }
         ],
@@ -1006,6 +1158,7 @@
         "cwd": "$WORK/audit",
         "command": "kmutate resolve.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/resolve-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test resolve_test.lsrk'",
         "exit": 0,
+        "possible": 494,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -1016,142 +1169,33 @@
         "cwd": "$WORK/audit",
         "command": "kmutate package.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/package-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test package_test.lsrk'",
         "exit": 1,
+        "possible": 1095,
         "seeded": 40,
-        "refused": 27,
+        "refused": 39,
         "survivors": [
           {
             "file": "package.lsrk",
-            "line": "65",
-            "class": "1",
-            "was": "as_u64(arena.len)<need or as_u64(base.len)<need or as_u64(dst.len)<need",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "13",
-            "source": "if as_u64(arena.len)<need or as_u64(base.len)<need or as_u64(dst.len)<need: return -1"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "66",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if as_u64(buf.len)<need or as_u64(tmp.len)<need or as_u64(aux.len)<need or as_u64(value.len)<need: return -1"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "75",
-            "class": "1",
-            "was": "member",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if member:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "135",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "13",
-            "source": "if active and cli_under(root: policy, path: tmp.take(n))<0:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "231",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if end==CLI_NO_ANCESTOR or (state[4]!=0 and cli_under(root: bound, path: dir.take(end))<0):"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "298",
+            "line": "301",
             "class": "1",
             "was": "entry<2",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "15",
+            "seconds": "10",
             "source": "if entry<2: return -2"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "352",
-            "class": "1",
-            "was": "and",
-            "became": "or",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if ok and cli_under(root: bound, path: reply)>=0:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "361",
-            "class": "1",
-            "was": ">=",
-            "became": ">",
-            "result": "SURVIVED",
-            "seconds": "16",
-            "source": "if n>=0:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "369",
-            "class": "1",
-            "was": "phase==55",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if phase==55:"
           }
         ],
-        "timeouts": [
-          {
-            "file": "package.lsrk",
-            "line": "90",
-            "class": "1",
-            "was": "phase==1",
-            "became": "true",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if phase==1:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "184",
-            "class": "1",
-            "was": "phase==13",
-            "became": "true",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if phase==13:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "191",
-            "class": "1",
-            "was": "phase==14",
-            "became": "true",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if phase==14:"
-          },
-          {
-            "file": "package.lsrk",
-            "line": "250",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if phase==30:"
-          }
-        ]
+        "timeouts": []
+      },
+      {
+        "name": "audit_missing",
+        "cwd": "$WORK/audit",
+        "command": "kmutate missing.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/missing-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test missing_test.lsrk'",
+        "exit": 0,
+        "possible": 139,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
       }
     ],
     "3": []
@@ -1161,7 +1205,5 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": [
-    "audit_package"
-  ]
+  "failed_steps": []
 }
