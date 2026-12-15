@@ -151,7 +151,7 @@ fn main() {
         let ra = read_reply(&mut bufs[0], &mut lines[0]).unwrap();
         let rb = reader::read_reply(&mut bufs[1], &mut lines[1]).unwrap();
         assert_eq!((ra, &lines[0], bufs[0]), (rb, &lines[1], bufs[1]), "{i}");
-        let work = json!({name:[false,true,null,{"s":x,"v":x as i64,"f":f64::from_bits(x)}]});
+        let work = json!({(name.clone()):[false,true,null,{"s":x,"v":x as i64,"f":f64::from_bits(x)}]});
         let mut bytes = vec![];
         value::pack(&mut bytes, &work);
         let l = k::host_work(&bytes, &mut dst).unwrap();

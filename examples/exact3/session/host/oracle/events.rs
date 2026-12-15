@@ -87,7 +87,7 @@ pub fn events() {
                 available.then_some(source)
             });
             let tag = got.map_or(0, |n| 4294967296 + n as u64);
-            case(&format!("resolve_{i}_{available}"),&format!("let first=host_resolve(explicit: {}, column: {}, line: 1, returned: false, found: false, s: b\"\")\nif (first>>32==2)!={requested}: return false\nif first>>32!=2: return first=={tag}\nreturn host_resolve(explicit: false, column: 0, line: 1, returned: true, found: {available}, s: {})=={tag}",initial.is_some(),initial.unwrap_or(0),b(source)));
+            case(&format!("resolve_{i}_{available}"),&format!("let first=host_resolve(explicit: {}, column: {}, line: 1, returned: false, found: false, s: b\"\")\nif ((first>>32)==2)!={requested}: return false\nif (first>>32)!=2: return first=={tag}\nreturn host_resolve(explicit: false, column: 0, line: 1, returned: true, found: {available}, s: {})=={tag}",initial.is_some(),initial.unwrap_or(0),b(source)));
         }
     }
     for (i, a) in ["x", "é"].iter().enumerate() {

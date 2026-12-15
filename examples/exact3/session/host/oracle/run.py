@@ -212,6 +212,8 @@ def main():
     assert count == cases
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
+    phase="generated_inputs"
+    generated()
     phase="integration"
     os.environ["TMPDIR"] = socket_tmp if len(os.fsencode(socket_tmp)) <= 55 else "."
     from adapter.integrate import integrate
