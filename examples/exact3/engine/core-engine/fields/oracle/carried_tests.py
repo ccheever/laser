@@ -9,8 +9,8 @@ names = dict(carried=['keyboard','source','payload','word'], controls=['progress
 def source(group):
     if group=='sides': return join.join('sides')
     if group=='markdown': return join.join(join.text)+join.md+join.join('markdown')
-    if group=='carried': return join.words+join.join('video','carried')
-    return join.words+join.numbers+(join.scene if group=='effects' else '')+join.join(group)
+    if group=='carried': return join.words+join.ascii_eq+join.join('video','carried')
+    return join.words+join.numbers+(join.scene if group=='effects' else join.ascii_eq)+join.join(group)
 
 
 def differs(call, expected):
@@ -96,7 +96,7 @@ def test(kind, row):
     if kind=='md':
         h,answer=row
         if answer=='-': answer=''
-        return f'''	var w: FixedArray[u8,65536]=fixed_new()
+        return f'''	var w: FixedArray[u32,16384]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
 	if ce_markdown_text(text:{lit(h)},edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(answer)//2}: return false
 	if not dst.as_slice().eq_at(0,{lit(answer)}): return false

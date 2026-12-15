@@ -72,6 +72,9 @@ def compile_reference():
     h=(src/'publication_helpers.rs').read_text()
     helpers.write_text(h[h.index('pub(super) fn editor_flags'):])
     os.environ['CE_HELPERS']=str(helpers)
+    os.environ['CE_MARKDOWN']=str(scratch/'markdown.rs')
+    (scratch/'markdown.rs').write_text('fn adapted(text: &str) -> String {\n'+
+        Path('oracle/adapter/markdown.rs').read_text()+'}\n')
     import extract
     carried=scratch/'carried.rs'
     carried.write_text(extract.carried(code))
@@ -93,6 +96,8 @@ def compile_reference():
 def generated():
     count=1_000_000
     report={}
+    report['markdown_limits']=int(run(scratch/'reference','limits').strip())
+    assert report['markdown_limits']>0
     timing=[]
     for line in run(scratch/'reference','generate',str(count)).splitlines():
         kind,n,*times=line.split()

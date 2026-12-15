@@ -81,13 +81,14 @@ fn window(text: &str) {
     }
 }
 
-fn md(input: &str, w: &mut Vec<u8>, out: &mut Vec<u8>) {
+fn md(input: &str, w: &mut Vec<u32>, out: &mut Vec<u8>) {
     let expected = fields::markdown_text(input);
     loop {
         let got = k::ce_markdown_text(input.as_bytes(), w, out)
             .unwrap_or_else(|e| panic!("{input:?}: {e:?}"));
         if got == -1 {
-            w.resize(w.len() * 2, 0);
+            w.resize((w.len() * 2).max(w[0] as usize), 0);
+        } else if got == -3 {
             out.resize(out.len() * 2, 0);
         } else {
             assert_eq!(got, expected.len() as i64, "{input:?}");

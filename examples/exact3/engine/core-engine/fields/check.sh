@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then

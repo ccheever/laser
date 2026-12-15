@@ -1,4 +1,7 @@
 mod generate;
+mod markdown_limits;
+use k as fields_bindings;
+include!(env!("CE_MARKDOWN"));
 extern crate exact_core_engine;
 include!("carried.rs");
 include!("publication.rs");
@@ -31,6 +34,10 @@ mod test_inputs {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("limits") {
+        println!("{}", markdown_limits::compare(fields::markdown_text, adapted));
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("generate") {
         return generate::run(std::env::args().nth(2).unwrap().parse().unwrap());
     }
