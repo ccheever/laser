@@ -26,8 +26,17 @@ def clean(text):
 
 def run(*args, cwd=here, negative=False, env=None):
     cmd=list(map(str,args))
+    # macOS 27 SDK stubs can require newer TAPI support than ld64.lld.
+    # Ask Clang to use the SDK default for native test executables only.
+    apple_link = sys.platform=='darwin' and cmd[0]==laser and cmd[1] in ('run','test')
+    if apple_link:
+        env=dict(os.environ if env is None else env)
+        prior=env.get('CCC_OVERRIDE_OPTIONS','#')
+        env['CCC_OVERRIDE_OPTIONS']=prior+' x-fuse-ld=lld'
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     entry=dict(cmd=clean(' '.join(cmd)),cwd=clean(str(cwd)),status=p.returncode)
+    if apple_link:
+        entry['clang_override']='x-fuse-ld=lld'
     if env and 'PT_SKIP' in env:
         entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
@@ -106,7 +115,6 @@ def rust():
     return run(work/'stock')
 
 def generated():
-    from adapter.overlay import overlay
     src=work/'native-src'
     args=rust_args()
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
