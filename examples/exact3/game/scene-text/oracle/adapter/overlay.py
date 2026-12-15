@@ -15,6 +15,7 @@ def integrate(here, out, root, run, env):
         f.write_text(text[:a]+(adapter/((fragment or module)+'.rs')).read_text()+'\n'+text[b:])
     replace('lex','pub fn lex(',None)
     replace('parse','pub(crate) fn is_ident(', '/// What a refusal of a key')
+    replace('parse','pub(crate) fn parsed_value(',None,'tree')
     replace('edit','pub fn canonical_path(', '/// The file a path')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('near','use crate::',None)

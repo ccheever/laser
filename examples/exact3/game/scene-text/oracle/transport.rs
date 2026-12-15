@@ -95,7 +95,7 @@ pub fn record(){
         "desc d --bake","desc d --bake b","desc d --bake b --bake b","desc d --assets from to --no-assets",
         "desc d --assets from to --assets a b","desc d --assets","desc d --look-package",
         "desc d --look-rust output --look-package pkg","desc d --looks text --assets a b",
-        "desc d --look-rust output","desc d --bad","desc d --look-package pkg","desc d --looks --bake"]{
+        "desc d --look-rust output","desc d --bad","desc d --bad x","desc d --look-package pkg","desc d --looks --bake"]{
         args(&args_line.split_whitespace().collect::<Vec<_>>(),true);
     }
     for count in 0..=18 {

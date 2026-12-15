@@ -107,22 +107,22 @@ fn st_escape(s: Slice[u8], edit p: StPos) -> u32:
 	if empty or close!=125 or x>0x10ffff or (x>=0xd800 and x<=0xdfff): return 0xffffffff
 	return x
 
-fn st_string(s: Slice[u8], edit p: StPos, edit dst: Slice[u8], edit n: u32, edit faults: Arena[StLexFault]) -> bool:
+fn st_string(s: Slice[u8], edit p: StPos, edit dst: Slice[u8], edit n: u32, edit faults: Arena[StLexFault]) -> i64:
 	facets no_gc, fuel
 	let header=n
-	if not st_token(edit dst:, edit n:, tag: ST_STR, pos: p, end: 0): return false
-	if dst.len-n<4: return false
+	if not st_token(edit dst:, edit n:, tag: ST_STR, pos: p, end: 0): return -1
+	if dst.len-n<4: return -1
 	n+=4
 	let quote=st_bump(s:, edit p:)
 	while true:
 		let here=p
 		if st_peek(s:, i: p.byte)==10:
-			if not st_bad(edit faults:, pos: here, reason: 4, x: 0): return false
+			if not st_bad(edit faults:, pos: here, reason: 4, x: 0): return -3
 			break
 		var c=st_bump(s:, edit p:)
 		if c==34: break
 		if c==0:
-			if not st_bad(edit faults:, pos: here, reason: 3, x: 0): return false
+			if not st_bad(edit faults:, pos: here, reason: 3, x: 0): return -3
 			continue
 		if c==92:
 			c=st_bump(s:, edit p:)
@@ -131,17 +131,17 @@ fn st_string(s: Slice[u8], edit p: StPos, edit dst: Slice[u8], edit n: u32, edit
 			else if c==117 and st_peek(s:, i: p.byte)==123:
 				c=st_escape(s:, edit p:)
 				if c==0xffffffff:
-					if not st_bad(edit faults:, pos: here, reason: 5, x: 0): return false
+					if not st_bad(edit faults:, pos: here, reason: 5, x: 0): return -3
 					continue
 			else if c!=34 and c!=92:
-				if not st_bad(edit faults:, pos: here, reason: 7, x: 0): return false
+				if not st_bad(edit faults:, pos: here, reason: 7, x: 0): return -3
 				continue
 		let j=base_encode_scalar(x: c, at: n, edit dst:)
-		if j<0: return false
+		if j<0: return -1
 		n=as_u32(j)
 	st_put32(edit dst:, at: header+13, v: p.byte)
 	st_put32(edit dst:, at: header+17, v: n-header-21)
-	return true
+	return 0
 
 fn st_plain(c: u8) -> bool:
 	return st_letter(c) or st_digit(c) or c==46
@@ -211,7 +211,8 @@ pub fn st_lex(s: Slice[u8], ignore_nul, unlimited: bool, edit dst: Slice[u8]) ->
 				let skipped=st_bump(s:, edit p:)
 			continue
 		if c==34:
-			if not st_string(s:, edit p:, edit dst:, edit n:, edit faults:): return -1
+			let status=st_string(s:, edit p:, edit dst:, edit n:, edit faults:)
+			if status<0: return status
 			last=ST_STR
 			continue
 		if st_letter(c) or st_digit(c):

@@ -5,6 +5,7 @@ use std::{env, hint::black_box, time::Instant};
 #[path="near.rs"] mod near_oracle;
 mod numbers;
 mod transport;
+mod grammar;
 mod k { include!(env!("ST_ABI")); }
 
 fn path(s: &str) -> Result<String, reference::Refusal> {
@@ -62,6 +63,8 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode=="grammar" {return grammar::record()}
+    if mode=="gengrammar" {return grammar::generate()}
     if mode=="transport" {return transport::record()}
     if mode=="gentransport" {return transport::generate()}
     if mode=="near" {return near_oracle::record()}

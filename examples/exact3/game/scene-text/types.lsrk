@@ -21,3 +21,19 @@ record StLexFault:
 	col: u32
 	reason: u32
 	x: u32
+
+record StParser:
+	i: u32
+	n: u32
+	flags: u32
+	joined: u64
+	part: u32
+	start: u32
+	end: u32
+	error: u32
+	where_at: u32
+
+record StBracket:
+	close: u8
+	row: u32
+	call: u32

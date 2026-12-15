@@ -134,3 +134,52 @@ pub fn test_st_short_lex() -> bool:
 		if st_lex(s: b"\x22", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(i)) != -1: return false
 	if st_lex(s: b"\x22x", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(21)) != -1: return false
 	return st_lex(s: b"\x22xy", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(22)) == -1
+
+fn st_grammar_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var ends: FixedArray[u32,4096]=fixed_new()
+	var rows: FixedArray[u32,40963]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	while at<data.len:
+		let mode=as_u32(data[at])
+		let n=data.read_u32_le(at+1)
+		at+=5
+		let tags=data.tail(at).take(n)
+		at+=n
+		for j in 0..<n:
+			ends[j]=data.read_u32_le(at)
+			at+=4
+		let size=ends[n-1]
+		let pool=data.tail(at).take(size)
+		at+=size
+		if st_parse(tags:, pool:, ends: ends.as_slice().take(n), flags: mode, single: false, edit rows: rows.as_mut_slice())!=0: return at
+		if data.read_u32_le(at)!=rows[1] or data.read_u32_le(at+4)!=rows[2]: return at
+		let parts=data.read_u32_le(at+8)
+		let faults=data.read_u32_le(at+12)
+		at+=16
+		var seen: u32=0
+		var bad: u32=0
+		var i: u32=3
+		while i<rows[0]:
+			let kind=rows[i]
+			if kind>=1 and kind<=4: seen+=1
+			if kind>=100:
+				bad+=1
+				if bad>faults: return at
+				let a=rows[i+1]
+				var b=a+1
+				if (kind&255)==127: b=rows[i+2]
+				let start=st_begin(ends: ends.as_slice(), i: a)
+				let label=st_begin(ends: ends.as_slice(), i: rows[i+3])
+				let past=st_begin(ends: ends.as_slice(), i: rows[i+4])
+				let found=pool.tail(start).take(ends[b-1]-start)
+				let name=pool.tail(label).take(past-label)
+				let len=data.read_u32_le(at)
+				at+=4
+				if st_grammar_fault(kind:, tag: tags[a], found:, name:, edit dst: dst.as_mut_slice())!=as_i64(len): return at
+				if not data.eq_at(at,dst.as_slice().take(len)): return at
+				at+=len
+			i+=5
+		if parts!=seen or faults!=bad: return at
+	return 0

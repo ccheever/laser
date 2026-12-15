@@ -70,6 +70,7 @@ if mode!='replay':
     private=lib[lib.index('pub const VALUE_NESTING'):lib.index('/// What a check gives')]
     private+=lib[lib.index('/// A behaviour broken'):lib.index('/// Checks `files`')]
     private+='\n#[path='+json.dumps(str(src/'lex.rs'))+'] mod lex;\n'
+    private+='\n#[path='+json.dumps(str(src/'parse.rs'))+'] mod parse;\n'
     private+='mod near {\n'+(src/'near.rs').read_text()+'\nimpl Near {pub fn balance(&self)->u64 { self.left.get() }} }\n'
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
@@ -105,9 +106,11 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': Path('oracle/lex.hex').write_text(lex)
     assert lex==Path('oracle/lex.hex').read_text()
+    grammar=int(run('./probe','gengrammar'))
+    assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['transport','near','numbers']:
+    for name in ['grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -128,7 +131,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -136,6 +139,7 @@ passed=test(source)
 if mode in ('record','replay'): sys.exit(0)
 mutations={}
 for before,after in [
+    ('depth>ST_ENTITY_NESTING','depth>=ST_ENTITY_NESTING'),('if code==17:', 'if code==70:'),
     ('whole>8 and i==4','whole>9 and i==4'),
     ('count==ST_TYPE_SEGMENTS','count>ST_TYPE_SEGMENTS'),
     ('digest(data.take(split))!=','digest(data.take(split))=='),
@@ -156,6 +160,6 @@ integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

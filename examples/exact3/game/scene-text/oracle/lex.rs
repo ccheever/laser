@@ -52,7 +52,7 @@ fn compare(s: &str, mode: u8, record: bool) {
     }
 }
 
-pub fn record() {
+pub fn fixtures()->Vec<String> {
     use std::path::Path;
     fn harvest(dir: &Path, inputs: &mut Vec<String>) {
         for file in std::fs::read_dir(dir).unwrap() {
@@ -88,7 +88,10 @@ pub fn record() {
     }
     inputs.sort();
     inputs.dedup();
-    for s in inputs {compare(&s,0,true)}
+    inputs
+}
+pub fn record() {
+    for s in fixtures() {compare(&s,0,true)}
     compare("\0a\0 \"\0\"",1,true);
     compare(&"A".repeat(257),2,true);
 }

@@ -1,0 +1,232 @@
+struct Tree {
+    tokens: Vec<Token>,
+    tags: Vec<u8>,
+    pool: String,
+    ends: Vec<u32>,
+    rows: Vec<u32>,
+    at: usize,
+    short: usize,
+}
+
+impl Tree {
+    fn read(tokens: Vec<Token>, single: bool, seeds: Seeds) -> Option<Self> {
+        let mut tags = Vec::with_capacity(tokens.len());
+        let mut ends = Vec::with_capacity(tokens.len());
+        let mut pool = String::new();
+        for t in &tokens {
+            tags.push(match &t.tok {
+                Tok::Word(s) => {
+                    pool.push_str(s);
+                    1
+                }
+                Tok::Str(s) => {
+                    pool.push_str(s);
+                    2
+                }
+                Tok::Nl => 3,
+                Tok::Indent => 4,
+                Tok::Dedent => 5,
+                Tok::End => 6,
+                Tok::Punct(c) => {
+                    pool.push(*c);
+                    *c as u8
+                }
+            });
+            ends.push(u32::try_from(pool.len()).unwrap());
+        }
+        let flags = [
+            Seed::NamesUnchecked,
+            Seed::SegmentsUnbounded,
+            Seed::ValueNestingUnchecked,
+            Seed::EntityNestingUnchecked,
+        ]
+        .into_iter()
+        .enumerate()
+        .fold(0, |mask, (i, seed)| mask | ((seeds.has(seed) as u32) << i));
+        let mut rows = vec![0; 3 + 10 * tokens.len()];
+        let result =
+            st_k::st_parse(&tags, pool.as_bytes(), &ends, flags, single, &mut rows).unwrap();
+        if single && result == 3 {
+            return None;
+        }
+        assert_eq!(result, 0);
+        rows.truncate(rows[0] as usize);
+        Some(Self {
+            tokens,
+            tags,
+            pool,
+            ends,
+            rows,
+            at: 3,
+            short: seeds.has(Seed::SpanShort) as usize,
+        })
+    }
+
+    fn text(&self, a: u32, b: u32) -> &str {
+        let offset = |i: u32| {
+            if i == 0 {
+                0
+            } else {
+                self.ends[i as usize - 1] as usize
+            }
+        };
+        &self.pool[offset(a)..offset(b)]
+    }
+    fn name(&self, a: u32, b: u32) -> Name {
+        Name {
+            at: self.tokens[a as usize].at,
+            text: self.text(a, b).into(),
+        }
+    }
+    fn row(&mut self) -> [u32; 5] {
+        self.at += 5;
+        self.rows[self.at - 5..self.at].try_into().unwrap()
+    }
+    fn value(&mut self) -> Value {
+        let [kind, a, b, _, end] = self.row();
+        let at = self.tokens[a as usize].at;
+        let span = (
+            self.tokens[a as usize].span.0,
+            self.tokens[b as usize - 1].span.1 - self.short,
+        );
+        let v = match kind {
+            10 => V::Word(self.text(a, b).into()),
+            11 => V::Str(self.text(a, b).into()),
+            12 => V::Neg(self.text(a + 1, b).into()),
+            13 => V::Color(self.text(a + 1, b).into()),
+            14 => V::Param(self.text(a + 1, b).into()),
+            15 => V::Ref((b > a + 1).then(|| self.text(a + 1, b).into())),
+            16 | 17 => {
+                let mut items = vec![];
+                while self.at < end as usize {
+                    items.push(self.value())
+                }
+                if kind == 16 {
+                    V::Tuple(items)
+                } else {
+                    V::List(items)
+                }
+            }
+            18 => {
+                let mut fields = vec![];
+                while self.at < end as usize {
+                    let key = self.rows[self.at + 3];
+                    fields.push((self.name(key, key + 1), self.value()));
+                }
+                V::Record(fields)
+            }
+            19 => V::Call(self.text(a, a + 1).into(), Box::new(self.value())),
+            _ => unreachable!("value tag {kind}"),
+        };
+        Value { at, span, v }
+    }
+
+    fn parts(&mut self, faults: &mut Vec<(Pos, Fault)>) -> Vec<Part> {
+        let mut parts = Vec::<Part>::new();
+        let mut entities = Vec::<Entity>::new();
+        while self.at < self.rows.len() {
+            let [kind, a, b, c, d] = self.row();
+            let item = match kind {
+                0 => match entities.pop() {
+                    Some(e) => Item::Entity(e),
+                    None => continue,
+                },
+                1..=4 => {
+                    let name = self.name(a, b);
+                    let kind = match kind {
+                        1 => Kind::Scene,
+                        2 => Kind::Prefab((c != u32::MAX).then(|| self.name(c, d))),
+                        3 => Kind::Table(name.clone()),
+                        _ => Kind::Looks(name.clone()),
+                    };
+                    parts.push(Part {
+                        kind,
+                        name,
+                        items: vec![],
+                        rows: vec![],
+                    });
+                    continue;
+                }
+                5 => {
+                    entities.push(Entity {
+                        at: self.tokens[a as usize].at,
+                        key: (c != u32::MAX).then(|| self.name(c, c + 1)),
+                        components: vec![],
+                        children: vec![],
+                    });
+                    continue;
+                }
+                6 => Item::Use(Use {
+                    name: self.name(a, a + 1),
+                    key: self.name(b, b + 1),
+                    record: (c != 0).then(|| self.value()),
+                }),
+                7 => {
+                    entities
+                        .last_mut()
+                        .unwrap()
+                        .components
+                        .push((self.name(a, b), (c != 0).then(|| self.value())));
+                    continue;
+                }
+                8 => {
+                    parts
+                        .last_mut()
+                        .unwrap()
+                        .rows
+                        .push((self.name(a, b), self.value()));
+                    continue;
+                }
+                _ => {
+                    let code = (kind & 255) - 100;
+                    let id = match code {
+                        4 => "K-ref",
+                        17 => "K-reserved",
+                        _ => "K-syntax",
+                    };
+                    let found = self.text(a, if code == 27 { b } else { a + 1 });
+                    let name = self.text(c, d);
+                    let mut dst = vec![0; 512 + found.len() + name.len()];
+                    let n = st_k::st_grammar_fault(
+                        kind,
+                        self.tags[a as usize],
+                        found.as_bytes(),
+                        name.as_bytes(),
+                        &mut dst,
+                    )
+                    .unwrap();
+                    let mut fields = std::str::from_utf8(&dst[..n as usize]).unwrap().split('\0');
+                    let mut next = || fields.next().unwrap().to_owned();
+                    let fault = Fault {
+                        id,
+                        message: next(),
+                        expected: next(),
+                        fix: next(),
+                        at: next(),
+                        nearest: None,
+                    };
+                    faults.push((self.tokens[a as usize].at, fault));
+                    continue;
+                }
+            };
+            match entities.last_mut() {
+                Some(e) => e.children.push(item),
+                None => parts.last_mut().unwrap().items.push(item),
+            }
+        }
+        parts
+    }
+}
+
+pub(crate) fn parsed_value(text: &str) -> Option<Value> {
+    let mut faults = vec![];
+    let tokens = crate::lex::lex(text, &mut faults, Seeds::default());
+    let mut t = Tree::read(tokens, true, Seeds::default())?;
+    let v = t.value();
+    (v.span == (0, text.len()) && faults.is_empty()).then_some(v)
+}
+
+pub fn parse(tokens: Vec<Token>, faults: &mut Vec<(Pos, Fault)>, seeds: Seeds) -> (Vec<Part>, u64) {
+    let mut t = Tree::read(tokens, false, seeds).unwrap();
+    (t.parts(faults), t.rows[1] as u64 | (t.rows[2] as u64) << 32)
+}
