@@ -174,3 +174,25 @@ emit(split(order,['lt',dict(Equality=['a',''])],['ge',frame()]),base_neqs=[['a',
 # The end of base_ineqs is the end of this document. The next node is
 # outside the list and may contain unrelated caller scratch on a retry.
 arith(check(),base_ineqs=[iq(0,('x',1))])
+# The signed zero must reach validate through a complete certificate.
+payload=dict(obligation='ob',ir_digest='ir',claim_digest='claim',step_limit=1,
+             checker_version=1,domains=[],base_ineqs=[iq(0)],base_bools=[],
+             base_eqs=[],base_neqs=[],root=frame())
+raw=json.dumps(payload,separators=(',',':'))
+print(raw.replace('"rhs":0','"rhs":-0'))
+for n in [127,128,220]:
+    print(raw[:-1]+',"unknown":'+'['*n+'0'+']'*n+'}')
+for val in ['1e400','"\\ud801"','{"a":1,"a":false}']:
+    print(raw[:-1]+',"wire":'+val+'}')
+emit(split(boolean_rule,['true',frame()],['false',boolean]),base_bools=[['x',True]])
+emit(split(dict(IntOrder=['a','bad']),['lt',frame()],['ge',frame()]))
+emit(eq,base_neqs=[['a','b']],base_eqs=[['a','b']])
+emit(eq,base_neqs=[],base_eqs=[['a','b']])
+emit(eq,base_neqs=[['a','c']],base_eqs=[['a','b']])
+# The outer request is a map of borrowed raw payloads. Its keys must decode.
+print(r'{"wire":"bogus","wire":"ArithOp","value":"Add"}')
+print(r'{"wire":"ArithOp","value":"Add","value":"Sub"}')
+print(r'{"wire":"ArithOp","value":"Add","\ud800":null}')
+print(r'{"wire":"Arith\u004fp","value":"Sub"}')
+print(r'{"wire":"VarDomain","value":{"name":"a","proven_finite":true,"proven_integral":false,"unknown":{"\ud800":"\ud801"}}}')
+print(r'{"wire":"ArithOp","value":{"\u0041dd":null}}')

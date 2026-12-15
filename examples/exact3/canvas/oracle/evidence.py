@@ -14,9 +14,10 @@ n=int(re.search(r'(\d+)/\1 passed',(work/'test.log').read_text())[1])
 assert n>0
 sys.dont_write_bytecode=True
 from witness import mutations
+from private import regressions
 refused=mutations(src,work,k)
 evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
- 'compiler_pin':os.environ['PIN'],
+ 'compiler_pin':os.environ['PIN'],'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
  'host':platform.platform(),'command':'bash check.sh',
  'rungs':{
  '1':{'commands':['laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],'sites':sites},
@@ -25,7 +26,7 @@ evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
 if os.environ.get('KPORT'): assert (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()==evidence['compiler_pin'], "compiler changed during check"
-integration={'commands':[],'passed':{},'ignored':{},'bypassed':['seam.rs', 'lib.rs (composite extent, causes, error display, CSS parse and serialization in context)', 'context/image.rs (array validation, image clipping and put including sRGB and P3)', 'context/text.rs (position after host measurement)', 'outline.rs', 'path2d.rs (SVG path parsing)', 'geom.rs (matrix methods and curves)', 'font.rs (parsing, serialization, preparation and measurement)', 'list.rs (writer, records, text, validation, diagnostics and describe)']}
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['seam.rs', 'lib.rs (composite extent, causes, error display, CSS parse and serialization in context)', 'context.rs (object IDs, paint opcodes, gradients, rotation and sealing)', 'context/image.rs (table, repetition, pattern transforms, array validation, image clipping and put including sRGB and P3)', 'context/text.rs (keywords, spacing, measure request, font publication, position)', 'outline.rs', 'path2d.rs (parser, commands, append, paint)', 'geom.rs (matrix methods and curves)', 'font.rs (parsing, serialization, preparation and measurement)', 'list.rs (writer, records, text, validation, diagnostics and describe)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
  integration['commands'].append('cargo test --offline --locked -p '+package+' (oracle/adapter/run.sh)')
@@ -33,4 +34,5 @@ for package in ['exact-'+crate,os.environ['DEPENDENT']]:
   integration[state][package]=sum(map(int,re.findall(r'test result: ok\..*?([0-9]+) '+state,log)))
  assert integration['passed'][package]>0 and 'test result: FAILED' not in log
 evidence['rungs']['3']=integration
+evidence['private_regressions']=regressions(src,work,k)
 (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

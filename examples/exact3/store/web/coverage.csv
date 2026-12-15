@@ -6,8 +6,8 @@ store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"H
 store/web/src/maintenance.rs,1258,src,untouched,0,,group G
 store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
 store/web/src/native/crc_tests.rs,112,test,replayed,3,A/crc.lsrk A/eight.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
-store/web/src/native/group.rs,901,src,untouched,0,,group F
-store/web/src/native/group_tests.rs,436,test,untouched,0,,group F
+store/web/src/native/group.rs,901,src,complete,3,F/segment.lsrk F/group.lsrk F/packet.lsrk F/chain.lsrk,"Frame and copy bytes, settlement, reservations, chain traversal and witness checks, ordered projection and work. Adapter supplies storage."
+store/web/src/native/group_tests.rs,436,test,replayed,3,F/segment.lsrk F/group.lsrk F/packet.lsrk F/chain.lsrk,All 11 group tests integrated through K including CRC work and chain seeds.
 store/web/src/native/heads_tests.rs,82,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.
 store/web/src/native/mod.rs,810,src,partial,3,A/crc.lsrk A/header.lsrk A/manifest.lsrk A/layout.lsrk A/slot.lsrk A/heads.lsrk A/eight.lsrk A/work.lsrk,"K headers, projections, layout, slot selection, CRC and byte meter including failed reads. Rust supplies result storage, thread-local cell and CPU features. ARM instructions not ported."
 store/web/src/native/parts/cut.rs,335,src,partial,3,E/cut.lsrk,"K owns sweep, holds, merges, splits and release. Rust retains last key, resume inputs and the queue after delivery."

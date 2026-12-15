@@ -1,0 +1,148 @@
+
+@export_abi
+pub fn seam_request_placement_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"main"): return 1
+	if gr_eq(a: s,b: b"worker"): return 2
+	return 0
+
+@export_abi
+pub fn seam_request_placement_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"main")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"worker")
+	return SEAM_NONE
+
+// Presence bits preserve Some(empty) independently of payload size.
+const SEAM_CONT: u32=1
+const SEAM_STORAGE: u32=2
+const SEAM_SURFACE: u32=4
+const SEAM_STREAM: u32=8
+const SEAM_SOCKET: u32=16
+const SEAM_LISTEN: u32=32
+const SEAM_POLL: u32=64
+const SEAM_UPLOAD: u32=128
+const SEAM_FROM: u32=256
+const SEAM_TO: u32=512
+const SEAM_HELD: u32=1024
+const SEAM_INDEPENDENT: u32=2048
+const SEAM_BODY: u32=4096
+const SEAM_PREFETCH: u32=8192
+const SEAM_TIMEOUT: u32=16384
+const SEAM_IDLE: u32=32768
+const SEAM_HEADERS: u32=65536
+const SEAM_OTHER: u32=7
+const SEAM_NATIVE_URL: Slice[u8]=b"exact-native:"
+const SEAM_PROCESS_URL: Slice[u8]=b"exact-process:"
+const SEAM_AUTH_URL: Slice[u8]=b"exact-auth:"
+const SEAM_MAX_TIMEOUT_MS: u32=3600000
+const SEAM_MAX_HOST_WORK_BYTES: u64=16777216
+const SEAM_MAX_BODY_FROM_BYTES: u64=67108864
+const SEAM_MAX_BODY_TO_BYTES: u64=1073741824
+const SEAM_BODY_TO_HELD_BYTES: u64=1048576
+const SEAM_LONG_POLL_REPLY: Slice[u8]=b"exact:reply"
+
+fn seam_request_ws(url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return seam_prefix(s: url,p: b"ws:") or seam_prefix(s: url,p: b"wss:")
+
+fn seam_request_http(url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return seam_prefix(s: url,p: b"http://") or seam_prefix(s: url,p: b"https://")
+
+fn seam_request_other(f: u32,url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return (f&SEAM_OTHER)!=0 or gr_eq(a: url,b: SEAM_NATIVE_URL) or gr_eq(a: url,b: SEAM_AUTH_URL)
+
+fn seam_request_read(method: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_ci(a: method,b: b"GET") or gr_ci(a: method,b: b"HEAD")
+
+// Bits in the result are ordered, plain, effects, held, native, auth and process.
+@export_abi
+pub fn seam_request_class(f: u32,method,url: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(url) or not gr_utf8(method): return SEAM_NONE
+	var result: u32=0
+	if (f&SEAM_INDEPENDENT)==0 or (f&(SEAM_CONT|SEAM_STORAGE))!=0: result=1
+	if (f&SEAM_OTHER)!=0: return result
+	if gr_eq(a: url,b: SEAM_NATIVE_URL): return result|16
+	if gr_eq(a: url,b: SEAM_AUTH_URL): return result|32
+	if gr_eq(a: url,b: SEAM_PROCESS_URL): result=result|64
+	let special=SEAM_STREAM|SEAM_SOCKET|SEAM_LISTEN|SEAM_POLL|SEAM_UPLOAD|SEAM_FROM|SEAM_TO|SEAM_INDEPENDENT
+	if (f&special)==0 and (result&64)==0: result=result|2
+	if (f&SEAM_HELD)!=0 and (f&(SEAM_STREAM|SEAM_FROM|SEAM_TO))==0: return result|8
+	if (f&(SEAM_STREAM|SEAM_SOCKET|SEAM_POLL))!=0 or not seam_request_http(url): return result
+	if seam_request_read(method) or gr_ci(a: method,b: b"OPTIONS") or gr_ci(a: method,b: b"TRACE"): return result
+	return result|4
+
+@export_abi
+pub fn seam_request_stream(f,limit: u32) -> u32:
+	if (f&SEAM_INDEPENDENT)==0: return 1048576
+	return limit
+
+@export_abi
+pub fn seam_request_body(f: u32,method,url,path: Slice[u8],writing: bool) -> u32:
+	facets no_gc, fuel
+	if writing and (f&SEAM_TO)==0: return 0
+	if not writing and (f&SEAM_FROM)==0: return 0
+	if not gr_utf8(path) or not gr_starts(s: path,p: b"app:/"): return 1
+	if path.len>4096: return 2
+	if not seam_segments(path.tail(5)): return 3
+	if writing:
+		if (f&SEAM_STREAM)!=0: return 4
+		if gr_ci(a: method,b: b"HEAD"): return 5
+	else:
+		if (f&SEAM_BODY)!=0: return 4
+		if (f&SEAM_STREAM)!=0 and seam_request_ws(url): return 5
+		if seam_request_read(method): return 6
+	if seam_request_other(f:,url:): return 7
+	return 0
+
+@export_abi
+pub fn seam_request_ceiling(f,limit: u32) -> u32:
+	if (f&SEAM_INDEPENDENT)==0: return 0
+	if (f&SEAM_TO)!=0:
+		if limit==0 or limit>1073741824: return 2
+	else:
+		if limit==0 or limit>67108864: return 1
+	return 0
+
+fn seam_request_socket_stream(f: u32,url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return (f&SEAM_STREAM)!=0 and (f&(SEAM_LISTEN|SEAM_POLL|SEAM_UPLOAD))==0 and seam_request_ws(url)
+
+@export_abi
+pub fn seam_request_timeout(f: u32,url: Slice[u8],idle,ms: u32) -> u32:
+	facets no_gc, fuel
+	if (f&SEAM_IDLE)!=0:
+		if idle==0 or idle>SEAM_MAX_TIMEOUT_MS: return 1
+		if not seam_request_socket_stream(f:,url:): return 2
+	if (f&SEAM_TIMEOUT)==0: return 0
+	if ms==0 or ms>SEAM_MAX_TIMEOUT_MS: return 3
+	if (f&SEAM_STREAM)!=0 and (f&SEAM_UPLOAD)==0: return 4
+	if seam_request_other(f:,url:): return 5
+	return 0
+
+@export_abi
+pub fn seam_request_long_poll(f: u32,method,url,cursor,field: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if (f&SEAM_POLL)==0: return 0
+	if seam_request_other(f:,url:): return 1
+	if (f&SEAM_STREAM)==0: return 2
+	if not seam_request_http(url): return 3
+	if not gr_ci(a: method,b: b"GET") or (f&(SEAM_BODY|SEAM_FROM|SEAM_TO))!=0: return 4
+	if cursor.len==0 or not gr_utf8(cursor) or seam_chars(cursor)>256: return 5
+	if field.len==0 or not gr_utf8(field) or seam_chars(field)>256: return 6
+	let dot=gr_find(s: field,c: 46)
+	if dot<field.len and (dot==0 or dot+1==field.len or gr_find(s: field.tail(dot+1),c: 46)<field.len-dot-1): return 6
+	return 0
+
+// Delivery modes 0 spent/notification, 1 once, 2 many. Events 0 message,
+// 1 send and 2 drop. Low byte requests silence, delivery or abort.
+@export_abi
+pub fn seam_request_reply(mode,event: u32) -> u32:
+	if mode==0: return 0
+	if event==2: return 2
+	if mode==2 and event==0: return 513
+	return 1

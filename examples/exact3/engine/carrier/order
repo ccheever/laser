@@ -29,3 +29,7 @@ vendor/logic_abi/draw.lsrk
 vendor/logic_abi/decode.lsrk
 vendor/logic_abi/write.lsrk
 vendor/logic_abi/encode.lsrk
+walk.lsrk
+vendor/toml/position.lsrk
+vendor/toml/reader.lsrk
+cargo.lsrk

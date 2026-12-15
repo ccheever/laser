@@ -2,25 +2,23 @@ from pathlib import Path
 import hashlib, json, os, platform, re, shlex, subprocess, sys
 
 root = Path.cwd()
-lane = Path(os.environ["LANE_ROOT"])
-rust = lane / "rust"
-work = lane / "scratch" / "delivery"
-work.mkdir(exist_ok=True)
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "delivery"
+work.mkdir(parents=True,exist_ok=True)
 laser = os.environ["LASER"]
-pin = Path(os.environ["KPORT"]) / "compiler-pin"
 entry = sys.argv[1:]
 if entry==["bench"]:
     work=work/"timings"
     work.mkdir(exist_ok=True)
-evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler_pin=pin.read_text().strip(), host=platform.platform(),
-                modules={}, setup=[], rung3={})
+evidence = dict(host=platform.platform(), modules={}, setup=[], rung3={})
 commands = evidence["setup"]
 profile = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 
 
 def run(*args, cwd=root, mutant=False, env=None):
-    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER")
+    for path, key in [(root,"."),(profile.parent,"$CARGO_TARGET_DIR"),(rust,"$RUST_TREE")]+([(Path(os.environ["KPORT"]),"$KPORT")] if "KPORT" in os.environ else []):
+        cmd=cmd.replace(str(path),key)
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
     if (p.returncode != 0) != mutant:
@@ -43,6 +41,8 @@ def native(src, name):
 
 def materialize(name,stem,text):
     if name=="faults": text=text.expandtabs(2)
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",text,re.M)
+    assert len(names)==len(set(names)), [n for n in names if names.count(n)>1]
     src = work / (stem+".lsrk")
     src.write_text(text)
     if name in ("transfer","trust"):
@@ -51,6 +51,16 @@ def materialize(name,stem,text):
         std=root.parents[2]/"std"
         src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
     return src
+
+
+def suite_tests(name,vectors):
+    checks = vectors.splitlines()
+    tests = "".join(f"\n@export_abi\npub fn test_del_{name}_{i}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n"
+                    for i, expr in enumerate(checks))
+    helpers = root / "oracle" / (name+".lsrk")
+    if helpers.exists():
+        tests = "\n"+helpers.read_text()+tests
+    return tests
 
 
 def check(name, sources):
@@ -73,11 +83,7 @@ def check(name, sources):
     vectors = run(work / "vectors", name, cwd=rust)
     (root / "oracle" / (name+".vectors")).write_text(vectors)
     checks = vectors.splitlines()
-    tests = "".join(f"\n@export_abi\npub fn test_del_{name}_{i}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n"
-                    for i, expr in enumerate(checks))
-    helpers = root / "oracle" / (name+".lsrk")
-    if helpers.exists():
-        tests = "\n"+helpers.read_text()+tests
+    tests = suite_tests(name,vectors)
     suite = source(name+"_suite",raw+tests)
     verdict = json.loads(run(laser, "test", suite, "--json"))
     assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + {"trust":2,"transfer":1}.get(name,0) and checks
@@ -105,6 +111,28 @@ def check(name, sources):
 modules = {"faults": ["vendor/base/001/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
     "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
+if entry[:1]==["replay"]:
+    # This path deliberately needs neither an Exact3 checkout nor Cargo.
+    import tempfile
+    for name in entry[1:] or modules:
+        raw="\n".join(Path(x+".lsrk").read_text() for x in modules[name])
+        vectors=Path("oracle",name+".vectors").read_text()
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            src=materialize(name,str(Path(tmp)/name),raw+suite_tests(name,vectors))
+            result=json.loads(run(laser,"test",src,"--json"))
+            assert result["ok"] and result["passed"]>=len(vectors.splitlines())>0
+            print(name,result["passed"])
+    sys.exit(0)
+
+assert (rust/"delivery/src/lib.rs").exists(), "Set RUST_TREE to the Exact3 checkout"
+def compiler_pin():
+    if "KPORT" in os.environ:
+        return run("cat",Path(os.environ["KPORT"])/"compiler-pin").strip()
+    return run("git","-C",Path(laser).resolve().parent,"rev-parse","HEAD").strip()
+
+evidence.update(compiler_pin=compiler_pin(),rust_pin=os.environ.get("EXACT3_PIN") or
+                run("git","rev-parse","HEAD",cwd=rust).strip(),rustc=run("rustc","--version",cwd=rust).strip())
+assert evidence["rustc"].startswith("rustc 1.100.1 ")
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"
@@ -155,6 +183,6 @@ else:
             output=run("python3","-B","oracle/traces.py")
             evidence["rung3"]["journey"]=json.loads(output.splitlines()[-1])
             print("traces",evidence["rung3"]["journey"],flush=True)
-    assert evidence["compiler_pin"] == pin.read_text().strip()
+    assert evidence["compiler_pin"] == compiler_pin()
     if not entry:
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -75,3 +75,114 @@ fn fonts() {
         }
     }
 }
+
+fn text_settings() {
+    let stretch = font::STRETCH.map(|(k, _)| k);
+    let groups: [&[&str]; 7] = [
+        &font::ALIGN,
+        &font::BASELINE,
+        &font::DIRECTION,
+        &font::KERNING,
+        &font::RENDERING,
+        &font::CAPS,
+        &stretch,
+    ];
+    for (tag, names) in groups.into_iter().enumerate() {
+        for s in names
+            .iter()
+            .copied()
+            .chain(["", "START", "Bad", "normal ", "none", "Auto"])
+        {
+            let ctx = Context2d::new();
+            let result = match tag {
+                0 => {
+                    ctx.set_text_align(s);
+                    ctx.text_align()
+                }
+                1 => {
+                    ctx.set_text_baseline(s);
+                    ctx.text_baseline()
+                }
+                2 => {
+                    ctx.set_direction(s);
+                    ctx.direction()
+                }
+                3 => {
+                    ctx.set_font_kerning(s);
+                    ctx.font_kerning()
+                }
+                4 => {
+                    ctx.set_text_rendering(s);
+                    ctx.text_rendering()
+                }
+                5 => {
+                    ctx.set_font_variant_caps(s);
+                    ctx.font_variant_caps()
+                }
+                _ => {
+                    ctx.set_font_stretch(s);
+                    ctx.font_stretch()
+                }
+            };
+            let mut input = vec![tag as u8];
+            input.extend(s.as_bytes());
+            emit("attribute", &input, result.as_bytes());
+        }
+    }
+    for s in [
+        "",
+        "0",
+        "0px",
+        "1e2px",
+        "2%",
+        "+1.5PX",
+        " -3.5EM ",
+        "0.001rem",
+        ".5ex",
+        "2Ch",
+        "\u{2005}2.75pt\u{3000}",
+        "-0q",
+        "0.1pc",
+        "-21cm",
+        "22mm",
+        "1in",
+        "NaNpx",
+        "bad",
+        "1em xyz",
+        "1 px",
+        "1e",
+        "px",
+        ".q",
+        "1px/",
+    ] {
+        let ctx = Context2d::new();
+        ctx.set_letter_spacing("3px");
+        ctx.set_letter_spacing(s);
+        ctx.set_word_spacing("3px");
+        ctx.set_word_spacing(s);
+        let mut out = vec![];
+        blob(&mut out, ctx.letter_spacing().as_bytes());
+        blob(&mut out, ctx.word_spacing().as_bytes());
+        for size in [10, 20] {
+            ctx.set_font(&format!("{size}px sans-serif"));
+            ctx.fill_text("a b", 1., 2.).unwrap();
+            ctx.stroke_text("x", 1., 2.).unwrap();
+            out.extend(operands(&ctx, Op::Font, 0, 32));
+        }
+        emit("spacing", s.as_bytes(), &out);
+    }
+    for n in 0..=13 {
+        let mut v = (0..n).map(|i| i as f64 + 0.5).collect::<Vec<_>>();
+        if n > 1 {
+            v[n - 2] = f64::INFINITY;
+        }
+        if n > 2 {
+            v[n - 3] = f64::NAN;
+        }
+        emit(
+            "raw",
+            &doubles(&v),
+            &doubles(&font::RawMetrics::from_slice(&v).to_array()),
+        );
+    }
+}

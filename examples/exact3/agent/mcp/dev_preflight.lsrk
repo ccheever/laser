@@ -281,3 +281,60 @@ fn mcp_preflight(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
 		n=mcp_put(edit dst:, at: n, text: b"}")
 		return mcp_done(tag: 2, n:)
 	return mcp_report(s:, event:, limit:, buffer:, edit dst:)
+
+// [path or fix, fallback, policy completions]. Ask the policy only about
+// nonempty paths. A missing answer suspends, a null answer redacts.
+@export_abi
+pub fn mcp_paths(s: Slice[u8], fix: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let value=mcp_begin(s:, p: 1)
+	let fallback=mcp_next(s:, p: value)
+	var answer=mcp_begin(s:, p: mcp_next(s:, p: fallback))
+	var row=value
+	if fix:
+		let action=mcp_get(s:, p: value, key: b"action")
+		let files=mcp_get(s:, p: action, key: b"files")
+		row=0
+		if mcp_tag(s:, p: files)==91: row=mcp_begin(s:, p: files)
+	var pos=value
+	var n: u32=0
+	while row!=0:
+		var path=row
+		if fix: path=mcp_get(s:, p: row, key: b"file")
+		if not fix or mcp_tag(s:, p: path)==34:
+			n=mcp_put(edit dst:, at: n, text: s.tail(pos).take(path-pos))
+			if mcp_tag(s:, p: path)!=34 or mcp_width(s:, p: path)==2:
+				n=mcp_copy(edit dst:, at: n, s:, p: fallback)
+			else:
+				if answer==0:
+					return mcp_done(tag: 1, n: mcp_copy(edit dst:, at: 0, s:, p: path))
+				if mcp_present(s:, p: answer):
+					n=mcp_copy(edit dst:, at: n, s:, p: answer)
+				else:
+					n=mcp_put(edit dst:, at: n, text: b"\"<outside-workspace>\"")
+				answer=mcp_next(s:, p: answer)
+			pos=mcp_end(s:, p: path)
+		if not fix: break
+		row=mcp_next(s:, p: row)
+	n=mcp_put(edit dst:, at: n, text: s.tail(pos).take(mcp_end(s:, p: value)-pos))
+	return mcp_done(tag: 0, n:)
+
+// Caller loans the file and aggregate read budgets. Host keeps the
+// WorkspacePolicy and CompileSession handles across calls.
+@export_abi
+pub fn mcp_workspace(op: u32, request: Slice[u8], failed: bool, edit limits: Slice[u32]) -> u32:
+	if failed or limits.len<2: return 0
+	limits[0]=MCP_MAX_SOURCE_BYTES
+	limits[1]=MCP_MAX_COMPILE_READ_BYTES
+	// Construct policy, then compiler. A failed open never creates a cache.
+	if op==0: return 1
+	if op==1: return 2
+	if op==10: return 10
+	if op==11:
+		let path=mcp_begin(s: request, p: 1)
+		let source=mcp_next(s: request, p: path)
+		if mcp_tag(s: request, p: source)==34: return 12
+		return 13
+	// Resolve the buffer path or read a file before checking its source.
+	if op==12 or op==13: return 14
+	return 0

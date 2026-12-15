@@ -32,5 +32,7 @@ for i,row in enumerate(vectors.splitlines()):
         case+=f'\tvar buf: FixedArray[u8, {len(b)}]=fixed_new()\n'
         case+=f'\tlet code=duo_query(s: b"{name}", argc: 0, size: {size}, factor: {factor}, edit dst: buf.as_mut_slice())\n'
         case+=f'\treturn code=={(int(draws)<<32)+len(b)} and base_compare(a: buf.as_slice(), b: {literal(b)})==0\n'
+        if size=='4294967295':
+            case=case.replace('duo_query(', 'duo_answer(').replace(f'size: {size}, factor: {factor}, ', '')
     cases.append(case)
 replay(''.join(cases)+Path('oracle/test.lsrk').read_text())

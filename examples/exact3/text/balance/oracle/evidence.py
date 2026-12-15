@@ -47,7 +47,7 @@ if (tree/'.git').exists():
 inputs = {str(p.relative_to(tree)): digest(p) for p in sorted((tree/'text'/crate).rglob('*.rs'))}
 result = dict(
     rust=dict(revision=pin, declared=os.getenv('EXACT3_PIN'), sha256=inputs),
-    laser=dict(declared=os.getenv('LASER_PIN'), sha256=digest(shutil.which(os.environ['LASER'])),
+    laser=dict(declared=os.getenv('K_PIN') or os.getenv('LASER_PIN'), sha256=digest(shutil.which(os.environ['LASER'])),
                lean_sha256=digest(shutil.which(os.environ['LASER_LEAN_CHECK']))),
     rustc=Path('rustc.log').read_text().splitlines(),
     cargo=Path('cargo.log').read_text().strip(),

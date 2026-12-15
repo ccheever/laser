@@ -20,7 +20,13 @@ def join():
     selected=[c for c in math if not (m:=re.match(r'(?:pub )?fn ((?:g[md]|co)_\w+)',c)) or m[1] in used]
     gd=Path('vendor/game/data/types.lsrk').read_text()
     local.remove(gd)
-    return '\n'.join([local[0],gd,'const GD_NONE: u32=4294967295']+selected+local[1:])
+    # The optional ordering cursor is used only by the game/data index.
+    # It does not participate in fixed row reads or writes.
+    gd=re.sub(r"(?m)^\nrecord GDOrder:\n(?:\t.*\n)+","",gd)
+    body='\n'.join([local[0],gd,'const GD_NONE: u32=4294967295']+selected+local[1:])
+    declarations=re.findall(r"(?m)^(?:pub )?(?:fn|record|const|sum|owner) (\w+)",body)
+    assert len(set(declarations))==len(declarations), "duplicate joined declaration"
+    return body
 if __name__=='__main__':print(join())
 
 def reachable(code, rows):

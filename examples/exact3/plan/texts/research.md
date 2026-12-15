@@ -102,10 +102,10 @@ The time is for 250,000 lookups or 20,000 calls for each other probe.
 
 | Probe | Rust median ms | K median ms | Change | Middle half | Control |
 |---|---:|---:|---:|---:|---:|
-| Hour cycle | 1.559 | 1.228 | −22.3% | −22.6 to −8.9% | 0.00% |
-| Pseudo-localization (13) | 1.656 | 3.071 | +84.9% | +74.6 to +85.3% | −0.04% |
-| Dice record, native (19) | 0.267 | 4.717 | +1715.2% | +1666.4 to +1804.3% | −0.26% |
-| Dice record, const adapter (119) | 0.267 | 13.357 | +4944.8% | +4308.0 to +5593.5% | −0.20% |
+| Hour cycle | 1.538 | 1.319 | −14.1% | −17.8 to −13.6% | +0.04% |
+| Pseudo-localization (13) | 1.661 | 3.055 | +84.1% | +74.7 to +86.4% | +0.01% |
+| Dice record, native (19) | 0.266 | 5.028 | +1758.4% | +1534.7 to +2095.0% | −0.06% |
+| Dice record, const adapter (119) | 0.266 | 13.216 | +4947.7% | +4491.3 to +5871.7% | −0.30% |
 
 [observed] Rust reported a 32-byte string capacity and a 58-byte array.
 K uses a 1,024-byte inline buffer per arena before spilling (generated
@@ -125,8 +125,9 @@ The interpreted path removes input packing and adds per-span Wasm
 dispatch. The Rust control and real run both use black-box inputs. The
 lookup experiment does not establish parity for integrated messages or
 plans. Retain Rust on all paths and leave optimization for the integrated
-pass. No general language change is proposed. Dynamic eq_at is a
-compiler correctness issue. The explicit comparison is sufficient here.
+pass. No general language change is proposed. Dynamic eq_at was fixed in
+compiler 378c10b8.
+The explicit bounded comparison remains valid.
 
 ## Cost of the group split
 
@@ -156,7 +157,7 @@ control tests, sorted names and the ordered surface index are local.
 No other Exact3 crate or external Rust library implements these
 operations on the K side.
 
-## Final evidence and limitations
+## Source audit
 
 [observed] Before edits the joined source and static tests had 397
 declarations with no duplicate or unresolved call. The one eq_at needle
@@ -167,15 +168,60 @@ building and replaying. The refusal test's sole fixed arena budget was
 replaced by explicit limits and an exact-fit check. Test inputs include
 the earlier failing dynamic hour-cycle comparison.
 
-[observed] [Evidence](evidence.json) covers 851 vectors, 55 tests
+## Pre-review checks on 378c10b8
+
+[observed] The first run of the previous suite passed on the new
+compiler with Rust 1.100.1. SILENT-FINDINGS.md named no plan/texts
+file. The only single-precision arithmetic here uses converted locals
+in the vendored number module. Update 2 removed the need for the
+archiver substitution. The combined join still requires the order
+documented in README.md. The source gate checks for unresolved calls,
+duplicates and risky forms before compiling.
+
+[observed] The clean archive used f7c218a71 and separate scratch
+directories. The release compiler reports "git unknown" in its ABI
+headers. The runner therefore reads the companion commit file at
+execution time and hashes the actual executable. It obtains the Rust
+version by running rustc and checks the channel against the reference
+toolchain file. K-only verification ran with RUST_TREE, the lane
+variables and the reference pin unset. The runner takes no data from
+Rust to construct K and emits logs, fixtures and results under TMPDIR.
+SHA-256 manifests for all 726 plan files matched before and after
+the three archive runs. Each row contained the digest, a space and
+the relative path from texts. Sorted by path, the manifest itself
+hashed to de7a766181a42024ffcbd1e7b56191c0390e14bf9edd3bc71db2e2f39cc4ca15.
+Tests ran on macOS Arm64. A second Clang 22 Wasm build of the scalar
+exports also decoded locally. No Linux host was available for a full
+cross-platform rerun.
+
+[observed] [Evidence](evidence.json) covers 1,487 vectors in 85 tests
 on three arms and a second replay through each native ABI. Both linked
 executables scanned their own bytes without finding a spurious marker.
-The two native builds had 760 approved sites out of 1,165 and 405
-residual checks. Approval does not prove the output strings. Wasm matched
-all eight extension lookups. For 14,926 scalar inputs, Node's Wasm
-results agreed with the Rust interpreter and both native libraries.
-Wasm verification approved 13/25 scanner sites and 5/15 request sites.
-The freestanding backend rejected the arena probe in BLOCKERS.md.
+The native build had 758 approved sites out of 1,165 and 407 residual
+checks. Approval does not prove output equality. Wasm matched all
+20 extension lookups. For 14,926 scalar inputs, Node's Wasm results
+agreed with the Rust interpreter and both native libraries. Wasm
+verification approved 11/25 scanner sites and 5/15 request sites.
+The freestanding backend still lacks general arenas.
+
+[observed] The initial 400 kmutate faults left 40 survivors. Several
+turned an allocation failure into success. A new instrumented copy
+of the emitted C visits all 93 group functions and refuses 23,903
+individual pushes. Each trial requires an untouched destination,
+PLAN_NONE and a successful retry after the failure sequence. The
+same probe checks exact capacity. It supplements ordinary release
+and sanitizer replay. Neither the runtime header nor the compiler
+is patched. The probe fails closed if its expected push hooks change.
+
+[observed] Additional cases cover invalid strings and impossible
+counts, equality at a zero-byte completion, multiple validation errors,
+empty and duplicate selectors, Unicode whitespace and the first error
+for a malformed duplicate record. Equal argument names on distinct
+surfaces must produce distinct findings. Equal ordinary translations
+and changed accessibility labels must avoid the untranslated-label
+diagnostic. The hour scanner now checks the end inside the delimiter
+loop before indexing. This avoids a second end condition and keeps
+the increment bounded even on the largest admissible slice.
 
 [observed] The first integration attempt during the initial port failed
 with E0463, "can't find crate for exact_plan". The generated bindings
@@ -188,7 +234,35 @@ Rust representations. No experiment changes shipping Rust.
 passed 164 exact-plan tests and 25 exact-core-eval tests. Two link
 checks require an unstripped test binary and an allocation assertion
 for a damaged tail remains ignored upstream. A separate client passed
-five checks of constant and dynamic calls, exact borrow identity and
-both incorrect sizes. The overlay preserved each of the three test
-modules byte for byte. Coverage uses the line counts assigned at the
-pin, including the final empty line for each file.
+seven checks of constant and dynamic calls, exact borrow identity,
+both incorrect sizes, locale fallback and compiled messages. The
+overlay preserved each of the three test modules byte for byte.
+Coverage uses wc -l at the pin. The brief counted one more line per
+file than the physical newline count.
+
+## Mutation campaign
+
+[observed] The final seed-1 sample included 40 faults for each of ten
+implementation files. The [results](mutation-results.tsv) record 396
+refusals and four [equivalent changes](mutation-survivors.tsv). Each
+unchanged copy had to pass first. The sample excludes shared files,
+the unchanged base snapshot, test fixtures and reproducers. It does
+not exhaust the possible changes.
+
+[observed] Three request mutations always selected the wrong slot or
+failed to terminate. A fourth mutation removed the placeholder error
+break, which can leave the cursor at zero. For these four long runs
+we also isolated the faults independently of the runner's execution
+timeout. Replaying just the private tests rejected each of the three
+request changes in test_plan_texts_wrong_size on all three builds.
+In a separate scratch case the pinned Rust placeholders iterator
+yielded no names for `.word {ok}`. A single operation-3 replay of
+that case passed unchanged and failed on all three builds when
+strings.lsrk line 93 continued past the invalid declaration. These
+extra probes are outside the 1,487-vector count.
+
+[observed] The new hour loop checks the end before indexing. The
+surviving change at line 10 merely makes one extra end check. At
+audit line 17 the preceding equality branch excludes equality. At
+common line 30 base_compare also checks lengths. At surface line 72
+the decimal writer always has enough space for an unsigned byte.

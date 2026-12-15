@@ -1,0 +1,12 @@
+@export_abi
+fn test_ks_safe_area() -> bool:
+	facets no_gc, fuel
+	let cases=KS_SAFE_AREA
+	var p: u32=0
+	while p<cases.len:
+		let size=cases.read_u32_le(p)
+		let bits=cases.read_u32_le(p+4)
+		let tail=cases.tail(p+8)
+		if ks_generated_safe_area_bits(tail.take(size))!=bits: return false
+		p+=size+8
+	return ks_generated_safe_area_bits(b"\xff")==SC_NONE

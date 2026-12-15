@@ -7,5 +7,8 @@ use exact_game_starter_2d::TheGame;
 mod game;
 
 fn main() -> std::process::ExitCode {
-    match exact_game_starter_2d::k::st_drive().unwrap() { 1=>exact_game_scenario::drive_program::<TheGame>(game::drive),_=>unreachable!() }
+    match exact_game_starter_2d::k::st_drive().unwrap() {
+        1 => exact_game_scenario::drive_program::<TheGame>(game::drive),
+        _ => unreachable!(),
+    }
 }

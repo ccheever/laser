@@ -1,6 +1,7 @@
 """Combine the groups in launcher order without modifying a group's tree."""
 import csv
 from pathlib import Path
+import pieces
 import re
 import shutil
 
@@ -51,7 +52,7 @@ def sources(names):
     deps={}
     code={}
     for p in paths:
-        code[p]=p.read_text()
+        code[p]=pieces.source(p)
         for symbol in SYMBOL.findall(code[p]):
             if symbol in providers:
                 raise ValueError(f"duplicate {symbol} in {providers[symbol]} and {p}")
@@ -84,7 +85,7 @@ def join(ctx):
     step=ctx.step("joined")
     names=groups()
     files,code=sources(names)
-    step["inputs"]={str(p):ctx.sha(p) for p in files}
+    step["inputs"]={str(p):ctx.sha(p) for p in files+pieces.inputs()}
     step["landed"]=[n for n in names if production(n)]
     (ctx.work/"ct.lsrk").write_text(code)
     for target,args,output in [("native",[],["--static-lib","libjoined.a"]),

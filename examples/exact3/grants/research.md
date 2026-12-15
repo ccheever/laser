@@ -2,12 +2,12 @@
 
 ## What the results establish
 
-The K library has 4,178 local source lines in 23 modules plus 162
+The K library has 4,216 local source lines in 23 modules plus 162
 lines of vendored base text helpers. It handles all the
 recorded inputs from 56 original unit tests, 155 fixture specifications
 and 158 fixture requests. The sweep also includes boundary values,
 missing graph references, simultaneous policy changes,
-JSON scalar boundaries and deterministic inputs from seed 3650401. The 3,871
+JSON scalar boundaries and deterministic inputs from seed 3650401. The 4,183
 observations include nested calls within individual tests.
 The collector builds a scratch copy with hooks at function entry and at
 the filesystem callback. It links the original crate separately for
@@ -16,11 +16,10 @@ byte. There are 24 root tests, 10 policy tests, seven quoted tests, five
 subsumption tests, three each for local, presence and process, and one
 for SHA-256.
 
-The generated 144 batches return the first mismatching one-based vector
-index. Four K-only cases check unpublished rows and retry, all stream
-splits of a 130-byte message, retry after a refused policy append,
-and browser request sequencing and refusal. The native production module
-verified with Lean. Of 3,584 sites, 2,058 were approved and 1,526 retain
+The generated 154 batches return the first mismatching one-based vector
+index. The 31 private K tests cover loan bounds, internal cursors, retry,
+stream splits, graph operations, browser sequencing and refusal. The native production module
+verified with Lean. Of 3,606 sites, 2,077 were approved and 1,529 retain
 checks. No functional
 postconditions are claimed. [Evidence](evidence.json) records each
 rung, both pins, source and vector hashes, tag counts, Wasm results and
@@ -34,18 +33,20 @@ service types, 4,096 addresses in both loopback modes plus metadata,
 process specifications, 2,048 presence sequences and twelve origins.
 This sweep is native-only and separate from three-arm replay.
 
-The integration workspace runs all 56 original unit tests, 80 unit tests
+The integration workspace runs all 56 original unit tests, a private
+adapter test, two public boundary tests, 80 unit tests
 and three seeded tests of exact-secrets. It bypasses the Rust policy
-engine, parser and URL implementation. It also compares every field of 398
+engine, parser and URL implementation. It also compares every field of 418
 policy parse results, 120 public API outputs and the results of passing
 869 inputs from url 2.5.9's URL test data to both versions of origin_of.
 We ignore the URL suite's base field because the grants API takes one
 string. These comparisons use the executable Rust crate for expected
 answers. The two test files retain their original contents.
 
-The coverage table follows the assignment's line counts. Each of the
-eleven files ends in a newline, so splitting on LF counts a trailing
-empty line. The table totals 5,200 lines, while `wc -l` prints 5,189.
+The coverage table counts line feeds with `wc -l`. Its nine production
+files contain 4,469 lines and its two replayed test files contain 720,
+for a total of 5,189. The assignment counted one additional empty line
+per file. Neither the adapter nor the test harness earns source credit.
 
 ## Ownership and costs
 
@@ -255,7 +256,7 @@ The integrated GrantSet keeps a vector of owned Rust values. K selects
 the slot, rejects duplicates and compares method sets, operation strings
 and unknown schemes by value. The root adapter removes the old native
 and Wasm URL bodies. The request, size and completion API retains only
-four words of state between calls. Forty-four successful origins supply
+four words of state between calls. Fifty successful origins supply
 the two-call executor protocol with NUL-separated replies. Private
 checks exercise invalid UTF-8, negative or zero sizes, short copies,
 repeated completion, invalid ports and DNS labels.
@@ -295,3 +296,76 @@ renders raw words and checks membership in a single traversal. The
 120 additional reference comparisons include nine-word lists, repeated
 words, NUL, non-ASCII and empty strings. Four additional public API
 observations compare rendering and membership through the adapter.
+
+## Clean checkout and failure audit
+
+A clean `git archive` on macOS arm64 ran without SDKROOT. Hashes of every
+file in the archived grants directory matched before and after the gate.
+With RUST_TREE, LANE_ROOT and KPORT unset and another target directory,
+`./check.sh build` produced the identical joined K source. The host-specific
+SDK query is conditional on Darwin. The build uses a C object and offline
+Cargo on both hosts. A Linux host was unavailable for this audit.
+
+The generated bindings check slice lengths. The adapter checks the
+remaining count conversions and table offsets. A public WindowsPath may
+contain an arbitrary drive byte, embedded slashes and empty parts. Reusing
+the validated spelling dropped information, and truncating after a
+refused prefix could silently return the full string. K now receives the
+original parts and wide count. The two adapter boundary tests run against
+both implementations, including prefix panics above the u32 limit and
+names constructed without the process parser. The replay includes 21
+prefix and 36 explicit target observations. Multiple invalid fields test
+which error wins, including malformed or oversized drive components,
+process arity and target errors, and policy root, grant and package errors.
+
+The long ASCII label branch used right-to-left flags while scanning a
+left-to-right label. A new Rust comparison failed at `test_gr_origin_3`,
+event 1295 in that run. Rust accepts 1,001 ASCII letters followed by a
+dot and Hebrew alef. K refused the host. The branch now checks the same
+left-to-right properties as the ordinary path. The committed vectors
+cover 999, 1,000 and 1,001 characters, valid and invalid initial bytes,
+plus contextual joining. Curated seed 95 restores the previous flags.
+
+Two new probes initially failed Lean. The diagnostic for the prefix
+loop was `function 58 failed Lean cutpoint check`. Binding the checked
+count to a local before iterating resolved it. The Wasm gate later
+reported `2747/4476 sites Lean-certified` and failed on function 424.
+Separating the OTA capacity loop from the policy test retained all 40
+loan sizes and passed. A draft raw-word test also produced `LSR1003`
+when it retained a shared view across an exclusive call. Shortening
+that borrow resolved the error. The passing replay covers all 243
+library functions according to the separate emitted-C entry trace
+in `oracle/trace.py`. Entry coverage says nothing about untaken branches.
+
+## File-by-file mutation audit
+
+The first `kmutate` pass used seed 1 and a maximum of 40 per file.
+All 24 unchanged copies passed. Types and the generated UCD table
+offered zero faults. Of 880 seeded changes, the checked Pilot command
+refused 678, accepted 201 and timed out on one reversed digest loop.
+The command joins each copy, repacks the committed Rust observations
+and evaluates K. A nonzero command exit may include a compiler error or
+a trap. Only the separate 96 curated checks require a matching nonzero
+Rust event across all three native arms.
+
+The first follow-up replay used all 181 tests at `07c2cb90e` on the
+original 201 survivors and the timeout. For each changed source the
+same shuffled fault positions were reconstructed and checked against
+the recorded edit. The replay ran new probes first. It observed 158
+assertion mismatches and 24 checked traps, including fuel exhaustion
+on the reversed loop, leaving 20 changes to inspect. Five terminal
+cursor increments could overflow at the maximum byte index. K now
+shares one separator step. The new boundary test rejects both an
+unconditional increment and an inclusive comparison, and also checks
+the maximum representable drive-component count.
+
+The five changed modules went through a further 200 `kmutate` trials.
+The repeated runs refused 178 and accepted 22, including edits seen
+before. Replaying those 22 against all 185 tests found 18 assertion
+mismatches and one checked overflow. The three equivalent changes
+include one already recorded for Unicode. The combined list has 16
+distinct equivalent changes. [Run totals](oracle/mutation-runs.tsv),
+[per-edit results](oracle/mutation-replay.tsv) and the
+[equivalence arguments](mutation-survivors.tsv) distinguish these
+rounds. A row's line and column refer to its seed revision. The second
+pass overlaps the first and is not 200 independent new faults.

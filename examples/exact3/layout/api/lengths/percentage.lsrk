@@ -17,6 +17,9 @@ fn la_percentage_coefficient(p: LaAuthoredPercentage) -> i64:
 fn la_percentage_error(error: u32) -> LaPercentageResult:
 	return LaPercentageResult(error:, value: la_percentage_parts(coefficient: 0, exponent: 0))
 
+fn la_percentage_counts_fit(fraction,trailing: u32) -> bool:
+	return fraction<=2147483647 and trailing<=2147483647
+
 fn la_authored_percentage_from_str(value: Slice[u8]) -> LaPercentageResult:
 	facets fuel
 	var end=value.len
@@ -64,7 +67,7 @@ fn la_authored_percentage_from_str(value: Slice[u8]) -> LaPercentageResult:
 				trailing=0
 				stop=i+1
 	if digits==0: return la_percentage_error(LA_PERCENT_NUMBER)
-	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
+	if not la_percentage_counts_fit(fraction:, trailing:): return la_percentage_error(LA_PERCENT_PRECISION)
 	var c: i64=0
 	for i in first..<stop:
 		let b=value[i]

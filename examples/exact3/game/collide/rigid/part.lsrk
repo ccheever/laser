@@ -160,7 +160,7 @@ pub fn rg_supports(g: Slice[u64],face: u32,bottom,descent: f64,held: bool,slop: 
 	let within=bottom>=top-slop
 	if g[0]==3:
 		if held or rg_fault(bits: flags,n: 16): return within
-		return descent<0.0 and bottom>=top-0.00001
+		return gt_crosses_top(down: descent<0.0,bottom:,top:)
 	if face<2 and rg_fault(bits: g[6],n: face): return not (held or within)
 	return true
 
@@ -198,8 +198,8 @@ pub fn rg_part(g: Slice[u64],op,piece,n: u32,edit dst: Slice[u64]) -> u64:
 			if n>=8: return 0
 			dst[0]=g[9+(n&1)]
 			dst[1]=g[13+((n>>1)&1)]
-			dst[2]=rg_bits(-1024.0)
-			if n>=4: dst[2]=rg_bits(1024.0)
+			dst[2]=rg_bits(-f32_to_f64(GT_HALF_DEPTH))
+			if n>=4: dst[2]=rg_bits(f32_to_f64(GT_HALF_DEPTH))
 		return 3
 	if op<=4: return rg_feature(g:,piece:,kind: op-2,n:,edit dst:)
 	if op==5:
@@ -228,8 +228,8 @@ pub fn rg_part(g: Slice[u64],op,piece,n: u32,edit dst: Slice[u64]) -> u64:
 	else:
 		dst[0]=g[9]
 		dst[1]=g[13]
-		dst[2]=rg_bits(-1024.0)
+		dst[2]=rg_bits(-f32_to_f64(GT_HALF_DEPTH))
 		dst[3]=g[10]
 		dst[4]=g[14]
-		dst[5]=rg_bits(1024.0)
+		dst[5]=rg_bits(f32_to_f64(GT_HALF_DEPTH))
 	return 6

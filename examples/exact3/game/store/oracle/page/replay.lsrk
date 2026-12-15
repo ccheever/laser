@@ -123,3 +123,39 @@ pub fn test_gs_logical_capacity() -> bool:
 	let second=gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)
 	if second!=GS_DENIED: return false
 	return slots.len==1 and slots.at(0)==1
+
+// This is a private-state probe. A Rust caller has no way to construct
+// stale internal links or drive a count to MAX in a practical trace.
+fn gs_test_slot_value(edit slots: Arena[u64], value: u64) -> bool:
+	let id: u32=0
+	if slots.len!=1: return false
+	slots[id]=value
+	return true
+
+pub fn test_gs_invalid_slot_and_links() -> bool:
+	var slots: Arena[u64]=arena_new(0)
+	var pool: u32=GS_NONE
+	var spare: u32=GS_NONE
+	var pooled: u32=0
+	if gs_page_retain(edit slots:, id: 0): return false
+	if gs_page_shared(slots:, id: 0): return false
+	if gs_page_release(edit slots:, id: 0)!=0: return false
+	if gs_page_finish(edit slots:, edit pool:, edit spare:, edit pooled:, id: 0)!=0: return false
+	if gs_page_drain(edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_NONE: return false
+	if gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_NEW_BYTES: return false
+	// A live count cannot stand in for either kind of free list link.
+	pool=0
+	pooled=1
+	if gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_DENIED: return false
+	if pool!=0 or pooled!=1: return false
+	pool=GS_NONE
+	pooled=0
+	spare=0
+	if gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_DENIED: return false
+	if spare!=0: return false
+	if not gs_test_slot_value(edit slots:, value: 4294967295): return false
+	if gs_page_retain(edit slots:, id: 0): return false
+	if not gs_test_slot_value(edit slots:, value: GS_CACHED): return false
+	if gs_page_shared(slots:, id: 0): return false
+	if gs_page_release(edit slots:, id: 0)!=0: return false
+	return slots.at(0)==GS_CACHED

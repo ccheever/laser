@@ -20,20 +20,20 @@
     "x: f32_from_bits"
   ],
   [
-    "not gm_finite(f32_from_bits(row[i]))",
-    "gm_finite(f32_from_bits(row[i]))"
+    "gm_finite(r.offset)",
+    "gm_finite(r.half)"
   ],
   [
-    "row[44])<=zero",
-    "row[44])<zero"
+    "r.half<=0.0",
+    "r.half<0.0"
   ],
   [
-    "row[45])<zero",
-    "row[45])<=zero"
+    "r.verge<0.0",
+    "r.verge<=0.0"
   ],
   [
-    "row[47])<=zero",
-    "row[47])<zero"
+    "r.width<=0.0",
+    "r.width<0.0"
   ],
   [
     "return 3\n\tfor j",
@@ -52,8 +52,8 @@
     "x<zero"
   ],
   [
-    "i==47",
-    "i==48"
+    "b: 0.05",
+    "b: 0.0"
   ],
   [
     "low: 8.0",
@@ -154,5 +154,53 @@
   [
     "f32_from_bits(bits)>low",
     "f32_from_bits(bits)>=low"
+  ],
+  [
+    "struct FoliagePayload",
+    "struct FoliagePayloae"
+  ],
+  [
+    "scene.len<52",
+    "scene.len<51"
+  ],
+  [
+    "dst.len<80",
+    "dst.len<79"
+  ],
+  [
+    "return 6",
+    "return 0"
+  ],
+  [
+    "dst.len<320",
+    "dst.len<319"
+  ],
+  [
+    "state.len<5",
+    "state.len<4"
+  ],
+  [
+    "if state.len<5: return false\n\tif action",
+    "if state.len<4: return false\n\tif action"
+  ],
+  [
+    "action!=3",
+    "action!=4"
+  ],
+  [
+    "phase!=2 or not present",
+    "phase!=2"
+  ],
+  [
+    "cascades-1",
+    "cascades"
+  ],
+  [
+    "index<3",
+    "index<4"
+  ],
+  [
+    "base_validate(road)!=",
+    "base_validate(road)=="
   ]
 ]

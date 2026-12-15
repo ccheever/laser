@@ -1,0 +1,37 @@
+fn ms_t_line_start(s: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var start=at
+	while start>0 and s[start-1]!=10:
+		start-=1
+	return start
+
+// The shared reader returns the first error offset. Supply the schema
+// caller's diagnostic category and underline width independently.
+fn ms_t_diagnose(s: Slice[u8], at: u32, edit width: u32) -> i32:
+	facets no_gc, fuel
+	let start=bt_space(s:, start: ms_t_line_start(s:, at:))
+	if start<s.len and s[start]==91:
+		if s.len-start>=2 and s[start+1]==91: return 3
+		return 8
+	let end=ms_char(s:, i: start, c: 10)
+	let equals=ms_char(s: s.take(end), i: start, c: 61)
+	if equals==end: return 1
+	if at<equals:
+		let stop=ms_rtrim(s:, i: equals)
+		if stop>at: width=stop-at
+		return 4
+	let value=bt_space(s:, start: equals+1)
+	if at<end and at>value:
+		if s[at]==44 or s[at]==61: return 10
+		if (s[value]==39 or s[value]==34) and s[at-1]==32: return 10
+	if value<end and s[value]==39: return 18
+	if at<s.len and s[at]==92: return 7
+	if at<s.len and s[at]==95: return 15
+	if end-value>=2 and s[value]==48:
+		if s[value+1]==98: return 16
+		if ms_digit(s[value+1]): return 17
+	if at<end: width=end-at
+	return 2
+
+fn ms_t_bits(e: Slice[u32], p: u32) -> u64:
+	return as_u64(e[p+8])|(as_u64(e[p+9])<<32)

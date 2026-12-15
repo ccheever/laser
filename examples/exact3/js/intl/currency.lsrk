@@ -47,7 +47,7 @@ fn intl_money_digits(bits: u64, precision, minimum, maximum: u32, edit dst: Slic
 		pos+=1
 	return as_i64(pos)
 
-fn intl_currency_pattern(essentials, symbols, value, label: Slice[u8], flags: u32, negative: bool, edit dst: Slice[u8]) -> i64:
+fn intl_currency_pattern(essentials, symbols, value, label: Slice[u8], flags: u32, negative: bool, edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
 	let start=intl_span(src: essentials, edit c:, text: false)
@@ -75,19 +75,18 @@ fn intl_currency_pattern(essentials, symbols, value, label: Slice[u8], flags: u3
 	if row==0: return -2
 	let at=as_u32(row)
 	let pattern=table.tail(at).take(as_u32(row>>32)-at)
-	var tmp: FixedArray[u8, 4096]=fixed_new()
-	let n=intl_pattern(pattern:, value:, sign: label, double: true, edit dst: tmp.as_mut_slice())
+	let n=intl_pattern(pattern:, value:, sign: label, double: true, edit dst: tmp)
 	if n<0: return n
-	return intl_sign(symbols:, value: tmp.as_slice().take(as_u32(n)), negative: unsigned, edit dst:)
+	return intl_sign(symbols:, value: tmp.take(as_u32(n)), negative: unsigned, edit dst:)
 
-fn intl_currency_sample(essentials, symbols, value, code, symbol: Slice[u8], negative: bool, edit dst: Slice[u8]) -> i64:
+fn intl_currency_sample(essentials, symbols, value, code, symbol: Slice[u8], negative: bool, edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if symbol.len==0:
-		return intl_currency_pattern(essentials:, symbols:, value:, label: code, flags: 3, negative:, edit dst:)
+		return intl_currency_pattern(essentials:, symbols:, value:, label: code, flags: 3, negative:, edit tmp: tmp, edit dst:)
 	var c=IntlCursor(at: 0, err: 0)
 	let p=intl_span(src: symbol, edit c:, text: false)
 	if c.err!=0 or c.at<=p: return -2
-	return intl_currency_pattern(essentials:, symbols:, value:, label: symbol.tail(p+1).take(c.at-p-1), flags: as_u32(symbol[p]), negative:, edit dst:)
+	return intl_currency_pattern(essentials:, symbols:, value:, label: symbol.tail(p+1).take(c.at-p-1), flags: as_u32(symbol[p]), negative:, edit tmp: tmp, edit dst:)
 
 fn intl_replace(sample: Slice[u8], nan: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -109,7 +108,7 @@ fn intl_replace(sample: Slice[u8], nan: bool, edit dst: Slice[u8]) -> i64:
 	return as_i64(w.at)
 
 @export_abi
-pub fn intl_currency(essentials, fractions, symbol, code, symbols, digits, compact, rules: Slice[u8], bits: u64, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
+pub fn intl_currency(essentials, fractions, symbol, code, symbols, digits, compact, rules: Slice[u8], bits: u64, minimum, maximum: u32, edit rendered: Slice[u8], edit sample: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let abs=bits&0x7fffffffffffffff
 	let nonfinite=abs>=0x7ff0000000000000
@@ -122,16 +121,14 @@ pub fn intl_currency(essentials, fractions, symbol, code, symbols, digits, compa
 	let n=intl_money_digits(bits: amount, precision:, minimum:, maximum:, edit dst: ascii.as_mut_slice())
 	if n<0: return n
 	let data=ascii.as_slice().take(as_u32(n))
-	var rendered: FixedArray[u8, 4096]=fixed_new()
 	var size: i64=0
 	if compact.len!=0:
-		size=intl_compact_abs(patterns: compact, rules:, symbols:, digits:, value: data, grouping: true, edit dst: rendered.as_mut_slice())
+		size=intl_compact_abs(patterns: compact, rules:, symbols:, digits:, value: data, grouping: true, edit buf: tmp, edit dst: rendered)
 	else:
-		size=intl_decimal(symbols:, digits:, value: data, grouping: true, compact: false, negative: false, edit dst: rendered.as_mut_slice())
+		size=intl_decimal(symbols:, digits:, value: data, grouping: true, compact: false, negative: false, edit dst: rendered)
 	if size<0: return size
-	let value=rendered.as_slice().take(as_u32(size))
-	if not nonfinite: return intl_currency_sample(essentials:, symbols:, value:, code:, symbol:, negative:, edit dst:)
-	var sample: FixedArray[u8, 4096]=fixed_new()
-	let len=intl_currency_sample(essentials:, symbols:, value:, code:, symbol:, negative:, edit dst: sample.as_mut_slice())
+	let value=rendered.take(as_u32(size))
+	if not nonfinite: return intl_currency_sample(essentials:, symbols:, value:, code:, symbol:, negative:, edit tmp: tmp, edit dst:)
+	let len=intl_currency_sample(essentials:, symbols:, value:, code:, symbol:, negative:, edit tmp: tmp, edit dst: sample)
 	if len<0: return len
-	return intl_replace(sample: sample.as_slice().take(as_u32(len)), nan:, edit dst:)
+	return intl_replace(sample: sample.take(as_u32(len)), nan:, edit dst:)
