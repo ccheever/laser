@@ -571,3 +571,20 @@ constructor. Reachability alone cannot establish that every branch
 executed. The [per-test log](oracle/observed.json) records direct
 returns. The row ledger separately records which operations and tests
 have integrated coverage.
+
+### Extended checkout comparison
+
+The extended run preserved all 30,253 archived entries. Stock and
+adapter produced identical results for all 1,051 default outcomes,
+the additional queries and layouts, 22 supplemental cases per tier,
+the prescribed families, scene recorders, retained allocation tests,
+profile negative controls and 52 kept-scene outcomes. Exit 101
+preserves the three stock default and three kept-scene failures
+listed above. The reference failures and stock test lists were
+unchanged from the preceding run.
+
+The seven retained allocation tests in each tier passed. The planar
+run took 2.48 seconds in stock and 24.04 through the adapter. The
+spatial run took 11.62 and 150.93 seconds respectively. These are
+single observations on a shared host. The current adapter is slower
+on both measured workloads. Linux x86-64 was unavailable in this lane.
