@@ -1,0 +1,28 @@
+{
+  "toml": "1.2.3+spec-1.1.0",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung2": {
+    "commands": [
+      "cargo metadata --format-version 1 --offline --locked --manifest-path oracle/Cargo.toml",
+      "cargo build --release --bin vectors --offline --locked --manifest-path oracle/Cargo.toml",
+      "$BIN/vectors",
+      "$LASER test $WORK/reader.lsrk --json"
+    ],
+    "tests": 11,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/reader.lsrk --lean --json",
+      "$LASER build $WORK/reader.lsrk --lean --release --emit-abi $WORK"
+    ],
+    "approved": 47,
+    "residual": 37
+  }
+}

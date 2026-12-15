@@ -40,4 +40,4 @@ toml::Spanned::get_ref,,api,untouched,0,,
 toml::Spanned::into_inner,,api,untouched,0,,
 toml::de::Error::span,,api,untouched,0,,
 toml::de::Error::fmt,,api,untouched,0,,
-src/de/error.rs::test_translate_position,64,test,untouched,0,,
+src/de/error.rs::test_translate_position,64,test,replayed,1,position.lsrk,All eight cases via Rust position oracle
