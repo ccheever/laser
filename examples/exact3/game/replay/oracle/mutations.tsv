@@ -100,3 +100,5 @@ named	return prints[3*i+2]	return 0
 grow	return tick>=start	return tick>start
 attempt	if t.found: nodes[t.free+1]=t.old	if t.found: nodes[t.free+1]=1
 attempt	if key>tick or (op==3 and key==tick): return t	if key>tick: return t
+event	if message: tag=5	if message: tag=4
+event	if step==0: return GD_NONE-1	if step==0: return GD_NONE

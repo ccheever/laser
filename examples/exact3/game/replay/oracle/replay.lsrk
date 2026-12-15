@@ -14,6 +14,16 @@ fn gr_check_chain(row: Slice[u8]) -> bool:
 	return good.code==0 and bad.code==923 and write.write==expected and good.chain==expected
 
 fn gr_check_event(row: Slice[u8]) -> bool:
+	var reason: FixedArray[u8, 192]=fixed_new()
+	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice())!=760: return false
+	if not gd_match(src: reason.as_slice(), pat: b"E0760", at: 0): return false
+	if gr_input_gate(message: true, topic: b"exact.dev/X", delivery: false, edit reason: reason.as_mut_slice())!=761: return false
+	if gr_input_gate(message: true, topic: b"exact.dev", delivery: false, edit reason: reason.as_mut_slice())!=0: return false
+	if gr_input_gate(message: false, topic: b"exact.dev/", delivery: false, edit reason: reason.as_mut_slice())!=0: return false
+	if gr_inspect_slot(starting: true, count: 1, step: 0)!=GD_NONE-1: return false
+	if gr_inspect_slot(starting: true, count: 1, step: 1)!=0: return false
+	if gr_inspect_slot(starting: true, count: 1, step: 2)!=GD_NONE: return false
+	if gr_inspect_slot(starting: false, count: 1, step: 0)!=0: return false
 	var r=gd_reader()
 	let result=gr_event(edit r:, data: row.tail(2), contacts: false)
 	if result!=0 or r.pos!=row.len-2 or r.tag!=row.read_u16_le(0): return false
