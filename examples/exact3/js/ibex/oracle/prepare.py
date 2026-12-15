@@ -42,13 +42,16 @@ def adapt(abi):
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
+    replace_bodies('typed')
+    replace_bodies('response')
     engine()
     hosts()
+    dispatch()
 
 
 def replace_bodies(stem):
     import re
-    path = src / (stem + '.rs')
+    path = src / {'typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
     code = path.read_text()
     patch = Path('oracle/adapter',stem+'.rs').read_text()
     for fn in re.finditer(r'^fn (\w+)\(.*?^}',patch,re.S|re.M):
@@ -64,11 +67,26 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name == 'response':
+            cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
+            extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
+            with (src/'capsec_carriers.rs').open("a") as f:
+                print('#[cfg(test)] mod responses { use super::*; mod harvest {',extra,'}}',file=f)
+            continue
+        if name == 'typed':
+            fixtures=(src.parent/'tests/carrier_direct_bytes.rs').read_text()
+            extra += fixtures[fixtures.index('struct Fixture {'):fixtures.index('/// Reference oracle')]
+            extra += 'fn refusals()->Vec<Vec<u8>> {\n'
+            extra += fixtures[fixtures.index('    // 1. Contract'):fixtures.index('    for (label, payload) in &cases')]
+            extra += 'cases.into_iter().map(|(_,bytes)| bytes).collect() }\n'
+            with (src/'wire/harvest.rs').open("a") as f:
+                print('mod typed {',extra,'}',file=f)
+            continue
         if name == 'lib':
             inputs = (src.parent/'tests/ibc_fuzz.rs').read_text()
             extra += 'use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};\n'
             extra += inputs[inputs.index('fn function(name_str'):inputs.index('/// Each artifact loads')]
-        with (src/(name+'.rs')).open("a") as f:
+        with (src/('carrier/local.rs' if name=='local' else name+'.rs')).open("a") as f:
             print('#[cfg(test)] mod harvest {',extra,'}',file=f)
 
 
@@ -112,8 +130,11 @@ def hosts():
     for name,adapter in [('capsec','usage'),('host','seed')]:
         with (src/(name+'.rs')).open('a') as f:
             print(Path('oracle/adapter',adapter+'.rs').read_text(),file=f)
-    change('capsec', [('acc.in_flight.saturating_sub(1)',
-                       'crate::k::ibx_release(self.session_epoch,self.session_epoch,true,acc.in_flight).unwrap()')])
+    change('capsec', [('''if state.session_epoch != self.session_epoch {
+            return;
+        }''','let current=state.session_epoch;'),
+                      ('acc.in_flight.saturating_sub(1)',
+                       'crate::k::ibx_release(self.session_epoch,current,self.holding_concurrency,acc.in_flight).unwrap()')])
     change('host',[
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
@@ -130,3 +151,65 @@ def hosts():
         ('let digest = crypto::digest(sha, input).into_boxed_slice();','''let kind=match sha{Sha::Sha256=>256,Sha::Sha384=>384,Sha::Sha512=>512};
         let mut digest=vec![0;kind as usize/8].into_boxed_slice();
         assert_eq!(crate::k::ibx_digest(kind,input,&mut digest).unwrap(),kind/8);''')])
+
+
+def dispatch():
+    replace_bodies('turn_host')
+    replace_bodies('intl')
+    change('runtime', [('if name.starts_with("exact") {',
+                        'if !crate::k::ibx_signature(name.as_bytes()).unwrap() {')])
+    change('carrier', [('''if exact_plan::host_owned_source(name)
+                || plan.module_named(name).is_some()
+                || plan.fetch_named(name).is_some()''',
+        '''if !crate::k::ibx_app_source(name.as_bytes(),plan.module_named(name).is_some(),
+                plan.fetch_named(name).is_some()).unwrap()''')])
+    change('carrier/local', [
+        ('''!package.starts_with("local/") || !row.send || operation.contains('.')''',
+         '''!crate::k::ibx_local_allowed(package.as_bytes(),operation.as_bytes(),row.send).unwrap()'''),
+        ('''        if op == "poll" {
+            return Ok(self.response.take().unwrap_or_default());
+        }
+        let (options, result) = self
+            .allowed
+            .get(op)
+            .ok_or_else(|| format!("undeclared operation {op}"))?;
+        let (package, operation) = op.split_once('#').ok_or("invalid local operation")?;
+        let args = match options {
+            Some(shape) => vec![from_json_text(text, shape)?],
+            None if text == "{}" => Vec::new(),
+            None => return Err(format!("{op} takes no arguments")),
+        };''',
+         '''        let spec = self.allowed.get(op);
+        let action = crate::k::ibx_local_op(op.as_bytes(),text.as_bytes(),spec.is_some(),
+            spec.is_some_and(|s|s.0.is_some())).unwrap();
+        let args = match action {
+            1 => return Ok(self.response.take().unwrap_or_default()),
+            2 => return Err(format!("undeclared operation {op}")),
+            3 => return Err("invalid local operation".into()),
+            4 => return Err(format!("{op} takes no arguments")),
+            5 => vec![from_json_text(text,spec.unwrap().0.as_ref().unwrap())?],
+            6 => Vec::new(),
+            _ => unreachable!(),
+        };
+        let (_,result)=spec.unwrap();
+        let (package,operation)=op.split_once('#').unwrap();''')])
+    change('intl',[
+        ('!(code.len() == 3 && code.bytes().all(|b| b.is_ascii_alphabetic()))',
+         '!crate::k::ibx_currency(code.as_bytes()).unwrap()'),
+        ('if !n.is_finite() || !(0.0..=21.0).contains(&n) {',
+         'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
+        ('Ok(Some(n as u8))','Ok(Some(digits as u8))')])
+    change('web_events',[
+        ('array_len(vm, arr_ptr).min(backing)',
+         'crate::k::ibx_stored(array_len(vm, arr_ptr) as u32,backing as u32).unwrap() as usize'),
+        ('if (step & 63) == 0 {','let charge=crate::k::ibx_poll(step as u64).unwrap(); if charge!=0 {'),
+        ('vm.charge_runtime_fuel(64)','vm.charge_runtime_fuel(charge)'),
+        ('vm.budget_exhausted() || vm.memory_exhausted()',
+         'crate::k::ibx_propagate(vm.budget_exhausted(),vm.memory_exhausted()).unwrap()'),
+        ('''            if callback.is_undefined() {
+                continue;
+            }''',
+         '''            let action=crate::k::ibx_listener(!callback.is_undefined(),
+                array_get(vm,entry,LISTENER_ONCE)==Value::TRUE).unwrap();
+            if action==0 { continue; }'''),
+        ('if array_get(vm, entry, LISTENER_ONCE) == Value::TRUE {','if action==2 {')])

@@ -1,0 +1,29 @@
+// Requests in order: drain, inspect, charge, resolve, call.
+// 0 stops normally, 6 reports a VM fault, 7 a throw, 8 a missing export.
+// Answer 1 is a pending promise, callable or true. 2 marks an error.
+// Count a call only after resolving a callable and before invocation.
+@export_abi
+pub fn ibx_pump(edit steps: Slice[u64], answer: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if steps.len!=2: return 9
+	let stage=steps[0]
+	var next: u32=0
+	if stage==0: next=1
+	if stage==1:
+		if answer==2: return 6
+		next=2
+	if stage==2 and answer==1: next=3
+	if stage==3:
+		if answer==2: return 6
+		next=4
+	if stage==4:
+		if answer==2: return 7
+		if answer!=1: return 8
+		steps[1]=steps[1]+1
+		next=5
+	if stage==5:
+		if answer==2: return 7
+		if answer==1: next=1
+	steps[0]=as_u64(next)
+	return next

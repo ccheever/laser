@@ -77,4 +77,34 @@ pub fn test_ibx_budget_{i}() -> bool:
         }
         writeln!(f, "\treturn true").unwrap();
     }
+    for (i, (epoch, held, active)) in [(7, true, 2), (6, true, 2), (7, false, 2), (7, true, 0)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut app_accounts = BTreeMap::new();
+        app_accounts.insert(
+            "x".into(),
+            BudgetUsage {
+                in_flight: active,
+                ..Default::default()
+            },
+        );
+        let live = Arc::new(Mutex::new(LiveSessionState {
+            session_grant: GrantSet::default(),
+            session_epoch: 7,
+            turn_id: 1,
+            revoked: false,
+            app_accounts,
+            pkg_accounts: BTreeMap::new(),
+        }));
+        drop(BudgetLease {
+            live: live.clone(),
+            session_epoch: epoch,
+            principal: APP_PRINCIPAL.into(),
+            family: "x".into(),
+            holding_concurrency: held,
+        });
+        let left = live.lock().unwrap().app_accounts["x"].in_flight;
+        writeln!(f,"@export_abi\npub fn test_ibx_release_{i}() -> bool:\n\treturn ibx_release(epoch: {epoch}, current: 7, held: {held}, active: {active})=={left}").unwrap();
+    }
 }

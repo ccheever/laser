@@ -64,6 +64,10 @@ def bench():
     (work/"writer.rs").write_text("const MAX_COUNT: usize=1<<26;\n" +
         wire[wire.index("struct ReplyWriter {"):wire.index("    /// Meter")] +
         wire[wire.index("    fn check_additional("):wire.index("    #[inline]\n    fn push(&mut self, b:")] + "}\n")
+    writer=(work/"writer.rs").read_text()
+    bridge=Path("oracle/adapter/wire.rs").read_text()
+    (work/"writer_k.rs").write_text(writer[:writer.index("    fn make_room(")] +
+        bridge[bridge.index("fn make_room("):bridge.index("fn check_collection_budget(")] + "}\n")
     shutil.copy("oracle/bench.rs", work)
     os.environ.update(K_ABI=str(abi/"ibx.rs"), SHIPPING=str(rust/"wire/strings.rs"),
                       ADAPTER=str(Path("oracle/adapter/strings.rs").resolve()))
@@ -121,7 +125,7 @@ def strings(body):
     small = helper + ''.join(inputs[:12]+inputs[74:81]+inputs[83:85])
     mutations = [(a,b,small) for a,b in [
         ("return 0xfffd","return 0xfffc"),("dst[start]=2","dst[start]=3"),
-        ("as_u64(size)>limit","as_u64(size)>=limit"),("if not wide: return as_u32(raw[i])",
+        ("as_u64(size)>left","as_u64(size)>=left"),("bound-=16","bound-=15"),("if not wide: return as_u32(raw[i])",
           "if not wide: return as_u32(raw[i])&127")]]
     replay("text", body, helper+''.join(inputs), mutations)
 
@@ -146,7 +150,7 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib","host","capsec","capsec_carriers"]
+extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
 combined += ''.join(components.values())
@@ -166,9 +170,15 @@ else:
         ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
     for name in extra:
         vs=Path("oracle/"+name+"_cases.txt").read_text()
+        if name in ("typed","response"): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
-        replay(name,core+components[name],vs,[(a,b,vs) for key,a,b in changes if key==name])
+        prefix = core if name in ("host","capsec","actor") else ""
+        if name in ("carrier","local","runtime","intl","lib","typed"):
+            prefix=Path("vendor/base/text.lsrk").read_text()
+        edits=[(a,b,vs) for key,a,b in changes if key==name]
+        assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name
+        replay(name,prefix+components[name],vs,edits)
     phase = report["rung3"] = dict(commands=[])
     if not sys.argv[1:]:
         integration()
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    (work/"replay.json" if sys.argv[1:] else Path("evidence.json")).write_text(json.dumps(report,indent=2)+"\n")

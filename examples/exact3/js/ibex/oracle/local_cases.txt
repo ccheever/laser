@@ -1,0 +1,40 @@
+@export_abi
+pub fn test_ibx_allowed_0() -> bool:
+	facets no_gc, fuel
+	return ibx_local_allowed(package: b"local/m", op: b"send", send: true)==true
+@export_abi
+pub fn test_ibx_allowed_1() -> bool:
+	facets no_gc, fuel
+	return ibx_local_allowed(package: b"remote/m", op: b"send", send: true)==false
+@export_abi
+pub fn test_ibx_allowed_2() -> bool:
+	facets no_gc, fuel
+	return ibx_local_allowed(package: b"local/m", op: b"read", send: false)==false
+@export_abi
+pub fn test_ibx_allowed_3() -> bool:
+	facets no_gc, fuel
+	return ibx_local_allowed(package: b"local/m", op: b"bad.op", send: true)==false
+@export_abi
+pub fn test_ibx_op_0() -> bool:
+	facets no_gc, fuel
+	return ibx_local_op(op: b"poll", text: b"", known: false, options: false)==1
+@export_abi
+pub fn test_ibx_op_1() -> bool:
+	facets no_gc, fuel
+	return ibx_local_op(op: b"bad", text: b"{}", known: false, options: false)==2
+@export_abi
+pub fn test_ibx_op_2() -> bool:
+	facets no_gc, fuel
+	return ibx_local_op(op: b"broken", text: b"{}", known: true, options: false)==3
+@export_abi
+pub fn test_ibx_op_3() -> bool:
+	facets no_gc, fuel
+	return ibx_local_op(op: b"local/m#send", text: b"null", known: true, options: false)==4
+@export_abi
+pub fn test_ibx_op_4() -> bool:
+	facets no_gc, fuel
+	return ibx_local_op(op: b"local/m#send", text: b"{}", known: true, options: false)==6
+@export_abi
+pub fn test_ibx_op_5() -> bool:
+	facets no_gc, fuel
+	return ibx_local_op(op: b"local/m#number", text: b"1", known: true, options: true)==5
