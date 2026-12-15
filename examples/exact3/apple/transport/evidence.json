@@ -24,19 +24,43 @@
       "status": 0
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
@@ -128,6 +152,18 @@
       "status": 101
     },
     {
+      "command": "OMIT=at_probe ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_debug ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_state ./skip control",
+      "status": 101
+    },
+    {
       "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-transport",
       "status": 0
     },
@@ -150,10 +186,35 @@
     {
       "command": "./mixed_carrier.bin",
       "status": 0
+    },
+    {
+      "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-inputs --lib",
+      "status": 0
+    },
+    {
+      "command": "$TARGET/release/build/exact-apple-inputs/d308683daa5860ae/out/exact_apple_inputs-d308683daa5860ae --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O lib.rs --test --cfg feature=\"captured-carrier\" --extern [exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json contract exact_core_engine exact_plan] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./input_tests --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O live.rs  --extern [exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json contract exact_core_engine exact_plan] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./live",
+      "status": 0
     }
   ],
   "sources": {
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "bridge.lsrk": "c050a665ca16c17beb910b2b959b1f8d79fb4a3a2f7d31cdf729b9c6cfeb3f9a",
     "build.lsrk": "aa538b1ff6c4f4dad794fdb8e6c1cb33a5272e539f1bd661e8f680d62ad872c6",
     "carrier.lsrk": "8d7b0595e49a95e4c7282175d6d806b0b8332652e9cf9622108aabf57d9e05a8",
     "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf"
@@ -161,14 +222,14 @@
   "base": "006",
   "vectors": 7,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "109/175 CheckIr sites approved by Lean, 66 residual",
+  "lean": "132/207 CheckIr sites approved by Lean, 75 residual",
   "wasm": {
-    "tests": 22,
-    "lean": "351/420"
+    "tests": 25,
+    "lean": "386/465"
   },
   "laser_test": {
     "ok": true,
-    "passed": 22,
+    "passed": 25,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -178,7 +239,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1402.797
+    "elapsed_ms": 1082.405
   },
   "generated": "bindings and carrier inputs each 1000000, archive traces 144",
   "timing": {
@@ -189,85 +250,85 @@
     ],
     "pairs": [
       [
-        496667,
-        4632042,
-        566792
+        531042,
+        3824500,
+        508333
       ],
       [
-        564916,
-        3893625,
-        559792
+        511875,
+        3823125,
+        515666
       ],
       [
-        557792,
-        3865791,
-        573583
+        516875,
+        3842959,
+        510541
       ],
       [
-        632584,
-        3951625,
-        604083
+        506750,
+        3864750,
+        509042
       ],
       [
-        555083,
-        3920542,
-        479333
+        398208,
+        3768375,
+        396958
       ],
       [
-        647833,
-        4655708,
-        872875
+        394209,
+        3720375,
+        393000
       ],
       [
-        395750,
-        4723166,
-        612500
+        392167,
+        3857791,
+        513541
       ],
       [
-        579625,
-        4180333,
-        742625
+        518792,
+        3709458,
+        516458
       ],
       [
-        406667,
-        5107375,
-        645083
+        505083,
+        4045875,
+        512667
       ],
       [
-        614042,
-        4251333,
-        419541
+        514125,
+        3927209,
+        520042
       ],
       [
-        398792,
-        4095500,
-        411833
+        518333,
+        3719375,
+        521833
       ],
       [
-        1039958,
-        4038125,
-        536791
+        499875,
+        4203333,
+        510500
       ],
       [
-        600708,
-        7269375,
-        502125
+        586917,
+        3746666,
+        518250
       ],
       [
-        559958,
-        4152584,
-        576875
+        517458,
+        3751750,
+        513292
       ],
       [
-        554708,
-        3862917,
-        562292
+        507709,
+        3738917,
+        510041
       ]
     ],
-    "median_ratio": 7.186586666625503,
+    "median_ratio": 7.468864468864469,
     "range": [
-      3.882969312222224,
-      12.55910855810774
+      6.383638572404616,
+      9.837112760635138
     ]
   },
   "skips_refused": [
@@ -286,9 +347,11 @@
     "at_poll",
     "at_change",
     "at_kept",
-    "at_link"
+    "at_link",
+    "at_probe",
+    "at_debug",
+    "at_state"
   ],
-  "stock": [],
   "carrier": [
     "1048576",
     "Failed { kind: Network, message: \"\ufffda\ufffd\" }",
@@ -305,19 +368,101 @@
     "Response { status: 65535, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
     "true"
   ],
+  "inputs_stock": [
+    "tests::a_press_aborted_in_the_wake_drain_leaves_no_queued_wake",
+    "tests::a_retired_wake_does_not_acquire_the_later_timer",
+    "tests::suspension_carrier::captured_carrier_keeps_a_suspended_reply_until_resume",
+    "tests::suspension_carrier::captured_carrier_refuses_a_foreign_ticket_without_spending_the_owners_ticket",
+    "tests::suspension_carrier::transport_keeps_a_suspended_reply_until_resume",
+    "tests::suspension_wake::captured_receiver_keeps_the_arm_and_uses_the_resume_reading",
+    "tests::the_captured_press_runs_earlier_due_work_without_a_wake",
+    "tests::the_captured_wake_orders_timers_around_the_posted_press",
+    "tests::the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance",
+    "tests::the_wake_exports_refuse_early_and_ask_once",
+    "tests::turn_retention::captured_session_forgets_finished_turns",
+    "tests::turn_retention::captured_session_forgets_through_inspection_and_fixtures",
+    "tests::turn_retention::captured_session_keeps_turns_when_requested",
+    "tests::turn_retention::command_only_editor_press_requests_a_take_without_a_scene_change",
+    "tests::turn_retention::forgetting_with_a_reader_loses_captured_session_history",
+    "tests::turn_retention::keeping_without_a_reader_exceeds_the_captured_session_bound",
+    "tests::turn_retention::mounted_editor_focus_waits_for_the_matching_acknowledgement",
+    "tests::turn_retention::refused_editor_revision_discards_focus",
+    "worker::worker_tests::a_full_scroll_queue_is_not_a_session_error",
+    "worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme",
+    "worker::worker_tests::mac_fonts_release_on_rejection_and_after_worker_measurement",
+    "worker::worker_tests::malformed_range_cannot_replace_pending_worker_scroll",
+    "worker::worker_tests::published_identifiers_come_from_the_taken_worker_revision",
+    "worker::worker_tests::published_identifiers_follow_names_across_display_updates",
+    "worker::worker_tests::quiet_key_completion_only_wakes_a_registered_waiter",
+    "worker::worker_tests::refused_worker_signal_leaves_no_payload_for_the_next_turn",
+    "worker::worker_tests::refusing_a_whole_frame_waits_for_new_input_and_recovers",
+    "worker::worker_tests::worker_carrier_polls_delivers_and_persists_kept_answers",
+    "worker::worker_tests::worker_delivers_press_and_text_inputs_with_shown_identity",
+    "worker::worker_tests::worker_scroll_nodes_follow_replacements_and_flag_changes",
+    "worker::worker_tests::worker_session_drop_joins_thread_synchronizes_wake_and_avoids_busy_spin",
+    "worker::worker_tests::worker_timer_wake_survives_epoch_alignment_and_concurrent_events",
+    "worker::worker_tests::worker_wakes_for_committed_haptics_without_a_revision",
+    "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics"
+  ],
+  "stock": [],
+  "inputs_integrated": [
+    "tests::a_press_aborted_in_the_wake_drain_leaves_no_queued_wake",
+    "tests::a_retired_wake_does_not_acquire_the_later_timer",
+    "tests::suspension_carrier::captured_carrier_keeps_a_suspended_reply_until_resume",
+    "tests::suspension_carrier::captured_carrier_refuses_a_foreign_ticket_without_spending_the_owners_ticket",
+    "tests::suspension_carrier::transport_keeps_a_suspended_reply_until_resume",
+    "tests::suspension_wake::captured_receiver_keeps_the_arm_and_uses_the_resume_reading",
+    "tests::the_captured_press_runs_earlier_due_work_without_a_wake",
+    "tests::the_captured_wake_orders_timers_around_the_posted_press",
+    "tests::the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance",
+    "tests::the_wake_exports_refuse_early_and_ask_once",
+    "tests::turn_retention::captured_session_forgets_finished_turns",
+    "tests::turn_retention::captured_session_forgets_through_inspection_and_fixtures",
+    "tests::turn_retention::captured_session_keeps_turns_when_requested",
+    "tests::turn_retention::command_only_editor_press_requests_a_take_without_a_scene_change",
+    "tests::turn_retention::forgetting_with_a_reader_loses_captured_session_history",
+    "tests::turn_retention::keeping_without_a_reader_exceeds_the_captured_session_bound",
+    "tests::turn_retention::mounted_editor_focus_waits_for_the_matching_acknowledgement",
+    "tests::turn_retention::refused_editor_revision_discards_focus",
+    "worker::worker_tests::a_full_scroll_queue_is_not_a_session_error",
+    "worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme",
+    "worker::worker_tests::mac_fonts_release_on_rejection_and_after_worker_measurement",
+    "worker::worker_tests::malformed_range_cannot_replace_pending_worker_scroll",
+    "worker::worker_tests::published_identifiers_come_from_the_taken_worker_revision",
+    "worker::worker_tests::published_identifiers_follow_names_across_display_updates",
+    "worker::worker_tests::quiet_key_completion_only_wakes_a_registered_waiter",
+    "worker::worker_tests::refused_worker_signal_leaves_no_payload_for_the_next_turn",
+    "worker::worker_tests::refusing_a_whole_frame_waits_for_new_input_and_recovers",
+    "worker::worker_tests::worker_carrier_polls_delivers_and_persists_kept_answers",
+    "worker::worker_tests::worker_delivers_press_and_text_inputs_with_shown_identity",
+    "worker::worker_tests::worker_scroll_nodes_follow_replacements_and_flag_changes",
+    "worker::worker_tests::worker_session_drop_joins_thread_synchronizes_wake_and_avoids_busy_spin",
+    "worker::worker_tests::worker_timer_wake_survives_epoch_alignment_and_concurrent_events",
+    "worker::worker_tests::worker_wakes_for_committed_haptics_without_a_revision",
+    "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics"
+  ],
+  "live": "foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed",
+  "mutations": {
+    "build": 40,
+    "carrier": 40,
+    "links": 9
+  },
+  "seeded_faults": 5,
   "lines": {
+    "bridge.lsrk": 52,
     "build.lsrk": 112,
     "carrier.lsrk": 93,
     "check.sh": 6,
     "links.lsrk": 6,
     "oracle/adapter/build.rs": 144,
-    "oracle/adapter/overlay.py": 69,
+    "oracle/adapter/overlay.py": 92,
     "oracle/adapter/poll.rs": 19,
-    "oracle/carrier_probe.rs": 26,
-    "oracle/check.py": 161,
+    "oracle/carrier_probe.rs": 29,
+    "oracle/check.py": 190,
     "oracle/exercise.rs": 33,
+    "oracle/live.rs": 78,
     "oracle/probe.rs": 176,
-    "oracle/tests.lsrk": 265,
+    "oracle/tests.lsrk": 294,
     "oracle/wasm.js": 14,
     "vendor/base/text.lsrk": 229
   }

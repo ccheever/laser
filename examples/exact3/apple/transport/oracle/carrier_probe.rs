@@ -17,6 +17,9 @@ fn check_bytes(buf:&[u8]) {
 }
 fn carrier_control(){
     check_bytes(b"GET");
+    assert_eq!(at_probe(0,&mut []).unwrap(),4);
+    assert!(at_debug(b"[]",b"{}",b"[]",b"1",b"2",b"3",false,&mut []).unwrap()>0);
+    assert!(at_state(b"{}",b"[]",b"null",&mut []).unwrap()>0);
     assert_eq!(at_link(1).unwrap(),2);
     assert_eq!(at_ceiling().unwrap(),1048576);
     assert_eq!(at_reply(true,2).unwrap(),4);

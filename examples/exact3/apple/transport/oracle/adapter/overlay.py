@@ -67,3 +67,26 @@ unsafe fn copy_text(ptr:*const c_char)->String {
     file.write_text(s)
     with (folder/'lib.rs').open('a') as f:
         print('\ninclude!(env!("BINDINGS"));',file=f)
+    file=folder/'tests/bridge.rs'
+    s=file.read_text()
+    section('    let value=serde_json::json!', '    let bytes = value.into_bytes()', '''    use serde_json::json;
+    let fields=[json!(body),json!(capability.info()),json!(headers),json!(method),json!(target),json!(url)].map(|v|v.to_string());
+    let [b,c,h,m,t,u]=fields.each_ref().map(|s|s.as_bytes());
+    let value=render(|dst|at_debug(b,c,h,m,t,u,*forced,dst).unwrap());
+''')
+    replace('    for id in ["list", "row-1", "row-2", "title", "save", "error"] {','''    for i in 0.. {
+        let id=render(|dst|at_probe(i,dst).unwrap());
+        if id.is_empty(){break}''')
+    replace('test_id: id.into()', 'test_id: id.clone()')
+    section('    let value = serde_json::json!', '    let bytes = s.output(value);', '''    use serde_json::json;
+    let fields=[json!(texts),json!(e.turns(0)),json!(e.url())].map(|v|v.to_string());
+    let [t,r,u]=fields.each_ref().map(|s|s.as_bytes());
+    let value=render(|dst|at_state(t,r,u,dst).unwrap());
+''')
+    file.write_text(s+'''
+fn render(fill:impl Fn(&mut [u8])->u64)->String{
+    let mut result=vec![0;fill(&mut []) as usize];
+    assert_eq!(fill(&mut result) as usize,result.len());
+    String::from_utf8(result).unwrap()
+}
+''')

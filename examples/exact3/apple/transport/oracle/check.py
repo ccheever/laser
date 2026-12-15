@@ -15,6 +15,7 @@ def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
     line = ' '.join(args).replace(str(work),'$WORK').replace(str(target),'$TARGET').replace(str(root),'$PORT').replace(laser,'$LASER')
     if 'RUST_TREE' in env: line=line.replace(env['RUST_TREE'],'$RUST_TREE')
+    if args[0]=='cargo' and 'RUSTFLAGS' in env: line='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+line
     print(line[:180],flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=8 if sample and args[0]=='node' else None)
     report['commands'].append(dict(command=line,status=p.returncode))
@@ -59,8 +60,8 @@ def build(s,tests):
         orig,mut=line.split(' => ')
         assert s.count(orig)==1,orig
         (work/'fault.lsrk').write_text(s.replace(orig,mut)+tests)
-        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
-        assert 'mismatch' in run('node',root/'oracle/wasm.js',reject=True)
+        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','fault.wasm')
+        assert 'mismatch' in run('node',root/'oracle/wasm.js','fault.wasm',reject=True)
     print(report['lean'],result)
 s,tests=source()
 if sample:
@@ -99,7 +100,7 @@ def compile_rs(src,dst,deps,*flags):
     report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
-    names=re.findall(r'^test (\S+) \.\.\.(?! ignored)',data,re.M)
+    names=re.findall(r'^test (\S+)(?: - should panic)? \.\.\.(?! ignored)',data,re.M)
     assert len(names)==int(re.search(r'test result: ok\. (\d+) passed',data)[1]), data[-1800:]
     return names
 def probe(deps):
@@ -136,13 +137,15 @@ def controls(entries,deps):
     del env['OMIT']
 
 def save():
+    report['mutations']={f.stem:len(f.read_text().splitlines())-1 for f in sorted((root/'oracle').glob('*.tsv'))}
+    report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
     report['lines']={str(f.relative_to(root)):len(f.read_bytes().splitlines()) for f in sorted(root.rglob('*')) if f.suffix in {'.rs','.py','.js','.sh','.lsrk'}}
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_binding at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link'.split(),'')
+controls('at_binding at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
 import adapter.overlay
 artifacts('exact-apple-transport')
 shutil.copyfile(tree/'apple/link_table.rs',work/'link_table.rs')
@@ -158,4 +161,30 @@ for mode_name in ['stock_carrier','mixed_carrier']:
     outputs.append(run('./'+mode_name+'.bin'))
 assert outputs[0]==outputs[1] and outputs[0]
 report['carrier']=outputs[0].splitlines()
+# The inputs package includes carrier.rs by path. Keep its test modules
+# intact, replacing only the included carrier in a disposable sibling tree.
+report['transport_stock']=report.pop('stock')
+libs.clear()
+dirs.clear()
+inputs=tree/'apple/inputs'
+env['CARGO_MANIFEST_DIR']=str(inputs)
+artifacts('exact-apple-inputs',('--lib',))
+report['inputs_stock']=report.pop('stock')
+report['stock']=report.pop('transport_stock')
+sandbox=work/'consumer'
+if sandbox.exists(): shutil.rmtree(sandbox)
+shutil.copytree(inputs,sandbox/'inputs')
+shutil.copytree(work/'mixed_carrier',sandbox/'transport')
+shutil.copyfile(tree/'apple/link_table.rs',sandbox/'link_table.rs')
+with (sandbox/'inputs/lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
+deps='exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json contract exact_core_engine exact_plan'
+compile_rs(sandbox/'inputs/lib.rs','input_tests',deps,'--test','--cfg','feature="captured-carrier"')
+report['inputs_integrated']=tests('./input_tests')
+assert report['inputs_stock'] and sorted(report['inputs_stock'])==sorted(report['inputs_integrated'])
+folder=work/'mixed_carrier'
+module=folder/'carrier.rs'
+module.write_text(module.read_text().replace('mod checks;', 'pub(crate) mod checks;'))
+(folder/'live.rs').write_text((crate/'lib.rs').read_text()+'\ninclude!(env!("BINDINGS"));\n'+(root/'oracle/live.rs').read_text())
+compile_rs(folder/'live.rs','live',deps)
+report['live']=run('./live').strip()
 save()
