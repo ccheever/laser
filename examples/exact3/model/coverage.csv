@@ -1,0 +1,10 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+model/src/checkpoint.rs,235,untouched,,,Rust only
+model/src/engine.rs,1157,untouched,,,Rust only
+model/src/fixtures.rs,232,untouched,,,Rust only
+model/src/lib.rs,27,untouched,,,Rust only
+model/src/protocol.rs,544,untouched,,,Rust only
+model/src/record.rs,500,untouched,,,Rust only
+model/src/tests.rs,959,untouched,,,Rust only
+model/src/tests_fix.rs,293,untouched,,,Rust only
+model/src/tests_round2.rs,519,untouched,,,Rust only
