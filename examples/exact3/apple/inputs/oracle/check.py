@@ -1,0 +1,106 @@
+import csv, json, os, platform, re, subprocess, sys, tempfile
+from pathlib import Path
+import arm, linked, edge, integration, mutants
+
+env=os.environ
+root=Path(env['TMPDIR']).resolve()
+laser=env['LASER']
+mode=sys.argv[1] if len(sys.argv)>1 else 'full'
+stage='1'
+commands={}
+
+def run(*args, cwd=None, allow_survivors=False):
+    cmd=list(map(str,args))
+    label=' '.join(cmd).replace(laser,'$LASER').replace(str(root),'$BUILD')
+    label=label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
+    commands.setdefault(stage,[]).append(label)
+    if len(label)>512:
+        label=re.sub(r'-Ldependency=\S+ ', '', label)
+        label=re.sub(r'(--extern \w+)=\S+',r'\1=<cargo-artifact>',label)
+        commands[stage][-1]=label+' (dependency directories from Cargo JSON)'
+    print(label, flush=True)
+    p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
+        return p.stdout+p.stderr
+    if p.returncode:
+        print(p.stdout[-4000:],p.stderr[-4000:])
+        p.check_returncode()
+    return p.stdout
+
+def source():
+    return ''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
+
+def build():
+    program=root/'inputs.lsrk'
+    program.write_text(source())
+    proof=json.loads(run(laser,'verify',program,'--lean','--json'))
+    assert proof['ok'] and proof['lean_certify_ok']
+    print(run(laser,'build',program,'--release','--lean','--emit-abi',root/'abi',
+              '--static-lib',root/'libinputs.a').splitlines()[0],flush=True)
+    data={key:proof[key] for key in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
+    data['residual']=data['lean_total_sites']-data['lean_approved_sites']
+    return data
+
+def replay(work):
+    program=work/'cases.lsrk'
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
+    program.write_text(source()+tests)
+    result=run(laser,'test',program)
+    print(result,flush=True)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+    assert passed==total==tests.count('pub fn test_') and passed>0
+    if mode=='replay': return
+    wasm=work/'cases.wasm'
+    run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
+    count=int(run('node','oracle/wasm.js',wasm).split()[0])
+    assert count==passed
+    return dict(three_arm=passed,wasm=count)
+
+def main():
+    global stage
+    if mode=='mutant':
+        return mutants.replay(sys.argv[2],root,laser,run)
+    if mode=='seeds':
+        return mutants.seeds(root,run)
+    if mode=='replay':
+        with tempfile.TemporaryDirectory(dir=root) as d:
+            return replay(Path(d))
+    for name in Path('vendor').rglob('*.lsrk'):
+        path=name.relative_to('vendor')
+        if path.parts[0]=='base':
+            snapshots=sorted(Path('../../base/snapshot').glob('[0-9]*'))
+            print('base snapshot', snapshots[-1].name, name)
+            original=snapshots[-1]/path.name
+        else: original=Path('../..')/path
+        assert name.read_bytes()==original.read_bytes(),name
+    proof=build()
+    if mode=='build': return
+    tree=Path(env['RUST_TREE']).resolve()
+    arm.prepare(tree,root)
+    if mode=='bench':
+        run('rustc','--edition=2021','-O','--cfg','bench',root/'arm.rs','-L',root,'-l','static=inputs','-o',root/'bench')
+        print('calls rust_ns k_ns digest')
+        print(run(root/'bench'))
+        return
+    stage='2'
+    run('rustc','--edition=2021','-O',root/'arm.rs','-o',root/'arm')
+    answers=run(root/'arm')
+    assert answers==Path('oracle/arm.tsv').read_text()
+    edge.prepare(tree,root)
+    run('rustc','--edition=2021',root/'edge.rs','-o',root/'edge')
+    observations=run(root/'edge')
+    assert observations==Path('oracle/edge.tsv').read_text()
+    diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
+    evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
+                  host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
+    if mode in ('full','local'): diff['mutations']=mutants.seeds(root,run)
+    if mode in ('full','integrate'):
+        diff['linked_rust']=linked.compare(run,tree,root)
+        stage='3'
+        evidence['rung3']=integration.integrated(run,tree,root)
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    Path('evidence.json').write_bytes((root/'evidence.json').read_bytes())
+    print('Evidence written',flush=True)
+
+if __name__=='__main__':
+    main()

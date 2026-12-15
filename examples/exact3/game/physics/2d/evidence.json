@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     [
       "rustc --version",
@@ -36,11 +36,11 @@
       0
     ],
     [
-      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib $PWD/oracle/vectors.rs -o vectors",
+      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib $PWD/oracle/vectors.rs -o vectors",
       0
     ],
     [
-      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib -Copt-level=0 -Cdebug-assertions=no $S/private/physics/2d/src/lib.rs -o private_vectors",
+      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib -Copt-level=0 -Cdebug-assertions=no $S/private/physics/2d/src/lib.rs -o private_vectors",
       0
     ],
     [
@@ -49,6 +49,10 @@
     ],
     [
       "$S/vectors",
+      0
+    ],
+    [
+      "clang -O3 -fPIC -shared -ffp-contract=off abi/p2.c -lm -o audit.so",
       0
     ],
     [
@@ -68,22 +72,28 @@
       0
     ]
   ],
+  "base_snapshots": {
+    "libm/elementary.lsrk": "006",
+    "libm/libm-LICENSE.txt": "006",
+    "libm/logarithm.lsrk": "006",
+    "libm/single.lsrk": "006"
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "6ba127625a45aa179600191848abe1690bad9711f917b5d68bf46bb754e3b6ba",
+  "source_sha256": "6de35132a7addce257005deae2e3a32cf77b8c8db0357b917d0bc6a5907c05a1",
   "native64": {
-    "approved": 836,
-    "residual": 226
+    "approved": 885,
+    "residual": 264
   },
   "wasm32": {
-    "approved": 836,
-    "residual": 226
+    "approved": 885,
+    "residual": 264
   },
   "log2f_vs_platform": {
     "inputs": 262,
     "differing": 5,
     "max_ulp": 1
   },
-  "vectors_sha256": "dfec876791ffe739e290e2da1f584b9bc24b7678e47ad003b4c82fa19194a938",
+  "vectors_sha256": "f9aaeed5e06d161ff3aa49dbd7cc71f220e90eaf9e65a04387e2386a70ee9705",
   "operations": {
     "validate": 75,
     "sync": 10,
@@ -100,28 +110,32 @@
     "planar": 9,
     "product": 4,
     "normal": 12,
-    "refresh": 10,
+    "update": 294,
+    "refresh": 14,
     "width": 4,
-    "bears_load": 10,
+    "bears_load": 58,
     "warm": 13,
-    "record_contact": 11,
-    "response": 9,
-    "solve": 17,
+    "record_contact": 38,
+    "response": 36,
+    "solve": 113,
     "lane": 36,
     "axis": 1,
     "speed": 3,
     "apply": 5,
-    "capture": 18,
+    "capture": 22,
     "bounce": 15,
     "resist": 18,
     "wide_bytes": 18,
     "schedule": 96,
     "read": 35,
+    "query_allowed": 3,
+    "query_finite": 6,
     "parts": 6,
     "moment": 18,
     "turn": 6,
     "bounds": 6,
     "part": 6,
+    "query_vertex": 20,
     "query_point": 12,
     "place": 13,
     "closest": 14,
@@ -131,6 +145,9 @@
     "obstacle": 64,
     "predict": 5,
     "allows": 4,
+    "path": 72,
+    "centroid": 6,
+    "compound": 19,
     "validate_mass": 14,
     "inertia": 4,
     "velocity": 3,
@@ -153,10 +170,244 @@
     "clear_path": 32,
     "search_step": 32
   },
-  "three_arm": 1545,
-  "wasm_passed": 1545,
+  "native_buffer_refusals": [
+    [
+      "schedule",
+      [
+        [],
+        [
+          0,
+          1
+        ],
+        [
+          0
+        ],
+        0,
+        false,
+        false,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ],
+        [],
+        []
+      ]
+    ],
+    [
+      "schedule",
+      [
+        [],
+        [
+          0
+        ],
+        [
+          0
+        ],
+        0,
+        false,
+        false,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ],
+        [],
+        []
+      ]
+    ],
+    [
+      "schedule",
+      [
+        [],
+        [],
+        [
+          1
+        ],
+        0,
+        false,
+        false,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        []
+      ]
+    ],
+    [
+      "schedule",
+      [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [
+          0
+        ],
+        0,
+        false,
+        false,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ],
+        [],
+        []
+      ]
+    ]
+  ],
+  "rejected_bypasses": [
+    "accelerate",
+    "allows",
+    "anchor",
+    "apply",
+    "awake",
+    "axis",
+    "basis",
+    "bears_load",
+    "bounce",
+    "bounds",
+    "bracket",
+    "canonical",
+    "capture",
+    "cardinality",
+    "carrier",
+    "centroid",
+    "charge",
+    "clear_path",
+    "clearance",
+    "closest",
+    "compound",
+    "cross",
+    "displacement",
+    "drift",
+    "extremes",
+    "feature",
+    "inertia",
+    "integrate",
+    "lane",
+    "mass",
+    "mass_scale",
+    "merge_choice",
+    "moment",
+    "moving",
+    "normal",
+    "observation",
+    "obstacle",
+    "pair_flags",
+    "part",
+    "parts",
+    "patch",
+    "path",
+    "place",
+    "planar",
+    "predict",
+    "product",
+    "query_allowed",
+    "query_finite",
+    "query_point",
+    "query_vertex",
+    "read",
+    "record_contact",
+    "refresh",
+    "resist",
+    "response",
+    "rotate",
+    "schedule",
+    "search_step",
+    "seed",
+    "solve",
+    "speed",
+    "support",
+    "sweep_motion",
+    "sweep_patch",
+    "sync",
+    "turn",
+    "unrotate",
+    "update",
+    "validate",
+    "validate_mass",
+    "velocity",
+    "warm",
+    "wide_bytes",
+    "width"
+  ],
+  "three_arm": 2171,
+  "wasm_passed": 2171,
   "mutations": {
-    "rejected": 92,
+    "rejected": 101,
     "seeds": [
       [
         "turn<=zero",
@@ -709,6 +960,60 @@
         "two+gm_atan2",
         "read",
         "29 30 31"
+      ],
+      [
+        "if not s.custom: active.coeff=",
+        "if s.custom: active.coeff=",
+        "update",
+        "3 10 17 24"
+      ],
+      [
+        "if ascending and not parented",
+        "if ascending and parented",
+        "path",
+        "0 4"
+      ],
+      [
+        "rot: p2_basis(local.q)",
+        "rot: centre",
+        "centroid",
+        "1 2"
+      ],
+      [
+        "width: 5, key: 1",
+        "width: 5, key: 0",
+        "compound",
+        "7 16"
+      ],
+      [
+        "table!=2",
+        "table==2",
+        "query_allowed",
+        "0 1"
+      ],
+      [
+        "next: at+1",
+        "next: at",
+        "query_vertex",
+        "1 2"
+      ],
+      [
+        "(p.y)&mask)!=mask",
+        "(p.y)&mask)==mask",
+        "query_finite",
+        "0 2"
+      ],
+      [
+        "v!=old.t.y and r.two and gm_abs(v)==limit.y",
+        "false",
+        "solve",
+        "19"
+      ],
+      [
+        "if not joint and not (value>zero)",
+        "if not joint and value<zero",
+        "solve",
+        "106 107"
       ]
     ]
   },
@@ -717,43 +1022,58 @@
     "files": 19,
     "seed": 1,
     "max_per_file": 4,
-    "rejected": 71,
-    "total": 72,
+    "exceptions": {
+      "solver/row.lsrk": 40
+    },
+    "rejected": 105,
+    "total": 108,
     "survivors": [
       [
         "ccd/search.lsrk",
         44,
         "<",
         "<="
+      ],
+      [
+        "solver/row.lsrk",
+        72,
+        "gm_finite(scale)",
+        "true"
+      ],
+      [
+        "solver/row.lsrk",
+        143,
+        ">=",
+        ">"
       ]
     ],
     "trials": [
       [
         "assembly.lsrk",
-        12,
-        "count==0",
-        "true",
-        "refused"
-      ],
-      [
-        "assembly.lsrk",
-        36,
-        "not p2_finite(origin)",
-        "true",
-        "refused"
-      ],
-      [
-        "assembly.lsrk",
         39,
-        "not authored and not (gm_finite(inverse) and gm_finite(angular))",
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "assembly.lsrk",
+        70,
+        "<",
+        "<=",
+        "refused"
+      ],
+      [
+        "assembly.lsrk",
+        74,
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "assembly.lsrk",
+        74,
+        "not pc_merge_rows(edit data:, edit tmp:, n:, width: 5, key: 1)",
         "false",
-        "refused"
-      ],
-      [
-        "assembly.lsrk",
-        39,
-        "not authored and not (gm_finite(inverse) and gm_finite(angular))",
-        "true",
         "refused"
       ],
       [
@@ -1010,30 +1330,30 @@
       ],
       [
         "query_shapes.lsrk",
-        7,
-        "-",
-        "+",
+        12,
+        "not",
+        "(removed)",
         "refused"
       ],
       [
         "query_shapes.lsrk",
-        7,
-        "+",
-        "-",
+        17,
+        "at>=points.len/2",
+        "false",
         "refused"
       ],
       [
         "query_shapes.lsrk",
-        7,
-        "+",
-        "-",
+        19,
+        "false",
+        "true",
         "refused"
       ],
       [
         "query_shapes.lsrk",
-        7,
-        "+",
-        "-",
+        21,
+        "true",
+        "false",
         "refused"
       ],
       [
@@ -1066,58 +1386,310 @@
       ],
       [
         "solver/plan/schedule.lsrk",
-        107,
-        "bucket>high",
+        18,
+        "or",
+        "and",
+        "refused"
+      ],
+      [
+        "solver/plan/schedule.lsrk",
+        110,
+        "bucket<low",
         "false",
         "refused"
       ],
       [
         "solver/plan/schedule.lsrk",
-        135,
+        130,
+        "not single and bodies>bins",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/plan/schedule.lsrk",
+        148,
         "not",
         "(removed)",
         "refused"
       ],
       [
-        "solver/plan/schedule.lsrk",
-        139,
-        "not pc_merge_rows(edit data: keys, edit tmp: aux, n:, width: 12, key: 12)",
-        "false",
-        "refused"
-      ],
-      [
-        "solver/plan/schedule.lsrk",
-        152,
-        "false",
+        "solver/row.lsrk",
+        20,
+        "x>=zero",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        48,
+        33,
+        "first and second and det>eps*xx*yy",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        36,
         "and",
         "or",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        164,
+        51,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        54,
+        "gap>zero and vn<zero and rate==inf",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        57,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        57,
+        "gap<=p2_positive(-vn*h) and rate!=inf and vn<rate",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        72,
+        "gm_finite(scale)",
+        "true",
+        "SURVIVED"
+      ],
+      [
+        "solver/row.lsrk",
+        80,
+        "true",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        93,
+        "!=",
+        "==",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        108,
+        "joint",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        110,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        116,
+        "not closing1 and gap.y>zero and gap.y<=s",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        119,
+        "joint",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        119,
+        "joint",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        133,
+        "c.relax",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        139,
+        "rate<=zero",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        143,
+        ">=",
+        ">",
+        "SURVIVED"
+      ],
+      [
+        "solver/row.lsrk",
+        151,
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        151,
+        "not joint and not (value>zero)",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        156,
+        "joint or gap>zero or k<=zero",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        166,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        171,
         "first and second",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        192,
+        171,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        190,
+        "r.two and not r.joint and r.gap.x<=c.slop and r.gap.y<=c.slop",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        191,
+        "r.gap.x<=zero and r.gap.y>zero",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        191,
+        "<=",
+        "<",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        195,
+        "!=",
+        "==",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        203,
+        "joint",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        209,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        209,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        209,
         ">",
         ">=",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        236,
-        "y.closing",
+        215,
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        228,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        232,
+        "count>0",
         "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        243,
+        "y.closing",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        258,
+        ">",
+        ">=",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        277,
+        "!=",
+        "==",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        284,
+        ">",
+        ">=",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        299,
+        "==",
+        "!=",
         "refused"
       ],
       [
@@ -1234,6 +1806,335 @@
       ]
     ]
   },
+  "sweep_families": {
+    "command": "python3 oracle/sweeps.py TARGET GAME OUT (stock and adapted)",
+    "banks": {
+      "chain_regions": [
+        "grid",
+        18
+      ],
+      "coarse_world_coordinates": [
+        "grid",
+        12
+      ],
+      "convex_part_pairs": [
+        "grid",
+        150
+      ],
+      "far_rotated_children": [
+        "grid",
+        48
+      ],
+      "mixed_convex_sweeps": [
+        "grid",
+        512
+      ],
+      "moving_spinners": [
+        "grid",
+        18
+      ],
+      "platform_edges": [
+        "grid",
+        27
+      ],
+      "prescribed_corridors": [
+        "grid",
+        36
+      ],
+      "prescribed_rotating_arms": [
+        "grid",
+        54
+      ],
+      "prescribed_zero_time": [
+        "grid",
+        12
+      ],
+      "remote_mass_centres": [
+        "grid",
+        48
+      ],
+      "separates_then_closes": [
+        "grid",
+        24
+      ],
+      "stored_rotations": [
+        "grid",
+        27
+      ],
+      "swept_blocker_after_the_solve": [
+        "grid",
+        24
+      ],
+      "thin_edge_on": [
+        "grid",
+        18
+      ],
+      "unused_extents": [
+        "grid",
+        21
+      ],
+      "zero_time_clamps": [
+        "grid",
+        16
+      ],
+      "chain": [
+        "seeded",
+        1200
+      ],
+      "clamps": [
+        "seeded",
+        640
+      ],
+      "compound": [
+        "seeded",
+        640
+      ],
+      "edge": [
+        "seeded",
+        960
+      ],
+      "extent": [
+        "seeded",
+        800
+      ],
+      "pairs": [
+        "seeded",
+        960
+      ],
+      "plates": [
+        "seeded",
+        960
+      ],
+      "skew": [
+        "seeded",
+        800
+      ],
+      "slide": [
+        "seeded",
+        960
+      ],
+      "turning": [
+        "seeded",
+        800
+      ],
+      "thin_prescribed_solids": [
+        "grid",
+        12
+      ],
+      "spinning_carries": [
+        "grid",
+        6
+      ],
+      "contact_product": [
+        "product",
+        19440
+      ],
+      "successive_carriers": [
+        "cross",
+        8
+      ],
+      "coordinate_endpoints": [
+        "product",
+        128
+      ],
+      "parallel_corridors": [
+        "cross",
+        15
+      ],
+      "touching_product": [
+        "product",
+        19440
+      ],
+      "incident_product": [
+        "product",
+        8184
+      ],
+      "drawn_reductions": [
+        "grid",
+        4
+      ]
+    },
+    "indices": "each family 0..cases",
+    "grid_divisions": [
+      1,
+      64
+    ],
+    "other_divisions": [
+      1
+    ],
+    "capture_indices": "first and last in each tunnel family",
+    "captures": {
+      "edge": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "7e17117510a23b558a2066be3f097ecb389bd981437cc60cf041af522bc3cf28",
+          "0-1.geo": "3303446fcbb50f064f0e53bc735f226c0891bba14e4b321f59d9f79437241c22",
+          "959-1.bin": "cb3c0d696975414bf7251b99e6a57d9f4aa4d1b1201e2ca137092b06bdd85868",
+          "959-1.geo": "edf304860686009c23e16317f9fd67bb17c8f642e545d73aacd22014b87b000b"
+        }
+      },
+      "skew": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "5a7bf745f628f6ceeb84ab547ede8570021ff2cfd670a9defc384ffb1fc0e909",
+          "0-1.geo": "865bff4af4da361a4a81201fc2cff1ea29318b0d93665ce4103bcfcce6dcce58",
+          "799-1.bin": "418c43c5ea59661506192dcac4b92680e7313ee2a2ceb1e1413e1e30f8a89d89",
+          "799-1.geo": "289340b27af8dbb5229169a876e578f7e82e834b4b97b5e4845e57da35ff720e"
+        }
+      },
+      "extent": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "5497c6ad7123adb3141f8adb189a667cae1babf89c56a00845d3db0dc144b3b5",
+          "0-1.geo": "4b522b84f9555d07d8ccc7ab8c0d363d4ee60416713053222d50de2b67ae3d0e",
+          "799-1.bin": "325f2582cfb420b42e9aae6846148b3ec0e1c1f46e725fdd016ced92ca246573",
+          "799-1.geo": "6dbab11e35dbb7ccac72a3a106babd9737b0ed99f1a2dd76796044a8674d35dd"
+        }
+      },
+      "chain": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "6a8a79dbb174b1a9a7360f4d04fea087d65e57016226d939911effa15ffc6ce6",
+          "0-1.geo": "0e5584150c6c6410410bf53b5016206675ba9eceb5f56b61e13f42de70e0a6ef",
+          "1199-1.bin": "51782cd57dd030cf94510dc1de5c7072de0e5eecb8eeee2c19fa4179ef927af1",
+          "1199-1.geo": "d9656e7edb4a29f2e008729bf6ab12f9ecc91818b8206bde6cac5c982013aa41"
+        }
+      },
+      "pairs": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "2ecf25258ec8d67e429e7544652bff6a259ca8a5922e745205c09206347f1ce1",
+          "0-1.geo": "7c668456b232c4bc7ae0190c65b24f1ec370c5d01ef768436ae4316d7e00f12c",
+          "959-1.bin": "20efb4227332c51c48b8d715d6a24285de4f25a8618bb3645d264ad2c0d655b8",
+          "959-1.geo": "297009db306bd357ec64e9337d6c65bc49a8b3eba170c238e930645c4408d0e9"
+        }
+      },
+      "plates": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "58f167579c869da7134ffa904ae554663d23db84389f7ebb6a81bb861b679c28",
+          "0-1.geo": "5c234b5797e7794414dd1645bdc420392f52d998287d90569965e1fb0ae8b240",
+          "959-1.bin": "1897ff33c2ef812dee05e376fb23f6fa11bb85e8ddca06d6640a64ed77a3be91",
+          "959-1.geo": "aeaf42cfed2d29e90318010056440ca5320bdf391779e1e2d6ffba5e19e9a340"
+        }
+      },
+      "turning": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "6a642de6017c93951fc2fe86dd03458167a7e02a173cadfbfb7baf8f554ae7e8",
+          "0-1.geo": "c34d49fd593dcb4a4089c647adf726c0c67a7b0d9f50d1e1009cef30c681f42f",
+          "799-1.bin": "344c4eb6728e2cfecffd9d4555d2ed5a93a83f9d604b8f232d62afaf1e49d34a",
+          "799-1.geo": "549c015b39a988782e268499a0292ec59cc8068d16419d6c5e2b04b9633f7ce1"
+        }
+      },
+      "compound": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "3102a7fd94b20c5a2b5921cb373aad7e4f02eda7bab2fc4ca5a6ef24af0d3f19",
+          "0-1.geo": "45fe788303bac40ff527cdd0954d7f5dcc93dec4bb2a514a3f73a082728252bb",
+          "639-1.bin": "372b0a092067aeddb7ee210da4cd209a81a3876472dae68e37340ded1dde1e5f",
+          "639-1.geo": "accbf7f22de9e43f61e150197246052bfa8afeb4d754f92b58546ed481bc66d5"
+        }
+      },
+      "clamps": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "46f73040796db413655477453ac3602d21903de255eeef6da3dc735633447a5d",
+          "0-1.geo": "79da97e520b4fe3ea08e078927cf54c3bed06bf0a5f9f68599bf12a1c857c829",
+          "639-1.bin": "b4c179f5de9754d712cdd2e5f0d0bdcdfd035454f3fdb1fd515b82f3f3d85d49",
+          "639-1.geo": "0920628c8189d5e1375e48ea520e44effe35a7b7551bd8a1cd7ac762371e7bf3"
+        }
+      },
+      "slide": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "16656ec815f0ff275302fdf5bf9474609b56b7d09cc5ffb7e0aa9d31f4c0d58d",
+          "0-1.geo": "b65eb38f3f8cf451db92d62433e1bfdfbc1a08b3a2359680b5c38fc27d43f854",
+          "959-1.bin": "204bdbe1362990c93fde71e799ed7c9f3f3dcb0efbdef4668e5a86a8770587c7",
+          "959-1.geo": "adb9b3d9847a4a205e7c2b23f99651287eb50e3c2261ba93325dd930339b0a6d"
+        }
+      }
+    },
+    "different_logs": [],
+    "product_law_lines": 0
+  },
+  "drawn": {
+    "seeds": "physics/awaited.toml [drawn] within and outside",
+    "threads": 1,
+    "stock": [
+      200000,
+      20000
+    ],
+    "adapter": [
+      200000,
+      20000
+    ],
+    "summaries": [
+      [
+        "== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 793 scenes break a law",
+        "-- Slow (7 scenes; 7 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+        "== planar outside the domain: seeds 0..20000, 20000 scenes, 4072 cells of the product drawn, 0 scenes break a law",
+        "awaited: 0 causes differ from the record"
+      ],
+      [
+        "== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 795 scenes break a law",
+        "-- Slow (9 scenes; 9 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+        "== planar outside the domain: seeds 0..20000, 20000 scenes, 4072 cells of the product drawn, 0 scenes break a law",
+        "awaited: 0 causes differ from the record"
+      ]
+    ],
+    "reference_sha256": "292211ab78041f2f14a5aa0d893d8f3a8c0aea9803fb71029c0b52cfafc83903",
+    "adapter_sha256": "ba560fece6f721569318e148185014db24c82fcf29c605f839882b0d900d5f72",
+    "report_diff_excluding_elapsed": [
+      "--- ",
+      "+++ ",
+      "@@ -2,3 +2,3 @@",
+      " drawn: 790 reduced by <elapsed>",
+      "-== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 793 scenes break a law",
+      "+== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 795 scenes break a law",
+      " ",
+      "@@ -323,4 +323,4 @@",
+      " ",
+      "--- Slow (7 scenes; 7 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+      "-  not reduced; seeds [12048, 28465, 109678, 123643, 140338, 152324, 177602]",
+      "+-- Slow (9 scenes; 9 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+      "+  not reduced; seeds [12048, 17538, 109678, 111831, 123234, 123643, 140338, 152324]",
+      "       planar substeps 4 advances 16 origin 0.0 0.0 0.0 friction 0.0 ticks 2"
+    ]
+  },
+  "trace": {
+    "command": "./check.sh trace",
+    "cases": 279,
+    "reached": 249,
+    "operations": 65,
+    "unseen": [
+      "apply",
+      "query_point",
+      "record_contact",
+      "refresh",
+      "response",
+      "solve",
+      "speed",
+      "warm",
+      "wide_bytes"
+    ],
+    "failures": [
+      [
+        "extra_unit",
+        "geometry_corpus::scenes::seeded_retry_exceeds_clamp_bound - should panic"
+      ],
+      [
+        "earlier_rows",
+        "raw_worlds_continue_as_the_earlier_tree_stepped_them"
+      ]
+    ],
+    "path": "oracle/calls.jsonl",
+    "sha256": "fe567c5198087e3051fa1cb410c60851940fe50946b369028324558511686aec"
+  },
+  "test_profile": {
+    "opt_level": 3,
+    "debug_assertions": true
+  },
   "integration": {
     "passed": false,
     "commands": [
@@ -1244,6 +2145,9 @@
       "./check.sh body-tests",
       "python3 oracle/ignored.py TARGET GAME OUT (stock and adapted)",
       "python3 oracle/sweeps.py TARGET GAME OUT (stock and adapted)",
+      "python3 oracle/release.py GAME LATEST OUT",
+      "python3 oracle/release.py GAME LATEST OUT --profile",
+      "python3 oracle/wide.py GAME LATEST OUT ARM (reference and adapter)",
       "./check.sh trace"
     ],
     "counts_order": [
@@ -1251,11 +2155,11 @@
       "failed",
       "ignored"
     ],
-    "library_sha256": "6ba127625a45aa179600191848abe1690bad9711f917b5d68bf46bb754e3b6ba",
-    "adapter_sha256": "9072a523be90c5ffb271d4c2866594ea07f648532a2f694c8b87f288680a0441",
-    "contact_library_sha256": "859418673381ab386bcdf2c6da11487cf7db4c7ef4c1665bd30a3e8040945683",
-    "scheduled_library_sha256": "ee1a17c2a7f4c9e93e86faa07269fc62583f620a75ad649c2cf676b11ffc6004",
-    "admitted_library_sha256": "6ba127625a45aa179600191848abe1690bad9711f917b5d68bf46bb754e3b6ba",
+    "library_sha256": "6de35132a7addce257005deae2e3a32cf77b8c8db0357b917d0bc6a5907c05a1",
+    "adapter_sha256": "17d6add083e82c53892b63e591e89e48d11ae715cbb5c2861971be5afb6b14f5",
+    "contact_library_sha256": "c92dc603ab3d4d838ca0827bfe5291e35604fbefc39d34247bbd796332a1cd64",
+    "scheduled_library_sha256": "521aa4cd0fcdfdceaad23783276ad04817be1421a125aafc583da059880e7c18",
+    "admitted_library_sha256": "6de35132a7addce257005deae2e3a32cf77b8c8db0357b917d0bc6a5907c05a1",
     "admitted_files": [
       "earlier_rows",
       "authoring",
@@ -1614,6 +2518,75 @@
         "same_cases_and_results": true,
         "same_assertions": true,
         "cases_sha256": "5cfdc09218bc867fa996e1459851f52105dc27c3704f8806b95e02d1499dd927"
+      },
+      "release": {
+        "stock": {
+          "binaries": 2,
+          "counts": [
+            9,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 2,
+          "counts": [
+            9,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "1ebb4b24fdffda16cb1f2b519a954f4936c92e0c09d9e0072359b08ab87c5994"
+      },
+      "profile": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            3,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            3,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "5ae585d1c7521923d883fb34284ea9b7d69c41ba373de09aca5d0356a267b74f"
+      },
+      "drawn-wide": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "34da8e2938ef17b0523af3c961d67d5d7c4d57a0a36bc70c6eef7e9d2ff8095c"
       }
     }
   },
@@ -1638,280 +2611,5 @@
     "3": [
       "integration"
     ]
-  },
-  "trace": {
-    "command": "./check.sh trace",
-    "cases": 279,
-    "reached": 249,
-    "operations": 64,
-    "unseen": [
-      "apply",
-      "speed",
-      "wide_bytes"
-    ],
-    "failures": [
-      [
-        "extra_unit",
-        "geometry_corpus::scenes::seeded_retry_exceeds_clamp_bound - should panic"
-      ],
-      [
-        "earlier_rows",
-        "raw_worlds_continue_as_the_earlier_tree_stepped_them"
-      ]
-    ],
-    "path": "oracle/calls.jsonl",
-    "sha256": "22e4ec57871977b4c57394936a1d4991c11ef211d05a15b4f880c47be6a1589d"
-  },
-  "sweep_families": {
-    "command": "python3 oracle/sweeps.py TARGET GAME OUT (stock and adapted)",
-    "banks": {
-      "chain_regions": [
-        "grid",
-        18
-      ],
-      "coarse_world_coordinates": [
-        "grid",
-        12
-      ],
-      "convex_part_pairs": [
-        "grid",
-        150
-      ],
-      "far_rotated_children": [
-        "grid",
-        48
-      ],
-      "mixed_convex_sweeps": [
-        "grid",
-        512
-      ],
-      "moving_spinners": [
-        "grid",
-        18
-      ],
-      "platform_edges": [
-        "grid",
-        27
-      ],
-      "prescribed_corridors": [
-        "grid",
-        36
-      ],
-      "prescribed_rotating_arms": [
-        "grid",
-        54
-      ],
-      "prescribed_zero_time": [
-        "grid",
-        12
-      ],
-      "remote_mass_centres": [
-        "grid",
-        48
-      ],
-      "separates_then_closes": [
-        "grid",
-        24
-      ],
-      "stored_rotations": [
-        "grid",
-        27
-      ],
-      "swept_blocker_after_the_solve": [
-        "grid",
-        24
-      ],
-      "thin_edge_on": [
-        "grid",
-        18
-      ],
-      "unused_extents": [
-        "grid",
-        21
-      ],
-      "zero_time_clamps": [
-        "grid",
-        16
-      ],
-      "chain": [
-        "seeded",
-        1200
-      ],
-      "clamps": [
-        "seeded",
-        640
-      ],
-      "compound": [
-        "seeded",
-        640
-      ],
-      "edge": [
-        "seeded",
-        960
-      ],
-      "extent": [
-        "seeded",
-        800
-      ],
-      "pairs": [
-        "seeded",
-        960
-      ],
-      "plates": [
-        "seeded",
-        960
-      ],
-      "skew": [
-        "seeded",
-        800
-      ],
-      "slide": [
-        "seeded",
-        960
-      ],
-      "turning": [
-        "seeded",
-        800
-      ],
-      "thin_prescribed_solids": [
-        "grid",
-        12
-      ],
-      "spinning_carries": [
-        "grid",
-        6
-      ],
-      "contact_product": [
-        "product",
-        19440
-      ],
-      "successive_carriers": [
-        "cross",
-        8
-      ],
-      "coordinate_endpoints": [
-        "product",
-        128
-      ],
-      "parallel_corridors": [
-        "cross",
-        15
-      ],
-      "touching_product": [
-        "product",
-        19440
-      ],
-      "incident_product": [
-        "product",
-        8184
-      ],
-      "drawn_reductions": [
-        "grid",
-        4
-      ]
-    },
-    "indices": "each family 0..cases",
-    "grid_divisions": [
-      1,
-      64
-    ],
-    "other_divisions": [
-      1
-    ],
-    "capture_indices": "first and last in each tunnel family",
-    "captures": {
-      "edge": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "7e17117510a23b558a2066be3f097ecb389bd981437cc60cf041af522bc3cf28",
-          "0-1.geo": "3303446fcbb50f064f0e53bc735f226c0891bba14e4b321f59d9f79437241c22",
-          "959-1.bin": "cb3c0d696975414bf7251b99e6a57d9f4aa4d1b1201e2ca137092b06bdd85868",
-          "959-1.geo": "edf304860686009c23e16317f9fd67bb17c8f642e545d73aacd22014b87b000b"
-        }
-      },
-      "skew": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "5a7bf745f628f6ceeb84ab547ede8570021ff2cfd670a9defc384ffb1fc0e909",
-          "0-1.geo": "865bff4af4da361a4a81201fc2cff1ea29318b0d93665ce4103bcfcce6dcce58",
-          "799-1.bin": "418c43c5ea59661506192dcac4b92680e7313ee2a2ceb1e1413e1e30f8a89d89",
-          "799-1.geo": "289340b27af8dbb5229169a876e578f7e82e834b4b97b5e4845e57da35ff720e"
-        }
-      },
-      "extent": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "5497c6ad7123adb3141f8adb189a667cae1babf89c56a00845d3db0dc144b3b5",
-          "0-1.geo": "4b522b84f9555d07d8ccc7ab8c0d363d4ee60416713053222d50de2b67ae3d0e",
-          "799-1.bin": "325f2582cfb420b42e9aae6846148b3ec0e1c1f46e725fdd016ced92ca246573",
-          "799-1.geo": "6dbab11e35dbb7ccac72a3a106babd9737b0ed99f1a2dd76796044a8674d35dd"
-        }
-      },
-      "chain": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "6a8a79dbb174b1a9a7360f4d04fea087d65e57016226d939911effa15ffc6ce6",
-          "0-1.geo": "0e5584150c6c6410410bf53b5016206675ba9eceb5f56b61e13f42de70e0a6ef",
-          "1199-1.bin": "51782cd57dd030cf94510dc1de5c7072de0e5eecb8eeee2c19fa4179ef927af1",
-          "1199-1.geo": "d9656e7edb4a29f2e008729bf6ab12f9ecc91818b8206bde6cac5c982013aa41"
-        }
-      },
-      "pairs": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "2ecf25258ec8d67e429e7544652bff6a259ca8a5922e745205c09206347f1ce1",
-          "0-1.geo": "7c668456b232c4bc7ae0190c65b24f1ec370c5d01ef768436ae4316d7e00f12c",
-          "959-1.bin": "20efb4227332c51c48b8d715d6a24285de4f25a8618bb3645d264ad2c0d655b8",
-          "959-1.geo": "297009db306bd357ec64e9337d6c65bc49a8b3eba170c238e930645c4408d0e9"
-        }
-      },
-      "plates": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "58f167579c869da7134ffa904ae554663d23db84389f7ebb6a81bb861b679c28",
-          "0-1.geo": "5c234b5797e7794414dd1645bdc420392f52d998287d90569965e1fb0ae8b240",
-          "959-1.bin": "1897ff33c2ef812dee05e376fb23f6fa11bb85e8ddca06d6640a64ed77a3be91",
-          "959-1.geo": "aeaf42cfed2d29e90318010056440ca5320bdf391779e1e2d6ffba5e19e9a340"
-        }
-      },
-      "turning": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "6a642de6017c93951fc2fe86dd03458167a7e02a173cadfbfb7baf8f554ae7e8",
-          "0-1.geo": "c34d49fd593dcb4a4089c647adf726c0c67a7b0d9f50d1e1009cef30c681f42f",
-          "799-1.bin": "344c4eb6728e2cfecffd9d4555d2ed5a93a83f9d604b8f232d62afaf1e49d34a",
-          "799-1.geo": "549c015b39a988782e268499a0292ec59cc8068d16419d6c5e2b04b9633f7ce1"
-        }
-      },
-      "compound": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "3102a7fd94b20c5a2b5921cb373aad7e4f02eda7bab2fc4ca5a6ef24af0d3f19",
-          "0-1.geo": "45fe788303bac40ff527cdd0954d7f5dcc93dec4bb2a514a3f73a082728252bb",
-          "639-1.bin": "372b0a092067aeddb7ee210da4cd209a81a3876472dae68e37340ded1dde1e5f",
-          "639-1.geo": "accbf7f22de9e43f61e150197246052bfa8afeb4d754f92b58546ed481bc66d5"
-        }
-      },
-      "clamps": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "46f73040796db413655477453ac3602d21903de255eeef6da3dc735633447a5d",
-          "0-1.geo": "79da97e520b4fe3ea08e078927cf54c3bed06bf0a5f9f68599bf12a1c857c829",
-          "639-1.bin": "b4c179f5de9754d712cdd2e5f0d0bdcdfd035454f3fdb1fd515b82f3f3d85d49",
-          "639-1.geo": "0920628c8189d5e1375e48ea520e44effe35a7b7551bd8a1cd7ac762371e7bf3"
-        }
-      },
-      "slide": {
-        "same": true,
-        "reference": {
-          "0-1.bin": "16656ec815f0ff275302fdf5bf9474609b56b7d09cc5ffb7e0aa9d31f4c0d58d",
-          "0-1.geo": "b65eb38f3f8cf451db92d62433e1bfdfbc1a08b3a2359680b5c38fc27d43f854",
-          "959-1.bin": "204bdbe1362990c93fde71e799ed7c9f3f3dcb0efbdef4668e5a86a8770587c7",
-          "959-1.geo": "adb9b3d9847a4a205e7c2b23f99651287eb50e3c2261ba93325dd930339b0a6d"
-        }
-      }
-    },
-    "different_logs": [],
-    "product_law_lines": 0
   }
 }

@@ -1,0 +1,85 @@
+// Additional public-interface probe, run in both scratch workspaces.
+use exact_auth_oauth::*;
+use exact_secrets::{LeasedBackend, OAuthMemoryStore};
+struct Transport;
+impl TokenTransport for Transport {
+    fn exchange(&self, url: &url::Url, form: &str) -> Result<TokenResponse, AuthError> {
+        assert_eq!(url.as_str(), "https://example.test/token");
+        if form.starts_with("grant_type=refresh_token&") {
+            return Err(AuthError::InvalidConfig("fixture transport"));
+        }
+        if form.contains("&code=expired&") {
+            let reply=TokenResponse::from_json(br#"{"access_token":"old-access","token_type":"Bearer","subject":"alice","issuer":"https://issuer.test","expires_in":1}"#)?;
+            return Ok(reply.received_at(Some(std::time::Duration::ZERO)));
+        }
+        assert!(form.contains("&code=%EF%BF%BD&"));
+        TokenResponse::from_json(br#"{"access_token":"fixture-access","refresh_token":"fixture-refresh","token_type":"Bearer","subject":"alice","issuer":"https://issuer.test"}"#)
+    }
+}
+fn main() {
+    let store = OAuthMemoryStore::new();
+    let cfg = AuthConfig {
+        issuer: "https://issuer.test".into(),
+        authorization_endpoint: "HTTPS://EXAMPLE.test:443/a/../sign?x=y z".into(),
+        token_endpoint: "https://EXAMPLE.TEST:443/one/../token".into(),
+        callback_uri: "notes:/login?from=home".into(),
+        client_id: "client".into(),
+        scopes: vec!["a".into(), "b".into()],
+        access_secret: "auth.access".into(),
+    };
+    assert_eq!(callback_scheme(&cfg.callback_uri).unwrap(), "notes");
+    assert_eq!(
+        callback_scheme("https://example.org"),
+        Err(AuthError::InvalidConfig(
+            "Use a custom callback scheme and omit OAuth parameters from its query."
+        ))
+    );
+    assert_eq!(AuthOutcome::from(AuthError::Locked).code, "locked");
+    let mut live = AuthSessionController::new(cfg, &store, Transport).unwrap();
+    let p = live.begin_sign_in().unwrap();
+    assert!(p
+        .authorize_url
+        .starts_with("https://example.test/sign?x=y%20z&response_type=code&"));
+    assert!(p.authorize_url.ends_with("&scope=a+b"));
+    live.complete_callback(
+        p.nonce_generation,
+        &format!("NOTES:/a/%2E./login?from=home&state={}&code=%ff", p.state),
+    )
+    .unwrap();
+    assert_eq!(committed_revision(&store.lease().unwrap()), Ok(1));
+    assert_eq!(live.snapshot().subject, "alice");
+    let expired = live.begin_sign_in().unwrap();
+    assert_eq!(
+        live.complete_callback(
+            expired.nonce_generation,
+            &format!(
+                "notes:/login?from=home&state={}&code=expired",
+                expired.state
+            )
+        ),
+        Err(AuthError::ExpiredToken)
+    );
+    assert_eq!(
+        live.try_read_secret_for_header("auth.access")
+            .unwrap()
+            .as_deref(),
+        Some("fixture-access")
+    );
+    {
+        let _held = store.lease().unwrap();
+        assert_eq!(
+            live.try_read_secret_for_header("auth.access"),
+            Err(AuthError::StorageBusy)
+        );
+    }
+    let old = live.refresh().unwrap();
+    let p = live.begin_sign_in().unwrap();
+    assert_eq!(old, live.refresh().unwrap());
+    assert!(live.cancel_sign_in(p.nonce_generation));
+    assert_eq!(
+        live.refresh_access(),
+        Err(AuthError::InvalidConfig("fixture transport"))
+    );
+    assert_eq!(old, live.refresh().unwrap());
+    println!("detached: {old:?}");
+}

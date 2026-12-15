@@ -39,7 +39,7 @@ pub fn cd_project_page(schema, platform, window: Slice[u8], bits: u32, edit dst:
 	if schema.len<4: return 0
 	let count=schema.read_u32_le(0)
 	var w=ce_writer(4294967295)
-	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
 	for i in 0..<count:
 		let p=field.end
 		if not cd_field(schema:, at: p, edit field:): return 0
@@ -49,6 +49,7 @@ pub fn cd_project_page(schema, platform, window: Slice[u8], bits: u32, edit dst:
 		if cd_eq(a: name, b: b"name"):
 			ok=cd_label(schema:, field:, edit dst:, edit w:, value: window)
 		else if cd_eq(a: name, b: b"platform"):
+			if platform.len==0: return 0
 			ok=cd_label(schema:, field:, edit dst:, edit w:, value: platform)
 		else:
 			let v=plan_page_field(page: plan_page_from_bits(bits), name:)
@@ -60,7 +61,7 @@ pub fn cd_project_page(schema, platform, window: Slice[u8], bits: u32, edit dst:
 				for j in 0..<size: bytes[j]=plan_values_byte(v:, i: j)
 				let text=bytes.as_slice().take(size)
 				ok=cd_label(schema:, field:, edit dst:, edit w:, value: text)
-		if not ok: return 0
+		if not ok: return cd_write_failure(w)
 	if field.end!=schema.len: return 0
 	return w.pos
 
@@ -71,7 +72,7 @@ pub fn cd_project_time(schema, locale, format, resolved, zone: Slice[u8], epoch,
 	if schema.len<4: return 0
 	let count=schema.read_u32_le(0)
 	var w=ce_writer(4294967295)
-	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
 	for i in 0..<count:
 		let p=field.end
 		if not cd_field(schema:, at: p, edit field:): return 0
@@ -89,7 +90,7 @@ pub fn cd_project_time(schema, locale, format, resolved, zone: Slice[u8], epoch,
 				ok=cd_label(schema:, field:, edit dst:, edit w:, value: locale)
 			else:
 				ok=cd_label(schema:, field:, edit dst:, edit w:, value: format)
-		if not ok: return 0
+		if not ok: return cd_write_failure(w)
 	if field.end!=schema.len: return 0
 	return w.pos
 
@@ -100,7 +101,7 @@ pub fn cd_project_delivery(schema, stream, sunset, compatibility, version, build
 	if schema.len<4: return 0
 	let count=schema.read_u32_le(0)
 	var w=ce_writer(4294967295)
-	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
 	for i in 0..<count:
 		let p=field.end
 		if not cd_field(schema:, at: p, edit field:): return 0
@@ -116,11 +117,12 @@ pub fn cd_project_delivery(schema, stream, sunset, compatibility, version, build
 		if cd_eq(a: name, b: b"version"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: version)
 		if cd_eq(a: name, b: b"buildNumber"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: build)
 		if cd_eq(a: name, b: b"interpreted"):
-			if field.kind!=5 or interpreted.len<4: return 0
+			if interpreted.len<4: return 0
 			let n=interpreted.read_u32_le(0)
+			if field.kind!=5 and (field.kind!=254 or n!=0): return 0
 			if maximum!=0 and n>maximum: return 0
-			if not ce_byte(edit dst:, edit w:, b: 6): return 0
-			if not ce_word(edit dst:, edit w:, u: n): return 0
+			if not ce_byte(edit dst:, edit w:, b: 6): return cd_write_failure(w)
+			if not ce_word(edit dst:, edit w:, u: n): return cd_write_failure(w)
 			var position: u32=4
 			field.kind=2
 			for j in 0..<n:
@@ -130,10 +132,10 @@ pub fn cd_project_delivery(schema, stream, sunset, compatibility, version, build
 				if size>interpreted.len-position: return 0
 				let t=interpreted.tail(position)
 				let text=t.take(size)
-				if not cd_label(schema:, field:, edit dst:, edit w:, value: text): return 0
+				if not cd_label(schema:, field:, edit dst:, edit w:, value: text): return cd_write_failure(w)
 				position+=size
 			ok=position==interpreted.len
-		if not ok: return 0
+		if not ok: return cd_write_failure(w)
 	if field.end!=schema.len: return 0
 	return w.pos
 
@@ -185,3 +187,44 @@ record CdHostSamples:
 	count: u32
 	facts_id: u32
 	projector: u32
+
+// Copy counted names from a validated Plan. The upper word carries
+// the interpreted-list limit, the lower word the written schema size.
+fn cd_shape_name(names: Slice[u8], id: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let n=names.read_u32_le(id)
+	return ce_copy(edit dst:, edit w:, s: names, a: id, z: id+4+n)
+
+@export_abi
+pub fn cd_host_shape(types, fields: Slice[u32], names: Slice[u8], root: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if root>=types.len/6 or types[root*6]!=6: return 0
+	let first=types[root*6+3]
+	let count=types[root*6+4]
+	var maximum: u32=0
+	var w=ce_writer(4294967295)
+	if not ce_word(edit dst:, edit w:, u: count): return as_u64(cd_write_failure(w))
+	for j in 0..<count:
+		let p=(first+j)*2
+		let id=fields[p]
+		var ty=fields[p+1]
+		var kind=types[ty*6]
+		if kind==5:
+			let t=names.tail(id+4)
+			if cd_eq(a: t.take(names.read_u32_le(id)), b: b"interpreted"):
+				maximum=types[ty*6+5]
+			ty=types[ty*6+2]
+			// A missing element descriptor is invalid even for an empty
+			// list. A non-string element type accepts only an empty list.
+			if ty==CD_NONE:
+				kind=255
+			else if types[ty*6]!=2:
+				kind=254
+		if not ce_byte(edit dst:, edit w:, b: kind): return as_u64(cd_write_failure(w))
+		if not cd_shape_name(names:, id:, edit dst:, edit w:): return as_u64(cd_write_failure(w))
+		var choices: u32=0
+		if ty!=CD_NONE and types[ty*6]==2: choices=types[ty*6+4]
+		if not ce_word(edit dst:, edit w:, u: choices): return as_u64(cd_write_failure(w))
+		for i in 0..<choices:
+			let key=fields[(types[ty*6+3]+i)*2]
+			if not cd_shape_name(names:, id: key, edit dst:, edit w:): return as_u64(cd_write_failure(w))
+	return (as_u64(maximum)<<32)|as_u64(w.pos)

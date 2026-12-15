@@ -58,5 +58,5 @@ pub fn check(seed: &mut u64) {
         assert_eq!(k::ea_sample_probe(packed,field,v.to_bits(),x,y).unwrap(), code as u32 | segment);
     }
     assert!(hit.iter().all(|n| *n>0));
-    println!("20000 viewport cases matched {hit:?}");
+    println!("{} viewport cases matched {hit:?}",hit.iter().sum::<i32>());
 }

@@ -50,7 +50,12 @@ def verify(group, fresh):
     funcs = {name for p in files for name in
              re.findall(r'^\t?(?:pub )?fn (gs_\w+)\(', p.read_text(), re.M)}
     r3 = fresh['rung3']
-    entries = [name for name in r3['bypass']['rejected'] if name.split('.')[1] in funcs]
+    # GsSlab and the hold stack both export gs_release. Attribute each
+    # probe to its own binding module before matching the K function.
+    modules = {'page': 'slab', 'slots': 'directory', 'ties': 'ties', 'holds': 'holds'}
+    bindings = {'store'} | {modules[k] for k in owners}
+    entries = [name for name in r3['bypass']['rejected']
+               if name.partition('.')[0] in bindings and name.partition('.')[2] in funcs]
     if stats['by_rung']['3']['files']:
         assert entries and r3['release_check'] == 'passed'
         assert all(c['passed'] and not c['failed'] for c in r3['tests'].values())

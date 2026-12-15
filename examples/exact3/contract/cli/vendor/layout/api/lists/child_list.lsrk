@@ -496,7 +496,7 @@ fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, ed
 // even if the last reader goes away between polls (Rust Released).
 fn la_released_take_last_chunk(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
 	facets fuel
-	if cursor.count==0: return 0
+	if cursor.count<=LA_INLINE_LIST_CAP: return 0
 	let dir=cursor.directory
 	let p=as_u32(a[dir+4+(cursor.count-1)/32])
 	if a[la_child_ring(a:, dir:)]!=0 or (a[dir+2]>>32)!=0:
@@ -517,6 +517,9 @@ fn la_released_take_directory(edit a: Slice[u64], edit cursor: LaChildList) -> u
 	facets fuel
 	let dir=cursor.directory
 	if dir==0: return 0
+	if la_child_list_inline_slice(cursor):
+		let _=la_child_forget(edit a:, edit list: cursor)
+		return 0
 	if a[la_child_ring(a:, dir:)]!=0:
 		let _=la_child_forget(edit a:, edit list: cursor)
 		return 1

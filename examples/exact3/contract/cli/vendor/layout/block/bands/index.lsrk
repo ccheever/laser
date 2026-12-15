@@ -45,7 +45,7 @@ owner LbBands:
 	fn edges(top, bottom: i32) -> u64:
 		facets no_gc, fuel
 		let pair=lb_band_query(small:,nodes:,state:,top:,bottom:)
-		return lb_band_pack(left: pair.left,right: pair.right)
+		return lb_band_pack(pair)
 
 	fn next_bottom(y: i32) -> i64:
 		facets no_gc, fuel

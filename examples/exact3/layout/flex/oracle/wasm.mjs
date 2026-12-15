@@ -54,6 +54,77 @@ for (const arg of process.argv.slice(2)) {
             w.set([start+32,n,start+1280,k])
             assert.equal(e.laser_fx_layout_finish(start,start+8),4,'finish capacity')
         }
+        for (const [n,k] of [[173,7],[174,6]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_choice(255,start,start+8),4,'choice capacity')
+        }
+        w.fill(0)
+        w.set([start+32,174,start+1280,7])
+        assert.equal(e.laser_fx_layout_choice(255,start,start+8),0)
+        assert.equal(w[320],0,'unknown operation must not ask for placement')
+        for (const [n,k] of [[167,10],[168,9]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_advance(255,start,start+8),4,'advance capacity')
+        }
+        for (const [n,k] of [[47,10],[48,9]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_dispatch(255,start,start+8),4,'dispatch capacity')
+        }
+        for (const [n,k] of [[136,6],[137,5]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_inline(255,start,start+8),4,'inline capacity')
+        }
+        for (const [n,k] of [[63,8],[64,7]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_cold(255,start,start+8),4,'cold capacity')
+        }
+        for (const [n,k] of [[97,11],[98,10]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_position(255,start,start+8),4,'position capacity')
+        }
+        for (const [n,k,r] of [[174,24,192],[175,23,192],[175,24,191],[175,24,192]]) {
+            w.fill(0)
+            w.set([start+32,n,start+800,r,start+1280,k])
+            w.fill(0xffffffff,320,344)
+            const ok = n===175 && k===24 && r===192
+            assert.equal(e.laser_fx_layout_positioned(255,start,start+8,start+16),ok ? 0 : 4,'positioned capacity')
+            if (ok) assert.ok(w.subarray(320,344).every(v=>v===0),'positioned unknown tag')
+        }
+        for (const [n,r,expected] of [[175,711,4],[175,712,0],[182,743,4],[182,744,0]]) {
+            w.fill(0)
+            w.set([start+32,n,start+800,r,start+1600,24])
+            assert.equal(e.laser_fx_layout_positioned(60,start,start+8,start+16),expected,'positioned calc loan')
+        }
+        for (const [n,k] of [[3,1],[4,0]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_order(255,start,start+8,start+24),4,'order capacity')
+        }
+        for (const [fn,n,k] of [
+            ['advance',168,10], ['dispatch',48,10], ['inline',137,6],
+            ['cold',64,8], ['position',98,11], ['route',4,6]
+        ]) {
+            w.fill(0)
+            w.set([start+32,n,start+1280,k])
+            w.set([1,3,1,1],8)
+            w.fill(0xffffffff,320,320+k)
+            assert.equal(e['laser_fx_layout_'+fn](255,start,start+8),0)
+            assert.ok(w.subarray(320,320+k).every(v=>v===0),fn+' unknown tag')
+        }
+        for (const [op,length,live,expected] of [
+            [255,5,1,0xffffffff],[62,1,1,0xffffffff],[63,5,2,0xffffffff],
+            [63,5,0,0xffffffff],[62,1,0,17],[62,5,1,9],[62,9,2,17]
+        ]) {
+            w.fill(0)
+            w.set([start+32,4,start+1280,length])
+            w[320]=live
+            assert.equal(e.laser_fx_layout_order(op,start,start+8,start+24),0)
+            assert.equal(w[6],expected,'heap growth and rejection')
+            assert.equal(w[320],live,'heap published incomplete insertion')
+        }
+        for (const [n,k] of [[3,6],[4,5]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_route(255,start,start+8),4,'route capacity')
+        }
         for (const n of [6,7]) {
             w.set([start+32,n])
             assert.equal(e.laser_fx_resume_index(start,start+8),n===7 ? 0 : 4,'index capacity')

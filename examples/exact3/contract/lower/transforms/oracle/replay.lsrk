@@ -135,3 +135,18 @@ fn cl_tx_replay_tags(data, words, expected: Slice[u8]) -> bool:
   if k!=expected.len/4 or not cl_tx_check_counts(counts: dst.as_slice(), expected:): return false
   if cl_module_tags(data:, tags:, edit dst: dst.as_mut_slice())!=k: return false
   return cl_tx_check_counts(counts: dst.as_slice(), expected:)
+
+fn cl_tx_replay_admission(decl, inferred, compiled, literal, display: Slice[u8], schema: bool, code: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let before=cl_native_prop_step(decl:, ty: inferred, literal:, declared: decl.len!=0, string: literal.len!=0, compiled: false, schema: false)
+  if (before==1)!=(code==1) or (before==2)!=schema: return false
+  if before!=1:
+    let after=cl_native_prop_step(decl: b"", ty: compiled, literal: b"", declared: false, string: false, compiled: true, schema:)
+    if after!=code: return false
+  if code==0: return expected.len==0
+  var dst: FixedArray[u8,256]=fixed_new()
+  if expected.len==0 or expected.len>dst.len: return false
+  let short=cl_native_binding_error(code:, tag: b"a-b", key: b"a", decl:, ty: display, edit dst: dst.as_mut_slice().take_mut(expected.len-1))
+  if short!=CL_NONE: return false
+  let n=cl_native_binding_error(code:, tag: b"a-b", key: b"a", decl:, ty: display, edit dst: dst.as_mut_slice().take_mut(expected.len))
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)

@@ -1,7 +1,7 @@
 {
   "package": "exact-game-sound",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -109,11 +109,80 @@
       "code": 0
     },
     {
+      "command": "./through",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_accept"
+    },
+    {
+      "command": "./through",
+      "code": 101,
+      "skipped": "snd_batch"
+    },
+    {
+      "command": "./through",
+      "code": 101,
+      "skipped": "snd_begin"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_close"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_copy"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_entry"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_finish"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_init"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_open"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_reader"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_record"
+    },
+    {
+      "command": "./through",
+      "code": 101,
+      "skipped": "snd_room"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "snd_take"
+    },
+    {
       "command": "laser test suite.lsrk",
       "code": 0
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -133,7 +202,7 @@
       "code": 0
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -141,7 +210,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -149,7 +218,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -157,7 +226,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -165,7 +234,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -173,7 +242,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -181,7 +250,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -189,7 +258,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -197,7 +266,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -205,7 +274,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -213,7 +282,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -221,7 +290,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -229,7 +298,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -237,7 +306,7 @@
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
@@ -258,11 +327,26 @@
     }
   ],
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "unique_declarations": 48,
+  "unique_declarations": 57,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "b3ad6183b5849f44a332b5137234f2229f6d7d2a0dfcd933581aac795b38733e",
+  "source_sha256": "ad488870ba802ba4f8d69bf4a226c23c94bd20a6628cc1d3abc50fc2e254f65e",
   "adapter_vectors_equal": true,
-  "unique_suite_declarations": 53,
+  "adapter_controls": {
+    "snd_accept": "output",
+    "snd_batch": "exit",
+    "snd_begin": "exit",
+    "snd_close": "output",
+    "snd_copy": "output",
+    "snd_entry": "output",
+    "snd_finish": "output",
+    "snd_init": "missing call",
+    "snd_open": "output",
+    "snd_reader": "missing call",
+    "snd_record": "output",
+    "snd_room": "exit",
+    "snd_take": "output"
+  },
+  "unique_suite_declarations": 62,
   "runtime_entries": [
     "snd_copy",
     "snd_init",

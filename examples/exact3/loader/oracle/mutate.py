@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as work:
     if name == "exls":
         assert source.count("EXLS_OVERSIZE_VECTOR")==1
         source=source.replace("EXLS_OVERSIZE_VECTOR","x"*65537)
-    src.write_text(source.expandtabs(2) if launch else source)
+    src.write_text(source.expandtabs(2))
     wasm = src.with_suffix(".wasm")
     subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--wasm-ld-arg','-zstack-size=524288','--lean','-o',wasm],check=True)
     subprocess.run(['node','oracle/wasm.mjs',wasm],check=True,timeout=8)

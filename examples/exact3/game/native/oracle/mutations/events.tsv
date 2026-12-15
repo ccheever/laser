@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+events.lsrk	6	1	kind==1	true	refused	29	if kind==1:
+events.lsrk	14	1	==	!=	refused	35	if kind==3: next=next|32
+events.lsrk	22	1	==	!=	refused	27	if kind==9 and not early: next=next|1024
+events.lsrk	52	1	offscreen	true	refused	28	if offscreen: return 3

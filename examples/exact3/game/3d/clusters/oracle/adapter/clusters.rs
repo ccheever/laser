@@ -5,7 +5,6 @@ use crate::Lamp;
 use exact_game_core::{math::Pose, Lens};
 use exact_game_render_core::{FrameAt, FrameData};
 use g3_native as k;
-include!("cell_count.rs");
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct Light {

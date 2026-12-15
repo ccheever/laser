@@ -1,3 +1,4 @@
+include!("generate.rs");
 include!("owner.rs");
 include!("bounds.rs");
 mod k {
@@ -27,6 +28,8 @@ fn main() {
         Err("TOML event capacity overflow")
     );
     owner_collision();
+    adapter_calls();
+    generated();
     scan();
     tables();
     revisions();

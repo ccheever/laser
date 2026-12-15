@@ -30,15 +30,16 @@ fn project(
     ok: bool,
     retryable: bool,
 ) -> Result<Value, String> {
+    const LIMIT: &str = "account record exceeds portable slice size";
     let mut names = Vec::new();
     for id in plan.type_(ty).fields.iter() {
         let name = plan.str(plan.field(id).name);
-        names.extend_from_slice(&u32::try_from(name.len()).unwrap().to_le_bytes());
+        names.extend_from_slice(&u32::try_from(name.len()).map_err(|_| LIMIT)?.to_le_bytes());
         names.extend_from_slice(name.as_bytes());
     }
     let mut dst = vec![0; 128];
     loop {
-        let n = ad_bindings::ad_record(
+        let n = match ad_bindings::ad_record(
             &names,
             outcome,
             state,
@@ -47,15 +48,24 @@ fn project(
             ok,
             retryable,
             &mut dst,
-        )
-        .unwrap();
+        ) {
+            Err(ad_bindings::LaserError::OverflowTrap) => return Err(LIMIT.into()),
+            other => other.unwrap(),
+        };
         match n {
-            0 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            0 => {
+                let size = ad_bindings::ad_capacity(dst.len().try_into().unwrap(), 0).unwrap();
+                if size == 0 {
+                    return Err(LIMIT.into());
+                }
+                dst.resize(size as usize, 0);
+            }
+            -9223372036854775807 => return Err("invalid account record packet".into()),
             n if n < 0 => {
-                dst.truncate((-n) as usize);
+                dst.truncate(usize::try_from(-n).unwrap());
                 return Err(String::from_utf8(dst).unwrap());
             }
-            n => return Ok(Value::from_bytes(&dst[..n as usize]).unwrap()),
+            n => return Ok(Value::from_bytes(&dst[..usize::try_from(n).unwrap()]).unwrap()),
         }
     }
 }

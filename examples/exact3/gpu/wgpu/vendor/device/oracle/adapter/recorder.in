@@ -1,0 +1,45 @@
+pub struct Recorder {
+    words:Vec<u32>,
+    // Borrowed Rust projections for the frames() slice.
+    frames:Vec<Frame>
+}
+impl Recorder {
+    pub fn new(generation:u32,capabilities:Capabilities)->Self{
+        let mut words=vec![0;4096];
+        assert!(gd_api::ffi::gd_init(&mut words,generation,capabilities.0).unwrap());
+        Self{words,frames:vec![]}
+    }
+    pub fn with_adapter(mut self,a:AdapterIdentity)->Self{
+        assert!(gd_api::ffi::gd_adapter(&mut self.words,a.backend,a.vendor,a.device).unwrap());self
+    }
+    pub fn attach(&mut self,surface:SurfaceId){
+        while !gd_api::ffi::gd_surface(&mut self.words,surface.0,true).unwrap(){self.grow();}
+    }
+    fn grow(&mut self){self.words.resize(self.words.len()*2,0);}
+    pub fn set_visible(&mut self,shown:bool){assert!(gd_api::ffi::gd_visible(&mut self.words,shown).unwrap());}
+    pub fn has_replies(&self)->bool{self.words[49]!=0}
+    pub fn frames(&self)->&[Frame]{&self.frames}
+}
+impl Device for Recorder {
+    fn compiles_source(&self)->bool{true}
+    fn capabilities(&self)->Capabilities{Capabilities(self.words[6])}
+    fn generation(&self)->u32{self.words[5]}
+    fn submit(&mut self,id:SubmissionId,frame:&Frame){
+        let bytes=encode(frame);
+        loop {
+            match gd_api::ffi::gd_submit(&mut self.words,id.0,&bytes,false).unwrap(){
+                0=>break,112|1010=>self.grow(),e=>panic!("unexpected submit status {e}")
+            }
+        }
+        if self.words[48] as usize>self.frames.len(){
+            let mut out=vec![0;bytes.len()];
+            assert_eq!(gd_api::ffi::gd_frame(&mut self.words,self.frames.len() as u32,&mut out,false).unwrap(),0);
+            self.frames.push(decode(&out).unwrap());
+        }
+    }
+    fn poll(&mut self)->Vec<Reply>{
+        let mut out=vec![0;64+512*self.words[49] as usize];
+        while gd_api::ffi::gd_poll(&mut self.words,&mut out,false).unwrap()==112{self.grow();}
+        decode_replies(&out[..self.words[2] as usize]).unwrap()
+    }
+}

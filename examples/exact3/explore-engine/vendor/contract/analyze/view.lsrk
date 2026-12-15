@@ -57,7 +57,7 @@ fn ca_handler(x: Slice[u8], c,scoped,i: u32, edit d: Slice[u8], pos: u32) -> u32
 			p=ca_text(edit d:, p:, s: b"`")
 			p=ca_name(edit d:, p:, x:, i: e)
 			p=ca_text(edit d:, p:, s: b"` is not an action")
-		let rest=x.tail(node+21)
+		let rest=x.tail(node+25)
 		let tag=rest.take(ca_len(x:, i: node))
 		if base_find(s: tag, needle: b"-", start: 0)>=0:
 			p=ca_text(edit d:, p:, s: b"; on `")

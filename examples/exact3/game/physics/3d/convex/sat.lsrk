@@ -1,0 +1,136 @@
+// tag 0 and 1 name a reference face on either side. Tag 2 names two
+// supporting edges. Equal scores retain the first axis visited.
+record P3ConvexWinner:
+	n: GMV3
+	score: f32
+	tag: u32
+	i: u32
+	j: u32
+
+fn p3_sat_select(best: P3ConvexWinner, n: GMV3, score: f32, tag, i, j: u32) -> P3ConvexWinner:
+	if score>best.score: return P3ConvexWinner(n:, score:, tag:, i:, j:)
+	return best
+
+fn p3_sat_edge_score(gap, tol: f32, handicap: bool) -> f32:
+	if gap>0.0 and not handicap: return gap
+	return gap-tol
+
+fn p3_sat_screen(gap, rounding, len2, score, tol, screen: f32) -> bool:
+	let high=gap+rounding
+	var bar=score
+	if score<0.0: bar=gm_min(a: score+tol, b: 0.0)
+	if bar>=0.0: return high<=0.0 or high*high<bar*bar*len2*(1.0-screen)
+	return high<0.0 and high*high>bar*bar*len2*(1.0+screen)
+
+fn p3_sat_box_edge(g: P3Geometry, s: Slice[u32], start: u32, n: GMV3) -> u32:
+	facets fuel
+	var edge=start
+	var best: u32=0
+	for i in 0..<4:
+		let e=p3_convex_edge(g:, s:, i: start+i)
+		let v=p3_convex_point(g:, s:, id: e.a)
+		let key=p3_convex_key(gm_v3_dot(a: v, b: n))
+		if key>best:
+			best=key
+			edge=start+i
+	return edge
+
+fn p3_sat_boxes(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], initial: P3ConvexWinner, tol, screen: f32, screened, handicap: bool) -> P3ConvexWinner:
+	facets fuel
+	var best=initial
+	let delta=gm_v3_sub(a: b.centre, b: a.centre)
+	for i in 0..<6:
+		var v=p3_convex_axis(g: a, i: i%3)
+		if i>=3: v=p3_convex_axis(g: b, i: i%3)
+		let d=gm_v3_dot(a: delta, b: v)
+		let score=gm_abs(d)-p3_convex_radius_on(g: a, n: v)-p3_convex_radius_on(g: b, n: v)
+		var face=2*(i%3)
+		if (d>=0.0)!=(i>=3): face=face+1
+		if not (d>=0.0): v=gm_v3_neg(v)
+		best=p3_sat_select(best:, n: v, score:, tag: i/3, i: face, j: 0)
+	for i in 0..<3:
+		for j in 0..<3:
+			let axis=gm_cross(a: p3_convex_axis(g: a, i:), b: p3_convex_axis(g: b, i: j))
+			let len2=gm_v3_length_squared(axis)
+			if len2<=1.0e-12: continue
+			if screened:
+				let d=gm_abs(gm_v3_dot(a: delta, b: axis))
+				let ra=p3_convex_radius_on(g: a, n: axis)
+				let rb=p3_convex_radius_on(g: b, n: axis)
+				let rounding=1.0e-5*(d+ra+rb)
+				if p3_sat_screen(gap: d-ra-rb, rounding:, len2:, score: best.score, tol:, screen:): continue
+			var n=gm_v3_div(a: axis, k: gm_sqrt(len2))
+			if not (gm_v3_dot(a: n, b: delta)>=0.0): n=gm_v3_neg(n)
+			let gap=gm_abs(gm_v3_dot(a: delta, b: n))-p3_convex_radius_on(g: a, n:)-p3_convex_radius_on(g: b, n:)
+			best=p3_sat_select(best:, n:, score: p3_sat_edge_score(gap:, tol:, handicap:), tag: 2, i: i*4, j: j*4)
+	if best.tag==2:
+		best.i=p3_sat_box_edge(g: a, s: sa, start: best.i, n: best.n)
+		best.j=p3_sat_box_edge(g: b, s: sb, start: best.j, n: gm_v3_neg(best.n))
+	return best
+
+fn p3_sat_faces(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], initial: P3ConvexWinner, side: u32) -> P3ConvexWinner:
+	facets fuel
+	var best=initial
+	let count=p3_convex_face_count(g: a, s: sa)
+	for i in 0..<count:
+		let v=p3_convex_normal_at(g: a, s: sa, face: i)
+		let id=p3_convex_support(g: b, s: sb, n: gm_v3_neg(v))
+		let q=p3_convex_point(g: b, s: sb, id:)
+		let p=p3_clip_corner(g: a, s: sa, face: i, j: 0)
+		let gap=gm_v3_dot(a: gm_v3_sub(a: q, b: p), b: v)
+		var n=v
+		if side==1: n=gm_v3_neg(v)
+		best=p3_sat_select(best:, n:, score: gap, tag: side, i:, j: 0)
+	return best
+
+fn p3_sat_segment(g: P3Geometry, s: Slice[u32], e: P3ConvexEdge) -> P3ConvexPair:
+	return P3ConvexPair(a: p3_convex_point(g:, s:, id: e.a), b: p3_convex_point(g:, s:, id: e.b))
+
+fn p3_sat_poly(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], initial: P3ConvexWinner, tol: f32, handicap: bool) -> P3ConvexWinner:
+	facets fuel
+	let first=p3_sat_faces(a:, sa:, b:, sb:, initial:, side: 0)
+	var best=p3_sat_faces(a: b, sa: sb, b: a, sb: sa, initial: first, side: 1)
+	let na=p3_convex_edges(g: a, s: sa)
+	let nb=p3_convex_edges(g: b, s: sb)
+	for i in 0..<na:
+		let ae=p3_convex_edge(g: a, s: sa, i:)
+		let p=p3_sat_segment(g: a, s: sa, e: ae)
+		let u=gm_v3_unit(gm_v3_sub(a: p.b, b: p.a))
+		for j in 0..<nb:
+			let be=p3_convex_edge(g: b, s: sb, i: j)
+			let q=p3_sat_segment(g: b, s: sb, e: be)
+			let v=gm_v3_unit(gm_v3_sub(a: q.b, b: q.a))
+			let axis=gm_cross(a: u, b: v)
+			if gm_v3_length_squared(axis)<=1.0e-12: continue
+			let unit=gm_v3_unit(axis)
+			for k in 0..<2:
+				var n=unit
+				if k==1: n=gm_v3_neg(unit)
+				if not p3_convex_admits(g: a, s: sa, e: ae, n:): continue
+				if not p3_convex_admits(g: b, s: sb, e: be, n: gm_v3_neg(n)): continue
+				let gap=gm_v3_dot(a: gm_v3_sub(a: q.a, b: p.a), b: n)
+				best=p3_sat_select(best:, n:, score: p3_sat_edge_score(gap:, tol:, handicap:), tag: 2, i:, j:)
+	return best
+
+fn p3_sat_preferring(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], preference, screen: f32, screened, handicap: bool, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3ConvexContact:
+	facets fuel
+	let tol=preference*(p3_convex_extent(g: a, s: sa)+p3_convex_extent(g: b, s: sb))
+	let initial=P3ConvexWinner(n: gm_v3_x(), score: f32_from_bits(0xff800000), tag: 0, i: 0, j: 0)
+	var w=initial
+	if p3_convex_box(a) and p3_convex_box(b):
+		w=p3_sat_boxes(a:, sa:, b:, sb:, initial:, tol:, screen:, screened:, handicap:)
+	else:
+		w=p3_sat_poly(a:, sa:, b:, sb:, initial:, tol:, handicap:)
+	if w.tag==0: return p3_clip_faces(a:, sa:, face: w.i, b:, sb:, n: w.n, edit poly:, edit buffer:, edit hits:)
+	if w.tag==1:
+		let contact=p3_clip_faces(a: b, sa: sb, face: w.i, b: a, sb: sa, n: gm_v3_neg(w.n), edit poly:, edit buffer:, edit hits:)
+		return P3ConvexContact(status: contact.status, patch: p3_convex_flip(contact.patch))
+	let p=p3_sat_segment(g: a, s: sa, e: p3_convex_edge(g: a, s: sa, i: w.i))
+	let q=p3_sat_segment(g: b, s: sb, e: p3_convex_edge(g: b, s: sb, i: w.j))
+	let pair=p3_convex_segments(a: p.a, b: p.b, c: q.a, d: q.b)
+	let patch=p3_convex_single(n: w.n, a: pair.a, b: pair.b, i: 0x40000000|w.i, j: 0x40000000|w.j)
+	return P3ConvexContact(status: 0, patch:)
+
+fn p3_sat(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3ConvexContact:
+	facets fuel
+	return p3_sat_preferring(a:, sa:, b:, sb:, preference: 0.001, screen: 0.0001, screened: true, handicap: false, edit poly:, edit buffer:, edit hits:)

@@ -1,0 +1,19 @@
+file	line	offset	was	became	failures
+config	43	38	>=	>	0
+config	43	60	>=	>	1
+config	43	21	or	and	1
+config	43	43	or	and	1
+config	63	43	<	<=	1
+config	73	30	or	and	1
+config	219	5	ip==1 or ip>dst.len	false	1
+config	228	24	==	!=	1
+config	228	45	==	!=	1
+config	228	60	==	!=	1
+config	243	26	or	and	1
+config	243	35	or	and	1
+config	243	45	or	and	1
+config	289	11	p==gr_NONE	false	1
+config	342	5	not gr_starts(s: rest,p: b"//")	true	1
+config	351	6	==	!=	1
+config	351	5	p==gr_NONE	false	0
+config	353	8	==	!=	1

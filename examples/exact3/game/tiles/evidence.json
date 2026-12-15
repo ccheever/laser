@@ -1,7 +1,7 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
@@ -9,9 +9,9 @@
       "laser verify tiles.lsrk --lean --json",
       "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
     ],
-    "functions": 193,
-    "approved": 1118,
-    "residual": 525
+    "functions": 196,
+    "approved": 1126,
+    "residual": 578
   },
   "rung2": {
     "commands": [
@@ -24,8 +24,9 @@
       "./oracle",
       "laser test suite.lsrk",
       "laser test fault.lsrk",
-      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
-      "node oracle/wasm.mjs"
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
+      "node oracle/wasm.mjs",
+      "./oracle generated"
     ],
     "tests": [
       "test_refusals",
@@ -56,6 +57,14 @@
       "test_save_protocol",
       "test_directory_limits",
       "test_short_cursor_and_unequal_prefixes",
+      "test_short_and_stale_query",
+      "test_short_sprite_commands",
+      "test_unaligned_insert",
+      "test_physical_slots",
+      "test_cell_codec",
+      "test_difference_row",
+      "test_wire_boundaries",
+      "test_legend_edges",
       "test_libm_floor",
       "test_libm_ceil",
       "test_text_0",
@@ -78,6 +87,8 @@
       "test_changes",
       "test_rectangle",
       "test_saved_chunks",
+      "test_insert_before_last_slot",
+      "test_wrapping_page_hash",
       "test_query_0",
       "test_query_1",
       "test_query_2",
@@ -131,6 +142,12 @@
       "test_query_50",
       "test_query_51",
       "test_picture_0",
+      "test_rect_union_0",
+      "test_rect_union_1",
+      "test_rect_union_2",
+      "test_rect_union_3",
+      "test_rect_union_4",
+      "test_rect_union_5",
       "test_picture_1",
       "test_picture_2",
       "test_picture_3",
@@ -147,7 +164,7 @@
       "test_work_4_0",
       "test_work_4_3246915584"
     ],
-    "per_arm": 118,
+    "per_arm": 134,
     "refused": [
       "tolerance",
       "direction",
@@ -221,9 +238,38 @@
       "key admission",
       "scope capacity",
       "cursor minimum",
-      "snapshot length"
+      "snapshot length",
+      "M1 last slot",
+      "M2 sum overflow",
+      "M3 leading NaN",
+      "M4 surrogate",
+      "M5 malformed placed",
+      "M6 cache tail",
+      "M7 commands",
+      "M8 alignment",
+      "M9 entry sign",
+      "M10 high byte",
+      "minimum signed zero",
+      "maximum signed zero",
+      "physical marks",
+      "candidate heap",
+      "probe charge",
+      "standalone flags",
+      "canonical values",
+      "R9-A skip comparison"
     ],
-    "wasm": 118
+    "wasm": 134,
+    "generated": {
+      "seed": "8ecd375fa1432d59",
+      "text": 1000000,
+      "text_ok": 419905,
+      "spell": 1000000,
+      "save": 1000000,
+      "save_ok": 320398,
+      "short_save": 125000,
+      "cell": 1000000,
+      "cell_lengths": 1000000
+    }
   },
   "libm_platform": {
     "floor": {
@@ -238,7 +284,69 @@
     }
   },
   "rung3": {
+    "skips": {
+      "command": "cargo build --offline --locked -p exact-game-tiles --example witness --example arrival --example formatted",
+      "refused": {
+        "ga_hash": "failed",
+        "gt_admit": "failed",
+        "gt_append": "different",
+        "gt_arrival": "failed",
+        "gt_arrived": "failed",
+        "gt_band": "failed",
+        "gt_best": "different",
+        "gt_bind": "failed",
+        "gt_catalogue": "failed",
+        "gt_cell_from": "different",
+        "gt_cell_to": "failed",
+        "gt_count": "failed",
+        "gt_crosses_top": "different",
+        "gt_decode": "failed",
+        "gt_difference_row": "different",
+        "gt_digest": "different",
+        "gt_dirty": "failed",
+        "gt_encode": "failed",
+        "gt_equal": "different",
+        "gt_first": "different",
+        "gt_fixture": "different",
+        "gt_get": "different",
+        "gt_kept": "failed",
+        "gt_least": "different",
+        "gt_next": "different",
+        "gt_page": "different",
+        "gt_parse": "different",
+        "gt_payload": "different",
+        "gt_pixels": "failed",
+        "gt_plan": "failed",
+        "gt_platform": "different",
+        "gt_policy": "different",
+        "gt_preflight": "failed",
+        "gt_prepare": "failed",
+        "gt_query": "different",
+        "gt_rect": "failed",
+        "gt_rectangle": "different",
+        "gt_region": "failed",
+        "gt_report": "failed",
+        "gt_resolve": "different",
+        "gt_retain": "different",
+        "gt_scope": "failed",
+        "gt_set": "failed",
+        "gt_solid": "different",
+        "gt_spell": "different",
+        "gt_sprites": "failed",
+        "gt_stage": "failed",
+        "gt_start": "failed",
+        "gt_style": "failed",
+        "gt_sync": "failed",
+        "gt_unchecked": "different",
+        "gt_work": "different"
+      },
+      "survived": [],
+      "attempted": 52,
+      "passed": true
+    },
     "commands": [
+      "rustc oracle/witness.rs",
+      "stock witness",
       "cargo test --offline --locked --no-fail-fast -p exact-game-tiles -p exact-game-rigid-source -p exact-game-physics-sources (stock)",
       "python3 oracle/overlay.py",
       "cargo test --offline --locked --no-fail-fast -p exact-game-tiles -p exact-game-rigid-source -p exact-game-physics-sources (adapter)",
@@ -609,8 +717,8 @@
     "command": "./check.sh seeds",
     "attempted": 375,
     "totals": {
-      "refused": 372,
-      "SURVIVED": 3
+      "refused": 371,
+      "SURVIVED": 4
     },
     "files": {
       "examples.lsrk": {
@@ -628,7 +736,8 @@
         "refused": 38
       },
       "picture.lsrk": {
-        "refused": 40
+        "refused": 39,
+        "SURVIVED": 1
       },
       "query.lsrk": {
         "refused": 40
@@ -665,6 +774,13 @@
         "file": "payload.lsrk",
         "line": 6,
         "change": "< to <=",
+        "result": "SURVIVED",
+        "equivalent": true
+      },
+      {
+        "file": "picture.lsrk",
+        "line": 101,
+        "change": "> to >=",
         "result": "SURVIVED",
         "equivalent": true
       }

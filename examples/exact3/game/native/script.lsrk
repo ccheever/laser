@@ -53,13 +53,7 @@ fn gn_step_pad(index, kind, name, value: Slice[u8], count: u32, edit state: Slic
 fn gn_step_data(s: Slice[u8], edit data: Slice[u8]) -> u32:
 	if s.len%2!=0: return 14
 	if data.len<s.len/2: return 16
-	for i in 0..<s.len/2:
-		let high=s[i*2]
-		var a=base_codec_nibble(high)
-		if high==43: a=0
-		let b=base_codec_nibble(s[i*2+1])
-		if a>=16 or b>=16: return 14
-		data[i]=as_u8(a*16+b)
+	if base_unhex(s:, edit dst: data)<0: return 14
 	return 13
 
 fn gn_step(kind, a, b, c, d: Slice[u8], count, pos: u32, edit state: Slice[u64], edit data: Slice[u8]) -> u32:

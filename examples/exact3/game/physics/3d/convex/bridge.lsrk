@@ -1,0 +1,31 @@
+// Foreign mirror for the three convex variants. The caller holds each
+// sealed hull across calls. A box and a capsule borrow an empty slice.
+record P3ConvexFrame:
+	tag: u32
+	radius: f32
+	half: GMV3
+	centre: GMV3
+	x: GMV3
+	y: GMV3
+	z: GMV3
+
+fn p3_convex_geometry(frame: P3ConvexFrame) -> P3Geometry:
+	var shape=P3Kind.Box
+	if frame.tag==1: shape=P3Kind.Round
+	if frame.tag==3: shape=P3Kind.Hull
+	return P3Geometry(kind: shape, radius: frame.radius, half: frame.half, ordinal: 0, centre: frame.centre, x: frame.x, y: frame.y, z: frame.z)
+
+@export_abi
+pub fn p3_convex_round_contact(a, b: P3ConvexFrame, store: Slice[u32], cap: u32) -> P3Patch:
+	facets fuel
+	return p3_convex_against(a: p3_convex_geometry(a), b: p3_convex_geometry(b), s: store, cap:)
+
+@export_abi
+pub fn p3_convex_contact(a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb: Slice[u32], preference, screen: f32, screened, handicap: bool, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3ConvexContact:
+	facets fuel
+	return p3_sat_preferring(a: p3_convex_geometry(a), sa:, b: p3_convex_geometry(b), sb:, preference:, screen:, screened:, handicap:, edit poly:, edit buffer:, edit hits:)
+
+@export_abi
+pub fn p3_convex_feature(g: P3ConvexFrame, s: Slice[u32], face: u32, p: GMV3) -> u32:
+	facets fuel
+	return p3_clip_feature(g: p3_convex_geometry(g), s:, face:, p:)

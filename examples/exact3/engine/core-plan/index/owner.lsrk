@@ -12,6 +12,10 @@ owner CpSizeIndex:
 		facets no_gc, fuel
 		return cp_index_host(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, edit pool:, edit view:, op:, key:, ends:, edit msg:)
 
+	fn window(first, second: Slice[u8], edit msg: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first:, second:, edit msg:)
+
 	fn read_key(i: u32, edit dst: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		return cp_size_index_key(s:, nodes:, bytes:, i:, edit dst:)

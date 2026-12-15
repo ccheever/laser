@@ -1,0 +1,19 @@
+from "gm_pacing.lsrk" import gm_pacing_latency, gm_pacing_rate, gm_pacing_step
+fn gm_test_rate(present: bool, bits, a, b, c: u32) -> bool:
+	var result: FixedArray[u32, 3]=fixed_new()
+	let n=gm_pacing_rate(present:, bits:, edit range: result.as_mut_slice())
+	return n==3 and result[0]==a and result[1]==b and result[2]==c
+
+fn gm_test_slot(op: u32, arg: u64, held, paused, stopping, flag: bool, idle: u64, action: u32, v0, v1, v2, v3, v4, v5, v6, v7, v8: u64) -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	if held: s[0]=3
+	s[1]=1
+	s[2]=idle
+	if paused: s[3]=1
+	s[4]=7
+	s[5]=52
+	s[6]=55
+	s[7]=9
+	s[8]=4
+	let a=gm_pacing_step(edit s: s.as_mut_slice(), op:, argument: arg, now: 97, stopping:, flag:)
+	return a==action and s[0]==v0 and s[1]==v1 and s[2]==v2 and s[3]==v3 and s[4]==v4 and s[5]==v5 and s[6]==v6 and s[7]==v7 and s[8]==v8

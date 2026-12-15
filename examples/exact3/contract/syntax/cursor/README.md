@@ -211,7 +211,7 @@ the parser still supplies the result of parsing the slipped program. The adapter
 preorder rows directly to cs_measure_edit_geometry. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
-results. Hand-constructed Rust trees retain their own instance methods.
+results. Hand-constructed trees use the query stream below.
 
 ## Function and action signatures
 
@@ -515,3 +515,109 @@ the position past the equals sign and state[1] the final name column.
 Discard a short buffer and retry with the previous state. After
 the expression returns, cs_p_named_row publishes the name, child
 and original span handles followed by the new expression depth.
+
+## Source text and migration edits
+
+Use one state array of five words and an initially empty line loan
+per source. Preserve state[0] and the line pairs until releasing the
+source. Status CS_STACK_FULL asks for a larger line loan. In mode 0
+cs_p_source_text returns the number's start and end offsets in words
+1 and 2. Mode 1 writes normalized margin bytes and returns the first
+line, start column, end column and source ID in words 1 through 4.
+CS_TEXT_FULL leaves the result span unpublished. A successful result
+of CS_NONE skips an invalid margin. A complete line index can be
+reused even when the margin output requires a retry.
+
+cs_p_method_plan consumes the cached token loan and the exclusive
+end position. Supply nine edit words and the name length plus four
+bytes. cs_p_view_plan emits one diagnostic reference, three replacement
+words and the explanation. Publish them as a pair on success.
+
+## Querying a tree after editing public fields
+
+The compact tree uses contiguous ranges into the immutable source.
+For a caller's edited tree use cs_cst_query. Encode preorder events
+in groups of six u32 words. Tag 0 opens a node and carries its kind,
+then the low and high halves of its start and end byte offsets. Tag 1
+identifies a leaf and uses words 2 and 4 for the start and end in
+the byte loan. Tag 2 closes the node. Zero unused words. Token text
+need not agree with the source offsets or be contiguous.
+
+Loan one stack word per level and four state words. On success
+state holds the node count, leaf count, matching preorder node ID
+or CS_NONE, and balance as zero or one. The result value is the
+initialized output byte length. Discard partial text on failure.
+State remains unchanged for malformed events and short loans.
+K checks the first and last direct children of each delimiter
+group. A covering sibling takes precedence over all later siblings,
+even when offsets overlap or range order has changed.
+
+## Indented body requests
+
+Use a fresh seven-word state and eight event words per body.
+Start cs_p_body_step with child set to CS_NONE. Pass the original
+token loan and current position on every step. Status one requests
+an ordinary item. Status two requests a disabled item with isolated
+side tables. After a successful child resume with its handle and
+next position. Propagate a child's error without resuming.
+
+On status zero publish the first state[1] handles. State[5] holds
+the next position and state[6] the number of new events, including
+a final disabled item and its enclosing block when both finish at
+once. Pass the current event sequence or CS_NONE without a sink.
+Statuses 11, 12 and 13 carry the diagnostic length for a missing
+newline, a retired brace opener and an empty required body. Retain
+any events on grammar errors. CS_NONE means the step could not
+commit. Retry short loans from the previous cursor and state.
+
+## Match callback requests
+
+Use cs_p_match_request with three CS_NONE slots and the keyword ID.
+Step zero reads an arm. Result 43 requests some, 44 requests none,
+45 asks for a pattern child. The three info words are the next token
+index, the result token and an optional binder. Record the binder on
+a missing right parenthesis too. CS_NONE leaves info untouched on a
+short diagnostic loan. Pass the successful arm status and token back
+after the pattern. The new result selects the optional case_end name.
+
+After the body, cs_p_match_store writes either the option slots or a
+pattern, body and span triple. Discarding an arm isolates the name
+map and prevents an enum triple from entering the retained list.
+An option slot still changes. Step one closes with the retained count.
+Tags 8 and 9 select the option and multi-arm forms respectively.
+
+## Conditional chain handles
+
+Call cs_p_if_then once per condition and body pair. Pass the
+initialized prefix to cs_p_if_chain with the final else list ID
+and four cells per arm. In order from innermost to outermost,
+each row holds the condition ID, then list ID, otherwise list ID
+and keyword token. Publish each non-root row as a singleton list
+at the next ID after the previous tail. The last row is the root.
+An empty chain, malformed triple, insufficient space or exhausted
+handle range refuses the entire write.
+
+## Discarded statements
+
+Use cs_p_side_frame with ten words. In order they name the active
+names, expression ranges, free calls, retired syntax, edits, option
+edits, methods, recovered errors and hidden names, followed by the
+binder counter. Provide no saved words on entry. The result selects
+empty tables, disables canonical option edits and keeps the counter.
+Use the child state and all ten saved words to return, including
+after an error. Position and CST events stay live on both transitions.
+The host supplies typed storage and exchanges only the slots selected
+by K. cs_p_if_return restores the depth across an entire conditional
+chain even when a nested callback fails.
+
+## Token positions
+
+Each token loan ends with EOF. cs_p_position returns the selected
+token in status and the position after next in value. At or beyond
+EOF it selects the sentinel and preserves the incoming position.
+An empty token loan returns CS_NONE instead of a token. The
+cs_p_lookahead index also saturates at EOF without adding one
+to a potentially exhausted index. cs_p_word tests an identifier
+in mode zero or punctuation in mode one. Mode two consumes matched
+punctuation. Status one means a match, zero a miss, and CS_NONE
+an invalid loan. Value holds the resulting cursor.

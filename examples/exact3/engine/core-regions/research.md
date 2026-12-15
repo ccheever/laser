@@ -11,7 +11,7 @@ BRIEF.md restricts this lane to one author and local commands. Astra 6.3,
 Fable and Neon seats remain open. No adoption decision.
 
 The following sections record the first pass chronologically. For the
-current result see [the second pass](#second-pass-after-steer) and the
+current result see [the independent audit](#independent-audit-and-compiler-update-3) and the
 [coverage inventory](coverage.csv).
 
 ## Address round trip
@@ -667,3 +667,125 @@ manual mutations failed their selected test. Across both campaigns the
 99 nonequivalent survivors failed at all 109 distinct candidate token
 positions. The native archive was 73,280 bytes and the Wasm test module
 201,799 bytes on disk.
+
+## Independent audit and compiler update 3
+
+[observed] The independent Linux review of 57ddbe47cd refuted the
+previous result. [The response](AUDIT-RESPONSE.md) maps F1–F9 to
+regressions, checks and revised claims. This run uses integration base
+aa1a78cb3, compiler 2f0700f0 and rustc 1.100.1. The old shared manifest
+could identify a different executable. The new evidence takes the
+caller's pin and hashes the actual executable at both ends. The 21
+vendored sources match their upstream copies. All eight base files
+match 006, including the JSON reader's ignore helper. A modified
+text.lsrk in a disposable archive produced the expected error.
+
+    ValueError: vendor/base/text.lsrk matches no published base snapshot
+
+### Correctness and ownership
+
+[observed] The first isolated K replays on the old implementation
+reported zero passes and one failure apiece for the 11-arm branch,
+the maximum node and kept ordinals at and above the u32 boundary.
+The DFS budget now includes both transitions per arm. Site lookup
+distinguishes absence from all u32 node IDs. The count table can
+store and emit 64-bit ordinals. Checked overflow of the kept successor
+or fresh successor raises the same debug panic as Rust. The prefix
+parser accepts the Rust leading plus and rejects a decimal above
+u64::MAX as an ordinal. Our tests cover 64-bit hosts and u32-indexed
+buffers. Unchecked Rust overflow wrapping remains outside that claim.
+
+[observed] A compressed trie replaces sorted insertion. With N positive
+distinct sites the published table uses 6N minus 3 u64 words. Inserting
+into a nonempty table requests six additional words before the search.
+The caller retains any spare allocation. Lookup visits at most 64
+distinguishing bits and one leaf. This avoids the old quadratic shifts
+at the cost of almost 48 bytes per site before spare capacity. The
+count table uses 16 bytes per bucket and two buckets per requested
+entry, plus the contiguous key pool. K chooses all split points and
+count updates. Rust owns the growable buffers.
+
+[observed] Rust still checks plan shapes in the named event adapter.
+An [isolated probe](repro/plan_shapes.rs) at the Rust pin constructed a
+record with duplicate field names. Both survived. A missing name and
+a cycle below an option each failed. The vendored js/value builder
+takes typed arenas and its own name encoding. The slice-based event
+decoder consumes flat rows instead. A compatible validator must check
+all children, memoize height and validate field references before
+decoding. The mounted row remains partial. Component fills and named
+events only have differential evidence. The other three Rust ownership
+boundaries above still apply. The three K probes again produced
+LSR1001, LSR1002 and LSR1003.
+
+### Misses and retests
+
+[observed] The third mutation campaign rejected 533 of 560 changes
+immediately. The change at components.lsrk line 68 that keeps setting
+the fixed-point flag timed out. Of the 26 survivors, six site changes
+and four count changes now fail. One equality change still passed the
+first new test because a second kept input repaired the counter. The
+test now reads the bucket immediately after the first update. Of the
+three campaigns' survivors 15, 17 and 16 respectively are equivalent.
+There are 19 distinct reasons in the combined ledger.
+
+[observed] The first archive stopped at the Wasm proof of the new
+descending site test after native verification and the generator.
+
+    error: wasm32 Lean certify gate failed (2820/3810 sites Lean-certified)
+    test.test_cr_descending (function 228), declared on K line 3987: Lean cutpoint check failed. Function not proved. See the loop on K line 3990.
+
+A reduced case passed on all three test arms but failed Wasm Lean with
+30 lookups after the edit loop. Moving the loop to a helper taking an
+edit slice preserved all 64 production test lookups and let the checker
+certify the test build. The desired source is a single loop followed by
+the assertions. The reproducer is in the lane's BLOCKERS.md. A later
+run was stopped to add the snapshot check and restarted from scratch.
+
+### Release address comparison
+
+[observed] [Raw samples](oracle/address-update3.csv) use the same
+100,000 round trips per sample, two warmups and 15 alternating measured
+rounds as above. Checksums were 8,100,000. The ratios use matched pairs.
+
+| Arm | Median ms | Median K / arm | Middle half |
+|---|---:|---:|---:|
+| Shipping Rust | 2.552 | 11.378 | 9.937–14.770 |
+| Rust with the three UTF-8 checks | 3.965 | 7.060 | 5.807–7.713 |
+| K via the safe bindings | 28.281 | 1 | — |
+
+[observed] The second shipping Rust run had a median paired ratio of
+1.001 with a middle half of 0.996–1.086. K lost all 15 pairs against
+each Rust arm. Every arm reserves 47 bytes for output. K also needs
+20 bytes for decimal scratch. The experiment includes binding calls,
+allocation and UTF-8 checks. It cannot isolate the cost of each, or
+establish integrated latency or peak memory. Retain shipping Rust.
+
+### Verification of the updated archive
+
+[observed] In a fresh archive of 05331c361 on macOS arm64, both the
+full check and the K-only build from outside the archive left 30,221
+entries unchanged. This compares regular file mode, mtime and SHA-256
+plus symlink targets. Linux remains for the independent rerun. The K-only
+build used no Rust tree. A separate K build with only LASER_PIN and
+empty caches reproduced the source hash and Lean counts.
+
+[observed] Native O3, native ASan/UBSan, Pilot and Wasm each passed 90
+tests. The 46 generated cases contain 966 conditional checks, including
+the insertion helper check. The other 44 cases cover private state and
+refusals. Lean approved 961 sites and retained 892 runtime checks.
+The native archive occupied 75,720 bytes and the Wasm test module
+219,382 bytes on disk. The largest local array in the joined test
+source was 3,072 bytes. All 92 assigned mutants failed. The combined
+replay rejected 109 nonequivalent survivor observations at 119 candidate
+token positions across the three campaigns.
+
+[observed] In two million seeded rounds the generator compared each
+bytecode predicate, address, ordinal, named event and JSON preparation
+path. Typed argument comparison ran 1,743,189 times. The unmodified
+regions, products and plan library suites passed 3, 21 and 195 tests.
+Their observed export counts were 4, 48 and 63 respectively, with 64
+distinct exports in total. The separate app-modules harness reached
+51 exports and regenerated byte-identical vectors. The caller failed
+with status 101 for all 70 individually skipped exports. Each bypass
+marker was present and the corresponding completion marker was absent.
+See [evidence](evidence.json) and the [function inventory](functions.csv).

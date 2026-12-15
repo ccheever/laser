@@ -1,6 +1,6 @@
 fn ce_life_trace(data: Slice[u8]) -> bool:
 	facets fuel
-	var q: FixedArray[u32,68]=fixed_new()
+	var q: FixedArray[u64,68]=fixed_new()
 	if not ce_lifecycle_select(edit q:q.as_mut_slice()): return false
 	var view: FixedArray[u32,3]=fixed_new()
 	view[0]=1134559232
@@ -14,8 +14,8 @@ fn ce_life_trace(data: Slice[u8]) -> bool:
 		let at=48*i
 		let op=data.read_u32_le(at)
 		let width=data.read_u32_le(at+4)
-		let before=data.read_u32_le(at+8)
-		let after=data.read_u32_le(at+12)
+		let before=as_u64(data.read_u32_le(at+8))
+		let after=as_u64(data.read_u32_le(at+12))
 		let expected=data.read_u32_le(at+16)
 		let called=data.read_u32_le(at+20)
 		let logged=data.read_u32_le(at+36)
@@ -49,7 +49,7 @@ fn ce_life_trace(data: Slice[u8]) -> bool:
 @export_abi
 fn test_ce_life_storage() -> bool:
 	facets fuel
-	var q: FixedArray[u32,68]=fixed_new()
+	var q: FixedArray[u64,68]=fixed_new()
 	var v: FixedArray[u32,3]=fixed_new()
 	if ce_lifecycle_select(edit q:q.as_mut_slice().take_mut(67)): return false
 	q[2]=17
@@ -66,19 +66,23 @@ fn test_ce_life_storage() -> bool:
 @export_abi
 fn test_ce_life_progress() -> bool:
 	facets fuel
-	var q: FixedArray[u32,68]=fixed_new()
+	var q: FixedArray[u64,68]=fixed_new()
 	var v: FixedArray[u32,3]=fixed_new()
-	let input=ce_lifecycle_pending(q:q.as_slice(),pending:3,scoped:true)
-	if input==0 or ce_lifecycle_advanced(q:q.as_slice(),prior:input,pending:3): return false
-	if not ce_lifecycle_advanced(q:q.as_slice(),prior:input,pending:2): return false
-	if ce_lifecycle_pending(q:q.as_slice(),pending:3,scoped:false)!=0: return false
+	var prior: FixedArray[u64,2]=fixed_new()
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:3,edit prior:prior.as_mut_slice())!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:3,edit prior:prior.as_mut_slice())!=1: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:1,pending:3,edit prior:prior.as_mut_slice())!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:3,edit prior:prior.as_mut_slice())!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:2,edit prior:prior.as_mut_slice())!=1: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:0,pending:3,edit prior:prior.as_mut_slice())!=0: return false
 	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:2,width:0x3f800000,height:0x40000000,font:3)!=3: return false
 	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:7,width:0x40800000,height:0x40a00000,font:6)!=3: return false
-	let prior=ce_lifecycle_pending(q:q.as_slice(),pending:7,scoped:true)
-	if prior!=9 or ce_lifecycle_advanced(q:q.as_slice(),prior:,pending:7): return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:7,edit prior:prior.as_mut_slice())!=1: return false
+	if prior[0]!=2 or prior[1]!=7: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:1,pending:7,edit prior:prior.as_mut_slice())!=3: return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:4,edit viewport:v.as_mut_slice())!=2: return false
 	if v[0]!=0x3f800000 or v[1]!=0x40000000 or v[2]!=3 or q[7]!=4 or q[3]!=4: return false
-	if not ce_lifecycle_advanced(q:q.as_slice(),prior:,pending:4): return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:1,pending:4,edit prior:prior.as_mut_slice())!=1: return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:4,edit viewport:v.as_mut_slice())!=1: return false
 	if not ce_lifecycle_after(edit q:q.as_mut_slice(),before:8,after:1): return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:1,edit viewport:v.as_mut_slice())!=2: return false
@@ -417,36 +421,40 @@ fn test_ce_boot_trace() -> bool:
 @export_abi
 fn test_ce_life_read_order() -> bool:
 	facets fuel
-	var q: FixedArray[u32,68]=fixed_new()
+	var q: FixedArray[u64,68]=fixed_new()
+	var prior: FixedArray[u64,2]=fixed_new()
 	if ce_lifecycle_recount(q.as_slice()): return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:0,pending:8)!=0: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8)!=2: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:0)!=0: return false
-	let run=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:3)
-	if (run&7)!=1: return false
-	let ask=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:run,pending:2)
-	if (ask&7)!=2: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:3)!=3: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:4)!=3: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:0)!=0: return false
-	let next=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:1)
-	if next!=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:1): return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:0,pending:8,edit prior:prior.as_mut_slice())!=0: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8,edit prior:prior.as_mut_slice())!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:0,edit prior:prior.as_mut_slice())!=0: return false
+	let run=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:3,edit prior:prior.as_mut_slice())
+	if run!=1: return false
+	let ask=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:run,pending:2,edit prior:prior.as_mut_slice())
+	if ask!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:3,edit prior:prior.as_mut_slice())!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:4,edit prior:prior.as_mut_slice())!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:0,edit prior:prior.as_mut_slice())!=0: return false
+	let next=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:1,edit prior:prior.as_mut_slice())
+	if next!=1 or prior[1]!=1: return false
+	prior[1]=0
+	if next!=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:1,edit prior:prior.as_mut_slice()): return false
 	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,width:1134559232,height:1131413504,font:1098907648)!=3: return false
 	if not ce_lifecycle_recount(q.as_slice()): return false
-	let vp=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8)
-	if vp!=9 or ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:0)!=3: return false
+	let vp=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8,edit prior:prior.as_mut_slice())
+	if vp!=1 or ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:0,edit prior:prior.as_mut_slice())!=3: return false
 	var view: FixedArray[u32,3]=fixed_new()
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:8,edit viewport:view.as_mut_slice())!=2: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:8)!=2: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:vp,pending:8)!=0: return false
-	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:3,pending:1)!=7: return false
-	return ce_lifecycle_drain(q:q.as_slice().take(2),scoped:true,token:0,pending:1)==7
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:8,edit prior:prior.as_mut_slice())!=2: return false
+	prior[0]=1
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:vp,pending:8,edit prior:prior.as_mut_slice())!=0: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:3,pending:1,edit prior:prior.as_mut_slice())!=7: return false
+	return ce_lifecycle_drain(q:q.as_slice().take(2),scoped:true,token:0,pending:1,edit prior:prior.as_mut_slice())==7
 
 // Mirror a counted CoreLifecycle loan. Each octal digit is a read (1),
 // publisher run (2), posted viewport (3) or direct resize (4).
-fn ce_check_reads(flags, count, expected: u32, order: u64) -> bool:
+fn ce_check_reads(flags: u32, count: u64, expected: u32, order: u64) -> bool:
 	facets fuel
-	var q: FixedArray[u32,68]=fixed_new()
+	var q: FixedArray[u64,68]=fixed_new()
 	if not ce_lifecycle_presented(edit q:q.as_mut_slice(),accepted:true): return false
 	if (flags&1)!=0:
 		if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:count,width:1134559232,height:1131413504,font:1098907648)!=3: return false
@@ -454,16 +462,17 @@ fn ce_check_reads(flags, count, expected: u32, order: u64) -> bool:
 		if ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:1)!=256: return false
 	if ce_lifecycle_suspended(q.as_slice()): return expected==2 and order==0
 	let direct=(flags&8)!=0
-	var token: u64=0
+	var token: u32=0
+	var prior: FixedArray[u64,2]=fixed_new()
 	var trace: u64=0
-	var measured: u32=0
+	var measured: u64=0
 	var remaining=count
 	var verdict: u32=0
 	var viewport: FixedArray[u32,3]=fixed_new()
 	for i in 0..<16:
 		if direct:
-			token=ce_lifecycle_drain(q:q.as_slice(),scoped:(flags&16)!=0,token:,pending:measured)
-			let op=token&7
+			token=ce_lifecycle_drain(q:q.as_slice(),scoped:(flags&16)!=0,token:,pending:measured,edit prior:prior.as_mut_slice())
+			let op=token
 			if op==0: return expected==0 and order==trace*8+4
 			if op==3: return expected==verdict and order==trace
 			if op==2:
@@ -546,3 +555,35 @@ fn test_ce_session_limits() -> bool:
 	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=SC_NONE: return false
 	log[2]=4294967296
 	return ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())==SC_NONE
+
+@export_abi
+fn test_ce_advance_validation() -> bool:
+	facets fuel
+	var q: FixedArray[u64,68]=fixed_new()
+	if ce_lifecycle_after(edit q:q.as_mut_slice().take_mut(67),before:0,after:0): return false
+	var prior: FixedArray[u64,2]=fixed_new()
+	if ce_lifecycle_drain(q:q.as_slice().take(67),scoped:true,token:1,pending:0,edit prior:prior.as_mut_slice())!=7: return false
+	if not ce_lifecycle_select(edit q:q.as_mut_slice()): return false
+	q[2]=1
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:1,pending:0,edit prior:prior.as_mut_slice())!=7: return false
+	prior[0]=2
+	return ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:1,pending:0,edit prior:prior.as_mut_slice())==1
+
+@export_abi
+fn test_ce_life_wide_prefix() -> bool:
+	facets fuel
+	var q: FixedArray[u64,68]=fixed_new()
+	var prior: FixedArray[u64,2]=fixed_new()
+	var view: FixedArray[u32,3]=fixed_new()
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:0,edit prior:prior.as_mut_slice().take_mut(1))!=7: return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:4294967296,width:1134559232,height:1131413504,font:1)!=3: return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:18446744073709551599,width:1134559232,height:1131413504,font:2)!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:0,edit prior:prior.as_mut_slice())!=1: return false
+	if prior[1]!=18446744073709551599 or q[7]!=4294967296: return false
+	if ce_lifecycle_after(edit q:q.as_mut_slice(),before:1099511627776,after:1095216660480)==false: return false
+	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:18446744069414584303,edit viewport:view.as_mut_slice())!=2: return false
+	if view[2]!=1 or q[7]!=18446744069414584303: return false
+	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:1,edit viewport:view.as_mut_slice())!=1: return false
+	if q[3]!=1 or q[7]!=1: return false
+	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:0,edit viewport:view.as_mut_slice())!=2: return false
+	return view[2]==2 and q[2]==0 and q[3]==0

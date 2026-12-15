@@ -140,7 +140,7 @@ fn cl_locales_app_file(path: Slice[u8]) -> bool:
   return start!=5 and not cl_locales_word(s: path.tail(start), words: b"\x00.\x00..")
 
 // Rust pops nodes in reverse order and overwrites duplicate IDs.
-// In source preorder the first match wins. A later unknown still cancels it.
+// In source postorder the first match wins. A later unknown still cancels it.
 // Each node carries a kind (0 ordinary, 3 opaque, 4 element) and attribute count.
 fn cl_locales_frame_id(view, id: Slice[u8]) -> u32:
   facets no_gc, fuel

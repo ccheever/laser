@@ -1,0 +1,41 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "command": "laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",
+    "approved": 536,
+    "residual": 352
+  },
+  "replay": {
+    "command": "laser test replay.lsrk --json",
+    "ok": true,
+    "passed": 40,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 15264.329
+  },
+  "oracle": {
+    "command": "cargo build --offline --locked --release -p exact-text-coretext && python3 oracle/link.py oracle/record.rs record && ./record",
+    "utf16": 419
+  },
+  "integration": "not run",
+  "tables": {
+    "command": "bash oracle/tables.sh",
+    "table_vectors": 58,
+    "cmap_vectors": 247,
+    "font_tables": 14,
+    "generated": 1000000
+  },
+  "shaper": {
+    "command": "bash oracle/scalars.sh",
+    "scalars": 1112064,
+    "transitions": 84,
+    "runs": 80
+  }
+}

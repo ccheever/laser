@@ -1,0 +1,3 @@
+// contract/syntax/PLAN.md. Both formatter-only cases need this printer.
+pub fn cl_col_repro_format(document: u32, edit dst: Slice[u8]) -> u32:
+  return cs_format(document, edit dst:)
