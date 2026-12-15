@@ -195,3 +195,12 @@ The logs are in oracle/sweeps and the reasons in mutation-survivors.tsv.
 A new helper had the same expression as the intended release site.
 The gate now requires exactly one site per change and verifies that
 a test actually fails for each compiled mutant.
+
+[Observed] The corrected Git archive run rejected all 40 deterministic
+faults and passed 42 replays on each of native O3, native ASan/UBSan,
+Pilot and Wasm under Node. The joined producer test passed on all three
+laser test arms. The two adapter suites passed 115 and 65 tests and
+all five private probes matched. The extracted tree had the same digest
+before and after. The published evidence matches the joined source hash,
+the compiler binary and the five original Rust source files. The lead's
+count reader recognized all three suites and the 40 refusals.

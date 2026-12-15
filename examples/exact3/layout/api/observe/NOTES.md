@@ -5,9 +5,12 @@ Remove the five `layout/api/src/incremental/` rows for `children.rs`,
 the lead's coverage.csv. They are present here at their wc -l counts.
 R6 requires one row per file across all groups. The lead's assignments()
 currently expects the complete path set in the root ledger. Read that
-set from GROUPS.tsv and check it against the union of the group ledgers.
+set from GROUPS.tsv and check it against the union of the root and group
+ledgers. In coverage_summary(), insert each owned group row directly
+and reject duplicates. Comparing with strength(rows[name]) assumes
+a placeholder exists and would raise KeyError after the removal.
 
-No shared changes requested. Job and transaction storage remain with their
+No shared type changes requested. Job and transaction storage remain with their
 respective owners. Keep the production files in SOURCES order.
 
 ## Job and transaction integration
