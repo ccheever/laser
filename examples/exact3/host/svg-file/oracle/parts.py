@@ -30,7 +30,7 @@ def vector_path(tag):
 def make_cases(log=None):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK","MSG"):
+    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK","MSG","PROP"):
         if log is None:
             vectors = vector_path(tag).read_text().splitlines()
         else:
@@ -39,6 +39,11 @@ def make_cases(log=None):
         counts[tag]=len(vectors)
         assert vectors
         for i,row in enumerate(vectors):
+            if tag=="PROP":
+                t,key,value,wire,kind,bits=row.split(":")
+                expr=f"svg_prop_case(tag: {lit(t)},key: {lit(key)},value: {lit(value)},wire: {wire},kind: {kind},bits: {bits})"
+                cases.append(f'@export_abi\npub fn test_svg_prop_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+                continue
             if tag=="MSG":
                 code,line,t,key,value,want=row.split(":")
                 expr=f"svg_msg_case(code: {code},line: {line},tag: {lit(t)},key: {lit(key)},value: {lit(value)},want: {lit(want)})"

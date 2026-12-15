@@ -182,3 +182,46 @@ fn diagnostics() {
         message(code, err.line as u32, tag, "", "", &err.message);
     }
 }
+
+#[test]
+fn properties() {
+    use exact_kernel_style::PropValue;
+    use exact_svg_file::{parse, SvgOp};
+    for (tag,key,value) in [
+        ("text","x","2"),("text","y","3"),("tspan","dx","4"),("tspan","dy","5"),
+        ("feOffset","dx","1"),("feOffset","dy","2"),("feMorphology","radius","3"),
+        ("feDisplacementMap","scale","1"),("feConvolveMatrix","order","2"),
+        ("fePointLight","x","1"),("fePointLight","y","1"),("fePointLight","z","1"),
+        ("use","href","#ok"),("g","disabled","true"),("g","disabled","false"),
+        ("g","tabIndex","-2"),("g","tabIndex","+17"),("g","scrollTop","-0.125"),
+        ("g","id","group"),
+    ] {
+        let doc = parse(&format!("<svg><{tag} {key}='{value}'/></svg>")).unwrap();
+        let (wire,kind,bits) = doc.ops.iter().find_map(|op| {
+            let SvgOp::SetProp {id: 2, prop, value: v} = op else { return None };
+            let (kind,bits) = match v {
+                PropValue::Str(s) => {assert_eq!(&s[..], value); (1, 0)},
+                PropValue::Bool(b) => (2, *b as u64),
+                PropValue::Int(i) => (3, *i as u64),
+                PropValue::Float(f) => (4, f.to_bits()),
+            };
+            Some((*prop as u16,kind,bits))
+        }).unwrap();
+        println!("PROP {}:{}:{}:{wire}:{kind}:{bits}",
+            hex(tag.as_bytes()),hex(key.as_bytes()),hex(value.as_bytes()));
+    }
+}
+
+#[test]
+fn zz_xml_bounds() {
+    // Every interval endpoint of NameStartChar, including both lower
+    // endpoints on a line where a generated comparison may hit either.
+    for values in [
+        &[192,214,216,246,248,767][..],
+        &[880,893,895,8191,8204,8205,8304,8591],
+        &[11264,12271,12289,55295,63744,64975,65008,65533,65536,983039],
+    ] {
+        let name: String = values.iter().copied().map(|x|char::from_u32(x).unwrap()).collect();
+        tokenize(&format!("<{name}/>")).unwrap();
+    }
+}

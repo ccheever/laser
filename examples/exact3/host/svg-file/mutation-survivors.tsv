@@ -3,3 +3,4 @@ lib.lsrk	17	<	<=	At pos equal to length every nonempty prefix fails the fit guar
 lib.lsrk	24	<	<=	The comment terminator search starts at pos plus four. Its result is either minus one or at least four.
 lib.lsrk	29	<	<=	A declaration at offset zero starts with a less-than sign so its closing greater-than sign cannot be at offset zero.
 lib.lsrk	37	>	>=	The extra assignment at equality only writes 4096 back to n when it already holds 4096.
+xml.lsrk	164	<	<=	A CDATA terminator search starts nine bytes beyond the current input position. Its result cannot be zero.
