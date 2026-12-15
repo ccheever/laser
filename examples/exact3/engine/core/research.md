@@ -94,7 +94,7 @@ functions also exchange those records. The action and slot payloads
 use tags with separately stored fields. Returning records through a
 persistent owner binding required scalar projections. The freestanding
 C build lacks the arena runtime. The lane blocker log has small
-reproducers, including a Pilot discrepancy on small arena budgets.
+reproducers, including the old Pilot discrepancy on small arena budgets.
 
 One replay test exhausted Pilot fuel. Dividing the same 68 histories
 into 32 tests preserved every word and passed. Hoisting a record-field
@@ -218,7 +218,7 @@ Rust. HTTP extra_linear_row_work observed (2, 4, 0, 1) against
 or test selection in the integrated suites was changed. The stock
 layout control targets those two failing tests explicitly.
 
-## Import experiment at dc92ac9b
+## Import experiments at dc92ac9b and 378c10b8
 
 The schema probe preserved every field and tried each of the 80 record
 bodies as a public declaration. 29 passed and 51 were rejected. Both
@@ -232,6 +232,17 @@ The other shapes contain boolean, nested or tagged fields. A record
 argument or result still prevents a call across modules. Explicit
 target builds reject imports even for a flat signature. The full
 crate keeps its single join. See the minimal cases under Friction.
+The repeat on compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+also accepted exactly 29 records and approved 58 of 58 import sites.
+The public callers still cannot pass or return records and an explicit
+target still requires a standalone file.
+
+The new compiler enforces small arena byte budgets in all three builds.
+A one-byte arena refused a u64 and an eight-byte arena accepted exactly
+one. The production join passed under Rust toolchain 1.100.1 in the
+lane environment. The compiler's unknown-call check found no missing
+callee in this join. Core had no entry in the coordinator's list of
+silent defects.
 
 ## Storage
 

@@ -8,6 +8,12 @@ sources and tests separate as described in [PLAN.md](PLAN.md).
 The lead owns `storage/`. Requests belong in your own `NOTES.md`
 under `## For the lead`. Decisions and any failures appear here.
 
+The 378c10b8 import probe still accepts 29 of 80 record declarations.
+Keep the existing join and use the schema projection for native consumers
+that take only the supported flat fields. The new compiler rejects
+undeclared helper calls. Test each group together with its actual
+prerequisites. Small arena budgets now agree across all three builds.
+
 ## storage
 
 The production join now includes the persistent directory, ordered
