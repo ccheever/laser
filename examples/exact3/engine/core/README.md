@@ -310,9 +310,9 @@ containers. An alias shares its definition's implementation and ownership.
 | `src/style_ir/named.rs:44` | `size` | `core_size` | CoreFonts |
 | `src/style_ir/named.rs:65` <br> `src/style_ir/named.rs:136` <br> `src/style_ir/named.rs:326` <br> `src/style_ir/named.rs:331` <br> `src/style_ir/named.rs:335` <br> `src/style_ir/named.rs:392` | `StyleValue::named_font` <br> `Named::has_length` <br> `FontColumn::index` <br> `FontColumn::from_index` <br> `FontColumn::with_named` <br> `FontStart::line_height` | `core_style_value_named_font` <br> `core_named_has_length` <br> `core_font_column_index` <br> `core_font_column_from_index` <br> `core_font_column_with_named` <br> `core_font_start_line_height` | CoreFonts |
 | `src/style_ir/range.rs:1` | `range` | `core_range_*` | CoreFonts |
-| `src/style_ir/range.rs:26` | `Ranged` | `CoreRanged` | CoreFonts |
+| `src/style_ir/range.rs:26` | `Ranged` | `CoreBodyFont` or packed u64 | CoreFonts |
 | `src/style_ir/range.rs:17` | `FONT_SIZE_END` | `CORE_FONT_SIZE_END` | CoreFonts |
-| `src/style_ir/range.rs:26` | `Ranged.{units, precise}` | `CoreRanged fields` | CoreFonts |
+| `src/style_ir/range.rs:26` | `Ranged.{units, precise}` | `CoreBodyFont fields` | CoreFonts |
 | `src/style_ir/range.rs:39` | `font_size` | `core_range_font_size` | CoreFonts |
 | `src/style_ir/typography.rs:40` | `TypographyRows` | `CoreTypographyRows` | CoreFonts |
 | `src/style_ir/typography.rs:40` | `TypographyRows.{spacing, clamp, whitespace, overflow, decoration, overflow_wrap, hyphens, text_wrap_style, text_box, text_transform}` | `CoreTypographyRows fields` | CoreFonts |

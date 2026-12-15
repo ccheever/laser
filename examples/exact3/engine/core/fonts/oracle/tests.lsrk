@@ -1,0 +1,42 @@
+fn core_font_read(data: Slice[u8], i: u32) -> u64:
+	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+
+fn core_fonts_range(data: Slice[u8]) -> bool:
+	let count=data.len/20
+	for i in 0..<count:
+		let at=i*20
+		let result=core_range_font_size(core_font_read(data:, i: at))
+		if result!=core_font_read(data:, i: at+8): return false
+		if result!=CORE_FONT_REFUSED:
+			if core_font_points(units: as_i32(result>>32), precise: as_u32(result))!=data.read_u32_le(at+16): return false
+	return true
+
+fn core_fonts_em(data: Slice[u8]) -> bool:
+	let count=data.len/16
+	for i in 0..<count:
+		let at=i*16
+		if core_em_length(size: data.read_u32_le(at), multiple: data.read_u32_le(at+4))!=core_font_read(data:, i: at+8): return false
+	return true
+
+fn core_fonts_face(data: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 10]=fixed_new()
+	if core_face_wire_size(family: 65536, slant: 0, numeric: 0, ink: 0)!=0xffffffff: return false
+	let count=data.len/16
+	for i in 0..<count:
+		let at=i*16
+		let family=data.read_u16_le(at)
+		let slant=data[at+2]
+		let numeric=data[at+3]
+		let ink=data[at+4]
+		let n=as_u32(data[at+5])
+		if core_face_wire_size(family:, slant:, numeric:, ink:)!=n: return false
+		for j in 0..<10:
+			buf[j]=165
+		if n>0:
+			if core_face_encode(family:, slant:, numeric:, ink:, dark: 0, edit dst: buf.as_mut_slice().take_mut(n-1))!=0xffffffff: return false
+			for j in 0..<10:
+				if buf[j]!=165: return false
+		if core_face_encode(family:, slant:, numeric:, ink:, dark: 0x0123cdfe, edit dst: buf.as_mut_slice().take_mut(n))!=n: return false
+		for j in 0..<10:
+			if buf[j]!=data[at+6+j]: return false
+	return true

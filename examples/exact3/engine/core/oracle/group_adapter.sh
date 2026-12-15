@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export BRIDGE="$PWD"
+CORE_RUSTC="$(rustup which rustc)"
+export CORE_RUSTC
+cp -a "$RUST_TREE" workspace
+python3 "$CORE/$1/oracle/adapter/setup.py"
+for dir in engine/core/tests engine/core-plan sdui/host; do
+    diff -qr "workspace/$dir" "$RUST_TREE/$dir"
+done
+printf '#![no_std]\ninclude!("native/unit.rs");\n' > core_k.rs
+clang -std=c11 -O3 -ffp-contract=off -fprofile-instr-generate -c native/unit.c -o instrumented.o
+clang -r -nostdlib -fprofile-instr-generate instrumented.o -o bridge.o
+ar rcs libbridge.a bridge.o
+profdata=(llvm-profdata)
+if ! command -v llvm-profdata >/dev/null && command -v xcrun >/dev/null; then
+    profdata=(xcrun llvm-profdata)
+fi
+"$CORE_RUSTC" --edition 2021 --crate-name core_k --crate-type rlib -C opt-level=3 -L native=. -l static=bridge core_k.rs
+export RUSTC="$CORE/oracle/adapter/rustc.sh"
+export RUSTDOCFLAGS="-Ldependency=$BRIDGE --extern core_k=$BRIDGE/libcore_k.rlib"
+export CARGO_TARGET_DIR="$TMPDIR/adapter-target"
+export CARGO_PROFILE_DEV_DEBUG=0
+cd workspace
+status=0
+for package in exact-core exact-sdui-host exact-core-plan; do
+    args=(test --offline --locked --no-fail-fast -p "$package")
+    if [[ $package == exact-core-plan ]]; then args+=(--test hello); fi
+    echo "cargo ${args[*]}" > "$BRIDGE/$package.cmd"
+    export LLVM_PROFILE_FILE="$BRIDGE/$package-%p.profraw"
+    if ! cargo "${args[@]}" > "$BRIDGE/$package.log" 2>&1; then
+        tail -65 "$BRIDGE/$package.log" >&2
+        status=1
+        continue
+    fi
+    "${profdata[@]}" merge "$BRIDGE/$package-"[0-9]*.profraw -o "$BRIDGE/$package.profdata"
+    "${profdata[@]}" show --all-functions --counts "$BRIDGE/$package.profdata" > "$BRIDGE/$package.counts"
+done
+exit "$status"

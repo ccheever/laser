@@ -1,0 +1,11 @@
+range	points>=0.0	points>0.0
+range	points<=CORE_FONT_SIZE_END	points<CORE_FONT_SIZE_END
+range	points*64.0+0.5	points*64.0
+range	if precise!=0:	if false:
+em	abs)*64.0	abs)*63.0
+em	f32_from_bits(size)*	f32_from_bits(size)+
+face	family>65535	family>=65535
+face	mask=mask|2	mask=mask|1
+face	n>dst.len	n>=dst.len
+face	family>>8	family>>7
+face	dark>>(i*8)	dark>>(i*7)
