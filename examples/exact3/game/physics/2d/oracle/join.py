@@ -1,0 +1,23 @@
+"""Select whole dependency declarations by transitive reference. No vendored edits."""
+from pathlib import Path
+import re
+
+def join():
+    local='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    parts={}
+    for name in ['math/types','math/scalar','math/vector','math/turn','physics/core/types','physics/core/math','physics/core/wide']:
+        text=Path('vendor/game/'+name+'.lsrk').read_text()
+        for m in re.finditer(r'(?m)^(?:pub )?(?:record|const|fn|sum) (\w+).*\n(?:\t.*\n|\n|//.*\n)*', text):
+            assert m[1] not in parts,m[1]
+            parts[m[1]]=m[0]
+    needed=set()
+    queue=[local]
+    while queue:
+        for name in re.findall(r'\b\w+\b',queue.pop()):
+            if name in parts and name not in needed:
+                needed.add(name)
+                queue.append(parts[name])
+    return '\n'.join(text for name,text in parts.items() if name in needed)+'\n'+local
+
+if __name__=='__main__':
+    print(join())

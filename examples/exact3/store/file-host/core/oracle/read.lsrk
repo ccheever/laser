@@ -1,0 +1,98 @@
+fn fh_read_command(op, flags, index: u32) -> FhIo:
+	return FhIo(op:, a: 0, b: 0, handle: 0, at: 0, flags:, index:)
+
+fn fh_probe_read(v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4160]=fixed_new()
+	var words: FixedArray[u64, 36]=fixed_new()
+	let req=fh_read_command(op: as_u32(v[0]), flags: 0, index: 0)
+	let calls=as_u32(v[2])
+	if calls>4: return false
+	let bytes=buf.as_slice()
+	let open=fh_read_step(request: req, completions: words.as_slice().take(0), bytes:)
+	if open.op!=2 or open.flags!=0 or open.index!=0: return false
+	words[0]=47
+	var done: u64=0
+	for i in 0..<calls:
+		let next=fh_read_step(request: req, completions: words.as_slice().take((i+1)*6), bytes:)
+		if next.op!=12 or next.index!=i+1 or next.handle!=47 or next.a!=done: return false
+		if v[0]==104 and next.b!=4096: return false
+		if v[0]==105 and next.b!=16-done: return false
+		let n=v[4+i*2]
+		words[(i+1)*6]=n
+		words[(i+1)*6+1]=v[5+i*2]
+		done+=n
+	let close=fh_read_step(request: req, completions: words.as_slice().take((calls+1)*6), bytes:)
+	if close.op!=3 or close.handle!=47 or close.index!=calls+1: return false
+	let last=fh_read_step(request: req, completions: words.as_slice().take((calls+2)*6), bytes:)
+	return last.op==0 and last.flags==as_u32(v[1]) and last.a==v[3] and last.index==calls+2
+
+@export_abi
+pub fn test_fh_read_loan() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4098]=fixed_new()
+	var log: FixedArray[u64, 24]=fixed_new()
+	let req=fh_read_command(op: 104, flags: 0, index: 0)
+	log[0]=14
+	log[6]=2
+	let bytes=buf.as_slice()
+	let a=fh_read_step(request: req, completions: log.as_slice().take(6), bytes: bytes.take(4095))
+	if a.op!=1 or a.a!=4096 or a.index!=1: return false
+	let b=fh_read_step(request: req, completions: log.as_slice().take(6), bytes: bytes.take(4096))
+	if b.op!=12 or b.a!=0 or b.b!=4096: return false
+	let c=fh_read_step(request: req, completions: log.as_slice().take(12), bytes: bytes.take(4097))
+	if c.op!=1 or c.a!=4098 or c.index!=2: return false
+	let d=fh_read_step(request: req, completions: log.as_slice().take(12), bytes:)
+	if d.op!=12 or d.a!=2 or d.b!=4096: return false
+	log[6]=4097
+	let bad=fh_read_step(request: req, completions: log.as_slice().take(12), bytes:)
+	if bad.flags!=6: return false
+	log[6]=4096
+	let full=fh_read_step(request: req, completions: log.as_slice().take(12), bytes: bytes.take(4096))
+	if full.op!=1 or full.a!=8192: return false
+	let short=fh_read_step(request: req, completions: log.as_slice().take(12), bytes: bytes.take(4095))
+	if short.flags!=6: return false
+	return true
+
+@export_abi
+pub fn test_fh_read_cleanup() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u64, 30]=fixed_new()
+	log[0]=71
+	let early=fh_read_command(op: 105, flags: 1, index: 0)
+	let cancel=fh_read_step(request: early, completions: log.as_slice().take(0), bytes: b"")
+	if cancel.op!=0 or cancel.flags!=7: return false
+	let extra=fh_read_step(request: early, completions: log.as_slice().take(6), bytes: b"")
+	if extra.flags!=6: return false
+	let req=fh_read_command(op: 105, flags: 1, index: 1)
+	let release=fh_read_step(request: req, completions: log.as_slice().take(6), bytes: b"")
+	if release.op!=3 or release.handle!=71: return false
+	log[7]=5
+	let end=fh_read_step(request: req, completions: log.as_slice().take(12), bytes: b"")
+	if end.flags!=7 or end.op!=0: return false
+	let invalid=fh_read_step(request: req, completions: log.as_slice().take(18), bytes: b"")
+	if invalid.flags!=6: return false
+	let broken=fh_read_step(request: req, completions: log.as_slice().take(11), bytes: b"")
+	if broken.flags!=6: return false
+	log[1]=2
+	let missing=fh_read_step(request: req, completions: log.as_slice().take(6), bytes: b"")
+	if missing.flags!=1 or missing.op!=0: return false
+	log[1]=13
+	let denied=fh_read_step(request: req, completions: log.as_slice().take(6), bytes: b"")
+	if denied.flags!=5 or denied.op!=0: return false
+	let bad=fh_read_step(request: fh_read_command(op: 106, flags: 0, index: 0), completions: log.as_slice().take(0), bytes: b"")
+	return bad.flags==6
+
+@export_abi
+pub fn test_fh_read_last() -> bool:
+	if fh_read_result(random: false, n: 1, done: 4294967294)!=12: return false
+	if fh_read_result(random: false, n: 1, done: 4294967295)!=8: return false
+	if fh_read_room(random: true, done: 15)!=1: return false
+	if fh_read_room(random: true, done: 16)!=0: return false
+	if fh_read_room(random: true, done: 17)!=0: return false
+	if fh_read_room(random: false, done: 4294963198)!=4096: return false
+	if fh_read_room(random: false, done: 4294963199)!=4096: return false
+	if fh_read_room(random: false, done: 4294963200)!=4095: return false
+	if fh_read_room(random: false, done: 4294967294)!=1: return false
+	if fh_read_room(random: false, done: 4294967295)!=0: return false
+	return fh_read_room(random: false, done: 4294967296)==0

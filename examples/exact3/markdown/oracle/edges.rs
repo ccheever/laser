@@ -4,9 +4,13 @@ include!("capture.rs");
 include!("small.rs");
 
 mod refusals;
+include!("audit_cases.rs");
+include!("generated.rs");
 include!("boundaries.rs");
 #[test]
 fn edges() {
+    audit_cases();
+    compose(48);
     boundaries();
     let a = refusals::edited_records();
     let k = r#"[{"name":"","scheme":"UP:","role":"button"},{"name":"empty","prefix":"","role":"link"}]"#;

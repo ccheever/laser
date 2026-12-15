@@ -1,0 +1,5 @@
+const LOC_DESIGN: Slice[u8]=b"workbench|/workbench||M,C\ndocument|/documents/:document|document:0:1,selection:1,preview:2|M,secondary|workbench||secondary,inspector\ninspector|/documents/:document/inspect|document:0:1,selection:1|M,inspector||||document|2"
+const LOC_PRODUCT: Slice[u8]=b"shop|/shop||M,C\nsearch|/search|q:0:1|M,C\ncategory|/categories/:category|category:0:1|M,C\nproduct|/products/:product|product:1:1,variant:1|M|shop,search,category|shop||shop"
+const LOC_SPLIT: Slice[u8]=b"list|/lists/:list|list:0:1,filter|M\ndetail|/lists/:list/items/:item|list:0:1,item:1:1,filter|M||||list\nsupplementary|/lists/:list/items/:item/info|list:0:1,item:1:1,filter,section|M||||detail"
+const LOC_NOTES: Slice[u8]=b"notes|/||M\nnote|/notes/:id|id:3:1,offset:4|M||||notes\nnewNote|/compose||M||||notes|1"
+const LOC_ROOT: Slice[u8]=b"root|/||M\ndetail|/notes/:id|id:0:1|M"

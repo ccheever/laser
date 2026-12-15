@@ -1,0 +1,48 @@
+"""Install projections in a scratch copy. The test tree stays byte-identical."""
+from pathlib import Path
+import json, os, re, shutil, subprocess, sys
+adapter=Path(__file__).resolve().parent
+tree=Path(os.environ['RUST_TREE']).resolve()
+work=Path.cwd()
+overlay=work/'exact3'
+if not overlay.exists():
+    shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+else:
+    shutil.copyfile(tree/'contract/lower/src/collection.rs',overlay/'contract/lower/src/collection.rs')
+lower=overlay/'contract/lower/src'
+
+def replace(path,start,end,name):
+    f=lower/path
+    s=f.read_text()
+    i=s.index(start)
+    j=s.index(end,i) if end else len(s)
+    f.write_text(s[:i]+(adapter/name).read_text()+'\n'+s[j:])
+
+replace('collection.rs','/// Refuse publication','fn is_virtual_list','port.rs')
+shutil.copyfile(adapter/'origin.rs',lower/'origin.rs')
+shutil.copyfile(adapter/'actions.rs',lower/'origin/actions.rs')
+env=dict(os.environ,RUSTC_WRAPPER=str(adapter/'wrapper.py'),
+         CL_FFI=str(work/'libcl_ffi.rlib'),RUST_TEST_THREADS='2',
+         RUSTDOCFLAGS=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib')
+def suite(package,*args):
+    cmd=['cargo','test','--offline','--locked','-p',package,*args]
+    print(' '.join(cmd),flush=True)
+    log=work/(package+'.log')
+    trace=work/(package+'.trace')
+    env['CL_COLLECTION_TRACE']=str(trace)
+    with log.open('w') as f:
+        p=subprocess.run(cmd,cwd=overlay,stdout=f,stderr=subprocess.STDOUT,env=env)
+    text=log.read_text()
+    if p.returncode:
+        print(text[-3600:],flush=True)
+        return None
+    results=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+    passed,failed,ignored=[sum(map(int,col)) for col in zip(*results)]
+    observed=trace.read_text().splitlines() if trace.exists() else []
+    print(package,passed,'passed,',ignored,'ignored,',len(observed),'K calls traced',flush=True)
+    return dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,calls=len(observed),observed=sorted(set(observed)))
+if sys.argv[1:]:
+    sys.exit(0 if suite('contract-lower',*sys.argv[1:]) else 1)
+checks={name:suite(name) for name in ['contract-lower','exact-engine-origin']}
+(work/'integration.json').write_text(json.dumps(checks))
+if not all(checks.values()): sys.exit(1)

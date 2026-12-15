@@ -6,7 +6,7 @@ group=Path(os.environ['GROUP'])
 src=Path('content.lsrk').read_text()
 cases=(group/'oracle/guards.lsrk').read_text()
 prefix='pub fn test_gc_content_private_row_bounds'
-cases+=prefix+(group/'oracle/limits.lsrk').read_text().split(prefix,1)[1]
+cases+=prefix+(group/"oracle/limits.lsrk").read_text().split(prefix,1)[1].split("pub fn test_gc_content_private_",1)[0]
 guards=['n>src.len or n>dst.len','read.first>bytes.len or read.count>bytes.len-read.first']
 for i,guard in enumerate([None,*guards]):
     path=Path(f"bounds{i}.lsrk")

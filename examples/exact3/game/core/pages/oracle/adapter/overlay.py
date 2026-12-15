@@ -19,6 +19,7 @@ mod pages_abi {
 ''')
 shutil.copyfile(here/'map.rs',src/'paged.rs')
 shutil.copyfile(here/'stream.rs',src/'paged/stream.rs')
+shutil.copyfile(here/'blocks.rs',src/'paged/blocks.rs')
 from store import install
 install(original,dest)
 for file in (dest/'game').rglob('*.rs'):

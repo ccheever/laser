@@ -26,8 +26,11 @@ covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The thirteen individual receipts and the base rows
 give 14 complete files, 33 partial files, 37 replayed tests and 82
-untouched files. World, Looks, Queue and Views use 378c10b8. The
-other nine use dc92ac9b. The last combined
+untouched files. Delivery, Pages, World, Looks, Queue and Views use
+378c10b8. The other seven use dc92ac9b. The highest rungs from zero
+through three contain 82, 4, 41 and 39 files respectively. Pages
+lowered its eleven integrated claims after failures in both suite
+profiles. See [the merge notes](LEAD-NOTES.md#merge-57ddbe47c). The last combined
 receipt covers seven earlier groups and must be read at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
@@ -43,7 +46,9 @@ The integration adapter links the joined production library. It delegates
 the methods above, Tick construction, tick frequency, fixed-step duration
 and length-prefixed ordinary resource hashing to the generated ABI.
 It also delegates scratch storage sizing, epochs, loan conflicts, clear
-and retry policy, and proof comparison to [World](world/scratch.lsrk).
+and retry policy to [World](world/scratch.lsrk). K schedules the
+[proof histories](world/proof.lsrk) and decides when to stop,
+which scratch keys to report and when to release the two copies.
 The Rust scratch bridge translates opaque TypeId values into stable
 tokens, retains typed boxes and invokes game callbacks. The three
 simulation histories and unwind mechanism stay in Rust.
@@ -908,8 +913,8 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 513 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 353
+The 1,179 lines of oracle/base code and 542 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 382
 lines are Rust forwarding code and 160 prepare and run the overlay.
 Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
 and oracle/join.py probe record support, assemble the crate and map
