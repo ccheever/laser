@@ -125,3 +125,14 @@ pub fn test_cp_host_limits() -> bool:
 	h[24]=4294967296
 	if cp_capacity(h.as_slice())!=0: return false
 	return cp_fits(4294967295) and not cp_fits(4294967296)
+
+pub fn test_cp_zero_angle() -> bool:
+	facets no_gc, fuel
+	if f32_to_bits(cp_angle(x: gp_zero,y: gp_zero))!=0: return false
+	var q: FixedArray[u64,15]=fixed_new()
+	q[0]=33
+	q[2]=f64_to_bits(0.5)
+	q[3]=q[2]
+	q[7]=f64_to_bits(1.0)
+	q[10]=q[7]
+	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0

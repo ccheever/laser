@@ -23,6 +23,9 @@ mod cp_trace {
     fn word(hash: &mut u64, x: u32) {
         *hash = (*hash ^ x as u64).wrapping_mul(1099511628211)
     }
+    fn bits(x: f32) -> u32 {
+        if x.is_nan() { 0xffc00000 } else { x.to_bits() }
+    }
     pub fn add(source: &str, image: &Image) {
         let mut hash = 0;
         for c in &image.pixels {
@@ -72,7 +75,7 @@ mod cp_trace {
                 } => {
                     word(&mut h, 3);
                     for v in transform.0 {
-                        word(&mut h, v.to_bits())
+                        word(&mut h, bits(v))
                     }
                     (path, *rule, None)
                 }
@@ -93,7 +96,7 @@ mod cp_trace {
                     sigma,
                 } => {
                     word(&mut h, 5);
-                    word(&mut h, sigma.to_bits());
+                    word(&mut h, bits(*sigma));
                     (path.as_ref(), *rule, Some(ink))
                 }
                 _ => unreachable!(),
@@ -108,8 +111,8 @@ mod cp_trace {
                     _ => unreachable!(),
                 };
                 word(&mut h, tag);
-                word(&mut h, x.to_bits());
-                word(&mut h, y.to_bits());
+                word(&mut h, bits(x));
+                word(&mut h, bits(y));
             }
             match ink {
                 None => {}
@@ -120,7 +123,7 @@ mod cp_trace {
                 Some(Ink::Solid(c)) => {
                     word(&mut h, 7);
                     for v in c {
-                        word(&mut h, v.to_bits())
+                        word(&mut h, bits(*v))
                     }
                 }
                 Some(Ink::Shaded(shader)) => {
@@ -136,7 +139,7 @@ mod cp_trace {
                         (15, 3),
                     ] {
                         for v in shader.sample(x, y) {
-                            word(&mut h, v.to_bits())
+                            word(&mut h, bits(v))
                         }
                     }
                 }
