@@ -302,3 +302,21 @@ A second sweep let a greater-than-or-equal check survive at the
 destination boundary. With a final ASCII space the output length must
 shrink even on an exact fit. Added that case. The repeated 40-fault
 sample had no survivors or timeouts.
+
+### Request schedules and results
+
+The combined build accepted 717 K tests on each of the three native
+test arms and in Wasm. It rejected 88 entry bypasses and all 844 sampled
+mutations. All 35 active unit tests passed. Running the same unit binary
+again with --ignored passed the hourly retired-call probe. Six verifier
+and one dependent failure recur on the unmodified Rust workspace.
+
+The 21 paired samples gave these percentage changes in elapsed time.
+Each row includes its interval and the Rust control median. Inline
+result storage was 328 bytes on each side with a 48-byte K job. Call
+ordering used 144 bytes in Rust, 176 with K and an 80-byte job.
+Authored output had 24 and 54 bytes of capacity and a 40-byte job.
+
+- results +9.6% [-8.9, +27.5], control +15.7%.
+- call_ordering +3.8% [-19.6, +42.8], control -3.0%.
+- authored +59.6% [+57.3, +62.5], control -0.1%.
