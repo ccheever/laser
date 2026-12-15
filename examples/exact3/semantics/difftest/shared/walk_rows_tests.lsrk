@@ -1,4 +1,4 @@
-from "walk_rows.lsrk" import DtWalkInputs, dt_walk_inputs_add, dt_walk_inputs_find, dt_walk_inputs_set
+from "walk_rows.lsrk" import DtWalkInputs, dt_walk_inputs_add, dt_walk_inputs_find, dt_walk_inputs_set, DtAuthoredInput, dt_authored_input_put, dt_authored_input_find
 
 pub fn test_dt_walk_inputs_rows() -> u32:
 	facets no_gc, fuel
@@ -17,5 +17,23 @@ pub fn test_dt_walk_inputs_rows() -> u32:
 	if dt_walk_inputs_find(rows:, authored: item.authored, start: 1)!=1: return 9
 	if dt_walk_inputs_find(rows:, authored: item.authored, start: 0)!=0: return 10
 	if rows.at(1).literals!=item.literals: return 11
+
+	return 0
+
+pub fn test_dt_authored_input_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtAuthoredInput]=arena_new(0)
+	var item=DtAuthoredInput(name: 5, values: 6)
+	if dt_authored_input_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_authored_input_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_authored_input_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_authored_input_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_authored_input_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_authored_input_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.values=71
+	if dt_authored_input_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).values!=item.values: return 8
 
 	return 0

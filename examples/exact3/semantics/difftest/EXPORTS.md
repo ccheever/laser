@@ -87,3 +87,4 @@ beside each source shows exact call labels and imports.
 | `receipt::Identity` | [receipts](shared/receipts.lsrk) | `DtIdentity` | `dt_receipt_identity_` | add, find, set | Retain the app, tests, embedding and commit digests independently. |
 | `receipt::Receipt` | [receipts](shared/receipts.lsrk) | `DtReceipt` | `dt_receipt_row_` | add, find, set | Group the full replay inputs and summary handles with original elapsed time bits. |
 | `receipt::Semantics` | [receipts](shared/receipts.lsrk) | `DtReceiptSemantics` | `dt_receipt_semantics_` | add, find, set | Keep opt-out reason, counts, outside cases and trace disagreement. |
+| `Inputs.authored` | [walk_rows](shared/walk_rows.lsrk) | `DtAuthoredInput` | `dt_authored_input_` | put, find | Replace an input list by ranked name while retaining ordered alternatives. |
