@@ -1166,3 +1166,34 @@ pub fn test_ct_placement_neighbors() -> bool:
 	r[0]=8
 	if not ct_intervals(g: g.as_slice(),ranges: r.as_slice(),origin: 0,edit dst: d.as_mut_slice()): return false
 	return d[1]==1 and d[2]==3
+
+pub fn test_ct_owner_refusals() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var c: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u32,5]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	var f: FixedArray[u8,1]=fixed_new()
+	let r=a.as_mut_slice()
+	let raw=b.as_mut_slice()
+	let info=c.as_mut_slice()
+	if bank.ct_save_packet(event: 0x400000001,words: raw): return false
+	if not bank.ct_put(a: 7,b: 8,c: 9,scalar: false,words: raw.take(1)): return false
+	if bank.ct_read(a: 7,b: 8,c: 9,scalar: true,target: 1,edit dst: d.as_mut_slice())!=0xffffffff: return false
+	r[1]=2
+	r[7]=1
+	if bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(7),raw:): return false
+	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r,raw:): return false
+	if bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 4,size: 0,rtl: 0,edit info:): return false
+	if bank.ct_select_run(needle: "a",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	if not bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	info[0]=1
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[0]=0
+	info[9]=1
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	var text: FixedArray[u8,4097]=fixed_new()
+	if bank.ct_save_window(text: text.as_slice(),lang: 1,features: 2,rows: r,raw:): return false
+	return bank.ct_save_window(text: text.as_slice().take(4096),lang: 1,features: 2,rows: r,raw:)
