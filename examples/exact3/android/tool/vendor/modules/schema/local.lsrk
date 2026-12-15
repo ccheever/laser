@@ -1,0 +1,99 @@
+fn ms_lower(c: u8) -> bool:
+	return c>=97 and c<=122
+
+fn ms_alpha(c: u8) -> bool:
+	return ms_lower(c) or (c>=65 and c<=90)
+
+fn ms_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn ms_slug_valid(v: Slice[u8], segments: bool) -> bool:
+	facets no_gc, fuel
+	if v.len==0: return false
+	var start=true
+	for i in 0..<v.len:
+		let c=v[i]
+		if not ms_lower(c) and (start or (c!=45 and not ms_digit(c))): return false
+		start=segments and c==45
+	return not start
+
+fn ms_ident(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if v.len==0 or not ms_alpha(v[0]): return false
+	for i in 1..<v.len:
+		let c=v[i]
+		if not ms_alpha(c) and not ms_digit(c) and c!=95: return false
+	return true
+
+fn ms_scheme(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if v.len==0 or not ms_alpha(v[0]): return false
+	for i in 1..<v.len:
+		let c=v[i]
+		if not ms_alpha(c) and not ms_digit(c) and c!=43 and c!=46 and c!=45: return false
+	return true
+
+@export_abi
+pub fn ms_valid_scheme(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	return ms_bool(edit dst:, value: ms_scheme(s))
+
+@export_abi
+pub fn ms_slug(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var n: u32=0
+	if s.len>=6 and s.eq_at(0, b"local/") and ms_slug_valid(v: s.tail(6), segments: true):
+		if not ms_put(edit dst:, edit n:, v: s.tail(6)): return -1
+		return as_i64(n)
+	if not ms_put(edit dst:, edit n:, v: b"invalid local module "): return -1
+	if not ms_debug(edit dst:, edit n:, v: s): return -1
+	if not ms_put(edit dst:, edit n:, v: b", expected local/<lowercase-slug>"): return -1
+	return -3-as_i64(n)
+
+const MS_KEYWORDS: Slice[u8]=b"as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while "
+
+fn ms_keyword(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<MS_KEYWORDS.len:
+		if MS_KEYWORDS[i]==32:
+			if i-start==s.len and base_compare(a: s, b: MS_KEYWORDS.tail(start).take(i-start))==0: return true
+			start=i+1
+	return false
+
+@export_abi
+pub fn ms_kotlin_package(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"exact.local."): return -1
+	let quoted=ms_keyword(s)
+	if quoted:
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+	if s.len>dst.len-n: return -1
+	for i in 0..<s.len:
+		var c=s[i]
+		if c==45: c=95
+		dst[n+i]=c
+	n+=s.len
+	if quoted:
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_view_tag(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let tag=ms_next(s:, p: 5)
+	var start: u32=10
+	if tag>=16 and s.eq_at(10,b"local/"): start+=6
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"local-s"): return -1
+	if not ms_dec(edit dst:, edit n:, value: as_u64(tag-start)): return -1
+	if not ms_put(edit dst:, edit n:, v: b"-"): return -1
+	if not ms_put(edit dst:, edit n:, v: s.tail(start).take(tag-start)): return -1
+	if not ms_put(edit dst:, edit n:, v: b"-"): return -1
+	if not ms_write(edit dst:, edit n:, s:, p: tag): return -1
+	return as_i64(n)

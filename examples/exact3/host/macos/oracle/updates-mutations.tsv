@@ -3,7 +3,7 @@ updates.lsrk	4	3	0	1	refused	2	var n: u64=0
 updates.lsrk	5	1	ibex	true	refused	2	if ibex:
 updates.lsrk	5	1	ibex	false	refused	2	if ibex:
 updates.lsrk	8	1	delivery	false	refused	2	if delivery:
-updates.lsrk	8	1	delivery	true	refused	2	if delivery:
+updates.lsrk	8	1	delivery	true	refused	1	if delivery:
 updates.lsrk	10	1	ibex	false	refused	2	if ibex:
 updates.lsrk	10	1	ibex	true	refused	2	if ibex:
 updates.lsrk	15	1	ibex	true	refused	2	if ibex:

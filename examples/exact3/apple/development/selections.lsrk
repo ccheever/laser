@@ -1,0 +1,50 @@
+// Validate the borrowed publication before filling a separate destination.
+// The caller discards the destination on refusal. Charges include digest writes.
+record DevWork:
+  bytes: u64
+  hashes: u64
+
+fn dev_hash(src: Slice[u8], edit work: DevWork) -> FixedArray[u8,32]:
+  facets no_gc, fuel
+  work.bytes+=as_u64(src.len)
+  work.hashes+=1
+  return sha256_digest(src)
+
+@export_abi
+pub fn dev_bind(table, old, fresh: Slice[u8], excess: bool, edit dst: Slice[u8], edit costs: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if table.len<68: return 1
+  if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
+  let end=table.len-32
+  var work=DevWork(bytes: 0, hashes: 0)
+  let prior=dev_hash(src: old, edit work:)
+  if not table.eq_at(4,prior.as_slice()): return 1
+  let check=dev_hash(src: table.take(end), edit work:)
+  if not table.eq_at(end,check.as_slice()): return 1
+  if dst.len<table.len or costs.len<2: return 2
+  for i in 0..<table.len:
+    dst[i]=table[i]
+  work.bytes+=as_u64(table.len)
+  let next=dev_hash(src: fresh, edit work:)
+  for i in 0..<32:
+    dst[4+i]=next[i]
+  work.bytes+=32
+  if excess:
+    let _=dev_hash(src: dst.take(end), edit work:)
+  let digest=dev_hash(src: dst.take(end), edit work:)
+  for i in 0..<32:
+    dst[end+i]=digest[i]
+  costs[0]=work.bytes+32
+  costs[1]=work.hashes
+  return 0
+
+// The error is part of the listener wire contract. Refusal does not
+// publish the rebind destination or any work counters.
+@export_abi
+pub fn dev_bind_error(edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let text=b"development selections are corrupt or stale; rebuild the development bundle"
+  if dst.len>=text.len:
+    for i in 0..<text.len:
+      dst[i]=text[i]
+  return as_u64(text.len)

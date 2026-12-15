@@ -14,6 +14,9 @@ def state(src):
     # Use the group's transforms, but exchange real grant numbers with
     # the K ring. Relative carrier positions are independent of slots.
     # The refusal projection needs the dependency error enums outside tests.
+    lib = src / 'lib.rs'
+    lib.write_text(replace(lib.read_text(), 'use viewport::{after, layout_refusal, release_room};',
+                           'use viewport::{after, layout_refusal};'))
     manifest = src.parent / 'Cargo.toml'
     code = replace(manifest.read_text(), '"dep:exact-core-eval", ', '')
     code = replace(code, 'exact-core-eval = { path = "../core-eval", optional = true }',

@@ -35,6 +35,12 @@ def sample(adapter=None,skip=False):
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
     if adapter: adapter.install(src,skip)
+    elif name=="convex":
+        sys.path.insert(0,str(harness.resolve()))
+        from expressions import inspect
+        for file in ("poly","rounded"):
+            with (src/"geometry"/(file+".rs")).open("a") as f:
+                f.write("\n"+inspect(Path(f.name),(harness/("inspect_"+file+".rs")).read_text()))
     if (harness/"inspect.rs").exists():
         lane=src/"solver/lanes.rs"
         lane.write_text(lane.read_text().replace("#[cfg(any(test, physics_lanes_check))]","")+"\n"+(harness/"inspect.rs").read_text())
@@ -147,9 +153,13 @@ def check():
         label,before,after=row.split("\t")
         if "@" in label:
             label,module=label.split("@")
+            module,_,occurrence=module.partition(":")
             original=(group/(module+".lsrk")).read_text()
-            assert original.count(before)==1,(label,before)
-            after=original.replace(before,after)
+            parts=original.split(before)
+            if not occurrence: assert len(parts)==2,(label,before)
+            index=int(occurrence or "0")+1
+            assert index<len(parts),(label,before)
+            after=before.join(parts[:index])+after+before.join(parts[index:])
             before=original
         assert before!=after and production.count(before)==1 and code.count(before)==1,label
         try:

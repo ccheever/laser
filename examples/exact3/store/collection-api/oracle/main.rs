@@ -1,3 +1,4 @@
+mod typed;
 mod bench;
 mod native;
 mod ports;
@@ -25,6 +26,9 @@ fn main() {
             x => x - 2,
         };
         let [a, b, c, d] = [pick(), pick(), pick(), pick()];
+        let range = R::new(a,b);
+        assert_eq!(ffi::ca_format_query(a,b,c,false).unwrap(), range.is_valid());
+        assert_eq!(ffi::ca_format_query(a,b,c,true).unwrap(), range.reads(c));
         let expected = match R::check_rollback_compatible(R::new(a, b), R::new(c, d)) {
             Ok(()) => 0,
             Err(InvalidRange) => 1,
@@ -40,9 +44,20 @@ fn main() {
         assert_eq!(ffi::ca_rollback(a, b, c, d).unwrap(), expected, "case {i}");
     }
     println!("10000 rollback pairs");
+    let mut scalars = 0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let mut utf8 = [0; 4];
+        let s = c.encode_utf8(&mut utf8);
+        let mut dst = [0; 32];
+        let n = ffi::ca_debug_scalar(s.as_bytes(), &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], format!("{s:?}").as_bytes(), "U+{:04X}", c as u32);
+        scalars += 1;
+    }
+    println!("{scalars} Unicode scalars");
     shapes(&mut seed);
     digests(&mut seed);
     source::numeric(&mut seed);
+    typed::run();
     ports::run();
     native::run();
 }

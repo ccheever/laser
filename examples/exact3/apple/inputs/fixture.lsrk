@@ -1,0 +1,67 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "text.lsrk" import base_validate
+
+// Each row has three offset/count pairs in prefix, method, body order.
+// The input size bounds the total decoded bytes, including superseded
+// values. Keys reuse the next free span. An error publishes no rows.
+fn ai_fixture_key(data: Slice[u8], start, size: u32) -> u32:
+	if size==6:
+		if data.eq_at(start,b"prefix"): return 0
+		if data.eq_at(start,b"method"): return 2
+	if size==4 and data.eq_at(start,b"body"): return 4
+	return 6
+
+// -1 capacity, -2 invalid document, -3/-4/-5 first required field.
+@export_abi
+pub fn ai_fixture(s: Slice[u8], edit rows: Slice[u32], edit data: Slice[u8]) -> i64:
+	facets fuel
+	if data.len<s.len: return -1
+	if base_validate(s)!=as_u64(s.len): return -2
+	var state: FixedArray[u32,135]=fixed_new()
+	var after: FixedArray[u32,1]=fixed_new()
+	if base_pull(s:, edit state: state.as_mut_slice())!=1: return -2
+	var cursor: u32=0
+	var pos: u32=0
+	var key: u32=6
+	var error: i64=0
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event>=16: return -2
+		if event==0:
+			if error!=0: return error
+			return as_i64(pos/6)
+		if error!=0: continue
+		let depth=state[1]
+		if event==2 and depth==0: continue
+		if event==3 and depth==2:
+			if rows.len-pos<6: return -1
+			for j in 0..<3: rows[pos+(j*2)]=0xffffffff
+			key=6
+			continue
+		if event==4 and depth==1:
+			for j in 0..<3:
+				if rows[pos+(j*2)]==0xffffffff:
+					error=0-3-as_i64(j)
+					break
+			pos=pos+6
+			continue
+		if depth==1 or (event==1 and depth==2):
+			error=-3
+			continue
+		if event==5 and depth==2:
+			let n=base_unquote(s:, start: state[3], edit next: after.as_mut_slice(), edit dst: data.tail_mut(cursor))
+			if n<0: return -2
+			key=ai_fixture_key(data:, start: cursor, size: as_u32(n))
+			continue
+		if key==6: continue
+		if event==6:
+			let n=base_unquote(s:, start: state[3], edit next: after.as_mut_slice(), edit dst: data.tail_mut(cursor))
+			if n<0: return -2
+			rows[pos+key]=cursor
+			rows[(pos+key)+1]=as_u32(n)
+			cursor=cursor+as_u32(n)
+		else:
+			rows[pos+key]=0xffffffff
+		key=6
+	return -2

@@ -1,0 +1,20 @@
+// Inputs are raw f32 words. Results are positive signed layout units
+// and exact body points. Refusals leave the caller's row unchanged.
+const CE_VIEWPORT_INVALID: u32=1
+const CE_VIEWPORT_FONT_RANGE: u32=2
+
+@export_abi
+pub fn ce_sample(width, height, font: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if dst.len<3: return 3
+	let w=core_env_units(width)
+	let h=core_env_units(height)
+	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+	let size=core_range_font_size(f64_to_bits(f32_to_f64(f32_from_bits(font))))
+	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
+	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+	dst[0]=w
+	dst[1]=h
+	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
+	return 0

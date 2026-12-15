@@ -1,4 +1,3 @@
-    let swapped: Vec<u8> = paths.iter().map(|p|u8::from(p.2)).collect();
     let mut state=[0u32;4];
     let mut message=String::new();
     let mut completion=0;

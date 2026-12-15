@@ -1,0 +1,62 @@
+// Each arm contributes its projected rows in source order. The first
+// occurrence determines output order. Values and choice origins use
+// independent last matches. For a grouped pair the leading source can
+// instead be the first authored row on the right.
+fn cl_class_pair(arms, key: Slice[u8], index, split: u32, grouped, written: bool, edit picks: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var lead=index
+  var first=CL_NONE
+  var second=CL_NONE
+  var origin_a=CL_NONE
+  var origin_b=CL_NONE
+  var p: u32=0
+  var j: u32=0
+  while p<arms.len:
+    if arms.len-p<5: return CL_NONE
+    let authored=arms[p]==1
+    let size=arms.read_u32_le(p+1)
+    p+=5
+    if size>arms.len-p: return CL_NONE
+    let other=arms.tail(p).take(size)
+    if cl_same(a: key, b: other):
+      if j<index: return 0
+      if j<split:
+        first=j
+        if not grouped or authored: origin_a=j
+      else:
+        second=j
+        if grouped and not written and authored and origin_b==CL_NONE: lead=j
+        if not grouped or authored: origin_b=j
+    p+=size
+    j+=1
+  if picks.len<5: return CL_NONE
+  picks[0]=lead
+  picks[1]=first
+  picks[2]=second
+  picks[3]=origin_a
+  picks[4]=origin_b
+  return 1
+
+@export_abi
+pub fn cl_styles_class_pairs(own, arms: Slice[u8], split: u32, grouped: bool, edit picks: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  var index: u32=0
+  var used: u32=0
+  while p<arms.len:
+    if arms.len-p<5 or arms[p]>1: return CL_NONE
+    let written=arms[p]==1
+    let size=arms.read_u32_le(p+1)
+    p+=5
+    if size>arms.len-p: return CL_NONE
+    let key=arms.tail(p).take(size)
+    let held=cl_styles_class_find(names: own, key:)
+    if held==CL_NONE: return CL_NONE
+    if held==0:
+      let count=cl_class_pair(arms:, key:, index:, split:, grouped:, written:, edit picks: picks.tail_mut(used))
+      if count==CL_NONE: return CL_NONE
+      if count==1: used+=5
+    p+=size
+    index+=1
+  if split>index: return CL_NONE
+  return used

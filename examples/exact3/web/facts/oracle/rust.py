@@ -1,0 +1,57 @@
+"""Append a private entry in scratch without changing any reference body."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tomllib
+
+
+def compile_oracle(work, run):
+    root = Path(os.environ['RUST_TREE'])
+    package = root/'web'
+    result = run('cargo', 'build', '--offline', '--locked', '--release', '--manifest-path',
+                 root/'Cargo.toml', '-p', 'exact-static-web', '--message-format=json')
+    deps = tomllib.loads((package/'Cargo.toml').read_text())['dependencies']
+    names = {name.replace('-', '_') for name in deps if name != 'exact-toolchain'}
+    paths = {}
+    folders = set()
+    for line in result.splitlines():
+        row = json.loads(line)
+        if row.get('reason') == 'build-script-executed' and 'exact-static-web' in row['package_id']:
+            out = row['out_dir']
+        for filename in row.get('filenames', []):
+            if filename.endswith(('.rlib', '.so', '.dylib')):
+                folders.add(str(Path(filename).parent))
+                name = row['target']['name']
+                if name in names and row['profile']['opt_level'] != '0':
+                    if name in paths and paths[name] != filename:
+                        raise ValueError(f'conflicting {name} dependency')
+                    paths[name] = filename
+    assert paths.keys() == names, names-paths.keys()
+    src = work/'src'
+    if src.exists():
+        shutil.rmtree(src)
+    shutil.copytree(package/'src', src)
+    shutil.copytree(package/'tests', work/'tests', dirs_exist_ok=True)
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod web_facts_probe;\nfn main() { web_facts_probe::run(); }\n')
+    shutil.copyfile('oracle/vectors.rs', src/'web_facts_probe.rs')
+    args = [s for folder in sorted(folders) for s in ('-L', folder)]
+    for name in sorted(paths):
+        args.extend(['--extern', name+'='+paths[name]])
+    (work/'deps.args').write_text('\n'.join(args)+'\n')
+    binary = work/'original'
+    run('rustc', '--edition=2021', '-Cpanic=abort', '-Awarnings', src/'lib.rs',
+        '@'+str(work/'deps.args'), '-o', binary, env=dict(os.environ, OUT_DIR=out,
+            CARGO_MANIFEST_DIR=str(package), CARGO_PKG_NAME='exact-static-web',
+            CARGO_PKG_VERSION='0.1.0'))
+    return binary
+
+
+if __name__ == '__main__':
+    d = Path(os.environ['CARGO_TARGET_DIR'])/'webfacts'
+    d.mkdir(exist_ok=True)
+    def run(*cmd, **kwargs):
+        return subprocess.check_output(cmd, text=True, **kwargs)
+    print(run(compile_oracle(d, run)), end='')

@@ -46,7 +46,8 @@ def run(rung,*cmd,cwd=work,refuse=False):
         if 'arms' in info:
             assert set(info['arms'])=={'native-o3','native-asan-ubsan','pilot'}
             assert bool(info['failed'])==refuse and (refuse or info['passed']>0)
-            for k in ['passed','failed','arms']:
+            assert info['fuel_exhausted']==0
+            for k in ['passed','failed','arms','pilot_fuel','fuel_exhausted']:
                 record[k]=info[k]
         else:
             assert info['lean_certify_ok'] and info['verification_mode']=='lean4'
@@ -108,11 +109,18 @@ def descriptors():
     assert end==len(b)
     evidence['descriptors']=dict(tables=len(names),fields=fields,bytes=end,sha256=hashlib.sha256(b).hexdigest())
 
+def wasm(name,body,count):
+    build(name,body,'wasm32')
+    output=run(2,'node',plan/'oracle/storage.js',name+'.wasm',name)
+    assert output.strip()==f'Wasm {name} matched {count}',output
+    evidence['rungs']['2'][-1]['wasm_tests']=int(output.split()[-1])
+
 def replay(name,body,mutations):
     file=name+'.lsrk'
     (work/file).write_text(body)
     run(2,laser,'test',file,'--target=native64','--json')
     passed=evidence['rungs']['2'][-1]['passed']
+    wasm(name,body,passed)
     for fault,old,new in mutations:
         assert body.count(old)==1,old
         (work/(fault+'.lsrk')).write_text(body.replace(old,new))
@@ -213,9 +221,13 @@ def runtime(flags):
                             input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
     exercise(flags)
-    run(2,laser,'test','wire.lsrk','--target=native64','--json')
-    assert evidence['rungs']['2'][-1]['passed']==350
-    evidence['three_arm_calls']=sum(len(raw)<=1_000_000 for *_,raw,error in rows)
+    run(2,laser,'test','wire.lsrk','--target=native64','--pilot-fuel','200000000','--json')
+    wire=(work/'wire.lsrk').read_text()
+    count=evidence['rungs']['2'][-1]['passed']
+    assert count==wire.count('pub fn test_plan_')
+    assert wire.count('pub fn test_plan_wire_')+len(rows[91:1917])==len(rows)
+    evidence['three_arm_calls']=len(rows)
+    wasm('wire',wire,count)
     replay('short',(work/'short.lsrk').read_text(),[
         ('owned_offset','if borrow: source=PlanBytes(offset: start, len: r.pos-start)','if true: source=PlanBytes(offset: start, len: r.pos-start)'),
         ('header_first','if plan_sticky_failed(r): return h\n\text=PlanMask','if false: return h\n\text=PlanMask'),

@@ -66,7 +66,8 @@ for i,(mode,status,phase,active,pinned,path,canon,reply,credit,answer,used) in e
 ]):
     args=[mode,status,phase,str(bool(active)).lower(),str(bool(pinned)).lower(),literal(path),literal(canon),literal(reply),credit,answer,used]
     keys='mode status phase active pinned raw canon reply remaining answer used'.split()
-    emit('read','charge_'+str(i),'cli_charge('+', '.join(k+': '+str(v) for k,v in zip(keys,args,strict=True))+')')
+    assert len(args)==len(keys)
+    emit('read','charge_'+str(i),'cli_charge('+', '.join(k+': '+str(v) for k,v in zip(keys,args))+')')
 
 for module,out in tests.items():
     Path(module+'_test.lsrk').write_text('\n'.join(out)+'\n')

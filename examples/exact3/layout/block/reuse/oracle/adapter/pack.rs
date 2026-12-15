@@ -71,7 +71,7 @@ pub(crate) fn advance_row(c:LayoutSum,y:U,b:U,h:U,end:MarginStrut,bottom:U,index
 pub(crate) fn finish_row(y:U,h:U,end:MarginStrut,m:U,start:U,sc:bool)->[u32;8]{
     [22,w(y),w(h),w(end.positive),w(end.negative),w(m),w(start),sc as u32]
 }
-pub(crate) fn dirty_row(first:Option<usize>,last:usize,i:usize,patched:bool,node:NodeKey,ch:NodeKey,old:Epoch,now:Epoch)->[u32;13]{
+pub(crate) fn dirty_row(first:Option<usize>,last:usize,i:usize,patched:bool,node:NodeKey,ch:NodeKey,old:Epoch,now:Epoch)->[u32;14]{
     [47,first.is_some() as u32,first.unwrap_or_default() as u32,last as u32,i as u32,patched as u32,
-        node.index,node.generation,ch.index,ch.generation,old.0 as u32,(old.0>>32) as u32,(now==old) as u32]
+        node.index,node.generation,ch.index,ch.generation,old.0 as u32,(old.0>>32) as u32,now.0 as u32,(now.0>>32) as u32]
 }

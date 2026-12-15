@@ -1,0 +1,68 @@
+from "types.lsrk" import SesCapability
+
+// Offsets in the 132 KiB retirement table. Each segment has its own filter.
+const SES_ARCHIVE_HOLDER: u32=0
+const SES_ARCHIVE_EXPIRED: u32=8192
+const SES_ARCHIVE_LOST: u32=12288
+const SES_ARCHIVE_SEGMENTS: u32=16384
+const SES_ARCHIVE_WORDS: u32=16896
+
+record SesArchiveHash:
+	first: u64
+	step: u64
+
+fn ses_archive_hash(bytes: Slice[u8]) -> SesArchiveHash:
+	facets fuel
+	var a: u64=0xcbf29ce484222325
+	var b: u64=0x9e3779b97f4a7c15
+	for i in 0..<bytes.len:
+		let c=as_u64(bytes[i])
+		a=(a^c)*%0x100000001b3
+		b=(b+%c)*%0xbf58476d1ce4e5b9
+		b=b^(b>>27)
+	a=(a^(a>>33))*%0xff51afd7ed558ccd
+	b=(b^(b>>31))*%0x94d049bb133111eb
+	return SesArchiveHash(first: a^(a>>33), step: (b^(b>>31))|1)
+
+fn ses_archive_le(edit dst: Slice[u8], at: u32, x: u64) -> unit:
+	for i in 0..<8:
+		dst[at+i]=as_u8(x>>(i*8))
+
+fn ses_archive_holder(c: SesCapability) -> SesArchiveHash:
+	var key: FixedArray[u8,33]=fixed_new()
+	ses_archive_le(edit dst: key.as_mut_slice(), at: 0, x: c.session)
+	ses_archive_le(edit dst: key.as_mut_slice(), at: 8, x: c.owner)
+	key[16]=as_u8(c.kind+1)
+	ses_archive_le(edit dst: key.as_mut_slice(), at: 17, x: c.ticket)
+	ses_archive_le(edit dst: key.as_mut_slice(), at: 25, x: c.generation)
+	return ses_archive_hash(key.as_slice())
+
+fn ses_archive_key(ticket, generation: u64, exact: bool) -> SesArchiveHash:
+	var key: FixedArray[u8,16]=fixed_new()
+	ses_archive_le(edit dst: key.as_mut_slice(), at: 0, x: ticket)
+	if not exact: return ses_archive_hash(key.as_slice().take(8))
+	ses_archive_le(edit dst: key.as_mut_slice(), at: 8, x: generation)
+	return ses_archive_hash(key.as_slice())
+
+fn ses_archive_probe(h: SesArchiveHash, i, words: u32) -> u32:
+	return as_u32(h.first+%(as_u64(i)*%h.step))%(words*64)
+
+fn ses_archive_mark(edit bits: Slice[u64], base, words: u32, h: SesArchiveHash) -> unit:
+	for i in 0..<6:
+		let bit=ses_archive_probe(h:, i:, words:)
+		let p=base+bit/64
+		bits[p]=bits[p]|(as_u64(1)<<(bit%64))
+
+fn ses_archive_contains(bits: Slice[u64], base, words: u32, h: SesArchiveHash) -> bool:
+	for i in 0..<6:
+		let bit=ses_archive_probe(h:, i:, words:)
+		if (bits[base+bit/64]&(as_u64(1)<<(bit%64)))==0: return false
+	return true
+
+@export_abi
+pub fn ses_archive_probes(session, owner, ticket, generation: u64, kind: u32, edit dst: Slice[u32]) -> bool:
+	if kind>=4 or dst.len<6: return false
+	let h=ses_archive_holder(SesCapability(session:, generation:, owner:, kind:, ticket:))
+	for i in 0..<6:
+		dst[i]=ses_archive_probe(h:, i:, words: 8192)
+	return true

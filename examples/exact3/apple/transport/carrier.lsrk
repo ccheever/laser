@@ -1,0 +1,93 @@
+// A poll first advances the live clock. Consume cancellations before asking
+// the loader for work. Each callback transfers one request or borrows a ticket.
+@export_abi
+pub fn at_poll(done: u32, more: bool) -> u32:
+  if done==0: return 1
+  if done==1: return 2
+  if done==2 or done==3:
+    if more: return 3
+    return 4
+  if done==4 or done==5:
+    if more: return 5
+  return 0
+
+@export_abi
+pub fn at_ceiling() -> u32:
+  return 1048576
+
+// Response, network, refused, timeout, invalid. Unknown kinds are fatal
+// at the original C entry, so the driver must preserve that behavior.
+@export_abi
+pub fn at_reply(failure: bool, kind: u32) -> u32:
+  if not failure: return 1
+  if kind==0: return 2
+  if kind==1: return 3
+  if kind==2: return 4
+  return 5
+
+@export_abi
+pub fn at_change(response, header: bool, len: u64) -> bool:
+  return response and (header or len!=0)
+
+// Copy valid runs without changing their bytes. A truncated final scalar
+// contributes exactly one replacement, as for CStr::to_string_lossy.
+@export_abi
+pub fn at_lossy(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var pos: u32=0
+  var n: u64=0
+  while pos<s.len:
+    let item=base_scalar(s:,at: pos)
+    let next=as_u32(item>>32)
+    if as_u32(item)==0xffffffff:
+      if n+3<=as_u64(dst.len):
+        let start=as_u32(n)
+        dst[start]=239
+        dst[start+1]=191
+        dst[start+2]=189
+      n+=3
+      if next==0: break
+      pos+=next
+    else:
+      for j in pos..<next:
+        if n<as_u64(dst.len): dst[as_u32(n)]=s[j]
+        n+=1
+      pos=next
+  return n
+
+// 0 invalid input, 1 use '/', 2 use loan. Add four for kept bytes.
+@export_abi
+pub fn at_kept(url: Slice[u8], image: bool) -> u32:
+  facets no_gc, fuel
+  if base_validate(url)!=as_u64(url.len): return 0
+  var mode: u32=2
+  if url.len==0: mode=1
+  if image: mode+=4
+  return mode
+
+@export_abi
+pub fn at_free(present: bool, n: u64) -> bool:
+  return present and n!=0
+
+@export_abi
+pub fn at_location(plan,url: bool, data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return plan and url and base_validate(data)==as_u64(data.len)
+
+@export_abi
+pub fn at_launch(method: Slice[u8]) -> bool:
+  return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
+
+@export_abi
+pub fn at_pair(name,value: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let n=as_u64(name.len)+as_u64(value.len)+2
+  if n>as_u64(dst.len): return n
+  for i in 0..<name.len:
+    dst[i]=name[i]
+  dst[name.len]=0
+  let at=name.len+1
+  for j in 0..<value.len:
+    dst[at+j]=value[j]
+  dst[at+value.len]=0
+  return n

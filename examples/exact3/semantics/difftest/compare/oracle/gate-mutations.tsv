@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/gate.lsrk	9	1	argc!=1	false	refused	1	if argc!=1: return 3
+compare/gate.lsrk	10	1	arg.len==8 and arg.eq_at(0,b"--record")	false	refused	1	if arg.len==8 and arg.eq_at(0,b"--record"): return 1
+compare/gate.lsrk	10	1	arg.len==8 and arg.eq_at(0,b"--record")	true	refused	2	if arg.len==8 and arg.eq_at(0,b"--record"): return 1
+compare/gate.lsrk	15	1	>=	>	SURVIVED	2	if dst.len>=name.len:
+compare/gate.lsrk	16	1	<	<=	refused	0	for i in 0..<name.len: dst[i]=name[i]
+compare/gate.lsrk	23	1	index==2	true	refused	1	if index==2: return dt_gate_copy(name: b"routes/forged.contract", edit dst:)
+compare/gate.lsrk	26	1	index==5	true	refused	1	if index==5: return dt_gate_copy(name: b"timers/change-before-press.contract", edit dst:)
+compare/gate.lsrk	27	1	==	!=	refused	1	if index==6: return dt_gate_copy(name: b"timers/gated-after.contract", edit dst:)
+compare/gate.lsrk	28	1	==	!=	refused	1	if index==7: return dt_gate_copy(name: b"timers/remove-before-press.contract", edit dst:)
+compare/gate.lsrk	29	1	index==8	false	refused	1	if index==8: return dt_gate_copy(name: b"timers/rename-before-press.contract", edit dst:)
+compare/gate.lsrk	30	1	index==9	false	refused	1	if index==9: return dt_gate_copy(name: b"timers/wait-idle-order.contract", edit dst:)
+compare/gate.lsrk	30	1	==	!=	refused	1	if index==9: return dt_gate_copy(name: b"timers/wait-idle-order.contract", edit dst:)
+compare/gate.lsrk	32	1	==	!=	refused	2	if index==11: return dt_gate_copy(name: b"mutations/then-timer-race.contract", edit dst:)
+compare/gate.lsrk	36	1	==	!=	refused	2	if index==15: return dt_gate_copy(name: b"components/hidden-resets-state.contract", edit dst:)
+compare/gate.lsrk	37	1	==	!=	refused	2	if index==16: return dt_gate_copy(name: b"trace/tasks.contract", edit dst:)
+compare/gate.lsrk	44	1	index==0	false	refused	1	if index==0: return dt_gate_copy(name: b"Contract", edit dst:)
+compare/gate.lsrk	46	1	index==2	true	refused	0	if index==2: return dt_gate_copy(name: b"Contract.lean", edit dst:)
+compare/gate.lsrk	46	1	index==2	false	refused	1	if index==2: return dt_gate_copy(name: b"Contract.lean", edit dst:)
+compare/gate.lsrk	48	1	index==4	true	refused	0	if index==4: return dt_gate_copy(name: b"lakefile.toml", edit dst:)
+compare/gate.lsrk	56	1	index%2!=0	true	refused	1	if index%2!=0: extra=side.len
+compare/gate.lsrk	58	1	dst.len<size	false	refused	1	if dst.len<size: return size
+compare/gate.lsrk	58	1	dst.len<size	true	refused	0	if dst.len<size: return size
+compare/gate.lsrk	62	1	<	<=	refused	0	for i in n-9..<n: dst[corpus.len+extra+i]=program[i]
+compare/gate.lsrk	69	1	b!=0	true	refused	2	if b!=0: y=ends[b-1]
+compare/gate.lsrk	71	1	<	<=	refused	2	return order<0 or (order==0 and a<b)
+compare/gate.lsrk	78	1	j+1<n and dt_gate_less(names:, ends:, a: ids[j], b: ids[j+1])	true	refused	2	if j+1<n and dt_gate_less(names:, ends:, a: ids[j], b: ids[j+1]): j+=1
+compare/gate.lsrk	79	1	not	(removed)	refused	1	if not dt_gate_less(names:, ends:, a: top, b: ids[j]): break
+compare/gate.lsrk	79	1	not dt_gate_less(names:, ends:, a: top, b: ids[j])	true	refused	2	if not dt_gate_less(names:, ends:, a: top, b: ids[j]): break
+compare/gate.lsrk	79	1	not dt_gate_less(names:, ends:, a: top, b: ids[j])	false	refused	1	if not dt_gate_less(names:, ends:, a: top, b: ids[j]): break
+compare/gate.lsrk	111	1	present	true	refused	1	if present: n+=as_u64(data.len)+8
+compare/gate.lsrk	112	1	n>as_u64(dst.len)	true	refused	0	if n>as_u64(dst.len): return n
+compare/gate.lsrk	114	1	<	<=	refused	0	for i in 0..<name.len: dst[p+i]=name[i]
+compare/gate.lsrk	126	1	newline	true	refused	1	if newline: size+=1
+compare/gate.lsrk	127	1	dst.len<size	true	refused	2	if dst.len<size: return size
+compare/gate.lsrk	130	1	!=	==	refused	1	if base_hex(s: digest.as_slice(), edit dst:)!=64: return 0
+compare/gate.lsrk	130	1	base_hex(s: digest.as_slice(), edit dst:)!=64	true	refused	0	if base_hex(s: digest.as_slice(), edit dst:)!=64: return 0
+compare/gate.lsrk	138	1	==	!=	refused	2	return n==expected.len and expected.eq_at(0,text.as_slice())
+compare/gate.lsrk	138	1	and	or	refused	1	return n==expected.len and expected.eq_at(0,text.as_slice())
+compare/gate.lsrk	151	1	completed==1	false	refused	2	if completed==1: return 6
+compare/gate.lsrk	153	1	mode==2 and completed<4	false	refused	2	if mode==2 and completed<4: return completed+1

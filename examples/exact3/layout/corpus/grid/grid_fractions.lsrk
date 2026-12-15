@@ -1,0 +1,48 @@
+// grid_fractions.rs, equal. Fastest axis last.
+@export_abi
+pub fn lc_grid_equal(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<1: return false
+	row[0]=5
+	if index==1: row[0]=14
+	if index==2: row[0]=65
+	if index==3: row[0]=41600
+	return true
+
+// grid_fractions.rs, minimum. Fastest axis last.
+@export_abi
+pub fn lc_grid_minimum(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)+19
+	return true
+
+// grid_fractions.rs, frozen. Fastest axis last.
+@export_abi
+pub fn lc_grid_frozen(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/3))
+	row[1]=0
+	if index%3==1: row[1]=1
+	row[2]=0
+	if index%3==2: row[2]=1
+	return true
+
+// grid_fractions.rs, tenths. Fastest axis last.
+@export_abi
+pub fn lc_grid_tenths(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)*56+9
+	return true
+
+// grid_fractions.rs, fractions. Fastest axis last.
+@export_abi
+pub fn lc_grid_fractions(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=14 or row.len<2: return false
+	row[0]=5
+	if (index/2)==1: row[0]=14
+	if (index/2)==2: row[0]=63
+	if (index/2)==3: row[0]=64
+	if (index/2)==4: row[0]=65
+	if (index/2)==5: row[0]=66
+	if (index/2)==6: row[0]=67
+	row[1]=as_i32(index%2)
+	return true

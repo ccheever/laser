@@ -1,0 +1,48 @@
+// Node::walk supplies element, attribute, child and each records.
+// Keep read membership, direct children and used declarations in
+// separate bits. A fresh traversal always resets its span table.
+fn ct_collections_attribute(name: Slice[u8],kind,flags: u32) -> u32:
+	if ct_ag_eq(a: name,b: b"virtualized") and (flags&8)==0:
+		if kind==2: return flags|9
+		return flags|8
+	if ct_ag_eq(a: name,b: b"height") and (flags&16)==0:
+		if kind==3: return flags|18
+		return flags|16
+	if ct_ag_eq(a: name,b: b"estimated-item-height") and (flags&32)==0:
+		if kind==3: return flags|36
+		return flags|32
+	return flags
+
+fn ct_collections_window_decl(p: Slice[u32],a,name: Slice[u8],src,start: u32) -> u32:
+	for i in 0..<p[1]:
+		let r=start+6*i
+		if p[r+2]==src and ct_ag_eq(a: name,b: a.tail(p[r+4]).take(p[r+5])): return p[r+1]
+	return 0xffffffff
+
+@export_abi
+pub fn ct_collections_windows(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len<3 or p[2]>p.len-3: return 0xfffffffe00000000
+	let start=3+p[2]
+	if (p.len-start)%6!=0 or p[1]>(p.len-start)/6: return 0xfffffffe00000000
+	if p[0]>dst.len: return 0xffffffffffffffff
+	for i in 0..<p[0]: dst[i]=0
+	for i in 0..<p[2]: dst[p[3+i]]=1
+	var flags: u32=0
+	var index: u32=0
+	for i in p[1]..<(p.len-start)/6:
+		let r=start+i*6
+		let kind=p[r]
+		let id=p[r+1]
+		let name=a.tail(p[r+4]).take(p[r+5])
+		if kind==1:
+			flags=0
+			if ct_ag_eq(a: name,b: b"list"): flags=64
+		if kind==2: flags=ct_collections_attribute(name:,kind: id,flags:)
+		if kind==3 and flags==127: dst[id]=dst[id]|2
+		if kind!=4: continue
+		index=index+1
+		if (dst[p[r+2]]&1)==0: continue
+		let decl=ct_collections_window_decl(p:,a:,name:,src: p[r+3],start:)
+		if decl==0xffffffff or (dst[id]&2)==0 or (dst[decl]&4)!=0: return as_u64(index)<<32
+		dst[decl]=dst[decl]|4
+	return 0
