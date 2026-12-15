@@ -86,3 +86,24 @@ pub fn ad_fill(header, value, seal: Slice[u8], reply: u32, answer: Slice[u8], ed
 	job[4]=end
 	job[0]=1
 	return 1
+
+// Header list cursor and allocation requests. 0 publishes the whole list,
+// 1 lends the next slot, 2 abandons the draft after a refusal. A consumed
+// read may be retried with more capacity but never reissued.
+@export_abi
+pub fn ad_next_header(edit index: Slice[u32], count, completed: u32) -> u32:
+	if index.len!=1 or index[0]>count: return 2
+	if completed==5: return 2
+	if completed==3:
+		if index[0]==count: return 2
+		index[0]+=1
+	if index[0]==count: return 0
+	return 1
+
+@export_abi
+pub fn ad_capacity(current, minimum: u32) -> u32:
+	if current==0:
+		if minimum<16: return 16
+		return minimum
+	if current>2147483647: return 4294967295
+	return current*2

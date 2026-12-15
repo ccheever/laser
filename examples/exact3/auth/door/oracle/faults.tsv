@@ -1,0 +1,13 @@
+account.lsrk	if state==1: return ad_copy	if state==0: return ad_copy
+account.lsrk	if state==1: pos=ad_text	if state==2: pos=ad_text
+headers.lsrk	if c==0 or c==1 or c==10 or c==13	if c==0 or c==1 or c==10 or c==14
+headers.lsrk	if completed==5: return 2	if completed==5: return 0
+shared.lsrk	slot[4]>=revision	slot[4]>revision
+fence.lsrk	return held and called	return held or called
+work.lsrk	if error==2 and resend and not retry	if error==2 and resend and retry
+sign_in.lsrk	return not ok and retryable	return ok and retryable
+refresh.lsrk	if status==401	if status==403
+door.lsrk	if retries>=100	if retries>100
+door.lsrk	if last==5: return 6	if last==5: return 7
+product.lsrk	if not opened: return 4	if opened: return 4
+kept.lsrk	if completion==2 and job[1]<15	if completion==2 and job[1]<16

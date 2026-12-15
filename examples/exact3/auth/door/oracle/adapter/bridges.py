@@ -190,3 +190,5 @@ def refresh(d):
             }''')
     replace(r,'if under.is_some_and(|under| under != (parked.revision, parked.turn)) {','''let (rev,turn)=under.unwrap_or_default();
             if !ad_bindings::ad_fail_parked(under.is_some(),rev,turn,parked.revision,parked.turn).unwrap() {''')
+    change(r,'/// Set beside any of the above','/// What a refresh step is for','')
+    change(r,'    pub(crate) fn fresh(&self)', '    pub(crate) fn answered(&self)', '')

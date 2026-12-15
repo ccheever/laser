@@ -1,16 +1,35 @@
 use exact_auth_oauth::AuthError;
+
+fn capacity(current: usize, minimum: usize) -> usize {
+    let n = ad_bindings::ad_capacity(current.try_into().unwrap(), minimum.try_into().unwrap())
+        .unwrap() as usize;
+    assert!(n > current, "header exceeds portable slice size");
+    n
+}
+
 pub fn fill(
     mut headers: Vec<(String, String)>,
     seal: &str,
     granted: impl Fn(&str) -> bool,
     mut read: impl FnMut(&str) -> Result<Option<String>, AuthError>,
 ) -> Result<Vec<(String, String)>, String> {
-    for (header, value) in &mut headers {
+    let count = headers.len().try_into().unwrap();
+    let mut index = [0];
+    let mut action = 0;
+    let mut error = None;
+    loop {
+        match ad_bindings::ad_next_header(&mut index, count, action).unwrap() {
+            0 => return Ok(headers),
+            1 => (),
+            2 => return Err(error.unwrap()),
+            _ => unreachable!(),
+        }
+        let (header, value) = &mut headers[index[0] as usize];
         let mut job = [0; 5];
-        let mut buf = vec![0; value.len().max(16)];
+        let mut buf = vec![0; capacity(0, value.len())];
         let (mut reply, mut answer) = (0, String::new());
         loop {
-            let action = ad_bindings::ad_fill(
+            action = ad_bindings::ad_fill(
                 header.as_bytes(),
                 value.as_bytes(),
                 seal.as_bytes(),
@@ -34,15 +53,15 @@ pub fn fill(
                     buf.truncate(job[2] as usize);
                     let text = String::from_utf8(buf).unwrap();
                     if action == 5 {
-                        return Err(text);
+                        error = Some(text);
+                    } else {
+                        *value = text;
                     }
-                    *value = text;
                     break;
                 }
-                4 => buf.resize(buf.len().checked_mul(2).unwrap(), 0),
+                4 => buf.resize(capacity(buf.len(), 0), 0),
                 _ => unreachable!("invalid continuation"),
             }
         }
     }
-    Ok(headers)
 }

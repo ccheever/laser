@@ -1,4 +1,4 @@
-import json, os, platform, shutil, subprocess, sys
+import json, os, platform, shutil, subprocess, sys, re, hashlib
 from pathlib import Path
 
 env = os.environ
@@ -8,6 +8,9 @@ work.mkdir(exist_ok=True, parents=True)
 env.update(TMPDIR=str(work), RUST_TEST_THREADS='2')
 laser = env['LASER']
 mode = sys.argv[1:]
+assert mode in ([],['build'],['bench'],['record'],['integrate'],['generate'],['replay'],['mutate'])
+if not env.get('RUST_TREE') and env.get('LANE_ROOT'):
+    env['RUST_TREE']=str(Path(env['LANE_ROOT'])/'rust')
 tree = work / 'tree'
 door = tree / 'auth/door'
 evidence = dict(compiler=env['K_PIN'], reference=env['EXACT3_PIN'], host=platform.platform(),
@@ -56,59 +59,7 @@ def overlay():
     shutil.copy('oracle/store.rs',door/'examples/store/mod.rs')
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
 
-def lit(h):
-    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
-
-def replay(vectors):
-    tests=[]
-    slots=''
-    for i,line in enumerate(vectors.splitlines()):
-        kind,*args=line.split('\t')
-        if kind in ('error','classified','scrub','spent'):
-            from decisions import decision
-            tests.append(decision(i,kind,args,lit))
-            continue
-        if kind in ('view','dispatch'):
-            from views import view
-            tests.append(view(i,kind,args))
-            continue
-        if kind=='slot':
-            from store import reservation
-            slots+=reservation(args)
-            continue
-        if kind=='fence':
-            from store import fence
-            tests.append(fence(i,args))
-            continue
-        if kind=='header':
-            from headers import header
-            tests.append(header(i,args,lit))
-            continue
-        if kind=='record':
-            names,outcome,state,a,b,ok,retryable,n,expected=args
-            tests.append(f'''pub fn test_ad_{i}() -> bool:
-	var dst: FixedArray[u8, {abs(int(n))}]=fixed_new()
-	let n=ad_record(names: {lit(names)}, outcome: {outcome}, state: {state}, a: {lit(a)}, b: {lit(b)}, ok: {ok}, retryable: {retryable}, edit dst: dst.as_mut_slice())
-	return n=={n} and dst.as_slice().eq_at(0, {lit(expected)})
-''')
-            continue
-        tag,name=args
-        assert kind=='state'
-        tests.append(f'''pub fn test_ad_{i}() -> bool:
-	var dst: FixedArray[u8, 11]=fixed_new()
-	let n=ad_state_name(state: {tag}, edit dst: dst.as_mut_slice())
-	return n=={len(name)} and dst.as_slice().eq_at(0, b"{name}")
-''')
-    tests.append('''pub fn test_ad_capacity() -> bool:
-	var dst: FixedArray[u8, 10]=fixed_new()
-	dst[0]=42
-	if ad_state_name(state: 4, edit dst: dst.as_mut_slice())!=0: return false
-	if ad_state_name(state: 3, edit dst: dst.as_mut_slice())!=0: return false
-	return dst[0]==42 and ad_state_name(state: 0, edit dst: dst.as_mut_slice())==10
-''')
-    tests.append('pub fn test_ad_slots() -> bool:\n\tvar slot: FixedArray[u64, 5]=fixed_new()\n'+slots+'\treturn true\n')
-    return '\n'.join(tests)
-
+from replay import replay
 from join import join
 source=join()
 (work/'door.lsrk').write_text(source)
@@ -116,6 +67,7 @@ abi=work/'abi'
 if abi.exists(): shutil.rmtree(abi)
 b=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libdoor.a','--json'))
 assert b['verification_mode']=='lean4' and b['ok']
+evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
 evidence['rung1']=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
 if mode==['build']: sys.exit()
 overlay()
@@ -143,8 +95,24 @@ def integrate():
         assert counts and all(int(c[1])==0 for c in counts)
         calls=sorted(p.name.split('--') for p in trace.iterdir())
         assert calls
+        names=set(re.findall(r'^test (.+) \.\.\. ok$',log,re.M))
+        reached=names.intersection(t for t,_ in calls)
+        if pkg=='exact-auth-door':
+            links=(door/'tests/links.rs').read_text()
+            manifest=set(re.findall(r'#\[test\]\s+fn (\w+)',links))
+            assert names-reached==manifest,(names-reached,manifest)
+        else:
+            assert reached, 'no dependent test observed a K call'
+        invoked={f for _,f in calls}
+        required={'ad_product','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_refreshed','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        assert required<=invoked, required-invoked
+        if not mode:
+            rows=['test\tcompleted_K_calls']
+            for test in sorted(names):
+                rows.append(test+'\t'+' '.join(f for t,f in calls if t==test))
+            (root/'oracle'/(pkg+'.tsv')).write_text('\n'.join(rows)+'\n')
         (work/(pkg+'.tsv')).write_text(''.join(t+'\t'+f+'\n' for t,f in calls))
-        results[pkg]=dict(passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),functions=sorted({f for _,f in calls}),threads=len({t for t,_ in calls}))
+        results[pkg]=dict(named_tests_with_k_calls=len(reached),passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),functions=sorted({f for _,f in calls}),threads=len({t for t,_ in calls}))
         print(results[pkg])
         evidence['integration']=results
         save()
@@ -175,10 +143,16 @@ suite=source+Path('oracle/private.lsrk').read_text()+replay(vectors)
 (work/'replay.lsrk').write_text(suite)
 t=json.loads(run(laser,'test','replay.lsrk','--json'))
 assert t['ok'] and len(t['arms'])==3 and t['passed']>0
-(work/'fault.lsrk').write_text(suite.replace('state==1','state==0',1))
-m=json.loads(run(laser,'test','fault.lsrk','--json',reject=True))
-assert m['failed'] and len(m['arms'])==3
-evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=1)
+assert t['passed']==suite.count('pub fn test_')
+faults=Path('oracle/faults.tsv').read_text().splitlines()
+for i,line in enumerate(faults):
+    path,old,new=line.split('\t')
+    assert Path(path).read_text().count(old)==1 and source.count(old)==1,old
+    mutant=f'fault_{i}.lsrk'
+    (work/mutant).write_text(source.replace(old,new,1)+suite[len(source):])
+    m=json.loads(run(laser,'test',mutant,'--json',reject=True))
+    assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
+evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
 save()
 run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
 evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))

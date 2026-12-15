@@ -17,7 +17,55 @@
       "exit": 0
     },
     {
-      "command": "$LASER test fault.lsrk --json",
+      "command": "$LASER test fault_0.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_1.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_2.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_3.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_4.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_5.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_6.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_7.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_8.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_9.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_10.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_11.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_12.lsrk --json",
       "exit": 1
     },
     {
@@ -49,21 +97,22 @@
       "exit": 0
     }
   ],
+  "source_sha256": "095fe6a383a453975e2f7287338518748441dfcb446b6bd825c839bbca4ba7f2",
   "rung1": {
-    "approved": 201,
-    "residual": 78
+    "approved": 207,
+    "residual": 79
   },
   "rung2": {
-    "tests": 230,
+    "tests": 233,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 228,
-    "refused": 1
+    "refused": 13
   },
-  "wasm": 230,
+  "wasm": 233,
   "generated": {
     "fill": 1000000,
     "account_value": 1000000,
@@ -71,10 +120,12 @@
   },
   "integration": {
     "exact-auth-door": {
+      "named_tests_with_k_calls": 60,
       "passed": 65,
       "ignored": 0,
       "functions": [
         "ad_admits",
+        "ad_advance",
         "ad_advance_refresh",
         "ad_answer",
         "ad_awaiting",
@@ -83,9 +134,12 @@
         "ad_can_park",
         "ad_cancel",
         "ad_cancelled",
+        "ad_capacity",
         "ad_credentialed",
+        "ad_deadline",
         "ad_deliver",
         "ad_dispatch",
+        "ad_enter",
         "ad_exchange",
         "ad_fail_parked",
         "ad_fence",
@@ -99,8 +153,10 @@
         "ad_kept_io",
         "ad_kept_path",
         "ad_land",
+        "ad_leave",
         "ad_live",
         "ad_moving",
+        "ad_next_header",
         "ad_open",
         "ad_parked",
         "ad_partition",
@@ -133,10 +189,12 @@
       "threads": 62
     },
     "exact-apple-account-origin": {
+      "named_tests_with_k_calls": 32,
       "passed": 43,
       "ignored": 3,
       "functions": [
         "ad_admits",
+        "ad_advance",
         "ad_advance_refresh",
         "ad_answer",
         "ad_awaiting",
@@ -144,9 +202,12 @@
         "ad_begin",
         "ad_can_park",
         "ad_cancelled",
+        "ad_capacity",
         "ad_credentialed",
+        "ad_deadline",
         "ad_deliver",
         "ad_dispatch",
+        "ad_enter",
         "ad_exchange",
         "ad_fence",
         "ad_fill",
@@ -160,8 +221,10 @@
         "ad_kept_path",
         "ad_land",
         "ad_landed",
+        "ad_leave",
         "ad_live",
         "ad_moving",
+        "ad_next_header",
         "ad_open",
         "ad_parked",
         "ad_partition",

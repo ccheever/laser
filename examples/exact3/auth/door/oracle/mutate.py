@@ -3,8 +3,7 @@ from pathlib import Path
 import os,sys,tempfile,subprocess,json
 from join import join
 source=join()
-helpers=Path('oracle/check.py').read_text()
-exec(helpers[helpers.index('def lit('):helpers.index('from join import join')])
+from replay import replay
 tests=Path('oracle/private.lsrk').read_text()+replay(Path('oracle/vectors.tsv').read_text())
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
     src=Path(d)/'mutant.lsrk'

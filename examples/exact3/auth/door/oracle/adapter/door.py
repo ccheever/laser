@@ -102,3 +102,67 @@ def install(d):
                 }
             }''')
     change(f,'/// Maximum size of an account-scoped','#[cfg(test)]',Path(__file__).with_name('kept.inc').read_text())
+    change(f,'    pub fn deadline(&self)', '\n    }','''    pub fn deadline(&self)->Option<Instant>{
+        let busy=self.contended.then(||Instant::now()+retry_delay());
+        let refresh=if self.contended {None}else{self.refresh.deadline()};
+        let bound=match &self.stage{Stage::Starting(s,_)=>Some(s.deadline()),_=>None};
+        let choose=|bound_first|ad_bindings::ad_deadline(self.contended,self.retry.is_some(),refresh.is_some(),
+            refresh<self.retry,bound.is_some(),bound_first).unwrap();
+        let times=[None,busy,self.retry,refresh,bound];
+        let candidate=times[choose(false) as usize];
+        times[choose(bound<candidate) as usize]
+    ''')
+    replace(f,'if snapshot.state == AccountState::SignedIn {','if ad_bindings::ad_enter(crate::account::tag(snapshot.state)).unwrap() {')
+    change(f,'        self.stage = match std::mem::replace(&mut self.stage, Stage::Failed)', '        self.advance();','''
+        let action=ad_bindings::ad_leave(self.stage_tag()).unwrap();
+        let old=std::mem::replace(&mut self.stage,Stage::Failed);
+        self.stage=match (action,old) {
+            (1,Stage::Inside(started,key))=>{
+                self.released=Some(key);
+                let wake=self.wake.clone();
+                Stage::Closing(started.begin_close(move||wake()))
+            }
+            (2,closing)=>closing,
+            (3,Stage::Starting(_,key)|Stage::Retrying(key))=>{
+                self.released=Some(key);
+                self.retry=None;
+                self.enter()
+            }
+            (4,_)=>{self.retry=None;self.enter()}
+            _=>unreachable!()
+        };''')
+    change(f,'    fn advance(&mut self)', '\n    }','''    fn advance(&mut self) {
+        loop {
+            let tag=self.stage_tag();
+            let action=ad_bindings::ad_advance(tag,0).unwrap();
+            if action==0 {return}
+            let old=std::mem::replace(&mut self.stage,Stage::Failed);
+            self.stage=match (action,old) {
+                (1,Stage::Starting(starting,key))=>{
+                    let step=starting.pump();
+                    let code=match &step {Progress::Waiting(_)=>1,Progress::Ready(_)=>2,Progress::Refused(_)=>3};
+                    match (ad_bindings::ad_advance(tag,code).unwrap(),step) {
+                        (0,Progress::Waiting(s))=>Stage::Starting(s,key),
+                        (3,Progress::Ready(s))=>self.inside(s,key),
+                        (4,Progress::Refused(why))=>self.refused(why,key),
+                        _=>unreachable!()
+                    }
+                }
+                (2,Stage::Closing(c))=>{
+                    let step=c.pump();
+                    let code=match &step {CloseProgress::Closing(_)=>1,CloseProgress::Closed(_)=>2};
+                    match (ad_bindings::ad_advance(tag,code).unwrap(),step) {
+                        (0,CloseProgress::Closing(c))=>Stage::Closing(c),
+                        (5,CloseProgress::Closed(ended))=>{
+                            self.released=None;
+                            self.ended=Some(ended);
+                            self.stage=self.enter();
+                            continue;
+                        }
+                        _=>unreachable!()
+                    }
+                }
+                _=>unreachable!()
+            };
+            return
+        }''')

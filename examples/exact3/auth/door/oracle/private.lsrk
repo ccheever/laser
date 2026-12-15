@@ -287,3 +287,61 @@ pub fn test_ad_moving() -> bool:
 		let moved=ad_moving(stage:, state:, previous:, refused: i==10 or i==11, generation:, login: 0, opened:, verified: 0, key:, wanted: key.take(len), error: key, prior: key.take(len))
 		if moved!=(i!=0 and i!=2 and i!=6 and i!=10): return false
 	return true
+
+pub fn test_ad_list() -> bool:
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 0, completed: 0)!=0: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 0)!=1: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=1 or cursor[0]!=1: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 5)!=2 or cursor[0]!=1: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=0 or cursor[0]!=2: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=2: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 1, completed: 0)!=2: return false
+	if ad_capacity(current: 0, minimum: 0)!=16 or ad_capacity(current: 0, minimum: 17)!=17: return false
+	if ad_capacity(current: 2147483647, minimum: 0)!=4294967294: return false
+	return ad_capacity(current: 2147483648, minimum: 0)==4294967295
+
+pub fn test_ad_lifecycle() -> bool:
+	let leave=b"\x04\x03\x01\x02\x04\x03"
+	let drive=b"\x00\x01\x00\x02\x00\x00"
+	for i in 0..<6:
+		if ad_leave(i)!=as_u32(leave[i]): return false
+		if ad_advance(stage: i, completion: 0)!=as_u32(drive[i]): return false
+		if ad_advance(stage: i, completion: 1)!=0: return false
+		if ad_enter(i)!=(i==1): return false
+	if ad_advance(stage: 1, completion: 2)!=3: return false
+	if ad_advance(stage: 1, completion: 3)!=4: return false
+	if ad_advance(stage: 3, completion: 2)!=5: return false
+	if ad_deadline(busy: true, retry: true, refresh: true, refresh_first: true, bound: true, bound_first: false)!=1: return false
+	if ad_deadline(busy: true, retry: true, refresh: true, refresh_first: true, bound: true, bound_first: true)!=4: return false
+	if ad_deadline(busy: false, retry: true, refresh: true, refresh_first: false, bound: true, bound_first: false)!=2: return false
+	if ad_deadline(busy: false, retry: true, refresh: true, refresh_first: true, bound: false, bound_first: false)!=3: return false
+	if ad_deadline(busy: false, retry: false, refresh: true, refresh_first: false, bound: false, bound_first: false)!=3: return false
+	if ad_deadline(busy: false, retry: false, refresh: false, refresh_first: false, bound: true, bound_first: false)!=4: return false
+	return ad_deadline(busy: false, retry: false, refresh: false, refresh_first: false, bound: false, bound_first: false)==0
+
+pub fn test_ad_kept_job() -> bool:
+	var bad: FixedArray[u32, 1]=fixed_new()
+	if ad_kept_io(edit job: bad.as_mut_slice(), write: true, unix: true, bytes: 0, completion: 0)!=0: return false
+	var job: FixedArray[u32, 2]=fixed_new()
+	job[0]=8
+	return ad_kept_io(edit job: job.as_mut_slice(), write: true, unix: false, bytes: 1, completion: 0)==0
+
+pub fn test_ad_resume_bounds() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	job[0]=1
+	job[3]=2
+	job[4]=3
+	for i in 0..<5:
+		job[0]=1
+		job[1]=0
+		job[2]=0
+		job[4]=3
+		if i==0: job[0]=3
+		if i==1: job[1]=5
+		if i==2: job[2]=2
+		if i==3: job[4]=2
+		if i==4: job[4]=4
+		if ad_fill(header: b"", value: b"\x01sa\x01", seal: b"s", reply: 1, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return true

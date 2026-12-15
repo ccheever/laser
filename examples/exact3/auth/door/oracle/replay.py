@@ -1,0 +1,53 @@
+def lit(h):
+    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
+
+def replay(vectors):
+    tests=[]
+    slots=''
+    for i,line in enumerate(vectors.splitlines()):
+        kind,*args=line.split('\t')
+        if kind in ('error','classified','scrub','spent'):
+            from decisions import decision
+            tests.append(decision(i,kind,args,lit))
+            continue
+        if kind in ('view','dispatch'):
+            from views import view
+            tests.append(view(i,kind,args))
+            continue
+        if kind=='slot':
+            from store import reservation
+            slots+=reservation(args)
+            continue
+        if kind=='fence':
+            from store import fence
+            tests.append(fence(i,args))
+            continue
+        if kind=='header':
+            from headers import header
+            tests.append(header(i,args,lit))
+            continue
+        if kind=='record':
+            names,outcome,state,a,b,ok,retryable,n,expected=args
+            tests.append(f'''pub fn test_ad_{i}() -> bool:
+	var dst: FixedArray[u8, {abs(int(n))}]=fixed_new()
+	let n=ad_record(names: {lit(names)}, outcome: {outcome}, state: {state}, a: {lit(a)}, b: {lit(b)}, ok: {ok}, retryable: {retryable}, edit dst: dst.as_mut_slice())
+	return n=={n} and dst.as_slice().eq_at(0, {lit(expected)})
+''')
+            continue
+        tag,name=args
+        assert kind=='state'
+        tests.append(f'''pub fn test_ad_{i}() -> bool:
+	var dst: FixedArray[u8, 11]=fixed_new()
+	let n=ad_state_name(state: {tag}, edit dst: dst.as_mut_slice())
+	return n=={len(name)} and dst.as_slice().eq_at(0, b"{name}")
+''')
+    tests.append('''pub fn test_ad_capacity() -> bool:
+	var dst: FixedArray[u8, 10]=fixed_new()
+	dst[0]=42
+	if ad_state_name(state: 4, edit dst: dst.as_mut_slice())!=0: return false
+	if ad_state_name(state: 3, edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==42 and ad_state_name(state: 0, edit dst: dst.as_mut_slice())==10
+''')
+    tests.append('pub fn test_ad_slots() -> bool:\n\tvar slot: FixedArray[u64, 5]=fixed_new()\n'+slots+'\treturn true\n')
+    return '\n'.join(tests)
+
