@@ -7,4 +7,4 @@ modules/door/src/lib.rs,1376,src,partial,2,lib.lsrk,Interactive origin only
 modules/door/src/reply.rs,135,src,untouched,0,,Rust reference
 modules/door/src/streams.rs,310,src,partial,2,types.lsrk streams.lsrk,Queue and timing state. Generic payload storage and callbacks need a host
 modules/door/src/tests.rs,1086,test,untouched,0,,Rust reference
-modules/door/src/views.rs,228,src,untouched,0,,Rust reference
+modules/door/src/views.rs,228,src,partial,2,views.lsrk,Gate journal replay and snapshot transitions. Host payloads and reason presentation

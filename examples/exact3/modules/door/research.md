@@ -19,3 +19,11 @@ unmeasured. Random streams use seed 0x5eed. See oracle/vectors.txt for
 the ordered observations. A changed bridge gate, deadline, overflow,
 suspension or gap count failed replay. The interactive baseline medians
 were 4.31 ms Rust and 8.63 ms K, with 1536 KiB peak RSS in both.
+
+## Views
+
+The journal records the original sequence separately from the pending
+and restore flags. The view vector checks sequences, order, payload IDs,
+reload, retirement and late records. Freezing after two staged writes
+distinguishes publication from staging. The output rows currently retire
+logically and occupy arena space up to owner destruction.

@@ -1,6 +1,7 @@
 include!("origins.rs");
 
 fn main() {
+    views();
     handles();
     latest();
     lossless();
@@ -253,4 +254,117 @@ fn tolerant() {
             step(36, &[], s.has_pending_gap() as u64);
         }
     }
+}
+
+fn views() {
+    use exact_module_door::views::*;
+    use exact_module_schema::ViewReplayPolicy::*;
+    use serde_json::json;
+    start("view");
+    let mut gate = ViewCommandGate::default();
+    let t = ViewIncarnation {
+        session_id: 1,
+        generation: 1,
+        view_id: 7,
+        incarnation: 1,
+    };
+    step(40, &[1, 1, 7, 1], 1);
+    step(40, &[1, 1, 7, 1], 1);
+    let inputs = [
+        (false, "shutter", json!({}), Once),
+        (true, "shutter", json!({}), Once),
+        (true, "setMode", json!({"m":"hdr"}), ReplaySafe),
+        (true, "setZoom", json!({"z":1.5}), CoalesceLatest),
+        (true, "setZoom", json!({"z":2.5}), CoalesceLatest),
+    ];
+    for (i, (ok, name, payload, replay)) in inputs.into_iter().enumerate() {
+        let v = gate.record_on_commit(ok, t, 2, name, payload, replay);
+        step(
+            41,
+            &[
+                1,
+                2,
+                [1, 1, 2, 3, 3][i],
+                i as u64 + 1,
+                replay as u64,
+                ok as u64,
+            ],
+            v.map_or(0, |x| x.command_seq),
+        );
+        step(46, &[], gate.pending_len() as u64);
+    }
+    for rev in [1, 2, 3] {
+        let result = if rev == 3 {
+            gate.replay_for_restore(t)
+        } else {
+            gate.acknowledge_mount_revision(t, rev)
+        };
+        step(
+            if rev == 3 { 45 } else { 42 },
+            &[1, rev],
+            result.len() as u64,
+        );
+        for (i, item) in result.iter().enumerate() {
+            step(5, &[44, i as u64, 0], item.command_seq);
+            step(
+                5,
+                &[44, i as u64, 4],
+                if item.payload == json!({}) {
+                    2
+                } else if item.payload == json!({"m":"hdr"}) {
+                    3
+                } else {
+                    5
+                },
+            );
+        }
+    }
+    for rev in [3, 4, 5] {
+        let result =
+            gate.record_on_commit(true, t, rev, "setMode", json!({"m":"night"}), ReplaySafe);
+        step(
+            41,
+            &[1, rev, 2, 6, 1, 1],
+            result.map_or(0, |v| v.command_seq),
+        );
+        if rev == 3 {
+            step(44, &[], gate.on_plan_reload().len() as u64);
+        }
+        if rev == 4 {
+            step(43, &[1], gate.retire_incarnation(t).len() as u64);
+        }
+    }
+    for (i, d) in gate.discarded().iter().enumerate() {
+        step(5, &[43, i as u64, 0], d.command_seq);
+        step(
+            5,
+            &[43, i as u64, 2],
+            match d.reason.as_str() {
+                "target incarnation retired before delivery" => 1,
+                "incarnation retired before mount acknowledgement" => 2,
+                "plan reloaded before delivery" => 3,
+                _ => panic!(),
+            },
+        );
+    }
+    start("snapshot");
+    let mut snapshots = PublishedSnapshots::default();
+    for i in [3, 4, 5] {
+        snapshots.publish("p", "n", json!(i));
+        step(47, &[1, 2, i], 0);
+        step(
+            49,
+            &[1, 2],
+            snapshots.read("p", "n").map_or(0, |v| v.as_u64().unwrap()),
+        );
+        if i != 4 {
+            snapshots.freeze_turn();
+            step(48, &[], 0);
+        }
+    }
+    step(
+        49,
+        &[1, 2],
+        snapshots.read("p", "n").unwrap().as_u64().unwrap(),
+    );
 }
