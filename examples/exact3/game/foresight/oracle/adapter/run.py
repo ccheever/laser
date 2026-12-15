@@ -38,5 +38,9 @@ for package in ['exact-game-'+name,dependent]:
     totals=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',log)
     assert totals
     stats[package]=dict(command=' '.join(cmd),passed=sum(int(t[0]) for t in totals),ignored=sum(int(t[2]) for t in totals))
+# Guard against losing an inline test or a #[path] during overlay installation.
+expected={'collide':(91,2),'steer':(65,2),'foresight':(11,0)}[name]
+actual=stats['exact-game-'+name]
+assert (actual['passed'],actual['ignored'])==expected,actual
 invoke('diff','-r',root/'rust/game'/name/'tests',game/name/'tests')
 print(json.dumps(stats))

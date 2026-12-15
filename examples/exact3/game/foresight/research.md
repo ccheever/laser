@@ -30,3 +30,30 @@ chunk assembly, endian read/write, CRC, Adler and stored-deflate helpers.
 The provider refresh replaces the initial offset insertion sort with
 base snapshot 002 base_sort32. It sorts the indices with original-position
 tie breaking. The entity/tick result table still uses insertion.
+
+## Final measurements
+
+The hitstop_10000 workload produced 11 paired samples with
+matching checksums. Median elapsed nanoseconds were 291,500 for Rust
+and 288,875 for K including the native boundary. Maximum resident
+size was 2,129,920 bytes for the combined process. No per-language memory
+or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+
+The final overlay used 84 Rust differential vectors, 84 three-arm tests,
+84 Wasm replays and 19 detected K mutations. Lean approved
+191 of 316 sites on each target, leaving 125 residual.
+Approval is conditional on entry assumptions. The remaining sites retain
+runtime checks. Only the vector subset runs on all builds. File-level
+replay uses the native overlay and preserves the original Rust assertions.
+The mixed package is not a standalone K implementation.
+
+The shared refresh is from local merge d0361425. Provider sources live
+under vendor/game. The fixed module list defines the actual build inputs.
+Base files use snapshot 002. Native integer record imports cannot remove
+the join on both targets. No other lane's source or compiler was patched.
+
+## Input order and corruption
+
+Cairn's press_at helper and the original stable sort and due condition supply
+four tied and unsorted schedules. Recomputed CRCs isolate invalid magic,
+version and payload length. All previous damaged inputs remain in the suite.

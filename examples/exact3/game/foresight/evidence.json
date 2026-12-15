@@ -112,6 +112,18 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -127,9 +139,9 @@
     "lean_total_sites": 316,
     "residual": 125
   },
-  "vectors": 77,
-  "three_arm_passed": 77,
-  "wasm_passed": 77,
+  "vectors": 84,
+  "three_arm_passed": 84,
+  "wasm_passed": 84,
   "mutations": [
     [
       "state[0]=frames",
@@ -154,7 +166,7 @@
     [
       "0xedb88320",
       "0xedb88321",
-      8
+      11
     ],
     [
       "b+a",
@@ -210,6 +222,21 @@
       "found=i",
       "found=0",
       3
+    ],
+    [
+      "if v!=1: return fs_result",
+      "if v==1: return fs_result",
+      4
+    ],
+    [
+      "if offsets[order[i]]>step",
+      "if offsets[order[i]]>=step",
+      4
+    ],
+    [
+      "return base_sort32(keys: offsets,edit p: order)",
+      "return true",
+      4
     ]
   ],
   "integration": {

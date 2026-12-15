@@ -14,3 +14,6 @@ if parallel: return copied<max_pages	if parallel: return copied<=max_pages
 prior+delta	prior+delta+1
 keys[j]<key	keys[j]>key
 found=i	found=0
+if v!=1: return fs_result	if v==1: return fs_result
+if offsets[order[i]]>step	if offsets[order[i]]>=step
+return base_sort32(keys: offsets,edit p: order)	return true
