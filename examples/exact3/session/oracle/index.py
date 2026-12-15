@@ -110,9 +110,6 @@ def prepare(name,library):
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
-    if name=="carriers":
-        (root/"checks").mkdir(exist_ok=True)
-        shutil.copyfile("checks/environment.sh",root/"checks/environment.sh")
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())

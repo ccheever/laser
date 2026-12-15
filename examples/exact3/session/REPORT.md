@@ -1,7 +1,7 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources and editing. At coordinator tip 0b618a2e6,
+The lead owns checks, sources and editing. At coordinator tip 513a16a27,
 archive, waits and carriers have published runnable slices. Twelve
 groups covering 86 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -26,8 +26,8 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   native test arms, wasm32 and through generated Rust bindings.
   The joined library had 3,109 Lean approvals and 2,020 residual sites
   per target.
-* All 872 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
-  This includes 109 archive cases, 140 waits cases, 21 carriers
+* All 873 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+  This includes 109 archive cases, 140 waits cases, 22 carriers
   cases and 602 cases across the three lead groups.
 
 ### Group reproductions

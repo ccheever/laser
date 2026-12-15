@@ -146,3 +146,17 @@ summary, including filtered children. The relative-app child prints
 one pass and the named-host child prints one failure. Count only
 summaries with zero filtered out for unfiltered packages, preserving
 the separate hourly and caltrain results. See checks/oracle/counts.py.
+
+## Coordinator merge 513a16a27
+
+The compiler crates now match 91ed8193. No shared layout changes.
+
+### carriers
+
+The lead reads vendor/base/text.lsrk from sources.order and checks
+it against the other providers. The joined suite calls replay from
+oracle/render.py, including the diagnostic loan boundaries. The joined
+Pilot budget is 300,000,000 to cover archive churn as well as both
+carrier streams. The unmatched-answer hook stays in the test overlay.
+The control now uses the same cached browser as checks, waits and
+archive. Preserve the skipped-call results in the published evidence.

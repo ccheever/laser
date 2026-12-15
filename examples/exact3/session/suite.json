@@ -5,7 +5,7 @@
     "archive": 109,
     "sources": 250,
     "waits": 140,
-    "carriers": 21,
+    "carriers": 22,
     "editing": 69
   },
   "commands": [
@@ -204,11 +204,11 @@
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
   "sha256": "bcbe980df7ba3c7c502acb8cfc792fa6300b18b87ff35db7d00009411847e159",
-  "passed": 872,
+  "passed": 873,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 872
+  "wasm": 873
 }

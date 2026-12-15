@@ -227,7 +227,7 @@ scratch regression exercises a nested import with the same basename
 and different bytes. The assembler refuses the conflict. The joined
 replay uses the checks, sources and editing renderers, archive traces,
 private pool and churn cases, waits revisions and plan boundaries, and
-carriers wake, startup and channel cases. All 872 tests use one archive.
+carriers wake, startup and channel cases. All 873 tests use one archive.
 The archive churn cases require a larger Pilot budget and the wasm suite
 reserves a 1 MiB stack. The production library builds with its default
 stack. The unfiltered Rust adapter routes checks, archive, sources and

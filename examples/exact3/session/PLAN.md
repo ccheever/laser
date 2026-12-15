@@ -34,6 +34,10 @@ The coverage row stays in its group. The root index summarizes it.
 An interface-only directory is pending until its first build. The lead
 runs other groups' checks in scratch with separate Cargo targets so a
 reproduction cannot overwrite the group's published evidence.
+For portable replay use oracle/render.py and expose a zero-argument
+replay returning the test source. The root runs it with the group's
+directory as its working directory. Keep test-only adapters and fault
+injection out of sources.order.
 A writer can publish `sources.order` listing its implementation files
 relative to its directory, one per line in dependency order. Otherwise
 the lead uses the top-level K files in name order. Keep tests in

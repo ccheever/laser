@@ -43,7 +43,7 @@ The case names and captured output are in checks/evidence.json.
 ### Remaining owners
 
 The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 0b618a2e6 archive retains public projections, file operations
+writers. At 513a16a27 archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The carriers writer reports an answer timeout on both
 control and linked runs. See carriers/oracle/pipe-initial.txt. The other
