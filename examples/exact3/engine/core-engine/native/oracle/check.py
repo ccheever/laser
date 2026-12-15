@@ -93,15 +93,16 @@ def build(name,files,tests,mutations):
     test.write_text(source+tests)
     report['rungs'][2][name]=dict(tests=count,wasm=count,refused=list(mutations))
 
-report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
+if __name__=='__main__':
+ report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
             compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
             rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
                    2:dict(commands=['rustc -O spec.rs && ./spec','laser test NAME_test.lsrk (original and mutations)','laser build NAME_test.lsrk --target=wasm32 --lean --release','node oracle/wasm.js NAME_test.wasm'])})
-spec()
-build('specs',['vendor/base/text','vendor/base/radix','../types','spec'],replay_spec(),{'delimiter':('dst[at]=58','dst[at]=59'),'short':('s.len>=dst.len-at','s.len>dst.len-at')})
-build('ce_native',P('modules').read_text().split(),P('oracle/private.lsrk').read_text(),{})
-P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-if 'bench' in sys.argv:
-    shutil.copy('oracle/bench.rs',tmp)
-    run('rustc','-O','--edition=2021','bench.rs','-L','abi','-lstatic=specs',cwd=tmp)
-    print(run(tmp/'bench'))
+ spec()
+ build('specs',['vendor/base/text','vendor/base/radix','../types','spec'],replay_spec(),{'delimiter':('dst[at]=58','dst[at]=59'),'short':('s.len>=dst.len-at','s.len>dst.len-at')})
+ build('ce_native',P('modules').read_text().split(),P('oracle/private.lsrk').read_text(),{})
+ P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+ if 'bench' in sys.argv:
+     shutil.copy('oracle/bench.rs',tmp)
+     run('rustc','-O','--edition=2021','bench.rs','-L','abi','-lstatic=specs',cwd=tmp)
+     print(run(tmp/'bench'))

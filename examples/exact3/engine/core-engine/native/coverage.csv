@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/native.rs,1439,src,partial,1,spec.lsrk dialogs.lsrk packet.lsrk,Dialog publication and chrome spec
-engine/core-engine/src/native_dialog_tests.rs,74,test,untouched,0,,Rust oracle
-engine/core-engine/src/native_menu_tests.rs,189,test,untouched,0,,Rust oracle
+engine/core-engine/src/native.rs,1439,src,partial,1,navigation.lsrk spec.lsrk dialogs.lsrk packet.lsrk entries.lsrk transfer.lsrk presentation.lsrk field.lsrk,Retained map integration pending
+engine/core-engine/src/native_dialog_tests.rs,74,test,replayed,1,oracle/dialogs.jsonl,Three calls replayed
+engine/core-engine/src/native_menu_tests.rs,189,test,replayed,1,oracle/dialogs.jsonl,Two host cases replayed
 engine/core-engine/src/native_menus.rs,173,src,complete,1,native_menus.lsrk packet.lsrk,Mounted ownership and resolution
-engine/core-engine/src/tab_bar.rs,442,src,partial,1,spec.lsrk tab_bar.lsrk packet.lsrk,Projection pending integration
+engine/core-engine/src/tab_bar.rs,442,src,complete,1,spec.lsrk tab_bar.lsrk packet.lsrk,Projection pending integration

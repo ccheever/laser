@@ -37,3 +37,19 @@ path="lib.rs"
     tab=src/'tab_bar.rs'
     head=tab.read_text().split('impl<const SELECT')[0]
     tab.write_text(head+P('oracle/adapter/tabs.rs').read_text()+P('oracle/adapter/tab_publish.rs').read_text())
+    text=path.read_text()
+    a=text.index('    pub fn publish(')
+    b=text.index('fn drop_policy',a)
+    path.write_text(text[:a]+'}\n'+P('oracle/adapter/navigation.rs').read_text()+P('oracle/adapter/nav_publish.rs').read_text()+text[b:])
+    text=path.read_text()
+    for name,start,end in [
+        ('transfer','fn drop_policy(', 'type NativeTables = '),
+        ('extract','    pub fn extract(','    pub fn node('),
+        ('entry','    pub fn entry(','    pub fn visit('),
+        ('field','fn command_of(', 'fn gesture_spec('),
+        ('feedback','fn gesture_spec(','pub(super) fn present<')
+    ]:
+        a=text.index(start)
+        b=text.index(end,a)
+        text=text[:a]+P('oracle/adapter/'+name+'.rs').read_text()+text[b:]
+    path.write_text(text)

@@ -1,0 +1,120 @@
+// Dataset is the compact serialization of NativeProps. It is searched
+// literally, including the colon. Unknown escapes keep the escaped scalar.
+@export_abi
+pub fn ce_native_gesture_spec(dataset: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(dataset): return SC_NONE
+	let key=b"\"exact-gesture\":\""
+	let at=base_find(s:dataset,needle:key,start:0)
+	if at<0: return SC_NONE
+	let start=as_u32(at)+key.len
+	var escape=false
+	var n: u32=0
+	for i in start..<dataset.len:
+		var c=dataset[i]
+		if escape:
+			if c==110: c=10
+			else if c==114: c=13
+			else if c==116: c=9
+			escape=false
+		else:
+			if c==34: return n
+			if c==92:
+				escape=true
+				continue
+		n=sc_byte(edit dst:,pos:n,c:)
+	return SC_NONE
+
+@export_abi
+pub fn ce_native_press_feedback(flags,cue: u32) -> u32:
+	if (flags&3)!=0: return cue
+	return 0
+
+@export_abi
+pub fn ce_native_record_colour_scope(scheme,accent,light,dark,caret,cl,cd: u32,edit dst: Slice[u32]) -> u32:
+	if dst.len<7: return 1
+	if accent>2 or caret>2: return 2
+	for j in 0..<7: dst[j]=0
+	if scheme==1 or scheme==2: dst[0]=scheme
+	dst[1]=accent
+	if accent==2:
+		dst[2]=light
+		dst[3]=dark
+	dst[4]=caret
+	if caret==2:
+		dst[5]=cl
+		dst[6]=cd
+	return 0
+
+// Style input contains presence, tx, ty, scale, axis x/y/z, angle,
+// opacity, height kind (absent, length, points), then height payload.
+fn ce_native_gesture(style: Slice[u32],depth: u32,edit dst: Slice[u32]) -> bool:
+	let present=style[0]
+	var mask: u32=0
+	dst[3]=1065353216
+	dst[5]=1065353216
+	if (present&1)!=0:
+		mask=mask|1
+		dst[1]=style[1]
+		dst[2]=style[2]
+	if (present&2)!=0:
+		mask=mask|2
+		dst[3]=style[3]
+	if (present&4)!=0 and f32_from_bits(style[4])==0.0 and f32_from_bits(style[5])==0.0:
+		mask=mask|4
+		dst[4]=style[7]
+		if f32_from_bits(style[6])<0.0: dst[4]=style[7]^0x80000000
+	if (present&8)!=0:
+		mask=mask|8
+		dst[5]=style[8]
+	if style[9]==1:
+		let scale: f32=64.0
+		let raw=f64_to_f32(i64_to_f64(as_i64(as_i32(style[10]))))
+		dst[6]=f32_to_bits(raw/scale)
+		mask=mask|16
+	else if style[9]==2:
+		dst[6]=style[10]
+		mask=mask|16
+	dst[0]=mask
+	dst[7]=depth
+	return true
+
+// The fields group supplies scroll-edge, shadow, transform, press and
+// animation rows. Select their publication here in original call order.
+// effects holds selection+1, blur presence and radius, gradient presence,
+// width, height, axes, corner, followed by previous gesture presence.
+@export_abi
+pub fn ce_native_present(select,flags,depth: u32,photo: bool,dataset: Slice[u8],style,effects,light,dark: Slice[u32],edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
+	if style.len<11 or effects.len<10 or light.len%2!=0 or dark.len%2!=0 or not sc_utf8(dataset): return 2
+	if dst.len<85: return 1
+	for j in 0..<85: dst[j]=0
+	dst[9]=effects[0]
+	var gesture=SC_NONE
+	if depth!=0:
+		gesture=0
+		if photo: gesture=sc_copy(edit dst:buf,pos:0,s:b"photo-transform()")
+	else if (select&1)!=0:
+		gesture=ce_native_gesture_spec(dataset:,edit dst:buf)
+	if gesture==SC_SHORT: return 1
+	if gesture!=SC_NONE:
+		let _=ce_native_gesture(style:,depth:,edit dst:)
+		dst[8]=gesture+1
+	if (select&8)!=0 and (flags&8)!=0: dst[10]=1
+	dst[11]=effects[1]
+	dst[12]=effects[2]
+	let w=f32_from_bits(effects[4])
+	let h=f32_from_bits(effects[5])
+	if effects[3]!=0 and w>0.0 and h>0.0:
+		var line: FixedArray[f32,4]=fixed_new()
+		let _=sc_line(w:,h:,x:f32_from_bits(effects[6]),y:f32_from_bits(effects[7]),corner:effects[8]!=0,edit dst:line.as_mut_slice())
+		dst[13]=1
+		dst[14]=f32_to_bits(line[0]/w)
+		dst[15]=f32_to_bits(line[1]/h)
+		dst[16]=f32_to_bits(line[2]/w)
+		dst[17]=f32_to_bits(line[3]/h)
+		dst[18]=light.len/2
+		dst[51]=dark.len/2
+		for j in 0..<32:
+			if j<light.len: dst[19+j]=light[j]
+			if j<dark.len: dst[52+j]=dark[j]
+	if depth!=0 or (effects[9]==0 and gesture==SC_NONE): dst[84]=1
+	return 0

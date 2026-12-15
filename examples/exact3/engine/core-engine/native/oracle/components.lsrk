@@ -1,0 +1,110 @@
+@export_abi
+fn test_ce_native_entry_replace() -> bool:
+	let pool=b"xx\x06\x00\x00\x00dialog\x03\x00\x00\x00any\x07\x00\x00\x00visible"
+	var a: FixedArray[u32,32]=fixed_new()
+	var r: FixedArray[u32,64]=fixed_new()
+	r[32]=7
+	r[35]=7
+	a[0]=7
+	a[28]=2
+	a[29]=12
+	a[30]=12
+	a[31]=19
+	a[8]=2
+	a[12]=3
+	if ce_native_visit(edit r:r.as_mut_slice(),slot:32,a:a.as_slice(),pool:,links:3)!=0: return false
+	if r[39]!=2 or r[56]!=2 or r[58]!=2 or r[59]!=1 or r[43]!=12: return false
+	a[29]=2
+	if ce_native_visit(edit r:r.as_mut_slice(),slot:32,a:a.as_slice(),pool:,links:3)!=10 or r[58]!=2: return false
+	if ce_native_menu_for(r:r.as_slice(),pool:,name:2,shown:9,menus:false)!=7: return false
+	if ce_native_independent(r:r.as_slice(),pool:,i:32,next:a.as_slice(),menus:true): return false
+	if not ce_native_dialog_remove(edit r:r.as_mut_slice(),slot:32,node:7): return false
+	return r[39]==0 and r[56]==0 and r[35]==7 and ce_native_independent(r:r.as_slice(),pool:,i:32,next:a.as_slice(),menus:true)
+
+@export_abi
+fn test_ce_native_extract() -> bool:
+	let pool=b"xx\x04\x00\x00\x00none\x02\x00\x00\x00+0\x06\x00\x00\x00header"
+	var a: FixedArray[u32,20]=fixed_new()
+	var r: FixedArray[u32,64]=fixed_new()
+	var symbol: FixedArray[u8,32]=fixed_new()
+	a[0]=8
+	a[1]=3
+	a[5]=16
+	a[8]=2
+	a[16]=10
+	if ce_native_node(edit r:r.as_mut_slice(),slot:32,a:a.as_slice(),pool:,children:CeSpan(first:4,count:2),symbol_handle:0,edit symbol:symbol.as_mut_slice())!=0: return false
+	if r[35]!=320 or r[36]!=1 or r[37]!=4 or r[38]!=2 or r[43]!=1 or r[44]!=1 or r[46]!=0: return false
+	a[8]=10
+	if ce_native_node(edit r:r.as_mut_slice(),slot:32,a:a.as_slice(),pool:,children:CeSpan(first:0,count:0),symbol_handle:0,edit symbol:symbol.as_mut_slice())!=5 or r[37]!=4: return false
+	if ce_native_remove(edit r:r.as_mut_slice(),slot:32,node:9): return false
+	return ce_native_remove(edit r:r.as_mut_slice(),slot:32,node:8) and r[42]==0
+
+@export_abi
+fn test_ce_native_transfer() -> bool:
+	let pool=b"xx\x09\x00\x00\x00x-exact/a\x05\x00\x00\x00a%20b"
+	let wire=b"x-exact/a\n1\n-2.5\n0\n4\na b"
+	var row: FixedArray[u64,11]=fixed_new()
+	if ce_native_local_drop(pool:,accept:2,reject:15,wire:,event:2,edit dst:row.as_mut_slice())!=5: return false
+	if ce_native_local_drop(pool:,accept:2,reject:15,wire:,event:1,edit dst:row.as_mut_slice())!=0: return false
+	if row[10]!=(as_u64(21)<<32) or row[9]!=9 or row[8]!=0xc004000000000000: return false
+	if ce_native_local_drop(pool:,accept:2,reject:0,wire:,event:2,edit dst:row.as_mut_slice())!=0: return false
+	if row[0]!=0 or row[1]!=0x4010000000000000 or (row[10]&1)!=1: return false
+	if ce_native_local_drop(pool:,accept:0,reject:0,wire:,event:2,edit dst:row.as_mut_slice())!=5: return false
+	return ce_native_local_drop(pool:,accept:2,reject:0,wire:b"x-exact/a\nNaN\n2\n3\n4\na",event:0,edit dst:row.as_mut_slice())==5
+
+@export_abi
+fn test_ce_native_offer() -> bool:
+	let pool=b"xx\x03\x00\x00\x00abc\x04\x00\x00\x00a\nb\n"
+	var a: FixedArray[u32,10]=fixed_new()
+	var row: FixedArray[u32,14]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	a[0]=1
+	a[1]=2
+	a[5]=9
+	a[6]=2
+	a[7]=2
+	if ce_native_publish_drag_offer(a:a.as_slice(),pool:,handlers:a.as_slice(),inset:0.0,radius:0.0,edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0 or row[0]!=0: return false
+	a[7]=9
+	if ce_native_publish_drag_offer(a:a.as_slice(),pool:,handlers:a.as_slice(),inset:0.0,radius:1.0,edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
+	if row[1]!=3 or row[5]!=7 or row[6]!=1 or row[7]!=1 or row[8]!=1 or row[9]!=1 or row[13]!=11: return false
+	return buf.as_slice().eq_at(0,b"abca\nb\na\nb\n")
+
+@export_abi
+fn test_ce_native_hints() -> bool:
+	let pool=b"xx\x05\x00\x00\x00EMAIL\x03\x00\x00\x00off\x08\x00\x00\x00textarea"
+	var a: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u32,16]=fixed_new()
+	a[1]=4
+	a[2]=2
+	a[4]=1
+	a[9]=1
+	a[18]=1
+	if ce_native_field(a:a.as_slice(),pool:,edit dst:dst.as_mut_slice())!=0: return false
+	if dst[1]!=0 or dst[2]!=5 or dst[4]!=37 or dst[7]!=1: return false
+	a[14]=11
+	a[3]=18
+	if ce_native_field(a:a.as_slice(),pool:,edit dst:dst.as_mut_slice())!=0: return false
+	if dst[1]!=1 or dst[2]!=0 or dst[5]!=1 or dst[6]!=1 or dst[7]!=0 or dst[9]!=1: return false
+	let code=ce_native_auto(s:b"section-a shipping work email webauthn",edit dst:dst.as_mut_slice())
+	return code==0 and dst[4]==37 and ce_native_auto(s:b"home url",edit dst:dst.as_mut_slice())==6
+
+@export_abi
+fn test_ce_native_presentation() -> bool:
+	var style: FixedArray[u32,11]=fixed_new()
+	var effects: FixedArray[u32,10]=fixed_new()
+	var row: FixedArray[u32,85]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	style[0]=4
+	style[6]=0xbf800000
+	style[7]=0x3f800000
+	style[9]=1
+	style[10]=64
+	effects[3]=1
+	effects[4]=0x40800000
+	effects[5]=0x40800000
+	effects[6]=0x3f800000
+	if ce_native_present(select:8,flags:8,depth:2,photo:true,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:effects.as_slice(),dark:effects.as_slice(),edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
+	if row[0]!=20 or row[4]!=0xbf800000 or row[6]!=0x3f800000 or row[10]!=1 or row[13]!=1 or row[16]!=0x3f800000 or row[18]!=5 or row[84]!=1: return false
+	if not buf.as_slice().eq_at(0,b"photo-transform()"): return false
+	if ce_native_record_colour_scope(scheme:2,accent:1,light:4,dark:5,caret:2,cl:6,cd:7,edit dst:row.as_mut_slice())!=0: return false
+	return row[0]==2 and row[1]==1 and row[2]==0 and row[6]==7 and ce_native_press_feedback(flags:4,cue:1)==0 and ce_native_press_feedback(flags:2,cue:4)==4
