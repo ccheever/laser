@@ -315,5 +315,15 @@ seeds=[
     ('isolated_size', 'active.len!=10 or next.len<10', 'active.len!=10 or next.len<=10', 'cursor_isolation'),
     ('isolated_saved', 'if saved.len!=10: return false', 'if saved.len==10: return false', 'cursor_isolation'),
     ('isolated_seq', 'next[9]=p.opt_seq', 'next[9]=p.opt_seq+1', 'cursor_isolation'),
+    ('position_empty', 'if count==0: return CsResult(status: CS_NONE, value: start)', 'if count==0: return CsResult(status: 0, value: start)', 'cursor_position'),
+    ('position_next', 'status: start, value: start+1)', 'status: start, value: start)', 'cursor_position'),
+    ('position_eof', 'if start>=last: return CsResult(status: last, value: start)', 'if start>=last: return CsResult(status: last, value: last)', 'cursor_position'),
+    ('position_hit', 'if hit: return CsResult(status: 1, value: p.pos)', 'if hit: return CsResult(status: 0, value: p.pos)', 'cursor_position'),
+    ('position_ahead', 'if start>=count-1: return count-1', 'if start>=count-1: return start', 'cursor_position'),
+    ('position_advance', 'return start+1\n\nfn cs_p_peek(', 'return start\n\nfn cs_p_peek(', 'cursor_position'),
+    ('position_kind', 'else if mode==1: hit=cs_p_at_punct', 'else if mode==1: hit=cs_p_at_ident', 'cursor_position'),
+    ('position_punct', 'else: hit=cs_p_eat_punct(edit p:', 'else: hit=cs_p_at_punct(p:', 'cursor_position'),
+    ('position_bounds', 'count==0 or mode>2: return invalid', 'count==0 or mode>3: return invalid', 'cursor_position'),
+    ('position_sentinel', 'or mode>2: return invalid\n  if tokens[(count-1)*11]!=CS_T_EOF: return invalid', 'or mode>2: return invalid', 'cursor_position'),
 ]
 run(tests,seeds)

@@ -1128,3 +1128,15 @@ three builds. Three mutation anchors occurred twice and now include
 the following field. All 22 focused mutations were rejected. Keep
 blocks partial at rung 3 while Rust schedules typed children and
 keeps the typed side tables.
+
+## Token access in the installed parser
+
+The same K position functions drive the private cursor and the
+native parser's peek, next and lookahead calls. They distinguish
+the token selected at EOF from a position already beyond EOF.
+Punctuation and identifier predicates share the immutable token
+loan. The three-way cursor suite passed 74 tests and rejected ten
+focused mutations. Wasm matched 485 positions and 40 comparison
+probes in addition to the prior checks. Both targets approved
+1,686/2,800 sites, leaving 1,114 residual. The native run passed
+168 integration tests and 91 match and 87 branch projections.

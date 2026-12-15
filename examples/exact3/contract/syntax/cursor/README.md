@@ -609,3 +609,15 @@ after an error. Position and CST events stay live on both transitions.
 The host supplies typed storage and exchanges only the slots selected
 by K. cs_p_if_return restores the depth across an entire conditional
 chain even when a nested callback fails.
+
+## Token positions
+
+Each token loan ends with EOF. cs_p_position returns the selected
+token in status and the position after next in value. At or beyond
+EOF it selects the sentinel and preserves the incoming position.
+An empty token loan returns CS_NONE instead of a token. The
+cs_p_lookahead index also saturates at EOF without adding one
+to a potentially exhausted index. cs_p_word tests an identifier
+in mode zero or punctuation in mode one. Mode two consumes matched
+punctuation. Status one means a match, zero a miss, and CS_NONE
+an invalid loan. Value holds the resulting cursor.

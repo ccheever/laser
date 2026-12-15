@@ -359,6 +359,7 @@ for(const seq of binderIds) {
 }
 console.log(probesLine.length+1,"Wasm line operations,",binderIds.length,"binder sequences matched")
 
+let comparisons=0, positions=0
 const expectations=fs.readFileSync("expected.bin")
 let atExpect=0, compared=0, shortExpect=0
 function nextExpectation() {
@@ -384,6 +385,19 @@ while(atExpect<expectations.length) {
   assert.equal(words[24],0)
   assert.equal(words[28],0)
   const rows=pair(0,leaves,11*words[27]), bytes=pair(1,order,words[29])
+  const count=words[27]
+  for(let i=0;i<count+2;i++) {
+    assert.equal(api.laser_cs_p_position(i,count,out),0)
+    assert.deepEqual([words[24],words[25]],[Math.min(i,count-1),i<count-1?i+1:i])
+    assert.equal(api.laser_cs_p_lookahead(i,count,out),0)
+    assert.equal(words[24],Math.min(i+1,count-1))
+    positions++
+  }
+  if(mode===1 || mode===2) {
+    assert.equal(api.laser_cs_p_word(mode===1?2:0,0,rows,bytes,pair(2,events,keyword.length),out),0)
+    assert.deepEqual([words[24],words[25]],[+!id,mode===1?end:0])
+    comparisons++
+  }
   const request=[0,0,1,2,2,3][mode]
   if(expected.length) {
     assert.equal(api.laser_cs_p_consume(request,0,rows,bytes,pair(2,events,keyword.length),pair(3,addr,expected.length-1),out),0)
@@ -400,6 +414,7 @@ while(atExpect<expectations.length) {
   compared++
 }
 assert.equal(atExpect,expectations.length)
+console.log(comparisons,"Wasm word probes,",positions,"positions matched")
 console.log(compared,"Wasm token expectations,",shortExpect,"short loans matched")
 
 const nameCases=fs.readFileSync("names.bin")

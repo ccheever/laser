@@ -302,6 +302,12 @@ fn cs_verify_expected(data: Slice[u8]) -> bool:
     if msg.value!=size or p.pos!=cursor or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
     if mode>=1 and mode<=5:
       let words=tokens.take(r.count*11)
+      if mode==1:
+        let colon=cs_p_word(mode: 2, start: 0, tokens: words, text: bytes, word: b":")
+        if colon.value!=cursor or (colon.status==1)!=(size==0): return false
+      if mode==2:
+        let from=cs_p_word(mode: 0, start: 0, tokens: words, text: bytes, word: b"from")
+        if from.value!=0 or (from.status==1)!=(size==0): return false
       let observed=cs_probe_expect(mode:, tokens: words, text: bytes, edit dst: dst.as_mut_slice().take_mut(size))
       if observed.status!=msg.status: return false
       if size==0:
