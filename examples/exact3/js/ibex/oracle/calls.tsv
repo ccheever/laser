@@ -5,7 +5,7 @@ carrier/local.rs	ibx_local_allowed ibx_local_op ibx_local_reply ibx_local_ticket
 carrier.rs	ibx_app_source ibx_invoke ibx_name_add ibx_name_find ibx_worker
 host.rs	crypto_format_uuid ibx_algorithm ibx_console ibx_digest ibx_draw ibx_entropy ibx_fill ibx_line ibx_prelude ibx_refilled ibx_seed ibx_view
 intl.rs	ibx_currency ibx_digits ibx_fraction ibx_locale ibx_option ibx_style ibx_truth
-lib.rs	ibx_cache ibx_exc ibx_frames ibx_ibc_end ibx_message ibx_promise ibx_trailing ibx_turn_fuel
+lib.rs	ibx_meter ibx_cache ibx_exc ibx_frames ibx_ibc_end ibx_message ibx_promise ibx_trailing ibx_turn_fuel
 runtime.rs	ibx_answer ibx_param ibx_row ibx_signature
 turn_host.rs	ibx_arguments ibx_binding ibx_callback ibx_install ibx_pending ibx_pump ibx_pump_charge ibx_turn_text
 web_events.rs	ibx_abort ibx_listener ibx_poll ibx_propagate ibx_stored ibx_visit

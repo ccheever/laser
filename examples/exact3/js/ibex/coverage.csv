@@ -6,7 +6,7 @@ js/ibex/src/carrier.rs,241,src,partial,3,carrier.lsrk names.lsrk,K sorted key po
 js/ibex/src/carrier/local.rs,267,src,partial,3,local.lsrk names.lsrk,K allowed key pool and request policy and pending IDs and reply frames. Rust lends backing and owns JSON conversion and Shapes and live realm roots
 js/ibex/src/host.rs,617,src,partial,3,host.lsrk,K entropy stream and refill protocol and digest and prelude slots and console budget and line bytes. Rust owns VM bindings and OS reads
 js/ibex/src/intl.rs,768,src,partial,3,intl.lsrk,K locale projection order and options and truthiness and digits and currency. Rust owns guest callbacks and catalogue and cache storage
-js/ibex/src/lib.rs,1443,src,partial,3,lib.lsrk,K cache eligibility and promises and section extent and trailing decision and messages and limits. Rust owns header and instruction verification and VM
+js/ibex/src/lib.rs,1443,src,partial,3,lib.lsrk telemetry.lsrk,K live engine meter and cache eligibility and promises and section extent and trailing decision and messages and limits. Rust owns ibex_bc verification and ibex_vm realm templates and execution
 js/ibex/src/runtime.rs,111,src,partial,3,runtime.lsrk,K signature cursor and parameter index and typed reply selection. Rust owns PlanShapes and signature output map and dispatcher and engine
 js/ibex/src/tests.rs,1236,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
 js/ibex/src/turn_host.rs,196,src,partial,3,turn_host.lsrk,K binding slot and argument checks and callback and install and pump protocol. Rust owns host loans and live VM operations

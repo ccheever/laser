@@ -91,6 +91,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='telemetry':
+            with (src/'lib.rs').open('a') as f:
+                print('#[cfg(test)] mod meter_harvest {',extra,'}',file=f)
+            continue
         if name=='reader':
             with (src/'wire.rs').open('a') as f:
                 print('#[cfg(test)] mod reader_harvest {',extra,'}',file=f)
@@ -149,6 +153,7 @@ def engine():
         ('if end != bytes.len() {', 'if extra != u64::MAX-1 {'),
         ('bytes.len().saturating_sub(end)', 'extra')])
     cache_projection()
+    meter_storage()
     change('lib',[('(self.config.max_stack_bytes / 256).clamp(8, 4_096)',
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
     with (src/'lib.rs').open('a') as f:
@@ -439,3 +444,33 @@ def name_storage():
     change("carrier/local", [
         ("allowed: BTreeMap<String, (Option<Shape>, Shape)>", "allowed: crate::ibx_names::Names<(Option<Shape>, Shape)>"),
         ("            );\n        }\n        Ok(host)", "            )?;\n        }\n        Ok(host)")])
+
+
+def meter_storage():
+    path = src/'lib.rs'
+    s = path.read_text()
+    a = s.index("    template_resets: u64,")
+    b = s.index("    fixed_now_ms:",a)
+    s = s[:a]+"    meter: k::IbxMeter,\n"+s[b:]
+    a = s.index("            template_resets: 0,")
+    b = s.index("            fixed_now_ms:",a)
+    s = s[:a]+"            meter: k::IbxMeter::default(),\n"+s[b:]
+    path.write_text(s)
+    change('lib', [
+        ("    last_pumps: u64,",""), ("            last_pumps: 0,",""),
+        ("self.template_captures += 1;", "self.meter = k::ibx_meter(&self.meter,1,0,0).unwrap();"),
+        ("self.template_resets += 1;\n            self.last_used_template = true;",
+         "self.meter = k::ibx_meter(&self.meter,2,0,0).unwrap();"),
+        ("self.fresh_fallbacks += 1;\n        self.last_used_template = false;",
+         "self.meter = k::ibx_meter(&self.meter,3,0,0).unwrap();"),
+        ("self.last_pumps = 0;", "self.meter = k::ibx_meter(&self.meter,4,0,0).unwrap();"),
+        ("self.last_pumps = pumps;", "self.meter = k::ibx_meter(&self.meter,5,pumps,0).unwrap();"),
+        ("self.last_fuel_spent = vm.fuel_spent();\n            self.last_charged_bytes = vm.heap.charged_bytes();",
+         "self.meter = k::ibx_meter(&self.meter,6,vm.fuel_spent(),vm.heap.charged_bytes() as u64).unwrap();"),
+        ("self.template_captures\n", "self.meter.captures\n"),
+        ("self.template_resets\n", "self.meter.resets\n"),
+        ("self.fresh_fallbacks\n", "self.meter.fallbacks\n"),
+        ("self.last_used_template\n", "self.meter.reused != 0\n"),
+        ("self.last_pumps\n", "self.meter.pumps\n"),
+        ("self.last_fuel_spent\n", "self.meter.fuel\n"),
+        ("self.last_charged_bytes\n", "self.meter.charged as usize\n")])
