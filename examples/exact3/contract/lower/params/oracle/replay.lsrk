@@ -467,6 +467,11 @@ pub fn test_cl_params_binding_edges() -> bool:
   if cl_params_resolver_new(data:, edit slots: slots.as_mut_slice())!=0: return false
   if cl_params_resolver_resolve(data:, slots: slots.as_slice(), name: b"a#C.x", edit meta: meta.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=2: return false
   if cl_params_resolver_resolve(data:, slots: slots.as_slice(), name: b"C.x", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+  // A successful admission can occupy every bucket. A missing key
+  // then has no empty slot and must fall back without reading CL_NONE.
+  let single=b"\x05\x00\x00\x00\x01\x00\x00\x00a#C.xT"
+  if cl_params_resolver_new(data: single, edit slots: slots.as_mut_slice().take_mut(20))!=0: return false
+  if cl_params_resolver_resolve(data: single, slots: slots.as_slice().take(20), name: b"z", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
   if cl_params_skip(s: b"", pos: 0)!=0 or cl_params_skip(s: b"  ", pos: 0)!=2: return false
   if not cl_params_ident(48) or not cl_params_ident(65) or not cl_params_ident(97): return false
   // U+3000 ends in 0x80. Inclusive ASCII bounds lose its trailing trim.

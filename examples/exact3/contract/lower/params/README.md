@@ -38,7 +38,7 @@ aggregate reads those dependencies from the lead using base.txt.
 Scaffolding is excluded from implementation counts. The three Rust
 drivers have 2,086 lines and the adapter Rust files 1,009. The two
 adapter Python scripts have 235 lines, the other Python scripts 450.
-The K replay has 656 lines, five reproducers 44, the shell scripts 26
+The K replay has 661 lines, five reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 576 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
