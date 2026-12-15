@@ -23,13 +23,14 @@ def compare(ctx,oracle,tree):
     for folder,name in [(work/"reference","before"),(src,"after")]:
         for path in oracle.glob("*.rs"):shutil.copy(path,folder)
         p=folder/"static_data.rs"
-        if 'mod json_cases;' not in p.read_text():
-            with p.open("a") as f:f.write('\n#[path="json_cases.rs"] pub(crate) mod json_cases;\n')
+        if name=="after":
+            with p.open("a") as f:f.write('\n#[path="json_cases.rs"] pub(crate) mod json_cases;\n#[path="eval_cases.rs"] pub(crate) mod eval_cases;\n#[path="decl_cases.rs"] pub(crate) mod decl_cases;\n')
+            (folder/"json_cases.rs").write_text('pub fn answer(text:&str,path:&str)->(u32,Vec<u8>){crate::dt::ask(crate::dt::k::ct_data_json,&[],text.as_bytes(),path,"",&[])}\n')
+            with (folder/"lib.rs").open("a") as f:f.write("\nmod harvest;\nfn main(){harvest::run();}\n")
         path=folder/"lib.rs"
-        code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
-        path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();}\n")
-        flags=[] if name=="before" else ["--extern",f"data_ffi={library}"]
+        flags=[] if name=="before" else ["--cfg","ct_adapted","--extern",f"data_ffi={library}"]
         ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",path,*ctx.dependencies(),*args,*flags,"-o",work/name,cwd=ctx.rust)
+    os.environ["CT_OBSERVE"]="1"
     before=ctx.run("./before")
     after=ctx.run("./after")
     if before!=after:
@@ -39,10 +40,14 @@ def compare(ctx,oracle,tree):
         raise AssertionError(changes[:7])
     stage["observations"]=len(after.splitlines())
     stage["mismatches"]=[]
+    os.environ["CT_APP_ONLY"]="1"
+    apps=ctx.run("./before")
+    assert apps and apps==ctx.run("./after")
+    stage["applications"]=len(apps.splitlines())
     for name in names:
         stage["commands"].append(f"CT_SUPPRESS={name} ./after")
         result=subprocess.run(["./after"],cwd=work,env=dict(os.environ,CT_SUPPRESS=name),
-                              text=True,capture_output=True,timeout=10)
-        assert result.returncode or result.stdout!=before,("adapter skip survived",name)
+                              text=True,capture_output=True,timeout=30)
+        assert result.returncode or result.stdout!=apps,("adapter skip survived",name)
         stage["mismatches"].append({"export":name,"exit":result.returncode})
     print("Detected",len(names),"suppressed exports in",stage["observations"],"observations")

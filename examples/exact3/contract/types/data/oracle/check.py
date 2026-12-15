@@ -15,7 +15,7 @@ def source():
     files=[base/"vendor/base/text.lsrk",base/"shared.lsrk",base/"algebra/support.lsrk"]
     files.extend(base/p for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk"])
     import pieces
-    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal"]),*pieces.DATA_JSON]
+    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal"]),*pieces.DATA_JSON,*pieces.DATA_VALUES]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
     report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in extras})
@@ -29,9 +29,9 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     for path in oracle.glob("*.rs"):shutil.copy(path,src)
-    with (src/"static_data.rs").open("a") as f:f.write('\n#[path="json_cases.rs"] pub(crate) mod json_cases;\n')
+    with (src/"static_data.rs").open("a") as f:f.write('\n#[path="json_cases.rs"] pub(crate) mod json_cases;\n#[path="eval_cases.rs"] pub(crate) mod eval_cases;\n#[path="decl_cases.rs"] pub(crate) mod decl_cases;\n')
     with (src/"lib.rs").open("a") as stream:
-        stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
+        stream.write("\nmod schema_input; mod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",
             *ctx.dependencies(),*args,"-o",work/"harvest",cwd=ctx.rust)
@@ -141,8 +141,9 @@ def generated(tree):
     shutil.copy(oracle/"json_cases.rs",src)
     with (src/"static_data.rs").open("a") as f:f.write('\n#[path="json_cases.rs"] pub(crate) mod json_cases;\n')
     shutil.copy(oracle/"generated.rs",src)
+    shutil.copy(oracle/"schema_input.rs",src)
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod dt; mod generated; fn main(){generated::run()}\n")
+        f.write("\nmod dt; mod schema_input; mod generated; fn main(){generated::run()}\n")
     args=[x for lib in ctx.REFERENCE for x in ("--extern",ctx.external(lib.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),*args,
             "--extern",f"data_ffi={work}/libdata_ffi.rlib","-o",work/"roster",cwd=ctx.rust)
@@ -159,7 +160,6 @@ def integrated():
         generated(tree)
     stage=ctx.step("rung3")
     stage["bypassed"]=[p.name for p in sorted((oracle/"adapter").glob("*.rs")) if (ctx.src/p.name).is_file()]
-    stage["partial"]=["static_data.rs"]
     stage["adapter"]={p.name:ctx.sha(p) for p in sorted((oracle/"adapter").glob("*.rs"))}
     packages=["contract-types","contract-analyze"]
     expected=baseline(ctx.run,ctx.rust,work,packages)

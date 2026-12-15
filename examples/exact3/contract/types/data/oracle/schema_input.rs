@@ -235,3 +235,34 @@ impl Tree {
         self.a[at + 1..at + 5].copy_from_slice(&n.to_le_bytes());
     }
 }
+
+pub fn namespaces(s: &Shapes) -> (Vec<u32>, String) {
+    let mut lengths = vec![];
+    let mut pool = String::new();
+    for n in s
+        .declared
+        .iter()
+        .chain(s.map.keys())
+        .chain(s.tagged_enums.keys())
+        .chain(s.fns.keys())
+        .chain(s.static_data.keys())
+    {
+        lengths.push(n.len() as u32);
+        pool.push_str(n);
+    }
+    (lengths, pool)
+}
+pub fn source(q: &mut Loan, d: &contract_syntax::ast::vnext::DataDecl) {
+    use contract_syntax::ast::vnext::StaticDataFormat;
+    let (tag, n) = match &d.loaded {
+        None => (0, 0),
+        Some(v) => (
+            match v.format {
+                StaticDataFormat::Text => 2,
+                StaticDataFormat::Json => 1,
+            },
+            v.text.len() as u32,
+        ),
+    };
+    q.p.extend([d.inline_expr.is_some() as u32, tag, n])
+}

@@ -143,3 +143,11 @@ No record layout changes were needed. The next open group is data.
 Integrated 3b5476346, including the compiler at 9d7587d8. The clean
 archive at e3988bcb8 is under test. No data directory arrived in the
 merge. The lead claimed static data alone in a80bedff5.
+
+## 06:50 Pacific
+
+The static data overlay replaces the whole Rust source. The validator
+passed fixed comparisons and four suppressed entries. The group remains
+in progress until all arms, mutation checks and the crate and dependent
+suites run on the same candidate. The root run of e3988bcb8 passed
+algebra and events and is testing routes.

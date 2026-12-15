@@ -507,3 +507,29 @@ array in a private probe caused LSR0102 and LSR0107. Declaring it
 fixed the probe. The partial parser gate passed 834 vectors, 142
 tests on each arm and Wasm, the suppressed export test, one million
 generated comparisons and the original type and analyzer suites.
+
+The first seeded parser runs found 15 survivors in 240 edits across
+six files. After five extra Unicode fixtures and short-buffer probes,
+reruns of the affected files killed the remaining ten meaningful
+edits, including all 40 path edits. The five equivalent changes are
+explained in data/mutation-survivors.tsv. The initial audit exited with
+an assertion on its unclassified survivor set. No timeouts occurred.
+
+The first evaluator build reported LSR0010 on the high-word comparison.
+Explicit parentheses fixed it. A fixture edit failed with a Python
+SyntaxError and the unchanged harness produced 1,243 rows. After the
+edit it produced 1,301. The first suppression build failed with rustc
+E0432 (unresolved import Ty) because the test relied on imports in the
+removed source. Explicit imports fixed it. All 1,301 observations
+agreed, as did 42 whole-API observations. Suppressing each of the four
+exports changed the API run. One million cases per export passed in
+the generated check. The first seeded validator samples found four
+binding and five refinement survivors, including a missed sibling
+after a nested container. The tests now cover that case, exact
+workspace size, enum arity and field-specific refinement pointers.
+
+The first benchmark build failed on the documentation lint for its
+temporary public entry. The scratch installer now documents this
+entry. The source resolver and type spelling provider remain the
+original crate's calls in the standalone data run. The combined
+build installs the algebra providers for those operations too.

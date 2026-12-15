@@ -26,7 +26,7 @@ SPELLING=SYNTAX/"tree/spelling.lsrk"
 ACCOUNT=[(Path("vendor/plan/types.lsrk"),["PLAN_NONE"]),(Path("vendor/plan/semantics/sources.lsrk"),["plan_semantics_words","plan_account_field"])]
 
 def inputs():
-    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS]
+    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS,*[p for p,_ in DATA_JSON+DATA_VALUES]]
 
 def select(names_by_file):
     units=[]
@@ -51,7 +51,16 @@ DATA_JSON=[
     (Path("vendor/base/json.lsrk"),["base_unit","base_space"]),
 ]
 
+DATA_VALUES=[
+    (Path("vendor/plan/values/value.lsrk"),["plan_values_finite"]),
+    (Path("vendor/plan/types.lsrk"),["PlanValue"]),
+    (Path("vendor/plan/values/scalar.lsrk"),["PLAN_VALUE_NONE","plan_value_tag","plan_value_none","plan_value_unit","plan_value_number","plan_value_bool"]),
+    (Path("vendor/plan/values/encode.lsrk"),["plan_values_wire_tag"]),
+]
+
 def source(path):
+    if path==Path("data/value.lsrk"):
+        return select(DATA_VALUES)+"\n"+path.read_text()
     if path==Path("data/json_text.lsrk"):
         return select(DATA_JSON)+"\n"+path.read_text()
     if path==Path("collections/write.lsrk"):

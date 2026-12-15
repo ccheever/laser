@@ -153,6 +153,8 @@ signatures, command checks, status queries and record publication.
 See [routes](routes/README.md) for registration, redirects, guards,
 queries, path expansion and page sources. See [collections](collections/README.md)
 for collection declarations, result visibility, placement and writes.
+See [static data](data/README.md) for JSON and text loading, inline
+evaluation, schema checks and canonical Plan values.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -352,7 +354,7 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
 
 Before testing the leaf modules the combined check calls the joined
-Wasm library directly with algebra, events, routes and collections vectors. It
+Wasm library directly with algebra, events, routes, collections and data vectors. It
 checks results and input bytes after each operation. It resolves
 event IDs using the library's own roster.
 
@@ -380,6 +382,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1479 |
+| Python runners | 1498 |
 | K replay helpers and private state tests | 836 |
 | Shell entry and Node Wasm runners | 23 + 158 |

@@ -35,3 +35,54 @@ object	expected `,` or `}`	expected next `}`
 container	n: pos-row,pos: row+1	n: pos-row+1,pos: row+1
 zero	as_u32(ch)+2	as_u32(ch)+1
 literal	invalid JSON literal	bad JSON literal
+dup-binding	collides with an existing shape	collides with existing shape
+source-order	if p[at]!=0:	if p[at]==0:
+unresolved	has no loaded file contents	has no loaded files
+text-type	is a text/Markdown file	is a text file
+text-limit	if p[at+2]>16777216:	if p[at+2]>=16777216:
+nested	nested option `$a` is not permitted	nested option `$a` is permitted
+present	dst[h[0]]=5	dst[h[0]]=4
+unit	if k==3 and tag==0 and p[0]==0:	if k==3 and tag==0 and p[0]==1:
+negative	+8]^128	+8]^64
+logical	+1]^1	+1]^0
+finite	number must be finite	number must be a finite value
+kind	unit (null)	unit (nil)
+id-text	string Id	text Id
+id-num	number Id	numeric Id
+enum-value	invalid enum value	invalid enumeration value
+enum-member	expected one of	expected a member of
+list-limit	if p[t]==9 and n>p[t+6]:	if p[t]==9 and n<p[t+6]:
+list-child	h[f+5]+=1\n\t\t\treturn ct_dt_push	h[f+5]+=2\n\t\t\treturn ct_dt_push
+record-argument	requires named field arguments	requires named arguments
+record-duplicate	duplicate field `$a`	duplicate key `$a`
+record-extra	unknown field `$a` on `shape	unknown name `$a` on `shape
+record-required	missing required field `$a` (`$b`) on `shape	missing field `$a` (`$b`) on `shape
+record-name	expected `$a`, found `$b`	expected `$b`, found `$a`
+record-missing	unknown shape `$a`	undefined shape `$a`
+choice	must contain string field	must have string field
+choice-name	has no variant `$b`	has no member `$b`
+choice-count	field(s) and must be	field(s) so must be
+choice-extra	unknown field `$a` on `$b.$c`	unknown field `$a` on `$c.$b`
+choice-missing	missing required field `$a` (`$b`) on `$c.$d`	missing required name `$a` (`$b`) on `$c.$d`
+choice-slot	row+4==h[f+10]	row+4==h[f+10] and false
+choice-size	var size: u32=1\n\tfor j in 0..<count	var size: u32=0\n\tfor j in 0..<count
+range-low	n<f64_from_bits(lo)	n<=f64_from_bits(lo)
+range-high	n>f64_from_bits(hi)	n>=f64_from_bits(hi)
+nonempty	empty string violates	empty text violates
+nonempty-list	empty list violates	empty array violates
+rule-order	10*(p[5]-j-1)	10*j
+pointer-slash	s: b"~1"	s: b"~0"
+pointer-tilde	s: b"~0"	s: b"~1"
+site	if f>3: site=h[f-13]	if f>3: site=h[f+1]
+compatibility	p[x+6]>p[y+6]	p[x+6]<p[y+6]
+binding	`data $a` has type `$b`	`data $a` has type `$c`
+decode-depth	ValueTooDeep	ValueTooNested
+decode-bool	as_u32(s[i]!=0)	as_u32(s[i]==0)
+decode-float	NonFiniteValue	InvalidNumber
+decode-length	BadCount(	InvalidCount(
+decode-end	TrailingBytes(	Trailing(
+decode-unicode	BadUtf8	InvalidUtf8
+decode-short	Truncated { needed:	Truncated { expected:
+decode-type	UnknownValueTag(	UnknownTag(
+unsupported	inline `data` constants	inline constants
+unsupported-file	cannot be loaded from static data	cannot load static data

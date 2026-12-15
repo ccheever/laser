@@ -1,16 +1,45 @@
 # Static data
 
-Use ./check.sh for differential replay, suppression, seeded JSON
-comparisons and original tests. The build mode uses only K input.
-Use audit for independent sampling. The Rust file has no public API.
+Run `./check.sh` for original Rust observations, three K test arms,
+Wasm, directed mutations, adapter suppression, generated comparisons
+and original crate tests. Use `build` without Rust, `audit` for independent
+sampling and `bench` for paired declaration and whole-checker timings.
+This module exposes only the crate-private `static_data::declare`.
 
-The JSON reader accepts borrowed UTF-8 and a display path. K owns
-the cursor, frame stack, decoded key set, numeric conversion, error
-location and JSON Pointer. A short loan discards the entire candidate.
+## Ownership and order
+
+The Rust adapter lends names across the five declaration namespaces.
+K checks for collisions before requesting the common type resolver.
+A schema loan contains the resolved type tree with display spellings
+from the type provider, shape and variant fields, earlier binding bytes,
+raw refinements and source metadata. K selects the initializer, path or
+file refusal. Only successful candidates enter the caller's Shapes map.
+A later refusal preserves all earlier bindings.
+
+The JSON reader borrows UTF-8 and a display path. K owns the cursor,
+frame stack, key set, numeric conversion, errors and JSON Pointer.
 A scalar starts with its kind. A container adds its byte size and
 count as two little-endian words. Strings and object keys start with
-a byte length. Floating values retain their exact bits. The projection
-to JsonVal is temporary while Rust owns the validator.
+a byte length. Floating values retain their exact bits. Syntax loans
+add tags for names, unary operations, option constructors and calls.
+Byte positions identify existing syntax spans. JSON diagnostics use
+the path or declaration span.
+
+The evaluator walks a stack in caller-lent scratch. It checks field
+names in source order and validates values in declaration order.
+It emits canonical Plan bytes, including zeros for inactive variant
+fields. It applies the last matching refinement before popping the
+frame. A short loan discards the candidate and retries with more
+storage. A successful call transfers only the used byte prefix.
+
+## Evidence
+
+`oracle/decl_cases.rs` exercises the actual publication API as well as
+the source protocol. The suppression test requires each missing K
+entry to change a full-API observation. The generator compares JSON,
+namespace lookup, source resolution and prior Plan value decoding
+against the original Rust implementations. The JSON reader can
+reject invalid UTF-8 at the byte boundary before a Rust str exists.
 
 ## Scaffolding
 
@@ -18,10 +47,10 @@ These line counts exclude generated bindings and the parent runner.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generators | 334 |
-| Rust projections | 237 |
-| Rust adapter | 86 |
-| Rust benchmarks | 0 |
-| Python | 317 |
-| K private probes | 77 |
+| Rust oracle and generators | 1232 |
+| Rust projections | 268 |
+| Rust adapter | 142 |
+| Rust benchmarks | 107 |
+| Python | 324 |
+| K private probes | 181 |
 | Shell | 24 |

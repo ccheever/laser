@@ -3,7 +3,7 @@ import os,re,shutil,subprocess,runpy
 from pathlib import Path
 from integrate import overlay,baseline,outcomes
 
-GROUPS=("algebra","events","routes","collections")
+GROUPS=("algebra","events","routes","collections","data")
 
 def extern(library):
     return [item for owner in ("ct",*GROUPS)

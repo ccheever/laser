@@ -1,5 +1,3 @@
-use crate::{Shapes, Ty, TypeError};
-use contract_syntax::{Expr, Span};
 use std::fmt::Write;
 
 fn hex(s: &[u8]) -> String {
@@ -9,13 +7,13 @@ fn hex(s: &[u8]) -> String {
     }
     text
 }
-pub(crate) fn record(
+pub(crate) fn record_bytes(
     op: &str,
     p: &[u32],
-    a: &str,
+    a: &[u8],
     b: &str,
     c: &str,
-    d: &str,
+    d: &[u8],
     code: u32,
     output: &[u8],
 ) {
@@ -24,19 +22,27 @@ pub(crate) fn record(
         "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}!",
         op,
         hex(&words),
-        hex(a.as_bytes()),
+        hex(a),
         hex(b.as_bytes()),
         hex(c.as_bytes()),
-        hex(d.as_bytes()),
+        hex(d),
         code,
         hex(output)
     )
 }
 fn json(text: &str, path: &str) {
     let (code, v) = crate::static_data::json_cases::answer(text, path);
-    record("json", &[], text, path, "", "", code, &v)
+    record_bytes("json", &[], text.as_bytes(), path, "", &[], code, &v)
 }
 pub fn run() {
+    if std::env::var_os("CT_APP_ONLY").is_some() {
+        return crate::static_data::decl_cases::applications();
+    }
+    crate::static_data::eval_cases::run();
+    crate::static_data::decl_cases::run();
+    if std::env::var_os("CT_OBSERVE").is_some() {
+        crate::static_data::decl_cases::applications()
+    }
     for text in [
         "\"\\uFFFF\"",
         "\"\\ud800xuDC00\"",

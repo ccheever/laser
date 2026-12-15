@@ -318,6 +318,16 @@ def integrated_bench(joined=False):
         if trace:print(out,end="")
         else:summarize("joined-checker-collections",out,64)
 
+    shutil.copy(root/"data/oracle/bench.rs",work/"data_probe.rs")
+    for trace in (False,True):
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/"data_probe.rs",
+            *dependencies(),"--extern",external("contract_types"),"--extern",f"adapted={lib}",
+            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"data_probe",cwd=rust)
+        for mode in ("checker-json","checker-inline"):
+            out=run("./data_probe",mode)
+            if trace:print(out,end="")
+            else:summarize("joined-"+mode,out,64)
+
 def summarize(name,samples,count=65536):
     from random import Random
     from statistics import median
