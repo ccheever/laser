@@ -11,7 +11,7 @@ from join import sources, prod, paths, abi_source, peer_abi, names as check_name
 from run import LASER, RUST, build, run, rust, verify
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 os.environ["TMPDIR"] = str(OUT)
-compiler = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+compiler = os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or Path("../oracle/compiler-pin").read_text().strip()
 e = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
          laser=compiler, host=platform.platform(),peer_abi=peer_abi)
 src = OUT/"graph.lsrk"
@@ -74,6 +74,11 @@ run("node",HERE/"oracle/wasm.mjs",OUT/"test.wasm",str(len(names)))
 e["rung2"]["wasm_batches"]=len(names)
 from mutations import mutate
 e["rung2"]["mutations"]=mutate(LASER,tests,OUT)
+e["rung2"]["kmutate_archive"] = dict(
+    report="oracle/km.tsv", sha256=hashlib.sha256(Path("oracle/km.tsv").read_bytes()).hexdigest(),
+    seed="./oracle/seed.sh $(cat SOURCES)",
+    follow_up="python3 -B oracle/recheck.py lifetime drain records cache",
+    equivalent="mutation-survivors.tsv")
 from harvest import harvest
 e["rung2"]["fixture_trace"]=harvest()
 from adapter.integrate import integrate
