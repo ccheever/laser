@@ -372,3 +372,33 @@ nine pairs and checksum 9530260944857441600. Median times were 5.79 ms
 for Rust and 7.72 ms for K. Combined peak RSS was 9,984 KiB. The raw
 data in oracle/benchmark-requests.txt and the earlier baseline differ
 materially in absolute times even though the hash function is unchanged.
+
+## Clean checkout audit at aa1a78cb3
+
+[Design] The new group script uses the pin from the compiler environment
+and rustc --version in the Rust workspace. It canonicalizes directories
+with pwd -P, reads manifests with Bash 3-compatible loops and uses the
+Cargo JSON search paths for both harness builds. The Bun location follows
+the reference package's version, with an optional BUN_BIN_DIR. Evidence
+is written in the run directory. The committed copy is updated explicitly.
+The Linux host can exercise the portable commands but cannot certify a
+macOS binary.
+
+[Observed] The first archive from e62335d63 passed 442/442 K cases.
+The later negative run failed with `AssertionError: {95}` and
+`3-arm parity test mutant.lsrk: 1/98 passed`. Removing the row length
+guard still rejected 2^32 at the sum check. A nonzero offset and a
+u64::MAX length now isolate the removed guard in bounds5.lsrk. In the
+preflight the mutant trapped on 18446744073709551616. The normal replay
+also checks the inclusive u32 maximum and rejects changing > to >=.
+Hashing every archive path, regular file and symlink before and after the
+failed run showed no checkout change.
+
+[Design] The projected record walk propagates a number only from a
+single positional field. An extent over a named record and a two-field
+positional record must refuse even when their last leaf is numeric.
+The same extent accepts one positional field. Additional setup cases
+supply truncated plans, starts and restore events independently, verify
+maximum and overflowing slot, codec and resolver words, and check the
+closed Blob maker at 255 and 256. The open driver uses a separate hook
+index. It reserves u32::MAX for a missing hook.

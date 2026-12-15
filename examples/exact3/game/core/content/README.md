@@ -78,6 +78,32 @@ the live prefix. Scratch belongs to the operation, including on failure.
 Discard a detached candidate on failure or trap. The host owns allocation,
 retention and release of its backing buffers. See NOTES.md for the handoff.
 
+## Reading the evidence
+
+The table below maps the interface, including specializations exercised
+only by K tests. The Cargo runtime claim is limited to the entries named
+in `rung3.cargo_bindings` in evidence.json and the behavior those calls
+exercise. `harness_bindings` lists calls by the separate oracle program.
+An unobserved binding receives no Cargo credit. A helper with no test
+execution has only build evidence at rung 1.
+
+* The Cargo source path uses `gc_content_hash` and
+  `gc_content_add_seeded` for add. K tests use the combined wrapper
+  `gc_content_add`. The closed session's source and work accessors,
+  duplicate switch and construction count have direct K tests. The
+  adapter preserves the live Rust roots, flag and construction counter.
+* The game supplies its baked listing and row constants. The standalone
+  projections of those constants and `gc_authoring_authored_bake` are
+  tested in K. Runtime validation uses `gc_authoring_look_bake`.
+  Digest without names calls the K writer with names disabled and then
+  the K digest. The combined K helper also replays the Rust digests.
+* The adapter uses `gc_content_install` for set. It uses
+  `gc_content_part_header`, `gc_content_readers`, `gc_content_reader`
+  and `gc_content_canonical` with typed game callbacks for admission.
+  `gc_look_rows_set` and `gc_look_part_read` are separate K paths
+  with fixed and generated tests. Work is charged in K and the Rust
+  getter reads the stored counts.
+
 ## Interface by source
 
 A description consists of the header and the word arrays below. Text
@@ -155,8 +181,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The six files in join total 1,851 lines of production K. The oracle
-harness is 2,191 lines across its top-level Rust, Python, shell, JavaScript
+The six files in join total 1,853 lines of production K. The oracle
+harness is 2,372 lines across its top-level Rust, Python, shell, JavaScript
 and K test files. The adapter is another 1,108 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.
