@@ -2,3 +2,6 @@ file	line	change	reason
 length.lsrk	25	>= becomes >	Neither case of the letter A starts a supported unit. Leaving it in the decimal also fails. The only special number with that letter is nonfinite and cannot pass svg_number.
 length.lsrk	96	>= becomes >	A two-byte part ending in px has no numeric prefix. Both the empty string and the word px fail the number parser.
 filter.lsrk	47	> becomes >=	Clamping the binary32 value 1 returns exactly its original bits.
+shape.lsrk	31	not left and not right becomes false	With both radii absent both locals stay zero. The next ellipse check requires two positive radii and returns the same empty result.
+shape.lsrk	40	> becomes >=	At equality ry is already the half height. Either sign of zero chooses the same sharp rectangle and never contributes to its coordinates.
+path.lsrk	8	result.segments==0 becomes false	The provider requires a move as the first command and that move emits a segment. With zero segments the command count is zero too. Packing both zero counts returns zero.

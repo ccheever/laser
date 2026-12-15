@@ -43,3 +43,13 @@ integrated overlay matched all 1,605 fixed records, including a
 manually constructed calculation origin and paint orders with
 different separators. All 74 focused tests passed on native
 O3, forced ASan with UBSan, Pilot and Node Wasm.
+
+[observed] The six sweeps tried 231 changes. The first replay
+caught 218. Of the 13 survivors, the new cases caught seven on
+reapplication. See mutation-survivors.tsv for the remaining six.
+Both occurrences of the sharp-corner guard failed individually
+with a positive radius on one axis and zero on the other. The
+75 focused tests including this final probe passed on native
+O3, ASan with UBSan, Pilot and Node Wasm. The separate production
+build without Rust produced a 963,224-byte native archive and
+a 987,516-byte Wasm.

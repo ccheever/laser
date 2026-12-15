@@ -278,3 +278,10 @@ fn test_ks_svg_untouched_tail() -> bool:
 	if ks_svg_filter(s: b"bad()",edit rows: data.as_mut_slice())!=0xffffffff: return false
 	if ks_svg_filter(s: b"url(#\xff)",edit rows: data.as_mut_slice())!=0xffffffff: return false
 	return ks_svg_length(b"1 \x80")==0
+
+@export_abi
+fn test_ks_svg_one_sharp_axis() -> bool:
+	var v: FixedArray[u32,70]=fixed_new()
+	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 3,edit rows: v.as_mut_slice())!=5: return false
+	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 0.0,v: 1.0,flags: 3,edit rows: v.as_mut_slice())!=5: return false
+	return ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 1.0,flags: 3,edit rows: v.as_mut_slice())==10
