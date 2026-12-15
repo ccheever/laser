@@ -66,3 +66,9 @@ solve_closure	requires non-empty config key	requires config key
 solve_closure	module.closure.unacknowledged-privilege	module.closure.privilege
 solve_closure	operation published-value stream view	operation published-value stream panel
 solve_closure	if dst[slice]==3:	if dst[slice]==2:
+export_declaration_json	newline: true, edit dst:	newline: false, edit dst:
+export_declaration_json	androidManifestFragments	androidManifestFragment
+export_declaration_json	invalid $0: 	broken $0: X
+export_declaration_json	requiredConfigKeys	requiredConfigurationKeys
+export_declaration_json	UsageDescription	UsageDescriptions
+export_declaration_json	targetRefusals	targetRefusal

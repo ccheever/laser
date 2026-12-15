@@ -231,3 +231,15 @@ fn schema_errors(v:&str)->Vec<SchemaError> {
 ''' + ''.join(f'        "{v}"=>"{v}",\n' for v in opts.split())+'''        _=>unreachable!()}
     }''')
     cl.write_text(body)
+    body=ex.read_text()
+    body=body[:body.index('pub fn export_declaration_json')]+'''pub fn export_declaration_json(schema:&ModuleSchema)->Result<String,String> {
+    use crate::k::{self,Loan};
+    k::call(|s,dst| {
+        let mut work=vec![0;dst.len()];
+        let mut tape=vec![0;dst.len()];
+        k::ms_export_declaration_json(s,&mut work,&mut tape,dst)
+    }, &schema.ms_bytes())
+}
+
+'''+body[body.index('pub fn type_string'):]
+    ex.write_text(body)

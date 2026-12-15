@@ -26,6 +26,7 @@ fn main() {
     release_cases();
     closure_cases();
     closure_names();
+    declarations();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -491,4 +492,37 @@ fn closure_names() {
     }
     let e=closure::ClosureError{code:"code",subject:"x".into(),message:"bad".into(),fix:"restore".into()};
     vector("closure_error_display",(e.code,&e.subject,&e.message,&e.fix).ms_bytes(),Ok(e.to_string()));
+}
+
+fn declarations() {
+    use BundleContribution::*;
+    let run=|m:&ModuleSchema|vector("export_declaration_json",m.ms_bytes(),export::export_declaration_json(m));
+    let mut a=sample_schema();
+    run(&a);
+    a.operations.reverse();
+    a.providers[0].targets.reverse();
+    run(&a);
+    a.operations[0].slice="missing-slice".into();
+    run(&a);
+    run(&two_slice_schema());
+    run(&sample_maps_schema());
+    let mut m=sample_media_schema();
+    run(&m);
+    let ts=&mut m.providers[0].targets[0];
+    ts.refusal_reason=Some("not in camera".into());
+    ts.predicates.push(SupportPredicate{field:"slice".into(),allowed_values:vec!["audio".into()]});
+    m.slices[0].contributions.extend([
+        AdapterSources{target:Target::Ios,paths:vec!["first".into()]},
+        AdapterSources{target:Target::Ios,paths:vec!["last".into()]},
+        AndroidManifestFragment{path:"manifest".into(),xml:"a".into()},
+        InfoPlist{key:"NSCameraUsageDescription".into(),value:"x".into()},
+        AndroidPermission{name:"CAMERA".into()}]);
+    m.providers[0].contributions=m.slices[0].contributions.clone();
+    m.providers[0].required_config_keys.push("a".into());
+    run(&m);
+    m.operations[0].args[0].ty=TypeRef::Unit;
+    run(&m);
+    m.package_id="invalid".into();
+    m.slices.clear();
+    run(&m);
 }
