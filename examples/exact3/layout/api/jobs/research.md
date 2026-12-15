@@ -65,3 +65,11 @@ The provisional finish policy verifies the exact fragment space and epoch, prese
 ## Joined source
 
 The original group reader used the raw layout unit snapshot. Comparing the production join with the parent identified a difference in the calculation of the high product carry. The parent checks the digest of the original function and reads core/product.lsrk at join time. The group and its mutation harness now use that reader as well. The parent build checked 66,112 Wasm products against JavaScript BigInt. The selected dispatch mutation closure was identical before and after the change.
+
+## Verification at 45c43a0d4
+
+The archived gate and Rust-free build preserved all 49,072 regular files. Both runs produced identical K sources and Wasm modules. The only difference in generated Rust bindings was the command comment naming each build path. The parent compiled the same production source and produced the same joined Wasm module. Execution was on macOS arm64. Linux and allocations above four GiB remain untested.
+
+Both targets approved 974 Lean sites with 825 residual in the focused build and 7,472 with 5,584 residual in the 2,601-declaration join. All 325 focused and ten joined tests passed on optimized native, ASan/UBSan, Pilot and Node Wasm. The two test joins include all 169 production functions in their static call closure.
+
+The original release suites passed 112 layout and 22 columns cases with ignored tests enabled. They reached 63 of 78 exports. Nine paired probes passed on each side and covered the remaining 15 exports. The [run evidence](evidence.json) gives the calls by suite and the four negative runs separately.
