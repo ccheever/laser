@@ -656,3 +656,10 @@ construction. The 10 original ownership traces include 405 loan
 requests. The nine three-arm checks and Wasm replay matched them.
 The standalone overlay refused 38 omissions, including the new
 search and the bounded decode loan. Six targeted edits failed.
+
+[observed] The automatic scratch_search sweep refused 23 of 23
+edits with no timeout. The display replay matched 1,767 bytes
+of trace on Wasm, passed two three-arm tests and detected all
+14 seeded changes after adding a two-byte scalar with an even
+leading byte. The full scalar comparison matched 1,112,064
+names. The updated World bridge refused 39 skipped bindings.

@@ -202,6 +202,15 @@ assert order == dict(cases=35, visits=81020, ticks=244)
 assert '3 passed; 0 failed' in Path('order/rust.log').read_text()
 assert 'Wasm matched the order trace' in Path('order/wasm.log').read_text()
 assert '2/2 passed' in Path('order/control.log').read_text()
+message_trace = Path('diagnostics/message.bin')
+message_size = message_trace.stat().st_size
+assert message_trace.read_bytes() == (root/'oracle/diagnostics/message.bin').read_bytes()
+assert f'Wasm matched {message_size} message trace bytes' in Path('diagnostics/wasm.log').read_text()
+scalar_count = int(re.fullmatch(r'Matched (\d+) Unicode scalars', Path('diagnostics/native.log').read_text().strip())[1])
+assert scalar_count == 0x110000 - 0x800
+message_edits = [line.split()[1] for line in Path('diagnostics/mutations.log').read_text().splitlines()
+                 if line.startswith('rejected ')]
+assert len(set(message_edits)) == len(message_edits) == 14
 order_tests = re.search(r'(\d+)/(\d+) passed', Path('order/tests.log').read_text())
 assert order_tests and order_tests[1] == order_tests[2] == '36'
 order_edits = [line.split()[1] for line in Path('order/mutations.log').read_text().splitlines()
@@ -307,6 +316,7 @@ mutations += [f'column_{name}' for name in column_edits]
 mutations += [f'map_{name}' for name in map_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
+mutations += [f'message_{name}' for name in message_edits]
 mutations += [f'order_{name}' for name in order_edits]
 mutations += [f'load_{name}' for name in load_edits]
 mutations += [f'wire_{name}' for name in wire_edits]
@@ -319,7 +329,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
@@ -332,7 +342,7 @@ assert sum(generated_rows['counts']) >= 1_000_000
 assert generated_rows['committed'] >= generated_rows['transforms'] == generated_rows['counts'][0]
 bypasses = json.loads(Path('bypass/refused.json').read_text())
 assert bypasses and all(v for v in bypasses.values())
-assert 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
+assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
 evidence = {
     'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
     'compiler_pin': Path('compiler-pin').read_text().strip(),
@@ -394,6 +404,8 @@ evidence = {
                                   'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
+              'scratch_diagnostics': {'scalars': scalar_count, 'trace_bytes': message_size,
+                                      'mutations': len(message_edits)},
               'scratch_type_requests': sum(t['events'].get('take', 0) for t in loans.values()),
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
@@ -458,7 +470,7 @@ evidence = {
                            'laser build restore_driver.lsrk --lean --release --target=wasm32 -o restore.wasm',
                            'python3 oracle/mutate.py restore', 'bash oracle/hash/check.sh $out', 'laser test hash_test.lsrk --target=native64',
                            'laser build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm',
-                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
+                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
                            'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
                            './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',

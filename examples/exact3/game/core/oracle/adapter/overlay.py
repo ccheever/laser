@@ -127,6 +127,9 @@ if joined:
     start = s.index('struct Slot {')
     end = s.index('#[cfg(debug_assertions)]\nmod proof {')
     s = s[:start] + (here / 'scratch.rs').read_text() + '\n' + s[end:]
+    start = s.index('            write!(f, "scratch ')
+    end = s.index('\n        }', start)
+    s = s[:start] + (here / 'scratch_text.rs').read_text().rstrip() + s[end:]
     start = s.index('            for _ in 0..ticks {')
     end = s.index('\n        }', start)
     s = s[:start] + (here / 'proof.rs').read_text().rstrip() + s[end:]

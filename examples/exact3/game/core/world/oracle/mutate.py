@@ -285,6 +285,24 @@ if sys.argv[1:] == ['owned']:
         'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
         'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
     }
+if sys.argv[1:] == ['diagnostics']:
+    suite = 'message_tests'
+    edits = {
+        'empty': ('if count!=0:', 'if count==0:'),
+        'label': ('changes the hash at tick', 'changes the hash by tick'),
+        'recovery': ('overwrite it before reading', 'overwrite it before writing'),
+        'decimal': ('n: tick)', 'n: tick+%1)'),
+        'quotes': ('dst[0]=34', 'dst[0]=39'),
+        'order': ('if index+1<count:', 'if index+1<=count:'),
+        'escape': ('return (lo&1)!=0', 'return (lo&1)==0'),
+        'tab': ('if x==9:', 'if x==11:'),
+        'pair': ('192|(x>>6)', '193|(x>>6)'),
+        'triple': ('224|(x>>12)', '225|(x>>12)'),
+        'quad': ('240|(x>>18)', '241|(x>>18)'),
+        'surrogate': ('scalar>=55296', 'scalar>55296'),
+        'range': ('scalar>1114111', 'scalar>1114112'),
+        'room': ('if dst.len<128:', 'if dst.len<127:'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)

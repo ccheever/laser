@@ -567,3 +567,16 @@ It compares admission and recovered hashes with Rust Sim::load.
 This driver knows the exact game, column order, constant pose
 fields and Step formula. It does not expose a general loader
 or compare public diagnostic text.
+
+## Scratch mismatch display
+
+The [message writer](scratch_text.lsrk) formats ScratchMismatch
+in chunks. Lend 128 bytes and start at index zero with scalar
+0xfffffffe. Action 1 requests the first scalar of the indicated
+name. Action 2 requests another. Send 0xffffffff at name end.
+Action 0 completes the message. Action 3 refuses an invalid
+cursor, scalar or short loan. Forward each completed chunk to
+the formatter. The [oracle](oracle/diagnostics/message.rs)
+compares the real debug-build ScratchMismatch for every valid
+Unicode scalar. The high-level replay includes empty names,
+multiple names, control characters and the maximum tick.

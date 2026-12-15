@@ -81,8 +81,10 @@ capabilities, holds the store guard and restores the boxes on unwind.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
-The Rust scratch bridge translates opaque TypeId values into stable
-tokens, retains typed boxes and invokes game callbacks. The three
+K selects scratch slots by [ordered type search](world/scratch_search.lsrk)
+and [formats scratch mismatches](world/scratch_text.lsrk).
+Rust answers TypeId comparisons, retains typed boxes, lends each
+type name as Unicode scalars and invokes game callbacks. The three
 simulation histories and unwind mechanism stay in Rust.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource

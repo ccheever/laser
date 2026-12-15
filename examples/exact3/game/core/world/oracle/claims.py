@@ -32,6 +32,10 @@ if 'gc_scratch_probe' in proof['3'].get('adapter_bypasses_refused', {}):
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' scratch_search.lsrk',
         notes.replace('Runtime slot metadata', 'Ordered type search, runtime slot metadata'))
+if 'scratch_diagnostics' in proof['2']:
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' scratch_text.lsrk vendor/game/data/escape.lsrk',
+        notes.replace('scheduling and comparison', 'scheduling, comparison and mismatch formatting'))
 if proof['2'].get('transform_operations') == 360:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' transform.lsrk',

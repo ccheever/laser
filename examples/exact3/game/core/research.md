@@ -841,3 +841,17 @@ refused 38 single omissions and all six new seeded edits failed.
 writer comparison again matched all 16 saves on both targets.
 The encoder approved 453 of 701 sites and produced 66,665 bytes
 of Wasm. All 12 seeded edits failed.
+
+[observed] The [scratch display driver](world/oracle/diagnostics/message.rs)
+compared K with the unmodified debug-build ScratchMismatch over
+every valid Unicode scalar. All 1,112,064 names matched.
+[The escape boundaries](world/vendor/game/data/escape.lsrk) are
+unchanged game/data at ef2bbc8de. The host supplies Unicode scalars
+and passes complete chunks to the formatter. K selects the names,
+formats the tick and writes the punctuation, escapes and explanation.
+Both three-arm tests passed and Wasm matched the 1,767-byte trace.
+The first two-byte mutation survived the focused replay because
+the initial bit was already set in é. Adding ¢, € and 😀 exposed
+that edit. All 14 changes now fail the comparison. The World
+bridge refused all 39 individual skips. Separately, the automatic
+sweep refused all 23 scratch search mutations.

@@ -33,3 +33,5 @@ dense/twins.lsrk
 dense/readers.lsrk
 dense/checkpoints.lsrk
 dense/digest.lsrk
+vendor/game/data/escape.lsrk
+scratch_text.lsrk
