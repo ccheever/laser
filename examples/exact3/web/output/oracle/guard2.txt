@@ -1,0 +1,142 @@
+Blocking waiting for file lock on package cache
+   Compiling exact-svg-parse v0.1.0 ($SCRATCH/target/web-output/reference/svg-parse)
+   Compiling contract-lower v0.1.0 ($SCRATCH/target/web-output/reference/contract/lower)
+   Compiling ibex-bc v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling exact-kernel-style v0.1.0 ($SCRATCH/target/web-output/reference/kernel/style)
+   Compiling exact-svg-file v0.1.0 ($SCRATCH/target/web-output/reference/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($SCRATCH/target/web-output/reference/plan/kernel-helpers)
+   Compiling ring v0.17.14
+   Compiling exact-diag v0.1.0 ($SCRATCH/target/web-output/reference/diag)
+   Compiling contract v0.1.0 ($SCRATCH/target/web-output/reference/contract/cli)
+   Compiling brotlic-sys v0.2.5
+   Compiling exact-core-link v0.1.0 ($SCRATCH/target/web-output/reference/engine/core-link)
+   Compiling ibex-compile v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling exact-core-engine v0.1.0 ($SCRATCH/target/web-output/reference/engine/core-engine)
+   Compiling exact-js-ibex-compile v0.1.0 ($SCRATCH/target/web-output/reference/js/ibex-compile)
+   Compiling exact-trust v0.1.0 ($SCRATCH/target/web-output/reference/trust)
+   Compiling exact-delivery v0.1.0 ($SCRATCH/target/web-output/reference/delivery)
+   Compiling brotlic v0.8.4
+   Compiling exact-js-ts-build v0.1.0 ($SCRATCH/target/web-output/reference/js/ts-build)
+   Compiling exact-style v0.1.0 ($SCRATCH/target/web-output/reference/engine/style)
+   Compiling exact-session-host v0.1.0 ($SCRATCH/target/web-output/reference/session/host)
+   Compiling exact-op v0.1.0 ($SCRATCH/target/web-output/reference/cli/op)
+   Compiling exact-static-web v0.1.0 ($SCRATCH/target/web-output/reference/web)
+warning: unused import: `IO`
+  --> web/src/agent_manifest.rs:10:41
+   |
+10 |     diagnostic::{refusal, usage, INPUT, IO},
+   |                                         ^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `attribute` is never used
+  --> web/src/window_mode.rs:30:15
+   |
+30 | pub(crate) fn attribute(words: &str) -> String {
+   |               ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib test) generated 2 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 2m 19s
+     Running unittests src/lib.rs ($SCRATCH/target/debug/build/exact-static-web/b72cdf9cf8f0f9e3/out/exact_static_web-b72cdf9cf8f0f9e3)
+
+running 12 tests
+test output::list_maximum_tests::a_baked_reply_names_the_bounded_list_in_its_refusal ... ok
+test agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js ... FAILED
+test output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset ... FAILED
+test output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only ... FAILED
+test output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling ... FAILED
+test output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file ... FAILED
+test output::tests::hello_and_notes_build_without_a_runtime_on_path ... FAILED
+test output::tests::identical_artifacts_share_brotli_measurement ... FAILED
+test output::tests::parallel_measure_matches_sequential ... FAILED
+test output::tests::unmeasured_publication_compresses_nothing ... FAILED
+test output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets ... FAILED
+test sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes ... ok
+
+failures:
+
+---- agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js stdout ----
+
+thread 'agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js' (1026310000) panicked at web/output-k/lib.rs:184:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset stdout ----
+
+thread 'output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset' (1026310056) panicked at web/output-k/lib.rs:184:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only stdout ----
+
+thread 'output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only' (1026310443) panicked at web/output-k/lib.rs:326:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling stdout ----
+
+thread 'output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling' (1026310444) panicked at web/output-k/lib.rs:184:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file stdout ----
+
+thread 'output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file' (1026310310) panicked at web/output-k/lib.rs:184:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::tests::hello_and_notes_build_without_a_runtime_on_path stdout ----
+
+thread 'output::tests::hello_and_notes_build_without_a_runtime_on_path' (1026310679) panicked at web/src/output.rs:332:13:
+
+running 1 test
+test output::tests::hello_and_notes_build_without_a_runtime_on_path ... FAILED
+
+failures:
+
+failures:
+    output::tests::hello_and_notes_build_without_a_runtime_on_path
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 571 filtered out; finished in 0.34s
+
+
+
+thread 'output::tests::hello_and_notes_build_without_a_runtime_on_path' (1026310688) panicked at web/output-k/lib.rs:184:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- output::tests::identical_artifacts_share_brotli_measurement stdout ----
+
+thread 'output::tests::identical_artifacts_share_brotli_measurement' (1026310757) panicked at web/output-k/lib.rs:326:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::tests::parallel_measure_matches_sequential stdout ----
+
+thread 'output::tests::parallel_measure_matches_sequential' (1026310776) panicked at web/output-k/lib.rs:372:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::tests::unmeasured_publication_compresses_nothing stdout ----
+
+thread 'output::tests::unmeasured_publication_compresses_nothing' (1026310777) panicked at web/output-k/lib.rs:326:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets stdout ----
+
+thread 'output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets' (1026310671) panicked at web/output-k/lib.rs:184:74:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js
+    output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset
+    output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file
+    output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only
+    output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling
+    output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets
+    output::tests::hello_and_notes_build_without_a_runtime_on_path
+    output::tests::identical_artifacts_share_brotli_measurement
+    output::tests::parallel_measure_matches_sequential
+    output::tests::unmeasured_publication_compresses_nothing
+
+test result: FAILED. 2 passed; 10 failed; 0 ignored; 0 measured; 560 filtered out; finished in 3.33s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`

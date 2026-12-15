@@ -95,3 +95,58 @@ u64, sorted sets and escaped strings. DeliveryBootstrap decoding still
 uses the upstream typed serde adapter. The remaining platform test
 requirements and stderr are recorded separately. No behavior change to
 shipping Rust is proposed.
+
+## Evidence and remaining comparison
+
+[observed] Private functions in web are inaccessible to a consumer crate.
+The harness links the reference package, takes the private Rust bodies
+from the pin, and supplies only the fields the functions read. For
+publication paths and sidecar selection it takes the original decision
+blocks up to the next effect. The 25 path cases compare the first
+diagnostic including the original spelling. For the 12 order cases it
+supplies host parallelism and compares the original sum, sort and cap
+expressions. These cases say nothing about the encoder. The generator
+also checks the full Unicode data table. Native generated inputs add
+one million local scripts and one million HTML inputs. None of these
+sets is an exhaustive replay of every web test.
+
+[observed] K handles the pinned generated continuation language. Template
+names are immutable at that pin. An unpaired trailing function keyword in
+arbitrary malformed JavaScript can make Rust index a missing token. The K
+bounds guard skips a missing argument. We do not promise panic equivalence
+for malformed non-generated scripts. The 22 omitted helpers must be
+rechecked if mutation.js changes.
+
+[observed] The seeded configuration changes exposed two missing cases.
+One lost a short-buffer refusal after a nonzero offset. The other refused
+the six required strings with empty optional sets. Both are now checked.
+The remaining equivalent change cannot distinguish the length of
+delivery.json from zero because its successful length is always 13.
+The adapter check independently replaces each of 23 successful calls
+with its default scalar. All 23 break their smoke assertions.
+
+[observed] The source lint in the original web suite removes a literal
+Rust style guard. Moving that guard entirely to K made the mutation
+inapplicable and the assertion failed. The adapter now independently
+constructs the escaped style using Rust and checks it against K's
+document. The main run's failure remains in the log. The signed build
+ran the K bootstrap and produced the expected paths before the test's
+IP bind failed. An unchanged Rust control reproduced the development
+provenance mismatch in authored_data byte for byte. The observed and
+expected hash pairs are in oracle/stock-authored-data.txt.
+
+[inferred] Avoid copying the entire immutable script on unchanged
+attachments. Reserve exact output lengths in the integration adapter
+before benchmarking a candidate implementation. The current insertion
+sort and reverse linear scans warrant profiling on larger file sets.
+An indexed revision table with collision checks would retain deterministic
+first occurrence and remove repeated key walks. Neither adoption nor
+a language change is justified by the current measurements.
+
+[observed] The first focused rebuild raced reclamation of a completed
+test executable in scratch. I stopped the reclamation helper, rebuilt
+and found the one-off run had no trace file. After creating the file,
+the original source lint and all 11 focused cases passed together with
+the added guard. The wrapper now creates a missing trace file on open.
+The full integration driver already created the trace before each run.
+See oracle/guard.txt, oracle/guard2.txt and oracle/guard3.txt.

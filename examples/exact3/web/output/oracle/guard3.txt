@@ -1,0 +1,15 @@
+running 12 tests
+test agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js ... ok
+test output::list_maximum_tests::a_baked_reply_names_the_bounded_list_in_its_refusal ... ok
+test output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset ... ok
+test output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file ... ok
+test output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only ... ok
+test output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling ... ok
+test output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets ... ok
+test output::tests::hello_and_notes_build_without_a_runtime_on_path ... ok
+test output::tests::identical_artifacts_share_brotli_measurement ... ok
+test output::tests::parallel_measure_matches_sequential ... ok
+test output::tests::unmeasured_publication_compresses_nothing ... ok
+test sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 560 filtered out; finished in 13.13s

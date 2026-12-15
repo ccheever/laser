@@ -16,7 +16,7 @@ def install(tree,rust,work):
         return m[0]+'''
     if let Some(path)=std::env::var_os("WEB_OUTPUT_TRACE"){
         use std::io::Write;
-        let mut file=std::fs::OpenOptions::new().append(true).open(path).unwrap();
+        let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
         let line=format!("{}\\t'''+m[1]+'''\\n",std::thread::current().name().unwrap_or("-"));
         file.write_all(line.as_bytes()).unwrap();
     }'''

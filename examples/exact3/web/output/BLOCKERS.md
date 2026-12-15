@@ -29,12 +29,16 @@
   Network access and installs are off limits. The upstream tests stay
   unchanged. The adapter also hit an original source lint that seeds
   a change at the Rust style guard. An independent emitted-style assertion
-  now uses the guard alongside the actual K rendering path.
+  now uses the guard alongside the actual K rendering path. The rebuilt
+  lint and 11 focused web tests all pass together.
 
 ## Friction
 
 - For the preload loop of `web/src/output.rs::open_document`, the combined
-  builder originally stopped at `Lean certify gate failed on `output` (310 residual site(s)): web_open_document (function 16) failed Lean cutpoint check`.
+  builder originally stopped at the following diagnostic.
+
+      Lean certify gate failed on `output` (310 residual site(s)): web_open_document (function 16) failed Lean cutpoint check
+
   Moving the counted loop into `web_output_preloads` removed the rejection.
   The source pattern was a loop over the final offsets inside an already
   large writer, with `n=web_output_escape(..., pos: n, edit dst:)` in
