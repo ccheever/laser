@@ -634,3 +634,22 @@ The preceding generated run separately compared node and dynamic paint
 counts of 65,534, 65,535 and 65,536. The first two sizes succeeded and
 the last was refused for both limits. All four changes to the dynamic
 paint counter were detected. See targeted_paint_limit.
+
+## Clockless archive check
+
+The original ignored release test ran on both the visitor build and
+unmodified Rust. Both plans passed the no-wake predicate. Both products
+linked, using identical archive hashes across runs with a shared
+catalogue cache. Both tests then failed at clock_selection.rs:84:5.
+
+    clockless-vector: libexact_apple_images_shown.a: []
+    clockless-image-list: libexact_apple_image_reports.a: []
+    "clockless-vector links a clock-capable or unqualified runner"
+    "clockless-image-list links a clock-capable or unqualified runner"
+
+Xcode llvm-nm exited 1 with “Unknown attribute kind (105)” in Rust
+compiler_builtins. The assertion reads only stdout. The matching Rust
+LLVM tool exited zero and found 35,976 and 36,057 symbols, also without
+a boot_inner match. These results leave runner identity unresolved.
+The release builds target the simulator but launch no device. Neither
+live observation ran. See clock-archive.json for the two failures.

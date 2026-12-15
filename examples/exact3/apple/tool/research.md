@@ -448,3 +448,17 @@ byte-identical after the three additions. The app fixture source is
 copied into the disposable Cargo examples for both the reference and
 adapter checks. These checks do not execute the standalone Swift
 calendar arithmetic, XCTest operations or the simulator text harness.
+
+### Release runner archive inspection
+
+From a fresh AT_WORK run python3 -B oracle/workspace.py and then
+python3 -B oracle/clock_archive.py reference. Use a separate AT_WORK
+with the joined adapter installed for the linked argument. The harness
+requires an unchanged clock_selection.rs and refuses a mismatched
+workspace. Set EXACT_APPLE_CATALOGUE_CACHE to the same scratch directory
+for both runs to reuse catalogue builds. After each run, invoke
+python3 -B oracle/runner_symbols.py with its original AT_WORK. It follows
+the first matching Rust member in each link.map, hashes the archive and
+records stdout and exit status separately for each available reader.
+The Rust LLVM reader is an independent diagnostic. It never substitutes
+for the xcrun command in the original test.

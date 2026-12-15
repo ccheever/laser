@@ -1,0 +1,95 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "scope": "Unchanged, explicitly enabled release-link test. Neither simulator-observation test ran. The linked build predates the origin argument export.",
+  "shared_catalogue_cache": true,
+  "linked": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "archive_sha256": "9e4bbc9300b91b0e3bfbc5e50a7ef98e3a95d01967830e698fe2f9042dac1a0f",
+    "source_sha256": "acf16c2ef8fbf1d4fb70c528370673caae074780fb8558344b88e485856bbfec",
+    "simulator_launched": false,
+    "tests": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test clock_selection -- --test-threads=1 --exact --ignored timer_free_vector_and_image_list_link_clockless_runners",
+      "exit": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 2,
+      "failures": [
+        "test timer_free_vector_and_image_list_link_clockless_runners ... FAILED"
+      ]
+    },
+    "failure_output": "clockless-vector: libexact_apple_images_shown.a: []\nclockless-image-list: libexact_apple_image_reports.a: []\n\nthread 'timer_free_vector_and_image_list_link_clockless_runners' panicked at apple/tool/tests/clock_selection.rs:84:5:\n[\n    \"clockless-vector links a clock-capable or unqualified runner\",\n    \"clockless-image-list links a clock-capable or unqualified runner\",\n]",
+    "mode": "linked"
+  },
+  "reference": {
+    "mode": "reference",
+    "compiler_pin": null,
+    "archive_sha256": null,
+    "source_sha256": "acf16c2ef8fbf1d4fb70c528370673caae074780fb8558344b88e485856bbfec",
+    "simulator_launched": false,
+    "tests": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test clock_selection -- --test-threads=1 --exact --ignored timer_free_vector_and_image_list_link_clockless_runners",
+      "exit": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 2,
+      "failures": [
+        "test timer_free_vector_and_image_list_link_clockless_runners ... FAILED"
+      ]
+    },
+    "failure_output": "clockless-vector: libexact_apple_images_shown.a: []\nclockless-image-list: libexact_apple_image_reports.a: []\n\nthread 'timer_free_vector_and_image_list_link_clockless_runners' panicked at apple/tool/tests/clock_selection.rs:84:5:\n[\n    \"clockless-vector links a clock-capable or unqualified runner\",\n    \"clockless-image-list links a clock-capable or unqualified runner\",\n]"
+  },
+  "identical_link_inputs": {
+    "clockless-vector": {
+      "archive": "libexact_apple_images_shown.a",
+      "sha256": "169f1a50e5793d666a0341eca0b0502bcc64507641d3aad803566843160897cf",
+      "xcode": {
+        "exit": 1,
+        "symbols": 35784,
+        "boot_symbols": 0,
+        "matches": [],
+        "runner_count": 0,
+        "qualifying": [],
+        "diagnostic": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/llvm-nm: error: $AT_WORK/exact3/target/skelios/published/simulator/20dbca1dd13844f4708cc077d7a27716fe6842b58fe58997c9533ac05bfe8f85/rust-vectors/aarch64-apple-ios-sim/release/libexact_apple_images_shown.a(compiler_builtins-a89f8ab0f3ad35f0.compiler_builtins.45e9830ecdf02e17-cgu.000.rcgu.o): Unknown attribute kind (105) (Producer: 'LLVM23.1.5-rust-1.100.1-stable' Reader: 'LLVM APPLE_1_2100.4.1.1_0')"
+      },
+      "rust": {
+        "exit": 0,
+        "symbols": 35976,
+        "boot_symbols": 0,
+        "matches": [],
+        "runner_count": 0,
+        "qualifying": []
+      }
+    },
+    "clockless-image-list": {
+      "archive": "libexact_apple_image_reports.a",
+      "sha256": "6c3b983e41257a01de0126f7c44abb535201a077e087da4cf40d15363250b444",
+      "xcode": {
+        "exit": 1,
+        "symbols": 35865,
+        "boot_symbols": 0,
+        "matches": [],
+        "runner_count": 0,
+        "qualifying": [],
+        "diagnostic": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/llvm-nm: error: $AT_WORK/exact3/target/skelios/published/simulator/20dbca1dd13844f4708cc077d7a27716fe6842b58fe58997c9533ac05bfe8f85/rust/aarch64-apple-ios-sim/release/libexact_apple_image_reports.a(compiler_builtins-a89f8ab0f3ad35f0.compiler_builtins.45e9830ecdf02e17-cgu.000.rcgu.o): Unknown attribute kind (105) (Producer: 'LLVM23.1.5-rust-1.100.1-stable' Reader: 'LLVM APPLE_1_2100.4.1.1_0')"
+      },
+      "rust": {
+        "exit": 0,
+        "symbols": 36057,
+        "boot_symbols": 0,
+        "matches": [],
+        "runner_count": 0,
+        "qualifying": []
+      }
+    }
+  },
+  "conclusion": "The two clock predicates passed before linking. The archives have no matching symbols under either reader. The test fails on both builds and cannot establish the selected runner."
+}
