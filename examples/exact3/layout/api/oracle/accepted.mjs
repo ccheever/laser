@@ -37,11 +37,20 @@ function read(id, result, iterate = false) {
   row.fill(0xdeadbeef)
   assert.equal(laser_la_accepted_read(base, base + 8, base + 24, id,
     +iterate, base + 40, base + 32, base + 48), 0)
-  assert.equal(args[12], result === null ? 0 : 1)
-  if (result !== null) assert.deepEqual([...row], result)
+  if (result === 4) {
+    assert.equal(args[12], 4)
+    assert(row.every(word => word === 0xdeadbeef))
+  } else {
+    assert.equal(args[12], result === null ? 0 : 1)
+    if (result !== null) assert.deepEqual([...row], result)
+  }
   calls++
 }
+args[9] = 0
+read(0n, 4)
+args[9] = 1
 row.set(a)
+change(22, 0n, 4)
 // Each refused loan must leave the entire backing and input untouched.
 for (const [at, result] of [[1, 1], [3, 2], [5, 3], [7, 4], [9, 4], [11, 4]]) {
   const size = args[at]
@@ -58,6 +67,11 @@ assert.equal(reply[0], 0n)
 // A truncated loan on an already published table must be refused
 // before unpublishing anything, including a free-list entry.
 args[5] = args[7] = 0
+read(0n, 4)
+row.set(a)
+args[1] = 81
+change(20, 0n, 4)
+args[1] = meta.length
 change(23, 0n, 4)
 change(20, 0n, 4)
 args[5] = args[7] = 2
