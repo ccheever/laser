@@ -104,7 +104,7 @@ order from zero unless specified by the schema.
 | `refusal` | `rc_refusal` | values / refusal.rs |
 | `BoundId` | `RcBoundId` | spatial / spatial.rs |
 | `Adding` | `RcAdding` | producer / adding.rs |
-| `RetainedDraw` | `RcRetainedDraw` | sync / arrival.rs |
+| `RetainedDraw` | `RcRetainedDraw` | arrival / arrival.rs |
 | `ClipId` | `RcClipId` | records / clip.rs |
 | `MAX_CLIPS` | `RC_MAX_CLIPS` | records / clip.rs |
 | `Fitted` | `RcFitted` | schedule / depth_fit.rs |
@@ -282,11 +282,11 @@ order from zero unless specified by the schema.
 | `Records::alloc_clip` | `rc_records_alloc_clip` | records / clip.rs |
 | `Records::bound` | `rc_records_bound` | spatial / spatial.rs |
 | `Records::bound_part` | `rc_records_bound_part` | spatial / spatial.rs |
-| `Records::cancel_wait` | `rc_records_cancel_wait` | sync / arrival.rs |
+| `Records::cancel_wait` | `rc_records_cancel_wait` | arrival / arrival.rs |
 | `Records::free_clip` | `rc_records_free_clip` | records / clip.rs |
 | `Records::free_payload` | `rc_records_free_payload` | producer / producer/sync.rs |
 | `Records::free_poses` | `rc_records_free_poses` | producer / producer/sync.rs |
-| `Records::inspect_picture_records` | `rc_records_inspect_picture_records` | sync / arrival.rs |
+| `Records::inspect_picture_records` | `rc_records_inspect_picture_records` | arrival / arrival.rs |
 | `Records::payload` | `rc_records_payload` | producer / producer/sync.rs |
 | `Records::payload_at` | `rc_records_payload_at` | producer / producer/sync.rs |
 | `Records::payloads` | `rc_records_payloads` | producer / producer/sync.rs |
@@ -301,7 +301,7 @@ order from zero unless specified by the schema.
 | `Records::update_payload` | `rc_records_update_payload` | producer / producer/sync.rs |
 | `Records::vertices` | `rc_records_vertices` | producer / producer/sync.rs |
 | `Records::view` | `rc_records_view` | producer / producer/sync.rs |
-| `Records::wait_for_ready` | `rc_records_wait_for_ready` | sync / arrival.rs |
+| `Records::wait_for_ready` | `rc_records_wait_for_ready` | arrival / arrival.rs |
 | `Registrar::array` | `rc_registrar_array` | producer / producer/registrar.rs |
 | `Registrar::back_to_front` | `rc_registrar_back_to_front` | producer / producer/registrar.rs |
 | `Registrar::bound` | `rc_registrar_bound` | spatial / spatial.rs |
@@ -313,7 +313,7 @@ order from zero unless specified by the schema.
 | `Registrar::displayed_tick` | `rc_registrar_displayed_tick` | producer / time.rs |
 | `Registrar::frame_buffer` | `rc_registrar_frame_buffer` | device / buffers.rs |
 | `Registrar::geometry` | `rc_registrar_geometry` | producer / producer/registrar.rs |
-| `Registrar::geometry_capacity` | `rc_registrar_geometry_capacity` | sync / arrival.rs |
+| `Registrar::geometry_capacity` | `rc_registrar_geometry_capacity` | arrival / arrival.rs |
 | `Registrar::lit` | `rc_registrar_lit` | producer / producer/registrar.rs |
 | `Registrar::look` | `rc_registrar_look` | producer / producer/registrar.rs |
 | `Registrar::mip_array` | `rc_registrar_mip_array` | producer / producer/registrar.rs |
@@ -323,8 +323,8 @@ order from zero unless specified by the schema.
 | `Registrar::named_look` | `rc_registrar_named_look` | producer / producer/registrar.rs |
 | `Registrar::passes` | `rc_registrar_passes` | producer / producer/registrar.rs |
 | `Registrar::payload` | `rc_registrar_payload` | producer / producer/registrar.rs |
-| `Registrar::payload_record` | `rc_registrar_payload_record` | sync / arrival.rs |
-| `Registrar::pending_pictures` | `rc_registrar_pending_pictures` | sync / arrival.rs |
+| `Registrar::payload_record` | `rc_registrar_payload_record` | arrival / arrival.rs |
+| `Registrar::pending_pictures` | `rc_registrar_pending_pictures` | arrival / arrival.rs |
 | `Registrar::pipeline` | `rc_registrar_pipeline` | producer / producer/registrar.rs |
 | `Registrar::pipeline_for` | `rc_registrar_pipeline_for` | producer / producer/registrar.rs |
 | `Registrar::pixel_view` | `rc_registrar_pixel_view` | producer / producer/registrar.rs |
@@ -347,7 +347,7 @@ order from zero unless specified by the schema.
 | `Renderer::add` | `rc_renderer_add` | sync / renderer.rs |
 | `Renderer::advance` | `rc_renderer_advance` | sync / renderer/sync.rs |
 | `Renderer::advance_around` | `rc_renderer_advance_around` | sync / renderer/sync.rs |
-| `Renderer::asset_ready` | `rc_renderer_asset_ready` | sync / arrival.rs |
+| `Renderer::asset_ready` | `rc_renderer_asset_ready` | arrival / arrival.rs |
 | `Renderer::blended_work` | `rc_renderer_blended_work` | sync / renderer.rs |
 | `Renderer::capabilities` | `rc_renderer_capabilities` | sync / renderer.rs |
 | `Renderer::check_view_pixels` | `rc_renderer_check_view_pixels` | passes / pixel.rs |
@@ -374,8 +374,8 @@ order from zero unless specified by the schema.
 | `Renderer::msaa_visits` | `rc_renderer_msaa_visits` | device / gpu/msaa.rs |
 | `Renderer::new` | `rc_renderer_new` | sync / renderer.rs |
 | `Renderer::pass_target_view` | `rc_renderer_pass_target_view` | passes / phases.rs |
-| `Renderer::pending_buffers` | `rc_renderer_pending_buffers` | sync / arrival.rs |
-| `Renderer::pending_scopes` | `rc_renderer_pending_scopes` | sync / arrival.rs |
+| `Renderer::pending_buffers` | `rc_renderer_pending_buffers` | arrival / arrival.rs |
+| `Renderer::pending_scopes` | `rc_renderer_pending_scopes` | arrival / arrival.rs |
 | `Renderer::pipeline_hints` | `rc_renderer_pipeline_hints` | device / gpu/pipelines.rs |
 | `Renderer::pixel_view` | `rc_renderer_pixel_view` | passes / pixel.rs |
 | `Renderer::pixel_view_comparisons` | `rc_renderer_pixel_view_comparisons` | passes / pixel.rs |
@@ -393,7 +393,7 @@ order from zero unless specified by the schema.
 | `Renderer::retire_view_target` | `rc_renderer_retire_view_target` | frame / frame/report.rs |
 | `Renderer::seed_named_target_lookup` | `rc_renderer_seed_named_target_lookup` | device / gpu/named.rs |
 | `Renderer::seed_sampling_group_lookup` | `rc_renderer_seed_sampling_group_lookup` | device / gpu/named.rs |
-| `Renderer::seed_wait_snapshot` | `rc_renderer_seed_wait_snapshot` | sync / arrival.rs |
+| `Renderer::seed_wait_snapshot` | `rc_renderer_seed_wait_snapshot` | arrival / arrival.rs |
 | `Renderer::selections` | `rc_renderer_selections` | sync / renderer.rs |
 | `Renderer::set_bounds` | `rc_renderer_set_bounds` | spatial / spatial.rs |
 | `Renderer::set_target_format` | `rc_renderer_set_target_format` | sync / renderer.rs |
@@ -414,11 +414,11 @@ order from zero unless specified by the schema.
 | `Renderer::view_epoch` | `rc_renderer_view_epoch` | sync / renderer/world.rs |
 | `Renderer::view_matrix` | `rc_renderer_view_matrix` | passes / phases.rs |
 | `Renderer::wants_frame` | `rc_renderer_wants_frame` | frame / frame/report.rs |
-| `Renderer::write_indices` | `rc_renderer_write_indices` | sync / arrival.rs |
+| `Renderer::write_indices` | `rc_renderer_write_indices` | arrival / arrival.rs |
 | `Renderer::write_layer` | `rc_renderer_write_layer` | assets / layers.rs |
 | `Renderer::write_layer_mip` | `rc_renderer_write_layer_mip` | assets / layers.rs |
-| `Renderer::write_payload` | `rc_renderer_write_payload` | sync / arrival.rs |
-| `Renderer::write_vertices` | `rc_renderer_write_vertices` | sync / arrival.rs |
+| `Renderer::write_payload` | `rc_renderer_write_payload` | arrival / arrival.rs |
+| `Renderer::write_vertices` | `rc_renderer_write_vertices` | arrival / arrival.rs |
 | `Renderer::writing` | `rc_renderer_writing` | assets / layers.rs |
 | `Reported::capacity` | `rc_reported_capacity` | frame / report.rs |
 | `Reported::each` | `rc_reported_each` | frame / report.rs |
