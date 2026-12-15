@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/ledger.rs,560,src,complete,1,names.lsrk io.lsrk map.lsrk live.lsrk escape.lsrk ledger.lsrk forbidden.lsrk render.lsrk files.lsrk,K owns the job and host executes requested std::fs operations
-apple/tool/src/ledger/v0.rs,349,src,complete,1,v0.lsrk io.lsrk names.lsrk,grammar and four roles - mutation sweep pending
-apple/tool/src/ledger_tests.rs,417,test,replayed,1,oracle/replay.lsrk,19 Rust cases captured and replayed - mutation audit pending
+apple/tool/src/ledger.rs,560,src,complete,2,names.lsrk io.lsrk map.lsrk live.lsrk escape.lsrk ledger.lsrk forbidden.lsrk render.lsrk files.lsrk,K owns the job and host executes requested std::fs operations
+apple/tool/src/ledger/v0.rs,349,src,complete,2,v0.lsrk io.lsrk names.lsrk,grammar and four roles
+apple/tool/src/ledger_tests.rs,417,test,replayed,2,oracle/replay.lsrk,19 Rust cases captured and replayed

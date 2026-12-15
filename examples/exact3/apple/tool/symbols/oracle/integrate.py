@@ -40,15 +40,11 @@ def suite(work,root,package,name,opts,tests):
     for i,k in enumerate(["passed","failed","ignored","measured","filtered"]):
         result[k]=sum(int(r[i]) for r in rows)
     if not rows or proc.returncode:
-        result["output"]=log[-2400:].replace(str(work),"$WORK")
+        result["output"]=log[log.rfind("\nfailures:\n\n---- ") if "\nfailures:\n\n---- " in log else -2400:].strip().replace(str(work),"$WORK")
+        result["output"]=re.sub(r"\(\d+\) panicked","panicked",result["output"])
+        if not rows and proc.returncode==0: raise RuntimeError("missing libtest result")
     print(name,result,flush=True)
     return result
-
-if __name__=="__main__":
-    work=Path(os.environ["CARGO_TARGET_DIR"])/"symbols/job"
-    root=workspace(work,Path(os.environ["RUST_TREE"]))
-    result=suite(work,root,"exact-apple-tool","baseline",["--lib"],["--skip","terminating_an_exited_process_is_done_and_a_refused_signal_is_not"])
-    (work/"baseline.json").write_text(json.dumps(result))
 
 def bindings(work):
     src=Path("oracle/adapter")
@@ -73,3 +69,13 @@ def integrated(work,root):
     else:
         tests["dependent"]=suite(work,root,"exact-session-ios","dependent",["--lib"],[])
     return tests
+
+def run_integration(work,tree,identity):
+    root=workspace(work,tree)
+    spec=["--skip","terminating_an_exited_process_is_done_and_a_refused_signal_is_not"]
+    baseline=suite(work,root,"exact-apple-tool","baseline",["--lib"],spec)
+    tests=integrated(work,root)
+    assert (tree/"apple/tool/src/ledger_tests.rs").read_bytes()==(root/"apple/tool/src/ledger_tests.rs").read_bytes()
+    result=dict(identity=identity,baseline=baseline,overlay=tests,claimed=False)
+    Path("integration.json").write_text(json.dumps(result,indent=2)+"\n")
+    return result

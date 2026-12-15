@@ -1,0 +1,69 @@
+@export_abi
+pub fn test_at_symbols_utf8() -> bool:
+	facets fuel
+	if at_ledger_rust_crate(b"__ZN1a\xff")!=0: return false
+	var buf: FixedArray[u8,8]=fixed_new()
+	if at_ledger_render(s: b"\x01\x01\x00\x00\x00\xff",mode: 0,edit dst: buf.as_mut_slice())!=at_symbols_refused: return false
+	if at_ledger_group(s: b"\x01\x00\x00\x00\xff",edit dst: buf.as_mut_slice())!=at_symbols_refused: return false
+	return at_ledger_components(s: b"\xff\xff\xff\xff",edit dst: buf.as_mut_slice())==at_symbols_refused
+
+@export_abi
+pub fn test_at_symbols_inputs() -> bool:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	let t=at_symbols_take(s: b"\x02\x00\x00\x00a",edit cur:)
+	if cur.ok or t.length!=0: return false
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not at_symbols_add(edit rows:,edit keys:,name: b"x",value: 0,replace: false): return false
+	if at_symbols_check_rows(app: b"app",keys: keys.as_slice(),recorded: b"x",rows:,edit buf:): return false
+	return buf.len==0
+
+@export_abi
+pub fn test_at_symbols_short_arena() -> bool:
+	facets fuel
+	var tiny: Arena[u8]=arena_new(1)
+	if at_symbols_lossy(s: b"AB",edit buf: tiny): return false
+	tiny.clear()
+	if at_symbols_normal(path: b"a/b",edit buf: tiny): return false
+	var roots: Arena[AtSymbolsRoot]=arena_new(0)
+	if at_symbols_parse(s: b"NvC1x1f",budget: 16,edit roots:)!=2: return false
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if at_symbols_map(s: b"# Object files:\n[0] x",total: 0,budget: 1,edit rows:,edit keys:,edit error: buf): return false
+	if not at_symbols_add(edit rows:,edit keys:,name: b"a",value: 1,replace: false): return false
+	var short: Arena[u8]=arena_new(5)
+	return not at_symbols_rows(rows:,keys: keys.as_slice(),edit buf: short)
+
+@export_abi
+pub fn test_at_symbols_identity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	buf[0]=165
+	var log: FixedArray[u8,64]=fixed_new()
+	log[0]=7
+	log[16]=8
+	log[48]=64
+	for i in 0..<8:
+		let p=i*8
+		log[p]=log[p]+1
+		if i<4 or i>=6:
+			if at_ledger_product_link_map(s: b"a",log: log.as_slice(),generation: 7,edit dst: buf.as_mut_slice())!=at_symbols_refused: return false
+		log[p]=log[p]-1
+	if buf[0]!=165: return false
+	if at_ledger_product_link_map(s: b"a",log: log.as_slice().take(63),generation: 7,edit dst: buf.as_mut_slice())!=at_symbols_refused: return false
+	return buf[0]==165
+
+@export_abi
+pub fn test_at_symbols_last_byte() -> bool:
+	if at_symbols_after_line(end: 0xffffffff,length: 0xffffffff)!=0xffffffff: return false
+	return at_symbols_after_line(end: 0xfffffffe,length: 0xffffffff)==0xffffffff
+
+@export_abi
+pub fn test_at_symbols_short_report() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(1)
+	if at_symbols_scan(s: b"# Symbols:\nx\t1\t[0] __RC3std",edit buf:): return false
+	return buf.len==1 and buf.at(0)==2

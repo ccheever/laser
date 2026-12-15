@@ -146,9 +146,9 @@ fn at_symbols_fields_of(line: Slice[u8]) -> AtSymbolsFields:
 	if b==line.len: return bad
 	return AtSymbolsFields(size: at_symbols_parse_int(s: line.take(b).tail(a+1),hex: true),rest: b+1)
 
-fn at_symbols_map(s: Slice[u8], total: u64, edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], edit error: Arena[u8]) -> bool:
+fn at_symbols_map(s: Slice[u8], total: u64, budget: u32, edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], edit error: Arena[u8]) -> bool:
 	facets fuel
-	var objects: Arena[AtSymbolsObject]=arena_new(0)
+	var objects: Arena[AtSymbolsObject]=arena_new(budget)
 	var lines=AtSymbolsLines(pos: 0,section: 0)
 	var live: u64=0
 	var group: Arena[u8]=arena_new(0)
@@ -194,7 +194,7 @@ pub fn at_ledger_of_link_map(s: Slice[u8], total: u64, edit dst: Slice[u8]) -> i
 	var keys: Arena[u8]=arena_new(0)
 	var buf: Arena[u8]=arena_new(0)
 	if not at_symbols_lossy(s:,edit buf: text): return at_symbols_refused
-	if not at_symbols_map(s: text.as_slice(),total:,edit rows:,edit keys:,edit error: buf): return at_symbols_refused
+	if not at_symbols_map(s: text.as_slice(),total:,budget: 0,edit rows:,edit keys:,edit error: buf): return at_symbols_refused
 	if buf.len>0: return at_symbols_error(message: buf.as_slice(),edit dst:)
 	if not buf.push(0): return at_symbols_refused
 	if not at_symbols_rows(rows:,keys: keys.as_slice(),edit buf:): return at_symbols_refused

@@ -1,19 +1,88 @@
 {
-  "wasm": {
-    "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "passed": 552
-  },
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "k_sha256": "61e2abf3d14532b3a57926671073d9a70065ad7c036017066ccdb449cfaeb2ec",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "122816b1e206e7da1fedcc1f1015ed3a0a9bab4695333bfe52cd548db607bc79",
+  "invocation": "./check.sh",
+  "base": "006",
   "rung1": {
     "command": "laser build symbols.lsrk --release --lean --static-lib libsymbols.a --emit-abi abi",
-    "approved": 585,
-    "residual": 339
+    "approved": 583,
+    "residual": 342
   },
-  "differential": {
-    "command": "laser test replay.lsrk",
-    "passed": 552
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --lib -p exact-apple-tool",
+      "rustc --test --edition=2021 vectors.rs + pinned Cargo artifacts",
+      "./vectors --test-threads=1",
+      "compare oracle/names.tsv and oracle/vectors.tsv",
+      "rustc -O oracle/debug.rs and compare escape.lsrk",
+      "laser test replay.lsrk",
+      "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node oracle/wasm.js 565",
+      "rustc -O generated.rs + pinned Cargo artifacts + K archive",
+      "./generated",
+      "rustc --test probe.rs + K archive",
+      "./probe --test-threads=1",
+      "laser build fault.lsrk --release --lean --target=wasm32 -o fault.wasm and node oracle/wasm.js"
+    ],
+    "oracle_tests": 24,
+    "original_tests": 19,
+    "vectors": 560,
+    "native_per_arm": 565,
+    "wasm": 565,
+    "wasm_approved": 1189,
+    "wasm_residual": 350,
+    "generated_per_entry": 1000000,
+    "adapter_probe": {
+      "passed": 20,
+      "rejected": [
+        "rust_crate",
+        "group",
+        "of_link_map",
+        "live_symbols",
+        "components",
+        "executable_bytes",
+        "check",
+        "forbidden",
+        "findings",
+        "copied_engine_findings",
+        "named_only",
+        "table",
+        "of_bundle",
+        "product_link_map"
+      ]
+    },
+    "directed_rejected": [
+      "legacy prefix",
+      "argument role",
+      "suffix",
+      "constant",
+      "generated paths",
+      "missing object",
+      "live count",
+      "raw span",
+      "debug quoting",
+      "resource",
+      "swift",
+      "ceiling",
+      "forbidden hash",
+      "sentinel",
+      "unread",
+      "scope",
+      "table",
+      "product path",
+      "resource walk",
+      "completion identity",
+      "publication"
+    ],
+    "automatic": {
+      "command": "./check.sh mutate",
+      "seeded": 136,
+      "refused": 134,
+      "details": "mutations.json"
+    }
   }
 }

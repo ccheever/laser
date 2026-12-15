@@ -1,5 +1,5 @@
 from pathlib import Path
-import json, os, platform, random, re, shutil, subprocess, sys
+import hashlib, json, os, platform, random, re, shutil, subprocess, sys
 
 work = Path(os.environ["TMPDIR"]).resolve()
 tree = Path(os.environ["RUST_TREE"]).resolve()
@@ -15,8 +15,13 @@ def build():
     base = Path("../../../base/refresh.py")
     if base.exists():
         print(run([sys.executable, str(base), "vendor/base"], Path.cwd()))
-    shutil.copyfile("vendor/base/text.lsrk", work/"text.lsrk")
-    shutil.copyfile("vendor/base/radix.lsrk",work/"radix.lsrk")
+    # The lead also runs group checks in a copy lacking the snapshot tree.
+    for name,digest in {"text":"dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+                        "radix":"51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"}.items():
+        f=Path("vendor/base")/(name+".lsrk")
+        if hashlib.sha256(f.read_bytes()).hexdigest()!=digest: raise ValueError("modified base 006 "+name)
+        print(f,"matches snapshot 006")
+        shutil.copyfile(f,work/f.name)
     shutil.copyfile(os.getenv("SYMBOL_TYPES","../types.lsrk"),work/"types.lsrk")
     source = "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     (work/"symbols.lsrk").write_text(source)
@@ -59,10 +64,26 @@ def vectors(flags):
     (work/"actual.tsv").write_text("")
     log=run(["./vectors","--test-threads=1"])
     print(log[-150:])
-    return (work/"actual.tsv").read_text()
+    count=int(re.search(r"(\d+) passed",log).group(1))
+    original=len(re.findall(r"^test tests::.* \.\.\. ok$",log,re.M))
+    assert original==(src/"ledger_tests.rs").read_text().count("#[test]")
+    return (work/"actual.tsv").read_text(),count,original
 
 def main():
+    mode=sys.argv[1:]
+    if mode not in ([],["harvest"],["build"],["bench"],["mutant"],["replay"],["mutate"],["integrate"],["all"]):
+        raise SystemExit("./check.sh [build|bench|replay|mutate|integrate|all]")
     source, lean = build()
+    identity=dict(compiler_pin=os.environ["K_PIN"],exact3_pin=os.environ["EXACT3_PIN"],
+                  k_sha256=hashlib.sha256(source.encode()).hexdigest())
+    if mode==["mutate"]:
+        from automatic import automatic
+        automatic(identity)
+        return
+    if mode==["integrate"]:
+        from integrate import run_integration
+        result=run_integration(work,tree,identity)
+        raise SystemExit(int(any(t["exit"] for t in result["overlay"].values())))
     if sys.argv[1:]==["build"]: return
     if sys.argv[1:]==["bench"]:
         from bench import bench
@@ -71,7 +92,10 @@ def main():
     if sys.argv[1:] not in (["replay"],["mutant"]):
         flags=rust()
         actual = names(flags)
-        rows=vectors(flags)
+        rows,oracle_count,original=vectors(flags)
+        from debug import table
+        run(["rustc","--edition=2021","-O",str(Path("oracle/debug.rs").resolve()),"-o","escape"])
+        assert table(run(["./escape"]))==Path("escape.lsrk").read_text()
         path=Path("oracle/vectors.tsv")
         if sys.argv[1:]==["harvest"]: path.write_text(rows)
         assert path.read_text()==rows
@@ -84,6 +108,7 @@ def main():
     for i,line in enumerate(Path("oracle/vectors.tsv").read_text().splitlines()):
         op,x,y,data,expected=line.split("\t")
         tests.append(f"pub fn test_vector_{i}() -> bool:\n\treturn at_symbols_replay(op: {op},s: {literal(bytes.fromhex(data))},x: {x},y: {y},expected: {literal(bytes.fromhex(expected))})\n")
+    tests.extend(t for t in Path("oracle/private.lsrk").read_text().split("@export_abi\n") if t.strip())
     source+="\n"+Path("oracle/replay.lsrk").read_text()
     (work/"replay.lsrk").write_text(source+"\n"+"\n".join("@export_abi\n"+t for t in tests))
     if sys.argv[1:]==["mutant"]:
@@ -95,10 +120,50 @@ def main():
     assert f"{len(tests)}/{len(tests)} passed" in log and "3-arm parity" in log
     if sys.argv[1:]==["replay"]: return
     wasm=["build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"]
-    print(run([laser,*wasm])[:350])
+    log=run([laser,*wasm])
+    print(log[:350],flush=True)
+    a,b=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     print(run(["node",str(Path("oracle/wasm.js").resolve()),str(len(tests))]))
-    record = dict(wasm=dict(command="laser "+" ".join(wasm),passed=len(tests)),compiler_pin=os.environ["K_PIN"],exact3_pin=os.environ["EXACT3_PIN"],
-                  host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
-                  rung1=lean,differential=dict(command="laser test replay.lsrk",passed=len(tests)))
+    if mode==["harvest"]: return
+    from generate import generated
+    from audit import bypass,seeds
+    count=generated(work,tree,flags,run)
+    probe=bypass(work,flags,run)
+    directed=seeds(work,laser,len(tests),run)
+    record = dict(**identity,host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
+                  compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+                  invocation="./check.sh",base="006",rung1=lean,
+                  rung2=dict(commands=["cargo build --offline --locked --lib -p exact-apple-tool",
+                      "rustc --test --edition=2021 vectors.rs + pinned Cargo artifacts",
+                      "./vectors --test-threads=1","compare oracle/names.tsv and oracle/vectors.tsv",
+                      "rustc -O oracle/debug.rs and compare escape.lsrk","laser test replay.lsrk",
+                      "laser "+" ".join(wasm),"node oracle/wasm.js "+str(len(tests)),
+                      "rustc -O generated.rs + pinned Cargo artifacts + K archive","./generated",
+                      "rustc --test probe.rs + K archive","./probe --test-threads=1",
+                      "laser build fault.lsrk --release --lean --target=wasm32 -o fault.wasm and node oracle/wasm.js"],
+                      oracle_tests=oracle_count,original_tests=original,vectors=len(rows.splitlines())+len(actual.splitlines()),
+                      native_per_arm=len(tests),wasm=len(tests),wasm_approved=a,wasm_residual=b-a,
+                      generated_per_entry=count,generated_entries=["rust_crate","v0","group","product path","of_link_map",
+                      "live_symbols","forbidden","findings","copied_engine_findings","named_only","table","components",
+                      "executable_bytes","check"],adapter_probe=probe,directed_rejected=directed))
+    if mode==["all"]:
+        subprocess.run([sys.executable,"-B","oracle/join.py"],check=True)
+        from automatic import automatic
+        from integrate import run_integration
+        automatic(identity)
+        run_integration(work,tree,identity)
+    for path,key in [("mutations.json","automatic"),("integration.json","rung3")]:
+        if not Path(path).is_file(): continue
+        details=json.loads(Path(path).read_text())
+        if details["identity"]!=identity: raise RuntimeError("stale evidence "+path)
+        if key=="automatic":
+            record["rung2"][key]=dict(command=details["command"],seeded=details["seeded"],refused=details["refused"],details=path)
+        else:
+            record[key]=dict(command="./check.sh integrate",claimed=False,details=path,
+                **{name:{k:v for k,v in row.items() if k!="output"} for name,row in details["overlay"].items()})
+    if Path("joined.json").exists():
+        record["joined_build"]="joined.json"
     Path("evidence.json").write_text(json.dumps(record,indent=2)+"\n")
+    if mode==["all"] and any(row["exit"] for row in details["overlay"].values()): raise SystemExit(1)
+
 if __name__=="__main__": main()

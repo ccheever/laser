@@ -95,7 +95,9 @@ fn at_symbols_charge(name: Slice[u8], start: u32, size: u64, edit rows: Arena[At
 	var idx=at_symbols_none
 	var class: u32=0
 	var failed=false
-	if at_symbols_read(symbol: name,edit roots:):
+	let status=at_symbols_read(symbol: name,edit roots:)
+	if status==2: return false
+	if status==1:
 		// A later defining path outranks earlier arguments in a Y path.
 		class=3
 		for i in 0..<roots.len:
@@ -205,7 +207,7 @@ fn at_symbols_scan(s: Slice[u8], edit buf: Arena[u8]) -> bool:
 			if at_symbols_contains(s: name,word: at_symbols_sentinels.take(r.end).tail(r.split+1)):
 				r.owned+=1
 				reached[i]=r
-		let _=at_symbols_charge(name:,start: span.start+pos,size: fields.size.value,edit rows:,edit unread:)
+		if not at_symbols_charge(name:,start: span.start+pos,size: fields.size.value,edit rows:,edit unread:): return false
 	return at_symbols_report(s:,rows:,reached:,unread:,edit buf:)
 
 @export_abi

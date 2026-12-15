@@ -1,0 +1,14 @@
+{
+  "command": "laser build apple_join.lsrk --release --lean --static-lib libjoin.a",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "groups": [
+    "controls",
+    "diagnostics",
+    "symbols",
+    "selection"
+  ],
+  "sources": 104,
+  "sha256": "c1b4a3537597b961e139c0317ebee9d89656f4c21e8273cfd69303bac0e65df1",
+  "approved": 3457,
+  "residual": 1841
+}

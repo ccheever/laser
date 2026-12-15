@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
 cd "$(dirname "$0")/.."
 export SYMBOL_TYPES="$PWD/../types.lsrk"
 export TMPDIR="$CARGO_TARGET_DIR/symbols/mutations"

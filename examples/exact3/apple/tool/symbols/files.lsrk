@@ -192,7 +192,7 @@ fn at_symbols_bundle(map, bundle, exe, log: Slice[u8], edit job: AtSymbolsIo, ed
 	var keys: Arena[u8]=arena_new(0)
 	var error: Arena[u8]=arena_new(0)
 	if not at_symbols_lossy(s: bytes,edit buf: text): return false
-	if not at_symbols_map(s: text.as_slice(),total: job.result,edit rows:,edit keys:,edit error:): return false
+	if not at_symbols_map(s: text.as_slice(),total: job.result,budget: 0,edit rows:,edit keys:,edit error:): return false
 	if error.len!=0:
 		if not buf.push(1): return false
 		return at_symbols_put(edit buf:,s: error.as_slice())

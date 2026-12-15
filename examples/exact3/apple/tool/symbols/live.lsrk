@@ -69,7 +69,7 @@ pub fn at_ledger_live_symbols(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		let start=p
 		p=at_symbols_find(s:,start:,c: 10)
 		let line=s.take(p).tail(start)
-		if p<s.len: p+=1
+		p=at_symbols_after_line(end: p,length: s.len)
 		if not found:
 			found=at_symbols_eq(a: line,b: b"# Symbols:")
 			continue
@@ -92,3 +92,8 @@ pub fn at_ledger_live_symbols(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if not found: return at_symbols_error(message: b"link map lacks live symbols. Rebuild the device product.",edit dst:)
 	if buf.len==1: return at_symbols_error(message: b"link map has no live symbols. Rebuild the device product.",edit dst:)
 	return at_symbols_publish(buf:,edit dst:)
+
+// A final line can end at u32::MAX with no trailing delimiter.
+fn at_symbols_after_line(end, length: u32) -> u32:
+	if end<length: return end+1
+	return end

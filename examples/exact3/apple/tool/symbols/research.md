@@ -40,3 +40,28 @@ expensive on large bundles. The 552 replays passed in all four executions.
 The first optimized generated comparison agreed for a million inputs per
 operation. The original crate and its overlay need separate Cargo output
 directories: alternating them in parallel lost an exact_svg_parse rlib.
+
+Safety checks and reachability
+
+The first v0 mutant removed the back-reference guard. It exhausted
+memory on a cycle before the sanitizer run could report a useful
+mismatch. I stopped that child by PID and moved the mutation runner to
+Wasm with a 256-page memory limit and a four-second execution timeout.
+A forward reference to a valid later root now kills this fault by value.
+The 63, 64 and 65 edge cases separate the depth boundary. A refused
+arena push now has its own v0 status, distinct from malformed grammar.
+
+The allocation and wire probes exercise a one-byte output arena,
+a bounded parser stack, insufficient object storage, malformed lengths,
+invalid UTF-8, a truncated completion and changed identity fields.
+For every nonempty vector result the test first lends one byte too few,
+checks the exact negative length and the original contents, then retries.
+The two equivalent faults are listed in mutation-survivors.tsv. The sweep
+samples sites and does not constitute exhaustive mutation coverage.
+
+An attempted raw byte filename failed on APFS with os error 92,
+"Illegal byte sequence". The probe compares the rejected read with Rust
+on that volume and uses a valid accented resource. Volumes supporting
+the name exercise actual non-UTF-8 resource display. Input maps cover
+invalid UTF-8 on either host. The Debug escape table comes from the
+pinned toolchain and is regenerated and compared at every scalar.

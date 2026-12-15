@@ -9,4 +9,5 @@ export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEAS
 export CARGO_NET_OFFLINE=true
 export TMPDIR="${SYMBOL_WORK:-$CARGO_TARGET_DIR/symbols/job}"
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == join ]]; then exec python3 -B oracle/join.py; fi
 exec python3 -B oracle/check.py "$@"
