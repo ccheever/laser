@@ -1,8 +1,8 @@
 # Android shell in Laser K
 
-This experimental port has two complete source rows, clock arithmetic
-and view projection. The full crate remains mixed. Rust still owns
-concurrent publication, shared lifetimes and platform entry points.
+K owns the portable queue, publication, window, lifecycle, clock,
+view and Activity policies. This crate remains a mixed build. The
+Android runtime and Linux descriptor worker still need native runs.
 [Coverage](coverage.csv) records each file's evidence. Names in the
 table omit the K prefix `ash_`. Where a callback or object must
 outlive a K call, the adapter retains it and lends K a slot or handle.
@@ -12,21 +12,21 @@ outlive a K call, the adapter retains it and lends K a slot or handle.
 | lib, android, boundary, post | Modules grouped below. lib reexports the carriers and entry points. |
 | LaunchClock, start, wall_at, for_activity, boottime_ns, monotonic_ns | clock, negative, wall, nanos, clock_request. Each Activity owns an independent sampled offset. Host reads the requested clock. |
 | Insets, union, RawViewFacts, derive, ViewFacts | union, extent, derive. Caller lends four rectangles, dimensions and density. K validates and publishes pixels, density, points and safe area together. |
-| INPUT_CAPACITY, Phase, PointerSample, points, strays_farther | points, farther, pointer, move_slot, plan, append, previous and spare. K owns quantization, admission, slot credit and order. Rust holds samples, anchors and the settled input prefix. |
-| KeySample, PadButtonSample, PadAxisSample, Input (Pointer, Key, PadButton, PadAxis, PadRemoved, Cancel, Focus) | press, held, key, pad, pointer, focus. K owns the key table, device masks and focus actions. Rust iterates payloads and stores the persistent FIFO. |
+| INPUT_CAPACITY, Phase, PointerSample, points, strays_farther | points, farther, pointer, move_slot, plan, append, previous and spare. K owns quantization, admission, slot credit and order. The host pins typed samples and lends the anchor coordinates. |
+| KeySample, PadButtonSample, PadAxisSample, Input (Pointer, Key, PadButton, PadAxis, PadRemoved, Cancel, Focus) | press, held, key, pad, pointer, focus. K owns the key table, device masks and focus actions. dispatch, settle, record and cancel govern delivery through pinned payloads. |
 | PadReservations (Default), count, devices, admit, remove | pad with operations for button, axis and removal. Sorted device and mask slots. K books and releases control and device credit. |
-| MAX_POSTS, MAX_POST_BYTES, PostStatus (Accepted, Full, Oversized, Closed), PostInbox (Default, Clone), new, try_push, push, close, set_wake, take_batch, finish_batch, occupied | post. Shared inbox owns queue order, 128 credits including in-flight items, 65536-byte bound, closure and wake requests. Host holds validated Box<str> payloads and calls wakes outside the lock. |
+| MAX_POSTS, MAX_POST_BYTES, PostStatus (Accepted, Full, Oversized, Closed), PostInbox (Default, Clone), new, try_push, push, close, set_wake, take_batch, finish_batch, occupied | post, post_grow, return_stamp and inbox_io. Shared inbox owns queue order, 128 credits including in-flight items, 65536-byte bound, closure and wake requests. Host holds validated Box<str> payloads and calls wakes outside the lock. |
 | MAX_PENDING_HAPTICS, HapticCue, HapticInbox (Default, Clone), new, with_notify, push_batch, drain_into, len, is_empty | haptic. K owns the 32-place FIFO and batch count. Host invokes notification after unlocking. |
 | RecordSink, ShapeLineFn, RasterizeGlyphFn, OsTextCallbacks (shape_line, rasterize_glyph) | Host record, shape and raster requests. Java owns fonts, callbacks and byte arrays. |
-| BoundaryEntry, BOUNDARY_ENTRIES, BOUNDARY_FINGERPRINT, register_surface_activity! | boundary_byte, fingerprint. K owns the ordered four-field table and hash. Host performs JVM attachment, class lookup and registration. |
-| LaunchStatus, ExtentRefusal (Negative, UnsupportedExtent, Projection), InsetRefusal (Negative, Projection), Surface, main, open, created, changed, destroyed, retains_handle, insets | lookup, index, change, retain, insets, publication. K selects token positions, validates fields and interprets publication. Rust holds WindowId slots, extent history, reports, callbacks and staged and live handles. |
-| LIFECYCLE_CAPACITY, Lifecycle (Start, Stop, Pause, Resume, Destroy, WindowFocus, TrimMemory, Thermal), StampedLifecycle | lifecycle, take_lifecycle, delivered, apply, save, thermal_revision. K holds dual stamps, reservations, overflow and loss suppression. Rust owns the applied prefix and deferred handoff. |
-| WINDOW_WAIT_BOUND, WindowId (Eq, Ord, PartialEq, PartialOrd), WaitOutcome (Completed, TimedOut, UnknownWindow) | order, wait, wait_ns. K assigns sequences. Rust supplies pointer identity and completion latches. Host samples deadlines and parks threads for at most one second. |
-| Window, id, opened_at_ns, owner, end_requested, end_requested_at_ns, Drop | entry, end_all, complete. The host frame holds the opaque owner until detach. Release precedes completion. |
-| ShellCrossing (Default), new, with_bound, split | exchange, help, wait_ns. K interprets exchange outcomes. Rust owns snapshots, offers, receipts, counters and helper closures. |
-| MainHandle, open_window, update_facts, surface_destroyed, window_timeouts, lifecycle, input | entry, publish, update, wait, lifecycle, input_effect. K chooses slot transitions and post effects. Rust coordinates writers and delivery. |
-| FrameHandle, register_wake, drain, Drop, Batch (window, facts, lifecycle, lifecycle_overflow, inputs) | work, drain, delivered. K emits a window handoff and acknowledges lifecycle credit. Rust claims prefixes, delivers opaque owners and invokes callbacks. |
-| android::RawJavaVm, NativeWindow, LaunchStatus, Boot (game, files_dir, clock, report, posts, record, haptics, os_text), assets, Product::run, Product::claims_key, register | Host JNI and NDK bindings. One Boot per launch. Product owns application execution and key claims. K handles portable event decisions through event_key, motion, axis and axis_reply. Android registration remains Rust. |
+| BoundaryEntry, BOUNDARY_ENTRIES, BOUNDARY_FINGERPRINT, register_surface_activity! | boundary_byte, route_byte, fingerprint and register. K owns the ordered four-field table and hash. Host performs JVM attachment, class lookup and registration. |
+| LaunchStatus, ExtentRefusal (Negative, UnsupportedExtent, Projection), InsetRefusal (Negative, Projection), Surface, main, open, created, changed, destroyed, retains_handle, insets | launch, created, roles, report, resize, fallback, lookup, index, change, retain, insets, publication. K assigns holders and chooses report, refusal and publication actions. The host pins each WindowId and executes callbacks. |
+| LIFECYCLE_CAPACITY, Lifecycle (Start, Stop, Pause, Resume, Destroy, WindowFocus, TrimMemory, Thermal), StampedLifecycle | lifecycle, take_lifecycle, delivered, apply, save, thermal_revision. K holds dual stamps, reservations, overflow and loss suppression. history, history_slot, deferred and focus_slot allocate and read the two prefixes. |
+| WINDOW_WAIT_BOUND, WindowId (Eq, Ord, PartialEq, PartialOrd), WaitOutcome (Completed, TimedOut, UnknownWindow) | order, wait, wait_ns and latch. K assigns sequences. Rust supplies pointer identity and completion latches. Host samples deadlines and parks threads for at most one second. |
+| Window, id, opened_at_ns, owner, end_requested, end_requested_at_ns, Drop | entry, end_all, handoff, complete and drop. The host frame holds the opaque owner until detach. Release precedes completion. |
+| ShellCrossing (Default), new, with_bound, split | exchange, help, attempt, candidate, offer and wait_ns. K controls retries and receipt publication. Rust executes CAS and pins snapshots and callback results. |
+| MainHandle, open_window, update_facts, surface_destroyed, window_timeouts, lifecycle, input | entry, publish, update, wait, lifecycle, input_effect. K chooses slot transitions and post effects. background and writer_io order callback publication, unlock and wake. |
+| FrameHandle, register_wake, drain, Drop, Batch (window, facts, lifecycle, lifecycle_overflow, inputs) | work, drain, delivered, frame, signal and teardown. K selects the transfer sequence and acknowledges actual credit. The host transfers pins and wakes consumers. |
+| android::RawJavaVm, NativeWindow, LaunchStatus, Boot (game, files_dir, clock, report, posts, record, haptics, os_text), assets, Product::run, Product::claims_key, register | Host JNI and NDK bindings. One Boot per launch. Product owns application execution and key claims. K handles portable event decisions through event_key, motion, axis and axis_reply. K orders class lookup and registration. JVM calls and NDK event acquisition remain platform operations. |
 
 ## Requests and storage
 
@@ -40,12 +40,12 @@ owner. They are experimental and have no public untrusted-input ABI.
 
 | State | Representation |
 | --- | --- |
-| Post and haptics | 136 u64 words and 98 u32 words. Opaque text and wake slots remain host objects. |
-| Pending lifecycle | 270 u64 words and a 265-word transfer buffer. Rust preserves shared applied records. |
+| Post and haptics | 136 u64 words for valid batches and 98 u32 words. A malformed oversize return can request more space before its debug panic. Opaque text and wake slots remain host objects. |
+| Pending lifecycle | 270 u64 words and a 265-word transfer buffer. Two indices address 64 pinned stamps. A separate 193-word loan records deferred focus. |
 | Windows | 34 u64 words and a seven-word transfer. Drop an owner before signaling its completion. |
-| Keys, pad devices and pending moves | 193 i32 words, sorted u64 pairs after two header words, 131 u32 link words. A batch lends at most 32 action codes. |
+| Keys, pad devices and pending moves | 193 i32 words, sorted u64 pairs after two header words, 131 u32 link words. A batch lends at most 32 action codes. Two counters index the 64 settled pins. |
 | Holder tokens | Sorted i64 loan with matching opaque slots. The low bit of lookup indicates presence. |
-| Diagnostics and thermal | Two-word request state for each of the fd and retry protocols. Only simulated completions on this host. |
+| Diagnostics and thermal | Two-word request state for each of the fd and retry protocols. Thermal doubles exercise registration and retry. Linux descriptor replies are simulated here. |
 
 ## Checks
 
@@ -63,8 +63,12 @@ three K builds and Node WebAssembly, checks the sampled fault ledger,
 injects the directed faults and runs both Cargo suites. The scratch
 overlay copies the reference, adds the generated ABI and library,
 replaces selected bodies and compares the test files byte for byte.
-A first-call marker in each generated wrapper records runtime use per
-package in evidence.json. It excludes the build-time table generator.
+After a successful ABI return each binding records its first call
+on that thread. The gate compares the stock and mixed test names,
+rejects a stock-only run as a bypass, and checks the required binding
+list separately from the build-time constant generator. The additional
+Darwin thermal run enables the original mock manager tests and supplies
+Darwin clock reads. It does not certify Linux signal or fd behavior.
 
 * `./check.sh audit` also refreshes the sampled ledger with kmutate on
   each local implementation file. The sample is capped per file.
@@ -74,10 +78,12 @@ package in evidence.json. It excludes the build-time table generator.
 * `./check.sh integrate` runs the mixed suites alone.
 * `./check.sh bench` prints paired raw launch-clock samples.
   [Recorded samples](oracle/bench.csv) are the initial baseline.
+* `./check.sh generated` compares one million cases per input path
+  and runs the debug and release batch misuse checks.
 
-Scaffolding includes 1,006 lines of Rust oracle and benchmark code,
-542 lines of drivers and private K checks, 873 lines of handwritten
-Rust adapters and 283 lines of overlay construction. These counts
+Scaffolding includes 1,479 lines of Rust oracle and benchmark code,
+831 lines of drivers and private K checks, 1,257 lines of handwritten
+Rust adapters and 903 lines of overlay construction. These counts
 exclude vectors, ledgers, generated bindings, copied dependencies and
-the 959 local K implementation lines. The Rust tests stay at the pin.
+the 1,440 local K implementation lines. The Rust tests stay at the pin.
 See [research](research.md) for coverage gaps and observed failures.

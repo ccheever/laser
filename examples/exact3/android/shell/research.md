@@ -5,8 +5,8 @@
 The sign plus the low word distinguishes all differences of two u64
 readings. Rust narrows the final i128 sum modulo 2^64. The oracle includes
 the original recreation fixture, runs both sampling strategies and probes
-the extreme words and a deterministic sequence. Platform reads remain
-untested here. The private request tests check order and conversion.
+the extreme words and a deterministic sequence. The extra Darwin fixture exercises the host read sequence.
+The Linux boot-clock test remains unavailable. The private request tests check order and conversion.
 
 [Raw samples](oracle/bench.csv) cover one million wall_at calls in
 alternating order, with a second Rust pass as noise control. Checksums
@@ -35,7 +35,7 @@ output temporary is 36 bytes. No dynamic allocation is needed.
 
 ## Post and haptic queues
 
-The text ring owns 136 u64 words including the 128 timestamps. Host
+The normal text ring uses 136 u64 words including 128 timestamps. Host
 slots hold validated Box<str> objects, so strings never cross a raw
 UTF-8 boundary. K issues a transfer span and a notification flag.
 The haptic ring uses 98 u32 words. A burst of 42 and wraparound drains
@@ -51,7 +51,7 @@ A separate density check now distinguishes them.
 
 ## Input and lifecycle
 
-Vendored base snapshot 005 roots and license unchanged for the libm
+Vendored base snapshot 006 roots and license unchanged for the libm
 fallback. The harness compiles the original quantization operation twice,
 one with only its platform hypot call changed to libm. It compares the
 rank with the unmodified library and records the platform difference in
@@ -65,8 +65,8 @@ a u32 to usize conversion in spare. The adapter now widens explicitly.
 
 K buffers ordered pending lifecycle edges, dual stamps, refused losses
 and overflow. A snapshot with a write can copy 270 u64 words. This
-differs from Rust's linked pending chain. The applied prefix remains
-Arc-linked so the original tests can inspect identity. Private
+differs from Rust's linked pending chain. The applied prefix uses a 64-slot ring. K controls prefix movement and
+the host retains one Arc pin per record for the original identity tests. Private
 lifecycle cases include the original injected sticky loss bits. The
 focus permutations are checked against the live stock crossing.
 
@@ -76,8 +76,9 @@ The K table stores all four zero-terminated fields of each entry. The
 harness checks each byte and the fingerprint against the public Rust
 constants. The adapter materializes only those original constants at
 build time, using the generated ABI. Runtime handler calls recompute
-the fingerprint. JNI registration, handles, callback effects and Java
-objects remain on the host. The key vectors use the original event
+the fingerprint. K also supplies route tokens, orders attachment,
+lookup and registration, and chooses the JNI result. The host executes
+those requests with the real JVM in the dependent tests. The key vectors use the original event
 double and decode macros. Axis probes check fallback reads and
 disconnected sources. The private request tests cover canceled up,
 single-pointer indexing and publication after completion. They do not
@@ -90,12 +91,13 @@ observations. K recycles one of four slots, arbitrates the first
 request, tracks the staged and pending windows and emits oldest-first
 release descriptors. The driver pins opaque owners and executes each
 drop before signaling completion. Snapshot identity, helper closures,
-atomics and synchronization are Rust. Even a successful mixed run does
-not qualify that shared ownership as a K implementation.
+atomic operations and synchronization primitives remain in Rust. K
+checks the helper receipt, selects optimistic retries, schedules the
+wake and offer, and retires the offer after obtaining its result.
 
 K indexes the latest and farthest move banks directly and rewires
 both directions on replacement or merge. Rust lends the 131 link
-words, keeps sample payloads and the shared settled prefix, and lends
+words, pins sample payloads and settled records by index, and lends
 the separate K batch planner up to 32 actions. The oracle includes the original Moves code
 and checks newest-first order after each operation. A short first
 window build missed the Posted import still used in a closure signature
@@ -108,13 +110,17 @@ decisions. Unregister reports the first failure, doubles delay up to
 1000 ms and stops on success or an already absent registration. The
 diagnostic writer requests socket and pipe probes, duplication,
 revalidation, nonblocking reopen, a single write and cleanup. The
-renderer uses fields and number from base snapshot 005. The Rust
+renderer uses fields and number from base snapshot 006. The Rust
 fixture compiles the original Diagnostic definition and line method
 under test cfg. Eleven messages including signed and unsigned extremes
 match byte for byte. The initial replay used the reserved name out
 (LSR0002). Renaming the buffer to line fixed it. Protocol tests use
-synthetic completions. This Mac cannot run the Linux-only thread,
-registration, signal and pipe fixtures. No platform adapter is claimed.
+synthetic completions. The supplementary macOS build runs all 30 stock
+thermal tests, with their original fake NDK symbols. The normal suite
+keeps its native platform configuration. The supplementary fixture
+uses real Darwin clocks and a local diagnostic sink. It exercises the
+K request paths for both worker and parked frame. No Android device
+or Linux signal and descriptor behavior is inferred from those tests.
 
 The platform mutation at the 500 ms threshold is equivalent for every
 delay, including an injected value exactly at the boundary. Both paths
@@ -142,9 +148,9 @@ caused LSR0105 and cascading LSR1003 diagnostics.
 
 The first build after restricting the boundary macro to Android failed
 with “cannot find macro boundary in this scope” in the unmodified
-handler tests. The macro is needed in test builds too. The host macro
-keeps the registration signatures in Rust. Its public table and hash
-are materialized from K in scratch.
+handler tests. The macro is needed in test builds too. The host macro expands a K-supplied
+ordered set of declaration fields and callback routes. Registration
+failure vectors cover attachment, class lookup and method installation.
 
 ## Evidence and limitations
 
@@ -156,25 +162,30 @@ nine. With an installed JDK, the stock shell binaries passed 186, 26
 and 30. The dependent binaries passed 19, 44, 3, 4 and 10. Zero-test
 binaries are excluded from those totals.
 
-The final corpus has 17 generated groups and 17 private groups.
-Private inputs cover misuse, completion ordering, malformed loans and
-fault injection. It is a sample. Mixed Cargo execution also exercises
-the original test cases, including their work counters and callbacks.
-That does not produce standalone differential vectors for every private
-case or schedule. No test file receives full replay credit.
+The corpus has 22 harvested groups and 32 private groups. The latter
+include malformed loans, callback sequencing, counter saturation and
+the full-capacity boundaries. The generated native comparison uses
+one million inputs each for keyboard, world keys, joystick axes, motion
+and view facts. It compares claim calls, submissions, axis read order,
+phase, device, timestamps, indices and raw output words. Inputs already
+typed as Box<str> do not enter a separate text parser. Rust and K agree
+on repeated takes and oversized tail returns with debug assertions
+enabled and disabled, including the queue state after catching a panic.
 
-The default gate injects 73 directed faults. The sampled ledger covers
-180 kmutate changes across 13 local implementation files, including
-the equivalent thermal comparison. The two sets can overlap. Do not
-add them together as distinct faults. Earlier samples missed invalid
-windows, empty work, loss suppression across a gain, malformed inset
-loans and an invalid new contact. Additional probes distinguish those
-cases. A directed fault also exposed a one-word-short key loan.
-Changing the capacity guard from >= to > survived until a three-word
-loan exercised the exact bound. The final focused run refused all
-five contact and four plan changes. The ledger predates the added
-short-loan assertion. The default gate checks recorded source lines
-and outcomes. The audit mode regenerates the capped samples.
+The gate injects 114 directed changes. A separate ledger covers 740
+kmutate changes in 19 local files. It samples 40 per file except clock,
+which has 20 candidates. The 13 survivors are equivalent and justified
+individually in mutation-survivors.tsv. The two sets overlap. The
+default gate checks the recorded source lines and outcomes. The audit
+mode reruns the samples in copies with the committed corpus.
+
+Additional probes now distinguish device zero, an absent token removed
+before the first entry, replacing the only move, a negative density,
+and a single out-of-range coordinate in any of six positions. A mutant
+that changed the binary search to an inclusive bound failed to terminate.
+An empty loan catches it before the search can spin. The final token
+run refused all 40 with no timeout. All signed token extremes and two
+values sharing a low word survived the round trip on every backend.
 
 [Repeated benchmark](oracle/bench-repeat.csv) used the wider library.
 Checksums still match on nine pairs. One Rust run took 11.53 ms and
@@ -198,20 +209,39 @@ It exercises the holder deadline on this host. The separate internal
 Linux tests for the actual writer, descriptor replacement and SIGPIPE
 remain excluded.
 
-## Final verification
+## Integration limits
 
-The gate recorded 405 Lean approvals, 405 remaining sites and
-397 emitted checks across the implementation and its imports. The 34
-groups passed under native O3, ASan with UBSan, Pilot and WebAssembly.
-All 73 directed faults were refused. Both Cargo suites passed on
-macOS through the mixed overlay. The shell passed 242 tests and
-called 60 distinct generated bindings. The game Android dependent
-passed 80 tests and called 42. Both entered the K view projection
-at runtime. Projection uses the K union and extent helpers internally.
-The clock row stays at rung 2 because Darwin excludes live platform
-reads. No other source row claims full integrated ownership.
+The stock run is also the negative control for the K-call requirement.
+The mixed run must match its test names and supply the expected binding
+traces. A test file only gets replay credit when every case exercised
+the K paths. Cases that deliberately implement a broken alternative in
+the test itself can be meaningful Rust checks without entering K.
 
-The repository gate passed all seven budget categories and 22 cap
-tests, issue format and reference checks. All 35 pinned file lengths
-matched. All 17 Rust test files in the overlay were byte-identical
-to the pin. All three vendored K files matched base snapshot 005.
+During an intermediate run the dependent holder deadline test timed
+out and the seeded early-release test reported “holder returned before
+owner release”. Both passed in isolation with their original deadlines.
+The subsequent combined run through the window changes passed both
+packages. The trace sink now opens once per process, and markers run
+after a successful K call. This reduces I/O on sensitive paths without
+changing timing assertions. No causal claim about the two failures
+follows from the retry.
+
+See [the gate record](evidence.json) for compiler and Rust versions,
+Lean counts, runtime calls and exact commands. The macOS supplemental
+fixture does not change the stock package counts. The Android NDK,
+Linux pipe pinning and signal handling remain outside the host result.
+
+## Pin refresh
+
+The updated compiler resolves calls before pruning and accepts the
+signed i64 token table. The joined program rejects duplicate declarations.
+The byte comparisons use literal needles. Arithmetic uses typed words
+for f32 inputs. The largest arrays also run under Node WebAssembly.
+NaN hypot results compare by class. The adopted base files match
+snapshot 006 byte for byte.
+
+[Clock rerun](oracle/bench-pinned.csv) records nine more paired samples
+on compiler 2f0700f0. One million translations took 0.384–0.389 ms in
+Rust and 0.800–0.823 ms through K. The two carriers are 16 bytes each.
+The paired checksums agreed. This excludes scheduling, JVM work,
+snapshot copying and locking from the timing.
