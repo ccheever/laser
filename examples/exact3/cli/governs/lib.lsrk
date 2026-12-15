@@ -9,6 +9,23 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 	if op==101: return gv_done(edit t:, f:, result: gv_governing(edit p:, edit t:, edit b:, docs: gv_get(t:, b:, n: as_u32(t[14]), key: b"documents"), path: t[f+2], parent: 0))
 	if op==102: return gv_decisions(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
 	if op==103: return gv_answer(edit p:, edit t:, edit b:, f:, stage:, rc:)
+	if op==12: return gv_targets(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==13:
+		let text=t[f+2]
+		var cursor=as_u32(text)
+		let list=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+		while cursor<gv_end(a: text):
+			var token: u64=0
+			let kind=gv_lex(b:, edit cursor:, hi: gv_end(a: text), edit token:)
+			if kind!=0: let wrote18=gv_node(edit p:, edit t:, parent: list, kind: 2, val: as_u64(kind))
+		return gv_done(edit t:, f:, result: list)
+	if op==14:
+		var j=gv_first(t:, n: gv_arg(t:, f:))
+		while j!=0:
+			let path=gv_path_attribute(b:, a: t[j+2])
+			if path!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
+			j=gv_next(t:, n: j)
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
 	if op==11:
 		let a=gv_first(t:, n: gv_arg(t:, f:))
 		return gv_done(edit t:, f:, result: gv_checks(edit p:, edit t:, edit b:, docs: a, copies: gv_next(t:, n: a), path: t[gv_next(t:, n: gv_next(t:, n: a))+2], parent: 0))

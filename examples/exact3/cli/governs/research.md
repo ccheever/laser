@@ -39,3 +39,11 @@ linear lookup. Citation text never accumulates across file completions.
 The vendored unknown-number test passes over K. The Rust projections
 materialize public fields and use static enum strings. K keeps a private
 checkpoint for queries against the same record.
+
+## Discovery
+
+The two discovery unit cases pass against the K lexer and module driver.
+Pending module reads keep explicit continuations for their lexical order.
+The lexer treats non-ASCII non-whitespace bytes as identifier material.
+This overaccepts Unicode punctuation. Automatic target checks currently
+assume regular files and directories.

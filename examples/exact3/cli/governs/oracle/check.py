@@ -90,7 +90,7 @@ def main():
         result=run(laser,"test",test,"--json",reject=True)
         assert json.loads(result)["failed"]==1, result
         e["rung2"]["mutations"].append([old,new])
-    joined="\n".join(Path(x).read_text() for x in ["vendor/diag/"+n+".lsrk" for n in ("text","pool","parse","json","record")]+["cite.lsrk","pool.lsrk","record.lsrk","tree.lsrk","copied.lsrk","answer.lsrk","lib.lsrk"])
+    joined="\n".join(Path(x).read_text() for x in ["vendor/diag/"+n+".lsrk" for n in ("text","pool","parse","json","record")]+["cite.lsrk","pool.lsrk","record.lsrk","tree.lsrk","copied.lsrk","answer.lsrk","discover.lsrk","lib.lsrk"])
     k=s/"all.lsrk"
     k.write_text(joined)
     run(laser,"build",k,"--release","--lean","--emit-abi",s/"abi","--static-lib",s/"liball.a")
