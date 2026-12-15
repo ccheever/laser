@@ -128,3 +128,9 @@ pub fn test_extra_geometry() -> bool:
 	let delta=PcPoint(x: 4.0, y: 0.0, z: 0.0)
 	let hit=pc_sweep(a: a.as_slice(), b: b.as_slice(), delta:, edit work: w)
 	return hit.found and hit.travel==0.5 and hit.point.x==4.0
+
+pub fn test_extra_math() -> bool:
+	var src: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	src[0]=0x00800000
+	return pc_math(op: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())==7

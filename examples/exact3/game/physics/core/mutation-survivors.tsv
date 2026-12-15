@@ -1,0 +1,2 @@
+file	line	was	became	reason
+math.lsrk	13	>	>=	Equal non-NaN operands have identical bits except signed zeros, which both arms normalize. NaNs compare false in both versions.
