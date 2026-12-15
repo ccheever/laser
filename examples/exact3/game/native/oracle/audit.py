@@ -1,0 +1,65 @@
+"""Check inventory integrity, source identity and runtime hit claims."""
+import csv
+import hashlib
+import json
+import os
+import re
+from collections import Counter
+from pathlib import Path
+from replay import joined
+
+root=Path(os.environ['RUST_TREE'])
+rows=list(csv.DictReader(Path('coverage.csv').open()))
+files=Path('modules').read_text().split()
+assert len(rows)==len({row['rust_path'] for row in rows})==69
+assert sum(int(r['rust_lines']) for r in rows)==21873
+for row in rows:
+    path=root/row['rust_path']
+    assert int(row['rust_lines'])==len(path.read_bytes().splitlines()),path
+    for file in row['k_paths'].split():
+        assert Path(file).is_file(), file
+    assert row['kind']!='test' or row['status'] in ('replayed','untouched')
+    assert (row['status']=='untouched')==(row['rung']=='0'),row
+for path in Path('vendor').rglob('*.lsrk'):
+    parent=Path('../..')/path.relative_to('vendor')
+    if path.parent==Path('vendor/base'):parent=parent.parent/'snapshot/006'/parent.name
+    assert path.read_bytes()==parent.read_bytes(),path
+for path in Path('.').rglob('*.lsrk'):
+    assert len(path.read_bytes().splitlines())<=1500,path
+e=json.loads(Path('evidence.json').read_text())
+assert e['rung1']['source']==hashlib.sha256(joined(files).encode()).hexdigest()
+assert e['rung2']['arms']==3
+assert e['rung2']['tests']==sum(len(p.read_text().splitlines()) for p in Path('oracle').glob('*.txt'))+sum(
+    len(re.findall(r'(?m)^pub fn test_',p.read_text())) for p in Path('oracle').glob('*_test.lsrk'))
+assert set(name for name,_,_ in e['rung2']['mutations'])==set(files)
+if any(int(r['rung'])>=3 for r in rows):
+    packages=e['rung3']['packages']
+    assert all(v['exit']==0 and v['passed'] and v['entries'] for v in packages.values())
+    traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
+    assert len(traces)==e['trace_rows']
+    for package,stats in packages.items():
+        seen={entry for row in traces if row['package']==package for entry in row['entered'].split()}
+        assert seen==set(stats['entries']),package
+    hits={row['thread'].split('::')[-1]:row['entered'].split() for row in traces
+          if row['package']=='exact-game-native'}
+    calls=set(packages['exact-game-native']['entries'])
+    for row in rows:
+        if row['status']=='replayed':
+            path=root/row['rust_path']
+            source=path.read_text()
+            cases=re.findall(r'#\[test\]\s*(?:#\[cfg\(debug_assertions\)\]\s*)?fn (\w+)',source)
+            assert cases and len(cases)==source.count('#[test]'),path
+            if path.name=='default_store.rs':
+                # Parent tests spawn the named child with absolute and
+                # invalid roots. Only the child executes the K function.
+                assert 'gn_default_store' in hits['default_store_child']
+            else:
+                assert all(hits.get(name) for name in cases),(path,set(cases)-hits.keys())
+        if row['rung']=='3' and row['kind']!='test':
+            candidates=set()
+            for file in row['k_paths'].split():
+                candidates.update(re.findall(r'pub fn (gn_\w+)\(', Path(file).read_text()))
+            assert calls & candidates,row
+print('Inventory, vendor sources, proof and test counts agree.')
+for key,n in sorted(Counter((row['kind'],row['status'],row['rung']) for row in rows).items()):
+    print(*key,n)

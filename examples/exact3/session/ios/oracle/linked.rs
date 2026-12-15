@@ -6,6 +6,7 @@ fn main(){
     capture_listener();
     pool::capture();
     design::capture();
+    edit::capture();
     replay::capture();
 }
 

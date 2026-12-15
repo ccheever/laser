@@ -27,4 +27,4 @@ def bench():
         pair={side:sample(side) for side in order}
         print(pair,flush=True)
         samples.append(pair)
-    (root/'baseline.json').write_text(json.dumps(dict(workload='Host header',calls=800000,samples=samples),indent=2)+'\n')
+    (work/'baseline.json').write_text(json.dumps(dict(workload='Host header',calls=800000,samples=samples),indent=2)+'\n')

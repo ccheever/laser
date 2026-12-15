@@ -217,15 +217,15 @@ pub fn ct_ltr(text: Slice[u8], start, end: u32, g: Slice[u32], cert: Slice[u64],
 // consumes whole runs in cursor order before considering LTR sub-ranges.
 // Rows: byte start/end, font, rtl, present, clean, sub-cursor, glyph span.
 @export_abi
-pub fn ct_window(text, needle: Slice[u8], rows, clusters: Slice[u32], cursor, font: u32, rtl, sub, same: bool, edit dst: Slice[u32]) -> bool:
+pub fn ct_window(text, needle: Slice[u8], rows, clusters: Slice[u32], cursor, font, size: u32, rtl, sub, same: bool, edit dst: Slice[u32]) -> bool:
 	facets fuel
-	if not same or (rtl and sub) or rows.len%9!=0 or dst.len<6 or needle.len==0: return false
-	let n=rows.len/9
+	if not same or (rtl and sub) or rows.len%10!=0 or dst.len<6 or needle.len==0: return false
+	let n=rows.len/10
 	for step in 0..<n:
 		var i=step
 		if not sub: i=(cursor%n+step)%n
-		let r=rows.tail(i*9)
-		if r[2]!=font or r[4]==0 or r[1]<r[0] or r[1]>text.len: continue
+		let r=rows.tail(i*10)
+		if r[2]!=font or r[9]!=size or r[4]==0 or r[1]<r[0] or r[1]>text.len: continue
 		let s=text.tail(r[0]).take(r[1]-r[0])
 		if not sub:
 			if r[3]!=ct_yes(rtl) or s.len!=needle.len or not s.eq_at(0,needle): continue

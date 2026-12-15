@@ -53,23 +53,24 @@ pub fn body(n: usize, op: Op) -> Vec<u8> {
     d.truncate(len as usize);
     d
 }
-pub(crate) fn reading(v: &[(String, u64)]) -> Vec<u64> {
+pub(crate) fn reading(v: &[(String, u64)], checks:u32) -> Vec<u64> {
     let k: Vec<_> = v
         .iter()
         .map(|(s, _)| cc_phase(s.as_bytes()).unwrap())
         .collect();
     let amounts: Vec<_> = v.iter().map(|(_, n)| *n).collect();
     let mut d = vec![0; 10 + 2 * k.len()];
-    let n = cc_reading(&k, &amounts, &mut d).unwrap();
+    let n = cc_reading_mode(if cfg!(debug_assertions) {checks} else {0}, &k, &amounts, &mut d).unwrap();
+    assert!(n!=u32::MAX-1,"attempt to add with overflow");
     assert_ne!(n, u32::MAX);
     d.truncate(n as usize);
     d
 }
 pub fn total(v: &[(String, u64)]) -> u64 {
-    reading(v)[7]
+    reading(v,2)[7]
 }
 pub fn by_kind(v: &[(String, u64)]) -> serde_json::Value {
-    let d = reading(v);
+    let d = reading(v,1);
     let mut obj=serde_json::Map::new();
     for i in 0..6 {
         let mut key=[0;16];

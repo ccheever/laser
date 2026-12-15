@@ -32,7 +32,7 @@ output with unknown cost. A reported failure has explicit cleanup steps.
 | serve_one_http, serve_one_http_with_timeout | accept, read, head, serve, response | K owns retries, deadlines, validation, one-shot responder request, field order and wire bytes |
 | bind_unix_socket, accept_one_unix_line | unix, line | K orders staging, modes, rename, cleanup and read/reply |
 | close_listener, destroy | session, close | K releases published slots and requests unlink |
-| LocalServerReducer, L1Reducer::initial_state, step | initial, reduce | K owns simulated port, id, listener patch and reply, doubles carry state |
+| LocalServerReducer, L1Reducer::initial_state, step | initial, reduce | K selects simulated port, id, overflow and reply tag. Rust applies Json patches and builds typed effects |
 | callback::MAX_HTTP_REQUEST_BYTES, CONNECTION_DEADLINE, MAX_REDIRECT_URI_BYTES | limits | K read, response and redirect budgets |
 | callback::OAuthCallbackHit (path, code, state, error, params), DuplicateQueryKey, parse_query_params | query, evaluate, capture | K decodes, detects duplicates, compares nonce and selects fields |
 | callback::validate_redirect, validate_callback_path, host_is_loopback | path, authority, callback_text | K checks syntax and byte limits before admission |
@@ -76,7 +76,12 @@ must fit u32. The ABI requires disjoint initialized buffers sized as in
 the adapter. A query needs one byte of temporary storage per input byte,
 three output bytes per input byte and three u32s per possible pair.
 General HTTP uses one byte per input byte and three words per header.
-These functions are internal kernels with caller capacity requirements.
+A request for a workspace above the slice limit returns 2^32 from
+ls_capacity. The adapter checks that result before allocating. The
+infallible Rust APIs have no corresponding size error, so this remains
+a limitation for very large inputs. Malformed row counts, short reads
+and exhausted counters have direct boundary tests. These functions are
+internal kernels with caller capacity requirements.
 
 Build order is the doubles admission predicate, base 006 radix, ASCII,
 text and codec, then local files in lexical order. The full top-level
@@ -89,12 +94,19 @@ No example source was changed or copied.
 
 ## Reproduction
 
-Use the pinned environment with RUST_TREE pointing at the Exact3 reference.
-With no RUST_TREE, the runner uses the disposable rust directory in a
-lane, otherwise EXACT3_BASE. A temporary target is used if none is set. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
-RUSTUP_TOOLCHAIN, EXACT3_PIN and K_PIN. The check uses Python 3, Cargo
-offline and locked, Clang, wasm-ld, Node, kmutate and Unix loopback sockets.
-It writes all build products in the configured scratch directories.
+Use the pinned environment with LASER, LASER_LEAN_CHECK, K_PIN,
+EXACT3_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to the Exact3 reference
+or let the full check use EXACT3_BASE. The runner uses Python 3, Cargo
+offline and locked, Clang, wasm-ld, Node, kmutate and Unix loopback
+sockets. It prints its output directory, CARGO_TARGET_DIR/local-server.
+Without a configured target it creates a temporary one. LASER_CACHE_DIR
+defaults to a subdirectory of the target. Use a dedicated target outside
+the checkout for each reference tree.
+
+The check leaves the checkout unchanged. Current results go to
+evidence.json, cases.tsv and mutations.tsv in the output directory.
+Compare them with the committed evidence.json and oracle/*.tsv.
+Host information, test paths and thread scheduling can differ.
 
 * `./check.sh` builds with Lean, compares Rust answers with the committed
   vectors, runs three-arm parity, Wasm, generated comparisons, both Rust
@@ -102,7 +114,13 @@ It writes all build products in the configured scratch directories.
   The runner checks each vendored base file against the latest published
   snapshot before building. The five negative controls in the scratch
   binding each skip one K entry in a different module. The named Rust
-  tests must fail after that change.
+  tests must fail after that change. The runner also requires a completed
+  binding call for every expected entry across the local tests. It lists
+  unobserved entries in the evidence. The generic header check is called
+  inside K and directly by the generator. The unsupported backend and
+  door refusal text have private checks only.
+  A separate example compares the two reducer overflow panics, nearby
+  successes and host refusal in the reference and the K overlay.
   On a Mac with xcrun, the gate also invokes the normally ignored Swift
   test separately against the same integrated auth-session test binary.
 * `./check.sh build` needs no Rust source. `./check.sh replay` checks the
@@ -114,7 +132,7 @@ It writes all build products in the configured scratch directories.
   program and each affected line. Every survivor needs an explanation.
   The sample is 40 faults each for wake and FFI, up to five elsewhere. Use the default command for a clean audit.
 * `./check.sh bench` measures a fixed mixed Host corpus. The rule is
-  alternating elapsed times per call with process peak RSS. See baseline.json.
+  alternating elapsed times per call with process peak RSS. The output directory receives baseline.json.
 
 The adapter replaces all five modules in a scratch mirror. The original
 inline wake tests are appended verbatim. The other five test files are
@@ -126,17 +144,17 @@ supply the same inputs to the K-backed implementation.
 
 ## Physical source lines
 
-The local implementation has 1,056 K lines. Unchanged vendor files add
-10,275 K lines. Scaffolding is excluded from coverage.
+The local implementation has 1,070 K lines. Unchanged vendor files add
+10,298 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter in oracle/adapter | 1,908 |
-| Rust oracle, generator and benchmark | 1,004 |
-| K comparison and private tests | 528 |
-| Python drivers, including integration | 416 |
+| Rust adapter in oracle/adapter | 1,933 |
+| Rust oracle, generator and benchmark | 1,080 |
+| K comparison and private tests | 573 |
+| Python drivers, including integration | 476 |
 | JavaScript Wasm runner | 11 |
-| check.sh | 18 |
+| check.sh | 12 |
 
 These counts exclude generated bindings, evidence, vectors and the
 unchanged test and dependency sources. Keep shipping Rust.

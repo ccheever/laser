@@ -580,3 +580,56 @@ pub fn test_cp_session_completion_targets() -> bool:
 	msg[3]=0
 	msg[5]=2
 	return cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_site_order() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	for mode in 0..<4:
+		msg[0]=as_u64(mode)
+		msg[1]=0x100000000
+		msg[2]=5
+		msg[3]=3
+		var expected: u64=0x100000000
+		if mode==2: expected=1
+		if cp_session_site(edit msg: msg.as_mut_slice())!=0 or msg[0]!=expected: return false
+		msg[0]=as_u64(mode)
+		msg[1]=0
+		expected=5
+		if mode==2: expected=1
+		if mode==3: expected=3
+		if cp_session_site(edit msg: msg.as_mut_slice())!=0 or msg[0]!=expected: return false
+	msg[0]=4
+	if cp_session_site(edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=2
+	msg[3]=0x100000001
+	return cp_session_site(edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_role_order() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=2
+	if cp_session_role(edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=0: return false
+	msg[2]=1
+	if cp_session_role(edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=1: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_session_role(edit msg: msg.as_mut_slice())!=0 or msg[0]!=3 or msg[1]!=1: return false
+	msg[2]=2
+	return cp_session_role(edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_handler_span() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=1
+	msg[2]=27
+	msg[3]=98
+	if cp_session_handler(events: b"abb", edit msg: msg.as_mut_slice())!=0 or msg[0]!=29: return false
+	msg[0]=2
+	if cp_session_handler(events: b"abb", edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=1
+	msg[2]=0xffffffff
+	if cp_session_handler(events: b"b", edit msg: msg.as_mut_slice())!=0 or msg[0]!=0x100000000: return false
+	msg[0]=1
+	return cp_session_handler(events: b"bb", edit msg: msg.as_mut_slice())==8

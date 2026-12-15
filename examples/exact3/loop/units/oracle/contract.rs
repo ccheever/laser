@@ -1,0 +1,17 @@
+#[test]
+fn lo_contract() {
+    let u = Unit {
+        gate: Some(true),
+        measured_ms: Some(9),
+        ..Unit::default()
+    };
+    assert!(u.gate());
+    assert_eq!(u.hourly_host(), Platform::Macos);
+    assert_eq!(u.price(), 9);
+    assert!(u.hard_over(6000, 0));
+    assert_eq!(file_unit("loop/tables/units/r.toml"), Some("r"));
+    assert!(control("scripts/hourly"));
+    assert!(game_scope::game_path("game/sub"));
+    assert!(blocking_policy::literal("test"));
+    assert!(blocking_policy::lo_prepare("test -f file"));
+}

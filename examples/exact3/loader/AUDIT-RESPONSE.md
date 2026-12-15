@@ -110,3 +110,42 @@ resource names, route fragments, plan reset, malformed UTF-8 and the
 maximum two-byte flags value. The focused archive at e1ca36a5e ran
 290 checks including repeated suites. No vendor dependency was counted
 as loader source.
+
+## Completion of the two launch paths
+
+The adapter previously called Rust Plan::decode and LaunchSet::derive.
+Both calls have been removed from the loader implementation. The plan
+group's K decoder publishes owned bytes and row cells. The loader
+reads those cells in derive.lsrk and walks expression bytecode in
+terms.lsrk. It charges text and nodes, follows both branches, rejects
+ineligible requests, inserts missing headers and discards every row on
+the ninth admission. query.lsrk checks the read-only restriction.
+The carrier converts the K results to LaunchRow fields. The two
+operations that parsed resource IDs and static lists in the projection
+now use the shared K plan lookups. The stock generator still calls the
+original Rust methods to obtain its reference vectors.
+
+The additional seeded comparisons in oracle/plan_inputs.py cover
+one million encoded plans and four million launch inputs including
+documents, expression trees, guard lists and static page lists.
+oracle/boundaries exercises the row, slot, charge and stack limits,
+including short prefix and partial quote cases. A short query initially
+trapped in the focused wasm suite. K now checks the remaining length
+before matching each quote sequence. research.md records the early
+failures, including the first observer run that missed loader_escape_code.
+A new public header diagnostic executes that path.
+
+The plan group still owns its full LaunchSet interface. The loader
+needs only its rows. The local code does not report plan-only visit
+statistics or rejection explanations. No plan row is included in
+loader coverage. The K reader and lookups are native64 only while
+the compiler lacks the wasm32 Arena runtime.
+
+## R13. Shared code
+
+The text and digest files now match base 006. The plan reader uses the
+same text dependency. The check compares the actual files with all
+published snapshots when available and verifies the 006 SHA-256 values
+even in an export containing just the loader. It prints matches and
+records the two hashes. The three active location and route files
+that had fallen behind their providers now match f871cbfb9.

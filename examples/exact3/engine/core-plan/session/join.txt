@@ -3,6 +3,7 @@ state.lsrk
 queues.lsrk
 commands.lsrk
 names.lsrk
+sites.lsrk
 timer_views.lsrk
 journal.lsrk
 frames.lsrk

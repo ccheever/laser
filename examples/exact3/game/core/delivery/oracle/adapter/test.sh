@@ -3,6 +3,7 @@ set -euo pipefail
 out=$1
 d=$(cd "$(dirname "$0")/../.." && pwd -P)
 python3 "$d/oracle/adapter/skip.py" "$out"
+bash "$d/oracle/adapter/directions.sh" "$out"
 export GC_ABI="$out/probed.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 source "$d/oracle/bun.sh"
 bun --version > "$out/bun-version"

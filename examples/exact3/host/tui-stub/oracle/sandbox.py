@@ -15,6 +15,7 @@ def prepare():
     shutil.copytree(root / 'host/tui-stub', crate, dirs_exist_ok=True)
     (crate / "src/lib.rs").touch()
     (crate / 'examples').mkdir(exist_ok=True)
-    shutil.copyfile("oracle/harvest.rs", crate / 'examples/harvest.rs')
+    harvest = Path("oracle/harvest.rs").read_text() + "\n" + Path("surface/oracle/harvest.rs").read_text()
+    (crate / "examples/harvest.rs").write_text(harvest)
 if __name__ == "__main__":
     prepare()

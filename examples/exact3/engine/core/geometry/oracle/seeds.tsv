@@ -116,3 +116,66 @@ binding_flags	prop>=32 and prop<=35	prop>=32 and prop<35
 binding_flags	if prop==15 and (bits&2)!=0	if prop==15
 segment_edges	x>=cols or y>=rows	x>=cols or y>rows
 segment_edges	x>=cols or y>=rows	x>cols or y>=rows
+text_workspace	if c==4294967295: return CORE_INVALID_PLAN	if c==4294967295: return CORE_OUT_OF_BOUNDS
+text_workspace	if state.len!=3: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS
+text_workspace	if grid.len!=4: return false	if grid.len!=4: return true
+intern	if id==0: return pos	if id==0: return CORE_NO_PARENT
+intern	if cmp==0: return pos	if cmp!=0: return pos
+intern	if spans.len>table.len/2	if spans.len>table.len*2
+intern	if table[pos]!=0: return table[pos]-1	if table[pos]!=0: return table[pos]
+empty_plan	if start!=text.len	if false
+empty_plan	if v1.len<20	if v1.len<=20
+empty_plan	if not core_kind_wire(kinds[i])	if false
+empty_plan	dst.len<v1.len or dst.len-v1.len<4	dst.len<v1.len and dst.len-v1.len<4
+zero_space	w<0 or h<0	w<0 and h<0
+zero_space	w<0 or h<0	w<=0 or h<0
+zero_space	w<0 or h<0	w<0 or h<=0
+direct	constants.len%3!=0 or code.len%5!=0	constants.len%3!=0 and code.len%5!=0
+direct	state[2]>stack.len/2 or state[3]>calls.len	state[2]>stack.len/2 and state[3]>calls.len
+direct	not arithmetic and op>=2	not arithmetic and op>2
+direct	if arg>=constants.len/3	if arg>constants.len/3
+direct	if arg>=nodes	if arg>nodes
+direct	if depth==0: return CORE_STACK_UNDERFLOW	if true: return CORE_STACK_UNDERFLOW
+direct	if depth>=calls.len: return CORE_VM_CALLS	if depth>=calls.len: return CORE_STEP_BUDGET_EXCEEDED
+regions	edge>=4 or safe.len!=4	edge>=3 or safe.len!=4
+regions	if select==0: return as_u64(safe[edge])	if select==0: return 0
+regions	if draft[i]==4294967295: return false	if false: return false
+regions	return cols>=2	return cols>2
+loader_edges	if bytes.len<20	if bytes.len<=20
+loader_edges	if words.len<4	if words.len<=4
+loader_edges	if words.len-at<3	if words.len-at<=3
+loader_edges	if version!=1 and version!=2	if false
+loader_edges	if op==3 and arg<count	if op==3 and arg<=count
+loader_edges	(op==2 or op==4) and arg==0	(op==2 or op==4) or arg==0
+loader_edges	if tag!=2 or descriptors-pos<8	if tag!=2 and descriptors-pos<8
+loader_edges	code>bytes.len-start or code%5!=0	code>bytes.len-start and code%5!=0
+descriptor	words.len-at<6	words.len-at<=6
+descriptor	words[at+1]=parent	words[at+1]=0
+descriptor	words[at+2]=as_u32(w.bits)	words[at+2]=as_u32(h.bits)
+descriptor	words[at+3]=as_u32(h.bits)	words[at+3]=as_u32(w.bits)
+descriptor	words[at+4]=pos+s.bytes.offset	words[at+4]=s.bytes.offset
+descriptor	words[at+5]=s.bytes.count	words[at+5]=0
+descriptor	if pos!=bytes.len: return CORE_MALFORMED_RECORD	if false: return CORE_MALFORMED_RECORD
+descriptor	if parent!=4294967295 and not core_kind_child	if false and not core_kind_child
+descriptor	w.bits>2147483647	w.bits>=2147483647
+descriptor	h.bits>2147483647	h.bits>=2147483647
+schema_limit	max_len: limit)): return false	max_len: limit)): return true
+count_buffers	if at>pool.len or size>pool.len-at: return 2	if at>=pool.len or size>pool.len-at: return 2
+count_buffers	if pair.len<2	if pair.len<=0
+count_buffers	if count>18446744073709551615-pair[1]	if count>=18446744073709551615-pair[1]
+count_buffers	if book.len<2	if book.len<=2
+count_buffers	if at>pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS	if at>=pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS
+binding_buffers	if button or button_box: flags+=4	if true: flags+=4
+binding_buffers	let metadata=(kind&64)!=0	let metadata=(kind&64)==0
+binding_buffers	if (bits&1)!=0: flags=flags|8	if (bits&1)==0: flags=flags|8
+binding_buffers	if added==3: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+binding_buffers	if prop>=32 and prop<=35	if prop>=32 or prop<=35
+binding_buffers	if core_viewport_edge(prop): flags=flags|32	if true: flags=flags|32
+bucket_edges	if id>used: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+bucket_edges	if cmp==2: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+bucket_edges	if at>pool.len or n>pool.len-at: return false	if at>=pool.len or n>pool.len-at: return false
+bucket_edges	if pos==CORE_NO_PARENT or table[pos]!=0	if pos==CORE_NO_PARENT and table[pos]!=0
+bucket_edges	if used>=table.len/2	if used>table.len/2
+max_grid	grid[3]>2147483647	grid[3]>=2147483647
+max_grid	grid[0]>2147483647	grid[0]>=2147483647
+max_grid	lines>2147483647	lines>=2147483647
