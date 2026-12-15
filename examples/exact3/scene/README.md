@@ -66,3 +66,14 @@ The check joins K files in the order in oracle/check.sh under scratch,
 tests the joined program, verifies both targets with Lean and runs the
 Rust and Node drivers. oracle/main.rs links generated bindings to the
 unmodified release rlib. oracle/mutate.py only edits scratch copies.
+
+## Pixel slots
+
+The grid consumes validated snapshot slots. Slot 0 is the virtual root,
+and children and roots use last-child and previous-sibling links. The
+first slot of the grid holds scale, 0, 0 and later slots hold presence,
+x, y. K alone mutates that state. The caller supplies three f64 words
+per slot, stack space for max(slot count, dirty count) u32 values and
+one changed cell per non-root slot. A short loan returns u32::MAX
+before writes. Keep slots stable until removal. A snapshot integration
+must map arbitrary node IDs to these slots. The oracle uses identity slots.

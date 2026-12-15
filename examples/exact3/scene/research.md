@@ -39,3 +39,15 @@ matched cases, four joined tests, nine rejected mutations, Lean
 100/122 on both targets. The 22 residuals retain dynamic checks.
 Differential testing takes valid Rust str inputs, so invalid UTF-8 has
 a direct K test. No evidence yet on integrated event delivery.
+
+## Pixel placement
+
+The three pixel tests include the 96-node absolute edge comparison across
+three scales and four offsets. Rust matched changed order on 400 steps
+and all 13200 frame projections. A first combined loop produced
+`scene.scene_update (function 24), declared on K line 322: Lean cutpoint check failed. Function not proved.`
+Splitting rebuild, seed collection and invalidation preserved the tests
+and recovered Lean replay (238/364 approved, 126 checked). K walks
+reverse sibling links so dirty ancestors and descendants may overlap
+without duplicating a changed row. Capacity stays with K's caller. The
+slot representation still needs integration with arbitrary snapshot IDs.

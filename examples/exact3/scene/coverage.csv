@@ -16,8 +16,8 @@ scene/src/entry_index.rs,317,untouched,,,Rust only
 scene/src/headers.rs,15,untouched,,,Rust only
 scene/src/images.rs,86,untouched,,,Rust only
 scene/src/lib.rs,164,untouched,,,Rust only
-scene/src/pixel_grid.rs,131,untouched,,,Rust only
-scene/src/pixel_grid_tests.rs,112,untouched,,,Rust only
+scene/src/pixel_grid.rs,131,partial,pixel_grid.lsrk,oracle/grid.rs,Grid math invalidation and restoration in K. Rust retains sparse snapshot slot ownership
+scene/src/pixel_grid_tests.rs,112,complete,pixel_grid_tests.lsrk,laser test,All three cases on K slot trees
 scene/src/presented_stack.rs,133,untouched,,,Rust only
 scene/src/producer.rs,411,untouched,,,Rust only
 scene/src/read.rs,781,untouched,,,Rust only
