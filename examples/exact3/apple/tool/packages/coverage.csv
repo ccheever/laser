@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/native_views.rs,326,src,partial,1,hooks.lsrk directory.lsrk local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
-apple/tool/src/build/native_views/calls.rs,269,src,partial,1,hooks.lsrk calls.lsrk layout.lsrk registry.lsrk schema.lsrk,Typed bindings and pump. Rust holds Operation rows between calls
-apple/tool/src/build/native_views/frameworks.rs,296,src,partial,1,frameworks.lsrk,Version and name checks and signing arguments. Rust inspects images and stages files
-apple/tool/src/build/native_views/local.rs,1017,src,partial,1,local.lsrk provider.lsrk compile.lsrk,Provider and registration and compiler generation. Rust holds plan checks and host state
-apple/tool/src/build/native_views/registration_tests.rs,239,test,replayed,1,local.lsrk registry.lsrk reuse.lsrk,All three linked in previous build. Rechecking registration changes
-apple/tool/src/build/native_views/reuse.rs,239,src,partial,1,reuse.lsrk,Cache probes and argument rewriting and SDK import paths. Rust copies interfaces and runs drivers
-apple/tool/src/build/native_views/routes.rs,124,src,partial,1,routes.lsrk writer.lsrk,Ordered admitted routes and callbacks. Rust owns input maps
-apple/tool/src/build/native_views/sdk.rs,229,src,partial,1,directory.lsrk sdk.lsrk,Directory job and ordered stores and link argv and manifest. Rust drives SwiftPM and resource copies
-apple/tool/src/build/native_views/views.rs,139,src,partial,1,views.lsrk layout.lsrk schema.lsrk,View declarations and conversion on typed schema loans
+apple/tool/src/build/native_views.rs,326,src,partial,2,hooks.lsrk directory.lsrk local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
+apple/tool/src/build/native_views/calls.rs,269,src,partial,2,hooks.lsrk calls.lsrk layout.lsrk registry.lsrk schema.lsrk,Typed bindings and pump. Rust holds Operation rows between calls
+apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,frameworks.lsrk,Version and name checks and signing arguments. Rust inspects images and stages files
+apple/tool/src/build/native_views/local.rs,1017,src,partial,2,local.lsrk provider.lsrk compile.lsrk,Provider and registration and compiler generation. Rust holds plan checks and host state
+apple/tool/src/build/native_views/registration_tests.rs,239,test,replayed,2,local.lsrk registry.lsrk reuse.lsrk,All three passed through the K archive including relink and clipboard
+apple/tool/src/build/native_views/reuse.rs,239,src,partial,2,reuse.lsrk,Cache probes and argument rewriting and SDK import paths. Rust copies interfaces and runs drivers
+apple/tool/src/build/native_views/routes.rs,124,src,complete,2,routes.lsrk writer.lsrk,K owns all emitters. Ordered route and callback loans from the caller
+apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,directory.lsrk sdk.lsrk,Directory job and ordered stores and link argv and manifest. Rust drives SwiftPM and resource copies
+apple/tool/src/build/native_views/views.rs,139,src,complete,2,views.lsrk layout.lsrk schema.lsrk,View declarations and conversion on typed schema loans
 apple/tool/tests/native_input_links.rs,124,test,untouched,0,,Symbol fixture runs in Rust. Device products pending
 apple/tool/tests/native_views.rs,726,test,partial,1,directory.lsrk,Two active linked cases. Nine owned simulator cases pending
-apple/tool/tests/native_views/fixture.rs,364,test,partial,1,provider.lsrk views.lsrk calls.lsrk,create supplies typed schema inputs. Document and cold route pending
+apple/tool/tests/native_views/fixture.rs,364,test,partial,2,provider.lsrk views.lsrk calls.lsrk,create supplies typed schema inputs. Document and cold route pending

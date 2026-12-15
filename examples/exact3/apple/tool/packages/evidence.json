@@ -31,8 +31,100 @@
       0
     ],
     [
-      "node ./oracle/wasm.js packages.wasm 14",
+      "node ./oracle/wasm.js packages.wasm 240",
       0
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
     ],
     [
       "laser test bad.lsrk",
@@ -43,15 +135,48 @@
       1
     ]
   ],
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "source_sha256": "a8c1fc5a6c54f4f691e63c17836c4cd7924e96e46f7698d8c0287eef1504e6bf",
+  "vectors_sha256": "d17bb59a92bf931bad583b3583628d67c34d03ffb10437934ce208cbc62f47e8",
   "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 17,
-    "residual": 6
+    "approved": 1175,
+    "residual": 723
+  },
+  "oracle": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views::probe::harvest_packages",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "vectors": {
+    "adapter": 5,
+    "attach": 12,
+    "compile": 18,
+    "directory": 12,
+    "flags": 16,
+    "fragment": 5,
+    "graph": 12,
+    "has_local": 2,
+    "host": 7,
+    "manifest": 10,
+    "pump": 8,
+    "registry": 6,
+    "resolve": 6,
+    "route_source": 64,
+    "sdk_directory": 6,
+    "select": 8,
+    "sign": 8,
+    "url_schemes": 8,
+    "version": 17,
+    "views": 4
   },
   "replay": {
     "ok": true,
-    "passed": 14,
+    "passed": 240,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -61,15 +186,75 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2199.109
+    "elapsed_ms": 9349.073
   },
   "wasm": {
-    "approved": 144,
-    "residual": 6,
-    "passed": 14
+    "approved": 3044,
+    "residual": 738,
+    "passed": 240
   },
   "refused": [
     "fragment",
-    "pump"
+    "pump",
+    "routes",
+    "registry",
+    "schemes",
+    "views",
+    "adapter",
+    "layout",
+    "selection",
+    "prefix",
+    "reuse",
+    "import",
+    "host",
+    "attach",
+    "graph",
+    "manifest",
+    "provider",
+    "swift",
+    "version",
+    "signing",
+    "directory",
+    "ordering",
+    "loans",
+    "capacity",
+    "staging"
+  ],
+  "integration": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --test-threads=1",
+      "exit": 0,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 5
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --ignored --test-threads=1",
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test native_views",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 9
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test native_input_links",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77
+    }
   ]
 }
