@@ -1,0 +1,194 @@
+// Local edits append all crossed keys, in visit order, to caller storage.
+// Reserve the maximum number of crossings before the first write.
+fn la_tree_room(m, crossed: Slice[u64], local: bool) -> bool:
+	return not local or m[11]+m[1]*%2<=as_u64(crossed.len)
+
+fn la_tree_complete(edit m: Slice[u64], edit h: Slice[u64], walk: LaAncestorUndo, edit crossed: Slice[u64], local: bool) -> bool:
+	facets fuel
+	var w=walk
+	var left: u32=0xffffffff
+	return la_ancestor_undo_advance(edit m:, edit h:, edit w:, edit left:, edit crossed:, local:)
+
+fn la_tree_computed(overflow: LaIndexPair) -> LaIndexPair:
+	var pair=overflow
+	if pair.first==0 and la_forward_scrollable(pair.second): pair.first=4
+	if pair.second==0 and la_forward_scrollable(pair.first): pair.second=4
+	return pair
+
+fn la_tree_set_local(edit m: Slice[u64], h: Slice[u64], r: u32, s: LaBoxStyle, t: LaTextStyle) -> LaTreeProof:
+	facets fuel
+	let p=la_tree_own(m:, h:, r:, s:, t:)
+	let reason=la_tree_admission(s:, t:, class: as_u32(m[r+10]), h:)
+	m[r+16]=m[r+16]-la_tree_bit(m[r+15]!=0)+la_tree_bit(reason!=0)
+	m[r+15]=as_u64(reason)
+	m[r+27]=as_u64(s.display)
+	m[r+28]=as_u64(s.host.position)
+	m[r+29]=as_u64(s.flex_item_keywords.bits)
+	m[r+40]=as_u64(p.hints.node_flags)
+	m[r+52]=as_u64(la_tree_admission(s: la_tree_anonymous(s), t:, class: 0, h:))
+	let _=la_tree_store_proof(edit m:, at: r+41, p:)
+	return p
+
+fn la_tree_none() -> LaOptionalNode:
+	return LaOptionalNode(present: false, node: LaNodeKey(index: 0, generation: 0))
+
+fn la_tree_slot_count(m: Slice[u64]) -> u32:
+	return as_u32(m[1])
+
+fn la_tree_will_grow_slots(m: Slice[u64]) -> bool:
+	return m[2]==0
+
+// A share owns one reference. Insert and set borrow the share and
+// acquire their own reference on success. Its dependencies are frozen.
+fn la_tree_share_style(edit m: Slice[u64], edit h: Slice[u64], style: LaBoxStyle) -> u32:
+	facets fuel
+	var s=style
+	s.overflow=la_tree_computed(style.overflow)
+	if s.columns.present and la_box_style_column_style(s:, h:).count>65535: return 0
+	let id=la_tree_alloc(edit h:, words: LA_TREE_BOX_STYLE_WORDS+8)
+	if id==0: return 0
+	let d=la_box_style_dependencies(s:, h:, table: la_layout_tree_calc_table(m))
+	let _=la_tree_write_box_style(edit m: h, at: id, v: s)
+	let _=la_tree_write_subtree_deps(edit m: h, at: id+LA_TREE_BOX_STYLE_WORDS, v: d)
+	m[16]=m[16]+%1
+	return id
+
+fn la_simple_tree_insert(edit m: Slice[u64], edit h: Slice[u64], parent: LaOptionalNode, style: LaBoxStyle, edit crossed: Slice[u64], local: bool) -> LaOptionalNode:
+	facets fuel
+	let id=la_tree_share_style(edit m:, edit h:, style:)
+	if id==0: return la_tree_none()
+	let result=la_simple_tree_insert_shared(edit m:, edit h:, parent:, id:, edit crossed:, local:)
+	let _=la_tree_drop(edit h:, id:)
+	return result
+
+fn la_simple_tree_insert_shared(edit m: Slice[u64], edit h: Slice[u64], parent: LaOptionalNode, id: u32, edit crossed: Slice[u64], local: bool) -> LaOptionalNode:
+	facets fuel
+	if not la_tree_room(m:, crossed:, local:): return la_tree_none()
+	if parent.present and not la_tree_writable(m:, key: parent.node): return la_tree_none()
+	if m[2]==0 and m[1]>=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW): return la_tree_none()
+	if id==0: return la_tree_none()
+	let s=la_tree_read_box_style(m: h, at: id)
+	var p: u32=0
+	if parent.present:
+		p=parent.node.index+1
+		if not la_tree_reserve_child(edit m:, edit h:, r: la_tree_row(p-1)):
+			return la_tree_none()
+	let _=la_tree_hold(edit h:, id:)
+	var i=as_u32(m[1])
+	var generation: u64=0
+	if m[2]==0:
+		m[1]=m[1]+1
+	else:
+		i=as_u32(m[2])-1
+		generation=m[la_tree_row(i)]
+		m[2]=m[la_tree_row(i)+2]
+	let r=la_tree_row(i)
+	for j in 0..<LA_TREE_ROW:
+		m[r+j]=0
+	m[r]=generation
+	m[r+1]=1
+	m[r+2]=as_u64(p)
+	m[r+3]=m[0]
+	m[r+4]=m[0]
+	m[r+5]=as_u64(id)
+	let proof=la_tree_set_local(edit m:, h:, r:, s:, t: la_tree_init_text_style())
+	let _=la_tree_store_proof(edit m:, at: r+30, p: proof)
+	let key=la_tree_key(m:, i:)
+	if p!=0:
+		let pr=la_tree_row(p-1)
+		let pos=as_u32(m[pr+18])
+		let refused=m[r+16]!=0
+		let b=la_tree_insert_at(edit m:, edit h:, r: pr, i: pos, key:, refused:)
+		let w=la_tree_child_walk(m:, r:, parent: p, b:, attach: true)
+		let _=la_tree_complete(edit m:, edit h:, walk: w, edit crossed:, local:)
+		let _=la_tree_touch(edit m:, parent: p, local:)
+	m[3]=m[3]+%1
+	return LaOptionalNode(present: true, node: key)
+
+fn la_tree_detach(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, edit crossed: Slice[u64], local: bool) -> void:
+	facets fuel
+	let r=la_tree_row(key.index)
+	let p=as_u32(m[r+2])
+	if p==0: return
+	let b=la_tree_detach_at(edit m:, edit h:, r: la_tree_row(p-1), key:)
+	let walk=la_tree_child_walk(m:, r:, parent: p, b:, attach: false)
+	let _=la_tree_complete(edit m:, edit h:, walk:, edit crossed:, local:)
+	let _=la_tree_touch(edit m:, parent: p, local:)
+	m[r+2]=0
+
+fn la_simple_tree_reparent(edit m: Slice[u64], edit h: Slice[u64], key, parent: LaNodeKey, index: u32, edit crossed: Slice[u64], local: bool) -> bool:
+	facets fuel
+	if not la_tree_room(m:, crossed:, local:): return false
+	if not la_tree_writable(m:, key:) or not la_tree_writable(m:, key: parent): return false
+	let r=la_tree_row(key.index)
+	let pr=la_tree_row(parent.index)
+	let p=parent.index+1
+	var a=p
+	while a!=0:
+		if a==key.index+1: return false
+		a=as_u32(m[la_tree_row(a-1)+2])
+	let same=m[r+2]==as_u64(p)
+	if as_u64(index)+la_tree_bit(same)>m[pr+18]: return false
+	if same:
+		var b=la_tree_move_at(edit m:, edit h:, r: pr, key:, to: index)
+		var left: u32=0xffffffff
+		let _=la_tree_advance_bitmap(edit m:, edit h:, edit b:, edit left:)
+	else:
+		if not la_tree_reserve_child(edit m:, edit h:, r: pr): return false
+		let _=la_tree_detach(edit m:, edit h:, key:, edit crossed:, local:)
+		m[r+2]=as_u64(p)
+		let refused=la_tree_visible(m:, r:)!=0
+		let b=la_tree_insert_at(edit m:, edit h:, r: pr, i: index, key:, refused:)
+		let walk=la_tree_child_walk(m:, r:, parent: p, b:, attach: true)
+		let _=la_tree_complete(edit m:, edit h:, walk:, edit crossed:, local:)
+	let _=la_tree_touch(edit m:, parent: p, local:)
+	m[3]=m[3]+%1
+	return true
+
+fn la_simple_tree_set_paragraph_limit(edit m: Slice[u64], key: LaNodeKey, limit: u32, local: bool) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:): return false
+	let r=la_tree_row(key.index)
+	if m[r+11]!=as_u64(limit):
+		m[r+11]=as_u64(limit)
+		let _=la_tree_touch(edit m:, parent: key.index+1, local:)
+		m[3]=m[3]+%1
+	return true
+
+fn la_simple_tree_remove(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, edit pending: Slice[u64], edit removed: Slice[u64]) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:) or m[1]>as_u64(pending.len): return false
+	// Preflight exhaustion over the same reverse-sibling DFS as retirement.
+	pending[0]=la_tree_pack(key)
+	var n: u32=1
+	var total: u64=0
+	while n>0:
+		n=n-1
+		let r=la_tree_row(as_u32(pending[n]))
+		if m[r]>=0x7fffffff: return false
+		let count=as_u32(m[r+18])
+		for j in 0..<count:
+			pending[n+j]=h[as_u32(m[r+17])+j]
+		n=n+count
+		total=total+1
+	if m[6]!=0 and total+m[7]>as_u64(removed.len): return false
+	let _=la_tree_detach(edit m:, edit h:, key:, edit crossed: pending, local: false)
+	pending[0]=la_tree_pack(key)
+	n=1
+	while n>0:
+		n=n-1
+		let k=la_tree_unpack(pending[n])
+		let r=la_tree_row(k.index)
+		let count=as_u32(m[r+18])
+		for i in 0..<count:
+			pending[n+i]=h[as_u32(m[r+17])+i]
+		n=n+count
+		let _=la_tree_drop_fields(edit h:, m:, r:)
+		let _=la_tree_drop(edit h:, id: as_u32(m[r+17]))
+		m[r]=m[r]+1
+		m[r+1]=0
+		m[r+2]=m[2]
+		m[2]=as_u64(k.index+1)
+		let _=la_tree_journal(edit m:, edit removed:, key: k)
+	m[3]=m[3]+%1
+	return true

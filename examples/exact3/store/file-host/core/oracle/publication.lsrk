@@ -1,0 +1,79 @@
+fn fh_probe_publish(v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	var history: FixedArray[u64, 48]=fixed_new()
+	let request=FhIo(op: 100, a: 0, b: v[2], handle: 0, at: 0, flags: 0, index: 0)
+	var owned=false
+	var renamed=false
+	var count=as_u32(v[8])
+	if count>7: return false
+	for i in 0..<count:
+		var state=fh_probe_names()
+		state.armed=as_u32(v[1])
+		let step=fh_names_step(edit s: state, request:, completions: history.as_slice().take(i*6), bytes: b"new")
+		if step.index!=i or step.op!=as_u32(v[10+i]): return false
+		if step.op==FH_WRITE and (step.at!=0 or step.a!=0 or step.b!=v[2] or step.handle!=33): return false
+		if step.op==FH_SYNC and step.handle!=33: return false
+		if step.op==FH_OPEN and step.flags!=384: return false
+		if v[4]==as_u64(i+1):
+			history[6*i+1]=28
+			if v[3]==5: history[6*i+1]=13
+		else:
+			if step.op==FH_STAT and v[0]==0: history[6*i+1]=2
+			if step.op==FH_OPEN:
+				history[6*i]=33
+				owned=true
+			if step.op==FH_WRITE: history[6*i]=v[2]
+			if step.op==FH_RENAME: renamed=true
+	if owned:
+		var before=fh_probe_names()
+		before.armed=as_u32(v[1])
+		let drop=fh_names_step(edit s: before, request:, completions: history.as_slice().take(count*6), bytes: b"new")
+		if drop.op!=FH_CLOSE or drop.handle!=33 or drop.index!=count: return false
+		count+=1
+	var final=fh_probe_names()
+	final.armed=as_u32(v[1])
+	let answer=fh_names_step(edit s: final, request:, completions: history.as_slice().take(count*6), bytes: b"new")
+	if answer.op!=0 or answer.flags!=as_u32(v[5]) or answer.index!=count: return false
+	return final.stopped==as_u32(v[6]) and final.failed==as_u32(v[7]) and renamed==(v[9]!=0)
+
+@export_abi
+pub fn test_fh_close_cancel() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 24]=fixed_new()
+	var n=fh_probe_names()
+	var r=FhIo(op: 100, a: 0, b: 3, handle: 0, at: 0, flags: 1, index: 2)
+	h[1]=2
+	h[6]=88
+	let next=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(12), bytes: b"new")
+	if next.op!=FH_CLOSE or next.handle!=88 or next.index!=2: return false
+	let done=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(18), bytes: b"new")
+	if done.op!=0 or done.flags!=7 or done.b!=3: return false
+	r.flags=0
+	h[12]=1
+	h[19]=4
+	let again=fh_names_step(edit s: n, request: r, completions: h.as_slice(), bytes: b"new")
+	if again.op!=13 or again.a!=1 or again.b!=2 or again.at!=1: return false
+	h[12]=0
+	let failed=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(18), bytes: b"new")
+	if failed.op!=3 or n.failed!=4: return false
+	return true
+
+@export_abi
+pub fn test_fh_publish_borrowed() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 18]=fixed_new()
+	var n=fh_probe_names()
+	var r=FhIo(op: 101, a: 0, b: 0, handle: 34, at: 0, flags: 0, index: 0)
+	let a=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(0), bytes: b"")
+	if a.op!=17 or a.handle!=34: return false
+	let b=fh_names_step(edit s: n, request: r, completions: h.as_slice(), bytes: b"")
+	if b.op!=0 or b.flags!=0: return false
+	r.op=102
+	let c=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(0), bytes: b"")
+	if c.op!=11: return false
+	r.op=100
+	r.b=12
+	let more=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(0), bytes: b"")
+	if more.op!=1 or more.a!=12: return false
+	let bad=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(1), bytes: b"")
+	return bad.op==0 and bad.flags==6

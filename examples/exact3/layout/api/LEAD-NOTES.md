@@ -82,3 +82,29 @@ arena identity on each line lookup. No shared change needed.
 
 Use the current manifest order and the existing shared records. No shared
 change requested. Lists and tree had no pending requests in this merge.
+
+## Core maps and empty tables
+
+Use `la_table_drain` after taking the last value out of a generic page
+table. A present result gives the pool size to keep and authorizes release
+of the spare and value loans. Keep the index, including its original dense
+base and end. A zero result keeps the loans. Payloads already transferred
+to an arena for retirement must use the release cursor instead.
+
+The bucket and metadata buffers of `core/map.lsrk` start empty. The caller
+owns generic keys and values by one-based token. Pass the hash to
+`la_map_probe` with id zero. On LA_MAP_COMPARE, check the candidate key
+and repeat with that id and equality bit. Do not edit between probes.
+LA_MAP_FOUND gives an existing token. Use it for reads, in-place value
+replacement, or la_map_remove. Zero means absent. Call la_map_publish
+only after a miss and only when a new value can be supplied. A set is
+the same protocol with a unit payload. Always resolve equal hashes by
+comparing keys.
+
+LA_MAP_GROW returns a token capacity in the low word. Preserve and
+zero-extend metadata to three times (capacity + 1) words. Call
+la_map_rebuild with that metadata and a fresh zeroed bucket array of
+four times capacity words. Release the old buckets after success and
+retry publication. LA_MAP_BAD rejects a malformed request or size limit.
+Use la_map_next with previous token zero to begin enumeration. Stop on
+zero and discard the cursor before editing. The order follows tokens.

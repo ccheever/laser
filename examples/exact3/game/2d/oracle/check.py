@@ -33,7 +33,12 @@ def run(*args,cwd=work,negative=False):
 names=(root/'modules').read_text().split()
 def join(paths):
     return '\n'.join(p.read_text() for p in paths)
-src=join([root/(m+'.lsrk') for m in names])
+# Retain the unedited provider. Include just the UTF-8 functions in the join.
+base=(root/'vendor/base/003/text.lsrk').read_text()
+utf8=base[base.index('pub fn base_scalar'):base.index('// Case data')]
+math=(root/'vendor/game/math/scalar.lsrk').read_text()
+scalar=math[:math.index('fn gm_signed')]+math[math.index('pub fn gm_sqrt'):math.index('// Round the magnitude')]
+src=utf8+scalar+join([root/(m+'.lsrk') for m in names])
 (work/'g2.lsrk').write_text(src)
 def build():
     out=run(laser,'build','g2.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libg2.a')
@@ -62,9 +67,18 @@ def harvest():
     key=re.search(r'\d[\d_]+ - i as i64',fixes)[0]
     y=re.search(r'\d+\. \+ i as f32 \* 0.5',fixes)[0]
     modules=f'fn fixture(i:u32)->(i64,f32){{({key},{y})}}\nfn fixture_keys()->Vec<u32>{{vec!{keys}.into_iter().map(|x:i32|x as u32).collect()}}\n'
+    text=(crate/'tests/text.rs').read_text()
+    modules+=text[text.index('fn custom_set('):text.index('#[test]\nfn glyph_set_validation')]
+    fields=(crate/'tests/fields/mod.rs').read_text().split('fn shape_kind_fields_determine_geometry()')[1]
+    modules+='fn fields_fixture()->[ShapeKind;6] { '+fields.split('for kind in ')[1].split('] {')[0]+'] }\n'
+    pending=(crate/'tests/unit/particle_pending.rs').read_text()
+    counts=re.search(r'for count in (\[[0-9, ]+\])',pending)[1]
+    modules+=f'fn pending_counts()->[usize;2]{{{counts}}}\n'
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
     shutil.copytree(crate/'src',work/'src')
+    with (work/'src/hud.rs').open('a') as hud:
+        hud.write('\n'+(oracle/'hud.rs').read_text())
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
     (work/'modules.rs').write_text(modules)
@@ -97,14 +111,8 @@ def replay(vectors):
     run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release')
     assert int(run('node',oracle/'wasm.mjs'))==passed
     if mode=='quick': return
-    killed=[]
-    for i,line in enumerate((oracle/'mutations.tsv').read_text().splitlines()):
-        label,old,new=line.split('\t')
-        assert src.count(old)==1,old
-        name=f'mut{i}.lsrk'
-        (work/name).write_text(src.replace(old,new)+checks+tests[label])
-        run(laser,'test',name,negative=True)
-        killed.append(old)
+    from mutate import mutants
+    killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
     (oracle/'vectors.txt').write_text(vectors)
 

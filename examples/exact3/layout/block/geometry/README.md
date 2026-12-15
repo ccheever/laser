@@ -16,5 +16,11 @@ sorted, with sixteen little-endian u32 inputs and twelve outputs per row.
 Only the point constructor uses a denser replay, retaining both coordinates
 of input and output. See [evidence](evidence.json) for counts and seeds.
 
-The 537 lines of harness code and 87 adapter lines in oracle are excluded
+Metrics construction also runs in K. The sizing fixture has 10,289 unique
+calls. Each row carries the length of the style, space and calc table input,
+the input bytes and 21 u32 result words, starting with the diagnostic.
+The sizing oracle covers fixed and intrinsic dimensions, both automatic
+minimums, all comparison forms, arithmetic, transfer and invalid units.
+
+The 972 lines of harness code and 156 adapter lines in oracle are excluded
 from the port. The other source files in this group remain in progress.

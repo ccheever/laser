@@ -4,6 +4,8 @@ def joined():
     sections=[]
     for path in Path('sources.order').read_text().split():
         src=Path(path).read_text()
+        if path=="vendor/base/text.lsrk":
+            src=src[:src.index("// Case data")]+src[src.index("@export_abi\npub fn base_whitespace"):]
         if path.startswith('vendor/data/'):
             src=src[:src.index('fn gd_digits')]+src[src.index('fn gd_copy'):src.index('@export_abi\npub fn gd_text')]
         if path.startswith('vendor/core/wire'):

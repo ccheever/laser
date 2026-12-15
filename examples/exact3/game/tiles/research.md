@@ -22,3 +22,15 @@ adapter exposes two collision record conversions in a scratch copy. They
 are necessary because Placed fields are private and Touch is non-exhaustive.
 49 query cases compare hit presence and every published float bit. These
 are single queries. Dynamic walks and allocation counts require integration.
+
+K preflights the slot count, frees before assignment and emits per-part
+requests. The Rust host supplies typed owner and payload identities and
+dispatches those requests to exact-game-2d. There is no 2D K directory.
+The hostless report vectors include replacement, removal, flipped cells and
+negative keys. A separate private-state check fills the free list boundary.
+K retains three scalar words per live slot and a free stack in 4099 i32
+words per owner. The first nested-loop plan failed Lean. A separate function
+for one pass resolved it. A scratch copy failed on a pre-existing symlink
+during the second integration trial. I discarded that trial, added fresh
+copy and byte-identity checks, and required native symbols in the linked
+artifacts.
