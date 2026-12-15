@@ -312,6 +312,8 @@ pub fn test_term_reload_keys() -> bool:
 	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=2: return false
 	keys[4]=TermKey(at: 3,size: 1)
 	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0xffffffff: return false
+	var empty: FixedArray[TermKey,2]=fixed_new()
+	if term_reload_keys(data: b"",keys: empty.as_slice())!=0: return false
 	var bad: FixedArray[TermKey,3]=fixed_new()
 	return term_reload_keys(data: b"",keys: bad.as_slice())==0xffffffff
 

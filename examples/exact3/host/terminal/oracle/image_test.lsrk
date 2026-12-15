@@ -97,6 +97,12 @@ pub fn test_term_image_paths() -> bool:
 	var remove: FixedArray[u8,4]=fixed_new()
 	var heap: FixedArray[u32,4]=fixed_new()
 	var charge: FixedArray[u64,1]=fixed_new()
+	if term_image_decoded_at(rgba: b"",w: 0,h: 1,x: 0,y: 0)!=0x1000000: return false
+	if term_image_decoded_at(rgba: b"",w: 1,h: 0,x: 0,y: 0)!=0x1000000: return false
+	if not term_image_half_blocks(rgba: b"",w: 0,h: 0,cols: 1,rows: 0,edit dst: heap.as_mut_slice()): return false
+	if term_image_evict(rows: rows.as_slice().take(11),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())!=0xffffffff: return false
+	if term_image_evict(rows: rows.as_slice(),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice().take_mut(3),edit remove: remove.as_mut_slice())!=0xffffffff: return false
+	if term_image_evict(rows: rows.as_slice(),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice().take_mut(3))!=0xffffffff: return false
 	for i in 0..<4:
 		rows[3*i]=as_u64(i+1)
 		rows[3*i+2]=2
