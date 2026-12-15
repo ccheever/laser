@@ -94,9 +94,22 @@ impl List {
         self.len
     }
     pub fn iter(&self) -> impl Iterator<Item = u32> + '_ {
-        self.chunks
-            .iter()
-            .flat_map(|c| c.entries.iter().map(|e| e.1))
+        let mut cursor = [0, self.len];
+        std::iter::from_fn(move || {
+            let width = self
+                .chunks
+                .get(cursor[0] as usize)
+                .map_or(0, |c| c.entries.len() as u32);
+            let loan = k::rc_order_walk(&mut cursor, self.chunks.len() as u32, width).unwrap();
+            if loan == 0 {
+                return None;
+            }
+            assert_ne!(loan, u64::MAX);
+            let dir = (loan >> 32) as usize;
+            Some(&self.chunks[dir].entries[..loan as u32 as usize])
+        })
+        .flatten()
+        .map(|e| e.1)
     }
     fn seek(&self, entry: &Entry, bucket: bool, planning: bool) -> (usize, usize, bool) {
         let mut s = [0; 8];
@@ -204,16 +217,25 @@ impl List {
             .chunks
             .get(at + 1)
             .map_or(0, |c| c.entries.len() as u32);
-        let prev = place
+        let previous = at
             .checked_sub(1)
-            .and_then(|i| current.get(i))
-            .or_else(|| {
-                at.checked_sub(1)
-                    .and_then(|i| self.chunks[i].entries.last())
-            });
-        let next = current
-            .get(place + 1)
-            .or_else(|| self.chunks.get(at + 1).and_then(|c| c.entries.first()));
+            .map_or(0, |i| self.chunks[i].entries.len() as u32);
+        let mut sides = [0; 2];
+        assert!(k::rc_order_sides(
+            &mut sides,
+            at as u32,
+            current.len() as u32,
+            place as u32,
+            previous,
+            following
+        )
+        .unwrap());
+        let adjacent = |addr: u32| {
+            (addr != u32::MAX)
+                .then(|| &self.chunks[(addr >> 9) as usize].entries[(addr & 511) as usize])
+        };
+        let prev = adjacent(sides[0]);
+        let next = adjacent(sides[1]);
         let mut p = [0; 30];
         let result = k::rc_list_rekey(
             &mut p,

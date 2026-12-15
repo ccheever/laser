@@ -7,7 +7,7 @@ frames	each	list.tag==8 or list.tag==9	list.tag==8
 frames	some	if tag==7: ty=inner	if tag==8: ty=inner
 frames	none	region: 1, text: b""	region: 0, text: b""
 frames	local	kind: 10, local: index	kind: 10, local: 0
-frames	member	if tag!=10:	if tag!=3:
+frames	member	return tag==10	return tag==3
 frame	duplicates	if id==prior: return true	if false: return true
 frame	input_shape	if region>1 or entries.len%4!=0: return 3	if region>2 or entries.len%4!=0: return 3
 frame	text	if n>rest.len: return false	if n>rest.len: return true

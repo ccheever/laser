@@ -1,6 +1,9 @@
 vendor/game/math/types.lsrk
 vendor/game/math/turn.lsrk
 vendor/game/math/scalar.lsrk
+vendor/game/math/shader_fns.lsrk
+vendor/game/math/shaders/definitions.lsrk
+vendor/game/math/mix.lsrk
 vendor/game/math/vector.lsrk
 types.lsrk
 math.lsrk
@@ -10,6 +13,7 @@ batches.lsrk
 wide.lsrk
 boundary.lsrk
 state.lsrk
+query/mod.lsrk
 query/geometry.lsrk
 query/request.lsrk
 vendor/game/data/types.lsrk
@@ -19,6 +23,8 @@ work.lsrk
 owed.lsrk
 tier_sweep_paths_clamp.lsrk
 tier_sweep_paths.lsrk
+vendor/game/collide/types.lsrk
+vendor/game/collide/wide.lsrk
 vendor/game/collide/world.lsrk
 tier_query.lsrk
 schema.lsrk

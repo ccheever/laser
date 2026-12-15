@@ -11,6 +11,65 @@ fn fh_core_names_vectors() {
         _ => 4,
     };
     let encode = |s: &[u8]| s.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    for leaf in [
+        "",
+        ".",
+        "..",
+        "/",
+        "///",
+        "a//.//..",
+        "a//.",
+        "./a",
+        ".foo",
+        "..foo",
+        ".name.ext",
+        "a//b.c.",
+        "x/y/z///.",
+        "a.b///",
+        "a././.",
+        "a..",
+        "...",
+        ".d/..f",
+        "././.",
+        "x/./foo.",
+        "..x.",
+        "...foo",
+        ".x/../a",
+        "a.b/..foo/.",
+        "a/.b/c",
+        "selector",
+        "l34",
+        "0",
+        "0123456789abcdef0123456789abcdef",
+        "路径/一.二",
+        r"a\b",
+    ] {
+        let path = Path::new(leaf);
+        let ext = path.with_extension("stage");
+        writeln!(
+            out,
+            "stage :{} :{}",
+            encode(leaf.as_bytes()),
+            encode(ext.as_os_str().as_bytes())
+        )
+        .unwrap();
+    }
+    let mut seed = 0x1247_5361_1963_3125u64;
+    for _ in 0..64 {
+        let mut raw = Vec::new();
+        for _ in 0..(seed % 25 + 1) {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            raw.push(b"m12...//\xff"[(seed >> 32) as usize % 9]);
+        }
+        let ext = Path::new(std::ffi::OsStr::from_bytes(&raw)).with_extension("stage");
+        writeln!(
+            out,
+            "stage :{} :{}",
+            encode(&raw),
+            encode(ext.as_os_str().as_bytes())
+        )
+        .unwrap();
+    }
     let hex = "0123456789abcdef0123456789abcdef";
     for parent in ["parent", hex] {
         for leaf in [

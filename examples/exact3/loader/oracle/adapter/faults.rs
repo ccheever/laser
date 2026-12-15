@@ -11,16 +11,23 @@ enum Payload {
 pub struct Faults {
     rows: Vec<u64>,
     blob: Vec<u8>,
-    actions: Vec<Action>,
+    actions: Vec<u64>,
+    answers: Vec<Reply>,
     queue: Vec<u64>,
     payloads: std::collections::BTreeMap<u64, Payload>,
     state: [u64; 2],
-    kinds: Vec<u8>,
     #[cfg(test)]
     pub(crate) release_parked: bool,
     #[cfg(test)]
     pub(crate) wrong_answer: bool,
 }
+fn message(tag: u32, status: u64, text: &[u8]) -> String {
+    let mut dst = vec![0; text.len() + 96];
+    let len = loader_fault_message(tag, status, text, &mut dst).unwrap();
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()
+}
+
 impl Faults {
     pub fn new(rows: Vec<Row>) -> Result<Self, String> {
         let mut f = Self::default();
@@ -32,13 +39,21 @@ impl Faults {
                 f.blob.extend_from_slice(v.as_bytes());
                 v.len() as u64
             });
-            f.kinds.push(match &row.action {
-                Action::Pass => 0,
-                Action::Answer(_) => 1,
-                Action::Unreachable => 2,
-                Action::Dropped { .. } => 3,
-            });
-            f.actions.push(row.action);
+            let action = match row.action {
+                Action::Pass => [0; 4],
+                Action::Answer(reply) => {
+                    let i = f.answers.len();
+                    f.answers.push(reply);
+                    [1, i as u64, 0, 0]
+                }
+                Action::Unreachable => [2, 0, 0, 0],
+                Action::Dropped { status, headers } => {
+                    let start = f.blob.len();
+                    f.blob.extend_from_slice(format!("{headers:?}").as_bytes());
+                    [3, status.into(), start as u64, f.blob.len() as u64]
+                }
+            };
+            f.actions.extend(action);
             f.rows.extend([
                 at as u64,
                 row.prefix.len() as u64,
@@ -47,15 +62,13 @@ impl Faults {
                 row.times.map_or(u64::MAX, u64::from),
                 row.after,
                 row.park as u64,
-                f.actions.len() as u64 + 2,
+                (f.actions.len() / 4) as u64 + 2,
                 0,
                 0,
             ]);
         }
         match loader_faults(&mut f.rows, &f.blob).unwrap() {
-            1 => return Err("fault prefix is empty: supply a URL prefix".into()),
-            2 => return Err("fault times is zero: supply a positive count".into()),
-            3 => return Err("invalid fault table".into()),
+            tag @ 1..=3 => return Err(message(tag, 0, &[])),
             n => f.rows.truncate(n as usize - 4),
         }
         Ok(f)
@@ -67,7 +80,10 @@ impl Faults {
         loader_pass(&mut self.rows, &self.blob, prefix.as_bytes()).unwrap()
     }
     pub fn hits(&self) -> Vec<u32> {
-        self.rows.chunks_exact(10).map(|a| a[8] as u32).collect()
+        self.rows
+            .chunks_exact(10)
+            .map(|a| u32::try_from(a[8]).expect("K index out of range"))
+            .collect()
     }
     fn enqueue(&mut self, kind: u64, key: u64, payload: Payload, pending: [u64; 3]) {
         let id = loader_fault_slot(&mut self.state).unwrap();
@@ -121,7 +137,7 @@ impl Faults {
                     cursor += 1;
                 }
                 5 => break,
-                6 => return Err("exchange ended: issue a new request".into()),
+                6 => return Err(message(6, 0, &[])),
                 _ => {
                     let value = self.payloads.remove(&id).unwrap();
                     match action {
@@ -215,7 +231,7 @@ impl Faults {
             },
             |_, _| {},
         )?;
-        result.ok_or_else(|| "exchange is not parked: select a token reported by settle".into())
+        result.ok_or_else(|| message(5, 0, &[]))
     }
     pub(crate) fn forget(&mut self, exchange: &Exchange) {
         self.drain(5, exchange.identity(), drop, |_, _| {}).unwrap();
@@ -249,24 +265,18 @@ impl Transport for Faults {
             &mut pending,
         )
         .unwrap();
-        let reply = match loader_fault_action(k, &self.kinds).unwrap() {
+        let mut out = [0; 3];
+        let reply = match loader_fault_action(k, &self.actions, &mut out).unwrap() {
             0 => return,
-            1 => {
-                let Action::Answer(r) = &self.actions[k as usize - 3] else {
-                    unreachable!()
-                };
-                r.clone()
-            }
+            1 => self.answers[out[0] as usize].clone(),
             2 => Reply::Failed {
                 kind: FailureKind::Network,
-                message: format!("unreachable server: {}; retry when reachable", request.url),
+                message: message(7, 0, request.url.as_bytes()),
             },
-            3 => {
-                let Action::Dropped { status, headers } = &self.actions[k as usize - 3] else {
-                    unreachable!()
-                };
-                Reply::Failed{kind:FailureKind::Network,message:format!("connection dropped after headers: status {status}, headers {headers:?}; retry the exchange")}
-            }
+            3 => Reply::Failed {
+                kind: FailureKind::Network,
+                message: message(8, out[0], &self.blob[out[1] as usize..out[2] as usize]),
+            },
             _ => unreachable!(),
         };
         self.enqueue(3, key, Payload::Pending(exchange, reply), pending);

@@ -1,23 +1,23 @@
 inclusive_cell_count 1048576 calls per sample, input bytes 65536, no heap in kernels
 pair,rust_ns,k_ns,checksum
-0,879375,1336209,10950273049600
-1,878334,1303208,10950273049600
-2,884250,1321042,10950273049600
-3,898625,1326958,10950273049600
-4,890209,1304959,10950273049600
-5,1132541,1361500,10950273049600
-6,929375,1348292,10950273049600
-7,1098334,1333917,10950273049600
-8,1101750,1336958,10950273049600
-9,1101375,1337292,10950273049600
-10,1102625,1336791,10950273049600
-11,1100167,1334208,10950273049600
-        0.13 real         0.02 user         0.00 sys
-             2064384  maximum resident set size
+0,1213250,1858084,10950273049600
+1,1099500,1882833,10950273049600
+2,1098500,4148000,10950273049600
+3,901500,1612875,10950273049600
+4,920292,1606417,10950273049600
+5,907084,1605917,10950273049600
+6,1000209,1579583,10950273049600
+7,5238875,1509458,10950273049600
+8,2366792,1830042,10950273049600
+9,1392208,3160833,10950273049600
+10,2295000,3278292,10950273049600
+11,1100750,2075417,10950273049600
+        0.17 real         0.03 user         0.00 sys
+             2048000  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 339  page reclaims
+                 336  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -26,7 +26,7 @@ pair,rust_ns,k_ns,checksum
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                  14  involuntary context switches
-           620447768  instructions retired
-           108735300  cycles elapsed
-             1474896  peak memory footprint
+                  43  involuntary context switches
+           737824505  instructions retired
+           119322809  cycles elapsed
+             1458512  peak memory footprint

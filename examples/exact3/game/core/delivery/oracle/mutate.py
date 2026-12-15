@@ -51,7 +51,7 @@ edits = [
     ('badtext', 'src:, text: true)', 'src:, text: false)'),
     ('order', 'prior==tick and before<item', 'prior==tick and before>item'),
     ('through', 'if tick<through: continue', 'if tick<=through: continue'),
-    ('staged', 'GcPolicy.Staged: return plan', 'GcPolicy.Staged: tag=1'),
+    ('staged', 'GcPolicy.Staged: plan.retain=1', 'GcPolicy.Staged: tag=1'),
     ('replay', 'GcPolicy.Replay: tag=2', 'GcPolicy.Replay: tag=1'),
     ('full', 'plan.full=1', 'plan.full=0'),
     ('unsorted', 'if prior<tick or', 'if prior>tick or'),

@@ -35,13 +35,20 @@ pub fn test_plan_code_steps() -> bool:
 
 pub fn test_plan_code_checks() -> bool:
 	facets no_gc, fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	let empty=ids.as_slice()
+	if plan_code_paged(pages: empty.take(0), index: 0): return false
+	var result: FixedArray[u32,3]=fixed_new()
+	// An invalid boundary past the final Return, a jump to the callback
+	// header and a jump beginning exactly at the callback end.
+	if plan_code_validate(data: b"\x1d\x07\x00\x00\x00\x28", offset: 0, len: 6, low: 0, high: 0, lengths: empty, pages: empty, edit dst: result.as_mut_slice())!=PLAN_CODE_BAD_JUMP: return false
+	if plan_code_validate(data: b"\x1d\x05\x00\x00\x00\x30\x0a\x00\x00\x00\x1d\x0f\x00\x00\x00\x28", offset: 0, len: 16, low: 0, high: 0, lengths: empty, pages: empty, edit dst: result.as_mut_slice())!=0: return false
 	let s=PLAN_CODE_CHECKS
 	var lens: FixedArray[u32,61]=fixed_new()
 	for i in 0..<61:
 		lens[i]=s.read_u32_le(i*4)
 	var p: u32=244
 	var pages: FixedArray[u32,1]=fixed_new()
-	var result: FixedArray[u32,3]=fixed_new()
 	while p<s.len:
 		let size=s.read_u32_le(p)
 		let offset=s.read_u32_le(p+4)

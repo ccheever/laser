@@ -1,0 +1,14 @@
+pub fn test_cp_bytecode_limited() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	let code=b"\x01\x01\x28"
+	if cp_scan_walk(code:, start: 0, edit dst: a.as_mut_slice())!=1: return false
+	if a[0]!=2 or a[1]!=1 or a[2]!=1 or a[3]!=1: return false
+	if cp_scan_walk(code:, start: 2, edit dst: a.as_mut_slice())!=0: return false
+	if a[0]!=3 or a[1]!=1 or a[2]!=40: return false
+	if cp_scan_walk(code:, start: 4, edit dst: a.as_mut_slice())!=2: return false
+	if cp_scan_walk(code: b"\x21\x3f", start: 0, edit dst: a.as_mut_slice())!=2: return false
+	if cp_scan_walk(code: b"\xff", start: 0, edit dst: a.as_mut_slice())!=2: return false
+	if cp_literal(code: b"\x00", edit dst: a.as_mut_slice())!=3: return false
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	if cp_literal(code:, edit dst: tiny.as_mut_slice())!=3: return false
+	return cp_scan_walk(code:, start: 0, edit dst: tiny.as_mut_slice())==2

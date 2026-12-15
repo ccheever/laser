@@ -11,6 +11,15 @@ def update(p,s):
     saved[p]=p.read_bytes()
     p.write_text(s)
 try:
+    if sys.argv[1]=="integrated":
+        from runtime import instrument, functions
+        declared = instrument(w.parent)
+        assert declared==set().union(*functions().values())
+        entries=w/"entries.log"
+        entries.write_text("")
+        os.environ["LOADER_ENTRIES"]=str(entries)
+        build=w/"loader/build.rs"
+        update(build,build.read_text().replace("static=","static=observed_").replace("/libloader.a","/libobserved_loader.a").replace("/liblaunch.a","/libobserved_launch.a"))
     update(src/"lib.rs",(src/"lib.rs").read_text()+"\npub mod observe {\n"+Path("oracle/observe.rs").read_text()+"\n}\n")
     for p in [*src.glob("*tests.rs"),*(w/"loader/tests").glob("*.rs"),src/"launch.rs",src/"exls.rs"]:
         s=p.read_text()
@@ -28,6 +37,11 @@ try:
         s=re.sub(r'(#\[test\](?:\s*#\[[^\]]+\])*\s*fn \w+\(\)[^{]*\{)',r'\1 '+name+'::observe::record("case");',s)
         update(p,prefix+s)
     subprocess.run(["cargo","test","--offline","--locked","-p","exact-loader","--","--include-ignored","--test-threads=2"],cwd=w,env=dict(os.environ,LOADER_TRACE=str(logs)),check=True)
+    examples=w/"loader/examples"
+    examples.mkdir(exist_ok=True)
+    (examples/"refusals.rs").write_bytes(Path("oracle/refusals.rs").read_bytes())
+    answers=subprocess.check_output(["cargo","run","--offline","--locked","-p","exact-loader","--example","refusals"],cwd=w)
+    (w/"refusals.log").write_bytes(answers)
     records={p.name:[p.read_bytes().count(b"\n")-1,hashlib.sha256(p.read_bytes()).hexdigest()] for p in sorted(logs.iterdir())}
     print(len(records),"cases",sum(x[0] for x in records.values()),"events")
     (w/"trace.json").write_text(json.dumps(records,indent=2)+"\n")

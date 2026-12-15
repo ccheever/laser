@@ -38,9 +38,9 @@ impl RecordLoan {
         }
     }
 }
-struct RecordView<'a>(&'a [u64]);
+pub(crate) struct RecordView<'a>(pub(crate) &'a [u64]);
 impl RecordView<'_> {
-    fn bytes(&self, p: usize) -> Vec<u8> {
+    pub(crate) fn bytes(&self, p: usize) -> Vec<u8> {
         let n = self.0[p] as usize;
         (0..n)
             .map(|i| (self.0[p + 1 + i / 8] >> (8 * (i % 8))) as u8)

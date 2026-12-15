@@ -1,0 +1,6 @@
+pub fn test_pt_scalar_end() -> bool:
+	facets no_gc, fuel
+	if pt_width(s: b"0\x80", i: 1)!=0: return false
+	if pt_width(s: b"\x80", i: 0)!=0: return false
+	if pt_width(s: b"0\xc2\xa0", i: 1)!=2: return false
+	return pt_at(s: b"a", i: 1, v: b"")

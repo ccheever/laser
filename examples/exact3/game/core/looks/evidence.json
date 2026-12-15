@@ -1,9 +1,23 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "2441c83543c8ba15ecccccb85f31e48184a1229415c764ec4015183b3de6f796",
+  "library_sha256": "ebe61559b8d0639bda8768016985e5b2cbf6b86b654ef9aa930921c1e863dd7f",
   "rungs": {
+    "3": {
+      "exact-game-core": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+        "passed": 887,
+        "ignored": 19
+      },
+      "exact-game-session": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-session",
+        "passed": 261,
+        "ignored": 0
+      }
+    },
     "1": {
       "commands": [
         "laser verify looks.lsrk --lean --target=native64 --json",
@@ -12,14 +26,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 601,
-        "total": 1113,
-        "residual": 512
+        "approved": 1260,
+        "total": 2406,
+        "residual": 1146
       },
       "wasm32": {
-        "approved": 601,
-        "total": 1113,
-        "residual": 512
+        "approved": 1260,
+        "total": 2406,
+        "residual": 1146
       }
     },
     "2": {
@@ -27,12 +41,46 @@
         "cargo build --offline --locked -p exact-game-core",
         "rustc oracle/record.rs (see oracle/check.py)",
         "./record",
+        "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture looks::proof_tests:: restarts::tests:: present::machine_tests::retirement:: present::prepare_tests::values:: present::prepare_tests::publication:: publish::limit_tests::",
         "laser test testlooks.lsrk",
-        "laser test mutant.lsrk",
         "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
-        "node oracle/wasm.mjs 93"
+        "node oracle/wasm.mjs",
+        "laser test mutant.lsrk (oracle/mutations.py)"
       ],
+      "fixtures": {
+        "cases": 8,
+        "wasm": 8,
+        "mutations": [
+          [
+            "count: s.free_count)",
+            "count: 0)"
+          ],
+          [
+            "rows[dest+8]=rows[dest+7]",
+            "rows[dest+8]=edits[at+8]"
+          ],
+          [
+            "if pos==GC_LOOKS_NONE: return GcLooksRead(status: 0",
+            "if pos==GC_LOOKS_NONE: return GcLooksRead(status: 2"
+          ],
+          [
+            "part: b\", requested \"",
+            "part: b\", wanted \""
+          ]
+        ],
+        "commands": [
+          "rustc messages.rs (see fixtures.py)",
+          "./messages",
+          "laser test fixture.lsrk",
+          "laser build fixture.lsrk --target=wasm32 --release --lean -o replay.wasm",
+          "node oracle/wasm.mjs",
+          "laser test fixture.lsrk for each mutation"
+        ]
+      },
       "tests": 93,
+      "wasm_tests": 93,
+      "private_rust_cases": 20,
+      "private_records": 18,
       "vectors": 775,
       "mutations": {
         "restarts": [
@@ -241,8 +289,7 @@
             "src: b\"], born: \""
           ]
         ]
-      },
-      "wasm_tests": 93
+      }
     }
   }
 }

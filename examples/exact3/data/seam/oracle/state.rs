@@ -226,6 +226,23 @@ pub fn harvest() {
         old.strong_count(),
         fresh.strong_count()
     );
+    for message in ["","old 🦌","a\0b"] {
+        let owner = ModuleIdentity::default();
+        let initial = owner.instance();
+        let second = initial.clone();
+        let same = initial == second;
+        let held = initial.strong_count();
+        owner.retire(message.into());
+        let current = owner.instance();
+        let different = initial == current;
+        let loan = initial.failure().unwrap();
+        let third = second.clone();
+        drop(second);
+        owner.retire("next".into());
+        let rest = initial.strong_count();
+        drop(third);
+        println!("seam_test_generation(message: {},published: {},held: {held},rest: {rest},same: {same},different: {different})",lit(message),lit(loan));
+    }
     for i in [0, 1, 9, 10, 4294967295, usize::MAX] {
         for (kind, target) in [
             Target::Resource(i),
@@ -402,4 +419,14 @@ pub fn dispatch() {
             v.reason.len()
         )
     }
+}
+
+pub fn defaults() {
+    struct Lease;
+    impl SecretLease for Lease {
+        fn read(&self) -> Result<Option<String>,String> { panic!("default read") }
+        fn write(&self,_:Option<&str>) -> Result<(),String> { panic!("default write") }
+    }
+    println!("seam_secrets_default(9)=={}",Lease.begin_effect().is_ok());
+    println!("seam_secrets_default(10)=={}",Lease.finish().is_ok());
 }

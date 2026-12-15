@@ -8,9 +8,8 @@ export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 cd "$(dirname "$0")"
 export here="$PWD" dir="$CARGO_TARGET_DIR/music-run"
-mkdir -p "$dir/bin"
-ln -sf "$(command -v llvm-ar)" "$dir/bin/ar"
-export TMPDIR="$dir" PATH="$PWD/oracle:$dir/bin:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
+mkdir -p "$dir"
+export TMPDIR="$dir" PATH="$PWD/oracle:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
 export K_BINDINGS="$dir/abi/music.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
@@ -45,4 +44,7 @@ if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
 node oracle/wasm.mjs "$dir/music.wasm" | tee "$dir/wasm.log"
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/audit.py "$dir" music replay portable
+cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk owned.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
+"$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
+python3 oracle/audit.py "$dir" boundaries
 python3 oracle/evidence.py "$dir"

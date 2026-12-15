@@ -80,6 +80,7 @@ fn md_key(p: u32, face: bool, w: Slice[u8]) -> u32:
 		if md_named(p:, key: b"link", w:): return 2
 		if md_named(p:, key: b"prefix", w:): return 3
 		if md_named(p:, key: b"role", w:): return 4
+		if (w.read_u32_le(4*MD_SPEAK)&2)!=0 and md_named(p:, key: b"scheme", w:): return 5
 	return 0
 
 fn md_compare(x: u32, y: u32, w: Slice[u8]) -> u32:
@@ -95,11 +96,13 @@ fn md_store_row(face: bool, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let t=w.read_u32_le(4*MD_TEMP)+80
 	let name=w.read_u32_le(4*(t+1))
-	if name==0 or w.read_u32_le(4*name)==0: return 0
+	// Public records may have been changed since Atoms::parse.
+	let fields=(w.read_u32_le(4*MD_SPEAK)&2)!=0
+	if name==0 or (not fields and w.read_u32_le(4*name)==0): return 0
 	if face:
 		let dir=w.read_u32_le(4*(t+7))
-		if not md_named(p: dir, key: b"ltr", w:) and not md_named(p: dir, key: b"rtl", w:): let _=md_store(i: t+7, x: 0, edit w:)
-		if w.read_u32_le(4*MD_SPEAK)!=0 and w.read_u32_le(4*(t+8))!=0 and w.read_u32_le(4*(w.read_u32_le(4*(t+8))))!=0: let _=md_store(i: t+2, x: w.read_u32_le(4*(t+8)), edit w:)
+		if not fields and not md_named(p: dir, key: b"ltr", w:) and not md_named(p: dir, key: b"rtl", w:): let _=md_store(i: t+7, x: 0, edit w:)
+		if (w.read_u32_le(4*MD_SPEAK)&1)!=0 and w.read_u32_le(4*(t+8))!=0 and w.read_u32_le(4*(w.read_u32_le(4*(t+8))))!=0: let _=md_store(i: t+2, x: w.read_u32_le(4*(t+8)), edit w:)
 		var prev=MD_FACE
 		while w.read_u32_le(4*prev)!=0:
 			let row=w.read_u32_le(4*prev)
@@ -117,7 +120,10 @@ fn md_store_row(face: bool, edit w: Slice[u8]) -> u32:
 	let prefix=w.read_u32_le(4*(t+3))
 	var form: u32=0
 	var arg=link
-	if prefix!=0 and link==0 and w.read_u32_le(4*prefix)>0:
+	if fields and w.read_u32_le(4*(t+5))!=0:
+		form=1
+		arg=w.read_u32_le(4*(t+5))
+	else if prefix!=0 and link==0 and (fields or w.read_u32_le(4*prefix)>0):
 		form=3
 		arg=prefix
 	else if link!=0 and prefix==0:

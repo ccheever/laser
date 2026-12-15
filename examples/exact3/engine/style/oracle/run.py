@@ -16,10 +16,19 @@ ref = Path(env.get('RUST_TREE') or Path(env['LANE_ROOT'])/'rust').resolve()
 crate = tree / 'engine' / name
 oracle = root / 'oracle'
 bench = sys.argv[1:] == ['bench']
-e = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-         compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+def compiler_pin():
+    return subprocess.check_output(['git', '-C', Path(laser).resolve().parent,
+                                    'rev-parse', 'HEAD'], text=True).strip()
+
+rustc = subprocess.check_output(['rustc', '--version'], text=True).strip()
+if sys.argv[1:] != ['build']:
+    toolchain = (ref/'rust-toolchain.toml').read_text()
+    assert rustc.split()[1] == re.search(r'channel\s*=\s*"([^"]+)"', toolchain)[1]
+e = dict(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+         compiler_pin=compiler_pin(), rustc=rustc,
          host=platform.platform(), rungs={})
 def save():
+    assert e["compiler_pin"]==compiler_pin(), "compiler changed, repeat check"
     if not bench:
         (root/'evidence.json').write_text(json.dumps(e, indent=2)+'\n')
 
@@ -29,10 +38,12 @@ def run(*cmd, cwd=work, reject=False):
     print(label, flush=True)
     p = subprocess.run(cmd, env=dict(env,CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if cmd[0]==laser else env, cwd=cwd, capture_output=True, text=True)
     log = p.stdout + p.stderr
-    (work/'latest.log').write_text(log)
+    (work/(cmd[2]+'.log' if reject else 'latest.log')).write_text(log)
     if reject and p.returncode and '"failed"' in p.stdout and json.loads(p.stdout)['failed']:
         return
-    if p.returncode or reject:
+    if reject:
+        sys.exit('mutation survived or failed to execute')
+    if p.returncode:
         e['failure'] = dict(command=label, output=log[-1600:].replace(str(work),'$WORK'))
         save()
         sys.exit(log[-2400:] or 'mutation survived')
@@ -59,7 +70,10 @@ def join():
 
 def build():
     src = name+'.lsrk'
-    (work/src).write_text(join())
+    joined = join()
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined, re.M)
+    assert len(set(names)) == len(names), "duplicate declarations in joined K"
+    (work/src).write_text(joined)
     report = dict(commands=['laser verify --lean --json','laser build --release --lean --emit-abi .','laser build --release --lean --target=wasm32'])
     for target in ['native64','wasm32']:
         flags = ['--target='+target,'--lean']
@@ -91,12 +105,24 @@ def replay():
     wasm = run('node',oracle/'wasm.js','replay.wasm')
     assert int(wasm.split()[0]) == v['passed']
     mutations = (oracle/'mutations.txt').read_text().splitlines()
-    for pair in mutations:
-        a,b = pair.split(' => ')
-        assert a in join(),a
-        (work/'mutant.lsrk').write_text(src.replace(a,b,1))
-        run(laser,'test','mutant.lsrk',*test,reject=True)
-    e['rungs'][2] = dict(commands=['cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors','laser test replay.lsrk --target=native64 --json','node oracle/wasm.js replay.wasm','laser test mutant.lsrk --target=native64 --json'],
+    from concurrent.futures import ThreadPoolExecutor
+    original=join()
+    def refuse(item):
+        i,pair=item
+        a,b = (part.replace(r'\n\t','\n\t').replace(r'\t','\t') for part in pair.split(' => '))
+        assert original.count(a)==1,a
+        path=work/('mutant_'+str(i)+'.lsrk')
+        path.write_text(src.replace(a,b,1))
+        try:
+            run(laser,'test',path.name,*test,reject=True)
+        except SystemExit:
+            print('SURVIVED or failed to execute:',pair,flush=True)
+            return False
+        return True
+    with ThreadPoolExecutor(max_workers=int(env.get('MUTATION_JOBS','1'))) as pool:
+        results=list(pool.map(refuse,enumerate(mutations)))
+    assert all(results), [p for p,ok in zip(mutations,results) if not ok]
+    e['rungs'][2] = dict(commands=['cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors','laser test replay.lsrk --target=native64 --json','node oracle/wasm.js replay.wasm','laser test mutant_<index>.lsrk --target=native64 --json'],
                         tests=v['passed'],arms=v['arms'],wasm=v['passed'],mutations=len(mutations))
     save()
 

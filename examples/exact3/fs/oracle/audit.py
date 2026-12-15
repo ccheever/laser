@@ -33,3 +33,8 @@ def audit(source):
 
 if __name__=="__main__":
     print(audit(joined()))
+
+
+def helper_source():
+    return "\n".join(Path("oracle", name).read_text().expandtabs(2)
+                     for name in ("trace.lsrk", "edges.lsrk"))

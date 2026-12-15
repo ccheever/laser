@@ -1,0 +1,128 @@
+// Track-state bits are path, played, running, pending, slot, dirty,
+// analytic curve and owner. Compare the indexes after every handoff.
+fn motion_tracks_path(r: Slice[f64]) -> bool:
+	let prior=motion_anim_index(r[0])
+	let next=motion_anim_index(r[13])
+	let request=motion_engine_observe_path(valid: r[1]!=0.0, tracked: (prior&1)!=0, same: r[2]!=0.0, explicit: r[3]!=0.0, covered: r[4]!=0.0, running: (prior&64)!=0)
+	let snapshot=motion_path_snapshot(starts: r[5]!=0.0, compatible: r[6]!=0.0, equal: r[7]!=0.0, easing: r[8]!=0.0, reverses: r[9]!=0.0)
+	let active=snapshot.origin!=0
+	let edits=motion_path_edits(request:, active:, had_slot: (prior&16)!=0)
+	var state=prior&((edits&63)^0xffffffff)
+	if (edits&16)!=0: state=state&0xffffffbf
+	if (edits&64)!=0: state=state|32
+	if (edits&128)!=0:
+		state=state|1
+		if r[18]==0.0: return false
+		if active:
+			state=state|84
+			if r[12]!=0.0: state=state|8
+			if r[19]==0.0: return false
+			if snapshot.reversing_adjusted_start==2:
+				if r[20]==0.0: return false
+			else if r[21]==0.0: return false
+			let factor=motion_path_shortening(adjusted: snapshot.reversing_adjusted_start, progress: r[10], shortening: r[11])
+			if factor!=r[17]: return false
+		else if r[22]==0.0: return false
+	if next!=state: return false
+	let tracked=(next&1)!=0
+	let running=(next&64)!=0
+	if motion_engine_path_ends(tracked:, running:)!=(r[14]!=0.0): return false
+	let path=motion_engine_presented_path(tracked:, running:, presented: 0.25)
+	if path.present!=(r[15]!=0.0): return false
+	return motion_engine_played_path(played: (next&2)!=0, running:, tracked:)==(r[16]!=0.0)
+
+fn motion_tracks_descriptor(r: Slice[f64]) -> bool:
+	let present=motion_engine_descriptor_present(motion_anim_index(r[44]))
+	if present!=(r[65]!=0.0): return false
+	if not present: return true
+	let d=motion_engine_spring_descriptor(s: r, now: r[64])
+	if not motion_engine_same(a: d.origin, b: motion_anim_value(s: r, at: 66)): return false
+	if not motion_engine_same(a: d.target, b: motion_anim_value(s: r, at: 71)): return false
+	if not motion_engine_same(a: d.velocity, b: motion_anim_value(s: r, at: 76)): return false
+	return d.start==r[81] and d.config.stiffness==r[82] and d.config.damping==r[83] and d.config.mass==r[84]
+
+fn motion_tracks_play(r: Slice[f64]) -> bool:
+	var state=motion_anim_index(r[65])
+	let running=(state&64)!=0
+	let ready=r[67]!=0.0
+	let action=motion_engine_play_transition(owned: (state&128)!=0, running:, ready:)
+	if (action!=0)!=(r[68]!=0.0) or running!=(r[69]!=0.0): return false
+	if (action&MOTION_ENGINE_UNINDEX)!=0: state=state&0xfffffffb
+	if (action&MOTION_ENGINE_UNPEND)!=0: state=state&0xfffffff7
+	if (action&0x40000)!=0: state=state|2
+	if (action&MOTION_ENGINE_DIRTY)!=0: state=state|32
+	if state!=motion_anim_index(r[66]): return false
+	if not running: return true
+	let ends=motion_engine_transition_ends(s: r, now: r[64])
+	if not motion_engine_same(a: ends.origin, b: motion_anim_value(s: r, at: 70)): return false
+	if not motion_engine_same(a: ends.to, b: motion_anim_value(s: r, at: 75)): return false
+	if ends.start!=r[80] or ends.waits!=(r[81]!=0.0): return false
+	if not ready: return true
+	let play=motion_engine_transition(ends:, spring: r[44]==8.0)
+	if play.curve!=motion_anim_index(r[82]) or play.start!=r[83] or ends.waits!=(r[84]!=0.0): return false
+	if action==0: return true
+	if not motion_engine_same(a: play.origin, b: motion_anim_value(s: r, at: 85)): return false
+	if not motion_engine_same(a: play.to, b: motion_anim_value(s: r, at: 90)): return false
+	return play.start==r[95] and (action&MOTION_ENGINE_PRESENT)!=0 and r[96]!=0.0
+
+fn motion_tracks_reclaim(r: Slice[f64], retire: bool) -> bool:
+	var state=motion_anim_index(r[0])
+	let running=(state&64)!=0
+	let played=motion_engine_is_played((state&2)!=0)
+	var flags=0
+	var expected=0
+	if retire:
+		flags=motion_play_retire(observed: (state&16)!=0, running:, done: r[1]!=0.0)
+		expected=motion_anim_index(r[2])
+	else:
+		if r[1]!=0.0: flags=motion_engine_reclaim_transition(played:, running:, done: r[2]!=0.0)
+		else: flags=motion_engine_reclaim_played(played:, running:, done: r[2]!=0.0)
+		if (flags!=0)!=(r[3]!=0.0): return false
+		expected=motion_anim_index(r[4])
+		if (flags&MOTION_ENGINE_PRESENT)==0:
+			if r[5]==0.0: return false
+		else if (flags&MOTION_ENGINE_STOP)!=0:
+			if r[6]==0.0: return false
+		else if r[7]==0.0: return false
+	if (flags&MOTION_ENGINE_UNPLAY)!=0: state=state&0xfffffffd
+	if (flags&MOTION_ENGINE_STOP)!=0: state=state&0xffffffbf
+	if (flags&MOTION_ENGINE_DIRTY)!=0: state=state|32
+	if (flags&MOTION_ENGINE_INDEX)!=0: state=state|4
+	return state==expected
+
+@export_abi
+fn motion_tracks_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_ENGINE_PLAYED_VECTORS
+	var fields: FixedArray[f64,128]=fixed_new()
+	var pos=0
+	var line=0
+	while pos<data.len:
+		line+=1
+		let op=data[pos]
+		let n=as_u32(data[pos+1])
+		pos+=2
+		for i in 0..<n:
+			fields[i]=f64_from_bits(data.read_u64_le(pos+8*i))
+		pos+=8*n
+		let r=fields.as_slice().take(n)
+		var ok=false
+		if op==0: ok=motion_tracks_path(r)
+		else if op==1: ok=motion_tracks_descriptor(r)
+		else if op==2: ok=motion_tracks_play(r)
+		else: ok=motion_tracks_reclaim(r:, retire: op==4)
+		if not ok: return line
+	return 0
+
+@export_abi
+pub fn test_motion_engine_played() -> bool:
+	facets no_gc, fuel
+	return motion_tracks_diff()==0
+
+@export_abi
+pub fn test_motion_player_refusal() -> bool:
+	if motion_engine_play_transition(owned: true, running: true, ready: true)!=0: return false
+	if motion_engine_play_transition(owned: false, running: true, ready: false)!=0: return false
+	if motion_engine_played_path(played: false, running: true, tracked: true): return false
+	if motion_engine_reclaim_played(played: true, running: true, done: true)!=(MOTION_ENGINE_UNPLAY|MOTION_ENGINE_DIRTY|MOTION_ENGINE_STOP): return false
+	return motion_engine_reclaim_transition(played: true, running: true, done: true)==(MOTION_ENGINE_UNPLAY|MOTION_ENGINE_DIRTY|MOTION_ENGINE_STOP|MOTION_ENGINE_PRESENT)

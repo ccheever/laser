@@ -28,7 +28,8 @@ with the issuer. Keep it with one private 20-word header initialized by
 id_config and one growable byte loan. Serialize access under the provider
 lock. Preserve the used bytes on growth. id_space sizes the arena, response
 and scratch loans. id_respond returns -1 on insufficient space before
-processing, -2 for invalid input and otherwise the length to publish.
+processing, -2 for invalid input and -3 for the invalid status slice that panics in the original.
+Other returns give the length to publish.
 The header carries response status and kind in words 15 and 16. The host
 supplies monotonic nanoseconds and 64 random bytes or an empty slice on
 entropy failure. Bits 11 and 12 of the request flags are reserved for the
@@ -41,12 +42,46 @@ capacity if the output was too small. Publish only a completed response.
 Discard the owner on a trap. The host releases loans and OS resources
 after shutdown. The original Rust implementation remains the reference.
 
+The host rejects configurations and storage requests outside the K
+index range before allocation. The command-line integration check
+exercises five errors and a successful ephemeral loopback launch.
+
+## Portable checks
+
+Set LASER to a compiler built in its Git checkout, LASER_LEAN_CHECK
+to its Lean checker, LASER_CACHE_DIR and CARGO_TARGET_DIR to writable
+build directories and RUST_TREE to the pinned Exact3 source. For a
+source export without Git metadata supply EXACT3_PIN. Select the pinned
+Rust toolchain with RUSTUP_TOOLCHAIN=1.100.1. Cargo runs locked and
+offline. Clang, Node, Bash, Git, Python 3.10+ and the Rust tools must
+be on PATH. Run these from the crate directory.
+
+* `./check.sh` regenerates the Rust vectors and requires byte equality
+  with oracle/vectors.lsrk. It tests the joined K on three arms, seeds
+  mutations, verifies with Lean, runs Wasm and exercises the adapter.
+* `env -u RUST_TREE ./check.sh build` joins the committed K in order
+  and emits the verified native library and ABI without Rust sources.
+* `env -u RUST_TREE ./check.sh replay` runs every committed case
+  with the native K runner, including the additional private checks.
+  For each local implementation file use
+  `kmutate FILE.lsrk --root . --run './check.sh replay'`.
+* `./check.sh bench` runs eight alternating timing pairs. The peak RSS
+  covers the single process running both implementations.
+
+Fresh evidence.json, bench.csv and build outputs go under
+`$CARGO_TARGET_DIR/kport-auth`. No tracked file is rewritten.
+The checked-in evidence and oracle/bench.csv are snapshots.
+
+The [fault log](oracle/kmutate.tsv) records each original result.
+A `retested` entry failed when replayed with the expanded cases.
+The [survivor table](mutation-survivors.tsv) explains equivalent changes.
+The fixed seeds run by `./check.sh` are separate from that sample.
+
 ## Scaffolding
 
-The runner joins the files in `order`, including unchanged base snapshot
-002. It generates test functions under scratch/auth-checks from the Rust
-oracle and records their hash. There are 596 Rust lines of vector generation,
-48 private K test lines, 34 Rust benchmark lines, 414 Rust adapter and
-build lines, 143 additional test-only bridge lines, 177 Python lines and
-11 Node lines. The bridge copies the public data declarations and original
-private test bodies at run time. Generated bindings stay in scratch.
+The Rust generator is 685 lines, the committed vectors
+915 lines, the private K tests 409 lines and the Rust benchmark
+34 lines. The runner uses 237 lines of Python, 11 lines of Node
+and 5 shell lines. The Rust adapter, build and client sources total
+577 lines. This includes 148 test-only bridge lines. The CLI client
+adds 24 Python lines. Generated ABI files stay in the build directory.

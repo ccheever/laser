@@ -20,8 +20,12 @@ abi = work / "abi"
 src = work / "port.lsrk"
 os.environ.update(TMPDIR=str(target.parent), K_ABI=str(abi))
 pin = Path(os.environ.get("KPORT","."))/"compiler-pin"
-report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"],
+compiler = subprocess.check_output(["cat",pin],text=True).strip() if pin.exists() else os.environ["LASER_PIN"]
+rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+assert re.fullmatch("[0-9a-f]{40}",compiler) and rustc.startswith("rustc 1.100.1 ")
+report = dict(rust_pin=os.environ.get("EXACT3_PIN") or os.environ["RUST_PIN"],
+    rustc=rustc, tools=["rustc --version", "cat $KPORT/compiler-pin" if pin.exists() else "printenv LASER_PIN"],
+    compiler_pin=compiler,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     host=platform.platform(), package=package)
 cargo = ["--offline","--locked","--manifest-path",workspace/"Cargo.toml"]
@@ -73,6 +77,9 @@ def test():
     run("cargo","build",*cargo,"-p",package,"--example",ex)
     vectors=run(target/"debug/examples"/ex)+Path("oracle/private.lsrk").read_text()
     (work/"vectors.lsrk").write_text(vectors)
+    corpus = Path("oracle/vectors.lsrk").read_text()
+    assert vectors.removesuffix(Path("oracle/private.lsrk").read_text()).rstrip()==corpus.rstrip(), "Rust oracle drift"
+    section["corpus_sha256"]=sha(corpus)
     section["vectors_sha256"]=sha(vectors)
     section["vectors"]=vectors.count("pub fn test_")
     section["private_tests"]=Path("oracle/private.lsrk").read_text().count("pub fn test_")
@@ -98,6 +105,8 @@ def test():
     section.update(passed=count)
 
 raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
+names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",raw)
+assert len(names)==len(set(names)), "duplicate declaration"
 src.write_text(raw)
 report["source_sha256"]=sha(raw)
 def bench():

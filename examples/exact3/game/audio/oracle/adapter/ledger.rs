@@ -43,7 +43,9 @@ impl Ledger {
         &self.snapshot[..n as usize]
     }
     pub fn keys(&self) -> &[CueKey] {
-        &self.view
+        let n = k::ga_keys_extent(&self.state, self.view.len() as u64).unwrap();
+        assert_ne!(n, u32::MAX);
+        &self.view[..n as usize]
     }
     pub fn push(&mut self, key: CueKey) {
         let w = [

@@ -22,7 +22,7 @@ changes = {
     "fixed": ("or position==LA_POSITION_FIXED","or position==LA_POSITION_STATIC"),
     "isolation": ("align_content!=LA_ALIGN_CONTENT_NORMAL","align_content==LA_ALIGN_CONTENT_NORMAL"),
     "columns": ("if replaced or not (count or width)", "if not (count or width)"),
-    "scroll": ("overflow==LA_OVERFLOW_HIDDEN", "overflow==LA_OVERFLOW_CLIP"),
+    "scroll": ("axis==LA_OVERFLOW_HIDDEN", "axis==LA_OVERFLOW_CLIP"),
     "solver": ("return LA_SOLVER_GRID","return LA_SOLVER_TABLE"),
     "inline": ("return clear==LA_CLEAR_SIDE_NONE","return clear!=LA_CLEAR_SIDE_NONE"),
     "point": ("return LaLayoutPoint(x:,y:)","return LaLayoutPoint(x: y,y: x)"),

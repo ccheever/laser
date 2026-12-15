@@ -35,6 +35,8 @@ pub fn med_capture(edit s: Slice[u64], op: u32, now, audio, video, codec: u64) -
 		return 0
 	if s[1]==0: return 3
 	s[1]=0
+	// The retired codec slot carries the fragmented MP4 output flag.
+	s[4]=1
 	s[5]=med_elapsed(start: s[5], now:)
 	return 0
 

@@ -1,62 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/examples/common/mod.rs,44,example,untouched,0,,txn group. Rust owns the file.
-layout/api/examples/no_leaf.rs,9,example,untouched,0,,txn group. Rust owns the file.
-layout/api/examples/seeded_leaf_storage.rs,23,example,untouched,0,,txn group. Rust owns the file.
-layout/api/examples/with_leaf.rs,19,example,untouched,0,,txn group. Rust owns the file.
-layout/api/src/calculation.rs,559,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
-layout/api/src/canonical.rs,92,src,untouched,0,shared.lsrk,scene group. Shared declarations only. Rust owns behavior.
-layout/api/src/canonical_bytes.rs,352,src,untouched,0,,scene group. Rust owns the file.
-layout/api/src/child_list.rs,886,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
-layout/api/src/fragment.rs,1474,src,untouched,0,shared.lsrk,graph group. Shared declarations only. Rust owns behavior.
-layout/api/src/host.rs,166,src,complete,3,shared.lsrk vendor/layout/unit/lib.lsrk core/host.lsrk core/tests.lsrk,K owns measurement and offers. Style projection publishes only after all requested lengths resolve. External measure and length services supply replies.
-layout/api/src/incremental.rs,1225,src,untouched,0,shared.lsrk,txn group. Shared declarations only. Rust owns behavior.
-layout/api/src/incremental/children.rs,501,src,untouched,0,shared.lsrk,observe group. Shared declarations only. Rust owns behavior.
-layout/api/src/incremental/observe.rs,477,src,untouched,0,,observe group. Rust owns the file.
-layout/api/src/incremental/revalidate.rs,449,src,untouched,0,,txn group. Rust owns the file.
-layout/api/src/incremental/rollback.rs,623,src,untouched,0,,txn group. Rust owns the file.
-layout/api/src/incremental/state.rs,211,src,untouched,0,,observe group. Rust owns the file.
-layout/api/src/incremental/state/compare.rs,100,src,untouched,0,,observe group. Rust owns the file.
-layout/api/src/incremental/unfinished.rs,52,src,untouched,0,,observe group. Rust owns the file.
-layout/api/src/interim.rs,195,src,untouched,0,shared.lsrk,scene group. Shared declarations only. Rust owns behavior.
-layout/api/src/job.rs,1489,src,partial,3,shared.lsrk core/budget.lsrk,Budget new and charge. Rust owns job state and debug instrumentation.
-layout/api/src/job/cold.rs,931,src,untouched,0,shared.lsrk,jobs group. Shared declarations only. Rust owns behavior.
-layout/api/src/job/shaping.rs,429,src,untouched,0,,jobs group. Rust owns the file.
-layout/api/src/job_tree.rs,30,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/lanes.rs,224,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
-layout/api/src/leaf.rs,1257,src,partial,3,shared.lsrk core/host.lsrk,"LeafMetrics fixed and valid including known axes. Rust owns constrained measurement and leaf solver, storage, memoization and lifecycle."
+layout/api/src/host.rs,166,src,complete,3,shared.lsrk vendor/layout/unit/lib.lsrk core/host.lsrk core/tests.lsrk,K owns measurement and offers. Style projection publishes only after all requested lengths resolve. The measurement callback supplies replies. Joined lengths resolves the style.
 layout/api/src/lib.rs,109,src,partial,3,shared.lsrk core/lib.lsrk core/map.lsrk vendor/base/table.lsrk,Rung 3 for DefaultHasher initialization and streaming FNV writes. K map and set operations under evaluation.
-layout/api/src/lines.rs,579,src,untouched,0,shared.lsrk,text group. Shared declarations only. Rust owns behavior.
 layout/api/src/pages.rs,1237,src,partial,3,shared.lsrk core/pages.lsrk core/marks.lsrk core/radix.lsrk core/dense.lsrk core/slots.lsrk core/retire.lsrk core/loans.lsrk,Rung 3 for PageKey and NodeMarks. K controls directory and handle loans and retirement. Long Pilot replays pending. Adapter stores generic V and backs contiguous loans.
-layout/api/src/paint.rs,269,src,untouched,0,shared.lsrk,views group. Shared declarations only. Rust owns behavior.
-layout/api/src/percentage.rs,165,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
-layout/api/src/positioned.rs,46,src,untouched,0,,lengths group. Rust owns the file.
 layout/api/src/ratio.rs,71,src,complete,3,shared.lsrk core/ratio.lsrk vendor/layout/unit/lib.lsrk,Raw binary32 classification and bounded integer transfer.
-layout/api/src/receipt.rs,838,src,untouched,0,shared.lsrk,scene group. Shared declarations only. Rust owns behavior.
-layout/api/src/retirement.rs,200,src,untouched,0,,jobs group. Rust owns the file.
-layout/api/src/scroll.rs,379,src,untouched,0,shared.lsrk,views group. Rust owns scroll API. Core uses a private forwarding inset calculation only.
-layout/api/src/shaper.rs,461,src,untouched,0,shared.lsrk,text group. Shared declarations only. Rust owns behavior.
-layout/api/src/space.rs,587,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
-layout/api/src/sticky.rs,339,src,untouched,0,shared.lsrk,views group. Shared declarations only. Rust owns behavior.
-layout/api/src/style.rs,1430,src,untouched,0,shared.lsrk,tree group. Shared declarations only. Rust owns behavior.
-layout/api/src/style/admission.rs,1111,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style/children.rs,151,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style/order.rs,394,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style/resolve.rs,296,src,untouched,0,,lengths group. Rust owns the file.
-layout/api/src/style/state.rs,36,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style/tests.rs,536,test,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style/tree.rs,164,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style/undo.rs,999,src,untouched,0,,tree group. Rust owns the file.
-layout/api/src/style_forms.rs,276,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
 layout/api/src/types.rs,439,src,complete,3,shared.lsrk core/types.lsrk vendor/layout/unit/lib.lsrk,Key and axis operations. Baselines. Static placement and forwarding. Subtree replacement.
-layout/api/tests/fields.rs,212,test,untouched,0,,scene group. Rust owns the file.
-layout/api/tests/frame_stack.rs,315,test,untouched,0,,jobs group. Rust owns the file.
-layout/api/tests/interim.rs,119,test,untouched,0,,scene group. Rust owns the file.
-layout/api/tests/jobs.rs,688,test,untouched,0,,jobs group. Rust owns the file.
-layout/api/tests/leaf.rs,608,test,untouched,0,,leaf group. Rust owns the file.
-layout/api/tests/line_records.rs,233,test,untouched,0,,text group. Rust owns the file.
-layout/api/tests/paid_by_use.rs,75,test,untouched,0,,txn group. Rust owns the file.
-layout/api/tests/publication.rs,243,test,untouched,0,,graph group. Rust owns the file.
-layout/api/tests/receipts.rs,188,test,untouched,0,,scene group. Rust owns the file.
-layout/api/tests/reuse.rs,263,test,untouched,0,,graph group. Rust owns the file.
-layout/api/tests/style_forms.rs,355,test,untouched,0,,txn group. Rust owns the file.
-layout/api/tests/support/pair.rs,138,test,untouched,0,,jobs group. Rust owns the file.

@@ -1,0 +1,11 @@
+// Fixed-width adapter for the synchronous Rust oracle and dependent.
+// Scalar replies use the return value. Variable replies use a prefix of
+// work (words) or dst (bytes), with 0xffffffff indicating refusal.
+@export_abi
+pub fn cp_display_query(op: u32, a: Slice[u32], text: Slice[u8], edit work: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==1: return cp_tier2_text_promotions(rows: a, pool: text, edit sites: work)
+	if op==2: return cp_display_flag(cp_needs_tier2_text(rows: a, pool: text))
+	if op==3: return cp_format_tier2_promotion_diagnostic(rows: a, text:, edit dst:)
+	if op==4 and a.len==1: return cp_display_dictionary(id: a[0], edit dst:)
+	return CP_DISPLAY_NONE

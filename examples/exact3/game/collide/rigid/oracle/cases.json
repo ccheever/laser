@@ -1,430 +1,537 @@
 {
   "digest/seeded_faults_move_the_digest": [
-    148,
-    "307db6b5a4b9a66f4ebcbb0473e1da59b211542371427f16eb2a0dceae81301c"
+    80,
+    228,
+    "c9ffb2af1c179c5414b26dd103f046a355344cd6204a5b0ec0ca5d412bcf228a"
   ],
   "digest/the_fixed_script_has_its_pinned_digest": [
-    37,
-    "5f24651686ef6879fb159550d8a3285d3a6388a1ef1b852daae7a3fd3b6f52a5"
+    20,
+    57,
+    "ea33c72e00fa8b015466be5258235c281e046b8b0daae0e457165e3d5c4c1f25"
   ],
   "heights/a_face_is_one_feature_a_patch_and_a_feature_that_keeps_a_normal_has_its_own_name": [
-    4,
-    "980f8fbf3a28e17057d67601dce8c875610df5a0d6c37758d87bff176d1d34f4"
+    1,
+    5,
+    "c997bca9f4794cf88204d9fd9f9e6d2971073e158a83d015829b4e80af86f3a5"
   ],
   "heights/a_first_receipt_over_the_budget_is_refused_whole": [
-    9,
-    "c6ebdb7f5bb0d7e9ee28f3e6de5ec0c5c23f6215a50e88edda48f0d01ebbe724"
+    3,
+    12,
+    "95dc5fb96a2fc98a8134ef93f55b9ee5d45efff3bde45ba6744bee3da7328fd4"
   ],
   "heights/a_fold_has_two_patches_and_a_ridge_keeps_its_edge_and_names_what_lies_beyond": [
-    18,
-    "6d0f7131b297e9ed3dbc67e350bd70556aa021351f138872d70a53e3c0135e5c"
+    4,
+    22,
+    "9d1b309c9edf64ed9be628cbe7658255b7d891ae1255ee041f3f7a18a22a90d6"
   ],
   "heights/a_height_that_is_not_finite_is_refused_before_anything_changes": [
-    20,
-    "c3de95f3458dadfd95bf4175e5dc015d0deebcf0e95ac5063f033df62fbeef1d"
+    6,
+    26,
+    "d19be694392dd2ca488d33e7739c82ce10c2c185f0024af7ca731a3bb79573e1"
   ],
   "heights/a_listing_the_tick_does_not_hold_delivers_no_part": [
-    6,
-    "183a89c77485ab81bf5530a12aac31f836ce0b53b8dc532e7b384d2d049679f4"
+    1,
+    7,
+    "69acf08761593ccba34d395468e7b8b55b68e4508662977abc0aac7d393a9a7c"
   ],
   "heights/a_part_names_no_point_outside_its_grid": [
-    95,
-    "e728124ebaf2ac92aae01e1fc6dc016acd8464b0242a789cee398dc00b452d61"
+    3,
+    98,
+    "07b4ec8640b0c89e8e1252b8e94b4644cfd1b0ad4f60f59a7f9ecd48d92f4d32"
   ],
   "heights/a_patch_and_a_fold_are_those_of_the_coordinates_handed_over": [
-    15,
-    "53839c8b374db244316edc782e697fffe3947074be0d0ea10bcfb7c5ceef5c2c"
+    3,
+    18,
+    "c128e19ce1b68f6a60be91c29101eb04ea5020b48d56ba9b179bfd8d44b7b77a"
   ],
   "heights/a_sample_reports_the_cells_that_read_it_and_those_it_is_a_corner_of_changed_shape": [
-    412,
-    "447ee0c920dc74d3dde5bf815c4bd4c59da49e45a643eeba1ecf6efc403768c7"
+    84,
+    496,
+    "929a69cb1b5282d50afa40b8db645b17c9f16312ec0740544277722d9a85f60d"
   ],
   "heights/a_sample_written_reports_the_cells_it_changed_and_no_other_also_after_a_load": [
-    18,
-    "fd476a1ab716b0e5fda906eca815a703bc9a06d42f7aea5b145be7b339981a1d"
+    5,
+    23,
+    "70789a5f660571df0fa8ec03934dbc6bf1669fd2dba762d2ebc5ed3c9c4a65a3"
   ],
   "heights/a_store_of_another_history_is_refused_whatever_its_version": [
-    21,
-    "17effdb3c4db7333d5468b62298806f92c6cb38deeaf7b0ffb0f9e3d1bfea15b"
+    7,
+    28,
+    "7fbe82dd0f6e7d56263e0cc56cd4de748676dabe566a267001a8bc833cb8d777"
   ],
   "heights/a_strip_binary32_cannot_tell_the_columns_of_is_refused_by_name": [
-    20,
-    "51579b67e2a2af9175184531f1789c1f173ac84612d4648d199398680e70a8e1"
+    6,
+    26,
+    "25bfe1970701a2f3884e4abfe3631b016540469f78d70d0806587a5ac18e97df"
   ],
   "heights/a_window_takes_the_columns_it_reaches_and_coordinates_are_rounded_once": [
-    765,
-    "84b0443eefcffe82a4b78841af778d66a5b533302110f6d77b32f7072eb3db71"
+    382,
+    1147,
+    "d32cdd061051c60e7193bde9d7f90d7d728f511d1a86efa9a3a16aad36a2ce7e"
   ],
   "heights/an_extent_holds_every_part_listed_and_a_height_written_grows_it": [
-    20,
-    "8a6c5666eac9b3a4e180ba33694c99377f95bfd6e6c817e938f3fd07234a059c"
+    5,
+    25,
+    "ce17dd1e1d2b7d89073eb1ceebe7c3227b746aaf2c2b917fa5d4db94cac6fc6e"
   ],
   "heights/another_grid_is_another_source_and_is_listed_whole": [
-    28,
-    "4b8d89ca0976a1a5e8514fdb0d414a3e251df200b5d932952a421ca85ad6abcf"
+    9,
+    37,
+    "eef27e573eb12c4f3ec9ceabe6eaf696407db352dfe0674a4635c12bf262fb39"
   ],
   "heights/cells_that_run_on_flat_are_one_patch_with_nothing_between_them_met": [
-    16,
-    "67091221cc78e6a21ad46e74f4d5e93fbbae8587d72cbe7c8e7780ee21e79dc8"
+    4,
+    20,
+    "b7540c952045cbfbcd2efd262bb5d97b59d23b64fef0dffa353801aebc0ff545"
   ],
   "heights/heights_reach_a_tick_through_their_store_alone_and_every_write_is_reported": [
-    26,
-    "fc5dc07e3db7f47267927f91536651f3659a73c023e7a5a62a3754494caabe9a"
+    6,
+    32,
+    "8a19a80e59e3f3cbc4ac5405eb2cbc5f30ed4b582768c987b1316ff4694c3fcb"
   ],
   "heights/one_sample_written_costs_the_same_in_a_grid_sixty_four_times_larger": [
-    12,
-    "3e134cf601e29848818897378476c217ad8ee3c45620908401800f6d6544942d"
+    4,
+    16,
+    "6213b3b1a812bae281f986dccb9906e7e0ef7446cf73fc941bd65e14daf66549"
   ],
   "heights/seeded_a_cell_marked_as_changed_in_adjacency_whatever_moved_is_seen": [
-    11,
-    "e32bd6dabb74e44dc1682768f0a980ef7944dda66e9464dd4892fef80fe02b23"
+    3,
+    14,
+    "0c62f64f63f55ea87b17fdedba04ae0a74214e4e3ff376a897cfb97ea292f6fa"
   ],
   "heights/seeded_a_collapsed_strip_admitted_is_listed_with_columns_at_one_number": [
-    3,
-    "4d7c277416501be5c649d3bb1e53f1888915b7bfd2237e655958c23987e5818a"
+    1,
+    4,
+    "c858c7dd2fb665beed85d2d679741e768bc808c973a17a95fc5a90e93cbf3670"
   ],
   "heights/seeded_a_coordinate_cut_toward_zero_is_not_the_grids_rounded_once": [
-    4,
-    "4be27ef5578bb34f68ae65fa69d468661ee620dc0c695f4dea63c6b12cf76463"
+    1,
+    5,
+    "f040953ab47b452f5563f86d63f3afe634d0aa4252fb7e0b18a85a394f019630"
   ],
   "heights/seeded_a_diagonal_taken_flat_gives_a_trough_one_patch": [
-    4,
-    "dbb5312615772e649a70e43c96739fe917b55c1e6ada594fb94c9135e549ba74"
+    1,
+    5,
+    "f43636a96b7a17e964af931e84529392ee89eebcc130d1a70f447a89a99871bf"
   ],
   "heights/seeded_a_first_receipt_refused_with_its_charge_kept_is_seen": [
-    6,
-    "bfd944dd40de86f5a3dec96107af7d9ea5497b5760de19fc3a84882d8058f08e"
+    2,
+    8,
+    "587b382ec8ac04b8cbc45595db4e338da1851ea44b4af534fe1b04dbcb7af101"
   ],
   "heights/seeded_a_height_changed_with_no_write_recorded_is_refused": [
-    8,
-    "fc09cfdf4ee15050be190a23a91a960005ffdeb3c762f014d529d69eb7092a22"
+    2,
+    10,
+    "37dee6ef954bba185ca3defb983c6ca91081b4ce718a81045f01e3110c4e0de6"
   ],
   "heights/seeded_a_height_that_is_not_finite_taken_as_level_is_accepted": [
-    3,
-    "dfec42f5fce64ea63cdfe61181805d117629fe1d5775551114e4faef9046c490"
+    1,
+    4,
+    "9d30ad0bd59f004b7ee23a35012579c972548fbeb100b99b9bd799b30b5243d6"
   ],
   "heights/seeded_a_listing_that_delivers_before_it_is_charged_hands_over_parts_it_refuses": [
-    4,
-    "22b9113072d2798cb0b6f16e7b06517ad19204b278ec4ffc4cae449b3489c37b"
+    1,
+    5,
+    "01ff796b63ab60052dac527bfc9ac805fa2a8741bbb96b4807c50edd1e5dff73"
   ],
   "heights/seeded_a_patch_for_each_cell_parts_a_flat_run": [
-    4,
-    "cfeeb4699acd7fea1f04223328f901deced3fb2377d44737623183262b7a080e"
+    1,
+    5,
+    "951b54761aca26f893b503770d25a3cba5e2cc02239046e2c4319e7e039a0985"
   ],
   "heights/seeded_a_receipt_not_advanced_reports_the_sample_again": [
-    8,
-    "9e9d9ddd87c9894b379d1da43d8655957edd4b0abcae03057bb3482f5124a28e"
+    2,
+    10,
+    "769d20e6fd102876c3f48b33c4296d6e526c060b234af4e186f3eb34e1bc24fd"
   ],
   "heights/seeded_a_receipt_of_another_grid_kept_as_this_ones_is_seen": [
-    6,
-    "96b93f1c1b39f2d603a836843d808470a2ef585b6d8f599f96149fe3c665f985"
+    2,
+    8,
+    "1f074f5a6cdf70f66dabf40983f7c6fcd399e8053a0305662e4c26dadeb13283"
   ],
   "heights/seeded_a_retained_charge_that_counts_rows_is_not_the_saved_size": [
-    3,
-    "7829ad2603ac93775c6d10a20de002864c5f85404151d395cc4dac686c9d945b"
+    1,
+    4,
+    "9104de7dda761aefab50718fbad950bad3561b55d466c1a8e30fb14645fdc2f0"
   ],
   "heights/seeded_a_revision_that_compares_the_grid_costs_with_its_size": [
-    12,
-    "22f12cf500eebda65287c0de4bea6fd763dc326a2f1b0f8476abe5dcdde4260a"
+    4,
+    16,
+    "174de5df38b70b9f83809e1771666e7a5e9345bb135428fd9308688d2dffccb7"
   ],
   "heights/seeded_a_sample_that_reaches_the_cells_that_hold_it_misses_the_folds_beside_them": [
-    8,
-    "6a1a790841e50ff1d851bf96fbd5755a7e825d28ff0b72b33ea7ffc92f2a2d82"
+    2,
+    10,
+    "87409cb39622278b2acb3841ff1ec220ce9a6f030cc6e097c22223ab6ae2eb0f"
   ],
   "heights/seeded_a_store_of_another_history_followed_without_proof_loses_what_differs": [
-    9,
-    "3b94fcc72ff43a2d1753d162b7e2a70f075505dd726fad5b0a2b7f24ad2b41c0"
+    3,
+    12,
+    "ac3ae98548009bd191e9e1943b25b9b6cec354730fa0efbce65810546e94519f"
   ],
   "heights/seeded_an_adjoining_face_given_the_near_edges_index_does_not_lead_back": [
-    5,
-    "69a889d1258a0adefa431bd3071b34054397d1197809a971e157fe1d4d4e029b"
+    1,
+    6,
+    "338736a9d1973fb344f5fd3a75af1f76c41b6483e0c18b24eaefed37ad23eee4"
   ],
   "heights/seeded_an_extent_an_edit_leaves_as_it_was_misses_the_height_written": [
-    9,
-    "372bafb2d1d1eb3b661f0bb0035e27166c9caf57468a497fc289d1253392bc81"
+    2,
+    11,
+    "12ef226554babb00629e1735f0020f3dfbcb8175f80b38e66f720bd647b920c0"
   ],
   "heights/seeded_edges_met_on_the_rim_alone_cover_a_ridge": [
-    8,
-    "8b94e79f5cd781917c4d97b5a81243832d358af2ca7247ccc392b43e4009a28b"
+    2,
+    10,
+    "b92cb8a8572dda0299d72c439809c43dcc8befa82857e5185469d924a9235c85"
   ],
   "heights/seeded_features_named_within_their_cell_alone_share_names_along_a_ridge": [
-    4,
-    "1498020eca0d7bf4eb01ac077f28e1343b2621ee8004234e72d8b7ec27c4d74e"
+    1,
+    5,
+    "cbfcd4e06106dac302895f3a54912baf69ac43eb784a51e2ce71fbda4a6d241d"
   ],
   "heights/seeded_planes_read_from_the_cell_indices_hide_a_ridge_between_uneven_cells": [
-    5,
-    "f777a6fb12252e73c3e3e9160b08d69f68879b147a0d45d7ca060659020d417c"
+    1,
+    6,
+    "33ba9bbdfc7e24905140b4b0e115ef1724e8b997d15edd397d57258f57e0227c"
   ],
   "heights/the_face_over_an_edge_names_the_edge_and_leads_back_over_it": [
-    106,
-    "18ecd034789cfb5c18bd5501da62e2dbbf3029e6c50428ade9ac3ff1b2d59b31"
+    1,
+    107,
+    "b548fcde45d0acf0394c5bb50a838fa07fc49c7d50c307ccf0955a482419f114"
   ],
   "heights/the_retained_charge_is_the_saved_bytes_and_an_unsettled_store_adds_to_it": [
-    36,
-    "a2042f236cbc4411d1a847c16909fc067b50244d8e1b32640419a6e5bb60eea7"
+    12,
+    48,
+    "549337664d336193b186e59ea29f3598ba2d97f372612656cdd53eca14dfe0ce"
   ],
   "motion/a_jump_gives_its_two_ends_apart_and_a_first_appearance_one": [
-    12,
-    "332d8364ef4a6222062cd80527efd20668f6fa751af5914eafe8596bb255e526"
+    8,
+    20,
+    "dad61ba998d2bc8a7585f09d1a07cfd9c58332219d21844f7d3a322e547c32e3"
   ],
   "motion/a_layer_that_turns_reaches_a_sleeper_it_is_clear_of_at_both_ends": [
-    25,
-    "989e6e0ae29ae4502507a2cac9da4834412cad8e7321a5c8a0c01cdf4534dd4e"
+    13,
+    38,
+    "9975d9c4283a485e3cb8c10a1e78a8e68e9c41b0f030d3fbf6dde671f8dc9886"
   ],
   "motion/a_loaded_game_gives_a_step_the_motion_the_record_and_the_receipt_it_saved": [
-    27,
-    "5328fe230c4617313040247e4902769011c378ca955c4441bd38a92a9fdec672"
+    11,
+    38,
+    "141dea4eaa7faa6b54e1abec56c22472940c73d371b1ff09d0715adff1318971"
   ],
   "motion/a_motion_that_is_no_rigid_path_is_refused_before_anything_is_kept": [
-    56,
-    "d8875795e01379a0b19a21b5895365aa637920e755e9bf26548e4ffc40bb83e1"
+    29,
+    85,
+    "be5c0d4a5d552b6b36a74a9ed16822c9402d113a012d544050a411953501a22a"
   ],
   "motion/a_platform_that_rises_under_a_still_body_is_met_from_above": [
-    15,
-    "271a3a1b6636fbbeabd9ae1115455dcc1f66e879b50848d87c23a92de585ddfa"
+    11,
+    26,
+    "cf5e5c5bb0217ea121d74a52cdfce733c45db2bc83f9771119945492d5214930"
   ],
   "motion/a_reach_is_rounded_outward": [
     200,
-    "c17562c02f902a9a89b452c5a8b91b8c92959f115725d813f57da3236804ddb6"
+    400,
+    "1f32649b6f1749debac1c05831b7cd5a8d202f054744ac362064fc1548d894d6"
   ],
   "motion/a_wall_carried_past_a_sleeper_between_the_ends_of_a_tick_reaches_it": [
-    24,
-    "30b5b806e8fda786da20e114b63280e5a94dee299f7d6e09d0c80293d6b62e1d"
+    12,
+    36,
+    "2b4bcc2e598896b86f35e12ea7a11f29a15b3e7c0726740fe285de78b4296381"
   ],
   "motion/seeded_a_jump_swept_between_its_ends_meets_what_it_passed_over": [
-    8,
-    "3554bd96996201d35416e4738f885ab828c7856475cea706afa31c67e849069e"
+    4,
+    12,
+    "f9e1ac1170327858f7621aa7af5c2552d9014523dbadac30750a1a1e61dc0f57"
   ],
   "motion/seeded_a_motion_taken_unchecked_is_kept_by_a_revision": [
-    6,
-    "eb4eed2cdfc52e029fc7415013033d8b605305d4dbec938d609333a73a0b78ab"
+    3,
+    9,
+    "be1c1da49f4771113b7f2e7fb59420cdb8f31a716a1bc9589920b4269610aef1"
   ],
   "motion/seeded_a_reach_of_the_chord_misses_the_middle_of_a_turn": [
-    24,
-    "678f723bd1153cdc412d95ad055388cef8b1e438f136b63f8b5f58c480b82285"
+    12,
+    36,
+    "8029e1111a8ce86bf245137724803968f97fae460c3df46d03ce640af4e7d61f"
   ],
   "motion/seeded_a_reach_of_the_end_alone_misses_the_sleeper_a_wall_crosses": [
-    24,
-    "9faaf360766631d1551e75f7920ab19be0bba5ae922318a843fdd40f11fdcdf9"
+    12,
+    36,
+    "cebdb5b3f5519c1eea9915d0ec9b8bbf2a43b9735868958a442fdcac564a21ae"
   ],
   "motion/seeded_a_reach_rounded_to_nearest_leaves_a_body_outside": [
     1,
-    "937c97db8b4e66f2e703875213f29e0f3f9c3181d1bb06cc7c531f6b472ec79e"
+    2,
+    "1cfc0ab62f83a0ed8f9030ad0e2b0803a53ccd18697bf589a80315882884c774"
   ],
   "motion/seeded_a_start_placement_not_saved_is_seen": [
-    12,
-    "c645ace6b723ae06ad654cf826eaf20cd7cdb233a2a04b8d4ee54c96060c7441"
+    5,
+    17,
+    "347bc41b543e84be16d1f3db5c53ecfed45c19699cbad28a2a110ef0a0c4f091"
   ],
   "motion/seeded_an_approach_measured_in_the_world_misses_a_rising_platform": [
-    7,
-    "85897664df3c5bafe158e23ab5e7a19976ac0aa8f317cd22e146f1f6a43f0b42"
+    3,
+    10,
+    "01e4b40042b2b30aa215dabb7fc4c8974cc469b7fac0fd89df981a685ac7f232"
   ],
   "tile_faces/a_box_across_a_flat_seam_meets_one_patch_and_no_feature_of_the_seam": [
-    7,
-    "dd6918aff3faff8040f3713ee943e2cc682312e0d93822e54e86d122fac69b58"
+    3,
+    10,
+    "f6b2abe5056c12402b00c1af5f5f09bc95087e130a4bfb3a6baa53e8fa9e9d7d"
   ],
   "tile_faces/a_box_sliding_off_a_platform_onto_the_solid_beside_it_is_not_caught_by_its_side": [
-    14,
-    "145f56087bead63294100c62cc4d13562ea78d828ff3ef34f10ef1dffafad7e1"
+    4,
+    18,
+    "b53fce56f701ea9d3e455038de640ba24532ac59a96a07ab58b49d8091978834"
   ],
   "tile_faces/a_diagonal_solid_covers_a_corner_and_a_platform_carries_a_top_on": [
-    18,
-    "8620c3b0bb9dfa743590ce4ec4df231b8153adcf15448b743278f860ee1768cb"
+    6,
+    24,
+    "0c215c36a57f1de7827507c9cd67dea3de96a4e93034ef5a89499420be9f9c5b"
   ],
   "tile_faces/a_face_is_one_feature_and_a_feature_that_keeps_a_normal_has_its_own_name": [
-    17,
-    "6f1f49025e673476f136d7ef8b672ba7f640a9b87f6bdafc5ec98b0da7283347"
+    5,
+    22,
+    "28397d95bf16efa2b056d509bae31346833433a919327ec111f6cf1ccb499911"
   ],
   "tile_faces/a_parts_features_are_its_own_whatever_window_edit_or_load": [
-    19,
-    "53e64efbce5c0a1929387b2955eb1d6f81ef88d64765ca4abeb18a36beae982b"
+    8,
+    27,
+    "65007b8a0a033610870a331278d31c23dd83010d42966443ae28828102834ecf"
   ],
   "tile_faces/a_platform_holds_what_comes_down_onto_it_and_what_rests_within_the_slop": [
-    7,
-    "9794be0a05e21983d68abe8b92c041660371d4fbf6a650a3d3d7e5bfbd338427"
+    2,
+    9,
+    "1e79878513bf9491be0fa9092f0e60f4d4cb7893066e92e7c1702a84eaf999c1"
   ],
   "tile_faces/an_outline_is_a_chain_each_side_naming_the_one_before_and_after": [
-    12,
-    "b076079caa764da432947d806758ad4a3c8b418237d6d1712349b6af7bbbcf8f"
+    4,
+    16,
+    "a7a936f7e8c2ecdd084631ef92d83ee9d5c2310f8ec86e70feb9ccda10305b67"
   ],
   "tile_faces/one_tile_removed_reports_it_and_the_sides_it_opens_also_after_a_load": [
-    21,
-    "a995f497889dd1d09e5e93e271049d14147d88bdde4083e7513f6e5a5a2cfd58"
+    8,
+    29,
+    "8f19228e750e79c5aa53832f7967f71eb9aab3680382be5c8f9c12827ba28563"
   ],
   "tile_faces/seeded_a_chunk_reported_for_a_cell_grows_the_report": [
-    12,
-    "c3d2d4dfc84bfa1a1d701326486f0bd4665e33b7a64db74c951f9319178df0fd"
+    5,
+    17,
+    "d3e54a1dc0c07874601f60cfa6f5c1a4703c1bfa4b471ed9a8737a354c339ebe"
   ],
   "tile_faces/seeded_a_platform_that_takes_a_fresh_body_inside_the_slop_takes_one_from_below": [
-    6,
-    "1ad171a6c99eb7876d204d5211192508e387ab852b17d38c033f9deed12783b8"
+    2,
+    8,
+    "b5b859e851146547dfea79ff8e4ac6696f77e38813a3fa88374fb3e35007cfb2"
   ],
   "tile_faces/seeded_a_receipt_not_advanced_reports_the_change_again": [
-    15,
-    "910f193b948bf2356ea210a53c0834105e25c4ac09ad8d53a51c75641ff897eb"
+    6,
+    21,
+    "8c77c71394f7e4de8bf71fc29db2f1852c067c5876dff312f07bd374ecd74e43"
   ],
   "tile_faces/seeded_a_side_beside_a_platform_that_holds_as_any_other_pushes_the_box_back": [
-    7,
-    "d97c6117bc7142018adb3cbdada04ca40de63352d5348c63aeb752e76455915c"
+    2,
+    9,
+    "df52191a67fb872d16c3c6e0b9fabc50dad50fcf2312f1a2b98b8d4a83e34353"
   ],
   "tile_faces/seeded_an_edit_that_reaches_four_neighbours_misses_the_corner_it_bares": [
-    11,
-    "18fa83b796587ad58ea1da3c860cd005e38d48724c5a583ad03a03acf9778fe6"
+    4,
+    15,
+    "e3fea8643e118101e2013c32c51851ae18d65380c03e669b19237006241c112e"
   ],
   "tile_faces/seeded_exposure_ignored_gives_the_covered_corner_a_normal": [
-    6,
-    "2bf39ec3f37ff234d7cd9b09e1b33382cd31d1332819df7d7e5cdcea22edc968"
+    2,
+    8,
+    "2df39b6901d7988ab048f9d82f3c602371da1a57cd3f0b5f0b0f704c80e829af"
   ],
   "tile_faces/seeded_exposure_ignored_gives_the_seam_features": [
-    7,
-    "3730a36e0452aa0da24bcaa917af28f5f9b47b98f252f86d020635044f914f98"
+    3,
+    10,
+    "1c3a0bf4fcfbbcba0489039e1b11eea69d4defc6d5229013e2f8f9ec9439b0d8"
   ],
   "tile_faces/seeded_features_named_within_their_tile_alone_share_names_across_a_patch": [
-    7,
-    "db515b375ca1fec633e57671a3d7f583a87f1c02d88cc87db51052acd794d8df"
+    3,
+    10,
+    "2d7ce9d1d9d03f71f2537b859affce2bb8b31653dd8c230a4357b67d461d52ec"
   ],
   "tile_faces/seeded_ordinals_from_visit_order_move_with_the_window": [
-    9,
-    "c3274f99170d25a4b1b0d50482ee641769c1793b3ebc487d169864bc12b69bac"
+    4,
+    13,
+    "6ac7d4e803953e63ef61ba150b1e95ffed9643ed9fdfe0c4dfa15bc35e2e101d"
   ],
   "tile_faces/seeded_sides_that_name_no_neighbour_leave_a_stair_unchained": [
-    6,
-    "6e803162434e98fd2baa9146106cba5a406d36922d43ad80245b66fd1fe9e40c"
+    2,
+    8,
+    "f04b3a01f103f4f9e3bac48b49c9c196204e0437e79956edb0f88266ebd3e750"
   ],
   "tiles/a_cell_binary32_cannot_hold_with_the_lines_about_it_is_refused_by_name": [
-    102,
-    "84a427045405c92dc9201df15827f6af91caf21eb6dc77bccbf6afc6bdeb3ffb"
+    38,
+    140,
+    "0833c15ebac8cf9832a63643b6832402abb8d62c75ad34e03ef7599fdcd7520a"
   ],
   "tiles/a_first_receipt_over_the_budget_is_refused_whole": [
-    11,
-    "f85f6eb99febe285d565a3d0613e6ac1514f4efe8e39839c8494e9457bfc8a19"
+    4,
+    15,
+    "0359fbb2c189806dbc93096256d3049c45bc5479d7ad82d645ffa0520e9fdf46"
   ],
   "tiles/a_part_is_its_cell_through_removal_and_another_generation_is_listed_whole": [
-    25,
-    "c39ce28351ef1bd87636178d357121d38302642c4269571fdb5eac14c4ee3878"
+    9,
+    34,
+    "ed583fa677e00d6718bf7a0567cfa931179e489363cf47fc18911069edc589fe"
   ],
   "tiles/a_record_of_another_history_is_refused_whatever_its_count": [
-    28,
-    "a2fde9758d02792f04a52948f0d7a3e5b18f4a63627cd4b119fa4a4e0db856ad"
+    11,
+    39,
+    "d8715f3319e73e15b068a688b5587f7873da109f008b3c0ebb2c59138760fc8d"
   ],
   "tiles/a_record_trimmed_past_a_receipt_or_behind_its_layer_is_refused": [
-    25,
-    "c5f25c031a0ea6be44fabb76612b284d4952832eff70d44cedf09ece92aea424"
+    10,
+    35,
+    "1820100ba18bb42cdf1ece54eb6fa2eeac774b041d2288ffd0e2166186274b52"
   ],
   "tiles/a_save_whose_record_is_behind_its_layer_is_refused_on_first_sight_in_every_build": [
-    22,
-    "d999c5961aeba52de8c93c92d1105e3ac2dad93bd67f1223746c8aef215a124c"
+    9,
+    31,
+    "ea85953e84d58b41f061e095418f45f820e86ae65649d5843369bf7e39a62bc2"
   ],
   "tiles/a_tally_tells_a_kind_from_a_place": [
-    4,
-    "f97aaf2ab9346d090e7da0937f430d2b396c6b83d92585237f39cd247a2566fa"
+    2,
+    6,
+    "da18a1f17bed6d9954bcd9945396ee61e4d279b6911edb7d88c44114668e71a8"
   ],
   "tiles/a_window_costs_its_cells_whatever_the_layer_holds": [
-    28,
-    "dea8a38c531cbfac5045cf1e7b52d48522f0bc96e7128a1cf44412eca2a2d88d"
+    12,
+    40,
+    "af8d6ad93bbac4cc093d15ad7707e9b4a595cc85f0138672c66c5aa2529750a4"
   ],
   "tiles/a_write_reports_the_parts_that_differ_and_the_cell_written_alone_changed_shape": [
-    59020,
-    "991d692fc11cc75ca8a6809369162b7d31bfc548799bde58df9c868527607ea8"
+    608,
+    59628,
+    "5176b8fc4cb3d94f34661a9a7918e06624aeebd865fcae7cb66251fb16f20240"
   ],
   "tiles/an_extent_holds_every_part_listed_and_an_edit_grows_it": [
-    1155,
-    "a1cc07f746e695604494ccd5d9666c7a66939042dc021dd6e5c2723bc76243fc"
+    494,
+    1649,
+    "58e6a86a45d5873b729dc72dc8f4dc6f81b50968ca8c87ec42314c1c0187e41f"
   ],
   "tiles/an_unobserved_write_is_refused_and_an_observed_direct_write_is_reported": [
-    13,
-    "23ddb28e0c3fa9d39e9a21dc7f4d2547fc39967f6ebde86caead92d6aa479d09"
+    5,
+    18,
+    "76d99aad0ae7899d713b7629d3dd2eba8e2c490fd052795e2dd030a52eaa9abc"
   ],
   "tiles/edits_pending_through_a_refused_tick_and_a_load_give_what_a_clean_run_gives": [
-    30,
-    "aaf52a01aa251c6163439f60c45250c35b331ef57ffe44c0a41435cbeaba4bbd"
+    12,
+    42,
+    "d73db1fa5366c74be8acb97f3df1738fcefb3ff894b5242b028a47f3bf43deb9"
   ],
   "tiles/one_tile_removed_after_a_load_costs_the_same_in_a_layer_eightfold_or_more_larger": [
-    36,
-    "8b332c8bd67e721e4804d15a7ef69e676a0a343af6953a8440c4467843cd2420"
+    15,
+    51,
+    "f68d899995be335527e3a5d478f89978dcbe53ac830fbed12ed954cfe0b87994"
   ],
   "tiles/seeded_a_budget_tested_a_call_at_a_time_never_runs_out": [
-    8,
-    "e9f544dd3ae2fe5ac00aee91c334140a657f81ad5a9806b8e6a3a5f07d19bafb"
+    3,
+    11,
+    "5165d1ec65577a51c848122c3356df39a7ef9756e99e29964e7da797bd55a2b0"
   ],
   "tiles/seeded_a_collapsed_cell_admitted_has_two_lines_at_one_number": [
-    28,
-    "bd115778a1598ce530abe39f0810db4e19f1635e35803fff08e413e414c2e092"
+    9,
+    37,
+    "9b42569fe46564827cb9e5f5e73eb888705d42436f3319b9a246cb560a5d9334"
   ],
   "tiles/seeded_a_first_receipt_refused_with_its_charge_kept_is_seen": [
-    8,
-    "7cd2113854f92774dea98bcededa73e575a37526c0080d67ae55f71add568ef4"
+    3,
+    11,
+    "caad1f5136a6f7be94218797122ab897ab2d7241c1d0e16cb599315a178a16ca"
   ],
   "tiles/seeded_a_listing_that_delivers_before_it_is_charged_leaves_parts_behind_a_refusal": [
-    8,
-    "7d7065231ee176331fd2f8238a63b5b02ed5a8909521c08d170cf1993372ef64"
+    3,
+    11,
+    "f1a28234ffd665c1c815421c878303bc72e4ae1c3271ca752cbcecfc21a2ab5a"
   ],
   "tiles/seeded_a_listing_that_reads_its_layer_costs_with_its_size": [
-    14,
-    "af0f0d8c31bbf16f58585308a2a6e2bd851da787b3acd8993ca177cd40cddfbb"
+    6,
+    20,
+    "7f6f56e01bea37dee3ad38910142944c5b23f2de7257e6888bff191a0afcbc73"
   ],
   "tiles/seeded_a_part_marked_as_changed_in_adjacency_whatever_moved_is_seen": [
-    10,
-    "bb0d9ab6edffb4e09bd587d39bffc45389f4c66c504bfbbc765d1799089242d4"
+    4,
+    14,
+    "f5271dd7f82a20a195b52d237512a261ad9307482df84b7dae67563a7cf6f367"
   ],
   "tiles/seeded_a_receipt_of_another_generation_kept_as_this_ones_is_seen": [
-    8,
-    "d51e933fb665ed47efbfd4f8a4fbbb7e9c45cfe242a0565b6dca6a5407a29f89"
+    3,
+    11,
+    "8d19715b3673b9abfcb6922ea774c74e55188c9fab98add3b86673ce314ca33a"
   ],
   "tiles/seeded_a_record_of_another_history_followed_without_proof_loses_what_differs": [
-    10,
-    "349384a28331f9016c7b2a10f7a8faa0aa2adc7acb3a2380eb5e63fdf2cee1ed"
+    4,
+    14,
+    "3abc9154ecb232c4f82df5abda67ef638974e53b87b529bc23d2ab8b0ab59ff2"
   ],
   "tiles/seeded_a_refusal_that_keeps_its_charge_is_seen": [
-    20,
-    "7b1da98e164ae905bd8760d44dc3c0f01917fe03fe56da267363a679f6509c7c"
+    8,
+    28,
+    "40be4821cd6295d041015666ae79b0611c91ef3337eb94c10aff03de1b05885f"
   ],
   "tiles/seeded_a_retained_charge_that_counts_rows_is_not_the_saved_size": [
-    5,
-    "eacc85b8911f985cd122f9909214e6311528530b7fd751057c1e0e6d893585df"
+    2,
+    7,
+    "3a04b270d4152dbb91173fb3537c6dac8b88583fd9320495738289b7c765e7b5"
   ],
   "tiles/seeded_a_revision_that_compares_the_layer_costs_with_its_size": [
-    24,
-    "c14ea6723ab82e8544c4c030b24cd8854f7de013e80fd70db3b0a6e65c00721b"
+    10,
+    34,
+    "792b798d43b19c3209c7def52aa06cabe4139aad77a09c90e73b329c178b97ea"
   ],
   "tiles/seeded_a_save_taken_without_proof_seals_a_layer_its_record_does_not_lead_to": [
-    7,
-    "335bce009588fdac445c6d97c51565638a60aa6c02beaa11dacc57198314b27c"
+    3,
+    10,
+    "ac42521ddfd678498ed5fddcdf03f93589fdbd510817d9a7a77523a1f7bd248f"
   ],
   "tiles/seeded_a_trimmed_record_followed_without_proof_loses_a_write": [
-    13,
-    "967445ceba99712820e66ddde5804c51378846d8b16b767b6ac8f4d27c29c748"
+    5,
+    18,
+    "67fda9254d0ae1aa46ce23f6cb2e348927c9b9ed393caab18377927e6c307f61"
   ],
   "tiles/seeded_an_extent_an_edit_leaves_as_it_was_misses_the_part_written": [
-    10,
-    "538f1bd859571a46d36fff68b36393de7b89d6d06f516998be380c95e104f748"
+    4,
+    14,
+    "879d7d99610e6e529be6787770e3a36a3bcf473051b6460b8e9247c6bf7cfc8e"
   ],
   "tiles/seeded_an_observation_that_compares_every_chunk_costs_with_its_size": [
-    24,
-    "b120cc357a2d07fbe9224748879fae044bcb7d1d702bdae97219141cf037ed3e"
+    10,
+    34,
+    "974bdbb4b14847769e277137eba3954934829d36aa252eef2a002cca60e18f1b"
   ],
   "tiles/seeded_edits_followed_without_proof_seal_a_write_unreported": [
-    13,
-    "56a486d3cd29299a83ebfb85de9e972dba6571ce446964c6344d3836af15f66d"
+    5,
+    18,
+    "225cf25b7ee572b6359ca31db3ad359e16aa5f22b7aef51a7e7b5f6981a10a3a"
   ],
   "tiles/seeded_open_window_faces_miss_the_cell_on_a_grid_line": [
-    5,
-    "b22c46f32d30d90ef6709fe5a85b759d8c4e1a29938f2d60cff7c21a5284cb74"
+    2,
+    7,
+    "e8ce8b18931d2df9b4961ab8e70b0c9108eec245391d398888428e5eb74d3aae"
   ],
   "tiles/seeded_unmerged_windows_list_a_part_twice": [
-    10,
-    "5f197879ccf334f44d67f8403143841c85f8a8e286dd6cd67702be53c86e92a7"
+    6,
+    16,
+    "ad06a61351dd8fc9dbad10a36d40fb9c84c42de8ed27c5ffd73e0eb79eeb4e53"
   ],
   "tiles/the_budget_is_the_ticks_and_a_refusal_names_what_it_lacks": [
-    11,
-    "c22ca821681810713776109da9d96e806e58ba592543e094a3b953957da1fea4"
+    3,
+    14,
+    "ec2b6e22f6b59e8b38808e522833e08ca49e885a958d19e7fce07c793c4234e6"
   ],
   "tiles/the_retained_charge_is_the_saved_bytes_and_an_unsettled_record_adds_to_it": [
-    56,
-    "2e5493470d08b460fc960608a5366821e069b77d625c3c8f6e50e5ed3e53c4ea"
+    22,
+    78,
+    "9e71d02f6ca52348ad89420b48a1b660687859b3bf553d072e0f18ee4c228f15"
   ],
   "tiles/windows_are_closed_and_merged_and_list_in_part_order": [
-    19,
-    "c1fc9b2c4d7d48414610c017381306b0d1e8fd11ba397a9897cb2d545b2d0183"
+    12,
+    31,
+    "e89c904f7ef25f51b28af001f439ad497d5c9cc7e33f75c8d1a1b955677cae65"
   ]
 }

@@ -1,7 +1,9 @@
 fn ga_axis(i: u32) -> GMV3:
-	if i==0: return GMV3(x: GA_ONE, y: GA_ZERO, z: GA_ZERO)
-	if i==1: return GMV3(x: GA_ZERO, y: GA_ONE, z: GA_ZERO)
-	return GMV3(x: GA_ZERO, y: GA_ZERO, z: GA_ONE)
+	let unit_float: f32=GA_ONE
+	let zero_float: f32=GA_ZERO
+	if i==0: return GMV3(x: unit_float, y: zero_float, z: zero_float)
+	if i==1: return GMV3(x: zero_float, y: unit_float, z: zero_float)
+	return GMV3(x: zero_float, y: zero_float, z: unit_float)
 
 @export_abi
 pub fn ga_matrix(pose: Slice[f32], edit dst: Slice[f32]) -> u32:

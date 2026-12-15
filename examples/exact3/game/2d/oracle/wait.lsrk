@@ -1,0 +1,3 @@
+fn g2_check_wait(s: Slice[u8]) -> bool:
+	let bits=g2_w(s:, i: 0)
+	return g2_wait(ready: (bits&1)!=0, next: (bits&2)!=0, removed: (bits&4)!=0, present: (bits&8)!=0, count: g2_w(s:, i: 1))==g2_w(s:, i: 2)

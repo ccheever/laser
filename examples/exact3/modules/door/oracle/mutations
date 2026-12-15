@@ -7,7 +7,7 @@ tolerant	s.f-s.e+1	s.f-s.e+2
 view	v.c>x[1]	v.c>=x[1]
 snapshot	let staged=v.d	let staged=v.c
 coordinator	policy.b==3	policy.b==4
-leases	outer.f+=1	outer.f+=2
+nested	outer.f+=1	outer.f+=2
 epochs	res.b+=1	res.b+=0
 buffer1	buffer.c>ty.b	buffer.c<ty.b
 buffer3	j!=i and other.t	j==0 and other.t

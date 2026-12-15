@@ -11,7 +11,7 @@ with (d/'suite.lsrk').open('w') as f:
     for path in sorted(Path('oracle').glob('replay*.lsrk')):
         f.write(path.read_text())
     for name,rows in groups.items():
-        step={"motion":1,"wire":32,"variants":4,"delivery":1}.get(name,128)
+        step={"refusals":2,"motion":1,"wire":32,"variants":4,"delivery":1}.get(name,128)
         for start in range(0,len(rows),step):
             page=rows[start:start+step]
             blob=b''.join(struct.pack('<I',len(r))+r for r in page)
@@ -29,4 +29,4 @@ pub fn test_ga_{name}_{start}() -> bool:
 	return at==data.len
 ''')
 from audit import audit
-audit((d/'suite.lsrk').read_text())
+audit((d/'suite.lsrk').read_text(), replay=True)
