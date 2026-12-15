@@ -12,7 +12,7 @@ groups = {
     'memory': ['vendor/grants/text', 'types', 'lib', 'memory',
                'oracle/memory_cases', 'oracle/memory_vectors'],
     'error': ['vendor/grants/text', 'lib', 'error', 'oracle/errors_cases', 'oracle/errors_vectors'],
-    'android': ['vendor/grants/text', 'lib', 'android', 'oracle/android_vectors'],
+    'android': ['vendor/grants/text', 'lib', 'android', 'oracle/android_cases', 'oracle/android_vectors'],
     'desktop': ['vendor/grants/text', 'lib', 'vendor/grants/sha256', 'desktop',
                 'oracle/desktop_vectors', 'oracle/desktop_cases'],
     'files': ['vendor/grants/text', 'lib', 'vendor/grants/sha256', 'vendor/grants/codec',
