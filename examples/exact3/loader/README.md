@@ -115,7 +115,7 @@ byte charges and times use u64. An unexpected trap discards the session.
 
 The 2,208 lines of local production K exclude all vendor files. Scaffolding
 consists of 780 lines of Rust oracle and benchmark code, 1,697 lines
-of Rust adapter including typed projections, 992 lines of K replay
+of Rust adapter including typed projections, 991 lines of K replay
 helpers and 401 lines of Python, shell and JavaScript. These counts
 exclude generated bindings, the unchanged Rust tests and scratch-generated vectors.
 No scaffolding counts as ported code.

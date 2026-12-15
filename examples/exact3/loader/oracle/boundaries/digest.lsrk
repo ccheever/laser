@@ -7,4 +7,3 @@ pub fn test_loader_digest_0() -> bool:
 	for j in 0..<32:
 		if dst[j]!=want[j]: return false
 	return loader_sha256_prefix_8(s)==16919744041952114874
-
