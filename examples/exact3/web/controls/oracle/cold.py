@@ -40,6 +40,25 @@ def tests():
     cases=[f"pub fn test_web_controls_severity() -> bool:\n\treturn web_control_level()=={level}\n"]
     for i,line in enumerate(Path('oracle/cold.tsv').read_text().splitlines()):
         op,*parts,answer=line.split()
+        if op=='unmatched':
+            region,value,arm=map(int,parts)
+            tag,bit=[(4,0),(1,0),(1,1),(3,0),(5,4)][value]
+            cases.append(f"""pub fn test_web_controls_path_{i}() -> bool:
+	var nodes: FixedArray[u32,2]=fixed_new()
+	var arms: FixedArray[u32,6]=fixed_new()
+	var cursor: FixedArray[u32,5]=fixed_new()
+	nodes[1]=1
+	arms[2]={region}
+	arms[4]={arm}
+	arms[5]=17
+	cursor[0]=1
+	let request=web_control_guard(nodes: nodes.as_slice(), arms: arms.as_slice(), reply: 5, edit state: cursor.as_mut_slice())
+	if request==0: return {region}==0 and not {answer}
+	if request!=17: return false
+	let value=web_control_value(tag: {tag}, bit: {bit})
+	if value!={value}: return false
+	return web_control_guard(nodes: nodes.as_slice(), arms: arms.as_slice(), reply: value, edit state: cursor.as_mut_slice())=={(-1 if answer=="true" else 0)}
+""")
         names={'initial':'routed resources router owned persist','unmatched':'region value arm',
                'pure':'op arg flags init','literal':'first second extra'}[op].split()
         assert len(names)==len(parts)

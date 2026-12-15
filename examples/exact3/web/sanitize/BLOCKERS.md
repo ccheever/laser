@@ -35,9 +35,9 @@ only and contributes no differential test credit.
 
 ## Package tests
 
-Rung 3 requires a clean web suite. The initial linked web package
-failed 50 tests. Its stock controls failed the same 50 at the same
-Rust panic locations. Failures include publication budgets, fixture
+Rung 3 requires a clean web suite. The current linked run failed 50 web
+tests, 73 session web tests and six session verify tests. Stock Rust
+failed all 129 at matching panic locations. Failures include publication budgets, fixture
 and manifest expectations, JS evaluation and browser/server startup.
 The offline runner enforces the lane network restriction. A local
 Internet listener is unavailable even on loopback. Several dependent
@@ -46,7 +46,7 @@ tests require a browser helper that listens on a local port.
 A separate local IPC issue came from the long scratch path. The
 session broker appends a digest, PID and timestamp to the socket
 filename. I repeated session checks with the shorter Cargo target
-path. The initial and repeat logs are retained separately in
+path. The scoped and full run logs are retained separately in
 `examples/exact3/web/sanitize/oracle/failures`. Rust engine inventory
 also reports the unlisted static ACCOUNT_SOURCES in core-link.
 These packages, fixtures and tests are outside the four assigned rows.

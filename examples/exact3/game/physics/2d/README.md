@@ -107,10 +107,11 @@ A test gets replay credit here only with evidence that every case reached
 K. Native scene tests alone are recorded at rung 1. The diagnostic log
 [oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
 the sorted K operations seen in that case, including successful nested
-calls in generated code. It covers a subset of the
-Cargo run. A nonempty list does not imply that K owns the whole step.
+calls in generated code. It covers a subset of the Cargo run.
+The trace reached all 74 operations. It observed 65 through direct Rust
+bindings and another nine through K calls inside those operations. A nonempty list does not imply that K owns the whole step.
 
-The oracle and test drivers have 2,222 source lines. The adapter has
+The oracle and test drivers have 2,484 source lines. The adapter has
 551 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and the
 ignored clamp and drawn controls. See [the results](evidence.json) for

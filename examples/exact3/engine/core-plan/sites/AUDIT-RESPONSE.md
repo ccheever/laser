@@ -86,6 +86,14 @@ first. See [the per-file logs](oracle/mutations).
 | facts | 9 | Table offsets, definitions, slots, handlers, state, components, enclosing row and literal lookup |
 | query | 3 | Empty reply buffer and height queries with both port flags |
 
+Two sampled changes on the same ink-style line initially survived the
+new tests. The K case now checks the entire 256-bit style vocabulary,
+two unknown IDs, the plain-style override and the unwritten case.
+The new diagnostic literals changed the query sample. q01–q03 in the
+audit script retain its original three survivors. A further exact-size
+default reply mutation exposed a missing capacity boundary. Seven,
+eight and more than eight words are now tested.
+
 ## F5. Compiler identity and census
 
 The explicit K_PIN or LASER_PIN now identifies the tool even if a
