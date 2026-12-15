@@ -67,6 +67,6 @@ for label,body in [('visits',lib),('returned-stock',mutant)]:
     if label=='visits':
         if probe.returncode:raise SystemExit(probe.stderr)
         print('matched',sum(tested.values()),'public functions to completed K calls')
-    elif not probe.returncode or 'missed' not in probe.stderr or 'wire::json_string' not in probe.stderr:
+    elif not probe.returncode or 'missed' not in probe.stderr or 'wire::json_string' not in ''.join(probe.stderr.split()):
         raise SystemExit('wrong outcome for stock bypass '+probe.stderr)
 print('refused stock wire::json_string after matching its output')
