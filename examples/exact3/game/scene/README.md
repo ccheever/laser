@@ -92,6 +92,8 @@ the joined source and the same file can build for Wasm.
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
 | bundle | Bundle Data projection | gs_decode, gs_encode | Caller lends two words per input byte at most. |
+| bundle and lib | Scenes.decode, table row extent | gs_content_fits, gs_bundle, gs_table_bytes | Read offsets from the borrowed wire buffer, including the 256 MiB ceiling fixture. |
+| tables | name_keys and name_keys_unchecked | gs_names, gs_label | K validates the sidecar and yields UTF-8 spans. Rust copies the strings into the resource. |
 | lib | Scenes.assemble | gs_fill | Host appends requested literal ranges and calls fill on the same writer. |
 | keys | Index refresh | gs_index, gs_rebuild, gs_refresh, gs_key | Two six-word AVL columns, both borrowed for a refresh. |
 | spawn | duplicate detection and creation order | gs_conflict, gs_spawn_count, gs_ordinal | Sort scratch separately from publication order. |

@@ -93,7 +93,7 @@ checks. The main production join has no eq_at calls, signed i64 slices, arena ex
 or nonzero arena budgets. I checked f32 arithmetic against workaround
 03. The duration and coefficient calculations that use inline decimal
 literals operate in f64. The Wasm library and replay request a one MiB
-stack and the runtime checks the heap base. The harness queries the compiler checkout with Git and records
+stack and the runtime checks the heap base. The harness takes the compiler revision from `K_PIN` and records
 the executable hash and the output of `rustc --version`.
 
 All original field, wire, text and index replays still pass after
@@ -111,8 +111,8 @@ receipt arity. A hole at the last byte boundary is legal. The assembly
 checks compare the first writable byte even for a shifted destination.
 
 The default kmutate sample across 10 top-level K files produced
-349 edits. The native vector runner exited nonzero for 341 and accepted
-8. No seed timed out. A nonzero run can include a compiler rejection,
+349 edits. The native vector runner exited nonzero for 338 and accepted
+11. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only
@@ -121,17 +121,21 @@ records the reason for each unchanged result.
 
 ## Recorded run
 
-The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
+The full check used Laser 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 4,640 comparison units including fields, records and calls.
-All 26 targeted K edits caused replay failures. Lean reported
-713 approved and 470 residual sites per target. The remaining
-checks run at runtime.
+All 28 targeted parity edits caused replay failures.
+Lean reported 738 approved and 487 residual sites on native64,
+and 738 approved and 487 residual sites on wasm32.
+Runtime checks remain at residual sites.
+
+The early-return experiment refused 21 skipped runtime calls.
+The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 6,428,062.5 | 1,982,464 |
-| K | 15,056,833.5 | 1,982,464 |
+| Rust | 2,273,625.0 | 1,966,080 |
+| K | 14,277,520.5 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
