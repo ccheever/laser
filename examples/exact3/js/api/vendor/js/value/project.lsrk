@@ -37,7 +37,7 @@ fn jv_conforms(spec, name: Slice[u8], types: Arena[JvType], fields: Arena[JvFiel
 			if not ok:
 				if not jv_mismatch(edit why:, name:, spec:, fields:, stack:): return false
 				if not jv_append(edit buf: why, s: b"a String was declared, and "): return false
-				if not jv_quote(edit buf: why, pool:, off: v.off, n: v.count): return false
+				if not jv_debug_string(edit buf: why, pool:, off: v.off, n: v.count): return false
 				return jv_append(edit buf: why, s: b" answered")
 		if row.tag==JV_ARRAY:
 			if row.maximum!=0 and v.count>row.maximum:

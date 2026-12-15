@@ -1,4 +1,9 @@
-use super::{run, text, word, Doc};
+use super::{run, text, Doc};
+fn visits(bytes:&mut &[u8])->usize {
+    let n=u64::from_le_bytes(bytes[..8].try_into().unwrap());
+    *bytes=&bytes[8..];
+    usize::try_from(n).expect("visit count exceeds usize")
+}
 use contract_syntax::{Component, Expanded, Expr, File, PropertyKind};
 use std::collections::{BTreeMap, BTreeSet};
 fn byte(b: &mut &[u8]) -> u8 {
@@ -36,7 +41,7 @@ fn action(b: &mut &[u8]) -> ActionFootprint {
         nav_verbs: names(b),
         capabilities: names(b),
         unresolved: list(b),
-        visited: word(b),
+        visited: visits(b),
     }
 }
 fn effect(b: &mut &[u8]) -> EffectFootprint {
@@ -103,7 +108,7 @@ pub fn check_only_writes(f: &ProgramFootprints, k: &PropertyKind, r: &[String]) 
     let mut b = &data[..];
     if byte(&mut b) != 0 {
         FrameVerdict::Checked {
-            visited: word(&mut b),
+            visited: visits(&mut b),
             writes: chain(&mut b).into_iter().collect(),
         }
     } else {

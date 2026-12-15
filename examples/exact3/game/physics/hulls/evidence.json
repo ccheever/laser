@@ -1,8 +1,8 @@
 {
   "package": "exact-game-physics-hulls",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -18,6 +18,8 @@
     "2": {
       "vectors": [
         "hu_refusal",
+        "plane_edges",
+        "outline_order",
         "dimensions",
         "prism0",
         "prism1",
@@ -36,8 +38,8 @@
         "points10",
         "points11"
       ],
-      "three_arm": 18,
-      "wasm": 18,
+      "three_arm": 20,
+      "wasm": 20,
       "rejected": [
         "radius",
         "height",
@@ -73,6 +75,10 @@
     }
   },
   "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
     {
       "command": "laser verify port.lsrk --lean --target=native64 --json",
       "code": 0
@@ -130,55 +136,103 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 0
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
@@ -198,7 +252,8 @@
       "code": 0
     }
   ],
-  "source_sha256": "fd3112fb5e1786cee7d878f7d4fb0e038af5e5a612bd97f11fee96f5b8cce1c4",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "aeef98dbb202abfed215533b285aa59d6164422f8a4fca746f8be2c807319f9a",
   "adapter_vectors_equal": true,
   "stock": {
     "passed": 4,

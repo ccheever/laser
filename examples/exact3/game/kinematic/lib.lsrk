@@ -38,3 +38,68 @@ pub fn kin_work(a, b: KinWork) -> KinWork:
 @export_abi
 pub fn kin_load(outside: bool) -> bool:
 	return not outside
+
+@export_abi
+pub fn kin_create(most: u64, bodies, riding: bool) -> KinConfig:
+	return KinConfig(most:, hooks: kin_register(most:, bodies:, riding:), reach: kin_zero)
+
+@export_abi
+pub fn kin_checkpoint(since, bodies, seeds: u64, updated, walked, pairs, seen: bool) -> KinMark:
+	var mark=KinMark(since:, bodies:, seeds:, valid: 0, pairs: 0, seen: 0)
+	if updated: mark.valid=1
+	if walked: mark.valid=mark.valid|2
+	if pairs: mark.pairs=1
+	if seen: mark.seen=2
+	return mark
+
+@export_abi
+pub fn kin_rewind(now, saved: KinMark) -> KinMark:
+	var r=now
+	r.seeds=now.seeds|saved.seeds
+	let flags=kin_restore(since: (now.valid&1)!=0, walked: (now.valid&2)!=0, outside: kin_has(seeds: r.seeds, seed: 0), keep_bodies: kin_has(seeds: r.seeds, seed: 8), fork: kin_has(seeds: r.seeds, seed: 7), rebuild: kin_has(seeds: r.seeds, seed: 19), keep_seen: kin_has(seeds: r.seeds, seed: 25))
+	// Slot 3 keeps the current host object. A restore of slot 1 or 2
+	// retains the saved handle even when the caller is a fork.
+	r.pairs=3
+	r.seen=3
+	if (flags&1)!=0:
+		r.since=saved.since
+		r.bodies=saved.bodies
+		r.valid=saved.valid
+	if (flags&2)!=0:
+		r.pairs=0
+		if (flags&4)!=0: r.pairs=saved.pairs
+	if (flags&8)!=0: r.seen=saved.seen
+	return r
+
+@export_abi
+pub fn kin_bump(w: KinWork, counter: u32, delta: u64) -> KinWork:
+	var r=w
+	if counter==0: r.looked+=delta
+	if counter==1: r.visited+=delta
+	if counter==2: r.pairs+=delta
+	if counter==3: r.written+=delta
+	if counter==4: r.published+=delta
+	return r
+
+@export_abi
+pub fn kin_name(edit dst: Slice[u8]) -> u32:
+	return as_u32(num_bytes(edit dst:, pos: 0, s: b"physics-kinematic"))
+
+@export_abi
+pub fn kin_checkpoint_cost(bytes: u64) -> u64:
+	return bytes
+
+// Saved component words are raw IEEE bits. The public Data derive
+// remains the Core schema witness in the mixed executable.
+@export_abi
+pub fn kin_components(on, index, generation, x, y, z: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<24: return 0
+	for i in 0..<4:
+		let shift=i*8
+		dst[i]=as_u8(on>>shift)
+		dst[i+4]=as_u8(index>>shift)
+		dst[i+8]=as_u8(generation>>shift)
+		dst[i+12]=as_u8(gd_canonical32(x)>>shift)
+		dst[i+16]=as_u8(gd_canonical32(y)>>shift)
+		dst[i+20]=as_u8(gd_canonical32(z)>>shift)
+	return 24

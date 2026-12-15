@@ -1,0 +1,46 @@
+// Round an unsigned count directly to binary32. Going through f64 first
+// can lose the low bit just above a halfway point for a large byte count.
+fn gs_count_float(n: u64) -> f32:
+	if n==0: return 0.0
+	let high=63-clz64(n)
+	var significand: u32=0
+	if high<=23:
+		significand=as_u32(n)<<(23-high)
+	else:
+		let shift=high-23
+		significand=as_u32(n>>shift)
+		let rest=n-(as_u64(significand)<<shift)
+		let half=as_u64(1)<<(shift-1)
+		if rest>half or (rest==half and (significand&1)!=0): significand+=1
+	// Carry out of the significand advances the biased exponent.
+	return f32_from_bits(((high+126)<<23)+significand)
+
+fn gs_saturating_bytes(a, b: u64) -> u64:
+	// Split into 32-bit limbs. Clang lowers MAX/a to __multi3 on Wasm.
+	let ah=a>>32
+	let bh=b>>32
+	let al=a&0xffffffff
+	let bl=b&0xffffffff
+	if ah!=0 and bh!=0: return 18446744073709551615
+	let low=al*%bl
+	let cross=(ah*%bl)+%(al*%bh)
+	if cross>0xffffffff-(low>>32): return 18446744073709551615
+	return low+%(cross<<32)
+
+@export_abi
+pub fn gs_column_stats_occupancy(live, allocated, rows: u32) -> u32:
+	let capacity=as_u64(allocated)*%as_u64(rows)
+	if capacity==0: return 0x3f800000
+	return f32_to_bits(gs_count_float(as_u64(live))/gs_count_float(capacity))
+
+@export_abi
+pub fn gs_column_stats_copy_amplification(writes, width, copied: u64) -> u32:
+	let written=gs_saturating_bytes(a: writes, b: width)
+	if written==0 or copied==0: return 0
+	return f32_to_bits(gs_count_float(copied)/gs_count_float(written))
+
+@export_abi
+pub fn gs_column_stats_projected_64_row_bytes(rows: u32, pages, subpages, width: u64) -> GsProjection:
+	if rows!=512 or pages==0 or subpages==0: return GsProjection(value: 0, present: 0)
+	let slots=gs_saturating_bytes(a: subpages, b: 64)
+	return GsProjection(value: gs_saturating_bytes(a: slots, b: width), present: 1)

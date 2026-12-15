@@ -25,6 +25,24 @@
       0
     ],
     [
+      "rustc --edition=2021 -O -L $WORK/deps $RUST_TREE/apps/panel-monitor/build.rs -o $WORK/original_build --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/fde3e0c03104d821/out/libcontract-fde3e0c03104d821.rlib",
+      0
+    ],
+    [
+      "$WORK/original_build",
+      0
+    ],
+    [
+      "panel-monitor --frame",
+      1,
+      "expected CLI refusal"
+    ],
+    [
+      "panel-monitor",
+      1,
+      "expected CLI refusal"
+    ],
+    [
       "$LASER test replay.lsrk",
       0
     ],
@@ -35,6 +53,22 @@
     [
       "node $APP/oracle/wasm.js",
       0
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
     ],
     [
       "$LASER test fault.lsrk",
@@ -215,6 +249,16 @@
     [
       "$CARGO_TARGET_DIR/debug/panel-monitor --frame rust.ppm",
       0
+    ],
+    [
+      "monitor_app --frame",
+      1,
+      "expected CLI refusal"
+    ],
+    [
+      "monitor_app",
+      1,
+      "expected CLI refusal"
     ]
   ],
   "rung3": {
@@ -224,14 +268,14 @@
   },
   "rust_tests": 7,
   "rung1": {
-    "approved": 390,
-    "sites": 664,
-    "residual": 274
+    "approved": 394,
+    "sites": 669,
+    "residual": 275
   },
-  "vectors_sha256": "567cd5d04c094beb19d25c1b83490f25f26464581b9a0d1fb16c270263a2a720",
+  "vectors_sha256": "b2b8885eaa1f6bd8cafecdfab9135f24f73d306b227acaac9d29a29e12e4539e",
   "rung2": {
-    "native_sanitized_pilot": 56,
-    "wasm": 56,
+    "native_sanitized_pilot": 60,
+    "wasm": 60,
     "refused": [
       "dst[p]=37",
       "b==126",
@@ -267,9 +311,14 @@
       "if linux_host: return 7",
       "if step==5: return 6",
       "if not ok: return 5",
-      "text: b\"panel.plan\""
+      "text: b\"panel.plan\"",
+      "--frame needs",
+      "rerun-if-changed",
+      "if step==7: return 8",
+      "if b>=128 and i>=checked"
     ]
   },
   "plan_bytes": 10503,
-  "frame_bytes": 110607
+  "frame_bytes": 110607,
+  "cli_refusals": 2
 }

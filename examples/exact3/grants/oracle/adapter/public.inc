@@ -13,7 +13,7 @@ fn main() {
                         1 => b.max_request_bytes = limit,
                         2 => b.max_response_bytes = limit,
                         3 => b.max_bytes_out = limit,
-                        _ => b.max_concurrent = limit.map(|x| x as u32),
+                        _ => b.max_concurrent = limit.map(|x| u32::try_from(x).unwrap_or(u32::MAX)),
                     }
                     b
                 };

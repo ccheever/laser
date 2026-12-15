@@ -143,8 +143,10 @@ fn ga_wire_rows(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h:
 
 @export_abi
 pub fn ga_wire_room(n: u32, writing: bool) -> u64:
-	if writing: return 32+112*as_u64(n)
-	return (as_u64(n)/13+1)*as_u64(GA_CMD)
+	var size=(as_u64(n)/13+1)*as_u64(GA_CMD)
+	if writing: size=32+112*as_u64(n)
+	if size>4294967295: return GA_MAX
+	return size
 
 @export_abi
 pub fn ga_wire_reason(code: u32, edit dst: Slice[u8]) -> u32:

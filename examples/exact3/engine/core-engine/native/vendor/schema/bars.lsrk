@@ -1,0 +1,171 @@
+@export_abi
+fn sc_bar(none,header,pushed,back: bool) -> u32:
+	if none: return 2
+	if header: return 0
+	if pushed and back: return 1
+	return 2
+
+// Presence bits 0..2 distinguish absent role, id and back from empty text.
+// Bits 3..9 are href, popover, hidden, authored, disabled, press and opens.
+@export_abi
+fn sc_facts(node,present: u32,level: i64,role,kind,tag,id,bar,back: Slice[u8]) -> u32:
+	if not sc_utf8(role) or not sc_utf8(kind) or not sc_utf8(tag) or not sc_utf8(id) or not sc_utf8(bar) or not sc_utf8(back): return SC_NONE
+	var f=sc_flag(on:node==13,mask:131072)|sc_flag(on:node==0,mask:32768)
+	if (present&1)!=0:
+		if node==1 and sc_eq(a:role,b:b"heading"):
+			f=f|1
+			if level>=1 and level<=6: f=f|(as_u32(level)<<18)
+		if sc_eq(a:role,b:b"status"): f=f|1024
+		if sc_eq(a:role,b:b"tablist"): f=f|4
+		if sc_eq(a:role,b:b"link"): f=f|16384
+		if (present&128)!=0 and (node==6 or (node==8 and sc_eq(a:kind,b:b"button"))) and sc_eq(a:role,b:b"button"): f=f|4096
+	else if node==1 and (present&8)==0: f=f|65536
+	if node==5 and sc_eq(a:kind,b:b"search"): f=f|2
+	if sc_eq(a:tag,b:b"nav"): f=f|8192
+	if sc_eq(a:tag,b:b"header"): f=f|64
+	if sc_eq(a:tag,b:b"dialog") or (present&16)!=0: f=f|2048
+	if sc_eq(a:bar,b:b"none"): f=f|256
+	if (present&6)==6 and sc_eq(a:id,b:back): f=f|32
+	return f|((present&8)<<11)|((present&32)<<2)|((present&64)<<3)|((present&768)>>5)
+
+@export_abi
+fn sc_rel_has(rel,token: Slice[u8]) -> bool:
+	if not sc_utf8(rel) or not sc_utf8(token): return false
+	var start: u32=0
+	for i in 0..<rel.len:
+		if not sc_space(rel[i]): continue
+		if sc_ci(a:rel.tail(start).take(i-start),b:token): return true
+		start=i+1
+	return sc_ci(a:rel.tail(start),b:token)
+
+@export_abi
+fn sc_time_format(index: u32,edit dst: Slice[u8]) -> u32:
+	return sc_nth(list:b"relative timer countdown date-short date-medium date-long date-full time-short time-medium",index:,edit dst:)
+
+@export_abi
+fn sc_row_box(words: Slice[u64],column,subtitle: bool) -> bool:
+	if sc_has(words:,id:1) or sc_has(words:,id:47): return true
+	for i in 49..<53:
+		if sc_has(words:,id:i): return true
+	if subtitle and sc_has(words:,id:3): return true
+	return (column or subtitle) and (sc_has(words:,id:16) or sc_has(words:,id:17))
+
+fn sc_span_valid(ends: Slice[u32],i,last: u32) -> bool:
+	if ends[i]<=i or ends[i]>last: return false
+	return true
+
+// Each end is the index immediately after the subtree in preorder.
+// Check direct children tile their parent before following any skip.
+fn sc_tree(ends: Slice[u32],root: u32) -> bool:
+	facets fuel
+	if root>=ends.len or ends[root]>ends.len: return false
+	let last=ends[root]
+	if last<=root: return false
+	for i in root..<last:
+		if not sc_span_valid(ends:,i:,last:): return false
+		var j=i+1
+		while j<ends[i]:
+			if ends[j]<=j or ends[j]>ends[i]: return false
+			j=ends[j]
+	return true
+
+const SC_UNSHOWN: u32=133248
+
+fn sc_heading(f,ends: Slice[u32],node: u32) -> bool:
+	facets fuel
+	var i=node+1
+	while i<ends[node]:
+		if (f[i]&SC_UNSHOWN)!=0: i=ends[i]
+		else:
+			if (f[i]&1)!=0: return true
+			i+=1
+	return false
+
+@export_abi
+fn sc_tree_flags(f,ends: Slice[u32],root: u32) -> u32:
+	if f.len!=ends.len or not sc_tree(ends:,root:): return SC_NONE
+	var flags=sc_flag(on:sc_heading(f:,ends:,node:root),mask:1)
+	var menu: u32=0
+	var links: u32=0
+	let last=ends[root]
+	for i in root+1..<last:
+		if (f[i]&2048)!=0 and i>=menu: menu=ends[i]
+		if (f[i]&16384)!=0 and i>=menu: links+=1
+		if (f[i]&8192)!=0 or links>1: return flags|2
+	return flags
+
+// Status 0 absent, 1 published, 2 invalid tree/short output.
+// Slots 0..6 header, title, subtitle, level, search, segments, tap.
+// Then three counts and three arrays of f.len indices in traversal order.
+@export_abi
+fn sc_header(f,ends: Slice[u32],root: u32,platform,filtered: bool,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=f.len
+	if n!=ends.len or dst.len<10 or n>(dst.len-10)/3 or not sc_tree(ends:,root:): return 2
+	if filtered and (f[root]&256)!=0: return 0
+	var h=root+1
+	while h<ends[root] and (f[h]&131072)!=0:
+		h=ends[h]
+	if h==ends[root] or (f[h]&64)==0 or (filtered and (f[h]&2688)!=0): return 0
+	for k in 0..<7:
+		dst[k]=SC_NONE
+	dst[0]=h
+	dst[3]=0
+	var leading: u32=0
+	var trailing: u32=0
+	var items: u32=0
+	var unplaced=false
+	var i=h+1
+	while i<ends[h]:
+		let facts=f[i]
+		let child=i
+		i=ends[child]
+		if (facts&SC_UNSHOWN)!=0: continue
+		if (facts&1)!=0:
+			if dst[1]!=SC_NONE: return 0
+			dst[1]=child
+			let level=facts>>18
+			dst[3]=2
+			if level>=1 and level<=6: dst[3]=level
+			continue
+		if (facts&6)!=0:
+			let slot=4+sc_flag(on:(facts&2)==0,mask:1)
+			if dst[slot]!=SC_NONE: unplaced=true
+			else: dst[slot]=child
+			continue
+		let holds=(facts&5128)!=0 and sc_heading(f:,ends:,node:child)
+		if (facts&24)!=0 or ((facts&4096)!=0 and not holds):
+			if dst[6]==SC_NONE and (facts&8)!=0 and holds:
+				dst[6]=child
+				i=child+1
+				continue
+			dst[10+2*n+items]=child
+			items+=1
+			if platform and (facts&32)!=0: continue
+		else if (facts&1024)==0 or holds:
+			if dst[1]!=SC_NONE and (facts&65536)!=0 and dst[2]==SC_NONE: dst[2]=child
+			if (facts&32768)==0: unplaced=true
+			i=child+1
+			continue
+		if dst[1]==SC_NONE:
+			dst[10+leading]=child
+			leading+=1
+		else:
+			dst[10+n+trailing]=child
+			trailing+=1
+	if dst[1]==SC_NONE:
+		if unplaced or (items==0 and leading==0 and dst[4]==SC_NONE and dst[5]==SC_NONE): return 0
+		let count=leading
+		leading=0
+		for j in 0..<count:
+			let item=dst[10+j]
+			if (f[item]&32)!=0:
+				dst[10+leading]=item
+				leading+=1
+			else:
+				dst[10+n+trailing]=item
+				trailing+=1
+	dst[7]=leading
+	dst[8]=trailing
+	dst[9]=items
+	return 1

@@ -68,6 +68,8 @@ with open('panics.log','w') as err:
     vectors = subprocess.check_output(['./oracle'],text=True,stderr=err)
 from extract import harvest_values
 vectors += harvest_values(run,rust,work,here,game)
+with open("denials.log","w") as err:
+    vectors += subprocess.check_output(["./oracle","marks"],text=True,stderr=err)
 Path('vectors.txt').write_text(vectors)
 assert vectors == (here/'vectors.txt').read_text(), 'Rust answers changed'
 from replay import generate

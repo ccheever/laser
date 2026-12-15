@@ -23,7 +23,7 @@ The caller supplies iterator elements in order and renders K refusal codes.
 The finite, length, radius, plane, priority and weight decisions use the
 Rust tests and 145 three-arm records, including pairs with f32::MAX
 weights. Delivery builds use an additional package-specific cfg.
-The typed argument encoder, debug text, unwind and caller tracking remain
+Typed argument conversion, token formatting, unwind and caller tracking remain
 Rust. K has no panic or unwinding and the current data module exposes
 only a limited set of typed diagnostic shapes.
 
@@ -64,10 +64,16 @@ The original private coincident direction, project and dir functions run togethe
 
 The mixed tests passed 65 local, 25 Lantern Field, two opt-in measurements and four delivery tests. Two Lantern Field tests remained ignored by default. Rust retains const builders, typed panics, View access and backing lists. Iterator and random requests, validation order, projection slots and neighbour ranking run in K.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is merge a4758abd. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision e1c90be60. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
+## Compiler and mutation audit
+
+Binary32 literals used for arithmetic in motion are explicitly bound to typed locals, including the half-turn and full-turn wrap calculation. Tests include positive and negative three-pi wraps, projection singularities, zero turn and speed, swept contact rounding, tiny evasion distances, avoidance faults and blend selection. The argument tests cover simultaneous invalid fields. Replacing a nonzero-start test loop with three independent assertions resolved a Lean cutpoint failure without removing a coordinate. K now selects the 18 diagnostic templates, argument order and Debug mask. Rust formats each individual token and supplies the typed panic.
+
+The compiler was 378c10b8 and the reference used rustc 1.100.1 (20ddd0171 2026-11-25). The first kmutate pass sampled 200 changes and rejected 117 immediately. We added regression coverage for 78 and documented 5 equivalent changes. The [sample log](oracle/kmutate.tsv) records the initial results and resolutions. The fixed mutation suite below is separate.
 
 ## Final measurements
 
-The final check ran 207 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 211 tests including private checks. All 35 seeded changes were detected. Lean approved 1136 of 1465 sites per target under entry assumptions. The other 329 sites retain runtime checks. The integration runs exercise additional cases beyond the vector corpus.
+The final check ran 229 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 244 tests including private checks. All 38 fixed mutations were detected. Lean approved 1175 of 1506 sites per target under entry assumptions. The other 331 sites retain runtime checks.
 
-For dt_100000, 11 paired release samples had matching checksums. Rust took a median 192,792 ns and K including the ABI took 296,416 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For dt_100000, 11 paired release samples had matching checksums. Rust took a median 158,667 ns and K including the ABI took 264,083 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

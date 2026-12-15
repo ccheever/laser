@@ -19,7 +19,7 @@ fn source_row(source: &Source) -> [u64; WIDTH] {
         Source::Samples(s) => {
             w[2] = s.stereo as _;
             w[3] = s.rate as _;
-            w[5] = s.data.len() as _;
+            w[5] = s.data.len().try_into().unwrap();
             return w;
         }
         Source::Oscillator(o) => {
@@ -45,7 +45,7 @@ pub(crate) fn reason(code: u32) -> Option<&'static str> {
     if code == 0 {
         return None;
     }
-    Some(STATIC_REASONS[code as usize])
+    Some(static_reason(code))
 }
 fn refused(code: u32, w: [u64; 4]) -> Refused {
     refusal::made(code, &w, "")
@@ -84,8 +84,8 @@ impl Audio {
             &mut sizes
         )
         .unwrap());
-        a.resize(sizes[0] as _, 0);
-        self.data.resize(sizes[1] as _, 0);
+        a.resize(sizes[0].try_into().unwrap(), 0);
+        self.data.resize(sizes[1].try_into().unwrap(), 0);
         let code = k::ga_register(
             a,
             &mut self.data,
@@ -156,12 +156,15 @@ impl Audio {
     pub fn encode(&self) -> Vec<u8> {
         let mut dst = vec![
             0;
-            k::ga_bank_bytes(
-                self.buses.len() as _,
-                self.sounds.len() as _,
-                self.data.len() as _
+            u32::try_from(
+                k::ga_bank_bytes(
+                    self.buses.len().try_into().unwrap(),
+                    self.sounds.len().try_into().unwrap(),
+                    self.data.len().try_into().unwrap()
+                )
+                .unwrap()
             )
-            .unwrap() as usize
+            .expect("audio bank exceeds K slice") as usize
         ];
         let n = k::ga_bank_encode(&self.buses, &self.sounds, &self.data, &mut dst).unwrap();
         assert_ne!(n, u32::MAX);
@@ -187,12 +190,12 @@ impl Audio {
             match k::ga_bank_decode(bytes, &mut buses, &mut sounds, seed, plain, &mut info).unwrap()
             {
                 8 => {
-                    cap = k::ga_bank_capacity(cap as _).unwrap() as _;
+                    cap = k::ga_bank_capacity(cap.try_into().unwrap()).unwrap() as _;
                     assert_ne!(cap, 0)
                 }
                 0 => {
-                    buses.truncate(info[2] as _);
-                    sounds.truncate(info[3] as _);
+                    buses.truncate(info[2].try_into().unwrap());
+                    sounds.truncate(info[3].try_into().unwrap());
                     return Ok(Self {
                         buses,
                         sounds,
@@ -203,4 +206,12 @@ impl Audio {
             }
         }
     }
+}
+
+fn static_reason(code: u32) -> &'static str {
+    let mut bytes = [0; 128];
+    let n = k::ga_sound_reason(code, &mut bytes).unwrap();
+    let text = STATIC_REASONS[code as usize];
+    assert_eq!(text.as_bytes(), &bytes[..n as usize]);
+    text
 }

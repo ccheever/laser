@@ -1,0 +1,3 @@
+file	line	was	became	reason
+checkpoint.lsrk	12	>	>=	Only remaining=1 changes path. It assigns withheld=0 and visible.remaining=1, identical to both entry values.
+checkpoint.lsrk	12	1	0	For unsigned remaining, >0 equals >=1. The extra path sets withheld=1-1 and visible.remaining=1.

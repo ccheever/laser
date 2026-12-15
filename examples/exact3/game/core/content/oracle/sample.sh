@@ -10,6 +10,7 @@ cp -r join *.lsrk oracle "$work/group"
 (cd ..; cat types.lsrk vendor/game/data/{text,digest}.lsrk
  sed -n '/^fn gc_schema_compare(/,/^$/p' schema/registry.lsrk
  sed -n '/^const GC_WORLD_HEAD:/p; /^pub fn gc_world_new(/,/^$/p' world/world.lsrk
+ cat world/resources.lsrk
 ) > "$work/group/providers.lsrk"
 cd "$work/group"
 mapfile -t files < join

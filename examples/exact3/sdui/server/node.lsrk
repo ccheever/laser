@@ -1,0 +1,266 @@
+fn ss_json_style(t: Slice[u64],pool: Slice[u8],at: u32,edit styles: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if at==0: return 0
+	if t[at+1]!=7: return 0x104
+	var preset: u64=0
+	var i=at+3
+	while i<as_u32(t[at]):
+		let key=t[i+2]
+		let value=t[i+5]
+		let field=sw_lookup(t: SW_FIELDS,name: pool.tail(as_u32(key)).take(sw_len(key)))
+		if field==255 or t[i+4]!=2: return 0x104
+		let v=sw_style_name(field:,name: pool.tail(as_u32(value)).take(sw_len(value)))
+		if v==255: return 0x104
+		preset=sw_with(preset:,field:,v:)
+		i=as_u32(t[i+3])
+	return sw_intern(edit entries: styles,preset:)
+
+fn ss_action(t: Slice[u64],pool: Slice[u8],d,ctx: Slice[u64],edit b: Slice[u8],edit data: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=ss_key(t:,pool:,at: 0,name: b"onPress")
+	data[0]=0
+	if p==0 or t[p+1]!=7: return 1
+	data[0]=1
+	var n: u32=1
+	for j in 0..<2:
+		var a=ss_key(t:,pool:,at: p,name: b"set")
+		if j==1:
+			let emit=ss_key(t:,pool:,at: p,name: b"emit")
+			data[n]=0
+			if emit==0 or t[emit+1]!=7: return n+1
+			let name=ss_get(t:,pool:,i: emit,name: b"action")
+			if name==SS_NONE: return 0
+			data[n]=1
+			data[n+1]=name
+			n+=2
+			a=ss_key(t:,pool:,at: emit,name: b"payload")
+		let count=n
+		data[n]=0
+		n+=1
+		if a==0 or t[a+1]!=7: continue
+		var i=a+3
+		while i<as_u32(t[a]):
+			let key=t[i+2]
+			data[n]=key
+			if j==0:
+				let id=ss_lookup(d:,pool:,op: 1,key:)
+				if id==65535: return 0
+				data[n]=as_u64(id)
+			let words=ss_expr_value(t:,i: i+3,pool:,ctx:,edit b:,edit data: data.tail_mut(n+1))
+			if words==0: return 0
+			n+=words+1
+			data[count]+=1
+			i=as_u32(t[i+3])
+	return n
+
+fn ss_numeric(t: Slice[u64],pool: Slice[u8],at,j: u32,edit data: Slice[u64]) -> bool:
+	var i=ss_key(t:,pool:,at:,name: b"min")
+	if j==1: i=ss_key(t:,pool:,at:,name: b"max")
+	if j==2: i=ss_key(t:,pool:,at:,name: b"step")
+	if j==3: i=ss_key(t:,pool:,at:,name: b"columns")
+	if j==4: i=ss_key(t:,pool:,at:,name: b"gap")
+	if i==0: return false
+	let value=t[i+2]
+	data[0]=1
+	data[1]=as_u64(j)
+	if t[i+1]>=3 and t[i+1]<=5:
+		data[2]=ss_number(tag: t[i+1],value:)
+		return true
+	if j==4 and t[i+1]==2:
+		let v=sw_style_name(field: 4,name: pool.tail(as_u32(value)).take(sw_len(value)))
+		if v>5: return false
+		data[2]=f64_to_bits(i64_to_f64(as_i64(v)*4))
+		if v==5: data[2]=f64_to_bits(24.0)
+		return true
+	return false
+
+fn ss_text_attr(t: Slice[u64],pool: Slice[u8],ctx: Slice[u64],at,j: u32,edit b: Slice[u8],edit data: Slice[u64]) -> u32:
+	var key=ss_get(t:,pool:,i: at,name: b"text")
+	if j==1: key=ss_get(t:,pool:,i: at,name: b"label")
+	if j==3: key=ss_get(t:,pool:,i: at,name: b"placeholder")
+	if j==4: key=ss_get(t:,pool:,i: at,name: b"when")
+	if key==SS_NONE: return 0
+	if j==3: return ss_add_text(edit t: data,at: 0,sink: 3,text: key)
+	data[0]=0
+	data[1]=as_u64(j)
+	var n: u32=2
+	if j==4:
+		data[0]=6
+		n=1
+	let size=ss_expr_value_text(pool:,key:,ctx:,interp: j!=4,edit b:,edit data: data.tail_mut(n))
+	if size==0: return SS_NO_PARENT
+	return n+size
+
+fn ss_ref_attr(t: Slice[u64],pool: Slice[u8],ctx,d: Slice[u64],fmt: u32,edit b: Slice[u8],edit data: Slice[u64]) -> u32:
+	let key=ss_jstr(t:,pool:,name: b"ref")
+	if key==SS_NONE: return 0
+	data[0]=0
+	data[1]=2
+	var n: u32=2
+	if fmt!=255:
+		data[2]=8
+		data[3]=as_u64(fmt)
+		n=4
+	let calc=ss_lookup(d:,pool:,op: 4,key:)
+	let cell=ss_lookup(d:,pool:,op: 1,key:)
+	if calc!=65535 or cell!=65535:
+		data[n]=1
+		data[n+1]=as_u64(cell)
+		if calc!=65535:
+			data[n]=2
+			data[n+1]=as_u64(calc)
+		return n+2
+	let size=ss_expr_value_text(pool:,key:,ctx:,interp: false,edit b:,edit data: data.tail_mut(n))
+	if size==0: return SS_NO_PARENT
+	return n+size
+
+fn ss_write_part(pool: Slice[u8],word: u64,edit scratch: Slice[u8],edit c: SwIO) -> unit:
+	let _=sw_put(edit b: scratch,edit c:,x: word>>32,n: 4)
+	if word!=SS_NONE:
+		let _=sw_copy(edit b: scratch,edit c:,src: pool,s: word)
+
+fn ss_media(t: Slice[u64],pool: Slice[u8],kind: u32,edit scratch: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if kind==15:
+		let tex=ss_jstr(t:,pool:,name: b"tex")
+		if tex==SS_NONE: return 0
+		let r=ss_compile_tex_to_wire(s: pool.tail(as_u32(tex)).take(sw_len(tex)),edit dst:)
+		if as_u32(r)!=0: return SS_NONE
+		return r>>32
+	if kind!=16: return 0
+	let key=ss_jstr(t:,pool:,name: b"diagramKind")
+	if key==SS_NONE: return 0
+	let k=ss_diagram_kind_from_name(pool.tail(as_u32(key)).take(sw_len(key)))
+	if k==255: return SS_NONE
+	var c=sw_io()
+	var n: u32=0
+	var m: u32=0
+	for j in 0..<2:
+		var a=ss_key(t:,pool:,at: 0,name: b"nodes")
+		if j==1: a=ss_key(t:,pool:,at: 0,name: b"edges")
+		if a==0 or t[a+1]!=6:
+			if j==0: return SS_NONE
+			continue
+		var i=a+3
+		while i<as_u32(t[a]):
+			var x=SS_NONE
+			var y=SS_NONE
+			var z=SS_NONE
+			if j==0:
+				n+=1
+				if t[i+1]==2: x=t[i+2]
+				if t[i+1]==7:
+					x=ss_get(t:,pool:,i:,name: b"id")
+					y=ss_get(t:,pool:,i:,name: b"label")
+				if y==SS_NONE: y=x
+			else:
+				m+=1
+				if t[i+1]==7:
+					x=ss_get(t:,pool:,i:,name: b"from")
+					y=ss_get(t:,pool:,i:,name: b"to")
+					z=ss_get(t:,pool:,i:,name: b"label")
+				else if t[i+1]==6 and t[i]>=as_u64(i+9) and t[i+4]==2 and t[i+7]==2:
+					x=t[i+5]
+					y=t[i+8]
+					if t[i]>=as_u64(i+12) and t[i+10]==2: z=t[i+11]
+			if x==SS_NONE or y==SS_NONE: return SS_NONE
+			let _=ss_write_part(pool:,word: x,edit scratch:,edit c:)
+			let _=ss_write_part(pool:,word: y,edit scratch:,edit c:)
+			if j==1:
+				let _=ss_write_part(pool:,word: z,edit scratch:,edit c:)
+			i=as_u32(t[i])
+	if c.err!=0: return SS_NONE
+	var labels: FixedArray[u64,963]=fixed_new()
+	let r=ss_layout_diagram(k:,n:,m:,s: scratch.take(c.p),edit labels: labels.as_mut_slice(),edit dst:)
+	if as_u32(r)!=0: return SS_NONE
+	let a=as_u32(r>>32)
+	let l=ss_diagram_lowering_encode_labels_wire(s: scratch.take(c.p),edit labels: labels.as_mut_slice(),edit dst: dst.tail_mut(a))
+	if as_u32(l)!=0: return SS_NONE
+	return (l&0xffffffff00000000)|as_u64(a)
+
+fn ss_new_node(t: Slice[u64],pool: Slice[u8],edit d: Slice[u64],ctx: Slice[u64],edit styles: Slice[u32],edit b: Slice[u8],edit data: Slice[u64],root: u64,media: u64,media_at: u32) -> u64:
+	var key=ss_jstr(t:,pool:,name: b"parent")
+	if key==SS_NONE: key=root
+	let parent=ss_lookup(d:,pool:,op: 6,key:)
+	if parent==65535 and sw_len(key)!=0 and not sw_same(b: pool,a: key,d: root): return 13
+	let tag=ss_jstr(t:,pool:,name: b"kind")
+	if tag==SS_NONE: return 3
+	let kind=sw_rendered(pool.tail(as_u32(tag)).take(sw_len(tag)))
+	if kind==255 and sw_reserved_name(pool.tail(as_u32(tag)).take(sw_len(tag))): return 17
+	if kind==255: return 10
+	let style=ss_json_style(t:,pool:,at: ss_key(t:,pool:,at: 0,name: b"style"),edit styles:)
+	if style>64: return 14
+	data[0]=as_u64(parent)
+	data[1]=as_u64(kind)
+	data[2]=as_u64(kind)
+	data[3]=as_u64(style)
+	data[4]=0
+	let start=as_u32(d[8])
+	var n: u32=24
+	var fmt: u32=255
+	for j in 0..<17:
+		var size: u32=0
+		if j<2 or j==4 or j==16:
+			var sink=j
+			if j==4: sink=3
+			if j==16: sink=4
+			size=ss_text_attr(t:,pool:,ctx:,at: 0,j: sink,edit b:,edit data: data.tail_mut(n))
+		else if j==2:
+			let word=ss_jstr(t:,pool:,name: b"fmt")
+			if word!=SS_NONE:
+				fmt=sw_fmt_name(pool.tail(as_u32(word)).take(sw_len(word)))
+				if fmt==255: return 15
+				data[n]=3
+				data[n+1]=as_u64(fmt)
+				size=2
+		else if j==3:
+			size=ss_ref_attr(t:,pool:,ctx:,d:,fmt:,edit b:,edit data: data.tail_mut(n))
+		else if j==5 or j==15:
+			var name=ss_jstr(t:,pool:,name: b"cell")
+			var op: u32=1
+			data[n]=2
+			if j==15:
+				name=ss_jstr(t:,pool:,name: b"table")
+				op=2
+				data[n]=5
+			if name!=SS_NONE:
+				let id=ss_lookup(d:,pool:,op:,key: name)
+				if id==65535: return 11
+				data[n+1]=as_u64(id)
+				size=2
+		else if j>=6 and j<=10:
+			if ss_numeric(t:,pool:,at: 0,j: j-6,edit data: data.tail_mut(n)): size=3
+		else if j==11:
+			let name=ss_jstr(t:,pool:,name: b"series")
+			if name!=SS_NONE:
+				let id=ss_lookup(d:,pool:,op: 5,key: name)
+				if id==65535: return 11
+				let word=ss_jstr(t:,pool:,name: b"mark")
+				var mark: u32=0
+				if word!=SS_NONE: mark=sw_chart(pool.tail(as_u32(word)).take(sw_len(word)))
+				if mark==255: return 10
+				data[n]=4
+				data[n+1]=as_u64(mark)
+				data[n+2]=as_u64(id)
+				size=3
+		else if media!=0:
+			if media==SS_NONE: return 7
+			if (j==12 and kind==15) or (j==13 and kind==16):
+				data[n]=9
+				if j==13: data[n]=11
+				data[n+1]=sw_span(p: media_at,n: as_u32(media))
+				size=2
+			if j==14 and kind==16:
+				data[n]=10
+				data[n+1]=sw_span(p: media_at+as_u32(media),n: sw_len(media))
+				size=2
+		if size==SS_NO_PARENT: return 11
+		if size!=0:
+			data[6+as_u32(data[4])]=sw_span(p: start+n,n: size)
+			data[4]+=1
+			n+=size
+	let len=ss_action(t:,pool:,d:,ctx:,edit b:,edit data: data.tail_mut(n))
+	if len==0: return 11
+	data[5]=sw_span(p: start+n,n: len)
+	let _=ss_store(edit d:,op: 6,name: ss_jstr(t:,pool:,name: b"id"),n: n+len)
+	return 0

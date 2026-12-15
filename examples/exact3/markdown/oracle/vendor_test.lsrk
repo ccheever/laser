@@ -1,0 +1,53 @@
+// Probe the unchanged text snapshot separately. Markdown calls base_validate
+// and hence base_scalar. Other snapshot APIs are outside the port ledger.
+pub fn test_md_scalar() -> bool:
+	facets no_gc, fuel
+	if base_scalar(s: b"", at: 0)!=0xffffffff: return false
+	if base_scalar(s: b"a\x7f", at: 1)!=0x20000007f: return false
+	if base_scalar(s: b"\xc2\x80", at: 0)!=0x200000080: return false
+	if base_scalar(s: b"\xdf\xbf", at: 0)!=0x2000007ff: return false
+	if base_scalar(s: b"\xe0\xa0\x80", at: 0)!=0x300000800: return false
+	if base_scalar(s: b"\xef\xbf\xbf", at: 0)!=0x30000ffff: return false
+	if base_scalar(s: b"\xf0\x90\x80\x80", at: 0)!=0x400010000: return false
+	if base_scalar(s: b"\xf4\x8f\xbf\xbf", at: 0)!=0x40010ffff: return false
+	if md_valid(s: b"\x80") or md_valid(s: b"\xc1\xbf") or md_valid(s: b"\xc2\xc0"): return false
+	if md_valid(s: b"\xc2\x7f") or md_valid(s: b"\xf5\x80\x80\x80"): return false
+	if md_valid(s: b"\xe0\x9f\xbf") or md_valid(s: b"\xed\xa0\x80") or md_valid(s: b"\xf0\x8f\xbf\xbf"): return false
+	if base_validate(s: b"a\xe1\x80")!=1: return false
+	return base_validate(s: b"ab\xe1\x80\xff")==0x200000002
+
+pub fn test_md_snapshot_search() -> bool:
+	facets no_gc, fuel
+	if base_compare(a: b"ab", b: b"a")!=1 or base_compare(a: b"a", b: b"ab")!= -1: return false
+	if base_compare(a: b"b", b: b"a")!=1 or base_compare(a: b"a", b: b"b")!= -1: return false
+	if base_compare(a: b"ab", b: b"ab")!=0: return false
+	if base_find(s: b"aba", needle: b"a", start: 1)!=2: return false
+	if base_find(s: b"aba", needle: b"aba", start: 0)!=0: return false
+	if base_find(s: b"aba", needle: b"aba", start: 1)!= -1: return false
+	if base_find(s: b"ab", needle: b"", start: 2)!=2: return false
+	if base_find(s: b"ab", needle: b"", start: 3)!= -1: return false
+	if base_find(s: b"aaa", needle: b"ab", start: 0)!= -1: return false
+	var ends: FixedArray[u32,3]=fixed_new()
+	if base_split(s: b",a,", sep: as_u8(44), edit ends: ends.as_mut_slice())!=3: return false
+	if ends[0]!=0 or ends[1]!=2 or ends[2]!=3: return false
+	if base_split(s: b",,,", sep: as_u8(44), edit ends: ends.as_mut_slice())!= -1: return false
+	return base_split(s: b",,,,", sep: as_u8(44), edit ends: ends.as_mut_slice())== -1
+
+pub fn test_md_snapshot_case() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	for i in 0..<128:
+		buf[i]=as_u8(i)
+	if base_ascii(edit s: buf.as_mut_slice(), upper: true)!=128: return false
+	for i in 0..<128:
+		if md_lower(c: as_u32(buf[i]))!=md_lower(c: i) or (buf[i]>=97 and buf[i]<=122): return false
+	if base_ascii(edit s: buf.as_mut_slice(), upper: false)!=128: return false
+	for i in 0..<128:
+		if as_u32(buf[i])!=md_lower(c: i): return false
+	if base_case(s: b"\xff", upper: true, edit dst: buf.as_mut_slice())!= -2: return false
+	if base_case(s: b"a\xc3\x9f!\xf0\x9f\x90\x9a", upper: true, edit dst: buf.as_mut_slice())!=8: return false
+	if base_compare(a: buf.as_slice().take(8), b: b"ASS!\xf0\x9f\x90\x9a")!=0: return false
+	if base_case(s: b"A\xce\xa3 A\xce\xa3A", upper: false, edit dst: buf.as_mut_slice())!=8: return false
+	if base_compare(a: buf.as_slice().take(8), b: b"a\xcf\x82 a\xcf\x83a")!=0: return false
+	var small: FixedArray[u8,1]=fixed_new()
+	return base_case(s: b"\xc3\x9f", upper: true, edit dst: small.as_mut_slice())== -1

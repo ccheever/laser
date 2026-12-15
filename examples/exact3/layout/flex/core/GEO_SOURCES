@@ -2,7 +2,12 @@ vendor/layout/api/shared.lsrk
 vendor/layout/unit/types.lsrk
 vendor/layout/unit/lib.lsrk
 vendor/layout/api/core/ratio.lsrk
+vendor/layout/api/core/host.lsrk
+vendor/layout/api/lengths/core_power.lsrk
 vendor/layout/api/lengths/percentage.lsrk
+vendor/layout/api/lengths/calculation.lsrk
+vendor/layout/api/lengths/resolve.lsrk
+vendor/layout/api/views/scroll.lsrk
 shared.lsrk
 core/geometry.lsrk
 core/lengths.lsrk

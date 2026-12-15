@@ -295,3 +295,38 @@ and scalar or slice calls. Keep the ordered join for record arguments,
 record results and both explicit targets. The root check compiles a
 single schema and production bodies in manifest order. Group checks run
 in disposable copies to leave each group's evidence under its writer.
+
+## Whole frame with storage
+
+[observed] The 378c10b8 production join includes the list, mirror and
+the first pose units. The frame harness has no moving instances and no
+draw-list edits. Its K binding profile (oracle/schedule/with-storage-profile.csv)
+recorded 7,077 drains and 7,077 acknowledgements in setup plus 1,011
+frames, with zero uploads. Skip borrowing an empty prefix when the K
+descriptor publishes zero dirty entries. Nonempty drains still require
+K acknowledgement after the callback returns.
+
+[observed] oracle/schedule/with-storage-base and after-drain retain
+raw samples and the builder, screen and fit reruns. Before the change
+the frame estimate was +29.14% [−35.56%, +78.48%] with the duplicate
+Rust arm at +31.72% [−24.54%, +82.59%]. After the change, +14.72%
+[+12.37%, +19.53%] and control +4.39% [−1.15%, +9.27%]. Median peak
+RSS was 3,522,560 bytes for shipping and 3,604,480 for the integrated
+run. All checksums and command bytes matched.
+
+[inferred] Baseline noise precludes attributing a specific percentage
+improvement to the change. The post-change regression still rules out
+adoption. The storage group study measures actual list edits separately.
+
+## Pose provider at e1c90be60
+
+[observed] The provider's vector, mix, scalar, shader helpers and
+generated definitions supply all 27 functions reached from the
+two pose math calls. The vendor files remain byte copies. The join
+uses the transitive closure so the unrelated shader parser and its
+data dependency stay out. All selected names resolve under 378c10b8.
+No stand-in is used. Record-bearing and nested floating-point values
+remain local to the joined source. The designated Rust toolchain
+is 1.100.1. The oracle compares all ten words after admission and
+interpolation, including signed zero, negative quaternion signs and
+differences which would overflow ordinary interpolation.
