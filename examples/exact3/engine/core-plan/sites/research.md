@@ -49,7 +49,7 @@ replies. For each eligible plan it considers the operation, selected
 arguments and answer shape. The greedy selection chooses the plan
 covering the most remaining features. A plan must have at most nine
 nodes, 480 words of projection and a 14,000 byte stream to bound each
-Pilot run. All 69 tests passed on native, ASan/UBSan, Pilot and wasm32. The sample includes visibility, overflow and description
+Pilot run. All 70 tests passed on native, ASan/UBSan, Pilot and wasm32. The sample includes visibility, overflow and description
 fixtures as well as generated plans. Membership in the full Rust corpus
 is checked by content. Private tests exercise evidence unavailable from
 accepted plans, including invalid ids and spans, short output, duplicate
@@ -70,6 +70,43 @@ because changing the key representation moved the sampler. A rejected
 mutation may include a compiler refusal. For example changing the
 exclusive range in the message copy loop produced invalid syntax.
 Sampling does not establish that every possible edit is detected.
+
+## Adapter and generated comparisons
+
+The entry audit compared all 40 replies byte for byte with their Rust
+reference, including the ordered callbacks, implied styles and the
+InvalidPlan mount failure. Each entry had to make its own successful
+call through the generated K bindings. The observer and adapter
+receive the same PlanBuilder inputs. The observer never loads K.
+Forcing early returns in the instrumented adapter produced a failed
+entry test with all 40 expected names. The collector confirmed the
+entire set. It rejects missing and extra names and requires a failing
+exit status.
+
+Both a standalone optimized preflight and the adapter unit test used
+the same generated input sequence. The adapter run completed 6,891,456
+comparisons. The results below distinguish negative outcomes from
+mismatches. All six rows had zero mismatches.
+
+| Entry | Inputs | Negative result | Count |
+|---|---:|---|---:|
+| cp_clock_minutes | 1,148,576 | No canonical minute | 1,143,569 |
+| cp_sites_word | 1,148,576 | Invalid UTF-8 | 324,343 |
+| cp_visibility_selected | 1,148,576 | False | 863,227 |
+| cp_sites_diagnostic | 1,148,576 | No publication | 752,182 |
+| cp_sites_may_emit_none | 1,148,576 | Possible None | 654,477 |
+| cp_sites_query, progress | 1,148,576 | No fixed kind | 654,477 |
+
+Clock generation starts with 00:00 through 99:99. The remaining
+cases mix substitutions, insertions, deletions and a product of 16
+symbols at each of five byte positions. Long-input cases reach 65,536
+bytes. The bytecode generator takes operand widths from the pinned
+Opcode definitions. It covers every tag byte and puts generated bodies
+in both value and start bindings of a progress control. A malformed
+body can enter the reader directly even if a full plan would fail
+validation earlier. The reference runs the original progress function
+on the modified expression span. The K side receives the corresponding
+projection and bytes. A failing assertion prints the case and bytes.
 
 ## UTF-8 key boundaries
 
@@ -115,16 +152,26 @@ A cold recheck returned 2,585 plans and 1,452,997 replies and failed
 `cargo test --no-run` and CP_HARVEST unset, then enables harvesting
 only for the test execution.
 
+The first expanded run completed all three Cargo modes and caught all
+40 seeded early returns. Its collector loaded the parent group's module
+of the same name and stopped with
+`ImportError: cannot import name 'collect' from 'integrate'`.
+Resolving the local integration module first removed the collision.
+A fresh check starts both the Cargo comparisons and the independent
+mutation worker from their inputs.
+
 ## Verification
 
-The standalone library has 444 Lean-approved sites and 495 residuals.
-The quick replay has 761 approved and 525 residuals. The extended replay
-has 498 approved and 516 residuals. Residuals retain runtime checks.
+The standalone library has 446 Lean-approved sites and 497 residuals.
+The quick replay has 830 approved and 534 residuals. The extended replay
+has 500 approved and 518 residuals. Residuals retain runtime checks.
 The complete cold run visited 2,585 plans and returned 1,452,997 replies.
 The three plans seen solely at compile time account for 547 replies.
 All 2,582 shared traces were identical between cold and warm runs.
-The test-only digest covers 1,452,450 replies. The observer adds one
-boundary test. Its successful result is excluded from integration counts.
+The test-only digest covers 1,452,450 replies. The observer adds two
+tests for boundary plans and the reference entry calls. The adapter
+adds entry and reader tests. The original-suite counts exclude both
+pairs. The raw Cargo counts in evidence.json include them.
 
 The original observer and the adapter shared the projection. During
 the warm run I factored the serializer for isolated row views and moved
@@ -139,7 +186,7 @@ The stock, observer and adapter candidates have SHA-256
 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
 The original corpus assertion fails at line 1 in every build.
 The stock and adapter passed the same 482 tests, failed the same
-one and ignored the same six. The failing census took 8.04 seconds
-in stock Rust and 243.72 seconds with the adapter. Both were debug
+one and ignored the same six. The failing census took 4.49 seconds
+in stock Rust and 156.02 seconds with the adapter. Both were debug
 Cargo runs on a shared machine. Repeated graph projection and eager
 provider calls are likely contributors. I did not isolate their costs.

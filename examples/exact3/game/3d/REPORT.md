@@ -5,15 +5,15 @@ The lead also owns the active clusters group (22 files, 3,386 lines).
 The frozen layout and 13-way assignment cover 142 files. The two
 implemented groups have 13 files and 2,963 of 37,373 physical Rust
 lines. The root ledger holds values. The sun ledger holds the other
-seven paths. The cluster ledger records one completed source and two in progress.
+seven paths. The cluster ledger records two complete sources, six replayed tests and a partial source and example.
 Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| No evidence in this lane | 126 | 33,523 | 32 sources, 86 tests and eight examples in other groups |
-| 1 only | 1 | 422 | Partial lamp registration and validation |
-| 2 only | 1 | 406 | Current part of clusters.rs |
-| 3, integrated | 14 | 3,022 | Seven complete source files (1,414), seven replayed test files (1,608) |
+| Awaiting evidence | 120 | 32,520 | 32 sources, 80 tests and eight examples |
+| 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
+| 2 only | 0 | 0 | |
+| 3, integrated | 21 | 4,431 | Eight complete sources (1,820) and 13 replayed test files (2,611) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -23,17 +23,17 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, three coverage ledgers, 263 vendor checksums and frozen schema passed
+  rule, three coverage ledgers, 310 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
   to an absent directory produced both libraries and ran the graph.
-* Lean verified the library for native64 and wasm32. Each has 578 approved
-  sites and 239 residual checks. The three-arm differential passed 30
+* Lean verified the library for native64 and wasm32. Each has 592 approved
+  sites and 265 residual checks. The three-arm differential passed 30
   values batches over 1,189 rows and 43 sun batches over 272 rows.
-  The clusters gate added 29 batches over 301 rows. Node ran all 102
+  The clusters gate added 32 batches over 319 rows. Node ran all 105
   batches on Wasm.
-* The gate refused 21 directed values edits and 21 edits each for sun and clusters. The
+* The gate refused 21 directed values edits plus 21 sun and 32 cluster edits. The
   independent sweeps refused 199 of 200 values edits and 155 of 155
   sun edits. The one equivalent
   case is in mutation-survivors.tsv. No final trial timed out.
@@ -52,7 +52,7 @@ shipping code or compiler was edited.
 * The differential used a million generated inputs per reader, including
   invalid UTF-8, malformed flags, missing shader anchors and partial
   fields. A separate million-camera probe matched all inputs, including
-  15,626 near-plane refusals. All 74 lead binding bypasses failed their
+  15,626 near-plane refusals. All 82 lead binding bypasses failed their
   Rust comparisons.
 * For 8,192 three-cascade fits the median was 1.670 ms for Rust and
   2.642 ms for K. Peak RSS was 2,113,536 bytes each. The repeat Rust
@@ -133,25 +133,66 @@ edits. The equivalent edit visits an empty old box. The projection
 and illuminance sweeps each refused 37 of 40, with six equivalent
 cases in clusters/mutation-survivors.tsv.
 
-The separate integration with the grid adapter passed release and all
+The combined integration with the grid adapter passed release and all
 41 development cluster tests. Of these, 38 entered the grid, one
 reached K values only and two ran their own arithmetic. Independent
 Rust replay matched 3,524 frames, 403 selections, 75,130 ordered
-writes and 66,728,720 bytes. The joined check with this new adapter
-is in progress. The ledger conservatively holds grid credit at rung
-2 pending that receipt.
+writes and 66,728,720 bytes. The ledger credits the grid and the six test files where
+every case reached the grid.
 
-Lamp validation matches 126 stock batches on Wasm. The integrated
-probe will also run the original hook tests and both ignored cluster
-cases in isolation. The first batch harness needed an explicit iterator
+Lamp validation matches 126 stock batches on Wasm. A separate integrated
+probe passed all eight lamp unit tests and both ignored cluster
+cases in isolation. Their additional 3,007 frames matched stock. The first batch harness needed an explicit iterator
 lifetime (E0700). A short writable slice needed take_mut (LSR0105).
 The separate native fault probe rejected early returns in all 87
-current lead bindings.
+then-current lead bindings.
+
+## Latest integration probes
+
+The combined receipt above predates the current lamp adapter. Its
+replacement is running. The separate callback build verified on native64
+and wasm32 with 863 approved sites and 470 residual checks on each.
+It passed 232 active 3D tests and five sky tests in release, four terrain
+and four foliage cases, 39 sun and 41 cluster development cases, all
+eight lamp units and both explicitly selected ignored cluster cases.
+The picture and timing runs added 3,007 frames and 27,323 ordered
+writes. A separate probe rejected all 102 early-return injections.
+The tolerance harness matched 185 lights and 3,844 samples on Wasm.
+
+The first frame mutation sweep reported `40 seeded, 35 refused, 0 timed
+out, 5 SURVIVED`. Additional malformed and exact-boundary loans exercise
+the missed tile checks. The repeat sweep refused all 40 without timeouts.
+
+The independent 43-batch cluster run passed all three native arms
+and Wasm with 55 directed faults refused. A later 50-batch build
+also passed its clean native and Wasm tests. Its batched fault
+experiment hit the documented filename issue with `faults-0.lsrk`.
+Clang reported `expected ';' after top level declarator`. The regular
+gate uses the valid name `bad.lsrk`.
+
+The browser example matched 116,055 bytes, two frames and five real
+CPU loop totals. The K device encoder also matched all 147 recorded
+revision and slice frames. With explicit stream retry and the seed
+setter, both targets verified with 989 approved and 605 residual sites.
+The separate binding probe rejected all 108 early returns.
+
+The local-light benchmark repeated the 141 illuminance cases 1,024
+times per sample. The median output-word time was 1.211 ms in Rust
+and 4.364 ms in K. Peak RSS was 2,113,536 and 2,129,920 bytes
+respectively. The paired median change was +92.7%. The machine was
+busy and the middle half ranged from +42.4% to +238.0%. See
+clusters/oracle/bench.json for all 11 pairs.
+
+The repository gate later reported `spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The four separate checks passed.
+All seven budget categories and 22 cap tests passed. Issue format
+passed and the reference checker found 1,707 links in 32,214 files
+across 271 documents with zero errors and zero unchecked references.
 
 ## Remaining work
 
-Ten ready groups remain open. The lead is porting retained lamp rows,
-per-view state and frame orchestration. The other groups’ path lists, owners,
+Ten ready groups remain open. The lead is verifying local lights
+and the browser example's frame stream and CPU loop. The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate

@@ -84,3 +84,32 @@ fn cp_session_commit_lines(edit s: CpSessionMeta, edit rows: Arena[u64], text: S
 	s.modal_end=s.modal_end+width
 	msg[0]=as_u64(n)
 	return 0
+
+// Prepare the space for a batch without publishing it. The caller
+// serializes installation with changes to the shared row arena.
+fn cp_session_reserve_lines(edit rows: Arena[u64], lengths: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let mark=rows.len
+	var needed: u64=0
+	for i in 0..<lengths.len:
+		if lengths[i]>0xffffffff: return 8
+		needed+=1+as_u64(cp_session_words(as_u32(lengths[i])))
+		if needed+as_u64(mark)>0xffffffff: return 6
+	if not cp_session_gap(edit rows:, at: mark, width: as_u32(needed)): return 6
+	while rows.len>mark: rows.pop()
+	msg[0]=needed
+	return 0
+
+// Read by word offset. A one-word buffer is a sizing request.
+// The header of each concatenated line is its byte length shifted by 32.
+fn cp_session_journal_words(s: CpSessionMeta, rows: Arena[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let total=s.journal_end-s.frame_end
+	if msg[0]>as_u64(total): return 8
+	let offset=as_u32(msg[0])
+	var n=total-offset
+	if n>=msg.len: n=msg.len-1
+	for i in 0..<n:
+		msg[i+1]=rows.at(s.frame_end+offset+i)
+	msg[0]=as_u64(total)
+	return 0

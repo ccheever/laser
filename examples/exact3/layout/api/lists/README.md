@@ -37,7 +37,7 @@ This group implements the three lists rows of the layout API plan. All three sou
 | `PlacedChild { offset, fragment }` | `LaPlacedChild` |
 | `ChildList` | `LaChildList` |
 | `ChildList<Default>::default` | `la_child_list_default` |
-| `ChildList<Debug>::fmt` | `la_child_list_debug_fmt` |
+| `ChildList<Debug>::fmt` | `la_child_list_debug_write` |
 | `ChildList<PartialEq>::eq` | `la_child_list_partial_eq` |
 | `ChildList<Hash>::hash` | `la_child_list_hash` |
 | `ChildList<Clone>::clone` | `la_child_list_clone` |
@@ -163,7 +163,7 @@ done < SOURCES
 
 ## Scope and scaffolding
 
-The four files in SOURCES contain 1,516 K lines. The shared declarations,
+The four files in SOURCES contain 1,545 K lines. The shared declarations,
 core and vendored layout unit are supplied once by the lead. K owns the
 allocator inside each buffer, reference counts, edits, equality and hash
 streams, snapshot contents, validation and release decisions. Its lists
@@ -178,7 +178,7 @@ loan writes back on the next access or drop. Every lane snapshot read decodes th
 K fields, spans, checkpoint vectors and items. K compares the decoded
 value with the original before allowing the adapter to preserve Rc
 identity. The original cannot supply missing fields. K also writes
-compact and pretty LaneItemList debug output. The Rust formatter
+compact and pretty ChildList and LaneItemList debug output. The Rust formatter
 remains the sink. Interner views exist only for live IDs. Graph, scheduling and
 every other group remain the original Rust in these integration tests.
 
@@ -187,11 +187,11 @@ lines and exclude generated bindings, vectors and the lead's tools.
 
 | Component | Lines |
 |---|---:|
-| Rust adapter modules | 1,125 |
+| Rust adapter modules | 1,139 |
 | Shared Rust wire conversion | 105 |
-| K call adapters including the normalization probe | 399 |
-| Rust oracle and benchmark | 644 |
-| K replay helpers and private tests | 1,117 |
-| Python including adapter setup | 544 |
+| K call adapters including the normalization probe | 404 |
+| Rust oracle and benchmark | 655 |
+| K replay helpers and private tests | 1,149 |
+| Python including adapter setup | 545 |
 | Node Wasm drivers | 35 |
 | Shell launcher | 18 |

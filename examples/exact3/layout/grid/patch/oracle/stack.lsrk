@@ -1,0 +1,7 @@
+// Reproducer for the full 4,096-cell replay with a 64 KiB Wasm stack.
+@export_abi
+fn gd_patch_stack(index: u32) -> i64:
+	var cells: FixedArray[i64,16418]=fixed_new()
+	if index>=16418: return 0
+	cells[16417]=1
+	return cells[index]

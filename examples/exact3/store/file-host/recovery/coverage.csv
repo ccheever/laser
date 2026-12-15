@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/native/counters_tests.rs,107,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests.rs,663,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/rules_tests.rs,1169,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/rules_tests/more_tests.rs,675,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/heads.rs,126,src,partial,2,heads.lsrk,"K selects the spare and witness, checks generation exhaustion and validates the durable root and ends. Rust stores the slots, serializes writes and retains resolution state across sync failures."
+store/file-host/src/native/open.rs,473,src,partial,2,open.lsrk,"K computes certified ends, accepts a head-named chain, checks floor space and decides which group to resume. Rust owns slot and log maps, sweep, certification, disk effects, repair and errors."
+store/file-host/src/native/open_work_tests.rs,241,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/opens_tests.rs,1108,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/reopen_histories_tests.rs,1134,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/native/open_work.rs,252,test,untouched,0,,No complete replay claim while integration runs.

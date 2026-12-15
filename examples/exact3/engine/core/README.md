@@ -157,6 +157,14 @@ checks. See [style ownership and evidence](style/README.md) for the
 draft layout, callback protocol and remaining Rust work. The group
 driver and oracle have 2,134 lines outside the 495 adapter lines.
 
+### Protocol
+
+Run `./protocol/check.sh` for reservation, journal and completion tests.
+The [protocol notes](protocol/README.md) cover status lifetimes and
+the distinction between the differential owner and the live Rust
+session. The group has 358 lines of Rust and Python scaffolding
+plus 79 lines of adapter setup.
+
 ## Interface contract
 
 The tables below are the design inventory, including **planned** entry
@@ -360,12 +368,12 @@ containers. An alias shares its definition's implementation and ownership.
 | `src/door.rs:12` <br> `src/door.rs:13` <br> `src/door.rs:17` <br> `src/door.rs:18` <br> `src/door.rs:22` <br> `src/door.rs:23` | `ScopeId::UiGeneration` <br> `ScopeId::Durable(session_lineage, op_id)` <br> `OwnerKind::Ui` <br> `OwnerKind::Durable` <br> `CapabilityClass::Timer` <br> `CapabilityClass::Resource` | `CoreScopeId.kind.UiGeneration` <br> `CoreScopeId.kind.Durable` <br> `CoreOwnerKind.Ui` <br> `CoreOwnerKind.Durable` <br> `CoreCapabilityClass.Timer` <br> `CoreCapabilityClass.Resource` | CoreProtocol |
 | `src/door.rs:24` <br> `src/door.rs:44` <br> `src/door.rs:45` <br> `src/door.rs:49` <br> `src/door.rs:50` <br> `src/door.rs:51` | `CapabilityClass::Subscription` <br> `SessionLifecycle::Active` <br> `SessionLifecycle::Suspended` <br> `DoorVerdict::Busy` <br> `DoorVerdict::Suspended` <br> `DoorVerdict::InvalidIdentity` | `CoreCapabilityClass.Subscription` <br> `CoreSessionLifecycle.Active` <br> `CoreSessionLifecycle.Suspended` <br> `CoreDoorVerdict.Busy` <br> `CoreDoorVerdict.Suspended` <br> `CoreDoorVerdict.InvalidIdentity` | CoreProtocol |
 | `src/door.rs:52` <br> `src/door.rs:53` | `DoorVerdict::WrongClass` <br> `DoorVerdict::WrongSequence` | `CoreDoorVerdict.WrongClass` <br> `CoreDoorVerdict.WrongSequence` | CoreProtocol |
-| `src/door.rs:60` <br> `src/door.rs:114` <br> `src/door.rs:117` <br> `src/door.rs:120` <br> `src/door.rs:123` <br> `src/door.rs:138` | `CompletionStatus::refusal` <br> `CompletionDoor::lifecycle` <br> `CompletionDoor::set_lifecycle` <br> `CompletionDoor::ui_scope` <br> `CompletionDoor::durable_scope` <br> `CompletionDoor::issue` | `core_completion_status_refusal` <br> `core_completion_door_lifecycle` <br> `core_completion_door_set_lifecycle` <br> `core_completion_door_ui_scope` <br> `core_completion_door_durable_scope` <br> `core_completion_door_issue` | CoreProtocol |
-| `src/door.rs:174` <br> `src/door.rs:177` <br> `src/door.rs:257` <br> `src/door.rs:262` <br> `src/door.rs:298` | `CompletionDoor::live_timers` <br> `CompletionDoor::admission_record_reads` <br> `CompletionDoor::cancel` <br> `CompletionDoor::retire_scope` <br> `CompletionDoor::status_cell` | `core_completion_door_live_timers` <br> `core_completion_door_admission_record_reads` <br> `core_completion_door_cancel` <br> `core_completion_door_retire_scope` <br> `core_completion_door_status_cell` | CoreProtocol |
+| `src/door.rs:60` <br> `src/door.rs:114` <br> `src/door.rs:117` <br> `src/door.rs:120` <br> `src/door.rs:123` <br> `src/door.rs:138` | `CompletionStatus::refusal` <br> `CompletionDoor::lifecycle` <br> `CompletionDoor::set_lifecycle` <br> `CompletionDoor::ui_scope` <br> `CompletionDoor::durable_scope` <br> `CompletionDoor::issue` | `core_completion_status_refusal` <br> `CoreCompletionDoor.lifecycle` <br> `CoreCompletionDoor.lifecycle assignment` <br> `core_scope_ui` <br> `core_scope_durable` <br> `core_door_issue` | CoreProtocol |
+| `src/door.rs:174` <br> `src/door.rs:177` <br> `src/door.rs:257` <br> `src/door.rs:262` <br> `src/door.rs:298` | `CompletionDoor::live_timers` <br> `CompletionDoor::admission_record_reads` <br> `CompletionDoor::cancel` <br> `CompletionDoor::retire_scope` <br> `CompletionDoor::status_cell` | `CoreCompletionDoor.timers` <br> `core_door_admission_reads` <br> `core_door_cancel` <br> `core_door_retire` <br> `core_door_status` | CoreProtocol |
 | `src/journal.rs:1` | `journal` | `core_journal_*` | CoreProtocol |
 | `src/journal.rs:13` <br> `src/journal.rs:15` <br> `src/journal.rs:51` <br> `src/journal.rs:567` <br> `src/journal.rs:573` <br> `src/journal.rs:592` | `Revision` <br> `DedupStamp` <br> `TxnJournal` <br> `TurnRecord` <br> `Limits` <br> `PreAdmissionReserve` | `CoreRevision` <br> `CoreDedupStamp` <br> `CoreTxnJournal` <br> `CoreTurnRecord` <br> `CoreLimits` <br> `CorePreAdmissionReserve` | CoreProtocol |
 | `src/journal.rs:13` <br> `src/journal.rs:15` <br> `src/journal.rs:567` <br> `src/journal.rs:573` | `Revision.{0}` <br> `DedupStamp.{0}` <br> `TurnRecord.{revision, completion, refusal}` <br> `Limits.{clock_ceiling, query_writes, outcome_records, committed_effects}` | `CoreRevision fields` <br> `CoreDedupStamp fields` <br> `CoreTurnRecord fields` <br> `CoreLimits fields` | CoreProtocol |
-| `src/journal.rs:471` <br> `src/journal.rs:490` <br> `src/journal.rs:527` <br> `src/journal.rs:581` <br> `src/journal.rs:605` <br> `src/journal.rs:608` | `TurnScratch::mark` <br> `TurnScratch::reset_step` <br> `TurnScratch::reset` <br> `Limits as Default::default` <br> `PreAdmissionReserve::clocks` <br> `PreAdmissionReserve::records` | `core_turn_scratch_mark` <br> `core_turn_scratch_reset_step` <br> `core_turn_scratch_reset` <br> `core_limits_default` <br> `core_pre_admission_reserve_clocks` <br> `core_pre_admission_reserve_records` | CoreProtocol |
+| `src/journal.rs:471` <br> `src/journal.rs:490` <br> `src/journal.rs:527` <br> `src/journal.rs:581` <br> `src/journal.rs:605` <br> `src/journal.rs:608` | `TurnScratch::mark` <br> `TurnScratch::reset_step` <br> `TurnScratch::reset` <br> `Limits as Default::default` <br> `PreAdmissionReserve::clocks` <br> `PreAdmissionReserve::records` | `core_scratch_mark` <br> `core_scratch_step` <br> `core_scratch_reset` <br> `core_limits_default` <br> `CorePreAdmissionReserve.revision and stamp` <br> `CoreTurnRecord prefix through completed` | CoreProtocol |
 
 ### G · vm
 

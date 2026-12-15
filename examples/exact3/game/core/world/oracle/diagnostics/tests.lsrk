@@ -1,0 +1,10 @@
+pub fn test_gc_text_guards() -> bool:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 128]=fixed_new()
+	let dst=memory.as_mut_slice()
+	if gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 32, edit dst: dst.take_mut(127)).action!=3: return false
+	if gc_scratch_text(tick: 0, count: 1, index: 1, scalar: 4294967294, edit dst:).action!=3: return false
+	if gc_scratch_text(tick: 0, count: 1, index: 1, scalar: 32, edit dst:).action!=3: return false
+	if gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 55296, edit dst:).action!=3: return false
+	if gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 57343, edit dst:).action!=3: return false
+	return gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 1114112, edit dst:).action==3

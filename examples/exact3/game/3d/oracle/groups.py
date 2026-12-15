@@ -58,6 +58,10 @@ def providers(paths,code):
     items={}
     for p in paths:
         text=p.read_text()
+        # The device and game-data providers both use gd_ privately.
+        # Qualify only the colliding device names in the generated unit.
+        if p.is_relative_to(Path('vendor/gpu/device').resolve()):
+            text=re.sub(r'\bgd_(put|word|utf8|read|error)\b',r'g3_device_\1',text)
         for m in re.finditer(r'(?m)^(?:pub )?(?:record|fn|const|sum|owner) +(\w+)[^\n]*(?:\n\t[^\n]*)*',text):
             name=m[1]
             if name in items: assert items[name]==m[0],(p,name)

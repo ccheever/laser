@@ -1,0 +1,176 @@
+// A packed offset is the tag followed by a binary32 value. Tag 2
+// represents an absent inset. Range names are one-based, zero absent.
+const KS_TIME_INVALID: u64=0xffffffffffffffff
+const KS_TIME_AUTO: u64=0x200000000
+const KS_TIME_START: u64=0x100000000
+const KS_TIME_END: u64=0x142c80000
+
+fn ks_time_offset(s: Slice[u8]) -> u64:
+	var end=s.len
+	var tag: u64=0
+	if end!=0 and s[end-1]==37:
+		tag=KS_TIME_START
+		end-=1
+	else if end>=2 and s.eq_at(end-2,b"px"): end-=2
+	let v=num_css_f32(s.take(end))
+	if v.status!=0: return KS_TIME_INVALID
+	return tag|v.bits
+
+fn ks_time_write(v,pos: u64, edit dst: Slice[u8]) -> u64:
+	if v==KS_TIME_AUTO: return num_bytes(edit dst:,pos:,s: b"auto")
+	let p=num_float(edit dst:,pos:,bits: v&0xffffffff,mode: 1,frac: 0)
+	if (v>>32)==1: return num_byte(edit dst:,pos: p,c: 37)
+	return num_bytes(edit dst:,pos: p,s: b"px")
+
+fn ks_time_equal(a,b: u64) -> bool:
+	if (a>>32)!=(b>>32): return false
+	return f32_from_bits(as_u32(a))==f32_from_bits(as_u32(b))
+
+fn ks_range_key(s: Slice[u8]) -> u64:
+	if ks_shape_word(s:,pattern: b"cover"): return 1
+	if ks_shape_word(s:,pattern: b"contain"): return 2
+	if ks_shape_word(s:,pattern: b"entry"): return 3
+	if ks_shape_word(s:,pattern: b"exit"): return 4
+	if ks_shape_word(s:,pattern: b"entry-crossing"): return 5
+	if ks_shape_word(s:,pattern: b"exit-crossing"): return 6
+	return 0
+
+fn ks_range_word(key,pos: u64,edit dst: Slice[u8]) -> u64:
+	if key==1: return num_bytes(edit dst:,pos:,s: b"cover")
+	if key==2: return num_bytes(edit dst:,pos:,s: b"contain")
+	if key==3: return num_bytes(edit dst:,pos:,s: b"entry")
+	if key==4: return num_bytes(edit dst:,pos:,s: b"exit")
+	if key==5: return num_bytes(edit dst:,pos:,s: b"entry-crossing")
+	return num_bytes(edit dst:,pos:,s: b"exit-crossing")
+
+fn ks_animation_range_parse(s: Slice[u8],edit v: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p=ks_ratio_skip(text: s,at: 0)
+	var n: u32=0
+	v[3]=KS_TIME_START
+	v[4]=KS_TIME_END
+	while p<s.len:
+		if n==2: return false
+		let end=ks_shape_token(s:,p:)
+		let word=s.tail(p).take(end-p)
+		p=ks_ratio_skip(text: s,at: end)
+		if not ks_shape_word(s: word,pattern: b"normal"):
+			let key=ks_range_key(word)
+			v[1+n]=key
+			if key==0:
+				let value=ks_time_offset(word)
+				if value==KS_TIME_INVALID: return false
+				v[3+n]=value
+			else if p<s.len:
+				let stop=ks_shape_token(s:,p:)
+				let offset=ks_time_offset(s.tail(p).take(stop-p))
+				if offset!=KS_TIME_INVALID:
+					v[3+n]=offset
+					p=ks_ratio_skip(text: s,at: stop)
+		n+=1
+	if n==0: return false
+	if n==1: v[2]=v[1]
+	if v[1]==0 and v[2]==0 and ks_time_equal(a: v[3],b: KS_TIME_START) and v[4]==KS_TIME_END:
+		v[3]=KS_TIME_START
+		return true
+	v[0]=1
+	return true
+
+fn ks_animation_range_css(v: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if v[0]==0: return num_bytes(edit dst:,pos: 0,s: b"normal")
+	var p: u64=0
+	for i in 0..<2:
+		var standard=KS_TIME_START
+		if i==1:
+			standard=KS_TIME_END
+			p=num_byte(edit dst:,pos: p,c: 32)
+		let name=v[1+i]
+		if name==0 and ks_time_equal(a: v[3+i],b: standard):
+			p=num_bytes(edit dst:,pos: p,s: b"normal")
+			continue
+		if name!=0:
+			p=ks_range_word(key: name,pos: p,edit dst:)
+			p=num_byte(edit dst:,pos: p,c: 32)
+		p=ks_time_write(v: v[3+i],pos: p,edit dst:)
+	return p
+
+@export_abi
+fn ks_offset_along(v,start,end: u64) -> u64:
+	let a=f64_from_bits(start)
+	let x=f32_to_f64(f32_from_bits(as_u32(v)))
+	if (v>>32)==0: return f64_to_bits(a+x)
+	return f64_to_bits(a+(f64_from_bits(end)-a)*x/100.0)
+
+// Bits 0-1 are the host sign of min(+0,-0), min(-0,+0).
+// Bits 2-3 carry the corresponding max signs.
+fn ks_time_tie(a,b: f64,signs: u32) -> f64:
+	if a!=0.0 or f64_to_bits(a)==f64_to_bits(b): return a
+	let bit=as_u32(f64_to_bits(a)>>63)
+	return f64_from_bits(as_u64((signs>>bit)&1)<<63)
+
+fn ks_time_max(a,b: f64,signs: u32) -> f64:
+	if a==b: return ks_time_tie(a:,b:,signs: signs>>2)
+	if a!=a or b>a: return b
+	return a
+
+@export_abi
+fn ks_range_name_offsets(key,signs: u32, inputs: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if inputs.len<5 or dst.len<2 or key==0 or key>6: return false
+	let start=f64_from_bits(inputs[0])
+	let size=f64_from_bits(inputs[1])
+	let port=f64_from_bits(inputs[2])
+	let first=f64_from_bits(inputs[3])
+	let last=f64_from_bits(inputs[4])
+	let a=start-port+last
+	let b=start+size-port+last
+	let c=start-first
+	let d=start+size-first
+	var lo=b
+	if c<b or b!=b: lo=c
+	if b==c: lo=ks_time_tie(a: b,b: c,signs:)
+	let hi=ks_time_max(a: b,b: c,signs:)
+	var x=a
+	var y=d
+	if key==2:
+		x=lo
+		y=hi
+	else if key==3: y=lo
+	else if key==4: x=hi
+	else if key==5: y=b
+	else if key==6: x=c
+	dst[0]=f64_to_bits(x)
+	dst[1]=f64_to_bits(y)
+	return true
+
+@export_abi
+fn ks_timeline_finite(v: Slice[u64]) -> bool:
+	if v.len<5: return false
+	for i in 3..<5:
+		if (v[i]&0x7fffffff)>=0x7f800000: return false
+	return true
+
+@export_abi
+fn ks_animation_range_lengths(v: Slice[u64]) -> bool:
+	return v.len>=5 and v[0]==1 and v[1]==0 and v[2]==0 and v[3]<KS_TIME_START and v[4]<KS_TIME_START
+
+// The request names the next callback. An absent name means no call.
+// Keep the two responses separate, even for equal names.
+@export_abi
+fn ks_animation_range_request(v: Slice[u64],index: u32) -> u32:
+	if v.len<5 or v[0]==0 or index>=2: return 0
+	return as_u32(v[1+index])
+
+@export_abi
+fn ks_animation_range_place(v,basis: Slice[u64],present,signs: u32,edit dst: Slice[u64]) -> bool:
+	if v.len<5 or basis.len<6 or dst.len<2: return false
+	for i in 0..<2:
+		var at: u32=0
+		if ks_animation_range_request(v:,index: i)!=0 and (present&(1<<i))!=0: at=2+2*i
+		var offset=v[i+3]
+		if v[0]==0:
+			offset=KS_TIME_START
+			if i==1: offset=KS_TIME_END
+		dst[i]=ks_offset_along(v: offset,start: basis[at],end: basis[at+1])
+	dst[1]=f64_to_bits(ks_time_max(a: f64_from_bits(dst[1]),b: f64_from_bits(dst[0]),signs:))
+	return true

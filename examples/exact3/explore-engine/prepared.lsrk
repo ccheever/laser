@@ -17,16 +17,16 @@ pub fn ee_policy_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==1: return ee_copy(edit dst:, text: b"keep")
 	return ee_copy(edit dst:, text: b"Use host discard or keep.")
 
-// The embedded document fits 512 bytes. One complete token per byte
-// plus two table rows bounds the reader's private scratch.
-fn ee_findings(s: Slice[u8], row, field: u32, edit dst: Slice[u8]) -> u32:
+// Caller supplies one byte per input byte and thirteen words per
+// possible token plus two rows. Capacity failure is retryable.
+@export_abi
+pub fn ee_findings(s: Slice[u8], row, field: u32, edit dst: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var events: FixedArray[u32, 6682]=fixed_new()
-	var text: FixedArray[u8, 512]=fixed_new()
-	let n=base_toml(s:, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+	if events.len/13<2 or s.len>events.len/13-2 or text.len<s.len: return 4294967292
+	let n=base_toml(s:, edit events:, edit text:)
 	if n<=0: return 4294967295
-	let e=events.as_slice().take(as_u32(n))
-	let t=text.as_slice()
+	let e=events.take(as_u32(n))
+	let t=text.take(text.len)
 	let f=base_toml_get(events: e, text: t, parent: 0, key: b"finding")
 	if f==0 or (e[f]!=5 and e[f]!=6): return 4294967295
 	var at=e[f+10]
@@ -63,30 +63,51 @@ pub fn ee_cannot_take(transition, lacks: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let d=ee_copy(edit dst: dst.tail_mut(a+b+c), text: lacks)
 	return n
 
-// The model parser creates linked rows in scratch. Publish scenario, seed
-// and six-word commands only after the entire schedule is valid and fits.
-// Zero permits retry. A negative result is a model error or an image that
-// the catalogue transport does not support.
+// A negative result publishes the Rust diagnostic as a byte span
+// (start, length) in scratch[5..7]. Zero means grow the loans and retry.
+fn ee_schedule_error(edit m: Slice[u64], code: u32) -> i64:
+	facets no_gc, fuel
+	let unknown=m[4]
+	let start=m[0]
+	m[1]=0
+	let label=model_name(edit m:, k: code, table: MODEL_ERRORS)
+	if code==5:
+		let token=model_copy(edit m:, s: unknown)
+		let suffix=model_write(edit m:, s: b"; use a version 2 tag.")
+	if m[1]!=0: return 0
+	m[5]=start
+	m[6]=m[0]-start
+	return -1
+
+// A successful result publishes scenario, seed and six-word commands.
+// RestoreFrom carries a span into scratch holding the canonical checkpoint.
 @export_abi
 pub fn ee_decode_schedule(s: Slice[u8], edit scratch: Slice[u64], edit dst: Slice[u64]) -> i64:
 	facets no_gc, fuel
 	if scratch.len<64 or s.len>scratch.len-64: return 0
-	if base_validate(s)!=as_u64(s.len): return -1
 	for i in 0..<64:
 		scratch[i]=0
 	let end=64+s.len
 	scratch[0]=as_u64(end)
+	if base_validate(s)!=as_u64(s.len): return ee_schedule_error(edit m: scratch, code: 47)
 	for i in 0..<s.len:
 		scratch[64+i]=as_u64(s[i])
 	let head=model_schedule(edit m: scratch, s: model_span(a: 64, b: end))
 	if scratch[1]==1: return 0
-	if scratch[1]!=0: return -as_i64(scratch[1])
+	let code=as_u32(scratch[1])
+	if code!=0: return ee_schedule_error(edit m: scratch, code:)
 	if dst.len<2: return 0
 	var n: u32=2
 	var at=as_u32(scratch[head])
 	while at!=0:
-		if scratch[at+1]==15: return -100
 		if dst.len-n<6: return 0
+		if scratch[at+1]==15:
+			let start=scratch[0]
+			let image=as_u32(scratch[at+8])
+			let encoded=model_checkpoint_text(edit m: scratch, d: image)
+			if scratch[1]!=0: return 0
+			scratch[at+2]=start
+			scratch[at+3]=scratch[0]-start
 		n+=6
 		at=as_u32(scratch[at])
 	dst[0]=scratch[39]

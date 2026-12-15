@@ -1,103 +1,103 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/collection/probe/drive.rs,681,src,complete,3,probe_drive.lsrk probe_rows.lsrk probe_output.lsrk vendor/base/006/number.lsrk,K owns CLI phase selection history edits pacing sync verification and work counters. Host dispatches OS and Store calls
-store/collection/probe/output.rs,314,src,complete,3,probe_output.lsrk probe_store.lsrk vendor/base/006/radix.lsrk,K owns timings worker ranges ranks traffic totals UTF-8 checks and JSON formatting. Rust supplies clock and writer
-store/collection/probe/rows.rs,260,src,complete,3,probe_rows.lsrk vendor/base/006/radix.lsrk,K owns descriptors labels parsing edit history contents cuts and demand. Rust projects static API references
-store/collection/probe/store.rs,425,src,complete,3,probe_store.lsrk,K owns commit service retries maintenance metering accounting and close policy. Host performs calls and supplies samples
-store/collection/probe/tests.rs,864,test,replayed,3,probe_rows.lsrk probe_drive.lsrk probe_output.lsrk probe_store.lsrk,Passed 14 named tests through K
-store/collection/src/coverage.rs,475,src,complete,3,coverage.lsrk spans.lsrk job.lsrk,K owns counter and point indexes cut projection load and retirement order job overlays and run selection. Rust dispatches requests and lends typed buffers
-store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk bytes.lsrk spans.lsrk buffers.lsrk,Native ColSpans owner integrated at rung 3. Freestanding caller storage on the same traces at rung 2
-store/collection/src/layout.rs,73,src,complete,3,layout.lsrk vendor/collection-api/layout.lsrk,K selects reads and probes and stages the layout batch. Rust translates host requests and materializes the result
-store/collection/src/lib.rs,785,src,complete,3,engine.lsrk vendor/collection-api/schema.lsrk,K owns admission authority binding state checks staging durability publication and maintenance. Rust projects typed values and dispatches Store
-store/collection/src/origin.rs,256,src,complete,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,K selects catalog recovery authorization edit checks and retained refusal. Rust performs requested store calls and projects results
-store/collection/src/origin/records.rs,482,src,complete,3,origin_records.lsrk primary.lsrk positions.lsrk,K owns catalog and head codecs identity validation primary scans both gathers edit ordering collision checks and charged output. Rust forwards Store requests
-store/collection/src/pages.rs,248,src,complete,3,pages.lsrk point_apply.lsrk,K owns binding effect log protection supplied index omission and ranges. Rust invokes point and mark dependencies
-store/collection/src/point.rs,411,src,complete,3,point.lsrk point_apply.lsrk primary.lsrk types.lsrk bytes.lsrk vendor/collection-api/apart.lsrk buffers.lsrk,K owns pending writes charge gather index local and source decisions and effects. Rust lends slots and translates operations. Freestanding pending-write storage separately tested at rung 2
-store/collection/src/reclaim.rs,382,src,complete,3,reclaim.lsrk job.lsrk positions.lsrk,K owns range commands cursor transitions grouped deletions pressure snapshot retry and publication. Host forwards store operations
-store/collection/src/reclaim/job.rs,241,src,complete,3,job.lsrk coverage.lsrk window_read.lsrk,K owns range loading and error priority plus durable codecs and the sorted job index. Test-only key view in Rust
-store/collection/src/served_page.rs,568,src,complete,3,served_page.lsrk pages.lsrk checkpoint.lsrk space.lsrk,K directs admission resume row walk rank retries strict commit and debt. Rust projects typed rows and invokes the point and mark modules
-store/collection/src/served_page/checkpoint.rs,251,src,complete,3,checkpoint.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/base/006/digest.lsrk,K owns initialization row encoding SHA framing admission and retirement. Adapter lends typed descriptor and row values
-store/collection/src/served_page/space.rs,339,src,complete,3,space.lsrk storage.lsrk,K owns visibility mapping range commands and retained delete log. Rust forwards Store calls and materializes batches
-store/collection/src/served_page/space_tests.rs,71,test,replayed,3,space.lsrk,Unmodified complete private range test plus visibility and refusal vectors
-store/collection/src/storage.rs,415,src,complete,3,storage.lsrk positions.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/collection-api/descriptor.lsrk,K owns key projections scans record checking and codecs. Rust lends buffers forwards reads and translates collection-api types. Reexports belong to collection-api
-store/collection/src/tickets.rs,246,src,complete,3,tickets.lsrk coverage.lsrk,K owns live books nonce stamp index retirement journal and publication in lent backing buffers. Rust grows buffers and projects test fields
-store/collection/src/window/change.rs,244,src,complete,3,window_change.lsrk coverage.lsrk,K owns change index notice selection apart reuse byte charge and ordered diff. Rust lends typed row slots and Wire projection
-store/collection/src/window/mod.rs,324,src,complete,3,window.lsrk window_change.lsrk,K owns grant serial demand revision credit repair refresh and retirement. Host supplies typed demand and receipt slots
-store/collection/src/window/origin.rs,170,src,complete,3,window_origin.lsrk positions.lsrk,K owns bounds locator journal count gather validation and result slots. Caller supplies projection link
-store/collection/src/window/read.rs,339,src,complete,3,window_read.lsrk job.lsrk vendor/collection-api/apart.lsrk,K chooses scan requests gaps patch and gather order. Host dispatches Store and projection calls
-store/collection/src/window/run.rs,458,src,complete,3,window_run.lsrk window_change.lsrk,K selects anchor sides slots bounds reuse and trimming. Caller lends typed views
-store/collection/tests/acceptance.rs,649,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 25 named tests through K
-store/collection/tests/container_cost.rs,498,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Passed 3 named tests through K and ran 4 ignored cases in release
-store/collection/tests/file_host/mark_maintenance.rs,208,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 3 named tests through K and ran 1 ignored case in release
-store/collection/tests/file_host/mod.rs,34,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 2 named tests through K
-store/collection/tests/file_host/origin_disk.rs,179,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Passed 1 named test through K
-store/collection/tests/file_host/reading.rs,208,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,"Fixture exercised by comparison collections on files, native and SQLite. No standalone tests"
-store/collection/tests/file_host/reload_disk.rs,220,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 2 named tests through K
-store/collection/tests/file_host/suite.rs,284,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by real_file_acceptance and real_file_work_laws. No standalone tests
-store/collection/tests/file_host/sync_clock.rs,226,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 4 named tests through K
-store/collection/tests/file_host/sync_data.rs,165,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls. No standalone tests
-store/collection/tests/file_host/sync_interrupt.rs,286,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 3 named tests through K
-store/collection/tests/file_host/sync_meter.rs,206,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by profile-reads sync and work cases. No standalone tests
-store/collection/tests/file_host/sync_parts.rs,1035,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 7 named tests through K and ran 15 ignored cases in release
-store/collection/tests/file_host/sync_reading.rs,779,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named test through K and ran 6 ignored cases in release
-store/collection/tests/file_host/sync_reopen.rs,349,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls and interrupted sync. No standalone tests
-store/collection/tests/file_host/sync_run.rs,897,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named test through K
-store/collection/tests/file_host/sync_store.rs,137,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls. No standalone tests
-store/collection/tests/file_host/sync_work.rs,206,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named test through K
-store/collection/tests/model/abort.rs,208,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 4 named tests through K
-store/collection/tests/model/apart.rs,1329,test,replayed,3,point_apply.lsrk primary.lsrk positions.lsrk vendor/collection-api/apart.lsrk,Fixture exercised by fields_apart_scan_as_inline and seeded apart failures. No standalone tests
-store/collection/tests/model/apart_bounds.rs,192,test,replayed,3,point_apply.lsrk primary.lsrk positions.lsrk vendor/collection-api/apart.lsrk,Fixture exercised by descriptor and apart bounds in acceptance. No standalone tests
-store/collection/tests/model/bounds.rs,682,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 13 named tests through K
-store/collection/tests/model/commit_maintenance.rs,258,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 7 named tests through K
-store/collection/tests/model/consumer.rs,131,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Fixture exercised by receipt and generated window cases. No standalone tests
-store/collection/tests/model/counted.rs,204,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,"Fixture exercised by work, page, mark and point accounting. No standalone tests"
-store/collection/tests/model/drive.rs,786,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 7 named tests through K
-store/collection/tests/model/durable.rs,836,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 11 named tests through K
-store/collection/tests/model/fixture.rs,350,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,"Fixture exercised by acceptance, reload and work. No standalone tests"
-store/collection/tests/model/generate.rs,397,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by seeded_generated_floors and generated histories. No standalone tests
-store/collection/tests/model/local_points.rs,655,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Passed 18 named tests through K
-store/collection/tests/model/maintenance.rs,315,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 2 named tests through K and ran 1 ignored case in release
-store/collection/tests/model/mark_seeds.rs,368,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 7 named tests through K
-store/collection/tests/model/mark_work.rs,449,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 4 named tests through K and ran 1 ignored case in release
-store/collection/tests/model/marks.rs,345,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 2 named tests through K
-store/collection/tests/model/open_refusal.rs,120,test,replayed,3,layout.lsrk vendor/collection-api/store.lsrk,All eleven injected failures through K layout opening. Rust displays the resulting descriptor error
-store/collection/tests/model/order.rs,182,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by ordering and generated cases in acceptance. No standalone tests
-store/collection/tests/model/page_candidate.rs,1150,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 16 named tests through K
-store/collection/tests/model/page_stamps.rs,244,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 10 named tests through K
-store/collection/tests/model/page_work.rs,357,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 6 named tests through K and ran 2 ignored cases in release
-store/collection/tests/model/pages.rs,573,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 11 named tests through K
-store/collection/tests/model/point.rs,254,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Fixture exercised by local point and window work. No standalone tests
-store/collection/tests/model/point_work.rs,309,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Passed 6 named tests through K and ran 1 ignored case in release
-store/collection/tests/model/port_holes.rs,257,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 3 named tests through K
-store/collection/tests/model/price.rs,195,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Fixture exercised by packet and page pricing. No standalone tests
-store/collection/tests/model/reference.rs,470,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by window_matches_reference and generated model checks. No standalone tests
-store/collection/tests/model/source_records.rs,935,test,replayed,3,engine.lsrk pages.lsrk storage.lsrk positions.lsrk,Passed 17 named tests through K
-store/collection/tests/model/ticket_history.rs,43,test,replayed,3,tickets.lsrk,Full private test through K plus Rust trace with stamp snapshots
-store/collection/tests/model/window.rs,478,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Fixture exercised by candidate window and reference cases. No standalone tests
-store/collection/tests/model/window_candidate.rs,1363,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Passed 9 named tests through K and ran 2 ignored cases in release
-store/collection/tests/model/window_schedules.rs,796,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Ran all 8 cases. 2 ignored failures. See oracle/extended.json
-store/collection/tests/origin/catalog.rs,672,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Passed 12 named tests through K
-store/collection/tests/origin/edges.rs,406,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Passed 7 named tests through K
-store/collection/tests/origin/faults.rs,393,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/fixture.rs,180,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Fixture exercised by origin cases in acceptance and reopen. No standalone tests
-store/collection/tests/origin/generated.rs,227,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/held.rs,103,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/mod.rs,26,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/order.rs,528,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/probe.rs,257,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,"Fixture exercised by origin work, recovery and ordered reads. No standalone tests"
-store/collection/tests/origin/records.rs,306,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/set.rs,411,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/origin/work.rs,139,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
-store/collection/tests/paged_retention.rs,327,test,replayed,3,served_page.lsrk point_apply.lsrk,Both retention tests passed through the page and point adapter
-store/collection/tests/point_charge.rs,568,test,replayed,3,point.lsrk point_apply.lsrk,Eight tests of charges and admissions passed with K point writes
-store/collection/tests/reading.rs,45,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 3 named tests through K and ran 2 ignored cases in release
-store/collection/tests/reading/law.rs,38,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by controls and hourly. No standalone tests
-store/collection/tests/reading/mod.rs,701,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,"Fixture exercised by controls, hourly and native web reclaim. No standalone tests"
-store/collection/tests/reading/reload_web.rs,83,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by reload_reclaim_on_native_web_store_at_allowance. No standalone tests
-store/collection/tests/reading/sqlite.rs,216,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by controls and hourly. No standalone tests
-store/collection/tests/reading/web.rs,295,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,"Fixture exercised by controls, hourly and native web reclaim. No standalone tests"
-store/collection/tests/reload.rs,448,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 14 named tests through K
-store/collection/tests/reload/crash.rs,154,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 4 named tests through K
-store/collection/tests/reload/fixture.rs,694,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Fixture exercised by reload and crash cases. No standalone tests
-store/collection/tests/reload/law.rs,239,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 5 named tests through K
-store/collection/tests/reload/spaces.rs,366,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 11 named tests through K
-store/collection/tests/work.rs,166,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 2 named tests through K
+store/collection/probe/drive.rs,680,src,partial,3,probe_drive.lsrk probe_rows.lsrk probe_output.lsrk vendor/base/006/number.lsrk,"K owns CLI phase selection history edits pacing sync verification and work counters. Rust packs batches and dispatches engine calls, clock waits, barriers and OS arguments."
+store/collection/probe/output.rs,313,src,partial,3,probe_output.lsrk probe_store.lsrk vendor/base/006/radix.lsrk,"K owns timings worker ranges ranks traffic totals UTF-8 checks and JSON formatting. Rust samples clocks, assembles event argument lists and writes formatted records."
+store/collection/probe/rows.rs,259,src,complete,3,probe_rows.lsrk vendor/base/006/radix.lsrk,K owns descriptors labels parsing edit history contents cuts and demand. Rust projects static API references
+store/collection/probe/store.rs,424,src,partial,3,probe_store.lsrk,"K owns commit service retries maintenance metering accounting and close policy. Rust opens native and SQLite files, invokes Store operations and samples host clocks and I/O."
+store/collection/probe/tests.rs,863,test,replayed,3,probe_rows.lsrk probe_drive.lsrk probe_output.lsrk probe_store.lsrk,Passed 14 named tests through K
+store/collection/src/coverage.rs,474,src,partial,3,coverage.lsrk spans.lsrk job.lsrk,"K owns counter and point indexes cut projection load and retirement order job overlays and run selection. Rust retains typed hole slots and coordinates endpoint scans, overlay updates and write submission."
+store/collection/src/coverage/spans.rs,55,src,complete,3,types.lsrk bytes.lsrk spans.lsrk buffers.lsrk,Native ColSpans owner integrated at rung 3. Freestanding caller storage on the same traces at rung 2. Intersects has direct owner replay and supplemental ABI coverage.
+store/collection/src/layout.rs,72,src,complete,3,layout.lsrk vendor/collection-api/layout.lsrk,K selects reads and probes and stages the layout batch. Rust translates host requests and materializes the result
+store/collection/src/lib.rs,784,src,partial,3,engine.lsrk vendor/collection-api/schema.lsrk,"K owns admission authority binding state checks staging durability publication and maintenance. Rust retains the typed partition, grant handles and Store commit and publication sequence."
+store/collection/src/origin.rs,255,src,partial,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,"K selects catalog recovery authorization edit checks and retained refusal. Rust retains the selected origin, handles missing origin and sequences strict Store commits. Confirmation has an added stock and adapter case."
+store/collection/src/origin/records.rs,481,src,complete,3,origin_records.lsrk primary.lsrk positions.lsrk,K owns catalog and head codecs identity validation primary scans both gathers edit ordering collision checks and charged output. Rust forwards Store requests
+store/collection/src/pages.rs,247,src,partial,3,pages.lsrk point_apply.lsrk,K owns binding effect log protection supplied index omission and ranges. Rust iterates typed deltas and dispatches point and mark operations and Store calls.
+store/collection/src/point.rs,410,src,partial,3,point.lsrk point_apply.lsrk primary.lsrk types.lsrk bytes.lsrk vendor/collection-api/apart.lsrk buffers.lsrk,"K owns pending writes charge gather index local and source decisions and effects. Rust retains gathered row slots, drives effect commands and builds the Store batch. Native owner forget has supplementary coverage."
+store/collection/src/reclaim.rs,381,src,partial,3,reclaim.lsrk job.lsrk positions.lsrk,"K owns range commands cursor transitions grouped deletions pressure snapshot retry and publication. Rust handles Store range callbacks, the fallback batch and commit retries driven by K commands."
+store/collection/src/reclaim/job.rs,240,src,complete,3,job.lsrk coverage.lsrk window_read.lsrk,K owns range loading and error priority plus durable codecs and the sorted job index. Test-only key view in Rust. Change cut extraction has direct replay and supplemental ABI coverage.
+store/collection/src/served_page.rs,567,src,partial,3,served_page.lsrk pages.lsrk checkpoint.lsrk space.lsrk,"K directs admission resume row walk rank retries strict commit and debt. Rust owns the typed staged page, coordinates row and space operations and calls Store."
+store/collection/src/served_page/checkpoint.rs,250,src,complete,3,checkpoint.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/base/006/digest.lsrk,K owns initialization row encoding SHA framing admission and retirement. Adapter lends typed descriptor and row values
+store/collection/src/served_page/space.rs,338,src,complete,3,space.lsrk storage.lsrk,K owns visibility mapping range commands and retained delete log. Rust forwards Store calls and materializes batches. Store owns file access.
+store/collection/src/served_page/space_tests.rs,70,test,replayed,3,space.lsrk,Unmodified complete private range test plus visibility and refusal vectors
+store/collection/src/storage.rs,414,src,complete,3,storage.lsrk positions.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/collection-api/descriptor.lsrk,K owns key projections scans record checking and codecs. Rust lends buffers forwards reads and translates collection-api types. Reexports belong to collection-api
+store/collection/src/tickets.rs,245,src,complete,3,tickets.lsrk coverage.lsrk primary.lsrk,K owns live books nonce stamp index retirement journal and publication in lent backing buffers. Rust grows buffers and projects test fields
+store/collection/src/window/change.rs,243,src,partial,3,window_change.lsrk coverage.lsrk primary.lsrk,K owns change index notice selection apart reuse byte charge and ordered diff. Rust walks the typed affected rows and retains borrowed view objects.
+store/collection/src/window/mod.rs,323,src,partial,3,window.lsrk window_change.lsrk,"K owns grant serial demand revision credit repair refresh and retirement. Rust retains typed lease, demand and receipt objects and drives refresh requests."
+store/collection/src/window/origin.rs,169,src,partial,3,window_origin.lsrk positions.lsrk,K owns bounds locator journal count gather validation and result slots. Rust drives Store requests and calls projection links for the typed rows.
+store/collection/src/window/read.rs,338,src,partial,3,window_read.lsrk job.lsrk vendor/collection-api/apart.lsrk,"K chooses scan requests gaps patch and gather order. Rust retains fetched values, dispatches Store calls and checks typed row agreement."
+store/collection/src/window/run.rs,457,src,partial,3,window_run.lsrk window_change.lsrk,"K selects anchor sides slots bounds reuse and trimming. Rust searches typed anchors, walks bounded rows and assembles the returned view."
+store/collection/tests/acceptance.rs,648,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 25 named tests through K
+store/collection/tests/container_cost.rs,497,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Passed 3 named tests through K and ran 4 ignored cases in release
+store/collection/tests/file_host/mark_maintenance.rs,207,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 3 named tests through K and ran 1 ignored case in release
+store/collection/tests/file_host/mod.rs,33,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 2 named tests through K
+store/collection/tests/file_host/origin_disk.rs,178,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Passed 1 named test through K
+store/collection/tests/file_host/reading.rs,207,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,"Fixture exercised by comparison collections on files, native and SQLite. No standalone tests"
+store/collection/tests/file_host/reload_disk.rs,219,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 2 named tests through K
+store/collection/tests/file_host/suite.rs,283,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by real_file_acceptance and real_file_work_laws. No standalone tests
+store/collection/tests/file_host/sync_clock.rs,225,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 4 named tests through K
+store/collection/tests/file_host/sync_data.rs,164,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls. No standalone tests
+store/collection/tests/file_host/sync_interrupt.rs,285,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 3 named tests through K
+store/collection/tests/file_host/sync_meter.rs,205,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by profile-reads sync and work cases. No standalone tests
+store/collection/tests/file_host/sync_parts.rs,1034,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 7 named tests through K and ran 15 ignored cases in release
+store/collection/tests/file_host/sync_reading.rs,778,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named test through K and ran 6 ignored cases in release
+store/collection/tests/file_host/sync_reopen.rs,348,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls and interrupted sync. No standalone tests
+store/collection/tests/file_host/sync_run.rs,896,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named test through K
+store/collection/tests/file_host/sync_store.rs,136,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls. No standalone tests
+store/collection/tests/file_host/sync_work.rs,205,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named test through K
+store/collection/tests/model/abort.rs,207,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 4 named tests through K
+store/collection/tests/model/apart.rs,1328,test,replayed,3,point_apply.lsrk primary.lsrk positions.lsrk vendor/collection-api/apart.lsrk,Fixture exercised by fields_apart_scan_as_inline and seeded apart failures. No standalone tests
+store/collection/tests/model/apart_bounds.rs,191,test,replayed,3,point_apply.lsrk primary.lsrk positions.lsrk vendor/collection-api/apart.lsrk,Fixture exercised by descriptor and apart bounds in acceptance. No standalone tests
+store/collection/tests/model/bounds.rs,681,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 13 named tests through K
+store/collection/tests/model/commit_maintenance.rs,257,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 7 named tests through K
+store/collection/tests/model/consumer.rs,130,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Fixture exercised by receipt and generated window cases. No standalone tests
+store/collection/tests/model/counted.rs,203,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,"Fixture exercised by work, page, mark and point accounting. No standalone tests"
+store/collection/tests/model/drive.rs,785,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 7 named tests through K
+store/collection/tests/model/durable.rs,835,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 11 named tests through K
+store/collection/tests/model/fixture.rs,349,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,"Fixture exercised by acceptance, reload and work. No standalone tests"
+store/collection/tests/model/generate.rs,396,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by seeded_generated_floors and generated histories. No standalone tests
+store/collection/tests/model/local_points.rs,654,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Passed 18 named tests through K
+store/collection/tests/model/maintenance.rs,314,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 2 named tests through K and ran 1 ignored case in release
+store/collection/tests/model/mark_seeds.rs,367,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 7 named tests through K
+store/collection/tests/model/mark_work.rs,448,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 4 named tests through K and ran 1 ignored case in release
+store/collection/tests/model/marks.rs,344,test,replayed,3,engine.lsrk coverage.lsrk reclaim.lsrk job.lsrk,Passed 2 named tests through K
+store/collection/tests/model/open_refusal.rs,119,test,replayed,3,layout.lsrk vendor/collection-api/store.lsrk,All eleven injected failures through K layout opening. Rust displays the resulting descriptor error
+store/collection/tests/model/order.rs,181,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by ordering and generated cases in acceptance. No standalone tests
+store/collection/tests/model/page_candidate.rs,1149,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 16 named tests through K
+store/collection/tests/model/page_stamps.rs,243,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 10 named tests through K
+store/collection/tests/model/page_work.rs,356,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 6 named tests through K and ran 2 ignored cases in release
+store/collection/tests/model/pages.rs,572,test,replayed,3,pages.lsrk tickets.lsrk served_page.lsrk,Passed 11 named tests through K
+store/collection/tests/model/point.rs,253,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Fixture exercised by local point and window work. No standalone tests
+store/collection/tests/model/point_work.rs,308,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Passed 6 named tests through K and ran 1 ignored case in release
+store/collection/tests/model/port_holes.rs,256,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 3 named tests through K
+store/collection/tests/model/price.rs,194,test,replayed,3,point.lsrk point_apply.lsrk pages.lsrk,Fixture exercised by packet and page pricing. No standalone tests
+store/collection/tests/model/reference.rs,469,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Fixture exercised by window_matches_reference and generated model checks. No standalone tests
+store/collection/tests/model/source_records.rs,934,test,replayed,3,engine.lsrk pages.lsrk storage.lsrk positions.lsrk,Passed 17 named tests through K
+store/collection/tests/model/ticket_history.rs,42,test,replayed,3,tickets.lsrk,Full private test through K plus Rust trace with stamp snapshots
+store/collection/tests/model/window.rs,477,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Fixture exercised by candidate window and reference cases. No standalone tests
+store/collection/tests/model/window_candidate.rs,1362,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Passed 9 named tests through K and ran 2 ignored cases in release
+store/collection/tests/model/window_schedules.rs,795,test,replayed,3,window.lsrk window_run.lsrk window_change.lsrk window_read.lsrk,Ran all 8 cases. 2 ignored failures. See oracle/extended.json
+store/collection/tests/origin/catalog.rs,671,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Passed 12 named tests through K
+store/collection/tests/origin/edges.rs,405,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Passed 7 named tests through K
+store/collection/tests/origin/faults.rs,392,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/fixture.rs,179,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Fixture exercised by origin cases in acceptance and reopen. No standalone tests
+store/collection/tests/origin/generated.rs,226,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/held.rs,102,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/mod.rs,25,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/order.rs,527,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/probe.rs,256,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,"Fixture exercised by origin work, recovery and ordered reads. No standalone tests"
+store/collection/tests/origin/records.rs,305,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/set.rs,410,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/work.rs,138,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/paged_retention.rs,326,test,replayed,3,served_page.lsrk point_apply.lsrk,Both retention tests passed through the page and point adapter
+store/collection/tests/point_charge.rs,567,test,replayed,3,point.lsrk point_apply.lsrk,Eight tests of charges and admissions passed with K point writes
+store/collection/tests/reading.rs,44,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 3 named tests through K and ran 2 ignored cases in release
+store/collection/tests/reading/law.rs,37,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by controls and hourly. No standalone tests
+store/collection/tests/reading/mod.rs,700,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,"Fixture exercised by controls, hourly and native web reclaim. No standalone tests"
+store/collection/tests/reading/reload_web.rs,82,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by reload_reclaim_on_native_web_store_at_allowance. No standalone tests
+store/collection/tests/reading/sqlite.rs,215,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by controls and hourly. No standalone tests
+store/collection/tests/reading/web.rs,294,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,"Fixture exercised by controls, hourly and native web reclaim. No standalone tests"
+store/collection/tests/reload.rs,447,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 14 named tests through K
+store/collection/tests/reload/crash.rs,153,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 4 named tests through K
+store/collection/tests/reload/fixture.rs,693,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Fixture exercised by reload and crash cases. No standalone tests
+store/collection/tests/reload/law.rs,238,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 5 named tests through K
+store/collection/tests/reload/spaces.rs,365,test,replayed,3,layout.lsrk engine.lsrk coverage.lsrk reclaim.lsrk served_page.lsrk,Passed 11 named tests through K
+store/collection/tests/work.rs,165,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk coverage.lsrk window.lsrk,Passed 2 named tests through K

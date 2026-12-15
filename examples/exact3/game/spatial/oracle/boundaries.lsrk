@@ -372,3 +372,63 @@ pub fn test_space_text_find() -> bool:
 	if gd_find(src: b"ab", pat: b"b")!=1: return false
 	if gd_find(src: b"\xff", pat: b"")!=0xffffffff: return false
 	return gd_find(src: b"a", pat: b"\xff")==0xffffffff
+
+pub fn test_space_coarse_and_tail() -> u32:
+	facets no_gc
+	var index=game_space_register(size: 1.0, coarse: 1, offsets: false)
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var cells: Arena[SpaceCell]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var links: Arena[SpaceMember]=arena_new(0)
+	if not game_space_prepare(edit buckets:, edit cells:, expected: 2): return 1
+	let z=game_space_zero()
+	var tail=game_space_row(id: 1, generation: 1, mask: 1, box: SpaceBox3(lo: z, hi: z), index:)
+	tail.slot=0
+	tail.first=game_space_add(edit index:, edit cells:, edit links:, row: tail, slot: 0, sides: 0)
+	if tail.first!=1 or index.held!=0 or not rows.push(tail): return 2
+	var head=game_space_row(id: 2, generation: 1, mask: 2, box: SpaceBox3(lo: z, hi: z), index:)
+	head.slot=1
+	head.first=game_space_add(edit index:, edit cells:, edit links:, row: head, slot: 0, sides: 0)
+	if head.first!=2 or not rows.push(head): return 3
+	let done=game_space_take(edit index:, rows:, edit cells:, edit links:, row: tail)
+	let coarse=cells.at(0)
+	if coarse.first!=2 or coarse.mask!=2 or links.at(1).next!=0: return 4
+	return 0
+
+pub fn test_space_extend_last_run() -> u32:
+	facets no_gc
+	var items: Arena[SpaceItem]=arena_new(0)
+	var run=SpaceRun(mask: 1, base: 0, used: 1, room: 1)
+	var item=game_space_blank()
+	item.id=9
+	if not items.push(item): return 1
+	if not game_space_extend_run(edit items:, edit run:, extra: 1): return 2
+	if items.len!=2 or run.base!=0 or items.at(0).id!=9: return 3
+	if not game_space_extend_run(edit items:, edit run:, extra: 2): return 4
+	if items.len!=5 or run.base!=2 or items.at(2).id!=9: return 5
+	return 0
+
+pub fn test_space_axis_finiteness_and_separation() -> u32:
+	facets no_gc
+	let inf=f32_from_bits(0x7f800000)
+	if game_space_finite(p: SpacePoint3(x: 0.0, y: inf, z: 0.0)): return 1
+	if game_space_finite(p: SpacePoint3(x: 0.0, y: 0.0, z: inf)): return 2
+	if game_space_finite(p: SpacePoint3(x: inf, y: 0.0, z: 0.0)): return 3
+	let lo=SpaceGridKey(x: 0, y: 0, z: 0)
+	let hi=SpaceGridKey(x: 1, y: 1, z: 1)
+	let left=SpaceGridKey(x: -4, y: 1, z: 0)
+	let right=SpaceGridKey(x: 1, y: 1, z: 5)
+	if game_space_apart(key: left, lo:, hi:)!=4: return 4
+	if game_space_apart(key: right, lo:, hi:)!=4: return 5
+	if game_space_apart(key: lo, lo:, hi:)!=0: return 6
+	return 0
+
+pub fn test_space_row_invalid_high() -> bool:
+	facets no_gc
+	let z=game_space_zero()
+	let index=game_space_register(size: 1.0, coarse: 1, offsets: false)
+	let inf=SpacePoint3(x: 0.0, y: f32_from_bits(0x7f800000), z: 0.0)
+	let big=game_space_row(id: 1, generation: 0, mask: 1, box: SpaceBox3(lo: z, hi: inf), index:)
+	let one=SpacePoint3(x: 1.0, y: 0.0, z: 0.0)
+	let backwards=game_space_row(id: 1, generation: 0, mask: 1, box: SpaceBox3(lo: one, hi: z), index:)
+	return not big.live and not backwards.live

@@ -549,7 +549,9 @@ fn bt_turn(edit e: Slice[u32], n, side: u32) -> u32:
 	let upper=bt_raise(edit e:, n: pivot)
 	return pivot
 
-fn bt_balance(edit e: Slice[u32], n: u32) -> u32:
+pub fn base_toml_balance(edit e: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
 	let updated=bt_raise(edit e:, n:)
 	for side in 13..<15:
 		let other=27-side
@@ -581,7 +583,7 @@ fn bt_index(edit e: Slice[u32], text: Slice[u8], parent, n: u32) -> bool:
 		depth-=1
 		let slot=path[depth]
 		let at=e[slot]
-		let top=bt_balance(edit e:, n: at)
+		let top=base_toml_balance(edit e:, n: at)
 		e[slot]=top
 	return true
 

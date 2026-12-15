@@ -1,0 +1,169 @@
+// Each leaf carries the raw text and the response from theme.measure_values.
+// Tags 7 and 8 are Forma type and family. Tag 9 is an unrelated leaf.
+fn cl_named_text(input: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let size=input.read_u32_le(1)
+  return cl_tags_trim(input.tail(5).take(size))
+
+fn cl_named_wrong(key, name: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var label: FixedArray[u8,16]=fixed_new()
+  let size=forma_kind_name(kind:, edit dst: label.as_mut_slice())
+  if size>16: return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"forma-kind\x00`")
+  n=cl_put(edit dst:, pos: n, part: key)
+  n=cl_put(edit dst:, pos: n, part: b"=\x22")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"\x22`: `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is a ")
+  n=cl_put(edit dst:, pos: n, part: label.as_slice().take(size))
+  if kind==7: return cl_put(edit dst:, pos: n, part: b" token, which `font` names")
+  return cl_put(edit dst:, pos: n, part: b" token, which `font-family` names")
+
+fn cl_named_mixed(key: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var label: FixedArray[u8,16]=fixed_new()
+  let size=forma_kind_name(kind:, edit dst: label.as_mut_slice())
+  if size>16: return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"forma-kind\x00`")
+  n=cl_put(edit dst:, pos: n, part: key)
+  n=cl_put(edit dst:, pos: n, part: b"` names a ")
+  n=cl_put(edit dst:, pos: n, part: label.as_slice().take(size))
+  n=cl_put(edit dst:, pos: n, part: b" token in one arm and something else in another: each arm names a ")
+  n=cl_put(edit dst:, pos: n, part: label.as_slice().take(size))
+  return cl_put(edit dst:, pos: n, part: b" token")
+
+fn cl_named_axis(key, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"forma-inherited-axis\x00`")
+  n=cl_put(edit dst:, pos: n, part: key)
+  n=cl_put(edit dst:, pos: n, part: b"=\x22")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"\x22`: `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  return cl_put(edit dst:, pos: n, part: b"` varies by an app axis, and its rows are inherited by this node's children, which a mode boundary would not choose again: write it on the text, not its container (a pin would not reach inherited type)")
+
+fn cl_named_unreadable(name, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"forma-kind\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is `")
+  n=cl_put(edit dst:, pos: n, part: value)
+  return cl_put(edit dst:, pos: n, part: b"`, which no `font` longhand reads as a type value")
+
+fn cl_named_mismatch(key, name, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"forma-type-longhands\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` writes other longhands than another value `")
+  n=cl_put(edit dst:, pos: n, part: key)
+  n=cl_put(edit dst:, pos: n, part: b"` may be (`")
+  n=cl_put(edit dst:, pos: n, part: value)
+  return cl_put(edit dst:, pos: n, part: b"`): a type token's tuples, and the tokens one row chooses between, write the same longhands, since which rows a token writes is lowered (D6)")
+
+// Check the complete shape before considering the first semantic refusal.
+fn cl_named_valid(leaves: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  while p<leaves.len:
+    if leaves.len-p<9 or leaves[p]<7 or leaves[p]>9: return false
+    let size=leaves.read_u32_le(p+1)
+    if size>leaves.len-p-9 or not cl_text(leaves.tail(p+5).take(size)): return false
+    p+=5+size
+    let count=leaves.read_u32_le(p)
+    p+=4
+    if count>(leaves.len-p)/4: return false
+    for i in 0..<count:
+      if leaves.len-p<4: return false
+      let length=leaves.read_u32_le(p)
+      p+=4
+      if length>leaves.len-p or not cl_text(leaves.tail(p).take(length)): return false
+      p+=length
+  return true
+
+// Wrong-kind errors precede mixed arms, even after an unrelated leaf.
+fn cl_named_classify(key, leaves: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var seen=false
+  var missing=false
+  var p: u32=0
+  var ordinal: u32=0
+  while p<leaves.len:
+    let other=as_u32(leaves[p])
+    if other==kind:
+      seen=true
+    else if other==9:
+      missing=true
+    else:
+      let bounds=cl_named_text(leaves.tail(p))
+      let name=leaves.tail(p+5).take(as_u32(bounds)).tail(as_u32(bounds>>32))
+      let size=cl_named_wrong(key:, name:, kind: other, edit dst:)
+      return cl_tags_failure(p: ordinal+3, size:)
+    p+=5+leaves.read_u32_le(p+1)
+    let count=leaves.read_u32_le(p)
+    p+=4
+    for i in 0..<count:
+      p+=4+leaves.read_u32_le(p)
+    ordinal+=1
+  if not seen: return 0
+  if missing:
+    let n=cl_named_mixed(key:, kind:, edit dst:)
+    return cl_tags_failure(p: 2, size: n)
+  return 1
+
+// The first byte holds the count. Remaining bytes hold the common row list.
+fn cl_named_value(key, name, value, data: Slice[u8], edit rows: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rows.len<6: return CL_NONE
+  var parts: FixedArray[u8,5]=fixed_new()
+  let n=cl_styles_type_longhands(value:, edit dst: parts.as_mut_slice())
+  if n>5: return CL_NONE
+  if n==0: return cl_named_unreadable(name:, value:, edit dst:)
+  let missing=cl_styles_bundled_faces(name:, value:, data:, edit dst:)
+  if missing!=0: return missing
+  if rows[0]!=0:
+    if as_u32(rows[0])!=n: return cl_named_mismatch(key:, name:, value:, edit dst:)
+    for j in 0..<n:
+      if rows[j+1]!=parts[j]: return cl_named_mismatch(key:, name:, value:, edit dst:)
+    return 0
+  rows[0]=as_u8(n)
+  for j in 0..<n:
+    rows[j+1]=parts[j]
+  return 0
+
+@export_abi
+pub fn cl_styles_tokens_named(key, leaves, data: Slice[u8], kind: u32, children: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if kind!=7 and kind!=8: return CL_TAGS_BAD
+  if not cl_text(key) or not cl_named_valid(leaves) or cl_faces_validate(data)==CL_NONE: return CL_TAGS_BAD
+  let selected=cl_named_classify(key:, leaves:, kind:, edit dst:)
+  if selected!=1: return selected
+  var rows: FixedArray[u8,6]=fixed_new()
+  var first=CL_NONE
+  var ordinal: u32=0
+  var p: u32=0
+  while p<leaves.len:
+    let bounds=cl_named_text(leaves.tail(p))
+    let name=leaves.tail(p+5).take(as_u32(bounds)).tail(as_u32(bounds>>32))
+    let start=p
+    p+=5+leaves.read_u32_le(p+1)
+    let size=leaves.read_u32_le(p)
+    p+=4
+    if size>1 and first==CL_NONE: first=start
+    for i in 0..<size:
+      let length=leaves.read_u32_le(p)
+      p+=4
+      let value=leaves.tail(p).take(length)
+      p+=length
+      if kind==8: continue
+      let bad=cl_named_value(key:, name:, value:, data:, edit rows: rows.as_mut_slice(), edit dst:)
+      if bad!=0: return cl_tags_failure(p: ordinal+3, size: bad)
+    ordinal+=1
+  if children and first!=CL_NONE:
+    let bounds=cl_named_text(leaves.tail(first))
+    let name=leaves.tail(first+5).take(as_u32(bounds)).tail(as_u32(bounds>>32))
+    let bad=cl_named_axis(key:, name:, edit dst:)
+    return cl_tags_failure(p: 2, size: bad)
+  let written=cl_put(edit dst:, pos: 0, part: rows.as_slice().tail(1).take(as_u32(rows[0])))
+  return cl_tags_failure(p: 1, size: written)

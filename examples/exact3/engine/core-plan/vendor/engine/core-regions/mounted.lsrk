@@ -11,55 +11,76 @@ fn cr_control(s: Slice[u8]) -> bool:
 	if cr_same_ascii(a: s, b: b"file") or cr_same_ascii(a: s, b: b"date"): return true
 	return cr_same_ascii(a: s, b: b"time") or cr_same_ascii(a: s, b: b"datetime-local")
 
-// One row is two words, generation+slot, then control+node. Sorted by
-// packed identity. Only a successful Names.show admits a write.
-fn cr_find_site(rows: Slice[u64], id: u64) -> u32:
-	facets fuel
-	var lo: u32=0
-	var hi=rows.len/2
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		if rows[mid*2]<id:
-			lo=mid+1
-		else:
-			hi=mid
-	return lo*2
+// A compressed binary trie. A leaf is [0, id, payload]. An internal
+// triple is [highest distinguishing bit, zero child, one child].
+// Masks decrease on each path. Splitting copies a single triple.
+fn cr_find_site(rows: Slice[u64], count: u32, id, stop: u64) -> u32:
+	if count<3 or count>rows.len: return CR_NONE
+	var at: u32=0
+	for level in 0..<65:
+		let mask=rows[at]
+		if mask<=stop: return at
+		var link=rows[at+1]
+		if (id&mask)!=0: link=rows[at+2]
+		if link>as_u64(count-3): return CR_NONE
+		at=as_u32(link)
+	return CR_NONE
 
+// Zero means absent. The sum is wide enough to represent every NodesId.
 @export_abi
 pub fn cr_node(rows: Slice[u64], slot, gen: u32) -> u64:
 	let id=core_slot_id_bits(CoreSlotId(slot:, generation: gen))
-	let at=cr_find_site(rows:, id:)
-	if rows.len%2!=0 or at>=rows.len or rows[at]!=id: return 18446744073709551615
-	return rows[at+1]
+	let at=cr_find_site(rows:, count: rows.len, id:, stop: 0)
+	if at==CR_NONE or rows[at+1]!=id: return 0
+	return (rows[at+2]&0xffffffff)+1
+
+@export_abi
+pub fn cr_control_id(rows: Slice[u64], slot, gen: u32) -> u32:
+	let id=core_slot_id_bits(CoreSlotId(slot:, generation: gen))
+	let at=cr_find_site(rows:, count: rows.len, id:, stop: 0)
+	if at==CR_NONE or rows[at+1]!=id: return CR_NONE
+	return as_u32(rows[at+2]>>32)
 
 @export_abi
 pub fn cr_sites_mount(edit rows: Slice[u64], count, slot, gen, node, control: u32, text: Slice[u8]) -> u32:
 	facets fuel
-	if count%2!=0 or count>rows.len or node==CR_NONE: return CR_NONE
+	if count>rows.len or (count!=0 and count%6!=3): return CR_NONE
 	if not plan_utf8(data: text, offset: 0, len: text.len): return CR_NONE
 	let id=core_slot_id_bits(CoreSlotId(slot:, generation: gen))
-	var lo: u32=0
-	var hi=count/2
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		if rows[mid*2]<id:
-			lo=mid+1
-		else:
-			hi=mid
-	let pos=lo*2
-	var size=count
-	if pos==count or rows[pos]!=id:
-		if rows.len-count<2: return CR_NONE
-		var i=count
-		while i>pos:
-			i-=1
-			rows[i+2]=rows[i]
-		size+=2
 	var tag=CR_NONE
 	if cr_control(text): tag=control
-	rows[pos]=id
-	rows[pos+1]=(as_u64(tag)<<32)|as_u64(node)
-	return size
+	let payload=(as_u64(tag)<<32)|as_u64(node)
+	if count==0:
+		if rows.len<3: return CR_NONE
+		rows[0]=0
+		rows[1]=id
+		rows[2]=payload
+		return 3
+	let leaf=cr_find_site(rows:, count:, id:, stop: 0)
+	if leaf==CR_NONE: return CR_NONE
+	let diff=id^rows[leaf+1]
+	if diff==0:
+		rows[leaf+2]=payload
+		return count
+	if rows.len-count<6 or count>=CR_NONE-6: return CR_NONE
+	var mask: u64=0x8000000000000000
+	while (diff&mask)==0: mask=mask>>1
+	let at=cr_find_site(rows:, count:, id:, stop: mask)
+	if at==CR_NONE: return CR_NONE
+	rows[count]=rows[at]
+	rows[count+1]=rows[at+1]
+	rows[count+2]=rows[at+2]
+	rows[count+3]=0
+	rows[count+4]=id
+	rows[count+5]=payload
+	rows[at]=mask
+	if (id&mask)==0:
+		rows[at+1]=as_u64(count+3)
+		rows[at+2]=as_u64(count)
+	else:
+		rows[at+1]=as_u64(count)
+		rows[at+2]=as_u64(count+3)
+	return count+6
 
 // Unknown target, missing handler, or two plus the first handler index.
 @export_abi
@@ -88,12 +109,16 @@ pub fn cr_invocation(kind, cursor, args, takes: u32, payload, control, named, ev
 @export_abi
 pub fn cr_target(rows: Slice[u64], slot, gen: u32, explicit: bool, occurrence: u32) -> u32:
 	if explicit: return occurrence
-	return as_u32(cr_node(rows:, slot:, gen:))
+	let result=cr_node(rows:, slot:, gen:)
+	if result==0: return CR_NONE
+	return as_u32(result-1)
 
 // Mount requests 1 show name, 2 lend space and insert, 0 return the
 // original CoreFault. No table word changes before a successful show.
 @export_abi
 pub fn cr_register(phase: u32, shown: bool, words: u32) -> u64:
 	if phase==0: return 1
-	if phase!=1 or not shown or words%2!=0 or words>CR_NONE-2: return 0
-	return (as_u64(words+2)<<32)|2
+	if phase!=1 or not shown: return 0
+	if words==0: return 12884901890
+	if words%6!=3 or words>=CR_NONE-6: return 0
+	return (as_u64(words+6)<<32)|2

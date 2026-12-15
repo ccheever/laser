@@ -184,7 +184,7 @@ pub fn test_efs_private_transfer_faults() -> bool:
 
 fn efs_growth_case(length: u32,handle: u64) -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,20]=fixed_new()
+	var slots: FixedArray[u64,60]=fixed_new()
 	let n=efs_capacity(words: 0)
 	if n!=2 or efs_capacity(words: 2)!=4 or efs_capacity(words: 2147483648)!=0: return false
 	var index: u32=0

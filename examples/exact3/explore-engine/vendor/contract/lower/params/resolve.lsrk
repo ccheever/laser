@@ -1,0 +1,103 @@
+// The resolver consumes (full, token) pairs followed by (identity, "").
+// A component with no parameters still makes a short name ambiguous.
+// First declaration wins for both names and tokens.
+fn cl_params_identity_end(data: Slice[u8], p: ClParamsPair) -> u32:
+  facets no_gc, fuel
+  if p.end==p.value: return p.value
+  let dot=cl_params_after(s: data.tail(p.key).take(p.value-p.key), sep: 46)
+  if dot==0: return p.key
+  return p.key+dot-1
+
+fn cl_params_next_owner(data, owner: Slice[u8], after: ClRange) -> ClRange:
+  facets no_gc, fuel
+  let low=data.tail(after.start).take(after.length)
+  var best=ClRange(start: 0, length: 0)
+  var pos: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    pos=p.end
+    let end=cl_params_identity_end(data:, p:)
+    let id=data.tail(p.key).take(end-p.key)
+    let start=cl_params_after(s: id, sep: 35)
+    if not cl_same(a: id.tail(start), b: owner): continue
+    if after.start!=0 and base_compare(a: id, b: low)<=0: continue
+    if best.start==0 or base_compare(a: id, b: data.tail(best.start).take(best.length))<0:
+      best=ClRange(start: p.key, length: id.len)
+  return best
+
+fn cl_params_ambiguous(data, name, owner: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`: more than one component is called `")
+  n=cl_put(edit dst:, pos: n, part: owner)
+  n=cl_put(edit dst:, pos: n, part: b"` (")
+  var last=ClRange(start: 0, length: 0)
+  while true:
+    let next=cl_params_next_owner(data:, owner:, after: last)
+    if next.start==0: break
+    if last.start!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: data.tail(next.start).take(next.length))
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    if n==CL_NONE: return n
+    last=next
+  return cl_put(edit dst:, pos: n, part: b"): name the param in full")
+
+// Status 0 found, 1 unknown, 2 capacity, 3 ambiguous, 5 invalid.
+// Metadata holds declaration ordinal, message length and names_a_param.
+@export_abi
+pub fn cl_params_resolve(data, name: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if meta.len<3: return 2
+  if not cl_text(name) or not cl_params_table(data): return 5
+  var pos: u32=0
+  var hit=ClParamsPair(key: 0, value: 0, end: 0)
+  var full=false
+  var token=false
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    pos=p.end
+    if p.end==p.value: continue
+    let key=data.tail(p.key).take(p.value-p.key)
+    if cl_same(a: name, b: data.tail(p.value).take(p.end-p.value)): token=true
+    if cl_same(a: key, b: name):
+      hit=p
+      full=true
+      break
+    let short_at=cl_params_after(s: key, sep: 35)
+    if hit.end==0 and cl_same(a: key.tail(short_at), b: name): hit=p
+  meta[0]=CL_NONE
+  meta[1]=0
+  meta[2]=1
+  if hit.end==0:
+    if not token: meta[2]=0
+    var n=cl_put(edit dst:, pos: 0, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is no component's param")
+    if n==CL_NONE: return 2
+    meta[1]=n
+    return 1
+  if not full:
+    let dot=cl_params_after(s: name, sep: 46)
+    var end: u32=0
+    if dot>0: end=dot-1
+    let owner=name.take(end)
+    let first=cl_params_next_owner(data:, owner:, after: ClRange(start: 0, length: 0))
+    let second=cl_params_next_owner(data:, owner:, after: first)
+    if first.start==0 or second.start!=0:
+      let n=cl_params_ambiguous(data:, name:, owner:, edit dst:)
+      if n==CL_NONE: return 2
+      meta[1]=n
+      return 3
+  let key=data.tail(hit.value).take(hit.end-hit.value)
+  pos=0
+  var row: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    if cl_same(a: key, b: data.tail(p.value).take(p.end-p.value)):
+      meta[0]=row
+      return 0
+    row=row+1
+    pos=p.end
+  return 5

@@ -184,7 +184,7 @@ let staged=stage.unwrap();
 let head=records.first().and_then(Option::as_deref);
 let state=records.get(1).and_then(Option::as_deref);
 let mut number=[0];
-if !k::col_engine_resume(records.len().try_into().unwrap_or(u32::MAX),head.is_some(),state.is_some(),head.unwrap_or_default(),&mut number).unwrap(){
+if !k::col_engine_resume(u32::try_from(records.len()).map_err(|_|Refusal::DamagedStore)?,head.is_some(),state.is_some(),head.unwrap_or_default(),&mut number).unwrap(){
     return Err(Refusal::DamagedStore)
 }
 Ok(Resume{head:number[0],tokens:records.into_iter().nth(1).unwrap().unwrap_or_default(),durable:self.durable})

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/observe/src/lib.rs,387,src,complete,2,quote.lsrk codec.lsrk schema.lsrk,all observation operations
+plan/observe/src/lib.rs,387,src,partial,1,quote.lsrk codec.lsrk schema.lsrk,Audit F4 F6 F7 F8 observation limits and proof gaps

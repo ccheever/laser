@@ -621,8 +621,8 @@ gives 113 + 4 portable parity tests, two native owner tests, 112 + 4
 Wasm exports and 570 + 18 refused deliberate mutations. The five
 enabled Rust suites again passed 668 cases. The separate automatic
 sample now covers 29 implementations, excluding only types.lsrk.
-[Sampled changes](oracle/sampled.tsv) records the two refused mutations
-per file. The probe pair was sampled again after the arithmetic changes.
+That early pass tried two mutations per file. The probe pair was
+sampled again after the arithmetic changes.
 
 ## Isolated hourly seeds
 
@@ -673,11 +673,10 @@ Node instantiated both freestanding modules with zero imports.
 col.wasm had 623 function exports and buffers.wasm 47. These include
 compiler helpers. The ABI tests use the separate replay builds.
 
-## Final accounting and limits
+## Accounting before the portability audit
 
-All 102 inventory rows match the assignment, including the line count
-convention of splitting at newline and counting the final empty field.
-My first reconciliation used splitlines and undercounted each by one.
+The initial accounting used the assignment inventory, including a final
+empty field. The portability audit below switches to newline counts.
 The 78 test and helper files compared byte for byte to the pin in
 the oracle, integrated and release workspaces. No fixture is counted
 as a separate test case. All 351 enabled declarations passed. Of 40
@@ -704,3 +703,75 @@ through the integrated adapter. They are not all serialized in the
 portable vector file. The deterministic changes and sampled faults
 cannot establish that every possible injected fault would be detected.
 There is no independent rung 4 review.
+
+## Standalone audit on compiler 2f0700f0
+
+The source inventory now uses newline counts. It covers 8,419 source
+lines (2,354 complete and 6,065 partial) and 30,642 test and helper
+lines. Some previous rows credited an entire module when K only chose
+transitions within a Rust loop. The 15 partial rows describe what
+remains in the adapter. All of these transitions have native integrated
+evidence. The alternate buffer implementation is tested separately.
+
+The caller supplies an Exact3 tree and tool locations. The gate runs in
+a dedicated temporary directory and compares its freshly harvested
+vectors with the committed file. A native and Wasm build can run with
+both Exact3 variables absent. The older macOS linker needs an SDK whose
+TAPI format it can parse. An explicit SDKROOT wins, followed by the
+compatibility package receipt and finally the platform tool lookup.
+The timing helper collects peak RSS from the child and normalizes units.
+
+### What runs in K
+
+The revised record path submits typed words and bytes at runtime. The K
+frame encoder handles both a ticket and a held row. The stock harvester
+exercises both Rust Wire encoders. The 15 additional vectors leave the
+original 5,676 unchanged. All ABI narrowing from host lengths is checked.
+Refusal tests cover small loans, count and byte limits, precedence and
+arithmetic exhaustion. Driver counters return failure before a wrapped
+result can be published. The adapter restores the Rust panic on violated
+internal preconditions.
+
+The debug adapter records its first call per entry and binary. The
+initial file logger changed the allocation counts in container_cost.
+A lock on stderr and a per-entry OnceLock avoid allocating a path and
+opening a file. The gate then repeats one observed case at a time with
+that entry returning an error. Each repeat must fail and report the
+injected skip. A separate stock and adapter test checks confirmation
+of a recovered origin. Cold ABI tests exercise exports absent from
+the ordinary suites. These probes do not change the pinned tests.
+
+### Generated comparisons
+
+The release generators use deterministic streams of valid, malformed
+and boundary inputs. They compile the reference private functions or
+their decision bodies inside the stock workspace and call the joined
+K module through its generated ABI. Arbitrary cuts can decode to NaNs
+and infinities, including values which cannot be written back by Wire.
+The comparison reads the decoded fields directly, compares NaNs by
+class and preserves signed zero. A fixed 128-byte replay buffer also
+proved too short for some generated page headers. Those comparisons
+check the parsed fields directly.
+
+### Fault coverage
+
+The first small review tried six changes per implementation. One
+surviving copy in coverage.lsrk wrote a slot before zeroing it and
+was equivalent. The default sample tries 40 per file. The three
+groups run independently, with one job per group. Each invocation
+of kmutate makes a new local copy for the original test and each
+fault. The joined test uses the copy's own K, Rust vectors and test
+predicates. For the portable engine, the unchanged run includes
+every test that uses the file. When the declaration fingerprint
+changes, a test is kept if its call graph reaches that declaration.
+The two native owners also have a Rust entry test linked to their
+generated session APIs. Their K traces cover failures of header,
+key, value and row allocation using explicit byte budgets.
+
+In the first pass a fault in the coverage mark sequence could
+repeat step 15 forever. The trace now checks for repeated phases
+and stalled iteration. One of the fixed probe mutations had a
+stale selector after guarding the u64 successor. The archive gate
+stopped with `AssertionError: return batch+1==next`. The selector
+now changes the same addition following the guard. The gate insists
+on exactly one site per fixed change and a failed test for each one.

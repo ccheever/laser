@@ -36,13 +36,18 @@ fn cs_p_source_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   let name_result=cs_p_ident(edit p:, tokens:, text:)
   if name_result.status!=CS_OK: return name_result
   let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link31=cs_decl_append(edit a:, head: 0+11, item: name_mark)
   let root=cs_decl_row(edit a:, ty: 25, tag: 0, n: 6)
   if root==CS_NONE: return cs_decl_full()
   a[root+3]=name
   a[root+5]=0
   a[root+8]=start
-  let check31=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
-  if check31.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+  let check34=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+  if check34.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
   while not cs_p_at_punct(p:, tokens:, text:, word: b")"):
     let param_name_result=cs_p_ident(edit p:, tokens:, text:)
     if param_name_result.status!=CS_OK: return param_name_result
@@ -50,8 +55,8 @@ fn cs_p_source_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     let prev=cs_decl_find(a:, tokens:, text:, last: a[root+4], name: param_name)
     if prev!=CS_NONE:
       return cs_decl_bad(edit a:, at: param_name, msg: b"syntax-duplicate-declaration|source parameter `%x` is declared twice; first declared at %f", x: param_name, y: a[prev+3])
-    let check37=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
-    if check37.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
+    let check40=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+    if check40.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
     let ty_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
     if ty_result.status!=CS_OK: return ty_result
     let ty=ty_result.value
@@ -60,26 +65,26 @@ fn cs_p_source_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     a[param+3]=param_name
     a[param+4]=ty
     a[param+5]=param_name
-    let link41=cs_decl_append(edit a:, head: root+4, item: param)
+    let link44=cs_decl_append(edit a:, head: root+4, item: param)
     if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
-  let check43=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
-  if check43.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
+  let check46=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+  if check46.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
   if cs_p_eat_punct(edit p:, tokens:, text:, word: b"->"):
     let shape_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
     if shape_result.status!=CS_OK: return shape_result
     let shape=shape_result.value
     a[root+6]=shape
   else:
-    let check48=cs_p_expect_word(edit p:, tokens:, text:, word: b"as")
-    if check48.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `as`, found %d", x: CS_NONE, y: CS_NONE)
+    let check51=cs_p_expect_word(edit p:, tokens:, text:, word: b"as")
+    if check51.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `as`, found %d", x: CS_NONE, y: CS_NONE)
     if cs_p_at_ident(p:, tokens:, text:, word: b"remote"): a[root+5]=1
     let remote_shape_result=cs_decl_shape(edit p:, tokens:, text:, edit a:, replies:, source: true)
     if remote_shape_result.status!=CS_OK: return remote_shape_result
     let remote_shape=remote_shape_result.value
     a[root+6]=remote_shape
   if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-legacy-brace-block|braced `{ ... }` blocks were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented block", x: CS_NONE, y: CS_NONE)
-  let res53=cs_decl_header(edit p:, tokens:, text:)
-  if res53.status!=CS_OK: return res53
+  let res56=cs_decl_header(edit p:, tokens:, text:)
+  if res56.status!=CS_OK: return res56
   let mark=p.pos
   if cs_decl_indent(edit p:, tokens:):
     while cs_p_block_more(edit p:, tokens:):
@@ -95,13 +100,13 @@ fn cs_p_source_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
         if disabled==CS_NONE: return cs_decl_full()
         a[disabled+3]=sm
         a[disabled+4]=p.pos
-        let link65=cs_decl_append(edit a:, head: 0+7, item: disabled)
+        let link68=cs_decl_append(edit a:, head: 0+7, item: disabled)
       else:
-        let link67=cs_decl_append(edit a:, head: root+7, item: line)
+        let link70=cs_decl_append(edit a:, head: root+7, item: line)
   let event=cs_decl_row(edit a:, ty: 0, tag: 1, n: 2)
   if event==CS_NONE: return cs_decl_full()
   a[event+3]=mark
   a[event+4]=p.pos
-  let link70=cs_decl_append(edit a:, head: 0+7, item: event)
+  let link73=cs_decl_append(edit a:, head: 0+7, item: event)
   if a[root+7]==CS_NONE: return cs_decl_bad(edit a:, at: start, msg: b"syntax-empty-block|`source` needs a non-empty body", x: CS_NONE, y: CS_NONE)
   return CsResult(status: CS_OK, value: root)

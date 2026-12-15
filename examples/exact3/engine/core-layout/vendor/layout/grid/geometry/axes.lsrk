@@ -51,7 +51,7 @@ fn gd_high(a, b: i64) -> i64:
 	return b
 
 fn gd_union(a, b: LaLayoutRect, offset: LaLayoutPoint) -> LaLayoutRect:
-	if b.width<=0 or b.height<=0: return a
+	if not la_has_scrollable_area(b): return a
 	let ax=as_i64(a.x)
 	let ay=as_i64(a.y)
 	let bx=as_i64(b.x)+as_i64(offset.x)
