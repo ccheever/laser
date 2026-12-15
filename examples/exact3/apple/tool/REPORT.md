@@ -27,9 +27,12 @@ and the six border inputs ran through K in the joined archive.
 ## Checks
 
 Compiler 9d7587d8 passed the 84-source build, controls, shared imports,
-targeted selection replays and joined library checks below. The full
-selection sweep is running. The previous full selection sweep refers to
-2f0700f0. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
+targeted selection replays and joined library checks below. The latest complete
+sweep on this compiler covered the 61-source archive. It passed 1,628
+selection replays per arm, rejected all nine directed mutations and
+2,650 of 2,671 automatic mutations, and rejected 69 adapter bypasses.
+The other 21 mutations preserve the result. The newer targeted runs
+use separate entries in selection/evidence.json. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
 the compiler changed. No mixed run contributes to these totals.
 The first new full run stopped at the generated helper with E0425
 and E0422 for KindRefusal. The helper now includes the harvested type. The generated comparison
@@ -102,7 +105,7 @@ with 37 selection bypasses rejected, 374 replays on each arm and the
 same 125 and 13 library passes. The base 006 registry check then passed
 on 41 sources and 493 replays per arm. It rejected 38 bypasses, nine
 directed changes and 1,328 of 1,337 automatic selection mutations.
-All nine equivalents are documented. The subsequent full 46-source
+All nine equivalents are documented. The earlier full 46-source
 check passed all 1,072 replays per arm, rejected 55 adapter bypasses
 and refused 1,899 of 1,913 selection mutations across 16 units. The
 remaining 14 are equivalent. Newer targeted results appear alongside

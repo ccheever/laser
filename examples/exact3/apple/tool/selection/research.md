@@ -531,3 +531,16 @@ calls, including short-buffer retries. On 9d7587d8 all 2,183 cases
 passed on native and Wasm. All 78 bypasses were detected. The 125
 Apple library and 13 macOS passes include the unmodified Canvas colour
 case, which checks that only valid sRGB proceeds to the manifest probe.
+
+## Full selection sweep through pinned headers
+
+The complete 61-source check on 9d7587d8 passed 1,623 vectors and
+five private cases per arm. It regenerated the Rust answers byte for
+byte and passed the generated comparisons. All nine explicit changes
+failed. The runner seeded 2,671 automatic mutations over 21 K files,
+refused 2,650 and matched the other 21 to mutation-survivors.tsv.
+No mutation timed out. The joined build recorded 2,052 approved and
+1,011 residual sites and rejected 69 adapter bypasses. The filtered
+tool and macOS suites passed 125 and 13 tests. This is the scope of
+joined.json and the main rung entries. Later targeted results keep
+their own source counts, compiler identifiers and vector digests.
