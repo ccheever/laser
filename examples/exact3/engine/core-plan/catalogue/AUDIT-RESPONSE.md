@@ -75,7 +75,8 @@ come from invoking the unmodified stock build script. They cover
 missing arrays, unknown properties, absent valued state, shift overflow,
 missing heading, invalid scalar and unknown codec. The 21 JSON error
 records come directly from serde_json. The native generated comparison
-now checks each error number, label and byte offset. For each successful row it compares the group, decoded string and
+now checks each error number, label and byte offset. For each
+successful row it compares the group, decoded string and
 both payloads. Runtime-specific stack frames, source paths and
 panic formatting stay with the host.
 
@@ -138,3 +139,14 @@ assertion. The native-only reader is covered by the mask matrix and
 direct K bypass. Build descriptors are checked by regeneration and
 the stock table comparison. The uninstrumented overlay is used for
 Cargo. The census remains enabled and its failure still blocks rung 3.
+
+## Rerun results
+
+All 74 faults sampled from 3,634 candidates by kmutate were refused.
+This includes the six non-equivalent survivors from the first passes
+over the changed K. The two independent audit mutations also failed
+their replay as intended.
+
+```text
+Audited faults refused {'m16': 'test_cp_catalogue_schema_5 0 1', 'm17': 'test_cp_catalogue_schema_5 0 70'}
+```

@@ -291,3 +291,12 @@ a writable view of Plan's data before putting a byte into its pool.
 [LSR0102] duplicate function `cp_catalogue_pair`
 error[E0599]: no method named `push` found for enum `Cow<'static, [u8]>`
 ```
+
+On 9d7587d8 the library had 708 approved and 386 residual sites.
+Wasm including the replay had 1,548 approved and 592 residual sites.
+The additional checks cover the enlarged build compiler and tests.
+The remaining checks stay enabled. The native three-arm test and
+Wasm each passed 112 batches. All 74 kmutate samples from 3,634
+candidates, both audit faults and 46 individual K entry bypasses
+were refused. This is a sample of comparison, constant and control
+flow edits. It does not exhaust the mutation space.
