@@ -132,29 +132,7 @@ def adapt(src):
         if code!=1 {
             if code==2 {
 ''')
-    patch('native_views/gradle','    for required in [','    let init =', '''    let step=|r,ok|crate::ffi::at_gradle(r,ok).unwrap();
-    let mut req=step(0,true);
-    loop {
-        let names=["","gradle.lockfile","gradle/verification-metadata.xml","build.gradle","build.gradle.kts"];
-        req=match req {
-            1..=4=>step(req,root.join(names[req as usize]).is_file()),
-            5=>break,
-            11|12=>return Err(format!("android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",names[(req-10)as usize])),
-            14=>return Err("android/SDK needs a Gradle library build".into()),
-            _=>unreachable!(),
-        };
-    }
-''')
-    patch('native_views/gradle','    fs::write(&init, EXPORT)','    let output =', '''    let write=fs::write(&init,EXPORT);
-    req=step(req,write.is_ok());
-    if req==15{return Err(write.unwrap_err().to_string())}
-''')
-    patch('native_views/gradle','    if !output.status.success() {','        return Err(format!(','''    req=step(req,output.status.success());
-    if req==16 {
-''')
-    patch('native_views/gradle','    if !scratch.join("graph.json").is_file() {','        return Err(','''    if step(req,scratch.join("graph.json").is_file())==17 {
-''')
-
+    (src/'native_views/gradle.rs').write_text(Path('oracle/adapter/gradle.rs').read_text())
     patch('verify','    if !signature.lines().any','        return Err(','''    if !crate::ffi::at_scheme(signature.as_bytes()).unwrap() {
 ''')
     patch('verify','    if actual != expected {','        return Err(','''    if !crate::ffi::at_exports(symbols.as_bytes(),delivery).unwrap() {

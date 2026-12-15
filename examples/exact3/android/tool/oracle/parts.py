@@ -8,6 +8,7 @@ def function(src,name):
 def prepare(src,work):
     def read(name): return (src/(name+'.rs')).read_text()
     def funcs(file,names): return ''.join(function(read(file),n) for n in names.split())
+    os.environ["AT_GRADLE"]=str(src/"native_views/gradle.rs")
     v,t,h=map(read,['verify','tool','hybrid_verify'])
     shared='''#![allow(dead_code,unused_imports)]
 use std::{collections::HashSet,path::PathBuf};
@@ -57,7 +58,7 @@ def host_refs(read,funcs):
         +''.join(re.search(r'(?m)^.*const '+name+r': .*?;$',read(file)).group()+'\n' for file,name in [('sdk','RUST_TARGET'),('build','DEVICE_RECIPE'),('native_views','RELEASE_CLASS'),('tool','MIN_SDK')])
         +'const TARGET_SDK:u32=36;\nfn templates(product:exact_android_tool::Product)->(String,String,&\'static str){\n'
         +src+'(base,activity,label)\n}\nfn resource_permitted(name:&str)->bool { struct Item<\'a>{name:&\'a str} let item=Item{name};'
-        +rule+'return false;} true }\n'+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
+        +rule+'return false;} true }\n'+Path('oracle/gradle.rs').read_text()+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
 
 def selection(read):
     sdk=read('sdk')

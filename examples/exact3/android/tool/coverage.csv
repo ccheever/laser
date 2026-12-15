@@ -16,7 +16,7 @@ android/tool/src/ledger.rs,66,src,partial,2,ledger.lsrk vendor/base/toml/reader.
 android/tool/src/lib.rs,23,src,untouched,0,,Rust module wiring and test registration. No independent algorithm.
 android/tool/src/main.rs,98,src,partial,2,main.lsrk,"K product and verb and arity dispatch. Rust owns calls and text I/O."
 android/tool/src/native_views.rs,375,src,partial,2,native_views.lsrk,"K release marker digest and bound. Rust owns schemas, bindings, selection and staging."
-android/tool/src/native_views/gradle.rs,108,src,partial,2,native_views/gradle.lsrk,"K lock, script, build and graph choices after copy. Rust stages inputs and owns Gradle execution and export script."
+android/tool/src/native_views/gradle.rs,108,src,complete,2,native_views/gradle.lsrk,"K selects relative input bytes, staging order, export script, arguments, probes and failures. Host performs filesystem and Gradle operations. No Gradle installation for the ignored build."
 android/tool/src/native_views/libraries.rs,260,src,partial,2,native_views/libraries.lsrk,K pin merge verdict. Rust retains BTreeMap and Python archive inspection.
 android/tool/src/native_views/protocol.rs,220,src,partial,2,native_views/protocol.lsrk,"K JSON and Kotlin escaping. Rust retains routing, filters and packaged manifest inspection."
 android/tool/src/native_views/resources.rs,296,src,partial,2,native_views/resources.lsrk,"K inventory path and digest. Rust maps receipts, deserializes JSON and drives SDK."

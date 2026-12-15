@@ -16,6 +16,7 @@ fn bytes_case(tag: &str, data: &[u8], expected: &[u8], expression: &str, is_bool
 }
 
 fn host_cases() {
+    gradle_cases();
     for data in [
         "",
         "local/card",

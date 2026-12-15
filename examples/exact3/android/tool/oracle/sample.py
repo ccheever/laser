@@ -1,0 +1,33 @@
+"""Replay focused committed cases on Lean-checked Wasm inside kmutate's copy."""
+from pathlib import Path
+import os,re,sys,tempfile,subprocess
+import parts
+
+def body(name, file):
+    return re.search(r'(?ms)^(?:pub )?fn '+name+r'\(.*?(?=^\S|\Z)',Path(file).read_text()).group()
+
+def literal(s):
+    return 'b"'+''.join('\\x%02x'%b for b in s)+'"'
+
+def check(group):
+    selected={'gradle':['gradle','gradle_text','gradle_path'],
+              'activity':['activity','activity_plan','activity_text','activity_path'],
+              'tool':['product','size_text','tool']}[group]
+    code=[Path('tool.lsrk').read_text()]
+    if group!='tool':
+        code+=[body('at_span','world_table.lsrk'),body('at_eq','verify.lsrk')]
+    if group=='gradle':
+        code += [Path('native_views/gradle.lsrk').read_text(),body('test_at_gradle','oracle/state.lsrk')]
+    if group=='activity': code.append(Path('activity.lsrk').read_text())
+    test=Path('oracle',group+'.lsrk')
+    if test.exists(): code.append(test.read_text())
+    rows=Path('oracle/parts.vec').read_text().splitlines()
+    code += [fn for row,fn in zip(rows,parts.replay(literal)) if row.split(' ',1)[0] in selected]
+    with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
+        src=Path(tmp)/'sample.lsrk'
+        wasm=Path(tmp)/'sample.wasm'
+        src.write_text('\n'.join(code).expandtabs(2))
+        subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--lean','-o',wasm],check=True)
+        subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=3)
+
+check(sys.argv[1])
