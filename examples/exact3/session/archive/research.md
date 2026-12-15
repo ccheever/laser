@@ -219,6 +219,16 @@ operators on the retry line were checked. Only the first is equivalent.
 The scans are samples of evolving code, with targeted rechecks. They
 are not exhaustive coverage of the final source.
 
+A separate scan of pool.lsrk joined the complete corpus in the copied
+directory. Its first unmodified control failed at the Wasm Lean gate.
+I split the long tests into helpers and reran the control successfully.
+Of 40 sampled changes, 36 were refused and four passed. I replayed
+all four on the revised pool suite. Removing the in-flight check or
+the zero-chain guard now fails test_ses_archive_pool_chain. The initial
+loan size is checked again by ses_archive_new. Clamping a capacity at
+equality assigns the same value. Those two equivalent changes remain
+listed with the other explanations. No scan changed a vendored source.
+
 ## Resource baseline
 
 The holder workload runs 41 keys 5,000 times for 205,000 calls per

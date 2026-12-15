@@ -69,5 +69,5 @@ Scaffolding outside the coverage count includes 745 lines of Rust harvest,
 generation, stress and benchmark code, 556 lines of Rust adapter including typed
 projections, 319 Python lines and 14 JavaScript lines. The committed
 vectors occupy 1,116 K lines. The K file double and codec replay helper
-occupy 96 lines. Private and pool tests occupy another 400 K lines.
+occupy 96 lines. Private and pool tests occupy another 418 K lines.
 The emitted bindings stay in the build directory.
