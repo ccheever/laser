@@ -99,3 +99,10 @@ in lists, records and options. A first Wasm refusal test treated unused
 code bytes as required. The projection deliberately bounds referenced
 ranges, so truncation assertions now cover the required table prefix.
 The scratch adapter passed all four internal tests after these changes.
+
+K now consumes a flat view-indexed forest for preorder and requests
+root layouts in order. The host executes the requested layout and
+returns a completion or its error. The first refusal selects the
+failing site. A synthetic missing root exercises both skipping absent
+nodes in preorder and returning the real Rust layout diagnostic.
+The full three-arm replay at this point passed 632 vectors.

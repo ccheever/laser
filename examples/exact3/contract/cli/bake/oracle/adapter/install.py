@@ -108,3 +108,17 @@ fn check_finite_args(name: &str, args: &[Value]) -> Result<(), BakeRunError> {
     Err(BakeRunError::Data {resource:name.into(),error:DataError::BadArguments(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap())})
 }
 '''+s[b:])
+shutil.copyfile(here/'walk_loan.rs',src/'walk_loan.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod walk_loan;\n')
+s=session.read_text()
+a=s.index('    pub(crate) fn preorder_ids(')
+b=s.index('    pub(crate) fn roots(',a)
+session.write_text(s[:a]+'''
+    pub(crate) fn preorder_ids(&self)->Vec<ViewId>{
+        let loan=crate::walk_loan::forest(self,self.sites.len());
+        let mut dst=vec![0;loan.len()];
+        let n=cli_k::cli_bake_preorder_ids(&loan,&mut dst).unwrap();
+        dst[..usize::try_from(n).unwrap()].chunks_exact(4).map(|x|u32::from_le_bytes(x.try_into().unwrap())).collect()
+    }
+'''+s[b:])

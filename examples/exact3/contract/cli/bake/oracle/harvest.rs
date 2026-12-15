@@ -303,6 +303,7 @@ fn lint_cases(){
                 e=>panic!("{e:?}")
             }
             vector("lint",&lint_loan::pack(&runner,vp,answered),&answer);
+            if answered && [SCROLL, BOUNDED, HORIZONTAL,HIDDEN].contains(&s){bake::probe_walk(&mut runner,vp);}
         }
     }
 }

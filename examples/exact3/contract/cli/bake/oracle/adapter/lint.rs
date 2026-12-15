@@ -2,18 +2,29 @@ use crate::{bake::BakedSession, BakeError};
 use exact_plan::NodesId;
 
 pub(crate) fn lint_at(runner:&mut BakedSession,viewport:(f32,f32),answered:bool)->Result<(),BakeError>{
-    let mut error=None;
-    for root in runner.roots(){
-        if let Err(message)=runner.compute_layout(root,viewport.0,viewport.1) {
+    let mut roots=crate::walk_loan::requests(runner,viewport);
+    let mut error:Option<String>=None;
+    let input=loop {
+        let mut d=[0;16];
+        let n=cli_k::cli_lint_request(&roots,&mut d).unwrap();
+        if n==0 {break crate::lint_loan::pack(runner,viewport,answered);}
+        assert_eq!(n,16);
+        let word=|i:usize|u32::from_le_bytes(d[i..i+4].try_into().unwrap());
+        if word(0)==1 {
             let mut b=vec![0;16];
-            b[0..4].copy_from_slice(&runner.site_of(root).map_or(!0,|x|x.0).to_le_bytes());
+            b[0..4].copy_from_slice(&d[4..8]);
             b[12..16].copy_from_slice(&u32::MAX.to_le_bytes());
-            b.extend(message.as_bytes());
-            error=Some(b);
-            break;
+            b.extend(error.unwrap().as_bytes());
+            break b;
         }
-    }
-    let input=error.unwrap_or_else(||crate::lint_loan::pack(runner,viewport,answered));
+        match runner.compute_layout(word(4),f32::from_bits(word(8)),f32::from_bits(word(12))) {
+            Ok(())=>{
+                let done=u32::from_le_bytes(roots[4..8].try_into().unwrap())+1;
+                roots[4..8].copy_from_slice(&done.to_le_bytes());
+            },
+            Err(message)=>{error=Some(message);roots[8]=1;}
+        }
+    };
     let mut dst=vec![0;256];
     loop {
         let n=cli_k::cli_lint_at(&input,&mut dst).expect("K lint trap");

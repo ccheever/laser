@@ -21,8 +21,8 @@
         "cwd": "$WORK",
         "name": "build",
         "exit": 0,
-        "approved": 735,
-        "residual": 602
+        "approved": 766,
+        "residual": 629
       }
     ],
     "2": [
@@ -49,8 +49,8 @@
         "cwd": "$WORK",
         "name": "replay",
         "exit": 0,
-        "passed": 604,
-        "tests": 604
+        "passed": 632,
+        "tests": 632
       }
     ],
     "3": []
@@ -67,7 +67,9 @@
     "ready": 30,
     "facts": 132,
     "page": 32,
-    "lint": 22,
+    "lint": 26,
+    "preorder": 8,
+    "request": 16,
     "tree": 21,
     "measure": 80,
     "finite": 15
