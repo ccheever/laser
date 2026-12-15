@@ -1049,3 +1049,9 @@ separately. The adapter still calls the expression compiler, source
 selection and disabled-look services and materializes syntax nodes.
 Both full replays passed 1,965 tests with 30,125 captured answers.
 Wasm approved 35,534 of 38,849 sites and retained the other checks.
+The mutation driver caught all 52 new changes in named tests.
+These included 14 condition changes, 17 ordering changes, 15
+changes to writes, expression selection and source attribution,
+and six direct class filters. The cumulative total through this
+checkpoint is 686. The last three surviving the 240-case prefix
+failed in the remaining input range.
