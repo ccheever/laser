@@ -443,3 +443,29 @@ pub fn statement_capture(src: &str, depth: usize) -> (usize, Result<(usize, Stri
     assert_eq!(p.stmt_depth, depth);
     (p.pos, result)
 }
+
+/// Observe the conditional chain and disabled alternative in the
+/// original action parser. Record live arm sizes in source order.
+pub fn branch_capture(src: &str, depth: usize) -> (usize, usize, Result<Vec<[usize; 3]>, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 93));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.cst = Some(blocks::CstSink::default());
+    p.stmt_depth = depth;
+    let result = p.stmt(Span::at(1, 1, 1, 93)).map(|stmt| {
+        let mut rows = vec![];
+        let mut current = stmt;
+        while let Stmt::If { span, then, mut otherwise, .. } = current {
+            let at = p.tokens.iter().position(|t| t.span == span).unwrap();
+            let nested = matches!(&otherwise[..], [Stmt::If { .. }]);
+            rows.push([at, then.len(), if nested { 0 } else { otherwise.len() }]);
+            if !nested { break; }
+            current = otherwise.pop().unwrap();
+        }
+        rows
+    });
+    let disabled = p.cst.unwrap().events.iter()
+        .filter(|event| matches!(event.kind, crate::cst::SyntaxKind::SlashdashItem)).count();
+    assert_eq!(p.stmt_depth, depth);
+    (p.pos, disabled, result)
+}

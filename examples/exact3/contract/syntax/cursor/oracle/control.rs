@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    branches();
     statements();
     nodes();
     signatures();
@@ -1043,4 +1044,50 @@ fn statements() {
     assert!(seen.into_iter().eq(0..=8));
     std::fs::write("statements.bin", out).unwrap();
     println!("{} statement vectors", cases.len());
+}
+
+fn branches() {
+    let mut cases = vec![
+        "if x:", "if x", "if x {", "if x other", "if x:\n  /- a=1\n",
+        "if x:\n  a=1\n  b=2\n", "if x:\n  a=1\n  /- b=2\n",
+        "if x:\n  a=1\nelse:\n  b=1\n  c=3\n",
+    ].into_iter().map(|s| (s.to_string(),0)).collect::<Vec<_>>();
+    for middle in ["", "elif y:\n  b=2\n", "elif y:\n  b=2\nelif z:\n  c=3\n"] {
+        for tail in [
+            "", "after()", "else", "else:", "else {\n", "else if y:", "else when z:",
+            "else x", "else:\n  y=1\n", "else\n  q=2\n", "elif z:", "elif z {",
+            "/- else:\n  x=1\n", "/- else", "/- else if z:\n  x=1\n",
+            "/- else {\n", "/- notElse\n", "else:\n  /- z=1\n",
+        ] {
+            cases.push((format!("if x:\n  a=1\n{middle}{tail}"),0));
+        }
+    }
+    for depth in [60,61,62,63,64] {
+        for tail in ["","elif y:\n  b=2\n","elif y:\n  b=2\nelif z:\n  c=3\n",
+                     "else:\n  x=2\n","/- else:\n  z=3\n"] {
+            cases.push((format!("if x:\n  a=1\n{tail}"),depth));
+        }
+    }
+    let mut out = vec![];
+    for (src,depth) in &cases {
+        let (end, disabled, result) = parser::branch_capture(src, *depth);
+        text(&mut out, src);
+        for n in [*depth, end, disabled] { put(&mut out,n); }
+        match result {
+            Ok(rows) => {
+                text(&mut out,"");
+                put(&mut out,rows.len());
+                for row in rows {
+                    for n in row { put(&mut out,n); }
+                }
+            }
+            Err(e) => {
+                text(&mut out,e.id);
+                text(&mut out,&e.message);
+                arg_span(&mut out,e.span);
+            }
+        }
+    }
+    println!("{} branch vectors",cases.len());
+    std::fs::write("branches.bin",out).unwrap();
 }

@@ -296,3 +296,31 @@ Rust still evaluates the collection predicate, calls the child grammar,
 publishes the name and extent maps and converts the results into Stmt.
 It still consumes the opening parenthesis after the send source in the
 adapter. The K-only differential also checks cs_p_stmt_send.
+
+## Conditional statements
+
+After a successful IF request, save the entered depth and consume the
+keyword. Parse a condition and a required block. Use cs_p_if_body_error
+on a failed open or close, passing the keyword token ID and cursor.
+Pass through any child error unchanged. Store each live keyword ID,
+condition ID and then-list ID with cs_p_if_then. A short loan reports
+CS_TOKEN_FULL before writing. There are three words per live arm.
+
+Call cs_p_if_next with first=true on the initial arm. END leaves
+unrelated newlines untouched. ELIF consumes the keyword, reserves a
+level and returns the new keyword ID. Continue with first=false.
+ELSE consumes the line. Use cs_p_else_open with the current arm's
+keyword ID, cs_p_block_more and cs_p_else_close. The live else body
+does not discard disabled items. SKIP_BODY and SKIP_BRANCH require
+cs_p_discard_begin, then either a required else block or a nested
+statement. Pass the saved cursor, returned mark and child result to
+cs_p_if_discard_end even on failure. Only a successful discard records
+the disabled item. Use cs_p_if_message for branch errors.
+
+Fold successful arms from last to first with cs_p_if_fold. Supply
+the last else-list ID or an empty list, then a singleton list of
+the just-built child at each earlier arm. The four returned cells
+are condition, then, otherwise and span. Publish through the tree
+owner. On every exit call cs_p_if_finish with the saved depth before
+cs_p_stmt_end. The differential uses single-token conditions and
+numeric assignments. The native adapter still uses Rust for branches.

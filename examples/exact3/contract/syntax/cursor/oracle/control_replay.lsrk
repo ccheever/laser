@@ -737,3 +737,151 @@ fn cs_verify_statements(data: Slice[u8]) -> bool:
     if not cs_check_span(data:, pos:, at: t.span): return false
     pos+=16
   return pos==data.len
+
+// The conditional fixtures use one-token conditions and assignments
+// to numbers. The Rust oracle records branch structure and diagnostics.
+fn cs_branch_item(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+  if request.status!=CS_ST_ASSIGN: return request
+  let child=cs_stmt_fixture(edit p:, tokens:, text:, tag: request.status)
+  return cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
+
+fn cs_branch_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32, first, disabled: bool, edit events: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  var frame: FixedArray[u32, 5]=fixed_new()
+  var items: FixedArray[u32, 8]=fixed_new()
+  if not disabled:
+    let cond=cs_p_next(edit p:, tokens:)
+    if cond.kind!=CS_T_IDENT: return CsResult(status: CS_NONE, value: 0)
+  var status=cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+  while status==CS_OK:
+    let op=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+    if op==CS_P_DONE:
+      let done=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: true, edit events:)
+      if done.status==CS_OK: return done
+      status=done.status
+      break
+    var saved=p
+    if op==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
+    let item=cs_branch_item(edit p:, tokens:, text:)
+    status=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items: items.as_mut_slice())
+    if item.status!=0: return item
+  return cs_p_if_body_error(status:, head:, pos: p.pos, first:, disabled:)
+
+fn cs_branch_suffix(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32, suffix: CsResult, edit events: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  if suffix.status==CS_IF_END: return CsResult(status: CS_OK, value: 0)
+  if suffix.status==CS_IF_ELSE:
+    let opened=cs_p_else_open(edit p:, tokens:, head:)
+    if opened.status!=0: return opened
+    var n: u32=0
+    while cs_p_block_more(edit p:, tokens:):
+      let item=cs_branch_item(edit p:, tokens:, text:)
+      if item.status!=0: return item
+      n+=1
+    return cs_p_else_close(head:, count: n)
+  if suffix.status!=CS_IF_SKIP_BODY and suffix.status!=CS_IF_SKIP_BRANCH: return suffix
+  let saved=cs_p_discard_begin(edit p:)
+  var child=CsResult(status: CS_OK, value: 0)
+  if suffix.status==CS_IF_SKIP_BRANCH:
+    let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+    if request.status==CS_ST_IF:
+      let keyword=cs_p_next(edit p:, tokens:)
+      child=cs_branch_body(edit p:, tokens:, text:, head: request.value, first: true, disabled: false, edit events:)
+    child=cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
+  else:
+    child=cs_branch_body(edit p:, tokens:, text:, head:, first: true, disabled: true, edit events:)
+  let done=cs_p_if_discard_end(edit p:, saved:, tokens:, mark: suffix.value, child:, edit events:)
+  if done.status!=0: return done
+  return CsResult(status: CS_OK, value: 0)
+
+fn cs_branch_error_id(word: Slice[u8], status: u32) -> bool:
+  if status==CS_IF_OLD: return cs_sig_word_eq(a: word, b: b"syntax-legacy-else-if")
+  if status==CS_IF_WHEN: return cs_sig_word_eq(a: word, b: b"syntax-else-keyword")
+  if status==CS_IF_BRACE or status==CS_IF_BODY_BRACE: return cs_sig_word_eq(a: word, b: b"syntax-legacy-brace-block")
+  if status>=CS_IF_EMPTY and status<=CS_IF_EMPTY_SKIP: return cs_sig_word_eq(a: word, b: b"syntax-empty-block")
+  return cs_check_stmt_id(word:, status:)
+
+fn cs_verify_branches(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 600]=fixed_new()
+  var toks: FixedArray[u32, 880]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 350]=fixed_new()
+  var events: FixedArray[u32, 80]=fixed_new()
+  var arms: FixedArray[u32, 12]=fixed_new()
+  var cells: FixedArray[u64, 4]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let depth=data.read_u32_le(pos)
+    let end=data.read_u32_le(pos+4)
+    let disabled=data.read_u32_le(pos+8)
+    let length=data.read_u32_le(pos+12)
+    let word=data.tail(pos+16).take(length)
+    pos+=16+length
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 93, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    let text=bytes.as_slice().take(r.bytes)
+    let tokens=toks.as_slice().take(r.count*11)
+    var p=cs_p_init(r.count)
+    p.stmt_depth=depth
+    p.cst=0
+    let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+    var result=request
+    var count: u32=0
+    if request.status==CS_ST_IF:
+      let entered=p.stmt_depth
+      let keyword=cs_p_next(edit p:, tokens:)
+      var head=request.value
+      while count<4:
+        let first=count==0
+        result=cs_branch_body(edit p:, tokens:, text:, head:, first:, disabled: false, edit events: events.as_mut_slice())
+        if result.status!=0: break
+        let stored=cs_p_if_then(head:, condition: head+1, body: result.value, count:, edit arms: arms.as_mut_slice())
+        if stored.status!=0: return false
+        count=stored.value
+        let suffix=cs_p_if_next(edit p:, tokens:, text:, first:)
+        if suffix.status!=CS_IF_ELIF:
+          result=cs_branch_suffix(edit p:, tokens:, text:, head:, suffix:, edit events: events.as_mut_slice())
+          break
+        head=suffix.value
+      let restored=cs_p_if_finish(edit p:, entered:, child: result)
+      result=cs_p_stmt_end(edit p:, tokens:, text:, request:, child: restored)
+    if p.stmt_depth!=depth or p.pos!=end: return false
+    var skipped: u32=0
+    let recorded=p.cst
+    for i in 0..<recorded:
+      if events[i*4+2]==8: skipped+=1
+    if skipped!=disabled: return false
+    if length==0:
+      if result.status!=0 or count!=data.read_u32_le(pos): return false
+      pos+=4
+      var index=count
+      var tail=result.value
+      while index>0:
+        index-=1
+        let row=pos+index*12
+        let head=data.read_u32_le(row)
+        let folded=cs_p_if_fold(arms: arms.as_slice(), index:, otherwise: tail, span: arms[index*3], edit cells: cells.as_mut_slice())
+        if folded.status!=0 or folded.value!=CS_ST_IF or cells[3]!=as_u64(head): return false
+        if cells[0]!=as_u64(head+1) or cells[1]!=as_u64(data.read_u32_le(row+4)): return false
+        if cells[2]!=as_u64(tail): return false
+        if index+1==count and tail!=data.read_u32_le(row+8): return false
+        if index+1!=count and data.read_u32_le(row+8)!=0: return false
+        tail=100+index
+      pos+=count*12
+    else:
+      if not cs_branch_error_id(word:, status: result.status): return false
+      let n=cs_p_if_message(p:, tokens:, text:, r: result, edit dst: msg.as_mut_slice())
+      if n==CS_NONE or n!=data.read_u32_le(pos): return false
+      if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
+      pos+=4+n
+      let token=cs_token_at(tokens:, idx: result.value)
+      if not cs_check_span(data:, pos:, at: token.span): return false
+      pos+=16
+  return pos==data.len

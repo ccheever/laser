@@ -379,3 +379,32 @@ pub fn test_cs_cursor_stmt_window() -> bool:
   if invalid.status!=CS_NONE or state[0]!=2: return false
   let done=cs_p_statement_close(tag: 2, depth: 64, previous: 1, failed: false, tokens: end, text:, edit state: state.as_mut_slice().take_mut(3), edit dst: result.as_mut_slice())
   return done.status==0 and state[0]==0 and state[2]==63
+
+pub fn test_cs_cursor_branch_frames() -> bool:
+  var arms: FixedArray[u32, 5]=fixed_new()
+  var cells: FixedArray[u64, 4]=fixed_new()
+  arms[3]=11
+  let full=cs_p_if_then(head: 5, condition: 6, body: 7, count: 0, edit arms: arms.as_mut_slice().take_mut(3))
+  if full.status!=CS_OK or full.value!=1: return false
+  let short=cs_p_if_then(head: 8, condition: 9, body: 10, count: 1, edit arms: arms.as_mut_slice())
+  if short.status!=CS_TOKEN_FULL or short.value!=1 or arms[3]!=11: return false
+  cells[0]=29
+  let miss=cs_p_if_fold(arms: arms.as_slice(), index: 1, otherwise: 8, span: 9, edit cells: cells.as_mut_slice())
+  if miss.status!=CS_TOKEN_FULL or cells[0]!=29: return false
+  let small=cs_p_if_fold(arms: arms.as_slice(), index: 0, otherwise: 8, span: 9, edit cells: cells.as_mut_slice().take_mut(3))
+  if small.status!=CS_TOKEN_FULL or cells[0]!=29: return false
+  let made=cs_p_if_fold(arms: arms.as_slice(), index: 0, otherwise: 8, span: 9, edit cells: cells.as_mut_slice())
+  if made.status!=0 or made.value!=7 or cells[0]!=6 or cells[1]!=7 or cells[2]!=8 or cells[3]!=9: return false
+  let empty=cs_p_else_close(head: 17, count: 0)
+  if empty.status!=CS_IF_EMPTY_ELSE or empty.value!=17: return false
+  var p=cs_p_init(1)
+  var tokens: FixedArray[u32, 11]=fixed_new()
+  var events: FixedArray[u32, 4]=fixed_new()
+  p.names=34
+  p.stmt_depth=64
+  let limit=cs_p_if_next(edit p:, tokens: tokens.as_slice(), text: b"", first: true)
+  if limit.status!=CS_IF_END or p.pos!=0: return false
+  let saved=cs_p_discard_begin(edit p:)
+  if p.names!=0: return false
+  let failed=cs_p_if_discard_end(edit p:, saved:, tokens: tokens.as_slice(), mark: 0, child: CsResult(status: 23, value: 17), edit events: events.as_mut_slice())
+  return p.names==34 and failed.status==23 and failed.value==17

@@ -25,7 +25,7 @@ assert sites==approved+residual and approved and "LEAN CHECKED" in Path("verify.
 assert (approved,sites)==read("wasm.log",r"LEAN (\d+)/(\d+)")
 vectors,=read("vectors.log",r"(\d+) reference CST vectors")
 tests,total=read("parity.log",r"(\d+)/(\d+) passed")
-assert tests==total and tests>=56
+assert tests==total and tests>=58
 blocks,errors=read('control.log',r'(\d+) block vectors, (\d+) diagnostic vectors')
 uses,=read('control.log',r'(\d+) use vectors')
 names,=read("control.log",r"(\d+) name vectors")
@@ -45,7 +45,7 @@ assert blocks==78 and errors==65 and uses==99 and names==118
 repairs={name:read("repairs.log",rf"(\d+) {name} vectors")[0] for name in ("method","number","hint")}
 assert repairs=={"method":36,"number":38,"hint":21}
 negative=Path("negative.log").read_text().splitlines()
-assert len(negative)>=148 and all(x.endswith(" rejected") for x in negative)
+assert len(negative)>=163 and all(x.endswith(" rejected") for x in negative)
 deployed=Path("work/contract/syntax/src")
 assert (deployed/"cst_build.rs").read_bytes()==(group/"oracle/cst_build.rs").read_bytes()
 for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
@@ -64,6 +64,8 @@ signatures,=read("control.log",r"(\d+) signature vectors")
 requests,=read("control.log",r"(\d+) node vectors")
 statements,=read("control.log",r"(\d+) statement vectors")
 assert statements==115
+branches,=read("control.log",r"(\d+) branch vectors")
+assert branches==87
 assert (statements,53,1)==read("wasm.log",r"(\d+) Wasm statement requests, (\d+) closes, (\d+) cancelled")
 for call in ("cs_p_statement","cs_p_statement_close"):
     assert "syntax_ffi::"+call+"(" in (deployed/"parser.rs").read_text()
@@ -83,12 +85,12 @@ result={
  "scope":"cursor. K builds CST intervals, projects leaves and measures edit geometry, dispatches view nodes and statement heads, checks item ends, checks reserved words and property placement, and orders file and lexer diagnostics. Rust still parses the full grammar.",
  "host":platform.platform(),"rustc":Path("rustc").read_text().strip(),"compiler_pin":pin("compiler-pin","K_PIN"),"exact3_pin":pin("exact3-pin","EXACT3_PIN"),
  "module_sha256":sha256(Path("syntax.lsrk").read_bytes()).hexdigest(),
- "vectors_sha256":{file:sha256(Path(file).read_bytes()).hexdigest() for file in ("trees.bin","digits.bin","methods.bin","hints.bin","blocks.bin","errors.bin","uses.bin","names.bin","expected.bin","dups.bin","declarations.bin","args.bin","after_else.bin","margins.bin","retired.bin","resolve.bin","closing.bin","literals.bin","signatures.bin","nodes.bin","statements.bin")},
+ "vectors_sha256":{file:sha256(Path(file).read_bytes()).hexdigest() for file in ("trees.bin","digits.bin","methods.bin","hints.bin","blocks.bin","errors.bin","uses.bin","names.bin","expected.bin","dups.bin","declarations.bin","args.bin","after_else.bin","margins.bin","retired.bin","resolve.bin","closing.bin","literals.bin","signatures.bin","nodes.bin","statements.bin","branches.bin")},
  "rungs":{
  "1":{"commands":["laser verify syntax.lsrk --lean --target=native64","laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"],
       "sites":sites,"approved":approved,"residual":residual},
  "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./trees","./repairs","./control","python3 oracle/pack.py","laser test cursor_tests.lsrk","python3 oracle/negative.py"],
-      "tests":tests,"cst_vectors":vectors,"geometry_vectors":vectors,"repair_vectors":repairs,"block_vectors":blocks,"diagnostics":errors,"file_close":closed,"literal_lines":literals,"node_requests":requests,"statements":statements,"signatures":signatures,"use_declarations":uses,"names":names,"expectations":expected,"duplicate_messages":duplicates,"declarations":declarations,"arguments":args,"after_else":after_else,"margins":margins,"multiline_margins":multiline,"retired_views":retired,"resolved_calls":resolved,"mutations_rejected":len(negative)},
+      "tests":tests,"cst_vectors":vectors,"geometry_vectors":vectors,"repair_vectors":repairs,"block_vectors":blocks,"diagnostics":errors,"file_close":closed,"literal_lines":literals,"node_requests":requests,"statements":statements,"branches":branches,"signatures":signatures,"use_declarations":uses,"names":names,"expectations":expected,"duplicate_messages":duplicates,"declarations":declarations,"arguments":args,"after_else":after_else,"margins":margins,"multiline_margins":multiline,"retired_views":retired,"resolved_calls":resolved,"mutations_rejected":len(negative)},
  "3":{"commands":["python3 ../oracle/adapter/install.py","python3 oracle/install.py","cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"],
       "contract-syntax":167,"contract-validate":1}},
  "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],

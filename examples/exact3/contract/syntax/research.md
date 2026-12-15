@@ -679,3 +679,25 @@ view approved 1,406 of 2,443. The differential still uses a simple
 child grammar. Additional Rust side tables and nested statements
 are observable only through integration. No timing improvement
 is inferred. The crossing and separate scratch vectors add work.
+
+The statement adapter passed all 167 syntax tests and the dependent
+validation regression. Ten mutations of the bounded interface failed
+in the intended tests. The compiler moved to 2f0700f0 during this
+cycle. Only a fresh run with a stable pin can publish new evidence.
+
+## Conditional chains
+
+Rust treats an elif as a nested if for depth and tree layout. It
+recognizes disabled alternatives and the special else-when error
+only after the initial if. A live else uses ordinary indented
+statements. Disabled ones use the block helper that accepts disabled
+items. Substituting either helper for the other changes diagnostics.
+
+The K comparison passed 57 tests on three builds. Its 87 conditional
+cases check token progress, disabled event counts, keyword spans,
+then and else lengths, refusal IDs, messages and four span fields.
+The driver also checks depth after every success and failure, through
+the depth limit. The separate short-buffer and discard restoration
+test passed on all three builds. The conditions and assignments use
+a restricted child grammar. Rust still builds the full conditional
+tree in the native adapter. This is partial coverage of blocks.rs.

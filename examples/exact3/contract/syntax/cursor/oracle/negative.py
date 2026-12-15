@@ -128,7 +128,7 @@ seeds=[
     ('node_text','or t.text.end>text.len: return invalid','or t.text.end>=text.len: return invalid','cursor_node_loans'),
     ('node_order','or t.text.start>t.text.end or','or t.text.start<t.text.end or','cursor_node_loans'),
     ('node_loan','if bytes==CS_NONE: return invalid\n    return CsResult(status: CS_NODE_NEWLINE','if false: return invalid\n    return CsResult(status: CS_NODE_NEWLINE','cursor_node_loans'),
-    ('stmt_depth','p.stmt_depth>=64','p.stmt_depth>64','statements'),
+    ('stmt_depth','if p.stmt_depth>=64: return CsResult(status: CS_ST_DEPTH, value: p.pos)','if p.stmt_depth>64: return CsResult(status: CS_ST_DEPTH, value: p.pos)','statements'),
     ('stmt_depth_end','p.stmt_depth=p.stmt_depth-1','p.stmt_depth=p.stmt_depth+1','statements'),
     ('stmt_send','return CS_ST_SEND','return CS_ST_LET','statements'),
     ('stmt_more','return CS_ST_MORE','return CS_ST_REFRESH','statements'),
@@ -151,7 +151,22 @@ seeds=[
     ('window_closer','state[0]=p.pos-previous','state[0]=p.pos','statements'),
     ('window_depth','or depth==0 or depth>64','or depth==0 or depth>=64','cursor_stmt_window'),
     ('window_size','if count<limit and tokens','if count>limit and tokens','cursor_stmt_window'),
-    ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
+    ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),    ('branch_store', 'arms[i+2]=body', 'arms[i+2]=condition', 'branches'),
+    ('branch_condition', 'arms[i+1]=condition', 'arms[i+1]=head', 'branches'),
+    ('branch_short', 'count>=arms.len/3', 'count>arms.len/3', 'cursor_branch_frames'),
+    ('branch_cell', 'cells.len<4: return CsResult(status: CS_TOKEN_FULL, value: index)', 'cells.len<3: return CsResult(status: CS_TOKEN_FULL, value: index)', 'cursor_branch_frames'),
+    ('branch_guard', 'if first and cs_p_peek_past_newlines_slashdash_word', 'if cs_p_peek_past_newlines_slashdash_word', 'branches'),
+    ('branch_elif', 'status: CS_IF_ELIF, value: head', 'status: CS_IF_ELIF, value: head+1', 'branches'),
+    ('branch_depth', 'p.stmt_depth=p.stmt_depth+1\n    return CsResult(status: CS_IF_ELIF', 'p.stmt_depth=p.stmt_depth+0\n    return CsResult(status: CS_IF_ELIF', 'branches'),
+    ('branch_when', 'if first and cs_p_at_ident', 'if cs_p_at_ident', 'branches'),
+    ('branch_skip', 'mark: row.raw_idx, kind: 8', 'mark: row.raw_idx, kind: 3', 'branches'),
+    ('branch_brace', 'status: CS_IF_BRACE, value: p.pos', 'status: CS_IF_BRACE, value: at', 'branches'),
+    ('branch_empty', 'if disabled: return CsResult(status: CS_IF_EMPTY_SKIP', 'if false: return CsResult(status: CS_IF_EMPTY_SKIP', 'branches'),
+    ('branch_tail', 'cells[2]=as_u64(otherwise)', 'cells[2]=as_u64(span)', 'branches'),
+    ('branch_restore', 'p.stmt_depth=entered', 'p.stmt_depth=entered+1', 'branches'),
+    ('branch_abort', 'let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status!=0', 'let restored=true\n  if child.status!=0', 'cursor_branch_frames'),
+    ('branch_old', 'else if\\x60 was retired', 'else If\\x60 was retired', 'branches'),
+
 ]
 # Keep the intended test family and the transitive closure of its
 # declarations. The positive run exercises every test in the full join.
