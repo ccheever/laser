@@ -51,7 +51,7 @@ def replay(name, body, tests, vectors, faults):
     report['rungs']['2'][name]=dict(tests=a,wasm=a,vectors=vectors,refused=faults)
 
 def clamp():
-    body=Path('clock_arm.lsrk').read_text()
+    body=Path('clock_arm.lsrk').read_text().split('const CE_STATE_PLAIN')[0]
     build('clock',body)
     # Exercise the exact private function with the pin's cap, live clock and seek inputs.
     state=(rust/'engine/core-plan/src/state.rs').read_text()

@@ -75,3 +75,45 @@ def refusal(data):
     return tests,count
 
 faults['refusal']=[('core==0 or core==1','core==1'),('action.retry','action.again'),('if detailed:', 'if not detailed:'),('router=0','router=1')]
+
+def state(data):
+    tests=Path('oracle/state_tests.lsrk').read_text()
+    count=0
+    for line in data.splitlines():
+        tag,*args=line.split('\t')
+        if tag=='forget':
+            old,n,before,kept,nxt,result=map(int,args)
+            lines=[f'if ce_forget(forgotten: {old}, before: {before}, count: {n})!={result}: return false',
+                   f'if ce_next_index(forgotten: {old}, count: {n})!={nxt}: return false',
+                   f'if ce_since(forgotten: {old}, start: {before}, count: {n})!={n-kept}: return false']
+        elif tag=='env':
+            width,vp,area,font=args
+            lines=[f'if ce_state_points({width})!={vp} or ce_state_points({width})!={area}: return false',
+                'let w=ce_window_new(viewport: 1, body: 2, points: 0)',
+                'let e=CeBoxedEnv(announced_keyboard: 0, preferences: 42, env: 3, font: 4)',
+                f'if ce_font_points(w:, env: e, body: 0x41800000)!={font}: return false']
+        else: continue
+        tests+=test('state_'+str(count),lines)
+        count+=1
+    return tests,count
+faults['state']=[('count: count-1','count: count'),('64.0','63.0'),('and not recovering','and recovering'),('if indices[mid]<turn','if indices[mid]<=turn')]
+
+def clock_arm(data):
+    tests=Path('oracle/clock_arm_tests.lsrk').read_text()
+    count=0
+    lines=['var q: FixedArray[u64, 211]=fixed_new()','var arm=ce_clock_arm_new()',
+           'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
+    for line in data.splitlines():
+        tag,*args=line.split('\t')
+        if tag!='post': continue
+        i,n,bits,v,after=args
+        lines+=[f'if ce_posted_len(q.as_slice())!={n}: return false',
+                f'let f{i}=ce_clock_floor(now: 0.0, arm:, q: q.as_slice())',
+                f'if ce_post_at(mode: 0, at_ms: f64_from_bits({bits}), floor: f{i}, refused: 0, count: {n})!={v}: return false',
+                f'if ce_push_input(edit q: q.as_mut_slice(), item:, ingress: {int(bits)^0xffffffffffffffff}, observed: 0, owner: 0)!={v}: return false',
+                f'if ce_posted_len(q.as_slice())!={after}: return false']
+        count+=1
+    tests+=test('posts',lines)
+    return tests,count
+
+faults['clock_arm']=[('return serial+1','return serial+2'),('key=src[p]-%base','key=src[p]+%base'),('deadline<=f64_from_bits','deadline<f64_from_bits'),('if live or halted:','if live and halted:')]

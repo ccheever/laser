@@ -17,7 +17,7 @@ def deps(text):
             key=re.match(r'(?:pub )?\w+ (\w+)',block)[1]
             block=block.split('\n@export_abi')[0]
             assert key not in entries,key
-            entries[key]=block
+            entries[key]=re.sub(r"(?m)^(  )+",lambda m:"\t"*(len(m[0])//2),block)
     need=set()
     while True:
         names=set(re.findall(r'\b\w+\b',text)) & entries.keys() - need
