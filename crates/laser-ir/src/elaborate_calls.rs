@@ -721,11 +721,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 return PureExpr::FixedZero { elem, len, span };
             }
             if name == "arena_new" {
-                let budget = args
-                    .first()
-                    .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                    .unwrap_or(PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), span));
                 let rty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
+                let budget = self.storage_limit(args, rty, false, span, out);
                 let elem = match rty {
                     Ty::Arena(rid) => Ty::Record(rid),
                     Ty::ArenaScalar(sc) => Ty::Scalar(sc),
@@ -742,11 +739,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 return PureExpr::Local(dst, rty, span);
             }
             if name == "pool_new" {
-                let cap = args
-                    .first()
-                    .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                    .unwrap_or(PureExpr::Int(64, Ty::Scalar(ScalarTy::U32), span));
                 let rty = expected.unwrap_or(Ty::Hole);
+                let cap = self.storage_limit(args, rty, true, span, out);
                 let rid = match rty {
                     Ty::Pool(r) => r,
                     _ => RecordId(0),

@@ -149,11 +149,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             self.elab.err("LSR0106", *span, format!("too many arguments to {cname}"), None);
                         }
                         if cname == "arena_new" {
-                            let budget = args
-                                .first()
-                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                                .unwrap_or(PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), *cspan));
                             let final_ty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
+                            let budget = self.storage_limit(args, final_ty, false, *cspan, out);
                             let elem = match final_ty {
                                 Ty::Arena(rid) => Ty::Record(rid),
                                 Ty::ArenaScalar(sc) => Ty::Scalar(sc),
@@ -178,11 +175,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             return;
                         }
                         if cname == "pool_new" {
-                            let cap = args
-                                .first()
-                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                                .unwrap_or(PureExpr::Int(64, Ty::Scalar(ScalarTy::U32), *cspan));
                             let final_ty = expected.unwrap_or(Ty::Hole);
+                            let cap = self.storage_limit(args, final_ty, true, *cspan, out);
                             let rid = match final_ty {
                                 Ty::Pool(r) => r,
                                 _ => RecordId(0),
@@ -878,6 +872,63 @@ impl<'a, 'b> FnElab<'a, 'b> {
 
     pub(crate) fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
         self.check_type_at(expr, expected, || "type mismatch".into())
+    }
+
+    // @ref LLP 0041.006#rules-for-the-storage-trial — never silently narrow
+    // a byte budget to zero (unlimited) or a slot count to a smaller pool.
+    pub(crate) fn storage_limit(
+        &mut self,
+        args: &[CallArg],
+        owner: Ty,
+        pool: bool,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let u32_ty = Ty::Scalar(ScalarTy::U32);
+        if self.elab.k_imports {
+            if pool && !matches!(owner, Ty::Pool(_)) {
+                self.elab.err(
+                    "LSR0105",
+                    span,
+                    "pool_new needs a Pool[T] destination",
+                    None,
+                );
+            } else if !pool
+                && !matches!(
+                    owner,
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_)
+                )
+            {
+                self.elab.err(
+                    "LSR0105",
+                    span,
+                    "arena_new needs an Arena[T] destination",
+                    None,
+                );
+            }
+        }
+        let Some(arg) = args.first() else {
+            return PureExpr::Int(if pool { 64 } else { 0 }, u32_ty, span);
+        };
+        let value = self.lower_expr_to_pure(&arg.value, Some(u32_ty), out);
+        if !self.elab.k_imports {
+            return value;
+        }
+        if !matches!(arg.mode, None | Some(ParamMode::In)) {
+            self.elab.err(
+                "LSR0106",
+                arg.span,
+                "container size is an input",
+                None,
+            );
+        }
+        self.check_type_at(value, u32_ty, || {
+            if pool {
+                "pool capacity".into()
+            } else {
+                "arena byte budget".into()
+            }
+        })
     }
 
     pub(crate) fn check_type_at(

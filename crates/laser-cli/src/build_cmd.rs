@@ -397,6 +397,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
             None
         };
+        let storage = match wasm_graph::storage(&m, providers.as_ref()) {
+            Ok(needed) => needed,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         let has_explicit_exports = !wasm_exports.is_empty();
         if explicit_prefix && has_explicit_exports {
             eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
@@ -404,7 +411,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         }
         let opts = EmitOptions {
             force_all_checks,
-            static_internal: is_multi || has_explicit_exports,
+            static_internal: storage || is_multi || has_explicit_exports,
             symbol_prefix: symbol_prefix.clone(),
             ..EmitOptions::default()
         };
@@ -452,7 +459,12 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             strip: release || wasm_opt_size,
             custom_sections: wasm_custom_sections,
         };
-        match laser_emit_c::wasm::compile_graph_to_wasm32(
+        let compile = if storage {
+            laser_emit_c::wasm::compile_storage_graph_to_wasm32
+        } else {
+            laser_emit_c::wasm::compile_graph_to_wasm32
+        };
+        match compile(
             &combined_c,
             &dependencies,
             &wasm_out,

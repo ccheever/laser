@@ -550,3 +550,12 @@ forwarding, explicit writeback and borrowed slice updates. The same
 21 assembled Exact3 inputs used for loop comparisons plus route and
 device passed check with no diagnostics. No field projection syntax
 or writeback ordering has been added.
+
+## Wasm storage
+
+[observed] [Request 09](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+blocks 17 lanes. The [storage trial](0041.006-wasm-container-storage.rfc.md)
+keeps the K owners inside the instance and lets hosts reserve their
+own pages. The two reported programs now run without imports. All six
+plan/table checks including the original 32-byte rollback pass in Node.
+The trial retains Rust for production.

@@ -11,6 +11,8 @@ mod native;
 mod reports;
 #[path = "outcomes/targets.rs"]
 mod targets;
+#[path = "outcomes/wasm_storage.rs"]
+mod wasm_storage;
 #[path = "outcomes/windows.rs"]
 mod windows;
 
