@@ -110,3 +110,32 @@ the original expression, 1 carries a length-prefixed string, 2 carries
 a little-endian f64 and 3 carries a terminated sequence of template
 chunks. The overlay reconstructs only those nodes and preserves the
 Rust span, condition, subject, binder and interpolated expressions.
+
+## Computed lists
+
+Use cl_styles_computed_list before distributing a box shorthand. The input
+is a little-endian u32 count, that many 17-byte nodes and a byte pool.
+Each node contains a kind byte followed by u32 A, B, offset and size.
+Node 0 is the root. Offsets are relative to the pool. Omitted payloads
+have size zero. Children follow the parent except for function calls.
+
+| Kind | Fields |
+|---|---|
+| 0 | Other computed expression |
+| 1 | UTF-8 literal |
+| 2 | B parts. The payload holds B u32 child indices, followed by the template encoding above. Text parts have literal children. |
+| 3 | Concatenate A and B |
+| 4 | Choose A or B in a ternary or match |
+| 5 | Bind the UTF-8 name to A in body B |
+| 6 | Reference the UTF-8 name |
+| 7 | Call function with body A or CL_NONE for an unresolved function |
+
+The caller keeps spans by node index and lends disjoint stack, flat,
+word and diagnostic buffers. The adapter reserves 18 u64 stack words
+per node plus one, at least the input byte length or 128 + 4 times
+the name length for flat storage, eight times the input length for
+words and 384 + 6 times the name length for diagnostics. Zero accepts.
+On refusal the high word is the offending index plus one and the low
+word counts the ID, NUL and message bytes. Discard all scratch on
+CL_TAGS_BAD for invalid references, a cyclic binding or short storage.
+No reference survives a call.

@@ -1,21 +1,25 @@
-source /Users/ccheever/k-port/lanes/crypto/lane-env.sh
-source "$LANE_ROOT/laser/examples/exact3/data/crypto/oracle/env.sh"
-mkdir -p "$s/ref/data"
+#!/bin/sh
+# Builds the unmodified crates from RUST_TREE in a small workspace beside the
+# harness packages and runs the crates' own tests.
+shared=$(dirname "$0")
+. "$shared/env.sh"
+rm -rf "$s/ref"
+mkdir -p "$s/ref/trust" "$s/ref/data/crypto"
 cd "$s/ref"
-for path in trust data/crypto; do
-  mkdir -p "$path"
-  cp -R "$LANE_ROOT/rust/$path/" "$path/"
-done
-printf '[workspace]\nmembers = ["trust","data/crypto"]\nresolver = "2"\n' >Cargo.toml
-sed -n '/^\[workspace.package\]/,+3p; /^\[profile.release\]/,+5p' "$LANE_ROOT/rust/Cargo.toml" >>Cargo.toml
-cp "$LANE_ROOT/rust/Cargo.lock" .
-# Drop unrelated workspace packages without building anything.
-cargo tree --offline >"$s/tree.log"
-python3 - "$LANE_ROOT/rust/Cargo.lock" <<'PY'
+cp -R "$RUST_TREE/trust/." trust/
+cp -R "$RUST_TREE/data/crypto/." data/crypto/
+python3 "$shared/workspace.py" "$RUST_TREE"
+# Drops the workspace packages this check does not build. Nothing may enter
+# the lock that the reference does not pin.
+if ! cargo tree --offline >"$s/tree.log" 2>&1; then
+  cargo fetch --manifest-path "$RUST_TREE/Cargo.toml" --locked
+  cargo tree --offline >"$s/tree.log"
+fi
+python3 - "$RUST_TREE/Cargo.lock" <<'PY'
 import re, sys
 def pins(f):
-    return set(re.findall(r'name = "([^"]+)"\nversion = "(.*?)"(?:\nsource = "(.*?)"\nchecksum = "(.*?)")?',open(f).read()))
+    return {p for p in re.findall(r'name = "([^"]+)"\nversion = "(.*?)"(?:\nsource = "(.*?)"\nchecksum = "(.*?)")?', open(f).read()) if p[2]}
 assert pins('Cargo.lock') <= pins(sys.argv[1])
 PY
-cargo test --release --offline --locked
-cargo build --release --offline --locked
+rustc --version
+cargo test --release --offline --locked -p exact-trust -p exact-data-crypto

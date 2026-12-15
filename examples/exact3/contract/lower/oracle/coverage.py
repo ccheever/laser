@@ -37,7 +37,7 @@ def project():
             dest = current[path]
             if int(row['rust_lines']) not in (int(dest['rust_lines']),int(dest['rust_lines'])-1):
                 raise ValueError(f'{ledger}: unexpected line count for {path}')
-            if int(row['rung']) <= int(dest['rung']):
+            if not int(row['rung']) or int(row['rung']) < int(dest['rung']):
                 continue
             evidence = folder/'evidence.json'
             if not evidence.exists() or not json.loads(evidence.read_text()):
@@ -47,12 +47,23 @@ def project():
                 if not part:
                     continue
                 f = folder/part
+                if f.is_dir() and f.is_relative_to(folder/'vendor'):
+                    # Resolve a dependency directory only through the group's
+                    # production manifest. Never include unjoined test files.
+                    members=[folder/name for name in (folder/'sources.txt').read_text().splitlines()
+                             if name.startswith(part+'/') and name.endswith('.lsrk')]
+                    if not members or not all(p.is_file() and p.resolve().is_relative_to(f.resolve()) for p in members):
+                        raise ValueError(f'{ledger}: missing production files for {part}')
+                    files.extend(str(p.relative_to(ROOT)) for p in members)
+                    continue
                 if not f.is_file():
                     f = ROOT/part
                 resolved = f.resolve()
                 if not resolved.is_relative_to(ROOT) or not resolved.is_file():
                     raise ValueError(f'{ledger}: unknown K path {part}')
                 files.append(str(resolved.relative_to(ROOT)))
+            if all(dest[k]==row[k] for k in ('rung','status','notes')) and dest['k_paths']==' '.join(files):
+                continue
             print(path, dest['rung'], '->', row['rung'], row['status'])
             dest.update(status=row['status'], rung=row['rung'], k_paths=' '.join(files),
                         notes=row['notes'])

@@ -1,0 +1,98 @@
+// libm 0.2.16, exp.rs, expm1.rs and log.rs. See vendor/color/LIBM-LICENSE.txt.
+// The split constants and order of operations determine cross-platform answers.
+const MOTION_MATH_LIBM_PINNED_VERSION: Slice[u8]=b"0.2.16"
+const MOTION_LN2_HIGH: f64=0.6931471803691238
+const MOTION_LN2_LOW: f64=1.9082149292705877e-10
+
+fn motion_log_scale(x: f64, hi: u32) -> i32:
+	if hi<=0x3fd62e42: return 0
+	if hi<0x3ff0a2b2:
+		if x<0.0: return -1
+		return 1
+	var half=0.5
+	if x<0.0: half= -0.5
+	return f64_to_i32_sat(1.4426950408889634*x+half)
+
+@export_abi
+fn motion_math_exp(x: f64) -> f64:
+	if x!=x: return x
+	if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if x< -745.1332191019411: return 0.0
+	let bits=as_u32(f64_to_bits(color_magnitude(x))>>32)
+	if bits<=0x3e300000: return 1.0+x
+	let k=motion_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*MOTION_LN2_HIGH
+	let lo=f*MOTION_LN2_LOW
+	let r=hi-lo
+	let c=color_exp_polynomial(r)
+	return color_scale(v: 1.0+(r*c/(2.0-c)-lo+hi), n: k)
+
+@export_abi
+fn motion_math_expm1(x: f64) -> f64:
+	let bits=as_u32(f64_to_bits(color_magnitude(x))>>32)
+	if bits>=0x4043687a:
+		if x!=x: return x
+		if x<0.0: return -1.0
+		if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if bits<0x3c900000: return x
+	let k=motion_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*MOTION_LN2_HIGH
+	let lo=f*MOTION_LN2_LOW
+	let r=hi-lo
+	let c=(hi-r)-lo
+	let half=0.5*r
+	let h=r*half
+	let q4=4.008217827329362e-6+h*( -2.0109921818362437e-7)
+	let q2=0.0015873015872548146+h*( -0.0000793650757867488+h*q4)
+	let q=1.0+h*( -0.03333333333333313+h*q2)
+	let t=3.0-q*half
+	let e=h*((q-t)/(6.0-r*t))
+	if k==0: return r-(r*e-h)
+	let delta=r*(e-c)-c-h
+	if k== -1: return 0.5*(r-delta)-0.5
+	if k==1:
+		if r< -0.25: return -2.0*(delta-(r+0.5))
+		return 1.0+2.0*(r-delta)
+	let scale=f64_from_bits(as_u64(1023+k)<<52)
+	if k<0 or k>56:
+		let y=r-delta+1.0
+		if k==1024: return y*2.0*f64_from_bits(0x7fe0000000000000)-1.0
+		return y*scale-1.0
+	let inverse=f64_from_bits(as_u64(1023-k)<<52)
+	if k<20: return (r-delta+(1.0-inverse))*scale
+	return (r-(delta+inverse)+1.0)*scale
+
+@export_abi
+fn motion_math_sin(x: f64) -> f64:
+	let pair=color_sincos(x)
+	return pair.y
+
+@export_abi
+fn motion_math_cos(x: f64) -> f64:
+	let pair=color_sincos(x)
+	return pair.x
+
+@export_abi
+fn motion_math_ln(x: f64) -> f64:
+	if x==0.0: return f64_from_bits(0xfff0000000000000)
+	if x<0.0: return f64_from_bits(0x7ff8000000000000)
+	if x!=x or x>=f64_from_bits(0x0010000000000000): return color_log(x)
+	// Subnormals need the exponent correction inside the polynomial sum.
+	let raw=f64_to_bits(x*18014398509481984.0)
+	let hx=as_u32(raw>>32)+(0x3ff00000-0x3fe6a09e)
+	let k=i64_to_f64(as_i64(hx>>20)-1077)
+	let y=f64_from_bits((as_u64((hx&0xfffff)+0x3fe6a09e)<<32)|(raw&0xffffffff))
+	let f=y-1.0
+	let half=0.5*f*f
+	let s=f/(2.0+f)
+	let z=s*s
+	let w=z*z
+	let a=w*(0.3999999999940942+w*(0.22222198432149784+w*0.15313837699209373))
+	let b=z*(0.6666666666666735+w*(0.2857142874366239+w*(0.1818357216161805+w*0.14798198605116586)))
+	return s*(half+(b+a))+k*MOTION_LN2_LOW-half+f+k*MOTION_LN2_HIGH
+
+@export_abi
+fn motion_math_sqrt(x: f64) -> f64:
+	return f64_sqrt(x)

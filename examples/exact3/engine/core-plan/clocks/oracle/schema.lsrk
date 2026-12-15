@@ -1,0 +1,12 @@
+from "types.lsrk" import CpTimeContext
+from "types.lsrk" import CpTimerSlot
+from "types.lsrk" import CpTimerUpdate
+from "types.lsrk" import CpLiveNode
+
+pub fn test_cp_clocks_records() -> bool:
+	let key: u32=0xffffffff
+	let ctx=CpTimeContext(epoch_bits: 1, offset_bits: 2, locale: 10, time_zone: 11)
+	let update=CpTimerUpdate(index: 2, armed: 1, key:, next_bits: 4, frame_base_bits: 1, frame_k: 3)
+	let slot=CpTimerSlot(gate: 6, key: 8, armed: update.armed, current_key: update.key, next_bits: update.next_bits, frame_base_bits: update.frame_base_bits, frame_k: update.frame_k, rearmed_live: 0)
+	let node=CpLiveNode(is_time: 1, datetime: 5, format: key, due: key, text: key, reserve: key, reservation_key: 6, context: 0, duration_shape: 0)
+	return slot.frame_base_bits==ctx.epoch_bits and slot.current_key==node.due and slot.frame_k==3 and node.text==key and ctx.time_zone==11

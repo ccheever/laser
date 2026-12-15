@@ -29,3 +29,7 @@ owner GsSlab:
 	fn gs_drain() -> u32:
 		facets no_gc
 		return gs_page_drain(edit slots:, edit pool:, edit spare:, edit pooled:)
+
+	fn gs_retain_table(ids: Slice[u32]) -> bool:
+		facets no_gc
+		return gs_page_retain_table(edit slots:, ids:)

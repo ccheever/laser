@@ -126,3 +126,41 @@ pub fn g2_hud_layout(text: Slice[u8], x, y, size, align: u32, edit dst: Slice[u8
 			if count==256: return count
 		line=line+1
 	return count
+
+// HeldSlot actions. A clip can outlive the last glyph in the row.
+@export_abi
+pub fn g2_hold(present: bool, parts: u32, clip: bool) -> u32:
+	if parts==0 and not clip:
+		if present: return 1
+		return 0
+	if present: return 2
+	return 3
+
+@export_abi
+pub fn g2_hud_base(slot: u32) -> u32:
+	if slot==1: return 1
+	if slot==2: return 16
+	if slot==3: return 300
+	return 0
+
+// The discarded slot is replaced by the last entry. Examine the
+// replacement at this same index before advancing.
+@export_abi
+pub fn g2_forget_step(at, count: u32, same: bool) -> u64:
+	if at>=count: return 0
+	if same: return 0x100000000|as_u64(at)
+	return as_u64(at+1)
+
+@export_abi
+pub fn g2_hud_number(glyphs: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if glyphs.len!=dst.len: return false
+	for i in 0..<glyphs.len:
+		let ch=g2_char(index: glyphs[glyphs.len-1-i])
+		if ch==0: dst[i]=63
+		else: dst[i]=as_u8(ch)
+	return true
+
+@export_abi
+pub fn g2_hud_words(kind, colour, layer: u32) -> u64:
+	return as_u64(colour)|(as_u64(g2_word(kind:, blend: 0, by_y: 0, glyph: 0, layer:))<<32)

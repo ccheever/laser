@@ -92,3 +92,45 @@ Run `./check.sh` with RUST_TREE pointing at Exact3, the two Laser tools
 and both cache directories set as in PORTING.md. Use `./check.sh build`
 for just the two production targets without Rust. The Rust harness is
 scaffolding and is excluded from coverage.
+
+## Current implementation
+
+K owns the three-slot restart summary, the packed name directory with
+its comparison and shift counts, the preorder declaration walk and
+its refusal location, and the scalar track specialization. It owns
+the session loan layouts and transfer rules in [NOTES](NOTES.md).
+The private projection stores shape IDs and byte spans. A returned
+read is a validated span for a caller with a matching shape. Debug
+formatting covers accepted records with unescaped printable names.
+
+The adapter uses the generated native ABI at runtime for restart and
+name operations, limits, and selected track, hint and log decisions.
+Rust still owns the integrated frame, arbitrary game type dispatch,
+generic interpolation and codecs, allocation of the backing vectors,
+unwinding destructors and projection callbacks. The K session and
+projection replay independently of the Rust frame. Frames must retain
+and release interned claims. The current row directory lacks the
+partitioned spare map. See [research](research.md) for costs and gaps.
+
+## Reproducing the checks
+
+Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR.
+For runs using the pinned Exact3 tree set RUST_TREE to its root and
+select the pinned Rust toolchain. Supply KPORT or the two pin variables
+COMPILER_PIN and EXACT3_PIN for a checkout without Git metadata.
+The Rust tests require the game's pinned Bun. The check prefers the
+installed version in the user's .bun-1.4.5 directory when available.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Production library and Lean results on native64 and wasm32 without Rust |
+| `./check.sh test` | Harvest the Rust vectors, run three-arm differential checks and execute Wasm |
+| `./check.sh` | Also exercise seeded mutations, run the core and session suites through the adapter and write evidence.json |
+| `./check.sh scan` | Run the replay and the separate kmutate audit with 40 seeds per production source |
+| `./check.sh bench` | Eight pairs of optimized observer traces with 50,000 restores per sample |
+
+Each invocation prints a fresh output directory under CARGO_TARGET_DIR.
+For a focused audit after a test run, use
+`python3 -B oracle/scan.py "$output" restarts name_work`, substituting
+the directory printed by the run. The audit requires kmutate on PATH.
+Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivors.tsv).

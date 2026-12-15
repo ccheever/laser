@@ -10,6 +10,7 @@ for (const [file, module, method] of [
   ['columns.bin', 'columns.wasm', 'laser_gc_columns_replay'],
   ['directory.bin', 'directory.wasm', 'laser_gc_resource_directory_replay'],
   ['writes.bin', 'writes.wasm', 'laser_gc_resource_write_replay'],
+  ['proof.bin', 'proof.wasm', 'laser_gc_proof_replay'],
   ['loans.bin', 'driver.wasm', 'laser_gc_scratch_replay'],
   ['resources.bin', 'res_driver.wasm', 'laser_gc_resources_replay'],
 ]) {

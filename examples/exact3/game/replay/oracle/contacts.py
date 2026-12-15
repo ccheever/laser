@@ -29,7 +29,7 @@ if '--merge' not in sys.argv:
     seen = {test: set() for test in tests}
     for line in trace.read_text().splitlines():
         test, name = line.split('\t')
-        if test in seen and name != 'gr_fault':
+        if test in seen and name not in ('gr_fault','gr_length'):
             seen[test].add(name)
     assert {'gr_walk_begin', 'gr_enum_next', 'gr_run'} <= seen[extra], seen[extra]
     result.write_text(json.dumps(dict(cmd=' '.join(cmd), status=proc.returncode,
@@ -39,7 +39,7 @@ if '--merge' not in sys.argv:
     print(profile, len(tests), 'passed', flush=True)
 
 if '--run' not in sys.argv:
-    path = Path('evidence.json')
+    path = (s/'evidence.json')
     data = json.loads(path.read_text())
     answer = json.loads(result.read_text())
     assert data['passed'] and answer.pop('source_sha256') == data['source_sha256']
@@ -55,11 +55,13 @@ if '--run' not in sys.argv:
         for line in (s / (name + '.tsv')).read_text().splitlines():
             thread, export = line.split('\t')
             seen.setdefault(thread, set()).add(export)
-        observed = {t: sorted(seen.get(t.removesuffix(' - should panic'), set()) - {'gr_fault'})
+        observed = {t: sorted(seen.get(t.removesuffix(' - should panic'), set()) - {'gr_fault','gr_length'})
                     for t in tests}
         data['runtime'][name] = dict(exports=sorted(set.union(*seen.values())),
             replay_tests=observed, without_observed_export=[t for t,v in observed.items() if not v])
     data['runtime'][profile] = calls
     profiles[profile] = {'replay_lib': len(calls['replay_tests'])}
     data['commands'].append(answer)
+    from inventory import inventory
+    data['inventory'] = inventory(data, Path(os.environ['RUST_TREE']))
     path.write_text(json.dumps(data, indent=2)+'\n')

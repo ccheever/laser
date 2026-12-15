@@ -89,6 +89,13 @@ def test():
     assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
+    differential=section
+    integrate()
+    integrated_vectors()
+    section=differential
+    # Mutants and wasm use only package-local outputs. Release the Rust workspace.
+    clean()
+    fcntl.flock(lock, fcntl.LOCK_UN)
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         old,new=line.split("\t")
         assert old in raw,old
@@ -155,8 +162,7 @@ try:
         bench()
     else:
         test()
-        integrate()
-        integrated_vectors()
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 finally:
+    fcntl.flock(lock, fcntl.LOCK_EX)
     clean()

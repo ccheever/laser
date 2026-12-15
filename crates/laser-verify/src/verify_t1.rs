@@ -1048,6 +1048,7 @@ impl<'a> FnVerifier<'a> {
                     decreases,
                     body,
                     span,
+                    ..
                 } => {
                     self.record_line(*span, oct);
                     let modified_vars = collect_modified_vars(body, &self.vmap);

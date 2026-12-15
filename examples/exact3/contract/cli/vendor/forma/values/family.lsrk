@@ -1,0 +1,79 @@
+// Keep quote state across commas. Validate the complete member count and
+// balancing before examining the first name, as the public API does.
+fn forma_family_end(s: Slice[u8], start: u32) -> u32:
+	var quote: u8=0
+	for i in start..<s.len:
+		let c=s[i]
+		if quote!=0:
+			if quote==c: quote=0
+		else if c==34 or c==39: quote=c
+		else if c==44: return i
+	if quote!=0: return FORMA_SHORT
+	return s.len
+
+fn forma_generic(s: Slice[u8]) -> bool:
+	return plan_semantics_words(s:, words: b"system-ui ui-sans-serif sans-serif ui-serif serif ui-monospace monospace ui-rounded", fold: true)!=PLAN_NONE
+
+fn forma_family_member(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u64:
+	let quoted=s.len>0 and (s[0]==34 or s[0]==39)
+	var lo: u32=0
+	var hi=s.len
+	if quoted and s.len>=2 and s[0]==s[s.len-1] and forma_find(s:, start: 1, byte: s[0])==s.len-1:
+		lo=1
+		hi-=1
+	else:
+		for i in 0..<s.len:
+			if s[i]==34 or s[i]==39:
+				return 0x100000000|as_u64(forma_vfail(edit dst:, id: 1, a: b"a quoted CSS family name must occupy one whole list member", b: b"", c: b""))
+	let name=s.tail(lo).take(hi-lo)
+	if name.len!=0 and (name[0]==34 or name[name.len-1]==34):
+		return 0x100000000|as_u64(forma_vfail(edit dst:, id: 1, a: b"double quote characters at the start or end of a font-family name are not implemented", b: b"", c: b""))
+	var invalid=name.len==0
+	for i in 0..<name.len:
+		if name[i]==59 or name[i]==123 or name[i]==125: invalid=true
+	if invalid:
+		return 0x100000000|as_u64(forma_vfail(edit dst:, id: 1, a: b"font-family expects nonempty CSS family names separated by commas", b: b"", c: b""))
+	if not quoted:
+		if plan_semantics_words(s: name, words: b"cursive fantasy math emoji fangsong", fold: true)!=PLAN_NONE:
+			return 0x100000000|as_u64(forma_vfail(edit dst:, id: 2, a: b"CSS generic family `", b: name, c: b"` has no native mapping in exact3; supported generics are system-ui, ui-sans-serif, sans-serif, ui-serif, serif, ui-monospace, monospace and ui-rounded"))
+		if plan_semantics_words(s: name, words: b"inherit initial unset revert revert-layer", fold: true)!=PLAN_NONE:
+			return 0x100000000|as_u64(forma_vfail(edit dst:, id: 3, a: b"CSS-wide font-family value `", b: name, c: b"` is not represented by plan stack ids; `inherit` alone takes the surrounding text's family, or name an explicit family list"))
+		if not plan_is_css_family_name(name):
+			return 0x100000000|as_u64(forma_vfail(edit dst:, id: 1, a: b"unquoted font-family name `", b: name, c: b"` is not a sequence of CSS identifiers; quote it"))
+		if forma_vword(s: name, word: b"-apple-system"): return as_u64(forma_string(edit dst:, pos:, s: b"system-ui"))
+	let generic=forma_generic(name)
+	if generic and quoted:
+		var p=forma_write(edit dst:, pos:, v: name.len+2)
+		p=forma_add(edit dst:, pos: p, s: b"\"")
+		p=forma_add(edit dst:, pos: p, s: name)
+		return as_u64(forma_add(edit dst:, pos: p, s: b"\""))
+	return as_u64(forma_vtext(edit dst:, pos:, s: name, lower: generic))
+
+@export_abi
+pub fn forma_family_names(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT
+	if forma_find(s:, start: 0, byte: 92)!=s.len:
+		return forma_vfail(edit dst:, id: 1, a: b"CSS escapes in font-family are not implemented; use the actual family characters", b: b"", c: b"")
+	var ends: FixedArray[u32,64]=fixed_new()
+	var i: u32=0
+	var count: u32=0
+	while true:
+		let end=forma_family_end(s:, start: i)
+		if end==FORMA_SHORT or count==64:
+			return forma_vfail(edit dst:, id: 1, a: b"font-family expects at most 64 comma-separated CSS family names with balanced quotes", b: b"", c: b"")
+		ends[count]=end
+		count+=1
+		if end==s.len: break
+		i=end+1
+	i=0
+	var p=forma_write(edit dst:, pos: 0, v: 0)
+	for j in 0..<count:
+		let end=ends[j]
+		let first=forma_skip(s:, start: i, stop: end)
+		let last=forma_trim(s:, start: first, end:)
+		let result=forma_family_member(s: s.tail(first).take(last-first), edit dst:, pos: p)
+		p=as_u32(result)
+		if result>0xffffffff or p==FORMA_SHORT: return p
+		i=end+1
+	return p

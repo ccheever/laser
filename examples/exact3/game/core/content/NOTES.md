@@ -33,3 +33,17 @@ providers own the byte store and retain the root through a read.
 
 Typed registration and resource storage remain open. See BLOCKERS.md and
 README.md. An id, digest or offset is never a host pointer.
+
+## Integration at 57ddbe47c
+
+The standalone join includes the shared reader, codec and shape paths from
+base/data.join once, skipping those entries in Delivery. The computed and
+supplied entry points fill a six-word registration descriptor. The dynamic
+adapter supplies a checked closure-table index and uses the all-ones u32
+marker for a slot and codec that the game has yet to assign. The registered
+game owns the dispatch. A closed plan must resolve these markers before
+calling the specialized K initializer.
+
+The aggregate verification at this merge stops at tree/batch.lsrk:114
+with LSR0105. The call site expects u64 and now receives GcPoseCount,
+as already described in LEAD-NOTES.md. No changes were made to Tree.
