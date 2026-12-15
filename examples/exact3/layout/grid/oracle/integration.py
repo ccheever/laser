@@ -89,7 +89,7 @@ def overlay(rust, abi, work):
         run_path('frame/oracle/install.py')['install'](grid)
         import seams
         seams.install(grid/'src')
-    for module in ('frame','simple','position','patch','updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
+    for module in ('walk','frame','simple','position','patch','updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
         if not (abi/(module+'.rs')).exists():
             continue
         for name in (module+'.rs','lib'+module+'.a'):

@@ -26,8 +26,19 @@ def placement_core():
     files=[Path('shared.lsrk'), *sources([Path('place')])]
     return local_helpers('\n'.join(p.read_text() for p in files))
 
-def shared_source(folder=Path('shared')):
+def coverage_source(folder=Path('shared')):
     return '\n'.join(body(folder/f) for f in ('coverage.lsrk','lookup.lsrk'))
+
+api=Path('vendor/layout/api')
+
+def walk_parts(folder=Path('shared')):
+    return '\n'.join(body(f) for f in (api/'tree/children.lsrk',api/'tree/scan.lsrk',folder/'walk.lsrk'))
+
+def walk_source(folder=Path('shared')):
+    return body(api/'shared.lsrk')+'\n'+walk_parts(folder)
+
+def shared_source():
+    return coverage_source()+'\n'+walk_parts()
 
 def covered_cells():
     # In this assembly the sizing borrower never takes the key lists.
@@ -42,7 +53,7 @@ def covered_cells():
 \t\treturn gd_coverage_find(table:,values:,key:,edit dst:)
 
 ''')
-    return placement_core()+'\n'+local_helpers(shared_source())+'\n'+owner
+    return placement_core()+'\n'+local_helpers(coverage_source())+'\n'+owner
 
 def libraries(run,laser,work,abi):
     code=covered_cells()
@@ -51,37 +62,52 @@ def libraries(run,laser,work,abi):
     data=json.loads(run(laser,'build',src,'--owner','GdPlacementCells','--release','--lean',
                         '--emit-abi',abi,'--static-lib',abi/'libcells.a','--json'))
     assert data['owner']=='GdPlacementCells' and data['verification_mode']=='lean4'
-    return dict(sha256=digest(code),sites=data['lean_ir'])
+    src=work/'walk.lsrk'
+    src.write_text(walk_source())
+    walk=json.loads(run(laser,'build',src,'--release','--lean','--emit-abi',abi,
+                        '--static-lib',abi/'libwalk.a','--json'))
+    assert walk['ok'] and walk['verification_mode']=='lean4'
+    return dict(sha256=digest(code),sites=data['lean_ir'],
+                walk=dict(sha256=digest(src.read_text()),approved=walk['lean_approved'],total=walk['lean_total']))
 
 def probe(run,laser,work,folder=Path('shared'),wasm=True):
     # Keep the public import graph in the tests. Only the cursor bridge
     # needs the private placement types.
-    src=work/'coverage_test.lsrk'
     shutil.copyfile(folder/'coverage.lsrk',work/'coverage.lsrk')
     text=(folder/'coverage_test.lsrk').read_text()+'\n'+placement_core()+'\n'
     text+=(folder/'lookup.lsrk').read_text()+'\n'+(folder/'lookup_test.lsrk').read_text()
+    expected=dict(test_gd_bad_axis='gd_coverage_line',test_gd_empty_reply='gd_coverage_reply')
+    return test_module(run,laser,work,'coverage',text,(folder/'refusals.lsrk').read_text(),expected,wasm)
+
+def walk_tests(run,laser,work,folder=Path('shared'),wasm=True):
+    prefix=walk_source(folder).replace('@export_abi\n','')+'\n'
+    text=prefix+(folder/'walk_test.lsrk').read_text()
+    negative=prefix+(folder/'walk_refusal.lsrk').read_text()
+    return test_module(run,laser,work,'walk',text,negative,dict(test_gd_bad_walk='gd_child_walk'),wasm)
+
+def test_module(run,laser,work,name,text,negative,expected,wasm):
+    src=work/(name+'_test.lsrk')
     src.write_text(text)
     tests=text.count('pub fn test_gd_')
     data=json.loads(run(laser,'test',src,'--json'))
     assert data['ok'] and data['passed']==tests and tests>0
     assert set(data['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    negative=work/'refusals.lsrk'
-    shutil.copyfile(folder/negative.name,negative)
-    bad=json.loads(run(laser,'test',negative,'--json',reject=True))
-    expected=dict(test_gd_bad_axis='gd_coverage_line',test_gd_empty_reply='gd_coverage_reply')
+    refusal=work/(name+'_refusals.lsrk')
+    refusal.write_text(negative)
+    bad=json.loads(run(laser,'test',refusal,'--json',reject=True))
     assert bad['failed']==len(expected) and bad['passed']==0
     for failure in bad['failures']:
-        name=failure['test']
-        assert 'precondition failed on `'+expected.pop(name)+'`' in failure['pilot']
-        assert all(failure[arm]==name+' 4 0' for arm in ('native-o3','native-asan-ubsan'))
+        test=failure['test']
+        assert 'precondition failed on `'+expected.pop(test)+'`' in failure['pilot']
+        assert all(failure[arm]==test+' 4 0' for arm in ('native-o3','native-asan-ubsan'))
     assert not expected
     if not wasm: return
-    module=work/'coverage.wasm'
+    module=work/(name+'.wasm')
     src.write_text(text.replace('pub fn test_gd_', '@export_abi\npub fn test_gd_'))
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',module)
     assert int(run('node','oracle/table.js',module))==tests
     return dict(tests=tests,wasm=tests,arms=data['arms'],sha256=digest(text),
-                refusals=bad['failed'],refusal_sha256=digest(negative.read_text()))
+                refusals=bad['failed'],refusal_sha256=digest(negative))
 
 def placement(text):
     text=once(text, 'use alloc::collections::BTreeMap;\n', '')
@@ -106,12 +132,29 @@ def driver(text):
     text=once(text, 'use alloc::collections::BTreeMap;\n', '')
     text=once(text,'p.coverage = [0, 1].map(|a| (flags & (4 << a) != 0).then(BTreeMap::new));',
               'p.repeat_flags = flags;')
+    text=once(text,'mod geometry;', 'mod geometry;\nmod walk;')
+    text=between(text,'            children_of: match init[9] {','            kind: kind.clone(),',
+                 '            children_of: gd_native::walk::ffi::gd_child_walk(init[9]).unwrap(),\n')
+    text=selector(text,1)
     return once(text, 'p.coverage[a].as_ref(),', 'p,')
 
+def selector(text,n):
+    fn='children_of: fn(NodeKey) -> BoxChildren'
+    assert text.count(fn)==n
+    text=text.replace(fn, 'children_of: gd_native::walk::ffi::GdChildWalk')
+    return once(text, '(self.children_of)(ctx.node)', 'crate::walk::Walk::start(self.children_of, ctx.node)')
+
+def lanes(text):
+    return once(selector(text,2),'walk: Option<BoxChildren>','walk: Option<crate::walk::Walk>')
+
 def install(src):
-    for name,change in [('lib',driver),('placement',placement),('sizing',sizing)]:
+    for name,change in [('lib',driver),('placement',placement),('sizing',sizing),('lanes',lanes)]:
         path=src/(name+'.rs')
-        path.write_text(change(path.read_text()))
+        code=change(path.read_text())
+        if name=='placement':
+            code='use crate::walk::Walk as BoxChildren;\n'+code
+        path.write_text(code)
+    shutil.copyfile('oracle/adapter/walk.rs',src/'walk.rs')
 
 def cancellation(run,rust,work,abi,flags):
     # Exercise the actual placement adapter, including the counted release
@@ -150,10 +193,33 @@ def cancellation(run,rust,work,abi,flags):
         assert 'coverage mismatch' in log, log[-500:]
     return dict(prefixes=2924,skipped_lookup_refused=True,zero_answer_refused=True)
 
+def traversal(run,rust,work,abi,flags):
+    path=work/'traversal'
+    path.mkdir()
+    src=path/'main.rs'
+    exe=path/'test'
+    shutil.copyfile(abi/'walk.rs',path/'walk.rs')
+    code=Path('oracle/walk_probe.rs').read_text()
+    adapter=Path('oracle/adapter/walk.rs').read_text()
+    def check(main,bridge,negative):
+        src.write_text(main)
+        (path/'adapter.rs').write_text(bridge)
+        run('rustc',src,*flags,'-Lnative='+str(abi),'-lstatic=walk','-o',exe,cwd=rust)
+        return run(exe,reject=negative)
+    steps=check(code,adapter,False)
+    assert steps.splitlines()==['walk 0 36','walk 1 27'],steps
+    call='k::gd_child_begin(plan, node.index, node.generation, &mut words).unwrap()'
+    skip=check(code,once(adapter,call,'true'),True)
+    swap=check(once(code,'gd_child_walk(mode)','gd_child_walk(mode ^ 1)'),adapter,True)
+    assert 'child reply mismatch' in skip and 'child reply mismatch' in swap
+    return dict(principal=36,measured=27,skipped_begin_refused=True,wrong_selector_refused=True)
+
 def verify(run,laser,work,abi,rust,flags):
     tests=probe(run,laser,work)
     owner=libraries(run,laser,work,abi)
     checks=cancellation(run,rust,work,abi,flags)
     result=dict(coverage=tests,owner=owner,retirement=checks)
+    result['walk']=walk_tests(run,laser,work)
+    result['traversal']=traversal(run,rust,work,abi,flags)
     print('Grid shared checks',result,flush=True)
     return result

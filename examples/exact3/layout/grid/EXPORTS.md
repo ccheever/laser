@@ -23,3 +23,20 @@ method in the combined build. Status 0 rejects a short loan, an invalid
 axis or a query outside the completed placement's lifetime. The owner
 retains the keys through cancellation and consumes each once at release.
 No caller may retain a pointer into the table.
+
+## Stored child traversal
+
+[shared/walk.lsrk](shared/walk.lsrk) defines `GdChildWalk`, one
+`mode: u32` field. Use `gd_child_walk(mode)` with 0 for principal
+children including raw text and 1 for measured children. Store the
+result across suspension. `gd_child_begin(plan, index, generation,
+edit walk)` initializes a five-word cursor. An unknown tag or a short
+loan returns false without editing the cursor.
+
+Join the layout API's [schema](vendor/layout/api/shared.lsrk),
+[child cursor](vendor/layout/api/tree/children.lsrk) and
+[scan](vendor/layout/api/tree/scan.lsrk) once, before the selector.
+Use `la_box_children_request`, `la_text_scan_step` and
+`la_box_children_step` with the active tree. The API owns the format,
+restart semantics and next request. The borrower keeps the same text
+source alive over a suspended read.

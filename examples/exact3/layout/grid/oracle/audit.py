@@ -75,7 +75,7 @@ def sample(names):
     faults += rows('tracks/oracle/kmutate.tsv') + rows('oracle/shared-sample.tsv')
     reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
     files = [str(p) for name in names for p in Path(name).glob('*.lsrk')]
-    files += ['shared/coverage.lsrk', 'shared/lookup.lsrk']
+    files += ['shared/coverage.lsrk', 'shared/lookup.lsrk','shared/walk.lsrk']
     assert set(files) == {r['file'] for r in faults}
     def key(row):
         return tuple(row[k] for k in ('file','line','was','became'))

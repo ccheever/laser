@@ -211,6 +211,12 @@ def integration(abi):
         info['bypassed'].append('layout/grid/src/oof.rs')
         import seams
         assert (dst/'layout/grid/src/lib.rs').read_text()==seams.driver(run_path('frame/oracle/install.py')['driver']())
+        for name in ('lib','lanes'):
+            code=(dst/('layout/grid/src/'+name+'.rs')).read_text()
+            assert 'fn(NodeKey) -> BoxChildren' not in code and 'GdChildWalk' in code
+            assert 'crate::walk::Walk::start(self.children_of, ctx.node)' in code
+        assert 'gd_child_walk(init[9])' in (dst/'layout/grid/src/lib.rs').read_text()
+        assert 'gd_child_begin(plan,' in (dst/'layout/grid/src/walk.rs').read_text()
         assert 'fn r#coverage(' in (abi/'cells.rs').read_text()
         assert 'coverage.covered_line(axis, line)' in (dst/'layout/grid/src/sizing.rs').read_text()
         for file in ('lib','placement','sizing'):

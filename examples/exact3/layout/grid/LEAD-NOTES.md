@@ -646,3 +646,26 @@ to each sizing request. gd_coverage_mask selects the two enabled axes.
 The three consumers account for 3,014 lines. The lead applies the
 [combined assembly](oracle/seams.py) in the scratch overlay, so the
 standalone placement and sizing checks can retain their own adapters.
+
+### frame
+
+For lib.rs, import GdChildWalk, gd_child_walk and gd_child_begin
+from [walk.lsrk](shared/walk.lsrk) with the vendored layout API tree
+files. Store gd_child_walk(init[9]) in GridFrame.children_of. Replace
+the stored Rust constructor call with Walk::start(self.children_of,
+ctx.node). Copy the same tag when constructing LanesFrame. The mode
+survives suspension. K matches it when traversal begins.
+
+### lanes
+
+In lanes.rs use GdChildWalk in the LanesFrame field and constructor.
+Replace the optional BoxChildren with the [cursor loan](oracle/adapter/walk.rs)
+and start it with the same selector and parent. Lend the tree for each
+requested edge and text read. Preserve the source identity while K
+holds a partial scan. The two consumers of the callback have 2,655 lines.
+
+### place
+
+In the combined placement.rs import crate::walk::Walk as BoxChildren.
+Placement borrows the cursor already opened by the frame. Its step
+signature and cancellation order stay unchanged.

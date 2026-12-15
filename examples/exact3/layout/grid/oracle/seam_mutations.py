@@ -4,4 +4,5 @@ import os
 import check
 import seams
 
-seams.probe(check.run,check.laser,check.work,Path(os.environ['KMUTATE_ROOT']),wasm=False)
+test={'coverage':seams.probe,'walk':seams.walk_tests}[os.environ.get('GRID_MUTANT','coverage')]
+test(check.run,check.laser,check.work,Path(os.environ['KMUTATE_ROOT']),wasm=False)

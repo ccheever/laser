@@ -38,3 +38,16 @@ shared/lookup.lsrk	9	2	-	+	refused	3	let row=values.at(p-1)
 shared/lookup.lsrk	9	3	1	2	refused	3	let row=values.at(p-1)
 shared/lookup.lsrk	9	3	1	0	refused	4	let row=values.at(p-1)
 shared/lookup.lsrk	10	1	true	false	refused	3	return gd_coverage_reply(found: true,value: row.minor,edit dst:)
+shared/walk.lsrk	11	1	plan.mode==0	false	refused	1	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	11	1	==	!=	refused	2	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	11	1	plan.mode==0	true	refused	2	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	11	3	0	1	refused	5	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	12	1	plan.mode==1	true	refused	2	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	1	==	!=	refused	1	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	1	plan.mode==1	false	refused	2	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	3	1	2	refused	4	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	3	1	0	refused	5	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	17	1	<	<=	refused	5	requires mode<2
+shared/walk.lsrk	17	3	2	1	refused	1	requires mode<2
+shared/walk.lsrk	17	3	2	3	refused	4	requires mode<2
+shared/walk.lsrk	25	1	false	true	refused	2	GdWalkKind.Invalid: return false
