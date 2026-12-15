@@ -302,3 +302,29 @@ Wire readers can distinguish explicit unset with flags equal to 2.
 A shared snapshot supplies references to composite values. It leaves
 serialization, reference counting and typed patch application with
 their existing owners.
+
+## Dimension
+
+Use [the dimension table](EXPORTS.md#dimensions) to retain a typed
+value. Its tag is the enum ordinal in types.lsrk. The packed wire
+tag and environment response codes have different meanings.
+
+### environment, calc and lengths
+
+Borrow an immutable projection while resolving a basis or checking
+a container. Keep the comparison map for the same snapshot. A u32
+index into that map need not equal the u64 comparison identity.
+Reacquire the pool view if another insertion compacted the buffer.
+
+### rows and wire
+
+Keep both raw words on Calc and the proportion as authored on
+Percent. A hold of a Compare row also holds the backing tree.
+Translate wire tags explicitly. A failed constructor leaves the
+previous contents in place.
+
+### svg
+
+Use Points and Percent on authored Length conversion. For viewport
+reads the same projection also carries raw Calc bits. Resolution
+of an environment or comparison value borrows its existing owner.

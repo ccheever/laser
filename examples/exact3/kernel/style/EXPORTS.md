@@ -287,3 +287,29 @@ A composite handle addresses a borrowed row of the immutable source.
 The finite scan visits only masked rows. Other uses can also retain
 unmasked defaults. Typed payload owners and the generated row getters
 remain external to this snapshot.
+
+## Dimensions
+
+Vendor entry `dimension` from
+[dimension.lsrk](shared/linked/dimension.lsrk) using the command
+above. Import KsDimension, ks_dimension_new, ks_dimension_valid,
+ks_dimension_set, ks_dimension_read and ks_dimension_find. The
+[client](shared/oracle/dimension_tests.lsrk) checks field order,
+signed zero and NaN payloads. New returns Auto. Tags 0 through 9
+are Auto, Intrinsic, Points, Percent, Calc, Env, Region, Segment,
+Viewport and Compare. Kind indexes the intrinsic size, region,
+segment variable or viewport unit in declaration order. Edge is
+the inset edge, x and y are segment indices. The two raw f32 words
+hold the scalar, or percent followed by points for Calc.
+
+Give each immutable snapshot a separate u64 buffer, three words
+per entry. The first word packs tag, kind, edge, x and y from
+the low byte up. The second holds aBits below bBits. The third
+holds the u32 comparison handle into the snapshot's retained
+comparison map. Zero cannot name a live comparison. Keep the
+map and its pool until every referencing snapshot is released.
+The caller owns the initialized length. Pass only that prefix
+to find. Set validates the active variant and the byte widths
+before replacing an entry. Read returns tag 10 outside capacity.
+Find requires an exact field match and returns the row count
+when absent. Initialize unused fields to zero for canonical keys.

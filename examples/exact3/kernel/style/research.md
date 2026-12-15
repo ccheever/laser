@@ -1347,3 +1347,13 @@ cases for CSS math, clamps, containers, environment references, font
 lengths, z-index and shadows. The validator requests a separate
 codec on unresolved math. The fold never guesses a scale column for
 a base name which has yet to be substituted.
+
+## Dimension and linked imports
+
+[observed] Before the SVG viewport switch, seven separate importers
+passed 30 tests on native O3, ASan with UBSan, Pilot and Node Wasm.
+The six consumer modules accounted for 28. Two exercised typed
+dimensions, including invalid variants and the maximum indices.
+Each importer detected its own seeded mutation. The dimension
+Wasm probe retained eight checks and discharged eleven with Lean.
+The staged property integration also matched all 1,697 row vectors.
