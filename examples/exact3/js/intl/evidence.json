@@ -1,6 +1,6 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "entry": "./check.sh",
   "base": {
     "codec.lsrk": "006",
@@ -13,17 +13,17 @@
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "laser_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "blob": {
-    "source_sha256": "3011407f110ad0106311822d5ccf428c2cc603489a07ecfc3e2b3a794f331265",
+    "source_sha256": "696c17a6ffa01fc2dfcb7f8fbc28518bcc6e89565ffab999c4f55e3c563cc751",
     "rung1": [
       "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
     ],
     "native64": {
-      "approved": 313,
-      "residual": 262
+      "approved": 326,
+      "residual": 275
     },
     "rung2": [
       "$LASER test $WORK/blob_test.lsrk --json",
@@ -122,8 +122,8 @@
         "tag.lang=INTL_UND"
       ],
       [
-        "let n=t.regions",
-        "let n: u32=0"
+        "count: t.regions, width: 6",
+        "count: 0, width: 6"
       ],
       [
         "chain.variant=tag.variant",
@@ -144,8 +144,8 @@
       "node oracle/wasm.js $WORK/blob.wasm"
     ],
     "wasm32": {
-      "approved": 632,
-      "residual": 294,
+      "approved": 645,
+      "residual": 307,
       "passed": 23
     }
   },
@@ -156,8 +156,8 @@
       "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libcatalogue_k.a"
     ],
     "native64": {
-      "approved": 168,
-      "residual": 159
+      "approved": 166,
+      "residual": 161
     },
     "rung2": [
       "$LASER test $WORK/catalogue_test.lsrk --json",
@@ -233,8 +233,8 @@
       "node oracle/wasm.js $WORK/catalogue.wasm"
     ],
     "wasm32": {
-      "approved": 257,
-      "residual": 159,
+      "approved": 255,
+      "residual": 161,
       "passed": 30
     }
   },
@@ -249,14 +249,14 @@
   "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "d11ad0bd1e9b237e211c0c5c64d0efd58cb7bdad27b4bac6931f86eb13527eeb",
+    "source_sha256": "ae9073c6e08ce6f942fbfbd4e7a553933d7305bc23881c6df7c320198c3f3963",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 1453,
-      "residual": 1588
+      "approved": 1513,
+      "residual": 1640
     },
     "rung2": [
       "$LASER test $WORK/format_test.lsrk --json",
@@ -321,16 +321,25 @@
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json"
     ],
-    "tests": 141,
+    "tests": 159,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "83bb8747c3ed9cef4c47bd8256332096ee7bf64c09f9abb82c780f5cda4f3c71",
-    "assertions": 1348,
+    "vectors_sha256": "a856297fa8738141c6aecb883eb38e88bfbb230290430dd9952036e3e744af3d",
+    "assertions": 1452,
     "rejected": [
       [
         "if modulo>0: value",
@@ -437,8 +446,8 @@
         "state[0]=state[0]+2"
       ],
       [
-        "first+next_power==319",
-        "first+next_exp==319"
+        "first+next_exp==319",
+        "first+next_exp==320"
       ],
       [
         "epoch%1000<0",
@@ -465,8 +474,8 @@
         "if mz!=0 or"
       ],
       [
-        "if minutes%60!=0:",
-        "if minutes%60==0:"
+        "if minutes%60!=0 or",
+        "if minutes%60==0 or"
       ],
       [
         "if at==0: return -6",
@@ -579,6 +588,42 @@
       [
         "mapped=cp-%delta",
         "mapped=cp-delta"
+      ],
+      [
+        "e.id<n and seen[e.id]",
+        "e.id<=n and seen[e.id]"
+      ],
+      [
+        "day/146096",
+        "day/146097"
+      ],
+      [
+        "mapped=mapped-%512",
+        "mapped=mapped-512"
+      ],
+      [
+        "if i<=hour: count=total",
+        "if i<hour: count=total"
+      ],
+      [
+        "if offset==standard+delta: return 2",
+        "if offset==standard+delta: return 1"
+      ],
+      [
+        "width==19 and t==0",
+        "width==19 and t!=0"
+      ],
+      [
+        "category==1 and data_tag.region==0",
+        "category!=1 and data_tag.region==0"
+      ],
+      [
+        "hash: 2582761715, locale:, attr: nu",
+        "hash: 2582761715, locale:, attr: b\"\""
+      ],
+      [
+        "first<original and first+next_exp",
+        "first<=original and first+next_exp"
       ]
     ],
     "wasm_commands": [
@@ -587,9 +632,9 @@
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 3095,
-      "residual": 1839,
-      "passed": 141
+      "approved": 3322,
+      "residual": 1891,
+      "passed": 159
     }
   },
   "rung3": [
@@ -633,10 +678,31 @@
     "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   },
   "generated_commands": [
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/ref/Cargo.toml --example domain",
+    "INTL_WORK=$WORK $WORK/ref-domain all > $WORK/ref.domain",
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/integrated/Cargo.toml --example domain",
+    "INTL_WORK=$WORK $WORK/integrated-domain all > $WORK/integrated.domain",
     "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/ref/Cargo.toml --example grammar",
     "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/integrated/Cargo.toml --example grammar",
     "INTL_ASSET=$WORK/data/pruned.bin $WORK/ref-grammar | $WORK/integrated-grammar compare"
   ],
+  "domain": {
+    "seed": "c6af785ed67231a3",
+    "zones": 597,
+    "calls": {
+      "pruned.bin": {
+        "date": 150192,
+        "number": 150094,
+        "fallback": 190520
+      },
+      "calendars.bin": {
+        "date": 50192,
+        "number": 50094,
+        "fallback": 0
+      }
+    },
+    "sha256": "79702991c48108fb8547c5dc15e4c4aeafa2e2f800fad4c7ebb1562bf1758e00"
+  },
   "grammar": {
     "seed": "7259e1c319d6f50a",
     "locale": 1000000,

@@ -1,6 +1,6 @@
 # Response to the independent JS Intl audit
 
-## Second review on compiler update 4
+## Second review and compiler updates 4 and 5
 
 The second review of `3b5476346` reopened the provider and catalogue.
 Commit `8e36b1207` lowered both rows. Commit `30cc6dd1f` added the
@@ -42,6 +42,64 @@ found no observable difference for H in the shipped case table. The
 synthetic data tests the helper's refusal and the adjacent valid result.
 The [per-file sweep](oracle/mutation-counts.tsv) has a separate
 [reason for each surviving edit](mutation-survivors.tsv).
+
+The first clean run exposed a stale mutation after the search rewrite.
+Commit `1e6861423` disables the new region lookup by supplying a zero
+count. The shared compiler changed during the following run, so the final
+digest assertion rejected that evidence. The results below come from a
+fresh run on update 5.
+
+### Second review results
+
+I tested a clean `git archive` of the crate and base snapshots at
+`df7148ce7` from outside the crate. The Linux run used compiler
+`91ed8193ec878057442a32463ff2c33e4a7b57be` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)` with the existing offline Cargo cache.
+The standalone native and Wasm build had no Rust tree or reference pin
+in the environment. The K build, full check and benchmark preserved all
+77 crate file hashes and modification times. The compact ABI sweep
+extension also has its own three-arm test.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 326 / 275 | 645 / 307 |
+| Decimal and options | 30 | 11 | 166 / 161 | 255 / 161 |
+| Full formatter | 159 | 71 | 1,513 / 1,640 | 3,322 / 1,891 |
+
+All 212 groups passed under native O3, native ASan/UBSan, Pilot and
+Node Wasm32. All 102 targeted changes failed. Native verification
+covers each library and Wasm verification includes its tests. The
+formatter includes both smaller modules, so proof counts overlap.
+The 4 catalogue tests and 1 collator test ran unchanged against
+each implementation. The native consumers matched byte for byte on
+4,686 public results and 8,400 calendar results. The
+instrumented control matched the public trace and each of the
+30 independently selected adapter bypasses failed that comparison.
+
+With seed `7259e1c319d6f50a`, the two consumers agreed on
+1,000,000 locale validations including 484,989 successes. They compared
+both canonical keys for each success. The same run compared
+1,000,000 provider decodes (297,199 successes) and 1,000,000
+catalogue opens (1,000 successes). The comparisons include exact
+public refusal text, marker counts, payload counts and breakdown rows.
+Equal-total ties have unspecified order. The tests first check
+descending totals and then compare the sets of rows with multiplicity.
+
+The additional public comparison used seed `c6af785ed67231a3`.
+The two implementations agreed on 200,384 date rows including
+validation, 200,188 number rows and 190,520 damaged-table
+lookups. The generator used both assets and 597 time zone names.
+The Rust and K streams have SHA-256
+`79702991c48108fb8547c5dc15e4c4aeafa2e2f800fad4c7ebb1562bf1758e00`.
+
+The seed-1 kmutate sweep covered all 25 implementation files.
+Every unchanged copy passed. It rejected 694 of 720 local changes
+and 32 of 120 vendor changes. The sweep exited nonzero because
+114 mutations survived. None timed out. Of these, 87 touch helpers
+outside the transitive call graph and 27 preserve the result. I replayed
+the surviving changes under Pilot and checked the three vendor tests
+and the extra compact ABI test on all three Laser arms. The 102 targeted
+changes are separate from the sample.
 
 ## First review on compiler update 3
 

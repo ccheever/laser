@@ -259,8 +259,8 @@ space, checking a single successful build across the three calls.
 
 The coverage classification measures ownership. Exhaustive correspondence
 with ICU4X for arbitrary damaged nested tables, simultaneous errors and
-every BCP 47 extension is unproven. Historical offsets in localized GMT
-use whole minutes. Calendar extremes outside the tabulated years and
+every BCP 47 extension is unproven. Until the second review, historical offsets in localized GMT
+used whole minutes. Calendar extremes outside the tabulated years and
 unusual name and era combinations have narrower differential coverage
 than current dates. No runtime Rust implementation fills these gaps.
 
@@ -588,6 +588,159 @@ These times describe this workload on a shared Linux host.
 I tested Linux x86-64 only. macOS arm64 remains untested. There is no
 known implementation blocker. The generated cases sample the grammars.
 They cannot establish parity for every malformed nested ICU payload,
-combination of failures, historical zone or calendar extreme. The
-localized GMT fallback uses whole minutes. The K slice ABI has a u32
+combination of failures, historical zone or calendar extreme. At that revision the
+localized GMT fallback used whole minutes. The K slice ABI has a u32
 length limit. The coordinator's independent re-audit is pending.
+
+## Second independent audit and compiler updates 4 and 5
+
+The second review covered `3b5476346`. The current
+[audit response](AUDIT-RESPONSE.md) explains F1 through F11 and the
+three newly guarded edits. The compiler changed to
+`9d7587d8ff26367b49c573e7b913cfbdd79e2d64`. I refreshed the four
+vendored base sources from 006 before implementation work. Their
+contents already matched. I made no edits to compiler or reference sources.
+
+During the initial rerun the shared compiler changed to
+`91ed8193ec878057442a32463ff2c33e4a7b57be`. All comparisons and 30
+adapter bypass checks completed, but the final compiler digest assertion
+failed. I discarded that run for evidence. The next export used copies
+of the update 5 compiler and Lean checker verified byte for byte against
+the installed binaries. The matching compiler sources for the Pilot
+came from a Git archive of the update 5 pin. I stopped the preliminary
+sweep when Cargo reused an earlier Pilot artifact and started it again
+with a dedicated empty Cargo target directory. My first source
+archive lacked `std/fmt_bytes.lsr`, required by the IR crate. Adding
+the pinned `std` directory to the archive fixed the offline build.
+To reduce disk writes in the second sweep I linked unchanged fixtures,
+documentation and the constant zone table in scratch to identical
+files from the clean export. Each trial mutated a private source copy
+and joined its own K files. I rechecked every survivor separately.
+
+### Observed failures
+
+The fixed calls in `30cc6dd1f` produced 176 different rows before the
+K changes. The initial exhaustive fallback comparison had 15,109
+different lookup results. Of these, 15,015 were absent parent values
+with nonzero padding. The remaining 94 were changes to the search path
+through the key arrays. The first binary search revision still returned
+`Some(DataLocale{en-001})` for parents byte 38 bit 0 where the reference
+returned `Some(DataLocale{und})`. The fixed-width search keeps a
+midpoint in the upper half, while the variable-width one removes it.
+Using the corresponding algorithm for each table reproduced both
+payloads and locale metadata on all 142,890 initial lookup cases.
+The final check adds a fourth request per table change, with no root
+entry, to exercise `IdentifierNotFound`.
+
+The first 400,000 generated formatting cases after these fixes had
+24 differences, all for a Hebrew date with a negative year and a
+clock. For example, the date at -329388777496035 ms in PST8PDT needed
+U+200E before the minus sign. A date-only formatter with Hebrew
+numerals falls back to plain decimal for negative years. Adding a
+clock loads decimal formatting, so the same negative year uses
+localized sign and digits. K now pads before the significant digits
+without computing a power of ten above the integer range.
+
+Two new synthetic tests initially failed while under construction.
+`test_intl_dates_flexible` expected the last transition an hour early.
+The supplied high byte 4 encodes hour 19. The clock fixture in
+`test_intl_dates_padded_year` retained the digit span from its previous
+fixture and trapped with `slice.take(20) out of bounds (len=3)`.
+The test clears that span before changing the source. I repeated the
+mutation runs for all six changed files against the finished tests.
+
+The first full run stopped at a stale mutation after the region map
+changed. The assertion reported zero matches for `let n=t.regions`.
+The replacement passes zero as the region count to the new binary
+search. All 102 targeted changes failed their focused Pilot tests
+before the clean run restarted.
+
+A direct style value of 2 was insufficient to expose the compact style
+guard. The next call also rejects scale 4. The separate compact ABI
+test now supplies 2147483648. The checked product in the mutant traps
+with `integer overflow: 4294967296 outside Scalar(U32)` under Pilot.
+The unmodified function refuses the input with -2. I repeated the
+compact sweep with that test enabled.
+
+### Reproduction and scope
+
+`oracle/domain.rs` calls the two public implementations independently.
+The fixed regressions precede seeded generation. The date generator
+uses every name in the committed zone table. The reference consumer
+does its own name and offset resolution. Number inputs include bitwise
+binary64 samples and neighbors of decimal power changes with several
+currency and precision options. The domain check compares returned
+strings or errors. The separate grammar check still covers a million
+calls each to locale validation, blob decoding and catalogue opening.
+The adapter bypass tests and fault sampling remain separate checks.
+
+I tested a clean `git archive` of the crate and base snapshots at
+`df7148ce7` from outside the crate. The Linux run used compiler
+`91ed8193ec878057442a32463ff2c33e4a7b57be` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)` with the existing offline Cargo cache.
+The standalone native and Wasm build had no Rust tree or reference pin
+in the environment. The K build, full check and benchmark preserved all
+77 crate file hashes and modification times. The compact ABI sweep
+extension also has its own three-arm test.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 326 / 275 | 645 / 307 |
+| Decimal and options | 30 | 11 | 166 / 161 | 255 / 161 |
+| Full formatter | 159 | 71 | 1,513 / 1,640 | 3,322 / 1,891 |
+
+All 212 groups passed under native O3, native ASan/UBSan, Pilot and
+Node Wasm32. All 102 targeted changes failed. Native verification
+covers each library and Wasm verification includes its tests. The
+formatter includes both smaller modules, so proof counts overlap.
+The 4 catalogue tests and 1 collator test ran unchanged against
+each implementation. The native consumers matched byte for byte on
+4,686 public results and 8,400 calendar results. The
+instrumented control matched the public trace and each of the
+30 independently selected adapter bypasses failed that comparison.
+
+With seed `7259e1c319d6f50a`, the two consumers agreed on
+1,000,000 locale validations including 484,989 successes. They compared
+both canonical keys for each success. The same run compared
+1,000,000 provider decodes (297,199 successes) and 1,000,000
+catalogue opens (1,000 successes). The comparisons include exact
+public refusal text, marker counts, payload counts and breakdown rows.
+Equal-total ties have unspecified order. The tests first check
+descending totals and then compare the sets of rows with multiplicity.
+
+The additional public comparison used seed `c6af785ed67231a3`.
+The two implementations agreed on 200,384 date rows including
+validation, 200,188 number rows and 190,520 damaged-table
+lookups. The generator used both assets and 597 time zone names.
+The Rust and K streams have SHA-256
+`79702991c48108fb8547c5dc15e4c4aeafa2e2f800fad4c7ebb1562bf1758e00`.
+
+The seed-1 kmutate sweep covered all 25 implementation files.
+Every unchanged copy passed. It rejected 694 of 720 local changes
+and 32 of 120 vendor changes. The sweep exited nonzero because
+114 mutations survived. None timed out. Of these, 87 touch helpers
+outside the transitive call graph and 27 preserve the result. I replayed
+the surviving changes under Pilot and checked the three vendor tests
+and the extra compact ABI test on all three Laser arms. The 102 targeted
+changes are separate from the sample.
+
+The descending variant stress test ran 20 validations per size.
+The per-call measurements were 46.572µs for Rust and 85.038µs for K at 500
+variants, then 344.368µs for Rust and 313.363µs for K at 2,000. Both sizes
+also produced the expected sorted keys. This is a timing sample.
+The algorithmic bound follows from heap sorting the offsets and
+emitting each subtag once.
+
+The [benchmark](oracle/bench-audit6.txt) measured 9 paired batches of
+20,000 conversions to owned output. Median Rust time was 2.706 ms,
+K took 3.270 ms and the Rust control took 2.662 ms. Rust was faster
+in 9 of 9 pairs. The whole benchmark process peaked at
+2,332 KiB, including the two implementations and host allocation.
+These times describe this workload on a shared Linux host.
+
+I tested Linux x86-64. macOS arm64 remains untested. No known
+implementation blocker remains. The generated cases sample the public
+domain and cannot establish parity for every combination of malformed
+nested ICU data, simultaneous failures, historical zones and calendar
+extremes. The K ABI uses u32 slice lengths. The coordinator's
+independent re-audit is pending.
