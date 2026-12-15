@@ -11,10 +11,11 @@ sha256sum -c "$here/frame.sha256"
         saves/{head,parse,write}.lsrk world/vendor/game/store/{types,query/dense,store/allocator,save/staged}.lsrk \
         world/dense/{geometry,twins,digest}.lsrk world/{world,staged,body_pages}.lsrk \
         world/oracle/vendor/{turn_types,turn}.lsrk world/oracle/checkpoints/wire.lsrk \
-        "$here"/{move,digest,frame}.lsrk
+        "$here"/{move,digest,frame,wide}.lsrk
 ) > frame_driver.lsrk
 python3 "$here/frame.py"
 "$LASER" build frame_driver.lsrk --lean --release --target=wasm32 -o frame.wasm
 node "$here/frame.mjs" | tee frame-wasm.log
+node "$here/wide.mjs" | tee wide-wasm.log
 "$LASER" test narrow_tests.lsrk --target=native64 | tee frame-tests.log
 python3 "$here/frame_mutate.py" | tee frame-mutations.log

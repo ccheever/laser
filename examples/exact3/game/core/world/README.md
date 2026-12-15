@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 12,130 lines of oracle code include the Rust observers, K replay driver,
+Its 12,268 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -475,8 +475,14 @@ both saved columns. Each snapshot compares cached and uncached Rust
 hashes. The [frame writer](oracle/drift/frame.lsrk) uses Saves to
 serialize the checkpoint at tick two. It compares all 4,227 bytes of
 the uncompressed frame, including the 25 separate Drifter runs.
-The wide replay still transfers live rows directly. Rust executes
-the full load, presentation and derived cache updates. The K step only
+A [second replay](oracle/drift/wide.lsrk) compares the 3,551-byte
+compressed save from Sim::save, clears the source rows and phases,
+and uses the Saves reader to locate and decompress its own output.
+It rebuilds the 25 sparse phases and the 150 live rows in one wide
+page. The two hashes cover the reloaded game and the next step.
+This is a closed game with the pinned script and an unchanged Wind
+resource. Rust still executes presentation and updates the derived
+distance cache. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
 

@@ -1075,3 +1075,19 @@ by the public Data implementations. Eight Wasm mutations mismatched
 inside the expected sections. This fixture uses the ordinary Rust
 test runner. The uncompressed comparison alone does not establish
 loading or migration coverage.
+
+[observed] The same Drift game produced the stock 3,551-byte
+compressed checkpoint. After clearing its Body and Drifter storage,
+K read the allocator and sparse runs, expanded Body with the base
+decoder and restored the columns into a 512-row page. The tick two
+and tick three hashes matched. Two three-arm tests and both Wasm
+comparisons passed. Eight byte edits and eight load and continuation
+edits reached their intended mismatches. Only the closed fixture's
+own checked frame is admitted to this loader.
+
+[observed] The 15:37 UTC fetch kept 49a000de2. The 190-source
+build on 9d7587d8 passed on both targets with 6,551 of 11,866
+sites approved and 777,825 Wasm bytes. The older 11:58 UTC
+combined run completed with twelve of seventeen group checks
+passing. Pages, World, Pose, Looks and History failed as recorded
+in LEAD-NOTES.md. World saw the compiler switch during its run.

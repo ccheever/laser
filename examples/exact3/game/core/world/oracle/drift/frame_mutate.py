@@ -23,3 +23,25 @@ for name, (old, new, low, high) in edits.items():
         subprocess.run(['node', Path(__file__).with_name('frame.mjs'), 'changed.wasm',
                         str(low), str(high)], stdout=stream, check=True)
     print('rejected',name,flush=True)
+
+# The closed game only reads its own, already compared compressed output.
+# These edits affect the new owner or the first step after transfer.
+loads = {
+    'storage': ('if storage!=2: return GD_NONE', 'if storage==2: return GD_NONE', 5110),
+    'sparse_stride': ('who!=6*i', 'who!=5*i', 5109),
+    'phase_copy': ('phases[who]=buf.read_u32_le(204+i*4)', 'phases[who]=buf.read_u32_le(204)', 5115),
+    'range': ('buf.read_u32_le(8)!=150', 'buf.read_u32_le(8)!=149', 5111),
+    'velocity_copy': ('buf.read_u32_le(12+16*i+j*4)', 'buf.read_u32_le(12+16*i)', 5115),
+    'resource': ('buf[0]!=1: return 5113', 'buf[0]!=0: return 5113', 5113),
+    'next_tick': ('root: 4, tick: as_u32(p.tick)): return 5116', 'root: 4, tick: 1): return 5116', 5117),
+    'post_step': ('phases:, root: 4, tick: 3)!=hashes', 'phases:, root: 4, tick: 2)!=hashes', 5117),
+}
+for name, (old, new, code) in loads.items():
+    assert source.count(old) == 1, (name,old)
+    Path('changed.lsrk').write_text(source.replace(old, new))
+    with Path(f'wide-{name}.log').open('w') as stream:
+        subprocess.run([os.environ['LASER'], 'build', 'changed.lsrk', '--lean', '--release',
+                        '--target=wasm32', '-o', 'changed.wasm'], stdout=stream, check=True)
+        subprocess.run(['node', Path(__file__).with_name('wide.mjs'), 'changed.wasm',
+                        str(code)], stdout=stream, check=True)
+    print('rejected',name,flush=True)

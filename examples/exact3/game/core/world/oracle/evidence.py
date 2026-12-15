@@ -111,8 +111,12 @@ drift_edits = [line.split()[1] for line in Path('drift/mutations.log').read_text
                if line.startswith('rejected ')]
 assert len(set(drift_edits)) == len(drift_edits) == 30
 assert Path('drift/expected.bin').stat().st_size == 12 * (4816 + 16)
-assert '1/1 passed' in Path('drift/frame-tests.log').read_text()
+assert '2/2 passed' in Path('drift/frame-tests.log').read_text()
 assert 'Drift frame result 0' in Path('drift/frame-wasm.log').read_text()
+assert 'Drift wide result 0' in Path('drift/wide-wasm.log').read_text()
+assert Path('drift/compact.save').stat().st_size == 3551
+assert Path('drift/wide.bin').stat().st_size == 3567
+assert digest('drift/compact.save') == (root/'oracle/drift/frame.sha256').read_text().splitlines()[1].split()[0]
 narrow = Path('drift/narrow.save').read_bytes()
 assert len(narrow) == 4227
 assert digest('drift/narrow.save') == (root/'oracle/drift/frame.sha256').read_text().split()[0]
@@ -120,7 +124,7 @@ assert narrow[614:635] == Path('drift/args.bin').read_bytes()
 assert narrow[4032:4191] == Path('drift/script.bin').read_bytes()
 frame_edits = [line.split()[1] for line in Path('drift/frame-mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
-assert len(set(frame_edits)) == len(frame_edits) == 8
+assert len(set(frame_edits)) == len(frame_edits) == 16
 notes = Path('notes')
 notes_hashes = (notes/'notes.hashes').read_text().split()
 assert len(notes_hashes) == 2 and notes_hashes == (root/'oracle/notes/notes.hashes').read_text().split()
@@ -487,6 +491,8 @@ evidence = {
               'guarded_transforms': change_rows, 'changes_sha256': digest('transform_guard/changes.bin'),
               'drift_checkpoint': {'bytes': len(narrow), 'sha256': digest('drift/narrow.save'),
                                    'hash_pairs': 12, 'hashes_sha256': digest('drift/hashes.txt'),
+                                   'compact_bytes': 3551, 'compact_sha256': digest('drift/compact.save'),
+                                   'restored_ticks': [2,3],
                                    'mutations_wasm': len(frame_edits)},
               'drift_bodies': drift_rows, 'drift_seeded': 150, 'drift_sha256': digest('drift/drift.bin'),
               'notes_frame': {'hashes': len(notes_hashes), 'bytes': notes_size, 'sha256': digest('notes/notes.save')},
@@ -533,7 +539,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + 12 + 1 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -589,6 +595,7 @@ evidence = {
                            'bash oracle/drift/check.sh $out', 'bash oracle/drift/frame.sh $out',
                            'laser test narrow_tests.lsrk --target=native64',
                            'laser build frame_driver.lsrk --lean --release --target=wasm32 -o frame.wasm',
+                           'node oracle/drift/frame.mjs', 'node oracle/drift/wide.mjs',
                            'python3 oracle/drift/frame_mutate.py', 'laser test drift_test.lsrk --target=native64',
                            'laser build drift_driver.lsrk --lean --release --target=wasm32 -o drift.wasm',
                            'node oracle/drift/wasm.mjs', 'python3 oracle/drift/mutate.py',

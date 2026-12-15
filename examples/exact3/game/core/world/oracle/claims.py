@@ -99,6 +99,10 @@ if 'drift_checkpoint' in proof['2']:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' oracle/drift/digest.lsrk oracle/drift/frame.lsrk',
         notes.replace('Drift hashes and save codecs remain in Rust.', 'K compares the twelve Drift hash pairs and writes the uncompressed checkpoint. The wide load still copies rows directly.'))
+if proof['2'].get('drift_checkpoint', {}).get('restored_ticks') == [2,3]:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/drift/wide.lsrk',
+        notes.replace('writes the uncompressed checkpoint. The wide load still copies rows directly.', 'writes both forms, loads its compact frame into a wider page and checks the next tick. Rust still presents.'))
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')
