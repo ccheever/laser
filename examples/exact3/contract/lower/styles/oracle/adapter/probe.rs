@@ -225,11 +225,17 @@ fn lower_adapter_class_probe() {
     let choice = Expr::Ternary(ident("flag"), ident("Left"), ident("Right"), span);
     let left = [attr("padding", Expr::Str("4px 8px".into(), span))];
     let right = [attr("padding-left", Expr::Number(12., span))];
-    let styles = |name: &str| match name {
-        "Left" => Some(left.as_slice()),
-        "Right" => Some(right.as_slice()),
-        _ => None,
-    };
+    let mut registry = crate::lower_index_k::Classes::default();
+    registry.store("Right", 2, vec![], left.to_vec());
+    registry.store("Left", 1, left.to_vec(), vec![]);
+    assert!(registry.has_omissions());
+    assert_eq!(registry.omitted("Right").unwrap()[0].name, "padding");
+    assert!(registry.omitted("Left").is_none());
+    registry.store("Right", 1, right.to_vec(), vec![]);
+    assert!(!registry.has_omissions());
+    assert!(registry.omitted("Right").is_none());
+    assert!(registry.get("right").is_none());
+    let styles = |name: &str| registry.get(name).map(Vec::as_slice);
     let attrs = [
         attr("class", choice),
         attr("padding-bottom", Expr::Number(7., span)),

@@ -133,7 +133,7 @@ assert checks["states"] and {"state_route","state_base","state_part","state_pres
 checks["style_values"]=suite("style_values","lower_adapter_style_values_probe",binary=binary)
 assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
 checks["class"]=suite("class","lower_adapter_class_probe",binary=binary)
-assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
+assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_store","class_read","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
 assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow"} <= set(checks["limits"]["tag_traces"])
 (work/"integration.json").write_text(json.dumps(checks))

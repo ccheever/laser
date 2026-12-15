@@ -941,3 +941,19 @@ seeds += [
     ('fold','op: 1, value: call)', 'op: 1, value: 6)'),
     ('fold','index[0]+=1\n  return 0','index[0]+=2\n  return 0'),
 ]
+seeds += [
+    ('class_store','let cmp=base_compare(a: arena.tail(at+4).take(n), b: name)','let cmp=base_compare(a: name, b: name)'),
+    ('class_store','if cmp<0:\n      lo=mid+1','if cmp>0:\n      lo=mid+1'),
+    ('class_store','if (pos>>32)==0: return 0','if (pos>>32)==0: return 1'),
+    ('class_store','if omitted and index[slot+2]==0: return 0', 'if omitted and index[slot+2]==1: return 0'),
+    ('class_store','return index[slot+1]\n\n// Use the publication','return 0\n\n// Use the publication'),
+    ('class_store','if action!=1 and action!=2: return CL_NONE','if action!=0 and action!=2: return CL_NONE'),
+    ('class_store','index[2]=index[2]-prior+(action-1)','index[2]=index[2]+(action-1)'),
+    ('class_store','index[slot+2]=action-1\n    return index[slot+1]', 'index[slot+2]=prior\n    return index[slot+1]'),
+    ('class_store','if index.len-used<3 or arena.len-begin<4','if index.len-used<=3 or arena.len-begin<4'),
+    ('class_store','if end==CL_NONE: return CL_NONE\n  var p=used','if end!=CL_NONE: return CL_NONE\n  var p=used'),
+    ('class_store','index[p+3]=index[p]', 'index[p+3]=0'),
+    ('class_store','index[slot]=begin\n  index[slot+1]=handle','index[slot]=0\n  index[slot+1]=handle'),
+    ('class_store','index[slot+2]=action-1\n  index[0]=handle','index[slot+2]=0\n  index[0]=handle'),
+    ('class_store','index[2]+=action-1\n  return handle','index[2]+=0\n  return handle'),
+]

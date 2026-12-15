@@ -13,7 +13,7 @@ selection arms, omitted spans, calls and budgets.
 | PRESS_OPACITY_TO | CL_PRESS_OPACITY_TO is an immutable UTF-8 name. |
 | shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
 | shorthands::bind_shorthand | cl_styles_bind_shorthand emits validation and publication commands. The caller supplies typing and Plan services. |
-| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
+| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_store and cl_styles_class_read index both views. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
 | states::admitted, literal_rows, refusal, checked_as, row_name | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as and cl_styles_row_name select valid targets, diagnostic text and names. |
 | states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
@@ -564,6 +564,27 @@ The high word is 1 to remove the omitted entry or 2 to install those
 attributes. Install the kept rows either way. When the low word is
 nonzero, report that many bytes of diagnostic ID, NUL and message at
 the declaration span. All ones refuses an invalid argument or buffer.
+
+### Kept and omitted rows
+
+The [class registry](class_store.lsrk) shares a single handle between
+the kept and omitted views. Start with three zero u32 words. Their
+values are the distinct name count, number of name bytes in use and
+number of names with omitted rows. The name arena is the exact
+length-prefixed stream consumed by cl_styles_class_index. The index
+follows the header with three words per distinct name, in UTF-8 byte
+order. Those words hold the name offset, stable one-based row handle
+and omitted bit.
+
+Pass the publication action and the name to cl_styles_class_store.
+Lend space for one more record and four bytes plus the name length
+on insertion. Replacement works with the original storage. K returns
+the handle whose two row ranges to install. A duplicate with action 1
+removes the previous omitted range. cl_styles_class_read returns the
+handle for the chosen view or zero for an absent name or range.
+CL_NONE reports refusal. Keep names and rows live with the job. The
+adapter lends syntax arrays, indexed by the returned handles, to
+class resolution, node omissions and selection capture.
 
 ### Scroll and list defaults
 

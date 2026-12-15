@@ -1172,3 +1172,17 @@ mixed-pin failure. The 278-file adapter exercised both forms of
 padding and the border edit and width decisions. Shorthands remains
 partial at rung 3 because syntax and typed expression services are
 still external.
+
+## Class name storage
+
+Two Rust BTreeMaps previously chose the handles for kept and omitted
+rows. K now owns the sorted name index and both lookup decisions.
+Kept and omitted ranges share one stable handle. The projected
+syntax vectors and their release still belong to the adapter. The
+capture adds 112 cases with the original Rust write stream and both
+final views. They include prior names, duplicates, parameterized
+styles, Unicode and omission capture turned on and off. Removing
+these cases from the new capture reproduces all 35,593 earlier
+answers byte for byte. The 112 index and 112 storage cases plus the
+private checks passed 73 tests on all three arms. The library build
+approved 5,283 of 8,346 sites.
