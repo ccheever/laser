@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/each.rs,114,src,complete,3,patterns/each.lsrk,"K selects cursor and element scopes, wraps replies and checks element, key and gate types."
+contract/types/src/injects.rs,665,src,complete,3,patterns/providers.lsrk patterns/injects.lsrk,"K owns traversal, provider environments, slot capture, memoization, depth checks and mismatch diagnostics."
+contract/types/src/match_arms.rs,858,src,complete,3,patterns/subjects.lsrk patterns/arms.lsrk patterns/visits.lsrk,"K checks subjects, emits covered prefixes and payload bindings, orders view and owner visits and reports exact errors."
+contract/types/src/owned.rs,40,src,complete,3,patterns/placement.lsrk,"K matches the lifted resource, checks plan ownership and device exemptions and formats the route diagnostic."
+contract/types/src/persist.rs,131,src,complete,3,patterns/settings.lsrk,"K resolves first root slots, checks settings and emits child and value diagnostics."
+contract/types/src/properties.rs,264,src,complete,3,patterns/properties.lsrk,"K validates clauses, selects action scope and computes ordered rewrite locations or the first refusal span."
