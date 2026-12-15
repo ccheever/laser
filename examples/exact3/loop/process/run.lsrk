@@ -1,0 +1,156 @@
+// Capture and run share ownership. The first two words describe whether
+// stderr shares stdout and whether malformed output may be repaired.
+// Slot 1 owns registrations, 2 and 3 logs, 4 watch, 5 candidate, 6 command.
+fn lo_process_cleanup(edit s: Slice[u64]) -> u32:
+	if s[24]==1: return lo_process_request(edit s:, op: 15, stage: 140, slot: 5)
+	if s[24]==2: return lo_process_request(edit s:, op: 14, stage: 141, slot: 5)
+	if s[25]!=0: return lo_process_request(edit s:, op: 5, stage: 142, slot: 4)
+	if s[23]==2: return lo_process_request(edit s:, op: 5, stage: 143, slot: 3)
+	if s[23]==1: return lo_process_request(edit s:, op: 5, stage: 144, slot: 2)
+	if s[22]!=0: return lo_process_request(edit s:, op: 5, stage: 145, slot: 1)
+	if s[31]!=0: return lo_process_request(edit s:, op: 5, stage: 146, slot: 6)
+	return lo_process_done(edit s:)
+
+fn lo_process_abort(edit s: Slice[u64], code: u64) -> u32:
+	lo_process_error(edit s:, code:)
+	return lo_process_cleanup(edit s:)
+
+fn lo_process_stream(edit s: Slice[u64], cap: u32, stream: u32) -> u32:
+	let n=s[30]
+	if n>=as_u64(cap):
+		if n>4294967295-8192: return lo_process_abort(edit s:, code: 125)
+		let grow=lo_process_request(edit s:, op: 1, stage: 125, slot: stream)
+		s[6]=n+8192
+		s[11]=3
+		return grow
+	let op=lo_process_request(edit s:, op: 3, stage: 124, slot: stream)
+	s[9]=n
+	s[10]=as_u64(cap)-n
+	return op
+
+fn lo_process_finish_log(edit s: Slice[u64], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s[32]==0 and base_validate(b.take(as_u32(s[30])))!=s[30]:
+		return lo_process_abort(edit s:, code: 131)
+	return lo_process_request(edit s:, op: 16, stage: 132, slot: 0)
+
+fn lo_process_run(edit s: Slice[u64], b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let phase=s[4]
+	let slot=as_u32(s[2])
+	let value=r[1]
+	if phase>=140:
+		if phase==140: s[24]=2
+		if phase==141: s[24]=0
+		if phase==142: s[25]=0
+		if phase==143: s[23]=1
+		if phase==144: s[23]=0
+		if phase==145: s[22]=0
+		if phase==146: s[31]=0
+		return lo_process_cleanup(edit s:)
+	if r[2]!=0: return lo_process_abort(edit s:, code: r[2])
+	if phase==100: s[22]=1
+	if phase==101: s[23]=1
+	if phase==102: s[23]=2
+	if phase==109: s[25]=value
+	if phase==113: s[24]=1
+	if phase==115: s[31]=0
+	if phase==122:
+		// Never signal a candidate once wait4 has released its PID.
+		s[24]=0
+		s[27]=value
+		if s[26]!=0: s[27]=4294967295
+		s[28]=r[5]/1000
+		if r[5]%1000!=0: s[28]+=1
+	if s[17]!=0: return lo_process_cleanup(edit s:)
+	if phase==100: return lo_process_request(edit s:, op: 2, stage: 101, slot: 2)
+	if phase==101 and s[20]==0: return lo_process_request(edit s:, op: 2, stage: 102, slot: 3)
+	if phase==101 or phase==102: return lo_process_request(edit s:, op: 32, stage: 103, slot: 2)
+	if phase==103:
+		if s[20]==0: return lo_process_request(edit s:, op: 32, stage: 104, slot: 3)
+		return lo_process_request(edit s:, op: 32, stage: 104, slot: 2)
+	if phase==104: return lo_process_request(edit s:, op: 16, stage: 105, slot: 0)
+	if phase==105: return lo_process_request(edit s:, op: 20, stage: 106, slot: 0)
+	// Repeat all three guards after watcher readiness, before spawn.
+	if phase==106 or phase==110:
+		if value!=0: return lo_process_abort(edit s:, code: 106)
+		return lo_process_request(edit s:, op: 13, stage: as_u32(phase)+1, slot: 1)
+	if phase==107 or phase==111:
+		if value!=0: return lo_process_abort(edit s:, code: 107)
+		return lo_process_request(edit s:, op: 20, stage: as_u32(phase)+1, slot: 0)
+	if phase==108 or phase==112:
+		if value!=0: return lo_process_abort(edit s:, code: 108)
+		if phase==108: return lo_process_request(edit s:, op: 20, stage: 109, slot: 4)
+		return lo_process_request(edit s:, op: 12, stage: 113, slot: 5)
+	if phase==109: return lo_process_request(edit s:, op: 20, stage: 110, slot: 0)
+	if phase==113: return lo_process_request(edit s:, op: 20, stage: 114, slot: 5)
+	if phase==114: return lo_process_request(edit s:, op: 5, stage: 115, slot: 6)
+	if phase==115 or phase==120: return lo_process_request(edit s:, op: 20, stage: 116, slot: 0)
+	// Stop callback runs first, then interruption and budget take precedence.
+	if phase==116:
+		s[21]=value
+		return lo_process_request(edit s:, op: 13, stage: 117, slot: 1)
+	if phase==117:
+		if value!=0: return lo_process_abort(edit s:, code: 117)
+		return lo_process_request(edit s:, op: 20, stage: 118, slot: 0)
+	if phase==118:
+		if value!=0:
+			s[26]=1
+			return lo_process_request(edit s:, op: 15, stage: 121, slot: 5)
+		if s[21]!=0: return lo_process_abort(edit s:, code: 108)
+		return lo_process_request(edit s:, op: 13, stage: 119, slot: 5)
+	if phase==119:
+		if value!=0: return lo_process_request(edit s:, op: 15, stage: 121, slot: 5)
+		let op=lo_process_request(edit s:, op: 33, stage: 120, slot: 0)
+		s[6]=5
+		return op
+	if phase==121: return lo_process_request(edit s:, op: 14, stage: 122, slot: 5)
+	if phase==122: return lo_process_request(edit s:, op: 34, stage: 123, slot: 2)
+	if phase==125 and s[6]>as_u64(b.len): return lo_process_abort(edit s:, code: 125)
+	if phase==123 or phase==125: return lo_process_stream(edit s:, cap: b.len, stream: slot)
+	if phase==124:
+		if r[5]>s[10]: return lo_process_abort(edit s:, code: 124)
+		if r[5]>0:
+			s[30]+=r[5]
+			return lo_process_stream(edit s:, cap: b.len, stream: slot)
+		if slot==2 and s[20]==0 and s[27]!=0:
+			return lo_process_request(edit s:, op: 34, stage: 123, slot: 3)
+		return lo_process_request(edit s:, op: 13, stage: 128, slot: 1)
+	if phase==128:
+		if value!=0: return lo_process_abort(edit s:, code: 107)
+		if s[26]!=0: return lo_process_finish_log(edit s:, b:)
+		return lo_process_request(edit s:, op: 20, stage: 129, slot: 0)
+	if phase==129:
+		if value!=0: return lo_process_abort(edit s:, code: 108)
+		let observe=lo_process_request(edit s:, op: 20, stage: 130, slot: 0)
+		s[8]=s[30]
+		return observe
+	if phase==130: return lo_process_finish_log(edit s:, b:)
+	s[29]=value
+	s[12]=s[30]
+	s[14]=as_u64(b.len)-s[12]
+	if s[27]==0: s[33]=1
+	return lo_process_cleanup(edit s:)
+
+// Convert malformed sequences as one replacement per Rust Utf8Error.
+// A count larger than capacity requests another loan.
+@export_abi
+pub fn lo_process_lossy(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u64=0
+	while i<src.len:
+		let unit_value=base_scalar(s: src, at: i)
+		let stop=as_u32(unit_value>>32)
+		if as_u32(unit_value)==4294967295:
+			if n+3<=as_u64(dst.len):
+				let end=lo_process_put(edit dst:, at: as_u32(n), src: b"\xef\xbf\xbd")
+			n+=3
+			if stop==0: break
+			i+=stop
+		else:
+			while i<stop:
+				if n<as_u64(dst.len): dst[as_u32(n)]=src[i]
+				i+=1
+				n+=1
+	return n

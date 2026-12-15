@@ -27,3 +27,14 @@ there requests check 48 and action 2 releases. Flags 50–53 remove the holder,
 unlock, close and discard an unpublished temp. Errors use word 15. Values
 40, 42, 48, 54 and 55 identify invalid parent, busy, expired, corrupt and
 storage or read failure. Host errors use IDs from 100. Missing file is 2.
+
+Operations 1 and 2 receive two little-endian words for merged and lossy.
+The driver lends a prepared command. Registrations, logs, watcher, candidate
+and command occupy slots 1 through 6. Host effects 32–35 clone a stream,
+sleep milliseconds, rewind and subscribe. Flags 106/110/118 query expiry,
+107/111/117/128 pending signal, 108/112/116/129 stop, 109 watcher startup,
+114 test marker, 130 raw observation. Wait returns the optional exit code
+(0xffffffff absent) and consumed microseconds. K rounds CPU up to ms.
+Words 20–25 hold merge, stop and ownership, 26–29 timeout, code, CPU and
+elapsed ms, 30 raw length, 31 command ownership, 32 lossy flag and 33 success.
+The adapter invokes lo_process_lossy for lossy output after wait.

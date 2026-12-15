@@ -48,11 +48,29 @@ def rows():
     return [json.loads(line) for line in vectors.read_text().splitlines()]
 
 def literal(s):
-    return 'b"'+''.join('\\x%02x'%b for b in s.encode())+'"'
+    return 'b"'+''.join('\\x%02x'%b for b in (s.encode() if isinstance(s,str) else s))+'"'
 
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
+        if kind=='lossy':
+            lines.append(f'\tif not lo_process_test_lossy(src: {literal(bytes(v[0]))}, expected: {literal(v[1])}): return {i+1}')
+            continue
+        if kind=='run':
+            merged,lossy,stop,expire,seen,out=v
+            inp=int(merged).to_bytes(8,'little')+int(lossy).to_bytes(8,'little')
+            code,timeout,ok,msg,err=0,False,False,'',0
+            if isinstance(out,str):
+                err={'pending':108,'budget-exceeded: no time to start a command':106,'helper output is not UTF-8':131}[out]
+            else:
+                ok,timeout,code,msg=out
+            stdout=bytes(seen or [])
+            stderr=b''
+            if not merged and code==7:
+                assert stdout==b'outerr'
+                stdout,stderr=stdout[:3],stdout[3:]
+            lines.append(f'\tif lo_process_test_run(input: {literal(inp)}, stdout: {literal(stdout)}, stderr: {literal(stderr)}, expected: {literal(msg)}, stop_at: {stop}, expire_at: {expire}, refused: {err}, code: {code or 0}, timed: {int(timeout)}, success: {int(ok)}, observed: {str(seen is not None).lower()})!=0: return {i+1}')
+            continue
         if kind=='busy':
             lines.append(f'\tif not lo_process_test_busy(data: {literal(s)}, expected: {literal(v[0])}): return {i+1}')
             continue
@@ -70,7 +88,7 @@ def tests():
         '\n'.join(lines[i:i+24])+'\n\treturn 0\n' for i in range(0,len(lines),24))
 
 def exercise(src,fail=False):
-    (d/'replay.lsrk').write_text(src+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+tests())
+    (d/'replay.lsrk').write_text(src+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+Path('oracle/run_tests.lsrk').read_text()+'\n'+tests())
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
     if fail:
@@ -155,7 +173,7 @@ def main():
     if mode=='harvest': return
     evidence['rung1']=build()
     replay=exercise(source)
-    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]')]
+    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('src: b"\\xef\\xbf\\xbd"','src: b"\\xef\\xbf\\xbc"')]
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1

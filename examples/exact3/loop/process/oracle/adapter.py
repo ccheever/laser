@@ -23,4 +23,5 @@ def install(dest,d):
     body=replace(body,'stopped','k::ffi::lo_process_reason(reason.as_bytes()).unwrap()!=0')
     body=replace(body,'tail','log[k::ffi::lo_process_tail(log.as_bytes(),limit as u64).unwrap() as usize..].to_owned()')
     body=body.replace('log.starts_with("budget-exceeded")','k::ffi::lo_process_reason(log.as_bytes()).unwrap()==2')
+    body=replace(body,'run_observed_with_utf8',Path('oracle/adapter/run.rs').read_text())
     p.write_text(body)

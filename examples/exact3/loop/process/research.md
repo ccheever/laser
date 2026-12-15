@@ -24,3 +24,13 @@ The differential compares busy diagnostics, a saturated expiry, and the
 corrupt-holder refusal class. Column-level serde diagnostics and arbitrary
 holder sizes are open. Base 006 provides the ordered reader and skip operation.
 The host owns the test byte slab. No borrowed view survives a call.
+
+## Command progress
+
+[observed] Real shell output and callback results supply the replay.
+The replay schedules a synthetic fast exit to avoid wall-clock races. It checks
+signal-before-wait, observation, CPU ceiling, split logs and UTF-8. K now
+requests initialized growth and closing each resource. Signal registration,
+watch setup, Rust command handles, the panic guard, OS errors and the conversion
+of output fields into the Rust Output remain in the host. Cancellation is
+cooperative between replies. There is no claim for a host crash.
