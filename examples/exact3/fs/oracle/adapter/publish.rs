@@ -1,0 +1,299 @@
+use super::*;
+#[derive(Clone, Debug)]
+pub struct AppDirectories {
+    roots: Arc<Vec<Option<File>>>,
+    paths: Arc<Vec<PathBuf>>,
+}
+impl AppDirectories {
+    pub fn new(a: impl AsRef<Path>, b: impl AsRef<Path>, c: impl AsRef<Path>) -> Answer<Self> {
+        Self::open([a.as_ref(), b.as_ref(), c.as_ref()], false)
+    }
+    pub fn snapshot(a: impl AsRef<Path>, b: impl AsRef<Path>, c: impl AsRef<Path>) -> Answer<Self> {
+        Self::open([a.as_ref(), b.as_ref(), c.as_ref()], true)
+    }
+    fn open(paths: [&Path; 3], snapshot: bool) -> Answer<Self> {
+        let mut roots = Vec::new();
+        let mut physical = Vec::new();
+        for p in paths {
+            if efs_snapshot(p.is_absolute(), snapshot, 0).unwrap() != 0 {
+                return Err(error(8, "filesystem: app directory must be absolute"));
+            }
+            let opened = OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                .open(p.components().as_path());
+            match opened {
+                Ok(f) => {
+                    physical.push(p.canonicalize()?);
+                    roots.push(Some(f));
+                }
+                Err(e) => {
+                    if efs_snapshot(true, snapshot, efs_io_error(code(&e)).unwrap()).unwrap() != 0 {
+                        return Err(e.into());
+                    }
+                    physical.push(p.into());
+                    roots.push(None);
+                }
+            }
+        }
+        Ok(Self {
+            roots: Arc::new(roots),
+            paths: Arc::new(physical),
+        })
+    }
+    pub(crate) fn root(&self, p: &str) -> Answer<File> {
+        let index = efs_app_root(p.as_bytes(), false).unwrap();
+        if index == 0 {
+            return Err(error(6, p));
+        }
+        Ok(self.roots[index as usize - 1]
+            .as_ref()
+            .ok_or_else(|| error(2, p))?
+            .try_clone()?)
+    }
+    fn checked(&self, g: &GrantSet, p: &str, mask: u32) -> Answer<Parent> {
+        let status = efs_single(p.as_bytes(), permissions(g, p), mask).unwrap();
+        if status != 0 {
+            return Err(error(status, p));
+        }
+        let par = walk(self.root(p)?, p, efs_offset(p.as_bytes()).unwrap(), false)?;
+        if mask != 1 {
+            par.leaf()?;
+        }
+        Ok(par)
+    }
+    pub fn prepare_atomic(&self, g: &GrantSet, p: &str) -> Answer<AtomicTarget> {
+        Ok(AtomicTarget(self.checked(g, p, 2)?))
+    }
+    pub fn stage(&self, g: &GrantSet, p: &str) -> Answer<Staged> {
+        let mut staged = Staged::new(self.checked(g, p, 2)?);
+        staged.drive(0, true, b"", || Ok(()))?;
+        Ok(staged)
+    }
+    pub fn open_file(&self, g: &GrantSet, p: &str) -> Answer<File> {
+        let f = self.checked(g, p, 1)?.open()?;
+        let status = efs_step(19, 4, 0, kind(&f.metadata()?)).unwrap();
+        if status != 26 {
+            return Err(error(9, "filesystem: read needs a regular file"));
+        }
+        Ok(f)
+    }
+    pub fn read_capped(&self, g: &GrantSet, p: &str, cap: u64) -> Answer<Vec<u8>> {
+        self.read_bounded(g, p, cap, &|| false)
+    }
+    pub fn read_bounded(
+        &self,
+        g: &GrantSet,
+        p: &str,
+        cap: u64,
+        cancel: &dyn Fn() -> bool,
+    ) -> Answer<Vec<u8>> {
+        Ok(read_bounded_file(self.open_file(g, p)?, cap, cancel)?)
+    }
+    pub fn publish_file(&self, g: &GrantSet, p: &str, source: &Path) -> Answer<bool> {
+        let target = self.checked(g, p, 2)?;
+        let mut state = [0; 4];
+        let mut from = None;
+        let mut file = None;
+        let mut event = 0;
+        loop {
+            let answer: io::Result<u32> = (|| {
+                match event {
+                    0 => {}
+                    1 => return Ok(kind(&target.open()?.metadata()?)),
+                    2 => {
+                        let path = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
+                        let name = source
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .ok_or(io::ErrorKind::InvalidInput)?;
+                        let dir = OpenOptions::new()
+                            .read(true)
+                            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                            .open(path)?;
+                        from = Some(Parent(dir, name.into()));
+                    }
+                    3 => {
+                        let f = from.as_ref().unwrap().open()?;
+                        let tag = kind(&f.metadata()?);
+                        file = Some(f);
+                        return Ok(tag);
+                    }
+                    4 => file.take().unwrap().sync_all()?,
+                    5 => {
+                        let a = from.as_ref().unwrap();
+                        rename(&a.0, &a.1, &target.0, &target.1)?;
+                    }
+                    6 => target.0.sync_all()?,
+                    7 => from.as_ref().unwrap().0.sync_all()?,
+                    _ => unreachable!(),
+                }
+                Ok(0)
+            })();
+            let err = answer
+                .as_ref()
+                .err()
+                .map_or(0, |e| efs_io_error(code(e)).unwrap());
+            event = efs_transfer(
+                &mut state,
+                event,
+                err,
+                answer.as_ref().copied().unwrap_or(0),
+            )
+            .unwrap();
+            if event == 8 {
+                return Ok(state[2] != 0);
+            }
+            if event == 9 {
+                return Err(answer
+                    .err()
+                    .map(FsError::from)
+                    .unwrap_or_else(|| error(state[3], "regular file required")));
+            }
+        }
+    }
+}
+pub(crate) fn rename(a: &File, name: &str, b: &File, dest: &str) -> io::Result<()> {
+    let (from, to) = (c(name)?, c(dest)?);
+    check(unsafe { libc::renameat(a.as_raw_fd(), from.as_ptr(), b.as_raw_fd(), to.as_ptr()) })
+}
+pub struct AtomicTarget(pub(crate) Parent);
+impl AtomicTarget {
+    pub fn extended(mut self, suffix: &str) -> Self {
+        let mut dst = vec![0; self.0 .1.len() + suffix.len() + 1];
+        let n = efs_extend(self.0 .1.as_bytes(), suffix.as_bytes(), &mut dst).unwrap();
+        dst.truncate(n as usize);
+        self.0 .1 = String::from_utf8(dst).unwrap();
+        self
+    }
+    pub fn write(self, data: &[u8]) -> Answer<()> {
+        Staged::new(self.0).drive(0, false, data, || Ok(()))
+    }
+}
+pub struct Staged {
+    target: Parent,
+    state: [u32; 4],
+    temp: String,
+    file: Option<File>,
+}
+impl Staged {
+    fn new(target: Parent) -> Self {
+        Self {
+            target,
+            state: [0; 4],
+            temp: String::new(),
+            file: None,
+        }
+    }
+    pub fn write_all(&mut self, bytes: &[u8]) -> Answer<()> {
+        Ok(self
+            .file
+            .as_mut()
+            .ok_or_else(|| error(9, "staged file already published"))?
+            .write_all(bytes)?)
+    }
+    pub fn publish(self) -> Answer<()> {
+        self.publish_if(|| Ok(()))
+    }
+    pub fn publish_if(mut self, f: impl FnOnce() -> Answer<()>) -> Answer<()> {
+        self.drive(4, true, b"", f)
+    }
+    fn drive(
+        &mut self,
+        mut event: u32,
+        staged: bool,
+        data: &[u8],
+        admit: impl FnOnce() -> Answer<()>,
+    ) -> Answer<()> {
+        let mut admit = Some(admit);
+        let mut failure = None;
+        loop {
+            let answer: Answer<()> = (|| {
+                match event {
+                    0 | 4 | 14 => {}
+                    1 => {
+                        let kind = kind(&self.target.open()?.metadata()?);
+                        if efs_step(19, 4, 0, kind).unwrap() != 26 {
+                            return Err(error(9, "write needs a regular file"));
+                        }
+                    }
+                    2 => {
+                        let mut random = [0; 16];
+                        getrandom::fill(&mut random).map_err(|e| error(9, e.to_string()))?;
+                        let mut name = [0; 47];
+                        let n = efs_temp(&random, staged, &mut name).unwrap();
+                        self.temp = String::from_utf8(name[..n as usize].to_vec()).unwrap();
+                    }
+                    3 => {
+                        self.file = Some(at(
+                            &self.target.0,
+                            &self.temp,
+                            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+                            0o600,
+                        )?)
+                    }
+                    5 => self.write_all(data)?,
+                    6 => self.file.as_ref().unwrap().sync_all()?,
+                    7 => admit.take().unwrap()()?,
+                    8 | 13 => drop(self.file.take()),
+                    9 => rename(&self.target.0, &self.temp, &self.target.0, &self.target.1)?,
+                    11 => self.target.0.sync_all()?,
+                    12 => {
+                        drop(self.file.take());
+                        let name = c(&self.temp)?;
+                        check(unsafe {
+                            libc::unlinkat(self.target.0.as_raw_fd(), name.as_ptr(), 0)
+                        })?;
+                    }
+                    _ => unreachable!(),
+                }
+                Ok(())
+            })();
+            let err = match &answer {
+                Ok(()) => 0,
+                Err(FsError::NotFound(_)) => 2,
+                Err(FsError::PermissionDenied(_)) => 4,
+                Err(_) => 9,
+            };
+            let next = efs_atomic(&mut self.state, staged, false, event, err).unwrap();
+            if self.state[1] != 0 && failure.is_none() {
+                failure = answer.err();
+            }
+            match next {
+                0 | 4 => return Ok(()),
+                15 => return Err(failure.unwrap()),
+                16 => return Err(error(9, "invalid staging transition")),
+                _ => event = next,
+            }
+        }
+    }
+}
+impl Drop for Staged {
+    fn drop(&mut self) {
+        if self.state[2] != 0 {
+            drop(self.drive(14, true, b"", || Ok(())));
+        }
+    }
+}
+pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answer<PathBuf> {
+    let d = d.ok_or_else(|| error(9, "app directories are not configured"))?;
+    let parent = d.checked(g, p, 4)?;
+    let index = efs_app_root(p.as_bytes(), false).unwrap() as usize - 1;
+    let mut dst = vec![0; p.len()];
+    let n = gr_path(p.as_bytes(), &mut dst).unwrap();
+    let canonical = &dst[..n as usize];
+    let rel = &canonical[efs_offset(canonical).unwrap() as usize + 1..];
+    let physical = d.paths[index].join(std::str::from_utf8(rel).unwrap());
+    let a = physical.parent().unwrap().metadata()?;
+    let b = parent.0.metadata()?;
+    let leaf = match std::fs::symlink_metadata(parent.entry()) {
+        Ok(m) => kind(&m),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
+        Err(e) => return Err(e.into()),
+    };
+    let status = efs_sqlite(a.dev(), a.ino(), b.dev(), b.ino(), leaf).unwrap();
+    if status != 0 {
+        return Err(error(status, p));
+    }
+    Ok(physical)
+}
