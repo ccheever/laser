@@ -33,6 +33,19 @@ def verify(directory):
     print(summary,end="")
     return summary
 
+def seed(name, folder):
+    # kmutate exits 1 when it reports survivors. Require the current trial's
+    # actual report and check the identities against the reviewed ledger.
+    report = folder / Path(name).with_suffix(".tsv")
+    report.unlink(missing_ok=True)
+    proc = subprocess.run(["kmutate", name, "--root", ".", "--run", f"python3 oracle/mutate.py {name}",
+                           "--max", "64", "--jobs", "1", "--seed", "1", "--out", report])
+    if proc.returncode not in (0, 1) or not report.is_file():
+        raise RuntimeError(f"kmutate {name} failed ({proc.returncode})")
+    rows = read(report)
+    if proc.returncode == 1 and not any(row["result"] == "SURVIVED" for row in rows):
+        raise RuntimeError(f"kmutate {name} returned 1 without survivors")
+
 if __name__=="__main__":
     if sys.argv[1]=="bounds":
         counts={}
@@ -53,7 +66,5 @@ if __name__=="__main__":
         folder=Path(os.environ["TMPDIR"])/"mutations"
         folder.mkdir(exist_ok=True)
         for name in files():
-            cmd = f"python3 oracle/mutate.py {name}"
-            subprocess.run(["kmutate", name, "--root", ".", "--run", cmd, "--max", "64", "--out",
-                            folder/Path(name).with_suffix(".tsv")], check=True)
+            seed(name, folder)
         assert verify(folder)==Path("mutation-results.tsv").read_text()
