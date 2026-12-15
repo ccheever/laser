@@ -140,3 +140,30 @@ pub fn test_cli_fe_kept() -> bool:
 	log[11]=0
 	if cli_owned_kept(paths:, split: 5, whole: false, session: 3, generation: 7, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
 	return cli_owned_kept(paths:, split: 4, whole: false, session: 3, generation: 7, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_spelling() -> bool:
+	let s=b"ftasFb"
+	var rows: FixedArray[u32, 52]=fixed_new()
+	var result: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<4:
+		for j in 0..<5:
+			rows[i*13+j*2]=j
+			rows[i*13+j*2+1]=1
+		rows[i*13+10]=1
+		rows[i*13+11]=1
+	rows[12]=2
+	rows[25]=1
+	rows[39]=5
+	rows[49]=0
+	rows[50]=0
+	if cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())!=8: return false
+	if result[0]!=6 or result[1]!=CLI_FE_NONE: return false
+	if result[2]!=21 or result[3]!=6: return false
+	if result[4]!=21 or result[5]!=CLI_FE_NONE: return false
+	if result[6]!=43 or result[7]!=CLI_FE_NONE: return false
+	if cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice().take_mut(7))!=-1: return false
+	rows[12]=3
+	if cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())!=-2: return false
+	rows[12]=1
+	rows[0]=6
+	return cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())==-2

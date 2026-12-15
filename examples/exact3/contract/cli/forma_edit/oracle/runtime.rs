@@ -2,6 +2,15 @@
 let v=serde_json::json!({"key":"k","files":{"a":"123"}});
 out!(required(&v,"key"),optional(&v,"missing"),seen_files(&v,"files"),files_json(&[("b".into(),"".into(),"digest".into())]));
 out!(parse_ops(&serde_json::json!([{"op":"remove-token","name":"x"}]),"d").map(|v|v.len()));
+let mut f=contract_syntax::parse("component C\n  params\n    one: length = \"0\"\n  view\n    column\n").unwrap();
+f.components[0].params.identity=Some("p.contract#C".to_owned());
+let mut app=contract::forma_params::AppParams::default();
+app.tokens=contract_lower::params::tokens(&f);
+app.identities.push("p.contract#C".into());
+app.library.push(("p.contract#C".into(),"C".into(),contract_lower::anatomy::Described{library:true,..Default::default()}));
+let mut batch=parse_ops(&serde_json::json!([{"op":"set-param","name":"C.one","value":"8px"},{"op":"unset-param","name":"C.one"},{"op":"set-param","name":"unknown","value":"12px"}]),"d").unwrap();
+let status=param_names(&mut batch,&[],&app);
+out!(status,batch.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
 // MODULE param_lines
 let p=line_of(&serde_json::json!({"component":"C","name":"one","kind":"length","default":"0"})).unwrap();
 let t="component C\n  view\n    column\n";

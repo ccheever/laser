@@ -14,3 +14,4 @@ requests.lsrk
 selection.lsrk
 comments.lsrk
 owned.lsrk
+spelling.lsrk
