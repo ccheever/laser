@@ -28,21 +28,25 @@ fn wait_for_simctl(
         }
         done.clear();
         done.extend_from_slice(&job[9..13]);
-        done.resize(8,0);
-        let result = match (job[3],job[16]) {
-            (22,1) => child.try_wait().map(|status| {
+        done.resize(8, 0);
+        let result = match (job[3], job[16]) {
+            (22, 1) => child.try_wait().map(|status| {
                 done[4] = status.is_some().into();
                 exited = status;
             }),
-            (25,2) => Ok(std::thread::sleep(Duration::from_nanos(job[15]))),
-            (23,3) => child.kill(),
-            (22,4) => child.wait().map(drop),
+            (25, 2) => Ok(std::thread::sleep(Duration::from_nanos(job[15]))),
+            (23, 3) => child.kill(),
+            (22, 4) => child.wait().map(drop),
             _ => unreachable!(),
         };
         if let Err(e) = result {
             done[4] = (e.kind() == std::io::ErrorKind::InvalidInput).into();
             done[5] = 1;
-            errors[match job[16] { 1=>0, 3=>1, _=>2 }] = e.to_string();
+            errors[match job[16] {
+                1 => 0,
+                3 => 1,
+                _ => 2,
+            }] = e.to_string();
         }
     }
 }

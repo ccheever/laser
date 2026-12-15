@@ -3,7 +3,7 @@
 @export_abi
 pub fn at_read_pool_udids(name,s: Slice[u8], edit d: Slice[u8]) -> u32:
 	facets fuel
-	if name.len<=5 or not at_devices_suffix(a: name, b: b".json"): return 0
+	if not at_pool_filename(name): return 0
 	var text: Arena[u8]=arena_new(0)
 	var t: Arena[AtDevicesToken]=arena_new(0)
 	var ids: Arena[u32]=arena_new(0)
@@ -82,3 +82,7 @@ pub fn at_boot_and_raise(edit job: Slice[u64], done: Slice[u64], booted: bool, r
 	if phase==3 and not at_devices_same(a: reply, b: b"0"): return at_devices_request(edit job:, phase: 4, op: 21, count: 0)
 	if phase==4 and done[5]!=0: return at_devices_request(edit job:, phase: 5, op: 21, count: 0)
 	return at_devices_end(edit job:, error: 0)
+
+@export_abi
+pub fn at_pool_filename(name: Slice[u8]) -> bool:
+	return name.len>5 and at_devices_suffix(a: name, b: b".json")

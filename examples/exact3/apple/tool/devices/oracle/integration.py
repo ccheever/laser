@@ -1,4 +1,5 @@
 import os
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -17,31 +18,46 @@ def install(rust, tree):
     s = (source/"interactive.rs").read_text()
     enum = s[s.index("#[derive(Clone, Debug, PartialEq, Eq)]"):s.index("/// Parse `com.apple")]
     original = s[s.index("#[cfg(test)]"):]
-    s = s[:s.index("impl HumanSimulator")] + enum + (adapter/"interactive.rs").read_text() + (adapter/"memory.rs").read_text() + s[s.index("/// Read pool-owned"):]
+    s = s[:s.index("impl HumanSimulator")] + enum + (adapter/"interactive.rs").read_text() + (adapter/"memory.rs").read_text() + (adapter/"human.rs").read_text() + original
     assert s.endswith(original)
-    s = s.replace("const MIN_IOS_MAJOR: u32 = 16;", "")
+    s = s.replace("const MIN_IOS_MAJOR: u32 = 16;", "").replace("use serde_json::Value;", "")
     (tool/"src/interactive.rs").write_text(s)
     s = (source/"simulator.rs").read_text()
     s = s[:s.index("pub fn pin()")] + (adapter/"pin.rs").read_text() + s[s.index("#[cfg(test)]"):]
+    s=s[:s.index("/// The app\'s entry events")]+s[s.index("/// One event observed"):]
     s=s[:s.index("impl Events {")] + (adapter/"events.rs").read_text() + s[s.index("/// The simulator commands"):]
     s=s[:s.index("    let seconds = if args")] + '    let seconds = u64::from(device_ffi::at_simctl(args.first().unwrap_or(&"").as_bytes()).unwrap());\n' + s[s.index("    simctl_with_limit(args, Duration"):]
     s=s[:s.index("fn wait_for_simctl(")] + (adapter/"wait.rs").read_text() + s[s.index("#[derive(Clone, Copy, serde::Deserialize)]"):]
-    for name in ("start", "adopt", "stop"):
-        begin=s.index("    pub fn "+name+"(")
-        s=s[:begin]+s[s.index("\n    }",begin)+6:]
-    s=s[:s.index("pub fn record_lease(")]+(adapter/"leases.rs").read_text()
-    s += (adapter/"pids.rs").read_text()
+    # Keep the borrowed-device environment lookup, the product path
+    # registry and the OS log reader. The remaining methods use the ABI.
+    original = s[s.index("pub struct Simulator {"):s.index("    pub fn create()")]
+    original += s[s.index("    fn unbooted("):s.index("    fn create_device(")]
+    original += s[s.index("    pub fn install("):s.index("    fn install_bundle(")]
+    original += s[s.index("    pub fn events("):s.index("        let mut child = tool_command",s.index("    pub fn events("))]
+    original += '''        let mut d=vec![0;self.id.len()+512];
+        let n=device_ffi::at_simulator_events(self.id.as_bytes(),&mut d).unwrap();
+        let mut child=tool_command("xcrun").args(command_args(&d,n)?)
+'''
+    original += s[s.index("            .stdout(Stdio::piped())",s.index("    pub fn events(")):s.index("    pub fn open_url(")]+"}\n"
+    s=s[:s.index("/// Delete a device")]+original
+    for name in ("lifecycle", "pids", "commands", "leases"):
+        s += (adapter/(name+".rs")).read_text()
     (tool/"src/simulator.rs").write_text(s)
 
 
-def check(work, tree, rust, full):
-    install(rust,tree)
+def linked_env(work):
     env = dict(os.environ, CARGO_TARGET_DIR=str(work/"linked"), DEVICE_ABI=str(work/"abi/devices.rs"), DEVICE_LIB=str(work))
     home = work / "home"
     home.mkdir(exist_ok=True)
     env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
     env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
     env.update(HOME=str(home),CLANG_MODULE_CACHE_PATH=str(home/"clang"),SWIFT_MODULECACHE_PATH=str(home/"swift"))
+    return env
+
+
+def check(work, tree, rust, full, stock=None):
+    install(rust,tree)
+    env=linked_env(work)
     tests = [
         ("modules", "exact-apple-tool", ["--lib","--","interactive::interactive_tests::","simulator::pin_tests::","simulator::tests::"]),
         ("pool", "exact-session-ios", ["--lib","--","pool::tests::"]),
@@ -50,19 +66,33 @@ def check(work, tree, rust, full):
     if full:
         tests.extend([("library","exact-apple-tool",["--lib","--"]),("dependent","exact-session-ios",["--lib","--"])])
     results=[]
+    if stock:
+        from traces import traces
+        expected=json.loads(Path("oracle/traces.json").read_text())
+        for name,src,environ in (("stock",stock,os.environ.copy()),("linked",tree,env)):
+            actual=traces(work,src,environ)
+            diff=[k for k in sorted(expected.keys()|actual.keys()) if expected.get(k)!=actual.get(k)]
+            item=dict(command="cargo build --offline --locked -p exact-apple-tool --example device_trace",
+                      run="oracle/traces.py",target=name,status=int(bool(diff)),failed=len(diff),
+                      passed=len(actual)-len(diff),failures=diff,calls=sum(len(v["calls"]) for v in actual.values()))
+            print(item,flush=True)
+            results.append(item)
+        tests.append(("control","exact-apple-tool",["--lib","--","ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result","--exact"]))
+
     for label,package,flags in tests:
         args = ["cargo","test","--offline","--locked","-p",package,*flags,"--test-threads=1"]
         path=work/(label+".log")
         with path.open("w") as f:
-            status=subprocess.call(args,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
+            control=label=="control"
+            status=subprocess.call(args,cwd=stock if control else tree,env=None if control else env,stdout=f,stderr=subprocess.STDOUT)
         log=path.read_text()
         hits=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)
-        result=dict(command=" ".join(args),status=status)
+        result=dict(command=" ".join(args),target="stock" if control else "linked",status=status)
         if hits:
             result.update(zip(("passed","failed","ignored","filtered"),map(int,hits[-1])))
         if not hits or status:
             result["failures"]=[s for s in log.splitlines() if s.endswith(" ... FAILED")]
-            result["output"]=log[-1500:].replace(str(work),"$WORK")
+            result["output"]=re.sub(r"(ex-ios-compile-replace-|\()\d+",r"\1PID",log[-1800:].replace(str(work),"$WORK"))
         print(result,flush=True)
         results.append(result)
     return results
