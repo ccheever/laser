@@ -11,7 +11,7 @@ tree=work/'tree'
 pkg=P('engine/core-engine')
 rust=P(os.environ.get('RUST_TREE','.')).resolve()
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-report={'host':platform.platform(),'rust_pin':os.environ['EXACT3_PIN'],'compiler':os.environ['K_PIN'],'rungs':{}}
+report={'host':platform.platform(),'rust_pin':os.environ['EXACT3_PIN'],'compiler':os.environ.get('K_PIN') or os.environ['LASER_PIN'],'rungs':{}}
 stage={}
 def run(*cmd,cwd=work):
     name=' '.join(map(str,cmd)).replace(laser,'laser').replace(str(work)+'/','')
@@ -81,6 +81,15 @@ def compare(stage):
     assert captured==P('oracle/captured.json').read_text(), 'Rust capture changed, see portable.tsv and native.tsv'
     stage['observations']={name:sum(sum(vector.values()) for vector in cases.values()) for name,cases in json.loads(captured).items()}
     stage['distinct_inputs']=len(trace_cases.inputs())
+    from integration import tests
+    names={n.split('::')[-1] for samples in json.loads(captured).values() for n in samples}
+    probes={'links_without_the_tabs_of_their_plan_are_refused':'tabs',
+            'links_without_the_bar_of_their_plan_are_refused':'bar'}
+    stage['captured_cases']={}
+    for file,items in tests(rust):
+        missing=[n for n in items if probes.get(n,n) not in names]
+        assert not missing,missing
+        stage['captured_cases'][file]=dict(total=len(items),product_probes=len(set(items)&probes.keys()))
 
 def suite_tests(stage):
     suite=work/'suite.lsrk'
@@ -117,6 +126,9 @@ def main():
     report['laser']=run(laser,'--version').strip()
     assert report['compiler'] in report['laser'] and report['rustc'].startswith('rustc 1.100.1 ')
     if mode=='refresh':
+        import harvest
+        harvest.harvest(rust,tree,{})
+        P('oracle/captured.json').write_text(harvest.captured(tree))
         P('oracle/coverage.jsonl').write_text(oracle())
         return
     if mode=='mutant':

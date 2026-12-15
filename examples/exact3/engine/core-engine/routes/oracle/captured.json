@@ -58,7 +58,12 @@
     "routing_tests::a_bar_mode_changed_while_a_revision_is_held_covers_and_uncovers_its_header": {
       "admit [2,1]": 4,
       "entry [[0],1,0,1,0,0,0,1,0,1,1,0,0,0,1]": 1,
-      "entry [[],1,0,0,0,0,0,0,0,0,0,0,0,0,0]": 4
+      "entry [[],1,0,0,0,0,0,0,0,0,0,0,0,0,0]": 4,
+      "nav [1,1,1,1,1]": 20
+    },
+    "routing_tests::a_bar_with_no_router_decides_which_scroller_moves": {
+      "empty [1,0]": 4,
+      "nav [1,1,1,0,1]": 64
     },
     "routing_tests::a_cold_open_whose_fallback_reopens_to_a_refusal_is_refused": {
       "admit [2,1]": 1,
@@ -73,12 +78,14 @@
     "routing_tests::a_list_mounted_under_a_covered_entry_while_a_revision_is_held_takes_no_scroll": {
       "admit [2,1]": 5,
       "entry [[0],1,1,1,0,0,0,1,1,1,1,0,0,1,1]": 2,
-      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 5
+      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 5,
+      "nav [1,1,1,1,1]": 6
     },
     "routing_tests::a_scroll_is_judged_by_the_route_and_not_by_the_presented_scene": {
       "admit [2,1]": 6,
       "entry [[0],1,1,1,0,0,0,1,1,1,1,0,0,1,1]": 2,
-      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 6
+      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 6,
+      "nav [1,1,1,1,1]": 16
     },
     "routing_tests::a_scroll_is_judged_by_the_selected_tabs_stack": {
       "admit [2,1]": 14,
@@ -87,7 +94,8 @@
       "entry [[0],1,1,1,0,0,0,0,3,1,0,0,0,3,0]": 4,
       "entry [[0],1,1,1,0,0,0,1,1,2,1,0,0,1,1]": 2,
       "entry [[],1,1,0,0,0,0,0,0,0,0,0,0,0,0]": 4,
-      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 10
+      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 10,
+      "nav [1,1,1,1,1]": 40
     },
     "routing_tests::a_scrolls_answer_is_the_whole_rule_over_the_live_scene": {
       "admit [2,1]": 9981,
@@ -135,7 +143,8 @@
       "entry [[0],1,1,1,0,0,0,1,1,7,1,0,0,1,1]": 36,
       "entry [[0],1,1,1,0,0,0,1,1,8,1,0,0,1,1]": 12,
       "entry [[],1,1,0,0,0,0,0,0,0,0,0,0,0,0]": 2955,
-      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 4014
+      "entry [[],1,1,0,0,0,0,0,1,0,0,0,0,1,0]": 4014,
+      "nav [1,1,1,1,1]": 14766
     },
     "routing_tests::chrome_back_binds_authored_navigation_back_control": {
       "admit [2,1]": 2,
@@ -150,6 +159,15 @@
       "admit [2,1]": 1,
       "entry [[],1,0,0,0,0,0,0,0,0,0,0,0,0,0]": 1
     },
+    "routing_tests::draggable_link_keeps_named_fields_when_a_component_shares_its_argument": {
+      "empty [1,0]": 1
+    },
+    "routing_tests::draggable_link_preserves_picture_and_named_file_order": {
+      "empty [1,0]": 1
+    },
+    "routing_tests::draggable_link_publishes_only_complete_offers": {
+      "empty [1,0]": 1
+    },
     "routing_tests::header_search_uses_its_own_field_through_native_coverage": {
       "admit [2,1]": 4,
       "entry [[],1,0,0,0,0,0,0,0,0,0,0,0,0,0]": 4
@@ -161,6 +179,15 @@
     "routing_tests::heading::projected_header_keeps_the_authored_weight_and_first_subtitle": {
       "admit [2,1]": 1,
       "entry [[],1,0,0,0,0,0,0,0,0,0,0,0,0,0]": 1
+    },
+    "routing_tests::link_drag_actions_require_a_source_offer": {
+      "empty [1,0]": 5
+    },
+    "routing_tests::local_drag::local_card_drop_reads_live_membership_and_window_point": {
+      "empty [1,0]": 1
+    },
+    "routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item": {
+      "empty [1,0]": 2
     },
     "routing_tests::pushed_route_header_projects_chrome_items_and_accepts_press_under_covered_header": {
       "admit [2,1]": 2,
@@ -197,7 +224,8 @@
     },
     "work_tests::dialog_commands_follow_action_order_across_closes_and_reopens": {
       "dialogs [[4],[17179869188, 12884901892, 12884901894, 17179869190, 17179869190],[17179869188, 12884901892, 12884901894, 17179869190]]": 1,
-      "dialogs [[],[17179869188, 12884901892, 12884901894, 17179869190, 17179869190],[12884901892, 12884901894, 17179869190]]": 1
+      "dialogs [[],[17179869188, 12884901892, 12884901894, 17179869190, 17179869190],[12884901892, 12884901894, 17179869190]]": 1,
+      "empty [1,0]": 1
     }
   },
   "portable": {
@@ -260,21 +288,24 @@
     "routing_tests::a_list_mounted_under_a_covered_entry_while_a_revision_is_held_takes_no_scroll": {
       "admit [2,1]": 5,
       "entry [[0],0,0,1,0,0,0,1,1,1,1,0,0,0,0]": 2,
-      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 5
+      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 5,
+      "nav [0,0,1,1,1]": 6
     },
     "routing_tests::a_panel_is_an_entry_while_it_is_the_first_with_its_key": {
       "admit [2,1]": 2,
       "coverage [0,0,0,[10, 1, 0, 0, 0, 0, 0, 1, 0, 0],[10]]": 1,
       "coverage [0,0,0,[8, 1, 0, 0, 0, 0, 0, 1, 0, 0],[8]]": 1,
       "entry [[0],0,0,1,0,0,0,1,0,1,1,0,0,0,0]": 1,
-      "entry [[],0,0,0,0,0,0,0,0,0,0,0,0,0,0]": 2
+      "entry [[],0,0,0,0,0,0,0,0,0,0,0,0,0,0]": 2,
+      "nav [0,0,1,1,1]": 4
     },
     "routing_tests::a_scroll_is_judged_by_the_route_and_not_by_the_presented_scene": {
       "admit [2,1]": 6,
       "coverage [1,0,1,[6, 1, 0, 0, 0],[]]": 1,
       "coverage [1,0,2,[6, 1, 0, 0, 0, 9, 1, 1, 0, 0],[6]]": 1,
       "entry [[0],0,0,1,0,0,0,1,1,1,1,0,0,0,0]": 2,
-      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 6
+      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 6,
+      "nav [0,0,1,1,1]": 16
     },
     "routing_tests::a_scroll_is_judged_by_the_selected_tabs_stack": {
       "admit [2,1]": 35,
@@ -288,7 +319,8 @@
       "entry [[0],0,0,1,0,0,0,0,3,1,1,0,0,0,0]": 10,
       "entry [[0],0,0,1,0,0,0,1,1,2,1,0,0,0,0]": 5,
       "entry [[],0,0,0,0,0,0,0,0,0,0,0,0,0,0]": 10,
-      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 25
+      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 25,
+      "nav [0,0,1,1,1]": 100
     },
     "routing_tests::a_scrolls_answer_is_the_whole_rule_over_the_live_scene": {
       "admit [2,1]": 9981,
@@ -743,7 +775,8 @@
       "entry [[0],0,0,1,0,0,0,1,1,7,1,0,0,0,0]": 36,
       "entry [[0],0,0,1,0,0,0,1,1,8,1,0,0,0,0]": 12,
       "entry [[],0,0,0,0,0,0,0,0,0,0,0,0,0,0]": 2955,
-      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 4014
+      "entry [[],0,0,0,0,0,0,0,1,0,0,0,0,0,0]": 4014,
+      "nav [0,0,1,1,1]": 14850
     },
     "sheet_bounds_survive_reactive_root_style_update_and_restore_vertical_style_in_split_column": {
       "admit [2,1]": 2,

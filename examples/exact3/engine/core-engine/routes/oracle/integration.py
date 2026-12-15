@@ -5,6 +5,14 @@ from harvest import cargo,native,pkg,reset,write
 from adapter.install import install
 engine='exact-core-engine'
 
+def tests(rust):
+    for file in ['src/routing_tests.rs','src/routing_tests/heading.rs','tests/declarative_scene_1209.rs']:
+        path=pkg/file
+        src=(rust/path).read_text()
+        names=re.findall(r'(?m)^#\[test\]\n(?:#\[should_panic[^\n]*\]\n)?fn (\w+)\(',src)
+        assert names and len(names)==src.count('#[test]')
+        yield file,names
+
 def assigned(rust,tree,stage):
     logs=[]
     for name,flags in [('portable',''),('native',native)]:
@@ -13,12 +21,8 @@ def assigned(rust,tree,stage):
     cargo(tree,'dialog_order',[engine,'--lib','dialog_commands_follow_action_order'],stage,native,True)
     cargo(tree,'development',[engine,'--features','development','--lib','a_hundred_refused'],stage,'',True)
     cases={}
-    for file in ['src/routing_tests.rs','src/routing_tests/heading.rs','tests/declarative_scene_1209.rs']:
-        path=pkg/file
-        assert (tree/path).read_bytes()==(rust/path).read_bytes()
-        src=(rust/path).read_text()
-        names=re.findall(r'(?m)^#\[test\]\n(?:#\[should_panic[^\n]*\]\n)?fn (\w+)\(',src)
-        assert names and len(names)==src.count('#[test]')
+    for file,names in tests(rust):
+        assert (tree/pkg/file).read_bytes()==(rust/pkg/file).read_bytes()
         passed=[n for n in names if any(re.search(r'(?m)^test (?:[\w:]+::)?'+n+r'(?: - should panic)? \.\.\. ok$',log) for log in logs)]
         cases[file]=dict(passed=len(passed),missing=sorted(set(names)-set(passed)))
     stage['assigned']=cases
