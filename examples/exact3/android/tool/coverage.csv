@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/tool/src/activity.rs,163,src,untouched,0,,Rust
-android/tool/src/build.rs,615,build,untouched,0,,Rust
-android/tool/src/delivery.rs,57,src,untouched,0,,Rust
-android/tool/src/delivery_fixture.rs,57,src,untouched,0,,Rust
+android/tool/src/activity.rs,163,src,partial,2,activity.lsrk,K generates base manifest and Activity sources and label. Rust composes module contributions and runs SDK.
+android/tool/src/build.rs,615,build,partial,2,build.lsrk,K Hello link args and output policy. Build step order tested in isolation. Rust drives files and tools.
+android/tool/src/delivery.rs,57,src,partial,1,delivery.lsrk,K bootstrap request order and refusal stage. Rust still parses and authenticates and serializes.
+android/tool/src/delivery_fixture.rs,57,src,partial,2,delivery_fixture.lsrk,"K lower hex. Rust ring signing, JSON, clock and temporary files."
 android/tool/src/delivery_tests.rs,82,test,untouched,0,,Rust
 android/tool/src/game.rs,832,src,partial,2,game.lsrk,"K signer and bundle framing. Rust drives game measurement and build, DEX, keystore and SDK."
 android/tool/src/game_tests.rs,493,test,untouched,0,,Rust
@@ -12,20 +12,20 @@ android/tool/src/hybrid_verify_ibc_tests.rs,174,test,untouched,0,,Rust
 android/tool/src/hybrid_verify_path_tests.rs,37,test,untouched,0,,Rust
 android/tool/src/hybrid_verify_tests.rs,1479,test,untouched,0,,Rust
 android/tool/src/hybrid_verify_vectors_tests.rs,105,test,untouched,0,,Rust
-android/tool/src/ledger.rs,66,src,untouched,0,,Rust
+android/tool/src/ledger.rs,66,src,partial,1,ledger.lsrk,K aligns and checks rows. Rust owns TOML and row storage and renders diagnostics.
 android/tool/src/lib.rs,23,src,untouched,0,,Rust
-android/tool/src/main.rs,98,src,untouched,0,,Rust
-android/tool/src/native_views.rs,375,src,untouched,0,,Rust
-android/tool/src/native_views/gradle.rs,108,src,untouched,0,,Rust
-android/tool/src/native_views/libraries.rs,260,src,untouched,0,,Rust
-android/tool/src/native_views/protocol.rs,220,src,untouched,0,,Rust
-android/tool/src/native_views/resources.rs,296,src,untouched,0,,Rust
+android/tool/src/main.rs,98,src,partial,1,main.lsrk,"K verb and arity dispatch. Rust owns calls, product check and text I/O."
+android/tool/src/native_views.rs,375,src,partial,2,native_views.lsrk,"K release marker digest and bound. Rust owns schemas, bindings, selection and staging."
+android/tool/src/native_views/gradle.rs,108,src,partial,1,native_views/gradle.lsrk,"K lock, script, build and graph choices after copy. Rust stages inputs and owns Gradle execution and export script."
+android/tool/src/native_views/libraries.rs,260,src,partial,1,native_views/libraries.lsrk,K pin merge verdict. Rust retains BTreeMap and Python archive inspection.
+android/tool/src/native_views/protocol.rs,220,src,partial,2,native_views/protocol.lsrk,"K JSON and Kotlin escaping. Rust retains routing, filters and packaged manifest inspection."
+android/tool/src/native_views/resources.rs,296,src,partial,2,native_views/resources.lsrk,"K inventory path and digest. Rust maps receipts, deserializes JSON and drives SDK."
 android/tool/src/native_views/sdk_tests.rs,385,test,untouched,0,,Rust
 android/tool/src/native_views_tests.rs,833,test,untouched,0,,Rust
-android/tool/src/sdk.rs,253,src,untouched,0,,Rust
+android/tool/src/sdk.rs,253,src,partial,1,sdk.lsrk,"K rust-src metadata and open ordering. Rust owns installation probes, SDK selection and child commands."
 android/tool/src/sdk_tests.rs,432,test,untouched,0,,Rust
 android/tool/src/tests.rs,536,test,untouched,0,,Rust
-android/tool/src/tool.rs,111,src,untouched,0,,Rust
+android/tool/src/tool.rs,111,src,partial,2,tool.lsrk,"K product text and size mask. Rust owns static string views and size storage, preflight and errors."
 android/tool/src/verify.rs,443,src,partial,2,verify.lsrk,"K ZIP32 framing and ELF and Hello/Reference measurement. Rust owns manifest, symbols, SDK and diagnostics."
 android/tool/src/world_table.rs,523,src,partial,2,world_table.lsrk,world_stem and name validation. Rust owns materialization and app metadata and generation.
 android/tool/tests/apk.rs,1061,test,untouched,0,,Rust

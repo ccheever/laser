@@ -8,7 +8,8 @@ work = Path(env['CARGO_TARGET_DIR']).resolve() / 'at'
 work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
-sources = ['vendor/base/text.lsrk', 'world_table.lsrk','verify.lsrk','game.lsrk','hybrid_verify.lsrk']
+sources = [Path('vendor/base')/(part+'.lsrk') for part in 'text fields number radix pull json digest'.split()]
+sources += sorted(Path('.').glob('*.lsrk'))+sorted(Path('native_views').glob('*.lsrk'))
 vectors = Path('oracle/world.vec')
 
 def run(*cmd, **kw):
@@ -19,12 +20,13 @@ def run(*cmd, **kw):
     return result.stdout
 
 def joined():
-    return '\n'.join(Path(f).read_text() for f in sources)
+    return '\n'.join('\n'.join(line.expandtabs(2) for line in f.read_text().splitlines() if not line.startswith('from ')) for f in sources)
 
 def literal(data):
     return 'b"' + ''.join('\\x%02x'%c for c in data) + '"'
 
 def replay():
+    yield Path("oracle/state.lsrk").read_text()
     yield from parts.replay(literal)
     for i,row in enumerate(vectors.read_text().splitlines()):
         data, expected = row.split(' ')
@@ -32,7 +34,7 @@ def replay():
     yield 'pub fn test_utf8_refusal() -> bool:\n\treturn at_world_stem(b"\\xff")==0x300000000\n'
 
 def test(source, path):
-    path.write_text(source+'\n'+'\n'.join(replay()))
+    path.write_text(source+'\n'+'\n'.join(replay()).expandtabs(2))
     r = subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE)
     if r.returncode and mode=='mutant':
         sys.exit(1)
@@ -64,6 +66,7 @@ for path in Path('vendor/base').glob('*.lsrk'):
     assert path.read_bytes()==(snapshot/path.name).read_bytes(),path
     print(path,snapshot.name,flush=True)
 build = json.loads(run(laser,'build',module,'--release','--lean','--emit-abi',work/'abi','--static-lib',lib,'--json'))
+if mode=='build': sys.exit()
 bench = work/'world'
 cmd = ['rustc','--edition=2021','-O','-L',str(work),'-l','static=android','-o',bench]
 if mode=='bench':
@@ -91,23 +94,26 @@ if mode=='bench':
 
 cargo=['cargo','build','--offline','--locked','-p','exact-android-tool','--lib','--message-format=json']
 artifacts=[json.loads(x) for x in run(*cargo,cwd=tree).splitlines()]
+externs={}
 for obj in artifacts:
     if obj['reason']!='compiler-artifact': continue
     for f in obj['filenames']:
         if f.endswith(('.rlib','.dylib','.so')):
             cmd+=['-L','dependency='+str(Path(f).parent)]
-            if obj['target']['name']=='exact_android_tool':
-                cmd+=['--extern','exact_android_tool='+f]
+            if obj['target']['name'] in ('exact_android_tool','sha2','serde_json') and f.endswith('.rlib'):
+                externs[obj['target']['name']]=f
+for name,path in externs.items(): cmd+=["--extern",name+"="+path]
 run(*cmd,'oracle/world.rs')
 actual=run(bench)
 if mode=='harvest':
     vectors.write_text(actual)
 assert actual==vectors.read_text(), 'world oracle drift'
 parts.prepare(src,work)
-run('rustc','--edition=2021','-O',work/'parts.rs','-L',work,'-l','static=android','-o',work/'parts')
+run(*cmd[:7],'-o',work/'parts',*cmd[9:],work/'parts.rs')
 cases=run(work/'parts')
-if mode=='harvest': Path('oracle/parts.vec').write_text(cases)
+if mode in ('harvest','vectors'): Path('oracle/parts.vec').write_text(cases)
 assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
+if mode=='vectors': sys.exit()
 replayed=test(source,work/'suite.lsrk')
 wasm=json.loads(run(laser,'build',module,'--release','--lean','--target=wasm32','-o',work/'android.wasm','--json'))
 run(laser,'build',work/'suite.lsrk','--release','--lean','--target=wasm32','-o',work/'suite.wasm','--json')
@@ -120,9 +126,24 @@ for f,old,new in [('world_table.lsrk','first+11','first+10'),
     ('game.lsrk','data.len>=13','data.len>13'),
     ('game.lsrk','data.len-pos>8','data.len-pos>=8'),
     ('hybrid_verify.lsrk','n<2: return 0','n<3: return 0'),
-    ('hybrid_verify.lsrk','state[8]==2','state[8]==1')]:
-    assert source.count(old)==1
-    try: test(source.replace(old,new),work/'fault.lsrk')
+    ('hybrid_verify.lsrk','state[8]==2','state[8]==1'),
+    ('tool.lsrk','measured[i]>ceiling[i]','measured[i]>=ceiling[i]'),
+    ('ledger.lsrk','limits[j]%4096','limits[j]%4095'),
+    ('delivery.lsrk','if hello: return 1','if hello: return 0'),
+    ('delivery_fixture.lsrk','base_hex_digit(n: v>>4','base_hex_digit(n: v>>3'),
+    ('sdk.lsrk','if request==4: return 0','if request==3: return 0'),
+    ('main.lsrk','b"bake-vectors"','b"bake-vector"'),
+    ('build.lsrk','-Zunstable-options','-Zstable-options'),
+    ('activity.lsrk','hello_android','hello_androiD'),
+    ('native_views.lsrk','b"ExactModuleRelease_"','b"ExactModuleRelease-"'),
+    ('native_views/resources.lsrk','b"resources.arsc"','b"resources.arsd"'),
+    ('native_views/protocol.lsrk','if c==36:','if c==35:'),
+    ('native_views/libraries.lsrk','if not known: return 1','if not known: return 0'),
+    ('native_views/gradle.lsrk','if request==3 and ok','if request==3 and not ok')]:
+    unit=Path(f).read_text().expandtabs(2)
+    assert unit.count(old)==1 and source.count(unit.rstrip())==1,(f,old)
+    changed=source.replace(unit.rstrip(),unit.rstrip().replace(old,new))
+    try: test(changed,work/'fault.lsrk')
     except ValueError: mutations.append([f,old,new])
     else: raise RuntimeError('survived '+old)
 def proof(result):

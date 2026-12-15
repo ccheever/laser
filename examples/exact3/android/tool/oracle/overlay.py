@@ -39,6 +39,8 @@ def stage(tree, work):
                 out.write('\n'.join(extra))
     for path in list(original.rglob('*tests.rs'))+list((original.parent/'tests').rglob('*.rs')):
         assert path.read_bytes()==(root/path.relative_to(tree)).read_bytes()
+    from adapter.host import adapt
+    adapt(src)
     return root
 
 if __name__=='__main__':

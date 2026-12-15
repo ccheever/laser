@@ -1,0 +1,9 @@
+// Requests are is_file and open for each rust-src input, in order.
+// 0 is completion, 5 is missing and 6 is a stale call. No retry on refusal.
+@export_abi
+pub fn at_rust_src(request: u32, succeeded: bool) -> u32:
+	if request==0: return 1
+	if request>4: return 6
+	if not succeeded: return 5
+	if request==4: return 0
+	return request+1

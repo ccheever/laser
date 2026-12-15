@@ -7,32 +7,32 @@
     "command": "laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json",
     "native": {
       "ok": true,
-      "lean_approved": 271,
-      "lean_total": 415,
-      "checks_emitted": 142,
-      "checks_elided": 168,
-      "residual": 144
+      "lean_approved": 868,
+      "lean_total": 1416,
+      "checks_emitted": 504,
+      "checks_elided": 574,
+      "residual": 548
     },
     "wasm32": {
       "ok": true,
-      "lean_approved": 271,
-      "lean_total": 415,
-      "checks_emitted": 142,
-      "checks_elided": 168,
-      "residual": 144
+      "lean_approved": 868,
+      "lean_total": 1416,
+      "checks_emitted": 504,
+      "checks_elided": 574,
+      "residual": 548
     }
   },
   "rung2": {
     "command": "laser test suite.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-android-tool --lib --message-format=json",
-    "private_vectors": 106,
+    "private_vectors": 176,
     "generated_iterations": 1000000,
     "world_vectors": 73,
     "world_generated": 1000000,
-    "wasm_tests": 180,
+    "wasm_tests": 263,
     "tests": {
       "ok": true,
-      "passed": 180,
+      "passed": 263,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -78,11 +78,108 @@
         "hybrid_verify.lsrk",
         "state[8]==2",
         "state[8]==1"
+      ],
+      [
+        "tool.lsrk",
+        "measured[i]>ceiling[i]",
+        "measured[i]>=ceiling[i]"
+      ],
+      [
+        "ledger.lsrk",
+        "limits[j]%4096",
+        "limits[j]%4095"
+      ],
+      [
+        "delivery.lsrk",
+        "if hello: return 1",
+        "if hello: return 0"
+      ],
+      [
+        "delivery_fixture.lsrk",
+        "base_hex_digit(n: v>>4",
+        "base_hex_digit(n: v>>3"
+      ],
+      [
+        "sdk.lsrk",
+        "if request==4: return 0",
+        "if request==3: return 0"
+      ],
+      [
+        "main.lsrk",
+        "b\"bake-vectors\"",
+        "b\"bake-vector\""
+      ],
+      [
+        "build.lsrk",
+        "-Zunstable-options",
+        "-Zstable-options"
+      ],
+      [
+        "activity.lsrk",
+        "hello_android",
+        "hello_androiD"
+      ],
+      [
+        "native_views.lsrk",
+        "b\"ExactModuleRelease_\"",
+        "b\"ExactModuleRelease-\""
+      ],
+      [
+        "native_views/resources.lsrk",
+        "b\"resources.arsc\"",
+        "b\"resources.arsd\""
+      ],
+      [
+        "native_views/protocol.lsrk",
+        "if c==36:",
+        "if c==35:"
+      ],
+      [
+        "native_views/libraries.lsrk",
+        "if not known: return 1",
+        "if not known: return 0"
+      ],
+      [
+        "native_views/gradle.lsrk",
+        "if request==3 and ok",
+        "if request==3 and not ok"
       ]
     ]
   },
   "rung3": {
     "dependent": null,
-    "passed": false
+    "passed": false,
+    "reference": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-android-tool -- --test-threads=1",
+      "exit": 101,
+      "counts": {
+        "passed": 94,
+        "failed": 1,
+        "ignored": 10
+      },
+      "errors": [
+        "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.49s",
+        "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
+        "error: 1 target failed:"
+      ]
+    },
+    "mixed_adapter": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-android-tool -- --test-threads=1",
+      "exit": 101,
+      "counts": {
+        "passed": 94,
+        "failed": 1,
+        "ignored": 10
+      },
+      "errors": [
+        "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.59s",
+        "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
+        "error: 1 target failed:"
+      ]
+    }
   }
 }

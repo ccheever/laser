@@ -171,8 +171,38 @@ fn args_case(args: &[&str], save: bool) {
     emit("args", args.concat().as_bytes(), body);
 }
 fn main() {
+    hosts::host_cases();
+    let mut zero=fixtures::bundle(b"ok");
+    zero[8]=0;
+    game_case(&zero,true);
+    zero.drain(12..72);
+    game_case(&zero,true);
+    for pos in [80,94] {
+        let mut bad=fixtures::bundle(b"ok");
+        bad[pos]=0;
+        game_case(&bad,true);
+    }
+    text_case("Signer certificate SHA-256 digest: \nSigner certificate SHA-256 digest: abc",true);
     use fixtures::{archive, archive_with_descriptor, archive_with_entries, bundle, zip};
     let good = archive(0, 16384, true);
+    let (_,cd,_)=directory(&good).unwrap();
+    for pos in [cd-24,cd+42,cd+30] {
+        let mut bad=good.clone();
+        bad[pos..pos+4].fill(255);
+        measure_case(&bad,true,false,true);
+    }
+    let mut bin=fixtures::elf(16384);
+    let plain=|dex:&[u8],lib:&[u8]|zip(&[("AndroidManifest.xml",b"x",0),("classes.dex",dex,0),("resources.arsc",b"z",0), (LIBRARY,lib,0)],true,None);
+    measure_case(&plain(b"d",&bin),true,false,true);
+    measure_case(&plain(b"",&bin),false,false,true);
+    measure_case(&zip(&[("AndroidManifest.xml",b"x",0),("classes.dex",b"",0),("resources.arsc",b"z",0)],true,None),false,false,true);
+    bin[96]=177;
+    measure_case(&plain(b"d",&bin),true,false,true);
+    bin.truncate(64);
+    bin[56]=0;
+    measure_case(&plain(b"d",&bin),true,false,true);
+    bin[0]=0;
+    measure_case(&plain(b"d",&bin),true,false,true);
     let opted = archive_with_entries(0, 16384, true, false, &[(ASSET, b"{}")]);
     for bytes in [
         &good,
