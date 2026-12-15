@@ -155,6 +155,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `read.rs`.
 * Import `shared/messages.lsrk` for Browser message and Draw tuples. Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields. Use `lc_message_box`, `lc_message_draw`, `LcDraw` in `client.rs`.
 * Import `shared/summaries.lsrk` for Outcome, Replay and Summary counters. Use one LcCounts row per family, scenario or stratum. LcOutcome tags follow Rust declaration order. K derives the six report columns, tracks differing documents with unpublished boxes, and checks the admission floor separately per family. Use `lc_counts_new`, `lc_counts_add`, `lc_counts_admit`, `LcCounts` in `tests.rs`.
+* Import `shared/case_index.lsrk` for Named case index. Index LcCase rows against a stable name tape. As in HashMap::collect, later duplicates replace a lookup while the case list retains its order. Use the row ID to join captures, readings and case roots. Use `lc_named_index`, `lc_named_case` in `tests.rs`.
 
 ### engine
 
@@ -233,6 +234,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `place_space.rs`.
 * Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `place_space.rs`.
 * Import `shared/builders.lsrk` for Case builder function tables. Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row. Use `lc_solver_builder` in `place_space.rs`, `static_position.rs`.
+* Import `shared/case_index.lsrk` for Named case index. Index LcCase rows against a stable name tape. As in HashMap::collect, later duplicates replace a lookup while the case list retains its order. Use the row ID to join captures, readings and case roots. Use `lc_named_index`, `lc_named_case` in `place_space.rs`.
 
 ### replaced
 

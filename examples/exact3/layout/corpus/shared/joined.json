@@ -281,6 +281,7 @@
       "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
       "shared/builders.lsrk": "3c82112a813cbc7dfa3192bd70a113471d562ec84dbbff82b831c2a75670a5a0",
       "shared/captures.lsrk": "da365e7896ee2c5fa69f96f04bcf68e0b40d0fde7ee6d73e80f0f5aa05ba4bcd",
+      "shared/case_index.lsrk": "95153fd0c2556274787d6e775e42aa596641ca5095eb23f8ec787dc231d9cc92",
       "shared/cases.lsrk": "3bf83a94cdf6ae2133b5ef4670deae678a67ee82bc5368877c058bd0e6182df4",
       "shared/clusters.lsrk": "5b06f4a2bd6bd975434e8b9adf6702a3964d4386661c0bbd66c411300863f7fc",
       "shared/controls.lsrk": "95b046bab5120b5ffe7fa52f708c08c6a156eb9dca02d198c0461acf2e1422c7",
@@ -316,25 +317,26 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 38,
+      "passed": 39,
       "failed": 0
     },
     "native": {
-      "approved": 327,
-      "total": 506,
-      "residual": 179
+      "approved": 332,
+      "total": 512,
+      "residual": 180
     },
     "wasm32": {
-      "approved": 327,
-      "total": 506,
-      "residual": 179
+      "approved": 332,
+      "total": 512,
+      "residual": 180
     },
-    "wasm_tests": 38
+    "wasm_tests": 39
   },
   "shared_modules": [
     "shared/properties.lsrk",
     "shared/builders.lsrk",
     "shared/captures.lsrk",
+    "shared/case_index.lsrk",
     "shared/cases.lsrk",
     "shared/clusters.lsrk",
     "shared/controls.lsrk",
@@ -355,8 +357,8 @@
     "shared/summaries.lsrk",
     "shared/visitors.lsrk"
   ],
-  "joined_sources": 147,
-  "sha256": "e7d87bff194dc9efc2d93a424f71c8f3591e023ed637c5ba9b4a256d3ecb1bc2",
+  "joined_sources": 148,
+  "sha256": "1bacb5693fa020781c55305b789c6fe7b9a4c85f76ec5da2acd031a41b72eded",
   "shared": {
     "records": [
       "LcSpan",
@@ -402,13 +404,13 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8543,
-    "total": 11308,
+    "approved": 8548,
+    "total": 11313,
     "residual": 2765
   },
   "wasm32": {
-    "approved": 8543,
-    "total": 11308,
+    "approved": 8548,
+    "total": 11313,
     "residual": 2765
   },
   "commands": [

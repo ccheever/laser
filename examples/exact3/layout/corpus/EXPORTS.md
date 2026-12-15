@@ -211,3 +211,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_counts_new() -> LcCounts`
 * `pub fn lc_counts_add(edit rows: Arena[LcCounts], index: u32, outcome: LcOutcome, recovered: bool) -> bool`
 * `pub fn lc_counts_admit(row: LcCounts, total, minimum: u64) -> bool`
+
+## Named case index
+
+[shared/case_index.lsrk](shared/case_index.lsrk) Index LcCase rows against a stable name tape. As in HashMap::collect, later duplicates replace a lookup while the case list retains its order. Use the row ID to join captures, readings and case roots.
+
+* `from "shared.lsrk" import LcCase, LcSpan`
+* `from "table.lsrk" import base_map_bytes`
+* `from "keys.lsrk" import lc_key_get`
+* `pub fn lc_named_index(edit rows: Arena[LcCase], names: Slice[u8], edit slots: Slice[u64]) -> bool`
+* `pub fn lc_named_case(edit slots: Slice[u64], names: Slice[u8], name: LcSpan) -> u32`
