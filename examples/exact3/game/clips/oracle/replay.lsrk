@@ -681,6 +681,9 @@ fn gcx_snapshot_limits() -> bool:
 	if gcx_snapshot(length: 2, pos: 7, mode: 0, back: false, crossed: false, rate: 2, phase: 1.0, start_lo: 0, start_hi: 0, step_lo: 0, step_hi: 0, den: 1)!=7: return false
 	let high=gcx_snapshot(length: 1, pos: 0, mode: 0, back: false, crossed: false, rate: 1, phase: 0.5, start_lo: 0, start_hi: 0, step_lo: 0, step_hi: 1, den: 0x1000000000000)
 	if high!=32768: return false
+	// The exported snapshot takes a separately supplied blend step.
+	let zero_rate=gcx_snapshot(length: 1, pos: 0, mode: 0, back: false, crossed: false, rate: 0, phase: 0.5, start_lo: 0, start_hi: 0, step_lo: 0, step_hi: 1, den: 0x1000000000000)
+	if zero_rate!=32768: return false
 	if gcx_moving(length: 1, pos: 0, mode: 0, crossed: true, rate: 0): return false
 	return gcx_moving(length: 1, pos: 0, mode: 0, crossed: true, rate: 1)
 
