@@ -44,3 +44,6 @@ mutations += [
     ('page_cursor','if s[7]>=s[6]: return 254','if false: return 254'),
     ('page_utf8','if not ce_valid(name) or not ce_valid(candidate): return 254','if false: return 254'),
 ]
+# The auditor's m6b used equal-length canonical keys with a common prefix.
+mutations.append(('claim_last_byte','for i in 0..<n:\n\t\t\t\tif h[p+4+i]', 'for i in 0..<n-1:\n\t\t\t\tif h[p+4+i]'))
+mutations.append(('claim_first_byte','for i in 0..<n:\n\t\t\t\tif h[p+4+i]', 'for i in 1..<n:\n\t\t\t\tif h[p+4+i]'))

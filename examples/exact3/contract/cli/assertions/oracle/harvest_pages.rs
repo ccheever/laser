@@ -38,6 +38,16 @@ fn page_vectors() {
             else {(0,total+n)};
         println!("credit\t{total}\t{n}\t{}",(code<<32)|next as u64);
     }
+    // Same FNV bucket, same byte length, differing only at the last byte.
+    // Ask the full compiler as well as recording the individual claims.
+    let pair=include_str!("duplicate.contract").replace("/articles/", "/p/")
+        .replace(r#""Guide", "guide""#,r#""ek", "e0""#);
+    assert!(pair.contains(r#""/p/:slug""#) && pair.contains(r#""ek", "e0""#));
+    contract::compile(&pair).expect("distinct page keys");
+    for repeat in ["EK","E0"] {
+        let duplicate=pair.replace(r#""e0"]"#,&format!(r#""e0", "{repeat}"]"#));
+        assert_eq!(contract::compile(&duplicate).unwrap_err().id,"route-pages-duplicate");
+    }
     let mut keys=std::collections::BTreeMap::new();
     for &(mode,owner,pattern,raw) in CLAIMS {
         let url = if mode==2 {
@@ -80,6 +90,12 @@ const CLAIMS: &[(u32,u32,&str,&str)] = &[
     (2,11,"/a//:slug/","1"),
     (2,12,"/a/:slug?query","2"),
     (2,13,"/a/:slug","_%."),
+    (2,7,"/p/:slug","ek"),
+    (2,7,"/p/:slug","e0"),
+    (2,7,"/p/:slug","EK"),
+    (2,7,"/p/:slug","E0"),
+    (2,8,"/p/:slug","ek"),
+    (2,8,"/p/:slug","e0"),
 ];
 
 fn page_error_vectors() {
