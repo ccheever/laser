@@ -12,3 +12,4 @@ paint/catalogue.lsrk	18	false	true	The opening branch already required nine writ
 paint/catalogue.lsrk	19	false	true	The opening branch already required nine writable bytes at parent. The offset occupies bytes 5 through 8 of that reservation.
 paint/catalogue.lsrk	37	false	true	The string branch reserves five bytes before decoding into the suffix. Bytes 1 through 4 always fit the length word.
 paint/catalogue.lsrk	40	false	true	The preceding unconditional loop contains no break. Every exit is an explicit return.
+paint/stacking.lsrk	121	>=	>	Only field 65536 changes classification. Its low 16-bit ID is zero, which both property and style reject before reading code.
