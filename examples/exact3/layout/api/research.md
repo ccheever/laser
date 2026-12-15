@@ -1447,3 +1447,36 @@ missing export. Explicitly exporting each test in that harness
 restored all 41 direct Wasm comparisons. The production product
 probe similarly exports lu_product explicitly. The checked-in
 evidence at 54274ca9fc covers the two-file join at 04c24f342e.
+
+### Accepted root storage on 335a4d45
+
+The table at job.rs:549 holds (SpaceId, Solver, FragmentId) for each
+live NodeKey. The three IDs fit one 12-byte numeric row. With the new
+LaAcceptedRoot declaration the provider and reader probe builds 130
+of 138 layouts on each target. No original field changed. The other
+eight declarations still require their sums in the consumer.
+
+The live adapter used to allocate a Rust Option of the tuple at each
+handle. Now it passes a typed loan to la_accepted_change. K chooses
+the slot, stores or removes the row and hands a displaced value back
+before the caller releases its references. Every get caller took a
+copy. The adapter removes the redundant dereferences. The original
+arbitrary Pages<V> still lends a mutable V and admits drop-bearing
+payloads and captured constructors. Keep pages.rs partial.
+
+Both local Arena and FixedArray record buffers failed to supply an
+editable slice through as_mut_slice (LSR0107). Pass the numeric row
+slice in the generated binding. The first audit compile failed on
+the iterator lifetime (E0700). Marking the borrow explicit fixed it.
+The two stock and adapted runs emitted identical reads, iteration and
+pop results for two sets of 520 inserts, including restoring old rows
+and reusing handles. Bypassing either binding forced an assertion
+failure. The other 26 bypasses also changed output or panicked.
+
+The first release Wasm check passed 23 calls. A shortened pair of
+loans on an already published table triggered a bounds trap before
+the return code could be checked. Reject the operation before
+removing the key when the outstanding handle count exceeds the loan.
+The extended check passed all 25 calls both with forced checks and
+under normal release settings. It also distinguishes a zero triple
+from absence and checks the recovered value on replacement.

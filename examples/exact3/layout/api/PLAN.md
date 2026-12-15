@@ -234,7 +234,8 @@ LaPollResult and LaStepContext. The last contains LaAnswer.
 Keep those eight and the seven sums in the private preamble.
 The other declarations retain all field names, types and order.
 The new LaAcceptedRoot payload for the live directory is an additional
-numeric record. Its space, solver and fragment fields are all u32. Its
+numeric record. The expanded probe builds 130 of 138 on each target.
+Its space, solver and fragment fields are all u32. Its
 owner lends the row array to la_accepted_read and la_accepted_change.
 The latter writes an old value back into the caller's single row only
 when replacing or removing a live entry.

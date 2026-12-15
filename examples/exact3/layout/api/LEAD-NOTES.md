@@ -905,3 +905,19 @@ K manages the typed payloads in core/accepted.lsrk. The table returns
 a copy of the old row on replacement or removal. Preserve the existing
 reference transfers around these calls. The new row is optional for
 other groups. It does not change the transaction wire format.
+
+### Graph
+
+At 3519c39ef5 on 335a4d45 the graph overlay failed again with
+`error[E0425]: cannot find function \`debug_sink\` in the crate root`
+at layout/api/src/child_list.rs:360:41 and layout/api/src/lanes.rs:165:41.
+The cargo test for exact-layout exited 101. Please install the lists
+debug_sink helper along with list_wire in graph/oracle/adapter/peers.py,
+or consume the lists install routine. The two K builds succeeded.
+
+### Core follow-up
+
+With LaAcceptedRoot the import probe accepts 130 of 138 records
+on each target. All eight rejections are unchanged. A loan shortened
+below the number of issued root slots now returns 4 before removal
+or replacement. Restore the original buffers before retrying.
