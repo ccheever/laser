@@ -1,0 +1,157 @@
+fn fx_scroll_state(d: Slice[u32]) -> LaScrollContent:
+	return LaScrollContent(left: fx_read_long(d:, at: 0), top: fx_read_long(d:, at: 2), right: fx_read_long(d:, at: 4), bottom: fx_read_long(d:, at: 6), visits: 0)
+
+fn fx_scroll_output(c: LaScrollContent, offset: u32, edit q: Slice[u32]) -> void:
+	let _=fx_write_long(edit q:, at: offset+0, value: c.left)
+	let _=fx_write_long(edit q:, at: offset+2, value: c.top)
+	let _=fx_write_long(edit q:, at: offset+4, value: c.right)
+	let _=fx_write_long(edit q:, at: offset+6, value: c.bottom)
+	q[offset+8]=c.visits
+
+fn fx_layout_point(d: Slice[u32], main, cross: i64, size, inner: FxPair) -> LaLayoutPoint:
+	var a=main
+	var b=cross
+	if d[26]!=0:
+		a=cross
+		b=main
+	let pad=FxPair(x: as_i32(d[3]), y: as_i32(d[0]))
+	let edge=FxPair(x: as_i32(d[7]), y: as_i32(d[4]))
+	let point=fx_point(mode: d[33], reverse: d[27], first: a, second: b, child: size, inner:, padding: pad, border: edge)
+	return LaLayoutPoint(x: point.x, y: point.y)
+
+fn fx_layout_size(d: Slice[u32], fixed: Slice[u32]) -> LaLayoutSize:
+	var frame: FixedArray[u32, 39]=fixed_new()
+	for j in 0..<33: frame[j]=d[j]
+	frame[33]=d[45]
+	frame[34]=d[46]
+	frame[35]=d[33]
+	for j in 0..<3: frame[36+j]=fixed[j]
+	var result: FixedArray[u32, 2]=fixed_new()
+	let _=fx_layout_border(d: frame.as_slice(), edit q: result.as_mut_slice())
+	return LaLayoutSize(width: as_i32(result[0]), height: as_i32(result[1]))
+
+fn fx_place_main(d: Slice[u32], size: i32, edit q: Slice[u32]) -> i64:
+	let l=d.tail(64)
+	let m=d.tail(90)
+	let a=d[26]
+	let free=as_i64(as_i32(d[45]))-fx_read_long(d: l, at: 4)-fx_read_long(d: l, at: 19)
+	let sides=fx_sides(axis: a, mode: d[33], reverse: d[27])
+	let before=as_u32(sides.x)
+	let after=as_u32(sides.y)
+	let cursor=fx_read_long(d:, at: 54)+as_i64(as_i32(m[34+before]))
+	let index=d[60]+((m[38]>>before)&1)
+	let reverse=fx_has(mask: d[28], axis: a)
+	var offset: i64=0
+	if l[21]>0 and free>0: offset=fx_share_prefix(free:, index:, count: l[21], reverse:)
+	else: offset=fx_before(pack: fx_justify(keyword: d[172], reverse:), index: d[48]-l[0], count: l[1]-l[0], free:)
+	q[2]=index+((m[38]>>after)&1)
+	let next=cursor+as_i64(size)+as_i64(as_i32(m[34+after]))+as_i64(as_i32(d[29+a]))
+	let _=fx_write_long(edit q:, at: 0, value: next)
+	return cursor+offset
+
+fn fx_place_cross(d: Slice[u32], size: i32) -> i64:
+	let l=d.tail(64)
+	let m=d.tail(90)
+	let c=d.tail(33)
+	let b=1-c[7]
+	let sides=fx_sides(axis: b, mode: c[0], reverse: c[8])
+	let before=as_u32(sides.x)
+	let after=as_u32(sides.y)
+	let margin=as_i32(m[34+before])
+	let free=as_i64(as_i32(l[13]))-as_i64(size)-fx_item_margin(c:, m:, a: b)
+	var delta: i64=0
+	if fx_has(mask: m[38], axis: before) or fx_has(mask: m[38], axis: after):
+		if fx_has(mask: m[38], axis: before) and free>0: delta=free/(1+as_i64((m[38]>>after)&1))
+	else if m[40]==LA_ALIGN_ITEMS_BASELINE or m[40]==LA_ALIGN_ITEMS_LAST_BASELINE:
+		let reversed=c[7]==1 and fx_vertical(c[0]) and c[1]==1
+		var shared=as_i32(l[14])
+		if (m[40]==LA_ALIGN_ITEMS_LAST_BASELINE)!=reversed: shared=lu_sub(a: as_i32(l[13]), b: as_i32(l[17]))
+		delta=as_i64(lu_sub(a: lu_sub(a: shared, b: as_i32(m[50])), b: margin))
+	else: delta=fx_cross_offset(alignment: m[40], reverse: fx_has(mask: c[9], axis: b), free:)
+	return fx_read_long(d:, at: 58)+as_i64(margin)+delta
+
+fn fx_place_baselines(d: Slice[u32], size: FxPair, flow: LaLayoutPoint, width: i32, edit q: Slice[u32]) -> void:
+	let m=d.tail(90)
+	var mask=d[162]
+	if not fx_vertical(d[33]) and m[33]!=d[26]: mask=0
+	let aligned=m[40]==LA_ALIGN_ITEMS_BASELINE and fx_baseline_eligible(c: d.tail(33), m:)
+	var start=flow.y
+	if d[33]==LA_WRITING_MODE_VERTICAL_LR or d[33]==LA_WRITING_MODE_SIDEWAYS_LR: start=flow.x
+	else if d[33]!=LA_WRITING_MODE_HORIZONTAL_TB: start=lu_sub(a: lu_sub(a: width, b: flow.x), b: as_i32(d[157]))
+	let reverse=d[26]==0 and (d[28]&1)!=0
+	var first: u32=0
+	if d[26]==0 and (d[28]&2)!=0: first=d[49]-1
+	let last=d[49]-1-first
+	for j in 0..<5: q[9+j]=d[173+j]
+	if d[47]==first and ((d[175]&1)==0 or (d[176]==0 and (aligned or reverse))):
+		var y=size.y
+		if (mask&1)!=0: y=as_i32(d[160])
+		q[9]=as_u32(lu_add(a: start, b: y))
+		q[11]=q[11]|1
+		q[12]=as_u32(aligned)
+	if d[47]==last and (d[177]==0 or aligned):
+		var y=size.y
+		if (mask&2)!=0: y=as_i32(d[161])
+		q[10]=as_u32(lu_add(a: start, b: y))
+		q[11]=q[11]|2
+		q[13]=as_u32(aligned)
+
+fn fx_place_bounds(d: Slice[u32], size,border: LaLayoutSize, point,flow: LaLayoutPoint, edit q: Slice[u32]) -> void:
+	var r=LaLayoutRect(x: as_i32(d[163]), y: as_i32(d[164]), width: as_i32(d[165]), height: as_i32(d[166]))
+	if d[143]!=0:
+		r=la_graph_overflow(size:, rect: r, mode: d[171], overflow: LaIndexPair(first: d[169], second: d[170]))
+	if d[62]!=0 and d[167]==0 and d[168]==0 and d[159]!=LA_HEIGHT_PROOF_UNPROVED:
+		let left=as_i64(lu_add(a: as_i32(d[3]), b: as_i32(d[7])))
+		let x=as_i64(point.x)+as_i64(r.x)
+		if r.y>=0 and as_i64(r.y)+as_i64(r.height)<=as_i64(size.height):
+			q[8]=as_u32(x>=left and x+as_i64(r.width)<=left+as_i64(as_i32(d[21])))
+	var bounds=fx_scroll_state(d.tail(298))
+	let parent=fx_scroll_style(d.tail(182))
+	if la_box_style_is_scroll_container(parent):
+		let port=la_box_style_scrollport(style: parent, size: border)
+		let flags=fx_physical_reverse(mode: d[33], reverse: d[27])
+		let axes=LaAxes(x: (flags&1)!=0, y: (flags&2)!=0)
+		let _=la_scroll_content_include_in_flow(edit c: bounds, r:, p: point, port:, reverse: axes)
+		let _=la_scroll_content_include_flow(edit c: bounds, p: flow, size:, margin: fx_outer(d.tail(124)), padding: fx_outer(d), reverse: axes)
+	else:
+		let _=la_scroll_content_include(edit c: bounds, r:, p: point)
+	let _=fx_scroll_output(c: bounds, offset: 18, edit q:)
+
+@export_abi
+fn fx_layout_place(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=306 and q.len>=27
+	for j in 0..<27: q[j]=0
+	let a=d[26]
+	let size=LaLayoutSize(width: as_i32(d[157]), height: as_i32(d[158]))
+	let logical=fx_dimensions(width: size.width, height: size.height, mode: d[33])
+	let p=fx_physical(axis: a, mode: d[33])
+	let main=fx_place_main(d:, size: as_i32(d[157+p]), edit q:)
+	let cross=fx_place_cross(d:, size: as_i32(d[158-p]))
+	let inner=FxPair(x: as_i32(d[45+a]), y: as_i32(d[46-a]))
+	let flow=fx_layout_point(d:, main:, cross:, size: logical, inner:)
+	var point=flow
+	if d[142]!=0:
+		let writing=LaWriting(mode: d[33], direction: d[34])
+		let calc=d.tail(306)
+		let basis=LaBasis(first: LaOptionalUnit(present: true, raw: inner.x), second: LaOptionalUnit(present: (d[24]&2)!=0, raw: inner.y))
+		let shift=la_relative_offset(inset: fx_length_sides(d:, at: 282), basis:, writing:, table: fx_table(d: d.tail(182), calc:), rows: calc)
+		if shift.diagnostic!=0:
+			q[3]=shift.diagnostic
+			q[4]=d[156]
+			return
+		point.x=lu_add(a: point.x, b: shift.point.x)
+		point.y=lu_add(a: point.y, b: shift.point.y)
+	q[5]=1+d[156]
+	q[6]=as_u32(point.x)
+	q[7]=as_u32(point.y)
+	let border=fx_layout_size(d:, fixed: d.tail(179))
+	let _=fx_place_baselines(d:, size: logical, flow:, width: border.width, edit q:)
+	let _=fx_place_bounds(d:, size:, border:, point:, flow:, edit q:)
+	q[14]=as_u32(d[61]!=0 and d[159]!=LA_HEIGHT_PROOF_UNPROVED)
+	q[15]=d[48]
+	q[17]=FX_DESCENDANTS
+	if d[167]==0:
+		q[15]=q[15]+1
+		q[16]=d[178]
+		q[17]=FX_PLACE

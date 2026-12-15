@@ -88,6 +88,19 @@ impl Fixture {
         }).collect();
         self.emit(12, json!(""), json!(data));
     }
+    /// `discover::targets` where the manifest may be refused.
+    fn targets_or_error(&self) {
+        match discover::targets(&self.dir) {
+            Ok(_) => self.targets(),
+            Err(e) => self.emit(12, json!("/repo"), json!(e.replace(&*self.dir.to_string_lossy(), "/repo"))),
+        }
+    }
+    fn add_bytes(&mut self, path: &str, bytes: &[u8]) {
+        let dest = self.dir.join(path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, bytes).unwrap();
+        self.files[path] = json!(bytes);
+    }
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
@@ -360,5 +373,157 @@ pub fn harvest() {
         ] {
             f.run(path)
         }
+    }
+    // Found by the differential fuzzer (oracle/fuzz.rs): serde's Unexpected
+    // text, its visiting order, lazy number conversion, toml's own syntax
+    // messages, a package name that is not a string, and a manifest that is
+    // not UTF-8.
+    for text in [
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=-0.5\ngate=true\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=1e300\ngate=true\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=7\ngate='a\\tb\\u007f\\u0301\"'\n",
+        "[[copy]]\npath=\"q\\\"\\t\\u00e9\\u200b\"\nfrom='b'\noracle='c'\ncheck='d'\ngate=\"x\\\\\"\n",
+        "[[copy]]\ngate=1\npath=[1]\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=1_a000\ngate=true\n",
+        "[[other]]\nx=1_a000\n[[copy]]\npath=1\n",
+        "[copy]\npath='a'\nexta=1_000f\n",
+        "copy=[1]\n",
+        "copy=99999999999999999999\n",
+        "[[copy]]\npath = \n",
+        "a = [1,,2]\n",
+        "\"unclosed = 1\n",
+        "[[copy]]\npath='a'\npath='b'\n",
+        "[[copy]]\nwhen=2026-12-15\npath=2026-12-15T01:02:03Z\n",
+        // Found by kmutate: escapes in serde's `{:?}`, an array reached first,
+        // and integers on each side of u64, i128 and u128 in a typed field
+        // and in a skipped one.
+        "[[copy]]\npath=[1]\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck='d'\ngate=\"a\\tb\"\n",
+        "[[copy]]\ngate=\"\\u007f\\u0301\\u200b\\u0000\\r\\n\\\\ \\\" '\"\n",
+        "[[copy]]\ncheck=18446744073709551615\n",
+        "[[copy]]\ncheck=0xffff_ffff_ffff_ffff\n",
+        "[[copy]]\ncheck=18_446_744_073_709_551_615\n",
+        "[[copy]]\ncheck=0o1777777777777777777777\n",
+        "[[copy]]\ncheck=0b1111111111111111111111111111111111111111111111111111111111111111\n",
+        "[[copy]]\ncheck=+9223372036854775808\n",
+        "[[copy]]\ncheck=-9223372036854775809\n",
+        "[[copy]]\ncheck=340282366920938463463374607431768211455\n",
+        "[[copy]]\ncheck=340282366920938463463374607431768211456\n",
+        "[[copy]]\nx=18446744073709551615\ny=-9223372036854775809\npath='a'\n",
+        "[[copy]]\nx=340282366920938463463374607431768211456\n",
+        "copy=18446744073709551616\n",
+        "copy=[18446744073709551615]\n",
+    ] {
+        let f = Fixture::new(&[("copied/a.toml", text)]);
+        f.copies();
+    }
+    for text in [
+        "[team]\npath='src/'\nn=1_a000\n",
+        "[team\npath='src/'\n",
+        "a.b = 1\na = 2\n",
+        "[team]\npaths=['src/']\nratio=1e400\n",
+        "[team]\npath='src/'\nwhen=1979-05-27T07:32:00.999999-07:00\nlocal=1979-05-27T07:32:00\nd=1979-05-27\nt=07:32:00.5\nratio=1.5\nbig=1.797691348623159e308\nneg=-0.0\nhuge=inf\n",
+        "[team]\npath='src/'\nwhen=1979-05-27T07:32:00+05:30\nz=1979-05-27T07:32:00Z\nfrac=1979-05-27 07:32:00.000001\n",
+    ] {
+        let f = Fixture::new(&[("owners.toml", text)]);
+        f.owner("src/lib.rs");
+    }
+    for manifest in ["[package]\nname = 5\n", "[package]\nname = \"p\"\n[[bin]]\nname = 1\n[lib]\npath = 2\n", "[package\nname='p'\n"] {
+        let f = Fixture::new(&[("Cargo.toml", manifest), ("src/lib.rs", "#[test] fn a() {}\n")]);
+        f.targets_or_error();
+    }
+    {
+        let mut f = Fixture::new(&[("src/lib.rs", "#[test] fn a() {}\n")]);
+        f.add_bytes("Cargo.toml", b"[package]\nname = \"\xff\"\n");
+        f.targets_or_error();
+    }
+    {
+        // kmutate on checks.lsrk: target selection flags, a missing or
+        // harness-less bin, manifests that do not parse, and the targets
+        // cache, which keeps what it read when a file later changes.
+        let mut f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p', 'q']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n[[bin]]\nname='nh'\npath='src/nh.rs'\nharness=false\n"),
+            ("p/src/lib.rs", "#[test] fn in_lib() {}\n"),
+            ("p/src/main.rs", "#[test] fn in_main() {}\n"),
+            ("p/src/nh.rs", "fn main() {}\n"),
+            ("p/tests/it.rs", "#[test] fn in_it() {}\n"),
+            ("q/Cargo.toml", "[package]\nname='q'\n"),
+            ("q/src/lib.rs", "#[test] fn q_test() {}\n"),
+            ("bad/Cargo.toml", "[workspace\n"),
+            ("big/Cargo.toml", "[workspace]\nmembers=['p']\nx=99999999999999999999\n"),
+            ("huge/Cargo.toml", "[workspace]\nmembers=['p']\nx=1e400\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        let prefix = format!("{}/", f.dir.display());
+        for cmd in [
+            "cargo test -p p --bin p in_main",
+            "cargo test -p p --bins in_main",
+            "cargo test -p p --bin nope",
+            "cargo test -p p --bin nh",
+            "cargo test -p p --test it in_it",
+            "cargo test -p p --lib in_lib",
+            "cargo test -p p --no-run",
+            "cargo test -p p --doc",
+            "cargo test -p p --benches",
+            "cargo test -p p --examples",
+            "cargo test -p p --example x",
+            "cargo test -p p --bench x",
+            "cargo test --manifest-path bad/Cargo.toml -p p",
+            "cargo test --manifest-path big/Cargo.toml -p p",
+            "cargo test --manifest-path huge/Cargo.toml -p p",
+            "cargo test --manifest-path q/Cargo.toml q_test",
+        ] {
+            let answer = ws.resolve_piece(cmd).err().map(|e| e.replace(&prefix, ""));
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},answer]));
+        }
+        let cmd = "cargo test -p q q_test";
+        assert!(ws.resolve_piece(cmd).is_ok());
+        let before = f.files.clone();
+        f.add("q/src/lib.rs", "fn not_a_test() {}\n");
+        let answer = ws.resolve_piece(cmd).err();
+        println!("{}", json!(["trace",{"files":before,"ops":[[15,""],[105,cmd],[105,cmd,f.files]]},answer]));
+        for root in ["big", "huge", "bad"] {
+            let answer = Workspace::read(&f.dir.join(root)).err();
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,root]]},answer]));
+        }
+    }
+    {
+        // kmutate on pool.lsrk: String::from_utf8_lossy on a record file
+        // with invalid and truncated UTF-8, read through `cli::run`.
+        let mut f = Fixture::new(&[("src/lib.rs", "")]);
+        f.add_bytes(
+            "llp/1000-x.rfc.md",
+            b"# LLP 1000: T \xe0\x80 \xe0\xa0 \xe0\xa0x \xed\xa0 \xed\x9f \xf0\x80 \xf0\x90\x80 \xf0\x90\x80x \xf4\x90 \xf4\x8f\x80 \xe1\x80 \xf1 \xf1\x80\x80 \xc3 \xff z\n**Type:** RFC\n**Status:** Draft\n**Governs:** `src/`\n",
+        );
+        f.add_bytes("llp/2000-y.rfc.md", b"# LLP 2000: U \xf0\x90");
+        f.run("src");
+    }
+    {
+        // kmutate on pool.lsrk: a workspace member written with a final `/`.
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p/']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n"),
+            ("p/src/lib.rs", "#[test]\nfn acceptance() {}\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        // The path as Rust holds it; strip_prefix would drop the final `/`.
+        let path = ws.package("p").map(|p| p.to_str().unwrap().replace(&format!("{}/", f.dir.display()), ""));
+        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[106,"p"]]},path]));
+        let cmd = "cargo test -p p acceptance";
+        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},ws.resolve_piece(cmd).err()]));
+    }
+    {
+        // kmutate on discover.lsrk: the first `#[path]` of a module wins over
+        // later attributes, and a `}` with no `{` leaves the depth at zero.
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[package]\nname = \"p\"\n"),
+            ("src/lib.rs", "}\n#[path = \"a.rs\"]\n#[allow(unused)]\nmod x;\n#[path = \"b.rs\"]\n#[path = \"c.rs\"]\nmod y;\n} }\n#[test] fn top() {}\n"),
+            ("src/a.rs", "#[test] fn in_a() {}\n"),
+            ("src/x.rs", "#[test] fn in_x() {}\n"),
+            ("src/b.rs", "#[test] fn in_b() {}\n"),
+            ("src/c.rs", "#[test] fn in_c() {}\n"),
+        ]);
+        f.targets();
     }
 }

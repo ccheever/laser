@@ -1,0 +1,151 @@
+# Web windows port study
+
+[observed] The cold_count method is private to the crate. The first
+harness compiles its verbatim body against its two input fields and
+harvests fill sizes and pitch from the list-window fixture. It does
+not exercise plan construction. The 68 inputs include finite positive
+subnormals, default viewport, exact boundaries, overflow to infinity
+and seeded random dimensions. The extra-row mutation failed replay.
+K compares against count before narrowing to keep saturation portable
+(LLP 0041.004, Conversions).
+
+[observed] baseline.json records seven alternating optimized pairs,
+20,000 passes per side. Timings overlap with substantial scheduling
+noise. The process high-water values include launcher memory and cannot
+isolate allocations. Neither count loop allocates per item. No speed
+or integrated memory conclusion follows. Shipping Rust stays in place.
+
+[observed] Reach uses base 006 number and fields unchanged. The
+parser keeps raw bits including negative zero. The grammar accepts
+ASCII only, so every non-ASCII input fails. The generated native
+comparison exercised a million inputs including malformed byte suffixes.
+Of 640 native helper configurations, 24 also replay as exact bytes in
+all three engines. Inputs include the four margins from support/reach.rs.
+The emitter writes chosen literal spans directly in template order.
+This avoids repeated search and replacement and assumes the fixed
+template's unique markers, checked by comparison against Rust.
+
+[observed] Window emission uses the static JS templates as literal
+spans in K. It constructs the selected draft before compacting release
+lines in place. Callers need capacity for the untrimmed draft and may
+retry. The reference extraction includes the original control and route
+template functions, LazyParts, Selection, and window::runtime. All 137
+native comparisons matched, including nine cases replayed on all engines.
+A 25-bit selection and ten option bits avoid crossing the ABI with
+records. WebWindow and WebWindowSelection import directly for K callers.
+The shared definitions omit the mixed flags (see NOTES.md).
+
+[observed] The original grouped-list publisher produced 76 case records.
+Ten extracted CSS spans replay byte for byte. The constants 1.415rem
+and 0.5225rem are the neutral symbol width and gap at the 16px body,
+and 12.157% and 16.078% are the neutral ink alpha percentages. The
+selector admits two intervening hidden rows. The adjacency reducer
+uses an explicit K arena of frames as in the Directory example to
+avoid recursive K calls under Lean. The adapter still gathers plan
+facts, traverses child relationships and resolves expressions.
+
+[observed] Height curves use unchanged Exact3 motion spring, foundation
+and numeric sources with base snapshot 006 libm. The motion module
+requires the private math and numeric functions, so order includes
+these sources. The fixed-point writer uses num_float mode 3. The
+generated bindings and Rust test overlay are outside production K.
+The independent keyed-stack fixture failure is recorded in
+oracle/failures/keyed-stack.txt. Its PRESS anchor lacks the colons
+present in covered-request.contract, and fails while constructing the
+cases before publication.
+
+## Additional ownership and evidence
+
+[observed] The neutral pass marks return operands and drop-local joins
+backwards. It replaces only result strings. Numeric replacements expand
+the instruction by four bytes, so branches use the count of expansions
+strictly before their destination. A scratch adapter still holds the
+plan's string pool, shared bytecode map and removed binding indices.
+All 76 neutral style names have checks against kernel/tables/schema.json.
+The original ignored grouped publisher wrote 195 files for 76 cases.
+The linked pass matched every recorded SHA-256. A repeated run exposed
+an erroneous reuse of the publication directory in the harness. Fresh
+temporary directories fixed the second run. See the preserved output in
+oracle/failures/published.txt. The missing result_operands call in an
+early adapter build is in grouped-compile.txt. Both display fallback
+and neutral replacement now use the K marks.
+
+[observed] The parser corpus is deterministic. The margin generator
+includes subnormal and overflow inputs, malformed units, changes of
+case, Unicode whitespace, control bytes and invalid UTF-8. The symbol
+generator exercises repeated prefixes and a synthetic node holding
+the two plan facts. The route generator permutes, omits and duplicates
+the six markers and compares exact text including the first refusal.
+Each of these three comparisons ran a million inputs. The transition
+comparison reuses the typed motion adapter to decode K rows, comparing
+a million shorthand strings with exact-motion including error text.
+79,346 were accepted. The first standalone motion observer build
+reported an incompatible panic strategy. Compile that observer with
+-Cpanic=abort to match the Rust release profile.
+
+[observed] The height check compares five spring configurations against
+the private Rust methods, including the segment ceiling, and twenty
+fixed and dynamic JS configurations. The K tests use the 24 displacement
+values in the upstream JSON with its original 1e-9 tolerance. The
+publication test for refusal locations remains Rust. It exercises the
+adapter's target lookup and domain refusals. The source
+language of the keyed fixture changed punctuation before this pin.
+The test's substitution fails with zero matches before a plan exists.
+
+[observed] Each of the 54 generated window and transition-parse bindings
+was made to return the default result before calling K, one per run.
+The same probe first passed without a bypass, then failed for every
+skipped call. This covers the scalar and slice ABI, separate from the
+observed dispatch counts on the web tests. Fifteen additional seeded
+faults have designated failing replay tests on all three engines.
+The kmutate sample is one fault per implementation file. Surviving
+faults led to tests for a negative writer cursor, invalid repeated-block
+target, mixed summary bits, refusal text, the first script comma and
+neutral symbol lead. One initial backwards-jump mutant looped. The
+reproducer now uses an invalid forward target, so a skipped bounds
+check exits successfully and the result assertion fails. Initial runs
+with incomplete motion imports had no valid baseline and are excluded.
+This is sampled evidence. It does not cover every branch or topology.
+
+[observed] Shared WebWindow and WebWindowSelection import unchanged.
+The remaining flags travel in K masks and separate raw floats. A join
+of embed, facts and windows checked as five modules. The full join with
+the other available groups stops on a vendor JSON name conflict even
+with windows excluded. See NOTES.md. The only local dependency
+substitutes are wire-level projections of kernel style metrics and plan
+opcode and binding IDs. The schema checks and linked products constrain
+these. CSS dimension parsing, scoped expression evaluation, node
+discovery and cache installation still depend on Rust. No timings are
+claimed for those operations. The median cold-count observations were
+13,712,873 ns for Rust and 11,554,073 ns for K, both at 14,824 KiB
+peak RSS. They are host observations from one run.
+
+[observed] The repository aggregate hit its 60-second cap. Its four
+components passed separately, including 22 caps cases and 1,901 references
+in 299 LLP documents. The instructions for this fallback are in the
+compiler notes. A shell already reading check.sh reported an unmatched
+quote when I edited the script during that run. The unchanged final
+file passed bash -n and a fresh check.sh k run including 240 test cases.
+The whole-package Cargo command was restarted in batches when linking
+the entire inventory at once would have exceeded free space. Cargo
+metadata enumerates 86 integration targets, plus library and docs.
+
+## Shared facts and repeat cases
+
+[observed] At the 74a884c05 integration revision, facts supplies the
+plan reader and sorted child tables. Window admission now consumes these
+in K. A breadth-first queue enumerates descendants with their lexical
+depth, including baked choices. The result is used by two independent
+reductions over the same nodes. Both reduce boolean flags and neither
+publishes a first-error position. Their result is order independent.
+The adapter keeps the queue output alive for those two uses. It still
+builds raw plan rows on the Rust side and owns the cache lifetime.
+The exact two-instruction test for static dimensions, flags, margins
+and drag names uses the same plan decoder as the neutral pass.
+
+[observed] The parser rejected a grouped edit annotation on two output
+parameters and a writable slice shortened with take. Repeating edit and
+using a one-element destination allowed both refusal tests to run.
+See oracle/failures/index-short.txt. A previous linked run in isolated
+scratch continues to be evidence only for the adapter at that revision.
+A focused run exercises the newer joins separately.

@@ -255,3 +255,384 @@ pub fn test_sh_bounds() -> bool:
 	c=sw_io()
 	let island=b"\x00\x00\xff\xff\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x02\x00\x00"
 	return sh_read_node(b: island,edit c:,sandbox: true,edit t: rows.as_mut_slice())==1
+
+fn sh_fixture(b: Slice[u8],sandbox: bool,rc: u32) -> bool:
+	var words: FixedArray[u64,8192]=fixed_new()
+	var budget=sw_budget(sandbox)
+	let status=sw_decode(src: b,sandbox:,edit q: budget,edit t: words.as_mut_slice())
+	if status.err!=rc: return false
+	if rc!=0: return true
+	var stack: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	let encoded=sw_encode(src: b,edit t: words.as_mut_slice().take_mut(status.p),sandbox:,checked: false,edit dst: dst.as_mut_slice(),edit stack: stack.as_mut_slice())
+	return encoded.err==0 and encoded.p==b.len and dst.as_slice().eq_at(0,b)
+
+pub fn test_sh_widget() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	for i in 0..<11:
+		if sh_mount(done: i,rc: 0,remount: true,same: true,prior: true,edit job: job.as_mut_slice())!=i+1: return false
+	if sh_mount(done: 7,rc: 0,remount: true,same: false,prior: true,edit job: job.as_mut_slice())!=9: return false
+	if sh_mount(done: 7,rc: 0,remount: false,same: true,prior: true,edit job: job.as_mut_slice())!=9: return false
+	if sh_mount(done: 7,rc: 0,remount: true,same: true,prior: false,edit job: job.as_mut_slice())!=9: return false
+	let actions=b"\x00\x00\x0e\x0e\x0c\x00\x00\x0c\x0c\x00\x0c"
+	for i in 1..<11:
+		if sh_mount(done: i,rc: 4,remount: false,same: false,prior: false,edit job: job.as_mut_slice())!=as_u32(actions[i]): return false
+		if job[0]!=i: return false
+	if job[1]!=5: return false
+	if sh_mount(done: 12,rc: 4,remount: true,same: true,prior: true,edit job: job.as_mut_slice())!=0: return false
+	if sh_mount(done: 12,rc: 4,remount: false,same: true,prior: true,edit job: job.as_mut_slice())!=13: return false
+	if sh_mount(done: 2,rc: 1,remount: true,same: true,prior: true,edit job: job.as_mut_slice())!=15: return false
+	if sh_edit(done: 1,rc: 0,press: false,assign: false,emit: false,changed: false)!=2: return false
+	if sh_edit(done: 2,rc: 0,press: false,assign: false,emit: false,changed: false)!=10: return false
+	if sh_edit(done: 1,rc: 0,press: true,assign: true,emit: true,changed: false)!=3: return false
+	if sh_edit(done: 1,rc: 0,press: true,assign: false,emit: true,changed: false)!=4: return false
+	for i in 3..<8:
+		if sh_edit(done: i,rc: 0,press: true,assign: true,emit: true,changed: true)!=i+1: return false
+		if sh_edit(done: i,rc: 3,press: true,assign: true,emit: true,changed: true)!=9: return false
+	for i in 0..<4:
+		if sh_release(done: i,snapshot: true,live: true)!=i+1: return false
+	return sh_release(done: 0,snapshot: false,live: true)==2 and sh_release(done: 4,snapshot: true,live: false)==0
+
+pub fn test_sh_push() -> bool:
+	var s: FixedArray[u64,15]=fixed_new()
+	s[6]=7
+	s[13]=31
+	if sh_frame(mode: 2,op: 1,gen: 9,id: 31,arg: 0,count: 0,edit s: s.as_mut_slice())!=20: return false
+	if sh_frame(mode: 2,op: 2,gen: 9,id: 5,arg: 2,count: 0,edit s: s.as_mut_slice())!=22: return false
+	if s[0]!=0 or s[7]!=1 or s[8]!=5 or s[9]!=2: return false
+	if sh_frame(mode: 2,op: 3,gen: 9,id: 5,arg: 4,count: 64,edit s: s.as_mut_slice())!=23: return false
+	if s[10]!=4 or s[3]!=0: return false
+	if sh_frame(mode: 2,op: 3,gen: 9,id: 5,arg: 4,count: 1,edit s: s.as_mut_slice())!=20: return false
+	if sh_frame(mode: 2,op: 4,gen: 9,id: 5,arg: 0,count: 0,edit s: s.as_mut_slice())!=26: return false
+	if sh_advance(mode: 2,changed: true,edit s: s.as_mut_slice())!=27: return false
+	if s[0]!=1 or s[1]!=5 or s[2]!=2 or s[3]!=4 or s[5]!=7 or s[7]!=0 or s[14]!=1: return false
+	if sh_frame(mode: 2,op: 2,gen: 9,id: 5,arg: 1,count: 0,edit s: s.as_mut_slice())!=4: return false
+	if sh_frame(mode: 2,op: 3,gen: 9,id: 5,arg: 5,count: 1,edit s: s.as_mut_slice())!=24: return false
+	if sh_advance(mode: 2,changed: false,edit s: s.as_mut_slice())!=28 or s[14]!=2: return false
+	s[6]=8
+	if sh_frame(mode: 2,op: 2,gen: 10,id: 5,arg: 1,count: 0,edit s: s.as_mut_slice())!=22: return false
+	if sh_frame(mode: 2,op: 3,gen: 10,id: 5,arg: 1,count: 65,edit s: s.as_mut_slice())!=5 or s[7]!=0: return false
+	if sh_frame(mode: 2,op: 1,gen: 10,id: 30,arg: 0,count: 0,edit s: s.as_mut_slice())!=1 or s[12]!=10: return false
+	if sh_frame(mode: 1,op: 2,gen: 11,id: 8,arg: 1,count: 0,edit s: s.as_mut_slice())!=21: return false
+	if sh_frame(mode: 1,op: 4,gen: 11,id: 7,arg: 0,count: 0,edit s: s.as_mut_slice())!=4: return false
+	if sh_frame(mode: 1,op: 5,gen: 11,id: 0,arg: 0,count: 0,edit s: s.as_mut_slice())!=27 or s[11]!=0: return false
+	if sh_snapshot(skeleton: 8,expected: 9,edit s: s.as_mut_slice())!=4: return false
+	if sh_snapshot(skeleton: 8,expected: 8,edit s: s.as_mut_slice())!=0 or s[5]!=0 or s[6]!=0: return false
+	var rows: FixedArray[u64,15]=fixed_new()
+	var index: FixedArray[u32,3]=fixed_new()
+	rows[2]=0x8000000000000000
+	rows[3]=1
+	rows[4]=2
+	rows[5]=sw_span(p: 0,n: 1)
+	rows[9]=1
+	rows[10]=2
+	rows[11]=sw_span(p: 1,n: 1)
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x81",data: b"aa",edit index: index.as_mut_slice())!=0: return false
+	if index[0]!=3 or index[1]!=2: return false
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x80",data: b"ab",edit index: index.as_mut_slice())!=4: return false
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x81",data: b"ab",edit index: index.as_mut_slice())!=256: return false
+	rows[8]=0x3ff0000000000000
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x81",data: b"aa",edit index: index.as_mut_slice())!=256: return false
+	var parents: FixedArray[u32,3]=fixed_new()
+	parents[1]=65535
+	if sh_children(parent: 0,parents: parents.as_slice(),edit rows: index.as_mut_slice())!=2 or index[0]!=0 or index[1]!=2: return false
+	var cursor: FixedArray[u64,5]=fixed_new()
+	s[5]=17
+	s[6]=18
+	s[13]=99
+	sh_cursor(s: s.as_slice(),edit cursor: cursor.as_mut_slice())
+	if cursor[0]!=s[0] or cursor[1]!=17 or cursor[2]!=s[1] or cursor[3]!=s[3] or cursor[4]!=99: return false
+	if sh_island(kind: 128,known: true,found: false)!=3 or sh_island(kind: 128,known: false,found: true)!=1: return false
+	return sh_island(kind: 128,known: true,found: true)==2
+
+pub fn test_sh_handles() -> bool:
+	var keys: FixedArray[u32,3]=fixed_new()
+	if sh_index(id: 7,n: 0,op: 1,edit keys: keys.as_mut_slice())!=0x200000000: return false
+	if sh_index(id: 1,n: 1,op: 1,edit keys: keys.as_mut_slice())!=0x200000000: return false
+	if sh_index(id: 4,n: 2,op: 1,edit keys: keys.as_mut_slice())!=0x200000001: return false
+	if sh_index(id: 0,n: 3,op: 1,edit keys: keys.as_mut_slice())!=0x400000000: return false
+	if sh_lookup(id: 7,n: 3,keys: keys.as_slice())!=2 or sh_lookup(id: 8,n: 3,keys: keys.as_slice())!=0xffffffff: return false
+	if sh_index(id: 1,n: 3,op: 2,edit keys: keys.as_mut_slice())!=0x300000000 or keys[0]!=4 or keys[1]!=7: return false
+	if sh_index(id: 7,n: 2,op: 0,edit keys: keys.as_mut_slice())!=0x100000001: return false
+	for i in 0..<5:
+		if sh_unmount(done: i,registered: true,ok: true,last: true)!=i+1: return false
+	if sh_unmount(done: 1,registered: true,ok: false,last: false)!=9: return false
+	if sh_unmount(done: 0,registered: false,ok: true,last: true)!=4: return false
+	if sh_changed(old: 0,current: 1,applied: 0) or sh_changed(old: 1,current: 1,applied: 1): return false
+	if not sh_changed(old: 1,current: 2,applied: 1) or sh_tally(0x100000000)!=0xffffffff: return false
+	var s: FixedArray[u64,6]=fixed_new()
+	if sh_sheet(op: 0,large: false,height: 800.0,edit state: s.as_mut_slice())!=0 or s[2]!=0: return false
+	if sh_sheet(op: 1,large: true,height: 0.0,edit state: s.as_mut_slice())!=0 or s[2]!=2: return false
+	return sh_sheet(op: 2,large: false,height: 0.0,edit state: s.as_mut_slice())==0 and s[2]==0
+
+pub fn test_sh_host() -> bool:
+	var r: FixedArray[u32,1]=fixed_new()
+	r[0]=42
+	if sh_host(done: 0,ledger: false,edit revision: r.as_mut_slice())!=1 or r[0]!=0: return false
+	if sh_host(done: 1,ledger: false,edit revision: r.as_mut_slice())!=2: return false
+	if sh_host(done: 1,ledger: true,edit revision: r.as_mut_slice())!=3: return false
+	return sh_host(done: 3,ledger: true,edit revision: r.as_mut_slice())==0
+
+// Compact representation of the two repeated PRJ1 constructors in the
+// fixture harness. Compare the complete byte stream via its FNV checksum.
+fn sh_large_scene(kind,rc: u32,hash: u64) -> bool:
+	var data: FixedArray[u8,65600]=fixed_new()
+	var cur: FixedArray[u64,17404]=fixed_new()
+	var dst: FixedArray[u8,65600]=fixed_new()
+	var c=sw_io()
+	cur[0]=1
+	cur[2]=777
+	cur[3]=1
+	var n: u32=600
+	if kind==0:
+		let _=sw_text(edit b: data.as_mut_slice(),edit c:,t: b"first_party")
+	else:
+		let _=sw_text(edit b: data.as_mut_slice(),edit c:,t: b"sandboxed")
+		if kind==1:
+			cur[0]=2
+			cur[2]=778
+			n=513
+		else:
+			cur[2]=1
+			n=1
+	cur[1]=sw_span(p: 0,n: c.p)
+	let count=n
+	for i in 0..<count:
+		let p=4+i*SH_STRIDE
+		for j in 0..<SH_STRIDE:
+			cur[p+j]=SH_ABSENT
+		cur[p]=as_u64(i)
+		if i!=0: cur[p+1]=0
+		cur[p+2]=as_u64(i+1)
+		cur[p+3]=1
+		cur[p+4]=4
+		cur[p+6]=0
+		cur[p+25]=0
+		cur[p+28]=0
+		let start=c.p
+		if kind==2:
+			cur[p+3]=0
+			for j in 0..<65534:
+				data[start+j]=97
+			c.p+=65534
+			let _=sw_text(edit b: data.as_mut_slice(),edit c:,t: b"\xc3\xa9tail")
+		else:
+			if i==0: cur[p+4]=0
+			let _=sw_text(edit b: data.as_mut_slice(),edit c:,t: b"item-")
+			sh_uint(edit b: data.as_mut_slice(),edit c:,x: as_u64(i))
+		cur[p+7]=sw_span(p: start,n: c.p-start)
+	let result=sh_prj_encode(cur: cur.as_slice().take(4+count*SH_STRIDE),old: cur.as_slice().take(0),data: data.as_slice(),since: 0,edit b: dst.as_mut_slice())
+	if as_u32(result)!=rc: return false
+	if rc!=0: return true
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<sw_len(result):
+		h=(h^as_u64(dst[i]))*%0x100000001b3
+	return h==hash
+
+pub fn test_sh_json_edges() -> bool:
+	var a: FixedArray[u64,3]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	a[0]=sh_span(b"\n")
+	a[1]=SH_ABSENT
+	let result=sh_texts(t: a.as_slice(),data: b"\n",edit b: b.as_mut_slice())
+	if not sh_check(answer: result,b: b.as_slice(),code: 0,want: b"[\"\\n\",null,\"\"]"): return false
+	if sh_texts(t: a.as_slice(),data: b"\n",edit b: b.as_mut_slice().take_mut(3))!=5: return false
+	if sh_texts(t: a.as_slice(),data: b"",edit b: b.as_mut_slice())!=3: return false
+	var c=sw_io()
+	sh_json_num(x: 0x7ff0000000000000,edit b: b.as_mut_slice(),edit c:)
+	if c.p!=4 or not b.as_slice().eq_at(0,b"null"): return false
+	sh_json_num(x: 0x4000000000000000,edit b: b.as_mut_slice().take_mut(4),edit c:)
+	if c.err!=5: return false
+	sh_json_num(x: 0,edit b: b.as_mut_slice(),edit c:)
+	if c.p!=4: return false
+	return sh_tally(1)==1
+
+pub fn test_sh_projection_keys() -> bool:
+	if sh_read(remote: true,charts: true,literal: true)!=0: return false
+	if sh_read(remote: true,charts: false,literal: false)!=0: return false
+	if sh_read(remote: true,charts: false,literal: true)!=2: return false
+	if sh_read(remote: false,charts: false,literal: false)!=1: return false
+	var b: FixedArray[u8,9]=fixed_new()
+	if sh_id(idx: 65535,edit dst: b.as_mut_slice())!=0x900000000 or not b.as_slice().eq_at(0,b"x3n-65535"): return false
+	if sh_id(idx: 0,edit dst: b.as_mut_slice())!=0x500000000 or not b.as_slice().eq_at(0,b"x3n-0"): return false
+	var keys: FixedArray[u64,6]=fixed_new()
+	keys[0]=sw_span(p: 0,n: 1)
+	keys[2]=keys[0]
+	keys[3]=sw_span(p: 1,n: 2)
+	keys[4]=sw_span(p: 0,n: 2)
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"a",slot: b"bc")!=2: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"a",slot: b"")!=1: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"ab",slot: b"")!=3: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"a",slot: b"b")!=0: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"c",slot: b"")!=0: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"A",slot: b"")!=0: return false
+	var cur: FixedArray[u64,87]=fixed_new()
+	cur[29]=1
+	var map: FixedArray[u64,2]=fixed_new()
+	var slots: FixedArray[u64,3]=fixed_new()
+	slots[0]=2
+	slots[1]=3
+	slots[2]=0xfffffffe00000004
+	sh_assign(cur: cur.as_slice(),edit map: map.as_mut_slice(),edit ids: slots.as_mut_slice())
+	return slots[0]==0xfffffffe00000004 and slots[1]==3 and slots[2]==slots[0]
+
+// Narrow local core stand-in for the one fixture which calls SubArenaTurn
+// itself. Slot creation and property charging are provisional until both
+// requests succeed. The integrated run still exercises real rollback.
+fn sh_scope_turn(arena,owner,slots,bytes: u32,create: bool,text,label: Slice[u8],edit state: Slice[u32]) -> u32:
+	var n=state[0]
+	var used=state[1]
+	if create:
+		if n>=slots or text.len>bytes-used: return 2
+		n+=1
+		used+=text.len
+	if arena!=owner: return 1
+	if label.len>bytes-used: return 2
+	state[0]=n
+	state[1]=used+label.len
+	return 0
+
+fn sh_quota_fixture(owner,wrong,create,label: Slice[u8],slots,bytes,cross,over,live,used: u32) -> bool:
+	var first: FixedArray[u32,2]=fixed_new()
+	var second: FixedArray[u32,2]=fixed_new()
+	if sh_scope_turn(arena: 1,owner: 1,slots: 512,bytes: 262144,create: true,text: owner,label: b"",edit state: first.as_mut_slice())!=0: return false
+	if sh_scope_turn(arena: 2,owner: 1,slots:,bytes:,create: false,text: b"",label: wrong,edit state: second.as_mut_slice())!=cross: return false
+	if sh_scope_turn(arena: 2,owner: 2,slots:,bytes:,create: true,text: create,label:,edit state: second.as_mut_slice())!=over: return false
+	return first[0]==1 and first[1]==owner.len and second[0]==live and second[1]==used
+
+pub fn test_sh_quota_bounds() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	if sh_scope_turn(arena: 2,owner: 2,slots: 1,bytes: 3,create: true,text: b"abcd",label: b"",edit state: s.as_mut_slice())!=2: return false
+	if sh_scope_turn(arena: 2,owner: 2,slots: 1,bytes: 3,create: true,text: b"a",label: b"bc",edit state: s.as_mut_slice())!=0: return false
+	if sh_scope_turn(arena: 2,owner: 2,slots: 1,bytes: 3,create: true,text: b"",label: b"",edit state: s.as_mut_slice())!=2: return false
+	return s[0]==1 and s[1]==3
+
+pub fn test_sh_storage() -> bool:
+	if sh_load(done: false,ok: false,size: 0)!=1: return false
+	if sh_load(done: true,ok: false,size: 9)!=0: return false
+	if sh_load(done: true,ok: true,size: 8)!=0 or sh_load(done: true,ok: true,size: 9)!=2: return false
+	if sh_load(done: true,ok: true,size: 18441)!=2 or sh_load(done: true,ok: true,size: 18442)!=0: return false
+	var b: FixedArray[u8,96]=fixed_new()
+	let name=b".widget_quarantine.tmp-0-0x0-18446744073709551615"
+	if sh_temp(name: b"",pid: 0,addr: 0,seq: SH_ABSENT,edit b: b.as_mut_slice())!=(as_u64(name.len)<<32) or not b.as_slice().eq_at(0,name): return false
+	let named=b".a.tmp-592-0xf9a0-9"
+	if sh_temp(name: b"a",pid: 592,addr: 0xf9a0,seq: 9,edit b: b.as_mut_slice())!=(as_u64(named.len)<<32) or not b.as_slice().eq_at(0,named): return false
+	var w: FixedArray[u64,3]=fixed_new()
+	for i in 0..<6:
+		var op: u32=0
+		if i==1: op=11
+		if i==2: op=4
+		if i==3: op=7
+		if i==4: op=10
+		if i==5: op=14
+		if sh_render(op:,rc: 4,skeleton: 99,slots: 12,edit words: w.as_mut_slice(),edit b: b.as_mut_slice())!=0: return false
+		if i==0 and (w[0]!=0 or w[1]!=0 or w[2]!=0): return false
+		if i==1 and (w[0]!=1 or w[1]!=99 or w[2]!=12): return false
+		if i>=2 and (w[0]!=2 or w[1]!=0): return false
+		if i==2 and (w[2]!=26 or not b.as_slice().eq_at(0,b"decode refused: InvalidTag")): return false
+		if i==3 and (w[2]!=25 or not b.as_slice().eq_at(0,b"graph refused: InvalidTag")): return false
+		if i==4 and (w[2]!=24 or not b.as_slice().eq_at(0,b"sub-arena quota exceeded")): return false
+		if i==5 and (w[2]!=23 or not b.as_slice().eq_at(0,b"poison-pill quarantined")): return false
+	return true
+
+pub fn test_sh_project_guards() -> bool:
+	var a: FixedArray[u64,29]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	let x=sw_span(p: 0,n: 1)
+	let y=sw_span(p: 2,n: 1)
+	a[7]=x
+	a[8]=sw_span(p: 1,n: 1)
+	a[9]=y
+	if sh_visible(t: a.as_slice(),data: b"aab",edit spans: spans.as_mut_slice())!=2 or spans[0]!=x or spans[1]!=y: return false
+	if sh_visible(t: a.as_slice(),data: b"aab",edit spans: spans.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	a[7]=0
+	a[8]=SH_ABSENT
+	if sh_visible(t: a.as_slice(),data: b"aab",edit spans: spans.as_mut_slice())!=1 or spans[0]!=y: return false
+	var pair: FixedArray[u64,2]=fixed_new()
+	pair[0]=0x8000000000000000
+	pair[1]=0x3ff0000000000000
+	if sh_series(raw: pair.as_slice(),present: true)!=0x5e5a3d9b45873af9 or sh_series(raw: pair.as_slice(),present: false)!=0: return false
+	var f: FixedArray[u8,1]=fixed_new()
+	sh_fallback(kind: 128,idx: 1,known: false,edit flags: f.as_mut_slice())
+	if f[0]!=0: return false
+	var action: FixedArray[u64,3]=fixed_new()
+	action[0]=1
+	action[1]=14
+	action[2]=x
+	var attr: FixedArray[u64,20]=fixed_new()
+	attr[0]=1
+	attr[1]=5
+	attr[2]=x
+	attr[5]=3
+	attr[6]=1
+	attr[7]=y
+	attr[8]=2
+	attr[9]=1
+	attr[10]=5
+	attr[11]=3
+	attr[12]=4
+	attr[15]=2
+	attr[16]=3
+	attr[17]=pair[1]
+	var count: FixedArray[u32,1]=fixed_new()
+	count[0]=0xffffffff
+	sh_node(remote: false,idx: 0,parent: 65535,kind: 4,style: 0,slot: SH_ABSENT,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	if a[26]!=14 or a[27]!=x or a[7]!=x or sh_primary(a.as_slice())!=x: return false
+	if a[10]!=SH_ABSENT or a[11]!=1 or a[18]!=SH_ABSENT or a[28]!=0: return false
+	if a[24]!=0xffffffff or count[0]!=0xffffffff: return false
+	sh_node(remote: true,idx: 0,parent: 65535,kind: 4,style: 0,slot: y,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	if a[7]!=y or a[8]!=SH_ABSENT: return false
+	sh_node(remote: true,idx: 0,parent: 65535,kind: 6,style: 0,slot: y,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	return a[7]==0 and a[8]==y
+
+pub fn test_sh_publication() -> bool:
+	var b: FixedArray[u8,8]=fixed_new()
+	var keys: FixedArray[u64,4]=fixed_new()
+	if sh_register(used: 0,n: 0,name: b"bb",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=1: return false
+	if sh_register(used: 2,n: 1,name: b"a",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=2: return false
+	if sh_register(used: 3,n: 2,name: b"bb",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=2: return false
+	if sh_register(used: 3,n: 2,name: b"c",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=3: return false
+	if keys[0]!=0x100000002 or keys[1]!=0x200000000 or keys[2]!=0x100000003 or not b.as_slice().eq_at(0,b"bbac"): return false
+	if sh_broadcast(actions: false,i: 0,live: 1)!=1 or sh_broadcast(actions: true,i: 0,live: 1)!=2: return false
+	if sh_broadcast(actions: false,i: 1,live: 1)!=3 or sh_broadcast(actions: true,i: 1,live: 1)!=4: return false
+	if sh_broadcast(actions: false,i: 2,live: 1)!=0: return false
+	if sh_install(done: 0,rc: 0,existing: true,quarantine: false)!=2 or sh_install(done: 0,rc: 0,existing: false,quarantine: false)!=1: return false
+	if sh_install(done: 1,rc: 0,existing: false,quarantine: true)!=4 or sh_install(done: 2,rc: 0,existing: true,quarantine: true)!=-6: return false
+	if sh_install(done: 1,rc: 5,existing: false,quarantine: false)!=-3 or sh_install(done: 2,rc: 0,existing: true,quarantine: false)!=3: return false
+	if sh_install(done: 3,rc: 0,existing: true,quarantine: false)!=4 or sh_install(done: 4,rc: 0,existing: false,quarantine: true)!=5: return false
+	if sh_install(done: 5,rc: 0,existing: false,quarantine: false)!=6 or sh_install(done: 5,rc: 0,existing: true,quarantine: false)!=0: return false
+	if sh_install(done: 5,rc: 0,existing: false,quarantine: true)!=-6 or sh_install(done: 6,rc: 0,existing: false,quarantine: false)!=0: return false
+	if sh_history(done: 0,has: true)!=1 or sh_history(done: 0,has: false)!=2: return false
+	if sh_history(done: 1,has: true)!=2 or sh_history(done: 2,has: false)!=3 or sh_history(done: 3,has: true)!=0: return false
+	return sh_select(idx: 0,widgets: 1,remotes: 2)==1 and sh_select(idx: 1,widgets: 1,remotes: 2)==2 and sh_select(idx: 2,widgets: 1,remotes: 2)==0
+
+pub fn test_sh_chart_order() -> bool:
+	var t: FixedArray[u32,18]=fixed_new()
+	t[0]=65535
+	t[1]=2
+	t[2]=2
+	t[3]=3
+	t[4]=19
+	t[5]=3
+	t[6]=4
+	t[8]=0
+	t[9]=2
+	t[10]=1
+	t[13]=2
+	t[14]=255
+	t[16]=1
+	var flags: FixedArray[u8,3]=fixed_new()
+	var j: FixedArray[u32,9]=fixed_new()
+	if sh_walk(done: 0,rc: 0,graph: false,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=4: return false
+	if sh_walk(done: 0,rc: 0,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=2: return false
+	if j[4]!=3 or j[5]!=19 or j[6]!=4 or j[8]!=0 or flags[0]!=3: return false
+	if sh_walk(done: 2,rc: 5,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=21: return false
+	if sh_walk(done: 2,rc: 0,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=1: return false
+	if j[8]!=1 or j[7]!=1: return false
+	if sh_walk(done: 1,rc: 3,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=19: return false
+	if sh_walk(done: 1,rc: 0,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=0: return false
+	if flags[1]!=4 or flags[2]!=4: return false
+	j[0]=1
+	j[1]=8
+	if sh_walk(done: 0,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=1: return false
+	return sh_walk(done: 1,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())==4

@@ -1,8 +1,9 @@
 file	line	was	became	reason
+place/lines.lsrk	76	>	>=	The changed span>0 guard admits zero. No start can exceed i64::MAX minus zero.
+place/lines.lsrk	77	<	<=	The changed span<0 guard admits zero. No start can be below i64::MIN minus zero.
 place/lines.lsrk	79	>	>=	When end equals high the extra assignment writes the same value.
 place/lines.lsrk	82	<	<=	At low zero the added comparison requires high above i64::MAX. No i64 can satisfy it.
 place/lines.lsrk	82	>	>=	The extra refusal is at high minus low equal to i64::MAX. The following comparison already rejects it for every u32 maximum.
-place/lines.lsrk	83	low>0 and high<GD_COORD_MIN+low	false	After the checked sum high is at least start plus span and low is at most start. Their mathematical difference is at least span, hence at least i64::MIN.
 place/order.lsrk	148	<	<=	When the first inline line equals the stored minimum the added assignment leaves it unchanged.
 place/order.lsrk	149	>	>=	Writing a span equal to the current maximum leaves that maximum unchanged.
 place/cursors.lsrk	82	>	>=	A lock with equal minor coordinate rewrites the identical value.

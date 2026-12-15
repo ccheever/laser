@@ -1,0 +1,57 @@
+fn web_nodes_check_rows(data: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let group=data[pos]
+		let index=data.read_u16_le(pos+1)
+		let field=as_u32(data[pos+3])
+		let size=data.read_u16_le(pos+4)
+		pos+=6
+		var n: i64=0
+		if group==0: n=web_nodes_emit(kind: index, field:, edit dst: dst.as_mut_slice())
+		if group==1: n=web_nodes_control(kind: index, field:, edit dst: dst.as_mut_slice())
+		if group==2: n=web_nodes_prop(id: index, field:, edit dst: dst.as_mut_slice())
+		if n!=as_i64(size) or not dst.as_slice().eq_at(0,data.tail(pos).take(size)): return pos
+		pos+=size
+	return 0
+
+fn web_nodes_check_values(data: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=6
+	var pos: u32=0
+	while pos<data.len:
+		let id=data.read_u16_le(pos)
+		let ns=as_u32(data[pos+2])
+		let ty=as_u32(data[pos+3])
+		let a=as_u32(data[pos+4])
+		let b=as_u32(data[pos+5])
+		let c=as_u32(data[pos+6])
+		pos+=7
+		let tag=data.tail(pos).take(a)
+		let value=data.tail(pos+a).take(b)
+		let expected=data.tail(pos+a+b).take(c)
+		let n=web_props_print(id:, ns:, ty:, tag:, value:, ids: b"target", ends: ends.as_slice(), edit dst: dst.as_mut_slice())
+		if n!=as_i64(c) or not dst.as_slice().eq_at(0,expected): return id+1
+		if c>0:
+			let short=web_props_print(id:, ns:, ty:, tag:, value:, ids: b"target", ends: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(c-1))
+			if short!=-1: return id+1000
+		pos+=a+b+c
+	return 0
+
+fn web_nodes_check_edges(data: Slice[u8]) -> u32:
+	var pos: u32=0
+	while pos<data.len:
+		let a=as_u32(data[pos])
+		let b=as_u32(data[pos+1])
+		let c=as_u32(data[pos+2])
+		let open=data[pos+3]==1
+		let keyed=data[pos+4]==1
+		pos+=5
+		let name=data.tail(pos).take(a)
+		let prefix=data.tail(pos+a).take(b)
+		let suffix=data.tail(pos+a+b).take(c)
+		if web_nodes_edges(name:, prefix:, suffix:, keyed: false)!=open: return pos
+		if web_nodes_edges(name:, prefix:, suffix:, keyed: true)!=keyed: return pos
+		pos+=a+b+c
+	return 0

@@ -119,3 +119,16 @@ fn gd_repeat_plan_track(plan: GdRepeatPlan, index: i64, fixed: u32, present: boo
 		i=i-as_i64(plan.expanded)
 	if i>=as_i64(fixed): return absent
 	return GdTrackIndex(present: 1, repeated: 0, index: as_u32(i))
+
+// A template without a repeat reaches the frame's active limit check
+// before the frame indexes a track. Keep that count at the host width.
+@export_abi
+fn gd_repeat_host_count(plan: GdRepeatPlan, fixed: u64) -> u64:
+	return fixed+as_u64(plan.expanded)
+
+// The adapter calls this when a present repeat cannot fit GdRepeatAxis.
+// Invalid placement takes priority over a full grid, as in RepeatPlan.step.
+@export_abi
+fn gd_repeat_oversize(fixed, at, tracks: u64) -> u32:
+	if at>fixed or tracks==0: return GD_REPEAT_UNSUPPORTED
+	return GD_REPEAT_LIMIT

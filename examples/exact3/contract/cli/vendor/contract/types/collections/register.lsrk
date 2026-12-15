@@ -1,0 +1,51 @@
+// The registration plan carries one ownership bit per retained
+// member candidate, then one 1-based component index per write.
+// Scope IDs in h are local to the input and vanish after publication.
+fn ct_collections_duplicate(p: Slice[u32],a: Slice[u8],h: Slice[u32],start,i,owner: u32,edit dst: Slice[u8]) -> u64:
+	let row=start+6*i
+	let name=a.tail(p[row+2]).take(p[row+3])
+	for j in 0..<i:
+		let other=start+6*j
+		if p[other+1]==0 or h[p[other]]!=owner: continue
+		if not ct_ag_eq(a: name,b: a.tail(p[other+2]).take(p[other+3])): continue
+		let site=a.tail(p[other+4]).take(p[other+5])
+		return ct_ag_msg(code: i+3,fmt: b"`$a` already names a write at $b; choose a distinct result name",a: name,b: site,c: b"",d: b"",edit dst:)
+	return 0
+
+@export_abi
+pub fn ct_collections_register(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p.len<5: return 0xfffffffe00000000
+	let words=5+2*as_u64(p[1])+2*as_u64(p[2])+6*as_u64(p[3])
+	if words!=as_u64(p.len): return 0xfffffffe00000000
+	if p[0]==0 and p[3]==0: return 0
+	let size=p[1]+4*p[3]
+	if p[4]>h.len or size>dst.len: return 0xffffffffffffffff
+	for i in 0..<p[1]:
+		dst[i]=as_u8(as_u32(p[5+2*i]!=p[6+2*i]))
+	for i in 0..<p[4]: h[i]=0
+	let actions=5+2*p[1]
+	for i in 0..<p[2]:
+		let j=actions+2*i
+		h[p[j]]=p[j+1]
+	let start=actions+2*p[2]
+	var status: u32=1
+	for i in 0..<p[3]:
+		let row=start+6*i
+		let owner=h[p[row]]
+		for j in 0..<4:
+			dst[p[1]+4*i+j]=as_u8((owner>>(8*j))&255)
+		if owner==0 or p[row+1]==0: continue
+		status=2
+		let reject=ct_collections_duplicate(p:,a:,h:,start:,i:,owner:,edit dst:)
+		if reject!=0: return reject
+	return ct_ag_result(code: status,n: size)
+
+@export_abi
+pub fn ct_collections_member(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len==0 or p.len%2!=1 or p[0]>p.len/2: return 0xfffffffe00000000
+	for i in p[0]..<p.len/2:
+		let name=a.tail(p[1+2*i]).take(p[2+2*i])
+		for j in 0..<p[0]:
+			if ct_ag_eq(a: name,b: a.tail(p[1+2*j]).take(p[2+2*j])):
+				return ct_ag_msg(code: j+1,fmt: b"`$a` is already visible here; choose a distinct write result name",a: name,b: b"",c: b"",d: b"",edit dst:)
+	return 0

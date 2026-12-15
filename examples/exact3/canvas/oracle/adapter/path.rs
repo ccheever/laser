@@ -24,38 +24,21 @@ impl PathData {
     fn publish(&mut self, result: u64, args: &[f64]) -> Result<(), DomException> {
         assert_ne!(result as u32, 0);
         self.bytes.truncate(result as u32 as usize);
-        match result >> 32 {
-            0 => Ok(()),
-            1 => throw("TypeError", "The matrix has non-finite entries."),
-            2 => throw(
-                "RangeError",
-                format!(
-                    "{} radii provided. Between one and four radii are necessary.",
-                    (args.len() - 4) / 2
-                ),
-            ),
-            3 => throw(
-                "RangeError",
-                format!(
-                    "Radius value {} is negative.",
-                    args[4..].iter().find(|x| **x < 0.).unwrap()
-                ),
-            ),
-            4 => throw(
-                "IndexSizeError",
-                format!(
-                    "The radius provided ({}) is negative.",
-                    if args.len() == 5 {
-                        args[4]
-                    } else if args[2] < 0. {
-                        args[2]
-                    } else {
-                        args[3]
-                    }
-                ),
-            ),
-            _ => unreachable!(),
+        let status = (result >> 32) as u32;
+        if status == 0 {
+            return Ok(());
         }
+        // base_display writes up to 350 bytes plus a name and punctuation.
+        let mut out = [0; 448];
+        let n = ffi::canvas_path_error(status, args, &mut out).unwrap() as usize;
+        let (name, message) = std::str::from_utf8(&out[..n]).unwrap().split_once('\0').unwrap();
+        let name = match name {
+            "TypeError" => "TypeError",
+            "RangeError" => "RangeError",
+            "IndexSizeError" => "IndexSizeError",
+            _ => unreachable!(),
+        };
+        throw(name, message)
     }
 }
 impl Path2d {

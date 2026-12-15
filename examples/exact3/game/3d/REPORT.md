@@ -1,20 +1,49 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters and effects. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry, visibility, models and animation. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-The first three groups now have evidence on every row. Nine other
-groups have no landed work in this checkout. The effects group has
-integrated glow and surface effects. Particle integration is in progress.
+Values, sun, clusters, effects, geometry and visibility have evidence on
+every row. Five open groups have no landed work here. Animation was reserved at 09:01. The models group has
+joined evidence through arrival and development evidence for rigid sync.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 103 | 29,340 | 29 sources, 67 tests and seven examples |
-| 1 only | 0 | 0 | No rows |
-| 2 only | 2 | 767 | Particles and standalone cluster slack calculations |
-| 3, integrated | 37 | 7,266 | Eleven sources (2,992), 25 test files (4,235) and one example (39) |
+| Awaiting evidence | 73 | 20,783 | 15 sources, 53 tests and five examples |
+| 1 only | 1 | 736 | Partial animate.rs reservation and dirty-list code |
+| 2 only | 6 | 546 | Three animation sources, cluster slack and two model examples |
+| 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
-## Verification
+## Joined run through model arrival
+
+At 09:00 the combined suite passed all seven child and library stages.
+Both targets had 3,219 approved sites and 2,150 residual checks.
+The root passed 30 batches and 21 mutation checks. The six child
+receipts passed 201 batches and 532 mutation checks. The model slice
+is preserved in models/oracle/receipts/arrival.json. The unmodified
+release run passed 232 tests in 3D and five in sky, with 31 ignored.
+Terrain and foliage each passed four more tests. The 16 shader and
+96 capacity comparisons passed. All 234 native early returns were
+refused. Of 43 additional debug model tests, 40 reached K model calls,
+including all five setup and picture layer tests. The next full run
+includes the subsequent sync and browser additions.
+
+## Joined run through visibility
+
+The 08:19 run accepted the pinned six-group build. Both targets
+reported 2,539 approvals and 1,307 residual checks. Root, geometry,
+clusters, effects, sun and visibility passed 30, 45, 52, 40, 43 and
+five batches respectively on native optimized, sanitizer, Pilot and
+Wasm. Their directed suites refused 21, 158, 75, 101, 21 and 37 edits.
+The joined adapter refused 210 early returns. The unmodified 3D and sky
+release run passed 237 tests and ignored 31, with no failures. All 21
+geometry and 40 visibility debug cases entered K. Each visibility test
+used a pane, shape order or spatial culling entry. Producer and renderer
+internals remain separate. The native archive SHA-256 is
+6ee9519de07c252f582d5c423d753df046687f1477fd785099274125e11654a9.
+This receipt predates model integration.
+
+## Earlier verification
 
 The compiler and Exact3 pins, toolchain, host and command exits are in
 evidence.json. All build output is in scratch. No reference source,
@@ -209,8 +238,8 @@ Producer state and text remain in Rust in this first slice.
 
 ## Remaining work
 
-Nine ready groups remain open. The lead is verifying local lights
-and porting effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
+Eight ready groups remain open. Geometry has been claimed. The lead finished local lights
+and is verifying effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate
@@ -348,3 +377,397 @@ The repository gate passed in 42.01 seconds including 22 cap tests,
 issue format and 1,842 references in 36,170 files with no unchecked
 references. The refreshed sun and cluster timing medians are in
 research.md with the measured noise and peak process memory.
+
+## Geometry assignment
+
+At the 07:07 merge the shared ref was unchanged at 3b5476346 with no
+geometry directory or lead requests. Geometry was the prerequisite
+of six open groups counting transitive dependencies, the largest
+remaining number. Its standalone claim changed only the state field.
+Seven initial rows account for 2,680 lines and carry no coverage credit.
+
+The repeated frame and page sweeps each rejected 40 of 40 edits with
+no timeouts. The eight local light implementation files have now all
+had an independent sweep. Every surviving non-equivalent edit has a
+test. The 22 rows are covered, with the standalone slack file retained
+at rung 2. The cluster group is marked done.
+
+The first primitive probe failed on `[LSR0002] expected binding name;
+found out`. A local name change exposed `[LSR0107] parameter mode
+mismatch for ix` because edit applied only to the first of two
+parameters. Both mutable loans now carry their own mode. The geometry
+gate then passed ten batches on all four arms, 325 Lean approvals and
+131 residuals per target. All 39 directed mutations were refused.
+
+All ten original shapes cases passed in development with the primitive
+module replaced. The trace recorded 60 distinct test and entry pairs,
+including sphere, cylinder and capsule for every segment count from
+3 through 256. The probe also refused 178 early returns independently.
+These checks precede the joined dependent run.
+
+The new glow sweeps rejected 40 of 40 on track sampling, 39 on owner
+rows and 37 on shader edits. The 13 initial deadline survivors fell to
+one after adding malformed loans and owner keys. Both original shader
+room survivors were caught on rerun (40 of 40). The five surviving
+changes on these reruns are covered by the effects survivor ledger.
+A first emitter sweep caught 34 of 40. The new cases exercise exact
+argument lengths, an invalid world-space flag, the binary32 value
+2^64 and unused components of a point spawn.
+
+## Particle integration and heightfields
+
+The combined run ending at 07:24 passed 237 release tests with 31
+ignored. All five wave0 cases, all three unit cases and three of four
+effects integration cases reached K. The remaining cone, ring and
+torus case reached four K entries in the separate geometry probe.
+The joined run refused all 162 early returns. Native64 and wasm32
+each had 1,486 Lean approvals and 922 residual checks. Values, clusters,
+effects and sun passed 30, 52, 36 and 43 batches respectively with
+21, 75, 101 and 21 directed faults rejected.
+
+The first heightfield fault run caught a bad final neighbour as
+`Trap(Overflow ... integer overflow: -35 outside Scalar(U32))`.
+A direct endpoint assertion now catches that edit before a bad
+address is computed. All 62 directed refusals then passed. The
+12 geometry batches include six grids, 1,519 samples and twelve
+error cases. Each target reported 417 approvals and 182 residuals.
+
+At 07:26 the shared ref advanced to 49a000de2. No new group or
+request landed. Three new and five updated core sources brought
+the unchanged vendor set to 320. The next joined check includes
+the primitive and heightfield adapter.
+
+## Mutation follow-up
+
+The first independent particle-owner sweep refused 28 of 40 changes.
+The missing probes covered exact row capacity, malformed keys and
+scopes, blend validation, per-view deadlines and empty headers. The
+second owner and emitter runs each refused 40 of 40. Placement initially
+refused 37 of 40. The corner order is now checked before taking extrema.
+
+Vertex records rejected 40 of 40 and primitives rejected 39 of 40.
+The remaining private branch is documented in geometry/mutation-survivors.tsv.
+The initial heightfield sweep missed four edits. The new probes test
+each non-finite endpoint, the exact 1,048,576 vertex boundary, damaged
+dimensions and an extra completion after the final sample. The repeat
+refused all 40 edits with no timeouts.
+
+## Architectural meshes
+
+The stock observer reproduced all six closed meshes in the original
+heightfield suite plus twelve probes including reversed and repeated
+points, open and closed profile ends and the springline boundary.
+All twenty batches matched on the three native arms and Wasm. Native64
+and wasm32 each had 723 approvals and 245 residual checks. An initial
+mutation run stopped with `AssertionError: ('0x40490fdb', 3)` because
+three angle calculations now use the same constant. Naming the
+primitive binding in that mutation restored a unique target. All
+98 edits were refused. The separate joined ABI probe rejected 192
+early returns. The placement sweep now refuses 38 of 40. Its two
+remaining equivalent changes are in effects/mutation-survivors.tsv.
+
+## Joined primitives and effects
+
+The 07:38 run passed 232 3D tests and five sky tests with 31 ignored.
+Every one of the twelve effect entries and all ten shape tests returned
+through K. The two heightfield probes also used K. Architectural tests
+still used the stock builders in this run. All 184 early-return edits
+were refused. Native64 and wasm32 each had 1,732 Lean approvals and
+1,056 residuals. Values, geometry, clusters, effects and sun passed
+30, 12, 52, 39 and 43 batches with 21, 62, 75, 101 and 21 directed
+faults refused respectively. The matching geometry receipt is saved
+as geometry/oracle/receipts/height.json. The newer standalone geometry
+receipt includes architectural primitives. Effects is marked done.
+
+## Organic mesh replay
+
+The development probes passed the original 16 shapes and heightfield
+cases and 12 surface cases, with 87 and 261 distinct test and entry
+pairs. All six architectural builders and all three expected panics
+reached K. The initial architectural and profile sweeps each missed
+four changes. The new checks cover a coplanar winding, each equal
+bevel extent, zero depth, the exact springline threshold, minimal and
+odd profile sizes, the radial cap threshold and a marginal ear.
+Both reruns refused all 40 changes with no timeouts.
+
+The first organic compile reported `[LSR0010] mixing operator precedence
+classes requires explicit parentheses` at the edge-table key test.
+After grouping the shift, the 17 grass, boulder and canopy meshes
+matched on Wasm. In the first independent fault run, truncating a
+midpoint index gave `test_g3_refuse_106 ... slice.set(1134) out of
+bounds (len=1134)`. Each subdivision now checks the welded vertex
+count against the number of triangles before starting another pass.
+
+The rerun passed all 39 batches on the three native arms and Wasm
+with no fuel exhaustion. All 128 mutations were refused. Both targets
+reported 938 Lean approvals and 339 residuals. The 07:45 merge brought
+no additional group directories, requests or provider changes. The
+combined run includes the three new organic entry points.
+
+## Joined check failure and correction
+
+The 07:45 combined run failed in the effects suite at 07:52.
+`test_g3_refuse_78` returned `Trap(Overflow { detail: "integer overflow:
+4294967296 outside Scalar(U32) [0, 4294967295]" })` in Pilot.
+The deliberate change from rows+1 to rows+2 reached the maximum row
+probe before a comparison could refuse it. The test now checks a
+one-row reservation before both upper bounds. The ten original
+mutations in that batch and 40 ordinary checks passed on all three
+arms. The whole joined check was restarted with the ribbon port.
+The last successful aggregate receipt remains the 07:38 run.
+
+## Ribbon differential and geometry baseline
+
+The geometry gate matched all twelve ribbon paths including vertical,
+climbing, mitered and sharp lateral and vertical joins. It passed 42
+batches on all four arms and refused 158 directed edits. Both targets
+had 1,194 Lean approvals and 417 residuals. The separate ABI probe
+refused all 198 early returns. With all four geometry sources replaced,
+the 21 original geometry cases passed in development. The two remaining
+test files await the full release and dependent run before promotion.
+
+The first independent noise and organic sweeps refused 35 and 39
+of 40 changes. After checking the upper clamp and the exact squared
+normal threshold, the reruns refused 36 and 40. The four equivalent
+changes are recorded in geometry/mutation-survivors.tsv. The newest
+threshold assertion postdates the 42-batch geometry receipt.
+
+The boulder baseline matched every word on 96 meshes. Median time
+was 2.562 ms for Rust and 1.896 ms for K, with peak memory of
+2,621,440 and 2,211,840 bytes respectively. See geometry/oracle/bench.json
+for the raw timings and the separate typed Rust result.
+
+## Next group and repository checks
+
+At 07:54 the shared branch still had visibility open with no directory.
+It has five downstream groups, the largest remaining number. The lead
+claimed only its state in 31294e094. Nine paths account for 1,631
+Rust lines. Seven open groups account for 85 files and 23,696 lines.
+The repository check passed in 15.06 seconds, including all 22 cap
+tests and 1,889 references in 39,682 files across 299 LLP documents.
+
+## Fault-target repair
+
+The next aggregate attempt stopped at `AssertionError:
+('if ((corner>>i)&1)==0: shift=-shift', 0)`. The corner calculation
+had moved to a helper returning the offset. The directed edit now
+changes the sign of that returned offset. All 101 effects targets
+are unique. The corrected standalone gate passed 40 batches and
+refused all 101 edits. Each target reported 724 approvals and 368
+residual checks.
+
+The first ribbon sweep caught 27 of 40 edits. After factoring out the
+capacity, miter, alignment and side decisions, the new selection caught
+32 of 40. The next cases cover the exact reversal, vertical, diagonal
+and face-normal thresholds, a degenerate miter and the tied projections.
+The active implementation and these cases passed the Wasm replay.
+
+## Visibility replay
+
+The oracle compiled the three original Rust modules against recording
+registrar and record callbacks. A first observer build failed with
+`E0382: use of moved value` because the probe for the shadow-read handle
+lacked Copy. The observer now copies that handle like the reference.
+The first mutation stage could not locate the shader edit inside a
+function. The suffix now lives in the text routine itself. The replay
+passed five batches on all four arms with 178 approvals and 63 residuals
+per target and all 37 directed changes refused. The vectors contain 20
+cell validations, 576 record placements, six pipeline sequences and
+both shader texts. Static and moving registrations matched each other.
+The native bypass probe caught all 210 early returns. Initial independent
+sweeps rejected 38 of 40 culling edits and 39 of 40 pane edits.
+
+## Models and sweep follow-up
+
+The 08:04 merge was current at 49a000de2. The lead claimed models
+in 97239f8d8 after checking the ref again at 08:05. Six open groups
+remain, totalling 69 files and 18,874 lines. The last ribbon and
+culling sweeps each refused 39/40. The surviving edits are equivalent
+on the reachable inputs documented in the two groups' survivor tables.
+
+The model replay passed three batches and 35 directed changes. There
+were 205 approved sites and 50 residuals per target. The first sweep
+refused 36/40, then 40/40 with the extra capacity and disabled-field
+checks. The first K parse refused an elif at joined line 1430. The
+tags now use separate branches. The initial ABI probe gave three
+E0308 argument errors for look values passed by value. Passing the
+generated references fixed these and all 219 early returns were caught.
+
+The first model development overlay passed 43 active tests across
+the models binary and six suite modules. Twenty-six cases called
+model-look entries. The others exercise admission, setup or another
+owner. This slice gives those test files no coverage credit.
+
+## Model catalogue and pool admission
+
+The setup digest, original 320 looks, 72 pool layouts and 86 catalogue
+cases passed seven batches and 70 directed changes. Native and Wasm
+each reported 351 approvals and 212 residuals. The native bypass probe
+rejected all 224 early returns. This ledger counts models.rs as partial.
+The masked resident bits, transfer control and draw callbacks still
+need integration. Setup's two test files and Wasm example have rung 2.
+
+The observer first failed with E0583 for the nested setup module and
+E0308 for an eight-bit border. The explicit module path and u32 fixed
+both. K refused a shortened mutable slice with LSR0105 and LSR1003.
+Exact-sized storage exercises each capacity. The first directed change
+to the pool classifier triggered a Pilot bounds trap at index 4294967295
+of six. Admission now rejects an invalid pool before indexing. The first
+independent sweep caught 37/40 catalogue changes. The three remaining
+edits concern equality at 512 MiB and decreasing layer numbers.
+
+Four more catalogue vectors now cover descending layers and the byte
+total immediately below, at and above the budget in steps of one
+vertex. Rust accepted equality and refused 36 bytes more. Both guards
+use the same limit check. The updated gate passed all seven batches,
+90 catalogue cases and 72 directed edits. Lean reported 353 approvals
+and 212 residuals per target.
+
+## Integration at 08:23
+
+The shared ref remains 49a000de2. No new group requests or directories
+were present, and all 320 vendored files matched their providers. The
+repository check passed in 14.66 seconds including 22 cap tests and
+1,889 references across 39,726 files and 299 LLP documents. The model
+admission overlay passed all 43 active cases. Forty entered a model K
+function. The live GPU sample, invalid normal admission and part-number
+separation tests made no such call. The full models, lifecycle, stand-in
+and compressed-model test files have no replay claim on this basis.
+
+The first setup sweep caught 32/40. One edit removed the successful
+layer-255 case without changing the digest. The export now releases
+the hash only after that row passes. The directed repeat caught all
+73 changes. The other seven edits affect unreachable failure paths or
+unused capabilities in this fixed uncompressed, single-picture example.
+
+## Joined mutation selection
+
+The next joined run passed all six child gates but stopped at
+`AssertionError: ('if (over.mask&2)!=0', 2)` before the integrated
+Rust run. The new model payload has the same presence test. The
+original mutation now selects the complete metallic assignment in
+values/finishes.lsrk. All 21 original mutation targets occur once in
+each of the joined setup, arrival and sync builds. No case was removed.
+
+## Group arrival
+
+The model gate passed 16 batches on the three native arms and Wasm.
+All 140 directed edits and 234 native early returns were caught.
+Each target has 831 approved sites and 891 residual checks. The
+development adapter passed 43 tests. Thirty exercised the new
+arrival module and all nine of its arrival entries were witnessed.
+The initial observer failed with E0639 on the non-exhaustive Material
+literal. Compiling the original declaration locally fixed it. Two
+Lean cutpoint failures and the bounded trace reader are in BLOCKERS.md.
+The first standalone scratch runner also imported an old groups.py
+and failed with AttributeError. With the project module first, all
+14 initial batches passed, followed by the two extra payload and
+capacity cases in the full gate.
+
+The catalogue sweep repeat caught 39/40. The pool classifier can
+return 0 through 5 or u32::MAX, so the remaining comparison at 6 is
+equivalent. The setup repeat caught 33/40. The other seven changes
+are documented above.
+
+## Rigid sync development
+
+After the 08:39 merge, six files from the core provider changed. The
+324-file vendor snapshot matches the local origin at 74a884c05. In a
+separate development overlay, 43 debug model tests passed. Forty
+called model entries. The other three check reserved part IDs, the
+asset provider's colour refusal and compressed texture sampling on
+the device. The trace does not give those three cases direct credit.
+All 253 early-return checks failed as expected in the subsequent
+build with the group hash, layer index, motion and debug decisions.
+
+The first 208-edit sync run stopped on test_g3_refuse_180 with
+`Trap(Overflow { detail: "integer overflow: 4294967296 outside Scalar(U32) [0, 4294967295]" })`.
+The edit had disabled the full-count guard and overflowed the counter.
+The replacement falsely reports that adding to the full counter
+succeeded. The same test still requires an explicit refusal and checks
+the exact ordinary increment and decrement. Its input is unchanged.
+
+The first seeded arrival sweep rejected 29/40 changes. The repeat
+rejected 36/40 after adding version selection, short transfer and
+payload buffers, insufficient metadata, shutdown and search cases.
+Three equivalent changes remain at equality. When written equals
+the bound, subtraction returns zero. When either section is empty,
+the index check still refuses part or picture zero. The other change
+joins two capacity guards with AND. Separate shortages for order
+and slot storage are now in the repeat suite.
+
+## Model scene and browser inputs
+
+The repeat stopped at `test_g3_refuse_192` on all three arms. Negating
+the products on both parent edges had cancelled. A one-edge identity
+case now distinguishes them. The targeted repeat also caught a missing
+intermediate observation at `test_g3_refuse_201`. Swapping two disjoint
+shader edits changed neither final output. The first expected length
+was off by four bytes and failed `test_g3_model_metadata`. The corrected
+intermediate size is 380 bytes, followed by 384 bytes. The repeated
+checks at indices 190 through 223 all passed, including all 27 original
+batches. The separate Wasm replay and all 257 native early-return checks
+passed. The full combined run is pending.
+
+The development overlay passed the 43 model tests again, plus eight
+focused cases. The latter include three unmodified ignored tests for
+a three-model contact sheet, the census input with 1,000 owners and
+the 90-tick measurement at 1,000 and 8,000 owners. The census release
+file was already present. No separate memory claim uses that run. Five
+additional checks covered the original reserved IDs, colour mismatch,
+24 compressed or reference records, browser bundle contents and every
+byte of the two exported GPU frames. The device produced a 1,920 by 96
+contact sheet and three manifest entries. This is a generated corpus.
+The browser test uses the original renderer to supply frame inputs.
+
+The upload sweep improved from 36 to 39 refusals out of 40. The one
+surviving conjunction now has separate short-state and short-plan
+cases. One trial was suspended between compiler jobs during a release
+build to respect the host process limit. The timed interval includes
+that pause. The 08:58 merge found no upstream changes or group requests.
+
+## Model gate with clock-independent sync
+
+The follow-up gate passed all 27 original batches on optimized native,
+sanitized native, Pilot and Wasm. All 224 directed mutations were refused.
+Both targets have 1,062 approved sites and 1,131 residual checks. The
+root receipt still refers to the arrival version archived above until
+the joined run with the later implementation finishes.
+
+## Clock and palette bytes
+
+The standalone gate passed four batches on all three arms and Wasm,
+with 156 approvals and 54 residual sites on each target. All 21 directed
+changes were refused. The first repeat failed on `test_g3_refuse_4`.
+The old and new IDs had happened to match during a same-tick edit.
+The replacement test keeps three distinct rows. The independent sweep
+rejected 40/40 clock and 21/23 palette edits. One palette edit leaves
+the row count unchanged at equality. The other now has a 49-row input
+with room for 50. All 264 native early returns were refused.
+
+The development run passed 40 cases, 37 with direct clock or byte
+encoder entries. The ignored paused-owner case failed at the same
+assertion in the overlay and unmodified Rust. See BLOCKERS.md for the
+stock command result and why that test is excluded from the pass count.
+The initial mixed-precedence expression in the K replay failed with
+LSR0010. Parenthesizing the packed selector fixed the build.
+
+The sync, metadata and bundle sweeps rejected 38, 36 and 36 changes
+respectively out of 40 each. The repeat adds disabled colour channels,
+one bad channel at a time, truncated and exact catalogue rows, u32
+vertex totals, slot capacity, an exact device arena and exact frame
+output lengths. Wasm passed these additions. The sole equivalent bundle
+edit is recorded in models/mutation-survivors.tsv.
+
+## Palette staging and repository check
+
+The upload gate passed seven batches on all three native arms and
+Wasm, with 184 approvals and 84 residual checks per target. All 50
+directed edits and 272 native early-return probes were refused. The
+observer captured 1,152 bytes, including gaps, and all three ranges.
+Integrated evidence is pending for this slice.
+
+At 09:15 the repository check passed in 19.89 seconds. The budget
+checks and 22 cap tests passed, issue format passed, and reference
+validation checked 1,978 references in 43,482 files and 299 documents
+with no errors or unchecked references.

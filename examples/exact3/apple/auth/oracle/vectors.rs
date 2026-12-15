@@ -5,11 +5,14 @@ use exact_auth_oauth::AuthError;
 mod records;
 #[path = "inputs/sheet.rs"]
 mod sheet;
+#[path = "inputs/security.rs"]
+mod security;
 #[path = "../tests/support/mod.rs"]
 mod support;
 fn main() {
     sheet::pages();
     records::keys();
+    security::traces();
     let sheet = include_str!("../tests/sheet.rs");
     for (i, line) in sheet
         .lines()

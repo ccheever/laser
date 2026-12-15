@@ -1,0 +1,43 @@
+01ffffffffffffffffffffffffffffffff	invalid plan: Truncated { needed: 18446744073709551615, available: 18446744073709551615 }
+02	invalid plan: BadMagic
+03ffffffff00000000ffffffff00000000	invalid plan: DeriveOrder { row: 4294967295, dependency: 4294967295 }
+04	invalid plan: WrongEntry
+050700000061225c0ae7958c0700000061225c0ae7958c	invalid plan: WrongSurface { plan: "a\"\\\n界", host: "a\"\\\n界" }
+06ffffffff00000000	invalid plan: UnsupportedVersion(4294967295)
+07ffffffffffffffffffffffffffffffff	invalid plan: FormatDigestMismatch { expected: 18446744073709551615, actual: 18446744073709551615 }
+08ff000000000000000700000061225c0ae7958c	invalid plan: UnadmittedTable { id: 255, table: "a\"\\\n界" }
+090700000061225c0ae7958cffffffffffffffffffffffffffffffff	invalid plan: TableDigestMismatch { table: "a\"\\\n界", expected: 18446744073709551615, actual: 18446744073709551615 }
+0affffffff00000000	invalid plan: BadCount(4294967295)
+0b	invalid plan: BadUtf8
+0cffffffffffffffff	invalid plan: TrailingBytes(18446744073709551615)
+0d0700000061225c0ae7958c0700000061225c0ae7958cff00000000000000	invalid plan: UnknownEnum { table: "a\"\\\n界", field: "a\"\\\n界", value: 255 }
+0e0700000061225c0ae7958cffffffff000000000700000061225c0ae7958c	invalid plan: BadReference { table: "a\"\\\n界", row: 4294967295, field: "a\"\\\n界" }
+0f0700000061225c0ae7958cffffffff000000000700000061225c0ae7958c01	invalid plan: BadCode { table: "a\"\\\n界", row: 4294967295, field: "a\"\\\n界", error: Empty }
+10ff00000000000000	invalid plan: UnknownValueTag(255)
+11	invalid plan: NonFiniteValue
+12	invalid plan: ValueTooDeep
+13ffffffff000000000100000000000000ffffffff00000000	invalid plan: RegionArms { region: 4294967295, kind: Each, arms: 4294967295 }
+14ffffffff00000000	invalid plan: ArmOwner { arm: 4294967295 }
+15ffffffff00000000	invalid plan: TimerWait { timer: 4294967295 }
+16ffffffff00000000	invalid plan: ZeroInterval { timer: 4294967295 }
+17ffffffff00000000	invalid plan: FrameTimer { timer: 4294967295 }
+18ffffffff00000000ffffffff00000000	invalid plan: MutationSlotOwned { mutation: 4294967295, slot: 4294967295 }
+19ffffffff00000000ffffffff00000000	invalid plan: MutationSlotType { mutation: 4294967295, slot: 4294967295 }
+1affffffff00000000ffff000000000000	invalid plan: FaceWeight { face: 4294967295, weight: 65535 }
+1bffffffff00000000	invalid plan: FaceStretch { face: 4294967295 }
+1cffffffff00000000	invalid plan: FaceSource { face: 4294967295 }
+1dffffffff00000000ffffffff00000000ffff0000000000000100000000000000	invalid plan: DuplicateFace { family: 4294967295, face: 4294967295, weight: 65535, italic: true }
+1effffffff00000000ffffffff00000000	invalid plan: StackMembers { stack: 4294967295, members: 4294967295 }
+1fffffffff00000000	invalid plan: StackMember { member: 4294967295 }
+20	invalid plan: GenericStacks
+21ffffffffffffffff	invalid plan: TooManyStacks(18446744073709551615)
+220700000061225c0ae7958cffffffff00000000	invalid plan: SiteTooDeep { table: "a\"\\\n界", row: 4294967295 }
+23ffffffff00000000	invalid plan: TypeCycle { ty: 4294967295 }
+0f01000000742a00000000000000010000006601	invalid plan: BadCode { table: "t", row: 42, field: "f", error: Empty }
+0f01000000742a00000000000000010000006602ffffffffffffffff	invalid plan: BadCode { table: "t", row: 42, field: "f", error: Truncated { pc: 18446744073709551615 } }
+0f01000000742a00000000000000010000006603ffffffffffffffffff00000000000000	invalid plan: BadCode { table: "t", row: 42, field: "f", error: UnknownOpcode { pc: 18446744073709551615, byte: 255 } }
+0f01000000742a00000000000000010000006604ffffffffffffffff	invalid plan: BadCode { table: "t", row: 42, field: "f", error: NonFinite { pc: 18446744073709551615 } }
+0f01000000742a00000000000000010000006605ffffffffffffffff0700000061225c0ae7958cffffffff00000000	invalid plan: BadCode { table: "t", row: 42, field: "f", error: BadIndex { pc: 18446744073709551615, table: "a\"\\\n界", index: 4294967295 } }
+0f01000000742a00000000000000010000006606ffffffffffffffff0700000061225c0ae7958cff00000000000000	invalid plan: BadCode { table: "t", row: 42, field: "f", error: BadEnum { pc: 18446744073709551615, name: "a\"\\\n界", value: 255 } }
+0f01000000742a00000000000000010000006607	invalid plan: BadCode { table: "t", row: 42, field: "f", error: NoReturn }
+0f01000000742a00000000000000010000006608ffffffffffffffffffffffff00000000	invalid plan: BadCode { table: "t", row: 42, field: "f", error: BadJump { pc: 18446744073709551615, target: 4294967295 } }

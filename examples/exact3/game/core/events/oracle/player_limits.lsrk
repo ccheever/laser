@@ -1,0 +1,33 @@
+pub fn test_gc_events_player_edges() -> bool:
+	let empty=b"\x00\x00\x00\x00"
+	let edge=b"\x01\x00\x00\x00P\x01\x00\x00\x00a"
+	let bad=b"\x01\x00\x00\x00P\x01\x00\x00\x00\xff"
+	if gc_player_input_pressed(edges: bad, player: 80, name: b"\xff"): return false
+	if gc_player_input_released(edges: edge, player: 80, name: b"b"): return false
+	var a: FixedArray[u8, 9]=fixed_new()
+	if gc_player_input_consume(edges: empty, player: 80, name: b"", edit dst: a.as_mut_slice())!=9: return false
+	if gc_player_input_consume(edges: empty, player: 80, name: b"\xff", edit dst: a.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_player_input_pressed_within(presses: empty, consumed: edge, player: 80, name: b"a", now: 0, ticks: 61)!=2: return false
+	if gc_player_input_pressed_within(presses: b"\x00\x00\x00\x00!", consumed: empty, player: 1, name: b"", now: 0, ticks: 60)!=3: return false
+	let presses=b"\x01\x00\x00\x00P\x01\x00\x00\x00a12345678"
+	var b: FixedArray[u8, 18]=fixed_new()
+	var short: FixedArray[u8, 3]=fixed_new()
+	if gc_input_finish_tick(presses: empty, consumed: empty, edit dst: short.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_input_finish_tick(presses:, consumed: edge, edit dst: b.as_mut_slice())!=4: return false
+	if gc_input_finish_tick(presses:, consumed: empty, edit dst: b.as_mut_slice())!=18: return false
+	if gc_input_finish_tick(presses: presses.take(17), consumed: empty, edit dst: b.as_mut_slice())!=GC_EVENTS_BAD: return false
+	return gc_input_finish_tick(presses: b"\x02\x00\x00\x00P\x01\x00\x00\x00a12345678", consumed: empty, edit dst: b.as_mut_slice())==GC_EVENTS_BAD
+
+pub fn test_gc_events_player_view() -> bool:
+	let src=b"\x01\x00\x00\x00P\x01\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x01\x00\x00\x00b\x01\x00\x00\x00\x00\x00\x00\x00"
+	if not gc_player_input_held(src:,player: 80,name: b"a"): return false
+	if gc_player_input_held(src:,player: 80,name: b"b"): return false
+	if gc_player_input_axis(src:,player: 80,name: b"b")!=1: return false
+	if gc_player_input_axis(src:,player: 81,name: b"b")!=0: return false
+	if not gc_player_input_pointers(player: 1,owner: 1): return false
+	if gc_player_input_contacts(player: 1,owner: 2,slots: true): return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let msg=b"\x01\x00\x00\x00m\x02\x00\x00\x00ab"
+	if gc_inbound_value(src: msg,edit dst: dst.as_mut_slice())!=2: return false
+	if gc_inbound_value(src: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	return dst[0]==97 and dst[1]==98

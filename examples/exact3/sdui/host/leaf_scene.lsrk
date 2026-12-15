@@ -100,7 +100,8 @@ pub fn sh_diagram(wire, spec: Slice[u8], present: bool, edit b: Slice[u8]) -> u6
 	return sh_sdv_encode(w:, h:, wire:, text: spec, rows: rows.as_slice().take(n*7), edit b:)
 
 fn sh_offset(x: u64) -> f32:
-	return f32_from_bits(as_u32(x))+8.0
+	let inset: f32=8.0
+	return f32_from_bits(as_u32(x))+inset
 
 pub fn sh_math(ast: Slice[u8], pt: f32, bold: bool, edit b: Slice[u8]) -> u64:
 	if not sh_positive(f32_to_bits(pt)): return 4
@@ -117,8 +118,9 @@ pub fn sh_math(ast: Slice[u8], pt: f32, bold: bool, edit b: Slice[u8]) -> u64:
 	if decoded.err!=0: return as_u64(decoded.err)
 	let layout=sw_layout(src: ast, edit t: t.as_mut_slice(), size: f32_to_bits(size), bold:, requests: false, metrics: metrics.as_slice().take(0), edit output_words: words.as_mut_slice(), edit text: text.as_mut_slice())
 	if layout.err!=0: return as_u64(layout.err)
-	let w=sw_max_pt(a: f32_from_bits(as_u32(words[0]))+16.0, b: 24.0)
-	let h=sw_max_pt(a: f32_from_bits(as_u32(words[1]))+16.0, b: 24.0)
+	let margin: f32=16.0
+	let w=sw_max_pt(a: f32_from_bits(as_u32(words[0]))+margin, b: 24.0)
+	let h=sw_max_pt(a: f32_from_bits(as_u32(words[1]))+margin, b: 24.0)
 	let count=as_u32(words[3])
 	var r: FixedArray[u32,16384]=fixed_new()
 	let p=sh_rules(words: words.as_slice(), w:, h:, count:, edit r: r.as_mut_slice())

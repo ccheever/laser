@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+tool.lsrk	13	1	product==1	false	refused	4	if product==1:
+tool.lsrk	21	1	measured.len!=7 or ceiling.len!=7	false	refused	4	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	23	1	<	<=	refused	0	for i in 0..<7:

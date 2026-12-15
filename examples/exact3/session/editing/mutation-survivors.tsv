@@ -1,0 +1,2 @@
+file	line	change	reason
+calls.lsrk	20	return true to return false	Both callers ignore the private sift return value. The mutation leaves its swaps and all observed output unchanged.

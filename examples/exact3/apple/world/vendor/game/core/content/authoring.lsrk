@@ -433,3 +433,51 @@ pub fn gc_content_tool_rows(edit tools: Slice[u64], role, node: u32, path: u64, 
 	else:
 		if not gc_authoring_authored_list(edit tools:, role: as_u64(role), node:, path:): return 0
 	return 1
+
+// A description can contain any number of tools. Inspect command roots
+// in declaration order, stopping immediately on the first failure.
+@export_abi
+pub fn gc_content_command_tool(roles: Slice[u32], start: u32) -> u32:
+	facets fuel
+	if start>=roles.len: return GC_CONTENT_NONE
+	for i in start..<roles.len:
+		if roles[i]==6: return i
+	return GC_CONTENT_NONE
+
+// The extent walker leaves the path to the failing default in trace.
+// Only record and enum edges contribute field names to this diagnostic.
+@export_abi
+pub fn gc_content_extent_text(r: GcContentExtent, tool: Slice[u8], nodes, spans: Slice[u64], names: Slice[u8], trace, stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if r.code==0: return 0
+	if r.code==1: return gc_content_print(edit dst:, pos: 0, text: b"export a valid command description")
+	if not gd_utf8(tool): return GC_CONTENT_NONE
+	var p=gc_content_print(edit dst:, pos: 0, text: tool)
+	if r.code==2: return gc_content_print(edit dst:, pos: p, text: b": an extent needs a number or transparent numeric wrapper and finite ordered bounds; change the field or remove its extent")
+	let n=nodes.len/6
+	if r.code!=3 or n>trace.len or r.depth>(trace.len-n)/2: return GC_CONTENT_NONE
+	for i in 0..<r.depth+1:
+		var parent=r.node
+		var field=r.member
+		if i<r.depth:
+			parent=trace[n+i*2]
+			field=trace[n+i*2+1]
+		if parent>=n: return GC_CONTENT_NONE
+		let at=parent*6
+		if nodes[at]!=5 and nodes[at]!=6: continue
+		if nodes[at+1]>as_u64(spans.len) or as_u64(field)>=nodes[at+2]: return GC_CONTENT_NONE
+		let first=as_u32(nodes[at+1])
+		if field>=spans.len-first: return GC_CONTENT_NONE
+		let span=spans[first+field]
+		let offset=as_u32(span)
+		let size=as_u32(span>>32)
+		if offset>names.len or size>names.len-offset: return GC_CONTENT_NONE
+		let name=names.tail(offset).take(size)
+		if not gd_utf8(name): return GC_CONTENT_NONE
+		p=gc_content_print(edit dst:, pos: p, text: b".")
+		p=gc_content_print(edit dst:, pos: p, text: name)
+	p=gc_content_print(edit dst:, pos: p, text: b" default: ")
+	if p==GC_CONTENT_NONE: return p
+	let more=gc_content_command_text(r: r.failure, nodes:, spans:, names:, stack:, edit dst: dst.tail_mut(p))
+	if more==GC_CONTENT_NONE: return more
+	return p+more

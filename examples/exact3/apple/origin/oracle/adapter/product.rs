@@ -10,7 +10,9 @@ fn register(reg: &mut OriginRegistry, action: u32) {
 }
 
 fn link_bits(r: &OriginRegistry) -> u32 {
-    (r.requests as u32) << 2
+    (r.open_at_creation as u32)
+        | (r.row_pairs.is_some() as u32) << 9
+        | (r.requests as u32) << 2
         | (r.account_requests as u32) << 3
         | (r.lists as u32) << 4
         | (r.list_seek as u32) << 5
@@ -116,11 +118,7 @@ fn admission(
                 ok = reason.is_none();
             }
             6 => {
-                let limb = |upper| {
-                    k::ao_partition(current().plan().app_id.as_bytes(), name.as_bytes(), upper)
-                        .unwrap() as u128
-                };
-                partition = (limb(true) << 64) | limb(false);
+                partition = collection_partition(&current().plan().app_id, &name);
             }
             7 | 8 => return Ok((stage, plan, product.unwrap(), partition)),
             10 => return Err(StartRefused::envelope(path, decode_error.unwrap())),
@@ -139,6 +137,66 @@ fn admission(
                 })
             }
             _ => unreachable!(),
+        }
+    }
+}
+
+fn collection_partition(app: &str, name: &str) -> u128 {
+    let limb = |upper| k::ao_partition(app.as_bytes(), name.as_bytes(), upper).unwrap() as u128;
+    (limb(true) << 64) | limb(false)
+}
+
+// Keep the private oracle probe on the same selection and admission gates.
+#[cfg(test)]
+fn select_product(
+    selection: Result<exact_engine_origin::SelectedCollection, String>,
+    name: &str,
+    path: &std::path::Path,
+    product: Product,
+) -> Result<exact_engine_origin::SelectedCollection, StartRefused> {
+    let refuse = |why| StartRefused {
+        name: name.into(),
+        path: path.into(),
+        why,
+    };
+    let expected = selection
+        .as_ref()
+        .map_or(0, |s| ClockEntries::for_plan(s.plan()).bits());
+    if !k::ao_start(
+        selection.is_ok(),
+        product.clock.bits().into(),
+        expected.into(),
+        product.wakes,
+    )
+    .unwrap()
+    {
+        return Err(refuse(Why::product_links(name)));
+    }
+    let selected = selection.unwrap();
+    check_links(&product.links, selected.plan()).map_err(|s| refuse(Why::Engine(s)))?;
+    Ok(selected)
+}
+
+// Bind the reader, collection table and writer independently. The projected
+// C entry and both private plan fixtures consume the same K mask.
+impl Product {
+    fn apply_order(&mut self, mask: u32) {
+        self.read = match mask & 255 {
+            0 => CollectionPlan::decode_flat,
+            1 => CollectionPlan::decode,
+            _ => unreachable!(),
+        };
+        self.product_links = ProductLinks {
+            collection: match (mask >> 8) & 255 {
+                0 => CollectionLinks::FLAT,
+                8 => CollectionLinks::FLAT.with_projected_order(),
+                _ => unreachable!(),
+            },
+            writer: match mask >> 16 {
+                0 => None,
+                1 => ProjectedOrigin::LINKS,
+                _ => unreachable!(),
+            },
         }
     }
 }

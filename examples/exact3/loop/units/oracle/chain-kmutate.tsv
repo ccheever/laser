@@ -1,0 +1,111 @@
+file	line	class	was	became	result	seconds	source
+chain.lsrk	9	1	action==0	false	refused	0	if action==0:
+chain.lsrk	9	1	action==0	true	refused	0	if action==0:
+chain.lsrk	9	1	==	!=	refused	0	if action==0:
+chain.lsrk	9	3	0	1	refused	0	if action==0:
+chain.lsrk	10	1	not	(removed)	refused	0	if not bun:
+chain.lsrk	10	1	not bun	true	refused	0	if not bun:
+chain.lsrk	10	1	not bun	false	refused	0	if not bun:
+chain.lsrk	11	1	<	<=	refused	0	for i in 0..<command.len:
+chain.lsrk	12	1	or	and	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	1	==	!=	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	1	command[i]==10 or command[i]==13	false	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	1	==	!=	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	1	command[i]==10 or command[i]==13	true	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	3	13	12	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	3	10	11	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	3	0	1	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	3	13	14	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	12	3	10	9	refused	0	if command[i]==10 or command[i]==13: return 0
+chain.lsrk	13	3	2	3	refused	0	return 2
+chain.lsrk	13	3	2	1	refused	0	return 2
+chain.lsrk	14	1	action==1	true	refused	0	if action==1: return 0
+chain.lsrk	14	1	==	!=	refused	0	if action==1: return 0
+chain.lsrk	14	1	action==1	false	refused	0	if action==1: return 0
+chain.lsrk	14	3	1	2	refused	1	if action==1: return 0
+chain.lsrk	14	3	0	1	refused	0	if action==1: return 0
+chain.lsrk	14	3	1	0	refused	1	if action==1: return 0
+chain.lsrk	15	1	action==3	false	refused	0	if action==3:
+chain.lsrk	15	1	action==3	true	refused	0	if action==3:
+chain.lsrk	15	1	==	!=	refused	1	if action==3:
+chain.lsrk	15	3	3	4	refused	0	if action==3:
+chain.lsrk	15	3	3	2	refused	0	if action==3:
+chain.lsrk	16	1	bun	true	refused	0	if bun: return 1
+chain.lsrk	16	1	bun	false	refused	0	if bun: return 1
+chain.lsrk	16	3	1	2	refused	0	if bun: return 1
+chain.lsrk	16	3	1	0	refused	0	if bun: return 1
+chain.lsrk	17	3	0	1	refused	0	return 0
+chain.lsrk	18	2	>>	<<	refused	1	let last=as_u32(action>>32)
+chain.lsrk	18	3	32	31	refused	0	let last=as_u32(action>>32)
+chain.lsrk	18	3	32	33	refused	1	let last=as_u32(action>>32)
+chain.lsrk	20	1	bun and last!=0	false	refused	0	if bun and last!=0: start-=1
+chain.lsrk	20	1	bun and last!=0	true	refused	0	if bun and last!=0: start-=1
+chain.lsrk	20	1	!=	==	refused	0	if bun and last!=0: start-=1
+chain.lsrk	20	1	and	or	refused	0	if bun and last!=0: start-=1
+chain.lsrk	20	3	1	0	refused	1	if bun and last!=0: start-=1
+chain.lsrk	20	3	0	1	refused	1	if bun and last!=0: start-=1
+chain.lsrk	20	3	1	2	refused	1	if bun and last!=0: start-=1
+chain.lsrk	21	1	<	<=	refused	0	for index in start..<rows.len/2:
+chain.lsrk	21	3	2	1	refused	0	for index in start..<rows.len/2:
+chain.lsrk	21	3	2	3	refused	1	for index in start..<rows.len/2:
+chain.lsrk	22	2	+	-	refused	1	let step=index+1
+chain.lsrk	22	3	1	0	refused	0	let step=index+1
+chain.lsrk	22	3	1	2	refused	0	let step=index+1
+chain.lsrk	23	2	<<	>>	refused	0	let token=as_u64(step)<<32
+chain.lsrk	23	3	32	31	refused	1	let token=as_u64(step)<<32
+chain.lsrk	23	3	32	33	refused	0	let token=as_u64(step)<<32
+chain.lsrk	24	1	not bun	false	refused	0	if not bun:
+chain.lsrk	24	1	not bun	true	refused	0	if not bun:
+chain.lsrk	24	1	not	(removed)	refused	0	if not bun:
+chain.lsrk	25	3	2	1	refused	0	let join=rows[index*2]
+chain.lsrk	25	3	2	3	refused	0	let join=rows[index*2]
+chain.lsrk	26	1	join!=0xffffffffffffffff	false	refused	0	if join!=0xffffffffffffffff:
+chain.lsrk	26	1	!=	==	refused	0	if join!=0xffffffffffffffff:
+chain.lsrk	26	1	join!=0xffffffffffffffff	true	refused	1	if join!=0xffffffffffffffff:
+chain.lsrk	26	3	0xffffffffffffffff	0x10000000000000000	refused	0	if join!=0xffffffffffffffff:
+chain.lsrk	26	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if join!=0xffffffffffffffff:
+chain.lsrk	27	1	not	(removed)	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	1	as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&")	true	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	1	as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&")	false	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	1	or	and	refused	1	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	1	!=	==	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	2	>>	<<	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	3	0	1	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	3	32	31	refused	0	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	3	32	33	refused	1	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	3	2	3	refused	1	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	27	3	2	1	refused	1	if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+chain.lsrk	29	2	+	-	refused	0	let row=rows[index*2+1]
+chain.lsrk	29	3	1	0	refused	1	let row=rows[index*2+1]
+chain.lsrk	29	3	2	3	refused	1	let row=rows[index*2+1]
+chain.lsrk	29	3	1	2	refused	0	let row=rows[index*2+1]
+chain.lsrk	29	3	2	1	refused	1	let row=rows[index*2+1]
+chain.lsrk	30	2	>>	<<	refused	0	let args=words.tail(as_u32(row>>32)).take(as_u32(row))
+chain.lsrk	30	3	32	31	refused	0	let args=words.tail(as_u32(row>>32)).take(as_u32(row))
+chain.lsrk	30	3	32	33	refused	0	let args=words.tail(as_u32(row>>32)).take(as_u32(row))
+chain.lsrk	31	1	==	!=	refused	0	if step==last:
+chain.lsrk	31	1	step==last	true	refused	1	if step==last:
+chain.lsrk	31	1	step==last	false	refused	1	if step==last:
+chain.lsrk	32	2	+	-	refused	0	let next=as_u32(action)+1
+chain.lsrk	32	3	1	0	refused	0	let next=as_u32(action)+1
+chain.lsrk	32	3	1	2	refused	0	let next=as_u32(action)+1
+chain.lsrk	33	1	<	<=	refused	0	if next<args.len: return token|as_u64(next)
+chain.lsrk	33	1	next<args.len	false	refused	0	if next<args.len: return token|as_u64(next)
+chain.lsrk	33	1	next<args.len	true	refused	0	if next<args.len: return token|as_u64(next)
+chain.lsrk	33	2	|	&	refused	0	if next<args.len: return token|as_u64(next)
+chain.lsrk	34	1	args.len>2	true	refused	0	else if args.len>2:
+chain.lsrk	34	1	args.len>2	false	refused	0	else if args.len>2:
+chain.lsrk	34	1	>	>=	refused	0	else if args.len>2:
+chain.lsrk	34	3	2	3	refused	0	else if args.len>2:
+chain.lsrk	34	3	2	1	refused	0	else if args.len>2:
+chain.lsrk	35	1	and	or	refused	0	if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+chain.lsrk	35	1	lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test")	true	refused	0	if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+chain.lsrk	35	1	lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test")	false	refused	0	if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+chain.lsrk	35	3	1	2	refused	0	if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+chain.lsrk	35	3	1	0	refused	0	if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+chain.lsrk	35	3	0	1	refused	1	if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+chain.lsrk	36	2	|	&	refused	0	return token|2
+chain.lsrk	36	3	2	3	refused	0	return token|2
+chain.lsrk	36	3	2	1	refused	0	return token|2
+chain.lsrk	37	3	1	2	refused	1	return 1
+chain.lsrk	37	3	1	0	refused	1	return 1

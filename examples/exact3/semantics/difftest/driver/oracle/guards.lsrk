@@ -1,0 +1,29 @@
+fn dt_driver_compare(tape, want: Slice[u8], seed, hash: u64) -> u32:
+	facets no_gc, fuel
+	var frames: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=dt_observe_value(tape:, edit frames: frames.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=want.len or not dst.as_slice().eq_at(0,want): return 1
+	if dt_oracle_hash(seed:, text: want)!=hash: return 2
+	for i in 0..<want.len:
+		if dt_observe_value(tape:, edit frames: frames.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=0: return 3
+	return 0
+
+fn dt_driver_bad(tape: Slice[u8], room: u32) -> u32:
+	var frames: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	return dt_observe_value(tape:, edit frames: frames.as_mut_slice().take_mut(room), edit dst: dst.as_mut_slice())
+
+pub fn test_dt_driver_guards() -> u32:
+	if dt_driver_bad(tape: b"", room: 0)!=0: return 1
+	if dt_driver_bad(tape: b"\x00abcdefg", room: 1)!=0: return 2
+	if dt_driver_bad(tape: b"\x03\x01\x00\x00", room: 1)!=0: return 3
+	if dt_driver_bad(tape: b"\x03\x01\x00\x00\x00", room: 1)!=0: return 4
+	if dt_driver_bad(tape: b"\x03\x01\x00\x00\x00\xff", room: 1)!=0: return 5
+	if dt_driver_bad(tape: b"\x04\x04", room: 0)!=0: return 6
+	if dt_driver_bad(tape: b"\x06\x04", room: 0)!=0: return 7
+	if dt_driver_bad(tape: b"\x06\x04", room: 1)!=8: return 8
+	if dt_driver_bad(tape: b"\x07\x02\x00\x00\x00\x04", room: 1)!=0: return 9
+	if dt_driver_bad(tape: b"\x08\x00\x00\x00", room: 1)!=0: return 10
+	if dt_driver_bad(tape: b"\x09\x00\x00\x00\x00", room: 1)!=0: return 11
+	return 0

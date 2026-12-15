@@ -1029,3 +1029,221 @@ The parent now accounts for the named bypass dictionary, grouped
 counts and skipped entry lists. I checked the aggregation across
 all ten stored evidence files. It counted 514 of 518 caught for
 display and all recorded seeds for each other group.
+
+## Nested expression guards
+
+The reference guard fixture and observer are described in
+session/research.md. At the 2,857-call snapshot the adapted
+expressions consumed the same steps in all 14 entries. Routes
+passed 5/5, state 2/2 and regions 34/34. The stock side of the
+base 006 full run passed 457 plan tests and failed the census
+at tests/census.rs:344. The cost package passed 25 and ignored
+six. The one-row measurement held 149,396 bytes and the 10,000
+row measurement held 81,677,684.
+
+## Lists and paint at 49a000de2
+
+The lists group brought two base 006 files and a complete margin
+parser. Both native and wasm32 passed 2/2 on 96 vectors. The
+generated Rust comparison agreed over 1,000,000 inputs with
+851,256 rejections. Its third-length mutation failed one of the
+two tests. The parent now selects base fields and number once
+from 006 for links and lists. The links version differs by the
+order of a single equality test. The paint group uses the same
+base 006 whitespace tables as the parent. There are now 23
+checked group copies, ten due for refresh.
+
+Refreshed six files under vendor/plan, including one new format
+source. All 434 K dependencies and the two regions adapter files
+matched their published sources by byte comparison. The compiler
+pin and instructions did not change.
+
+The first eleven-group build retained the import of base_Decimal
+and base_Width in the newly selected decimal reader. Verification
+and native compilation both reported “K line 3485: imports require
+a native K project or a script entry”. I routed the published reader
+through the same import handling as the group fragments. This
+checks that the graph defines both names. Verification of the
+corrected source approved 5,100 of 10,091 sites.
+
+The base 006 index overlay passed 457 plan tests and failed only
+the same census. The stock and adapted candidates compared equal
+by cmp with SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost suites passed 25 and ignored six. The adapted phase test
+held 154,936 bytes for one row and 81,683,020 bytes for 10,000,
+8,153 bytes per additional row. The one-row budget is 155,000.
+This measurement predates the new failure observer and traversal.
+
+## Index and mounted harvest at bf8535200
+
+The full index stage caught all 146 mutations. The mounted adapter
+matched every byte of the 2,764-operation session harvest on 006.
+The paired package test outcomes and allocation counts above are
+from this stage. The command returned 1 for the two census failures.
+The retained index evidence now records this pass through the
+workload. It does not include subsequent session features or lists.
+
+## Sharing traversal storage
+
+An attachment prefix in CpSession's traversal arena removed one
+arena per owner. The one-row measurement dropped by 1,618 bytes.
+The mounted replay matched 3,031 operations. See session/research.md
+for the interleaving test and a mutation that required resetting a
+word before reusing the message buffer.
+
+## Action argument types and captures
+
+The mounted adapter now gives canonical private value loans and
+the plan's declared type rows to K. The shared core-eval checker
+decides conformance and failure precedence. Native generation
+covered 1,000,000 typed and 62,500 malformed loans, plus four
+text-limit cases. Session replay passed 212/212 on each target.
+The mounted replay matched 3,074 operations. See session/research.md
+for the exact error counts. Evaluation of mixed action bodies and
+host hooks and publication into the graph still depend on Rust.
+
+## Canvas filters and static expression reading
+
+The joined build passed all ten stages with the bytecode group's
+scan.lsrk included once. The session compiled the same source
+unchanged. One million drawer decisions and one million literal
+calls matched Rust. See session/research.md for the stateless case.
+
+The catalogue stage frozen on base 006 passed 89/89 on both targets
+over 5,367 vectors and caught 60 source mutations and 44 disabled
+entries. The unmodified and adapted tests both returned 101 with
+457 passes and the same census mismatch. Both cost suites passed
+25 and ignored six. Both candidate hashes remained
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+
+## Host page and terminal demand selection
+
+The standalone session now includes the host subscription reader
+from core-data and runner source declarations from plan. The
+whole build uses bytecode's identical source declarations. Every
+selected declaration matches verbatim. The ten stages passed on
+eleven groups. Session replay passed 223/223 on both targets and the
+adapter observed all 3,206 operations. Two new sets of a million
+generated page and source comparisons matched the reference.
+
+## Lists through 74a884c05
+
+The original 006 declarations and the existing shared providers
+sufficed. The integrated helper graph verified 5,754 of 11,341
+sites and all ten joined checks passed. The aggregate collector
+checked all eleven evidence formats and preserves each lists
+mutation batch's file and equivalent count. There are 173 detected
+changes and three equivalents among 176 samples. The lists results
+raise two more files to rung 2. Three refreshed plan kernel helpers
+match the new upstream sources. All 434 K dependencies and both
+regions adapter files compare byte for byte.
+
+## Settlement conformance
+
+The type checker now serves authored writes and both derive passes
+before commit, as well as the door's live replies. One million
+values passed through each of the three modes. K also accounts
+for visited list elements, including the first failed element.
+All 3,270 mounted operations matched, including repeated use of
+a capability after four invalid values. The session-only change
+joined on the pre-lists snapshot in all ten stages with 5,248
+certified sites of 10,371. joined-evidence.json instead records
+the later lists graph through op 74. Recheck both together at
+the next stage.
+
+## Last-write selection with the expanded lists graph
+
+The joint graph through op 76 passed ten stages including the
+forced link and certified 5,784 of 11,403 sites. The parent uses
+the published 006 index sort alongside the evaluator and clock
+providers. The ABI returns indices, leaving Rust ownership of Value
+objects unchanged. The session comparison checked 248 mounted
+batches and another 1,000,004 generated inputs. All five targeted
+mutants differed from Rust. The repository gate passed 22/22 test
+cases and checked 1,978 references in 299 LLP documents.
+
+## Ticket spend and route-dependent settlement
+
+The session replays all 233 cases in both native and wasm32 builds.
+The before-guard reader distinguishes the absent slot sentinel from
+slot 0 and the maximum u32 slot. A write mask stages an admitted
+router first, followed by any hold change and guard resource reset.
+Five disposition mutations and eight scheduling mutations were
+detected. The joined graph passed ten steps with 5,786 of 11,405
+sites certified. The original session overlay through op 76 remains
+the last mounted result while the new adapter runs.
+
+## Callback admission, demand merging and mixed stores
+
+The mounted run through op 82 matched all 3,738 operations. The
+session results include a million generated demand batches, six
+three-write scalar actions and the previous ticket and guard changes.
+The joined build passed all ten stages with 5,800 of 11,434 sites
+certified. The projected scope and result containers still cross
+the adapter. The Rust evaluator handles unsupported bodies.
+
+## Work observed across multiple indices
+
+The test adapter now keeps only a thread-local native handle. Op 52
+adds the charge in K to a dedicated owner's entries field. The first
+two pushes need no reads. The prepend, search and prefix then cost
+24, three and one entries. A charge of 4,294,967,295 and a second
+search leave 4,294,967,330 entries. A second thread starts at zero
+and repeats the same nine observations without changing the first.
+All 18 matched. All four targeted mutations were detected, including
+a changed guard that charged a live index. The index trace passed
+35/35 natively and under wasm32, and the eleven-group build passed
+all ten stages with 5,802 of 11,437 sites certified.
+
+## Matching the original test fingerprint
+
+The earlier adapter compared a lossless diagnostic tuple but changed
+the text and work. K now walks the actual position table, orders it
+by UTF-8 key using a heap and copies every visible row and tree cell.
+The adapter supplies Debug spelling. All seven original strings and
+work readings match exactly, including embedded zero and newline,
+equal prefixes, non-ASCII text, stale measurements, both growth
+buffers, armed replacement and rollback. K compares all words and
+checks the required size without changing a short buffer.
+
+Native and wasm32 passed 36/36 across 2,198 operations. All ten
+targeted changes failed replay. The full graph passed ten steps,
+with 5,825 of 11,527 sites certified. The fingerprint decoder first
+failed Lean checking. Moving message comparisons to a helper restored
+verification. The session mutation runner now allows 120 CPU seconds
+because building the unchanged 238-case suite takes about 21 wall
+seconds on this machine.
+
+## Peak temporary disk use
+
+The combined run on base 006 had retained about 4.7 GB from index
+and 6.1 GB from catalogue by the time bytecode used another 6.4 GB.
+These targets are private to each group and cannot be shared with
+later calls. The runner now removes disposable Cargo debug and release
+profiles after collecting each completed group's evidence. It leaves
+the full profiles after an early failure with no integration results.
+The logs, overlays, vector files, evidence and Laser cache survive.
+A scratch test checked both profiles, a nested build, a sibling group,
+a symlink, an unmarked directory, a log and a wrong target path.
+
+## Graph reads and derive aliases
+
+The mounted run now includes both index diagnostics and the K data
+source decisions for evaluator Image callbacks. All 3,866 operations
+matched. The mounted calls observed the common graph path. A separate
+fixture covers the other owner, change and alias combinations.
+The session replay passed 240 cases per target, with 11 targeted
+and eight sampled mutations detected. All ten joined stages passed
+with 5,826 of 11,528 sites certified.
+
+## Bytecode in the combined 006 run
+
+The bytecode stage on the original pin passed 463 cases over 3,358
+vectors and 467 expanded cases on native and wasm32. It detected
+141 mutations. Stock and adapter each passed 457 plan tests and 25
+cost tests with six ignored. Both failed only app_and_declared_fixture_plans
+and produced the same census hash as the index and catalogue runs.
+The stage exited 1 with “Integration did not pass. See rung 3.”
+The compiler changed during clocks. The combined run cannot serve
+as a single-pin result beyond the completed bytecode stage.

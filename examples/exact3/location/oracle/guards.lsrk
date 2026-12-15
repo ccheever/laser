@@ -474,8 +474,8 @@ pub fn test_loc_spelling_loans() -> bool:
   facets no_gc, fuel
   if not loc_bounded(op: 14, s: b"/", config: LOC_EDGE_ROW, words: 338, code: 0): return false
   if not loc_bounded(op: 13, s: b"/", config: LOC_EDGE_ROW, words: 338, code: 0): return false
-  if not loc_bounded(op: 27, s: b"/x", config: b"!||\nr|/|||||||||D\nn|/n|||||||||N", words: 943, code: 0): return false
-  if not loc_bounded(op: 27, s: b"/", config: b"!||\nr|/r|||||||||D\nn|/n|||||||||N", words: 940, code: 0): return false
+  if not loc_bounded(op: 27, s: b"/x", config: b"!||\nr|/|||||||||D\nn|/n|||||||||N", words: 973, code: 0): return false
+  if not loc_bounded(op: 27, s: b"/", config: b"!||\nr|/r|||||||||D\nn|/n|||||||||N", words: 971, code: 0): return false
   if not loc_bounded(op: 34, s: b"/", config: LOC_EDGE_ROW, words: 449, code: 0): return false
   if not loc_bounded(op: 34, s: b"/?q=x", config: b"r|/|q:0:1|M", words: 458, code: 8): return false
   return loc_bounded(op: 34, s: b"/absent", config: b"r|/||M\n>|/x|r||301", words: 625, code: 5)

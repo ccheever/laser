@@ -1,4 +1,84 @@
-# Independent audit response for contract/lower/params
+# Audit follow-up for contract/lower/params
+
+The second review at 49a000de2 confirmed all five partial coverage rows
+and the earlier fixes. It found two unguarded behaviours and one cost
+problem. The following work addresses G1 through G3. Rungs stay at
+the levels supported by the passing suites.
+
+## G1. Largest finite step
+
+Commit bdd9ffc64 adds number and decimal-string cases for the greatest
+finite binary64, its immediate predecessor and overflow to infinity.
+Both finite values are accepted. Rust supplies the exact rejection for
+infinity. The generated driver checks both parameter representations.
+Rebuilding against A5 failed on the numeric maximum with an extra
+forma-param-step error. Replay seed 40 failed test_cl_params_declared_0
+on all three engines.
+
+## G2. First declaration of a shared token
+
+The same commit tests a#C.x and b#C.y with tokens t/t and t/u, with
+no additional identities. The Rust oracle checks both public resolvers
+by reference identity. The replay checks both K paths by ordinal. For
+the second full name, the shared case selects p0 and the distinct case
+selects p1. The generated driver now checks them inside the main gate.
+The A8 library selected p1 for the shared case and failed the comparison.
+Replay seed 41 failed test_cl_params_resolve_0 on all three engines.
+
+## G3. Index a one-shot diagnostic
+
+Commit 923f74027 changes cl_params_shown to take two borrowed u32
+workspaces. When a message contains two or more markers it builds
+the existing Shown index once per call. A single marker still uses
+one table scan. No path scans all declarations for every marker.
+Rust packs the table, supplies scratch and retries short output.
+The K tests check both scratch bounds, the single-marker path,
+adjacent markers, malformed rows, longest matches and short tokens.
+Seed 42 reversed the choice of path and failed both workspace and
+vector cases. Index cost depends on distinct token lengths, output
+retries and hash collisions.
+
+The paired bench checked every output byte including messages with
+154, 1,539 and 7,693 markers. At 2,000, 20,000 and 100,000 names the
+first rerun measured 0.85, 10.35 and 67.29 ms in K against 0.25,
+2.72 and 21.21 ms in Rust. Packing, allocation and retries are timed.
+The audit measured 144.6 seconds on the previous largest K case on a
+different run. Times vary across machines and loads.
+
+## Audit checkpoint
+
+The clean clone at 923f74027 on 9d7587d8 passed 586 Rust vectors,
+117 native and Wasm tests, 43 targeted faults, 49 removals, 46 ABI
+bypasses and 45 groups of one million comparisons. The unchanged
+suites passed 205 with 3 ignored and 25 with none ignored. The extra
+contract CLI again failed on the same six targets as the matched Rust
+control, with no differing reported outcomes. Its Notes measurement
+was 34,033,660 instructions. A stack abort makes the counts incomplete.
+A later check covers the additional collision test from 1c8486728 and
+the subsequent ports. See REPORT.md for the current evidence.
+
+The reviewer also tried keeping a K call and discarding its output.
+The ordinary receipts alone cannot distinguish that from correct use.
+The generated check now changes a returned token byte after the real
+call. It requires this change to reach the comparison. I repeated F-B
+in a scratch adapter that returned Rust's answer after calling K. The
+ordinary control passed and the negative control stopped with
+“Adapter ignored the altered token name”. This experiment is specific
+to token_name. The inventory rejects 54 single-site removals and the
+runtime checks reject 51 successful early returns.
+
+After the review I moved column substitution, shadow splitting and
+reply formatting, expanded reads, fallback names and motion helper
+literals into K. The 18-file mutation sample has 693 refusals, 16
+timeouts and 11 equivalent survivors. Each survivor has a reason in
+mutation-survivors.tsv. See research.md for the initial failures and
+REPORT.md for the current checks and remaining Rust work.
+
+No params path is listed
+in STALE-BASE.tsv. All 18 shared base sources match snapshot 006
+and all six private numeric sources match the shared package.
+
+# First review at f871cbfb9 (historical)
 
 The audit examined f871cbfb9. All five source rows remain partial.
 The claims here cover only the operations named in coverage.csv.

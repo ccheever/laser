@@ -1,0 +1,128 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER build $TMPDIR/webrouting.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebrouting.a",
+      "$LASER build $TMPDIR/webrouting.lsrk --release --lean --target=wasm32 -o $TMPDIR/webrouting.wasm"
+    ],
+    "base": {
+      "fields.lsrk": "006",
+      "json.lsrk": "006",
+      "number.lsrk": "006",
+      "pull.lsrk": "006",
+      "radix.lsrk": "006",
+      "text.lsrk": "006"
+    },
+    "sha256": "eee5c0293b110889b6c8ff037fa47b189e0a672d8b52cca637efd245ac2beffd",
+    "native": {
+      "approved": 1486,
+      "residual": 791
+    },
+    "wasm32": {
+      "approved": 1486,
+      "residual": 791
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "rustc --edition=2021 -O $TMPDIR/bench.rs -L $TMPDIR -lstatic=webrouting -o $TMPDIR/bench",
+      "$TMPDIR/bench"
+    ]
+  },
+  "session_tabs_ns": {
+    "order": [
+      "Rust",
+      "K",
+      "Rust repeat"
+    ],
+    "pairs": [
+      [
+        11177,
+        80977,
+        6185
+      ],
+      [
+        6191,
+        83595,
+        6370
+      ],
+      [
+        9434,
+        81548,
+        6367
+      ],
+      [
+        6384,
+        84346,
+        6357
+      ],
+      [
+        6166,
+        80903,
+        6221
+      ],
+      [
+        6161,
+        80903,
+        6120
+      ],
+      [
+        7721,
+        81026,
+        7945
+      ],
+      [
+        6195,
+        86665,
+        6369
+      ],
+      [
+        6121,
+        81013,
+        6171
+      ],
+      [
+        6100,
+        81925,
+        6310
+      ],
+      [
+        6144,
+        81048,
+        6122
+      ],
+      [
+        6130,
+        80931,
+        6075
+      ],
+      [
+        6098,
+        80935,
+        6095
+      ],
+      [
+        6096,
+        80907,
+        6106
+      ],
+      [
+        7472,
+        81389,
+        6171
+      ]
+    ],
+    "output_capacity_bytes": 19552,
+    "ratio_median": 13.202446982055465,
+    "ratio_middle_half": [
+      10.892532119914346,
+      13.27238438832404
+    ]
+  }
+}

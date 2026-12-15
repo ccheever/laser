@@ -46,8 +46,8 @@ offline Cargo. Builds and temporary indexed copies stay in scratch.
 Only stable Rust observations are frozen. Live replay includes the two
 test-generated temporary paths whose names change each run. Each
 fixture has a separate Cargo target. Read [evidence.json](evidence.json)
-for the commands. Only three named Rust cases and the contract are in
-the adapter claim. See [the study](research.md) for two failures of
+for the commands. The adapter covers four original table tests, four original
+schedule resource tests and the contract. See [the study](research.md) for two failures of
 the wider unmodified suite. Reproduce that diagnostic separately with
 `bash check.sh stock`. It returns nonzero on any failed suite.
 
@@ -60,10 +60,11 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 975 Rust lines of capture and
-measurement, 242 lines of adapters and their local contracts, 21 lines
-of query contract, 958 Python lines, 453 JavaScript lines and 56 Bash
-lines. Shared projection code is included once in measurement.
+Scaffolding outside the K port totals 2,916 Rust lines of capture and
+measurement, 974 lines of adapters and their local contracts, 33 lines
+of query contract, 2,820 Python lines, 1,360 JavaScript lines and 158 Bash
+lines. The capacity test adds five K lines. Shared projection code is
+included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
 ## Active budget sweep
@@ -163,3 +164,271 @@ kmutate triggers.lsrk --root . --run 'bash check.sh step' --max 500 --jobs 2 --t
 
 escapes.lsrk is static table data. The check regenerates it from all
 1,112,064 Unicode scalar values with pinned rustc and compares each byte.
+
+## Product resource checks
+
+lo_units_resources borrows the package catalog's interned resource names.
+Pack each name as a byte span in text. Keep a single slot for equal names.
+The members array holds those slots. Its ranges use the same start and
+count packing in units of members. A unit occupies 12 u64 words.
+
+| Words | Meaning |
+|---|---|
+| 0 | Three-state gate tag |
+| 1–2 | Simulator slots present, slot count |
+| 3–5 | Presence of prepare, build_prepare and tool_build |
+| 6 | Presence of an artifacts check key |
+| 7–8 | Optional host tag, daily flag |
+| 9 | Published resource slot or 0xffffffff |
+| 10–11 | Exclusive range, prebuilt range |
+
+Lend three u32 words plus one per name. The last words form the map
+from resources to publishers. Status 6 requests more space without
+writing. Zero accepts. Other statuses indicate the first failure in
+Rust order. Read the unit, resource and publisher from words 0 through
+2. Absent slots are 0xffffffff. Pass that reason, the ID and the
+applicable names to lo_units_resource_message. Empty absent names are
+permitted. Retry a short byte loan with the returned length. All loans
+can be released when the caller has copied the line.
+
+| Status | Failure |
+|---|---|
+| 1 | Simulator slot count or ownership |
+| 2 | Gated cache participant |
+| 3 | Publisher declaration or duplicate publisher |
+| 4 | Publisher absent, on a different host, or read exclusively |
+| 5 | Daily publisher with an hourly reader |
+
+Use resources in the mutation command for resources.lsrk and
+resource_lines.lsrk. The artifacts group owns the check key. The Rust
+fixture supplies the presence flag until that parser is available in K.
+
+## Blocking test arguments
+
+lo_units_flags scans the words of one flag list. Kind 0 is Cargo,
+1 is the test harness and 2 is Bun. Borrow a packed text span per
+word and lend 2+n u32 state slots for n words. K handles bare switches,
+following and inline values and the allowed Cargo profiles. It stops
+at the first bad word. Slots zero and one contain the rejecting word
+index (or all ones on success) and positional count. The following
+indices identify positional words encountered before the stop. In the
+three Rust callers the positional callback always accepts. Bun uses it
+to collect test paths. No arbitrary callback is part of this interface.
+
+Return 0 accepts. Return 1 names an inadmissible flag or value and 2
+rejects the Cargo profile. For either refusal, lo_units_flag_message
+takes the kind, status and original bad word. A short byte loan returns
+the required size. Unknown kinds return 3 from the scanner. A short
+state loan returns 4. Both leave the loan unchanged. The command scanner below splits the command and harness sections.
+The caller still validates filesystem coverage.
+Use flags in the automatic mutation command with one worker.
+
+## Package and file lookups
+
+Lend n directory spans to lo_units_dirs with their text bytes. Use an
+offset in the high 32 bits and byte count in the low half. K returns
+the minimum slot count, 2n+1. A shorter loan stays unchanged. K builds
+an open-addressed index and the last of any repeated keys wins. Keep
+the slots opaque and pair them with the same spans and text for the
+lifetime of the catalog. The current test adapter projects the pinned
+catalog and rebuilds the index per call.
+
+lo_units_owner takes a UTF-8 path of at most 4,294,967,293 bytes. It
+tries the full name, then prefixes at slashes from right to left,
+then the empty name. The high half of the result counts attempts.
+The low half is the directory row plus one, or zero for no match.
+The adapter supplies names in the same row order. lo_units_reads_file
+borrows the whole-table flag, optional source, path spans and text.
+Only the exact directory loop/tables/units has wildcard meaning.
+Use lookup in the automatic mutation command with one worker.
+
+## Module registry selection
+
+The stock integration test checks the registry row for changes under
+modules/packages and modules/schema. Run the same case through the
+debug adapter and then bypass price events. The test binary uses the
+debug bypass because Cargo compiles the library without cfg(test)
+for integration tests. Only the scratch overlay has that switch.
+The replay covers the single case. Rust still builds the event stream
+and assembles the JSON selections.
+
+## Workspace budget
+
+lo_units_wide takes the same five words per row as the price sweep,
+the corresponding text and one flag byte per row. The low two bits
+hold the gate option. Bit 2 marks a present budget. Unused numeric
+payloads are zero. Every blocking row has a measurement or budget.
+Lend 3+8n u64 words for n rows. A short loan returns 1 with no write.
+A checked sum overflow returns 2 with no published output. In release
+mode addition wraps. Return 0 publishes the total, the number of
+blocking steps, the count of conflicting rows and their indices in
+declaration order. lo_units_wide_message uses the conflicting row
+identifier to report the required byte length or write the refusal.
+Use wide in the automatic mutation command with one worker.
+
+## Blocking commands
+
+lo_units_command_step owns step splitting, Unicode trimming, literal
+validation, the three allowed scripts, numeric Cargo assignments, the
+harness separator and the order of Bun file checks. It calls the K
+flag parser and checks test filename suffixes before asking for a
+covered file in the checkout. The adapter calls the K path
+validator below and uses the host is_file operation for that request. The separate
+Bun checks for game scope still use the Rust steps parser.
+
+Lend a valid UTF-8 command shorter than 0xffffffff bytes, n u64
+words and n+7 u32 state slots, where n is the command byte length
+divided by two and rounded down, plus one. Start with action 0.
+A short loan returns 12 without writing. Return 11 requests one
+covered file. State words 0 and 1 locate its start and byte length.
+Preserve command, words and state. Resume with 1 on success or 2
+if refused. A final return 0 accepts and 1 through 10 name the first
+refusal. Pass that code and the span from state to
+lo_units_command_message. It returns the required byte length even
+for a short loan. Code 0 and unknown codes emit nothing.
+
+Run the automatic mutation command from the parent for each of
+files.lsrk, command.lsrk and command_lines.lsrk.
+
+```bash
+(cd .. && kmutate units/command.lsrk --root . --run 'bash units/check.sh command' --max 500 --jobs 1 --timeout 40)
+```
+
+## Selection margin warnings
+
+lo_units_every returns a message when a measured row covers every
+path in a nonempty selection and exceeds 3,000 ms. Supply the total
+number of priced paths, this row's coverage, the measurement option,
+its ID and its command. lo_units_margin checks the sum against the
+configured margin. Supply the copy flag, sum, margin, path, command
+spans in active row order and command text. A copied declaration needs
+no list of commands.
+
+Both calls return zero for no warning. Otherwise they return the
+required length and write only when the loan is large enough. A
+non-UTF-8 command returns all ones. The path caller probes with an
+empty list before collecting active indices. The host still orders
+path diagnostics, and the original walk supplies path and copy events.
+
+```bash
+(cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin' --max 500 --jobs 1 --timeout 40)
+```
+
+## Game and GPU steps
+
+lo_units_game_step borrows one parsed step. Both span lists refer to
+the same UTF-8 pool. Each word has its byte offset in the high 32 bits
+and length in the low 32 bits. The first list contains assignments
+and the second contains arguments starting with the executable.
+The result is 0 for refusal or 1 for acceptance. A low word of 2
+asks for Cargo manifest and membership resolution. Its high word
+counts the arguments after the subcommand and before the first
+double dash. The adapter gives that prefix to the membership query below.
+The shell parser remains in Rust. K checks the join spans below.
+
+```bash
+kmutate scope.lsrk --root . --run 'bash check.sh scope' --max 500 --jobs 1 --timeout 40
+```
+
+## Row refusals
+
+lo_units_violations takes a blocking command refusal or the empty
+string for success. Supply the row ID, optional preparation command
+and optional measurement. The function checks the read-only rule
+and 3,500 ms limit. It emits zero to three messages in command,
+preparation and measurement order. Each has a little-endian u32
+byte length followed by exactly that many UTF-8 bytes. The function
+returns the total length and leaves a short destination untouched.
+
+```bash
+(cd .. && kmutate units/review.lsrk --root . --run 'bash units/check.sh review' --max 500 --jobs 1 --timeout 40)
+```
+
+## Blocking row selection
+
+lo_units_route receives the gate value, presence of the source and
+preparation command, which scope to select, and path spans in one byte
+pool. If package is true the last span is the package directory or an
+empty string for a missing package. Only ordinary path spans can be
+workspace controls. The input list must contain at least one path
+after dropping those controls for the row to qualify for game scope.
+
+Start with action zero. A return of zero skips this row. One asks for
+its violations. Two and three ask the scope to validate the check and
+preparation command respectively. Four and five ask for their Bun
+paths to be checked. On success resume with that number. On failure
+resume with one. K orders these calls and short-circuits on failure.
+
+```bash
+kmutate route.lsrk --root . --run 'bash check.sh route' --max 500 --jobs 1 --timeout 40
+```
+
+## Written and resolved paths
+
+lo_units_covered_step uses the main action and completion layout,
+operation 2 and 18 u64 state words. Bind the checkout root and unit to
+the job. Input is a borrowed UTF-8 word. Keep the initialized byte
+loan and state between calls. Op 37 with flag 1 canonicalizes the
+bound root. With flag 3 it canonicalizes the byte path at the input
+span in the loan. Retain the successful answer and return its byte
+count. Op 1 requests at least size bytes of initialized storage. Keep
+the old prefix, copy the retained result into the output span and
+complete with its byte count. Each canonicalization runs once.
+
+Op 20 asks whether the unit reads the UTF-8 input span. Flag 5 checks
+the normalized spelling, flag 6 the suffix of the resolved path. The
+result word carries a Boolean. Report errors in the error word.
+A zero op and status zero publish the canonical target in the output
+span. Any refusal maps to an absent path. Capacity is limited to u32
+byte offsets. The wrapper still calls the receipt group's Rust reads
+query and the operating system. The blocking command caller checks the
+file type. The game scope caller needs only a covered path.
+
+```bash
+(cd .. && kmutate units/covered.lsrk --root . --run 'bash units/check.sh covered' --max 500 --jobs 1 --timeout 40)
+```
+
+## Command chains
+
+lo_units_chain walks the parsed steps of one game command. Use bun
+false for step validation and true for the file checks that follow.
+Start at action zero with the original UTF-8 command and empty tables.
+A reply of two requests shell parsing from the artifacts group. Resume
+with three if parsing failed. Otherwise resume with two and lend the
+same tables for the remaining calls. Each pair of row words holds
+the join span or all ones for None and a span of argument indices.
+Words contains byte spans of arguments. All byte spans reference text.
+Each span has its start in the high word and count in the low word.
+
+Zero rejects and one accepts. Otherwise the high word gives the
+one-based step to validate. A nonzero low word requests the Bun file
+at that zero-based argument index. Resume with the token on success
+or one on refusal. The step callback includes the original assignments.
+
+```bash
+kmutate chain.lsrk --root . --run 'bash check.sh chain' --max 500 --jobs 1 --timeout 40
+```
+
+## Cargo workspace selection
+
+lo_units_membership receives the number of manifest arguments, the
+first spelling if any and the canonical checkout root. Action zero
+returns zero for refusal or two to ask the artifacts group for a
+relative manifest. Resume with one and its normalized path. An empty
+path denotes failure. The high word of a reply gives the required byte
+count. Low word four requests a larger destination. Retry with action
+one. Low word three asks the host to canonicalize the bytes written.
+
+Resume with action two and the canonical answer or an empty slice.
+Lend a table of workspace pairs, a table of member pairs and the
+package spans. A workspace contains its manifest span and a span of
+words in the member table. Each member contains its manifest and
+package name. All string spans refer to the same pool. K compares
+the resolved bytes with the normalized path under the root. It takes
+the first matching workspace and checks every requested package there.
+Zero rejects, one accepts. The caller retains all loans and performs
+the artifacts option projection.
+
+```bash
+kmutate membership.lsrk --root . --run 'bash check.sh membership' --max 500 --jobs 1 --timeout 40
+```

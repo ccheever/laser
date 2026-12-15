@@ -1,13 +1,16 @@
 // Native driver supplies the mount completion and executes effects in
 // returned order. 1 ready, 2 refuse, 3 report terminal, 4 wake, 5 run,
-// 6 ended, 7 create reaper, 8 join, 9 finish, 10 unmount.
+// 6 ended, 7 create reaper, 8 join, 9 finish, 10 unmount, 11 read gamepad demand.
 @export_abi
 pub fn aw_run(completion: u32, wants: bool, edit actions: Slice[u8]) -> u32:
 	facets fuel
 	if actions.len<3: return 0
-	if completion==1:
-		if wants: return aw_put(edit dst: actions, pos: 0, data: b"\x01\x04\x05")
-		return aw_put(edit dst: actions, pos: 0, data: b"\x01\x05")
+	// Publish readiness before sampling demand. Completion 9 resumes the
+	// same mount after the sequentially consistent read.
+	if completion==1: return aw_put(edit dst: actions, pos: 0, data: b"\x01\x0b")
+	if completion==9:
+		if wants: return aw_put(edit dst: actions, pos: 0, data: b"\x04\x05")
+		return aw_put(edit dst: actions, pos: 0, data: b"\x05")
 	if completion==2: return aw_put(edit dst: actions, pos: 0, data: b"\x02\x03\x04")
 	if completion==3: return aw_put(edit dst: actions, pos: 0, data: b"\x03")
 	if completion==4: return aw_put(edit dst: actions, pos: 0, data: b"\x02\x03")
