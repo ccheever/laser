@@ -209,9 +209,9 @@ pub(crate) fn value(
     })
     .ok_or_else(|| {
         if kind == 3 {
-            format!("style {} value {text} has no CSS", id.name())
+            style_error(id, 2, &text)
         } else {
-            format!("style {} value projection", id.name())
+            style_error(id, 0, "")
         }
     })
 }
@@ -301,4 +301,70 @@ pub(crate) fn paired_value(value: RowValue<'_>) -> bool {
         _ => (),
     }
     k::web_styles_paired(&tags).unwrap()
+}
+
+fn reads(id: StyleId, css: &str) -> ([u32; 2], String) {
+    let mut facts = [0; 2];
+    let mut name = vec![0; css.len() * 3];
+    let mut blocks = vec![0; css.len()];
+    let text = web_string(css.len() + 128, |dst| {
+        k::web_styles_reads(
+            id as u32,
+            css.as_bytes(),
+            &mut blocks,
+            &mut name,
+            dst,
+            &mut facts,
+        )
+        .unwrap()
+    });
+    (facts, text)
+}
+
+pub(crate) fn reads_local_inset(css: &str) -> u32 {
+    reads(StyleId::Width, css).0[0]
+}
+fn comparison_css(plan: &crate::plan::Plan, id: StyleId, css: String) -> Result<String, String> {
+    let ([mask, flags], text) = reads(id, &css);
+    if flags & 4 != 0 {
+        return Err(text);
+    }
+    if flags & 2 != 0 {
+        plan.facts.container_units.set(true);
+    }
+    let selected = &plan.facts.local_insets;
+    selected.set(selected.get() | mask);
+    Ok(text)
+}
+pub(crate) fn root_value(style: &StyleProps) -> bool {
+    ROOT_HEIGHT_ROWS.iter().any(|&id| {
+        let RowValue::Dimension(d) = style.get(id) else {
+            return false;
+        };
+        let mut flags = 0;
+        if let Dimension::Compare(c) = &d {
+            let mut css = String::new();
+            c.css(&mut css);
+            flags = reads(id, &css).0[1];
+        }
+        k::web_styles_root(id as u32, d.has_percent(), flags).unwrap()
+    })
+}
+
+fn style_error(id: StyleId, kind: u32, text: &str) -> String {
+    web_string(96, |dst| {
+        k::web_styles_error(id as u32, kind, text.as_bytes(), dst).unwrap()
+    })
+}
+fn color_tag(color: exact_kernel_style::ColorValue) -> u8 {
+    use exact_kernel_style::ColorValue::*;
+    match color {
+        Fixed(_) => 0,
+        LightDark(..) => 1,
+        Role(_) => 2,
+        Platform(_) => 3,
+        Wide(_) => 4,
+        Moving(..) => 5,
+        Profiled(_) => 6,
+    }
 }

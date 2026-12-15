@@ -1,0 +1,73 @@
+fn web_styles_font_case(name, src, url: Slice[u8], found: bool, a, b, c, d: u32, italic: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=expected.len
+	let size=web_styles_faces(name:, authored: src, url:, found:, weight: a, high: b, stretch: c, wide: d, italic:, edit dst: dst.as_mut_slice().take_mut(n))
+	if size!=as_i64(n) or not dst.as_slice().eq_at(0,expected): return false
+	return web_styles_faces(name:, authored: src, url:, found:, weight: a, high: b, stretch: c, wide: d, italic:, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+pub fn test_web_styles_destinations() -> bool:
+	facets fuel
+	if web_styles_node(id: 211, keep: true, pointer: false, pattern: false, split: false, window: false)!=0: return false
+	if web_styles_node(id: 28, keep: false, pointer: false, pattern: false, split: false, window: true)!=0: return false
+	if web_styles_node(id: 28, keep: true, pointer: false, pattern: true, split: false, window: true)!=4: return false
+	if web_styles_node(id: 29, keep: true, pointer: false, pattern: false, split: false, window: true)!=5: return false
+	if web_styles_node(id: 29, keep: true, pointer: false, pattern: false, split: false, window: false)!=2: return false
+	if web_styles_node(id: 28, keep: true, pointer: false, pattern: false, split: true, window: true)!=3: return false
+	if web_styles_node(id: 28, keep: true, pointer: true, pattern: false, split: true, window: true)!=1: return false
+	if web_styles_node(id: 1, keep: true, pointer: false, pattern: true, split: false, window: false)!=1: return false
+	if web_styles_node(id: 213, keep: true, pointer: false, pattern: false, split: true, window: false)!=1: return false
+	if web_styles_paired(b"\x00\x00") or not web_styles_paired(b"\x00\x01"): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_styles_gaps(row: b"row-gap:2px;", column: b"column-gap:2px;", edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"gap:2px;"): return false
+	if web_styles_gaps(row: b"row-gap:2px;", column: b"column-gap:3px;", edit dst: dst.as_mut_slice())!=27: return false
+	if not dst.as_slice().eq_at(0,b"row-gap:2px;column-gap:3px;"): return false
+	if web_styles_gaps(row: b"", column: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_stack_member(first: true, kind: 0, present: false, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_stack_member(first: true, kind: 0, present: true, text: b"a", edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"\"a\""): return false
+	if web_styles_stack_member(first: false, kind: 1, present: false, text: b"serif", edit dst: dst.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b",serif")
+
+fn web_styles_control_case(state,id: u32, value, css, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=expected.len
+	let size=web_styles_control(site: 0, state:, id:, world: false, value:, css:, edit dst: dst.as_mut_slice().take_mut(n))
+	if size!=as_i64(n) or not dst.as_slice().eq_at(0,expected): return false
+	return web_styles_control(site: 0, state:, id:, world: false, value:, css:, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+pub fn test_web_styles_control_boundaries() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if web_styles_control(site: 1, state: 0, id: 203, world: false, value: b"x", css: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_control(site: 1, state: 6, id: 203, world: false, value: b"x", css: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_control(site: 1, state: 3, id: 172, world: true, value: b"\xff", css: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_control(site: 1, state: 5, id: 146, world: false, value: b"auto", css: b"number", edit dst: dst.as_mut_slice())!=0: return false
+	if web_styles_control(site: 1, state: 5, id: 146, world: false, value: b"none", css: b"text", edit dst: dst.as_mut_slice())!=0: return false
+	if web_styles_control(site: 1, state: 5, id: 147, world: false, value: b"none", css: b"number", edit dst: dst.as_mut_slice())!=0: return false
+	if web_styles_control(site: 1, state: 5, id: 146, world: false, value: b"none", css: b"number", edit dst: dst.as_mut_slice())<=0: return false
+	if base_find(s: dst.as_slice(), needle: b"inner-spin-button", start: 0)<0: return false
+	if base_find(s: dst.as_slice(), needle: b"outer-spin-button", start: 0)<0: return false
+	if web_styles_control(site: 1, state: 5, id: 146, world: false, value: b"textfield", css: b"number", edit dst: dst.as_mut_slice())<=0: return false
+	if web_styles_control(site: 4, state: 3, id: 172, world: true, value: b"pointer", css: b"cursor:pointer;;", edit dst: dst.as_mut_slice())<=0: return false
+	if base_find(s: dst.as_slice(), needle: b":has(>canvas[data-world-pressed]){cursor:pointer!important}", start: 0)<0: return false
+	let target=b"[data-exact-control=\"150\"]"
+	let canvas=b">canvas[data-exact-world]:focus-visible{outline:none}"
+	for i in 0..<4:
+		var start: u32=0
+		var len: u32=5
+		if i==1:
+			start=5
+			len=4
+		if i==2:
+			start=9
+			len=6
+		let words=b"solidnonehidden"
+		let word=words.tail(start).take(len)
+		let n=web_styles_control(site: 150, state: 2, id: 203, world: i!=3, value: word, css: b"color:red;", edit dst: dst.as_mut_slice())
+		if n<=0 or not dst.as_slice().eq_at(0,target): return false
+		if dst.as_slice().eq_at(target.len,canvas)!=(i==0): return false
+		if (base_find(s: dst.as_slice().take(as_u32(n)), needle: b":is(:focus-visible", start: 0)>=0)!=(i!=3): return false
+	return true

@@ -16,6 +16,7 @@ def prepare(work,run):
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     for name in ['lib.rs','styles.rs','option_color.rs','keyframes.rs']:
         shutil.copy2(root/'web/src'/name,web/'src'/name)
+    (tree/'target').mkdir(exist_ok=True)
     ffi=work/'libwebstyles_k.rlib'
     run('rustc','--edition=2021','-O','--crate-name','webstyles_k','--crate-type=rlib',
         work/'webstyles.rs','-L',work,'-lstatic=webstyles','-o',ffi)
@@ -36,6 +37,7 @@ def prepare(work,run):
     return tree
 
 def install_styles(s):
+    s=re.sub(r'(?m)^use (cssparser|exact_kernel_style::style::env)::.*\n','',s)
     def cut(s,a,b):
         i=s.index(a)
         return s[:i]+s[s.index(b,i):]
@@ -49,12 +51,28 @@ def install_styles(s):
     for start,end in [('(Printer::Keyword,','(Printer::Color, RowValue::ColorValue'),('(Printer::Number,','(Printer::Length,'),('(Printer::Bits,','(Printer::Text, RowValue::BackdropFilter'),('(Printer::Text, RowValue::CornerShape','(Printer::FontStack,')]:
         s=cut(s,start,end)
     s=cut(s,'/// Keyword bits as the row', 'pub(crate) fn font_faces')
-    for name in ['font_faces','stack','paired_value']:
+    s=cut(s,'#[derive(Default)]\nstruct LengthReads','pub(crate) fn control_paint')
+    for name in ['font_faces','stack','paired_value','root_value']:
         s=replace(s,name)
     def splice(a,b,new):
         nonlocal s
         i=s.index(a)
         s=s[:i]+new+s[s.index(b,i):]
+    splice('            if clip.url().is_some()', '            clip.css()', '''            let why=web_string(64, |dst| k::web_styles_clip(clip.url().is_some(),dst).unwrap());
+            if !why.is_empty() {return Err(why)}
+''')
+    splice('            for shadow in v.shadows()', '            v.css()', '''            let mut tags=Vec::new();
+            let mut coords=Vec::new();
+            for shadow in v.shadows() {
+                coords.extend([shadow.offset.x,shadow.offset.y,shadow.blur,shadow.spread].map(f32::to_bits));
+                tags.push(color_tag(shadow.color))
+            }
+            let why=web_string(64, |dst| k::web_styles_shadows(&tags,&coords,dst).unwrap());
+            if !why.is_empty() {return Err(why)}
+''')
+    s=s.replace('format!("style {} value projection", id.name())','style_error(id,0,"")')
+    s=s.replace('format!("relative style {} projection", id.name())','style_error(id,1,"")')
+    s=s.replace('format!("style {} stack {handle} projection", id.name())','style_error(id,3,&handle.to_string())')
     splice('        let target = format!','        Ok(())','''        let state = match selector { ":hover"=>1,":focus-visible"=>2,":active"=>3,"::placeholder"=>4,_=>unreachable!() };
         let world = plan.facts.worlds.admits(plan, &plan.node(exact_plan::NodesId(site as u32)));
         rule.push_str(&web_string(256, |dst| k::web_styles_control(site as u32,state,b.id.into(),world,value.as_str().unwrap_or("").as_bytes(),css.text.as_bytes(),dst).unwrap()));

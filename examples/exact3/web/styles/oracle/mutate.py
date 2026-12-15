@@ -2,7 +2,7 @@
 from pathlib import Path as P
 import re,subprocess,os
 from dependencies import closure
-from cases import options,frames,style_cases
+from cases import options,frames,style_cases,length_cases,projections
 root=P.cwd()
 os.chdir(P(__file__).resolve().parents[1])
 edit=os.environ['STYLE_EDIT']
@@ -20,6 +20,15 @@ if edit=='keyframes.lsrk':
     parts.extend([definition(types,'WebSpan'),closure('motion_animations_parse'),source(edit),frames()])
 if edit in ['registry.lsrk','layout.lsrk','styles.lsrk']:
     parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float'),source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),style_cases()])
+if edit=='lengths.lsrk':
+    parts.extend([definition(text,n) for n in ['base_emit','base_encode_scalar']])
+    parts.extend([definition(types,'WebSpan'),closure('ks_region_from_name motion_equal_ascii'),
+        source('registry.lsrk'),definition(source('layout.lsrk'),'web_styles_height'),source(edit),length_cases()])
+if edit=='projection.lsrk':
+    parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float num_unsigned'),
+        source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),source(edit),projections()])
+if edit=='validation.lsrk':
+    parts.extend([source('registry.lsrk'),source(edit),P('oracle/validation.lsrk').read_text()])
 path=root/'joined.lsrk'
 path.write_text('\n'.join(parts))
 binary=root/'mutated.wasm'

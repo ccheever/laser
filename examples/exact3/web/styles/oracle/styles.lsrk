@@ -80,3 +80,28 @@ pub fn test_web_styles_invalid_ids() -> bool:
 	if web_styles_name(id: 256, property: true, edit dst: buf.as_mut_slice())!= -3: return false
 	let state=web_styles_layout_add(state: WebLayoutDefaults(rows: 1, overrides: 4), mark: 2)
 	return state.rows==3 and state.overrides==4
+
+pub fn test_web_styles_value_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_styles_bits(id: 224, value: 255.0, edit dst: dst.as_mut_slice())<=0: return false
+	if web_styles_bits(id: 224, value: 256.0, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_bits(id: 72, value: 2.0, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_text_edge(word: b"text-alphabetic", edit dst: dst.as_mut_slice())!=15: return false
+	if not dst.as_slice().eq_at(0,b"text alphabetic"): return false
+	if web_styles_number(v: 4.0, pos: -2, compact: true, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_value(id: 256, printer: 2, present: false, kind: 0, bits: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 11, present: false, kind: 0, bits: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 3, bits: 0, text: b"-exact-x", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 3, bits: 0, text: b"round", edit dst: dst.as_mut_slice())!=5: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 2, bits: 0, text: b"round", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 0, bits: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_print(id: 256, present: true, motion: false, kind: 0, x: 0, y: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_print(id: 256, present: true, motion: true, kind: 0, x: 0, y: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_print(id: 0, present: true, motion: false, kind: 0, x: 0, y: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_print(id: 179, present: true, motion: false, kind: 2, x: 0, y: f64_to_bits(1.0), text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_print(id: 158, present: true, motion: false, kind: 1, x: f64_to_bits(1.0), y: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	let tenth=f64_to_bits(f32_to_f64(f64_to_f32(0.1)))
+	let expected=b"translate:0.1px 0.1px;"
+	if web_styles_print(id: 60, present: true, motion: false, kind: 2, x: tenth, y: tenth, text: b"", edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	return dst.as_slice().eq_at(0,expected)

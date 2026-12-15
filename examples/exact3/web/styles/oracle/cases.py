@@ -60,3 +60,23 @@ def style_cases():
         text=text.encode()
         styles.append(pack('<BBBQHHB',i,present,kind,bits,len(text),len(raw),'Err' in result)+text+raw+want)
     return '\n'.join([P('oracle/styles.lsrk').read_text(),*batches(1,table),*batches(2,layout),*batches(3,styles)])+'\n'
+
+def length_cases():
+    calls=[]
+    for row in P("oracle/lengths.jsonl").read_text().splitlines():
+        s,mask,pct,cq,result=json.loads(row)
+        flags=pct+2*cq+4*('Err' in result)
+        expected=next(iter(result.values()))
+        calls.append(f'web_styles_scan_case(text: {literal(s)}, expected: {literal(expected)}, mask: {mask}, flags: {flags})')
+    return P('oracle/lengths.lsrk').read_text()+'\n'+tests('lengths',calls)
+
+def projections():
+    calls=[]
+    for row in P("oracle/fonts.jsonl").read_text().splitlines():
+        name,src,url,found,a,b,c,d,italic,result=json.loads(row)
+        expected=next(iter(result.values()))
+        calls.append(f'web_styles_font_case(name: {literal(name)}, src: {literal(src)}, url: {literal(url)}, found: {str(found).lower()}, a: {a}, b: {b}, c: {c}, d: {d}, italic: {str(italic).lower()}, expected: {literal(expected)})')
+    for row in P("oracle/controls.jsonl").read_text().splitlines():
+        state,style,value,css,expected=json.loads(row)
+        calls.append(f'web_styles_control_case(state: {state}, id: {style}, value: {literal(value)}, css: {literal(css)}, expected: {literal(expected)})')
+    return P('oracle/projection.lsrk').read_text()+'\n'+tests('fonts',calls)

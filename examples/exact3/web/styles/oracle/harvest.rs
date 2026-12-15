@@ -3,6 +3,8 @@
 fn harvest_styles_vectors() {
     collect_options();
     collect_styles();
+    collect_lengths();
+    collect_controls();
     use std::{collections::BTreeSet, fmt::Write};
     let mut cases = BTreeSet::new();
     for case in super::styles_tests::cases() {
@@ -307,4 +309,194 @@ fn collect_styles() {
     for (name, data) in [("styles", outputs), ("layout", layout), ("aux", aux)] {
         std::fs::write(format!("{dir}/{name}.jsonl"), data).unwrap();
     }
+}
+
+fn collect_lengths() {
+    use std::fmt::Write;
+    let mut rows = String::new();
+    let raw = exact_plan::Plan::default();
+    let plan = crate::plan::Plan::new(&raw);
+    for css in FORMS.iter().chain(EOF_FORMS).map(|p| p.1).chain([
+        "",
+        "10px",
+        "x;bad",
+        "/*",
+        "x/*/",
+        "*/",
+        "url(\"12%\")",
+        "var()",
+        "var(2px)",
+        "var(foo)",
+        "var(--unknown, var(--exact-keyboard-inset-bottom))",
+        "var(--α)",
+        "var( /* test */ --exact-safe-area-inset-top , 10%)",
+        "var(--exact-safe-area-inset-left)",
+        "var(--exact-keyboard-inset-bottom,1cqw)",
+        "vAr(--exact-layout-margins-inset-right)",
+        "calc(1.2e+2CQMin - -.5cqmax + 10%)",
+        "10cqh",
+        "0cqi",
+        "1cqb",
+        "10cqw123",
+        "2cQw",
+        "a10%",
+        "([1cqw])",
+        "calc(var(--missing) + var())",
+        "min(1.0%,1px)",
+        "var(var(--exact-safe-area-inset-bottom))",
+        "}",
+        "(",
+        "]",
+        "'open",
+        "1px\\",
+        "var(--exact-readable-content-corners-inset-left)",
+        "var(--exact-safe-area-corners-inset-right)",
+        "var(--exact-layout-margins-corners-inset-top)",
+        "var(--exact-readable-content-inset-bottom)",
+        "var(--exact-safe-area-inset-top,var(--exact-layout-margins-inset-bottom))",
+        r"v\61 r(--exact-safe-area-inset-r\69 ght)",
+        r"10c\71 w",
+        r"var(--ex\000061ct-safe-area-inset-top)",
+        r"var(\--x)",
+        "var(--\0)",
+        "/* 8cqb */ '10%' \"var(x)\"",
+        "var(--exact-unknown-inset-left)",
+    ]) {
+        let r = LengthReads::of(css);
+        let result = comparison_css(&plan, StyleId::Width, css.to_string());
+        writeln!(
+            rows,
+            "{}",
+            serde_json::json!([css, r.local_inset, r.percent, r.container, result])
+        )
+        .unwrap();
+    }
+    let dir = std::env::var("TMPDIR").unwrap();
+    std::fs::write(format!("{dir}/lengths.jsonl"), rows).unwrap();
+    let mut fonts = String::new();
+    for (a, b, c, d, italic) in [
+        (400, 400, 1000, 1000, false),
+        (10, 950, 125, 1799, true),
+        (100, 400, 995, 995, true),
+    ] {
+        let mut p = exact_plan::Plan::default();
+        let name = "snow 雪<\\\"";
+        let authored = "/assets/a.woff2";
+        p.strings.push(name);
+        p.strings.push(authored);
+        p.faces.push(exact_plan::FacesRow {
+            source: exact_plan::StrId(1),
+            weight: a,
+            weight_max: b,
+            stretch_min: c,
+            stretch_max: d,
+            italic,
+        });
+        p.families.push(exact_plan::FamiliesRow {
+            name: exact_plan::StrId(0),
+            faces: exact_plan::FacesRange { start: 0, len: 1 },
+        });
+        let mut plan = crate::plan::Plan::new(&p);
+        for found in [false, true] {
+            if found {
+                plan.facts.asset_urls = std::rc::Rc::new(
+                    [("assets/a.woff2".to_string(), "assets/x.woff2".to_string())].into(),
+                );
+            }
+            let url = crate::assets::url_for(&plan, authored);
+            writeln!(
+                fonts,
+                "{}",
+                serde_json::json!([
+                    name,
+                    authored,
+                    url,
+                    found,
+                    a,
+                    b,
+                    c,
+                    d,
+                    italic,
+                    font_faces(&plan)
+                ])
+            )
+            .unwrap();
+        }
+    }
+    std::fs::write(format!("{dir}/fonts.jsonl"), fonts).unwrap();
+}
+
+fn collect_controls() {
+    use exact_plan::{BindingKind, BindingsRange, BindingsRow, Code, LooksRow, NodesId, NodesRow};
+    use std::fmt::Write;
+    let mut cases = String::new();
+    for (state, id, value) in [
+        (1, StyleId::Cursor, "pointer"),
+        (2, StyleId::OutlineStyle, "solid"),
+        (3, StyleId::PressCursor, "pointer"),
+        (4, StyleId::PlaceholderColor, "#123456"),
+        (3, StyleId::PressColor, "#abcdef"),
+        (3, StyleId::PressBackgroundColor, "#fefefe"),
+    ] {
+        let mut p = exact_plan::Plan::default();
+        p.strings.push(value);
+        p.code = vec![2, 0, 0, 0, 0, 40].into();
+        let b = BindingsRow {
+            kind: BindingKind::Style,
+            id: id as u16,
+            expr: Code { offset: 0, len: 6 },
+            written: true,
+        };
+        p.bindings.to_mut().push(b);
+        let bindings = BindingsRange { start: 0, len: 1 };
+        if state <= 2 {
+            p.looks.push(LooksRow {
+                node: NodesId(0),
+                state,
+                bindings,
+            });
+        }
+        p.nodes.to_mut().push(NodesRow {
+            node_type: 0,
+            parent: None,
+            arm: None,
+            order: 0,
+            handlers: Default::default(),
+            bindings: if state > 2 {
+                bindings
+            } else {
+                Default::default()
+            },
+            surface: None,
+        });
+        let plan = crate::plan::Plan::new(&p);
+        let mut census = crate::census::Census::default();
+        control_paint(&plan, &mut census).unwrap();
+        let text = census.control_paint.get(&0).unwrap();
+        let mut row = b;
+        if let Some((_, property)) = part(id) {
+            row.id = property as u16;
+        }
+        let val = crate::expr::constant(&plan, b.expr, &Default::default()).unwrap();
+        let tuples = crate::mode::control_tuples(&plan, NodesId(0));
+        let (css, _) = crate::mode::leaf(
+            &plan,
+            &row,
+            &val,
+            &tuples,
+            &mut crate::census::Census::default(),
+        )
+        .unwrap();
+        writeln!(
+            cases,
+            "{}",
+            serde_json::json!([state, row.id, value, css.text, text])
+        )
+        .unwrap();
+    }
+    std::fs::write(
+        format!("{}/controls.jsonl", std::env::var("TMPDIR").unwrap()),
+        cases,
+    )
+    .unwrap();
 }

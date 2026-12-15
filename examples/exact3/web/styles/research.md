@@ -53,3 +53,37 @@ A mutated binary search failed to advance and the first probe required
 termination. The runner now bounds each Node call. The frame harness
 uses Rows::to_mut before insertion. Its initial direct push failed to
 compile. The next slice adds the layout, disposition and printer vectors.
+
+## Layout and value projection
+
+The table is K data. Its row order and aliases are checked against
+256 Rust rows and the generated printer is never rebuilt from Rust.
+An ordinal record carries a name span, a property or explanation span,
+and a disposition. Numeric payloads are passed as bits. K uses the
+unchanged number printers for shortest decimals. The caller marshals
+resolved structured CSS and invokes the cross-group mode and asset
+services. The reference branches that inspect typed data are still
+involved in that path. The differential is strongest on numeric and
+enum values. A structured value whose canonical text is an input tests
+the web declaration writer only.
+
+The local CSS scanner in lengths.lsrk handles the comparison-length
+subset of cssparser, including escaped identifiers, variable fallbacks,
+region selections, dimensions, comments and delimiter nesting. It
+keeps separate arrays for nesting and decoded names and returns flags
+to commit only after success. An invalid comparison leaves the raw read
+flags available to the independent inset and percent queries. This is
+not a general CSS parser. In particular unquoted URLs and recovery from
+malformed escapes are outside the verified subset. Environment aliases
+use the kernel style definitions. The scanner received both dimension
+fixture tables directly from the pinned test source and explicit probes.
+The first audit accepted eight edits. Cursor checks on end-of-input
+escapes, CRLF, surrogates, fractional and exponent runs reject all eight.
+
+The first frame audit accepted eight edits. A private probe checks the
+deduplicated set size, invalid lengths and the early empty-rule return.
+Two edits move the point at which the same malformed rule is rejected.
+Their reasons are in mutation-survivors.tsv. The K table and layout
+campaigns refused 39 of 39 and 40 of 40. Carrier order matters for
+controls, deferred gaps and font range output. Six Rust control plans
+and six Rust font plans exercise the original writers.

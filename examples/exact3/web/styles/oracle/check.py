@@ -1,4 +1,5 @@
 import os, json, shlex, sys, shutil, platform, subprocess, hashlib
+import re
 from pathlib import Path as P
 
 env = os.environ
@@ -28,6 +29,9 @@ def harvest():
     with (tree/'web/src/styles.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("harvest.rs");\n')
     shutil.copyfile('oracle/harvest.rs',tree/'web/src/harvest.rs')
+    with (tree/'web/src/harvest.rs').open('a') as f:
+        for form in ('FORMS','EOF_FORMS'):
+            f.write(re.search(r'(?ms)^const '+form+r':.*?^\];',(root/'web/tests/dimensions.rs').read_text())[0]+'\n')
     with (tree/'web/src/keyframes.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("frames.rs");\n')
     shutil.copyfile('oracle/frames.rs',tree/'web/src/frames.rs')
@@ -35,7 +39,7 @@ def harvest():
               'harvest_styles_vectors',cwd=tree,
               env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
     assert '2 passed' in log
-    for name in ['vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl']:
+    for name in ['vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
         data = (work/name).read_bytes()
         dest = P('oracle')/name
         if mode=='harvest':
@@ -47,10 +51,10 @@ def literal(s):
     return 'b"'+''.join('\\x%02x'%x for x in s.encode())+'"'
 
 def replay():
-    lines = [P('oracle/replay.lsrk').read_text(),P('oracle/private.lsrk').read_text()]
+    lines = [P('oracle/validation.lsrk').read_text(),P('oracle/replay.lsrk').read_text(),P('oracle/private.lsrk').read_text()]
     import struct
-    from cases import options,frames,style_cases
-    lines.extend([options(),frames(),style_cases()])
+    from cases import options,frames,style_cases,length_cases,projections
+    lines.extend([options(),frames(),style_cases(),length_cases(),projections()])
     rows=[]
     for row in P('oracle/vectors.jsonl').read_text().split('\n')[:-1]:
         tag,s,want=json.loads(row)

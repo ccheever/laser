@@ -1,0 +1,38 @@
+pub fn test_web_styles_shadow_validation() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var coords: FixedArray[u32, 8]=fixed_new()
+	if web_styles_shadows(colors: b"\x00", coords: coords.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_shadows(colors: b"\x00\x01", coords: coords.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	let lengths=b"box-shadow: lengths must be finite numbers in px"
+	let color=b"box-shadow: use a plain or light-dark colour"
+	for i in 0..<8:
+		coords[i]=0x7f7fffff
+		if web_styles_shadows(colors: b"\x00\x01", coords: coords.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		coords[i]=0xff800000
+		if web_styles_shadows(colors: b"\x00\x01", coords: coords.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(lengths.len): return false
+		if not dst.as_slice().eq_at(0,lengths): return false
+		coords[i]=0x7fc00000
+		if web_styles_shadows(colors: b"\x00\x01", coords: coords.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+		coords[i]=0
+	if web_styles_shadows(colors: b"\x01\x02", coords: coords.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(color.len): return false
+	if not dst.as_slice().eq_at(0,color): return false
+	if web_styles_clip(url: false, edit dst: dst.as_mut_slice())!=0: return false
+	return web_styles_clip(url: true, edit dst: dst.as_mut_slice())>0
+
+fn web_styles_failure_case(kind: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=web_styles_error(id: 0, kind:, text: b"1", edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_web_styles_failure_tags() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if web_styles_error(id: 256, kind: 1, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_error(id: 1, kind: 4, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_error(id: 1, kind: 2, text: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if not web_styles_failure_case(kind: 0, want: b"style width value projection"): return false
+	if not web_styles_failure_case(kind: 1, want: b"relative style width projection"): return false
+	if not web_styles_failure_case(kind: 2, want: b"style width value 1 has no CSS"): return false
+	return web_styles_failure_case(kind: 3, want: b"style width stack 1 projection")
