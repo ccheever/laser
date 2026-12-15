@@ -18,19 +18,38 @@ def groups():
             if directory.is_dir():
                 yield directory
 
+# Use group-specific order until the group supplies a sources.txt.
+orders = {
+    'locales': ['intersect','projection','live_time'],
+    'assets': ['font_axes','bundled','sounds','images','color_profile','confined'],
+    'sources': ['root_names','fetches'],
+}
+base_deps = {'locales':['number'], 'assets':['digest'], 'sources':['table']}
+vendor_deps = {
+    'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
+    'assets':['plan/semantics/paths'],
+    'sources':['contract/types/shared','contract/types/lead/url'],
+}
+
+
 def sources(folder):
     if folder.name=='foundation':
         return [folder/(part+'.lsrk') for part in parts]
     if (folder/'sources.txt').exists():
         return [folder/rel for rel in entries(folder,'sources.txt')]
-    return [p for p in sorted(folder.glob('*.lsrk')) if not p.stem.startswith(('test_', 'check_'))
+    ranked = [folder/(f+'.lsrk') for f in orders.get(folder.name, [])]
+    return ranked+[p for p in sorted(folder.glob('*.lsrk')) if p not in ranked if not p.stem.startswith(('test_', 'check_'))
             and not p.stem.endswith(('_tests','_test')) and p.stem!='tests']
 
 def assemble():
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
+    deps=[]
     for folder in groups():
-        for module in entries(folder,'base.txt'):
+        for module in vendor_deps.get(folder.name,[]):
+            if module not in deps:
+                deps.append(module)
+        for module in base_deps.get(folder.name,[])+entries(folder,'base.txt'):
             module=Path(module).with_suffix('.lsrk').as_posix()
             if module not in base:
                 base.append(module)
@@ -39,7 +58,9 @@ def assemble():
             assert file.is_file() and file.resolve().is_relative_to(folder),file
         if files:
             group_paths[folder.name]=files
-    paths=[src/'vendor/base'/name for name in base]+[src/'types.lsrk']
+    paths=[src/'vendor/base'/name for name in base]
+    paths.extend(src/'vendor'/(name+'.lsrk') for name in deps)
+    paths.append(src/'types.lsrk')
     paths.extend(path for group in group_paths.values() for path in group)
     assert len(set(map(Path.resolve,paths)))==len(paths)
     names={}

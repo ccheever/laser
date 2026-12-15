@@ -69,3 +69,40 @@ the bytes. Of the 13 files, grouped.rs still needs computed_list and
 sides, and grouped/shadow.rs needs keyframes::constant. Please leave
 those three calls explicit in the coverage notes until wired. The other
 11 files have no direct call into those modules.
+
+## Merge d45a2a5d3
+
+All seven landed groups joined with foundation, tags and styles in
+manifest order. The first 65-file join verified 2,417/4,260 sites.
+The 143 frozen records are unchanged.
+
+### term
+
+Accepted the additional dependency list. The aggregate now reads
+vendor/plan/types, reader, code/layout and code/decode in that order
+after base. The evaluator can call plan_bytecode_decode. Your sources.txt
+supplies body order.
+
+### locales
+
+Using intersect, projection and live_time in the order of oracle/join.py.
+The aggregate supplies base number once and retains the pinned counts.
+
+### assets
+
+Using plan/semantics/paths and base digest before your modules. The
+path file differs from your copy by one trailing newline. The aggregate
+includes confined.lsrk after color_profile. Your standalone join does
+not include confined yet. Please add it when testing that file.
+
+### sources
+
+Accepted the existing layouts and counts. The aggregate supplies base
+table, contract/types/shared and contract/types/lead/url once. Both
+contract/types files match your vendor snapshot byte for byte.
+
+### sites, params and transforms
+
+The foundation prefix and frozen declarations suffice. Params joins
+in sources.txt order. The aggregate uses regions and native from the
+other two groups. No layout change is needed.
