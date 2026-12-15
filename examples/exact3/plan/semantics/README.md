@@ -15,7 +15,7 @@ The lead owns types.lsrk. Join order follows PLAN.md.
 | strings, i18n, surface_arguments | plan_validate_texts, plan_compile_message, plan_undeclared | texts |
 | StrId, IconPathId, Code, Bytes | PlanStrId, PlanIconPathId, PlanCode, PlanBytes | session owns pools, descriptors copy by value |
 | IconPathId::raw_for_icon, Debug | plan_raw_for_icon, PLAN_ICON_DEBUG | icon reader only |
-| PlanError, CodeError, CodeError::at | same names with Plan prefix for code, PLAN_* tags in declaration order, plan_code_error_at | lead, caller retains error values, Rust formats diagnostics |
+| PlanError, CodeError, CodeError::at | same names with Plan prefix for code, PLAN_* tags in declaration order, plan_code_error_at | lead owns the tags, plan_semantics_display formats the borrowed labels and payloads |
 | MAX_SITE_DEPTH, STATIC_PAGES, ACTIVITY_PLACEMENTS, HAPTIC_KINDS, RUNNER_OWNED_SOURCES, SERVING_ORIGIN, MISSING_SERVING_ORIGIN | PLAN_ constants with same suffix | immutable K data |
 | is_portable_asset_path, is_css_family_name | plan_is_portable_asset_path, plan_is_css_family_name | caller lends UTF-8 |
 | is_account_source, account_source, runner_owned_source, host_owned_source, account_field | plan_is_account_source (both names), plan_runner_owned_source, plan_host_owned_source, plan_account_field | caller lends UTF-8 |
@@ -60,17 +60,40 @@ a scratch copy. The original test files are unchanged. All component
 logic is in K. The lib.rs row is partial. Rust supplies the codec's
 structure images and value mask, runs encode/decode for redecode, owns
 the Rust Plan and Cow carriers and materializes publication from K
-results. The Rust-facing type declarations, icon conversion, debug and
-error traits, CodeError attachment and constants remain in Rust there.
-Their shared K counterparts use the lead layouts. Uncalled original
+results. K handles IconPathId conversion and redaction, CodeError::at
+and PlanError::Display. Rust supplies trait signatures, enum projections,
+derived Debug, the Error marker, public type declarations and constants.
+Their K counterparts use the lead layouts. Uncalled original
 private validators in the overlay carry no coverage. The semantic
 adapter assumes structurally admitted input, just like its caller.
 
 ## Scaffolding
 
-The 1,171 production K lines exclude 1,458 generated schema lines,
-659 Rust oracle, probe and benchmark lines, 776 adapter lines (Rust,
+The 1,252 production K lines exclude 1,458 generated schema lines,
+848 Rust oracle, probe and benchmark lines, 1,008 adapter lines (Rust,
 Python and K), 22 private-state K test lines, 28 Wasm runner lines,
-a 240-line Python driver and the 11-line launcher. Generated bindings,
-fixture vectors and the adapter's mechanical row packer output are
-scratch. The evidence file records counts, digests and commands.
+a 278-line Python driver, the 11-line launcher, 84 generated layout
+lines and a 19-line mutation runner. Generated bindings and the row
+packer output live in scratch. The component vectors are also committed. The evidence file records counts, digests and commands.
+
+## Replaying the component mutation audit
+
+From this directory with the tools on PATH, run the following. In
+a checkout without a lane, omit the source command inside --run and
+provide LASER and TMPDIR in the environment.
+
+```
+kmutate components.lsrk --root .. --jobs 2 --timeout 55 \
+  --run 'source "$LANE_ROOT/lane-env.sh" && python3 semantics/oracle/component_replay.py' \
+  --out "$TMPDIR/components.tsv"
+```
+
+The runner joins the copied plan tree. It first checks the forward
+17-definition chain so a broken DFS descent fails before a reverse
+edge can loop. Then it runs the complete component vector file with
+all three arms. The full check regenerates the vectors and table
+layouts and checks both against the committed data. The compressed
+file contains K tests in UTF-8. Two cases test a private guard.
+The remaining answers are from stock exact-plan. See
+mutation-survivors.tsv for the equivalent changes. The default
+sample is 40 faults with seed 1.
