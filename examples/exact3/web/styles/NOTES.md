@@ -16,7 +16,7 @@ the group are selected whole from vendor by oracle/dependencies.py into
 support/printer.lsrk. The joined text module is base/006. The unrelated
 number implementation has the basename num_text.lsrk to avoid shadowing it.
 
-At 74a884c05 both embed plus styles and the combined embed, chunks,
+With the latest audit changes both embed plus styles and the combined embed, chunks,
 sanitize, facts, images and styles assembly pass laser check. Private
 number helpers in support/printer.lsrk have group-prefixed names to
 avoid collisions with modes and edits. The larger assembly still fails

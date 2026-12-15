@@ -10,7 +10,7 @@ vectors and the new generator are in `83645ab39`.
 
 | Finding | Change | Regression check |
 |---|---|---|
-| F0, native link on macOS | The review machine's linker rejected the SDK's `arm64e.x1` stub, even for an isolated program. Added `./check.sh wasm` and moved Wasm replay and the targeted audit edits ahead of native tests. | The Wasm command needs no Rust tree or native executable. The regular check still requires native O3, ASan/UBSan and Pilot. The Darwin linker remains unverified here. |
+| F0, native link on macOS | The review machine's linker rejected the SDK's `arm64e.x1` stub, even for an isolated program. Added `./check.sh wasm` and moved Wasm replay and the targeted audit edits ahead of native tests. | The Wasm command needs no Rust tree or native test linker. The regular check still requires native O3, ASan/UBSan and Pilot. The Darwin linker remains unverified here. |
 | F1, hash names | A hash can start with a digit or a single hyphen as well as an identifier. At-keywords still require an identifier. | `#-5%`, `#-5cqw`, exponent and inset combinations, `#-.5%` and `@-5cqw` compare both read flags and output. The `hashdash` edit must fail. |
 | F2, CDO | Consume `<!--` as one token before interpreting a following number, URL or variable. | `<!--5%`, `<!--5cqw`, the reported escaped-newline URL refusal, incomplete delimiters and local inset reads distinguish `cdo`. |
 | F3, CDC | Recognize `-->` at the start of a token. It cannot satisfy a pending variable name. | The exact diagnostics of `var(-->)`, `var( -->)` and `var(--)` distinguish `cdc`. |
@@ -65,3 +65,11 @@ font-stack error. The host now supplies the original unsigned handle.
 K owns the digits and the diagnostic. Direct checks cover zero, 65535,
 exact capacity and a one-byte shortage. The stock observer also compares
 the adapter against Rust for handles 0, 1, 123 and 65535.
+
+## Clean checkout replay
+
+A Git export of the committed group, shared declarations and vendored
+dependency sources passed `./check.sh wasm` on Linux with RUST_TREE,
+EXACT3_BASE, LASER_CACHE_DIR and CARGO_TARGET_DIR unset. It ran 178
+tests, 4,170 direct ABI calls and 16 negative checks. The production
+Wasm build contains no test exports. The test module is built separately.
