@@ -230,3 +230,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub record LcRewrite`
 * `pub fn lc_rewrite_index(edit rows: Arena[LcRewrite], rule: u32, node: LcNode, nonblank: bool) -> bool`
 * `pub fn lc_rewrite_owner(edit rows: Arena[LcRewrite], original: u32, text: bool) -> u32`
+
+## Reduced candidate and Witness
+
+[shared/witnesses.lsrk](shared/witnesses.lsrk) Store a reduced root and both frame lists only for a real first difference. Compute changes in i64. For box, fragment and missing-value changes, retain the difference ID and compare the two presences by value across candidates.
+
+* `from "shared.lsrk" import LcReduced, LcWitness, LcDifference`
+* `pub fn lc_reduced_add(edit rows: Arena[LcReduced], value: LcReduced, nodes, lists: u32, edit differences: Arena[LcDifference]) -> bool`
+* `pub fn lc_witness(edit differences: Arena[LcDifference], id, display, parent, diff: u32) -> LcWitness`
+* `pub fn lc_witness_kept(edit differences: Arena[LcDifference], a, b: LcWitness) -> bool`
