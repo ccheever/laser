@@ -6,6 +6,7 @@ def literal(b):
 
 def suite():
     tests=Path('oracle/replay.lsrk').read_text()+Path('oracle/private.lsrk').read_text()
+    tests+="".join(path.read_text()+"\n" for path in sorted(Path("oracle/audit").glob("*.lsrk")))
     checks=[]
     plans=[]
     n=0
