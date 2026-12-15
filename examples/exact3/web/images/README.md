@@ -9,11 +9,11 @@ See [NOTES.md](NOTES.md) for wire formats and handoff to nodes and output.
 
 | Rust | K entry | State and lifetime |
 |---|---|---|
-| img_dims::decode | web_img_dims_decode | Borrow header bytes. Return width in the high word and height in the low word, zero for absent |
+| img_dims::decode | web_img_dims_decode, web_img_dims_window | Borrow header bytes. Return width in the high word and height in the low word, zero for absent |
 | ImgPolicy { dims, auto_css }, resolve | WebImgPolicy, web_img_dims_resolve | A site borrows the plan, source and dimension map. The result holds two dimensions and a CSS selector |
 | auto_css, html_attrs, js_attrs | web_img_dims_write | Site owns the selected CSS, HTML or JS output prefix |
 | FileKey, Stamp { key, len, is_dir }, Stamp::read | web_assets_stamp, six u64 words | The host supplies metadata. Asset owner retains identity, time, size and directory bit |
-| Fingerprint { digest, published_path, dims } | web_assets_inspect, web_assets_digest | Collector owns digest, path and three states of dimensions, then transfers to DevSession |
+| Fingerprint { digest, published_path, dims } | web_assets_inspect, web_assets_digest, web_assets_chunk, web_assets_finish | Collector owns digest, path and three states of dimensions, then transfers to DevSession |
 | Fingerprint::installed, Fingerprint::reuse | web_assets_install, web_assets_reuse, web_assets_link, web_assets_installed | Output owns the published file. Only a successful stamp check admits linking |
 | Cache | web_assets_index, web_assets_lookup | DevSession retains the immutable K index, name pool and payloads in key order |
 | collect_value_assets | web_assets_resource | Decode one borrowed plan value and append linked field paths and text to the draft |
@@ -29,8 +29,8 @@ See [NOTES.md](NOTES.md) for wire formats and handoff to nodes and output.
 ## Boundaries
 
 The joined image module uses the unchanged web types and base 006 files.
-A separate plan library combines plan/resource.lsrk and the unmodified
-plan modules with base text. The adapter calls plan_code_iter,
+A separate library combines plan/resource.lsrk, plan/stream.lsrk,
+the plan modules, base helpers and the Contract K image validator. The adapter calls plan_code_iter,
 plan_is_literal and web_assets_resource at runtime. Stock harvest uses
 the original Rust instructions, predicate and value decoder.
 
@@ -59,6 +59,20 @@ from an admitted plan. The byte ABI uses u32 lengths. Path containment
 was exercised with Unix paths. Windows identity conversion has synthetic
 coverage only.
 
+The adapter uses 1 MiB windows for asset hashing above that size and
+for decoding files beyond the u32 slice limit. K chooses the next JPEG
+offset and carries SHA-256 state across windows. File sizes, hash offsets
+and read completions use u64. The host still reads a whole file into
+memory. Individual plan, name, text and destination slices remain bounded
+by the u32 ABI. See [the audit response](AUDIT-RESPONSE.md) for limits.
+
+The disposable linked build also routes Contract check_value calls
+through the upstream K cl_images_check_value. The adapter serializes
+borrowed syntax and the allowed vocabulary. The validator chooses the
+branches, checks the values and writes diagnostics. All four original
+image hint cases call it. Schema lookup and unrelated Contract checks
+remain with their owner.
+
 Media acceptance of literal URLs belongs to props. The adapter returns
 the existing Rust static strings by byte equality for auto_css and
 after_patch. K produces the bytes on each call. The private JS source
@@ -85,7 +99,7 @@ normal behavior, with an extra focused run including the hints matrix.
 | ./check.sh replay | Three-arm laser test on committed vectors |
 | ./check.sh vectors | Regenerate in scratch, compare committed bytes and run all differential checks |
 | ./check.sh harvest | Intentionally update the committed vectors from Rust |
-| ./check.sh seeds | Reject 44 named faults after a passing unchanged control |
+| ./check.sh seeds | Reject 47 named faults after a passing unchanged control |
 | ./check.sh mutations | Sample 40 faults per implementation file with seed 41 |
 | ./check.sh linked | Focused unmodified libtest cases, root-assets and per-entry K bypass trials |
 | ./check.sh full | Linked plus exact-session-verify and exact-static-web |
@@ -95,9 +109,20 @@ normal behavior, with an extra focused run including the hints matrix.
 | ./check.sh bench | Print five alternating pairs and write baseline.json |
 
 The two test files remain Rust. No shipping files change. The group has
-1,594 production K lines before vendoring, including 64 for the plan
-helper. Scaffolding counts for zero port lines. The Rust adapter has 933
+1,659 production K lines before vendoring, including 98 in the separate
+library. Scaffolding counts for zero port lines. The Rust adapter has 1,059
 lines, including 182 of plan transport. The Rust oracle and probes have
-815 lines. K test helpers have 825 lines. Shell, Python and JS harnesses
-including check.sh have 976 lines. Counts exclude vectors, logs,
+1,004 lines. K test helpers have 896 lines. Shell, Python and JS harnesses
+including check.sh have 1,142 lines. Counts exclude vectors, logs,
 generated files in scratch and vendored sources.
+
+## Malformed SVG progress
+
+K returns where Rust does not terminate on an SVG header with `>` at
+an attribute-name position. A malformed quote can admit this byte into
+the opening tag body. The Rust scanner then repeatedly reads the same
+byte. K advances and returns 2 by 3 for `<svg x="1" a">" width="2" height="3">`
+and no dimensions for `<svg b'c width=5>' height=3>`. The two
+[progress vectors](oracle/svg-progress.tsv) run in all three K arms.
+Each Rust input runs in its own process with a two-second timeout after
+startup. These two cases are excluded from equality counts.

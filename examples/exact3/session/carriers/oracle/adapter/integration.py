@@ -3,10 +3,18 @@ import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from hashlib import sha256
 from .install import install
+from .counts import totals
+from .browser import browser
 
-def counts(stdout):
+def counts(stdout,filtered=False):
+    if not filtered:
+        report=totals(stdout)
+        report["failed_names"]=report.pop("cases_failed")
+        return report
     rows=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",stdout)
-    return dict(zip(["passed","failed","ignored"],map(sum,zip(*[map(int,r) for r in rows]))))
+    report=dict(zip(["passed","failed","ignored"],map(sum,zip(*[map(int,r) for r in rows]))))
+    report["failed_names"]=sorted(re.findall(r"^test (.+?) \.\.\. FAILED$",stdout,re.M))
+    return report
 
 def integrated(original,build,evidence):
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -17,6 +25,7 @@ def integrated(original,build,evidence):
     if workspace.exists():
         shutil.rmtree(workspace)
     shutil.copytree(original,workspace,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    evidence["browser"]=browser(workspace)
     # Restrict the hard-coded OS temporary paths used by some upstream cases.
     # Tests and fixtures remain byte-for-byte intact. Record permission failures.
     if os.environ.get("LANE_ROOT") and platform.system()=="Darwin":
@@ -42,16 +51,19 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
         with log.open("w") as f:
             rc=subprocess.call(cmd,stdout=f,stderr=subprocess.STDOUT,cwd=workspace)
         text=log.read_text(errors="replace")
-        result=counts(text)
+        try:
+            result=counts(text,"--ignored" in argv) if verb=="test" else {}
+        except AssertionError:
+            # Finish the other packages but never accept a miscount.
+            result={"count_error":"unmatched nested test results","failed_names":[]}
         result.update(command=" ".join(cmd),exit=rc)
-        result["failed_names"]=sorted(re.findall(r"^test (.+?) \.\.\. FAILED$",text,re.M))
         result["carrier_cases"]=re.findall(r"^test ((?:carried::tests|calls_tests|.*captured_calls_tests)::.+?) \.\.\. ok$",text,re.M)
-        if rc:
-            detail="\n".join(re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",text,re.S)) or text[-4500:]
+        if rc or "count_error" in result:
+            detail=text[text.index("\nfailures:\n"):] if "\nfailures:\n" in text else text[-4500:]
             result["output"]=detail.replace(str(target.parent),"$SCRATCH").replace(str(original),"$RUST_TREE")
         evidence.setdefault(phase,{})[name]=result
         save()
-        print(name,rc,counts(text),flush=True)
+        print(name,rc,{k:result[k] for k in ("passed","failed","ignored") if k in result},flush=True)
         return result
 
     examples=workspace/"session/examples"

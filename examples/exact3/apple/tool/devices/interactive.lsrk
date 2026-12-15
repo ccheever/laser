@@ -1,0 +1,50 @@
+from "text.lsrk" import base_scalar, base_whitespace, base_validate
+from "number.lsrk" import base_integer
+
+record AtDevicesRange:
+	lo: u32
+	hi: u32
+
+// str::trim uses Unicode White_Space. Skip interior bytes only after
+// validating the whole input at the text boundary.
+fn at_devices_trim(s: Slice[u8]) -> AtDevicesRange:
+	facets no_gc, fuel
+	var lo=s.len
+	var hi=s.len
+	var i: u32=0
+	while i<s.len:
+		let word=base_scalar(s:, at: i)
+		let x=as_u32(word)
+		if x==0xffffffff: return AtDevicesRange(lo: 0, hi: 0)
+		if not base_whitespace(x):
+			if lo==s.len: lo=i
+			hi=as_u32(word>>32)
+		i=as_u32(word>>32)
+	return AtDevicesRange(lo:, hi:)
+
+// u32::MAX + 1 is distinct from a valid zero component.
+fn at_devices_uint(s: Slice[u8]) -> u64:
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_integer(s:, is_signed: false, edit dst: bits.as_mut_slice())!=0: return 4294967296
+	if bits[0]>4294967295: return 4294967296
+	return bits[0]
+
+@export_abi
+pub fn at_parse_launch_pid(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	var end=s.len
+	var scan=true
+	var i=s.len
+	while i>0:
+		i-=1
+		if s[i]==10:
+			end=i
+			scan=true
+		else if scan and s[i]==58:
+			scan=false
+			let part=s.take(end).tail(i+1)
+			let r=at_devices_trim(part)
+			let pid=at_devices_uint(part.take(r.hi).tail(r.lo))
+			if pid>0 and pid<=4294967295: return as_u32(pid)
+	return 0

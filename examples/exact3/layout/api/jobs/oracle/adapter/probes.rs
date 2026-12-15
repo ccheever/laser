@@ -254,4 +254,153 @@ mod jobs_audit {
         assert_eq!(work.cold_obs.drained_questions, 1);
         j.state.arena.release(root);
     }
+
+    #[test]
+    fn reuse_equal_allocations() {
+        let (mut j, n) = sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut w = j.state.current.take().unwrap();
+        let input = || ShapeInput {
+            paragraph: String::from("same text").into(),
+            target: 0..9,
+            context: 0..9,
+            font: FontId(4),
+            features: FeatureSetId(0),
+            level: BidiLevel(0),
+            script: Script(0),
+            lang: Lang(0),
+            metric_revision: 1,
+        };
+        j.start_post(&mut w, vec![(n, input())]);
+        let (ticket, shape) = j
+            .post(&mut w)
+            .unwrap()
+            .requests
+            .pop()
+            .expect("one initial request");
+        let reply = DeterministicShaper::default().shape(&shape.request());
+        j.state.current = Some(w);
+        j.deliver_shaping(ticket, Ok(reply)).unwrap();
+        let mut w = j.state.current.take().unwrap();
+        let fresh = input();
+        assert!(!fresh.paragraph.ptr_eq(&shape.paragraph));
+        j.start_post(&mut w, vec![(n, fresh)]);
+        let batch = j.post(&mut w).unwrap();
+        assert!(
+            batch.requests.is_empty(),
+            "equal allocation must reuse the checked shape"
+        );
+        assert_eq!(w.received, 1);
+        j.state.current = Some(w);
+    }
+
+    #[test]
+    fn release_requires_credit() {
+        let owner = LayoutReleases::default();
+        drop(owner.job(
+            1,
+            1,
+            SimpleTree::default(),
+            SolverRegistry::new(|_, _| Ok(Box::new(Frame))),
+        ));
+        assert!(
+            !owner.step(&mut Budget::new(0)),
+            "waiting release requires credit"
+        );
+        assert!(owner.step(&mut Budget::new(8)));
+    }
+
+    #[test]
+    fn bounded_directories() {
+        let owner = LayoutReleases::default();
+        for id in 0..1000 {
+            let open = || {
+                owner.job(
+                    1,
+                    id,
+                    SimpleTree::default(),
+                    SolverRegistry::new(|_, _| Ok(Box::new(Frame))),
+                )
+            };
+            let pair = (open(), open());
+            drop(pair);
+            assert!(owner.step(&mut Budget::new(64)));
+            // CHECK_RELEASE_SIZE
+        }
+        let (mut j, n) = sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        for batch in 0..500 {
+            let mut w = j.state.current.take().unwrap();
+            let inputs = (0..8)
+                .map(|i| {
+                    (
+                        n,
+                        ShapeInput {
+                            paragraph: String::from("t").into(),
+                            target: 0..1,
+                            context: 0..1,
+                            font: FontId(4),
+                            features: FeatureSetId(0),
+                            level: BidiLevel(0),
+                            script: Script(0),
+                            lang: Lang(0),
+                            metric_revision: 8 * batch + i,
+                        },
+                    )
+                })
+                .collect();
+            j.start_post(&mut w, inputs);
+            let requests = j.post(&mut w).unwrap().requests;
+            assert_eq!(requests.len(), 8);
+            j.state.current = Some(w);
+            for (ticket, _) in requests {
+                j.deliver_shaping(ticket, Err(ShapeFailure::Unavailable))
+                    .unwrap();
+            }
+            assert_eq!(j.state.current.as_ref().unwrap().received, 8);
+            // CHECK_TICKET_SIZE
+        }
+    }
+
+    #[test]
+    fn provisional_precedence() {
+        for own in [None, Some(EstimateRevision(4))] {
+            let (mut j, n) = sample();
+            let arena = &j.state.arena;
+            let space = arena.intern_space(
+                &ConstraintSpace {
+                    env: EnvRevision(8),
+                    ..Default::default()
+                },
+                &SubtreeDeps::default(),
+            );
+            let epoch = Epoch(1u64 << 35);
+            let id = arena.insert(Fragment {
+                node: n,
+                key: (space, epoch),
+                provisional: own,
+                ..Default::default()
+            });
+            let cache = j.state.caches.cache_for(arena, n);
+            let inherited = Some(EstimateRevision(9));
+            let (_, revision, answer) = LayoutJob::<SimpleTree>::finish_provisional(
+                arena,
+                cache,
+                Solver::Block,
+                CacheKind::Layout,
+                id,
+                space,
+                epoch,
+                inherited,
+                true,
+            );
+            let FrameAnswer::Layout(after) = answer else {
+                panic!()
+            };
+            assert_eq!(revision, own.or(inherited));
+            assert_eq!(after == id, own.is_some());
+            assert_eq!(arena.with(after, |f| f.provisional), revision);
+            arena.release(after);
+        }
+    }
 }

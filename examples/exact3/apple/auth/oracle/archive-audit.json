@@ -1,0 +1,30 @@
+{
+  "source_commit": "d9bd0c42a8b3ac79e46ac4b7d9c8c28e4fba419a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "archive_command": "git archive HEAD | tar -x -C \"$checkout\"",
+  "checks": [
+    "./check.sh",
+    "env -u RUST_TREE ./check.sh k"
+  ],
+  "inventory": {
+    "includes": [
+      "mode",
+      "size",
+      "mtime_ns",
+      "file SHA256 or symlink destination"
+    ],
+    "entries": 47964,
+    "before_sha256": "3356ae0549f794d4dee4fc0f15424a822f53baa716a75cab0d4902f645b6ae11",
+    "after_sha256": "3356ae0549f794d4dee4fc0f15424a822f53baa716a75cab0d4902f645b6ae11",
+    "changes": 0
+  },
+  "k_only": {
+    "source_sha256": "f29c824609ab0ee7b243ea2eefae5f07655c9e03549e92be924d074de8d9fefb",
+    "bytes": {
+      "aa.wasm": 392574,
+      "libaa.a": 383976
+    }
+  },
+  "focused_keychain_rerun_commit": "51a2b9d45b93500207f1a94d26dc251cdff41141"
+}

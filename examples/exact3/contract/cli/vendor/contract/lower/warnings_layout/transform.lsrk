@@ -227,6 +227,7 @@ fn cl_wl_true(d: Slice[u8], i: u32) -> bool:
 
 fn cl_warnings_transform(d: Slice[u8], edit o: Slice[u8]) -> u32:
   facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
   var values: Arena[ClWlRead]=arena_new(0)
   var text: Arena[u8]=arena_new(0)
   var tmp: Arena[u32]=arena_new(0)
@@ -266,7 +267,10 @@ fn cl_warnings_transform(d: Slice[u8], edit o: Slice[u8]) -> u32:
     for k in 0..<bindings.len:
       if competing: break
       if cl_wl_competes(a:, b: bindings.at(k), rows:, choices:): competing=true
-    if not competing or cl_wl_seen(d:, i: a.span, code: 11, o:, p:): continue
+    if not competing: continue
+    let duplicate=cl_wl_mark(d:, i: a.span, name: 0, code: 11, edit seen:)
+    if duplicate==CL_NONE: return CL_NONE
+    if duplicate!=0: continue
     let at=p
     p=cl_wl_begin(d:, i: a.span, code: 11, edit o:, p:)
     p=cl_wl_put(edit o:, p:, s: b"`transformDragFor`: ")

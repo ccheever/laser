@@ -376,3 +376,60 @@ The original solver still runs the enclosing passes and the sleep
 and held-support paths. The projection composes the scalar and
 packed row adapters, renaming the packed copies of two Row methods
 that would otherwise conflict.
+
+## Publication
+
+The receipt layout has three four-word impulse columns, followed by the
+constraint width, point count, manifold count and both support counts.
+Only the active prefix is finite-checked. A negative zero accepted on
+input becomes a positive zero, while a stored negative zero still
+distinguishes a hot write. The removal list uses physics/core's stable
+merge on six-word keys. A duplicate is consumed before copying the next
+distinct key down over earlier entries. The ordered scan needs a single
+cursor over the live rows. The observer extracts these operations from
+the pinned finalize function. The adapter retains the World, its map
+readers, sorted insert hints, staging arrays and the ground callback.
+
+## Step
+
+The initial two scratch charges count pairs and gathered bodies. The
+final two count scheduled sweeps and scalar rows. In both phases K calls
+the provider twice, stopping at the first refusal, and returns the exact
+required size on capacity failure. Epoch wrap clears old stamps and
+slots, and changes the retry and reopen state even at equal capacity.
+An active nonsensor endpoint transfers wakefulness once per newly
+tested pair, in input order. Refreshed impulses are accumulated in the
+old frame, finite-checked and canonicalised before projection into the
+new basis and clipping by the friction disk. The observer takes the
+decision expressions from attempt before adapting the scratch copy.
+The control checks enumerate every combination of nine booleans.
+
+The projection still receives borrowed slices allocated and resized by
+the Rust buffers. The generic World dispatch, ground walk and transaction
+are not supplied by the K join. Neither this projection nor the example
+establishes a K-owned simulation. The example and architecture tests
+need the registered tier, and each uncredited test stays at zero until
+all of its cases run against the corresponding implementation.
+
+## End of the group pass
+
+The seven provider directories at the final merge supply 304 unchanged
+K files. The joined module reaches the provider's scratch admission
+and stable row merge directly. There are no edits to the shared schema,
+external compiler, provider files or pinned tests.
+
+The inventory checks each group's production closure against a digest
+computed from the current join, and each fixture against the reported
+input digest. Older full mutation reports are retained where a later
+compiler verification covers the same group. The fourteen current
+closures and their fixtures matched on 91ed8193. The sum of 9,053
+three-arm tests counts test entry points, including grouped vector
+tests. The million generated mesh inputs are separate.
+
+The ignored publication test arms EveryResponse. Its sweep digest
+differs at the first of three values, while both added-shape values
+match. The result, including the assertion text with the thread ID
+removed, agrees with the stock run. See commit/integration.json.
+The two default save failures persist independently of this seed.
+The release allocation control also shows why the extra debug failure
+should be reported with its build profile. See solver/allocation.json.

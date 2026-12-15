@@ -113,3 +113,38 @@ pub fn test_ct_unicode_18() -> bool:
 	var b: FixedArray[u8,2]=fixed_new()
 	let n=base_case(s: b"\xea\x9f\x9d",upper: false,edit dst: b.as_mut_slice())
 	return n==2 and b[0]==201 and b[1]==183
+
+pub fn test_reject_invalid_names() -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	if ct_query(src: b"\xc3",a: b"",edit b: b.as_mut_slice())!=0: return false
+	if ct_query(src: b"\xc3\xa9",a: b"",edit b: b.as_mut_slice())==0: return false
+	if ct_draw(surface: b"\x80",a: b"",width: 1.0,height: 1.0,edit b: b.as_mut_slice())!=0: return false
+	return ct_draw(surface: b"\xc2\x80",a: b"",width: 1.0,height: 1.0,edit b: b.as_mut_slice())>0
+
+// The metadata record is 42 bytes. One byte less publishes nothing.
+pub fn test_metadata_capacity() -> bool:
+	var exact: FixedArray[u8,42]=fixed_new()
+	var short: FixedArray[u8,41]=fixed_new()
+	if ct_metadata(edit b: short.as_mut_slice())!=0: return false
+	return ct_metadata(edit b: exact.as_mut_slice())==42 and exact[41]==0 and exact[0]==3
+
+// Malformed wire input is refused before the board is walked, and a
+// map that does not fit the loan publishes nothing.
+pub fn test_progress_and_draw_refusals() -> bool:
+	if ct_progress_of(a: b"",now: 0.0)!= -1.0: return false
+	if ct_progress_of(a: b"\x03",now: 0.0)!= -1.0: return false
+	if ct_progress_of(a: b"\x02\x03\x07",now: 0.0)!= -1.0: return false
+	// An unterminated list: its first entry is well formed on its own.
+	if ct_progress_of(a: b"\x04\x07",now: 0.0)!= -1.0: return false
+	var tiny: FixedArray[u8,4]=fixed_new()
+	return ct_draw(surface: b"map",a: b"",width: 300.0,height: 160.0,edit b: tiny.as_mut_slice())==0
+
+// Truncated wire values: a string length, a string body, a number of seven
+// bytes, and an end tag with nothing open. Each is refused, not read past.
+pub fn test_skip_truncated() -> bool:
+	if ct_skip(a: b"\x01\x00\x00\x00",start: 0)!=0: return false
+	if ct_skip(a: b"\x01\x02\x00\x00\x00x",start: 0)!=0: return false
+	if ct_skip(a: b"\x02\x00\x00\x00",start: 0)!=0: return false
+	if ct_skip(a: b"\x02\x00\x00\x00\x00\x00\x00\x00",start: 0)!=0: return false
+	if ct_skip(a: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00",start: 0)!=9: return false
+	return ct_skip(a: b"\x00",start: 0)==0

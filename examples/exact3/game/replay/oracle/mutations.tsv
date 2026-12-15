@@ -94,9 +94,9 @@ supply	else if s.started==0 or s.fed!=tick:	else if false:
 structure	if tag==30 and not required: return p	if tag==30 or not required: return p
 structure	if required or frame or	if required and frame or
 structure	if required or frame or	if required or frame and
-enumdir	if not known: return p	if known: return p
+enumdir	if not t.found:	if t.found:
 named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
-named	return prints[3*i+2]	return 0
+named	return prints[p+2]	return 0
 grow	return tick>=start	return tick>start
 attempt	if t.found: nodes[t.free+1]=t.old	if t.found: nodes[t.free+1]=1
 attempt	if key>tick or (op==3 and key==tick): return t	if key>tick: return t
@@ -118,3 +118,21 @@ search	steps: steps_a+steps_b-initial_steps	steps: steps_a+steps_b+initial_steps
 line	if used>GR_MAX_CAPSULE_BYTES-7: return 900	if used>=GR_MAX_CAPSULE_BYTES-7: return 900
 envelope	p.detail=3	p.detail=0
 event	if status!=761: return status	if status==761: return status
+structure	 and s.pending==0:	:
+structure	if tag==40 and r.ty<tick:	if tag==40 and r.ty<=tick:
+structure	count: as_u64(n), left: as_u64(src.len-12), least: 17	count: as_u64(n), left: as_u64(src.len-12), least: 16
+spill	h.archive<=GR_SPILL_BYTES	h.archive<GR_SPILL_BYTES
+pending	if r.pos!=pending.len: return GC_QUEUE_INVALID	if false: return GC_QUEUE_INVALID
+pending	if not gc_events_event(src: pending, edit r:, slots: true): return GC_QUEUE_INVALID	if not gc_events_event(src: pending, edit r:, slots: true): return 761
+token	if decoded.code!=0: return decoded	if false: return decoded
+token	if pair.code!=0: return pair	if false: return pair
+token	code: 954, written: size, at:	code: 954, written: 1, at:
+token	code: 955, written: 0, at:	code: 955, written: 0, at: 0
+line	value[0]>limit:	value[0]>=limit:
+line	else if tag==41:	else if false:
+token	if frame and data.len<12:	if false:
+line	if line<0:	if line<=0:
+event	if p>=nodes.len or nodes.len-p<8:	if p>=nodes.len or nodes.len-p<=8:
+event	if nodes[pos]!=17: return GD_NONE	if false: return GD_NONE
+event	return gd_bytes(edit dst:, at: b, src: name, text: true)	return gd_bytes(edit dst:, at: b, src: name, text: false)
+named	if key<id or (key==id and kind<as_u64(tag)):	if key<=id or (key==id and kind<as_u64(tag)):

@@ -1,0 +1,97 @@
+pub fn test_cli_fe_limits() -> bool:
+	if cli_fe_limit()!=67108864: return false
+	if cli_fe_retained(true)!=15 or cli_fe_retained(false)!=16: return false
+	if cli_fe_charge(left: 116, bytes: 8)!=108: return false
+	if cli_fe_charge(left: 108, bytes: 100)!=8: return false
+	if cli_fe_charge(left: 8, bytes: 8)!=0: return false
+	return cli_fe_charge(left: 7, bytes: 8)==-1
+
+pub fn test_cli_fe_bad_digest() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if cli_keep(s: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_keep(s: b"../a", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_keep(s: b"g", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_keep(s: b"G", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_invalid_rows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if cli_kept(s: b"", edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_css(s: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fe_valid(b"\xff\xff\xff\xff00000000"): return false
+	if cli_fe_valid(b"\x01\x00\x00\x0000000000\x11\x00\x00\x00\xff"): return false
+	if cli_fe_valid(b"\x01\x00\x00\x0000000000\x11\x00\x00\x00"): return false
+	return not cli_fe_valid(b"\x01\x00\x00\x0000000000\x0f\x00\x00\x00")
+
+pub fn test_cli_fe_quote_refusal() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4]=fixed_new()
+	if cli_fe_quote(edit dst: buf.as_mut_slice(), p: 2, s: b"a")!=-1: return false
+	return cli_fe_quote(edit dst: buf.as_mut_slice(), p: 1, s: b"\xff")==-2
+
+pub fn test_cli_fe_at_reserve_limit() -> bool:
+	if not cli_fe_fits(at: 0xfffffffb, bytes: 1): return false
+	if cli_fe_fits(at: 0xfffffffc, bytes: 1): return false
+	return cli_fe_fits(at: 0, bytes: 1073741823) and not cli_fe_fits(at: 0, bytes: 1073741824)
+
+pub fn test_cli_fe_invalid_css() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	if cli_fe_importance(s: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_fe_css_value(s: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_marker_arity() -> bool:
+	facets fuel
+	// A valid packet of three empty strings. Removal takes exactly two.
+	let data=b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x18\x00\x00\x00\x18\x00\x00\x00\x18\x00\x00\x00"
+	var dst: FixedArray[u8,4]=fixed_new()
+	return cli_fe_valid(data) and cli_fe_without(s: data, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_plan_encoding() -> bool:
+	facets fuel
+	// Both field lengths fit but the kind is ill-formed UTF-8.
+	let data=b"\x02\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x15\x00\x00\x00\x19\x00\x00\x00\xff\x01\x00\x00\x01"
+	var dst: FixedArray[u8,4]=fixed_new()
+	return cli_plan(s: data, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_bad_selected() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_fe_selected(s: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_fe_selected(s: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_bad_sheet() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var c: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,8]=fixed_new()
+	return cli_fe_cascade(s: b"\xff", edit lines: a.as_mut_slice(), edit marks: b.as_mut_slice(), edit decl: c.as_mut_slice(), edit deep: d.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_bad_sources() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_fe_sources(s: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fe_sources(s: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_fe_sources(s: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_commit_guard() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if cli_fe_commit(s: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fe_commit(s: b"\x01\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00\x11\x00\x00\x00a", edit dst: dst.as_mut_slice())!=-2: return false
+	let data=b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x11\x00\x00\x00g"
+	let n=cli_fe_commit(s: data, edit dst: dst.as_mut_slice())
+	return n>11 and dst[0]==7 and dst.as_slice().eq_at(11,b"the export names no digest")
+
+pub fn test_cli_fe_source_steps() -> bool:
+	if cli_fe_source_step(kind: 0, used: 0, name: b"a.json")!=0: return false
+	if cli_fe_source_step(kind: 1, used: 10000, name: b"nested.json")!=1: return false
+	if cli_fe_source_step(kind: 2, used: 9999, name: b"a.JsON")!=2: return false
+	if cli_fe_source_step(kind: 2, used: 10000, name: b"a.JsON")!=3: return false
+	if cli_fe_source_step(kind: 3, used: 0, name: b"a.json")!=2: return false
+	if cli_fe_source_step(kind: 2, used: 0, name: b".json")!=0: return false
+	if cli_fe_source_step(kind: 2, used: 0, name: b"aXjson")!=0: return false
+	return cli_fe_source_step(kind: 3, used: 10, name: b"a.jsx")==0

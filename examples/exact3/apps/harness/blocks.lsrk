@@ -1,26 +1,35 @@
-// One closed block record per parsed text run. Both consumers split ordinary
-// fences inside text segments. The reader also distinguishes headings and metadata.
-fn ha_block(edit b: Slice[u8], edit w: HaWriter, kind: Slice[u8], level: u32, label,body: Slice[u8]) -> bool:
+// One closed block record per parsed text run. Ordinary fences inside text
+// segments become code blocks, as in Rust markdown_to_blocks.
+fn ha_block(edit b: Slice[u8], edit w: HaWriter, kind: Slice[u8], label,body: Slice[u8], lf: bool) -> bool:
 	let _=ha_tag(edit b:, edit w:, v: 3)
 	let _=ha_str(edit b:, edit w:, s: kind)
-	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(level)))
+	let _=ha_num(edit b:, edit w:, n: 0.0)
 	let _=ha_str(edit b:, edit w:, s: label)
-	let _=ha_str(edit b:, edit w:, s: body)
+	if lf:
+		let _=ha_lines(edit b:, edit w:, s: body)
+	else:
+		let _=ha_str(edit b:, edit w:, s: body)
 	let _=ha_tag(edit b:, edit w:, v: 0)
 	return true
 
-fn ha_para(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], start,end: u32, reader: bool) -> bool:
+// Rust rebuilds text and fenced code from str::lines, which drops the CR of
+// each CRLF ending.
+fn ha_lines(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var a=start
-	var z=end
-	if not reader:
-		a=ha_left(s:, start: a, end: z)
-		z=ha_right(s:, start: a, end: z)
-	else if z>a and s[z-1]==10: z-=1
-	if a>=z: return true
-	return ha_block(edit b:, edit w:, kind: b"text", level: 0, label: b"", body: s.tail(a).take(z-a))
+	let p=ha_begin(edit b:, edit w:)
+	for i in 0..<s.len:
+		if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+			let _=ha_tag(edit b:, edit w:, v: s[i])
+	return ha_end(edit b:, w:, p:)
 
-fn ha_text(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], reader: bool) -> bool:
+fn ha_para(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], start,end: u32) -> bool:
+	facets no_gc, fuel
+	let a=ha_left(s:, start:, end:)
+	let z=ha_right(s:, start: a, end:)
+	if a>=z: return true
+	return ha_block(edit b:, edit w:, kind: b"text", label: b"", body: s.tail(a).take(z-a), lf: true)
+
+fn ha_text(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
 	var start: u32=0
@@ -30,54 +39,35 @@ fn ha_text(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], reader: bool) -> b
 		let z=ha_right(s:, start: a, end:)
 		var next=end
 		if end<s.len: next+=1
-		let t=s.tail(a).take(z-a)
-		var h: u32=0
-		while h<t.len:
-			if t[h]!=35: break
-			h+=1
-		let rule=ha_eq(s: t, t: b"---") or ha_eq(s: t, t: b"***") or ha_eq(s: t, t: b"___")
-		var meta: u32=0
-		if ha_starts(s:, a:, z:, t: b"**"):
-			let token=base_find(s: t,needle: b":**",start: 2)
-			if token>2 and token<=22: meta=as_u32(token)
-		let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-		let fence=ha_starts(s:, a:, z:, t: b"```")
-		if fence or (reader and (a==z or rule or heading or meta!=0)):
-			let _=ha_para(edit b:, edit w:, s:, start:, end: i, reader:)
-			if fence:
-				let lang=ha_left(s:, start: a+3, end: z)
-				let body=next
-				var close=s.len
-				var closed=false
-				while next<s.len:
-					let line=next
-					let last=ha_until(s:, start: next, c: 10)
-					let p=ha_left(s:, start: line, end: last)
-					next=last
-					if last<s.len: next+=1
-					if ha_starts(s:, a: p, z: last, t: b"```"):
-						close=line
-						closed=true
-						break
-				if reader or closed or close>body:
-					while close>body:
-						if s[close-1]!=10: break
-						close-=1
-						if reader: break
-					let _=ha_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(close-body))
-			else if rule:
-				let _=ha_block(edit b:, edit w:, kind: b"rule", level: 0, label: b"", body: b"")
-			else if heading:
-				let p=ha_left(s:, start: a+h+1, end: z)
-				let _=ha_block(edit b:, edit w:, kind: b"heading", level: h, label: b"", body: s.tail(p).take(z-p))
-			else if meta!=0:
-				let p=ha_left(s:, start: a+meta+3, end: z)
-				let _=ha_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p))
+		if ha_starts(s:, a:, z:, t: b"```"):
+			let _=ha_para(edit b:, edit w:, s:, start:, end: i)
+			let lang=ha_left(s:, start: a+3, end: z)
+			let body=next
+			var close=s.len
+			var closed=false
+			while next<s.len:
+				let line=next
+				let last=ha_until(s:, start: next, c: 10)
+				let p=ha_left(s:, start: line, end: last)
+				next=last
+				if last<s.len: next+=1
+				if ha_starts(s:, a: p, z: last, t: b"```"):
+					close=line
+					closed=true
+					break
+			if closed or close>body:
+				while close>body:
+					if s[close-1]!=10: break
+					close-=1
+					if close>body and s[close-1]==13: close-=1
+				let _=ha_block(edit b:, edit w:, kind: b"code", label: s.tail(lang).take(z-lang), body: s.tail(body).take(close-body), lf: true)
 			start=next
 		i=next
-	return ha_para(edit b:, edit w:, s:, start:, end: s.len, reader:)
+	return ha_para(edit b:, edit w:, s:, start:, end: s.len)
 
-fn ha_table(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], edit widths: Slice[u32], reader: bool) -> bool:
+// Cells end with 0 and rows with 10. Rust joins cells with " │ " and rows with
+// a line feed.
+fn ha_table(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var cols: u32=0
 	var col: u32=0
@@ -88,16 +78,9 @@ fn ha_table(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], edit widths: Slic
 			i+=1
 			continue
 		let end=ha_until(s:, start: i, c: 0)
-		if end>=s.len or col>=widths.len: return false
-		let a=ha_left(s:, start: i, end:)
-		let z=ha_right(s:, start: a, end:)
-		var len=ha_chars(s:, a:, z:)
-		if len>48: len=48
-		if col>=cols:
-			widths[col]=1
-			cols+=1
-		if widths[col]<len: widths[col]=len
+		if end>=s.len: return false
 		col+=1
+		if col>cols: cols=col
 		i=end+1
 	i=0
 	var row: u32=0
@@ -106,65 +89,38 @@ fn ha_table(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8], edit widths: Slic
 			let _=ha_tag(edit b:, edit w:, v: 10)
 		for j in 0..<cols:
 			if i>=s.len: return false
-			if not reader and s[i]==10: break
+			if s[i]==10: break
 			if j!=0:
 				let _=ha_raw(edit b:, edit w:, s: b" │ ")
-			var len: u32=0
-			let width=widths[j]
-			if s[i]!=10:
-				let end=ha_until(s:, start: i, c: 0)
-				if reader:
-					var a=ha_left(s:, start: i, end:)
-					let z=ha_right(s:, start: a, end:)
-					while a<z and len<width:
-						let next=as_u32(base_scalar(s:,at: a)>>32)
-						let _=ha_raw(edit b:, edit w:, s: s.tail(a).take(next-a))
-						a=next
-						len+=1
-				else:
-					let _=ha_raw(edit b:, edit w:, s: s.tail(i).take(end-i))
-				i=end+1
-			if reader:
-				for k in len..<width:
-					let _=ha_tag(edit b:, edit w:, v: 32)
-		if reader and row==0:
-			let _=ha_tag(edit b:, edit w:, v: 10)
-			for j in 0..<cols:
-				if j!=0:
-					let _=ha_raw(edit b:, edit w:, s: b"─┼─")
-				let width=widths[j]
-				for k in 0..<width:
-					let _=ha_raw(edit b:, edit w:, s: b"─")
+			let end=ha_until(s:, start: i, c: 0)
+			let _=ha_raw(edit b:, edit w:, s: s.tail(i).take(end-i))
+			i=end+1
 		row+=1
 		i+=1
 	return true
 
 @export_abi
-pub fn ha_blocks(tag: u8, label,s: Slice[u8], edit widths: Slice[u32], edit b: Slice[u8]) -> u32:
+pub fn ha_blocks(tag: u8, label,s: Slice[u8], edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
-	let reader=false
 	var w=HaWriter(pos: 0,failed: false)
 	let _=ha_tag(edit b:, edit w:, v: 4)
 	if tag==84:
-		let _=ha_text(edit b:, edit w:, s:, reader:)
+		let _=ha_text(edit b:, edit w:, s:)
 	else if tag==70 or tag==87:
 		var z=s.len
 		while z>0:
 			if s[z-1]!=10: break
 			z-=1
-		let _=ha_block(edit b:, edit w:, kind: b"code", level: 0, label:, body: s.take(z))
+		let _=ha_block(edit b:, edit w:, kind: b"code", label:, body: s.take(z), lf: false)
 	else:
 		let _=ha_tag(edit b:, edit w:, v: 3)
-		if reader and tag==65:
-			let _=ha_str(edit b:, edit w:, s: b"table")
-		else:
-			let _=ha_str(edit b:, edit w:, s: b"text")
+		let _=ha_str(edit b:, edit w:, s: b"text")
 		let _=ha_num(edit b:, edit w:, n: 0.0)
 		let _=ha_str(edit b:, edit w:, s: b"")
 		let p=ha_begin(edit b:, edit w:)
 		if tag==65:
-			if not ha_table(edit b:, edit w:, s:, edit widths:, reader:): return 0
+			if not ha_table(edit b:, edit w:, s:): return 0
 		else:
 			if tag==73:
 				let _=ha_raw(edit b:, edit w:, s: b"[image: ")

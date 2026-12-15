@@ -6,7 +6,8 @@
                     state==2
                 });
                 let Some(w)=work else {
-                    let missing=ffi::dev_missing(state==1,capability.ticket,&self.ended).unwrap();
+                    let scan=self.ended.0.get_mut().search(0,state==1,capability.ticket).unwrap();
+                    let missing=ffi::dev_missing(state==1,scan).unwrap();
                     #[cfg(test)] { self.lookup_visits+=(missing>>1) as usize; }
                     return Ok(Answered::Replied(if missing&1!=0 {Verdict::OwnerGone}else{Verdict::UnknownCapability}));
                 };

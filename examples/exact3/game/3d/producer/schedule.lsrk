@@ -1,0 +1,227 @@
+from "types.lsrk" import G3Request, G3Progress
+
+// Feature bits in text order, followed by quality, diagnostic shadow
+// and lamp seeds, socket support and a moving model provider.
+fn g3_solids_has(mask, bit: u32) -> bool:
+	return ((mask>>bit)&1)!=0
+
+// The renderer lends its handle slots. K closes admission and emits
+// the registration commands, including failures at their original
+// positions relative to the geometry and shader callbacks.
+@export_abi
+pub fn g3_solids_register(mask: u32, flags: u64, edit state: Slice[u32], edit ops: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<11 or ops.len<48 or state[0]!=0: return GD_NONE
+	state[0]=1
+	var n: u32=0
+	for i in 1..<29:
+		var take=true
+		if i==4: take=g3_solids_has(mask:, bit: 10)
+		if i==5: take=g3_solids_has(mask:, bit: 11)
+		if i==6: take=flags!=0
+		if i==7: take=g3_solids_has(mask:, bit: 12)
+		if i==9: take=g3_solids_has(mask:, bit: 3)
+		if i==10: take=g3_solids_has(mask:, bit: 4)
+		if i==11: take=g3_solids_has(mask:, bit: 5)
+		if i==12 or i==14: take=g3_solids_has(mask:, bit: 2)
+		if i==13: take=g3_solids_has(mask:, bit: 2) and state[6]!=0x3f800000
+		if i==16: take=g3_solids_has(mask:, bit: 9)
+		if i==17: take=g3_solids_has(mask:, bit: 6)
+		if i==18: take=g3_solids_has(mask:, bit: 7)
+		if i==19: take=g3_solids_has(mask:, bit: 8)
+		if i==21: take=(flags&1)!=0
+		if i==23: take=state[2]==0 and not g3_solids_has(mask:, bit: 2)
+		if i==25: take=state[8]!=0 and not g3_solids_has(mask:, bit: 1)
+		if i==27: take=g3_solids_has(mask:, bit: 0)
+		if i==28: take=g3_solids_has(mask:, bit: 1)
+		if not take: continue
+		if i==26:
+			for j in 0..<8: ops[n+j]=32+j
+			n+=8
+		else:
+			ops[n]=i
+			n+=1
+		if i==23 or i==25: return n
+	ops[n]=29
+	return n+1
+
+// Return the requested filter and order rule, plus shader selection.
+@export_abi
+pub fn g3_solids_selection(mask, cascades: u32, flags: u64, edit chosen: Slice[u32]) -> u32:
+	if chosen.len<3: return GD_NONE
+	chosen[0]=cascades
+	chosen[1]=(mask>>1)&1
+	chosen[2]=(mask>>3)&1
+	return as_u32((flags>>32)&1)|(as_u32((flags>>11)&1)<<1)
+
+@export_abi
+pub fn g3_solids_ranges(first: u32, state: Slice[u32]) -> G3Progress:
+	if state.len<11 or first>state[4] or state[4]>0x7fffffff: return g3_solids_bad(code: 1, at: first)
+	if state[5]==0: return G3Progress(status: 0, detail: 0, completed: 28, remaining: 3)
+	return G3Progress(status: 0, detail: state[4]+first, completed: as_u64(state[5])*28, remaining: as_u64(state[4])*2)
+
+// Copy each forward triangle into the second index run in the
+// opposite winding. A model-only producer still gets one dummy row.
+@export_abi
+pub fn g3_solids_geometry(forward: u32, edit indices: Slice[u32], edit corners: Slice[u8]) -> bool:
+	facets fuel
+	if forward%3!=0 or forward>indices.len/2 or corners.len<24: return false
+	if forward==0:
+		if indices.len<3: return false
+		for i in 0..<3: indices[i]=0
+	for i in 0..<forward/3:
+		let p=i*3
+		indices[forward+p]=indices[p]
+		indices[forward+p+1]=indices[p+2]
+		indices[forward+p+2]=indices[p+1]
+	for i in 0..<6:
+		var x: u32=0xbf800000
+		if i==2 or i==5: x=0x40400000
+		let _=ga_put(edit b: corners, p: i*4, v: x)
+	return true
+
+// 0 fit, 1 frame, 2 forget. The two fit operations must run in order.
+// Rig-specific lookup functions are supplied as typed callbacks.
+@export_abi
+pub fn g3_solids_frame(mask, phase: u32, edit ops: Slice[u32]) -> u32:
+	facets fuel
+	if ops.len<5 or phase>2: return GD_NONE
+	var n: u32=0
+	if phase==0:
+		if (mask&1)!=0:
+			ops[n]=1
+			n+=1
+		if (mask&24)==24:
+			ops[n]=2
+			n+=1
+		return n
+	for i in 0..<5:
+		var bit=i+2
+		if i==3: bit=6
+		if i==4: bit=0
+		if i>=3 and phase==1: break
+		if g3_solids_has(mask:, bit:):
+			ops[n]=i+3
+			n+=1
+	return n
+
+@export_abi
+pub fn g3_solids_until(a, b: u64, first, second: bool) -> u32:
+	if first and (not second or a>=b): return 1
+	if second: return 2
+	return 0
+
+// Commands 1..3 preflight every light before the first change.
+// 4 rejects an unconfigured shadow caster. 5..10 update extensions.
+// 11..15 allocate and refresh light zero. 16..21 order material,
+// stand-in, joint, glow and ordinary rows.
+@export_abi
+pub fn g3_solids_sync(mask: u32, flags: u64, casts: bool, edit ops: Slice[u32]) -> u32:
+	facets fuel
+	if ops.len<24: return GD_NONE
+	var n: u32=0
+	for i in 1..<22:
+		var take=true
+		if i<=3: take=((flags>>16)&1)==0
+		if i==4: take=casts and (mask&1)==0
+		if i==5: take=(mask&8)!=0
+		if i==6: take=(mask&16)!=0
+		if i==7: take=(mask&64)!=0
+		if i==8: take=(mask&68)==68
+		if i==9: take=(mask&128)!=0
+		if i==10: take=(mask&512)!=0
+		if i==15: take=((flags>>8)&1)==0
+		if i==16: take=(flags&1)!=0
+		if i==17 or i==18: take=(mask&4)!=0
+		if i==19: take=(mask&0x4000)!=0
+		if i==20: take=(mask&32)!=0
+		if take:
+			ops[n]=i
+			n+=1
+			if i==4: break
+	return n
+
+@export_abi
+pub fn g3_solids_sync_options(flags: u64, light: u32, changed: bool) -> G3Progress:
+	var part: u32=65532
+	if ((flags>>43)&1)!=0: part=65534
+	var op=as_u32((flags>>16)&1)
+	if light!=0: op=op|2
+	if changed and ((flags>>8)&1)==0: op=op|4
+	return G3Progress(status: op, detail: part, completed: 0, remaining: 0)
+
+@export_abi
+pub fn g3_solids_stand(key: u64, first, second, model, payload: u32, present: bool) -> G3Progress:
+	var op=as_u32(key>>63)
+	if ((key>>56)&16)!=0: op=op|2
+	let bits=(second&0xdfffffff)|(model&0x20000000)
+	if present and (first!=payload or second!=bits): op=op|4
+	return G3Progress(status: op, detail: bits, completed: as_u64(payload), remaining: 0)
+
+// Return pass selection and the exact range of the sky batch. A
+// colour pass without a linear scene consumes no producer records.
+@export_abi
+pub fn g3_solids_draw(mask: u32, colour, linear, cascade, atlas, reads, sky: bool) -> G3Request:
+	var q=G3Request(serial: as_u64(32)<<56, generation: 0, op: 0, target: 0, offset: as_u64(33)<<56, first: 0, count: 0)
+	if colour and not linear: return q
+	q.op=1
+	if (mask&4)!=0: q.op=q.op|2
+	if colour and sky: q.op=q.op|4
+	if cascade or ((mask&1)!=0 and atlas): q.first=1
+	if colour and reads: q.count=1
+	return q
+
+@export_abi
+pub fn g3_solids_prefix(prefix: u32) -> u32:
+	if prefix>=0x20000000: return GD_NONE
+	return prefix&0xffffff
+
+// Bit 0 solid, 1 model report, 2 lamp hook, 3 socket lookup.
+@export_abi
+pub fn g3_solids_report(mask: u32, sort: u64) -> u32:
+	var op: u32=0
+	if (sort>>56)<32: op=1
+	if (mask&4)!=0: op=op|2
+	if (mask&8)!=0:
+		op=op|4
+		if (mask&0x4004)==0x4004 and (sort>>56)==127: op=op|8
+	return op
+
+@export_abi
+pub fn g3_solids_socket(world: Slice[f32], view: Slice[u32], edit bounds: Slice[f32]) -> u32:
+	facets fuel
+	if world.len<12 or view.len<26 or bounds.len<5: return 2
+	var origin: FixedArray[f32,3]=fixed_new()
+	var point: FixedArray[f32,3]=fixed_new()
+	var query: FixedArray[u32,9]=fixed_new()
+	var pixel: FixedArray[u32,6]=fixed_new()
+	let _=ga_point(a: world, v: origin.as_slice(), edit dst: point.as_mut_slice())
+	for j in 0..<3: query[j]=f32_to_bits(point[j])
+	if rc_view_project(m: view, query: query.as_slice(), edit dst: pixel.as_mut_slice())!=0: return 1
+	for j in 0..<2:
+		let p=f32_from_bits(pixel[j])
+		bounds[j]=p-2.0
+		bounds[j+2]=p+2.0
+	bounds[4]=f32_from_bits(pixel[2])
+	return 0
+
+@export_abi
+pub fn g3_solids_layer(mask, binding, layer: u32) -> G3Progress:
+	if (mask&4)==0: return g3_solids_bad(code: 1, at: binding)
+	return G3Progress(status: 0, detail: binding, completed: as_u64(layer), remaining: 0)
+
+// Page mode 0 is plain, 1 runs empty clusters in both lighting
+// configurations, 2 links culling. Frame rows already carry the
+// device provider's four-byte lengths.
+@export_abi
+pub fn g3_solids_page(mode, used: u32, row: Slice[u8], edit dst: Slice[u8]) -> G3Progress:
+	facets fuel
+	if mode>2 or dst.len<4 or used>dst.len-4: return g3_solids_bad(code: 1, at: used)
+	var count: u64=1
+	if mode==1: count=2
+	if row.len!=0:
+		if row.len<4 or row.read_u32_le(0)!=row.len-4 or row.len>dst.len-4-used: return g3_solids_bad(code: 2, at: used)
+		for i in 0..<row.len: dst[4+used+i]=row[i]
+	let n=used+row.len
+	let _=ga_put(edit b: dst, p: 0, v: n)
+	return G3Progress(status: 0, detail: n, completed: count, remaining: as_u64(mode))

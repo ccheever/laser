@@ -19,7 +19,7 @@ def mutations(src,work):
     for key,tests in families.items():
         output=work/(key+'.tsv')
         output.unlink(missing_ok=True)
-        run='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py '+tests
+        run='if [ -n "${CL_VALUES_ENV:-}" ]; then . "$CL_VALUES_ENV"; fi; python3 -B oracle/mutate.py '+tests
         cmd=['kmutate',key+'.lsrk','--root','.', '--max','3','--jobs','1','--seed','41','--out',str(output),'--run',run]
         cmds.append(' '.join(cmd).replace(str(work),'$WORK'))
         print(cmds[-1],flush=True)

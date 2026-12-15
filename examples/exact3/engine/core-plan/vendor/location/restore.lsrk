@@ -1,0 +1,191 @@
+// The writer is the only allocator while an ELV stream is open.
+fn loc_emit(edit a: Slice[u32], dst: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  if a[0]>=a.len or a[1]!=0:
+    a[1]=1
+    return 0
+  let i=a[0]
+  a[i]=c
+  a[0]=i+1
+  a[dst]=a[dst]+1
+  return dst
+
+fn loc_emit_num(edit a: Slice[u32], dst: u32, n: u64) -> u32:
+  facets no_gc, fuel
+  for i in 0..<8:
+    let _=loc_emit(edit a: a, dst: dst, c: as_u32((n>>(i*8))&as_u64(255)))
+  return dst
+
+fn loc_emit_text(edit a: Slice[u32], dst: u32, s: u32) -> u32:
+  facets no_gc, fuel
+  let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(loc_len(a: a, s: s)))
+  let bound21=loc_len(a: a, s: s)
+  for i in 0..<bound21:
+    let _=loc_emit(edit a: a, dst: dst, c: loc_byte(a: a, s: s, i: i))
+  return dst
+
+fn loc_emit_dest(edit a: Slice[u32], dst: u32, v: u32) -> u32:
+  facets no_gc, fuel
+  let _=loc_emit_text(edit a: a, dst: dst, s: loc_rname(a: a, row: loc_route_of(a: a, v: v)))
+  let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(loc_count(a: a, xs: loc_params(a: a, v: v))))
+  var e=loc_head(a: a, xs: loc_params(a: a, v: v))
+  while e!=0:
+    let _=loc_emit_text(edit a: a, dst: dst, s: loc_key(a: a, e: e))
+    let tag=loc_tag(a: a, e: e)
+    let _=loc_emit(edit a: a, dst: dst, c: tag)
+    if tag==0 or tag==5:
+      let _=loc_emit_text(edit a: a, dst: dst, s: loc_val(a: a, e: e))
+    else:
+      if tag==2:
+        if loc_is(a: a, s: loc_val(a: a, e: e), b: b"true"):
+          let _=loc_emit(edit a: a, dst: dst, c: 1)
+        else:
+          let _=loc_emit(edit a: a, dst: dst, c: 0)
+      else:
+        let _=loc_emit_num(edit a: a, dst: dst, n: loc_number(a: a, s: loc_val(a: a, e: e)))
+    e=loc_next(a: a, e: e)
+  return dst
+
+fn loc_serialize(edit a: Slice[u32], nodes: u32) -> u32:
+  facets no_gc, fuel
+  if nodes==0: return 0
+  var version: u32=1
+  let bound52=loc_len(a: a, s: nodes)
+  for i in 0..<bound52:
+    if loc_fragment(a: a, v: loc_byte(a: a, s: nodes, i: i))!=0: version=2
+  let dst=loc_buf(edit a: a, n: 0)
+  let _=loc_emit(edit a: a, dst: dst, c: 69)
+  let _=loc_emit(edit a: a, dst: dst, c: 76)
+  let _=loc_emit(edit a: a, dst: dst, c: 86)
+  let _=loc_emit(edit a: a, dst: dst, c: version)
+  let bound60=loc_len(a: a, s: nodes)
+  for i in 0..<bound60:
+    var v=loc_byte(a: a, s: nodes, i: i)
+    if i!=0:
+      let _=loc_emit_text(edit a: a, dst: dst, s: loc_edge(a: a, v: v))
+    let _=loc_emit_dest(edit a: a, dst: dst, v: v)
+    if loc_context(a: a, v: v)==0:
+      let _=loc_emit(edit a: a, dst: dst, c: 0)
+    else:
+      let _=loc_emit(edit a: a, dst: dst, c: 1)
+      let _=loc_emit_dest(edit a: a, dst: dst, v: loc_context(a: a, v: v))
+    let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(loc_count(a: a, xs: loc_outlets(a: a, v: v))))
+    if version==2:
+      var next_depth: u32=0
+      if i+1<loc_len(a: a, s: nodes): next_depth=loc_depth(a: a, v: loc_byte(a: a, s: nodes, i: i+1))
+      while v!=0 and loc_depth(a: a, v: v)>=next_depth:
+        if loc_fragment(a: a, v: v)==0:
+          let _=loc_emit(edit a: a, dst: dst, c: 0)
+        else:
+          let _=loc_emit(edit a: a, dst: dst, c: 1)
+          let _=loc_emit_text(edit a: a, dst: dst, s: loc_fragment(a: a, v: v))
+        v=loc_owner(a: a, v: v)
+  return dst
+
+// Preserve unknown names until the structural reader has accepted the end.
+fn loc_read_dest(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  a[13]=a[13]+1
+  if a[13]>LOC_NODES and a[29]!=0: return loc_limit(edit a: a)
+  if a[13]>LOC_NODES: return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")
+  let name=loc_read_text(edit a: a, s: s)
+  var row=loc_row(a: a, name: name)
+  if row==0:
+    row=loc_alloc(edit a: a, n: 13)
+    let _=loc_set(edit a: a, p: row, i: 0, v: name)
+  let params=loc_list(edit a: a)
+  let count=loc_read_count(edit a: a, s: s)
+  for i in 0..<count:
+    if loc_failed(a): return 0
+    let k=loc_read_text(edit a: a, s: s)
+    let tag=loc_octet(edit a: a, s: s)
+    var value: u32=0
+    if tag==0 or tag==5:
+      value=loc_read_text(edit a: a, s: s)
+    else:
+      if tag==2:
+        let bit=loc_octet(edit a: a, s: s)
+        if bit>1: return loc_invalid(edit a: a)
+        if bit==1:
+          value=loc_lit(edit a: a, b: b"true")
+        else:
+          value=loc_lit(edit a: a, b: b"false")
+      else:
+        if tag>5: return loc_invalid(edit a: a)
+        value=loc_decimal(edit a: a, n: loc_read_num(edit a: a, s: s), signed: tag==4)
+    if loc_put(edit a: a, xs: params, k: k, v: value, tag: tag)==0: return loc_invalid(edit a: a)
+  if loc_failed(a): return 0
+  return loc_location(edit a: a, row: row, params: params)
+
+fn loc_read_node(edit a: Slice[u32], s: u32, parent: u32, edge: u32, depth: u32) -> u32:
+  facets no_gc, fuel
+  if depth>=LOC_DEPTH and a[29]!=0: return loc_limit(edit a: a)
+  if depth>=LOC_DEPTH: return loc_error(edit a: a, code: 11, detail: b"stored nesting", fix: b"store fewer than 8 nested levels")
+  let v=loc_read_dest(edit a: a, s: s)
+  if loc_failed(a): return 0
+  let present=loc_octet(edit a: a, s: s)
+  if present>1: return loc_invalid(edit a: a)
+  if present==1:
+    let _=loc_set(edit a: a, p: v, i: 2, v: loc_read_dest(edit a: a, s: s))
+  let _=loc_set(edit a: a, p: v, i: 5, v: parent)
+  let _=loc_set(edit a: a, p: v, i: 6, v: edge)
+  let _=loc_set(edit a: a, p: v, i: 7, v: depth)
+  let _=loc_set(edit a: a, p: v, i: 8, v: loc_read_count(edit a: a, s: s))
+  return v
+
+// Rewalk sorted outlets after reading. Stored order need not be canonical.
+fn loc_flatten(edit a: Slice[u32], root: u32) -> u32:
+  facets no_gc, fuel
+  let nodes=loc_buf(edit a: a, n: LOC_NODES)
+  var v=root
+  while v!=0 and not loc_failed(a):
+    if loc_len(a: a, s: nodes)>=LOC_NODES: return loc_limit(edit a: a)
+    let _=loc_add(edit a: a, s: nodes, c: v)
+    var link=loc_head(a: a, xs: loc_outlets(a: a, v: v))
+    while link==0 and v!=0:
+      link=loc_next(a: a, e: loc_source(a: a, v: v))
+      v=loc_owner(a: a, v: v)
+    v=loc_val(a: a, e: link)
+    if v!=0:
+      let _=loc_set(edit a: a, p: v, i: 8, v: link)
+  if a[29]==58 or a[29]==59: return nodes
+  if a[29]==57:
+    let ctx=loc_context(a: a, v: root)
+    if ctx!=0 and loc_eq(a: a, s: loc_implied(a: a, row: loc_route_of(a: a, v: root)), t: loc_rname(a: a, row: loc_route_of(a: a, v: ctx))) and loc_count(a: a, xs: loc_params(a: a, v: ctx))==0:
+      let _=loc_set(edit a: a, p: root, i: 2, v: 0)
+  return loc_validate(edit a: a, nodes: nodes)
+
+fn loc_restore(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  var version: u32=2
+  a[12]=0
+  if a[29]==0:
+    if not loc_at(a: a, s: s, i: 0, b: b"ELV", fold: false): return loc_invalid(edit a: a)
+    version=loc_byte(a: a, s: s, i: 3)
+    if version!=1 and version!=2: return loc_invalid(edit a: a)
+    a[12]=4
+  a[13]=0
+  let root=loc_read_node(edit a: a, s: s, parent: 0, edge: 0, depth: 0)
+  var v=root
+  while v!=0 and not loc_failed(a):
+    let left=loc_source(a: a, v: v)
+    if left!=0:
+      let _=loc_set(edit a: a, p: v, i: 8, v: left-1)
+      let name=loc_read_text(edit a: a, s: s)
+      if loc_failed(a): return 0
+      v=loc_read_node(edit a: a, s: s, parent: v, edge: name, depth: loc_depth(a: a, v: v)+1)
+      continue
+    if version==2:
+      let flag=loc_octet(edit a: a, s: s)
+      if flag>1: return loc_invalid(edit a: a)
+      if flag==1:
+        let raw=loc_read_text(edit a: a, s: s)
+        if loc_len(a: a, s: raw)==0 or not loc_eq(a: a, s: raw, t: loc_encode_fragment(edit a: a, s: raw)): return loc_invalid(edit a: a)
+        let _=loc_set(edit a: a, p: v, i: 4, v: raw)
+    let parent=loc_owner(a: a, v: v)
+    if parent!=0:
+      if loc_put(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v, tag: 0)==0: return loc_invalid(edit a: a)
+    v=parent
+  if loc_failed(a): return 0
+  if a[12]!=loc_len(a: a, s: s): return loc_invalid(edit a: a)
+  return loc_flatten(edit a: a, root: root)

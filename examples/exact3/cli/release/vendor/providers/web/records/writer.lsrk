@@ -1,0 +1,12 @@
+// The writer remembers the first capacity failure across all fields.
+fn web_records_put(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let added=host_write(edit w:, edit dst:, s:)
+
+fn web_records_quote(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let added=host_quote(edit w:, edit dst:, s:)
+
+fn web_records_dec(edit w: HostWriter, edit dst: Slice[u8], x: u64) -> unit:
+	facets no_gc, fuel
+	let added=host_dec(edit w:, edit dst:, x:)

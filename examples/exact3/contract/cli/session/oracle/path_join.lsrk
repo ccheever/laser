@@ -1,0 +1,22 @@
+// Use the paths group's unmodified requests on an unsaved import.
+// Neither a dangling symlink nor a file-valued parent is a new file.
+pub fn test_cli_session_path_join() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let path=b"a/../helper.contract"
+	let parent=b"/app"
+	let n=CLI_SESSION_NONE
+	if cli_missing(path:, parent: b"", yes: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if state[1]!=path.len or not dst.as_slice().eq_at(0,path): return false
+	if cli_missing(path:, parent: b"", yes: true, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if state[1]!=4 or not dst.as_slice().eq_at(0,b"a/.."): return false
+	if cli_missing(path:, parent:, yes: true, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if state[1]!=4 or not dst.as_slice().eq_at(0,parent): return false
+	if cli_missing(path:, parent:, yes: true, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if state[1]!=20 or not dst.as_slice().eq_at(0,b"/app/helper.contract"): return false
+	let joined=cli_missing_file_key(absent: true, parent_dir: true, joined: 2)
+	if cli_contract_key(raw: 1, canonical: n, error: 1, joined:, absent: true, parent_dir: true)!=2: return false
+	state[0]=0
+	if cli_missing(path:, parent: b"", yes: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if cli_missing(path:, parent: b"", yes: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return cli_contract_key(raw: 1, canonical: n, error: 1, joined: n, absent: false, parent_dir: true)==1

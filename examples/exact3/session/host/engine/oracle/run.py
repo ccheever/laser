@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
-from observe import observe, track, negative
+from observe import observe, track, negative, perturb
 from basecheck import check_base
 
 here = Path.cwd()
@@ -144,7 +144,9 @@ def test():
     assert expected_probe==actual,(expected_probe,actual)
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
-    negative(calls,section,{k:controls[k] for k in order if k in controls},workspace)
+    commands={k:controls[k] for k in order if k in controls}
+    negative(calls,section,commands,workspace)
+    perturb(calls,section,commands,workspace,expected_probe)
     section=differential
     # Mutants and wasm use only package-local outputs. Release the Rust workspace.
     clean()
