@@ -22,5 +22,8 @@
   ["offer>2", "offer>3"],
   ["req==9: next=6", "req==9: next=7"],
   ["if limit>1", "if limit>2"],
-  ["if result==0: next=11", "if result<=1: next=11"]
+  ["if result==0: next=11", "if result<=1: next=11"],
+  ["counts[2]=chars", "counts[2]=0"],
+  ["counts[1]=lines", "counts[1]=0"],
+  ["counts[0]>room", "counts[0]>=room"]
 ]

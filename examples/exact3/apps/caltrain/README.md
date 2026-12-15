@@ -3,13 +3,13 @@
 | Rust surface | K counterpart and owner |
 |---|---|
 | SOURCE, compile, build | CAL_SOURCE, cal_source and cal_step select the app contract and order path compilation, snapshot enumeration and baking. The compiler and snapshot provider own plans and diagnostics. |
-| MonospacePlatform, StyledPlatform::measure | cal_measure borrows UTF-8 and the first run size, counts scalar columns and publishes three metric words. |
+| MonospacePlatform, StyledPlatform::measure | cal_measure and cal_chunk borrow UTF-8 and the first run size, count scalar columns and publish three metric words. |
 | host_inputs | cal_input supplies the viewport, font and Web column. The host owns the boxed platform. |
 | drain_calls, RefSource::query | cal_step orders take, answer, delivery and run. It counts calls, accepts cancellation and borrows the engine, capabilities and data provider for one drain. |
 | present | cal_step selects acknowledgment of the pending revision. The engine owns the queue, the caller receives the revision. |
 | boot_at, boot | cal_step selects construction, open, drain and present. The caller receives the engine only on success. |
 
-The adapter lends the single run's bytes directly and coalesces disjoint runs for the slice ABI. K validates the input, wraps at Unicode scalar boundaries and publishes three metric words. K directs the four-word operation state. Rust holds opaque resources and forwards the requested Contract, engine, carrier and scene operations. The integrated build also uses the K Caltrain data provider. The first suite compares each real measurement with Rust and the second links without the reference app. Build-time extraction serves the Rust SOURCE constant only.
+The adapter lends up to 64 KiB at a time and splits only at UTF-8 boundaries. K carries line and column counts across regions and style runs. K validates the input, wraps at Unicode scalar boundaries and publishes three metric words. K directs the four-word operation state. Rust holds opaque resources and forwards the requested Contract, engine, carrier and scene operations. The integrated build also uses the K Caltrain data provider. The first suite compares each real measurement with Rust and the second links without the reference app. Build-time extraction serves the Rust SOURCE constant only.
 
 One million generated cases cover UTF-8, malformed bytes, newlines, empty runs and IEEE inputs. NaN results compare by class. Every other result compares by bits, including both signs of zero. Replay tests include cancellation, unavailable revisions and the distinct debug and release verdict policies.
 

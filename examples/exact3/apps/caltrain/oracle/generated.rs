@@ -7,6 +7,46 @@ mod port;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 static K_CALLS: AtomicUsize = AtomicUsize::new(0);
 
+fn probe_runs() {
+    let style = ResolvedStyle::initial();
+    let large = ResolvedStyle {
+        font_size: 53.0,
+        ..style
+    };
+    let text = "a".repeat(65535) + "🌐";
+    let runs = [
+        TextRun::new("", style),
+        TextRun::new(&text, large),
+        TextRun::new("San ", style),
+        TextRun::new("José\n", large),
+    ];
+    for width in [
+        AxisOffer::Definite(39.0),
+        AxisOffer::MinContent,
+        AxisOffer::MaxContent,
+    ] {
+        let r = Measurement {
+            runs: &runs,
+            paragraph: Paragraph::initial(style),
+            width,
+            height: AxisOffer::MaxContent,
+            exclusions: &[],
+            atoms: MarkupAtoms {
+                kinds: "",
+                faces: "",
+            },
+        };
+        let expected = caltrain::MonospacePlatform.measure(&r);
+        let before = K_CALLS.load(Relaxed);
+        assert_eq!(port::MonospacePlatform.measure(&r), expected);
+        assert_eq!(
+            K_CALLS.load(Relaxed),
+            before + 5,
+            "missing K call: cal_chunk"
+        );
+    }
+}
+
 fn main() {
     let substitute = std::env::args().nth(1).as_deref() == Some("--substitute-rust");
     let mut seed = 1902u32;
@@ -37,7 +77,7 @@ fn main() {
             AxisOffer::MinContent,
             AxisOffer::MaxContent,
         ][tag as usize];
-        let has = next() % 16 != 0;
+        let has = next() % 16 != 0 || i == 0;
         if !has {
             bytes.clear()
         }
@@ -82,10 +122,39 @@ fn main() {
             }
             assert_eq!(
                 K_CALLS.load(Relaxed),
-                before + 1,
+                before + if i == 0 { 3 } else { 1 },
                 "missing K call: cal_measure input {i} offer {tag}"
             );
         }
+        let mut state = [0; 3];
+        let mut continued = [0; 3];
+        assert_eq!(
+            k::cal_chunk(
+                &bytes,
+                tag,
+                width.to_bits(),
+                size.to_bits(),
+                has,
+                &mut state,
+                &mut continued
+            )
+            .unwrap(),
+            ok,
+            "chunk input {i}: {bytes:?} offer {tag} {width:?} {size:?}"
+        );
+        if ok {
+            for (got, want) in continued.into_iter().zip(result) {
+                assert!(
+                    got == want || f32::from_bits(got).is_nan() && f32::from_bits(want).is_nan(),
+                    "chunk input {i}: {bytes:?} offer {tag} {width:?} {size:?} {got:x} != {want:x}"
+                );
+            }
+        } else {
+            assert_eq!(state, [0; 3]);
+            assert_eq!(continued, [0; 3]);
+        }
     }
+    probe_runs();
+    println!("chunk {} {}", counts[0], counts[1]);
     println!("measure {} {}", counts[0], counts[1]);
 }

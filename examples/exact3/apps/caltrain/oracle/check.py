@@ -157,7 +157,8 @@ if bench:
     print(run('./bench',quiet=True),end='')
 else:
     exec(Path('oracle/controls.py').read_text())
-    traced_rust('cal_measure','generated',root/'oracle/generated.rs',link=True)
+    controls()
+    traced_rust('cal_measure cal_chunk','generated',root/'oracle/generated.rs',link=True)
     data['generated']={}
     for line in run('./generated').splitlines():
         entry,*counts=line.split()
@@ -165,6 +166,7 @@ else:
         assert sum(data['generated'][entry])>=1_000_000
     assert data['generated']
     reject_substitution('generated','cal_measure')
+    reject('cal_chunk','generated')
     exec(Path('oracle/cases.py').read_text())
     entries=set(re.findall(r'k::((?:duo|cal|panel)_\w+)\(', ''.join(f.read_text() for f in Path('oracle/adapter').glob('*.rs'))))
     assert entries==set(data['bypass']), entries.symmetric_difference(data['bypass'])

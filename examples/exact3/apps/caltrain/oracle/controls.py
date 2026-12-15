@@ -14,7 +14,7 @@ def controls():
     control.write_text(re.sub(r'(?m)^pub fn ((?:duo|cal|panel)_\w+)\(.*\) -> Result<.*> \{',insert,original))
     env['K_ABI']=str(control)
     env.pop('SKIP_ENTRY',None)
-    data['bypass']={}
+    data.setdefault('bypass',{})
 
 def reject(entry,exe,*args,cwd=work,artifact=None,expected=None,extra=None):
     if artifact is not None and artifact.exists(): artifact.unlink()
@@ -34,13 +34,14 @@ def reject(entry,exe,*args,cwd=work,artifact=None,expected=None,extra=None):
 def traced_rust(entry, *args, **kwargs):
     original=env['K_ABI']
     source=Path(original).read_text()
-    symbol='let st = unsafe { laser_'+entry+'('
-    assert source.count(symbol)==1,entry
-    at=source.index('LaserError::from_status(st)?;',source.index(symbol))
-    at=source.index('\n',at)
+    for name in entry.split():
+        symbol='let st = unsafe { laser_'+name+'('
+        assert source.count(symbol)==1,name
+        at=source.index('LaserError::from_status(st)?;',source.index(symbol))
+        at=source.index('\n',at)
+        source=source[:at]+'\n    crate::K_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);'+source[at:]
     traced=work/'traced.rs'
-    traced.write_text(source[:at]+'''
-    crate::K_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);'''+source[at:])
+    traced.write_text(source)
     env['K_ABI']=str(traced)
     try:
         rust(*args,**kwargs)

@@ -19,29 +19,39 @@ impl StyledPlatform for MonospacePlatform {
             MinContent => (1, 0.),
             MaxContent => (2, 0.),
         };
-        let mut joined = Vec::new();
-        let bytes = match r.runs {
-            [] => &[][..],
-            [one] => one.text.as_bytes(),
-            many => {
-                joined.reserve(many.iter().map(|x| x.text.len()).sum());
-                for r in many {
-                    joined.extend_from_slice(r.text.as_bytes());
-                }
-                joined.as_slice()
-            }
-        };
+        // The wire has u32 lengths. Lend bounded UTF-8 regions even when
+        // a single run exceeds that limit. K carries columns across loans.
+        const CHUNK: usize = 65536;
         let mut m = [0; 3];
         let size = r.runs.first().map(|x| x.style.font_size.to_bits());
-        assert!(k::cal_measure(
-            bytes,
-            tag,
-            w.to_bits(),
-            size.unwrap_or_default(),
-            size.is_some(),
-            &mut m
-        )
-        .unwrap());
+        let bits = size.unwrap_or_default();
+        if r.runs.is_empty() || (r.runs.len() == 1 && r.runs[0].text.len() <= CHUNK) {
+            let bytes = r.runs.first().map_or(&[][..], |run| run.text.as_bytes());
+            assert!(k::cal_measure(bytes, tag, w.to_bits(), bits, size.is_some(), &mut m).unwrap());
+        } else {
+            let mut counts = [0u64; 3];
+            for run in r.runs {
+                let mut rest: &str = &run.text;
+                loop {
+                    let n = rest.floor_char_boundary(CHUNK);
+                    let (chunk, tail) = rest.split_at(n);
+                    assert!(k::cal_chunk(
+                        chunk.as_bytes(),
+                        tag,
+                        w.to_bits(),
+                        bits,
+                        true,
+                        &mut counts,
+                        &mut m
+                    )
+                    .unwrap());
+                    if tail.is_empty() {
+                        break;
+                    }
+                    rest = tail;
+                }
+            }
+        }
         let [x, y, z] = m.map(f32::from_bits);
         let value = Metrics::new(x, y, z);
         #[cfg(differential)]
