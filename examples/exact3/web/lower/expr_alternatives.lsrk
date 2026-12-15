@@ -108,20 +108,22 @@ pub fn web_lower_matches(nodes: Slice[u32], hits: Slice[u8], root, evidence: u32
 	if (evidence&255)>64: return (evidence&256)!=0
 	if root>=nodes.len/4 or root>=hits.len: return false
 	var stack: Arena[u32]=arena_new(0)
-	if not stack.push(root): return false
-	while stack.len>0:
-		let index=stack.at(stack.len-1)
-		stack.pop()
+	var index=root
+	while true:
 		let at=index*4
 		if nodes[at]==0:
 			if hits[index]!=0: return true
+			if stack.len==0: break
+			index=stack.at(stack.len-1)
+			stack.pop()
 		else:
 			let taken=nodes[at+1]
 			let yes=nodes[at+2]
 			let no=nodes[at+3]
 			if yes>=index or no>=index or taken>2: return false
-			if taken!=2 and not stack.push(no): return false
-			if taken!=1 and not stack.push(yes): return false
+			if taken==0 and not stack.push(no): return false
+			index=yes
+			if taken==1: index=no
 	return false
 
 @export_abi

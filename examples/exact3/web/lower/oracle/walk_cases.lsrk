@@ -29,3 +29,28 @@ pub fn test_web_lower_walk_nested() -> bool:
 		let want=b"LoadIndex lowering; LoadResource lowering; Pop lowering"
 		if mode==2 and (n!=as_i64(want.len) or not buf.as_slice().eq_at(0,want)): return false
 	return true
+
+pub fn test_web_lower_walk_modes() -> bool:
+	facets fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u64,1]=fixed_new()
+	var ranges: FixedArray[u64,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var ops: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	for i in 0..<5:
+		var mode=i
+		var capacity: u32=6
+		roots[0]=2
+		if i==2: roots[0]=0
+		if i==4:
+			capacity=5
+			mode=1
+		let n=web_lower_walk(mode:, data: b"\x01\x01", roots: roots.as_slice(), derives: roots.as_slice().take(0), rows: empty.as_slice().take(0), args: roots.as_slice().take(0), pages: roots.as_slice().take(0), slots: b"", first: b"test", edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(capacity), edit dst: buf.as_mut_slice())
+		if i==0 and n!=1: return false
+		if i==1 and n!=0: return false
+		if i==2 and (n!=4 or not buf.as_slice().eq_at(0,b"test")): return false
+		if i==3 and n!=-3: return false
+		if i==4 and n!=-1: return false
+	return true
