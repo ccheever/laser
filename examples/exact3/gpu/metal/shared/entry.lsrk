@@ -1,9 +1,11 @@
+from "gm_surface.lsrk" import gm_surface_drawable
 from "gm_layers.lsrk" import GmLayerIndex, gm_layers_edit, gm_layers_find
 from "gm_directory.lsrk" import GmDirectory, gm_directory_edit, gm_directory_find
 from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
 
 pub fn gm_shared_link() -> bool:
 	facets fuel
+	if gm_surface_drawable(source: 1,held: 2,supplied: false,free: true)!=3: return false
 	var ids: FixedArray[u32,4]=fixed_new()
 	var index=GmLayerIndex(count: 0)
 	if gm_layers_edit(edit index:,edit keys: ids.as_mut_slice(),id: 17,erase: false)!=0: return false

@@ -539,3 +539,17 @@ The sweep refused 68 of 74 seeds. Four non-progressing loops timed out in
 advance or zero shift decrement). The complete-prefix lookup added to
 test_shared_layer_limits rejected the stricter length precondition on a
 separate replay. Only the alternate search pivot is equivalent.
+
+## Mutable surface state
+
+The integrated surface path keeps a GmSurfaceState in the native retain
+shell. The executor lock protects a projection to three held states.
+The lock is released before nextDrawable. A named predicate distinguishes
+a supplied drawable from an update carrying none. K matches the stored
+source tag, chooses the fallback and updates the resize retry state.
+The host still borrows pending updates for timing and transfer. This
+publishes MetalSurface, NextDrawable and the held-slot decision without
+claiming the rest of surface.rs. The check passed 26 modules, 65 shared
+tests on each native arm and wasm32, 247 Metal and 60 painter tests,
+and rejected all 68 bypasses. Of 89 mutations, 88 failed. The one
+equivalent extends a private array by one unused word.

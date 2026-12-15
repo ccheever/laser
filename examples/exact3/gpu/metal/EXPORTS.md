@@ -59,3 +59,28 @@ words in its live prefix. A lookup borrows its result until the next edit.
 
 The memory visitor reads the live prefix in this order. There is no
 ordering dependency on the resource hash table.
+
+## Surface state and drawable ownership
+
+[gm_surface.lsrk](shared/gm_surface.lsrk) imports the existing acquire
+and visibility policies from [gm_surfaces.lsrk](surfaces/gm_surfaces.lsrk).
+GmSurfaceState holds the device surface id, width, height, shown flag,
+timeout flag and mismatch count. It owns the mutable configuration.
+The host keeps Format and retained drawable objects. It lends presence
+and identity under the executor lock and drops the lock before Metal I/O.
+
+| Operation | Contract |
+|---|---|
+| gm_surface_open | Initialize an attachment and clear the retry count. |
+| gm_surface_visible, gm_surface_show | Read effective visibility or change the host flag. |
+| gm_surface_resize | Commit a successful native resize. A changed extent clears the retry count. |
+| gm_surface_timeout | Record a completed SDK timeout enable. |
+| gm_surface_observe | Check identity and dimensions, edit the bounded retry count, return the existing acquire action. |
+| gm_surface_drawable | Project executor and source loans to an absent, acquire, supplied or held drawable request. |
+| gm_surface_missing | Determine a known miss before snapshot allocation. |
+| gm_surface_fits | Test pending or configured extent against the frame. |
+
+The source tag is 0 for the layer, 1 for an optional display drawable or
+2 for a paced update. Held state is 0 for no update, 1 for an update
+without a drawable or 2 for an update with one. A bare display miss and
+a paced update without a drawable have different fallback behavior.

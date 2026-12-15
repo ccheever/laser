@@ -68,3 +68,10 @@ if (api.laser_gm_layers_edit) {
   fails(() => api.laser_gm_layers_find(p, p + 8, 1, p + 152))
   fails(() => api.laser_gm_layers_edit(p, p + 8, 1, 0, p + 152))
 }
+if (api.laser_gm_surface_drawable) {
+  fails(() => api.laser_gm_surface_drawable(3, 0, 0, 0, p + 152))
+  fails(() => api.laser_gm_surface_drawable(0, 3, 0, 0, p + 152))
+  word(16, 256)
+  fails(() => api.laser_gm_surface_observe(p, 0, 0, 0, 0n, 0n, p + 152))
+  fails(() => api.laser_gm_surface_missing(p, 3, 0, 0, 0, 0, p + 152))
+}

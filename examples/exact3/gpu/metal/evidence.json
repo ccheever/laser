@@ -69,6 +69,7 @@
       "gm_accounting",
       "gm_directory",
       "gm_layers",
+      "gm_surface",
       "ticks",
       "duration",
       "feedback",
@@ -92,8 +93,8 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 137,
-    "approved": 358,
+    "exports": 146,
+    "approved": 370,
     "residual": 391,
     "schema": {
       "records": 50,
@@ -107,9 +108,9 @@
       ]
     },
     "wasm32": {
-      "approved": 358,
+      "approved": 370,
       "residual": 391,
-      "size": 35592,
+      "size": 36793,
       "joined": true,
       "thread_products": 17
     },
@@ -117,13 +118,13 @@
       "map_operations": 1152,
       "layer_operations": 384,
       "memory_snapshots": 40,
-      "passed": 63,
+      "passed": 65,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm32": 63
+      "wasm32": 65
     },
     "tests": 1,
     "arms": [
@@ -853,6 +854,18 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
       "exit": 101
     },
@@ -1127,6 +1140,9 @@
       "layers: layer_presents_on_the_frame_command_buffer",
       "layers: layer_presents_on_the_frame_command_buffer",
       "layers: layer_presents_on_the_frame_command_buffer",
+      "surface-state: layer_presents_on_the_frame_command_buffer",
+      "surface-state: layer_presents_on_the_frame_command_buffer",
+      "surface-state: unrelated_writes_and_known_missing_drawables_take_no_snapshot",
       "surfaces: another_host_device_is_refused_before_claiming_its_layer",
       "surfaces: a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
       "surfaces: layer_presents_on_the_frame_command_buffer",

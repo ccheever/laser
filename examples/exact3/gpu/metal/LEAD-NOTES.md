@@ -20,6 +20,9 @@ replays, the joined native and wasm32 graphs and the Apple integration.
 
 ## reports
 
+For memory.rs the snapshot token remains a raw SDK loan. Selection
+ignores visibility. A hidden surface can still own a snapshot.
+
 For src/memory.rs import gm_account_open, gm_account_reply and
 GmMemoryWalk from gm_accounting.lsrk. Pass gm_directory_next the marks
 from gm_directory.lsrk. This replaces the live object iterator and
@@ -52,6 +55,10 @@ encoder boundary. Bind-group payloads still need a separate owner.
 
 ## transfers
 
+Transfer.rs calls gm_surface_missing before snapshot allocation and
+gm_surface_drawable on acquisition. Both are in gm_surface.lsrk.
+Snapshot retain and blit effects remain.
+
 Transfer.rs uses the same directory lookup for upload and render input.
 Expose raw bucket, chunk, scratch and readback loans to gm_account_reply
 in gm_accounting.lsrk. Do not aggregate the byte counts in Rust.
@@ -59,6 +66,10 @@ Transfer.rs resolves each present target with gm_layers_find from
 gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 
 ## queue
+
+Lib.rs keeps the native retains at the slot gm_layers_find selects. Do
+not move a borrowed frame over an edit to GmSurfaceState in
+gm_surface.lsrk.
 
 Lib.rs uses gm_directory_edit and gm_directory_next from gm_directory.lsrk
 for staged publication and removal. gm_directory_clear releases the
@@ -72,6 +83,14 @@ the live prefix for device loss. The remaining retirement queue owns
 the retained layers after detach.
 
 ## surfaces
+
+In surface.rs import GmSurfaceState and the gm_surface_* operations from
+gm_surface.lsrk. Replace the private config fields with the typed state
+and a device-owned Format. Open it on attach. Call resize only after
+successful size writes. The source match, held-slot predicates, visible
+check, fits decision and retry counter are shared. Window.rs can read
+the same state. Host locks and retained objects still surround the K
+decisions.
 
 Surface.rs resolves texture keys with gm_directory_find in
 gm_directory.lsrk. Surface.rs and window.rs use gm_layers_find from
@@ -94,11 +113,19 @@ resource directory's two-word key.
 
 ## pacing
 
+For pacing.rs use gm_surface_visible and gm_surface_timeout in
+gm_surface.lsrk. The held update has priority over both the display and
+the layer.
+
 Pacing.rs now uses gm_layers_find in gm_layers.lsrk before borrowing a
 pending update slot. The mutex and delivery protocol still belong to Rust. The
 display delegate cannot retain a borrowed K slice across a callback.
 
 ## executor
+
+For frame_executor.rs project the held update under its existing mutex.
+gm_surface_fits in gm_surface.lsrk selects its measured extent or the
+stored configuration. Never retain the loan across an executor wait.
 
 Frame_executor.rs resolves the binding's slot via gm_layers_find from
 gm_layers.lsrk. The stable key survives index movement. Reborrow on edit. The
