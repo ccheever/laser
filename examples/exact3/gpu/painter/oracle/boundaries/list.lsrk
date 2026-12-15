@@ -25,3 +25,24 @@ pub fn test_gp_bad_record() -> bool:
 	list[0]=4
 	if gp_list_next(list: list.as_slice(),at: 1)!=0: return false
 	return gp_admit(tag: 2,op: 0,overlay: false,empty: false,rasterizer: false,sigma: 0x7f800000,charge: 0,edit left:)==0
+
+pub fn test_gp_admission() -> bool:
+	facets no_gc, fuel
+	var list: FixedArray[u32,4]=fixed_new()
+	var data: FixedArray[u32,2]=fixed_new()
+	var words: FixedArray[u32,3]=fixed_new()
+	if not gp_list_init(edit list: data.as_mut_slice()): return false
+	if not gp_list_init(edit list: list.as_mut_slice()): return false
+	if gp_append(edit list: list.as_mut_slice(),tag: 3,payload: data.as_slice().take(0)): return false
+	if gp_payload(tag: 9,n: 7): return false
+	if gp_visit(list: list.as_slice(),edit cursor: words.as_mut_slice())!=4294967295: return false
+	list[0]=4
+	if gp_visit(list: list.as_slice(),edit cursor: data.as_mut_slice())!=4294967295: return false
+	if gp_diminish(alpha: 255,edit dst: words.as_mut_slice()): return false
+	var left: u64=4
+	if gp_admit(tag: 4,op: 0,overlay: false,empty: false,rasterizer: false,sigma: 0,charge: 5,edit left:)!=3 or left!=4: return false
+	if gp_admit(tag: 4,op: 0,overlay: false,empty: false,rasterizer: false,sigma: 0,charge: 4,edit left:)!=0 or left!=0: return false
+	for i in 5..<8:
+		if gp_admit(tag: i,op: 0,overlay: false,empty: true,rasterizer: false,sigma: 0,charge: 0,edit left:)!=1: return false
+		if gp_admit(tag: i,op: 0,overlay: false,empty: false,rasterizer: true,sigma: 0,charge: 0,edit left:)!=0: return false
+	return true
