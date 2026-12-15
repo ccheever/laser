@@ -183,3 +183,58 @@ def cases():
     yield case(3,[0,1,2],NONE,b'x\xff')
     yield case(3,[0,1,1],NONE,b'')
     yield case(3,[0,1,0],NONE,b'x')
+    # Frame headers, each arm field, and one call row at a time.
+    header=[1,0,1,0,0,0,0,0]
+    arm=[NONE,2,0,0,0]
+    guard=[0,0,10]
+    yield case(13,[0]*7+guard)
+    yield case(13,[2]+header[1:]+arm+guard)
+    yield case(13,header+arm[:-1]+guard)
+    yield case(13,header+arm+guard,1)
+    for field,x in enumerate([1,3,1,2,2]):
+        yield case(13,header+arm[:field]+[x]+arm[field+1:]+guard)
+    yield case(13,header+[NONE,2,0,1,0]+guard,0)
+    # A cyclic malformed parent is bounded by the arm count when
+    # following parents without fills.
+    for depth,ok in [(0,1),(1,1),(2,0)]:
+        yield case(13,header+[0,2,0,0,0]+[0,depth,10],ok)
+    calls=header[:3]+[1]+header[4:]+arm
+    caller=[0,1,NONE,0]
+    yield case(13,calls+caller[:-1]+guard)
+    yield case(13,calls+caller+guard,1)
+    for field,x in enumerate([1,2,1,1]):
+        yield case(13,calls+caller[:field]+[x]+caller[field+1:]+guard)
+    diamond=[1,0,3,2,0,0,0,0]+arm*3+[1,1,0,1,1,1,0,2]+guard
+    yield case(114,diamond,NONE-1)
+    yield case(414,diamond,1,words=[2,0,1])
+    yield case(13,header+arm+[0,0,12])
+    yield case(13,header+arm+[0,0,47],1)
+    # Initializing an empty graph never installs a fill map.
+    yield case(305,[0]*8,0)
+    yield case(305,[1]+[0]*7,0)
+    yield case(305,diamond,1)
+    for opcode,arg,ok in [(9,0,0),(36,0,1),(37,0,0),(39,0,0),(40,0,1),(48,0,0),
+                          (49,0,0),(29,0,1),(29,NONE,0),(31,NONE,0),(32,NONE,1)]:
+        yield case(10,[0]*8+[0,1,opcode,arg,NONE,8,0],ok)
+    for invalid in [[0,0,0,12],[NONE,2,0,12],[NONE,0,2,12],[NONE,0,0,17]]:
+        yield case(10,[0,0,0,0,1,0,0,0]+invalid+[1,0,NONE,12,0])
+    # A dependency can follow the reader in the table. Revisit the
+    # deferred derive after resolving its source.
+    yield case(10,[1,1,1,0,2,0,0,0]+arm+[NONE,0,0,21,NONE,0,0,25]+
+               [1,1,7,1,1,0,1,1,7,0,0,27,0],1,words=[0,0])
+    # Successful prop arguments must not acquire a late flag.
+    yield case(10,[1,1,1,1,1,0,1,0]+arm+[0,1,NONE,NONE]+
+               [0,0,1,25,0,NONE,25,0,1,0,0,25,0],1,words=[0])
+    # Local capture clears late even when the global input slot was late.
+    yield case(10,[1,0,1,0,0,2,0,0]+arm+[NONE,1,0,21,0,0,0,21]+
+               [1,1,6,0,0,21,0],1,words=[0,0])
+    # A settled alias requires exactly LoadSlot, Return.
+    for body,readiness in [([6,0,40,0],1),([6,0,3,0],4),([6,0,40,0,3,0],4)]:
+        yield case(10,[0,0,0,0,1,1,0,1,NONE,0,0,17,NONE,1,0,17,0,1,len(body)//2]+
+                   body+[NONE,17,0],1,words=[readiness])
+    # Ten words fit the status and arm tables but no alternate path.
+    pending=diamond[:-3]
+    pending[5]=1
+    pending.extend([0,0,0,35,1,1,10,0,0,35,0])
+    yield case(410,pending,NONE-1,words=[12,0,0,0,2,0,0,0,0,0])
+    yield case(10,pending,1,words=[0,0,0,0,2,0,0,0,0,0,2,0,1])
