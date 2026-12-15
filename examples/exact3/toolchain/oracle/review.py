@@ -1,0 +1,116 @@
+"""Verify saved group inputs and show the outstanding integration failures."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+import tempfile
+
+from adapter.audit import CONTRACT
+from case_reports import SUITES
+from preflight import validate
+from scope import check_receipt, scope
+from source import assemble, plan
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def verify_graph(root, report, selected=None):
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        assemble(root, work, selected)
+        assert report['source_sha256'] == sha(work/'xtc.lsrk'), selected
+        for name, digest in report.get('modules', {}).items():
+            assert sha(work/name) == digest, (selected, name)
+
+
+def review(root):
+    inputs = scope(root, Path(os.environ['RUST_TREE']))
+    expected = validate(root)
+    combined = read(root/'combined.json')
+    linked = read(root/'evidence.json')
+    assert inputs == linked['inventory']
+    assert combined['joint']['evidence_sha256'] == sha(root/'evidence.json')
+    assert combined['joint']['source_sha256'] == linked['source_sha256']
+    assert combined['types_sha256'] == sha(root/'types.lsrk')
+    assert combined['compiler'] == linked['compiler'] == (os.getenv('K_PIN') or os.environ['LASER_PIN'])
+    assert combined['rust'] == linked['rust'] == os.environ['EXACT3_PIN']
+    for key in ('LASER', 'LASER_LEAN_CHECK'):
+        assert combined['tools_sha256'][key] == sha(Path(shutil.which(os.environ[key]))), key
+    assert linked['compiler_sha256'] == combined['tools_sha256']['LASER']
+    assert linked['rungs']['2']['passed']
+    verify_graph(root, linked)
+    print('Rust files', inputs['ledger_rows'], 'by rung', inputs['coverage'])
+    sources = plan(root)
+    assert sources.keys() == combined['groups'].keys()
+    owners = {}
+    for name, paths in sources.items():
+        group = root/name
+        item = combined['groups'][name]
+        assert item['landed'] and not item['exit'], name
+        assert item['sources'] == {str(p.relative_to(root)): sha(p) for p in paths}, name
+        for path in paths:
+            for symbol in re.findall(r'^pub fn (xtc_\w+)\(', path.read_text(), re.M):
+                owners[symbol] = name
+        digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name))
+        assert digest == item['evidence_sha256'] == linked[name]['sha256'], name
+        assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
+        data = read(group/'evidence.json')
+        assert linked[name]['passed'] and data['rustc'] == linked['rustc'], name
+        verify_graph(root, data, None if name == 'rotation' else {name})
+        oracle = (root if name == 'payload' else group)/'oracle'
+        two = data['rungs']['2']
+        assert two['sha256'] == sha(oracle/'vectors.jsonl'), name
+        if name == 'payload':
+            assert two['directories_sha256'] == sha(oracle/'directories.jsonl')
+            assert data['coverage_sha256'] == sha(group/'coverage.csv')
+            for field in ('unicode_debug', 'vectors', 'directories_sha256', 'sha256', 'generated', 'mutations_refused'):
+                assert two[field] == linked['rungs']['2'][field], field
+        for field, path in [('mutations_sha256', 'seeds.json'), ('seeds_sha256', 'seeds.json'),
+                            ('witnesses_sha256', 'witnesses.json')]:
+            if field in two:
+                assert two[field] == sha(oracle/path), (name, field)
+        print(name, two['three_arm'], 'three-arm comparisons,',
+              two.get('mutations_refused', two.get('refused')), 'mutations refused')
+
+    crate, dependent = linked['rungs']['3']['commands']
+    controls = crate['binding_controls']
+    assert controls['positive'] == controls['single_omissions'] == len(CONTRACT)
+    assert controls['all_skipped'] == controls['stale_artifacts'] == 1
+    assert all(n > 0 for n in crate['symbols'].values())
+    assert set(crate['unreached']) == CONTRACT - crate['symbols'].keys()
+    assert set(crate['symbols']) <= CONTRACT
+    cases = crate['archive_cases']
+    assert sum(row['passed'] for row in cases.values()) == crate['passed']
+    for suite, row in cases.items():
+        assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
+        assert not row['unreached_cases'], suite
+    for group, suites in SUITES.items():
+        observed = read(root/group/'oracle/case-replay.json')
+        for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
+            assert observed[field] == linked[field], (group, field)
+        for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):
+            assert observed[field] == crate[field], (group, field)
+        assert observed['separate_cases'] == {s: cases[s] for s in suites}, group
+    for result in (crate, dependent):
+        print(result['command'], result['passed'], 'passed,', result['failed'], 'failed,',
+              sum(result['symbols'].values()), 'completed K calls')
+        for failure in result['failures']:
+            print(failure)
+    for symbol in sorted(crate['unreached']):
+        print(owners[symbol], 'unreached', symbol)
+    print('Combined failures', combined['failures'])
+    return (combined['passed'] and not combined['failures'] and linked['passed']
+            and not crate['unreached'] and not crate['exit'] and not dependent['exit'])
+
+
+if __name__ == '__main__':
+    sys.exit(0 if review(Path(__file__).resolve().parents[1]) else 1)
