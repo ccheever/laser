@@ -79,3 +79,4 @@ The VM or platform supplies the actual completion.
 | surface_listener.lsrk | TuiSurfaceListenerRow | tui_surface_listener_create, tui_surface_listener_find, tui_surface_listener_edit, tui_surface_listener_request | Caps, Change, Present |
 | vm_raster_kernel_override.lsrk | TuiVmRasterKernelOverrideRow | tui_vm_raster_kernel_override_create, tui_vm_raster_kernel_override_find, tui_vm_raster_kernel_override_edit | generation, tripped, pending, streak, metrics, wake, sender, thread |
 | dev_supervisor_opts.lsrk | TuiDevSupervisorOptsRow | tui_dev_supervisor_opts_create, tui_dev_supervisor_opts_find, tui_dev_supervisor_opts_edit | TuiSupervisor |
+| export_names.lsrk | TuiExportNamesRow | tui_export_names_create, tui_export_names_find, tui_export_names_edit | name, origin, ordinal |

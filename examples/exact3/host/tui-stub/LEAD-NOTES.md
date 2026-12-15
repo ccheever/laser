@@ -160,6 +160,7 @@ not free the rest of a source file.
 | ReloadSocket | reload_socket.lsrk | tui_reload_socket | ipc.rs, supervisor.rs |
 | ControlMsg | control_msg.lsrk | tui_control_msg | ipc.rs, supervisor.rs |
 | DevSupervisorOpts | dev_supervisor_opts.lsrk | tui_dev_supervisor_opts | supervisor.rs, bin/exact_tui_build.rs |
+| ExportNames | export_names.lsrk | tui_export_names | supervisor.rs, bin/exact_tui_build.rs |
 
 ### worker
 

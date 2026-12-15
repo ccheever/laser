@@ -29,7 +29,7 @@ SurfaceJsContext	object	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker
 SurfaceListener	callback	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	published
 VmRasterKernelOverride	object	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs	2201	published
 DevSupervisorOpts	payload	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	published
-ExportNames	map	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	open
+ExportNames	map	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	published
 WorkerConfig	payload	host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/worker.rs	1832	open
 SourceSignature	payload	host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	1731	open
 AotBootSpec	payload	host/tui-stub/src/worker.rs	1455	open
