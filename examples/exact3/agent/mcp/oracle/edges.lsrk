@@ -140,3 +140,36 @@ pub fn test_mcp_bad_list_limit() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	let result=mcp_step(s:, st: st.as_slice(), edit dst: dst.as_mut_slice())
 	return (result>>32)==38 and dst.as_slice().eq_at(0,b"`limit` must be an integer")
+
+pub fn test_mcp_session_publication() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	var short_state: FixedArray[u64,11]=fixed_new()
+	if mcp_init(edit st: short_state.as_mut_slice(), dev: true): return false
+	if not mcp_init(edit st: st.as_mut_slice(), dev: true): return false
+	var limits: FixedArray[u64,5]=fixed_new()
+	if mcp_budget(edit st: st.as_mut_slice(), limits: limits.as_slice()): return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 3, fields: 4, entries: 1)!=1: return false
+	if st[4]!=1 or st[5]!=0 or st[6]!=0 or st[7]!=0 or st[8]!=0 or st[11]!=1: return false
+	return st[10]==1 and st[0]==1024
+
+pub fn test_mcp_frame_boundary() -> bool:
+	if mcp_frame(s: b"", stream: true)!=65537: return false
+	var frame: FixedArray[u8,65538]=fixed_new()
+	if mcp_frame(s: frame.as_slice(), stream: false)!=65539: return false
+	if mcp_frame(s: frame.as_slice(), stream: true)!=65540: return false
+	frame[65537]=10
+	if mcp_frame(s: frame.as_slice(), stream: true)!=65539: return false
+	frame[65536]=13
+	return mcp_frame(s: frame.as_slice(), stream: true)==65536
+
+pub fn test_mcp_valid_parse() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	return mcp_parse_error(s: b"{}", edit dst: dst.as_mut_slice())==0
+
+pub fn test_mcp_invalid_history() -> bool:
+	var q: FixedArray[u32,2]=fixed_new()
+	q[0]=128
+	if mcp_enqueue(edit queue: q.as_mut_slice(), commits: false, flags: 0)!=0: return false
+	q[0]=0
+	q[1]=129
+	return mcp_enqueue(edit queue: q.as_mut_slice(), commits: true, flags: 2)==0
