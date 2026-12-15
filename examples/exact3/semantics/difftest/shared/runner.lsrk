@@ -1,0 +1,22 @@
+from "shared.lsrk" import DtDriver
+
+// observe::Driver. Keep plan, optional live runner, oracle and current step together.
+pub fn dt_driver_row_find(rows: Arena[DtDriver], plan_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.plan_id==plan_id: return i
+	return 0xffffffff
+
+pub fn dt_driver_row_add(edit rows: Arena[DtDriver], value: DtDriver, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_driver_row_set(edit rows: Arena[DtDriver], id: u32, value: DtDriver) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
