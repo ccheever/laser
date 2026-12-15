@@ -1,0 +1,10 @@
+fields	AtomEvent kind:s	AtomEvent kind:n
+collision	i==0 and p[2]!=0	i==0 and p[2]==0
+geometry	Geometry x:n	Geometry x:s
+layout	if p[0]==0: return ct_ag_msg	if p[0]!=0: return ct_ag_msg
+measure	measure and p[1]==2	measure and p[1]==1
+value	j>=s.len-5	j>s.len-5
+letter	if not (x>=97 and x<=122)	if not (x>97 and x<=122)
+digit	(first or x<48	(first or x<=48
+separator	if first: return false	if not first: return false
+control	x==92 or x==10 or x==13	x==92 or x==10 or x==12

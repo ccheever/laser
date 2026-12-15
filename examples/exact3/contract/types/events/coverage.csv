@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/types/src/account.rs,87,src,untouched,0,,Rust still owns this module.
 contract/types/src/activities.rs,81,src,untouched,0,,Rust still owns this module.
-contract/types/src/decorations.rs,63,src,untouched,0,,Rust still owns this module.
+contract/types/src/decorations.rs,63,src,complete,3,events/declarations.lsrk,K publishes the four decoration records in field order including the direction alternatives.
 contract/types/src/failure.rs,100,src,untouched,0,,Rust still owns this module.
 contract/types/src/frame_commands.rs,75,src,untouched,0,,Rust still owns this module.
-contract/types/src/geometry.rs,102,src,untouched,0,,Rust still owns this module.
+contract/types/src/geometry.rs,102,src,partial,3,events/geometry.lsrk events/declarations.lsrk,Geometry and selector checks reached integration. Independent selector audit pending.
 contract/types/src/media.rs,112,src,untouched,0,,Rust still owns this module.
 contract/types/src/mutations.rs,40,src,untouched,0,,Rust still owns this module.
 contract/types/src/pages.rs,126,src,untouched,0,,Rust still owns this module.
