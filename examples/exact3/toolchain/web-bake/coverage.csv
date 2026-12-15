@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 toolchain/web-bake/src/interpreter.rs,287,src,untouched,0,,Wasm and batch
-toolchain/web-bake/src/lib.rs,56,src,untouched,0,,Limits refusals and work
+toolchain/web-bake/src/lib.rs,56,src,partial,2,lib.lsrk,Limits and counters only
 toolchain/web-bake/src/main.rs,222,src,untouched,0,,Publisher
 toolchain/web-bake/src/selection.rs,622,src,untouched,0,,Build
 toolchain/web-bake/src/wasm_abi.rs,39,src,untouched,0,,Guest

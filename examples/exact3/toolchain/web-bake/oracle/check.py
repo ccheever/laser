@@ -1,0 +1,95 @@
+import json,os,sys,re,subprocess,platform,shlex,hashlib
+from pathlib import Path
+env=os.environ
+root=Path.cwd()
+oracle=root/'oracle'
+work=Path(env['TMPDIR']).resolve()
+rust=Path(env.get('RUST_TREE','.')).resolve()
+crate=rust/'toolchain/web-bake'
+laser=env['LASER']
+mode=sys.argv[1:] or ['check']
+evidence=dict(host=platform.system()+' '+platform.machine(),compiler=env['K_PIN'],
+              rust_pin=env['EXACT3_PIN'],commands=[],lean={},tests={},mutations=[])
+os.chdir(work)
+
+def run(rung,*args,cwd=work,negative=False,extra=None,quiet=False):
+    args=list(map(str,args))
+    name=shlex.join(args)
+    for path,var in [(laser,'LASER'),(work,'WORK'),(root,'SRC'),(rust,'RUST_TREE')]:
+        name=name.replace(str(path),'$'+var)
+    print(name,flush=True)
+    p=subprocess.run(args,cwd=cwd,env={**env,**(extra or {})},stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT,text=True)
+    if (p.returncode!=0)!=negative or (negative and 'FAIL test_' not in p.stdout):
+        print(p.stdout[-4000:])
+        raise SystemExit('unexpected result '+name)
+    if not quiet: print(p.stdout[-400:])
+    evidence['commands'].append(dict(rung=rung,command=name,exit=p.returncode))
+    return p.stdout
+
+def join(files):
+    return '\n'.join((root/(f+'.lsrk')).read_text() for f in files)
+
+def build(unit,body):
+    path=unit+'.lsrk'
+    Path(path).write_text(body)
+    for target,flags in [('native',['--emit-abi','abi','--static-lib','lib'+unit+'.a']),
+                         ('wasm32',['--target=wasm32','-o',unit+'.wasm'])]:
+        log=run(1,laser,'build',path,'--lean','--release',*flags,quiet=True)
+        a,b=map(int,re.search(r'(\d+)/(\d+)',log).groups())
+        evidence['lean'][unit+'_'+target]=dict(approved=a,residual=b-a)
+
+def replay(unit,source,faults):
+    path=unit+'_test.lsrk'
+    Path(path).write_text(source)
+    data=json.loads(run(2,laser,'test',path,'--json'))
+    assert data['ok'] and data['passed'] and len(data['arms'])==3
+    evidence['tests'][unit]=data['passed']
+    for old,new in faults:
+        assert old in source,old
+        Path('mutant.lsrk').write_text(source.replace(old,new,1))
+        run(2,laser,'test','mutant.lsrk',negative=True,quiet=True)
+        evidence['mutations'].append([unit,old,new])
+
+def libraries():
+    log=run(2,'cargo','test','--offline','--locked','--no-run','--message-format=json-render-diagnostics',
+            '-p','exact-web-bake',cwd=rust,quiet=True)
+    libs={}
+    paths=set()
+    for line in log.splitlines():
+        if not line.startswith('{'): continue
+        row=json.loads(line)
+        if row.get('reason')!='compiler-artifact': continue
+        for f in row['filenames']:
+            if f.endswith(('.rlib','.so','.dylib')):
+                paths.add(str(Path(f).parent))
+                libs[row['target']['name']]=f
+    return libs,['-Ldependency='+p for p in sorted(paths)]
+
+def compile_rs(name,source,deps,flags=(),rung=2,extra=None):
+    args=['rustc','--edition=2021',source,*paths]
+    for dep in deps.split():
+        args+=['--extern',dep+'='+libs[dep]]
+    # Build directories vary across machines. Keep resolved paths out of the receipt.
+    Path('link.args').write_text('\n'.join(map(str,args[1:]))+'\n')
+    run(rung,'rustc','@link.args',*flags,'-o',name,extra=extra)
+    evidence['commands'][-1].update(source=Path(source).name,dependencies=deps)
+
+def vectors(name,*args):
+    data=run(2,'./vectors',crate/'tests/refusals.rs',*args,quiet=True)
+    path=oracle/(name+'.lsrk')
+    if mode==['harvest']: path.write_text(data)
+    assert data==path.read_text(),name
+    evidence.setdefault('vectors',{})[name]=dict(count=data.count('pub fn test_'),sha256=hashlib.sha256(data.encode()).hexdigest())
+    return data
+
+core=join(['lib'])
+build('wb',core)
+if mode==['build']: sys.exit()
+evidence['rustc']=run(2,'rustc','--version').strip()
+libs,paths=libraries()
+compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat')
+tests=core+join(['oracle/work'])+vectors('counts')
+evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"))
+replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
+(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

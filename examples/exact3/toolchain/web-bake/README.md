@@ -33,3 +33,6 @@ LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN and EXACT3_PIN in the environment.
 The named baseline for `./check.sh bench` is serialization of the same
 sourced dispatch refusal into reused output. Compare optimized paired elapsed
 times, output bytes and scratch footprint. This is a baseline only.
+
+The initial Rust vector harness is 47 lines. The oracle and adapters
+are scaffolding and receive no coverage credit.
