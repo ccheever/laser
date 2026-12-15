@@ -422,3 +422,112 @@ pub fn test_cl_term_solve_stops_on_refusal() -> bool:
   m[21]=2
   if cl_term_solve(edit m: m.as_mut_slice()): return false
   return m[q+4]!=4 and m[q+5]==0
+
+// Termination::join_shape on records: equal field counts join field by
+// field under the shared budget; other counts become Unknown. Literals
+// survive only when both sides carry the same literal.
+pub fn test_cl_term_join_records() -> bool:
+  facets fuel
+  var p: FixedArray[u32,60]=fixed_new()
+  var m: FixedArray[u64,4096]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let x1=cl_term_alloc(edit m: m.as_mut_slice(), n: 2)
+  m[x1]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -1.0))
+  m[x1+1]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -2.0))
+  let r1=cl_term_record_value(edit m: m.as_mut_slice(), fields: x1, n: 2)
+  let x2=cl_term_alloc(edit m: m.as_mut_slice(), n: 2)
+  m[x2]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -1.0))
+  m[x2+1]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -4.0))
+  let r2=cl_term_record_value(edit m: m.as_mut_slice(), fields: x2, n: 2)
+  let x3=cl_term_alloc(edit m: m.as_mut_slice(), n: 1)
+  m[x3]=m[x1]
+  let r3=cl_term_record_value(edit m: m.as_mut_slice(), fields: x3, n: 1)
+  let j=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: r1, rhs: r2)
+  if m[21]!=0 or m[j+1]!=5 or m[j+3]!=2: return false
+  let fields=as_u32(m[j+2])
+  if fields==x1 or fields==x2: return false
+  let same=as_u32(m[fields])
+  let other=as_u32(m[fields+1])
+  if same==0 or other==0 or m[same+1]!=6 or m[other+1]!=6: return false
+  if m[same+5]!=1 or m[same+6]!=f64_to_bits(-1.0): return false
+  if m[other+5]!=0 or m[other+6]!=0: return false
+  let k=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: r1, rhs: r3)
+  if m[k+1]!=10 or m[k+3]!=0: return false
+  let x4=cl_term_alloc(edit m: m.as_mut_slice(), n: 0)
+  let empty=cl_term_record_value(edit m: m.as_mut_slice(), fields: x4, n: 0)
+  let unknown=cl_term_opaque(edit m: m.as_mut_slice(), input: CL_TERM_PLAN)
+  let u=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: unknown, rhs: empty)
+  let v=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: empty, rhs: unknown)
+  return m[u+1]==10 and m[v+1]==10 and m[21]==0
+
+// Termination::kind: a typed value takes its type's kind, Number and
+// Nonnegative are numbers, Text is a string; join keeps a shared kind.
+pub fn test_cl_term_join_kinds() -> bool:
+  facets fuel
+  var p: FixedArray[u32,80]=fixed_new()
+  var m: FixedArray[u64,2048]=fixed_new()
+  p[34]=60
+  p[35]=2
+  p[60]=2
+  p[64]=0
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let one=cl_term_num(edit m: m.as_mut_slice(), n: 1)
+  let text=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 8, x: 0, input: CL_TERM_PLAN)
+  let string=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 0, x: 0, input: CL_TERM_PLAN)
+  let typed=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 0, x: 1, input: CL_TERM_PLAN)
+  let number=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 6, x: 0, input: CL_TERM_PLAN)
+  let unknown=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 10, x: 0, input: CL_TERM_PLAN)
+  if cl_term_kind(m: m.as_slice(), p: p.as_slice(), v: number)!=0: return false
+  let s1=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: text, rhs: string)
+  let s2=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: string, rhs: text)
+  let n1=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: typed, rhs: number)
+  let n2=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: number, rhs: typed)
+  let mixed=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: typed, rhs: text)
+  let none=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: unknown, rhs: text)
+  if m[s1+1]!=8 or m[s2+1]!=8 or m[n1+1]!=6 or m[n2+1]!=6: return false
+  return m[mixed+1]==10 and m[none+1]==10 and m[21]==0
+
+// Plan::list_maximum is list_maxima.get(ty): a type past the table,
+// including every type when the table is empty, has no maximum.
+pub fn test_cl_term_max_list_absent() -> bool:
+  var p: FixedArray[u32,80]=fixed_new()
+  p[50]=60
+  p[51]=0
+  p[60]=9
+  if cl_term_max_list(p: p.as_slice(), ty: 0)!=0: return false
+  p[51]=2
+  p[61]=5
+  p[62]=9
+  if cl_term_max_list(p: p.as_slice(), ty: 1)!=5: return false
+  return cl_term_max_list(p: p.as_slice(), ty: 2)==0 and cl_term_max_list(p: p.as_slice(), ty: CL_TERM_NONE)==0
+
+fn cl_term_test_label(kind: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_termination_coverage_rows(kind:, edit dst: dst.as_mut_slice())
+  if n!=want.len: return false
+  for i in 0..<n:
+    if dst[i]!=want[i]: return false
+  return true
+
+// coverage.rs body_kinds!: "name|table fields" for each kind in order,
+// nothing past the last kind or into a buffer that is too short.
+pub fn test_cl_term_coverage_labels() -> bool:
+  if not cl_term_test_label(kind: 0, want: b"actions|actions body"): return false
+  if not cl_term_test_label(kind: 1, want: b"derives|derives body"): return false
+  if not cl_term_test_label(kind: 2, want: b"render bindings|bindings expr"): return false
+  if not cl_term_test_label(kind: 3, want: b"render regions|regions subject"): return false
+  if not cl_term_test_label(kind: 4, want: b"render keys|regions key"): return false
+  if not cl_term_test_label(kind: 5, want: b"handlers|handlers"): return false
+  if not cl_term_test_label(kind: 6, want: b"arguments|args expr"): return false
+  if not cl_term_test_label(kind: 7, want: b"timer expressions|timers gate key"): return false
+  if not cl_term_test_label(kind: 8, want: b"sequence expressions|sequences gate key tracks bpm from count_in clock clock_out"): return false
+  if not cl_term_test_label(kind: 9, want: b"surface arguments|surface_args expr"): return false
+  if not cl_term_test_label(kind: 10, want: b"route guards|route_guards predicate"): return false
+  if not cl_term_test_label(kind: 11, want: b"state initializers|slots init"): return false
+  if not cl_term_test_label(kind: 12, want: b"page expressions|resource_pages query_key_expr next_expr"): return false
+  if not cl_term_test_label(kind: 13, want: b"resources|resources"): return false
+  var dst: FixedArray[u8,128]=fixed_new()
+  if cl_termination_coverage_rows(kind: 14, edit dst: dst.as_mut_slice())!=CL_TERM_NONE: return false
+  var short: FixedArray[u8,8]=fixed_new()
+  return cl_termination_coverage_rows(kind: 5, edit dst: short.as_mut_slice())==CL_TERM_NONE

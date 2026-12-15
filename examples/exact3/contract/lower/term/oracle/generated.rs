@@ -118,6 +118,31 @@ impl Random {
         a.op(op, &args);
     }
 
+    // A literal, or a typed slot when the plan declares slots.
+    fn arg(&mut self, a: &mut Asm, s: exact_plan::StrId, empty: exact_plan::StrId, slots: u32) {
+        match self.next() % 4 {
+            0 => {
+                a.number(self.number());
+            }
+            1 => {
+                a.str(if self.next() & 1 == 0 { s } else { empty });
+            }
+            2 if slots > 0 => {
+                a.load_slot(SlotsId((self.next() % slots as u64) as u32));
+            }
+            _ => {
+                a.number(self.number()).call(Stdlib::Range);
+            }
+        }
+    }
+
+    fn call(&mut self, a: &mut Asm, s: exact_plan::StrId, empty: exact_plan::StrId, slots: u32) {
+        for _ in 0..1 + self.next() % 3 {
+            self.arg(a, s, empty, slots);
+        }
+        a.call(Stdlib::ALL[(self.next() % Stdlib::ALL.len() as u64) as usize]);
+    }
+
     fn attempt(&mut self) -> Option<Plan> {
         let mut builder = PlanBuilder::new(0, 1);
         let mut a = Asm::new();
@@ -175,7 +200,7 @@ impl Random {
             Stdlib::Split,
         ];
         for _ in 0..1 + self.next() % 10 {
-            match self.next() % 40 {
+            match self.next() % 46 {
                 0..=3 => {
                     a.number(self.number());
                 }
@@ -252,7 +277,11 @@ impl Random {
                             .number(self.number())
                             .place(inner);
                     }
-                    a.number(self.number()).place(end);
+                    // An empty callback body leaves no item value.
+                    if self.next() % 4 != 0 {
+                        a.number(self.number());
+                    }
+                    a.place(end);
                 }
                 22 => {
                     let other = a.label();
@@ -317,11 +346,75 @@ impl Random {
                         .field((self.next() % 3) as u16)
                         .place(end);
                 }
+                // A library call over the result of another, so each
+                // call's result form reaches the next call's argument.
+                38..=39 => {
+                    self.call(&mut a, s, empty, slots);
+                    for _ in 0..self.next() % 2 {
+                        self.arg(&mut a, s, empty, slots);
+                    }
+                    a.call(Stdlib::ALL[(self.next() % Stdlib::ALL.len() as u64) as usize]);
+                }
+                // Two calls joined at a branch, then used by a third.
+                40..=41 => {
+                    let other = a.label();
+                    let end = a.label();
+                    a.bool(self.next() & 1 == 0).jump_if_false(other);
+                    self.call(&mut a, s, empty, slots);
+                    a.jump(end).place(other);
+                    self.call(&mut a, s, empty, slots);
+                    a.place(end);
+                    if self.next() & 1 == 0 {
+                        a.call(Stdlib::ALL[(self.next() % Stdlib::ALL.len() as u64) as usize]);
+                    }
+                }
+                // Parameters of a typed action, read in or past range,
+                // then measured, iterated, projected or stored.
+                42..=43 if typed => {
+                    a.load_param((self.next() % 4) as u16);
+                    match self.next() % 5 {
+                        0 => {
+                            a.call(Stdlib::Length).call(Stdlib::Range);
+                        }
+                        1 => {
+                            let end = a.label();
+                            a.each_item(Opcode::Map, end).load_local(0).place(end);
+                        }
+                        2 => {
+                            a.field((self.next() % 3) as u16);
+                        }
+                        3 => {
+                            a.store_slot(SlotsId((self.next() % slots as u64) as u32));
+                        }
+                        _ => {}
+                    }
+                }
                 _ => self.raw(&mut a, s),
             }
         }
         let code = builder.code(a);
-        builder.action("act", &[], &[], code);
+        // A typed action takes parameters and declares writes; a second
+        // action's parameters follow its rows in the params table.
+        let mut params: Vec<(&str, TypesId)> = Vec::new();
+        let mut writes = Vec::new();
+        if typed {
+            for name in ["p0", "p1", "p2"].iter().take((self.next() % 4) as usize) {
+                params.push((name, types[(self.next() % types.len() as u64) as usize]));
+            }
+            for slot in 0..slots {
+                if self.next() & 1 == 0 {
+                    writes.push(SlotsId(slot));
+                }
+            }
+        }
+        builder.action("act", &params, &writes, code);
+        if typed && self.next() & 1 == 0 {
+            let mut body = Asm::new();
+            body.number(1.);
+            let other = builder.code(body);
+            let ty = types[(self.next() % types.len() as u64) as usize];
+            builder.action("other", &[("q", ty), ("r", types[4])], &[], other);
+        }
         builder.finish().ok()
     }
 }
