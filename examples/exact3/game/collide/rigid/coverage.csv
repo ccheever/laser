@@ -4,10 +4,10 @@ game/collide/rigid/examples/source_digest_wasm.rs,10,example,complete,3,digest.l
 game/collide/rigid/src/cells.rs,206,src,complete,3,cells.lsrk,inclusive count and split - X sweep and sorted active Y spans with resumable output - caller allocates buffers
 game/collide/rigid/src/exact.rs,167,src,complete,3,exact.lsrk types.lsrk,checked two-limb arithmetic with widened exponent ordering
 game/collide/rigid/src/heights.rs,656,src,complete,3,heights.lsrk journal.lsrk revision.lsrk window.lsrk limits.lsrk,sample requests and edits - NaN-aware span and facet geometry - game owns PagedMap slots and Data codec
-game/collide/rigid/src/lib.rs,416,src,complete,3,lib.lsrk errors.lsrk revision.lsrk limits.lsrk,charges and fault masks - errors and publication protocol - game provides Data codec
+game/collide/rigid/src/lib.rs,416,src,complete,3,lib.lsrk errors.lsrk revision.lsrk limits.lsrk,charges and fault masks - errors and publication protocol
 game/collide/rigid/src/motion.rs,295,src,complete,3,motion.lsrk types.lsrk,binding and frame validation - placement and conservative reach - game provides Data codec
 game/collide/rigid/src/part.rs,517,src,complete,3,part.lsrk tiles.lsrk heights.lsrk,features and adjacency - bounds over nonfinite vertices - outlines and contacts - moved classification
-game/collide/rigid/src/patch.rs,122,src,complete,3,patch.lsrk types.lsrk,plane and fallback keys
+game/collide/rigid/src/patch.rs,122,src,complete,3,patch.lsrk types.lsrk,plane and fallback keys - game provides Data codec
 game/collide/rigid/src/round.rs,51,src,complete,3,round.lsrk,canonical rounding and conservative bounds
 game/collide/rigid/src/tally.rs,40,src,complete,3,tally.lsrk,wrapping location and value mix
 game/collide/rigid/src/tiles.rs,661,src,complete,3,tiles.lsrk journal.lsrk revision.lsrk window.lsrk limits.lsrk,observation and proof - tile geometry and revision - game owns Layer chunks and Data codec

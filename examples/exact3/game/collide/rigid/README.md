@@ -2,8 +2,8 @@
 
 K computes terrain and tile geometry, contact features, rigid motion,
 range traversal, edit journals, budget admission, receipt transitions
-and the example digest. See [coverage](coverage.csv), [evidence](evidence.json)
-and [the study notes](research.md).
+and the example digest. See [coverage](coverage.csv), [evidence](evidence.json),
+[the study notes](research.md) and the [audit response](AUDIT-RESPONSE.md).
 
 ## Reproduce
 
@@ -31,7 +31,7 @@ the instrumented drivers, tests K on three arms, runs the wasm module
 in Node, seeds faults, and runs both profiles of the original tests in
 a scratch overlay. The second command writes paired count timings and
 combined process memory to `bench.txt` in that scratch directory.
-[The committed baseline](oracle/bench.txt) records a previous run.
+[The committed baseline](oracle/bench.txt) records the paired samples for the current implementation.
 The benchmark reads the child's peak RSS with wait4 and converts
 Linux KiB or macOS bytes to bytes. The two commands share a scratch tree,
 so run them in sequence.
