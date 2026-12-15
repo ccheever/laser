@@ -88,3 +88,33 @@ kmutate pass started with the 14-test replay, before the semantic case.
 It exposed gaps in editable state, input pairs, widget placement, URL
 printer selection and the loading constant. Keep the initial results
 and add tests before repeating these faults.
+
+## Site values, maps and wire scalars
+
+The typed scalar writer takes the original integer or binary64 bits.
+Base snapshot 006 supplies spelling and range parsing. Images supplies
+published URL rewriting. The site writer owns loading, decoding, symbol
+attributes, alt text, repeated names and alert references. The consumer
+still supplies paint decisions, dimension and marker bytes, grouped
+values and resolved target names. The ID reader normalizes JSON maps
+through base_json and base_pull, interns component and chain pairs in a
+private arena, and returns equivalence classes for immutable reuse.
+Duplicate struct fields on malformed maps are not independently checked
+after canonicalization. There is no integrated K source-map producer
+in this group. Unusual nonprinting Unicode in a denied URL can differ
+from Rust Debug. The vector checks now compare all refusal bytes.
+
+The schema symbol reader is private to kernel/schema. Use an unchanged
+copy of its dependency files and the original sc_suffix function from
+numbers.lsrk. The other functions in numbers need base_read_decimal,
+which is private and not used here. No port build reads the Rust
+schema. The projection owner supplies a plan icon override when needed.
+
+The first per-file mutation run sampled ten faults. Five were refused.
+The five below survived. Each now has a targeted test and is in the
+directed replay list. No equivalent-mutant exemption is claimed.
+    controls.lsrk	58	1	==	!=	SURVIVED	117	if (id==WEB_NODES_P_EDITABLE or id==WEB_NODES_P_RETAINFOCUS) and (reads&1)!=0: flags=flags|2
+    elements.lsrk	147	1	==	!=	SURVIVED	114	if key and first==i: return -3
+    metadata.lsrk	50	1	field==1 and (fragment or root!=site)	false	SURVIVED	105	if field==1 and (fragment or root!=site):
+    props.lsrk	107	1	printer>=8	true	SURVIVED	91	if printer>=8:
+    registry.lsrk	8	3	310	311	SURVIVED	89	const WEB_NODES_P_LOADING: u32=310

@@ -31,16 +31,22 @@ def setup():
     lib.write_text(lib.read_text()+'\n'+read('host'))
     nodes=src/'nodes.rs'
     text=nodes.read_text()
-    nodes.write_text(text[:text.index('pub(crate) const fn disposition')]+read('nodes')+text[text.index("pub(crate) fn element"):])
+    nodes.write_text(text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index("pub(crate) fn element"):])
     props=src/'props.rs'
     text=props.read_text()
     for start,end in [('#[rustfmt::skip]','pub(crate) fn editor_scope'),
                       ('pub(crate) fn omitted','// Compare with the last request'),
+                      ('pub(crate) fn editor_scope','pub(crate) fn hatch_word'),
+                      ('pub(crate) fn dataset','pub(crate) const ACTIVE_SITE_WORD'),
+                      ('/// Sources from app data','pub(crate) fn binding('),
+                      ('/// Shared default','/// Record up to 2'),
                       ('/// Maps internal','pub(crate) fn has_prop')]:
         text=text[:text.index(start)]+text[text.index(end):]
     props.write_text(text+'\n'+read('props'))
     ids=src/'idref.rs'
     text=ids.read_text()
+    text=text[:text.index('pub(crate) fn instance_id')]+read('idref')+text[text.index('fn route_owner'):]
+    text=text[:text.index('    pub(crate) fn concat(left: Option')]+text[text.index('    fn could_be'):]
     start=text.index('name.starts_with(prefix) && name.ends_with(suffix)')
     ids.write_text(text[:start]+'''crate::webnodes_k::ffi::web_nodes_edges(
         name.as_bytes(),prefix.as_bytes(),suffix.as_bytes(),false).unwrap()'''+text[text.index(',',start):])
@@ -49,8 +55,8 @@ def setup():
 
 def suites():
     result={}
-    cases=[('group',['exact-static-web','--lib','--','--include-ignored','nodes_tests::','regressions_tests::']),
-           ('nodes',['exact-static-web','--test','nodes','--test','wprops']),
+    cases=[('group',['exact-static-web','--lib','--','--include-ignored','nodes_tests::','regressions_tests::','projection::props::publisher_data_names_are_reserved']),
+           ('nodes',['exact-static-web','--test','nodes','--test','wprops','--','--include-ignored']),
            ('dependent',['exact-session-web'])]
     if 'full' in sys.argv: cases.append(('web',['exact-static-web']))
     for name,args in cases:

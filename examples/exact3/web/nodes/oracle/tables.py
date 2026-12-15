@@ -68,7 +68,8 @@ def pack(data,literal,stage):
         kind,*args=line.split('\t')
         if kind=='url':
             raw=bytes.fromhex(args[1])
-            urls.extend(bytes([int(args[0]),len(raw),int(args[2])])+raw)
+            why=bytes.fromhex(args[3])
+            urls.extend(bytes([int(args[0]),len(raw),int(args[2]),len(why)])+raw+why)
             counts['urls']+=1
         elif kind=='edges':
             a,b,c=[s.encode() for s in args[:3]]

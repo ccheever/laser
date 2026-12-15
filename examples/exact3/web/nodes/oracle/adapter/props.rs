@@ -35,3 +35,32 @@ pub(crate) fn merge_noopener(rel: Option<&str>) -> String {
     crate::nodes_adapter::bytes(s.len()+9, |dst|
         crate::webnodes_k::ffi::web_nodes_noopener(s.as_bytes(),dst))
 }
+
+pub(crate) fn default_loading(plan:&Plan,site:usize)->Option<&'static str>{
+    let priority=literal(plan,site,PropId::Fetchpriority);
+    let s=crate::nodes_adapter::bytes(5,|b|crate::webnodes_k::ffi::web_nodes_loading(
+        has_prop(plan,site,PropId::Loading),priority.as_deref().unwrap_or("").as_bytes(),b));
+    match s.as_str(){""=>None,"eager"=>Some("eager"),"lazy"=>Some("lazy"),_=>unreachable!()}
+}
+pub(crate) fn editor_scope(control:bool,editable:bool)->Result<(),String>{
+    let why=crate::nodes_adapter::bytes(100,|b|
+        crate::webnodes_k::ffi::web_nodes_editor(control,editable,b));
+    if why.is_empty(){Ok(())}else{Err(why)}
+}
+fn k_binding(binding:&exact_plan::BindingsRow)->u32 {
+    crate::webnodes_k::ffi::web_nodes_binding_kind(binding.id.into(),
+        binding.kind==exact_plan::BindingKind::Prop).unwrap()
+}
+pub(crate) fn inert_binding(binding:&exact_plan::BindingsRow)->bool{k_binding(binding)&1!=0}
+pub(crate) fn hatch(binding:&exact_plan::BindingsRow)->bool{k_binding(binding)&2!=0}
+pub(crate) fn dataset(binding:&exact_plan::BindingsRow)->bool{k_binding(binding)&4!=0}
+
+fn k_url(source:&str,sink:crate::sanitize::UrlSink)->Result<(),String>{
+    let why=crate::nodes_adapter::bytes(200+2*source.len(),|b|
+        crate::webnodes_k::ffi::web_nodes_url_error(source.as_bytes(),sink as u32,b));
+    if why.is_empty(){Ok(())}else{Err(why)}
+}
+pub(crate) fn image_url(source:&str)->Result<(),String>{k_url(source,crate::sanitize::UrlSink::ImageSrc)}
+pub(crate) fn media_url(source:&str)->Result<(),String>{k_url(source,crate::sanitize::UrlSink::MediaSrc)}
+pub(crate) fn href_url(source:&str)->Result<(),String>{k_url(source,crate::sanitize::UrlSink::Href)}
+pub(crate) fn href_url_for(source:&str,sink:crate::sanitize::UrlSink)->Result<(),String>{k_url(source,sink)}

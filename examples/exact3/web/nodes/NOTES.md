@@ -11,3 +11,11 @@ mounted name store with exclusive ends. It returns a complete attribute.
 web_idref_read expects site and declaration columns as documented in
 idref.lsrk. It returns the decision and site, without committing census.
 The projection owner must still supply scope, lowering and mounted facts.
+
+The group now uses order. The private kernel/schema symbol reader needs
+the unchanged types, common, ROM, row and symbols declarations in the
+same unit. The ROM remains immutable. The sc_suffix function in
+metadata.lsrk is the unchanged leaf from numbers.lsrk, whose other
+functions require a private decimal reader. Images contributes
+web_assets_url_for. Sanitize contributes web_escape_inline_script.
+The lead join assembled sanitize, images, styles, hooks and nodes together.

@@ -28,9 +28,9 @@ def literal(data):
 
 def prepare():
     src = work/'webnodes.lsrk'
-    from stage import stage_modules
+    from stage import stage_modules, sources
     stage_modules(work)
-    src.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
+    src.write_text(sources())
     report['source_sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
     for target, flags in [('native',['--emit-abi',work,'--static-lib',work/'libnodes.a']),
                           ('wasm32',['--target=wasm32','-o',work/'nodes.wasm'])]:
@@ -91,7 +91,7 @@ def replay(src, cases):
     path.write_text(src+'\n'+cases)
     cmd=[laser,'test',path,'--pilot-fuel','50000000','--json']
     result=json.loads(run(*cmd))
-    assert result['ok'] and result['passed']==cases.count('pub fn test_')>0
+    assert result['ok'] and result['passed']==cases.count('pub fn test_')+src.count('fn test_sc_')>0
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage['replay']=result
     print(result,flush=True)
@@ -115,7 +115,15 @@ def replay(src, cases):
                      ('metadata','root!=site','root==site'),
                      ('dataset','order==0','order==1'),
                      ('live','data: b"$image("','data: b"$imAge("'),
-                     ('escape','b"&amp;"','b"&AMP;"')]:
+                     ('escape','b"&amp;"','b"&AMP;"'),
+                     ('editable','id==WEB_NODES_P_EDITABLE or id','id!=WEB_NODES_P_EDITABLE or id'),
+                     ('drag','if key and first==i','if key and first!=i'),
+                     ('placement','if field==1 and (fragment or root!=site)','if false'),
+                     ('printer','if printer>=8:', 'if true:'),
+                     ('loading','WEB_NODES_P_LOADING: u32=310','WEB_NODES_P_LOADING: u32=311'),
+                     ('copies','if prior.length!=candidate.length','if prior.length==candidate.length'),
+                     ('keyed','if p==as_i64(value.len):','if p!=as_i64(value.len):'),
+                     ('finite','if ((bits>>52)&2047)==2047: return -3','if ((bits>>52)&2047)!=2047: return -3')]:
         
         assert src.count(a)==1,(name,a,src.count(a))
         refused=audit(src.replace(a,b),cases,work)
