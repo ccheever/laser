@@ -1,0 +1,17 @@
+
+@export_abi
+pub fn test_jp_languages() -> bool:
+	facets no_gc, fuel
+	if jp_language(b"en-US")!=true: return false
+	if jp_language(b"abc")!=true: return false
+	if jp_language(b"en")!=true: return false
+	if jp_language(b"zh-Hant")!=true: return false
+	if jp_language(b"en_US")!=false: return false
+	if jp_language(b"und")!=true: return false
+	if jp_language(b"")!=false: return false
+	if jp_language(b"x")!=false: return false
+	if jp_language(b"a23")!=false: return false
+	if jp_language(b"123")!=false: return false
+	if jp_language(b"abcd")!=false: return false
+	if jp_language(b"not a locale!!!")!=false: return false
+	return true

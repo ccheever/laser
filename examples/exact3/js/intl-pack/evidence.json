@@ -1,0 +1,45 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "setup": [
+    "clang -dumpversion"
+  ],
+  "source_sha256": "6ecf12bf7a1a44b659bdeb6ba3c902774c07fd423245c8edc6b676034ba8fe72",
+  "rung1": [
+    "$LASER verify $WORK/jp.lsrk --lean --target=native64 --json",
+    "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a"
+  ],
+  "native64": {
+    "approved": 2,
+    "residual": 1
+  },
+  "rung2": [
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
+    "$LASER test $WORK/jp_tests.lsrk --json",
+    "$LASER verify $WORK/jp.lsrk --lean --target=wasm32 --json",
+    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 -o $WORK/jp.wasm",
+    "node /home/ccheever/k-port/lanes/js-intl-pack-and2/laser/examples/exact3/js/intl-pack/../api/oracle/wasm.js $WORK/jp.wasm",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json"
+  ],
+  "tests": 1,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "vectors_sha256": "e9c0aa0a9c6fac75eaa9ff93d46a0216a8751089998bf35f6587e9634f122dcb",
+  "assertions": 12,
+  "rejected": [
+    "n>=2\tn>2",
+    "i>=3\ti>3"
+  ],
+  "wasm32": {
+    "approved": 2,
+    "residual": 1,
+    "passed": 1
+  }
+}

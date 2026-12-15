@@ -1,0 +1,14 @@
+fn jp_alpha(x: u32) -> bool:
+	let c=x|32
+	return c>=97 and c<=122
+
+@export_abi
+pub fn jp_language(tag: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<tag.len:
+		let ch=as_u32(tag[i])
+		if ch==45: break
+		if not jp_alpha(ch) or i>=3: return false
+		n+=1
+	return n>=2
