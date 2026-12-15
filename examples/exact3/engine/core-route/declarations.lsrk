@@ -73,10 +73,10 @@ fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
     a[row+1]=p[r+1]
     a[row+2]=defs
     a[row+10]=parts
-    if p[r+2]!=CR_NONE:
+    if p[r+2]!=CR_NONE or (p[r+3]&2)!=0:
       let parent=loc_decimal(edit a:, n: as_u64(p[r+2]), signed: false)
       a[row+7]=parent
-    if p[r+3]!=0:
+    if (p[r+3]&1)!=0:
       let tab=loc_lit(edit a:, b: b"T")
       a[row+11]=tab
     if p[r+4]!=0:

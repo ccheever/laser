@@ -235,6 +235,7 @@ fn tables(pairs: &mut Pairs) {
                     Some(RoutesId(1)),
                     Some(RoutesId(2)),
                     Some(RoutesId(9)),
+                    Some(RoutesId(u32::MAX)),
                 ]),
                 g.pick(5) == 0,
                 g.pick(3) == 0,

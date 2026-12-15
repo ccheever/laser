@@ -5,6 +5,11 @@ pub const LIMIT: &str = "route data exceeds the K word limit";
 pub fn width(n: usize) -> Result<u32, &'static str> {
     u32::try_from(n).map_err(|_| LIMIT)
 }
+// Preserve the distinction between None and Some(u32::MAX) in bit 1
+// of the tab word. Bit 0 always carries the tab flag.
+fn route_flags(tab: bool, parent: Option<u32>) -> u32 {
+    u32::from(tab) | (u32::from(parent == Some(u32::MAX)) << 1)
+}
 impl Wire {
     fn push(&mut self, words: &[u32]) -> Result<u32, &'static str> {
         let id = width(self.0.len())?;
@@ -49,14 +54,12 @@ impl Wire {
             } else {
                 0
             };
+            let parent = r.parent.map(width).transpose()?;
             let row = [
                 a.text(&r.name)?,
                 a.text(&r.pattern)?,
-                r.parent
-                    .map(|p| width(p).and_then(|v| if v == u32::MAX { Err(LIMIT) } else { Ok(v) }))
-                    .transpose()?
-                    .unwrap_or(u32::MAX),
-                r.tab as u32,
+                parent.unwrap_or(u32::MAX),
+                route_flags(r.tab, parent),
                 r.notfound as u32,
                 pages,
             ];
@@ -120,7 +123,7 @@ impl Wire {
                 text(&mut a, r.name)?,
                 text(&mut a, r.pattern)?,
                 r.parent.map_or(u32::MAX, |v| v.0),
-                r.tab as u32,
+                route_flags(r.tab, r.parent.map(|v| v.0)),
                 r.notfound as u32,
                 pages,
                 text(&mut a, r.pages)?,

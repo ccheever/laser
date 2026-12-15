@@ -158,3 +158,14 @@ pub fn test_cr_declared_limits() -> bool:
 
 pub fn test_cr_space_probe() -> bool:
   return cr_space(b: b"\xe3\x80\x80") and not cr_space(b: b"x")
+
+pub fn test_cr_early_errors() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var a: FixedArray[u32,4096]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  let utf=cr_canonical(plan: p.as_slice(), raw: b"\xff", mode: 0, origin: b"", edit a: a.as_mut_slice())
+  if utf!=0 or a[2]!=4 or not loc_is(a: a.as_slice(), s: a[3], b: b"input"): return false
+  let web=cr_canonical(plan: p.as_slice(), raw: b"/?category=%ff", mode: 1, origin: b"", edit a: a.as_mut_slice())
+  if web!=0 or a[2]==0 or a[11]!=0 or a[14]!=0: return false
+  // An early refusal consumes no arena words after its fix string.
+  return a[0]==a[4]+1+a[a[4]]

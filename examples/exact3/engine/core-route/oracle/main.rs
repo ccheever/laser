@@ -194,6 +194,8 @@ fn audit_redirects() {
             (7, "/item/%37"),
             (7, "/products?cat=%61"),
             (7, "/legacy/42"),
+            (7, "/legacy/%ff"),
+            (7, "/original"),
             (0, "/legacy/42"),
             (5, "/item/42"),
         ] {
