@@ -61,6 +61,16 @@ pub fn inactive_of<'a>(
     walk(1, &[id], node, parent, block).2 != 0
 }
 
+#[doc(hidden)]
+pub fn covered<'a>(
+    id: ViewId,
+    node: impl Fn(ViewId) -> Option<HeadNode<'a>>,
+    parent: impl Fn(ViewId) -> Option<ViewId>,
+    block: impl Fn(ViewId) -> Option<bool>,
+) -> bool {
+    walk(3, &[id], node, parent, block).2 != 0
+}
+
 impl Head {
     pub fn fields(&self) -> [(&'static str, Option<&str>); 5] {
         static NAMES: std::sync::OnceLock<[String; 5]> = std::sync::OnceLock::new();

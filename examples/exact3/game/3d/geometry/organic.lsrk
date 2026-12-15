@@ -1,0 +1,166 @@
+from "types.lsrk" import G3Shape, G3Progress
+
+fn g3_org_size(x: u32) -> bool:
+	return g3_shape_positive(x) and x<=f32_to_bits(10000.0)
+
+@export_abi
+pub fn g3_shape_organic_plan(kind,radius,height,n: u32) -> G3Progress:
+	if kind==0:
+		if n<2 or n>32: return g3_shape_fail(1)
+		if not g3_shape_positive(radius) or not g3_shape_positive(height): return g3_shape_fail(2)
+		return g3_shape_space(vertices: 10*n, indices: 18*n)
+	if kind==1:
+		if not g3_org_size(radius): return g3_shape_fail(3)
+		if n<1 or n>3: return g3_shape_fail(4)
+		let power=as_u32(1)<<(2*n)
+		return g3_shape_space(vertices: 10*power+2, indices: 60*power)
+	if kind==2:
+		if not g3_org_size(radius) or not g3_org_size(height): return g3_shape_fail(5)
+		if n<3 or n>8: return g3_shape_fail(6)
+		return g3_shape_space(vertices: 42*n, indices: 240*n)
+	return g3_shape_fail(7)
+
+fn g3_org_blade(base,at: u32, root,mid,tip,side,dir: GMV3, width: f32, flip: bool, edit v: Slice[u32], edit ix: Slice[u32]) -> u32:
+	var face=dir
+	if flip: face=gm_v3_neg(dir)
+	let n=gm_v3_unit(gm_v3_add(a: gm_v3_scale(a: face, k: 0.42), b: gm_v3_scale(a: g3_shape_axis(1), k: 0.90)))
+	let w=gm_v3_scale(a: side, k: width)
+	let t=gm_v3_scale(a: side, k: width*0.55)
+	let a=g3_shape_push(index: base, p: gm_v3_sub(a: root, b: w), n:, colour: 0xff6e8276, edit v:)
+	let b=g3_shape_push(index: a, p: gm_v3_add(a: root, b: w), n:, colour: 0xff6e8276, edit v:)
+	let c=g3_shape_push(index: b, p: gm_v3_sub(a: mid, b: t), n:, colour: 0xffbcd0c4, edit v:)
+	let d=g3_shape_push(index: c, p: gm_v3_add(a: mid, b: t), n:, colour: 0xffbcd0c4, edit v:)
+	let end=g3_shape_push(index: d, p: tip, n:, colour: 0xffffffff, edit v:)
+	if flip:
+		let j=g3_shape_tri(at:, a: base, b: c, c: a, edit ix:)
+		let k=g3_shape_tri(at: j, a: base, b:, c:, edit ix:)
+		return g3_shape_tri(at: k, a: b, b: d, c:, edit ix:)
+	let j=g3_shape_tri(at:, a: base, b: a, c:, edit ix:)
+	let k=g3_shape_tri(at: j, a: base, b: c, c: b, edit ix:)
+	return g3_shape_tri(at: k, a: b, b: c, c: d, edit ix:)
+
+@export_abi
+pub fn g3_shape_grass_tuft(blades,radius,height: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let plan=g3_shape_organic_plan(kind: 0, radius:, height:, n: blades)
+	if not g3_shape_fits(size: plan, v: v.len, ix: ix.len): return g3_shape_empty()
+	let r=f32_from_bits(radius)
+	let width=gm_max(a: r*0.24, b: 0.03)
+	let lean=r*0.42
+	for i in 0..<blades:
+		let t=gm_sin_cos(g3_shape_float(i)*2.3999631)
+		let dir=GMV3(x: t.cosine, y: 0.0, z: t.sine)
+		let side=GMV3(x: -t.sine, y: 0.0, z: t.cosine)
+		let frac=(g3_shape_float(i)+0.5)/g3_shape_float(blades)
+		let h=f32_from_bits(height)*(0.72+0.36*(g3_shape_float((i*7)%blades)/g3_shape_float(blades)))
+		let root=gm_v3_scale(a: dir, k: r*(0.20+0.55*frac))
+		let mid=gm_v3_add(a: gm_v3_add(a: root, b: gm_v3_scale(a: dir, k: lean*0.45)), b: gm_v3_scale(a: g3_shape_axis(1), k: h*0.54))
+		let tip=gm_v3_add(a: gm_v3_add(a: root, b: gm_v3_scale(a: dir, k: lean)), b: gm_v3_scale(a: g3_shape_axis(1), k: h))
+		let j=g3_org_blade(base: i*10, at: i*18, root:, mid:, tip:, side:, dir:, width:, flip: false, edit v:, edit ix:)
+		let k=g3_org_blade(base: i*10+5, at: j, root:, mid:, tip:, side:, dir:, width:, flip: true, edit v:, edit ix:)
+	return g3_shape_done(vertices: blades*10, indices: blades*18)
+
+fn g3_org_accum(i: u32, face: GMV3, edit v: Slice[u32]) -> u32:
+	let n=g3_shape_load(src: v, i: i+3)
+	return g3_org_store(i: i+3, p: gm_v3_add(a: n, b: face), edit dst: v)
+
+// Each vertex temporarily stores the unnormalized area sum in its normal
+// words. The immutable unit direction supplies the degenerate fallback.
+fn g3_org_smooth_mesh(base,faces: u32, ix: Slice[u32], edit v: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<faces:
+		let a=7*(base+ix[3*i])
+		let b=7*(base+ix[3*i+1])
+		let c=7*(base+ix[3*i+2])
+		let p=g3_shape_load(src: v, i: a)
+		let q=g3_shape_load(src: v, i: b)
+		let r=g3_shape_load(src: v, i: c)
+		let face=gm_cross(a: gm_v3_sub(a: q, b: p), b: gm_v3_sub(a: r, b: p))
+		let j=g3_org_accum(i: a, face:, edit v:)
+		let k=g3_org_accum(i: b, face:, edit v:)
+		let l=g3_org_accum(i: c, face:, edit v:)
+	return faces
+
+fn g3_org_normal(at: u32, fallback: GMV3, v: Slice[u32]) -> GMV3:
+	let n=g3_shape_load(src: v, i: at+3)
+	if gm_v3_dot(a: n, b: n)>0.000000000001: return gm_v3_unit(n)
+	return fallback
+
+@export_abi
+pub fn g3_shape_boulder(radius,detail,seed: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let plan=g3_shape_organic_plan(kind: 1, radius:, height: 0, n: detail)
+	if not g3_shape_fits(size: plan, v: v.len, ix: ix.len): return g3_shape_empty()
+	var dirs: FixedArray[u32, 1926]=fixed_new()
+	let count=g3_org_icosphere(detail:, edit dirs: dirs.as_mut_slice(), edit ix:)
+	if count!=as_u32(plan.completed): return g3_shape_empty()
+	let offset=GMV3(x: 3.1, y: 7.3, z: 5.7)
+	for i in 0..<count:
+		let dir=g3_org_dir(i:, dirs: dirs.as_slice())
+		let n1=g3_org_noise(p: gm_v3_scale(a: dir, k: 1.85), seed:)
+		let n2=g3_org_noise(p: gm_v3_add(a: gm_v3_scale(a: dir, k: 3.7), b: offset), seed: seed+%0x517cc1b7)
+		let factor=g3_org_clamp(x: 1.0+0.28*(0.72*n1+0.28*n2), lo: 0.72, hi: 1.28)
+		let p=gm_v3_scale(a: dir, k: f32_from_bits(radius)*factor)
+		let next=g3_shape_push(index: i, p:, n: GMV3(x: 0.0, y: 0.0, z: 0.0), colour: 0xffffffff, edit v:)
+	let faces=g3_org_smooth_mesh(base: 0, faces: as_u32(plan.remaining)/3, ix:, edit v:)
+	for i in 0..<count:
+		let normal=g3_org_normal(at: 7*i, fallback: g3_org_dir(i:, dirs: dirs.as_slice()), v:)
+		let k=g3_org_store(i: 7*i+3, p: normal, edit dst: v)
+	return g3_shape_done(vertices: count, indices: faces*3)
+
+fn g3_org_unit(x: f32) -> f32:
+	return g3_org_clamp(x:, lo: 0.0, hi: 1.0)
+
+fn g3_org_random(k,tag,seed: u32) -> f32:
+	return 0.5+0.5*g3_org_hash(x: k, y: tag, z: 0, seed:)
+
+fn g3_org_crown(p: GMV3, r,h: f32) -> u32:
+	let rel=gm_v3_sub(a: p, b: GMV3(x: 0.0, y: h*0.45, z: 0.0))
+	let frac=g3_org_unit(gm_sqrt(rel.x*rel.x+rel.z*rel.z)/r)
+	let dy=g3_org_unit((p.y-h*0.30)/(h*0.65))
+	let ao=g3_org_unit(gm_max(a: dy, b: frac*0.65)*0.85+frac*0.15+dy*dy*0.20)
+	return gm_exact_colour(a: 0xff76867a, b: 0xffffffff, t: ao)
+
+fn g3_org_lobe(k,lobes,seed: u32, r,h: f32, dirs,tri: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> u32:
+	facets fuel
+	var center=GMV3(x: 0.0, y: h*0.64, z: 0.0)
+	var sx=r*0.66
+	var sy=h*0.36
+	if k!=0:
+		let angle=g3_shape_float(k-1)*(2.0*f32_from_bits(0x40490fdb)/g3_shape_float(lobes-1))
+		let jitter=g3_org_hash(x: k, y: 1, z: 0, seed:)*0.32
+		let turn=gm_sin_cos(angle+jitter)
+		let ring=r*(0.36+0.14*g3_org_random(k:, tag: 2, seed:))
+		let cy=h*(0.42+0.14*g3_org_random(k:, tag: 3, seed:))
+		center=GMV3(x: turn.cosine*ring, y: cy, z: turn.sine*ring)
+		sx=r*(0.44+0.10*g3_org_random(k:, tag: 4, seed:))
+		sy=h*(0.28+0.08*g3_org_random(k:, tag: 5, seed:))
+	let lobe_seed=seed+%(k*%0x9e3779b9)
+	let base=42*k
+	for i in 0..<42:
+		let d=g3_org_dir(i:, dirs:)
+		let bump=g3_org_clamp(x: 1.0+0.12*g3_org_noise(p: gm_v3_scale(a: d, k: 2.1), seed: lobe_seed), lo: 0.88, hi: 1.12)
+		let p=gm_v3_add(a: center, b: GMV3(x: d.x*sx*bump, y: d.y*sy*bump, z: d.z*sx*bump))
+		let next=g3_shape_push(index: base+i, p:, n: GMV3(x: 0.0, y: 0.0, z: 0.0), colour: g3_org_crown(p:, r:, h:), edit v:)
+	let faces=g3_org_smooth_mesh(base:, faces: 80, ix: tri, edit v:)
+	for i in 0..<42:
+		let at=(base+i)*7
+		let gn=g3_org_normal(at:, fallback: g3_org_dir(i:, dirs:), v:)
+		let n=gm_v3_unit(gm_v3_add(a: gm_v3_scale(a: gn, k: 0.65), b: gm_v3_scale(a: g3_shape_axis(1), k: 0.35)))
+		let next=g3_org_store(i: at+3, p: n, edit dst: v)
+	for i in 0..<240:
+		ix[k*240+i]=base+tri[i]
+	return faces
+
+@export_abi
+pub fn g3_shape_canopy(radius,height,lobes,seed: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let plan=g3_shape_organic_plan(kind: 2, radius:, height:, n: lobes)
+	if not g3_shape_fits(size: plan, v: v.len, ix: ix.len): return g3_shape_empty()
+	var dirs: FixedArray[u32, 126]=fixed_new()
+	var tri: FixedArray[u32, 240]=fixed_new()
+	let count=g3_org_icosphere(detail: 1, edit dirs: dirs.as_mut_slice(), edit ix: tri.as_mut_slice())
+	if count!=42: return g3_shape_empty()
+	for k in 0..<lobes:
+		let faces=g3_org_lobe(k:, lobes:, seed:, r: f32_from_bits(radius), h: f32_from_bits(height), dirs: dirs.as_slice(), tri: tri.as_slice(), edit v:, edit ix:)
+	return g3_shape_done(vertices: count*lobes, indices: 240*lobes)

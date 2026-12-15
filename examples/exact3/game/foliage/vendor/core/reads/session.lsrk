@@ -44,7 +44,7 @@ pub fn gc_read_steps(op: u32) -> u32:
 fn gc_read_acquire(edit recorder: GcReadRecorder, edit spill: Slice[u64], edit active: Slice[u64], edit outside: Slice[u64], op: u32, x, y, z: u64, cursor: u32) -> GcProgress:
 	facets no_gc, fuel
 	let steps=gc_read_steps(op)
-	if cursor>steps or op>17 or (op==16 and x>=11):
+	if cursor>steps or not gc_read_fits(op:, x:, y:, z:):
 		return GcProgress(status: GcStatus.Refused, completed: 0, remaining: as_u64(steps))
 	if recorder.aborted:
 		return GcProgress(status: GcStatus.Cancelled, completed: as_u64(cursor), remaining: as_u64(steps-cursor))

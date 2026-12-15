@@ -1,0 +1,48 @@
+fn web_shapes_unpack(b: Slice[u8], edit a: Slice[u32]) -> u32:
+	facets fuel
+	let n=b.len/4
+	for i in 0..<n:
+		a[i]=b.read_u32_le(4*i)
+	return n
+
+fn web_shapes_case(op: u32, nums, ends, text, want: Slice[u8]) -> bool:
+	facets fuel
+	var numbers: FixedArray[u32, 256]=fixed_new()
+	var spans: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 32768]=fixed_new()
+	let count=web_shapes_unpack(b: nums, edit a: numbers.as_mut_slice())
+	let size=web_shapes_unpack(b: ends, edit a: spans.as_mut_slice())
+	let a=numbers.as_slice().take(count)
+	let e=spans.as_slice().take(size)
+	let n=want.len
+	if n>0:
+		let short=web_shapes_emit(op:, a:, e:, t: text, edit d: dst.as_mut_slice().take_mut(n-1))
+		if short!= -1: return false
+	let got=web_shapes_emit(op:, a:, e:, t: text, edit d: dst.as_mut_slice().take_mut(n))
+	return got==as_i64(n) and dst.as_slice().eq_at(0, want)
+
+pub fn test_web_shapes_invalid() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_shapes_emit(op: 0, a: v.as_slice(), e: v.as_slice(), t: b"", edit d: dst.as_mut_slice())!= -3: return false
+	if web_shapes_emit(op: 1, a: v.as_slice(), e: v.as_slice().take(0), t: b"", edit d: dst.as_mut_slice())!= -3: return false
+	v[1]=1
+	v[2]=2
+	if web_shapes_emit(op: 1, a: v.as_slice().take(1), e: v.as_slice(), t: b"\xc3\xa9", edit d: dst.as_mut_slice())!= -2: return false
+	v[1]=3
+	if web_shapes_emit(op: 1, a: v.as_slice(), e: v.as_slice(), t: b"xx", edit d: dst.as_mut_slice())!= -3: return false
+	v[0]=1
+	return web_shapes_emit(op: 1, a: v.as_slice(), e: v.as_slice(), t: b"", edit d: dst.as_mut_slice())== -3
+
+pub fn test_web_shapes_missing_resource_projection() -> bool:
+	facets fuel
+	var facts: FixedArray[u32, 9]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 60]=fixed_new()
+	facts[0]=1
+	facts[5]=1
+	facts[6]=4
+	let got=web_shapes_emit(op: 42, a: facts.as_slice(), e: ends.as_slice(), t: b"", edit d: dst.as_mut_slice())
+	let expected=b"Elist is not a direct resource field path"
+	return got==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)

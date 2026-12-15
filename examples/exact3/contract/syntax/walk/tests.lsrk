@@ -35,6 +35,8 @@ pub fn test_cs_walk_binds_boundary() -> bool:
   edges[1]=1
   if cs_binds_is_empty(names: CS_NONE, single: CS_NONE, index: 0, ranges: pairs.as_slice()): return false
   if cs_binds_at(names: 2, single: CS_NONE, index: 0, at: 2, ranges: pairs.as_slice(), edges: edges.as_slice())!=0: return false
+  if cs_binds_at(names: CS_NONE, single: CS_NONE, index: 0, at: 0, ranges: pairs.as_slice(), edges: edges.as_slice())!=0: return false
+  if cs_binds_at(names: CS_NONE, single: CS_NONE, index: 0, at: 1, ranges: pairs.as_slice(), edges: edges.as_slice())!=CS_NONE: return false
   if cs_binds_contains(names: 2, single: CS_NONE, index: CS_NONE, ranges: pairs.as_slice(), edges: edges.as_slice(), text: b"ab", needle: b"c"): return false
   return cs_binds_contains(names: 2, single: CS_NONE, index: CS_NONE, ranges: pairs.as_slice(), edges: edges.as_slice(), text: b"ab", needle: b"b")
 
@@ -62,4 +64,74 @@ pub fn test_cs_walk_fixed_limit() -> bool:
   if inverted.status!=CS_OK or inverted.value!=CS_NONE or cur.front!=3: return false
   cur.front=0
   let fit=cs_walk_fixed_pop(edit cur:, reverse: true)
-  return fit.status==CS_OK and fit.value==1 and cur.back==1
+  if fit.status!=CS_OK or fit.value!=1 or cur.back!=1: return false
+  cur.front=0
+  cur.back=3
+  let keep=cs_walk_fixed_pop(edit cur:, reverse: true)
+  return keep.status==CS_OVERFLOW and keep.value==2 and cur.front==0 and cur.back==2
+
+pub fn test_cs_walk_slots_and_end() -> bool:
+  var rows: FixedArray[u32, 28]=fixed_new()
+  var cells: FixedArray[u64, 15]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 2]=fixed_new()
+  // Row 0: MatchArms at cell start 0, no gate, one arm in range 0.
+  rows[0]=54
+  rows[1]=6
+  rows[3]=4
+  cells[1]=10
+  cells[2]=4294967295
+  // Row 1: MatchArm at cell start 4, pattern row 2, body list 5.
+  rows[4]=55
+  rows[6]=4
+  rows[7]=6
+  cells[4]=2
+  cells[5]=5
+  // Row 2: non-variant pattern.
+  rows[8]=56
+  rows[9]=1
+  // Row 3: Let node at cell start 6 with distinct cells[8] and cells[9].
+  rows[12]=54
+  rows[13]=9
+  rows[14]=6
+  rows[15]=10
+  cells[6]=1
+  cells[7]=2
+  cells[8]=7
+  cells[9]=8
+  // Row 4: tag 11 node at cell start 10 with present cells[12] != cells[13].
+  rows[16]=54
+  rows[17]=11
+  rows[18]=10
+  rows[19]=14
+  cells[11]=4294967295
+  cells[12]=9
+  cells[13]=10
+  // Row 5: Template expr at cell start 14 with one literal part (row 6).
+  rows[20]=58
+  rows[21]=2
+  rows[22]=14
+  rows[23]=15
+  cells[14]=1
+  rows[24]=59
+  ranges[1]=1
+  ranges[2]=0
+  ranges[3]=1
+  edges[0]=1
+  var cur=cs_scoped_child_lists(root: 0, mutable: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice())
+  let arm=cs_walk_next(edit cur:, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  if not arm.present or arm.value!=5: return false
+  var exprs=cs_node_exprs(root: 0)
+  let first=cs_walk_next(edit cur: exprs, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  let none=cs_walk_next(edit cur: exprs, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  if not first.present or first.value!=10 or none.present or exprs.front!=1: return false
+  var let_cur=cs_scoped_child_lists(root: 3, mutable: true, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice())
+  let bound=cs_walk_next(edit cur: let_cur, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  if not bound.present or bound.value!=7 or bound.slot!=8: return false
+  var comp=cs_node_exprs(root: 4)
+  let target=cs_walk_next(edit cur: comp, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  if not target.present or target.value!=9 or target.slot!=12: return false
+  edges[0]=6
+  var tmpl=cs_scoped_operands(root: 5)
+  let lit=cs_walk_next(edit cur: tmpl, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice().take(1))
+  return not lit.present and tmpl.front==1

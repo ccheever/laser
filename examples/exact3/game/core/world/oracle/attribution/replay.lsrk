@@ -1,0 +1,59 @@
+// The ignored assertion expects only the second type. Compare the
+// actual type list and its rendered diagnostic from the public API.
+fn gc_attribution_message(tick: u64, keys: Slice[u64], names: Slice[u8], split: u32, expected: Slice[u8]) -> bool:
+	var memory: FixedArray[u8, 128]=fixed_new()
+	let dst=memory.as_mut_slice()
+	let count=as_u64(keys.len)
+	var part=gc_scratch_text(tick:, count:, index: 0, scalar: 4294967294, edit dst:)
+	if part.action!=1 or not expected.eq_at(0, dst.take(part.written)): return false
+	var pos=part.written
+	for i in 0..<keys.len:
+		if part.index!=as_u64(i) or part.action!=1: return false
+		var from_at: u32=0
+		var length=split
+		if keys[i]==2:
+			from_at=split
+			length=names.len-split
+		else if keys[i]!=1: return false
+		let name=names.tail(from_at).take(length)
+		for j in 0..<name.len:
+			part=gc_scratch_text(tick:, count:, index: part.index, scalar: as_u32(name[j]), edit dst:)
+			if part.action!=2 or not expected.eq_at(pos, dst.take(part.written)): return false
+			pos+=part.written
+		part=gc_scratch_text(tick:, count:, index: part.index, scalar: 4294967295, edit dst:)
+		if not expected.eq_at(pos, dst.take(part.written)): return false
+		pos+=part.written
+	return part.action==0 and pos==expected.len
+
+@export_abi
+pub fn gc_attribution_replay(data: Slice[u8]) -> u32:
+	if data.len<10: return 1
+	let b=as_u32(data[0])
+	let l=as_u32(data[1])
+	if data.len<10+b+l: return 2
+	let names=data.tail(10).take(b+l)
+	let message=data.tail(10+b+l)
+	var slots: FixedArray[u64, 16]=fixed_new()
+	var reset: FixedArray[u64, 16]=fixed_new()
+	var live: FixedArray[u64, 4]=fixed_new()
+	var fresh: FixedArray[u64, 4]=fixed_new()
+	var keys: FixedArray[u64, 2]=fixed_new()
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return 3
+	for i in 0..<8:
+		let tick=as_u64(i)
+		if not gc_scratch_init(edit slots: reset.as_mut_slice()): return 4
+		fresh[0]=0
+		fresh[1]=0
+		fresh[2]=live[2]
+		if not gc_proof_step(edit slots: reset.as_mut_slice(), edit game: fresh.as_mut_slice(), tick:, delay: false, arg: true): return 5
+		if not gc_proof_step(edit slots: slots.as_mut_slice(), edit game: live.as_mut_slice(), tick:, delay: false, arg: true): return 6
+		let kept=gc_proof_hash(tick: tick+1, total: live[2], delay: false, arg: true)
+		// In Example the two fresh histories have exactly the same state.
+		let loaded=gc_proof_hash(tick: tick+1, total: fresh[2], delay: false, arg: true)
+		let fault=gc_sim_prove_scratch(slots: slots.as_slice(), tick:, kept:, loaded:, opened: loaded, edit keys: keys.as_mut_slice())
+		if fault.failed:
+			if fault.tick!=data.read_u64_le(2): return 7
+			if fault.count!=2 or keys[0]!=1 or keys[1]!=2: return 8
+			if not gc_attribution_message(tick: fault.tick, keys: keys.as_slice(), names:, split: b, expected: message): return 9
+			return 0
+	return 10

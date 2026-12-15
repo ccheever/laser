@@ -1,0 +1,24 @@
+{
+  "workload": "lane-resume",
+  "pairs": 15,
+  "k_change_percent": [
+    122.98,
+    140.92,
+    149.91
+  ],
+  "rust_control_change_percent": [
+    -3.55,
+    -1.47,
+    1.33
+  ],
+  "rust_rss_bytes": [
+    4161536,
+    4096000,
+    4177920
+  ],
+  "k_rss_bytes": [
+    4341760,
+    4341760,
+    4407296
+  ]
+}

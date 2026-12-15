@@ -41,32 +41,28 @@ completed filesystem publication must be reconciled before retry.
 
 ## What runs today
 
-The implementation is experimental and partial. The public table names
-the intended surface. Use [coverage.csv](coverage.csv) for delivered
-functions and [order](order) for the compilation unit. The five Swift
-and header emission files and the plist renderer own their output in K.
-The remaining source files have narrower K implementations.
+Nine of eighteen implementation rows are complete at rung 2. The
+[ledger](coverage.csv) identifies the nine partial rows and their retained
+Rust responsibilities. The table above describes the intended port.
+[order](order) lists the code that actually builds.
 
-* K emits complete headers and Swift for projected selected plans,
-  including update, reader, launch, native view and calls fragments.
-  It emits workspace JSON, permission strings, entitlements and plist XML.
-* K indexes app.json, validates projected config and window fields,
-  matches workspace identifiers, computes executable and bundle names,
-  assigns providers, selects launch sources and computes SHA-256 digests.
-  K also decides publication and rollback order, tool poll actions, some
-  refusal order and feature eligibility, and worker font weights.
-* Rust still converts JSON subtrees, builds most typed plans and config
-  structures, orchestrates development builds, resolves packages, carries
-  diagnostics and implements substantial filesystem and process logic.
-  The Rust projection reads plan columns. Core-plan operation 3 selects clipboard reachability, 13 supplies
-  literal numeric choices and operation 26 supplies application sources.
-  The adapter also supplies Unicode-folded filesystem names. The macOS
-  host retains native file descriptors, application frameworks and tools.
-* K is built from this directory alone. Base 006, Apple selection,
-  plan, core-plan and WebView dependencies are copied without edits.
-  The joiner selects only required declarations from providers with
-  overlapping dependencies. The Rust source tree is used by the oracle
-  and integration drivers. No Rust code supplies K build data.
+* K generates headers and Swift for projected plans, workspace JSON,
+  permissions, entitlements and plist XML. It drives launch discovery,
+  web document reads and writes, directory copying, publication checks,
+  replacement and rollback. Rust supplies path, file and directory handles
+  and performs the requested operations.
+* K indexes app.json, reads typed fields and string lists, checks workspace
+  roles, chooses providers and controls admission order. It computes the
+  Swift cache hash and pack recipe bytes. It selects menu, window, segment,
+  worker and editor features and sequences disk image and ticket commands.
+* Rust provides serde traits and error details, Unicode normalization,
+  resource descriptors, Contract, TypeScript and archive build services,
+  substantial feature and plan projections, staging and tool invocation.
+  Core-plan bytecode queries 3, 13 and 26 select clipboard reachability,
+  numeric choices and application sources. The native tables provider
+  supplies AppKit window and shortcut predicates.
+* K uses local files plus byte-verified copies under vendor, including
+  base 006. Rust sources supply the oracle and the integration copy.
 
 ## Running the checks
 
@@ -81,6 +77,9 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
 | `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and two deliberate faults |
+| `./check.sh wasm` | Execute the exported K cases in Node on wasm32 |
+| `./check.sh generated` | Run both seeded million-input loops against pinned Rust |
+| `./check.sh native` | Compare emitters, web and publication operations and worker plans |
 | `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
 | `./check.sh integrate` | Both unmodified suites in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
@@ -97,9 +96,21 @@ needs every named case observed for even the provisional replay credit.
 The 200 dedicated tests include one Linux-only case. Six more cases
 live in implementation files. Cargo runs or ignores 205 cases on macOS.
 
-Scaffolding counts are physical source lines. There are 556 Rust adapter
-lines plus 216 in the shared table projector, 639 Rust harness lines,
-1,009 Python lines including the overlay, 62 shell lines and 300 K protocol
-test lines. None are counted as ported. Generated ABI bindings, fixtures
-and vendored dependencies are excluded from the implementation count.
-This native host targets macOS. The Rust crate has no wasm32 host.
+The fault check skips each observed ABI entry in a separate process and
+reruns a passing libtest case. It records assertion failures separately
+from missing checked returns. See integration.json for the cases.
+Run `python3 -B oracle/ledger.py` to verify the source inventory, coverage,
+observed completions, pins, sweep rows and survivor notes. After collecting
+new separate samples, `--refresh-sweeps` updates only that evidence field.
+
+The nine small examples under [repro](repro) exercise remaining provider
+boundaries. After sourcing oracle/sdk.sh, run `python3 -B repro/check.py`.
+The examples are separate from the port result.
+
+There are 3,700 local implementation lines in 27 K files. Scaffolding
+has 1,064 Rust adapter lines, 216 lines in the shared table projector,
+909 Rust harness lines, 1,281 Python lines including repro/check.py,
+67 shell lines, 17 JavaScript lines, 637 K protocol test lines, 54 K
+mutation regression lines and 77 K reproducer lines. These counts exclude
+generated ABI files and fixtures. WebAssembly tests the K implementation.
+Native integration was measured on macOS arm64.

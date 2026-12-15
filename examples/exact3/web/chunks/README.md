@@ -33,8 +33,43 @@ and result storage until return. K releases private scratch on return. The
 caller publishes only a successful prefix, discards rejected scratch and
 can retry with more space. No operation suspends or retains a host address.
 
-Run `./check.sh` with the port environment and RUST_TREE pointing to the
-pinned Exact3 source. `./check.sh replay` needs no Rust. `./check.sh bench`
-prints the ratchets256 comparison. The first slice compiles the original
-ratchet definitions verbatim in a standalone harness (35 Rust lines plus
-29 benchmark lines). There is no adapter in this slice.
+The public descriptors above are projected to flags, span lists and status
+codes at the ABI. See [NOTES.md](NOTES.md) for layouts. K owns both ratchet
+errors and all policy logic, including UTF-8 errors, HTML scanning, import
+map exclusion, digest checks and document ordering. The adapter packs rows,
+grows output buffers and reconstructs Rust values. Source and result stores
+must fit the plan's u32 lengths. The JS implementation handles a limited
+fragment. Production integration retains the entire Rust closure module
+and its Oxc parser. See [research.md](research.md) for known differences.
+
+## Running
+
+Use the pinned environment from the brief. Set RUST_TREE to the Exact3
+checkout, for example `export RUST_TREE="$LANE_ROOT/rust"`. The scripts
+use the configured compiler, Lean checker, Cargo target, caches, pins
+and Rust toolchain. All generated source, binaries, logs and disposable
+trees go under the scratch Cargo target. Run from this group directory.
+
+* `./check.sh` regenerates and checks the oracle, runs the differential
+  checks, builds with embed, runs the mutation campaign and tests three
+  packages in an adapted disposable tree. It writes evidence.json and
+  returns failure when integration fails. Budget time for the mutations
+  and space for linking the entire web suite.
+* `./check.sh differential` stops after differential and bypass checks.
+  This writes only the first two rungs to evidence.json.
+* `./check.sh replay` needs no Rust sources. It consumes committed vectors
+  on optimized native, sanitized native and Pilot. `js-replay` selects
+  only closure tests. `joined` checks the lead build with embed.
+* `./check.sh mutate` runs kmutate on every production implementation.
+  Each site runs a checked native build of the affected replay family
+  from the mutated copy. The clean and combined-seed replays still use
+  laser test. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
+* `./check.sh repro` separately demonstrates the open escaped-identifier
+  failure. Its Rust control passes and its K comparison fails.
+* `./check.sh bench` prints raw pairs for ratchets256.
+
+Scaffolding outside coverage includes 1,001 Rust lines for probes, oracle,
+generators and benchmark, 558 Python lines for harnesses, 195 K fixture
+lines, 14 JavaScript lines for Wasm, and an adapter of 190 Rust and ten
+Python lines. The separate reproducer adds seven Rust and five K lines.
+Counts exclude generated bindings, vector data and the shell launcher.

@@ -107,3 +107,45 @@ pub fn test_aa_query() -> bool:
 	if aa_security(kind: 6,edit tags: tags.as_mut_slice())!=gr_NONE: return false
 	if aa_security(kind: 1,edit tags: tags.as_mut_slice().take_mut(5))!=gr_NONE: return false
 	return aa_sec_success(0) and not aa_sec_success(-1) and not aa_sec_success(1)
+
+// Events and dictionary keys come from the pinned Rust SecOps, with
+// recording functions in place of the Apple framework declarations.
+fn aa_cf_trace(kind: u32, status: i32, length: u64, events,pairs: Slice[u8], success: bool) -> bool:
+	var phase: u32=0
+	var p: u32=0
+	var tags: FixedArray[u8,6]=fixed_new()
+	let ok=aa_sec_success(status)
+	for i in 0..<events.len:
+		phase=aa_sec_step(kind:,phase:,ok:,length:)
+		if phase!=as_u32(events[i]): return false
+		if phase==4 or phase==7:
+			var dict=kind
+			if phase==7: dict=4
+			let n=aa_security(kind: dict,edit tags: tags.as_mut_slice())
+			if n>tags.len or n>pairs.len-p: return false
+			for j in 0..<n:
+				if pairs[p+j]!=tags[j]: return false
+			p+=n
+	if p!=pairs.len: return false
+	let end=aa_sec_step(kind:,phase:,ok:,length:)
+	if success: return end==20
+	return end==21
+
+pub fn test_aa_query_transfer() -> bool:
+	let path=b"\x02\x03\x12\x05\x06\x16"
+	var phase: u32=0
+	for i in 0..<path.len:
+		phase=aa_sec_step(kind: 6,phase:,ok: true,length: 0)
+		if phase!=as_u32(path[i]): return false
+	if aa_sec_step(kind: 4,phase: 0,ok: true,length: 0)!=99: return false
+	if aa_sec_step(kind: 0,phase: 0,ok: true,length: 0)!=99: return false
+	if aa_sec_step(kind: 7,phase: 0,ok: true,length: 0)!=99: return false
+	if aa_sec_step(kind: 1,phase: 19,ok: true,length: 0)!=99: return false
+	if aa_sec_step(kind: 1,phase: 12,ok: true,length: 4294967296)!=13: return false
+	var tags: FixedArray[u8,6]=fixed_new()
+	for k in 1..<6:
+		let n=aa_security(kind: k,edit tags: tags.as_mut_slice())
+		if n==0 or n>6: return false
+		if aa_security(kind: k,edit tags: tags.as_mut_slice().take_mut(n))!=n: return false
+		if aa_security(kind: k,edit tags: tags.as_mut_slice().take_mut(n-1))!=gr_NONE: return false
+	return true

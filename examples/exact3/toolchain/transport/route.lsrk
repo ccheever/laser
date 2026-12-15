@@ -1,0 +1,70 @@
+// op 1 reads a head, 2 optional confined metadata, 3 a record,
+// 4 a blob. Ops 5 and 6 request required and optional HTTP objects.
+// Words 3..6 carry the limit, missing and bounds tags, and exactness.
+// Kind uses the object-name ordinals from wire.lsrk.
+@export_abi
+pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<7: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		var op: u32=0
+		if kind==0:
+			job[3]=512
+			job[4]=1
+			job[5]=1
+			op=1
+		else if kind==3 or kind==4:
+			job[3]=amount
+			job[4]=2
+			job[5]=2
+			op=2
+		else if kind==5:
+			job[3]=65536
+			job[4]=3
+			job[5]=3
+			op=3
+		else if kind==6:
+			job[3]=536870912
+			job[4]=4
+			job[5]=5
+			if exact:
+				job[3]=amount
+				job[5]=4
+				job[6]=1
+			op=4
+		else: return 255
+		if remote:
+			if op==2: op=6
+			else: op=5
+		return xtc_http_request(edit job:,op:)
+	let op=job[0]
+	if op==0 or op>6: return 255
+	if action==2: return xtc_http_done(edit job:,tag: 99)
+	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+	if reply[1]==1: return xtc_http_done(edit job:,tag: 1)
+	if reply[1]==2:
+		if op!=2 and op!=6: return 255
+		return xtc_http_done(edit job:,tag: 0)
+	if reply[1]!=0: return 255
+	if op==5 and job[6]!=0 and reply[2]!=job[3]: return xtc_http_done(edit job:,tag: 2)
+	return xtc_http_done(edit job:,tag: 0)
+
+// A debug build enables loopback and the two optional CA variables.
+// The opener uses storage's checked location predicate on a UTF-8 path.
+@export_abi
+pub fn xtc_transport_policy(debug, located: bool) -> u32:
+	var bits: u32=0
+	if debug: bits=3
+	if located: bits=bits|4
+	return bits
+
+// The first present variable wins even when empty. No probe in production.
+@export_abi
+pub fn xtc_transport_ca(probe: u32, enabled, present: bool) -> u32:
+	if not enabled: return 0
+	if probe==0: return 1
+	if probe>2: return 255
+	if present: return 3
+	if probe==1: return 2
+	return 0

@@ -21,7 +21,13 @@ pub fn numeric(seed: &mut u64) {
             let mut k = [42];
             let st = ffi::ca_numeric(s.as_bytes(), i as u32 + 1, u64::MAX, &mut k).unwrap();
             let pair = expected.map_or((2, 42), |x| (0, x));
-            assert_eq!(pair, (st, k[0]), "{t:?} {s:?}");
+            // Only successful numeric results have float semantics.
+            // Failure sentinels, signed zeros and integer bits remain exact.
+            if i == 2 && pair.0 == 0 && f64::from_bits(pair.1).is_nan() {
+                assert!(st == 0 && f64::from_bits(k[0]).is_nan(), "{t:?} {s:?}");
+            } else {
+                assert_eq!(pair, (st, k[0]), "{t:?} {s:?}");
+            }
             count += 1;
         }
     };

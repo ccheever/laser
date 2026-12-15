@@ -68,7 +68,16 @@ pub fn xtc_release_read_reason(tag,limit: u64, kind, error: Slice[u8], edit dst:
 		var at=xtc_wire_add(edit dst:,p: 0,s: b"restore the archive with the recorded size of ")
 		at=xtc_wire_nat(edit dst:,p: at,value: limit)
 		return xtc_wire_add(edit dst:,p: at,s: b" bytes")
+	if tag==7: return xtc_wire_add(edit dst:,p: 0,s: b"failed to write whole buffer")
 	var p=xtc_wire_add(edit dst:,p: 0,s: kind)
+	if tag==8:
+		p=xtc_wire_add(edit dst:,p:,s: b".tar.gz: ")
+		return xtc_wire_add(edit dst:,p:,s: error)
+	if tag==9: return xtc_wire_add(edit dst:,p:,s: b" disagrees with the commit record")
+	if tag==6:
+		p=xtc_wire_add(edit dst:,p:,s: b" was replaced but its directory could not be synced: ")
+		p=xtc_wire_add(edit dst:,p:,s: error)
+		return xtc_wire_add(edit dst:,p:,s: b"; inspect it before retrying")
 	if tag==3:
 		p=xtc_wire_add(edit dst:,p:,s: b" must be a regular file within ")
 		p=xtc_wire_nat(edit dst:,p:,value: limit)
