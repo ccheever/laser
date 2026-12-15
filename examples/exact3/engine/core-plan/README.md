@@ -18,6 +18,12 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
+The lead index group has three partial files at rung 2. The remaining
+112 paths belong to other writers. Both the stock and adapted plan
+suites fail the pinned census check. See [the report](REPORT.md) for
+counts, [evidence](evidence.json) for the recorded commands and
+[blockers](BLOCKERS.md) for reproductions.
+
 ## Reproduction
 
 Set LASER and LASER_LEAN_CHECK to the compiler and verifier, and
