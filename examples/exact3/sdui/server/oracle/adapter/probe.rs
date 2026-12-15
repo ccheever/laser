@@ -1,0 +1,112 @@
+// Additional public-API probes. Run in separate libtest processes on the
+// reference and the overlay. Do not count these as original server tests.
+use exact_sdui_server::*;
+use exact_sdui_wire::math_layout::MathLayout;
+use std::collections::BTreeMap;
+
+fn context<'a>(cells: &'a BTreeMap<String, u16>) -> ParseCtx<'a> {
+    ParseCtx {
+        cells,
+        calcs: cells,
+        loop_var: None,
+        tables: &[],
+    }
+}
+
+#[test]
+fn formula() {
+    let cells = BTreeMap::from([("x".to_owned(), 0), ("y".to_owned(), 7)]);
+    for s in ["x == y < 1", "1E5", "x +"] {
+        println!("PROBE {:?}", parse_formula(s, &context(&cells)));
+    }
+}
+
+#[test]
+fn interpolation() {
+    let cells = BTreeMap::from([("x".to_owned(), 0)]);
+    for s in ["a{x + 1}", "{x"] {
+        println!("PROBE {:?}", expr_parser::parse_interp(s, &context(&cells)));
+    }
+}
+
+#[test]
+fn public_results() {
+    println!("PROBE {:?}", demo::demo_manifest());
+    println!("PROBE {:?}", demo::demo_screen_slot_updates("study", 1, 2));
+    println!("PROBE {:?}", demo::build_pendulum_artifact_html());
+    let mut spec = DiagramSpec {
+        kind: DiagramKind::from_name("flow").unwrap(),
+        nodes: vec![DiagramNode {
+            id: "x".into(),
+            label: "π".into(),
+        }],
+        edges: vec![],
+    };
+    println!(
+        "PROBE {:?}",
+        layout_diagram(&spec).unwrap().encode_labels_wire()
+    );
+    spec.nodes[0].id.clear();
+    println!("PROBE {:?}", layout_diagram(&spec).err());
+    let layout = MathLayout {
+        width: 100001.,
+        height: 10.,
+        baseline: 0.,
+        runs: vec![],
+        rules: vec![],
+    };
+    println!("PROBE {:?}", lower_math_rules_to_vector(&layout));
+    println!(
+        "PROBE {:?}",
+        validate_first_party_url("http://[::0:0:0:0:0:0:0:1]/", true)
+    );
+    println!(
+        "PROBE {:?}",
+        PushHub::with_epoch(17).update_session("missing", &[])
+    );
+    println!("PROBE {:?}", diagnostics::allowed_fields_for_op("cell"));
+    println!("PROBE {:?}", diagnostics::suggest_field("cell", "vale"));
+    println!("PROBE {:?}", is_within_one_edit("a", "ab"));
+    println!(
+        "PROBE {}",
+        JsonlDiagnostic::new(2, "calc", "expr", "x", "why", Some("retry".into()))
+    );
+    for s in ["{", "truX", r#""\u+000""#] {
+        println!(
+            "PROBE {:?}",
+            JsonlCompiler::new().feed_line_checked(s).err()
+        );
+    }
+    for n in [512, 513, 600] {
+        let doc = [
+            r#"{"op":"init","id":"ovf","title":"Ovf"}"#.to_owned(),
+            format!(
+                r#"{{"op":"cell","id":"s","kind":"string","value":"{}"}}"#,
+                "a".repeat(n)
+            ),
+            r#"{"op":"node","id":"t","parent":"root","kind":"text","text":"{s}{s}"}"#.to_owned(),
+            r#"{"op":"done"}"#.to_owned(),
+        ]
+        .join("\n");
+        println!("PROBE {:?}", dry_run_widget(&doc).diagnostics);
+    }
+    for style in [
+        StyleSpec {
+            emphasis: Some("captio".into()),
+            ..StyleSpec::default()
+        },
+        StyleSpec {
+            padding: Some("captio".into()),
+            ..StyleSpec::default()
+        },
+    ] {
+        println!("PROBE {}", style.to_preset().unwrap_err());
+    }
+    let bad = StyleSpec {
+        surface: Some("bogus".into()),
+        ..StyleSpec::default()
+    };
+    println!("PROBE {}", bad.to_preset().unwrap_err());
+    let style = StyleSpec::default().to_preset().unwrap();
+    println!("PROBE {:?}", StyleSpec::from(style));
+}

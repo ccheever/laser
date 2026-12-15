@@ -1,0 +1,101 @@
+// Fixed-width game columns use three words per cell: width and up to
+// eight payload bytes. Zero means absent. Each live row starts with
+// its generation. Pending cells follow all live rows in ordinal order.
+// Transform uses the World's existing ten-word row. The schema, widths
+// and two exclusive backing loans stay fixed through commit or cancel.
+const GC_STAGE_BOOL: u32=7
+const GC_STAGE_SHAPE: u32=8
+
+fn gc_fixed_fits(store, cells: Slice[u32], slots: u32) -> bool:
+	facets no_gc
+	if store.len<GC_WORLD_HEAD or slots>715827882: return false
+	let cap=gc_world_layout(store.len).capacity
+	return as_u64(cap)*(1+6*as_u64(slots))<=as_u64(cells.len)
+
+fn gc_fixed_open(edit store, edit cells: Slice[u32], slots, n: u32) -> bool:
+	facets no_gc, fuel
+	if not gc_fixed_fits(store:, cells:, slots:): return false
+	if not gc_world_staging(edit store:, n:): return false
+	let pending=gc_world_layout(store.len).capacity*(1+3*slots)
+	for i in 0..<(n*slots):
+		cells[pending+i*3]=0
+	return true
+
+fn gc_fixed_stage(edit store, edit cells: Slice[u32], saved: Slice[u64], widths: Slice[u8], column: u64, k: u32, bytes: Slice[u8]) -> GcUnstaged:
+	facets no_gc, fuel
+	if not gc_fixed_fits(store:, cells:, slots: widths.len): return GcUnstaged(status: GC_STAGE_SHAPE, at: 0, column:)
+	if store[3]==0: return GcUnstaged(status: GC_STAGE_CLOSED, at: 0, column:)
+	let slot=gc_staging_column(saved:, id: column)
+	if slot==GS_NONE: return GcUnstaged(status: GC_STAGE_COLUMN, at: 0, column:)
+	if slot>=widths.len: return GcUnstaged(status: GC_STAGE_SHAPE, at: 0, column:)
+	if column==GC_WORLD_TRANSFORM: return gc_staging_stage(edit store:, column:, k:, bytes:)
+	if k>=store[2]: return GcUnstaged(status: GC_STAGE_PAST, at: 0, column:)
+	let width=as_u32(widths[slot])
+	if width!=1 and width!=4 and width!=8: return GcUnstaged(status: GC_STAGE_SHAPE, at: 0, column:)
+	let pending=gc_world_layout(store.len).capacity*(1+3*widths.len)
+	let at=pending+3*(k*widths.len+slot)
+	if cells[at]!=0: return GcUnstaged(status: GC_STAGE_DUPLICATE, at: 0, column:)
+	if bytes.len<width: return GcUnstaged(status: GC_STAGE_END, at: bytes.len, column:)
+	if width==1 and bytes[0]>1: return GcUnstaged(status: GC_STAGE_BOOL, at: 0, column:)
+	if bytes.len>width: return GcUnstaged(status: GC_STAGE_TRAILING, at: width, column:)
+	var lo=as_u32(bytes[0])
+	var hi: u32=0
+	if width!=1: lo=bytes.read_u32_le(0)
+	if width==8: hi=bytes.read_u32_le(4)
+	cells[at+1]=lo
+	cells[at+2]=hi
+	cells[at]=width
+	return GcUnstaged(status: GC_STAGE_OK, at: 0, column:)
+
+fn gc_fixed_commit(edit store, edit cells: Slice[u32], slots: u32) -> bool:
+	facets no_gc, fuel
+	if not gc_fixed_fits(store:, cells:, slots:) or store[3]==0: return false
+	let stride=1+3*slots
+	let pending=gc_world_layout(store.len).capacity*stride
+	for k in 0..<store[2]:
+		let entity=gc_staging_entity(store:, k:)
+		let row=stride*entity.index
+		cells[row]=entity.generation
+		for slot in 0..<slots:
+			let src=pending+3*(k*slots+slot)
+			let dst=row+1+3*slot
+			let width=cells[src]
+			if width!=0:
+				cells[dst+1]=cells[src+1]
+				cells[dst+2]=cells[src+2]
+				cells[src]=0
+			cells[dst]=width
+	return gc_staging_commit(edit store:)
+
+fn gc_fixed_get(store, cells: Slice[u32], slots, slot: u32, entity: GcEntity, edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	if slot>=slots or dst.len<2 or not gc_fixed_fits(store:, cells:, slots:): return 0
+	if not gc_world_alive(store:, entity:): return 0
+	let row=entity.index*(1+3*slots)
+	if cells[row]!=entity.generation: return 0
+	let pos=row+1+3*slot
+	let width=cells[pos]
+	if width!=0:
+		dst[0]=cells[pos+1]
+		dst[1]=cells[pos+2]
+	return width
+
+// Unstaged::Column carries the exact id. For Row errors the caller
+// can also request DecodeError's display text. A past ordinal is the
+// staging panic, even if its payload would not decode.
+fn gc_fixed_reason(issue: GcUnstaged, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if text.len<64: return 0
+	if issue.status==GC_STAGE_PAST:
+		return gd_copy(edit dst: text, at: 0, src: b"a row of an entity past the batch; stage one of its own")
+	if issue.status==GC_STAGE_END:
+		var at=gd_copy(edit dst: text, at: 0, src: b"the bytes end at offset ")
+		at+=gd_decimal(edit dst: text.tail_mut(at), n: as_u64(issue.at))
+		return gd_copy(edit dst: text, at:, src: b", inside a value")
+	if issue.status!=GC_STAGE_DUPLICATE and issue.status!=GC_STAGE_TRAILING and issue.status!=GC_STAGE_BOOL: return 0
+	var p=gd_copy(edit dst: text, at: 0, src: b"offset ")
+	p+=gd_decimal(edit dst: text.tail_mut(p), n: as_u64(issue.at))
+	p=gd_copy(edit dst: text, at: p, src: b" does not hold ")
+	if issue.status==GC_STAGE_DUPLICATE: return gd_copy(edit dst: text, at: p, src: b"a row staged once")
+	if issue.status==GC_STAGE_BOOL: return gd_copy(edit dst: text, at: p, src: b"a bool")
+	return gd_copy(edit dst: text, at: p, src: b"the end of the value")

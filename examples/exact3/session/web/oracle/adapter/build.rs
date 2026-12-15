@@ -3,7 +3,11 @@ use exact_session_host::{BuildInput, BuildRecord, BuildStatus, BuildStep};
 
 pub(super) fn key(v: &serde_json::Value) -> Result<String, String> {
     let mut buf = [0; 96];
-    let n = k::sw_receipt(v.as_str().unwrap_or_default().as_bytes(), &mut buf).unwrap();
+    // A wider host string can lend a maximum-length ABI slice. K rejects
+    // that length before reading any bytes, just as it rejects the full key.
+    let bytes = v.as_str().unwrap_or_default().as_bytes();
+    let bytes = &bytes[..bytes.len().min(u32::MAX as usize)];
+    let n = k::sw_receipt(bytes, &mut buf).unwrap();
     assert_ne!(n, 0);
     let text = String::from_utf8(buf[..n.unsigned_abs() as usize].to_vec()).unwrap();
     if n > 0 {

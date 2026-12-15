@@ -1,0 +1,74 @@
+from "text.lsrk" import base_compare, base_validate
+from "number.lsrk" import base_digits
+
+fn web_publication_number(edit dst: Slice[u8], edit pos: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	let n=base_digits(bits: x, is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos+=as_u32(n)
+	return true
+
+@export_abi
+pub fn web_publication_layout_warning(file, id, message: Slice[u8], line, column: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+	if not web_publication_equal(a: id, b: b"lower-width-padding"): return 0
+	var pos: u32=0
+	if file.len==0:
+		if not web_publication_put(edit dst:, edit pos:, text: b"app.contract"): return -1
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: file): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b":"): return -1
+	if not web_publication_number(edit dst:, edit pos:, x: line): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b":"): return -1
+	if not web_publication_number(edit dst:, edit pos:, x: column): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b": [lower-width-padding] "): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: message): return -1
+	return as_i64(pos)
+
+// Exclusive ends delimit diagnostic IDs in original finding order. Rust
+// counts warnings too when at least one finding is an error. Select each
+// next distinct key without disturbing the original diagnostic sequence.
+@export_abi
+pub fn web_publication_summary(ids: Slice[u8], ends: Slice[u32], errors: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if errors.len!=ends.len: return -3
+	var start: u32=0
+	var replace=false
+	for i in 0..<ends.len:
+		if errors[i]>1 or ends[i]<start or ends[i]>ids.len: return -3
+		if errors[i]==1: replace=true
+		let id=ids.tail(start).take(ends[i]-start)
+		if base_validate(id)!=as_u64(id.len): return -2
+		start=ends[i]
+	if start!=ids.len: return -3
+	if not replace: return 0
+	var pos: u32=0
+	var prev: u32=0
+	var width: u32=0
+	for round in 0..<ends.len:
+		var best: u32=0
+		var size: u32=0
+		var count: u32=0
+		var at: u32=0
+		for i in 0..<ends.len:
+			let begin=at
+			at=ends[i]
+			let id=ids.tail(begin).take(at-begin)
+			if round!=0 and base_compare(a: id, b: ids.tail(prev).take(width))<=0: continue
+			let cmp=base_compare(a: id, b: ids.tail(best).take(size))
+			if count==0 or cmp<0:
+				best=begin
+				size=id.len
+				count=1
+			else if cmp==0:
+				count+=1
+		if count==0: break
+		if round!=0:
+			if not web_publication_put(edit dst:, edit pos:, text: b"; "): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: ids.tail(best).take(size)): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: b": "): return -1
+		if not web_publication_number(edit dst:, edit pos:, x: as_u64(count)): return -1
+		prev=best
+		width=size
+	return as_i64(pos)

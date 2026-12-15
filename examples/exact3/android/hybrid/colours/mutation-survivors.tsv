@@ -1,2 +1,3 @@
 file	line	was	became	reason
 colours/dynamic_colours.lsrk	82	<=	<	The input is a byte divided by 255. The values for 10 and 11 bracket 0.04045 strictly, and no byte can produce equality.
+colours/scopes.lsrk	76	>	>=	The insertion bit differs between the requested key and its search leaf. Every traversed branch tests a bit shared by the two keys. Equality on this path is impossible.

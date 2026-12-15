@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	15	1	or	and	refused	18	if count!=1 or not keys_equal: return 2
+policy.lsrk	20	1	count!=0 and covered	true	refused	14	if count!=0 and covered: return 0
+policy.lsrk	21	1	!=	==	refused	12	if count!=1: return 2
+policy.lsrk	30	1	!=	==	refused	14	if (changes&WEB_DESIGN_PAIRED)!=0 and sheet==0: return -2
+policy.lsrk	37	1	not pair	false	refused	13	if not pair: return 0
+policy.lsrk	61	1	or	and	refused	12	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+policy.lsrk	61	1	==	!=	refused	15	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+policy.lsrk	62	1	!=	==	refused	15	if base_validate(styles)!=as_u64(styles.len) or base_validate(sites)!=as_u64(sites.len): return -2
+policy.lsrk	63	1	!=	==	refused	45	if base_validate(hash)!=as_u64(hash.len) or base_validate(dials)!=as_u64(dials.len) or base_validate(css)!=as_u64(css.len): return -2
+policy.lsrk	75	1	dials.len!=0	true	refused	10	if dials.len!=0:

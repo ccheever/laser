@@ -1,0 +1,38 @@
+@export_abi
+pub fn rc_variant_index(samples: u32, dry: bool) -> u32:
+	var tag: u32=0
+	if dry: tag=2
+	if samples!=0: tag+=1
+	return tag
+
+@export_abi
+pub fn rc_cull_mode(back,front: bool) -> u32:
+	if back: return 2
+	if front: return 1
+	return 0
+
+@export_abi
+pub fn rc_writes_depth(write,depth_only,dry: bool) -> bool:
+	return write and not (depth_only and dry)
+
+@export_abi
+pub fn rc_producer_draws(post,installed,all,empty,named,role: bool) -> bool:
+	if post: return installed
+	return (all or empty or named) and role
+
+fn rc_level_side(n,level: u32) -> u32:
+	if level>=32 or (n>>level)==0: return 1
+	return n>>level
+
+@export_abi
+pub fn rc_mip_offset(width,height,level,fmt: u32, edit extent: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if level>32 or extent.len<2: return 0xffffffffffffffff
+	var bytes: u64=0
+	for i in 0..<level:
+		let pitch=gd_row(fmt:,n: rc_level_side(n: width,level: i))
+		let rows=gd_rows(fmt:,n: rc_level_side(n: height,level: i))
+		bytes+=pitch*as_u64(rows)
+	extent[0]=rc_level_side(n: width,level:)
+	extent[1]=rc_level_side(n: height,level:)
+	return bytes

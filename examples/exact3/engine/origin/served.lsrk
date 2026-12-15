@@ -8,7 +8,7 @@ pub fn eo_source(edit state: Slice[u64], event: u32, value: u64, paged: bool) ->
 		state[0]=value
 		state[1]=1
 		state[2]=1
-		state[6]+=1
+		state[6]=state[6]+%1
 		return value
 	if event==2:
 		let pending=state[2]
@@ -38,9 +38,9 @@ pub fn eo_source(edit state: Slice[u64], event: u32, value: u64, paged: bool) ->
 		return 1
 	if event==8 and state[4]!=0:
 		state[4]=0
-		state[5]+=1
-		state[7]+=1
-		state[8]+=value
+		state[5]=state[5]+%1
+		state[7]=state[7]+%1
+		state[8]=state[8]+%value
 		return 1
 	if event==9 and state[5]!=0:
 		state[5]-=1
@@ -49,7 +49,8 @@ pub fn eo_source(edit state: Slice[u64], event: u32, value: u64, paged: bool) ->
 
 @export_abi
 pub fn eo_unstored_replies(state: Slice[u64]) -> u64:
-	return state[4]+state[5]
+	if state.len<6: return 0
+	return state[4]+%state[5]
 
 @export_abi
 pub fn eo_inexact(n: i64) -> bool:
@@ -93,10 +94,10 @@ pub fn eo_decode(previous: u32, mapped, present, detail, shape, ranked: bool) ->
 @export_abi
 pub fn eo_account(edit totals: Slice[u64], bytes, numbers, reread, converted: u64) -> bool:
 	if totals.len<4: return false
-	totals[0]+=bytes
-	totals[1]+=numbers
-	totals[2]+=reread
-	totals[3]+=converted
+	totals[0]=totals[0]+%bytes
+	totals[1]=totals[1]+%numbers
+	totals[2]=totals[2]+%reread
+	totals[3]=totals[3]+%converted
 	return true
 
 // Zero is a missing field. Field numbers and key positions use different

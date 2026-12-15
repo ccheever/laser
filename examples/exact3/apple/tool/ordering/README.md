@@ -1,19 +1,133 @@
-# Apple tool ordering
+# Apple launch ordering
 
-The table defines the interface for build/order_file.rs. See coverage.csv for implementation status. The three separate Rust test files export no public items.
+The ordering group owns apple/tool/src/build/order_file.rs. All Rust
+tests stay in place. Run `./check.sh` with the port environment and
+RUST_TREE set. Use `./check.sh bench` for the paired baseline.
 
-| Rust | K and state ownership |
-| --- | --- |
-| MAX_ORDER_FILE_BYTES, ORDER_FILE_ENV | at_ordering_limit and at_ordering_env in read-only storage |
-| ValidatedOrderFile, parse_bytes | at_validated_order_file_parse_bytes validates a transferred byte window and publishes ordered start and length pairs into the job's symbol store. AtValidatedOrderFile identifies those two frozen stores. |
-| bytes, symbols | Immutable loans of the published windows. The job releases both after the last use. |
-| load | at_ordering_load checks metadata and read completions before parsing. |
-| stage_private | at_ordering_stage owns exclusive creation, collision retries, write progress and cleanup. |
-| StagedOrderFile, path | AtStagedOrderFile identifies a distinct candidate and retained symbols. Borrow the candidate until release. |
-| linker_args | at_ordering_linker_args writes the four ordered arguments. |
-| verify_link_map, verify_link_map_order | at_ordering_map_read and at_verify_link_map_order consume the map, retain first live addresses and report the first failure. Temporary state ends on return. |
-| Drop | at_ordering_release requests unlink once. |
-| stage_optional, stage_if_configured | at_stage_optional and at_ordering_configured select staging from a path or environment completion. |
-| append_link_tail | at_append_link_tail publishes the map prefix before optional staging and the executable suffix after success. |
+| Rust surface | K counterpart | Owner |
+| --- | --- | --- |
+| MAX_ORDER_FILE_BYTES, ORDER_FILE_ENV | at_ordering_limit, at_ordering_env | K constants |
+| ValidatedOrderFile, Clone, Debug, Eq, PartialEq | AtValidatedOrderFile, frozen bytes and ordered span list | Validation job transfers the immutable buffers on success. Rust projects the public Vec and String types and their derived traits. |
+| parse_bytes | at_validated_order_file_parse_bytes | K checks bytes and selects spans. Only success publishes the list. |
+| load | at_ordering_load | K requests metadata and read and checks both sizes. |
+| symbols, bytes | AtValidatedOrderFile.symbols, .bytes | Read-only loans from the validated value |
+| stage_private | at_ordering_stage | Stage job owns the candidate, retries and write cursor. The host supplies pid, atomic nonce and OS primitives. |
+| StagedOrderFile, path | AtStagedOrderFile, .path | Stage retains path and ordered symbols through release. |
+| linker_args | at_ordering_args | K emits arguments in order into an exclusive buffer. |
+| verify_link_map | at_ordering_read_map | K requests map bytes before checking the staged symbols. |
+| Drop | at_ordering_release | Stage requests one unlink on release. |
+| stage_optional, stage_if_configured | at_stage_optional, at_ordering_configured | Build owns the optional stage. K decides whether to load and when to publish arguments. |
+| append_link_tail | at_append_link_tail | Build retains the prefix if staging fails. |
+| verify_link_map_order | at_verify_link_map_order | K owns the live address index and first failure. |
 
-The host lends storage, transports requests to the OS and converts published values for Rust callers. Run ./check.sh with RUST_TREE pointing at the pinned workspace and the compiler and build directories from the lane environment. The benchmark workload is repeated validation of the launch fixture, timing paired batches including result disposal with peak RSS per process. This is a baseline only.
+The host executes one requested primitive per completion and keeps OS
+objects and Rust ABI values alive across calls. All algorithm scratch
+dies with the call. No shipping change is proposed.
+
+Primary workloads are order parsing, map verification and their combined
+path through the public adapter. Compare alternating paired elapsed times
+with the original optimized Rust and a repeated Rust noise control. Report
+median K/Rust, a paired bootstrap interval and memory. Require an interval
+wholly below one on each workload before proposing adoption.
+
+## Calls for the link group
+
+Start with 18 zeroed u64 cells and a generation in cell 0.
+Use one outstanding operation per job. Cells 0–8 follow AtJob, 9–16
+follow AtRequest and 17 counts issued candidates. Inputs, temporary
+buffers and the candidate must stay alive through completion. Return
+eight AtCompletion cells to `at_ordering_resume`. Echo the first four
+request cells, pass the result (all ones on OS failure), errno, a
+classification (1 exists, 2 interrupted, 3 regular) and byte count.
+The returned operation must equal cell 11. Return 99 rejects a malformed
+or stale transition without consuming the pending request. Zero ends the
+job. A nonzero cell 4 selects the message. Cell 8 is 0 absent, 1 order
+bytes, 2 map bytes or 3 a retained stage.
+
+* Call `at_append_link_tail` with suffix false and the output directory.
+  Split into eight fields at the first seven NULs. Append immediately.
+* Start `at_ordering_configured` for environment lookup (24), or
+  `at_stage_optional` for an explicit path. Stat (4) follows links.
+  Read (8) returns the entire file or its error. Parse the transferred
+  bytes, retaining start and length pairs only for a positive return.
+  Retry with larger scratch on -7. Other negative values select the
+  validation message by magnitude. On -5 the first pair is the trimmed
+  malformed line. The validated value can lend its bytes repeatedly.
+* Start a fresh `at_ordering_stage` on validated bytes. Create parents
+  (6), obtain a pid and nonce (28), call `at_ordering_candidate`, then
+  exclusively create (2), write (13), flush (17), close (3) and unlink
+  (9) only as requested. K tracks short writes and cleanup. Retain the
+  published stage and symbol list until `at_ordering_release`.
+* Use `at_ordering_args` for four staged arguments. Finally call
+  `at_append_link_tail` with suffix true and the executable for two.
+  Each writer returns the written length or negative required length.
+  A zero result from these nonempty writers means invalid input or a
+  failed allocation. Discard unpublished work on a trap.
+* Start `at_ordering_read_map` and pass the bytes to
+  `at_verify_link_map_order` with the name pool and span pairs. Return
+  1 means missing and 2 means inverted. Detail cells give the index
+  and the two addresses. Use message codes 7 and 8 respectively.
+  Return 3 rejects bad ABI input and 4 means failed allocation.
+
+## Reproduction and scope
+
+The default check builds the native library and Wasm replay, checks
+base snapshot 006 and the Debug escape table, compares two million
+generated calls, exercises skipped entries, harvests both Cargo
+examples in a scratch copy, checks fixture replays and mutations, then
+installs the runtime adapter only in that copy. A failed integration
+suite stays in evidence.json and fails the command. The one excluded
+library test sends SIGTERM to PID 1. The adapter targets Unix paths.
+
+Run `./check.sh build` for the K archive and committed ordering replay
+without the Rust source tree. The production order file lists only K
+files. Use `./check.sh bench` for the raw paired samples. See
+[research.md](research.md) for workloads, results and missing evidence.
+
+The Cargo integration is a group overlay. The Rust order module is
+replaced up to its unchanged test module. Dependent tests can pass
+without calling ordering. The separate bypass probe exercises each
+export, including both constant and size access. The fixture program uses the actual encoded plans, two target graphs,
+schema inputs, manifest JSON and the launch tests' hook and plan inputs.
+The Rust oracle supplies the compiler, ledger, schema source and expected
+observations. Fixture code and scaffolding earn no production credit.
+
+Scaffolding counts are physical lines. Rust files in oracle/adapter
+total 216, including the build and constant projections. Other Rust
+oracle, probe and benchmark files total 1,014. Per-file counts are in
+evidence.json. The Rust source, generated bindings, replay vectors,
+vendored dependencies and test drivers earn no production credit.
+
+
+## Launch replay
+
+The launch checks live only under oracle. To harvest the two original
+Contract literals, launch.py adds a test sibling to the disposable
+crate, invokes the original private functions and removes the sibling
+and link script before the integration suites. The pinned Rust checkout
+stays untouched. The harness never sends expected results into the
+generated differential API.
+
+* manifest.lsrk uses base 006 to parse the original JSON. K holds the
+  decoded bytes, container ranges and ordered world rows in arenas.
+  It checks the schema declarations, evaluates the launch setting,
+  and returns a diagnostic or requests compilation. A valid manifest
+  reaches the missing source. A bad launch setting fails earlier.
+* options.lsrk creates the plist fields from the bundle identifier,
+  manifest and option flags. It keeps declarations in insertion order,
+  deduplicates registrations with ASCII case folding and preserves
+  repeated query schemes. Apple stamp writes the complete XML.
+* hooks.lsrk examines plan strings, router presence, route counts and
+  binding rows, then emits the Swift declarations observed by these
+  tests. The oracle checks the negative assertions against the full
+  Rust output before comparing the selected declarations byte for byte.
+* observe.lsrk exposes the native differential over manifest bytes and
+  arguments. Its output includes the launch result, ordered world fields
+  or their error and the rendered XML. The checker skips each new entry
+  independently and requires a mismatch at the corresponding comparison.
+
+The scope is the four launch tests. This group provides no general
+Swift emitter, Contract compiler, full app schema validator or build
+pipeline. A replayed row gives no production credit to those modules.
+The standalone build also runs the committed fixture vectors without
+Cargo. The two current Cargo graphs are added by the full check.

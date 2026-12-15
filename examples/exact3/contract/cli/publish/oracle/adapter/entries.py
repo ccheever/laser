@@ -1,5 +1,6 @@
+from .trace import start as begin_trace,finish,all_entries
 """Run independent observations before injecting one early return per entry."""
-import os,re,subprocess,shlex,tempfile
+import os,re,subprocess,sys,tempfile
 def entries(root,work,tree,run,results,adapted):
     src=tree/'contract/cli/src'
     files={name:src/(name+'.rs') for name in ('lib','publication','surface','reach')}
@@ -17,11 +18,54 @@ def entries(root,work,tree,run,results,adapted):
                     start=code.index('{',code.index('fn '+name+'(') if 'fn '+name+'(' in code else code.index('fn '+name+'<'))+1
                     code=code[:start]+'\nif std::env::var("SKIP_ENTRY").as_deref()==Ok("'+name+'"){return '+value+';}\n'+code[start:]
                 files[module].write_text(code)
+            # Execute the real pinned Rust reader as the alternative. The
+            # observation must still pass, and the runtime proof must fail.
+            from pathlib import Path
+            ref=(Path(os.environ['RUST_TREE'])/'contract/cli/src/surface.rs').read_text()
+            body=ref[ref.index('pub(super) fn arguments('):ref.index('/// The game Rust newer')]
+            code=files['surface'].read_text()
+            for i,reader in enumerate(('arguments','keys')):
+                body=body.replace('fn '+reader+'(', 'fn reference_'+reader+'(')
+                point=code.index(';',code.index(f'let _proof=cli_k::observe({i},'))+1
+                guard=f'\nif std::env::var("RUST_ANSWER").as_deref()==Ok("{reader}"){{return reference_{reader}(app_root);}}'
+                code=code[:point]+guard+code[point:]
+            files['surface'].write_text(code+'\nuse contract_syntax::Span;\n'+body+(root/'oracle/adapter/boundaries.rs').read_text())
+            trace=begin_trace(work)
         label='adapter' if adapted else 'reference'
         output=run(2,label+'_observations',args,tree)
         assert 'test publish_entry_observations ... ok' in output
         if not adapted:return
+        assert finish(trace,results['rungs']['2'][-1],all_entries)
         binary=tree/re.search(r'Running unittests src/lib.rs \((.*?)\)',output)[1]
+        bounds=run(2,'loan_limits',[binary,'--exact','surface::publish_transport_boundaries'],tree/'contract/cli')
+        assert 'test surface::publish_transport_boundaries ... ok' in bounds
+        if sys.maxsize>2**32:
+            # The library forbids unsafe code. Put the virtual mapping only
+            # in a standalone test crate and borrow its actual decoder.
+            example=tree/'contract/cli/examples/publish_wide.rs'
+            decoder=original['surface']
+            helpers=decoder[decoder.index('type Args ='):decoder.index('fn read(')]
+            body=decoder[decoder.index('fn decode('):decoder.index('pub(super) fn arguments(')]
+            try:
+                example.write_text((root/'oracle/adapter/wide.rs').read_text()+helpers+body)
+                run(2,'wide_build',['cargo','rustc','--locked','--offline','-p','contract','--example','publish_wide','--',
+                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher'],tree)
+                result=run(2,'wide_mapping',[tree/'target/debug/examples/publish_wide'])
+                assert 'checked 4294967296 bytes' in result
+                results['rungs']['2'][-1]['output']=result.strip()
+            finally:
+                example.unlink(missing_ok=True)
+        for reader in ('arguments','keys'):
+            trace=begin_trace(work)
+            os.environ['RUST_ANSWER']=reader
+            try:
+                output=run(2,'rust_answer_'+reader,[binary,'--exact','publish_entry_observations'],tree/'contract/cli')
+            finally:
+                del os.environ['RUST_ANSWER']
+            assert 'test publish_entry_observations ... ok' in output
+            proof=results['rungs']['2'][-1]
+            proof['refused']=not finish(trace,proof,all_entries)
+            assert proof['refused'] and proof['missed_entries']==['miss-'+reader] and proof['absent_entries']==[reader]
         entry=dict(name='skip_each_adapter',cwd='$WORK/tree/contract/cli',command='SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations',refused=[])
         results['rungs']['2'].append(entry)
         for guards in faults.values():

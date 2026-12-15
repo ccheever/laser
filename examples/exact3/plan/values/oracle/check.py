@@ -83,7 +83,7 @@ def libraries(log):
 def rust(name, *extra):
     paths=sorted({str(Path(p).parent) for p in reference})
     plan,=[p for p in reference if Path(p).name=='libexact_plan.rlib']
-    run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',src/'oracle'/(name+'.rs'),
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort',src/'oracle'/(name+'.rs'),
         '--extern','exact_plan='+plan,*['-Ldependency='+p for p in paths],*extra,'-o',name)
     return run(2,'./'+name)
 

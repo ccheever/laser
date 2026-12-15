@@ -1,0 +1,17 @@
+pub fn test_gc_list_boundaries() -> bool:
+	facets no_gc
+	var table: GcResourceLists=GcResourceLists()
+	if table.slot(list: 0, index: 0)!=4294967296: return false
+	if not table.register(list: 18446744073709551615, base: 0): return false
+	if not table.register(list: 1, base: 0): return false
+	if not table.register(list: 0, base: 7): return false
+	if not table.register(list: 0, base: 9): return false
+	if not table.register(list: 4, base: 4294967295): return false
+	if table.slot(list: 1, index: 7)!=7: return false
+	if table.slot(list: 18446744073709551615, index: 4294967295)!=4294967295: return false
+	if table.slot(list: 0, index: 0)!=7: return false
+	if table.slot(list: 4, index: 0)!=4294967295: return false
+	if table.slot(list: 0, index: 4294967288)!=4294967295: return false
+	if table.slot(list: 0, index: 4294967289)!=4294967297: return false
+	if table.slot(list: 4, index: 1)!=4294967297: return false
+	return table.slot(list: 5, index: 0)==4294967296

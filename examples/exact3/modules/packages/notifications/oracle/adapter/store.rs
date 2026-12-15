@@ -54,7 +54,7 @@ impl Table {
 }
 
 // K supplies the ordered position for each Rust payload loan. Only the
-// keys cross the ABI, so deep JSON and arbitrary door errors stay lossless.
+// keys and operation or route bytes cross the ABI. Arbitrary JSON stays lossless.
 pub(crate) struct Indexed<T> {
     keys: Table,
     values: Vec<T>,
@@ -71,27 +71,26 @@ impl<T> Indexed<T> {
     fn rank(&self, key: &[u8]) -> i64 {
         crate::k::nt_rank(&self.keys.0, key).unwrap()
     }
-    pub fn get(&self, key: &[u8]) -> Option<&T> {
-        let i = self.rank(key);
-        (i > 0).then(|| &self.values[usize::try_from(i).unwrap() - 1])
+    pub fn get(&self, key: &[u8]) -> Option<(Vec<u8>, &T)> {
+        let fields = self.keys.call(2, key, &[])?;
+        let i = usize::try_from(self.rank(key)).unwrap() - 1;
+        Some((fields, &self.values[i]))
     }
-    pub fn put(&mut self, key: &[u8], value: T) -> &T {
+    pub fn put(&mut self, key: &[u8], fields: &[u8], value: T) {
         let rank = self.rank(key);
         let i = usize::try_from(rank.unsigned_abs()).unwrap() - 1;
+        assert!(self.keys.edit(0, key, fields));
         if rank > 0 {
             self.values[i] = value;
         } else {
-            self.keys.edit(0, key, &[]);
             self.values.insert(i, value);
         }
-        &self.values[i]
     }
-    pub fn remove(&mut self, key: &[u8]) -> Option<T> {
-        let i = self.rank(key);
-        (i > 0).then(|| {
-            self.keys.edit(1, key, &[]);
-            self.values.remove(usize::try_from(i).unwrap() - 1)
-        })
+    pub fn remove(&mut self, key: &[u8]) -> Option<(Vec<u8>, T)> {
+        let fields = self.keys.call(2, key, &[])?;
+        let i = usize::try_from(self.rank(key)).unwrap() - 1;
+        assert!(self.keys.edit(1, key, &[]));
+        Some((fields, self.values.remove(i)))
     }
     pub fn clear(&mut self) {
         self.keys.edit(8, &[], &[]);
@@ -138,13 +137,6 @@ impl<T> Fifo<T> {
     pub fn push(&mut self, value: T) {
         let i = crate::k::nt_fifo(&mut self.header, 1).unwrap();
         self.values.insert(usize::try_from(i).unwrap() - 1, value);
-    }
-    pub fn pop(&mut self) -> Option<T>
-    where
-        T: Copy,
-    {
-        let i = crate::k::nt_fifo(&mut self.header, 2).unwrap();
-        (i != 0).then(|| self.values[usize::try_from(i).unwrap() - 1])
     }
     pub fn drain(&mut self) -> Vec<T> {
         let n = crate::k::nt_fifo(&mut self.header, 3).unwrap();

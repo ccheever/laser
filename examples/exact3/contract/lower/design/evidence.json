@@ -1,0 +1,132 @@
+{
+  "pins": {
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "commands": {
+    "verify": "laser verify design.lsrk --lean",
+    "library": "laser build design.lsrk --release --lean --static-lib libdesign.a --emit-abi abi",
+    "reference_public": "cargo run --offline --locked -p contract-lower --example design_harvest",
+    "reference_private": "cargo test --offline --locked -p contract-lower --lib design_ -- --nocapture --test-threads=1",
+    "rustc": "rustc --version",
+    "compiler": "laser --version",
+    "parity": "laser test parity.lsrk",
+    "wasm": "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_<each design and schema test>",
+    "node": "node oracle/wasm.js 774",
+    "mutate_literals.lsrk": "kmutate literals.lsrk --root . --seed 1121 --max 4 --out $WORK/literals.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "contract-lower": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+    "mutate_roles.lsrk": "kmutate roles.lsrk --root . --seed 1121 --max 4 --out $WORK/roles.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "exact-core-eval": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+    "mutate_scheme.lsrk": "kmutate scheme.lsrk --root . --seed 1121 --max 4 --out $WORK/scheme.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "mutate_bind.lsrk": "kmutate bind.lsrk --root . --seed 1121 --max 4 --out $WORK/bind.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "adapter_public": "cargo run --offline --locked -p contract-lower --example design_harvest",
+    "adapter_private": "cargo test --offline --locked -p contract-lower --lib design_ -- --nocapture --test-threads=1",
+    "mutate_theme.lsrk": "kmutate theme.lsrk --root . --seed 1121 --max 4 --out $WORK/theme.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "mutate_scan.lsrk": "kmutate scan.lsrk --root . --seed 1121 --max 4 --out $WORK/scan.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "mutate_retained.lsrk": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "mutate_packages.lsrk": "kmutate packages.lsrk --root . --seed 1121 --max 4 --out $WORK/packages.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk"
+  },
+  "source_sha256": "e63ee599676d4bc0a7d61d6a39cecab965004048c65525b36e2ad0467612d96a",
+  "vectors_sha256": "53985e02bf01917e9c95690306179d44b7af71890f8179a2381610e4a0f5d217",
+  "rung1": {
+    "approved": 643,
+    "total": 1027,
+    "residual": 384
+  },
+  "rung2": {
+    "vectors": 755,
+    "tests": 774,
+    "wasm": 774,
+    "mutations": {
+      "literals.lsrk": 4,
+      "roles.lsrk": 4,
+      "scheme.lsrk": 4,
+      "bind.lsrk": 4,
+      "theme.lsrk": 4,
+      "scan.lsrk": 4,
+      "retained.lsrk": 4,
+      "packages.lsrk": 4
+    }
+  },
+  "rung3": {
+    "contract-lower": {
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3,
+      "calls": [
+        "cl_declare_theme",
+        "cl_theme_admitted",
+        "cl_theme_bind",
+        "cl_theme_check_pins",
+        "cl_theme_design",
+        "cl_theme_kernel_kind",
+        "cl_theme_leaves",
+        "cl_theme_measure_distinct",
+        "cl_theme_measure_written",
+        "cl_theme_number_tokens",
+        "cl_theme_one_scheme_tokens",
+        "cl_theme_packages_span",
+        "cl_theme_plan",
+        "cl_theme_profiles",
+        "cl_theme_retained_scan",
+        "cl_theme_role_named",
+        "cl_theme_scan_bind",
+        "cl_theme_scan_dotted_name",
+        "cl_theme_scan_expressions",
+        "cl_theme_scan_literals",
+        "cl_theme_scan_words",
+        "cl_theme_stand_in_profiles"
+      ]
+    },
+    "exact-core-eval": {
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "calls": [
+        "cl_declare_theme",
+        "cl_theme_design"
+      ]
+    },
+    "adapted": {
+      "vectors": "matched",
+      "calls": [
+        "cl_package_band_line",
+        "cl_package_unband",
+        "cl_theme_admitted",
+        "cl_theme_bind",
+        "cl_theme_check_pins",
+        "cl_theme_design",
+        "cl_theme_fold",
+        "cl_theme_kernel_kind",
+        "cl_theme_leaves",
+        "cl_theme_measure_distinct",
+        "cl_theme_measure_written",
+        "cl_theme_number_tokens",
+        "cl_theme_one_scheme_tokens",
+        "cl_theme_packages_band",
+        "cl_theme_packages_base",
+        "cl_theme_packages_merge",
+        "cl_theme_packages_namespace",
+        "cl_theme_packages_references",
+        "cl_theme_packages_span",
+        "cl_theme_profiles",
+        "cl_theme_retained_scan",
+        "cl_theme_role_named",
+        "cl_theme_scan_bind",
+        "cl_theme_scan_dotted_name",
+        "cl_theme_scan_expressions",
+        "cl_theme_scan_literals",
+        "cl_theme_scan_words",
+        "cl_theme_set_mode_args",
+        "cl_theme_stand_in_profiles",
+        "cl_theme_synthetic"
+      ]
+    }
+  },
+  "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
+}

@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+# Resolve relative overrides before changing directories or entering Cargo.
+# kmutate copies this whole directory. Keep a default target outside it.
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
+for key in CARGO_TARGET_DIR LASER_CACHE_DIR RUST_TREE; do
+    if [[ ${!key} != /* ]]; then export "$key=$PWD/${!key}"; fi
+done
 cd "$(dirname "$0")"
-export EC_DIR="${CARGO_TARGET_DIR:?}/ec-audit"
+export EC_COMPILER_PIN="${K_PIN:?}" PYTHONDONTWRITEBYTECODE=1
+export EC_DIR="$CARGO_TARGET_DIR/ec-audit"
 if [[ ${1:-} == bench ]]; then export EC_DIR="$CARGO_TARGET_DIR/ec-bench"; fi
-if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
-    export EC_COMPILER_PIN=$(cat "$KPORT/compiler-pin")
-else
-    export EC_COMPILER_PIN="${K_PIN:?}"
-fi
+python3 "${EC_BASE:-../../base}/refresh.py" vendor/base
 export TMPDIR="$EC_DIR" EC_WORK="$EC_DIR/reference"
 mkdir -p "$EC_DIR/abi"
 grep -hv '^from ' $(cat modules) > "$EC_DIR/cost.lsrk"
 "$LASER" build "$EC_DIR/cost.lsrk" --lean --release --emit-abi "$EC_DIR/abi" > "$EC_DIR/build.log"
 grep 'CheckIr sites' "$EC_DIR/build.log"
-export RUST_TREE=${RUST_TREE:-${LANE_ROOT:?}/rust}
 if [[ ${1:-} == bench ]]; then
     export EC_WORK="$EC_DIR/benchmark"
     python3 oracle/workspace.py
@@ -40,9 +43,11 @@ node oracle/wasm.js "$EC_DIR/test.wasm" | tee -a "$EC_DIR/wasm-test.log"
     "$LASER" test "$EC_DIR/replay.lsrk" 2>&1 | tee "$EC_DIR/test.log"
     ./oracle/km.sh *.lsrk > "$EC_DIR/automatic.log" 2>&1 &
     km_pid=$!
-    python3 -u oracle/mutate.py | tee "$EC_DIR/mutations.log"
+    targeted=0
+    python3 -u oracle/mutate.py | tee "$EC_DIR/mutations.log" || targeted=$?
     wait "$km_pid" || { tail -20 "$EC_DIR/automatic.log"; exit 1; }
-    tail -10 "$EC_DIR/automatic.log"
+    tail -12 "$EC_DIR/automatic.log"
+    if [[ $targeted -ne 0 ]]; then exit "$targeted"; fi
 )
 
 # Record both sides even when the pinned suite itself fails. Each Cargo
@@ -61,7 +66,7 @@ suite() {
 observe() {
     suite "$1" --release --no-fail-fast --message-format=json-render-diagnostics -p exact-engine-cost -- --test-threads=1
     python3 oracle/observe.py "$1"
-    cmp oracle/vectors.jsonl "$EC_DIR/$1.jsonl"
+    python3 oracle/compare.py "$1"
     suite "$1-ignored" --release -p exact-engine-cost --lib -- --ignored --test-threads=1
 }
 python3 oracle/workspace.py
@@ -69,5 +74,8 @@ observe reference
 source oracle/adapter/stage.sh
 observe adapter
 suite dependent --no-fail-fast -p exact-core-cost -- --test-threads=1
+export EC_WORK="$EC_DIR/challenge"
+python3 oracle/workspace.py
+python3 oracle/challenge.py
 python3 oracle/evidence.py
 exit "$failed"

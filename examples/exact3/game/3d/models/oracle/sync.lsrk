@@ -275,3 +275,15 @@ pub fn test_g3_model_table_limits() -> bool:
 	if max.status!=0 or max.completed!=0xffffffff: return false
 	let _=ga_put(edit b: cat.as_mut_slice(), p: 76, v: 0xffffffff-255)
 	return g3_model_assets_entries(cat: cat.as_slice(), plan: plan.as_slice(), edit entries: entries.as_mut_slice()).status==1
+
+@export_abi
+pub fn test_g3_model_bundle_edges() -> bool:
+	facets fuel
+	let empty=b"\x00\x00\x00\x00"
+	let q=g3_model_bundle(src: empty, at: 0)
+	if q.status!=0 or q.detail!=4 or q.completed!=0 or q.remaining!=0: return false
+	if g3_model_bundle(src: empty, at: 3).status!=1: return false
+	var arena: FixedArray[u32,512]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	if g3_model_recode(src: G3_MODEL_NATIVE, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice())!=0: return false
+	return arena[2]==G3_MODEL_NATIVE.len and buf.as_slice().eq_at(0,G3_MODEL_NATIVE)

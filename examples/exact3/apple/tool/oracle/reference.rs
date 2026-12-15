@@ -67,7 +67,12 @@ fn fragments() {
     }
 }
 
+include!("at_app_inputs.in");
+
 fn main() {
+    for (name, plan) in control_apps() {
+        record_plan(name, &plan);
+    }
     fragments();
     let [mut plan, double] = pan_plans();
     record_plan("pan", &plan);

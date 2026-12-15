@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/closed.rs,630,src,complete,2,components/eligibility.lsrk components/reach.lsrk components/closed.lsrk,"K checks local declarations and the view, reaches components, counts uses, taints candidates and prunes cycles and excessive depths."
-contract/types/src/component.rs,1443,src,untouched,0,,Original Rust body remains.
-contract/types/src/component/derives.rs,286,src,untouched,0,,Original Rust body remains.
-contract/types/src/uses.rs,567,src,untouched,0,,Original Rust body remains.
+contract/types/src/closed.rs,630,src,complete,3,components/eligibility.lsrk components/reach.lsrk components/closed.lsrk,"K checks local declarations and the view, reaches components, counts uses, taints candidates and prunes cycles and excessive depths."
+contract/types/src/component.rs,1443,src,complete,3,components/free.lsrk components/initializers.lsrk components/state.lsrk components/pipeline.lsrk components/declarations.lsrk components/captures.lsrk components/signatures.lsrk components/handlers.lsrk components/view.lsrk,"K schedules component checking, resolves initializers, propagates captures, selects writes and handler payloads, and emits ordered errors. Rust stores returned types in existing frames."
+contract/types/src/component/derives.rs,286,src,complete,3,components/dependencies.lsrk components/derives.lsrk,"K indexes reads, computes DFS order and strong components, settles scope patches and chooses refusal sites and messages."
+contract/types/src/uses.rs,567,src,complete,3,components/binding.lsrk components/provisional.lsrk components/uses.lsrk components/precedence.lsrk components/view.lsrk,"K owns component and argument lookup, binder selection, provisional scope updates, action targets, error priority and suppression."

@@ -1,0 +1,205 @@
+from "values.lsrk" import cli_value, cli_finish_value
+from "manifest_value.lsrk" import cli_member, cli_item
+
+// The five protocol descriptors are literal data in agent_manifest.rs.
+// Build them as typed fields directly into the caller's K value store.
+fn cli_unsigned(key: Slice[u8], number: u32, edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let at=cli_value(tag: 3, key:, s: b"", edit used:, edit rows:, edit buf:)
+	if used[2]!=0: return false
+	rows[at+3]=number
+	rows[at+4]=0
+	return true
+
+fn cli_descriptors(key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let item1=cli_value(tag: 7, key: key, s: b"", edit used:, edit rows:, edit buf:)
+	let item2=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let item3=cli_value(tag: 6, key: b"name", s: b"describe", edit used:, edit rows:, edit buf:)
+	let item4=cli_value(tag: 6, key: b"description", s: b"Inspect routes, shapes, queries, or declared operation schemas with bounded item pagination.", edit used:, edit rows:, edit buf:)
+	let item5=cli_value(tag: 8, key: b"inputSchema", s: b"", edit used:, edit rows:, edit buf:)
+	let item6=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let item7=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let item8=cli_value(tag: 8, key: b"scope", s: b"", edit used:, edit rows:, edit buf:)
+	let item9=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	let item10=cli_value(tag: 7, key: b"enum", s: b"", edit used:, edit rows:, edit buf:)
+	let item11=cli_value(tag: 6, key: b"", s: b"overview", edit used:, edit rows:, edit buf:)
+	let item12=cli_value(tag: 6, key: b"", s: b"routes", edit used:, edit rows:, edit buf:)
+	let item13=cli_value(tag: 6, key: b"", s: b"shapes", edit used:, edit rows:, edit buf:)
+	let item14=cli_value(tag: 6, key: b"", s: b"operations", edit used:, edit rows:, edit buf:)
+	let item15=cli_value(tag: 6, key: b"", s: b"operation", edit used:, edit rows:, edit buf:)
+	let item16=cli_value(tag: 6, key: b"", s: b"queries", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item10, used:, edit rows:): return false
+	if not cli_finish_value(at: item8, used:, edit rows:): return false
+	let item19=cli_value(tag: 8, key: b"name", s: b"", edit used:, edit rows:, edit buf:)
+	let item20=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item19, used:, edit rows:): return false
+	let item22=cli_value(tag: 8, key: b"offset", s: b"", edit used:, edit rows:, edit buf:)
+	let item23=cli_value(tag: 6, key: b"type", s: b"integer", edit used:, edit rows:, edit buf:)
+	if not cli_unsigned(key: b"minimum", number: 0, edit used:, edit rows:, edit buf:): return false
+	if not cli_finish_value(at: item22, used:, edit rows:): return false
+	let item26=cli_value(tag: 8, key: b"max_bytes", s: b"", edit used:, edit rows:, edit buf:)
+	let item27=cli_value(tag: 6, key: b"type", s: b"integer", edit used:, edit rows:, edit buf:)
+	if not cli_unsigned(key: b"minimum", number: 256, edit used:, edit rows:, edit buf:): return false
+	if not cli_unsigned(key: b"maximum", number: 32768, edit used:, edit rows:, edit buf:): return false
+	if not cli_finish_value(at: item26, used:, edit rows:): return false
+	if not cli_finish_value(at: item7, used:, edit rows:): return false
+	let item32=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let item33=cli_value(tag: 6, key: b"", s: b"scope", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item32, used:, edit rows:): return false
+	let item35=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item5, used:, edit rows:): return false
+	if not cli_finish_value(at: item2, used:, edit rows:): return false
+	let item38=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let item39=cli_value(tag: 6, key: b"name", s: b"probe", edit used:, edit rows:, edit buf:)
+	let item40=cli_value(tag: 6, key: b"description", s: b"Evaluate candidate operations against the current snapshot without side effects to inspect live affordances and refusal codes.", edit used:, edit rows:, edit buf:)
+	let item41=cli_value(tag: 8, key: b"inputSchema", s: b"", edit used:, edit rows:, edit buf:)
+	let item42=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let item43=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let item44=cli_value(tag: 8, key: b"candidates", s: b"", edit used:, edit rows:, edit buf:)
+	let item45=cli_value(tag: 6, key: b"type", s: b"array", edit used:, edit rows:, edit buf:)
+	if not cli_unsigned(key: b"maxItems", number: 32, edit used:, edit rows:, edit buf:): return false
+	let item47=cli_value(tag: 8, key: b"items", s: b"", edit used:, edit rows:, edit buf:)
+	let item48=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let item49=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let item50=cli_value(tag: 8, key: b"operation", s: b"", edit used:, edit rows:, edit buf:)
+	let item51=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item50, used:, edit rows:): return false
+	let item53=cli_value(tag: 8, key: b"args", s: b"", edit used:, edit rows:, edit buf:)
+	let item54=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item53, used:, edit rows:): return false
+	if not cli_finish_value(at: item49, used:, edit rows:): return false
+	let item57=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let item58=cli_value(tag: 6, key: b"", s: b"operation", edit used:, edit rows:, edit buf:)
+	let item59=cli_value(tag: 6, key: b"", s: b"args", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item57, used:, edit rows:): return false
+	let item61=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item47, used:, edit rows:): return false
+	if not cli_finish_value(at: item44, used:, edit rows:): return false
+	if not cli_finish_value(at: item43, used:, edit rows:): return false
+	let item65=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let item66=cli_value(tag: 6, key: b"", s: b"candidates", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item65, used:, edit rows:): return false
+	let item68=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item41, used:, edit rows:): return false
+	if not cli_finish_value(at: item38, used:, edit rows:): return false
+	let item71=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let item72=cli_value(tag: 6, key: b"name", s: b"dry_run", edit used:, edit rows:, edit buf:)
+	let item73=cli_value(tag: 6, key: b"description", s: b"Simulate one declared operation against the current snapshot and return before/after field diffs and a hash-bound commit receipt.", edit used:, edit rows:, edit buf:)
+	let item74=cli_value(tag: 8, key: b"inputSchema", s: b"", edit used:, edit rows:, edit buf:)
+	let item75=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let item76=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let item77=cli_value(tag: 8, key: b"operation", s: b"", edit used:, edit rows:, edit buf:)
+	let item78=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item77, used:, edit rows:): return false
+	let item80=cli_value(tag: 8, key: b"args", s: b"", edit used:, edit rows:, edit buf:)
+	let item81=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item80, used:, edit rows:): return false
+	if not cli_finish_value(at: item76, used:, edit rows:): return false
+	let item84=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let item85=cli_value(tag: 6, key: b"", s: b"operation", edit used:, edit rows:, edit buf:)
+	let item86=cli_value(tag: 6, key: b"", s: b"args", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item84, used:, edit rows:): return false
+	let item88=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item74, used:, edit rows:): return false
+	if not cli_finish_value(at: item71, used:, edit rows:): return false
+	let item91=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let item92=cli_value(tag: 6, key: b"name", s: b"invoke", edit used:, edit rows:, edit buf:)
+	let item93=cli_value(tag: 6, key: b"description", s: b"Execute one declared operation under the session delegation policy, verifying any required commit receipt before committing.", edit used:, edit rows:, edit buf:)
+	let item94=cli_value(tag: 8, key: b"inputSchema", s: b"", edit used:, edit rows:, edit buf:)
+	let item95=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let item96=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let item97=cli_value(tag: 8, key: b"operation", s: b"", edit used:, edit rows:, edit buf:)
+	let item98=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item97, used:, edit rows:): return false
+	let item100=cli_value(tag: 8, key: b"args", s: b"", edit used:, edit rows:, edit buf:)
+	let item101=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item100, used:, edit rows:): return false
+	let item103=cli_value(tag: 8, key: b"receipt", s: b"", edit used:, edit rows:, edit buf:)
+	let item104=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_unsigned(key: b"minLength", number: 64, edit used:, edit rows:, edit buf:): return false
+	if not cli_unsigned(key: b"maxLength", number: 64, edit used:, edit rows:, edit buf:): return false
+	if not cli_finish_value(at: item103, used:, edit rows:): return false
+	if not cli_finish_value(at: item96, used:, edit rows:): return false
+	let item109=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let item110=cli_value(tag: 6, key: b"", s: b"operation", edit used:, edit rows:, edit buf:)
+	let item111=cli_value(tag: 6, key: b"", s: b"args", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item109, used:, edit rows:): return false
+	let item113=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item94, used:, edit rows:): return false
+	if not cli_finish_value(at: item91, used:, edit rows:): return false
+	let item116=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let item117=cli_value(tag: 6, key: b"name", s: b"query", edit used:, edit rows:, edit buf:)
+	let item118=cli_value(tag: 6, key: b"description", s: b"Execute a declared read-only query within delegation policy and byte bounds, returning typed paginated rows.", edit used:, edit rows:, edit buf:)
+	let item119=cli_value(tag: 8, key: b"inputSchema", s: b"", edit used:, edit rows:, edit buf:)
+	let item120=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let item121=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let item122=cli_value(tag: 8, key: b"query", s: b"", edit used:, edit rows:, edit buf:)
+	let item123=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item122, used:, edit rows:): return false
+	let item125=cli_value(tag: 8, key: b"args", s: b"", edit used:, edit rows:, edit buf:)
+	let item126=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item125, used:, edit rows:): return false
+	let item128=cli_value(tag: 8, key: b"cursor", s: b"", edit used:, edit rows:, edit buf:)
+	let item129=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_unsigned(key: b"maxLength", number: 1024, edit used:, edit rows:, edit buf:): return false
+	if not cli_finish_value(at: item128, used:, edit rows:): return false
+	let item132=cli_value(tag: 8, key: b"max_bytes", s: b"", edit used:, edit rows:, edit buf:)
+	let item133=cli_value(tag: 6, key: b"type", s: b"integer", edit used:, edit rows:, edit buf:)
+	if not cli_unsigned(key: b"minimum", number: 256, edit used:, edit rows:, edit buf:): return false
+	if not cli_unsigned(key: b"maximum", number: 32768, edit used:, edit rows:, edit buf:): return false
+	if not cli_finish_value(at: item132, used:, edit rows:): return false
+	if not cli_finish_value(at: item121, used:, edit rows:): return false
+	let item138=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let item139=cli_value(tag: 6, key: b"", s: b"query", edit used:, edit rows:, edit buf:)
+	let item140=cli_value(tag: 6, key: b"", s: b"args", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item138, used:, edit rows:): return false
+	let item142=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item119, used:, edit rows:): return false
+	let item144=cli_value(tag: 8, key: b"annotations", s: b"", edit used:, edit rows:, edit buf:)
+	let item145=cli_value(tag: 2, key: b"readOnlyHint", s: b"", edit used:, edit rows:, edit buf:)
+	let item146=cli_value(tag: 1, key: b"destructiveHint", s: b"", edit used:, edit rows:, edit buf:)
+	let item147=cli_value(tag: 2, key: b"idempotentHint", s: b"", edit used:, edit rows:, edit buf:)
+	let item148=cli_value(tag: 1, key: b"openWorldHint", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: item144, used:, edit rows:): return false
+	if not cli_finish_value(at: item116, used:, edit rows:): return false
+	if not cli_finish_value(at: item1, used:, edit rows:): return false
+	return true
+
+fn cli_count_items(src: Slice[u32], index: u32) -> u32:
+	facets no_gc, fuel
+	let list=cli_item(src:, record_at: 0, index:)
+	var i=list+6
+	var total: u32=0
+	while i<src[list+5]:
+		total+=1
+		i=src[i+5]
+	return total
+
+@export_abi
+pub fn cli_mcp_progressive(summary: bool, src: Slice[u32], data: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if used.len<3: return -2
+	used[0]=0
+	used[1]=0
+	used[2]=0
+	if not summary:
+		if not cli_descriptors(key: b"", edit used:, edit rows:, edit buf:): return -1
+		return as_i64(used[0])
+	if src.len<48 or src[0]!=7 or src[5]!=src.len: return -2
+	let obj=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_descriptors(key: b"tools", edit used:, edit rows:, edit buf:): return -1
+	let resources=cli_value(tag: 7, key: b"resources", s: b"", edit used:, edit rows:, edit buf:)
+	let m=cli_value(tag: 6, key: b"", s: b"exact://manifest", edit used:, edit rows:, edit buf:)
+	let r=cli_value(tag: 6, key: b"", s: b"exact://routes", edit used:, edit rows:, edit buf:)
+	let c=cli_value(tag: 6, key: b"", s: b"exact://context", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: resources, used:, edit rows:): return -1
+	let details=cli_value(tag: 8, key: b"summary", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj: 0, index: 1, key: b"app_id", edit used:, edit rows:, edit buf:): return -1
+	if not cli_member(src:, data:, obj: 0, index: 2, key: b"manifest_digest", edit used:, edit rows:, edit buf:): return -1
+	if not cli_unsigned(key: b"route_count", number: cli_count_items(src:, index: 3), edit used:, edit rows:, edit buf:): return -1
+	if not cli_unsigned(key: b"tool_count", number: cli_count_items(src:, index: 6), edit used:, edit rows:, edit buf:): return -1
+	if not cli_unsigned(key: b"shape_count", number: cli_count_items(src:, index: 5), edit used:, edit rows:, edit buf:): return -1
+	if not cli_finish_value(at: details, used:, edit rows:): return -1
+	if not cli_finish_value(at: obj, used:, edit rows:): return -1
+	return as_i64(used[0])

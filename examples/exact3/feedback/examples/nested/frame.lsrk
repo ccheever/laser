@@ -1,0 +1,7 @@
+from "point.lsrk" import gp_P
+pub record Frame:
+	p: gp_P
+	caps: bool
+pub fn choose(f: Frame) -> f32:
+	if f.caps: return f.p.x
+	return f.p.y

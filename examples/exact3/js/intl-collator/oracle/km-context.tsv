@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
 context.lsrk	6	1	>=	>	refused	1	if lead>=start:
 context.lsrk	19	1	node==0	true	refused	1	if node==0:
-context.lsrk	24	1	at>=limit	false	SURVIVED	0	if at>=limit: return limit
+context.lsrk	24	1	at>=limit	false	SURVIVED	1	if at>=limit: return limit
 context.lsrk	24	1	at>=limit	true	refused	1	if at>=limit: return limit
 context.lsrk	29	1	<	<=	refused	1	if unit<pivot:
 context.lsrk	30	1	>	>=	SURVIVED	1	if as_u32(word)>limit: return limit
@@ -25,9 +25,9 @@ context.lsrk	129	1	rank==0	false	refused	1	if rank==0: break
 context.lsrk	130	1	>	>=	refused	1	if rank>blocked:
 context.lsrk	132	1	(test>>32)>(best>>32)	true	refused	1	if (test>>32)>(best>>32):
 context.lsrk	132	1	(test>>32)>(best>>32)	false	refused	1	if (test>>32)>(best>>32):
-context.lsrk	147	1	not matched	true	refused	1	if not matched: return best
+context.lsrk	147	1	not matched	true	refused	2	if not matched: return best
 context.lsrk	155	1	>=	>	refused	1	if v==1 and cp>=44032 and cp<55204: return 0
-context.lsrk	157	1	v<65536 or (v&0xffe0)==0	false	refused	2	if v<65536 or (v&0xffe0)==0: return 1
+context.lsrk	157	1	v<65536 or (v&0xffe0)==0	false	refused	1	if v<65536 or (v&0xffe0)==0: return 1
 context.lsrk	160	1	tailoring.limit>0	true	refused	1	if tailoring.limit>0:
 context.lsrk	166	1	==	!=	refused	1	if head==1 or ((head&255)==201 and (head&2048)!=0): return false
 context.lsrk	166	1	==	!=	refused	1	if head==1 or ((head&255)==201 and (head&2048)!=0): return false

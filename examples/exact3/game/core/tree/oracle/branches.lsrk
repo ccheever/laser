@@ -4,10 +4,10 @@ pub fn test_gc_tree_masks() -> bool:
 	if gc_tree_dependency(3)!=12 or gc_tree_dependency(4)!=16 or gc_tree_dependency(5)!=96: return false
 	let bypass=gc_world_set_parent_keep_world(child: 1, parent: 0, invertible: false, inverse_finite: false, local_finite: false, unchecked_root: false, unchecked: true)
 	if bypass.code!=0: return false
-	let muted=gc_tree_patch(i: 1, child: 2, old: 1, prev: 3, next: GC_TREE_NONE, parent: 4, last: 5, keep_last: true)
-	if muted.entity!=GC_TREE_NONE: return false
-	let first=gc_tree_patch(i: 0, child: 2, old: GC_TREE_NONE, prev: GC_TREE_NONE, next: GC_TREE_NONE, parent: 4, last: 5, keep_last: false)
-	if first.entity!=GC_TREE_NONE: return false
+	let muted=gc_tree_patch(i: 1, child: 2, old: 1, prev: 3, next: GC_TREE_NONE, parent: 4, last: 5, some: 27, keep_last: true)
+	if muted.entity!=GC_TREE_NONE or muted.some!=0: return false
+	let first=gc_tree_patch(i: 0, child: 2, old: GC_TREE_NONE, prev: GC_TREE_NONE, next: GC_TREE_NONE, parent: 4, last: 5, some: 24, keep_last: false)
+	if first.entity!=GC_TREE_NONE or first.some!=0: return false
 	var a: FixedArray[u64, 5]=fixed_new()
 	var b: FixedArray[u64, 5]=fixed_new()
 	for i in 0..<5:
@@ -16,7 +16,13 @@ pub fn test_gc_tree_masks() -> bool:
 	b[1]=0
 	let write=gc_world_forge_links(old: a.as_slice(), fresh: b.as_slice(), before: 0, after: 2)
 	let clear=gc_world_forge_links(old: b.as_slice(), fresh: a.as_slice(), before: 2, after: 0)
-	return write==2 and clear==1
+	if write!=2 or clear!=1: return false
+	// Rust's update compares Links with presence: a forged all-ones parent
+	// over None is a change though its bits equal the absent word, and an
+	// identical row is no write at all.
+	let forged=gc_world_forge_links(old: a.as_slice(), fresh: a.as_slice(), before: 0, after: 1)
+	let same=gc_world_forge_links(old: b.as_slice(), fresh: b.as_slice(), before: 2, after: 2)
+	return forged==2 and same==0
 
 // A sibling above a leaf requires both branches of the inner climb.
 pub fn test_gc_tree_climb() -> bool:
@@ -52,13 +58,13 @@ pub fn test_gc_tree_roots() -> bool:
 	let none=GC_TREE_NONE
 	if true:
 		let short=nodes.as_mut_slice()
-		let r=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: short.take_mut(5), edit path: path.as_mut_slice(), previous: none, parent: 3, has_local: true, posed: true, faults: 0)
+		let r=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: short.take_mut(5), edit path: path.as_mut_slice(), previous: none, parent: 3, some: 2, has_local: true, posed: true, faults: 0)
 		if r.status!=2 or state[3]!=0 or state[4]!=0: return false
-	let first=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 3, has_local: false, posed: true, faults: 0)
+	let first=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 3, some: 2, has_local: false, posed: true, faults: 0)
 	if first.request!=3 or first.status!=1 or state[3]!=1: return false
-	let second=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 3, parent: 5, has_local: true, posed: true, faults: 0)
+	let second=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 3, parent: 5, some: 3, has_local: true, posed: true, faults: 0)
 	if second.status!=3 or state[1]!=1 or state[2]!=0 or state[3]!=2: return false
-	let hit=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 3, has_local: true, posed: true, faults: 0)
+	let hit=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 3, some: 2, has_local: true, posed: true, faults: 0)
 	if hit.status!=3 or state[3]!=3: return false
 	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: 0): return false
 	return state[4]==1 and state[1]==0
@@ -131,11 +137,11 @@ pub fn test_gc_tree_memo_capacity() -> bool:
 	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: 0): return false
 	if true:
 		let short=path.as_mut_slice()
-		let retry=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: short.take_mut(0), previous: GC_TREE_NONE, parent: 2, has_local: false, posed: true, faults: 0)
+		let retry=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: short.take_mut(0), previous: GC_TREE_NONE, parent: 2, some: 2, has_local: false, posed: true, faults: 0)
 		if retry.status!=2 or state[3]!=0: return false
-	let first=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 2, parent: 7, has_local: true, posed: true, faults: 0)
+	let first=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 2, parent: 7, some: 3, has_local: true, posed: true, faults: 0)
 	if first.request!=7 or first.status!=1 or state[2]!=1: return false
-	let next=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 7, parent: GC_TREE_NONE, has_local: true, posed: true, faults: 0)
+	let next=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 7, parent: GC_TREE_NONE, some: 1, has_local: true, posed: true, faults: 0)
 	return next.status==2 and next.request==7 and state[2]==1 and state[3]==1
 
 pub fn test_gc_tree_bare_memo() -> bool:
@@ -146,7 +152,7 @@ pub fn test_gc_tree_bare_memo() -> bool:
 	let mask: u64=0x100000000
 	set[0]=16
 	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: mask): return false
-	let r=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 6, parent: GC_TREE_NONE, has_local: false, posed: true, faults: mask)
+	let r=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 6, parent: GC_TREE_NONE, some: 1, has_local: false, posed: true, faults: mask)
 	if r.status!=0 or r.above!=GC_TREE_NONE or state[4]!=14 or state[5]!=7: return false
 	let n=gc_tree_sorted(edit keys: set.as_mut_slice(), edit pairs: path.as_mut_slice(), edit scratch: nodes.as_mut_slice())
 	return n==GD_NONE
@@ -227,15 +233,15 @@ pub fn test_gc_tree_text_capacity() -> bool:
 
 pub fn test_gc_tree_refusal_order() -> bool:
 	let absent=GC_TREE_NONE
-	let both=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: 9, child_live: false, parent_live: false, keep: true, skip_cycle: false)
+	let both=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: 9, some: 7, child_live: false, parent_live: false, keep: true, skip_cycle: false)
 	if both.code!=1 or both.child!=9: return false
-	let dead=gc_world_set_parent(child: 9, parent: 9, old: 9, ancestor: 9, child_live: false, parent_live: false, keep: true, skip_cycle: false)
+	let dead=gc_world_set_parent(child: 9, parent: 9, old: 9, ancestor: 9, some: 7, child_live: false, parent_live: false, keep: true, skip_cycle: false)
 	if dead.code!=1: return false
-	let own=gc_world_set_parent(child: 9, parent: 9, old: 9, ancestor: 9, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	let own=gc_world_set_parent(child: 9, parent: 9, old: 9, ancestor: 9, some: 7, child_live: true, parent_live: true, keep: true, skip_cycle: false)
 	if own.code!=2: return false
-	let cycle=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: 9, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	let cycle=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: 9, some: 7, child_live: true, parent_live: true, keep: true, skip_cycle: false)
 	if cycle.code!=3: return false
-	let same=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: absent, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	let same=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: absent, some: 3, child_live: true, parent_live: true, keep: true, skip_cycle: false)
 	if same.code!=7: return false
 	let bad=gc_world_set_parent_keep_world(child: 9, parent: 8, invertible: true, inverse_finite: false, local_finite: false, unchecked_root: true, unchecked: false)
 	if bad.code!=4: return false

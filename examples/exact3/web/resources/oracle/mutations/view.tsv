@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+view.lsrk	223	1	(known&1)==0	true	refused	404	if (known&1)==0: return 2

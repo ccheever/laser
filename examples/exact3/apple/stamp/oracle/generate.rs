@@ -13,6 +13,7 @@ const SEED: u64 = 0xbef0_125a_14ef_3ed1;
 
 include!(env!("AST_READERS"));
 include!("build_errors.rs");
+include!("audit.rs");
 fn main() {
     let panics = build_errors();
     let host = rust::host_manifest::HostPackManifest::default_for(rust::SdkTarget::Device);
@@ -24,6 +25,8 @@ fn main() {
     let mut generated = vec![0; 2048];
 
     let copy_plan=contract::compile("component App:\n  action copy:\n    copyText(\"Diary\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
+    let deep = depth_cases(&copy_plan, &host.hosts[0], &other.hosts[0]);
+    let privacy = privacy_cases();
     let mut scratch = vec![0; 512];
     let mut seed = SEED;
     let temp = tempfile::tempdir().unwrap();
@@ -524,6 +527,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"seed":format!("{SEED:#x}"),"comparisons":counts,"build_panics":panics})
+        json!({"seed":format!("{SEED:#x}"),"comparisons":counts,"build_panics":panics,"depth_cases":deep,"privacy":privacy})
     );
 }

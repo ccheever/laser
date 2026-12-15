@@ -38,13 +38,24 @@ def replay(vectors):
 	return slot[3]=={more}
 ''')
             continue
+        if kind=='native_product':
+            valid,ok=args
+            tests.append(f"""pub fn test_ad_native_launch_{i}() -> bool:
+	var job: FixedArray[u32, 2]=fixed_new()
+	if ad_launch(edit job: job.as_mut_slice(), native: true, supplied: false, success: false)!=1: return false
+	if ad_launch(edit job: job.as_mut_slice(), native: true, supplied: false, success: false)!=2: return false
+	let next=ad_startup(last: 1, failed: not {valid})
+	let result=ad_launch(edit job: job.as_mut_slice(), native: false, supplied: false, success: next==2)
+	return (result==4)=={ok} and (result==5)!={ok}
+""")
+            continue
         if kind=='product':
             session,epoch,calls,ok=args
             tests.append(f"""pub fn test_ad_product_{i}() -> bool:
-	var j: FixedArray[u64, 3]=fixed_new()
+	var j: FixedArray[u64, 7]=fixed_new()
 	var made: u32=0
 	for step in 0..<6:
-		let request=ad_opener(edit job: j.as_mut_slice(), session: {session}, epoch: {epoch}, opened: {ok}, pairs: true)
+		let request=ad_opener(edit job: j.as_mut_slice(), session: {session}, epoch: {epoch}, width: 0, height: 0, font: 0, opened: {ok}, pairs: true)
 		if request==1: made+=1
 		if request==0 or request==4: return (request==0)=={ok} and made=={calls} and j[1]=={session} and j[2]=={epoch}
 	return false
