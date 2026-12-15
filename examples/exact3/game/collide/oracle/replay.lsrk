@@ -594,3 +594,17 @@ pub fn test_co_contact_inversion() -> bool:
 	rows[3]=1
 	rows[4]=2
 	return co_contacts(edit rows: rows.as_mut_slice(),sort: false,by_phase: false)==2
+
+pub fn test_co_revision_flags() -> bool:
+	if co_refresh(known: true,same: true,seeds: 4)!=0: return false
+	if co_refresh(known: true,same: false,seeds: 0)!=1: return false
+	if co_derive(collider: true,pose: false,marked: false,previous: false,matrix: false,seeds: 0)!=1: return false
+	if co_derive(collider: false,pose: false,marked: false,previous: false,matrix: false,seeds: 0x4000)!=2: return false
+	if co_derive(collider: true,pose: true,marked: false,previous: true,matrix: true,seeds: 0)!=9: return false
+	if co_derive(collider: true,pose: true,marked: false,previous: true,matrix: false,seeds: 0)!=21: return false
+	if co_derive(collider: true,pose: true,marked: true,previous: false,matrix: false,seeds: 0)!=5: return false
+	if co_publish(on: 1,extent_equal: true,layers_present: true,prior: 1,offset: false,seeds: 0)!=0: return false
+	if co_publish(on: 0,extent_equal: true,layers_present: true,prior: 1,offset: true,seeds: 0x20000)!=12: return false
+	if co_columns(plan: 1,seeds: 1024,offsets: false)!=0: return false
+	if co_seed(bits: 1,index: 32,add: true)!=0: return false
+	return co_seed(bits: 7,index: 1,add: false)==2
