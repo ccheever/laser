@@ -56,7 +56,16 @@ def deps(code):
     assert not [k for k in needed if k.startswith("gm_") and k not in bodies]
     return '\n'.join(c for c in chunks if not (m:=re.match(r'(?:pub )?fn (\w+)',c)) or m[1] in needed)+'\n'+code
 
+def check_join(text):
+    # Duplicate constants can silently replace the first definition.
+    seen=set()
+    for name in re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',text):
+        if name in seen: raise ValueError(f"duplicate joined declaration: {name}")
+        seen.add(name)
+    return len(seen)
+
 def wasm_replay(tests, allow=False):
+    check_join(tests)
     (work/"suite.lsrk").write_text(tests)
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152")
     names=re.findall(r"pub fn test_(\w+)",tests)
@@ -66,6 +75,7 @@ def wasm_replay(tests, allow=False):
 def build():
     code="\n".join(Path(f).read_text() for f in Path("modules").read_text().split())+"\n"
     code=deps(code)
+    info["unique_declarations"]=check_join(code)
     if "replay" in sys.argv:
         wasm_replay(code+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/vectors.txt").read_text())
         shutil.rmtree(work)
@@ -129,6 +139,7 @@ def replay(code):
     if "record" in sys.argv: committed.write_text(data)
     assert committed.read_text()==data, "stock answers changed"
     tests=code+Path("oracle/replay.lsrk").read_text()+"\n"+data
+    info["unique_suite_declarations"]=check_join(tests)
     groups=re.findall(r"pub fn test_(\w+)",tests)
     assert groups and len(set(groups))==len(groups)
     (work/"suite.lsrk").write_text(tests)
