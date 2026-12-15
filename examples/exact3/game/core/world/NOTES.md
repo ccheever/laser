@@ -301,3 +301,13 @@ marks and memos, then checks the count and identity of each deferred
 release. The private tests distinguish a missing digest from a zero
 digest, identities above 32 bits and a short input loan. The host
 still owns resource payloads, pinning and the act of dropping a value.
+
+## Small paged map in miri.rs
+
+[observed] A typed observer forwards the original small map case to
+the release Rust crate and records calls, results, counts, iteration
+order, clone boundaries and the digest just before each release. A
+second test creates a split map, removes from both forks, replaces
+values, reads after releasing the parent and visits both u32 limits.
+Two tests passed under rustc and emitted 242 events. This observation
+used the normal toolchain, without the Miri interpreter.
