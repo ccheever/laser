@@ -1,0 +1,116 @@
+from "radix.lsrk" import base_nibble
+
+fn dt_script_equal(s, t: Slice[u8]) -> bool:
+	return s.len==t.len and s.eq_at(0,t)
+
+// The optional plus is accepted by u64::from_str_radix and counts
+// toward the sixteen characters. The raw bits are compared only as f64.
+@export_abi
+pub fn dt_script_number(s: Slice[u8], edit bits: u64) -> bool:
+	if s.len!=17 or s[0]!=110: return false
+	var start: u32=1
+	if s[1]==43: start=2
+	var value: u64=0
+	for i in start..<17:
+		let d=base_nibble(as_u32(s[i]))
+		if d==16: return false
+		value=(value<<4)|as_u64(d)
+	bits=value
+	return true
+
+@export_abi
+pub fn dt_script_holds(present: bool, got: Slice[u8], mode: u32, values: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not present or ends.len==0: return false
+	if mode<2:
+		var start: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start or end>values.len: return false
+			if dt_script_equal(s: got, t: values.tail(start).take(end-start)): return true
+			start=end
+		return false
+	if ends[0]>values.len: return false
+	var x: u64=0
+	var y: u64=0
+	if not dt_script_number(s: got, edit bits: x): return false
+	if not dt_script_number(s: values.take(ends[0]), edit bits: y): return false
+	if mode==2: return f64_from_bits(x)>=f64_from_bits(y)
+	return f64_from_bits(x)<=f64_from_bits(y)
+
+@export_abi
+pub fn dt_script_kind(s: Slice[u8]) -> bool:
+	if dt_script_equal(s:, t: b"Tap"): return true
+	if dt_script_equal(s:, t: b"Type"): return true
+	if dt_script_equal(s:, t: b"Clock"): return true
+	if dt_script_equal(s:, t: b"ExpectState"): return true
+	if dt_script_equal(s:, t: b"ExpectText"): return true
+	if dt_script_equal(s:, t: b"ExpectTree"): return true
+	if dt_script_equal(s:, t: b"ExpectSound"): return true
+	if dt_script_equal(s:, t: b"ExpectWakelock"): return true
+	if dt_script_equal(s:, t: b"ExpectDisabled"): return true
+	if dt_script_equal(s:, t: b"ExpectFocused"): return true
+	if dt_script_equal(s:, t: b"ExpectMediaSession"): return true
+	return dt_script_equal(s:, t: b"ExpectMediaSessionAction")
+
+@export_abi
+pub fn dt_script_delivered(lines: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>lines.len: return false
+		if end-start>=12 and lines.eq_at(start,b"ran handler "): return true
+		start=end
+	return false
+
+// Query after each step, including the sixteenth. On exhaustion leave
+// pending requests unconsumed. Status 1 requests a clock, 2 reports a bound.
+@export_abi
+pub fn dt_mutation_clock(edit cursor: u64, edit steps: u32, live: bool, requests: u64, edit delta: u64) -> u32:
+	if not live: return 0
+	if steps>=16:
+		if requests>cursor: return 2
+		return 0
+	let old=cursor
+	cursor=requests
+	if requests<=old: return 0
+	delta=requests-old
+	steps+=1
+	return 1
+
+// Normalize absent components and locate positive and negative completions.
+// 0 = no launch, 1..n = cached result, n+1 = resolve and publish.
+@export_abi
+pub fn dt_launch_key(has_epoch, has_zone: bool, epoch, zone, keys: Slice[u8], ends: Slice[u32], edit key: Slice[u8], edit split: u32, edit size: u32) -> u32:
+	facets no_gc, fuel
+	if not has_epoch and not has_zone: return 0
+	var n=epoch.len
+	var m=zone.len
+	if not has_epoch: n=1
+	if not has_zone: m=3
+	if n>key.len or m>key.len-n: return 0xffffffff
+	split=n
+	size=n+m
+	if has_epoch:
+		for i in 0..<n: key[i]=epoch[i]
+	else:
+		key[0]=48
+	if has_zone:
+		for j in 0..<m: key[n+j]=zone[j]
+	else:
+		key[n]=85
+		key[n+1]=84
+		key[n+2]=67
+	var off: u32=0
+	for k in 0..<ends.len/2:
+		let mid=ends[2*k]
+		let end=ends[2*k+1]
+		if off>mid or mid>end or end>keys.len: return 0xffffffff
+		if mid-off==n and end-mid==m:
+			var same=true
+			for i in 0..<n+m:
+				if key[i]!=keys[off+i]: same=false
+			if same: return k+1
+		off=end
+	return ends.len/2+1

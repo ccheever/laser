@@ -1,0 +1,46 @@
+// The engine owns admission. Consume one reply after advancing the clock,
+// even if the engine is unavailable. Publish its error in that case.
+// 1 clock, 2 transfer, 3 resolve engine, 4 deliver, 5 publish, 6 drain,
+// 7 publish a null image, 8 transfer a kept image, 9 settle the open.
+@export_abi
+pub fn at_transfer(op,done: u32,ok: bool) -> u32:
+  if op==0:
+    if done<3: return done+1
+    if done==3 and ok: return 4
+    if done==3 or done==4: return 5
+  if op==1:
+    if done==0: return 6
+    if done==6:
+      if ok: return 8
+      return 7
+  if op==2 and done==0 and ok: return 9
+  return 0
+
+// Tags follow the pinned engine's Verdict catalogue. No allocation or
+// serialization at the dependency boundary. The caller lends 32 bytes.
+@export_abi
+pub fn at_verdict(tag: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if tag==0: return at_copy(edit dst:,pos: 0,value: b"Accepted")
+  if tag==1: return at_copy(edit dst:,pos: 0,value: b"Queued")
+  if tag==2: return at_copy(edit dst:,pos: 0,value: b"Idle")
+  if tag==3: return at_copy(edit dst:,pos: 0,value: b"Delayed")
+  if tag==4: return at_copy(edit dst:,pos: 0,value: b"Dropped")
+  if tag==5: return at_copy(edit dst:,pos: 0,value: b"WrongSession")
+  if tag==6: return at_copy(edit dst:,pos: 0,value: b"StaleGeneration")
+  if tag==7: return at_copy(edit dst:,pos: 0,value: b"Suspended")
+  if tag==8: return at_copy(edit dst:,pos: 0,value: b"OwnerGone")
+  if tag==9: return at_copy(edit dst:,pos: 0,value: b"OwnerPaused")
+  if tag==10: return at_copy(edit dst:,pos: 0,value: b"OwnerInactive")
+  if tag==11: return at_copy(edit dst:,pos: 0,value: b"UnknownCapability")
+  if tag==12: return at_copy(edit dst:,pos: 0,value: b"Consumed")
+  if tag==13: return at_copy(edit dst:,pos: 0,value: b"OutOfOrder")
+  if tag==14: return at_copy(edit dst:,pos: 0,value: b"Cancelled")
+  if tag==15: return at_copy(edit dst:,pos: 0,value: b"CommitRefused")
+  if tag==16: return at_copy(edit dst:,pos: 0,value: b"AppRefused")
+  if tag==17: return at_copy(edit dst:,pos: 0,value: b"Ended")
+  if tag==18: return at_copy(edit dst:,pos: 0,value: b"NotEnded")
+  if tag==19: return at_copy(edit dst:,pos: 0,value: b"InvalidOwner")
+  if tag==20: return at_copy(edit dst:,pos: 0,value: b"QueueFull")
+  if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
+  return 0

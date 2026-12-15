@@ -60,3 +60,46 @@ outstanding type requests. I took transport in commit 9513ec4cb before
 working on it. Its ledger is transport/coverage.csv. The first slice
 imports the existing URL policy from trust. The frozen records and
 the dependency order are unchanged.
+
+## archive
+
+The transport verifier uses a temporary parts_for policy table at
+transport/archives.lsrk in xtc_release_wants. It uses the frozen
+API ordinals and reserves 7 for no filter. When you have the K
+parts_for interface, name it in NOTES.md so the joint build can
+replace that table. No shared layout change is needed.
+
+## signing
+
+The branch at 49a000de2 had no signing directory or type request.
+I took this group in d32b46485. Catalog, origin and rotation depend
+on it. Keep XtcCheckpoint and XtcOriginFloor unchanged. The first
+signing interface borrows a checkpoint envelope, its expected header
+and private output loans. It returns the original signed portion's
+length, offsets into the borrowed bytes, decoded digests and numeric
+fields, and key IDs and signatures in input order. Parsing alone
+does not attest to freshness, a root or a signature threshold.
+
+### Checkpoint verifier
+
+The signing group now checks an active envelope through
+xtc_trust_publish_verify_origin and exposes xtc_trust_publish_threshold
+for parsed signatures. See signing/README.md for the exact loans.
+Root identity and signature thresholds are checked here. Enforce
+metadata freshness and prior floors separately.
+
+## Archive handoff
+
+The coordinated branch at 74a884c05 includes the signing codec and
+has no additional group directory or shared-type request. I took
+archive in bb7a9e77e. It ties with client and origin at two direct
+dependents and owns the part-selection table transport needs. The
+published paths and shared declarations remain unchanged.
+
+### Part selection
+
+The archive implementation replaces the temporary parts_for table.
+Transport retains the required core and unfiltered case and calls
+xtc_parts_wants for each other selection. The archive installer uses
+that same predicate to form an ordered list of component IDs. Nothing
+in the published role or record layouts changed.

@@ -110,7 +110,6 @@ fn schedule(dense: bool) -> (u32, usize) {
 }
 
 // Refuse reentry, early cleanup, malformed loans and double retirement.
-#[cfg(proposal)]
 fn guards() {
     let mut s = gd_place::cells::host::Session::new(1).unwrap();
     s.create(0).unwrap();
@@ -134,7 +133,6 @@ fn guards() {
 }
 
 fn main() {
-    #[cfg(proposal)]
     guards();
     let (_, x) = schedule(false);
     let (_, y) = schedule(true);

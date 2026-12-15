@@ -65,8 +65,10 @@ pub fn gp_blur_samples(src: Slice[u32],sigma: f32,w,h: u32,edit count: u64) -> b
 		return true
 	let width=gp_extent(lo: box.x, hi: box.r, size: w, reach:)
 	let height=gp_extent(lo: box.y, hi: box.b, size: h, reach:)
-	if width>0 and height>gp_unavailable/width: return false
-	count=width*height
+	// Reserve the first row before division. This tests the same limit
+	// without lowering MAX/width to a compiler-rt wide product on Wasm.
+	if width>0 and height>0 and height-1>(gp_unavailable-width)/width: return false
+	count=width*%height
 	return true
 
 fn gp_erf(x: f64) -> f64:
@@ -156,6 +158,9 @@ fn gp_filter(edit image: Arena[f32],w,h,d: u32,sigma: f32) -> u64:
 	if taps.len>0: per=as_u64(taps.len)*2
 	return as_u64(w)*as_u64(h)*per
 
+fn gp_image_fits(width,height: u32) -> bool:
+	return as_u64(width)*as_u64(height)<=4294967295
+
 fn gp_shadow(src: Arena[gp_Span],bytes: Arena[u8],w,h,d,r: u32,sigma: f32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
 	facets no_gc, fuel
 	if src.len==0: return true
@@ -175,7 +180,7 @@ fn gp_shadow(src: Arena[gp_Span],bytes: Arena[u8],w,h,d,r: u32,sigma: f32,edit s
 	y1=y1+gp_min(a: h-y1, b: r)
 	let width=x1-x0
 	let height=y1-y0
-	if as_u64(width)*as_u64(height)>4294967295: return false
+	if not gp_image_fits(width:,height:): return false
 	var image: Arena[f32]=arena_new(0)
 	let n=width*height
 	for i in 0..<n:

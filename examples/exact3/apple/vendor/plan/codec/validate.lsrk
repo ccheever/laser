@@ -79,7 +79,10 @@ fn plan_codec_references(tables: Arena[PlanTable], cells: Arena[u64], data, byte
 				else if tag==5:
 					bad=value>=lengths[PLAN_CODE_STRINGS]
 				else if tag==8:
-					bad=plan_codec_some(id: value, index: option, present:) and value>=lengths[arg]
+					// An unpublished owned cell may still contain Some(u32::MAX).
+					// Its high word records presence until validation rejects it.
+					let supplied=(bits>>32)!=0 or plan_codec_some(id: value, index: option, present:)
+					bad=supplied and value>=lengths[arg]
 					if option<present.len: option+=1
 				else if tag==7:
 					bad=value>=lengths[arg]

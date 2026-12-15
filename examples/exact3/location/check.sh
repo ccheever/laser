@@ -7,6 +7,17 @@ export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd -P)"
 export S="$CARGO_TARGET_DIR/location-check" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$S"
 export TMPDIR="$S"
+# Where the host has Apple's package database, ask it for the macOS 26 SDK:
+# the pinned linker cannot read the stubs of the newer default SDK.
+if [[ -z "${SDKROOT:-}" ]] && command -v pkgutil >/dev/null 2>&1; then
+  pkg=com.apple.pkg.CLTools_SDK_macOS_LMOS
+  volume=$(pkgutil --pkg-info "$pkg" 2>/dev/null | awk '/^volume: /{print $2}' || true)
+  for sdk in $(pkgutil --files "$pkg" 2>/dev/null | grep -E '/MacOSX26[.0-9]*[.]sdk$' || true); do
+    if [[ -d "$volume$sdk" ]]; then
+      export SDKROOT="$volume$sdk"
+    fi
+  done
+fi
 if [[ ${1:-} != build ]]; then
   : "${RUST_TREE:?}"
   RUST_TREE=$(cd "$RUST_TREE" && pwd -P)
@@ -23,13 +34,21 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 (cd "$RUST_TREE" && rustc --version) | tee "$S/rustc.log"
-for name in rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe adapter forced harvest corpus url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
+for name in base rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe fuzz-declared fuzz-url adapter skip-k forced harvest corpus url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'python3 oracle/evidence.py "$?"' EXIT
-(cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-location) | tee "$S/rust.log"
-(cd "$RUST_TREE" && cargo test --offline --locked -p exact-location) | tee "$S/debug.log"
 fail=0
+# Every vendored base file must equal the newest published snapshot. Without
+# the snapshots beside this crate the comparison cannot run, and that fails.
+if [[ -f ../base/refresh.py ]]; then
+  python3 ../base/refresh.py vendor/base | tee "$S/base.log" || fail=1
+else
+  echo "vendor/base: FAILED, ../base/refresh.py and its snapshots are absent" | tee "$S/base.log"
+  fail=1
+fi
+(cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-location -p exact-route) | tee "$S/rust.log"
+(cd "$RUST_TREE" && cargo test --offline --locked -p exact-location) | tee "$S/debug.log"
 bash oracle/harvest.sh | tee "$S/harvest.log"
 python3 oracle/corpus.py | tee "$S/corpus.log"
 bash oracle/build.sh
@@ -51,6 +70,10 @@ done
 "$LASER" test "$S/location.lsrk" --target=native64 | tee "$S/test.log" || fail=1
 bash oracle/link.sh probe
 "$S/probe" | tee "$S/probe.log" || fail=1
+bash oracle/link.sh fuzz_declared
+"$S/fuzz_declared" 1000000 | tee "$S/fuzz-declared.log" || fail=1
+bash oracle/link.sh fuzz_url
+"$S/fuzz_url" 1000000 200000 | tee "$S/fuzz-url.log" || fail=1
 python3 oracle/three.py "${1:-focused}" | tee "$S/three.log" || fail=1
 # At most two URL workers alongside a single mutation build or Cargo's two jobs.
 url_pid=
@@ -60,6 +83,7 @@ if [[ ${1:-focused} == focused ]]; then
 fi
 python3 oracle/mutate.py | tee "$S/mutations.log" || fail=1
 bash oracle/adapter/check.sh 2>&1 | tee "$S/adapter.log" || fail=1
+bash oracle/adapter/skip_k.sh 2>&1 | tee "$S/skip-k.log" || fail=1
 if [[ -n $url_pid ]]; then
   wait "$url_pid" || fail=1
 fi

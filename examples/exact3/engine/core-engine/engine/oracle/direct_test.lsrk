@@ -1,0 +1,36 @@
+
+fn ce_direct_trace(std: bool, op, verdict: u32, at: bool, expected, order: u32) -> bool:
+	facets fuel
+	var step: u32=0
+	var calls: u32=0
+	for i in 0..<3:
+		step=ce_direct_call(op:,prior:step,std:,idle:step==4 and verdict==1)
+		if step==1 or step==4:
+			calls=calls*16+step
+			continue
+		if step==2 or step==3 or step==7 or step==10:
+			return calls*16+step==order and verdict==expected
+		if step==8:
+			if at: return order==8 and expected==6
+			return order==8 and expected==5
+		if order!=calls: return false
+		if step==5: return expected==0
+		if step==6: return expected==verdict
+		if step==9: return expected==5
+		if step==11: return expected==4
+		return false
+	return false
+
+@export_abi
+fn test_ce_direct_calls() -> bool:
+	facets fuel
+	let data=DIRECT_TRACES
+	for i in 0..<100:
+		let offset=i*6
+		if not ce_direct_trace(std:data[offset]!=0,op:as_u32(data[offset+1]),verdict:as_u32(data[offset+2]),at:data[offset+3]!=0,expected:as_u32(data[offset+4]),order:as_u32(data[offset+5])): return false
+	for op in 0..<7:
+		if ce_direct_call(op:,prior:7,std:true,idle:false)!=0: return false
+		if ce_direct_call(op:,prior:2,std:false,idle:true)!=0: return false
+	if ce_direct_call(op:1,prior:0,std:false,idle:false)!=0: return false
+	if ce_direct_call(op:3,prior:0,std:false,idle:false)!=0: return false
+	return ce_direct_call(op:6,prior:0,std:true,idle:false)==0

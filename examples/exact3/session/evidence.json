@@ -5,18 +5,61 @@
     "checks": {
       "state": "lead",
       "files": 3,
-      "lines": 732,
-      "exit": 1
+      "lines": 732
     },
     "archive": {
       "state": "open",
       "files": 1,
-      "lines": 980
+      "lines": 980,
+      "evidence": {
+        "path": "archive/evidence.json",
+        "sha256": "dcfec038daa8e0c88293daed0b94226c4f777a4ca55e6e99a0729378280f8a48",
+        "command": "./archive/check.sh",
+        "rungs": {
+          "2": 1
+        },
+        "status": {
+          "partial": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 980
+        },
+        "lean": {
+          "approved": 1122,
+          "residual": 746
+        },
+        "passed": 103,
+        "seeds_rejected": 15,
+        "wasm": 103,
+        "generated": {
+          "encoded": 1000000,
+          "segments": 1000000,
+          "valid": 502818,
+          "invalid": 497182
+        },
+        "rung3": {
+          "exact-session": {
+            "passed": 427,
+            "failed": 16,
+            "ignored": 73,
+            "only_with_k": [],
+            "only_in_stock": []
+          },
+          "exact-session-host-engine": {
+            "passed": 14,
+            "failed": 0,
+            "ignored": 0,
+            "only_with_k": [],
+            "only_in_stock": []
+          }
+        }
+      }
     },
     "sources": {
       "state": "lead",
       "files": 5,
       "lines": 1127,
+      "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
         "sha256": "ab7376546766fceb29e979cda8e60b28e60aafa7b16877b5a60474bde049e29e",
@@ -94,12 +137,113 @@
     "waits": {
       "state": "open",
       "files": 5,
-      "lines": 809
+      "lines": 809,
+      "evidence": {
+        "path": "waits/evidence.json",
+        "sha256": "34e01aba17dc9039a157b6633037e03517e3c82bca37c1674a8f6075a0d8261d",
+        "command": "./waits/check.sh",
+        "rungs": {
+          "2": 4,
+          "0": 1
+        },
+        "status": {
+          "partial": 2,
+          "replayed": 2,
+          "complete": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 571,
+          "0": 238
+        },
+        "lean": {
+          "approved": 3611,
+          "residual": 924
+        },
+        "tests": {
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "passed": 135,
+          "failed": 0,
+          "fuel_exhausted": 0,
+          "wasm32": 135
+        },
+        "mutations": {
+          "compile.lsrk": {
+            "seeded": 40,
+            "refused": 40
+          },
+          "condition.lsrk": {
+            "seeded": 40,
+            "refused": 40
+          },
+          "observed.lsrk": {
+            "seeded": 40,
+            "refused": 39
+          },
+          "schedule.lsrk": {
+            "seeded": 40,
+            "refused": 40
+          }
+        },
+        "vectors": {
+          "paths": 25,
+          "compile": 19,
+          "observation": 11,
+          "decode": 23,
+          "read": 23,
+          "evaluate": 5,
+          "revisions": 18
+        },
+        "rung3": {
+          "passed": 446,
+          "failed": 11,
+          "ignored": 73,
+          "new_failures": [],
+          "missing_stock_failures": []
+        }
+      }
     },
     "carriers": {
       "state": "open",
       "files": 5,
-      "lines": 2107
+      "lines": 2107,
+      "evidence": {
+        "path": "carriers/evidence.json",
+        "sha256": "8f52e63e2bee5fd8eb329569bd81806950c76807d8178c48f57581b13d25734a",
+        "command": "./carriers/check.sh",
+        "rungs": {
+          "0": 3,
+          "1": 2
+        },
+        "status": {
+          "untouched": 3,
+          "partial": 2
+        },
+        "rust_lines_by_rung": {
+          "0": 1115,
+          "1": 992
+        },
+        "lean": {
+          "native64": {
+            "approved": 81,
+            "residual": 103
+          },
+          "wasm32": {
+            "approved": 81,
+            "residual": 103
+          }
+        },
+        "passed": 19,
+        "seeds_rejected": 1,
+        "wasm": 19,
+        "generated": {
+          "valid": 534673,
+          "invalid": 465327
+        }
+      }
     },
     "transport": {
       "state": "open",
@@ -112,9 +256,70 @@
       "lines": 1554
     },
     "editing": {
-      "state": "open",
+      "state": "lead",
       "files": 4,
-      "lines": 3111
+      "lines": 3111,
+      "evidence": {
+        "path": "editing/evidence.json",
+        "sha256": "ff1f36e791dcf6ff1108fd3cb1c0b164989c5991f261b628bff18151e8decc47",
+        "command": "./editing/check.sh",
+        "rungs": {
+          "2": 3,
+          "0": 1
+        },
+        "status": {
+          "partial": 3,
+          "untouched": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 2092,
+          "0": 1019
+        },
+        "rung1": {
+          "commands": [
+            "$LASER verify $BUILD/editing.lsrk --lean --target=native64 --json",
+            "$LASER verify $BUILD/editing.lsrk --lean --target=wasm32 --json",
+            "$LASER build $BUILD/editing.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libediting.a",
+            "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
+          ],
+          "native64": {
+            "approved": 133,
+            "residual": 70
+          },
+          "wasm32": {
+            "approved": 133,
+            "residual": 70
+          }
+        },
+        "rung2": {
+          "invalid_utf8": 499968,
+          "iterations": 1000000,
+          "adapter_vectors": 63,
+          "adapter_skips_rejected": [
+            "ses_edit_stage",
+            "ses_edit_commit",
+            "ses_edit_reply",
+            "ses_edit_file_error",
+            "ses_edit_offset",
+            "ses_edit_line_start",
+            "ses_edit_removal",
+            "ses_edit_splice",
+            "ses_edit_changed_lines",
+            "ses_edit_calls",
+            "ses_edit_get"
+          ],
+          "passed": 69,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": 69,
+          "vectors": 63,
+          "sha256": "cb446b282352b78959000a61afc38a0c64fe2c37b0e37c32e08a21025d7f5c8e"
+        },
+        "seeds_rejected": 35
+      }
     },
     "selection": {
       "state": "open",
@@ -174,7 +379,11 @@
   "joined": {
     "groups": [
       "checks",
-      "sources"
+      "archive",
+      "sources",
+      "waits",
+      "carriers",
+      "editing"
     ],
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "ok": true,
@@ -240,23 +449,23 @@
       "rust_abi": 49,
       "borrowed": 27
     },
-    "sha256": "b9307cd1bc4ecfe314a752a17b606013d5f6362565cb725091759e67cca6d605",
+    "sha256": "bcbe980df7ba3c7c502acb8cfc792fa6300b18b87ff35db7d00009411847e159",
     "native64": {
-      "approved": 442,
-      "residual": 409
+      "approved": 3105,
+      "residual": 2024
     },
     "wasm32": {
-      "approved": 442,
-      "residual": 409
+      "approved": 3105,
+      "residual": 2024
     },
     "artifacts": {
-      "libsession.a": 264610,
-      "session.wasm": 214113
+      "libsession.a": 428452,
+      "session.wasm": 363582
     }
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "5a36f842aa79cb4a51022c78597604f6c09378aa23eae2af766d6fc0073cc38a",
+    "sha256": "99166a2cf510805f28e26d6833666568609cac182954e2eddb1f195ca6f2030b",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
@@ -330,12 +539,14 @@
     "seeds_rejected": 24,
     "adapter_groups": [
       "checks",
-      "sources"
+      "archive",
+      "sources",
+      "editing"
     ],
     "stock": {
       "exact-session": {
-        "passed": 428,
-        "failed": 16,
+        "passed": 433,
+        "failed": 11,
         "ignored": 73,
         "exit": 101,
         "pinned_cases": [
@@ -352,8 +563,8 @@
     },
     "rung3": {
       "exact-session": {
-        "passed": 428,
-        "failed": 16,
+        "passed": 433,
+        "failed": 11,
         "ignored": 73,
         "exit": 101,
         "pinned_cases": [
@@ -374,12 +585,14 @@
     }
   },
   "rungs": {
-    "2": 6,
-    "0": 103
+    "2": 14,
+    "0": 93,
+    "1": 2
   },
   "rust_lines_by_rung": {
-    "2": 1542,
-    "0": 45034
+    "2": 5185,
+    "0": 40399,
+    "1": 992
   },
   "crate_rung3": false
 }

@@ -1,0 +1,79 @@
+// Canonical router section. Tab and visit strings are consecutive byte
+// loans. The map page returns raw ids by their dense index.
+fn cp_session_fragment(text: Slice[u8], pos, width: u32, skip, cursor: u64, edit msg: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var end=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(width), width: 8)
+	for i in 0..<width:
+		end=cp_session_emit(edit dst: msg, skip:, cursor: end, bits: as_u64(text[pos+i]), width: 1)
+	return end
+
+// A bucket holds the input word index above one plus the dense id.
+// Each visit needs three input words. The spare bucket ends the probe.
+fn cp_session_visit(edit buckets: Arena[u64], facts: Slice[u64], index, rank: u32) -> u32:
+	facets no_gc, fuel
+	let id=facts[index]
+	var slot=as_u32((id^(id>>32))%as_u64(buckets.len))
+	for k in 0..<buckets.len:
+		let item=buckets.at(slot)
+		if item==0:
+			buckets[slot]=(as_u64(index)<<32)|as_u64(rank+1)
+			return rank
+		if facts[as_u32(item>>32)]==id: return as_u32(item)-1
+		slot+=1
+		if slot==buckets.len: slot=0
+	return 0xffffffff
+
+fn cp_session_canonical_routes(text: Slice[u8], facts: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<3 or msg[1]>1 or msg[2]>1: return 8
+	let offset=msg[0]
+	let raw=msg[1]!=0
+	let map=msg[2]!=0
+	var skip=offset
+	if map: skip=0xffffffffffffffff
+	for i in 0..<msg.len: msg[i]=0
+	if facts.len==0:
+		if text.len!=0: return 8
+		msg[0]=1
+		return 0
+	if facts.len<3 or facts[1]>as_u64(text.len) or facts[2]>as_u64((facts.len-3)/2): return 8
+	var buckets: Arena[u64]=arena_new(0)
+	let slots=facts.len/3+1
+	for k in 0..<slots:
+		if not buckets.push(0): return 6
+	var cursor=cp_session_emit(edit dst: msg, skip:, cursor: 0, bits: 1, width: 1)
+	var pos=as_u32(facts[1])
+	cursor=cp_session_fragment(text:, pos: 0, width: pos, skip:, cursor:, edit msg:)
+	if raw: cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[0], width: 8)
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[2], width: 8)
+	var at: u32=3
+	var rank: u32=0
+	for tab in 0..<as_u32(facts[2]):
+		if facts.len-at<2: return 8
+		let length=facts[at]
+		let count=facts[at+1]
+		at+=2
+		if length>as_u64(text.len-pos) or count>as_u64((facts.len-at)/3): return 8
+		cursor=cp_session_fragment(text:, pos:, width: as_u32(length), skip:, cursor:, edit msg:)
+		pos+=as_u32(length)
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: count, width: 8)
+		for visit in 0..<as_u32(count):
+			let mapped=cp_session_visit(edit buckets:, facts:, index: at, rank:)
+			if mapped==0xffffffff: return 6
+			if mapped==rank:
+				if map and as_u64(rank)>=offset:
+					let dest=as_u64(rank)-offset
+					if dest<as_u64(msg.len-3): msg[3+as_u32(dest)]=facts[at]
+				rank+=1
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(mapped), width: 8)
+			at+=1
+			for field in 0..<2:
+				if facts[at]>as_u64(text.len-pos): return 8
+				let width=as_u32(facts[at])
+				cursor=cp_session_fragment(text:, pos:, width:, skip:, cursor:, edit msg:)
+				pos+=width
+				at+=1
+	if at!=facts.len or pos!=text.len: return 8
+	msg[0]=cursor
+	msg[1]=as_u64(rank)
+	return 0

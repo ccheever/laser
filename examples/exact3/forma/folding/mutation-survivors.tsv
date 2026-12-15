@@ -1,0 +1,5 @@
+file	line	was	became	reason
+folding/pipeline.lsrk	87	<	<=	An extra iteration starts at n. Both run ends become n so its merge range is empty. Diagnostic records use at least sixteen bytes and start plus two widths cannot overflow.
+folding/pipeline.lsrk	89	mid>n	false	When mid exceeds n the right run is already empty. The destination range ends at n and consumes only the valid left items even without clamping mid.
+folding/json.lsrk	18	>	>=	At equality the remaining capacity is zero. The next disjunct rejects any capacity below two, including zero.
+folding/ratio.lsrk	39	>	>=	At equal finite luminances either order divides the same positive value by itself. No NaN is possible from bounded byte channels and an opaque background.

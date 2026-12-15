@@ -84,7 +84,8 @@ pub fn gw_actions(src: Slice[u8], edit triples: Slice[u32]) -> u32:
 	if not gd_utf8(src): return GW_BAD
 	var n: u32=0
 	var i: u32=0
-	while i<src.len:
+	for line in 0..<src.len:
+		if i>=src.len: break
 		if src[i]==43: i=i+1
 		let start=i
 		var idx: u32=0
@@ -102,7 +103,8 @@ pub fn gw_actions(src: Slice[u8], edit triples: Slice[u32]) -> u32:
 			triples[n+1]=tab+1
 			triples[n+2]=end
 			n=n+3
-		if i<src.len: i=i+1
+		if i==src.len: return n
+		i=i+1
 	return n
 
 @export_abi
@@ -113,3 +115,58 @@ pub fn gw_holding(edit dst: Slice[u8], pos: u32, player: u8, name: Slice[u8]) ->
 	p=gd_copy(edit dst:, at: p, src: b"\t")
 	p=gd_copy(edit dst:, at: p, src: name)
 	return gd_copy(edit dst:, at: p, src: b"\n")
+
+// Request table. op 0/1 plain/supplied adoption, 2 probe, 3 fork save,
+// 4 commit, 5 save with content, 6 reconcile, 7 list held actions.
+// Completion 0 starts. 21 propagates the dependency refusal. 22
+// publishes a malformed-input diagnostic without entering the game.
+@export_abi
+pub fn gw_reload(op, completed: u32, failed, malformed, more: bool) -> u32:
+	if failed: return 21
+	if malformed: return 22
+	if completed==0:
+		if op==0 or op==1: return 1
+		if op==2: return 10
+		if op==3: return 11
+		if op==4: return 12
+		if op==5: return 13
+		if op==6: return 16
+		if op==7: return 18
+		return GW_BAD
+	if completed==1: return 2
+	if completed==2: return 3
+	if completed==3:
+		if op==1: return 5
+		return 4
+	if completed==4 or completed==5: return 6
+	if completed==6: return 7
+	if completed==7: return 8
+	if completed==8: return 9
+	if completed==10: return 23
+	if completed==11 or completed==15: return 20
+	if completed==13: return 14
+	if completed==14: return 15
+	if completed==16: return 17
+	if completed==18 or completed==19:
+		if more: return 19
+		return 20
+	if completed==9 or completed==12 or completed==17 or completed==20 or completed==23: return 0
+	return GW_BAD
+
+// Caller loans cover the largest encoding before an effect can publish.
+@export_abi
+pub fn gw_reload_room(request, a, b: u32) -> u64:
+	if request==9: return 160+6*%(as_u64(a)+as_u64(b))
+	if request==16: return as_u64(a)+3
+	if request==19: return as_u64(a)+as_u64(b)+5
+	if request==23: return 128
+	return 0
+
+@export_abi
+pub fn gw_restart(flag: u32) -> bool:
+	return flag!=0
+
+@export_abi
+pub fn gw_reload_code(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return gd_copy(edit dst:, at: 0, src: b"E0198")

@@ -1,0 +1,48 @@
+// Successful outcomes own a compact JSON value and a terminal text. The
+// normal refusal shape is the parser's ordered diagnostics. Short outputs
+// remain private, including their length fields.
+fn xcli_c_num(edit d: Slice[u8], edit p: u32, x: u32) -> unit:
+	var tmp: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: tmp.as_mut_slice())
+	xcli_p_b(edit d:, edit p:, s: tmp.as_slice().take(as_u32(n)))
+
+fn xcli_c_quoted(edit d: Slice[u8], edit p: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	if p>d.len: return false
+	let n=base_quote(s:, edit dst: d.tail_mut(p))
+	if n<0: return false
+	p+=as_u32(n)
+	return true
+
+@export_abi
+pub fn xcli_version(g, version: Slice[u8], envelope, diagnostics: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let verbs=g.read_u32_le(g.read_u32_le(4))
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 0)
+	let start=p
+	p+=4
+	xcli_p_b(edit d: dst, edit p:, s: b"{\x22diagnostics\x22:")
+	xcli_c_num(edit d: dst, edit p:, x: diagnostics)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22envelope\x22:")
+	xcli_c_num(edit d: dst, edit p:, x: envelope)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22tool\x22:\x22exact\x22,\x22verbs\x22:")
+	xcli_c_num(edit d: dst, edit p:, x: verbs)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22version\x22:")
+	if not xcli_c_quoted(edit d: dst, edit p:, s: version): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b"}")
+	xcli_p_close(edit d: dst, p:, start:)
+	let text=p
+	p+=4
+	xcli_p_b(edit d: dst, edit p:, s: b"exact ")
+	xcli_p_b(edit d: dst, edit p:, s: version)
+	xcli_p_b(edit d: dst, edit p:, s: b" (envelope ")
+	xcli_c_num(edit d: dst, edit p:, x: envelope)
+	xcli_p_b(edit d: dst, edit p:, s: b"; ")
+	xcli_c_num(edit d: dst, edit p:, x: verbs)
+	xcli_p_b(edit d: dst, edit p:, s: b" verbs, ")
+	xcli_c_num(edit d: dst, edit p:, x: diagnostics)
+	xcli_p_b(edit d: dst, edit p:, s: b" diagnostic ids)")
+	xcli_p_close(edit d: dst, p:, start: text)
+	if p>dst.len: return -1
+	return as_i64(p)

@@ -129,9 +129,9 @@ pub fn efs_failure_view(status,family,length: u32) -> u64:
 		efs_ErrorBody.Detail: return tag|as_u64(e.length)
 		efs_ErrorBody.Quota: return tag|as_u64(gr_NONE)
 
-pub fn efs_detail(denied: bool,length: u32) -> u32:
+pub fn efs_detail(denied: bool,length: u64) -> u64:
 	facets no_gc
-	if denied: return gr_NONE
+	if denied: return efs_MAX
 	return length
 
 pub fn efs_permission_result(family: u32,allowed: bool) -> u32:

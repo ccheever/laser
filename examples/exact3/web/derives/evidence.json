@@ -1,0 +1,41 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webderives.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebderives.a",
+      "$LASER build $TMPDIR/webderives.lsrk --release --lean --target=wasm32 -o $TMPDIR/webderives.wasm"
+    ],
+    "sha256": "511b5cd5e604e06c8e87718942a0b6c6f8c2bd549699ae2ec2ff00cda25d2d95",
+    "native": {
+      "approved": 215,
+      "residual": 161
+    },
+    "wasm32": {
+      "approved": 215,
+      "residual": 161
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TMPDIR/oracle.rs -L $TMPDIR -lstatic=webderives -o $TMPDIR/oracle",
+      "$TMPDIR/oracle",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
+    ],
+    "passed": 132,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "if scoped==1:",
+      "if journal==1:"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

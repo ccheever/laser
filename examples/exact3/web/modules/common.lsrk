@@ -1,0 +1,85 @@
+from "types.lsrk" import WebSpan
+from "text.lsrk" import base_compare
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+from "sanitize.lsrk" import web_escape_inline_script, web_href_runtime_js
+from "codec.lsrk" import base_hex
+from "digest.lsrk" import base_sha256
+
+fn web_modules_eq(x, y: Slice[u8]) -> bool:
+	return x.len==y.len and x.eq_at(0,y)
+
+fn web_modules_span(ends: Slice[u32], index: u32) -> WebSpan:
+	var start: u32=0
+	if index!=0: start=ends[index-1]
+	return WebSpan(start:, count: ends[index]-start)
+
+fn web_modules_table(data: Slice[u8], ends: Slice[u32]) -> bool:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>data.len: return false
+		if not web_modules_valid(data.tail(start).take(end-start)): return false
+		start=end
+	return start==data.len
+
+fn web_modules_has(data: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<ends.len:
+		let span=web_modules_span(ends:, index: i)
+		if span.count==name.len and data.eq_at(span.start,name): return true
+	return false
+
+fn web_modules_digits(edit dst: Slice[u8], edit pos: u32, s: u32) -> bool:
+	facets fuel
+	let n=base_digits(bits: as_u64(s), is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos+=as_u32(n)
+	return true
+
+fn web_modules_json(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	let n=base_quote(s:, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos+=as_u32(n)
+	return true
+
+fn web_modules_script(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	let n=web_escape_inline_script(raw: s, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos+=as_u32(n)
+	return true
+
+fn web_modules_quote(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	// Copy the quoted prefix before sanitizing. The writer can expand it.
+	let n=base_quote(s:, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	var raw: Arena[u8]=arena_new(0)
+	let count=as_u32(n)
+	for i in 0..<count:
+		if not raw.push(dst[pos+i]): return false
+	return web_modules_script(edit dst:, edit pos:, s: raw.as_slice())
+
+fn web_modules_html(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==38:
+			if not web_modules_put(edit dst:, edit pos:, s: b"&amp;"): return false
+		else if c==60:
+			if not web_modules_put(edit dst:, edit pos:, s: b"&lt;"): return false
+		else if c==62:
+			if not web_modules_put(edit dst:, edit pos:, s: b"&gt;"): return false
+		else if c==34:
+			if not web_modules_put(edit dst:, edit pos:, s: b"&quot;"): return false
+		else if c==39:
+			if not web_modules_put(edit dst:, edit pos:, s: b"&#39;"): return false
+		else:
+			if pos>=dst.len: return false
+			dst[pos]=c
+			pos+=1
+	return true
+

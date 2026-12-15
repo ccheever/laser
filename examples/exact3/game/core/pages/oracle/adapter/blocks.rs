@@ -248,8 +248,17 @@ impl<T: Data + Copy> Blocks<T> {
                     .get(id)
                     .and_then(|p| p[j as usize])
                     .encode(&mut right);
-                if gc_pages_changed(self.state, left.as_bytes(), right.as_bytes()).unwrap() {
-                    visit(id * self.width + j)
+                let slot = gc_pages_changed_slot(
+                    self.state,
+                    id,
+                    self.width,
+                    j,
+                    left.as_bytes(),
+                    right.as_bytes(),
+                )
+                .unwrap();
+                if slot != u32::MAX {
+                    visit(slot)
                 }
             }
             if r.kind == 2 {

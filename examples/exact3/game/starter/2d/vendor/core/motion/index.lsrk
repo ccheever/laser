@@ -172,7 +172,7 @@ fn gc_motion_first(s: Slice[u64], root: u32) -> u32:
 @export_abi
 pub fn gc_motion_next(s: Slice[u64], row: u32) -> u32:
 	facets fuel
-	if row<16 or row>=as_u32(s[0]) or row%16!=0: return 0
+	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0: return 0
 	if s[row]==2: return 0
 	let right=as_u32(s[row+12])
 	if right!=0: return gc_motion_first(s:,root: right)
@@ -187,7 +187,7 @@ pub fn gc_motion_next(s: Slice[u64], row: u32) -> u32:
 @export_abi
 pub fn gc_motion_key(s: Slice[u64], row: u32, edit dst: Slice[u8]) -> bool:
 	facets fuel
-	if row<16 or row>=as_u32(s[0]) or row%16!=0: return false
+	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0: return false
 	if s[row]!=1 or s[row+4]!=as_u64(dst.len): return false
 	var p=row
 	for i in 0..<dst.len:

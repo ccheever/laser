@@ -1,0 +1,44 @@
+// Parse use and slot identities as unsigned decimal, without accepting
+// a sign. Other occurrence identities and decimal overflow are ignored.
+fn cp_session_identity(data: Slice[u8], start, end: u32) -> u64:
+	facets no_gc, fuel
+	if end-start<2: return 0
+	if data[start]!=117 and data[start]!=115: return 0
+	var id: u64=0
+	for i in start+1..<end:
+		if data[i]<48 or data[i]>57: return 0
+		id=id*10+as_u64(data[i])-48
+		if id>0xffffffff: return 0
+	return (as_u64(data[start])<<32)|id
+
+// Definitions are [use count | use definitions | slot definitions].
+// Passing through a slot restores the context of its caller.
+fn cp_session_chain(address: Slice[u8], defs: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0 or defs.len==0 or defs[0]>=as_u64(defs.len): return 8
+	let first=as_u32(defs[0])+1
+	var chain: Arena[u32]=arena_new(0)
+	var pos: u32=0
+	while pos<address.len:
+		let span=cr_next(data: address, start: pos)
+		if span==0: break
+		pos=as_u32(span)
+		let entry=cp_session_identity(data: address, start: as_u32(span>>32), end: pos)
+		let id=as_u32(entry)
+		if (entry>>32)==117:
+			if not chain.push(id): return 6
+		else if (entry>>32)==115 and id<defs.len-first:
+			let target=defs[first+id]
+			while chain.len>0:
+				let top=chain.at(chain.len-1)
+				if top>=first-1: return 8
+				chain.pop()
+				if defs[top+1]==target: break
+	let skip=msg[0]
+	msg[0]=as_u64(chain.len)
+	if skip>=as_u64(chain.len): return 0
+	let offset=as_u32(skip)
+	for i in 0..<msg.len-1:
+		if i>=chain.len-offset: break
+		msg[i+1]=as_u64(chain.at(offset+i))
+	return 0

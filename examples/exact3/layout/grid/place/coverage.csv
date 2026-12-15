@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/placement.rs,576,src,partial,3,../shared.lsrk lines.lsrk cells.lsrk order.lsrk cursors.lsrk phases.lsrk owner.lsrk,"Native placement session owns child intake, stable order, occupancy, dense and locked cursors, coverage and publication. API supplies BoxChildren replies. Cancelled drafts skip queued release work in Placement::retire."
+layout/grid/src/placement.rs,576,src,complete,3,../shared.lsrk lines.lsrk cells.lsrk order.lsrk cursors.lsrk phases.lsrk owner.lsrk,"Native placement session owns child intake, stable order, occupancy, dense and locked cursors, coverage and publication. API supplies BoxChildren replies. K retires unpublished keys and cursors through the frame release queue. All 440 stopping points match Rust."
 layout/grid/src/repeat.rs,120,src,complete,3,lines.lsrk repeat.lsrk,Native plan bypassed in grid and block. Geometry and breadth are borrowed.

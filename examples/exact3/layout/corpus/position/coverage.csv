@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/controls/place_space.rs,658,src,partial,2,place_space.lsrk,"K generates 138 patterns and the 6624-case product, parses text and box escapes, and constructs the 200 leading controls. Rust retains labels, some product style assembly, baseline classification, diagnostics and capture comparison."
+layout/corpus/src/controls/static_alignment.rs,970,src,partial,2,static_alignment.lsrk,"K owns the alignment, midpoint, contents, wrapper and sequence sweeps and all 384 run-end trees. Rust builds the other templates and labels, invokes comparisons and runs the debug seeds."
+layout/corpus/src/controls/static_position.rs,370,src,partial,2,static_position.lsrk,"K publishes all 360 static-position trees including text alignment, signed insets, inline ownership, clearing and nested containing blocks. Rust keeps labels, debug-only name filters, seed hooks and comparison."

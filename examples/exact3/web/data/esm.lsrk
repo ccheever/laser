@@ -1,0 +1,93 @@
+const WEB_DATA_GLOBALS: Slice[u8]=b"__exactNativeCall Date localStorage sessionStorage indexedDB fetch XMLHttpRequest WebSocket EventSource navigator window document location history performance crypto eval Function setTimeout setInterval requestAnimationFrame queueMicrotask Worker SharedWorker BroadcastChannel process Bun Deno require globalThis self top parent frames"
+const WEB_DATA_PROPERTIES: Slice[u8]=b"constructor __proto__ prototype __defineGetter__ __defineSetter__ __lookupGetter__ __lookupSetter__"
+
+@export_abi
+pub fn web_data_forbidden(name: Slice[u8], global_ref: bool) -> bool:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return true
+	if global_ref: return plan_semantics_words(s: name, words: WEB_DATA_GLOBALS, fold: false)!=PLAN_NONE
+	return plan_semantics_words(s: name, words: WEB_DATA_PROPERTIES, fold: false)!=PLAN_NONE
+
+@export_abi
+pub fn web_data_enabled(path, exports: u32) -> bool:
+	return path!=0 or exports!=0
+
+@export_abi
+pub fn web_data_read_module(bytes: u64) -> bool:
+	return bytes<=262144
+
+// Each edit stores start, end, replacement offset, replacement length.
+// Replacements precede removals, preserving input order for equal ranges.
+record WebDataEdit:
+	start: u32
+	end: u32
+	offset: u32
+	count: u32
+	order: u32
+
+fn web_data_before(a, b: WebDataEdit) -> bool:
+	if a.start!=b.start: return a.start<b.start
+	if a.end!=b.end: return a.end>b.end
+	return a.order<b.order
+
+fn web_data_down(edit heap: Arena[WebDataEdit], top, end: u32) -> bool:
+	facets no_gc, fuel
+	var i=top
+	while i<end/2:
+		var j=i*2+1
+		if j+1<end and web_data_before(a: heap.at(j), b: heap.at(j+1)): j+=1
+		let item=heap.at(i)
+		let larger=heap.at(j)
+		if not web_data_before(a: item, b: larger): break
+		heap[i]=larger
+		heap[j]=item
+		i=j
+	return true
+
+fn web_data_boundary(text: Slice[u8], at: u32) -> bool:
+	if at>=text.len: return at==text.len
+	return (text[at]&192)!=128
+
+@export_abi
+pub fn web_data_apply_edits(src, replacements: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len) or base_validate(replacements)!=as_u64(replacements.len): return -2
+	if rows.len%4!=0: return -3
+	var heap: Arena[WebDataEdit]=arena_new(0)
+	for i in 0..<rows.len/4:
+		let p=4*i
+		let e=WebDataEdit(start: rows[p], end: rows[p+1], offset: rows[p+2], count: rows[p+3], order: i)
+		if e.count==0 and e.start>=e.end: continue
+		if e.start>e.end or not web_data_boundary(text: src, at: e.start) or not web_data_boundary(text: src, at: e.end): return -3
+		if e.offset>replacements.len or e.count>replacements.len-e.offset: return -3
+		if not web_data_boundary(text: replacements, at: e.offset) or not web_data_boundary(text: replacements, at: e.offset+e.count): return -3
+		if not heap.push(e): return -1
+	let n=heap.len
+	var next=n/2
+	while next>0:
+		next-=1
+		let _=web_data_down(edit heap:, top: next, end: n)
+	var end=n
+	while end>1:
+		end-=1
+		let first=heap.at(0)
+		let last=heap.at(end)
+		heap[0]=last
+		heap[end]=first
+		let _=web_data_down(edit heap:, top: 0, end:)
+	var pos: u32=0
+	var at: u32=0
+	var removed=false
+	for i in 0..<n:
+		let e=heap.at(i)
+		if e.start<at:
+			if removed and e.count==0 and e.end>at: at=e.end
+			continue
+		if e.start-at>dst.len-pos: return -1
+		pos=web_data_copy(edit dst:, at: pos, src: src.tail(at).take(e.start-at))
+		if e.count>dst.len-pos: return -1
+		pos=web_data_copy(edit dst:, at: pos, src: replacements.tail(e.offset).take(e.count))
+		at=e.end
+		removed=e.count==0
+	if src.len-at>dst.len-pos: return -1
+	return as_i64(web_data_copy(edit dst:, at: pos, src: src.tail(at)))

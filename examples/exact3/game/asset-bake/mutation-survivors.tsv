@@ -1,2 +1,3 @@
 file	line	change	reason
 inflate.lsrk	10	> to >=	When n equals 5552 the assignment leaves n unchanged.
+model_picture.lsrk	126	< to <=	ga_levels is the first shift with size>>i equal to zero. At that shift side, prev and n are zero, both scale loops and ga_copy have zero iterations, start is unchanged, and there is no publication.

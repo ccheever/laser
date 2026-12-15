@@ -1,0 +1,671 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rungs": {
+    "1": [
+      {
+        "name": "snapshot",
+        "command": "python3 $GROUP/../../../base/refresh.py vendor/base",
+        "cwd": "$GROUP",
+        "exit": 0
+      },
+      {
+        "name": "native",
+        "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 1033,
+        "total": 1556,
+        "residual": 523
+      },
+      {
+        "name": "wasm_build",
+        "command": "$LASER build wasm_cases.lsrk --release --lean --target=wasm32 $EXPORTED_TESTS -o publisher.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "exported_tests": 276,
+        "approved": 1757,
+        "residual": 548
+      },
+      {
+        "name": "agent_faces",
+        "command": "$LASER build faces.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libfaces.a",
+        "cwd": "$WORK/face_module",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "name": "stock",
+        "command": "python3 $GROUP/../oracle/adapter/integrate.py stock",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "cli",
+        "command": "cargo build --offline --locked -p contract --bin contract",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "harvest",
+        "command": "cargo run --quiet --locked --offline -p contract --example harvest",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "generated_build",
+        "command": "cargo rustc --offline --locked -p contract --example generated -- -C opt-level=3 -L native=$WORK -l static=publisher",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "generated",
+        "command": "$CARGO_TARGET_DIR/debug/examples/generated",
+        "cwd": "$WORK",
+        "exit": 0,
+        "seed": "291f27c5",
+        "counts": {
+          "catalog": 1000000,
+          "face": 1000000,
+          "substitute": 1000000,
+          "journal": 1000000,
+          "owned": 1000000
+        },
+        "refused_or_skipped": {
+          "catalog": 636518,
+          "face": 770744,
+          "substitute": 301322,
+          "journal": 90910,
+          "owned": 645960
+        }
+      },
+      {
+        "name": "replay",
+        "command": "$LASER test tests.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 276,
+        "tests": 276
+      },
+      {
+        "name": "reverse_time",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 248,
+        "tests": 276,
+        "refused": true
+      },
+      {
+        "name": "bypass_build",
+        "command": "rustc --edition=2024 -O bypass.rs -L native=. -l static=publisher -o bypass",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "entries_live",
+        "command": "./bypass",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "skip_each_binding",
+        "command": "SKIP_PUBLISH=$entry ./bypass",
+        "cwd": "$WORK",
+        "refused": [
+          "cli_publish_json",
+          "cli_publish_parse_error",
+          "cli_surface_newer_rust_than",
+          "cli_surface_newer_rust",
+          "cli_surface_arguments",
+          "cli_surface_keys",
+          "cli_surface_shape",
+          "cli_publish_plan",
+          "cli_publish_plan_output",
+          "cli_publish_slot_valid",
+          "cli_publish_owned",
+          "cli_publish_restore",
+          "cli_publish_name",
+          "cli_publish_journal",
+          "cli_publish_cleanup",
+          "cli_publish_id",
+          "cli_from_manifest",
+          "cli_reach_navigation",
+          "cli_reach_extension",
+          "cli_reach_catalog",
+          "cli_reach_face",
+          "cli_reach_substitute",
+          "cli_surface_scan"
+        ],
+        "tested": 23
+      },
+      {
+        "name": "wasm_run",
+        "command": "node $GROUP/oracle/wasm.js publisher.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 276
+      },
+      {
+        "name": "sweep_build",
+        "command": "cargo rustc --offline --locked -p contract --example sweep -- -C opt-level=3 -L native=$WORK -l static=publisher",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "sweep",
+        "command": "$CARGO_TARGET_DIR/debug/examples/sweep",
+        "cwd": "$WORK",
+        "exit": 0,
+        "seed": "3f17a29d",
+        "counts": {
+          "arguments": 1000000,
+          "keys": 1000000,
+          "slots": 1000000,
+          "mtime": 1000000
+        },
+        "output": "sweep [1000000, 1000000, 1000000, 1000000] valid 335047 refused 664953 key_maps 136759 invalid_utf8 165668"
+      },
+      {
+        "name": "audit_json_view",
+        "command": "kmutate json_view.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/json_view.tsv",
+        "exit": 1,
+        "cwd": "$GROUP",
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "line": "16",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "source": "if c==92 and i<s.len:",
+            "equivalent": "The comparison differs only for a trailing backslash inside an unterminated string. Such input never reaches the canonical reader. On the short malformed test both paths leave the loop and return the document length."
+          }
+        ],
+        "output": "kmutate: json_view.lsrk: 252 possible faults, trying 40; unchanged copy passed in 8 s\nkmutate: json_view.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED json_view.lsrk:16  `<` -> `<=`   if c==92 and i<s.len:\n"
+      },
+      {
+        "name": "audit_surface",
+        "command": "kmutate surface.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/surface.tsv",
+        "exit": 0,
+        "cwd": "$GROUP",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": []
+      },
+      {
+        "name": "audit_publication",
+        "command": "kmutate publication.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/publication.tsv",
+        "exit": 1,
+        "cwd": "$GROUP",
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "line": "254",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "source": "if n!=32: return false",
+            "equivalent": "base_sha256 with a 32-byte destination and fixed SHA-256 selector always returns 32. The short-loan check at line 251 precedes this call."
+          }
+        ]
+      },
+      {
+        "name": "audit_reach",
+        "command": "kmutate reach.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/reach.tsv",
+        "exit": 1,
+        "cwd": "$GROUP",
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "line": "91",
+            "was": "params<sig.len and sig[params]==91",
+            "became": "true",
+            "result": "SURVIVED",
+            "source": "if params<sig.len and sig[params]==91: i+=1",
+            "equivalent": "The plan's tool_signature always emits a parameters array. For an absent array the extra increment still fails the following i<sig.len test."
+          },
+          {
+            "line": "109",
+            "was": "j<sig.len",
+            "became": "true",
+            "result": "SURVIVED",
+            "source": "if j<sig.len: j+=1",
+            "equivalent": "The plan's signature always emits a parameters array. For a missing field j starts at the end and the extra increment cannot admit a parameter."
+          }
+        ]
+      },
+      {
+        "name": "audit_scan",
+        "command": "kmutate scan.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py scan' --jobs 2 --out $WORK/scan.tsv",
+        "exit": 0,
+        "cwd": "$GROUP",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": []
+      }
+    ],
+    "3": [
+      {
+        "name": "stock_suite",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "exit": 101,
+        "cwd": "$WORK/tree",
+        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "remaining": [
+          {
+            "command": "it --test-threads=1 --exact <remaining names>",
+            "exit": -6,
+            "attempted": 2,
+            "aborted": "stack_depth::deep_whens_fit_a_small_stack",
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (198453077) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+          },
+          {
+            "command": "it --test-threads=1 --exact <remaining names>",
+            "exit": 101,
+            "attempted": 350
+          },
+          {
+            "command": "it --test-threads=1 --exact <remaining names>",
+            "exit": 101,
+            "attempted": 165
+          }
+        ],
+        "contract": {
+          "ok": 2275,
+          "FAILED": 116,
+          "ignored": 2
+        },
+        "exact-agent-mcp": {
+          "ok": 19,
+          "FAILED": 0,
+          "ignored": 0
+        },
+        "failures": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compile_cost",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "plain_plans_keep_their_wire_image",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "style_chrome_a11y_api_query",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ],
+        "aborts": [
+          "fatal runtime error: stack overflow",
+          "fatal runtime error: stack overflow, aborting"
+        ],
+        "assigned": [
+          "launch_identity::an_identifying_argument_of_the_launch_is_named_with_with",
+          "launch_identity::keep_resource_gated_by_is_ok_or_not_pending_warns_1240_002",
+          "plan_surface::a_gui_source_builds_for_the_terminal_with_its_refusals_as_warnings",
+          "plan_surface::every_compile_writes_its_surface_and_decoding_refuses_the_other",
+          "publication::tests::install_marks_the_stage_before_writing_its_pending_journal",
+          "surface::tests::newer_rust_than_breaks_equal_mtime_ties_by_path"
+        ]
+      },
+      {
+        "name": "bindings",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O abi/publisher.rs -L native=. -l static=publisher -o $WORK/libcli_k.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "path_constant",
+        "command": "rustc --edition=2024 -O path.rs -L native=. -l static=publisher -o path",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "emit_constant",
+        "command": "./path",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "assigned_and_recovery",
+        "command": "cargo test --offline --locked -p contract --lib --test it --test preflight -- --test-threads=2 surface::tests:: publication::tests:: launch_identity:: plan_surface:: publication shared_bundle interrupted_",
+        "exit": 0,
+        "cwd": "$WORK/tree",
+        "contract": {
+          "ok": 16,
+          "FAILED": 0,
+          "ignored": 0
+        },
+        "failures": [],
+        "aborts": [],
+        "assigned": [
+          "launch_identity::an_identifying_argument_of_the_launch_is_named_with_with",
+          "launch_identity::keep_resource_gated_by_is_ok_or_not_pending_warns_1240_002",
+          "plan_surface::a_gui_source_builds_for_the_terminal_with_its_refusals_as_warnings",
+          "plan_surface::every_compile_writes_its_surface_and_decoding_refuses_the_other",
+          "publication::tests::install_marks_the_stage_before_writing_its_pending_journal",
+          "surface::tests::newer_rust_than_breaks_equal_mtime_ties_by_path"
+        ]
+      },
+      {
+        "name": "adapter_suite",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "exit": 101,
+        "cwd": "$WORK/tree",
+        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "remaining": [
+          {
+            "command": "it --test-threads=1 --exact <remaining names>",
+            "exit": -6,
+            "attempted": 2,
+            "aborted": "stack_depth::deep_whens_fit_a_small_stack",
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (198614365) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+          },
+          {
+            "command": "it --test-threads=1 --exact <remaining names>",
+            "exit": 101,
+            "attempted": 350
+          },
+          {
+            "command": "it --test-threads=1 --exact <remaining names>",
+            "exit": 101,
+            "attempted": 165
+          }
+        ],
+        "contract": {
+          "ok": 2275,
+          "FAILED": 116,
+          "ignored": 2
+        },
+        "exact-agent-mcp": {
+          "ok": 19,
+          "FAILED": 0,
+          "ignored": 0
+        },
+        "failures": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compile_cost",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "plain_plans_keep_their_wire_image",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "style_chrome_a11y_api_query",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ],
+        "aborts": [
+          "fatal runtime error: stack overflow",
+          "fatal runtime error: stack overflow, aborting"
+        ],
+        "assigned": [
+          "launch_identity::an_identifying_argument_of_the_launch_is_named_with_with",
+          "launch_identity::keep_resource_gated_by_is_ok_or_not_pending_warns_1240_002",
+          "plan_surface::a_gui_source_builds_for_the_terminal_with_its_refusals_as_warnings",
+          "plan_surface::every_compile_writes_its_surface_and_decoding_refuses_the_other",
+          "publication::tests::install_marks_the_stage_before_writing_its_pending_journal",
+          "surface::tests::newer_rust_than_breaks_equal_mtime_ties_by_path"
+        ]
+      },
+      {
+        "name": "joined_bindings",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O joined.rs -L native=. -L native=face_module -l static=publisher -l static=faces -o $WORK/libcli_k.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "joined_faces",
+        "command": "cargo test --offline --locked -p contract --lib --test it --test preflight -- --test-threads=2 surface::tests:: publication::tests:: launch_identity:: plan_surface:: publication shared_bundle interrupted_ agent_manifest::",
+        "exit": 0,
+        "cwd": "$WORK/tree",
+        "contract": {
+          "ok": 19,
+          "FAILED": 0,
+          "ignored": 0
+        },
+        "failures": [],
+        "aborts": [],
+        "assigned": [
+          "launch_identity::an_identifying_argument_of_the_launch_is_named_with_with",
+          "launch_identity::keep_resource_gated_by_is_ok_or_not_pending_warns_1240_002",
+          "plan_surface::a_gui_source_builds_for_the_terminal_with_its_refusals_as_warnings",
+          "plan_surface::every_compile_writes_its_surface_and_decoding_refuses_the_other",
+          "publication::tests::install_marks_the_stage_before_writing_its_pending_journal",
+          "surface::tests::newer_rust_than_breaks_equal_mtime_ties_by_path"
+        ]
+      }
+    ]
+  },
+  "failed_steps": [
+    "stock_suite",
+    "adapter_suite"
+  ],
+  "integration_delta": {
+    "stock_only": [],
+    "adapter_only": []
+  },
+  "vectors": 258,
+  "compiler_inputs": 30,
+  "verification_notes": [
+    "Stages recorded in multiple runs on the same host and pins. The first integration resume failed on libtest should-panic annotations. Both Cargo suites ran again with the corrected parser.",
+    "The first publication audit accepted the invalid-UTF-8 guard mutation. The final publication audit, native replay and Wasm replay include the added refusal test.",
+    "The initial scan audit exposed a stale sequence in the short-reply case. The final scan audit and replays use a matching sequence to isolate the length guard.",
+    "The generated early-return controls cover the Rust FFI bindings. The full adapters retain Rust work."
+  ]
+}
