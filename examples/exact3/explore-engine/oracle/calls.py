@@ -9,7 +9,8 @@ ee_policy ee_prepare ee_source ee_config ee_decode_schedule ee_catalogue ee_sche
 ee_mount ee_controls ee_measure ee_subject
 ee_action ee_display ee_node ee_delivery_request ee_slot ee_state ee_content
 ee_gate ee_drive ee_queue ee_store ee_project ee_turn model_session
-ee_reference_gate ee_expect ee_compare ee_finish_step ee_report
+ee_reference_gate ee_expect_new ee_expect ee_sides ee_call ee_expected_text ee_finish_step ee_report
+ee_config_field ee_pending ee_bind ee_capability ee_press ee_revision ee_reply ee_timer ee_reason
 '''.split())
 
 def instrument(work):

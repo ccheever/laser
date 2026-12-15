@@ -98,3 +98,6 @@ if code==5:\n\t\tlet token	if false:\n\t\tlet token	decode_boundaries
 s.len>scratch.len-64	s.len>=scratch.len-64	decode_boundaries
 if run>1:\n\t\tlet ordered=ee_order	if run>2:\n\t\tlet ordered=ee_order	publication
 if run>1:\n\t\tlet offset	if run>2:\n\t\tlet offset	directory_runs
+obs.len-at<7	obs.len-at<=7	frontier_loans
+obs.len-at<17	obs.len-at<=17	frontier_loans
+if i+1<preview.len or op==1:	if i+1<=preview.len or op==1:	report_preview
