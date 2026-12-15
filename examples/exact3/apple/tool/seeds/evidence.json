@@ -29,7 +29,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 43735.597,
+      "elapsed_ms": 36368.017,
       "command": "laser test all.lsrk --pilot-fuel 200000000 --json",
       "wasm": {
         "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o seeds.wasm && node oracle/wasm.js seeds.wasm 360",
@@ -53,7 +53,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 12210.097,
+      "elapsed_ms": 8682.173,
       "command": "laser test swift_inputs.lsrk --pilot-fuel 200000000 --json",
       "wasm": {
         "command": "laser build swift_portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o swift.wasm && node oracle/wasm.js swift.wasm 89",
@@ -112,7 +112,7 @@
         "replacement count": 40,
         "empty anchor": 6,
         "unicode quoting": 2,
-        "path filter": 7,
+        "path filter": 8,
         "publication": 1,
         "lost write": 1,
         "cancel": 1,
@@ -145,7 +145,11 @@
         "failed": 2,
         "ignored": 43,
         "filtered": 0,
-        "output": "_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1028872990) panicked at apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1029323162) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 2 failed; 43 ignored; 0 measured; 0 filtered out; finished in 1031.82s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+        "output": "foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- launch::tests::any_refused_launch_is_one_refusal_with_its_fix stdout ----\n\nthread 'launch::tests::any_refused_launch_is_one_refusal_with_its_fix' (1030689033) panicked at apple/tool/src/launch_device_tests.rs:120:9:\nassertion `left == right` failed: held\n  left: \"the phone refused the launch, or the app ended before its mark; unlock the phone, check the cable and that both products are installed\"\n right: \"a launched app did not end itself after its mark, so its round is refused; end it on the phone and run the reading again\"\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1030721957) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    launch::tests::any_refused_launch_is_one_refusal_with_its_fix\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 2 failed; 43 ignored; 0 measured; 0 filtered out; finished in 611.58s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "failures": [
+          "test launch::tests::any_refused_launch_is_one_refusal_with_its_fix ... FAILED",
+          "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+        ]
       },
       "exact-macos": {
         "command": "cargo test --locked --offline -p exact-macos --lib -- --test-threads=1",
@@ -182,50 +186,39 @@
       }
     },
     "rust_control": {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858 --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "command": "cargo test --locked --offline -p exact-apple-tool --lib -- --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
       "exit": 101,
       "skipped_simulator": 0,
       "passed": 0,
       "failed": 1,
       "ignored": 0,
       "filtered": 467,
-      "output": "\nrunning 1 test\ntest ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1029428899) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 1.81s\n\n",
+      "output": "e: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n   Compiling exact-apple-tool v0.1.0 ($CARGO_TARGET_DIR/at_seeds/tree/apple/tool)\n    Finished `test` profile [unoptimized] target(s) in 45.22s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1030078502) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.21s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ]
     },
     "build": "cargo test --locked --offline --no-run --message-format=json -p exact-apple-tool --test wave1_host_fixes --test wave2_host_fixes",
     "diagnostics": {
-      "ratchet": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/669ea454eb3123bf/out/exact_apple_tool-669ea454eb3123bf --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
-        "exit": 101,
-        "skipped_simulator": 0,
-        "passed": 0,
-        "failed": 1,
-        "ignored": 0,
-        "filtered": 467,
-        "output": "\nrunning 1 test\ntest ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1029431230) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 1.06s\n\n",
-        "failures": [
-          "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
-        ]
-      },
-      "stamp_after_git_init": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/669ea454eb3123bf/out/exact_apple_tool-669ea454eb3123bf --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
-        "exit": 0,
-        "skipped_simulator": 0,
-        "passed": 1,
-        "failed": 0,
-        "ignored": 0,
-        "filtered": 467
-      },
-      "assigned": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/669ea454eb3123bf/out/exact_apple_tool-669ea454eb3123bf build::seed_patches::tests::",
-        "exit": 0,
-        "skipped_simulator": 0,
-        "passed": 2,
-        "failed": 0,
-        "ignored": 0,
-        "filtered": 466
+      "launch_isolated": {
+        "original": {
+          "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858 --exact launch::tests::any_refused_launch_is_one_refusal_with_its_fix",
+          "exit": 0,
+          "skipped_simulator": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 467
+        },
+        "adapter": {
+          "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/669ea454eb3123bf/out/exact_apple_tool-669ea454eb3123bf --exact launch::tests::any_refused_launch_is_one_refusal_with_its_fix",
+          "exit": 0,
+          "skipped_simulator": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 467
+        }
       }
     }
   }
