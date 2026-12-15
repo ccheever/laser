@@ -62,3 +62,34 @@ only at a number-to-string boundary with the same entity, 0 for
 no conversion, 2 for a failed result, 3 for invalid or cross-file
 input and 4 for absence. Type checking still decides assignability.
 See [test_inferred.lsrk](shared/test_inferred.lsrk).
+
+## Checked lexical scopes for contract/lower
+
+Vendor [shared/lexical.lsrk](shared/lexical.lsrk) unchanged. It has
+no dependencies. Import `CtResolution`, `ct_scope_create`,
+`ct_scope_child`, `ct_scope_edit` and `ct_scope_resolve`.
+Use u32 loans of 3 + 4 × frames and 4 × bindings. Both buffers
+stay on the file generation that owns the spelling and type IDs.
+
+1. `ct_scope_create` makes frame 0. Append declarations with
+   `ct_scope_edit` at zero-based positions in source order. Reusing
+   a position replaces that declaration. A false result changes
+   nothing. A type ID must denote a present inferred type.
+2. `ct_scope_child` takes a parent frame ID and kind (0 ordinary,
+   1 region, 2 call). The new frame becomes the only editable frame.
+   An older frame remains available for lookup or a sibling branch.
+   The result is the new scope ID, 4294967295 for capacity, or
+   4294967293 for invalid input.
+3. `ct_scope_resolve` looks up a spelling ID from the supplied scope.
+   It returns the first declaration in the innermost matching frame.
+   The seven u32 fields of `CtResolution` are `generation`, `status`,
+   `scope`, `frame`, `kind`, `index` and `ty`. Status 2 is a match,
+   0 is unbound and 3 is invalid. Only read the last four fields on
+   a match. Kinds 0 through 10 are Slot, Derive, Resource, Mutation,
+   Action, Prop, Param, Item, Index, Bound and Local. For Item, Index
+   and Bound the index counts intervening regions. For the others it
+   is the declaration ID. Use `ct_ty_find` to read the type.
+
+[The sibling tests](shared/test_lexical.lsrk) cover all eleven kinds,
+a call nested inside a local, duplicate names, sibling isolation,
+retyping, branch depth, exhausted buffers and stale generations.

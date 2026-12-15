@@ -451,3 +451,11 @@ decorations, expr, origin, shorthands, states and type_tokens. Use
 `ct_ty_coercion` at the ID conversion boundary. The eight rows have
 5,790 lines together. They also need the checked lexical scope.
 [EXPORTS.md](EXPORTS.md) fixes the meaning of all statuses.
+
+### contract/lower scope
+
+Vendor `shared/lexical.lsrk` beside `inferred.lsrk`. Create the
+component frame, then use `ct_scope_child` and `ct_scope_edit` for
+locals, regions and calls. Replace Rust `Scope::lookup` and its
+rebasing loop with `ct_scope_resolve`. This covers the same eight
+rows listed under contract/lower above. The two totals overlap.

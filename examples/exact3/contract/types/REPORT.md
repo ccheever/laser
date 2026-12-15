@@ -1513,3 +1513,10 @@ The new inferred type store passed both native tests under optimization,
 sanitizers and Pilot and both tests on Wasm. The Wasm build approved
 42 sites and retained 28 checks. The request covers eight lower files
 with 5,790 lines. Their adoption is the lower lead's decision.
+
+`shared/lexical.lsrk` and the enlarged type tests each passed three
+tests under native O3, ASan/UBSan, Pilot and Wasm. Wasm approved
+47 of 90 sites for lexical scopes and 44 of 72 for inferred types.
+The initial inferred sweep left eight changes in the checks for
+capacity, invalid tags, generations and incomplete edges. The
+additional test supplies each case.

@@ -1,10 +1,11 @@
 seam	kind	rows waiting	lines waiting	state
 Ty (contract/lower)	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	published
-Scope (contract/lower)	storage	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	open
+Scope (contract/lower)	storage	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	published
 Checked (contract/cli)	object	contract/cli/src/assert_scenarios.rs,contract/cli/src/lean.rs,contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	4342	open
 Checked (contract/lower)	object	contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/var_tokens.rs	3146	open
 Ty	payload	contract/types/src/lib.rs,contract/types/src/frame.rs,contract/types/src/surface_arguments.rs	1577	published
 Sink	storage	contract/types/src/lib.rs,contract/types/src/sink.rs	1556	open
+Scope	storage	contract/types/src/lib.rs	1497	open
 ComponentTypes	storage	contract/types/src/lib.rs	1497	open
 ComponentTypes.sources	map	contract/types/src/lib.rs	1497	open
 Shapes	object	contract/types/src/lib.rs	1497	open
@@ -15,5 +16,4 @@ Shapes.style_attr	callback	contract/types/src/lib.rs	1497	open
 Types	object	contract/types/src/lib.rs	1497	open
 infer_recording_ternaries.memo	map	contract/types/src/lib.rs	1497	open
 Checked	object	contract/types/src/lib.rs	1497	open
-Scope	storage	contract/types/src/lib.rs	1497	open
 infer_recording_ternaries (contract/lower)	map	contract/lower/src/expr.rs	1352	open
