@@ -425,3 +425,40 @@ pub fn test_cp_dimensions_first() -> bool:
 	if cp_add_image(edit h: h.as_mut_slice(),source: b"\xff",width: 2,height: 1,count: 1,handle: 1)!=31: return false
 	if cp_add_image(edit h: h.as_mut_slice(),source: b"a",width: 1,height: 1,count: 1,handle: 1)!=32: return false
 	return h[0]==mark and h[9]==4
+
+pub fn test_cp_outline_allocation() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,303]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	var raw: Arena[gp_P]=arena_new(0)
+	var runs: Arena[gp_Contour]=arena_new(0)
+	var dots: Arena[gp_P]=arena_new(0)
+	let t=gp_translate(x: gp_zero,y: gp_zero)
+	let result=cp_expand(edit h: h.as_mut_slice(),raw:,runs:,dots:,t:,err: 59)
+	return result==1000 and h[24]==304 and h[0]==300
+
+pub fn test_cp_state_boundaries() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,400]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	let z=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	let one=b"\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	if cp_state(s: one,op: 19,edit h: h.as_mut_slice())!=0 or h[56]!=f64_to_bits(1.0): return false
+	if cp_state(s: one,op: 20,edit h: h.as_mut_slice())!=0: return false
+	if cp_state(s: z,op: 20,edit h: h.as_mut_slice())!=0 or h[52]!=0: return false
+	if cp_state(s: z,op: 14,edit h: h.as_mut_slice())!=12: return false
+	if cp_state(s: z,op: 17,edit h: h.as_mut_slice())!=12: return false
+	if cp_state(s: one,op: 15,edit h: h.as_mut_slice())!=0 or h[49]!=1 or h[50]!=0: return false
+	if cp_state(s: one,op: 16,edit h: h.as_mut_slice())!=0 or h[50]!=1: return false
+	if cp_state(s: one,op: 21,edit h: h.as_mut_slice())!=0 or h[53]!=1: return false
+	return cp_state(s: one,op: 23,edit h: h.as_mut_slice())==0 and h[61]==f64_to_bits(1.0)
+
+pub fn test_cp_degenerate_rectangle() -> bool:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_zero,h: gp_one)
+	if not cp_rect(edit verbs:,box:) or verbs.len!=3: return false
+	if verbs.at(1).tag!=1 or verbs.at(1).a.y!=gp_one or verbs.at(2).tag!=5: return false
+	var one: Arena[gp_Verb]=arena_new(32)
+	if cp_rect(edit verbs: one,box:): return false
+	return one.len==1
