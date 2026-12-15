@@ -3,6 +3,14 @@ import re
 
 
 def fixture(d, entry):
+    if entry=="path":
+        source=(d/"stock/motion/src/path.rs").read_text()
+        tests=source.split("#[cfg(test)]",1)[1]
+        tests=tests.replace("#[test]", "").replace("fn matched_paths_move_number_by_number_and_arc_flags_flip_half_way()", "pub fn run_cases()")
+        tests=tests.replace(".interpolable(", ".capture_match(").replace(".lerp(", ".capture_lerp(")
+        assert "pub fn run_cases()" in tests
+        (d/"path_cases.rs").write_text(tests)
+        return
     if entry not in ("easing", "spring", "uikit"):
         return
     path = d / "stock/motion/tests/it" / (entry+".rs")

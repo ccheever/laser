@@ -23,7 +23,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit"]
+entries = ["velocity","word","easing","math","spring","uikit","path"]
 color = ["vendor/color/"+f for f in ("common","math","trig")]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
@@ -169,7 +169,7 @@ def replay(body):
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        deps = {"velocity":[], "word":num, "math":color, "easing":num+["velocity","word"], "spring":num+color+entries[:4], "uikit":num+color+entries[:5]}[entry]
+        deps = {"velocity":[], "word":num, "math":color, "easing":num+["velocity","word"], "spring":num+color+entries[:4], "uikit":num+color+entries[:5], "path":num+["velocity"]}[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
@@ -237,6 +237,10 @@ def main():
         dest=base/"motion/src"/(entry+".rs")
         original=dest.read_text()
         impl=(adapt/dest.name).read_text()
+        if entry=="path":
+            decl=declarations(original,["PathCommand"])
+            decl+=original[original.index("/// A path's data"):original.index("impl PathValue")]
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="uikit":
             decl = declarations(original,["Branch","Resolved","UikitError"],
                                 ["EPSILON","MIN_DURATION","MAX_END","MIN_RATIO"])

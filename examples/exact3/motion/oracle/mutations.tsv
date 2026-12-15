@@ -45,3 +45,11 @@ uikit	response	end: 0.0, timed: false	end: 0.0, timed: true
 uikit	bracket	for i in 0..<200:	for i in 0..<5:
 uikit	settle	1.0+motion_magnitude(b)	2.0+motion_magnitude(b)
 uikit	duration_error	d>MOTION_UIKIT_MAX_END: return 2	d>MOTION_UIKIT_MAX_END: return 3
+path	arity	if v==65: return 7	if v==65: return 6
+path	match	if a[i]!=b[i]: return false	if a[i]!=b[i]: return true
+path	finite	if not motion_finite(args[i]): return false	if not motion_finite(args[i]): return true
+path	flags	if t<0.5: args[k]=x[k]	if t<=0.5: args[k]=x[k]
+path	lerp	x[k]+(y[k]-x[k])*t	x[k]+(y[k]-x[k])
+path	digits	mode: 0, frac: 0	mode: 2, frac: 0
+path	credit	remaining: cap-n	remaining: cap
+path	space	if j>0: p=num_byte	if j>1: p=num_byte
