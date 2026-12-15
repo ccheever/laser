@@ -31,10 +31,13 @@ impl Default for Scratches {
 
 impl Scratches {
     pub fn begin(&mut self) {
-        assert!(
-            crate::gc::gc_scratch_begin(&mut self.meta).unwrap(),
-            "scratch epochs exhausted"
-        );
+        let mut bytes = [0; 24];
+        let written = crate::gc::gc_scratch_epoch(&mut self.meta, &mut bytes).unwrap();
+        assert_ne!(written, u32::MAX, "invalid scratch owner");
+        if written != 0 {
+            let text = std::str::from_utf8(&bytes[..written as usize]).unwrap();
+            std::panic::panic_any(text.to_owned());
+        }
     }
 
     fn token<S: Scratch>(&mut self) -> u64 {

@@ -7,6 +7,7 @@ pub fn test_gc_stage_keys_bounds() -> bool:
 	if gc_stage_admit(bits: bits.take(1), count: 3, k: 3, edit text:).words!=0: return false
 	if gc_stage_admit(bits: bits.take(0), count: 0, k: 0, edit text:).words!=0: return false
 	if gc_stage_admit(bits:, count: 384, k: 0, edit text:).words!=0: return false
+	if gc_stage_admit(bits: bits.take(0), count: 267, k: 64, edit text:).words!=2: return false
 	if gc_stage_admit(bits: bits.take(0), count: 4294967295, k: 4294967294, edit text:).words!=67108864: return false
 	if gc_stage_admit(bits: bits.take(2), count: 257, k: 128, edit text:).words!=4: return false
 	if gc_stage_admit(bits: bits.take(3), count: 257, k: 192, edit text:).words!=5: return false

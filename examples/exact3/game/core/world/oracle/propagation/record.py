@@ -1,6 +1,5 @@
 """Log the two private revisions without changing the original pose operations."""
 from pathlib import Path
-import json
 import os
 import shutil
 import subprocess
@@ -27,22 +26,9 @@ for unit, target, action, kind, sample in [
                   {target}.store.revision().0, {target}.posed.0);'''
     path.write_text(original.replace(action, logged))
 
-deps = {'exact_game_'+n for n in ('data', 'derive', 'math', 'store', 'durable')}
-libs = {}
-dirs = set()
-for line in (out/'order/libs.jsonl').read_text().splitlines():
-    item = json.loads(line)
-    if item.get('reason') != 'compiler-artifact':
-        continue
-    name = item['target']['name']
-    for filename in item['filenames']:
-        path = Path(filename)
-        dirs.add(path.parent)
-        if name in deps and path.suffix in ('.rlib', '.so', '.dylib'):
-            libs[name] = path
-assert libs.keys() == deps
-flags = ['rustc', '--edition', '2021', *[f'-Ldependency={d}' for d in sorted(dirs)]]
-flags += [f'--extern={n}={lib}' for n, lib in sorted(libs.items())]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from private import rustc
+flags = rustc(out)
 observer = Path(__file__).with_name('observe.rs')
 shutil.copy(observer, work/'observe.rs')
 (work/'run.rs').write_text('mod observe; fn main() { observe::observe(); }\n')

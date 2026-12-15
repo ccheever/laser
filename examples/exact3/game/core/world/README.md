@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 16,342 lines of oracle code include the Rust observers, K replay driver,
+Its 16,546 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1012,3 +1012,19 @@ requests in two batches of 267. The first is cancelled and the
 second committed. Both columns see truncated, valid and duplicate
 writes on both sides of word boundaries. The native adapter also
 checks the complete public error string and committed values.
+
+## Scratch epoch exhaustion
+
+[gc_scratch_epoch](epochs.lsrk) advances the same scratch metadata
+used by the clear and loan operations. Give it 24 bytes for a
+diagnostic. Zero means success. At the final epoch the call writes
+the reason and returns its length without changing the owner. The
+adapter raises an owned String, matching the payload of Rust's
+checked increment. A malformed owner, a live loan or an undersized
+diagnostic loan on exhaustion returns u32 max.
+
+The [private observer](oracle/epochs/observe.rs) sets the starting
+epoch in a temporary copy of the scratch module. Each of seven
+starts has three calls. The six exhausted calls retain the
+maximum value. Only the private comparison and omission probe
+get the test accessor. Neither stock Cargo suite sees it.

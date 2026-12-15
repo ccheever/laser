@@ -8,3 +8,4 @@ proof.lsrk	34	2	3	The comparator copies its tick argument only into result.tick.
 proof.lsrk	34	2	1	The comparator never branches on tick. The alternate word reaches only the unused result.tick field. The failure report still uses the original tick in state[2].
 scratch_text.lsrk	16	2	3	For every nonempty interval a one-third pivot is still in [lo, hi). It preserves the same upper bound and shrinks the search by at least one entry per iteration. The loop allows one iteration per boundary.
 scratch_text.lsrk	35	15	16	Zero was returned before hexadecimal encoding. A nonzero scalar has at least one nonzero digit. Checking the last digit for zero cannot consume it.
+staging_keys.lsrk	25	>	>=	When words equals limit, assigning limit leaves words unchanged. The two comparisons agree on every other value.

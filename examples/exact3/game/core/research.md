@@ -1488,3 +1488,21 @@ The 7,996-byte driver approved 56/92 sites. The native World
 library approved 1,010/1,922 sites. Its adapted control passed
 33 with one ignored and all 56 skips failed. The typed reader
 and move still belong to Store.
+
+[observed] The first automatic staging admission sweep caught
+84/86 edits. The word+2 survivor overallocated a bitmap. The
+boundary test now requests ordinal 64 in a batch of 267 and
+requires exactly two words. Changing > to >= in the cap reassigns
+the limit to itself. See world/mutation-survivors.tsv.
+
+[observed] The private Scratches::begin method panicked with an
+owned String in six of 21 calls. Even a retry after exhaustion
+left the epoch at u64 max. The observer calls the original method
+in a copy of Core and the K adapter in a separate executable.
+The propagation observer still matched its entire trace after
+sharing the dependency lookup. Both epoch tests passed on three
+arms, the 11,626-byte Wasm module matched 381 bytes and approved
+87/183 sites. Native tests refused all eight targeted edits. The native World library approved 1,015/1,928.
+The control passed 34 cases with one ignored and all 56 skips
+failed. The adapter now binds gc_scratch_epoch, which calls the
+existing gc_scratch_begin internally.

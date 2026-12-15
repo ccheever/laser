@@ -70,6 +70,15 @@ shutil.copy(world/'propagation/observe.rs', 'propagation.rs')
 shutil.copy(world/'staging_keys/observe.rs', 'staging_keys.rs')
 shutil.copy(world/'staging_keys/observed.txt', 'staging_keys.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
+# Reach u64::MAX in the private control binary without simulating
+# 2^64 ticks. Leave the stock Cargo suites and their inputs alone.
+probe = (world/'epochs/observe.rs').read_text()
+assert probe.count('scratch.epoch') == 3
+with (src/'scratch.rs').open('a') as f:
+    f.write('\n' + probe.replace('scratch.epoch', 'scratch.meta[0]'))
+with (src/'lib.rs').open('a') as f:
+    f.write('\npub use scratch::observe_epoch;\n')
+shutil.copy(world/'epochs/observed.txt', 'epochs.txt')
 required = {'exact_game_' + crate for crate in ('data', 'derive', 'math', 'store', 'durable')}
 libs = {}
 dirs = set()
@@ -115,6 +124,8 @@ for name in sorted(sites):
         test = 'pose_revision'
     if name in ('gc_stage_admit', 'gc_stage_finish'):
         test = 'staging_keys'
+    if name == 'gc_scratch_epoch':
+        test = 'scratch_epochs'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

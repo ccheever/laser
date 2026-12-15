@@ -77,3 +77,8 @@ mod staging_keys;
 fn staging_keys() {
     assert_eq!(staging_keys::observe(), include_str!("staging_keys.txt"));
 }
+
+#[test]
+fn scratch_epochs() {
+    assert_eq!(exact_game_core::observe_epoch(), include_str!("epochs.txt"));
+}
