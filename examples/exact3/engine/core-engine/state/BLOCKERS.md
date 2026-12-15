@@ -36,7 +36,7 @@ fn ce_clear(edit a, b: Slice[u32]) -> unit:
 Run `laser check repro/edit-group.lsrk` to see the diagnostic.
 
 ```text
-[LSR1003] Error line 3:2 (53..59): cannot `.set(...)` on read-only `in Slice`
+[LSR1003] Error line 3:2 (53..59): cannot write to read-only slice parameter `b`
 ```
 
 The clock retirement helper needs an explicit binding for a unit result.
@@ -63,16 +63,15 @@ with mutable slices. Native parity passed but the wasm build failed its
 Lean cutpoint check. I expanded the first seven cases. I'd prefer to
 keep the bounded loop. Run `laser test repro/cutpoint.lsrk` and then
 `laser verify repro/cutpoint.lsrk --lean --target=wasm32 --json`.
-On the installed compiler, 30 repeated capacity refusals after the loop
-reproduce the failure. Reducing the count to 29 clears it.
+The earlier compiler reported `cutpoint.function 1 failed Lean
+cutpoint check` with 30 repeated capacity refusals. Under 335a4d45
+the native test and the wasm32 Lean verification both pass unchanged.
+The expanded cases still exercise each command.
 
-```text
-cutpoint.function 1 failed Lean cutpoint check
-```
-
-Cross-file imports handle the frozen integer records. Record-valued
-functions still require the joined source. Clock and hook loans use
-scalar and slice ABI rows. Both solution forms passed on the two targets.
+Update 6 supports nested public records and cross-file edits to
+numeric record slices. We retain the lead's join for private helpers
+and shared vendor declarations. Clock and hook loans use scalar and
+slice ABI rows.
 
 ## Rust fixture blocks rung 3
 

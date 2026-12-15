@@ -80,6 +80,6 @@ The exhaustive Unicode interval test covers a different path.
 
 See [the run report](REPORT.md) for observed counts and the stock and
 adapter contract failures, [evidence](evidence.json) for commands and
-pins, [the complete replay](oracle/replay.json) for the final journal regression,
+pins,
 and [the mutation ledger](oracle/mutations.tsv) for individual
 faults. Equivalent changes are listed in [the survivor table](mutation-survivors.tsv).

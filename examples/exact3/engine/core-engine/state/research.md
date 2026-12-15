@@ -22,8 +22,8 @@ binary search over 24-bit boundaries. Exhaustive scalar parity covers
 the table, while vectors exercise the short escapes and nested output.
 
 Windows use zero handles for empty lists, and immutable descriptors for
-shared plan data. Passing record loans requires the scratch join even with
-native record imports. State uses the route lane's hinge filter, and the
+shared plan data. The lead assembly joins shared private helpers and
+vendor declarations. State uses the route lane's hinge filter, and the
 clock uses engine-api readings and construction checks. A transferred
 carrier uses 211 u64 words including a full set of fences. The queue bounds
 are checked before transferring its event handles. The host calls the
@@ -60,9 +60,9 @@ The state log reserves turn and reason release lists before dropping
 either prefix. A failed reserve leaves the oldest turn addressable. The
 queue transfer carries relative fences through u64 wrapping subtraction.
 A native record-import test uses the lead's real FIFO at its 16 to 1
-wrap. Conventional module imports work for those records. They still do
-not import helper functions with whole-record inputs or results. Both
-explicit targets use the fixed source join.
+wrap. Update 6 permits cross-file record arguments and numeric record
+loans. The standalone graph still uses the lead's join order for private
+functions and shared dependencies. No duplicate type table is needed.
 
 The evaluator and API, route geometry, snapshot 006 text and base libm
 integral functions come from unchanged copies in vendor. The reachable
@@ -75,10 +75,10 @@ No algorithm was copied from the example trials.
 
 The named workload is the live sample clamp. Ten alternating pairs each
 made 458,752 calls, using 896 input bytes and no kernel heap allocation.
-Median times were 1.236 ms Rust and 1.719 ms K. The second Rust call
-had a median of 1.259 ms. Scheduling noise was large and the generated
+Median times were 0.958 ms Rust and 1.369 ms K. The second Rust call
+had a median of 0.988 ms. Scheduling noise was large and the generated
 status check is included in K. A separate run under GNU time measured
-2,120 KiB peak RSS for the combined binary, including the harness.
+2,312 KiB peak RSS for the combined binary, including the harness.
 See [paired measurements](oracle/baseline.txt) and [memory run](oracle/memory.txt).
 Neither the call timings nor process RSS measure a complete engine.
 
@@ -112,7 +112,8 @@ arrival and the queue fold use different tie directions.
 The first wasm test for the ordered command rows failed Lean certification
 at the loop cutpoint. Expanding the seven simple command cases preserved
 all checks. See repro/cutpoint.lsrk for the smaller failing form. The
-production loops and both target gates remain enabled.
+production loops and both target gates remain enabled. The small
+reproducer now verifies on compiler 335a4d45.
 
 The lead assembly now resolves shared providers and base 006. The
 diagnostic uses that assembly directly. See NOTES.md for how the

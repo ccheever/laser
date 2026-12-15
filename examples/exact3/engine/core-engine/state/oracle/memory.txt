@@ -1,12 +1,12 @@
 clamp 458752 calls, 896 input bytes, zero kernel heap bytes
-Rust 1067458 K 1519218 Rust control 1076084 ns
-Rust 914891 K 1573821 Rust control 1046228 ns
-Rust 1067088 K 1785929 Rust control 1112262 ns
-Rust 1183016 K 1831625 Rust control 1393782 ns
-Rust 1188616 K 2472281 Rust control 1201310 ns
-Rust 936702 K 1703405 Rust control 1128643 ns
-Rust 1090401 K 1623114 Rust control 1287912 ns
-Rust 927655 K 1861352 Rust control 1130887 ns
-Rust 1114687 K 1728742 Rust control 1144754 ns
-Rust 953063 K 1937475 Rust control 1048813 ns
-Peak combined RSS 2120 KiB
+Rust 661575 K 1248328 Rust control 937935 ns
+Rust 944958 K 1248108 Rust control 938636 ns
+Rust 659591 K 1247857 Rust control 935450 ns
+Rust 934678 K 1239021 Rust control 935820 ns
+Rust 680601 K 1240553 Rust control 934037 ns
+Rust 937524 K 1229633 Rust control 935159 ns
+Rust 654001 K 1237077 Rust control 941702 ns
+Rust 941400 K 1230544 Rust control 935239 ns
+Rust 651446 K 1241706 Rust control 934779 ns
+Rust 941160 K 1229523 Rust control 935510 ns
+Peak combined RSS 2312 KiB
