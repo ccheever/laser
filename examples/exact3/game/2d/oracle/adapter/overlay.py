@@ -80,6 +80,8 @@ def patch(src,constants):
             Self::upsert_record(out,owner,base_part+i as u32,sort,words,chunk.try_into().unwrap(),clip_id);
         }
     '''+h[h.index('if count < old.0',h.index('let mut count = 0u32;')):]
+    from . import hold
+    h=hold.patch(h)
     hud.write_text(h+(here/'hud.rs').read_text())
 
 def integrate(run,work,target,tree):
