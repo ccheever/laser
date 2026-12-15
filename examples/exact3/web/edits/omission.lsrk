@@ -147,3 +147,27 @@ pub fn web_edits_added(p: Slice[u32], a: Slice[u8], q: Slice[u32], b, names: Sli
   if accepted!=n or matched!=p[2]: return 22
   if same: return 1
   return 0
+
+// Direct provenance is already in ascending site order. A row carries
+// site, dial span and token span. Preserve this order on every dial read.
+@export_abi
+pub fn web_edits_dial(data: Slice[u8], rows: Slice[u32], name: Slice[u8], edit readers: Slice[u32]) -> i64:
+  facets no_gc, fuel
+  if not web_edits_utf(data) or not web_edits_utf(name): return -2
+  if rows.len%5!=0: return -3
+  let n=rows.len/5
+  var used: u32=0
+  for i in 0..<n:
+    let k=i*5
+    if i>0 and rows[k-5]>=rows[k]: return -3
+    let start=rows[k+1]
+    let token=rows[k+3]
+    if start>data.len or rows[k+2]>data.len-start: return -3
+    if token>data.len or rows[k+4]>data.len-token: return -3
+    if name.len!=rows[k+2] or not data.eq_at(start,name): continue
+    if readers.len-used<3: return -1
+    readers[used]=rows[k]
+    readers[used+1]=token
+    readers[used+2]=rows[k+4]
+    used+=3
+  return as_i64(used)

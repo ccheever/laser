@@ -156,3 +156,39 @@ pub fn web_edits_render(css, declarations: Slice[u8], rows: Slice[u32], token: b
 @export_abi
 pub fn web_edits_changed(css, next: Slice[u8]) -> bool:
   return not web_edits_eq(a: css, b: next)
+
+// Sparse, site-ordered pairs. Zero is an ambiguous record. A positive
+// handle addresses one immutable CSS and range payload in this generation.
+// A lookup returns the word offset, or the complemented insertion point.
+@export_abi
+pub fn web_edits_find(rows: Slice[u32], site: u32) -> i64:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=rows.len/2
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if rows[mid*2]<site: lo=mid+1
+    else: hi=mid
+  let k=2*lo
+  if k<rows.len and rows[k]==site: return as_i64(k)
+  return -1-as_i64(k)
+
+// Reserve a spare pair for a possible insertion. Replacement can be
+// performed in-place. The caller releases any displaced payload.
+@export_abi
+pub fn web_edits_store(edit rows: Slice[u32], used, site, handle: u32) -> i64:
+  facets no_gc, fuel
+  if used>rows.len or used%2!=0: return -3
+  let at=web_edits_find(rows: rows.take(used), site:)
+  if at>=0:
+    rows[as_u32(at)+1]=handle
+    return as_i64(used)
+  if rows.len-used<2: return -1
+  let k=as_u32(-1-at)
+  var end=used
+  while end>k:
+    end-=1
+    rows[end+2]=rows[end]
+  rows[k]=site
+  rows[k+1]=handle
+  return as_i64(used+2)

@@ -3,7 +3,7 @@ import os,shutil,sys
 
 src=Path(__file__).resolve().parent
 def stage(tree,work,adapter=False):
-    dest=work/('adapter' if adapter else 'reference')
+    dest=work/('linked' if adapter else 'reference')
     dest.mkdir(exist_ok=True)
     for p in tree.iterdir():
         if p.name in ('web','target','.git'):continue
@@ -13,6 +13,8 @@ def stage(tree,work,adapter=False):
     shutil.copytree(tree/'web',dest/'web',symlinks=True,dirs_exist_ok=True)
     web=dest/'web/src'
     if adapter:
+        (web/'paint_edit/omission.rs').unlink()
+        (web/'lib.rs').touch()
         for f in (src/'adapter').glob('*.rs'):
             shutil.copyfile(f,web/f.name)
     else:

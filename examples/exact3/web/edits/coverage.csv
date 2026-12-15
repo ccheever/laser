@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/paint_edit.rs,599,src,partial,1,paint_edit.lsrk proof.lsrk,Reader and update decisions plus binding and code proofs and render. Rust retains publication maps and normalizes plan codec views.
-web/src/paint_edit/omission.rs,235,src,partial,1,omission.lsrk,Direct provenance and literal admission plus ordered insertion proof. Host indexes site JSON and applies normalization.
+web/src/paint_edit.rs,599,src,partial,1,paint_edit.lsrk proof.lsrk,Reader and update decisions plus binding and code proofs and render. K indexes sparse sites. Rust backs handles and normalizes plan codec views.
+web/src/paint_edit/omission.rs,235,src,partial,1,omission.lsrk,Direct provenance and literal admission plus ordered insertion proof. K selects direct readers. Rust projects site JSON and applies normalization.
 web/src/paint_parts.rs,104,src,partial,1,paint_parts.lsrk,Rule validation and bytes. Motion and shadow parses plus plan set and census backing are external.
 web/src/paint_ranges.rs,93,src,complete,2,paint_ranges.lsrk,99 vectors and one million native comparisons. All twelve sampled mutations refused. Host forwards Shift to serde.
 web/tests/paint_edits.rs,182,test,replayed,0,oracle/adapter,Four integration cases through native adapter. No three-arm end-to-end replay.

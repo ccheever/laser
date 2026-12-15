@@ -118,3 +118,127 @@ pub fn test_web_edits_refuse() -> bool:
   var ample: FixedArray[u8,256]=fixed_new()
   if web_surface_paint(site: 1, property: b"color", count: 1, first: b"color:x", second: b"", edit dst: ample.as_mut_slice())!=-3: return false
   return web_surface_paint(site: 1, property: b"color", count: 1, first: b"value:x;", second: b"", edit dst: ample.as_mut_slice())==-3
+
+pub fn test_web_edits_slots() -> bool:
+  var rows: FixedArray[u32,6]=fixed_new()
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 0, site: 90, handle: 1)!=2: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 2, site: 2, handle: 2)!=4: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 4, site: 30, handle: 3)!=6: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 6, site: 3, handle: 4)!=-1: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 6, site: 30, handle: 0)!=6: return false
+  if rows[1]!=2 or rows[3]!=0 or rows[5]!=1: return false
+  let s=rows.as_slice()
+  if web_edits_find(rows: s, site: 0)!=-1 or web_edits_find(rows: s, site: 30)!=2: return false
+  if web_edits_find(rows: s, site: 90)!=4 or web_edits_find(rows: s, site: 91)!=-7: return false
+  if web_edits_find(rows: s, site: 2)!=0 or web_edits_find(rows: s, site: 4)!=-3: return false
+  var direct: FixedArray[u32,10]=fixed_new()
+  direct[2]=1
+  direct[3]=1
+  direct[4]=2
+  direct[5]=2
+  direct[6]=3
+  direct[7]=1
+  direct[8]=4
+  direct[9]=1
+  var output: FixedArray[u32,3]=fixed_new()
+  if web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"b", edit readers: output.as_mut_slice())!=3: return false
+  if output[0]!=2 or output[1]!=4 or output[2]!=1: return false
+  if web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"ab", edit readers: output.as_mut_slice())!=0: return false
+  direct[6]=0
+  if web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"a", edit readers: output.as_mut_slice())!=-1: return false
+  direct[5]=0
+  return web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"a", edit readers: output.as_mut_slice())==-3
+
+// Exercise the private validation layer separately. A later mismatch
+// in the node walk must not hide a malformed reader table.
+pub fn test_web_edits_theme_mask() -> bool:
+  var q: FixedArray[u32,30]=fixed_new()
+  q[3]=2
+  q[10]=24
+  q[16]=1
+  q[21]=1
+  q[22]=3
+  q[25]=1
+  q[26]=2
+  var readers: FixedArray[u32,6]=fixed_new()
+  readers[2]=1
+  readers[3]=1
+  readers[5]=1
+  var mask: FixedArray[u32,1]=fixed_new()
+  for i in 0..<6:
+    if i==1: readers[3]=2
+    if i==2: readers[3]=0
+    if i==3:
+      readers[3]=1
+      readers[5]=2
+    if i==4:
+      readers[5]=1
+      q[27]=3
+    if i==5:
+      q[27]=0
+      q[29]=1
+    let ok=web_edits_mask(q: q.as_slice(), b: b"xred", names: b"x", readers: readers.as_slice(), edit mask: mask.as_mut_slice())
+    if ok!=(i==0): return false
+    if i==0 and mask[0]!=1: return false
+  return true
+
+pub fn test_web_edits_union() -> bool:
+  var words: FixedArray[u32,14]=fixed_new()
+  var order: FixedArray[u32,7]=fixed_new()
+  var tmp: FixedArray[u32,7]=fixed_new()
+  for i in 0..<7:
+    words[2*i]=i
+    words[2*i+1]=1
+  let data=b"xacabxc"
+  let n=web_edits_union(data:, words: words.as_slice(), split: 3, edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+  if n!=1 or tmp[0]!=4: return false
+  if web_edits_union(data:, words: words.as_slice(), split: 0, edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=4: return false
+  if tmp[0]!=1 or tmp[1]!=4 or tmp[2]!=2 or tmp[3]!=0: return false
+  if web_edits_tables(old: b"a", candidate: b"b", values: b"x", next: b"x"): return false
+  if web_edits_tables(old: b"a", candidate: b"a", values: b"x", next: b"y"): return false
+  words[0]=7
+  return web_edits_union(data:, words: words.as_slice(), split: 3, edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice())==-3
+
+pub fn test_web_edits_private_proof() -> bool:
+  var p: FixedArray[u32,42]=fixed_new()
+  var q: FixedArray[u32,42]=fixed_new()
+  var mask: FixedArray[u32,1]=fixed_new()
+  var header: FixedArray[u32,15]=fixed_new()
+  for i in 8..<15:
+    header[i]=15
+  if not web_edits_pool(p: header.as_slice(), data: b""): return false
+  header[14]=14
+  if web_edits_pool(p: header.as_slice(), data: b""): return false
+  p[0]=4
+  p[4]=1
+  p[5]=1
+  p[10]=27
+  p[11]=33
+  p[16]=1
+  p[18]=1
+  p[21]=1
+  p[22]=3
+  p[24]=4
+  p[25]=4
+  p[28]=1
+  p[29]=2
+  p[32]=1
+  p[33]=2
+  for k in 0..<34:
+    q[k]=p[k]
+  let data=b"xredblue\x02\x01\x00\x00\x00\x28"
+  if web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+  q[29]=3
+  if web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+  q[33]=3
+  if not web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+  if mask[0]!=1: return false
+  p[34]=1
+  p[35]=75
+  p[36]=1
+  p[37]=8
+  p[38]=6
+  p[39]=1
+  if web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())!=0: return false
+  p[41]=WEB_EDITS_NONE
+  return web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())==2

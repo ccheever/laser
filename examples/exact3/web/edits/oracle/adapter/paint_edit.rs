@@ -7,7 +7,53 @@ use exact_plan::{BindingsRow, Code, Plan, StrId, Value};
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
 use web_edits::*;
-type Omitted = BTreeMap<String, BTreeMap<usize, String>>;
+#[derive(Default, Debug, Clone, PartialEq)]
+struct Omitted {
+    data: Vec<u8>,
+    rows: Vec<u32>,
+}
+
+// K indexes stable, one-based handles. Rust keeps the payloads borrowed
+// by the rest of web and releases a displaced payload on replacement.
+#[derive(Default, Clone)]
+pub(crate) struct Records {
+    rows: Vec<u32>,
+    backing: Vec<Option<Record>>,
+}
+impl Records {
+    fn handle(&self, site: usize) -> Option<u32> {
+        let at = web_edits_find(&self.rows, ix(site)).unwrap();
+        usize::try_from(at).ok().map(|i| self.rows[i + 1])
+    }
+    fn payload(&self, h: u32) -> Option<&Record> {
+        h.checked_sub(1)
+            .and_then(|i| self.backing[i as usize].as_ref())
+    }
+    fn iter(&self) -> impl Iterator<Item = (usize, Option<&Record>)> {
+        self.rows
+            .chunks_exact(2)
+            .map(|r| (r[0] as usize, self.payload(r[1])))
+    }
+    fn put(&mut self, site: usize, record: Option<Record>) {
+        let prior = self.handle(site).unwrap_or_default();
+        let handle = if record.is_none() {
+            0
+        } else if prior != 0 {
+            prior
+        } else {
+            ix(self.backing.len() + 1)
+        };
+        let used = ix(self.rows.len());
+        self.rows.resize(self.rows.len() + 2, 0);
+        let n = web_edits_store(&mut self.rows, used, ix(site), handle).unwrap();
+        self.rows.truncate(n.try_into().unwrap());
+        if prior != 0 {
+            self.backing[(prior - 1) as usize] = record
+        } else if handle != 0 {
+            self.backing.push(record)
+        }
+    }
+}
 fn ix(v: usize) -> u32 {
     v.try_into().expect("portable web index")
 }
@@ -69,7 +115,7 @@ pub(crate) struct Preparation {
     pub shift: Option<Shift>,
     pub draft: Option<(Plan, String, String)>,
     pub delta: Option<Delta>,
-    pub records: BTreeMap<usize, Option<Record>>,
+    pub records: Records,
     #[cfg(test)]
     pub seed: Seed,
     #[cfg(test)]
@@ -91,7 +137,7 @@ pub(crate) struct Publication {
     plan: Plan,
     environment: String,
     pointer: String,
-    records: BTreeMap<usize, Option<Record>>,
+    records: Records,
     has_omitted_sites: bool,
     retired: bool,
     omitted: Omitted,
@@ -103,7 +149,7 @@ pub(crate) struct Delta {
     pub shift: Shift,
     pub dial_sites: Vec<(usize, &'static str)>,
     pub paired_color: bool,
-    records: BTreeMap<usize, Record>,
+    records: Vec<(usize, Record)>,
 }
 
 pub(crate) enum Update {
@@ -135,8 +181,9 @@ impl Update {
             (2, Self::Paint(plan, delta)) => {
                 let p = Arc::make_mut(current.as_mut().unwrap());
                 p.plan = *plan;
-                p.records
-                    .extend(delta.records.into_iter().map(|(k, v)| (k, Some(v))));
+                for (site, r) in delta.records {
+                    p.records.put(site, Some(r));
+                }
             }
             (3, Self::Retire) => Arc::make_mut(current.as_mut().unwrap()).retired = true,
             (4, Self::Retire) => {}
@@ -146,7 +193,8 @@ impl Update {
 }
 impl Preparation {
     pub fn record(&mut self, site: usize, record: Record, omitted: bool) {
-        let (state, prior, parts) = match self.records.get(&site) {
+        let (state, prior, parts) = match self.records.handle(site).map(|h| self.records.payload(h))
+        {
             None => (0, "", vec![]),
             Some(None) => (2, "", vec![]),
             Some(Some(r)) => (1, r.css.as_str(), r.words()),
@@ -163,10 +211,10 @@ impl Preparation {
         {
             0 => {}
             1 => {
-                self.records.insert(site, Some(record));
+                self.records.put(site, Some(record));
             }
             2 => {
-                self.records.insert(site, None);
+                self.records.put(site, None);
             }
             _ => panic!("bad record"),
         }
@@ -191,7 +239,7 @@ impl Preparation {
             _ => unreachable!(),
         }
         let mut rows = vec![];
-        for (&site, record) in &self.records {
+        for (site, record) in self.records.iter() {
             if let Some(r) = record {
                 for (b, _) in &r.parts {
                     let x = plan.bindings.get(*b).unwrap();
@@ -208,13 +256,17 @@ impl Preparation {
         let mut readers = vec![0; rows.len() / 5 * 2];
         let n = web_edits_readers(&rows, ix(plan.bindings.len()), &mut readers).unwrap();
         readers.truncate(n.try_into().unwrap());
-        let mut omitted = Omitted::new();
+        let mut omitted = Omitted::default();
         for (site, entry) in sites.iter().enumerate() {
             if let Some((name, token)) = direct_omitted_color(entry) {
                 omitted
-                    .entry(name.into())
-                    .or_default()
-                    .insert(site, token.into());
+                    .rows
+                    .extend([ix(site), ix(omitted.data.len()), ix(name.len())]);
+                omitted.data.extend(name.as_bytes());
+                omitted
+                    .rows
+                    .extend([ix(omitted.data.len()), ix(token.len())]);
+                omitted.data.extend(token.as_bytes());
             }
         }
         Update::Replace(Some(Arc::new(Publication {
@@ -346,12 +398,17 @@ fn remaining(p: &Loan, q: &Loan, changes: &[u32]) -> u32 {
     )
     .unwrap()
 }
-fn changed_paint(
-    old: &Plan,
-    new: &Plan,
-    token: bool,
-    seed: Seed,
-) -> Result<BTreeMap<usize, (Value, Value)>, &'static str> {
+// Expose map cardinality to the original private proof tests. The bitmap
+// itself is indexed by every binding, including unchanged entries.
+struct Changes(Vec<u32>);
+#[cfg(test)]
+impl Changes {
+    fn len(&self) -> usize {
+        self.0.iter().filter(|&&bit| bit != 0).count()
+    }
+}
+
+fn changed_paint(old: &Plan, new: &Plan, token: bool, seed: Seed) -> Result<Changes, &'static str> {
     let p = Loan::new(old, token && seed != Seed::IgnoreTheme);
     let q = Loan::new(new, false);
     let mut changes = vec![0; old.bindings.len()];
@@ -376,20 +433,7 @@ fn changed_paint(
     if r != 0 {
         return Err(refusal(r));
     }
-    let mut result = BTreeMap::new();
-    for (i, changed) in changes.iter().enumerate() {
-        if *changed == 0 {
-            continue;
-        }
-        let before = value(old, old.bindings.get(i).unwrap().expr).unwrap();
-        let after = if token {
-            before.clone()
-        } else {
-            value(new, new.bindings.get(i).unwrap().expr).unwrap()
-        };
-        result.insert(i, (before, after));
-    }
-    Ok(result)
+    Ok(Changes(changes))
 }
 fn leaf(plan: &WebPlan, row: &BindingsRow, v: &Value, buf: &mut Vec<u8>) -> [u32; 3] {
     let start = ix(buf.len());
@@ -415,7 +459,7 @@ impl Publication {
             "accepted encoded plans differ"
         );
         assert!(
-            self.records == other.records,
+            self.records.iter().eq(other.records.iter()),
             "accepted declaration positions differ"
         );
         assert_eq!(self.readers, other.readers, "accepted paint reader sets");
@@ -453,41 +497,46 @@ impl Publication {
         if status != 0 {
             return Err(refusal(status));
         }
-        let changed = changed_paint(&self.plan, plan, token, seed)?;
-        let mut flags = vec![0; plan.bindings.len()];
-        for &b in changed
-            .keys()
-            .skip(usize::from(seed == Seed::DropReaderSet))
-        {
-            flags[b] = 1;
+        let Changes(changed) = changed_paint(&self.plan, plan, token, seed)?;
+        let mut flags = changed.clone();
+        if seed == Seed::DropReaderSet {
+            if let Some(first) = flags.iter_mut().find(|v| **v != 0) {
+                *first = 0;
+            }
         }
         let mut sites = vec![0; self.readers.len() / 2];
         let n = web_edits_affected(&flags, &self.readers, &mut sites).unwrap();
         if n == -5 {
             return Err("no retained reader for a paint binding");
         }
-        let mut records = BTreeMap::new();
+        let mut records = Vec::new();
         let mut styles = BTreeMap::new();
         let old = WebPlan::new(&self.plan);
         for &key in &sites[..usize::try_from(n).unwrap()] {
             let site = key as usize;
             let record = self
                 .records
-                .get(&site)
-                .and_then(Option::as_ref)
+                .handle(site)
+                .and_then(|h| self.records.payload(h))
                 .ok_or("no unique retained record for a paint site")?;
             let mut decls = vec![];
             let mut rows = vec![];
             for (id, span) in &record.parts {
                 rows.extend([ix(*id), ix(span.start), ix(span.end)]);
-                if let Some((a, b)) = changed.get(id) {
+                if changed[*id] != 0 {
                     let row = plan
                         .bindings
                         .get(*id)
                         .ok_or("paint binding is missing from the candidate")?;
+                    let a = value(&self.plan, self.plan.bindings.get(*id).unwrap().expr).unwrap();
+                    let b = if token {
+                        a.clone()
+                    } else {
+                        value(plan, row.expr).unwrap()
+                    };
                     rows.push(1);
-                    rows.extend(leaf(&old, &row, a, &mut decls));
-                    rows.extend(leaf(plan, &row, b, &mut decls));
+                    rows.extend(leaf(&old, &row, &a, &mut decls));
+                    rows.extend(leaf(plan, &row, &b, &mut decls));
                 } else {
                     rows.extend([0; 7]);
                 }
@@ -518,7 +567,7 @@ impl Publication {
                 .chunks_exact(3)
                 .map(|r| (r[0] as usize, r[1] as usize..r[2] as usize))
                 .collect();
-            records.insert(site, Record { css, parts });
+            records.push((site, Record { css, parts }));
         }
         if styles.is_empty() {
             return Err("paint declarations did not change");
@@ -539,17 +588,14 @@ impl Publication {
         shift: Shift,
         seed: Seed,
     ) -> Result<Delta, &'static str> {
-        let readers = self.omitted.get(name).ok_or(refusal(21))?;
-        let mut names = vec![];
-        let mut words = vec![];
-        for (&site, token) in readers {
-            words.extend([ix(site), ix(names.len()), ix(token.len())]);
-            names.extend(token.as_bytes());
-        }
+        let names = &self.omitted.data;
+        let mut words = vec![0; 3 * (self.omitted.rows.len() / 5)];
+        let n = web_edits_dial(names, &self.omitted.rows, name.as_bytes(), &mut words).unwrap();
+        words.truncate(n.try_into().unwrap());
         let p = Loan::new(&self.plan, false);
         let q = Loan::new(plan, false);
         let mut mask = vec![0; plan.theme.len()];
-        let mut added = vec![0; 2 * readers.len()];
+        let mut added = vec![0; 2 * (words.len() / 3)];
         let status = web_edits_added(
             &p.words, &p.bytes, &q.words, &q.bytes, &names, &words, &mut mask, &mut added,
         )
@@ -564,15 +610,16 @@ impl Publication {
         let mut styles = BTreeMap::new();
         let mut dial_sites = vec![];
         let mut paired_color = false;
-        for (&site, ids) in readers
-            .keys()
+        for (triple, ids) in words
+            .chunks_exact(3)
             .zip(added.chunks_exact(2))
             .skip(usize::from(seed == Seed::DropReaderSet))
         {
+            let site = triple[0] as usize;
             let record = self
                 .records
-                .get(&site)
-                .and_then(Option::as_ref)
+                .handle(site)
+                .and_then(|h| self.records.payload(h))
                 .ok_or("no unique retained record for a restored colour reader")?;
             let row = plan.bindings.get(ids[0] as usize).unwrap();
             let mut data = vec![];
@@ -604,7 +651,7 @@ impl Publication {
         Ok(Delta {
             styles,
             shift,
-            records: BTreeMap::new(),
+            records: Vec::new(),
             dial_sites,
             paired_color,
         })
