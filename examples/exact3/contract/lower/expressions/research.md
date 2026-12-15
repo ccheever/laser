@@ -69,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 8.78 and 77.80
-ms, and 2,244,608 and 2,490,368 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 3.92 and 49.43
+ms, and 2,228,224 and 2,506,752 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -267,3 +267,12 @@ projections, short output, nested maps and a filter inside sortBy.
 The first K helper mixed a shift and comparison without parentheses
 and got LSR0010. Writing `(result>>32)!=1` made the intended comparison
 explicit. See BLOCKERS.md for the remaining generation dependency.
+
+As an additional scratch experiment I enumerated each starting u16
+local count, Map, Filter and both sort directions, arrow present or
+absent and argument counts zero through three. I used next_local from
+the pinned error.rs in reservation order and exact_plan::asm::Asm for
+the wrapper bytes. All 786,402 layouts and 1,310,750 refusals matched,
+including the local count on error and unchanged output buffers. This
+isolated experiment does not test typed inference. It is separate from
+the automatic clean run and its counts in evidence.json.
