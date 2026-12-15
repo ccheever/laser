@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/native_views.rs,339,src,untouched,0,,Pending group check.
+android/hybrid/src/native_views.rs,339,src,partial,1,codec.lsrk paths.lsrk writer.lsrk,K owns readers and flags and live decisions. Rust retains scene access and session maps.
 android/hybrid/src/native_views_tests.rs,341,test,untouched,0,,Pending group check.
 android/hybrid/tests/native_views.rs,1451,test,untouched,0,,Pending group check.
 android/hybrid/tests/defect_control_writer_parity.rs,833,test,untouched,0,,Pending group check.
