@@ -1,3 +1,8 @@
+use exact_plan::Plan;
+use k as cli_k;
+#[path = "adapter/errors.rs"]
+mod errors;
+include!(env!("EMIT_BENCH_EXTRA"));
 use std::{hint::black_box, time::Instant};
 #[path = "adapter/view.rs"]
 mod view;
@@ -98,27 +103,51 @@ component App
     let section = || {
         assert_eq!(render(black_box(&rows)), expected);
     };
+    let stripped = || {
+        let p = black_box(&p);
+        let text = if ts {
+            typescript_section::typescript(p)
+        } else if module {
+            contract::module_rust(p)
+        } else {
+            rust_section::rust(p, &names)
+        };
+        assert_eq!(text.unwrap(), expected);
+    };
     let full = || {
-        if !module {
-            black_box(&p).redecode().unwrap();
-        }
-        assert_eq!(render(&project::project(&p, &[], None)), expected);
+        let mode = if ts {
+            17
+        } else if module {
+            16
+        } else {
+            18
+        };
+        assert_eq!(emit(black_box(&p), mode, &[], None).unwrap(), expected);
     };
     stock();
     section();
     full();
-    println!("pair,rust_ns,k_integrated_ns,rust_repeat_ns,k_section_ns,input_bytes,output_bytes");
+    stripped();
+    println!(
+        "pair,rust_ns,k_integrated_ns,rust_repeat_ns,k_section_ns,rust_section_ns,input_bytes,output_bytes"
+    );
     for i in 0..15 {
-        let (r, k) = if i % 2 == 0 {
-            (elapsed(stock), elapsed(full))
+        let (r, k, rs, ks) = if i % 2 == 0 {
+            (
+                elapsed(stock),
+                elapsed(full),
+                elapsed(stripped),
+                elapsed(section),
+            )
         } else {
             let k = elapsed(full);
-            (elapsed(stock), k)
+            let r = elapsed(stock);
+            let ks = elapsed(section);
+            (r, k, elapsed(stripped), ks)
         };
         println!(
-            "{i},{r},{k},{},{},{},{}",
+            "{i},{r},{k},{},{ks},{rs},{},{}",
             elapsed(stock),
-            elapsed(section),
             rows.len(),
             expected.len() + 1
         );

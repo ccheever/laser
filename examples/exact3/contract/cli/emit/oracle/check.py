@@ -40,6 +40,13 @@ def rustc(source,binary,extra=()):
     files=[Path(f) for line in (work/'cargo.log').read_text().splitlines()
            for f in json.loads(line).get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))]
     args=['rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','codegen-units=2',source,'-o',work/binary]
+    if binary=='bench':
+        for line in (work/'cargo.log').read_text().splitlines():
+            msg=json.loads(line)
+            if msg.get('profile',{}).get('opt_level')=='0': continue
+            for f in msg.get('filenames',[]):
+                if f.endswith('.rlib') and Path(f).name.startswith(('libserde_json-', 'libexact_forma-', 'libcontract_lower-')):
+                    args.extend(['--extern',msg['target']['name']+'='+f])
     for name in ['contract','exact_plan']:
         lib=next(x for x in files if x.name=='lib'+name+'.rlib' or x.name.startswith('lib'+name+'-'))
         args.extend(['--extern',name+'='+str(lib)])
