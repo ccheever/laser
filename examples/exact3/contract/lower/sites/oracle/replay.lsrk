@@ -358,13 +358,13 @@ pub fn test_cl_sites_failure_order() -> bool:
   facets no_gc, fuel
   var input: FixedArray[u64,3]=fixed_new()
   var dst: FixedArray[u64,1]=fixed_new()
-  var out: FixedArray[u32,1]=fixed_new()
+  var candidates: FixedArray[u32,1]=fixed_new()
   // An odd result projection is invalid before the output space check.
   // The row admission gate itself reserves the candidate slot first.
   if cl_selection_guard(nodes: input.as_slice(), index: 0, edit dst: dst.as_mut_slice())!=5: return false
-  if cl_selection_row(nodes: input.as_slice(), span: 2, edit dst: dst.as_mut_slice(), edit candidates: out.as_mut_slice().take_mut(0))!=2: return false
-  if cl_selection_row(nodes: input.as_slice(), span: 2, edit dst: dst.as_mut_slice(), edit candidates: out.as_mut_slice())!=5: return false
-  if cl_selection_row(nodes: input.as_slice().take(2), span: 2, edit dst: dst.as_mut_slice(), edit candidates: out.as_mut_slice())!=2: return false
+  if cl_selection_row(nodes: input.as_slice(), span: 2, edit dst: dst.as_mut_slice(), edit candidates: candidates.as_mut_slice().take_mut(0))!=2: return false
+  if cl_selection_row(nodes: input.as_slice(), span: 2, edit dst: dst.as_mut_slice(), edit candidates: candidates.as_mut_slice())!=5: return false
+  if cl_selection_row(nodes: input.as_slice().take(2), span: 2, edit dst: dst.as_mut_slice(), edit candidates: candidates.as_mut_slice())!=2: return false
   // Unmapped work never starts, even if a stale phase is offered.
   if cl_selection_program(mapped: false, pending: 1, completed: 2, phase: 5)!=0: return false
   if cl_selection_program(mapped: true, pending: 0, completed: 1, phase: 5)!=0: return false
