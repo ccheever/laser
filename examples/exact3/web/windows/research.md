@@ -320,3 +320,16 @@ subnormals, infinities and NaN on each dimension. A present zero port
 now has a separate presence bit. The old zero sentinel remains valid
 only for the previously admitted port interface. Raw f64 fields are
 copied by bits. Cold count is compared as an integer.
+
+[observed] K replaced the grouped string map with an original-ID
+table and assigned replacement IDs in encounter order. It formats
+the neutral medium ramps using f32 Display, compacts all original
+and aliased bindings and remaps both ends of each node and look
+range. The Rust overlay applies the resulting moves to the plan.
+It still resolves scope-dependent alternatives. A K site set and
+arm traversal replaced the ordered card and symbol sets and the
+maps of guard lists and first refusals. The first integration build
+rejected a reference to a temporary node range with E0515. Raw
+start and length copies now cross that boundary. The first guard
+test also used the reserved binding name out (LSR0002). Both
+mutated files passed unchanged after renaming that local.

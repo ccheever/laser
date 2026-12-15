@@ -79,8 +79,17 @@ def cold():
         ancestors.write_text(original[original.index('fn contains('):original.index('pub(crate) fn enabled')]+
                              original[original.index('fn has_enclosing_repeat'):original.index('enum Retention')])
         env['ANCESTORS']=str(ancestors)
+        grouped_src=(tree/'web/src/grouped.rs').read_text()
+        remap=grouped_src.split('let remap = ',1)[1].split(';',1)[0]
+        (work/'remap.rs').write_text(remap)
+        schema=json.loads((tree/'kernel/tables/schema.json').read_text())
+        pixels={'-exact-'+k:v[3] for k,v in schema['lengthRamps']}
+        names=json.loads(Path('oracle/metrics.json').read_text())
+        (work/'ramps.rs').write_text('&['+','.join('("'+k+'",'+str(pixels[v])+'f32)' for k,v in names if v in pixels)+']')
+        env.update(REMAP=str(work/'remap.rs'),RAMPS=str(work/'ramps.rs'))
         run('rustc','--edition=2021','-O','oracle/cache.rs','-L',work,'-lstatic=windows','-o',work/'cache-tests')
-        visible,lookups,visits=map(int,run(work/'cache-tests').split())
+        visible,lookups,visits,ranges,subsets,ramps=map(int,run(work/'cache-tests').split())
+        stage['grouped_table']=dict(ranges=ranges,subsets=subsets,ramps=ramps)
         stage['window_table']=dict(visible=visible,lookups=lookups,visits=visits)
     if mode=='bench':
         rows=[]

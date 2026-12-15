@@ -39,13 +39,18 @@ def install(tree, work, rust):
     s=read('grouped')
     s=(s[:s.index('const LOOK_PAST')]+s[s.index('pub(crate) fn neutral'):s.index('// Walk backwards')]
        +(adapter/'neutral.rs').read_text()+s[s.index('fn is_prop'):s.index('fn length_metric')]+s[s.index('fn symbol('):])
-    s=s[:s.index('    let mut resolved =')]+(adapter/'bodies.rs').read_text()+s[s.index('    if !removed.is_empty()'):]
-    s=s.replace('at - removed.partition_point(|&index| index < at) as u32','crate::windows_k::web_grouped_remap(&removed,at).unwrap()')
+    s=s[:s.index('    let mut resolved =')]+(adapter/'bodies.rs').read_text()+s[s.index('fn specialize('):]
+    s=s[:s.index('fn css_length(')]+s[s.index('fn symbol('):]
     s=(s[:s.index('fn symbol(')]+s[s.index('pub(crate) fn symbol_mark'):s.index('pub(crate) fn row(')]
        +s[s.index('pub(crate) fn document_sheet'):s.index('fn stylesheet(')]
        +s[s.index('fn marked('):s.index('/// A bit per possible')]+(adapter/'grouped.rs').read_text())
-    s=(s[:s.index('        let can_hide = census')]+(adapter/'pointer.rs').read_text()
-       +s[s.index('            media.entry'):])
+    for name in ('cards','leading_rows'):
+        i=s.index('fn '+name+'(')
+        j=s.index('\n}',i)
+        f=s[i:j].replace('BTreeSet<NodesId>', 'Vec<NodesId>').replace('    plan.nodes','    ordered_sites(plan,plan.nodes').replace('        .collect()', '    )')
+        s=s[:i]+f+s[j:]
+    s=s[:s.index('#[derive(Default)]\npub(crate) struct PointerChecks')]+(adapter/'pointer.rs').read_text()+s[s.index('fn visibility('):]
+    s=s[:s.index('    let mut media = BTreeMap::new();')]+(adapter/'media.rs').read_text()+s[s.index('        refuse(census, map, app, site,'):]
     s=(s[:s.index('        if node.node_type == NodeType::Image')]+"""
         let flags=crate::windows_k::flags(&[true,false,node.node_type==NodeType::Image as u8,
             crate::projection::props::literal(plan,site,PropId::ImageSource).is_some_and(|s|s.starts_with("symbol:")),

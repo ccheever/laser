@@ -30,6 +30,7 @@ impl Plan {
 fn pitch(plan:&Plan,id:NodesId)->Option<()>{plan.accepted.contains(&id.0).then_some(())}
 include!(env!("ANCESTORS"));
 
+include!("group_table.rs");
 fn main() {
     let mut seed=0x71043381u32;
     let mut next=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed};
@@ -93,5 +94,6 @@ fn main() {
             }
         }
     }
-    println!("{trials} {probes} {comparisons}");
+    let (ranges,subsets,interned)=grouped_tables();
+    println!("{trials} {probes} {comparisons} {ranges} {subsets} {interned}");
 }

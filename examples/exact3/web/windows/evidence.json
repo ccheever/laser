@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 4377,
-      "sites": 5597,
-      "residual": 1220
+      "approved": 4444,
+      "sites": 5703,
+      "residual": 1259
     },
     "wasm32": {
-      "approved": 4377,
-      "sites": 5597,
-      "residual": 1220
+      "approved": 4444,
+      "sites": 5703,
+      "residual": 1259
     }
   },
   "rung2": {
@@ -48,6 +48,11 @@
         "raw": 937,
         "brotli": 452
       }
+    },
+    "grouped_table": {
+      "ranges": 67584,
+      "subsets": 1024,
+      "ramps": 7
     },
     "window_table": {
       "visible": 2016,
@@ -83,7 +88,7 @@
     "size_probes": 6,
     "replay": {
       "ok": true,
-      "passed": 253,
+      "passed": 258,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -160,14 +165,33 @@
       "web_window_literal",
       "web_grouped_bodies",
       "web_grouped_decode",
+      "web_grouped_intern",
+      "web_grouped_compact",
       "web_window_store",
       "web_window_find",
       "web_window_mixed",
       "web_window_chain",
       "web_window_publish",
-      "web_window_candidates"
+      "web_window_candidates",
+      "web_grouped_sites",
+      "web_grouped_media"
     ],
     "seeds": {
+      "media": {
+        "before": "if first[card-1]!=0: continue",
+        "after": "if first[card-1]==0: continue",
+        "witness": "test_web_windows_guards"
+      },
+      "compact": {
+        "before": "if patch.remove==1: continue",
+        "after": "if patch.remove==0: continue",
+        "witness": "test_web_windows_compact"
+      },
+      "intern": {
+        "before": "dictionary[id]=next+1",
+        "after": "dictionary[id]=next",
+        "witness": "test_web_windows_intern"
+      },
       "lookup": {
         "before": "if key==site: return mid+1",
         "after": "if key==site: return mid",
@@ -284,11 +308,11 @@
         "witness": "test_web_windows_w_31"
       }
     },
-    "mutations_refused": 23,
+    "mutations_refused": 26,
     "kmutate_archive": {
       "command": "bash oracle/mutate.sh",
       "file": "oracle/kmutate.tsv",
-      "refused": 19,
+      "refused": 20,
       "sample_per_file": 1
     }
   },

@@ -4,6 +4,9 @@ import json
 def mutations(src,work,run,laser):
     groups=[
         [
+            ('media','if first[card-1]!=0: continue','if first[card-1]==0: continue','windows_guards'),
+            ('compact','if patch.remove==1: continue','if patch.remove==0: continue','windows_compact'),
+            ('intern','dictionary[id]=next+1','dictionary[id]=next','windows_intern'),
             ('lookup','if key==site: return mid+1','if key==site: return mid','windows_cache'),
             ('page','page=1+((mask>>24)&1)','page=1','windows_companions'),
             ('limits','raw>limit or brotli>compressed','raw>=limit or brotli>compressed','windows_limit_'),

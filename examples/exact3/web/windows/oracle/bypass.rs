@@ -12,6 +12,15 @@ fn main() {
     );
     assert_eq!(bodies, [1, 1]);
     assert_eq!(web_grouped_decode(b"(", &mut [0; 3]).unwrap(), 3);
+    let mut css=[0;32];
+    assert_eq!(web_grouped_intern(b"-exact-grouped-symbol-width",0,2,1,&mut [0],&mut [0;2],&mut css).unwrap(),8);
+    assert_eq!(&css[..8],b"1.415rem");
+    let patch=WebWindowsPatch{offset:1,size:2,remove:0};
+    assert_eq!(web_grouped_compact(&[1],&[patch],&mut [0;2],&mut [0;3],&mut []).unwrap(),1);
+    let mut first=[0;2];
+    assert_eq!(web_grouped_sites(&[1,1],&mut first).unwrap(),1);
+    assert_eq!(web_grouped_media(&[],&[],&[2,1],&[],&mut first).unwrap(),0);
+    assert_eq!(first,[0,1]);
     let none = u32::MAX;
     let link = WebWindowsLink {parent:none,arm:none,kind:4};
     let mut slots = [WebWindowsEntry::default();2];
