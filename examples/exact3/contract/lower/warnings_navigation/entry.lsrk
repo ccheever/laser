@@ -1,0 +1,16 @@
+@export_abi
+pub fn cl_warnings_navigation(w: Slice[u32], t: Slice[u8], op: u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_wn_valid(w:, t:): return CL_NONE-1
+  if op==1: return cl_warnings_single_tab(w:, t:, root:12, edit d:, edit r:)
+  if op==2: return cl_warnings_search_tab(w:, t:, root:12, edit d:, edit r:)
+  if op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)
+  if op==4: return cl_warnings_nested_header(w:, t:, list:12, edit d:, edit r:)
+  if op==5: return cl_warnings_header_bar(w:, t:, list:12, edit d:, edit r:)
+  if op==6: return cl_warnings_routeless_header(w:, t:, list:12, edit d:, edit r:)
+  if op==7: return cl_warnings_launch_identity(w:, t:, edit d:, edit r:)
+  if op==8: return cl_warnings_keep_gated_by_pending(w:, t:, edit d:, edit r:)
+  if op==10: return cl_warnings_root_replace(w:, t:, edit d:, edit r:)
+  if op==9: return cl_warnings_screens(w:, t:, edit d:, edit r:)
+  if op==11: return cl_warnings_idents(w:, t:, root:12, edit d:, edit r:)
+  return CL_NONE-1

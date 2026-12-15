@@ -1,0 +1,164 @@
+// Lexical scope follows enclosing blocks, previous lets and the name
+// rows attached to the current operand. A binder with no verb shadows.
+fn cl_wn_binding(w: Slice[u32], t: Slice[u8], i,name:u32, top:bool) -> u32:
+  facets fuel
+  var child=i
+  var parent=w[child+2]
+  while parent!=0:
+    var x=cl_wn_first(w:, i:parent)
+    var found:u32=0
+    while x!=child and x!=0:
+      let binding=w[x]==61 or w[x]==62 or w[x]==48
+      if binding and ((top and cl_wn_eq(w:, t:, i:x, s:b"top")) or (not top and cl_wn_same(w:, t:, a:x, b:name))):
+        found=x
+        if w[parent]==45: found=parent
+      if w[x]!=48 and w[parent]>=30 and w[parent]<50: found=0
+      x=cl_wn_next(w:, i:x)
+    if found!=0: return found
+    child=parent
+    parent=w[child+2]
+  return 0
+
+fn cl_wn_pushes(w: Slice[u32], t: Slice[u8], expr:u32, verbs:Arena[u32], shadow:bool) -> u32:
+  facets fuel
+  var i=expr
+  var verb:u32=0
+  while i<w[expr+1]:
+    if w[i]==41:
+      let test=cl_wn_first(w:, i:i)
+      i=cl_wn_next(w:, i:test)
+      continue
+    var result:u32=0
+    if w[i]==31:
+      let b=cl_wn_binding(w:, t:, i:, name:i, top:false)
+      result=verbs[b/12]
+    if w[i]==36 and (cl_wn_eq(w:, t:, i:i, s:b"go") or cl_wn_eq(w:, t:, i:i, s:b"push")):
+      result=i
+      let router=cl_wn_first(w:, i:i)
+      let loc=cl_wn_next(w:, i:router)
+      let base=cl_wn_first(w:, i:loc)
+      if w[router]==31 and w[loc]==35 and cl_wn_eq(w:, t:, i:loc, s:b"url") and cl_wn_next(w:, i:loc)==0 and not shadow and cl_wn_binding(w:, t:, i:, name:0, top:true)==0 and cl_wn_unary_call(w:, t:, i:base, nav:router, name:b"top"):
+        let b=cl_wn_binding(w:, t:, i:router, name:router, top:false)
+        result=verbs[b/12]
+    if result==0: return 0
+    if verb==0: verb=result
+    i=w[i+1]
+  return verb
+
+fn cl_wn_tab(w: Slice[u32], t: Slice[u8], tab:u32, edit d:Slice[u8], pos:u32) -> u32:
+  var p=pos
+  if w[tab]==30:
+    p=cl_put(edit dst:d, pos:p, part:b"\x22")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[tab+3]).take(w[tab+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"\x22")
+  else:
+    p=cl_put(edit dst:d, pos:p, part:b"tab")
+  return p
+
+fn cl_wn_selects(w: Slice[u32], t: Slice[u8], nav:u32, edit d: Slice[u8], edit r: Slice[u32], start:u32) -> u32:
+  facets fuel
+  if cl_wn_function(w:, t:, name:b"go") or cl_wn_function(w:, t:, name:b"push") or cl_wn_function(w:, t:, name:b"select"): return start
+  let shadow=cl_wn_function(w:, t:, name:b"top")
+  var verbs:Arena[u32]=arena_new(0)
+  let n=w.len/12
+  for j in 0..<n:
+    if not verbs.push(0): return CL_NONE
+  var count=start
+  var action=w[13]
+  while action<w.len:
+    if w[action]==57:
+      var i=action+12
+      while i<w[action+1]:
+        if w[i]==62 or w[i]==45:
+          let v=cl_wn_pushes(w:, t:, expr:cl_wn_first(w:, i:i), verbs:, shadow:)
+          verbs[i/12]=v
+        if w[i]==36 and cl_wn_eq(w:, t:, i:i, s:b"select"):
+          let x=cl_wn_first(w:, i:i)
+          let tab=cl_wn_next(w:, i:x)
+          if tab!=0 and cl_wn_next(w:, i:tab)==0:
+            let verb=cl_wn_pushes(w:, t:, expr:x, verbs:, shadow:)
+            if verb!=0:
+              var p=cl_wn_begin(w:, i:, id:b"lower-select-after-push", edit d:, edit r:, count:)
+              p=cl_put(edit dst:d, pos:p, part:b"this `select` does not land the visit on ")
+              p=cl_wn_tab(w:, t:, tab:, edit d:, pos:p)
+              p=cl_put(edit dst:d, pos:p, part:b": ")
+              if cl_wn_eq(w:, t:, i:verb, s:b"go"):
+                p=cl_put(edit dst:d, pos:p, part:b"where `go` pushes, it pushes onto the selected tab's stack, whatever tab declares the route, so the visit stays on the tab being left; where the location is already ")
+                p=cl_wn_tab(w:, t:, tab:, edit d:, pos:p)
+                p=cl_put(edit dst:d, pos:p, part:b"'s top, `go` selects ")
+                p=cl_wn_tab(w:, t:, tab:, edit d:, pos:p)
+                p=cl_put(edit dst:d, pos:p, part:b" itself and this `select` pops it to its root")
+              else:
+                p=cl_put(edit dst:d, pos:p, part:b"`")
+                p=cl_put(edit dst:d, pos:p, part:b"push")
+                p=cl_put(edit dst:d, pos:p, part:b"` adds its visit to the selected tab's stack, whatever tab declares the route, so the visit stays on the tab being left")
+              p=cl_put(edit dst:d, pos:p, part:b". To open a location on its route's declared tab, write `open(")
+              p=cl_put(edit dst:d, pos:p, part:t.tail(w[nav+3]).take(w[nav+4]))
+              p=cl_put(edit dst:d, pos:p, part:b", url)`, which puts the route's declared chain in place of that tab's stack (docs/recipes/tabs.md)")
+              count=cl_wn_end(edit r:, count:, pos:p)
+        i+=12
+    action=w[action+1]
+  return count
+
+// A call's inlined body runs before following the named action edge.
+// Each timer and completion gets its own visited generation.
+fn cl_wn_activation(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], edit r: Slice[u32], start:u32) -> u32:
+  facets fuel
+  var visited:Arena[u32]=arena_new(0)
+  var stack:Arena[u32]=arena_new(0)
+  let n=w.len/12
+  for j in 0..<n:
+    if not visited.push(0): return CL_NONE
+    if not stack.push(0): return CL_NONE
+  var count=start
+  var task=w[13]
+  while task<w.len:
+    if w[task]==71 or w[task]==72:
+      let action=cl_wn_find(w:, t:, kind:57, name:task)
+      if action!=0:
+        var depth:u32=0
+        var i=action+12
+        visited[action/12]=task
+        while true:
+          var stop=w[action+1]
+          if depth!=0: stop=w[stack[depth-1]+1]
+          if i>=stop:
+            if depth==0: break
+            depth=depth-1
+            let popped=stack[depth]
+            if w[popped]==57:
+              depth=depth-1
+              i=w[stack[depth]+1]
+              continue
+            let callee=cl_wn_find(w:, t:, kind:57, name:popped)
+            if callee!=0 and visited[callee/12]!=task:
+              visited[callee/12]=task
+              depth+=1
+              stack[depth]=callee
+              depth+=1
+              i=callee+12
+            continue
+          if w[i]==66:
+            stack[depth]=i
+            depth+=1
+          if w[i]==64 and cl_wn_eq(w:, t:, i:i, s:b"openWindow") and cl_wn_fresh(w:, r:, count:, start:, i:, full:false):
+            var p=cl_wn_begin(w:, i:, id:b"warn-open-window-activation", edit d:, edit r:, count:)
+            p=cl_put(edit dst:d, pos:p, part:b"`openWindow(...)` is called from ")
+            if w[task]==71:
+              p=cl_put(edit dst:d, pos:p, part:b"a timer task")
+            else:
+              p=cl_put(edit dst:d, pos:p, part:b"a `mutation ... then` completion")
+            p=cl_put(edit dst:d, pos:p, part:b" (`")
+            p=cl_put(edit dst:d, pos:p, part:t.tail(w[task+3]).take(w[task+4]))
+            p=cl_put(edit dst:d, pos:p, part:b"`), outside direct user activation; browsers block popups opened asynchronously")
+            count=cl_wn_end(edit r:, count:, pos:p)
+          i+=12
+    task=w[task+1]
+  return count
+
+fn cl_warnings_root_replace(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  let nav=cl_wn_top(w:, kind:74)
+  if nav==0: return 0
+  let first=cl_wn_replace(w:, t:, nav:, edit d:, edit r:)
+  let second=cl_wn_selects(w:, t:, nav:, edit d:, edit r:, start:first)
+  return cl_wn_activation(w:, t:, edit d:, edit r:, start:second)

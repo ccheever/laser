@@ -1,0 +1,42 @@
+fn cl_wn_case(op: u32, raw,t,rows,data: Slice[u8]) -> bool:
+  facets fuel
+  var w: FixedArray[u32,8192]=fixed_new()
+  var d: FixedArray[u8,8192]=fixed_new()
+  var r: FixedArray[u32,512]=fixed_new()
+  let n=raw.len/4
+  let m=rows.len/4
+  if n>w.len or m>r.len or data.len>d.len: return false
+  for i in 0..<n:
+    w[i]=raw.read_u32_le(i*4)
+  let count=cl_warnings_navigation(w:w.as_slice().take(n), t:, op:, edit d:d.as_mut_slice().take_mut(data.len), edit r:r.as_mut_slice().take_mut(m))
+  if count!=m/9: return false
+  for j in 0..<m:
+    if r[j]!=rows.read_u32_le(j*4): return false
+  return d.as_slice().eq_at(0,data)
+
+fn cl_wn_batch(s:Slice[u8]) -> bool:
+  facets fuel
+  var i:u32=0
+  while i<s.len:
+    let op=s.read_u32_le(i)
+    let a=s.read_u32_le(i+4)
+    let b=s.read_u32_le(i+8)
+    let c=s.read_u32_le(i+12)
+    let n=s.read_u32_le(i+16)
+    i+=20
+    if not cl_wn_case(op:, raw:s.tail(i).take(a), t:s.tail(i+a).take(b), rows:s.tail(i+a+b).take(c), data:s.tail(i+a+b+c).take(n)): return false
+    i=i+a+b+c+n
+  return true
+
+pub fn test_cl_wn_invalid() -> bool:
+  var w: FixedArray[u32,24]=fixed_new()
+  var d: FixedArray[u8,1]=fixed_new()
+  var r: FixedArray[u32,1]=fixed_new()
+  w[12]=1
+  w[13]=24
+  if cl_warnings_navigation(w:w.as_slice(), t:b"\xff", op:1, edit d:d.as_mut_slice(), edit r:r.as_mut_slice())!=CL_NONE-1: return false
+  if cl_warnings_navigation(w:w.as_slice(), t:b"", op:12, edit d:d.as_mut_slice(), edit r:r.as_mut_slice())!=CL_NONE-1: return false
+  w[13]=36
+  if cl_warnings_navigation(w:w.as_slice(), t:b"", op:1, edit d:d.as_mut_slice(), edit r:r.as_mut_slice())!=CL_NONE-1: return false
+  w[13]=24
+  return cl_wn_emit(w:w.as_slice(), i:12, id:b"id", msg:b"message", edit d:d.as_mut_slice(), edit r:r.as_mut_slice(), count:0)==CL_NONE

@@ -1,0 +1,49 @@
+fn cl_warnings_navigation_back(w: Slice[u32], t: Slice[u8], root:u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  if w[root]!=1 or not cl_wn_has(w:, t:, i:root, key:b"navigationKey"): return 0
+  let back=cl_wn_attr(w:, t:, i:root, key:b"navigationBack")
+  let name=cl_wn_first(w:, i:back)
+  if w[name]!=30 or w[name+4]==0: return 0
+  var test=false
+  var near:u32=0
+  for pass in 0..<2:
+    var ambiguous=false
+    var i=root
+    while i<w.len:
+      if w[i]==5 or w[i]==6: return 0
+      if w[i]==1:
+        let id=cl_wn_get(w:, t:, i:i, key:b"id")
+        if id!=0:
+          if w[id]!=30 or cl_wn_same(w:, t:, a:id, b:name): return 0
+          if not ambiguous:
+            let step=cs_suggestion_step(name:t.tail(w[name+3]).take(w[name+4]), word:t.tail(w[id+3]).take(w[id+4]), previous:t.tail(w[near+3]).take(w[near+4]), second:pass==1, have:near!=0, done:false)
+            if step==1: near=id
+            if step==2:
+              near=0
+              ambiguous=true
+        let tid=cl_wn_get(w:, t:, i:i, key:b"testId")
+        if w[tid]==30 and cl_wn_same(w:, t:, a:tid, b:name): test=true
+      i+=12
+    if test or ambiguous or near!=0: break
+  var p=cl_wn_begin(w:, i:back, id:b"lower-navigation-back-id", edit d:, edit r:, count:0)
+  p=cl_put(edit dst:d, pos:p, part:b"`navigationBack=\x22")
+  p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]))
+  p=cl_put(edit dst:d, pos:p, part:b"\x22` names a control's `id`, not an action, but no element in the view has that id. Back falls back to the root's `navigate` handler, or to the router's Back when there is no handler; ")
+  if test:
+    p=cl_put(edit dst:d, pos:p, part:b"`testId=\x22")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"\x22` names a control for tests and the agent; give it `id=\x22")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"\x22` as well")
+  else if near!=0:
+    p=cl_put(edit dst:d, pos:p, part:b"did you mean `navigationBack=\x22")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[near+3]).take(w[near+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"\x22`? Otherwise give the intended control `id=\x22")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"\x22` and a `press` handler")
+  else:
+    p=cl_put(edit dst:d, pos:p, part:b"give the intended control `id=\x22")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"\x22` and a `press` handler, or omit `navigationBack` to use the fallback")
+  p=cl_put(edit dst:d, pos:p, part:b". The control must be in the active route or outside every route, and enabled, for Back to press it (docs/recipes/navigation-stack.md)")
+  return cl_wn_end(edit r:, count:0, pos:p)
