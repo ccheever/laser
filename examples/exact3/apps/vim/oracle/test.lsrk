@@ -379,3 +379,92 @@ pub fn test_frame_exact_loan() -> bool:
 	v[8]=1
 	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: d.as_slice().take(m[0]),mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: short.as_mut_slice())!=0: return false
 	return vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: d.as_slice().take(m[0]),mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: exact.as_mut_slice())==141
+
+fn vim_mix(h: u32,x: u32) -> u32:
+	return h*%31+%x
+
+fn vim_mix32(h: u32,x: u32) -> u32:
+	var g=h
+	for i in 0..<4:
+		g=vim_mix(h: g,x: (x>>(8*i))&255)
+	return g
+
+// One traversal per helper keeps the Lean cutpoint check simple.
+fn vim_copy(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<s.len: return false
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return true
+
+fn vim_hash_bytes(h: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var g=h
+	for i in 0..<s.len:
+		g=vim_mix(h: g,x: as_u32(s[i]))
+	return g
+
+// Replay a seeded Buffer script (see edit_scripts in ref.rs) exactly as the
+// adapter drives vim_edit: copy a reported register, publish on a change.
+fn vim_script(text,ops: Slice[u8],expected: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	var h: FixedArray[u8,8192]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var reg: FixedArray[u8,4096]=fixed_new()
+	var rn: u32=0
+	var rl=false
+	var dirty=false
+	if not vim_load(s: text,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	var hash: u32=0
+	var p: u32=0
+	while p<ops.len:
+		let op=as_u32(ops[p])
+		let row=as_u32(ops[p+1])
+		let col=as_u32(ops[p+2])
+		let er=as_u32(ops[p+3])
+		let ec=as_u32(ops[p+4])
+		let flag=as_u32(ops[p+5])
+		let n=as_u32(ops[p+6])
+		let s=ops.tail(p+7).take(n)
+		p+=7+n
+		if op==13:
+			if not vim_copy(s:,edit dst: reg.as_mut_slice()): return false
+			rn=n
+			rl=(flag&1)!=0
+		else:
+			var flags=0
+			if op==8: flags=flag&1
+			if op==9: flags=flag&3
+			if op==10:
+				flags=(flag&1)*2
+				if rl: flags+=1
+			var ok=false
+			if op==10: ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row:,col:,er:,ec:,flags:,text: reg.as_slice().take(rn))
+			else: ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row:,col:,er:,ec:,flags:,text: s)
+			if not ok: return false
+			if m[10]!=0:
+				rn=m[11]
+				rl=m[10]==2
+				if not vim_copy(s: tmp.as_slice().take(rn),edit dst: reg.as_mut_slice()): return false
+			if m[12]==1: dirty=vim_saved(edit m: m.as_mut_slice(),success: false)
+			if op==3 or op==9 or op==10:
+				hash=vim_mix32(h: hash,x: m[8])
+				hash=vim_mix32(h: hash,x: m[9])
+			if op==11 or op==12:
+				if m[12]==1:
+					hash=vim_mix(h: hash,x: 1)
+					hash=vim_mix32(h: hash,x: m[8])
+					hash=vim_mix32(h: hash,x: m[9])
+				else: hash=vim_mix(h: hash,x: 0)
+		var x: u32=0
+		if dirty: x=1
+		hash=vim_mix(h: hash,x:)
+		x=0
+		if rl: x=1
+		hash=vim_mix(h: hash,x:)
+		hash=vim_mix32(h: hash,x: rn)
+		hash=vim_hash_bytes(h: hash,s: reg.as_slice().take(rn))
+		hash=vim_hash_bytes(h: hash,s: d.as_slice().take(m[0]))
+	return hash==expected

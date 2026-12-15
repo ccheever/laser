@@ -6,3 +6,8 @@ png.lsrk	44	0	1	Same reason as the line above: this return is unreachable after 
 keys.lsrk	65	<	<=	The extra pass starts at i==file.len, where the line is empty. An empty line has no name and never matches, so left and right keep their values and the loop ends.
 keys.lsrk	74	>	>=	The extra pass runs only when z==a. If file[a-1] is a quote, z drops below a, and the following test z>a is false, as it is for z==a. ha_left and ha_right return their start and end unchanged for an empty or reversed range, and file[z-1] stays at or after the equals sign.
 keys.lsrk	153	>=	>	ha_update receives data sorted by name with unique names. When order is 0 the old entry is dropped by order!=0. Under > the new entry is placed at the next greater name or at the end, which is the same position, so the output is identical.
+lib.lsrk	13	true	false	Both callers of ha_source discard its result with let _=.
+lib.lsrk	22	true	false	Every caller of ha_plain discards its result with let _=.
+lib.lsrk	256	not	(removed)	Both callers of ha_kind, ha_entry and ha_models, discard its result with let _=. The bytes written do not depend on the returned flag.
+lib.lsrk	219	32	31	The buffer holds one of the three provider names from ha_name, at most 18 bytes (OPENROUTER_API_KEY), so 31 bytes hold every name.
+lib.lsrk	112	6	7	m[6] and m[7] are written together: ha_start sets m[6] to the pending entry id and m[7] to the next revision, which is at least 1, and ha_finish clears both. When m[9] approves immediately, ha_finish clears m[6] before m[7] is set. So m[7] is nonzero exactly when m[6] is.

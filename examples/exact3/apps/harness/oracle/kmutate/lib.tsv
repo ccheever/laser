@@ -1,7 +1,192 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	55	1	kind==10	true	SURVIVED	25	if kind==10:
-lib.lsrk	59	1	==	!=	SURVIVED	18	if kind==4 or kind==6:
-lib.lsrk	80	1	status==0	true	SURVIVED	16	if status==0:
-lib.lsrk	97	1	kind!=10	false	SURVIVED	12	else if kind!=10:
-lib.lsrk	183	1	cancel	false	refused	23	if cancel: return 12
-lib.lsrk	191	1	ha_eq(s: src,t: b"session")	false	refused	16	if ha_eq(s: src,t: b"session"): return 0
+lib.lsrk	7	1	id==4	false	SURVIVED	7	if id==4:
+lib.lsrk	7	1	==	!=	SURVIVED	7	if id==4:
+lib.lsrk	7	1	id==4	true	SURVIVED	7	if id==4:
+lib.lsrk	9	1	==	!=	SURVIVED	6	else if id==3:
+lib.lsrk	9	1	id==3	true	SURVIVED	8	else if id==3:
+lib.lsrk	9	1	id==3	false	SURVIVED	8	else if id==3:
+lib.lsrk	13	1	true	false	SURVIVED	8	return true
+lib.lsrk	22	1	true	false	SURVIVED	7	return true
+lib.lsrk	27	2	+	-	refused	7	let kind=m[p+1]
+lib.lsrk	28	2	+	-	refused	7	let model=m[p+2]
+lib.lsrk	28	3	2	1	refused	7	let model=m[p+2]
+lib.lsrk	29	2	+	-	refused	7	let status=m[p+3]
+lib.lsrk	29	3	3	4	refused	7	let status=m[p+3]
+lib.lsrk	35	1	==	!=	SURVIVED	7	let _=ha_boolean(edit b:, edit w:, flag: id==m[6])
+lib.lsrk	35	3	6	5	SURVIVED	7	let _=ha_boolean(edit b:, edit w:, flag: id==m[6])
+lib.lsrk	37	1	kind==3	true	refused	7	if kind==3:
+lib.lsrk	37	1	==	!=	refused	7	if kind==3:
+lib.lsrk	37	1	kind==3	false	refused	7	if kind==3:
+lib.lsrk	40	3	41	42	refused	7	let _=ha_tag(edit b:, edit w:, v: 41)
+lib.lsrk	41	1	kind==10	false	SURVIVED	7	if kind==10:
+lib.lsrk	41	1	==	!=	refused	7	if kind==10:
+lib.lsrk	41	1	kind==10	true	refused	7	if kind==10:
+lib.lsrk	45	1	!=	==	refused	7	if kind!=3:
+lib.lsrk	45	1	kind!=3	true	refused	8	if kind!=3:
+lib.lsrk	45	1	kind!=3	false	refused	8	if kind!=3:
+lib.lsrk	47	1	status==0	true	refused	7	else if status==0:
+lib.lsrk	47	1	==	!=	refused	7	else if status==0:
+lib.lsrk	47	1	status==0	false	refused	7	else if status==0:
+lib.lsrk	49	1	==	!=	refused	8	else if status==1:
+lib.lsrk	49	1	status==1	false	refused	7	else if status==1:
+lib.lsrk	49	1	status==1	true	refused	7	else if status==1:
+lib.lsrk	49	3	1	0	refused	7	else if status==1:
+lib.lsrk	55	1	kind==10	false	SURVIVED	8	if kind==10:
+lib.lsrk	55	1	==	!=	refused	7	if kind==10:
+lib.lsrk	55	1	kind==10	true	refused	8	if kind==10:
+lib.lsrk	59	1	==	!=	refused	7	if kind==4 or kind==6:
+lib.lsrk	59	1	kind==4 or kind==6	false	refused	8	if kind==4 or kind==6:
+lib.lsrk	59	1	kind==4 or kind==6	true	refused	7	if kind==4 or kind==6:
+lib.lsrk	59	1	==	!=	refused	7	if kind==4 or kind==6:
+lib.lsrk	59	1	or	and	refused	8	if kind==4 or kind==6:
+lib.lsrk	61	3	11	12	refused	7	let _=ha_tag(edit b:, edit w:, v: 11)
+lib.lsrk	65	1	==	!=	refused	7	if kind==7:
+lib.lsrk	65	1	kind==7	true	refused	7	if kind==7:
+lib.lsrk	65	1	kind==7	false	SURVIVED	7	if kind==7:
+lib.lsrk	67	3	3	4	SURVIVED	7	let _=ha_tag(edit b:, edit w:, v: 3)
+lib.lsrk	79	1	==	!=	refused	7	else if kind==3:
+lib.lsrk	79	1	kind==3	false	refused	7	else if kind==3:
+lib.lsrk	79	1	kind==3	true	refused	8	else if kind==3:
+lib.lsrk	80	1	==	!=	refused	9	if status==0:
+lib.lsrk	80	1	status==0	true	refused	7	if status==0:
+lib.lsrk	80	1	status==0	false	SURVIVED	7	if status==0:
+lib.lsrk	80	3	0	1	refused	7	if status==0:
+lib.lsrk	82	1	status==2	false	SURVIVED	8	else if status==2:
+lib.lsrk	82	1	==	!=	refused	8	else if status==2:
+lib.lsrk	82	1	status==2	true	refused	9	else if status==2:
+lib.lsrk	85	3	3	4	SURVIVED	7	let _=ha_tag(edit b:, edit w:, v: 3)
+lib.lsrk	95	1	kind==8	true	SURVIVED	9	else if kind==8:
+lib.lsrk	95	1	kind==8	false	SURVIVED	8	else if kind==8:
+lib.lsrk	95	1	==	!=	SURVIVED	7	else if kind==8:
+lib.lsrk	97	1	kind!=10	false	refused	7	else if kind!=10:
+lib.lsrk	97	1	kind!=10	true	SURVIVED	7	else if kind!=10:
+lib.lsrk	97	1	!=	==	refused	7	else if kind!=10:
+lib.lsrk	97	3	10	11	SURVIVED	7	else if kind!=10:
+lib.lsrk	101	1	not	(removed)	refused	7	return not w.failed
+lib.lsrk	106	1	false	true	refused	9	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	106	3	0	1	refused	7	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	111	1	!=	==	SURVIVED	7	let _=ha_boolean(edit b:, edit w:, flag: m[6]!=0)
+lib.lsrk	112	1	m[6]!=0	true	SURVIVED	8	if m[6]!=0:
+lib.lsrk	112	1	m[6]!=0	false	SURVIVED	7	if m[6]!=0:
+lib.lsrk	112	1	!=	==	SURVIVED	8	if m[6]!=0:
+lib.lsrk	112	3	6	7	SURVIVED	6	if m[6]!=0:
+lib.lsrk	117	3	11	10	SURVIVED	7	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(m[11])))
+lib.lsrk	122	1	<	<=	refused	0	for i in 0..<n:
+lib.lsrk	123	2	+	-	refused	7	let p=24+6*i
+lib.lsrk	123	3	24	25	refused	7	let p=24+6*i
+lib.lsrk	124	1	==	!=	SURVIVED	8	if m[p]==m[6]: pending=p
+lib.lsrk	124	1	m[p]==m[6]	true	SURVIVED	7	if m[p]==m[6]: pending=p
+lib.lsrk	124	1	m[p]==m[6]	false	SURVIVED	7	if m[p]==m[6]: pending=p
+lib.lsrk	125	1	or	and	refused	8	if full or i<HA_INLINE:
+lib.lsrk	125	1	<	<=	refused	7	if full or i<HA_INLINE:
+lib.lsrk	125	1	full or i<HA_INLINE	true	refused	8	if full or i<HA_INLINE:
+lib.lsrk	125	1	full or i<HA_INLINE	false	refused	7	if full or i<HA_INLINE:
+lib.lsrk	126	1	not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5]))	false	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	1	not	(removed)	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	1	not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5]))	true	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	2	+	-	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	2	+	-	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	3	5	4	refused	8	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	3	4	3	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	126	3	5	6	refused	7	if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+lib.lsrk	129	1	==	!=	SURVIVED	7	if pending==0:
+lib.lsrk	129	1	pending==0	false	SURVIVED	8	if pending==0:
+lib.lsrk	129	1	pending==0	true	SURVIVED	8	if pending==0:
+lib.lsrk	143	2	+	-	SURVIVED	7	let _=ha_raw(edit b:, edit w:, s: log.tail(m[pending+4]).take(m[pending+5]))
+lib.lsrk	143	2	+	-	SURVIVED	7	let _=ha_raw(edit b:, edit w:, s: log.tail(m[pending+4]).take(m[pending+5]))
+lib.lsrk	146	3	15	14	SURVIVED	7	let _=ha_str(edit b:, edit w:, s: toast.take(m[15]))
+lib.lsrk	148	1	<	<=	refused	0	for model in 1..<5:
+lib.lsrk	158	3	3	2	SURVIVED	8	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(m[3])))
+lib.lsrk	160	3	18	19	SURVIVED	7	let _=ha_raw(edit b:, edit w:, s: queue.take(m[18]))
+lib.lsrk	164	1	w.failed	true	refused	7	if w.failed: return 0
+lib.lsrk	164	1	w.failed	false	SURVIVED	8	if w.failed: return 0
+lib.lsrk	164	3	0	1	SURVIVED	7	if w.failed: return 0
+lib.lsrk	174	1	>=	>	SURVIVED	9	if step>=9 and step<=11: return step
+lib.lsrk	174	1	<=	<	SURVIVED	8	if step>=9 and step<=11: return step
+lib.lsrk	174	1	step>=9 and step<=11	true	refused	7	if step>=9 and step<=11: return step
+lib.lsrk	174	1	step>=9 and step<=11	false	SURVIVED	7	if step>=9 and step<=11: return step
+lib.lsrk	174	1	and	or	refused	10	if step>=9 and step<=11: return step
+lib.lsrk	175	1	step==12	true	refused	7	if step==12: return 10
+lib.lsrk	175	1	step==12	false	refused	7	if step==12: return 10
+lib.lsrk	175	1	==	!=	refused	7	if step==12: return 10
+lib.lsrk	176	1	==	!=	refused	9	if step==8: return 9
+lib.lsrk	176	1	step==8	false	refused	7	if step==8: return 9
+lib.lsrk	176	1	step==8	true	refused	7	if step==8: return 9
+lib.lsrk	177	1	<	<=	refused	7	if op<1 or op>6: return 10
+lib.lsrk	177	1	op<1 or op>6	true	refused	8	if op<1 or op>6: return 10
+lib.lsrk	177	1	or	and	SURVIVED	7	if op<1 or op>6: return 10
+lib.lsrk	177	1	op<1 or op>6	false	SURVIVED	7	if op<1 or op>6: return 10
+lib.lsrk	177	1	>	>=	refused	7	if op<1 or op>6: return 10
+lib.lsrk	178	1	step==0	true	refused	9	if step==0:
+lib.lsrk	178	1	==	!=	refused	8	if step==0:
+lib.lsrk	178	1	step==0	false	refused	8	if step==0:
+lib.lsrk	179	1	cancel	false	refused	8	if cancel: return 10
+lib.lsrk	179	1	cancel	true	refused	7	if cancel: return 10
+lib.lsrk	181	1	==	!=	refused	7	if step==1:
+lib.lsrk	181	1	step==1	false	refused	7	if step==1:
+lib.lsrk	181	1	step==1	true	refused	9	if step==1:
+lib.lsrk	181	3	1	2	refused	7	if step==1:
+lib.lsrk	182	1	not	(removed)	refused	7	if not ok: return 11
+lib.lsrk	182	1	not ok	true	refused	8	if not ok: return 11
+lib.lsrk	182	1	not ok	false	refused	7	if not ok: return 11
+lib.lsrk	183	1	cancel	false	refused	8	if cancel: return 12
+lib.lsrk	183	1	cancel	true	refused	7	if cancel: return 12
+lib.lsrk	184	2	+	-	refused	8	return op+1
+lib.lsrk	185	1	not	(removed)	refused	8	if cancel or not ok: return 12
+lib.lsrk	185	1	cancel or not ok	false	refused	9	if cancel or not ok: return 12
+lib.lsrk	185	1	cancel or not ok	true	refused	7	if cancel or not ok: return 12
+lib.lsrk	185	1	or	and	refused	7	if cancel or not ok: return 12
+lib.lsrk	186	3	8	9	refused	7	return 8
+lib.lsrk	191	1	ha_eq(s: src,t: b"session")	true	refused	7	if ha_eq(s: src,t: b"session"): return 0
+lib.lsrk	191	1	ha_eq(s: src,t: b"session")	false	refused	7	if ha_eq(s: src,t: b"session"): return 0
+lib.lsrk	192	1	false	true	refused	7	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	196	1	w.failed	true	refused	10	if w.failed: return 0xffffffff
+lib.lsrk	196	1	w.failed	false	SURVIVED	8	if w.failed: return 0xffffffff
+lib.lsrk	202	1	and	or	refused	9	return not notice and ha_eq(s: kind,t: b"submit")
+lib.lsrk	202	1	not	(removed)	refused	8	return not notice and ha_eq(s: kind,t: b"submit")
+lib.lsrk	206	1	false	true	refused	8	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	206	3	0	1	refused	8	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	212	1	w.failed	false	SURVIVED	8	if w.failed: return 0
+lib.lsrk	212	1	w.failed	true	refused	7	if w.failed: return 0
+lib.lsrk	219	3	32	31	SURVIVED	7	var b: FixedArray[u8,32]=fixed_new()
+lib.lsrk	220	1	<	<=	refused	0	for i in 0..<3:
+lib.lsrk	221	2	+	-	refused	7	let n=ha_name(id: i+1,edit b: b.as_mut_slice())
+lib.lsrk	222	1	ha_has(data:,name: b.as_slice().take(n))	true	refused	9	if ha_has(data:,name: b.as_slice().take(n)): mask=mask|(1<<i)
+lib.lsrk	222	1	ha_has(data:,name: b.as_slice().take(n))	false	refused	7	if ha_has(data:,name: b.as_slice().take(n)): mask=mask|(1<<i)
+lib.lsrk	222	2	|	&	refused	8	if ha_has(data:,name: b.as_slice().take(n)): mask=mask|(1<<i)
+lib.lsrk	222	2	<<	>>	refused	7	if ha_has(data:,name: b.as_slice().take(n)): mask=mask|(1<<i)
+lib.lsrk	227	1	false	true	refused	8	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	227	3	0	1	refused	7	var w=HaWriter(pos: 0,failed: false)
+lib.lsrk	229	3	1	2	refused	7	let n=m[1]
+lib.lsrk	229	3	1	0	refused	7	let n=m[1]
+lib.lsrk	230	1	<	<=	refused	0	for i in 0..<n:
+lib.lsrk	231	2	+	-	refused	7	let p=24+6*i
+lib.lsrk	232	1	m[p+2]==0	true	refused	7	if m[p+2]==0: continue
+lib.lsrk	232	1	m[p+2]==0	false	refused	7	if m[p+2]==0: continue
+lib.lsrk	232	1	==	!=	refused	7	if m[p+2]==0: continue
+lib.lsrk	232	2	+	-	refused	8	if m[p+2]==0: continue
+lib.lsrk	234	2	+	-	refused	8	let _=ha_kind(edit b:,edit w:,kind: m[p+1])
+lib.lsrk	235	2	+	-	refused	7	let _=ha_model_field(edit b:,edit w:,id: m[p+2])
+lib.lsrk	238	1	w.failed	true	refused	9	if w.failed: return 0
+lib.lsrk	238	1	w.failed	false	refused	8	if w.failed: return 0
+lib.lsrk	242	1	kind==1	false	refused	7	if kind==1:
+lib.lsrk	242	1	kind==1	true	refused	7	if kind==1:
+lib.lsrk	242	1	==	!=	refused	7	if kind==1:
+lib.lsrk	242	3	1	2	refused	7	if kind==1:
+lib.lsrk	244	1	kind==2	true	refused	7	else if kind==2:
+lib.lsrk	244	1	kind==2	false	refused	7	else if kind==2:
+lib.lsrk	244	1	==	!=	refused	7	else if kind==2:
+lib.lsrk	246	1	==	!=	refused	9	else if kind==3:
+lib.lsrk	246	1	kind==3	false	refused	7	else if kind==3:
+lib.lsrk	246	1	kind==3	true	refused	7	else if kind==3:
+lib.lsrk	248	1	==	!=	refused	7	else if kind==4:
+lib.lsrk	248	1	kind==4	false	refused	7	else if kind==4:
+lib.lsrk	248	1	kind==4	true	refused	7	else if kind==4:
+lib.lsrk	248	3	4	3	refused	7	else if kind==4:
+lib.lsrk	250	1	kind==9	true	refused	9	else if kind==9:
+lib.lsrk	250	1	==	!=	refused	8	else if kind==9:
+lib.lsrk	250	1	kind==9	false	refused	7	else if kind==9:
+lib.lsrk	252	1	==	!=	refused	7	else if kind==10:
+lib.lsrk	252	1	kind==10	false	SURVIVED	6	else if kind==10:
+lib.lsrk	252	1	kind==10	true	refused	8	else if kind==10:
+lib.lsrk	256	1	not	(removed)	SURVIVED	7	return not w.failed

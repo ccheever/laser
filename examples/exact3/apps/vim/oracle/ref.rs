@@ -31,6 +31,7 @@ fn main() {
     examples();
     commands();
     history();
+    edit_scripts();
     let mut seed = 42u32;
     let mut inputs = vec![
         "",
@@ -533,5 +534,91 @@ fn ex_ops() {
                 esc(cmd), expected.0, expected.1
             );
         }
+    }
+}
+
+/// Seeded edit, register, undo and redo sequences through the public Buffer.
+/// Each op is seven bytes (op, row, col, end row, end col, flag, text
+/// length) and the text. After each op the hash takes the returned
+/// position where the method returns one, the dirty flag, the register and
+/// every line followed by 0xff. Op 13 assigns the public register.
+fn edit_scripts() {
+    use exact_vim::buffer::{Buffer, Register};
+    let texts = ["", "a", "é", "日本", "x\ny", "\n", "ab", "q\n\nr"];
+    let starts = ["", "abc", "ab\ncd\nef", "é日\n\nxyz", "\n\n", "a b c\nd"];
+    let mut seed = 0x9e3779b9u32;
+    let mut next = |n: u32| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed % n
+    };
+    for script in 0..48 {
+        let start = starts[script % starts.len()];
+        let mut b = Buffer::from_text(start, None);
+        let mut ops = vec![];
+        let mut hash = 0u32;
+        let count = if script % 8 == 7 { 120 } else { 40 };
+        for _ in 0..count {
+            let op = 1 + next(13);
+            let rows = b.lines.len() as u32;
+            let row = next(rows + 2);
+            let col = next(6);
+            let er = next(rows + 2);
+            let ec = next(6);
+            let flag = next(4);
+            let text = texts[next(texts.len() as u32) as usize];
+            ops.extend([op as u8, row as u8, col as u8, er as u8, ec as u8, flag as u8, text.len() as u8]);
+            ops.extend(text.as_bytes());
+            let (r, c, e, f) = (row as usize, col as usize, er as usize, ec as usize);
+            let mut out = vec![];
+            let mut pos = |x: (usize, usize), out: &mut Vec<u8>| {
+                out.extend((x.0 as u32).to_le_bytes());
+                out.extend((x.1 as u32).to_le_bytes());
+            };
+            match op {
+                1 => b.insert_text(r, c, text),
+                2 => b.insert_newline(r, c),
+                3 => pos(b.backspace(r, c), &mut out),
+                4 => b.delete_char(r, c),
+                5 => b.replace_char(r, c, text),
+                6 => b.open_line_below(r),
+                7 => b.open_line_above(r),
+                8 => {
+                    b.yank_range(r, c, e, f, flag & 1 != 0);
+                }
+                9 => pos(b.delete_range(r, c, e, f, flag & 1 != 0, flag & 2 != 0), &mut out),
+                10 => pos(b.paste(r, c, flag & 1 != 0), &mut out),
+                11 | 12 => {
+                    let x = if op == 11 { b.undo(r, c) } else { b.redo(r, c) };
+                    out.push(x.is_some() as u8);
+                    if let Some(x) = x {
+                        pos(x, &mut out)
+                    }
+                }
+                _ => {
+                    b.register = Register {
+                        text: text.into(),
+                        linewise: flag & 1 != 0,
+                    }
+                }
+            }
+            out.push(b.dirty as u8);
+            out.push(b.register.linewise as u8);
+            out.extend((b.register.text.len() as u32).to_le_bytes());
+            out.extend(b.register.text.as_bytes());
+            for line in &b.lines {
+                out.extend(line.as_bytes());
+                out.push(255);
+            }
+            hash = out
+                .iter()
+                .fold(hash, |h, x| h.wrapping_mul(31).wrapping_add(*x as u32));
+        }
+        println!(
+            "vim_script(text: b\"{}\",ops: b\"{}\",expected: {hash})",
+            esc(start),
+            ops.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+        );
     }
 }

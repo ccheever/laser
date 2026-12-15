@@ -45,6 +45,56 @@ fn main() {
 use exact_plan::Value;
 use exact_terminal::CallHandler;
 use harness_terminal::{keys, HarnessData, Options};
+/// Hash the whole view in the K wire encoding. K defers the Markdown blocks
+/// of assistant replies and help notices to the adapter, so those block
+/// lists hash as the bare deferral tag 11 on both sides.
+fn view_hash(v: &Value, image: &str, help: bool) -> u32 {
+    fn enc(v: &Value, image: &str, help: bool, b: &mut Vec<u8>) {
+        match v {
+            Value::Number(x) => {
+                b.push(2);
+                b.extend(x.to_le_bytes());
+            }
+            Value::Bool(x) => b.push(if *x { 6 } else { 5 }),
+            Value::List(items) | Value::Record(items) => {
+                let record = matches!(v, Value::Record(_));
+                b.push(if record { 3 } else { 4 });
+                let deferred = record
+                    && items.len() == 9
+                    && matches!(items[8], Value::List(_))
+                    && (items[1].as_str() == Some("assistant")
+                        || (help && items[1].as_str() == Some("notice")));
+                for (j, item) in items.iter().enumerate() {
+                    if deferred && j == 8 {
+                        b.push(11);
+                    } else {
+                        enc(item, image, help, b)
+                    }
+                }
+                b.push(0)
+            }
+            _ => {
+                if let Some(s) = v.as_str() {
+                    let s = if image.is_empty() {
+                        s.to_string()
+                    } else {
+                        s.replace(image, "IMAGE")
+                    };
+                    b.push(1);
+                    b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                    b.extend(s.as_bytes())
+                } else {
+                    b.push(7)
+                }
+            }
+        }
+    }
+    let mut b = vec![];
+    enc(v, image, help, &mut b);
+    b.iter()
+        .fold(0u32, |h, c| h.wrapping_mul(31).wrapping_add(*c as u32))
+}
+
 fn bytes(s: &str) -> String {
     s.bytes().map(|x| format!("\\x{x:02x}")).collect()
 }
@@ -102,6 +152,7 @@ fn examples() {
         "after-tab",
         "hello before clear",
         "",
+        "/image",
     ]
     .iter()
     .enumerate()
@@ -130,9 +181,8 @@ fn examples() {
                 Value::str(a),
                 Value::str(arg),
             ];
-            let Value::Record(r) = data.call("session", &input).unwrap() else {
-                panic!()
-            };
+            let view = data.call("session", &input).unwrap();
+            let Value::Record(r) = &view else { panic!() };
             if i == 0 {
                 assert!(data
                     .entry_models()
@@ -148,18 +198,35 @@ fn examples() {
             let Value::List(entries) = &r[7] else {
                 panic!()
             };
+            // The image file name holds this process id: compare it as IMAGE.
+            let image = entries
+                .iter()
+                .find_map(|e| match e {
+                    Value::Record(f) if f[1].as_str() == Some("image") => f[7].as_str(),
+                    _ => None,
+                })
+                .unwrap_or("");
+            if !image.is_empty() {
+                let _ = std::fs::remove_file(image);
+            }
             let mut summary = String::new();
             for v in entries.iter() {
                 let Value::Record(e) = v else { panic!() };
                 for j in [0, 1, 3, 4, 5] {
-                    summary.push_str(e[j].as_str().unwrap());
+                    let field = e[j].as_str().unwrap();
+                    if image.is_empty() {
+                        summary.push_str(field)
+                    } else {
+                        summary.push_str(&field.replace(image, "IMAGE"))
+                    }
                     summary.push('\0')
                 }
             }
             let digest = summary
                 .bytes()
                 .fold(0u32, |h, c| h.wrapping_mul(31).wrapping_add(c as u32));
-            println!("ha_trace(steps: b\"{steps}\", entries: {}, retired: {}, busy: {busy}, model: b\"{}\", queued: {}, tin: {}, tout: {}, epoch: {}, digest: {digest})",data.entry_count(),data.retired_count(),data.active_model(),q.len(),r[5].as_number().unwrap(),r[6].as_number().unwrap(),r[13].as_number().unwrap());
+            let whole = view_hash(&view, image, *prompt == "/help");
+            println!("ha_trace(steps: b\"{steps}\", entries: {}, retired: {}, busy: {busy}, model: b\"{}\", queued: {}, tin: {}, tout: {}, epoch: {}, digest: {digest}, whole: {whole})",data.entry_count(),data.retired_count(),data.active_model(),q.len(),r[5].as_number().unwrap(),r[6].as_number().unwrap(),r[13].as_number().unwrap());
         }
     }
 }
