@@ -23,14 +23,16 @@ def harvest():
     root = Path(env['RUST_TREE'])/'web'
     def body(file, name):
         src = (root/'src'/file).read_text()
-        at = src.index('pub(crate) fn '+name+'(')
-        return src[at:src.index('\n}',at)+2]+'\n'
+        at = src.index('fn '+name+'(')
+        return ('pub ' if name=='escape' else '')+src[at:src.index('\n}',at)+2]+'\n'
     (work/'reference.rs').write_text('mod projection {\n'+body('projection.rs','escape')+'}\n'
-                                     +body('window_mode.rs','attribute'))
+                                     +body('window_mode.rs','attribute')+body('mode.rs','paint')
+                                     +body('events.rs','replace_once').replace('fn replace_once','fn hook')
+                                     +body('window_mode.rs','select')+body('window_mode.rs','turn'))
     shutil.copy(root/'tests/mode_pins.rs',work)
     shutil.copy('oracle/harvest.rs',work)
     run('rustc','--edition=2021',work/'harvest.rs','-o',work/'harvest')
-    raw = run(work/'harvest')
+    raw = ''.join(sorted(set(run(work/'harvest').splitlines(keepends=True))))
     path = Path('oracle/vectors.tsv')
     if mode=='harvest': path.write_text(raw)
     assert path.read_text()==raw

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/mode.rs,498,src,partial,1,mode.lsrk bytes.lsrk scripts.lsrk,Tuple words and DOM emitters. Pin chain and ink pending
+web/src/mode.rs,498,src,partial,1,mode.lsrk bytes.lsrk scripts.lsrk pins.lsrk compose.lsrk ink.lsrk leaf.lsrk,Rust still materializes sibling facts and slot sets and bridge failures
 web/src/mode_census_tests.rs,202,test,untouched,0,,Census and viewport
-web/src/window_mode.rs,252,src,partial,1,bytes.lsrk window_mode.lsrk turn.lsrk scripts.lsrk,Window emitters and decisions. Admission audit pending
+web/src/window_mode.rs,252,src,partial,1,bytes.lsrk window_mode.lsrk turn.lsrk scripts.lsrk,Runtime and admission routed to K. Mutation audit pending
 web/tests/mode-pins/ink.rs,566,test,untouched,0,,Ink publications
 web/tests/mode-pins/repairs.rs,240,test,untouched,0,,Repair publications
 web/tests/mode-pins/window.rs,713,test,untouched,0,,Window publications

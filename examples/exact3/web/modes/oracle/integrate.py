@@ -40,3 +40,17 @@ if __name__=='__main__':
     install(True)
     suite('capture',['--test','mode_pins','--','--include-ignored','--test-threads=1'])
     suite('census',['--lib','mode_census_tests','--','--nocapture'])
+
+def link():
+    # Keep unsafe compiler-generated glue in its own rlib.
+    abi=work/'bindings.rs'
+    layer=re.search(r'WEB_MODES_LAYER: Slice\[u8\]=b(".*")',Path('ink.lsrk').read_text())[1]
+    abi.write_text((work/'webmodes.rs').read_text()+f'\npub const LAYER:&str={layer};\n')
+    archive=work/'libweb_modes_abi.rlib'
+    subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','web_modes_abi',
+                    '-L','native='+str(work),'-lstatic=webmodes',abi,'-o',archive],check=True)
+    shutil.copy('oracle/adapter/lib.rs',src/'mode_adapter.rs')
+    path=tree/'web/build.rs'
+    path.write_text((root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}", env!("TMPDIR"));
+    println!("cargo:rerun-if-changed={}/libweb_modes_abi.rlib", env!("TMPDIR"));'''))

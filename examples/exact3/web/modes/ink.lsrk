@@ -1,0 +1,157 @@
+// Color facts per site are 0 absent, 1 plain, 2 constant token,
+// 3 varying token. A zero token index is a valid lookup.
+@export_abi
+pub fn web_modes_token(names: Slice[u8], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var index: u32=0
+	var i: u32=0
+	while i<names.len:
+		let size=names.read_u32_le(i)
+		i+=4
+		if size==name.len and names.eq_at(i,name): return index
+		i+=size
+		index+=1
+	return KH_NO
+
+@export_abi
+pub fn web_modes_ink_token(current, token, slices: u32) -> u32:
+	if token==KH_NO or current==3: return current
+	if slices!=0: return 3
+	return 2
+
+// Return the number of ancestors receiving this site's tuple set.
+// reads=1, pin=2, carries=4, resets=8. Write reach only in private storage.
+@export_abi
+pub fn web_modes_ink_reach(site, pin, scheme, included: u32, parents: Slice[u32], colors: Slice[u8], edit reach: Slice[u8], edit targets: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if (pin==0 and scheme==0) or included==0: return 0
+	var path: Arena[u32]=arena_new(0)
+	var at=parents[site]
+	var varies=false
+	while at!=KH_NO:
+		if colors[at]!=0:
+			if pin!=0 and colors[at]==3: varies=true
+			if not path.push(at): return -1
+		at=parents[at]
+	if scheme==0 and not varies: return 0
+	var themed=false
+	var n: u32=0
+	let count=path.len
+	for i in 0..<count:
+		let id=path.at(count-1-i)
+		var flags=reach[id]
+		if themed: flags=flags|8
+		if colors[id]>=2:
+			flags=flags|4
+			themed=true
+		reach[id]=flags
+		if themed and varies:
+			if n==targets.len: return -1
+			targets[n]=id
+			n+=1
+	if themed: reach[site]=reach[site]|1
+	if varies: reach[site]=reach[site]|2
+	return as_i64(n)
+
+@export_abi
+pub fn web_modes_color_kind(bits, owner: u32, css: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a:css,b:b"color:inherit;") or gr_eq(a:css,b:b"color:unset;"):
+		return bits&1
+	if owner!=0 and (bits&4)!=0:
+		if css.len<6 or not css.eq_at(0,b"color:"): return 4
+		return 2
+	if owner==0 and (bits&8)!=0: return 3
+	return 0
+
+@export_abi
+pub fn web_modes_color(bits, owner: u32, ink, css, slots: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(ink) or not web_modes_valid(css): return -2
+	let kind=web_modes_color_kind(bits:,owner:,css:)
+	var p: i64=0
+	if kind==4: return -4
+	if kind==0:
+		web_modes_put(edit dst:, edit p:, s:css)
+		return p
+	if kind==1:
+		web_modes_put(edit dst:, edit p:, s:b"color:var(")
+		web_modes_put(edit dst:, edit p:, s:ink)
+		web_modes_put(edit dst:, edit p:, s:b",inherit);")
+		return p
+	if kind==2:
+		web_modes_put(edit dst:, edit p:, s:ink)
+		web_modes_put(edit dst:, edit p:, s:css.tail(5))
+		web_modes_put(edit dst:, edit p:, s:b"color:var(")
+		web_modes_put(edit dst:, edit p:, s:ink)
+		web_modes_put(edit dst:, edit p:, s:b");")
+	else:
+		web_modes_put(edit dst:, edit p:, s:css)
+		web_modes_put(edit dst:, edit p:, s:ink)
+		web_modes_put(edit dst:, edit p:, s:b":initial;")
+	var i: u32=0
+	while i<slots.len:
+		if slots.len-i<8: return -3
+		let tuple=slots.read_u32_le(i)
+		let size=slots.read_u32_le(i+4)
+		i+=8
+		if size>slots.len-i: return -3
+		let value=slots.tail(i).take(size)
+		if not web_modes_valid(value): return -2
+		web_modes_put(edit dst:, edit p:, s:ink)
+		web_modes_put(edit dst:, edit p:, s:b"-")
+		web_modes_number(edit dst:, edit p:, value:tuple)
+		web_modes_put(edit dst:, edit p:, s:b":")
+		if owner!=0:
+			web_modes_put(edit dst:, edit p:, s:value)
+		else:
+			web_modes_put(edit dst:, edit p:, s:b"initial")
+		web_modes_put(edit dst:, edit p:, s:b";")
+		i+=size
+	return p
+
+// Return a NUL-separated inline style, fallback selector and rule, then
+// selector/rule pairs in tuple order. The caller owns census insertion.
+fn web_modes_alias(ink: Slice[u8], tuple: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets no_gc, fuel
+	web_modes_put(edit dst:, edit p:, s:ink)
+	web_modes_put(edit dst:, edit p:, s:b":var(")
+	web_modes_put(edit dst:, edit p:, s:ink)
+	web_modes_put(edit dst:, edit p:, s:b"-")
+	web_modes_number(edit dst:, edit p:, value:tuple)
+	web_modes_put(edit dst:, edit p:, s:b")")
+
+const WEB_MODES_LAYER: Slice[u8]=b"<style data-exact-layers>@layer exact-host;</style>"
+
+@export_abi
+pub fn web_modes_boundary(plan, ink, fallback, tuples: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(ink) or not web_modes_valid(fallback): return -2
+	if tuples.len%4!=0: return -3
+	var p: i64=0
+	let count=tuples.len/4
+	if count==1:
+		web_modes_alias(ink:,tuple:tuples.read_u32_le(0),edit dst:,edit p:)
+		web_modes_put(edit dst:, edit p:, s:b";")
+	for k in 0..<2:
+		web_modes_put(edit dst:, edit p:, s:b"\x00")
+		if k!=0: web_modes_put(edit dst:, edit p:, s:b"@layer exact-host{")
+		web_modes_put(edit dst:, edit p:, s:b"[data-exact-ink=")
+		web_modes_put(edit dst:, edit p:, s:fallback)
+		web_modes_put(edit dst:, edit p:, s:b"]")
+	web_modes_put(edit dst:, edit p:, s:b"{color:var(")
+	web_modes_put(edit dst:, edit p:, s:ink)
+	web_modes_put(edit dst:, edit p:, s:b",")
+	web_modes_put(edit dst:, edit p:, s:fallback)
+	web_modes_put(edit dst:, edit p:, s:b")}}")
+	if count==1: return p
+	for i in 0..<count:
+		let tuple=tuples.read_u32_le(i*4)
+		for k in 0..<2:
+			web_modes_put(edit dst:, edit p:, s:b"\x00[data-exact-ink][data-exact-mode=")
+			web_modes_tuple(edit dst:,edit p:,plan:,tuple:,quoted:true)
+			web_modes_put(edit dst:, edit p:, s:b"]")
+		web_modes_put(edit dst:, edit p:, s:b"{")
+		web_modes_alias(ink:,tuple:,edit dst:,edit p:)
+		web_modes_put(edit dst:, edit p:, s:b"}")
+	return p

@@ -1,0 +1,148 @@
+// The bridge supplies the unset fact and performs the style read requested
+// by K. Zero means no request. Other values are one plus a style id.
+@export_abi
+pub fn web_mode_read(id, unset, step: u32) -> u32:
+	if unset!=0: return 0
+	if id==62:
+		if step==0: return 158
+		if step==1: return 63
+	else if step==0:
+		return id+1
+	return 0
+
+@export_abi
+pub fn web_modes_message(style, debug, reason: Slice[u8], shape: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(style) or not web_modes_valid(debug) or not web_modes_valid(reason): return -2
+	var p: i64=0
+	if shape!=0: web_modes_put(edit dst:, edit p:, s:b"style ")
+	web_modes_put(edit dst:, edit p:, s:style)
+	if shape!=0:
+		web_modes_put(edit dst:, edit p:, s:b" reads token ")
+	else:
+		web_modes_put(edit dst:, edit p:, s:b"=")
+	if p<0: return -1
+	let end=ks_debug_str(edit dst:,pos:as_u64(p),value:debug)
+	if end>as_u64(dst.len): return -1
+	p=as_i64(end)
+	if shape!=0:
+		web_modes_put(edit dst:, edit p:, s:b" with different declaration shapes; give it one declaration shape in every tuple")
+	else:
+		web_modes_put(edit dst:, edit p:, s:b": ")
+		web_modes_put(edit dst:, edit p:, s:reason)
+	return p
+
+@export_abi
+pub fn web_modes_more(names, tuples: u32) -> bool:
+	return names!=0 and tuples>1
+
+@export_abi
+pub fn web_modes_conflict(old, fresh: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return not gr_eq(a:old,b:fresh)
+
+fn web_modes_value(css, property: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if css.len<property.len+2 or not css.eq_at(0,property): return false
+	if css[property.len]!=58 or css[css.len-1]!=59: return false
+	let value=css.tail(property.len+1).take(css.len-property.len-2)
+	if gr_find(s:value,c:59)!=value.len: return false
+	if gr_eq(a:value,b:b"inherit") or gr_eq(a:value,b:b"initial") or gr_eq(a:value,b:b"unset"): return false
+	return not gr_eq(a:value,b:b"revert") and not gr_eq(a:value,b:b"revert-layer")
+
+fn web_modes_axis_changes(values: Slice[u8], stride, radix: u32) -> bool:
+	facets no_gc, fuel
+	let n=values.len/4
+	for t in 0..<n:
+		if t/stride%radix+1<radix and values.read_u32_le(t*4)!=values.read_u32_le((t+stride)*4): return true
+	return false
+
+fn web_modes_selector(plan, values: Slice[u8], tuple, literal: u32, scoped: bool, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets no_gc, fuel
+	let count=kh_count(p:plan,t:14)
+	for pass in 0..<2:
+		if pass==0:
+			if not scoped: continue
+			web_modes_put(edit dst:, edit p:, s:b":scope")
+		var stride=kh_tuples(plan)
+		for i in 0..<count:
+			let radix=kh_radix(p:plan,i:)
+			stride=stride/radix
+			if not web_modes_axis_changes(values:,stride:,radix:): continue
+			web_modes_put(edit dst:, edit p:, s:b"[data-exact-mode")
+			if literal==0: web_modes_put(edit dst:, edit p:, s:b"~")
+			web_modes_put(edit dst:, edit p:, s:b"=\"")
+			web_modes_word(edit dst:,edit p:,plan:,i:,digit:tuple/stride%radix,quoted:true)
+			web_modes_put(edit dst:, edit p:, s:b"\"]")
+		if pass==0: web_modes_put(edit dst:, edit p:, s:b",")
+
+fn web_modes_variable(namespace: Slice[u8], fragment, literal, token: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets no_gc, fuel
+	if fragment!=0:
+		web_modes_put(edit dst:, edit p:, s:namespace)
+	else:
+		web_modes_put(edit dst:, edit p:, s:b"--exact-mode-")
+	if literal==0 or token!=0: web_modes_number(edit dst:, edit p:, value:token)
+
+// Each tuple supplies id, flags (root, paired shadow, paired value),
+// shadow count, length and CSS. Return the merged flags byte, declaration
+// and zero or more NUL-separated selector/rule pairs.
+@export_abi
+pub fn web_modes_leaf(plan, property, namespace, values, arms: Slice[u8], token, literal, fragment, enabled: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(property) or not web_modes_valid(namespace): return -2
+	if arms.len<16 or values.len%4!=0: return -3
+	if values.len!=0 and values.len/4!=kh_tuples(plan): return -3
+	let first_size=arms.read_u32_le(12)
+	if first_size>arms.len-16: return -3
+	let first=arms.tail(16).take(first_size)
+	var flags=arms.read_u32_le(4)
+	let shadows=arms.read_u32_le(8)
+	var same=true
+	var pos: u32=0
+	while pos<arms.len:
+		if arms.len-pos<16: return -3
+		let row=arms.tail(pos)
+		let f=row.read_u32_le(4)
+		if (flags&3)!=(f&3) or shadows!=row.read_u32_le(8): return -4
+		flags=flags|f
+		let size=row.read_u32_le(12)
+		if size>row.len-16: return -3
+		let css=row.tail(16).take(size)
+		if not web_modes_valid(css): return -2
+		if not gr_eq(a:css,b:first): same=false
+		pos+=16+size
+	if dst.len==0: return -1
+	dst[0]=as_u8(flags)
+	var p: i64=1
+	if same:
+		web_modes_put(edit dst:, edit p:, s:first)
+		return p
+	if token==KH_NO: return -4
+	web_modes_put(edit dst:, edit p:, s:property)
+	web_modes_put(edit dst:, edit p:, s:b":var(")
+	web_modes_variable(namespace:,fragment:,literal:,token:,edit dst:,edit p:)
+	pos=0
+	while pos<arms.len:
+		let row=arms.tail(pos)
+		let tuple=row.read_u32_le(0)
+		let size=row.read_u32_le(12)
+		let css=row.tail(16).take(size)
+		if not web_modes_value(css:,property:): return -4
+		let value=css.tail(property.len+1).take(size-property.len-2)
+		if pos==0:
+			if literal!=0:
+				web_modes_put(edit dst:, edit p:, s:b",")
+				web_modes_put(edit dst:, edit p:, s:value)
+			web_modes_put(edit dst:, edit p:, s:b");")
+		if pos!=0 or literal==0:
+			for j in 0..<2:
+				web_modes_put(edit dst:, edit p:, s:b"\x00")
+				web_modes_selector(plan:,values:,tuple:,literal:,scoped:fragment!=0 and enabled!=0,edit dst:,edit p:)
+			web_modes_put(edit dst:, edit p:, s:b"{")
+			web_modes_variable(namespace:,fragment:,literal:,token:,edit dst:,edit p:)
+			web_modes_put(edit dst:, edit p:, s:b":")
+			web_modes_put(edit dst:, edit p:, s:value)
+			web_modes_put(edit dst:, edit p:, s:b"}")
+		pos+=16+size
+	return p

@@ -16,7 +16,11 @@ def join():
         'from "number.lsrk" import base_digits',
         'from "types.lsrk" import WebSpan',
         defs('vendor/base/json.lsrk','BASE_JSON_HEX base_escape'),
-        defs('vendor/grants/text.lsrk','gr_eq gr_find gr_utf8'),
+        defs('vendor/style/writer.lsrk','num_byte num_char'),
+        defs('vendor/style/position_try.lsrk','ks_append'),
+        Path('vendor/style/debug_data.lsrk').read_text(),
+        Path('vendor/style/debug.lsrk').read_text(),
+        defs('vendor/grants/text.lsrk','gr_lower gr_digit gr_hex gr_eq gr_find gr_utf8'),
         defs('vendor/plan/types.lsrk','KH_NO kh_count kh_at kh_get kh_str kh_is'),
         defs('vendor/plan/bridge.lsrk','kh_axis kh_radix kh_tuples kh_digit kh_pin kh_window_with'),
         *(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))])

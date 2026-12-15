@@ -31,3 +31,25 @@ unchanged definitions from the kernel helper and its grants dependency.
 The projection, resource and control groups are absent. For this slice
 local K owns attribute escaping, inline JSON quoting and the fixed drain
 script for the sole button. Both included script fragments live in K.
+
+## Mode state and adapter
+
+K walks arm links and reverses the complete pin chain, expands a stack of
+finite alternatives and records tuple membership. The adapter passes
+callback placeholders from expr::finite. Invalid non-text values are
+marked in the value table. The K stack renders trap branches and keeps
+the unmodified base for the fallback. The original expression visitor
+is still Rust. K computes ancestor flags and slot recipients, writes
+the declarations and chooses axis selectors. The existing style bridge
+still reads StyleProps and records theme names. The adapter uses Rust
+sets to transport tuples and merge slot deltas and a Rust map to commit
+census entries. The diagnostic formatter uses unchanged Debug functions
+and data from kernel/style. Bridge errors outside the two named style
+refusals still use the bridge's Rust Debug.
+
+The first adapter run had an extra failure at the same-shape box-shadow
+fixture. Its isolated retry passed. A diagnostic repeat instead failed
+on the engine's pre-publication fragment colour (#aabbcc for #ccddee).
+The next clean matrix matched all original statuses. Do not infer the
+cause of either intermittent result. The table conversion on each chain
+request is costly. The release benchmark below concerns only a writer.
