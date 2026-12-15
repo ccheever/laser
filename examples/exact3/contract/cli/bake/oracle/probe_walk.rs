@@ -69,7 +69,11 @@ pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
         .collect();
     crate::vector("preorder", &s, &a);
     r.roots = old;
-    let vp = ((x % 4096) as f32 + 0.5, (y % 8192) as f32 + 0.5);
+    let vp = match x % 4 {
+        0 => (f32::from_bits(x), f32::from_bits(y)),
+        1 => (f32::from_bits(0x3f000000 | (y & 0x7fffff)), -0.5),
+        _ => ((x % 4096) as f32 + 0.5, (y % 8192) as f32 + 0.5),
+    };
     r.frames.insert(
         2,
         Frame {
