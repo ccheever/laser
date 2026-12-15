@@ -1,3 +1,5 @@
 file	line	change	reason
 inflate.lsrk	10	> to >=	When n equals 5552 the assignment leaves n unchanged.
 model_picture.lsrk	126	< to <=	ga_levels is the first shift with size>>i equal to zero. At that shift side, prev and n are zero, both scale loops and ga_copy have zero iterations, start is unchanged, and there is no publication.
+model_digest.lsrk	25	status!=0 to false	The reference digest() is a zero-argument fixture. On the only input, arm.gltf, the status is always zero for all three samples (correct digest is nonzero). No equivalence claimed for arbitrary input records.
+proof_fallback.lsrk	54	not value.ok to false	Private gci_curve is only reached by the fixed arm digest. An invalid interpolation would return status 2 and a zero digest. The nonzero pinned digest rules this out on that entire input domain.

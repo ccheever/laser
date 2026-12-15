@@ -89,10 +89,19 @@ pub fn curves(){
                 let mut words=Vec::<u32>::new();
                 let code=match curve(&json,&data,track,mode){
                     Ok(keys)=>{
+                        use exact_game_clips::{Clip,Kind,Interp,Key};
+                        let channel=keys.iter().map(|k|Key{
+                            tick:k.tick,value:k.value,interp:match k.interpolation{
+                                0=>Interp::Step,1=>Interp::Linear,_=>Interp::Cubic{out:k.out,into:k.into}
+                            }
+                        }).collect::<Vec<_>>();
+                        let kind=if track==1{Kind::Rotation}else{Kind::Vec3};
+                        let accepted=Clip::build("move",8).channel("path",kind,channel).finish().is_ok();
                         for k in keys{
                             words.extend([k.tick,k.interpolation]);
                             for v in [k.value,k.out,k.into]{words.extend(v.map(f32::to_bits));}
                         }
+                        println!("channel {track} {accepted} {}",hex(&words.iter().flat_map(|w|w.to_le_bytes()).collect::<Vec<_>>()));
                         0
                     },
                     Err(e) if e.id=="A-model-cubic-sign"=>2,

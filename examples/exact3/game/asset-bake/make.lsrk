@@ -1,0 +1,76 @@
+// Convert directly from the decoder's signed lanes to the asset writer's
+// byte order. Return 2 before writing when the caller owes storage.
+@export_abi
+pub fn ab_make_pcm(src: Slice[u8], packed: bool, edit info: Slice[u32], edit pcm: Slice[i32], edit wire: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u8]) -> u32:
+	let rc=ab_wav_decode(src:, edit info:, edit pcm:, edit msg:)
+	if rc==1 or rc==3: return rc
+	if info[2]>2147483639: return 3
+	let bytes=2*info[2]
+	if rc==2 or wire.len<bytes or dst.len!=16+bytes: return 2
+	for i in 0..<info[2]:
+		let v=as_u32(pcm[i])
+		wire[2*i]=as_u8(v)
+		wire[2*i+1]=as_u8(v>>8)
+	var delta: u32=0
+	if packed: delta=1
+	return ga_write_sound(rate:info[0], channels:info[1], packed:delta, src:wire.take(bytes), edit dst:)
+
+// The first ten words are the layout header. Word 10 distinguishes
+// initial, planned, laid out and published. Words 11..15 are decoder
+// loans, 16 is message length, 17 sheet bytes and 18 record bytes.
+fn ab_prepare_sheet(src,names: Slice[u8], seed: u32, edit h: Slice[u32], edit cells: Slice[u32], edit extent: Slice[u64], edit msg: Slice[u8]) -> u32:
+	let n=ab_size(src:, seed:, edit size:h, edit msg:)
+	if n!=0:
+		h[16]=n
+		return 6
+	let status=ab_plan(edit h:, names:, edit cells:, edit extent:)
+	h[10]=1
+	return status
+
+fn ab_decode_sheet(src: Slice[u8], seed: u32, edit h: Slice[u32], edit cells: Slice[u32], edit msg: Slice[u8], edit idat: Slice[u8], edit raw: Slice[u8], edit pixels: Slice[u8], edit sheet: Slice[u8]) -> u32:
+	let code=ab_png_decode(src:, seed:, edit info:h.tail_mut(11), edit idat:, edit raw:, edit dst:pixels, edit msg:)
+	if code==256 or code==257: return code
+	if code!=0:
+		h[16]=code
+		return 6
+	let size=ab_lay(h:, edit cells:, edit src:pixels, edit dst:sheet)
+	if size>4294967295: return 7
+	h[17]=as_u32(size)
+	if h[8]!=0 and sheet.len<h[17]: return 258
+	// Rectangles are now in the final coordinates. Compact in place.
+	for i in 0..<cells.len/10:
+		for j in 0..<8: cells[8*i+j]=cells[10*i+j]
+	h[10]=2
+	return 0
+
+fn ab_sheet_record(h,cells: Slice[u32], src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var form: u32=0
+	var a=h[2]
+	var rows=h[3]
+	if cells.len!=0:
+		form=1
+		a=cells.len/10
+		rows=0
+	let sampling=(h[4]>>2)&1
+	return ga_write_picture(w:h[6], h:h[7], sampling:, border:h[8], form:, a:, rows:, rects:cells.take(cells.len/10*8), src:, edit dst:)
+
+@export_abi
+pub fn ab_make_sheet(src,names: Slice[u8], seed: u32, edit h: Slice[u32], edit cells: Slice[u32], edit extent: Slice[u64], edit msg: Slice[u8], edit idat: Slice[u8], edit raw: Slice[u8], edit pixels: Slice[u8], edit sheet: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if h.len<19 or msg.len<160 or extent.len<3 or cells.len%10!=0: return 255
+	if h[10]==0:
+		let status=ab_prepare_sheet(src:, names:, seed:, edit h:, edit cells:, edit extent:, edit msg:)
+		if extent[2]!=0:
+			h[16]=status
+			return 260
+		if status!=0: return status
+	else if h[10]==1 and extent[2]!=0 and h[16]!=0: return h[16]
+	if h[10]==1:
+		let decoded=ab_decode_sheet(src:, seed:, edit h:, edit cells:, edit msg:, edit idat:, edit raw:, edit pixels:, edit sheet:)
+		if decoded!=0: return decoded
+	if h[10]!=2: return 255
+	if h[8]==0: h[18]=ab_sheet_record(h:, cells:, src:pixels, edit dst:)
+	else: h[18]=ab_sheet_record(h:, cells:, src:sheet, edit dst:)
+	if h[18]<28: return 7
+	if h[18]>dst.len: return 259
+	h[10]=3
+	return 0

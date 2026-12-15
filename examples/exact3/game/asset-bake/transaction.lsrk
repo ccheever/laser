@@ -1,0 +1,125 @@
+// Rows in the name loan carry offsets followed by flags as in
+// ab_collisions. A sorted queue deduplicates paths before file work.
+fn ab_compare_path(names: Slice[u8], rows: Slice[u32], i,j: u32) -> i32:
+	let a=rows[2*i]
+	let b=rows[2*j]
+	return base_compare(a:names.tail(a).take(rows[2*i+1]-a), b:names.tail(b).take(rows[2*j+1]-b))
+
+fn ab_sort_paths(names: Slice[u8], rows: Slice[u32], count: u32, edit order: Slice[u32], edit tmp: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<count: order[i]=i
+	var width: u32=1
+	while width<count:
+		var i: u32=0
+		while i+width<count:
+			let mid=i+width
+			var end=mid+width
+			if end>count: end=count
+			var a=i
+			var b=mid
+			for j in i..<end:
+				if b==end or (a<mid and ab_compare_path(names:, rows:, i:order[a], j:order[b])<=0):
+					tmp[j]=order[a]
+					a+=1
+				else:
+					tmp[j]=order[b]
+					b+=1
+			for j in i..<end: order[j]=tmp[j]
+			i=end
+		width=width*2
+	return true
+
+@export_abi
+pub fn ab_schedule(names: Slice[u8], spans: Slice[u32], edit rows: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	let n=spans.len/3
+	if rows.len/2<n or order.len<n or tmp.len<n: return GA_NONE
+	var count: u32=0
+	for i in 0..<n:
+		let flag=spans[3*i+2]
+		if (flag&1)!=0: continue
+		let p=spans[3*i]
+		var end=spans[3*i+1]
+		if flag==2:
+			let split=ab_rect_split(names.tail(p).take(end-p))
+			if split!=GA_NONE: end=p+split
+		rows[2*count]=p
+		rows[2*count+1]=end
+		count+=1
+	let _=ab_sort_paths(names:, rows:, count:, edit order:, edit tmp:)
+	var used: u32=0
+	for i in 0..<count:
+		if used!=0 and ab_compare_path(names:, rows:, i:order[used-1], j:order[i])==0: continue
+		order[used]=order[i]
+		used+=1
+	return used
+
+@export_abi
+pub fn ab_memo_slot(keys: Slice[u64], key: u64) -> u32:
+	facets fuel
+	var low: u32=0
+	var high=keys.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if keys[mid]<key: low=mid+1
+		else: high=mid
+	if low==keys.len or keys[low]!=key: return GA_NONE
+	return low
+
+// Actions are cache hit, source decode, KTX2 decode, fresh mip
+// generation, and compression of the previous RGBA chain.
+@export_abi
+pub fn ab_work(hit,texture,sidecar,ready: bool, edit counters: Slice[u64]) -> u32:
+	counters[0]+=1
+	if hit: return 0
+	if texture and not sidecar and ready: return 4
+	counters[1]+=1
+	if not texture: return 1
+	if sidecar: return 2
+	return 3
+
+@export_abi
+pub fn ab_produced(digest: u64, edit counters: Slice[u64], edit made: Slice[u64]) -> bool:
+	let n=counters[2]
+	if n>=as_u64(made.len): return false
+	made[as_u32(n)]=digest
+	counters[2]=n+1
+	return true
+
+@export_abi
+pub fn ab_picture_filename(path: Slice[u8], encoding: u32, colour: bool, edit dst: Slice[u8]) -> u32:
+	if encoding==0: return 0
+	if as_u64(dst.len)<as_u64(path.len)+13: return path.len+13
+	let p=ab_text(edit dst:, pos:0, s:path)
+	if encoding==1: return ab_text(edit dst:, pos:p, s:b".astc4x4.ktx2")
+	if encoding==2: return ab_text(edit dst:, pos:p, s:b".astc8x8.ktx2")
+	if encoding==3: return ab_text(edit dst:, pos:p, s:b".bc7.ktx2")
+	if colour: return ab_text(edit dst:, pos:p, s:b"#colour")
+	return ab_text(edit dst:, pos:p, s:b"#data")
+
+// Keep simulation clips in appearance order. Sheet clips are already
+// present. A model may share a name only for byte-identical content.
+@export_abi
+pub fn ab_collect_clips(src: Slice[u8], clips: Slice[u64], sheets: u32, edit order: Slice[u32], edit state: Slice[u32]) -> u32:
+	let n=clips.len/3
+	if order.len<n or sheets>n or state.len<2: return 255
+	for i in 0..<sheets: order[i]=i
+	var count=sheets
+	for i in sheets..<n:
+		let p=i*3
+		var found=false
+		for j in 0..<count:
+			let q=order[j]*3
+			if clips[p]!=clips[q]: continue
+			let a=as_u32(clips[p+1])
+			let len=as_u32(clips[p+2])
+			if clips[q+2]!=clips[p+2] or not src.eq_at(as_u32(clips[q+1]),src.tail(a).take(len)):
+				state[0]=i
+				state[1]=order[j]
+				return 1
+			found=true
+			break
+		if not found:
+			order[count]=i
+			count+=1
+	state[0]=count
+	return 0

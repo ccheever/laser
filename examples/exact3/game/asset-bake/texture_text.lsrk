@@ -1,0 +1,72 @@
+// One code space for PNG decode, mip encoding, transcode and KTX.
+fn ab_encoding_name(code: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	if code==0: return ab_text(edit dst:, pos:, s:b"Rgba8")
+	if code==1: return ab_text(edit dst:, pos:, s:b"Astc4x4")
+	if code==2: return ab_text(edit dst:, pos:, s:b"Astc8x8")
+	return ab_text(edit dst:, pos:, s:b"Bc7")
+
+fn ab_ktx_reason(code: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	if code==1: return ab_text(edit dst:, pos:, s:b"header shorter than 80 bytes")
+	if code==2: return ab_text(edit dst:, pos:, s:b"bad KTX2 identifier")
+	if code==3: return ab_text(edit dst:, pos:, s:b"unsupported VkFormat")
+	if code==4: return ab_text(edit dst:, pos:, s:b"VkFormat sRGB/linear transfer does not match material slot")
+	if code==5: return ab_text(edit dst:, pos:, s:b"typeSize must be 1 for block-compressed formats")
+	if code==6: return ab_text(edit dst:, pos:, s:b"dimensions must be square 256, 512, or 1024")
+	if code==7: return ab_text(edit dst:, pos:, s:b"must be a single-face non-array 2D texture")
+	if code==8: return ab_text(edit dst:, pos:, s:b"mip chain must be complete down to 1x1")
+	if code==9: return ab_text(edit dst:, pos:, s:b"supercompressionScheme must be 0 (uncompressed)")
+	if code==10: return ab_text(edit dst:, pos:, s:b"supercompression global data must be empty")
+	if code==11: return ab_text(edit dst:, pos:, s:b"truncated level index")
+	if code==12: return ab_text(edit dst:, pos:, s:b"invalid DFD section bounds")
+	if code==13: return ab_text(edit dst:, pos:, s:b"DFD totalSize mismatch")
+	if code==14: return ab_text(edit dst:, pos:, s:b"DFD transferFunction disagrees with sRGB/linear")
+	if code==15: return ab_text(edit dst:, pos:, s:b"non-zero DFD offset with zero length")
+	if code==16: return ab_text(edit dst:, pos:, s:b"invalid KVD section bounds")
+	if code==17: return ab_text(edit dst:, pos:, s:b"truncated KVD entry length")
+	if code==18: return ab_text(edit dst:, pos:, s:b"KVD entry exceeds KVD section")
+	if code==19: return ab_text(edit dst:, pos:, s:b"KVD key missing NUL terminator")
+	if code==20: return ab_text(edit dst:, pos:, s:b"KTXorientation must be top-left (`rd`)")
+	if code==21: return ab_text(edit dst:, pos:, s:b"KVD padding exceeds KVD section")
+	if code==22: return ab_text(edit dst:, pos:, s:b"non-zero KVD offset with zero length")
+	if code==23: return ab_text(edit dst:, pos:, s:b"mip level byte length does not match expected block layout")
+	if code==24: return ab_text(edit dst:, pos:, s:b"mip level overlaps header or level index")
+	if code==25: return ab_text(edit dst:, pos:, s:b"mip level offset overflow")
+	if code==26: return ab_text(edit dst:, pos:, s:b"mip level extends past end of file")
+	if code==27: return ab_text(edit dst:, pos:, s:b"assembled mip chain failed EXAR validation")
+	return 0
+
+fn ab_texture_message(code,found,expected: u32, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if code==1: return ab_text(edit dst:, pos:0, s:reason)
+	if code==2:
+		var p=ab_text(edit dst:, pos:0, s:b"KTX2 encoding `")
+		p=ab_encoding_name(code:found, edit dst:, pos:p)
+		p=ab_text(edit dst:, pos:p, s:b"` does not match requested `")
+		p=ab_encoding_name(code:expected, edit dst:, pos:p)
+		return ab_text(edit dst:, pos:p, s:b"`")
+	if code==3: return ab_text(edit dst:, pos:0, s:b"picture size is not a valid model picture class")
+	if code==4: return ab_text(edit dst:, pos:0, s:b"invalid RGBA mip chain length")
+	if code==5: return ab_text(edit dst:, pos:0, s:b"invalid mip chain")
+	if code==6: return ab_text(edit dst:, pos:0, s:b"invalid encoded mip chain")
+	if code==7 or code==14: return ab_text(edit dst:, pos:0, s:b"invalid ASTC 4x4 mip chain")
+	if code==11: return ab_text(edit dst:, pos:0, s:b"invalid model picture record")
+	if code==12: return ab_text(edit dst:, pos:0, s:b"expected an uncompressed RGBA8 model picture record")
+	if code==13: return ab_text(edit dst:, pos:0, s:b"missing mip level in model picture record")
+	if code>100:
+		let at=ab_text(edit dst:, pos:0, s:b"KTX2 refused: ")
+		return ab_ktx_reason(code:code-100, edit dst:, pos:at)
+	return 0
+
+@export_abi
+pub fn ab_texture_fault(code,found,expected: u32, reason: Slice[u8], edit dst: Slice[u8], edit fix: Slice[u8], edit ends: Slice[u32]) -> bool:
+	if ends.len<2 or dst.len<192 or dst.len<reason.len or fix.len<128: return false
+	ends[0]=ab_texture_message(code:, found:, expected:, reason:, edit dst:)
+	if ends[0]==0: return false
+	if code==2:
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"supply a KTX2 matching the requested encoding, or encode from PNG")
+	else if code>=101:
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"export uncompressed top-left KTX2 with complete ASTC 4x4, ASTC 8x8, or BC7 mips for 256/512/1024")
+	else if code>=11:
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"supply a valid uncompressed RGBA8 model picture record")
+	else:
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"export a PNG of at most 1024 pixels on either side")
+	return true

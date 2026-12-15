@@ -150,3 +150,30 @@ pub fn ab_runtime(records: Slice[u64], clips: bool, edit order: Slice[u32], edit
 		let n=ab_record_name(digest:records[order[i]], edit dst:dst.tail_mut(p+1))
 		p+=n+1
 	return need
+
+// Memo read continuation. Ask for memo (1), then each complete row's
+// record (2). A successful read transfers its bytes into slot 3. A
+// failed record read skips just that row. A missing memo is empty.
+@export_abi
+pub fn ab_restore(src: Slice[u8], failed: bool, edit state: Slice[u32], edit row: Slice[u64], edit name: Slice[u8]) -> u32:
+	if state.len<4 or row.len<3 or name.len<24: return 255
+	let op=state[0]
+	if op==0:
+		state[0]=1
+		state[1]=0
+		state[2]=ab_text(edit dst:name, pos:0, s:b"memo")
+		state[3]=0
+		return 1
+	if op==4: return 4
+	if op>4: return 255
+	if op==2 and not failed:
+		state[0]=3
+		state[3]+=1
+		return 3
+	if (op!=1 or not failed) and ab_memo_row(src:, index:state[1], edit row:, edit name:):
+		state[0]=2
+		state[1]+=1
+		state[2]=24
+		return 2
+	state[0]=4
+	return 4

@@ -1,0 +1,117 @@
+// The fact requests are triples of path range and selected bits.
+// Multiple source declarations of the same path contribute to one row.
+fn ab_read_fact(r: Slice[u64], src: Slice[u8], hz,mask: u32, corrupt: bool, edit row: Slice[u64]) -> bool:
+	var info: FixedArray[u32,12]=fixed_new()
+	row[1]=row[1]|as_u64(mask)
+	if (mask&1)!=0:
+		row[2]=0
+		if ga_picture(b:src, seed:0, edit info:info.as_mut_slice())==0: row[2]=as_u64(info[4])
+		if corrupt: row[2]=row[2]^(r[4]&0xffffffff)
+	if (mask&2)!=0:
+		row[3]=r[11]
+		row[4]=r[12]
+	if (mask&4)!=0:
+		if ga_sound(b:src, seed:0, edit info:info.as_mut_slice())!=0: return false
+		let rate=as_u64(info[0])
+		let ticks=(as_u64(info[4])*as_u64(hz)+rate-1)/rate
+		row[5]=ticks
+		if ticks>4294967295: row[5]=4294967295
+	return true
+
+fn ab_find_held(path,names: Slice[u8], held: Slice[u64]) -> u32:
+	let n=held.len/15
+	var found=GA_NONE
+	for j in 0..<n:
+		let k=15*j
+		if held[k+1]-held[k]!=as_u64(path.len): continue
+		if names.eq_at(as_u32(held[k]),path):
+			found=k
+			break
+	return found
+
+fn ab_find_fact(id: u64, rows: Slice[u64], total: u32) -> u32:
+	var index=total
+	for j in 0..<total:
+		if rows[6*j]>=id:
+			index=j
+			break
+	return index
+
+fn ab_insert_fact(id: u64, index,total: u32, edit rows: Slice[u64]) -> u32:
+	for j in index..<total:
+		let k=6*(index+total-j)
+		for c in 0..<6: rows[k+c]=rows[k-6+c]
+	rows[6*index]=id
+	for c in 1..<6: rows[6*index+c]=0
+	return total+1
+
+@export_abi
+pub fn ab_facts(names,src: Slice[u8], held: Slice[u64], requests: Slice[u32], hz: u32, first,corrupt: bool, edit rows: Slice[u64], edit dst: Slice[u8]) -> u32:
+	let n=held.len/15
+	let count=requests.len/3
+	if rows.len/6<n: return 0
+	var total: u32=0
+	for i in 0..<count:
+		let p=requests[3*i]
+		let mask=requests[3*i+2]
+		if mask==0: continue
+		let path=names.tail(p).take(requests[3*i+1]-p)
+		let found=ab_find_held(path:, names:, held:)
+		if found==GA_NONE: continue
+		let id=gd_fnv1a(path)
+		let index=ab_find_fact(id:, rows:, total:)
+		if index==total or rows[index*6]!=id:
+			total=ab_insert_fact(id:, index:, total:, edit rows:)
+
+		else if first: continue
+		let r=held.tail(found)
+		let bytes=src.tail(as_u32(r[5])).take(as_u32(r[6]-r[5]))
+		if not ab_read_fact(r:, src:bytes, hz:, mask:, corrupt:, edit row:rows.tail_mut(index*6)): return 0
+	return ga_data(kind:8, values:rows.take(total*6), edit dst:)
+
+fn ab_put_id(id: u64, edit dst: Slice[u8], p: u32) -> u32:
+	for i in 0..<16:
+		let digit=as_u32((id>>as_u64(60-4*i))&15)
+		if digit<10: dst[p+i]=as_u8(48+digit)
+		else: dst[p+i]=as_u8(87+digit)
+	return p+16
+
+@export_abi
+pub fn ab_paths(names: Slice[u8], held,sorted: Slice[u64], order,groups: Slice[u32], edit dst: Slice[u8]) -> u64:
+	let n=order.len
+	let m=groups.len/2
+	var need=as_u64(n)*18+as_u64(m)*24
+	for i in 0..<n:
+		let k=i*15
+		need+=held[k+1]-held[k]
+	for j in 0..<m: need+=as_u64(groups[2*j+1]-groups[2*j])
+	if need>as_u64(dst.len): return need
+	var p: u32=0
+	for i in 0..<n:
+		let k=15*order[i]
+		let a=as_u32(held[k])
+		p=ab_put_id(id:sorted[i*17], edit dst:, p:)
+		dst[p]=32
+		p=ga_copy(edit dst:, p:p+1, src:names.tail(a).take(as_u32(held[k+1])-a))
+		dst[p]=10
+		p+=1
+	for j in 0..<m:
+		let a=groups[2*j]
+		let name=names.tail(a).take(groups[2*j+1]-a)
+		p=ga_copy(edit dst:, p:, src:b"group ")
+		p=ab_put_id(id:gd_fnv1a(name), edit dst:, p:)
+		dst[p]=32
+		p=ga_copy(edit dst:, p:p+1, src:name)
+		dst[p]=10
+		p+=1
+	return as_u64(p)
+
+@export_abi
+pub fn ab_distinct(keys: Slice[u64], edit order: Slice[u32], edit temp: Slice[u32]) -> u32:
+	if ab_order_rows(data:keys, stride:1, second:false, edit order:, edit temp:)!=0: return GA_NONE
+	var used: u32=0
+	for i in 0..<keys.len:
+		if used==0 or keys[order[used-1]]!=keys[order[i]]:
+			order[used]=order[i]
+			used+=1
+	return used

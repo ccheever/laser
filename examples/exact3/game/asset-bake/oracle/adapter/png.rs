@@ -7,7 +7,7 @@ pub struct Image {
     pub rgba: Vec<u8>,
 }
 
-fn tag(seeds: Seeds) -> u32 {
+pub(crate) fn tag(seeds: Seeds) -> u32 {
     if seeds.has(Seed::ChecksumsUnchecked) { 7 }
     else if seeds.has(Seed::ZeroDimension) { 8 }
     else if seeds.has(Seed::SixteenTruncated) { 9 }

@@ -121,12 +121,15 @@ pub fn ab_interpolation(name: Slice[u8]) -> u32:
 
 @export_abi
 pub fn ab_extract_root(parent,node,common: u32, rest: Slice[u32], edit keys: Slice[u32]) -> u32:
-	if parent!=GA_NONE or keys.len==0 or keys[0]!=0: return 1
+	let n=keys.len/14
+	return ab_root_span(parent:, node:, common:, rest:, count:n, edit keys:)
+
+fn ab_root_span(parent,node,common: u32, rest: Slice[u32], count: u32, edit keys: Slice[u32]) -> u32:
+	if parent!=GA_NONE or count==0 or keys[0]!=0: return 1
 	for j in 0..<4:
 		if f32_from_bits(keys[2+j])!=f32_from_bits(rest[j]): return 1
 	if node!=common: return 2
-	let n=keys.len/14
-	for i in 0..<n:
+	for i in 0..<count:
 		for j in 0..<4:
 			let p=i*14+2+j
 			keys[p]=f32_to_bits(f32_from_bits(keys[p])-f32_from_bits(rest[j]))

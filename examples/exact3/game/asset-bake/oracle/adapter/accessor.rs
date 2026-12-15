@@ -13,7 +13,7 @@ pub(crate) struct Accessor<'a> {
 
 impl<'a> Accessor<'a> {
     pub fn read(json:&Json, bin:&'a [u8], i:usize) -> Result<Self> {
-        let Json::Document(_,t,text) = json else { unreachable!() };
+        let Json(t,text)=json;
         let mut d=[0;14];
         let code=ab_bridge::ab_accessor(t,text,bin,i.try_into().unwrap(),&mut d).unwrap();
         if code!=0 {return Err(MESSAGES[code as usize]);}
