@@ -61,3 +61,59 @@ holds three raw signed 16-bit components from the low end followed
 by u8 alpha. All unused high bits are zero. The registry owns the
 target of each ID. A table keeps the authored value independent of
 theme, appearance and display color space.
+
+## Vendoring linked APIs
+
+From the kernel/style directory run the following command with the
+destination in the consumer's directory. It writes a self-contained K
+module from the production sources and their selected providers. It
+reads no Rust source or build output. Vendor the resulting api.lsrk
+unchanged beside the consumer and import the symbols directly. List
+several entries in one command to share one copy of the declarations.
+With no entries the command includes every linked API. The generator
+uses the source snapshot at the commit being vendored.
+
+```
+python3 -B shared/vendor.py /path/to/api.lsrk value
+```
+
+### StyleValue for contract/lower
+
+Vendor entry `value` from [value.lsrk](shared/linked/value.lsrk).
+See [the importing example](shared/oracle/value_tests.lsrk). Import
+KsStyleValue, KsStyleLink, ks_style_value_new, ks_style_value_set,
+ks_style_value_store, ks_style_value_read, ks_style_value_find,
+ks_style_validate and ks_style_css.
+
+KsStyleValue retains its types.lsrk fields. Tags in order are number
+(f64 bits), text (immutable pool ID), percentage (f64 bits), auto
+and a pair of f32 bits. New returns auto. Set rejects an unknown tag
+before editing. Store takes a u64 slice of at least three words,
+three per entry. Read returns tag 5 outside that prefix. Find compares
+the active fields by bits and returns the first index or the number
+of complete entries. The caller retains the exact text for each ID.
+
+Pass a StyleId bit, effective value after metric and theme substitution,
+the matching text, the motion link bit and 1,305 f64 scratch elements
+to ks_style_validate. The result fields in order are style, status,
+detail, first, count, tag, a and b, all u32. First and count locate
+the offending source bytes when available. Detail reports the codec,
+constraint or provider diagnostic. Nonzero statuses are unknown
+property (1), wrong kind (2), disallowed value or range (3), bad
+color (4), motion grammar or linkage (5), invalid UTF-8 (6), unknown
+enum (7), short motion buffer (8), or requested codec (9).
+
+On success, pass the result and the same text to ks_style_css.
+It returns the byte count needed. Retry short output. All ones
+rejects an unsuccessful link. Numeric dimensions, absolute units,
+viewport, relative em/rem, intrinsic lengths, line height, integers,
+pairs and fixed colors have typed writers. The linked motion parsers,
+scheme pairs, wide colors and simple enum names retain their accepted
+spelling. The exit row rejects paused and non-ending animations.
+
+The link covers these families, without claiming the full generated
+StyleProps setter. Status 9 still needs the indicated grammar, including
+composite CSS and unresolved calculation text. Registry-backed colors
+must already have their theme or profile resolved. The consumer
+supplies the original byte span until the last read. The request
+accounts for 4,099 consumer lines.

@@ -216,3 +216,13 @@ can need several operations and must be counted once in the total.
 Column remains a schema type. The kernel owns scale::evaluate and
 the mapping from column order to the schema. The two shadow entries
 share the same 209-line consumer.
+
+## StyleValue
+
+For contract/lower, rows, calc, environment, grid, lengths, effects
+and tree use the value entry in shared/vendor.py. Import
+ks_style_value_store, ks_style_value_read and ks_style_value_find in
+place of Rust StyleValue arrays for the waiting rows in SEAMS.tsv.
+Use ks_style_validate on the substituted input before publishing
+the typed link and ks_style_css to emit its spelling. Keep the
+existing grammar for a requested codec. See EXPORTS.md for statuses.

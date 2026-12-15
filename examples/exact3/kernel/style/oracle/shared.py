@@ -92,3 +92,27 @@ def contract_errors(raw,arms):
         names.append(name)
     assert len(names)==raw['failed']>0
     return names
+
+
+def linked(work,run,laser,arms,body):
+    """Use only published names through a genuine K module boundary."""
+    import runpy,shutil
+    linker=runpy.run_path('shared/vendor.py')
+    out={}
+    for path in linker['files']():
+        key=path.stem
+        folder=work/('consumer_'+key)
+        folder.mkdir(exist_ok=True)
+        (folder/'api.lsrk').write_text(linker['module'](body,[key]))
+        test=folder/'client.lsrk'
+        shutil.copy('shared/oracle/'+key+'_tests.lsrk',test)
+        wasm=folder/'client.wasm'
+        raw=json.loads(run(laser,'test',test,'--json'))
+        assert raw['ok'] and raw['arms']==arms and raw['passed']>0
+        proof=json.loads(run(laser,'build',test,'--release','--lean','--target=wasm32','-o',wasm,'--json'))
+        assert proof['ok'] and proof['verification_mode']=='lean4'
+        cases=json.loads(run('node','oracle/wasm.mjs',wasm))
+        assert len(cases)==raw['passed']
+        out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,
+                      approved=proof['checks_elided'],residual=proof['checks_emitted'])
+    return out
