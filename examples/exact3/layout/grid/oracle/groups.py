@@ -16,6 +16,40 @@ freeze = '2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c'
 # First published group/path columns. Staffing changes leave them intact.
 assignments = 'd84f2a9e7df909232e454522de3334e764fcdbace8de2f6ed3a70b2bda896409'
 
+def coverage_rows():
+    """Count each Rust file once. A delivered group owns its claims."""
+    def read(path):
+        with path.open() as f:
+            rows = list(csv.DictReader(f))
+        index = {r['rust_path']:r for r in rows}
+        assert len(index)==len(rows), path
+        return index
+
+    root = read(Path('coverage.csv'))
+    union = {}
+    with open('GROUPS.tsv') as f:
+        for group in csv.DictReader(f, delimiter='\t'):
+            folder = Path(group['group'])
+            local = folder/'coverage.csv'
+            paths = group['paths'].split(',')
+            if local.exists():
+                rows = read(local)
+                assert sorted(rows)==sorted(paths), local
+            else:
+                rows = {key:root[key] for key in paths}
+            for key,row in rows.items():
+                assert key not in union, key
+                union[key] = row
+                for field in ('rust_lines','kind','status','rung','notes'):
+                    assert row[field]==root[key][field], (key,field)
+                # The root can also name extra joined dependencies. Accept
+                # either a local or a crate-relative implementation path.
+                for item in row['k_paths'].split():
+                    files = {Path(item).resolve(),(folder/item).resolve()}
+                    assert any(Path(p).resolve() in files for p in root[key]['k_paths'].split()), (key,item)
+    assert union.keys()==root.keys()
+    return list(union.values())
+
 def inventory(rust=None):
     groups = []
     files = []
@@ -31,10 +65,11 @@ def inventory(rust=None):
             files.extend(row['paths'].split(','))
     assert hashlib.sha256(published.encode()).hexdigest() == assignments, 'published grid assignment changed'
     assert len(files) == len(set(files)) == 22
-    with open('coverage.csv') as f:
-        coverage = list(csv.DictReader(f))
+    coverage = coverage_rows()
     assert sorted(files)==sorted(row['rust_path'] for row in coverage)
-    for row in coverage:
+    with open('coverage.csv') as f:
+        manifest = list(csv.DictReader(f))
+    for row in manifest:
         for path in row['k_paths'].split():
             assert Path(path).is_file(), path
         if rust:
@@ -168,7 +203,7 @@ def summary(group, artifact, staged):
     data=json.loads(artifact.read_text())
     fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
             'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
-            'targets','supplemental','adapter_rows')
+            'targets','supplemental','adapter_rows','audit_edges','skipped_calls_refused')
     info={k:data[k] for k in fields if k in data}
     info['command']='cd '+str(group)+' && bash ./check.sh'
     info['staged']=staged
