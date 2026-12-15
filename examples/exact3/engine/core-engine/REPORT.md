@@ -938,3 +938,14 @@ six ignored. The contract still failed at E0063.
 The sampled audit at d1a55a319 finished with 240 of 240 refused and
 no timeouts for measure, session, product, pairs, lib and turn. See
 oracle/audit-d1a55a319.json. This predates the new settings code.
+
+## Joined check at d92cef3ed
+
+The stacking workspace run built with 9,670 approvals and 8,247
+residuals on each target. All 259 tests passed per arm and Wasm,
+and all 143 changes were rejected. All 551 engine observations
+matched. The worker passed 41 tests and the library passed 90 with
+four ignored. Both contract builds stopped at E0063. Regenerating
+the external fixture gave 327 passes with six ignored. The check
+exited 1. The root evidence.json records that run, before the
+updated viewport and settings changes.
