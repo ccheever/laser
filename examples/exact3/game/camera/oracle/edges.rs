@@ -1482,3 +1482,81 @@ pub fn follow_edges() {
         answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &square));
     }
 }
+
+// Frame's outside count at its tolerance, and an Orbit projection whose
+// target has gone, under DropCut.
+pub fn frame_orbit_edges() {
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let b = f32::to_bits;
+    let mut square = view(0);
+    square.size = Size {
+        width: 600.,
+        height: 600.,
+    };
+    square.safe = Rect {
+        x: 0.,
+        y: 0.,
+        width: 600.,
+        height: 600.,
+    };
+    // Corners at NDC 1 + 1e-4 exactly: the view is held to height 2 by the
+    // limits, so NDC equals world units, and the box edge plus 1e-4 rounds
+    // to the same f32.
+    let edge = 1.0f32 + 1e-4f32;
+    for (x, y) in [(edge, edge), (-edge, -edge), (edge, -edge), (-edge, edge)] {
+        let pose = Pose {
+            translation: Vec3::new(x, y, 0.),
+            ..Pose::IDENTITY
+        };
+        let _ = sim.edit(|w| w.spawn((Focus, Transform(pose))));
+    }
+    println!();
+    let w = sim.world();
+    let lens = Lens::orthographic(1.);
+    let mut f = Frame::new::<Focus>(lens).margin(0.).limits(0.5, 2.);
+    new(3, lens);
+    set(21, &[b(0.)]);
+    set(22, &[b(0.5), b(2.)]);
+    let mut q = args(square);
+    row(1, &q, 13, 0, &[]);
+    q.resize(50, 0);
+    for (e, _) in w.query::<&Focus>().iter() {
+        q.extend(v(w.admit_world_pose(e, &w.get::<WorldPose>(e).unwrap()).translation));
+    }
+    f.step(&w, &square);
+    // The saved state holds the outside count at word 55.
+    row(1, &q, 0, 55, &[f.outside_count() as u32]);
+    drop(w);
+    println!();
+    let aim = Aim {
+        yaw: 0.5,
+        pitch: 0.25,
+    };
+    let start = Pose {
+        translation: Vec3::new(3., 1., 2.),
+        ..Pose::IDENTITY
+    };
+    let buddy = sim.edit(|w| w.spawn((Transform(start), aim)));
+    let mut o = Orbit::new::<Aim>(buddy, lens, |a| (a.yaw, a.pitch)).seeded(CameraFault::DropCut);
+    new(2, lens);
+    set(8, &[24]);
+    let a = args(square);
+    {
+        let w = sim.world();
+        let p = w.admit_world_pose(buddy, &w.get::<WorldPose>(buddy).unwrap()).translation;
+        row(1, &a, 10, 0, &[]);
+        row(1, &[&a[..], &v(p)].concat(), 11, 0, &[]);
+        answer(1, &[&a[..], &[b(aim.yaw), b(aim.pitch)]].concat(), o.step(&w, &square));
+    }
+    sim.edit(|w| {
+        w.despawn(buddy);
+    });
+    let w = sim.world();
+    let previous = Shot::new(Camera::new(Pose::IDENTITY, lens), true, true);
+    let mut q = [&a[..], &shot(previous), &[1, 1]].concat();
+    row(3, &q, 10, 0, &[]);
+    q[15] = 0;
+    answer(3, &q, o.reframe_shot(&w, &square, previous));
+    let _ = hero;
+}
