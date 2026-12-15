@@ -393,9 +393,16 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 begin as u32,
                 pool.len() as u32,
                 u32::from(path.is_some()),
-                exact_plan::collection::row_field(plan, f.ty, true)
+                {
+                    let t = plan.type_(f.ty);
+                    k::cl_col_row_field(
+                        t.kind as u32,
+                        t.elem.map_or(NONE, |id| plan.type_(id).kind as u32),
+                        true,
+                    )
                     .unwrap()
-                    .0 as u32,
+                        & 255
+                },
             ]);
             field_pointers.push(path.map_or_else(String::new, |p| p.pointer.clone()));
         }
@@ -488,7 +495,9 @@ impl Lowerer<'_> {
             .iter()
             .enumerate()
             .map(|(i, (_, t))| {
-                if matches!(t, Ty::Id(..)) {
+                let held = k::cl_col_held(actions::type_tag(t), o.decl.served.is_some()).unwrap();
+                assert_ne!(held, NONE);
+                if held & 512 != 0 {
                     i as u32
                 } else {
                     NONE

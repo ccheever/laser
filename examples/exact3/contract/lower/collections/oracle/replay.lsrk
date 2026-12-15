@@ -189,6 +189,7 @@ pub fn test_cl_col_cache() -> bool:
   var cache: FixedArray[u32,9]=fixed_new()
   var numbers: FixedArray[u32,2]=fixed_new()
   numbers[1]=2
+  if cl_col_draft(numbers: numbers.as_slice().take(0), next: 7, edit cache: cache.as_mut_slice())!=0xffffffffffffffff: return false
   if cl_col_draft(numbers: numbers.as_slice(), next: 7, edit cache: cache.as_mut_slice())!=4294967303: return false
   if cl_col_draft(numbers: numbers.as_slice(), next: 8, edit cache: cache.as_mut_slice())!=7: return false
   numbers[1]=1
@@ -291,6 +292,10 @@ pub fn test_cl_col_flow_boundaries() -> bool:
   attrs[8]=12
   if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=3: return false
   if cl_col_nested(attrs: attrs.as_slice(), inner: true)!=1: return false
+  attrs[8]=22
+  if cl_col_flow(attrs: attrs.as_slice(), container: true, horizontal: false)==0: return false
+  if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=0: return false
+  if cl_col_margin_claim(name: b"margin", side: 3, claimed: 15)!=15: return false
   attrs[8]=8
   if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=2: return false
   if cl_check_collection(list: true, attrs: attrs.as_slice(), reach: 0, keep: 0, key: 2, complete: true)!=25: return false
@@ -331,9 +336,13 @@ pub fn test_cl_col_stack() -> bool:
   var slots: FixedArray[u32,3]=fixed_new()
   var code: FixedArray[u8,5]=fixed_new()
   var work: FixedArray[u64,9]=fixed_new()
-  let empty=rows.as_slice().take(0)
+  let empty=events.as_slice().take(0)
   if cl_declare_origin(events: events.as_slice(), spans: empty, writes: empty, edit stack: stack.as_mut_slice().take_mut(2), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
   if cl_declare_origin(events: events.as_slice(), spans: empty, writes: empty, edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  var call: FixedArray[u32,4]=fixed_new()
+  call[0]=4
+  call[2]=3
+  if cl_declare_origin(events: call.as_slice(), spans: events.as_slice(), writes: empty, edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())!=5: return false
   if cl_origin_subject(reads: empty, at: empty, edit code: code.as_mut_slice())!=5: return false
   if cl_origin_subject(reads: events.as_slice(), at: events.as_slice(), edit code: code.as_mut_slice().take_mut(4))!=2: return false
   if not cl_origin_set_region(edit state: rows.as_mut_slice(), window: true, region: 12, edit work: work.as_mut_slice()): return false
@@ -342,3 +351,13 @@ pub fn test_cl_col_stack() -> bool:
   if not cl_origin_set_paging(edit state: rows.as_mut_slice(), paging: 3): return false
   if not cl_origin_list_pitch(edit state: rows.as_mut_slice(), window: true, estimates: events.as_slice().take(3)): return false
   return rows[0]==12 and rows[1]==1 and rows[3]==3 and rows[4]==2 and rows[5]==3 and work[6]==1
+
+fn cl_col_test_held(tag: u32, served: bool, kind, inner, expected: u32) -> bool:
+  if cl_col_held(tag:, served:)!=expected: return false
+  return cl_col_row_field(kind:, inner:, served:)==(expected&511)
+
+pub fn test_cl_col_held_invalid() -> bool:
+  if cl_col_held(tag: 9, served: false)!=CL_NONE: return false
+  if cl_col_held(tag: 7, served: true)!=CL_NONE: return false
+  if cl_col_row_field(kind: 4, inner: 1, served: false)!=CL_NONE: return false
+  return cl_col_row_field(kind: 4, inner: 4, served: true)==CL_NONE

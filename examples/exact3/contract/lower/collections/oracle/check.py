@@ -1,6 +1,7 @@
 """Rebuild the unmodified oracle and replay its projections on every backend."""
 from pathlib import Path
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
 from join import src, lower, library, order
 
@@ -40,7 +41,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -60,8 +61,13 @@ def parity(source, tests, label, reject=False):
         return n
 
 source = library()
+pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
+def compiler():
+    return ((pin.read_text().strip() if pin else env['K_PIN']),
+            hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(port=['port'],work=['bound'],actions=['actions','status','slot','subject'],
+    tags=dict(port=['port'],work=['bound'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
@@ -151,6 +157,10 @@ if mode==['bench']:
     run('rustc','--edition=2021','-O','-C','panic=abort',oracle/'bench.rs','-o','bench','--extern','cl_ffi=libcl_ffi.rlib',*flags,label='bench_compile')
     print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',label='bench'))
     sys.exit(0)
+if not mode:
+    # Cargo has two workers. Run one K check alongside the hosted tests.
+    executor=ThreadPoolExecutor(max_workers=1)
+    hosted=executor.submit(run,sys.executable,'-B',oracle/'adapter/run.py',label='adapter')
 replay=suite(raw.splitlines())
 total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
@@ -159,12 +169,26 @@ mutations.extend([
     ('flow','count>2: return 3','count>1: return 3'),
     ('flow','if value>0.0:', 'if value<0.0:'),
     ('flow','allowed=v==17','allowed=v!=17'),
+    ('flow','if state[0]!=kind or state[1]!=value:', 'if state[0]!=kind and state[1]!=value:'),
+    ('flow','if dialog: return 3','if dialog: return 2'),
+    ('flow','if depth<=outer:', 'if depth<outer:'),
+    ('flow','if not height and not maximum and not row:', 'if true:'),
+    ('flow','side>=4 or claimed>15','side>=4 or claimed>=15'),
+    ('actions','if top==0 or stack[top-3]!=1:', 'if false:'),
+    ('actions','stack.len-top<3','stack.len-top<=3'),
+    ('actions','state[0]=region', 'state[0]=0'),
+    ('actions','if reads.len%4!=0 or at.len!=4:', 'if false:'),
+    ('actions','if t==2 or t==6:', 'if t==2:'),
     ('actions','if count==8:', 'if count==7:'),
     ('actions','if call!=CL_NONE: slots[0]=call','if false: slots[0]=call'),
     ('actions','code[6]=22','code[6]=21'),
     ('actions','b"#collection:pending:"','b"#collection:current:"'),
     ('work','work[3]!=','work[3]=='),
     ('work','as_u64(visits)<=','as_u64(visits)<'),
+    ('writes','if dst.len<1: return CL_NONE','if dst.len<=1: return CL_NONE'),
+    ('writes','if p==used or n>used-p-1:', 'if false:'),
+    ('writes','if cache.len==0 or numbers.len==0:', 'if false:'),
+    ('served','if keys.len<n or keys.len-n<text.len:', 'if false:'),
     ('writes','dst[1]=n','dst[1]=0'),
     ('writes','site[2]=5-op','site[2]=op'),
     ('writes','return as_u64(cache[p+1])','return as_u64(next)'),
@@ -188,22 +212,24 @@ wasm=replay.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 names=re.findall('pub fn (test_cl_\\w+)\\(',wasm)
 assert len(names)==total
 (work/'suite.lsrk').write_text(source+'\n'+wasm)
-run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+wasm_build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],label='wasm')
+wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm_build).groups())
 print(run('node',oracle/'wasm.js',str(total),label='wasm_run'),flush=True)
 if mode==['kernels']: sys.exit(0)
-print(run(sys.executable,'-B',oracle/'adapter/run.py',label='adapter'),flush=True)
+print(hosted.result(),flush=True)
+executor.shutdown()
+assert started==compiler(), "compiler changed during this run"
 integrated=json.loads((work/'integration.json').read_text())
 for name,item in integrated.items():
     assert item['passed'] and not item['failed'] and {'bound','select','encode','flow','write'}<=set(item['observed']), (name,item)
-counts['by_case_file']=dict(Counter(case.split('::')[0] for case in cases_seen))
+counts['by_case_file']=dict(sorted(Counter(case.split('::')[0] for case in cases_seen).items()))
 counts['by_operation']=dict(Counter(json.loads(line)[0] for line in raw.splitlines()))
-pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
 exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
 info=dict(exact3=exact,laser=pin.read_text().strip() if pin else env['K_PIN'],
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           rust=run('rustc','--version').strip(),host=platform.platform(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-          rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,vectors=len(raw.splitlines()),tests=total,wasm=total,mutations=len(mutations)),
+          rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
           integration=integrated,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 (src/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')

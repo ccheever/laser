@@ -203,3 +203,27 @@ pub fn cl_origin_set_region(edit state: Slice[u32], window: bool, region: u32, e
   if not cl_col_work(edit work:, slot: 6, amount: 1): return false
   state[0]=region
   return true
+
+// Input tags are string, number, bool, enum, string ID and numeric ID.
+// Add 8 for one optional layer. Output packs Plan TypeKind in bits 0..7,
+// is-optional in bit 8 and an entity reference flag in bit 9.
+@export_abi
+pub fn cl_col_held(tag: u32, served: bool) -> u32:
+  if tag==0 or tag>14: return CL_NONE
+  var t=tag
+  var flags: u32=0
+  if t>=8:
+    if not served: return CL_NONE
+    flags=256
+    t-=8
+  if t==0 or t>6: return CL_NONE
+  if flags==0 and (t==5 or t==6): flags=512
+  if t==2 or t==6: return flags
+  if t==3: return flags|1
+  return flags|2
+
+@export_abi
+pub fn cl_col_row_field(kind, inner: u32, served: bool) -> u32:
+  if kind<=2: return kind
+  if served and kind==4 and inner<=2: return inner|256
+  return CL_NONE
