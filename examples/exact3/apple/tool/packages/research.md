@@ -271,3 +271,18 @@ changes failed, including the interface completion guard on line 33.
 The current 75 samples have 71 refusals, two equivalent variants and
 two timeouts. The discarded cache writer result in mutation-survivors.tsv
 was from the earlier sample. Commit 6128412780 retains that table.
+
+## Fixture scope
+
+[observed] The two additional probes call create, cold_route, document
+and verify_document directly from the original fixture file. Each
+probe reads both providers through the schema owner and asks K to
+emit the provider surface. The entry provider produces calls and views
+and a sample scheme. The document provider has a view alone. Both SDKs
+produced FolioKit, then the linked graph staged and signed it. Each
+probe linked a minimal executable with the emitted flags and ad hoc
+signed the containing bundle. The original verifier checked the two
+signatures, the framework executable and the absence of Modules. The
+linked library passed ten cases including these two. The probes
+make no assertions about displayed content, app startup or gestures.
+The fixture stays partial while real launch scenarios are unavailable.
