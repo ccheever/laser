@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/api/src/collections.rs,184,src,partial,2,types.lsrk collections.lsrk,Kinds and refusal formatting. Store remedies and payloads remain external
-engine/api/src/drawing.rs,211,src,partial,2,types.lsrk drawing.lsrk,K sessions stamps and canvas acknowledgement. Rust Arc and serde remain
+engine/api/src/drawing.rs,211,src,partial,3,types.lsrk drawing.lsrk,K sessions stamps and canvas acknowledgement. Rust Arc and serde remain
 engine/api/src/images.rs,23,src,partial,2,types.lsrk images.lsrk,K batch and compact JSON writer. Generic serde remains Rust
-engine/api/src/lib.rs,903,src,partial,2,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk,K arrival text scroll capture mapping and defaults. Rust trait selection and generic serde remain
-engine/api/src/reply_authority.rs,320,src,partial,2,types.lsrk reply_authority.lsrk model.lsrk,Host supplies serialized access and process entropy. K uses no_std mixer
-engine/api/src/viewport.rs,349,src,complete,2,types.lsrk viewport.lsrk,Layout belongs to receiver. Rust const constructors retained in adapter
+engine/api/src/lib.rs,903,src,partial,3,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk,K arrival text scroll capture mapping and defaults. Rust trait selection and generic serde remain
+engine/api/src/reply_authority.rs,320,src,partial,3,types.lsrk reply_authority.lsrk model.lsrk,Host supplies serialized access and process entropy. K uses no_std mixer
+engine/api/src/viewport.rs,349,src,complete,3,types.lsrk viewport.lsrk,Layout belongs to receiver. Rust const constructors retained in adapter
 engine/api/tests/completions.rs,296,test,partial,2,oracle/replay.lsrk,Runtime API calls harvested. Receiver fixture and engine state remain Rust
 engine/api/tests/completions/borrowing.rs,248,test,untouched,0,,Rust source or compile probe. No runtime K input
 engine/api/tests/completions/clock.rs,546,test,partial,2,oracle/replay.lsrk,Runtime API calls harvested. Receiver fixture and engine state remain Rust
