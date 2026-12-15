@@ -85,3 +85,30 @@ pub fn test_vim_no_rows() -> bool:
 			if m[1]!=0: return false
 		else if m[1]!=1 or d[0]!=255: return false
 	return true
+
+pub fn test_vim_history_ranges() -> bool:
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var exact: FixedArray[u8,3]=fixed_new()
+	var short: FixedArray[u32,2575]=fixed_new()
+	if vim_edit(edit m: short.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 4,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if vim_next(hits: m.as_slice().take(0),row: 0,col: 0,forward: true)!=0xffffffff: return false
+	if vim_save(d: b"ab\xff",n: 3,newline: true,edit b: exact.as_mut_slice())!=3 or exact[2]!=10: return false
+	if vim_save(d: b"ab\xff",n: 3,newline: false,edit b: exact.as_mut_slice())!=2: return false
+	m[1]=1
+	if vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 4,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if not vim_load(s: b"abc\ndef",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	m[7]=17
+	if vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 8,row: 0,col: 0,er: 0,ec: 1,flags: 0,text: b""): return false
+	m[7]=0
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: exact.as_mut_slice(),op: 9,row: 0,col: 0,er: 0,ec: 1,flags: 1,text: b""): return false
+	if m[0]!=4 or m[1]!=1 or m[7]!=4 or m[11]!=3 or d[0]!=100: return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if m[25]!=1 or m[1]!=2: return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 9,row: 0,col: 1,er: 0,ec: 2,flags: 0,text: b""): return false
+	if m[7]!=1 or m[24]!=0 or h[0]!=98: return false
+	if not vim_load(s: b"abc\ndef",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 9,row: 0,col: 1,er: 1,ec: 1,flags: 0,text: b""): return false
+	return m[7]==8 and m[24]==3 and m[25]==1
