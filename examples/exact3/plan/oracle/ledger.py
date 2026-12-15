@@ -28,4 +28,5 @@ for group in groups.landed():
         assert len(lead['adapter']['generated'])==3
     results[group]=dict(evidence=writer)
     print(group,groups.supported_files(group,writer))
-groups.aggregate(results,{'plan/src/lib.rs':lead['files']['plan/src/lib.rs']})
+claims={k:v for k,v in lead['files'].items() if groups.assignment()[k]=='lead'}
+groups.aggregate(results,claims)

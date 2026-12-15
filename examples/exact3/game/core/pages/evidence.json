@@ -4,25 +4,25 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "audit": [
-    "pages.lsrk 261 unique names, max local array bytes per function 16384",
-    "tests.lsrk 317 unique names, max local array bytes per function 33768",
+    "pages.lsrk 271 unique names, max local array bytes per function 16384",
+    "tests.lsrk 333 unique names, max local array bytes per function 33768",
     "projection.lsrk 18 unique names, max local array bytes per function 64",
     "fixture_store.lsrk 28 unique names, max local array bytes per function 64"
   ],
   "binary": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "source": "8f1c507b1fef0ea053de4a01a4412339005a1b5d3e6da7f64a8ce074c1ffa4f9",
+  "source": "e4529368df6a10712f3b4d0be2a36fcb010dbfa027e29db7e96bf19f8df293c5",
   "rung1": {
     "commands": [
       "laser verify pages.lsrk --lean --target=TARGET --json",
       "laser build pages.lsrk --release --lean --target=TARGET"
     ],
     "native64": {
-      "approved": 583,
-      "residual": 686
+      "approved": 658,
+      "residual": 816
     },
     "wasm32": {
-      "approved": 583,
-      "residual": 686
+      "approved": 658,
+      "residual": 816
     }
   },
   "rung2": {
@@ -36,14 +36,16 @@
       "./maps",
       "./cases --test-threads=2",
       "node oracle/wasm.mjs",
+      "node oracle/block_wasm.mjs",
       "./store",
       "python3 oracle/store.py",
       "laser test fixture_store.lsrk",
       "laser verify fixture_store.lsrk --lean --json",
-      "./numeric"
+      "./numeric",
+      "./block_test"
     ],
-    "tests": 48,
-    "test_sha256": "ad95070b679402867b8b6860dff8275b5509c96ad55a5babf771a9c66c9c4340",
+    "tests": 53,
+    "test_sha256": "25c93aacd733ffc5a8a690ad8ea96cba986ff01ce1db6397881544ee3518001a",
     "declarations": [
       "0 true",
       "1 false",
@@ -51,6 +53,13 @@
       "3 false"
     ],
     "mutations": [
+      "refused stale_block",
+      "refused live_sibling",
+      "refused leaf_size",
+      "refused retain_leaf",
+      "refused loan_charge",
+      "refused tail_shift",
+      "refused trim_block",
       "refused slot_order",
       "refused spelling",
       "refused first_pair",
@@ -126,7 +135,9 @@
         "residual": 28
       }
     },
-    "native_numeric": "34815 numeric operations and signed boundary round trip matched"
+    "typed_rows": "36876 typed row edits matched across both page widths",
+    "native_numeric": "34815 numeric operations and signed boundary round trip matched",
+    "wasm_rows": "18438 wasm32 row edits matched"
   },
   "rung3": {
     "commands": [
@@ -242,7 +253,7 @@
       "paged_unwind::every_comparison_unwind_poisons_only_the_mutated_map",
       "paged_unwind::seeded_poison_omission_is_refused_for_every_read"
     ],
-    "scope": "K supplies the directory, streams, typed edit and serialization requests, schema fields, validation, and row comparison. Rust lends typed storage, executes user effects and renders unsupported shapes.",
+    "scope": "K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Rust lends opaque cells, performs user effects and renders unsupported shapes.",
     "release_paged_tests": [
       "paged::external_saves_compare_common_prefix_before_length",
       "paged::independently_loaded_maps_report_old_and_new_keys",
@@ -276,13 +287,14 @@
       "pub(crate) const SHARED_IDS: [u64; 2] = [MAP_ID, ENTRY_ID];"
     ],
     "adapter_sha256": {
+      "blocks.rs": "bf3d6a90233c3b14b5f08c7242021e5453da1e79134b68c24fdcc4671a6c22df",
       "check.sh": "23368168eac2fbd5bb6eaedf4e62172de68d4c9b237934cc32d1579b42ca96f5",
       "constants.rs": "1d92679f94382d79bbf72ebd030f1cfd3ae62ff7fdb10928374af29a8666962b",
       "index.rs": "69e248580a8e32a7a5907928fa0f61ac2a0140e517e57f790c0d4e0ab9a209cd",
-      "map.rs": "fbfc21545caa8ea486a42cf561b04911717fa9dfc80ad7024ef7713d6d1c7fbf",
-      "overlay.py": "f3b5f8b281088ef4774e3ddbd9b7426281d74d4adc68c847d8aab7180f899269",
+      "map.rs": "88497571f8be170ce1bf5f6e3f7acb5cd977d134e8698417f56f183d85de8ce0",
+      "overlay.py": "0b6a6cfa6c18df7b776ee238cd6fc00751d41ceb8323bc8c38edc944b6ea685d",
       "store.py": "477f71d860f4399416ed6a1f0cddda5c4e442af2e7c4f2cde257883b2dca555d",
-      "stream.rs": "91b71ea34d53f2358f212dc38d6b4f53e28923dcff54cc8e9496f7e64a6025de"
+      "stream.rs": "b3c6485e6ada03fb622370c45aa6de57ec632708619539b2a316e51d55075ea4"
     }
   },
   "coverage": {

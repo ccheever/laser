@@ -68,6 +68,7 @@ pub fn la_graph_copy(slots: Slice[u32], rows: Slice[u64], id: u32, edit dst: Sli
 pub fn la_graph_previous(edit slots: Slice[u32], rows: Slice[u64], src: Slice[u64], edit dst: Slice[u64]) -> bool:
 	facets fuel
 	let node=LaNodeKey(index: as_u32(src[2]), generation: as_u32(src[2]>>32))
+	if src[1]>4294967295: return false
 	let child=la_graph_id(src[3])
 	if src.len>4:
 		let hit=la_fragment_arena_reuse_child_if_matches(edit slots:, rows:, parent: as_u32(src[0]), index: as_u32(src[1]), node:, child:, epoch: src[4], normalized: la_graph_id(src[5]))
@@ -84,7 +85,9 @@ pub fn la_graph_queue(edit fifo: Slice[u64], op: u32, a, b, c: u64) -> u64:
 	if op==3: return la_graph_bit(la_graph_complete(edit fifo:, request: a, first: la_graph_id(b), second: la_graph_id(c), directory: true))
 	if op==4: return la_graph_bit(la_fragment_arena_release_space(edit fifo:, exclusions: la_graph_id(a), token: la_graph_id(b)))
 	if op==5: return la_graph_bit(la_release_queue_is_empty(fifo))
-	if op==6: return la_graph_bit(la_graph_room(fifo:, count: as_u32(a)))
+	if op==6:
+		if a>4294967295: return 0
+		return la_graph_bit(la_graph_room(fifo:, count: as_u32(a)))
 	if op==8:
 		let suspended=la_graph_suspend(edit fifo:)
 		return la_graph_optional(LaOptionalId(present: suspended.active, id: suspended.handle))
@@ -135,8 +138,17 @@ pub fn la_graph_cache(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice
 pub fn la_graph_flags(edit flags: Slice[u64], op: u32, key, generation: u64, slot: u32, value: bool) -> u32:
 	facets fuel
 	let node=LaNodeKey(index: as_u32(key), generation: as_u32(key>>32))
-	if op==0: return la_fragment_arena_natural_flag(flags:, node:, generation:, slot:)
-	if op==1: return as_u32(la_graph_bit(la_fragment_arena_set_natural_flag(edit flags:, node:, generation:, slot:, value:)))
+	// Rust reads the generation before shifting. With overflow checks
+	// disabled both u8 operations wrap, so only two index bits matter.
+	if op==0 or op==1 or op==4 or op==5:
+		if op==0 and slot>=4:
+			let p=la_graph_flag_row(flags:, node:)
+			if p==LA_GRAPH_NONE or flags[p+2]==0 or flags[p+1]!=generation: return 0
+		if op<2 and slot>=128: return 5
+		if op<2 and slot>=4: return 4
+		let bit=slot&3
+		if op==0 or op==4: return la_fragment_arena_natural_flag(flags:, node:, generation:, slot: bit)
+		return as_u32(la_graph_bit(la_fragment_arena_set_natural_flag(edit flags:, node:, generation:, slot: bit, value:)))
 	if op==2: return as_u32(la_graph_bit(la_fragment_arena_clear_natural(edit flags:, node:)))
 	return as_u32(la_graph_bit(la_fragment_arena_retire_natural_flag(edit flags:)))
 
@@ -146,6 +158,7 @@ pub fn la_graph_columns(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Sli
 	let node=LaNodeKey(index: as_u32(src[1]), generation: as_u32(src[1]>>32))
 	if src[0]==0: return la_graph_optional(la_fragment_arena_column_record(table:, node:))
 	if src[0]==1:
+		if src[6]>4294967295: return 0
 		let origin=LaNodeKey(index: as_u32(src[3]), generation: as_u32(src[3]>>32))
 		let value=LaColumnRecord(node: origin, content: as_u32(src[4]), column_width: la_graph_x(src[5]), block_size: la_graph_y(src[5]), columns: LaSpan(start: as_u32(src[2]), count: as_u32(src[6])))
 		return la_graph_bit(la_fragment_arena_set_column_record(edit slots:, rows:, edit fifo:, edit table:, node:, handle: la_graph_id(src[2]), value:, fresh:, old:))
@@ -229,3 +242,12 @@ pub fn la_graph_poll_done(session, answer, offer: u64, count: u32, edit fifo: Sl
 @export_abi
 pub fn la_graph_retire_lines(edit fifo: Slice[u64], cursor: u64) -> bool:
 	return la_fragment_arena_release_lines(edit fifo:, steps: la_graph_id(cursor))
+
+// Validate the clamp before borrowing the space. The native caller's
+// collection lengths are wider than a K span.
+@export_abi
+pub fn la_graph_payload_status(scroll, baseline: bool, height: i32, children, positioned: u64) -> u32:
+	if scroll and baseline and height<0: return 2
+	if children>4294967295: return 3
+	if positioned>4294967295: return 4
+	return 1

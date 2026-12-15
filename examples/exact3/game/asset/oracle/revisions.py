@@ -19,7 +19,7 @@ def revision(path, fallback):
 
 
 binary = Path(shutil.which(os.environ['LASER'])).resolve()
-info = dict(laser=revision(binary.parent, 'K_PIN'),
+info = dict(laser=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or revision(binary.parent, 'K_PIN'),
             laser_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
             exact3=os.environ.get('EXACT3_PIN') or revision(Path(os.environ['RUST_TREE']), 'EXACT3_PIN'))
 (Path(os.environ['S'])/'revisions.json').write_text(json.dumps(info))

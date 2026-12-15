@@ -1,0 +1,69 @@
+// Packed words are encoded big endian for comparison with the printed oracle.
+fn lx_test_word(data: Slice[u8],i: u32) -> u32:
+  let p=i*4
+  return (as_u32(data[p])<<24)|(as_u32(data[p+1])<<16)|(as_u32(data[p+2])<<8)|as_u32(data[p+3])
+
+fn lx_test_draw(op: u32,args,expected: Slice[u8]) -> bool:
+  facets fuel
+  var s: FixedArray[i32,33]=fixed_new()
+  for i in 0..<33:
+    s[i]=as_i32(lx_test_word(data: args,i:))
+  if op==6:
+    var dst: FixedArray[i32,12]=fixed_new()
+    if not lx_inner(s: s.as_slice(),edit dst: dst.as_mut_slice()): return false
+    for j in 0..<12:
+      if as_u32(dst[j])!=lx_test_word(data: expected,i: j): return false
+    return true
+  var cols: FixedArray[u32,4]=fixed_new()
+  cols[0]=0x112233ff
+  cols[1]=0xff0000ff
+  cols[2]=0x0000ffff
+  cols[3]=0x000000ff
+  var pixels: FixedArray[u32,100]=fixed_new()
+  if not lx_new(edit pixels: pixels.as_mut_slice(),w: 10,h: 10,ground: 0xffffffff): return false
+  if op<3:
+    if not lx_raster(edit pixels: pixels.as_mut_slice(),w: 10,h: 10,op:,s: s.as_slice(),colours: cols.as_slice()): return false
+  else if op==5:
+    if not lx_draw_text(edit pixels: pixels.as_mut_slice(),w: 10,h: 10,s: s.as_slice(),text: b"A\xc3\xa9",scale: 1,colour: 0x221177bf): return false
+  else:
+    cols[0]=0x01020300
+    cols[1]=0xff0080c0
+    cols[2]=0x112233ff
+    cols[3]=0x0000ff80
+    var width: u32=2
+    if op==3: width=0xffffffff
+    if not lx_picture(edit pixels: pixels.as_mut_slice(),w: 10,h: 10,s: s.as_slice(),image: cols.as_slice(),pw: width,ph: 2): return false
+  for j in 0..<100:
+    let pixel=lx_pixel(pixels: pixels.as_slice(),w: 10,h: 10,x: as_i32(j%10),y: as_i32(j/10))
+    if pixel!=4294967296+as_u64(lx_test_word(data: expected,i: j)): return false
+  return lx_pixel(pixels: pixels.as_slice(),w: 10,h: 10,x: 10,y: 0)==0
+
+fn lx_test_ppm(k,w,h: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var src: FixedArray[u32,2]=fixed_new()
+  src[0]=0xff001122
+  src[1]=0xff778899
+  var dst: FixedArray[u32,18]=fixed_new()
+  var buf: FixedArray[u8,100]=fixed_new()
+  if lx_scaled_size(n: 2,scale: k)!=w or lx_scaled_size(n: 1,scale: k)!=h: return false
+  if not lx_scaled(src: src.as_slice(),w: 2,h: 1,scale: k,edit dst: dst.as_mut_slice().take_mut(w*h)): return false
+  let n=lx_ppm(pixels: dst.as_slice().take(w*h),w:,h:,edit dst: buf.as_mut_slice())
+  return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+fn lx_test_wrap(s: Slice[u8],limit,mode: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=lx_wrap(s:,limit:,mode:,edit dst: dst.as_mut_slice())
+  return n!=0xffffffffffffffff and as_u32(n)==expected.len and  dst.as_slice().eq_at(0,expected)
+
+fn lx_test_snap(v: u32,x,y,w,h: i32) -> bool:
+  var a: FixedArray[i32,4]=fixed_new()
+  let f=f32_from_bits(v)
+  if not lx_snap(x: f,y: -f,w: 1.5,h: 3.25,edit dst: a.as_mut_slice()): return false
+  return a[0]==x and a[1]==y and a[2]==w and a[3]==h
+
+fn lx_test_glyph(c,advance: u32,expected: Slice[u8]) -> bool:
+  if lx_glyph(c:,row: 18)!=advance: return false
+  for i in 0..<18:
+    if lx_glyph(c:,row: i)!=as_u32(expected.read_u16_le(i*2)): return false
+  return true

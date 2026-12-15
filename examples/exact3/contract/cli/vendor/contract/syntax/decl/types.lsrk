@@ -1,0 +1,194 @@
+const CS_DECL_DEPTH: Slice[u8]=b"syntax-type-depth|types nest more than 128 levels deep"
+const CS_DECL_MAX: Slice[u8]=b"syntax-list-maximum|a list maximum is a positive integer literal up to 4294967295, as in `number[64]`"
+const CS_DECL_NESTED: Slice[u8]=b"syntax-nested-optional|nested optional `T??` is refused to prevent silent collapse of `none`; write `option<option<T>>` explicitly when two layers of absence are intended"
+
+fn cs_decl_positive(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> u32:
+  facets fuel
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_NUMBER: return 0
+  var i=t.text.start
+  var v: u32=0
+  while i<t.text.end:
+    let b=as_u32(text[i])
+    if b<48 or b>57: return 0
+    let d=b-48
+    if v>(CS_NONE-d)/10: return 0
+    v=v*10+d
+    i+=1
+  return v
+
+// Each open generic type is its own frame. During construction cell
+// zero links the parent, then becomes the child or the parameter list.
+fn cs_p_type_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  var top=CS_NONE
+  var depth=p.type_depth
+  var ty=CS_NONE
+  while true:
+    if ty==CS_NONE:
+      let start=p.pos
+      if depth>128: return cs_decl_bad(edit a:, at: start, msg: CS_DECL_DEPTH, x: CS_NONE, y: CS_NONE)
+      let name_result=cs_p_ident(edit p:, tokens:, text:)
+      if name_result.status!=CS_OK: return name_result
+      let name=name_result.value
+      let base=cs_decl_row(edit a:, ty: 38, tag: 2, n: 5)
+      if base==CS_NONE: return cs_decl_full()
+      a[base+3]=name
+      a[base+5]=start
+      a[base+6]=0
+      ty=base
+      if cs_decl_is(tokens:, text:, idx: name, word: b"action"):
+        a[base+1]=6
+        a[base+3]=CS_NONE
+        if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+          a[base+4]=1
+          if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+            a[base+7]=top
+            top=base
+            depth+=1
+            if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_decl_second(p:, tokens:, text:, word: b":"): p.pos=p.pos+2
+            ty=CS_NONE
+            continue
+      else if cs_decl_is(tokens:, text:, idx: name, word: b"option") or (cs_decl_is(tokens:, text:, idx: name, word: b"list") and cs_p_at_punct(p:, tokens:, text:, word: b"<")):
+        let check47=cs_p_expect_punct(edit p:, tokens:, text:, word: b"<")
+        if check47.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `<`, found %d", x: CS_NONE, y: CS_NONE)
+        a[base+1]=3
+        if cs_decl_is(tokens:, text:, idx: name, word: b"list"): a[base+1]=4
+        a[base+7]=top
+        top=base
+        depth+=1
+        ty=CS_NONE
+        continue
+      else if cs_decl_is(tokens:, text:, idx: name, word: b"Id") and cs_p_eat_punct(edit p:, tokens:, text:, word: b"<"):
+        let entity_result=cs_p_ident(edit p:, tokens:, text:)
+        if entity_result.status!=CS_OK: return entity_result
+        let entity=entity_result.value
+        a[base+1]=1
+        a[base+3]=entity
+        a[base+4]=0
+        if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+          let carrier_result=cs_p_ident(edit p:, tokens:, text:)
+          if carrier_result.status!=CS_OK: return carrier_result
+          let carrier=carrier_result.value
+          if cs_decl_is(tokens:, text:, idx: carrier, word: b"number"):
+            a[base+4]=1
+          else if not cs_decl_is(tokens:, text:, idx: carrier, word: b"string"):
+            return cs_decl_bad(edit a:, at: carrier, msg: b"syntax-id-carrier|`Id` carrier must be `string` or `number`, found `%x`", x: carrier, y: CS_NONE)
+        let check66=cs_p_expect_punct(edit p:, tokens:, text:, word: b">")
+        if check66.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `>`, found %d", x: CS_NONE, y: CS_NONE)
+      else if cs_decl_is(tokens:, text:, idx: name, word: b"enum"):
+        let check68=cs_p_expect_punct(edit p:, tokens:, text:, word: b"<")
+        if check68.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `<`, found %d", x: CS_NONE, y: CS_NONE)
+        a[base+1]=0
+        a[base+3]=CS_NONE
+        while true:
+          let id=p.pos
+          let member=cs_p_next(edit p:, tokens:)
+          if member.kind!=CS_T_STR: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-enum|enum members are quoted strings", x: CS_NONE, y: CS_NONE)
+          if cs_decl_find(a:, tokens:, text:, last: a[base+3], name: id)!=CS_NONE:
+            return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-enum|enum members must be distinct", x: CS_NONE, y: CS_NONE)
+          let value=cs_decl_row(edit a:, ty: 0, tag: 0, n: 1)
+          if value==CS_NONE: return cs_decl_full()
+          a[value+3]=id
+          let link79=cs_decl_append(edit a:, head: base+3, item: value)
+          if cs_p_eat_punct(edit p:, tokens:, text:, word: b">"): break
+          let check81=cs_p_expect_punct(edit p:, tokens:, text:, word: b",")
+          if check81.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `,`, found %d", x: CS_NONE, y: CS_NONE)
+    let span=a[ty+5]
+    var height=a[ty+6]
+    if a[ty+1]!=6:
+      while cs_p_eat_punct(edit p:, tokens:, text:, word: b"["):
+        height+=1
+        if height>128: return cs_decl_bad(edit a:, at: p.pos-1, msg: CS_DECL_DEPTH, x: CS_NONE, y: CS_NONE)
+        var bound: u32=0
+        var tag: u32=4
+        if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"]"):
+          let at=p.pos
+          bound=cs_decl_positive(p:, tokens:, text:)
+          if bound==0: return cs_decl_bad(edit a:, at: at, msg: CS_DECL_MAX, x: CS_NONE, y: CS_NONE)
+          let num=cs_p_next(edit p:, tokens:)
+          if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"]"): return cs_decl_bad(edit a:, at: at, msg: CS_DECL_MAX, x: CS_NONE, y: CS_NONE)
+          tag=5
+        let list=cs_decl_row(edit a:, ty: 38, tag: tag, n: 5)
+        if list==CS_NONE: return cs_decl_full()
+        a[list+3]=ty
+        a[list+4]=bound
+        a[list+5]=span
+        a[list+6]=height
+        ty=list
+      while true:
+        if cs_p_at_punct(p:, tokens:, text:, word: b"??"): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_NESTED, x: CS_NONE, y: CS_NONE)
+        if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"?"): break
+        if a[ty+1]==3: return cs_decl_bad(edit a:, at: p.pos-1, msg: CS_DECL_NESTED, x: CS_NONE, y: CS_NONE)
+        height+=1
+        let opt=cs_decl_row(edit a:, ty: 38, tag: 3, n: 5)
+        if opt==CS_NONE: return cs_decl_full()
+        a[opt+3]=ty
+        a[opt+5]=span
+        a[opt+6]=height
+        let event=cs_decl_row(edit a:, ty: 0, tag: 2, n: 2)
+        if event==CS_NONE: return cs_decl_full()
+        a[event+3]=p.pos-2
+        a[event+4]=p.pos
+        let link109=cs_decl_append(edit a:, head: 0+7, item: event)
+        ty=opt
+    if height>128: return cs_decl_bad(edit a:, at: span, msg: CS_DECL_DEPTH, x: CS_NONE, y: CS_NONE)
+    if top==CS_NONE: return CsResult(status: CS_OK, value: ty)
+    let parent=top
+    if a[parent+1]==6:
+      let link115=cs_decl_append(edit a:, head: parent+3, item: ty)
+      if a[parent+6]<=height: a[parent+6]=height+1
+      if cs_p_eat_punct(edit p:, tokens:, text:, word: b",") and not cs_p_at_punct(p:, tokens:, text:, word: b")"):
+        if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_decl_second(p:, tokens:, text:, word: b":"): p.pos=p.pos+2
+        ty=CS_NONE
+        continue
+      let check121=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+      if check121.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
+    else:
+      let close=p.pos
+      let check124=cs_p_expect_punct(edit p:, tokens:, text:, word: b">")
+      if check124.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `>`, found %d", x: CS_NONE, y: CS_NONE)
+      let inner=a[ty+1]
+      a[parent+3]=ty
+      a[parent+6]=height+1
+      if a[parent+1]==4 or (inner!=3 and inner!=6 and not cs_p_at_punct(p:, tokens:, text:, word: b"[")):
+        let kind=a[parent+1]
+        let edit_row=cs_decl_row(edit a:, ty: 0, tag: kind, n: 3)
+        if edit_row==CS_NONE: return cs_decl_full()
+        a[edit_row+3]=a[parent+5]
+        a[edit_row+4]=close
+        a[edit_row+5]=ty
+        let link132=cs_decl_append(edit a:, head: 0+7, item: edit_row)
+    top=a[parent+7]
+    a[parent+7]=CS_NONE
+    depth-=1
+    ty=parent
+  return cs_decl_full()
+
+fn cs_decl_shape(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], source: bool) -> CsResult:
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"remote"):
+    let check141=cs_p_expect_word(edit p:, tokens:, text:, word: b"shape")
+    if check141.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `shape`, found %d", x: CS_NONE, y: CS_NONE)
+    return cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+  let remote=cs_p_next(edit p:, tokens:)
+  let at=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT: return cs_decl_bad(edit a:, at: at, msg: b"syntax-remote-profile|expected `X3RS` after `as remote`", x: CS_NONE, y: CS_NONE)
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"X3RS"):
+    if source: return cs_decl_bad(edit a:, at: at, msg: b"syntax-remote-profile|`as remote %x` is not allowed: a remote source must declare `as remote X3RS` (`X3WD` is sandboxed-only)", x: at, y: CS_NONE)
+    return cs_decl_bad(edit a:, at: at, msg: b"syntax-remote-profile|`as remote %x` is not allowed: a remote resource must declare `as remote X3RS`", x: at, y: CS_NONE)
+  let profile=cs_p_next(edit p:, tokens:)
+  let ty=cs_decl_row(edit a:, ty: 38, tag: 2, n: 5)
+  if ty==CS_NONE: return cs_decl_full()
+  a[ty+5]=at
+  a[ty+6]=0
+  return CsResult(status: CS_OK, value: ty)
+
+fn cs_decl_shape_or_infer(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], start: u32) -> CsResult:
+  if cs_p_at_ident(p:, tokens:, text:, word: b"as"):
+    let kw=cs_p_next(edit p:, tokens:)
+    return cs_decl_shape(edit p:, tokens:, text:, edit a:, replies:, source: false)
+  let ty=cs_decl_row(edit a:, ty: 38, tag: 7, n: 5)
+  if ty==CS_NONE: return cs_decl_full()
+  a[ty+5]=start
+  a[ty+6]=0
+  return CsResult(status: CS_OK, value: ty)

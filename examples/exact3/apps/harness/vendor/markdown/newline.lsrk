@@ -114,7 +114,13 @@ fn md_split_inline(a: u32, b: u32, t: u32, end: u32, edit w: Slice[u8]) -> u32:
 	let total=w.read_u32_le(4*MD_NR)
 	for j in 0..<total:
 		let q=w.read_u32_le(4*MD_REP)+4*j
-		if w.read_u32_le(4*(q+1))<=b: at=at+(w.read_u32_le(4*(q+3))-w.read_u32_le(4*(q+2)))-(w.read_u32_le(4*(q+1))-w.read_u32_le(4*q))
+		// Moving each endpoint to its outer marker can reverse the range.
+		// Range::len is zero then, but the wire keeps both endpoints.
+		let start=w.read_u32_le(4*q)
+		let stop=w.read_u32_le(4*(q+1))
+		if stop<=b:
+			at+=w.read_u32_le(4*(q+3))-w.read_u32_le(4*(q+2))
+			if stop>start: at-=stop-start
 	return md_point(a: at, edit w:)
 
 fn md_continued(a: u32, w: Slice[u8]) -> bool:

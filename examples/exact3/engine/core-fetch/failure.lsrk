@@ -39,9 +39,67 @@ pub fn fetch_failure(spec, name, source, path, body: Slice[u8], ty: u32, graphql
 		var code: Arena[u8]=arena_new(0)
 		if not fetch_envelope(body:, source:, name:, path:, graphql:, maximum:, edit message:, edit code:, edit dst: buf): return 0
 	else:
-		if not jv_project(spec:, name:, source:, path:, body:, ty:, graphql:, edit dst: buf): return 0
+		let mode=b"graphql"
+		var count: u32=0
+		if graphql: count=7
+		if not jv_project(spec:, name:, source:, path:, mode: mode.take(count), body:, ty:, edit dst: buf): return 0
 	if buf.len>dst.len: return buf.len
 	let size=buf.len
 	for i in 0..<size:
 		dst[i]=buf[i]
 	return size
+
+// Validate the plan graph in the owner library. Translate each reachable
+// row once. Words and names start at the supplied arena offsets. On error
+// the byte arena carries js/value's own diagnostic instead of field names.
+@export_abi
+pub fn fetch_plan(spec: Slice[u8], root, start, offset: u32, edit w: Slice[u32], edit b: Slice[u8], edit info: Slice[u32]) -> u32:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return 0
+	var count: u32=0
+	var missing: u32=0
+	let code=jv_build(edit types:, fields:, root:, edit count:, edit missing:)
+	if code!=0:
+		var why: Arena[u8]=arena_new(0)
+		if not jv_plan_error(edit buf: why, error: code, root: missing) or why.len>b.len-offset: return 0
+		let n=why.len
+		for i in 0..<n:
+			b[offset+i]=why[i]
+		info[1]=offset+n
+		return 1
+	let n=types.len
+	let size=fields.len
+	if n>(w.len-start)/5 or size>(w.len-start-5*n)/6: return 0
+	let base=start+5*n
+	for i in 0..<n:
+		let row=types[i]
+		let p=start+5*i
+		var tag: u32=4
+		if row.tag==JV_BOOL: tag=2
+		if row.tag==JV_FLOAT: tag=1
+		if row.tag==JV_STR: tag=3
+		if row.tag==JV_OPTION: tag=5
+		if row.tag==JV_ARRAY:
+			tag=6
+			info[2]=1
+		if row.tag==JV_OBJECT: tag=7
+		w[p]=tag
+		if tag==5 or tag==6: w[p+1]=start+5*row.elem
+		w[p+2]=row.count
+		w[p+3]=base+6*row.first
+		w[p+4]=row.maximum
+	var at=offset
+	for i in 0..<size:
+		let f=fields[i]
+		if f.size>b.len-at: return 0
+		let p=base+6*i
+		w[p]=at
+		w[p+1]=f.size
+		w[p+2]=start+5*f.ty
+		for j in 0..<f.size:
+			b[at+j]=spec[f.name+j]
+		at+=f.size
+	info[0]=base+6*size
+	info[1]=at
+	return start+5*root

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+commands.lsrk	52	0	1	gc_events_blob returns false only with r.error set. gc_events_result then returns the error and zero length before reading written.

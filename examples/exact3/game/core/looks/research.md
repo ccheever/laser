@@ -126,3 +126,80 @@ differential uses the same looks files together with base and Motion's
 sampling implementation. The integrated Rust adapter uses the full
 production archive. No platform math library functions are called by
 the added looks sources.
+
+## Private cleanup and the mutation audit
+
+The final cleanup specialization uses little-endian u32 instance keys,
+one allocation per key per declaration, two values of N (2 and 16)
+and both removal paths. Interrupted staging transfers a separate loan
+and cursor. Old rows depart before the first retry. A failed destructor
+consumes one claim, including the last claim, and the next cleanup call
+finishes the run. The bulk release seed loses the tail. The differential
+tests compare the 2, 16, 4 and 32 failure counts from the Rust children
+and require the bulk seed to fail. The Rust children still supply the
+actual panic, process exit and Weak semantics. K models each failed
+destructor by a status and tracks exactly one release per allocation.
+This tests the inputs of the private cases without claiming that the
+generic frame or the Rust unwind runtime has been replaced.
+
+The added fixture passed three-arm execution but the first Wasm build
+reported `LEAN_CUTPOINT_FAIL` for gc_looks_test_cleanup. Giving each
+loop its own helper resolved this. The additional fixture verifies
+948 of 1,519 sites and the main replay 2,175 of 2,717. All 38 additional
+and 93 main results passed on Wasm.
+
+The independent kmutate run tried 40 changes in each of the nine K
+files. The first runner omitted a private helper in four isolated joins.
+After fixing their unchanged builds, the scan exposed missing tests for
+tied restore serials, spare name storage, nested limits, stale instance
+keys, busy clones, extra replacements and log flags. The extra tests
+exercise short storage, malformed declarations, before visibility,
+slot epochs, release order, counters and the seeded faults. See
+[mutation-survivors.tsv](mutation-survivors.tsv) for changes that do
+not affect reachable results. The sample is bounded and cannot establish
+exhaustive branch coverage.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+The earlier combined build on 57ddbe47c stopped at tree/batch.lsrk:114
+with `LSR0105 type mismatch: expected u64, found GcPoseCount`. Tree now
+handles the record. The 140-source core production join built native64
+and Wasm with 4,870 of 8,962 sites approved per target. The remaining
+4,092 checks stay in the generated code. The group join including
+updated Motion and World passed with 2,528 of 4,768 approved on each
+target, leaving 2,240. The replay still uses exactly the Motion sampling
+body in the checkout. The reference vectors agreed on every track word.
+The new compiler allows cross-module calls with plain integer records.
+Nested GcOwner and floating-point GcTrack still use the ordered join.
+
+The independent 40-per-file scan was run with 378c10b8. Its survivors
+were exercised again with focused tests after extending the suite.
+The nine documented equivalent edits include comparing equal ticks,
+checking an empty range, and expiring zero log entries. The separate
+seeded changes in the normal group check must each fail a K test.
+The check runs one mutation at a time alongside the Rust overlay with
+separate test programs. Only the scratch directory and immutable K
+library are shared.
+
+The observer benchmark was repeated against this production archive
+with the same benchmark driver. Each checksum matched. Both paths had
+samples above 9 ms on the shared machine, compared with about 1.5 ms
+in the faster samples. These timing outliers rule out a useful speed
+claim. Storage stayed at 128 bytes for the K loan and 16 bytes plus
+112 active bytes for Rust. Raw nanoseconds follow.
+
+```csv
+pair,rust_ns,k_ns
+0,13764502,1601484
+1,11029125,1623918
+2,1393562,14757123
+3,10829246,1642906
+4,1514954,10214694
+5,9860382,1617809
+6,1611158,11807244
+7,1516566,1627533
+```
+
+Repeating the Track scan after the floating-point compiler update gave
+39 refusals, one equivalent mutation and no timeout. The survivor is
+the before-start branch on line 76, as recorded in the ledger.

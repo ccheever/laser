@@ -1,0 +1,2 @@
+file	line	change	reason
+paint/ends.lsrk	14	< to <=	The extra branch assigns q[3] to fit only when fit already equals q[3]. It changes no state or read count.

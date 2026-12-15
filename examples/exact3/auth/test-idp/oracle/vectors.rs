@@ -526,6 +526,24 @@ fn traces() {
         t.authorize(uri, Some("bob"));
     }
     t.end();
+    let mut t = Trace::new(23, Default::default(), 0);
+    t.authorize("http://127.0.0.1./cb", Some("alice"));
+    t.authorize("notes://lo gin/cb", Some("alice"));
+    t.authorize("notes:/cb?x", Some("alice"));
+    t.end();
+    for (i,host) in ["127.0.0.1", "127.0.0.1.", "127.0.0.1%2e", "127.0.0.1。", "127.0.0.1．", "127.0.0.1｡", "127.0.0.1..", "127.0.0.10", "127.0.0.1%00", "127.1", "localhost", "LOCALHOST", "localhost.", "localhost%2e", "[::1]", "[0:0::1]", "[::1].", "127.0.0.1%EF%BC%8E", "127.0.0.1%EF%BB%BF"].into_iter().enumerate() {
+        let mut t=Trace::new(24+i, Default::default(),0);
+        for suffix in ["/cb", ":80/cb?x", ":31415", ":65535/a/../b", ":65536/", "/cb?state=bad"] {
+            t.authorize(&format!("http://{host}{suffix}"),Some("alice"));
+        }
+        t.end();
+    }
+    for (i,seconds) in [18446744073,18446744074,1<<62].into_iter().enumerate(){
+        let mut t=Trace::new(43+i,IdpConfig {access_ttl:Some(Duration::from_secs(seconds)),..Default::default()},0);
+        let c=t.code(CALLBACK,Some("alice"));
+        t.redeem(&c,CLIENT,CALLBACK,VERIFIER);
+        t.end();
+    }
 }
 
 fn streams() -> (std::net::TcpStream, std::net::TcpStream) {

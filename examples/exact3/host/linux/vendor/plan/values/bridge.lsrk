@@ -1,0 +1,182 @@
+// Adapter transport is postorder, independent of the recursive plan wire.
+// Scalar number payloads may include NaNs and both infinities here.
+fn plan_values_import_one(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], edit stack: Arena[PlanValue], edit r: PlanReader, data: Slice[u8]) -> PlanValue:
+	facets no_gc, fuel
+	let tag=plan_reader_u32(edit r:, data:)
+	if tag==0: return plan_value_number(plan_reader_u64(edit r:, data:))
+	if tag==1: return plan_value_bool(plan_reader_u32(edit r:, data:)!=0)
+	if tag==2 or tag==3:
+		let n=plan_reader_u32(edit r:, data:)
+		let b=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+		if plan_sticky_failed(r): return plan_values_bad()
+		let tail=data.tail(b.offset)
+		let s=tail.take(n)
+		if tag==2: return plan_str_new(edit slots:, edit cells:, s:)
+		return plan_value_str(edit slots:, edit cells:, s:)
+	if tag==4: return plan_value_unit()
+	if tag>7: return plan_values_bad()
+	let n=plan_reader_u32(edit r:, data:)
+	if tag==5 and n==0: return plan_value_none()
+	if n>stack.len: return plan_values_bad()
+	let v=plan_items_from(edit slots:, edit cells:, src: stack, start: stack.len-n, len: n, kind: tag, borrow: false)
+	if plan_value_tag(v)!=255:
+		let transferred=plan_values_pop(edit stack:, n:)
+	return v
+
+fn plan_values_import(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8]) -> PlanValue:
+	facets no_gc, fuel
+	var stack: Arena[PlanValue]=arena_new(0)
+	var r=plan_sticky_new(plan_reader_new())
+	while r.pos<data.len:
+		let v=plan_values_import_one(edit slots:, edit cells:, edit stack:, edit r:, data:)
+		if plan_sticky_failed(r) or plan_value_tag(v)==255 or not stack.push(v):
+			let dropped=plan_value_release(edit slots:, cells:, v:)
+			let reset=plan_values_discard(edit slots:, cells:, stack:)
+			return plan_values_bad()
+	if stack.len!=1:
+		let reset=plan_values_discard(edit slots:, cells:, stack:)
+		return plan_values_bad()
+	return stack.at(0)
+
+fn plan_values_schema(edit types: Arena[PlanTypesRow], edit fields: Arena[PlanFieldsRow], edit maxima: Arena[PlanListMaximaRow], edit names: Arena[PlanBytes], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let n=plan_reader_u32(edit r:, data:)
+	let m=plan_reader_u32(edit r:, data:)
+	if n>data.len or m>data.len-n: return false
+	for i in 0..<n:
+		let kind=PlanTypeKind(wire: plan_reader_u8(edit r:, data:))
+		let elem=plan_reader_u32(edit r:, data:)
+		let start=plan_reader_u32(edit r:, data:)
+		let len=plan_reader_u32(edit r:, data:)
+		let maximum=plan_reader_u32(edit r:, data:)
+		let name=PlanStrId(index: names.len)
+		let span=plan_reader_str(edit r:, data:)
+		if plan_sticky_failed(r) or start>m or len>m-start: return false
+		if elem!=PLAN_NONE and elem>=n: return false
+		if not names.push(span) or not maxima.push(PlanListMaximaRow(maximum:)): return false
+		if not types.push(PlanTypesRow(kind:, elem:, fields: PlanRange(start:, len:), name:)): return false
+	for i in 0..<m:
+		let ty=plan_reader_u32(edit r:, data:)
+		let name=PlanStrId(index: names.len)
+		let span=plan_reader_str(edit r:, data:)
+		if plan_sticky_failed(r) or ty>=n: return false
+		if not names.push(span) or not fields.push(PlanFieldsRow(name:, ty:)): return false
+	return r.pos==data.len and not plan_sticky_failed(r)
+
+fn plan_values_shape(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, data: Slice[u8], ty, op: u32, name: Slice[u8], edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var types: Arena[PlanTypesRow]=arena_new(0)
+	var fields: Arena[PlanFieldsRow]=arena_new(0)
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	var names: Arena[PlanBytes]=arena_new(0)
+	if not plan_values_schema(edit types:, edit fields:, edit maxima:, edit names:, data:) or ty>=types.len:
+		// Field lookup reserves PLAN_NONE for an ordinary name miss.
+		if op==4: return PLAN_NONE-1
+		return PLAN_NONE
+	if op==4: return plan_field_index(types:, fields:, names:, data:, ty:, name:)
+	if op==5:
+		if plan_value_conforms(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:): return 1
+		return 0
+	if op==6:
+		if plan_value_typed(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:): return 1
+		return 0
+	if not plan_mismatch(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:, edit dst:): return PLAN_NONE
+	return dst.len
+
+fn plan_values_output(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, op: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if op==0: return plan_value_encode(slots:, cells:, v:, edit dst:)
+	if op==1: return plan_untyped_json(slots:, cells:, v:, edit dst:)
+	if op==2 or op==3: return plan_value_debug(slots:, cells:, v:, pretty: op==3, edit dst:)
+	if op==10 or op==11: return plan_items_debug(slots:, cells:, v:, pretty: op==11, edit dst:)
+	if op==12: return plan_str_debug(slots:, cells:, v:, edit dst:)
+	return false
+
+@export_abi
+pub fn plan_values_call(op, ty: u32, input, data, other: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	if op==9:
+		if not plan_quote_json(s: input, edit dst:): return PLAN_NONE
+	else:
+		let v=plan_values_import(edit slots:, edit cells:, data: input)
+		if plan_value_tag(v)==255: return PLAN_NONE
+		if op==8:
+			let b=plan_values_import(edit slots:, edit cells:, data: other)
+			if plan_value_tag(b)==255: return PLAN_NONE
+			if plan_value_eq(slots:, cells:, a: v, b:): return 1
+			return 0
+		if op>=4 and op<=7:
+			let status=plan_values_shape(slots:, cells:, v:, data:, ty:, op:, name: other, edit dst:)
+			if op!=7 or status==PLAN_NONE: return status
+		else:
+			if not plan_values_output(slots:, cells:, v:, op:, edit dst:): return PLAN_NONE
+	let n=dst.len
+	if n<=output.len:
+		let copied=plan_writer_into_vec(edit dst:, edit result: output)
+	return n
+
+// One postorder event per occurrence. A repeated identity instructs the
+// Rust ABI to reuse its first materialization, including nested children.
+fn plan_values_event(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let t=plan_value_tag(v)
+	if not dst.push(as_u8(t)): return false
+	if t==0: return plan_writer_u64(edit dst:, v: v.payload)
+	if t==1: return dst.push(as_u8(v.payload))
+	if t==4: return true
+	if t!=3 and not plan_writer_u64(edit dst:, v: v.payload): return false
+	if t==5: return true
+	if t==2 or t==3:
+		if not plan_writer_u32(edit dst:, v: plan_value_text_len(slots:, v:)): return false
+		return plan_value_as_str(slots:, cells:, v:, edit dst:)
+	let span=plan_items_as_slice(slots:, v:)
+	return plan_writer_u32(edit dst:, v: span.len)
+
+fn plan_values_events(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], root: PlanValue, edit path: Arena[PlanValuesVisit], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not path.push(PlanValuesVisit(v: root, ty: 0, index: 0)): return false
+	while path.len>0:
+		var node=plan_values_visit(path)
+		let span=plan_items_as_slice(slots:, v: node.v)
+		if node.index<span.len:
+			let value=cells.at(span.start+node.index)
+			node.index+=1
+			if not plan_values_descend(edit path:, parent: node, value:, ty: 0): return false
+		else:
+			path.pop()
+			if not plan_values_event(slots:, cells:, v: node.v, edit dst:): return false
+	return true
+
+@export_abi
+pub fn plan_values_decode_abi(data: Slice[u8], nodes, text: u64, exact: bool, edit status: Slice[u64], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status.len<6: return PLAN_NONE
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var r=plan_reader_new()
+	var budget=plan_values_budget(nodes:, text:)
+	var v=plan_values_bad()
+	if exact:
+		v=plan_value_from_bytes_bounded(edit slots:, edit cells:, edit r:, data:, edit budget:)
+	else:
+		v=plan_value_decode(edit slots:, edit cells:, edit r:, data:)
+	let error=r.error
+	status[0]=as_u64(r.pos)
+	status[1]=as_u64(error.tag)
+	status[2]=error.x
+	status[3]=error.y
+	status[4]=budget.nodes
+	status[5]=budget.text
+	if budget.exhausted: status[1]=99
+	if plan_value_tag(v)==255: return 0
+	var path: Arena[PlanValuesVisit]=arena_new(0)
+	if not plan_values_events(slots:, cells:, root: v, edit path:, edit dst:): return PLAN_NONE
+	let n=dst.len
+	if n<=output.len:
+		let copied=plan_writer_into_vec(edit dst:, edit result: output)
+	return n

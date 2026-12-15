@@ -31,8 +31,8 @@ names/debug.lsrk	21	1	<	<=	refused	6	if j+1<end and gd_greater(keys:, entries:, 
 names/debug.lsrk	37	1	>	>=	refused	6	while root>0:
 names/debug.lsrk	52	1	meta.len-pos<2	false	refused	6	if meta.len-pos<2: return false
 names/debug.lsrk	61	1	p!=0	false	refused	6	while p!=0:
-names/edge.lsrk	8	1	edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647	true	refused	6	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
-names/edge.lsrk	8	1	and	or	refused	6	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+names/edge.lsrk	8	1	edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647	true	refused	5	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+names/edge.lsrk	8	1	and	or	refused	8	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
 names/edge.lsrk	10	1	edge.tag==2 and edge.value>0 and edge.value<=4294967295	false	refused	6	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
 names/edge.lsrk	10	1	edge.tag==2 and edge.value>0 and edge.value<=4294967295	true	refused	6	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
 names/identifier.lsrk	15	1	true	false	refused	5	var first=true
@@ -45,8 +45,8 @@ names/owner.lsrk	66	1	false	true	refused	8	if n==4294967295: return false
 names/owner.lsrk	67	1	n>tracks	false	refused	5	if n>tracks: tracks=n
 names/query.lsrk	2	1	>	>=	SURVIVED	5	if count>2147483647: return 2147483647
 names/query.lsrk	15	1	==	!=	refused	5	if op==0: first=gd_checked(tag: 1, value: gd_resolve(keys:, buckets:, entries:, lines:, name: a))
-names/query.lsrk	23	1	op==4	false	refused	5	if op==4:
-names/query.lsrk	29	1	==	!=	refused	5	if (left>>32)==3 or (right>>32)==3: return false
+names/query.lsrk	23	1	op==4	false	refused	7	if op==4:
+names/query.lsrk	29	1	==	!=	refused	7	if (left>>32)==3 or (right>>32)==3: return false
 names/resolve.lsrk	49	1	not forward	true	refused	5	if not forward: p=e.tail
 names/resolve.lsrk	117	1	"gd_equal(s: word, key: b""span"")"	true	refused	5	"if gd_equal(s: word, key: b""span""):"
 names/resolve.lsrk	153	1	!=	==	refused	6	if c.kind!=0:
@@ -87,3 +87,31 @@ place/repeat.lsrk	68	1	==	!=	refused	2	if q.has_limit==0:
 place/repeat.lsrk	75	1	==	!=	refused	3	else if q.source==2:
 place/repeat.lsrk	84	1	copies<1	true	refused	3	if copies<1: copies=1
 place/repeat.lsrk	115	1	>=	>	refused	2	if present and i>=as_i64(at):
+support/boxes.lsrk	28	1	(flags&1)==0	false	refused	5	if (flags&1)==0:
+support/boxes.lsrk	62	1	or	and	refused	5	if v.len!=33 or dst.len<3 or (v[1]&1)!=0: return 0
+support/boxes.lsrk	74	1	(v[1]&4)!=0	false	refused	5	if (v[1]&4)!=0:
+support/boxes.lsrk	105	1	y.has_size and y.definite	false	refused	6	if y.has_size and y.definite: dst[2]=LA_HEIGHT_PROOF_DEFINITE
+support/columns.lsrk	12	1	not	(removed)	refused	7	if not auto_row and not start_row and not end_row: return gd_no_column()
+support/columns.lsrk	21	1	==	!=	refused	6	if col.last_tag==2:
+support/columns.lsrk	25	1	<	<=	refused	7	if count<1 or start+count>as_i64(ncols): return gd_no_column()
+support/columns.lsrk	30	1	<	<=	refused	7	if span<1 or span>as_i64(ncols): return gd_no_column()
+support/guards.lsrk	33	1	==	!=	refused	5	if op==2: ids[index]=0
+support/guards.lsrk	47	1	or	and	refused	5	if s.first_held!=0 or not retained.push(id): return GD_BAD_HOLD
+support/guards.lsrk	63	1	op==8	false	refused	5	if op==8:
+support/guards.lsrk	64	1	!=	==	refused	5	if refs.has_root!=0: return GD_BAD_HOLD
+support/intrinsic.lsrk	58	1	not skip	true	refused	5	if not skip:
+support/intrinsic.lsrk	74	1	!=	==	refused	5	let row=s[p+7]!=0
+support/intrinsic.lsrk	77	1	!=	==	refused	5	if row and (flags&14336)!=0: return 0
+support/intrinsic.lsrk	124	1	level>=depth	false	refused	5	if level>=depth: return 0
+support/leaf.lsrk	44	1	dst[5]!=0	true	refused	5	if dst[5]!=0:
+support/leaf.lsrk	51	1	v[at]!=1	false	refused	6	if v[at]!=1: return 0
+support/leaf.lsrk	71	1	!=	==	refused	5	if v[at]!=1: return 0
+support/leaf.lsrk	90	1	v[at+4]!=0	false	refused	5	if v[at+4]!=0:
+support/owner.lsrk	8	1	states.len==0	false	refused	1	if states.len==0:
+support/owner.lsrk	9	1	not	(removed)	refused	1	if op!=0 or not states.push(gd_empty_holds()): return GD_BAD_HOLD
+support/owner.lsrk	9	1	op!=0 or not states.push(gd_empty_holds())	true	refused	1	if op!=0 or not states.push(gd_empty_holds()): return GD_BAD_HOLD
+support/owner.lsrk	9	1	!=	==	refused	1	if op!=0 or not states.push(gd_empty_holds()): return GD_BAD_HOLD
+support/pool.lsrk	7	1	or	and	refused	5	if data.len<10 or limits.len<6: return 0
+support/pool.lsrk	8	1	data[0]!=0 or data[1]!=0 or data[2]<data[3]	false	refused	6	if data[0]!=0 or data[1]!=0 or data[2]<data[3]: return 0
+support/pool.lsrk	14	1	keep>64	true	refused	5	if keep>64: keep=64
+support/pool.lsrk	23	1	state.len<10	false	refused	5	if state.len<10: return 0

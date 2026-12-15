@@ -30,11 +30,22 @@ def probe(ctx):
                 app+=f"\npub fn test_ct_import_{name}() -> bool:\n"+body+f"\treturn ct_read_{name}(17)\n"
             else:
                 provider+=f"\npub fn ct_read_{name}(seed: u32) -> bool:\n"+body+"\treturn seed==17\n"
+    imports2=""
+    for name,fields in rows:
+        imports2+=f'from "read_rows.lsrk" import ct_echo_{name}\n'
+        provider+=f"\npub fn ct_echo_{name}(row: {name}) -> {name}:\n\treturn row\n"
+        initial=f"let row={name}("
+        assert app.count(initial)==1
+        app=re.sub(rf"let row=({name}\(.*\))",rf"let original=\1\n\tlet row=ct_echo_{name}(original)",app)
+    app=imports+imports2+app[len(imports):]
     (p/"read_rows.lsrk").write_text(provider)
     (p/"import_rows.lsrk").write_text(app)
     result=json.loads(ctx.run(ctx.laser,"test","import_rows.lsrk","--json",cwd=p))
     assert result["ok"] and result["passed"]==len(rows)
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     ctx.run(ctx.laser,"build","import_rows.lsrk","--release","--lean","--static-lib","libschema.a",cwd=p)
-    return dict(records=len(rows),fields=sum(len(fs) for _,fs in rows),consumers=2,
+    ctx.run(ctx.laser,"build","import_rows.lsrk","--target=wasm32","--release","--lean","-o","schema.wasm",cwd=p)
+    wasm=int(ctx.run("node",ctx.root/"oracle/wasm.js","schema.wasm",cwd=p))
+    assert wasm==result["passed"]
+    return dict(wasm=wasm,records=len(rows),fields=sum(len(fs) for _,fs in rows),consumers=2,
                 arms=result["arms"],passed=result["passed"],names=[n for n,_ in rows])

@@ -12,6 +12,11 @@ source=Path(url["manifest_path"]).parent/"tests/urltestdata.json"
 assert hashlib.sha256(source.read_bytes()).hexdigest()=="d2eef2efe1d230f86456b2910ddf268d755dcec4ee491efc1ecd7cf742d1499e"
 shutil.copy(source,work/"urltestdata.json")
 PYDATA
+# Test the unmodified dependent on this host before linking the adapter.
+cargo test --offline --locked --release -p exact-secrets > "$GR_WORK/reference-secrets.log" 2>&1 || {
+    cat "$GR_WORK/reference-secrets.log"
+    exit 1
+}
 export GR_ORIGINS="$GR_WORK/origins.k"
 export CARGO_ENCODED_RUSTFLAGS="-Clink-arg=$GR_WORK/grants.o"
 cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace

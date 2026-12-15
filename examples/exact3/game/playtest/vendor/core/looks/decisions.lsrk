@@ -1,0 +1,46 @@
+// Accessors for the frame transaction and its Rust bridge.
+@export_abi
+pub fn gc_looks_starts_over(serial, emptied, since: u64) -> bool:
+	return since<emptied or (since<serial and serial-since>2)
+
+@export_abi
+pub fn gc_looks_hint(born, actual: u64, stale, search: bool) -> bool:
+	return not search and born!=0 and actual!=0 and (stale or born==actual)
+
+@export_abi
+pub fn gc_looks_birth(epoch, prior: u64) -> u64:
+	if prior!=0: return prior
+	return epoch
+
+@export_abi
+pub fn gc_looks_declaration(added, changed, log_kept: bool) -> u32:
+	if added: return 1
+	if changed: return 2
+	if log_kept: return 4
+	return 0
+
+@export_abi
+pub fn gc_looks_can_remove(same_scope: bool, touched, epoch: u64) -> bool:
+	return same_scope and touched!=epoch
+
+@export_abi
+pub fn gc_looks_before_visible(changed, serial: u64) -> bool:
+	return changed==serial
+
+// The extra bit distinguishes u32::MAX from None.
+@export_abi
+pub fn gc_owner_ordered_ordinal(instance: bool, key, channel: Slice[u8]) -> u64:
+	facets fuel
+	if not instance or key.len<8 or not gd_utf8(channel): return 0
+	let length=key.read_u32_le(0)
+	if length!=channel.len or length>key.len-8: return 0
+	for i in 0..<length:
+		if key[4+i]!=channel[i]: return 0
+	return 4294967296|as_u64(key.read_u32_le(4+length))
+
+// Values are claims on session storage. A failed destructor consumes its
+// claim too. Pop before dispatch so a retry never visits a claim twice.
+@export_abi
+pub fn gc_looks_retire_next(cursor, total: u32) -> u32:
+	if cursor>=total: return total
+	return cursor+1

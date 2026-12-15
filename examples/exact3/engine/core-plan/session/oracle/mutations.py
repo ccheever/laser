@@ -19,7 +19,7 @@ EDITS.update({
     "journal": ("args:, at: s.journal_end", "args:, at: 0"),
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
     "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
-    "retry": ("while drained.len>mark:", "while drained.len>0:"),
+    "retry": ("while drained.len>mark: drained.pop()\n\t\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\t\treturn 6"),
     "refusal": ("while rows.len>size:", "while rows.len>0:"),
     "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
     "offset": ("pos+start+i", "pos+i"),
@@ -52,7 +52,7 @@ EDITS.update({
 
 
 EDITS.update({
-    "drain_boundary": ("edit drained:, first: s.modal_end", "edit drained:, first: 0"),
+    "drain_boundary": ("edit drained:, first: s.modal_end, key:", "edit drained:, first: 0, key:"),
     "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
     "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
 })
@@ -106,3 +106,44 @@ EDITS.update({
 })
 
 EDITS["queue_offset_limit"] = ("if offset<as_u64(width):", "if true:")
+EDITS["frames_limit"] = ("return size<=0xffffffff-as_u64(suffix)", "return true")
+EDITS["frames_exact"] = ("return size<=0xffffffff-as_u64(suffix)", "return size<0xffffffff-as_u64(suffix)")
+
+EDITS.update({
+    "callback_short": ("if ids.len<answers.len:", "if ids.len<=answers.len:"),
+    "callback_answer": ("if answers[i]>1:", "if answers[i]>2:"),
+    "callback_count": ("if positions.len!=answers.len:", "if false:"),
+    "callback_selected": ("if answers[i]==1:", "if answers[i]==0:"),
+    "callback_order": ("positions.at(taken.at(j))", "positions.at(j)"),
+    "callback_kept": ("positions.at(kept.at(j))", "positions.at(j)"),
+    "callback_rollback": ("while drained.len>mark: drained.pop()\n\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\treturn 6"),
+    "callback_indices": ("ids[n+j]=id", "ids[n+j]=j"),
+})
+
+EDITS.update({
+    "pending_mode": ("if n>0 and not roots.at(0).sparse:", "if false:"),
+    "pending_limit": ("if msg[0]>0xffffffff: return 8\n\tlet id=as_u32(msg[0])", "if false: return 8\n\tlet id=as_u32(msg[0])"),
+    "pending_match": ("if roots.at(pos).id==id:", "if roots.at(pos).id!=id:"),
+    "pending_read": ("msg[1]=roots.at(pos).pending", "msg[1]=roots.at(0).pending"),
+    "pending_write": ("if pos<n: roots[pos]=next", "if pos<n: roots[0]=next"),
+    "pending_clear": ("if op==32:\n\t\twhile roots.len>0:", "if op==32:\n\t\twhile roots.len>1:"),
+    "pending_full": ("if not roots.push(next): return 6", "if not roots.push(next): return 0"),
+})
+
+EDITS.update({
+    "names_owner": ("mounted and (row>>32)==0", "mounted"),
+    "names_first": ("and found==0xffffffff and size==width", "and size==width"),
+    "names_exact": ("and size==width:", "and size>=width:"),
+    "names_tag": ("or (row>>32)>1:", "or (row>>32)>2:"),
+    "names_bytes": ("if text.eq_at(first,query):", "if true:"),
+    "names_mounted": ("if mounted and (row>>32)==0", "if (row>>32)==0"),
+})
+
+EDITS.update({
+    "timer_armed": ("if armed==0 or not cp_clocks_finite(deadline):", "if not cp_clocks_finite(deadline):"),
+    "timer_time": ("not cp_clocks_finite(deadline)", "false"),
+    "timer_skip": ("if n>=skip and n-skip<as_u64((msg.len-1)/2):", "if n>skip and n-skip<as_u64((msg.len-1)/2):"),
+    "timer_page": ("msg[at]=as_u64(index)", "msg[at]=n"),
+    "timer_gate": ("let gate=(raw&256)!=0", "let gate=false"),
+    "timer_flags": ("let flags=raw&255", "let flags=0"),
+})
