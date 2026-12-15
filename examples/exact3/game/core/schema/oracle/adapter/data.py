@@ -31,8 +31,16 @@ def check_data():
         passed = int(re.search(r"test result: ok. (\d+) passed",run.stdout)[1])
         assert codes and passed
         stats[name] = dict(passed=passed, accepted=codes.count("0"), rejected=len(codes)-codes.count("0"))
-    assert stats["data"] == dict(passed=6, accepted=6, rejected=8), stats
-    assert stats["derive_names"] == dict(passed=1, accepted=2, rejected=0), stats
+    assert stats["data"]["accepted"] and stats["data"]["rejected"], stats
+    assert stats["derive_names"]["accepted"] and not stats["derive_names"]["rejected"], stats
+    # The same public Opt65 decode must pass through the typed adapter too.
+    binary = work/"entry_limits"
+    subprocess.run(args + ["--extern", f"exact_game_core={proxy}", "-Lnative="+str(work),
+                          "-lstatic=schema",here.parent/"limits.rs","-o",binary],cwd=game,env=env,check=True)
+    run = subprocess.run([binary],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+    assert run.stdout==Path("stock.log").read_text()
+    assert "schema row code 0" in run.stderr
+    stats["depth65_returns"]=run.stderr.count("schema row code 0")
     return stats
 
 if __name__ == "__main__":

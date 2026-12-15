@@ -45,7 +45,14 @@ fn error(e: &DecodeError) -> String {
     }
 }
 
-fn emit(shape: Shape, src: &[u8], count: u32, store: bool, payload: u64, result: Result<Vec<u8>, &DecodeError>) {
+fn emit(
+    shape: Shape,
+    src: &[u8],
+    count: u32,
+    store: bool,
+    payload: u64,
+    result: Result<Vec<u8>, &DecodeError>,
+) {
     let mut w = data::Writer::new();
     shape.encode(&mut w);
     let mut caps = vec![];
