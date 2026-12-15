@@ -159,6 +159,8 @@ def main(mode):
         print(output,end='')
         Path('baseline.txt').write_text(output)
         return
+    checked=native.adapter_vectors(w,oracle,run)
+    evidence['rungs']['2'][-1]['cases']=checked
     native.bypass(w,oracle,run)
     cycles=run(2,'cycles',['./native','cycles'])
     assert cycles==(oracle/'cycles.tsv').read_text()

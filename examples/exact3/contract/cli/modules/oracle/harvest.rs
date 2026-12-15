@@ -5,6 +5,8 @@ mod cases;
 mod fixture;
 mod module_events;
 mod modules;
+#[cfg(check_adapter)]
+mod output;
 mod shape_schema;
 mod store;
 use store::Doc;
@@ -104,6 +106,13 @@ fn schema_case(shapes: &[contract_syntax::ShapeDecl], name: &str) {
     let op = if response.is_ok() { "schema" } else { "reason" };
     let bytes = response.map(|v| v.to_string()).unwrap_or_else(|e| e);
     emit(op, &d, a, b, bytes.as_bytes());
+    #[cfg(check_adapter)]
+    {
+        let root = d.row(0, 3, &[a, b]);
+        let (actual, id, status) = d.run(5, root);
+        assert_eq!(status, u32::from(op == "reason"));
+        assert_eq!(actual.string(id), bytes);
+    }
 }
 fn schemas() {
     use contract_syntax::{Field, ShapeDecl};
@@ -119,6 +128,12 @@ fn schemas() {
         let mut d = Doc::default();
         let a = d.ty(&t);
         emit("written", &d, a, 0, modules::written(&t).as_bytes());
+        #[cfg(check_adapter)]
+        {
+            let (actual, id, status) = d.run(3, a);
+            assert_eq!(status, 0);
+            assert_eq!(actual.string(id), modules::written(&t));
+        }
         let shape = ShapeDecl {
             name: "Props".into(),
             fields: vec![Field {

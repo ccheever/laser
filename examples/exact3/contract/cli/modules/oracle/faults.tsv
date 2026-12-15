@@ -9,3 +9,7 @@ notification	b"a notification declares at most four actions"	b"a notification de
 bound	b"a signed integer"	b"an integer"
 options	b"options"	b"optionz"
 state	device writes failed pending	device writez failed pending
+empty_json	"			if n<0:"	"			if n<=0:"
+dispatch	if op==0 or op==1:	if false:
+arity	if k==20: return n==29	if k==20: return n==28
+utf8	if base_validate(tail.take(n))!=as_u64(n): return 3	if base_validate(tail.take(n))>as_u64(n): return 3

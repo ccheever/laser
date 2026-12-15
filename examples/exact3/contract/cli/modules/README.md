@@ -83,7 +83,7 @@ conversion from K's finished JSON to a Rust value. The Rust compiler
 still parses, formats and checks types.
 
 The group implementation has 1,680 K lines. Scaffolding excluded from
-coverage includes 1,433 oracle lines (Rust, K, Python and JavaScript)
+coverage includes 1,507 oracle lines (Rust, K, Python and JavaScript)
 and 775 adapter lines (754 Rust and 21 Python), counted with `wc -l`
 without vectors, generated bindings, the shell entry point or shared
 lead helpers. See the [study](research.md) and [report](REPORT.md).

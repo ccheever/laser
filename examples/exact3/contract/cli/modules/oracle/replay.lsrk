@@ -73,6 +73,7 @@ pub fn test_cli_modules_malformed() -> bool:
 	let d=words.as_mut_slice()
 	let b=text.as_mut_slice()
 	if cli_m_import(edit d:, edit b:, bytes: b"\xff", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=3: return false
+	if cli_m_import(edit d:, edit b:, bytes: b"\xc3", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=3: return false
 	if cli_m_import(edit d:, edit b:, bytes: b"ab", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=2: return false
 	if cli_m_import(edit d:, edit b:, bytes: b"a", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=0: return false
 	if d[5]!=1 or b[0]!=97: return false

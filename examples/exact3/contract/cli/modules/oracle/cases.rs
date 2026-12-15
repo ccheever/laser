@@ -73,6 +73,31 @@ pub fn case(file: &File, scopes: &[Scope], bind: bool) {
     result.serialize(x, &mut out);
     result.serialize(y, &mut out);
     emit(if bind { "bind" } else { "expand" }, &d, root, 0, &out);
+    #[cfg(check_adapter)]
+    {
+        let (actual, id, status) = d.run(u32::from(bind), root);
+        assert_eq!(status, u32::from(!errors.is_empty()));
+        if status == 1 {
+            assert_eq!(actual.errors(id), errors);
+        } else {
+            assert_eq!(id, actual.get(root, 0));
+        }
+        let mut after = file.clone();
+        actual.write_file(actual.get(root, 0), &mut after);
+        assert_eq!(after, changed);
+        for m in &file.modules {
+            let mut query = Doc::default();
+            let module = query.module(m);
+            let (shapes, list, status) = query.run(4, module);
+            assert_eq!(status, 0);
+            let rows = shapes
+                .items(list)
+                .iter()
+                .map(|&x| shapes.shape_at(x))
+                .collect::<Vec<_>>();
+            assert_eq!(rows, modules::records(m));
+        }
+    }
 }
 const S: Span = Span::at(3, 4, 8, 0);
 fn field(name: &str, ty: TypeExpr) -> Field {
@@ -233,6 +258,20 @@ fn events() {
         let mut out = vec![];
         after.serialize(names, &mut out);
         emit("outer", &doc, id, 0, &out);
+        #[cfg(check_adapter)]
+        {
+            let (actual, id, status) = doc.run(2, id);
+            assert_eq!(status, 0);
+            let values = actual
+                .items(id)
+                .iter()
+                .map(|&x| actual.string(x))
+                .collect::<Vec<_>>();
+            assert_eq!(
+                values,
+                module_events::outer_event_names(root).collect::<Vec<_>>()
+            );
+        }
         case(&f, &scopes, true);
         case(&f, &scopes, false);
     }
@@ -548,9 +587,17 @@ fn sites() {
 }
 
 fn signed_zeros() {
-    let mut m=module("same");
-    m.options=vec![field("items",named("Items"))];
-    m.substitute=r#"{"declares":{"items":"id"}}"#.into();
-    let item=|n| vec![kw("items",list(vec![call("Item",vec![kw("id",string("k")),kw("x",Expr::Number(n,S))])]))];
-    trial(&m,vec![item(-0.0),item(0.0),item(2.0)]);
+    let mut m = module("same");
+    m.options = vec![field("items", named("Items"))];
+    m.substitute = r#"{"declares":{"items":"id"}}"#.into();
+    let item = |n| {
+        vec![kw(
+            "items",
+            list(vec![call(
+                "Item",
+                vec![kw("id", string("k")), kw("x", Expr::Number(n, S))],
+            )]),
+        )]
+    };
+    trial(&m, vec![item(-0.0), item(0.0), item(2.0)]);
 }

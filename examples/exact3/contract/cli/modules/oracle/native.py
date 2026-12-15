@@ -19,6 +19,15 @@ def compile_native(w,oracle,rust,run):
                 'abi/modules.rs','-L','native=.','-l','static=modules','-o','libcli_k.rlib'])
     run(2,'compile_native',['rustc','@native.args'])
 
+def adapter_vectors(w,oracle,run):
+    # Recompile the same oracle with additional checks over the actual ABI.
+    args=(w/'native.args').read_text().replace('native.rs\n-o\nnative\n','harvest.rs\n-o\nverified\n')
+    (w/'verified.args').write_text(args+'--cfg\ncheck_adapter\n')
+    run(2,'compile_verified',['rustc','@verified.args'])
+    output=run(2,'verified',['./verified'])
+    assert output==(oracle/'vectors.tsv').read_text()
+    return sum(not line.startswith('same\t') for line in output.splitlines())
+
 def wasm(w,oracle,laser,run):
     code=(w/'tests.lsrk').read_text()
     names=re.findall(r'^pub fn (test_cli_\w+)\(',code,re.M)
