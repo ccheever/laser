@@ -129,3 +129,15 @@ The [repeat](oracle/faults/seed19/final) refused 24 of 24 with no
 timeouts. The file, line, original expression, replacement and
 source line matched the first sample in all 24 cases. This is a
 sample of each of the six production files.
+
+## Verification
+
+The full Linux run in a clean clone of a1bb9bd73 with cached Cargo
+dependencies took about nine minutes. It left all 45,398 file hashes
+unchanged outside .git. The [evidence](evidence.json) records 1,304
+vectors, 141 replay groups on every engine, 74 seeded fault refusals,
+205 lowering tests, 177 origin tests and five supplemental tests.
+Three lowering tests and two origin tests were ignored. The K-only
+run and full check used identical joined, type, replay, fault and Wasm
+sources. The executable SHA-256 was independently verified against
+the report. No macOS run was performed.

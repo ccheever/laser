@@ -511,3 +511,23 @@ of 1,110,000 calls the medians were 36,074,257 ns for Rust,
 combined child peak was 17,664 KiB. This run used the shared tag
 lookup, the update 4 compiler and a busy host. It cannot isolate
 the cost of the new lookup from the compiler and scheduling changes.
+
+### Final clean clone
+
+The full command on a1bb9bd73 took about nine minutes with cached
+Cargo dependencies. The 45,398 regular file hashes outside .git
+matched before and after the check. The two inline test sections,
+20 lowering test files and 62 origin files matched the Rust pin.
+The K-only and full runs had byte-identical type declarations,
+joined program, replay suite, fault suite and Wasm input. The
+committed report reproduces the actual hashes and counts.
+
+All 1,304 vectors and 90 syntax snapshots matched. The stock suites
+passed 205 lower tests and 177 origin tests, including the doctest.
+They ignored three and two respectively. All five supplemental tests
+passed. One million iterations compared the nine named entries.
+The separate tree generator compared 24,576 additional inputs. The
+54 bypasses caused 25 fixture failures, 27 vector mismatches and two
+syntax mismatches. Independent additions of an invalid key in each
+of the three word lists failed the drift check. The repository gate
+passed 22 checks and validated 1,978 references in 299 LLP documents.
