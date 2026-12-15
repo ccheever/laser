@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 model/src/checkpoint.rs,236,src,complete,1,checkpoint.lsrk text.lsrk,Hex and checkpoint validation
-model/src/engine.rs,1158,src,partial,1,engine.lsrk recovery.lsrk step.lsrk observe.lsrk,Test fault variants pending
+model/src/engine.rs,1158,src,complete,1,engine.lsrk recovery.lsrk step.lsrk observe.lsrk,Test variants in oracle/adapter/faults.py
 model/src/fixtures.rs,233,src,complete,1,fixtures.lsrk,All ten setup and dispatch paths
 model/src/lib.rs,28,src,complete,1,lib.lsrk,Joined replay interface
-model/src/protocol.rs,545,src,partial,1,protocol.lsrk verdict.lsrk tags.lsrk storage.lsrk,Instance keys and serde pending
+model/src/protocol.rs,545,src,complete,1,protocol.lsrk verdict.lsrk tags.lsrk storage.lsrk instance.lsrk serde.lsrk,Concrete serde JSON projection
 model/src/record.rs,501,src,complete,1,record.lsrk trace.lsrk schedule.lsrk,Version 2 codecs
 model/src/tests.rs,960,test,partial,0,oracle/harvest.py,Explorer and vectors pending
 model/src/tests_fix.rs,294,test,partial,0,oracle/harvest.py,Checkpoint misuse pending

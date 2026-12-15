@@ -23,44 +23,50 @@ pub fn model_run(edit m: Slice[u64], data: Slice[u8], edit dst: Slice[u8], mode:
 		if mode==10:
 			if model_fixture(edit m:, id: press)!=0:
 				let wrote22=model_setup(edit m:, app: press)
-		if mode>11:
-			let wrote24=model_error(edit m:, code: 48)
+		if mode>=12 and mode<=21:
+			let wrote24=model_scan(edit m:, s:)
+			if mode<16:
+				start=model_key_api(edit m:, mode:)
+			else:
+				start=model_serde(edit m:, mode:)
+		if mode>21:
+			let wrote30=model_error(edit m:, code: 48)
 		if mode==1:
-			let wrote26=model_schedule(edit m:, s:)
+			let wrote32=model_schedule(edit m:, s:)
 			start=model_ptr(m:, i: 0)
 			if m[1]==0:
-				let wrote29=model_schedule_text(edit m:)
+				let wrote35=model_schedule_text(edit m:)
 		if mode==2:
-			let wrote31=model_parse_trace(edit m:, s:, head: 34)
+			let wrote37=model_parse_trace(edit m:, s:, head: 34)
 			start=model_ptr(m:, i: 0)
 			if m[1]==0:
-				let wrote34=model_trace_text(edit m:, head: 34)
+				let wrote40=model_trace_text(edit m:, head: 34)
 		if mode==3:
-			let wrote36=model_parse_requests(edit m:, s:, head: 27)
+			let wrote42=model_parse_requests(edit m:, s:, head: 27)
 			start=model_ptr(m:, i: 0)
 			if m[1]==0:
-				let wrote39=model_request_text(edit m:, head: 27, key: false)
+				let wrote45=model_request_text(edit m:, head: 27, key: false)
 		if mode==4:
 			let d=model_checkpoint(edit m:, s:)
 			start=model_ptr(m:, i: 0)
 			if m[1]==0:
-				let wrote44=model_checkpoint_text(edit m:, d:)
+				let wrote50=model_checkpoint_text(edit m:, d:)
 		if mode==5:
-			let wrote46=model_command(edit m:, s:, head: 37)
+			let wrote52=model_command(edit m:, s:, head: 37)
 			start=model_ptr(m:, i: 0)
 			if m[1]==0:
-				let wrote49=model_command_text(edit m:, c: model_ptr(m:, i: 37))
+				let wrote55=model_command_text(edit m:, c: model_ptr(m:, i: 37))
 		if mode==6:
-			let wrote51=model_fix(edit m:, k: press)
+			let wrote57=model_fix(edit m:, k: press)
 	if m[1]!=0:
 		let code=model_ptr(m:, i: 1)
 		let unknown=m[4]
 		start=model_ptr(m:, i: 0)
 		m[1]=0
-		let wrote57=model_name(edit m:, k: code, table: MODEL_ERRORS)
+		let wrote63=model_name(edit m:, k: code, table: MODEL_ERRORS)
 		if code==5:
-			let wrote59=model_copy(edit m:, s: unknown)
-			let wrote60=model_write(edit m:, s: b"; use a version 2 tag.")
+			let wrote65=model_copy(edit m:, s: unknown)
+			let wrote66=model_write(edit m:, s: b"; use a version 2 tag.")
 		if m[1]!=0: return 4294967296
 		m[1]=as_u64(code)
 	let n=model_ptr(m:, i: 0)-start
