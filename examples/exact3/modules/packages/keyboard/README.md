@@ -49,9 +49,9 @@ oracle/audit.rs | 6
 oracle/run.py | 320
 oracle/wasm.cjs | 11
 oracle/bench.rs | 30
-oracle/private.lsrk | 177
+oracle/private.lsrk | 188
 oracle/vectors.txt | 38
-oracle/mutations.txt | 18
+oracle/mutations.txt | 19
 repro/serde.lsrk | 4
 
 These counts are excluded from the port. Generated bindings, binaries and the scratch workspace stay outside source control.

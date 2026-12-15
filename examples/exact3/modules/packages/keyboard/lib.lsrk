@@ -31,6 +31,10 @@ fn kb_stream(edit s: Slice[u64], op: u32, now: u64, budget: u32) -> bool:
 @export_abi
 pub fn kb_session(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, duration, curve, focus: u32) -> bool:
 	facets no_gc, fuel
+	return kb_transition(edit s:,op:,now:,visible:,height:,duration:,curve:,focus:,budget: 256)
+
+fn kb_transition(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, duration, curve, focus, budget: u32) -> bool:
+	facets no_gc, fuel
 	if op==0:
 		for i in 0..<s.len: s[i]=0
 		s[1]=now
@@ -43,11 +47,11 @@ pub fn kb_session(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, 
 		return true
 	if s[0]!=0: return false
 	if op==2:
-		return kb_stream(edit s:,op: 23,now:,budget: 256)
+		return kb_stream(edit s:,op: 23,now:,budget:)
 	if op==3:
 		s[9]=as_u64(height)
 		return true
-	if not kb_stream(edit s:,op: 21,now:,budget: 256): return false
+	if not kb_stream(edit s:,op: 21,now:,budget:): return false
 	if op==6:
 		s[10]=s[10]+1
 		for i in 4..<9: s[i]=0

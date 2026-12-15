@@ -16,3 +16,4 @@ if slot!=0: return pos+1 => if slot==0: return pos+1
 if old==ids[0] => if old!=ids[0]
 resumed[0]=0 => resumed[0]=1
 metric[2]=312 => metric[2]=313
+if not kb_stream(edit s:,op: 21,now:,budget:): return false => if not kb_stream(edit s:,op: 21,now:,budget:): return true

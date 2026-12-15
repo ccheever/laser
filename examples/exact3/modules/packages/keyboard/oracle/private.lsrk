@@ -175,3 +175,14 @@ pub fn test_kb_budget() -> bool:
 	if kb_stream(edit s: s.as_mut_slice(),op: 21,now: 9,budget: 80): return false
 	if s[2]!=0: return false
 	return kb_stream(edit s: s.as_mut_slice(),op: 21,now: 9,budget: 256) and s[2]==1
+
+pub fn test_kb_refuse_publication() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	if not kb_op(edit s: s.as_mut_slice(),op: 0,now: 1,h: 0): return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 1,now: 7,h: 312): return false
+	if kb_transition(edit s: s.as_mut_slice(),op: 1,now: 9,visible: false,height: 4,duration: 10,curve: 0,focus: 0,budget: 80): return false
+	if kb_transition(edit s: s.as_mut_slice(),op: 6,now: 10,visible: false,height: 0,duration: 0,curve: 0,focus: 0,budget: 1): return false
+	if kb_transition(edit s: s.as_mut_slice(),op: 2,now: 11,visible: false,height: 0,duration: 0,curve: 0,focus: 0,budget: 80): return false
+	if s[2]!=1 or s[3]!=23 or s[5]!=312 or s[10]!=0: return false
+	return kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) and s[5]==312
