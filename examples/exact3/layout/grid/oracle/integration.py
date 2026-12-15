@@ -66,7 +66,10 @@ def overlay(rust, abi, work):
         from runpy import run_path
         assert (abi/'support.rs').exists()
         run_path('simple/oracle/install.py')['install'](grid,joined=True)
-    for module in ('simple','position','patch','updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
+    if (abi/'frame.rs').exists():
+        from runpy import run_path
+        run_path('frame/oracle/install.py')['install'](grid)
+    for module in ('frame','simple','position','patch','updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
         if not (abi/(module+'.rs')).exists():
             continue
         for name in (module+'.rs','lib'+module+'.a'):
