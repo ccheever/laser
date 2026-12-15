@@ -18,8 +18,9 @@ def join(contacts=True,plan=False,admit=False):
     if not contacts:
         local=local.split('\n// Convex part and the optional adjacency')[0]
     parts={}
-    for name in ['math/types','math/scalar','math/vector','math/turn','math/power','collide/rigid/part','physics/core/admission','physics/core/types','physics/core/math','physics/core/wide','physics/core/batches','physics/core/boundary']:
-        text=Path('vendor/game/'+name+'.lsrk').read_text()
+    game=['math/types','math/scalar','math/vector','math/turn','math/power','collide/rigid/part','physics/core/admission','physics/core/types','physics/core/math','physics/core/wide','physics/core/batches','physics/core/boundary']
+    for name in ['game/'+g for g in game]+['base/libm/'+g for g in ['elementary','single','logarithm']]:
+        text=Path('vendor/'+name+'.lsrk').read_text()
         for m in re.finditer(r'(?m)^(?:pub )?(?:record|const|fn|sum) (\w+).*\n(?:\t.*\n|\n|//.*\n)*', text):
             assert m[1] not in parts,m[1]
             parts[m[1]]=m[0]
