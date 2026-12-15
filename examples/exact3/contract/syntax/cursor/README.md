@@ -39,3 +39,13 @@ The parser still produces the grammar events and the result of parsing
 a slipped source. The adapter replaces the interval builder and uses
 K for paths and token projection. It reconstructs Rust values for the
 original clients. The remaining parser methods have only partial coverage.
+
+The lazy line index is a loan of start/end byte pairs that excludes
+CRLF and a trailing empty line. p.lines is zero until a complete index
+is available. A number returns a source range. Method edits have
+three words per change, the token ID for both end spans and the start
+and end offsets in a replacement buffer. The parser advances to just
+after the closing parenthesis before it asks for a repair plan. Retry
+a refused plan without consuming more tokens. Only a zero status
+publishes the prefix. The private Rust oracle helpers are projections
+appended to parser.rs and migrate.rs in the capture copy only.

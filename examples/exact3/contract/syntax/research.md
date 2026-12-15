@@ -247,3 +247,31 @@ adapter. Rust still parses the grammar, supplies the slipped-source
 result and dispatches expressions. Private cursor tests cover rollback
 and exhausted storage. Those tests alone earn no differential claim
 for the parser files.
+
+[observed] The first spelling probe hit
+'called Result::unwrap() on an Err value: LexError { id: "syntax-bad-number"'
+on a[001]. Kept this source, used the parser's recovering tokenization
+and added the valid a[1] case. The K replay initially hit
+'LSR0002 expected binding name; found fail'. Changed the local name.
+The first line-budget mutation failed test_cs_cursor_line_cache only
+(7/8 passed). The intended digit replay had been loaning spare lines.
+It now also checks the exact required capacity, after trying one
+word less, preserving the private test and mutation.
+
+[observed] The geometry comparison originally retained a shared raw
+view while asking the next pass to write the same loan. Verification
+reported 'LSR1003 aliasing conflict on raw: cannot acquire Exclusive
+access while Shared lock ... is active'. Using the view only for the
+duration of the call freed the loan. The CST suite then passed 19/19
+checks including 117 matched edit reports. The first 114 tree inputs
+remain present. The extra three cover CR endings and duplicate lines.
+
+[observed] Clean cursor check at 9c5c0e90 passed 19/19 three-arm cases
+and rejected 28 targeted mutations. The 117 tree vectors include 378
+nodes. The 95 repair vectors cover 36 calls, 38 numeric inputs and 21
+words with three messages per word. The joined cursor module approved
+823 of 1,611 sites with 788 residual. Wasm passed all trees, paths,
+leaf streams and line counts. Integration passed 167 syntax tests and
+one dependent test. The differential evidence for cst.rs covers
+consumer behavior with grammar events and a slip result as inputs.
+No replacement of the Rust expression grammar is implied.

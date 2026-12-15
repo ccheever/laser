@@ -99,3 +99,16 @@ pub fn test_cs_cst_crossing() -> bool:
   var dst: FixedArray[u8, 8]=fixed_new()
   if cs_cst_address(nodes: nodes.as_slice(), id: 2, edit dst: dst.as_mut_slice().take_mut(7))!=CS_NONE: return false
   return cs_cst_address(nodes: nodes.as_slice(), id: 2, edit dst: dst.as_mut_slice())==8 and cs_matches(data: dst.as_slice(), pos: 0, word: b"root/0/0")
+
+pub fn test_cs_cursor_line_cache() -> bool:
+  var lines: FixedArray[u32, 4]=fixed_new()
+  var p=cs_p_init(1)
+  let src=b"a\r\n8"
+  let span=cs_span_at(line: 2, col: 1, end_col: 2, source_id: 0)
+  let r=cs_p_number_spelling(edit p:, src:, edit lines: lines.as_mut_slice(), span:)
+  if r.start!=3 or r.end!=4 or p.lines!=2: return false
+  if lines[1]!=1 or lines[2]!=3: return false
+  if not cs_p_lines(edit p:, src:, edit lines: lines.as_mut_slice().take_mut(0)): return false
+  let bad=cs_span_at(line: 1, col: 1, end_col: 3, source_id: 0)
+  let miss=cs_p_number_spelling(edit p:, src:, edit lines: lines.as_mut_slice(), span: bad)
+  return miss.start==CS_NONE and p.lines==2

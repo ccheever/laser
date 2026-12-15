@@ -17,11 +17,28 @@ seeds=[
     ('unclosed','let opens=depth','let opens: u32=0','green'),
     ('balance','cs_cst_closed(src[hi-1])!=expected','cs_cst_closed(src[hi-1])==expected','green'),
     ('at','offset>nodes[id*9+4]','offset>=nodes[id*9+4]','green'),
+    ('line_budget','if count>=lines.len/2: return false','if count+1>=lines.len/2: return false','digits'),
+    ('digits','start+(span.end_col-1)','start+span.end_col','digits'),
+    ('arity','if length and count!=1:', 'if length and count==1:', 'methods'),
+    ('depth','if c==44 and depth==0:', 'if c==44 and depth!=0:', 'methods'),
+    ('trailing','if comma!=CS_NONE and not multi: n=3','if comma==CS_NONE and not multi: n=3','methods'),
+    ('edits','if edits.len<3*n:', 'if edits.len<=3*n:', 'methods'),
+    ('empty','if end==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)', 'if end==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 1)', 'methods'),
+    ('message','it is a literal','it is a symbol','hints'),
+    ('section','id==6 or id==7:', 'id==6 or id==8:', 'hints'),
+    ('stray','without a matching construct','without a matched construct','hints'),
+    ('wrap','same+=1','same+=0','green'),
+    ('slip','silent_reparent_on_slip: slip_ok','silent_reparent_on_slip: not slip_ok','green'),
+    ('roundtrip','cst_roundtrip_exact: exact','cst_roundtrip_exact: not exact','green'),
+    ('node_count','return nodes[id*9+7]-id','return nodes[id*9+7]-id+1','green'),
+    ('token_count','return nodes[id*9+2]-nodes[id*9+1]','return nodes[id*9+2]-nodes[id*9+1]+1','green'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old
     source=tests.replace(old,new)
-    if test!='green':
+    if test in ['credit','hidden','reserved','crossing']:
+        source=source.split('fn cs_check_span(')[0]
+    elif test!='green':
         source=source.split('fn cs_verify_tree(')[0]
     else:
         source=source.split('const CS_TREES_2:')[0]

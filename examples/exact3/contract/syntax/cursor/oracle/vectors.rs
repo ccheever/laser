@@ -65,6 +65,23 @@ fn record(s: &str, out: &mut impl Write) {
         word(&mut row, address.len());
         row.extend(address.as_bytes());
     }
+    let wrapped = match s.len() % 3 {
+        0 => format!("if ready:\r\n{s}"),
+        1 => s.to_string(),
+        _ => "x\n".to_string(),
+    };
+    let slipped = if s.len() % 2 == 0 {
+        "component App\n  view\n    text \"ok\"\n"
+    } else {
+        s
+    };
+    let report = contract_syntax::measure_edit_geometry(s, &wrapped, slipped);
+    word(&mut row, wrapped.len());
+    row.extend(wrapped.as_bytes());
+    word(&mut row, contract_syntax::parse(slipped).is_ok() as usize);
+    word(&mut row, report.wrap_diff_lines);
+    word(&mut row, report.silent_reparent_on_slip as usize);
+    word(&mut row, report.cst_roundtrip_exact as usize);
     out.write_all(&(row.len() as u32).to_le_bytes()).unwrap();
     out.write_all(&row).unwrap();
 }
@@ -88,6 +105,9 @@ fn main() {
     let samples = [
         "",
         " ",
+        "x\nx\r\nx\n",
+        "x\r\nx\r\n",
+        "x\r",
         "[] [",
         "([x)]",
         " ( ( ] ",

@@ -104,7 +104,8 @@ fn cs_cst_line(src: Slice[u8], start: u32) -> CsRange:
     if end>start and src[end-1]==13: end-=1
   return CsRange(start: next, end:)
 
-fn cs_wrap_diff_lines(before, after: Slice[u8]) -> u32:
+@export_abi
+pub fn cs_wrap_diff_lines(before, after: Slice[u8]) -> u32:
   facets no_gc, fuel
   var i: u32=0
   var a: u32=0
@@ -131,3 +132,18 @@ fn cs_wrap_diff_lines(before, after: Slice[u8]) -> u32:
   if same>=b: return a-same
   if a-same>CS_NONE-(b-same): return CS_NONE
   return a-same+(b-same)
+
+// The grammar provides the completed event stream for this source.
+// Reuse the scanner's temporary stack after raw publication.
+fn cs_parse_cst(src: Slice[u8], events: Slice[u32], edit raw: Slice[u32], edit stack: Slice[u32], edit order: Slice[u32], edit nodes: Slice[u32]) -> CsResult:
+  let r=cs_scan_raw(src:, edit raw:, edit stack:)
+  if r.status!=CS_OK: return CsResult(status: r.status, value: 0)
+  return cs_build_cst(src:, raw: raw.take(r.count*5), events:, edit stack:, edit order:, edit nodes:)
+
+// Every published tree covers a validated contiguous source partition.
+// The result of parsing the slipped source comes from the grammar.
+fn cs_measure_edit_geometry(src, wrapped: Slice[u8], nodes: Slice[u32], slip_ok: bool) -> CsEditGeometryReport:
+  let range=cs_cst_node_text(src:, nodes:, id: 0)
+  let exact=range.start==0 and range.end==src.len and cs_cst_node_is_balanced(src:, nodes:, id: 0)
+  let diff=cs_wrap_diff_lines(before: src, after: wrapped)
+  return CsEditGeometryReport(wrap_diff_lines: diff, silent_reparent_on_slip: slip_ok, cst_roundtrip_exact: exact)

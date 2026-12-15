@@ -54,6 +54,15 @@ while (pos<input.length) {
     checked++
   }
   for(let i=0;i<4;i++){next();const len=next();pos+=len}
+  const length=next()
+  assert(length<=4096)
+  mem.set(input.subarray(pos,pos+length),addr)
+  pos+=length
+  const slip=next(), expected=next()
+  assert.equal(api.laser_cs_wrap_diff_lines(s,pair(6,addr,length),out),0)
+  assert.equal(words[24],expected)
+  assert.equal(next(),slip)
+  next()
   assert.equal(pos,end)
   trees++
 }
