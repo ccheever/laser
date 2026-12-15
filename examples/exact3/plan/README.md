@@ -1012,3 +1012,9 @@ the portable digest. The original tests still check their bounds.
 The stream includes deliberate violations, so a replay of ordinary
 derivation should use the indexed cases as its reference. See
 oracle/launch_work.py for ordering and the exact expected violations.
+
+The root checker keeps the detailed receipt in its printed scratch
+directory on failure. It checks the compiler digest, input tree and
+all 41 staged rows before publishing results into the checkout. When
+checking across a merge, run from an archive of the revision so the
+writer sources, launchers and coverage claims stay together.

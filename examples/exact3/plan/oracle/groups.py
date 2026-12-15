@@ -141,8 +141,6 @@ def checks(work):
                 fresh = record['evidence']['vectors']['layout']
                 if any(fresh[k]!=v for k,v in record['snapshot'].items()):
                     record['failure']='layout.lsrk differs from plan_write_check_code'
-            if group=='envelopes':
-                (src/group/'evidence.json').write_text(body)
         if test.returncode or not record.get('evidence',{}).get('ok'):
             record['failure'] = test.stdout[-1800:]
             print(group,record['failure'],flush=True)
@@ -164,7 +162,7 @@ def supported_files(name, receipt):
     assert [(r['passed'],r['ignored']) for r in receipt['rungs']['3']]==[(164,3),(28,0)]*2
     return {'plan/src/lib.rs':3,'plan/src/components.rs':3}
 
-def aggregate(results, files):
+def aggregate(results, files, output=None):
     path = src/'coverage.csv'
     with path.open() as f:
         rows = {r['rust_path']:r for r in csv.DictReader(f)}
@@ -208,7 +206,7 @@ def aggregate(results, files):
                     paths.insert(0,'types.lsrk')
                 row['k_paths']=' '.join(dict.fromkeys(paths))
                 rows[key]=row
-    with path.open('w') as f:
+    with (output or path).open('w') as f:
         writer=csv.DictWriter(f, fieldnames=list(next(iter(rows.values()))),lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows.values())
