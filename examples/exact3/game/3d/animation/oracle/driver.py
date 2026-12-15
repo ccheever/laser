@@ -2,17 +2,23 @@
 from pathlib import Path
 import shutil
 base=Path('animation/oracle').resolve()
-vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0)}
+vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0)}
 
 def harvest(run,work,src,flags,update):
-    tests=src.parent/'tests'
+    raw=(src/'animate.rs').read_text()
+    (work/'rig_body.rs').write_text(
+        'impl Host { fn bind(&mut self,model:exact_game_asset::animation::AnimatedModel)->Result<(),Refused>{let i=0;\n'+
+        raw[raw.index('        for p in 0..model.geometry.counts()[2] {'):raw.index('        self.staged.resize(')]+
+        'Ok(())}\n'+raw[raw.index('    fn material('):raw.index('    fn register(')]+'}\n')
+    shutil.copy(base/'rig.rs',work)
+    tests=src.parent/'tests' 
     for f in ['crowd.hex','arm.hex']: shutil.copy(tests/f,work)
     scene=(tests/'animation_scene/mod.rs').read_text()
     ref=(tests/'animation_scene/reference.rs').read_text()
     blend=(tests/'animation_blends.rs').read_text()
     (work/'fixtures.rs').write_text(
         'mod animation_scene {\n'+scene[scene.index('pub fn record()'):scene.index('pub fn setup(')].replace('../arm.hex','arm.hex')+
-        '}\nmod reference {\n'+ref[ref.index('pub fn geometry('):ref.index('pub fn changed(')]+'}\n'+
+        '}\nmod reference {\n'+ref[:ref.index('pub fn matrices(')]+'}\n'+
         blend[blend.index('fn record()'):blend.index('fn picture(')])
     shutil.copy(base/'pose.rs',work)
     upload=(src/'animate_upload.rs').read_text()
@@ -133,4 +139,36 @@ mutations += [
  ('entries[6]=clocks[7]','entries[6]=0'),
  ('entries[8]=clocks[8]','entries[8]=0'),
  ('if status!=0: return 824','if status==0: return 824'),
+]
+mutations += [
+ ('if not enabled: return 0','if enabled: return 0'),
+ ('if arrived: return 1','if not arrived: return 1'),
+ ('if n==0: return 1\n\tif request','if n==0: return 0\n\tif request'),
+ ('request.len%2!=0','request.len%2==0'),
+ ('index.len<request.len/2','index.len<=request.len/2'),
+ ('if b.read_u64_le(p+8)!=request[i*2]','if b.read_u64_le(p+8)==request[i*2]'),
+ ('if as_u64(b.read_u32_le(p+16))!=request[i*2+1]','if as_u64(b.read_u32_le(p+16))==request[i*2+1]'),
+ ('else: index[i]=j','else: index[i]=i'),
+ ('if not found and error==0','if not found or error==0'),
+ ('return ready and active','return ready or active'),
+ ('active and (before==0 or now==0)','active and (before==0 and now==0)'),
+ ('if prior!=0: chosen=1','if prior==0: chosen=1'),
+ ('if chosen==1: key=0x3f800000','if chosen==1: key=0'),
+ ('if chosen==1 and current!=0','if chosen==1 or current!=0'),
+ ('if not ready or (sampled','if not ready and (sampled'),
+ ('sampled and old_revision==revision','sampled and old_revision!=revision'),
+ ('and old_phase==key','and old_phase!=key'),
+ ('if nodes.len<n or spans[6]<40','if nodes.len<=n or spans[6]<40'),
+ ('if src>count or size>count-src','if src>count or size>=count-src'),
+ ('or size>room-base-dst','or size>=room-base-dst'),
+ ('nodes[b.read_u32_le(binding)]=1','nodes[b.read_u32_le(binding)]=0'),
+ ('weights[dst+k]=b[start+k]','weights[dst+k]=b[start]'),
+ ('if old_stride>stride','if old_stride<stride'),
+ ('remaining: as_u64(spans[6]-40)','remaining: as_u64(spans[6]-39)'),
+ ('part>=(spans[10]-spans[9])/8','part>(spans[10]-spans[9])/8'),
+ ('or bytes.len<80: return 1','or bytes.len<89: return 1'),
+ ('weight= -1.0','weight= -2.0'),
+ ('p: 68, v: f32_to_bits','p: 64, v: f32_to_bits'),
+ ('p: 72, v: f32_to_bits','p: 68, v: f32_to_bits'),
+ ('p: 76, v: 0','p: 76, v: 1'),
 ]

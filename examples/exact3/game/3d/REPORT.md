@@ -811,3 +811,23 @@ the Lean cutpoint check. Handling each of the three bounded positions
 explicitly and separating the replay's inner case resolved it. The
 initial replay used read-only take on writable buffers and failed
 LSR0105 and LSR1003. The writable take_mut form passed.
+
+## Rig binding, cache and pairing
+
+On 91ed8193 the group check passed 16 batches on native optimized,
+sanitized, pilot and Wasm builds. It reported 570 approvals and 678
+residual checks per target, 108 detected changes and no exhausted fuel.
+The joined library refused all 279 early returns in a separate probe.
+The five baked fixtures include motionless and mirrored geometry.
+All 256 cache selections and all paired clip error combinations passed.
+
+The first native adapter attempt reached the scenes but failed the entry
+assertion. The phase-key lookup had moved inside the K evaluator and
+no longer crossed the ABI. The adapter now independently compares the
+selected key with the K clock endpoint contract. The repeat passed
+40 original tests. Of those, 39 have direct K witnesses. The remaining
+case checks the crowd fixture itself. Its data also drives the K replay.
+The paused-owner assertion still fails identically in stock and overlay.
+The independent pose sweep first missed seven changes. Range, header,
+unchanged scratch and motionless cases brought that down to one.
+The ledger awaits the full dependent check for the new entries.

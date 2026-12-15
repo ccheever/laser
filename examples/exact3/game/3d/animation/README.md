@@ -34,3 +34,15 @@ the original three-clip builder against the arm. Every matrix word in all
 checks also exercise a rigid bake, a truncated header, insufficient row
 and section capacity, mismatched scratch extents, bad spans, a nonfinite
 weight and an index with a nonzero upper word.
+
+## Pairing, cache and materials
+
+The checked span table gives K the clip directory, binding rows and raw
+weights. Pairing returns a distinct motion, ID or length refusal for
+each clock endpoint. The evaluator selects a usable endpoint, resolves
+its phase key and requests a cache hit, restoration or composition.
+`g3_animation_bind` checks all source and target ranges, copies weights,
+compacts rigid nodes in ascending order and publishes the stride.
+`g3_animation_material` writes only the four words at offset 64.
+The source of the five binding vectors is the original Rust loop and
+material method applied to the test suite's altered rigs.

@@ -44,6 +44,21 @@ fn answers(name: &str, src: Vec<u8>, cases: &[&[(u32, u64, f32)]]) {
 }
 
 pub fn run() {
+    let mut rig = Vec::new();
+    for (change, stride) in [
+        ("weighted", 0),
+        ("hinge", 0),
+        ("mirror", 9),
+        ("no-motion", 1),
+        ("scale", 11),
+    ] {
+        crate::rig::sample(
+            &mut rig,
+            reference::changed(&animation_scene::record(), change),
+            stride,
+        );
+    }
+    std::fs::write("rig.bin", rig).unwrap();
     answers(
         "arm",
         animation_scene::record(),

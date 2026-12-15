@@ -243,6 +243,7 @@ fn g3_bad_pose(mode: u32) -> bool:
 	var np: u32=30
 	var nm: u32=36
 	var nj: u32=24
+	words[0]=0xfeedbeef
 	if mode==0: ns=14
 	if mode==1: spans[14]-=1
 	if mode==2: spans[7]=spans[6]-1
@@ -271,7 +272,7 @@ fn g3_bad_pose(mode: u32) -> bool:
 		keys[0]=0x100000000
 		expected=834
 	let r=g3_animation_pose(b: b.take(size), spans: spans.as_slice().take(ns), clocks: keys.as_slice().take(used), edit words: words.as_mut_slice().take_mut(nw), edit poses: poses.as_mut_slice().take_mut(np), edit worlds: worlds.as_mut_slice().take_mut(nm), edit palette: skin.as_mut_slice().take_mut(nj))
-	return r==expected
+	return r==expected and (mode>10 or words[0]==0xfeedbeef)
 
 @export_abi
 pub fn test_g3_animation_pose_refusals() -> bool:
@@ -284,4 +285,149 @@ pub fn test_g3_animation_pose_refusals() -> bool:
 	if g3_animation_open(b: inner.take(b.read_u32_le(8)), stride: 0, edit spans: spans.as_mut_slice())!=1: return false
 	for i in 0..<18:
 		if not g3_bad_pose(i): return false
+	return true
+
+@export_abi
+pub fn test_g3_invalid_pose_headers() -> bool:
+	facets fuel
+	var header: FixedArray[u8,40]=fixed_new()
+	var table: FixedArray[u32,15]=fixed_new()
+	for i in 0..<15: table[i]=40
+	header[5]=2
+	if g3_animation_bounds(b: header.as_slice(), spans: table.as_slice()): return false
+	var spans: FixedArray[u32,15]=fixed_new()
+	let src=G3_ANIM_ARM.tail(4)
+	let size=G3_ANIM_ARM.read_u32_le(0)
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	var raw: FixedArray[u8,1157]=fixed_new()
+	for i in 0..<1157: raw[i]=src[i]
+	raw[5]=1
+	if g3_animation_bounds(b: raw.as_slice(), spans: spans.as_slice()): return false
+	raw[5]=2
+	raw[22]=1
+	if g3_animation_bounds(b: raw.as_slice(), spans: spans.as_slice()): return false
+	return true
+
+fn g3_rig_fill(edit dst: Slice[u8], val: u8) -> u32:
+	for i in 0..<dst.len: dst[i]=val
+	return 0
+
+fn g3_test_binding(row: Slice[u8]) -> u32:
+	facets fuel
+	let size=row.read_u32_le(0)
+	let src=row.tail(4)
+	let v=src.tail(size)
+	let count=v.read_u32_le(4)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var weights: FixedArray[u8,104]=fixed_new()
+	var material: FixedArray[u8,88]=fixed_new()
+	let _=g3_rig_fill(edit dst: weights.as_mut_slice(), val: 0xab)
+	let _=g3_rig_fill(edit dst: material.as_mut_slice(), val: 0x5a)
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return 0
+	let plan=g3_animation_bind(b: src.take(size), spans: spans.as_slice(), base: 2, old_stride: v.read_u32_le(0), edit nodes: nodes.as_mut_slice(), edit weights: weights.as_mut_slice())
+	if plan.status!=0 or plan.detail!=count or plan.remaining!=as_u64(src.read_u32_le(8)): return 0
+	if count>1 or (count==1 and nodes[0]!=v.read_u32_le(8)): return 0
+	let expected=v.tail(8+4*count)
+	if not expected.eq_at(0,weights.as_slice()) or plan.completed!=as_u64(expected.read_u32_le(0)): return 0
+	let status=g3_animation_material(b: src.take(size), spans: spans.as_slice(), nodes: nodes.as_slice().take(count), part: 0, base: 2, edit bytes: material.as_mut_slice())
+	if status!=0 or not expected.eq_at(104,material.as_slice()): return 0
+	if g3_animation_material(b: src.take(size), spans: spans.as_slice(), nodes: nodes.as_slice().take(count), part: 1, base: 2, edit bytes: material.as_mut_slice())!=1: return 0
+	if g3_animation_material(b: src.take(size), spans: spans.as_slice(), nodes: nodes.as_slice().take(count), part: 0, base: 2, edit bytes: material.as_mut_slice().take_mut(79))!=1: return 0
+	if g3_animation_bind(b: src.take(size), spans: spans.as_slice(), base: 2, old_stride: 0, edit nodes: nodes.as_mut_slice().take_mut(2), edit weights: weights.as_mut_slice()).status!=2: return 0
+	if count==0:
+		if g3_animation_bind(b: src.take(size), spans: spans.as_slice(), base: 2, old_stride: 0, edit nodes: nodes.as_mut_slice(), edit weights: weights.as_mut_slice().take_mut(103)).status!=2: return 0
+		if not expected.eq_at(0,weights.as_slice()): return 0
+	return size+204+4*count
+
+@export_abi
+pub fn test_g3_animated_bindings() -> bool:
+	facets fuel
+	var pos: u32=0
+	for i in 0..<5:
+		let amount=g3_test_binding(G3_ANIM_RIG.tail(pos))
+		if amount==0: return false
+		pos+=amount
+	return pos==G3_ANIM_RIG.len
+
+@export_abi
+pub fn test_g3_missing_clips() -> bool:
+	facets fuel
+	let data=G3_ANIM_RIG.tail(1269+204+2*(985+208))
+	let src=data.tail(4)
+	let size=data.read_u32_le(0)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var words: FixedArray[u32,30]=fixed_new()
+	var poses: FixedArray[f32,30]=fixed_new()
+	var worlds: FixedArray[f32,36]=fixed_new()
+	var skin: FixedArray[f32,24]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: src.take(size), spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice(), edit index: ids.as_mut_slice())!=1: return false
+	if g3_animation_pose(b: src.take(size), spans: spans.as_slice(), clocks: keys.as_slice().take(0), edit words: words.as_mut_slice(), edit poses: poses.as_mut_slice(), edit worlds: worlds.as_mut_slice(), edit palette: skin.as_mut_slice())!=0: return false
+	return true
+
+fn g3_rig_clock(src: Slice[u8], spans: Slice[u32], edit keys: Slice[u64], edit idx: Slice[u32]) -> u32:
+	facets fuel
+	return g3_animation_pair(b: src, spans:, arrived: true, enabled: true, request: keys, edit index: idx)
+
+@export_abi
+pub fn test_g3_clip_pairing() -> bool:
+	facets fuel
+	let raw=G3_ANIM_MIX.tail(4)
+	let size=G3_ANIM_MIX.read_u32_le(0)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var keys: FixedArray[u64,6]=fixed_new()
+	var idx: FixedArray[u32,3]=fixed_new()
+	if g3_animation_open(b: raw.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: b"", spans: spans.as_slice(), arrived: false, enabled: true, request: keys.as_slice(), edit index: idx.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: b"", spans: spans.as_slice(), arrived: true, enabled: false, request: keys.as_slice(), edit index: idx.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: b"", spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice(), edit index: idx.as_mut_slice())!=1: return false
+	let off=spans[8]+8
+	keys[0]=raw.read_u64_le(off+48)
+	keys[1]=1
+	keys[2]=raw.read_u64_le(off)
+	keys[3]=1
+	keys[4]=raw.read_u64_le(off+24)
+	keys[5]=1
+	if g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())!=0: return false
+	if idx[0]!=2 or idx[1]!=0 or idx[2]!=1: return false
+	if g3_animation_pair(b: raw.take(size), spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice(), edit index: idx.as_mut_slice().take_mut(2))!=4: return false
+	if g3_animation_pair(b: raw.take(size), spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice().take(5), edit index: idx.as_mut_slice())!=4: return false
+	keys[4]=0
+	if g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())!=2: return false
+	keys[1]=2
+	if g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())!=3: return false
+	keys[0]=0
+	keys[3]=0
+	return g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())==3
+
+@export_abi
+pub fn test_g3_sample_cache() -> bool:
+	facets fuel
+	if not g3_animation_playing(ready: true, active: true, before: 0, now: 3): return false
+	if not g3_animation_playing(ready: true, active: true, before: 2, now: 0): return false
+	if g3_animation_playing(ready: true, active: true, before: 2, now: 3): return false
+	if g3_animation_playing(ready: false, active: true, before: 0, now: 0): return false
+	if g3_animation_playing(ready: true, active: false, before: 0, now: 0): return false
+	for i in 0..<256:
+		let side=i&1
+		let old=(i>>1)&1
+		let now=(i>>2)&1
+		let flags=(i>>2)&2
+		let rev=as_u64((i>>4)&1)
+		let cached=(i&32)!=0
+		let loaded=(i&64)!=0
+		let phase=(i>>7)&1
+		let q=g3_animation_evaluate(ready: loaded, side:, phase:, flags:, prior: old, current: now, revision: rev, sampled: cached, old_revision: 1, old_phase: 0)
+		let chosen=side|old
+		var key: u32=0
+		if flags==2:
+			key=phase
+			if chosen==1: key=0x3f800000
+		var expected: u32=2
+		if chosen*now==1: expected=1
+		if not loaded or (cached and rev==1 and key==0): expected=0
+		if q.status!=0 or q.detail!=expected or q.completed!=as_u64(chosen) or q.remaining!=as_u64(key): return false
 	return true
