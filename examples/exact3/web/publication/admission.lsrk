@@ -1,0 +1,54 @@
+from "text.lsrk" import base_validate, base_scalar
+
+// Rust str Debug has different escapes from JSON. Keep the pinned Unicode
+// boundaries from the plan owner and preserve printable UTF-8 verbatim.
+fn web_publication_debug(s: Slice[u8], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	let digits=b"0123456789abcdef"
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let cp=as_u32(scalar)
+		let end=as_u32(scalar>>32)
+		if cp==0 or cp==9 or cp==10 or cp==13 or cp==34 or cp==92:
+			if dst.len-pos<2: return false
+			var code=cp
+			if cp==0: code=48
+			if cp==9: code=116
+			if cp==10: code=110
+			if cp==13: code=114
+			dst[pos]=92
+			dst[pos+1]=as_u8(code)
+			pos+=2
+		else if plan_strings_escape(cp):
+			if not web_publication_put(edit dst:, edit pos:, text: b"\\u{"): return false
+			var leading=true
+			for j in 0..<6:
+				let digit=(cp>>((5-j)*4))&15
+				if digit==0 and leading: continue
+				leading=false
+				if pos==dst.len: return false
+				dst[pos]=digits[digit]
+				pos+=1
+			if not web_publication_put(edit dst:, edit pos:, text: b"}"): return false
+		else:
+			if not web_publication_put(edit dst:, edit pos:, text: s.tail(i).take(end-i)): return false
+		i=end
+	return true
+
+// A nonempty reply is the usage message. A fragment takes precedence
+// over even an invalid custom element. Absent and Some("") differ.
+@export_abi
+pub fn web_publication_embed_usage(fragment, present: bool, tag: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	if fragment:
+		if not web_publication_put(edit dst:, edit pos:, text: b"--embed cannot be combined with --fragment"): return -1
+		return as_i64(pos)
+	if not present: return 0
+	if base_validate(tag)!=as_u64(tag.len): return -2
+	if web_valid_custom_element_tag(tag): return 0
+	if not web_publication_put(edit dst:, edit pos:, text: b"--element \""): return -1
+	if not web_publication_debug(s: tag, edit dst:, edit pos:): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b"\" must be a valid custom element name containing `-`"): return -1
+	return as_i64(pos)

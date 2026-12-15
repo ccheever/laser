@@ -1,0 +1,24 @@
+pub fn test_gc_guard_lifetime() -> bool:
+	facets no_gc
+	var table: GcResourceGuards=GcResourceGuards()
+	if table.open(slot: 0, write: false, frozen: false, available: true, present: true)!=6: return false
+	if table.close(slot: 0, write: false): return false
+	if not table.register(content: true): return false
+	if not table.register(content: false): return false
+	if table.open(slot: 0, write: false, frozen: true, available: true, present: true)!=0: return false
+	if table.open(slot: 0, write: true, frozen: true, available: false, present: false)!=3: return false
+	if table.open(slot: 0, write: true, frozen: false, available: false, present: false)!=4: return false
+	if table.open(slot: 1, write: true, frozen: false, available: true, present: true)!=0: return false
+	if table.open(slot: 1, write: false, frozen: false, available: true, present: true)!=2: return false
+	if table.close(slot: 1, write: false): return false
+	if not table.close(slot: 1, write: true): return false
+	if not table.close(slot: 0, write: false): return false
+	if table.open(slot: 0, write: true, frozen: false, available: true, present: true)!=4: return false
+	if table.open(slot: 1, write: true, frozen: false, available: false, present: true)!=2: return false
+	if table.open(slot: 1, write: true, frozen: false, available: true, present: false)!=1: return false
+	for j in 0..<2:
+		if table.open(slot: 1, write: false, frozen: false, available: true, present: true)!=0: return false
+	for j in 0..<2:
+		if table.open(slot: 1, write: true, frozen: false, available: true, present: true)!=2: return false
+		if not table.close(slot: 1, write: false): return false
+	return not table.close(slot: 1, write: false)

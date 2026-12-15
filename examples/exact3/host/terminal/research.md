@@ -34,7 +34,15 @@ No upstream record type was forked. Local counterparts for the unavailable termi
 * A semantic fault changing the fallback scalar width threshold escaped the fixed replay. U+00E9 now exercises the ordinary one-column path alongside U+25FD and U+25FE on the special path. The full scalar comparison uses the original sanitizer.
 * The sampled grid early-break and two VT cursor mutations stalled. The renderer and the UTF-8 scan now check forward progress. Reapplying all three changes causes failed tests. The image sample bound now has a shared helper so equal f32 endpoints can be exercised without allocating a huge pixel plane.
 
-## Supplementary fault sample
+## Independent audit sample
+
+The fresh campaign ran kmutate on all 18 implementation files during the compiler rollout. The 17 modules with candidates each supplied 40 substitutions. The constants file supplied zero. A first attempt for image timed out on the unchanged copy and seeded nothing. A complete retry succeeded. Color was resampled after moving its dynamic comparisons. Only the fresh color sample is included. The separate main gate uses one compiler pin throughout.
+
+The 680 raw rows in oracle/audit-sample.tsv preserve the sampled positions. There were 630 initial refusals, 38 survivors and 12 timeouts. Rechecking the last two categories at every matching column produced 58 distinct checks, with 30 refusals and 28 equivalent substitutions. See oracle/audit-rechecks.tsv. The 32 explanation rows in mutation-survivors.tsv cover both campaigns and m9. One row covers the same boundary substitution at three columns in raster.lsrk. The sample mixes pre-fix and post-fix code. The added field progress check shifts the original paint.lsrk lines 59 through 82 down one. Both rechecks and the main gate exercise the final code in the affected functions.
+
+New cases distinguish an empty previous grid plane from a complete descriptor, malformed text from valid UTF-8, a blank from an underlined, reversed or background-painted space, zero overlap from a one-cell copy, and a continuation at column zero from one with a predecessor. A disabled cache subtraction guard, two image admission changes, a checked hyperlink search, three decoder changes and these grid mutations now fail tests.
+
+## Earlier fault sample
 
 All 18 implementation files had a passing unchanged copy. The 17 executable modules had 40 sampled changes apiece. The constants-only lib.lsrk had zero candidates and has a separate semantic fault in the main gate. Of 680 initial substitutions, 573 were refused, 104 survived and three timed out. The raw results are in oracle/mutation-results.tsv. This file preserves original line numbers before the progress guards and the shared sample bound were added.
 

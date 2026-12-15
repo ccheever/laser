@@ -134,19 +134,24 @@ def pilot(ids, names, signature, source, run, work, binary, laser, count, start)
 
 
 def audit_mutations(names, signature, source, run, work, laser):
-    """Exercise the original six missed helper edits on the Rust replay."""
+    """Exercise the missed helper edits from both audits on the Rust replay."""
     import csv
     refused = []
     with open('oracle/audit.tsv') as f:
         for case in csv.DictReader(f,delimiter='\t'):
-            name, old, new = case['entry'], case['original'], case['mutant']
+            targets = case['entry'].split(',')
+            old, new = case['original'], case['mutant']
             assert source.count(old) == 1, case
-            inputs = (work/(name+'.txt')).read_text()
-            tests, _ = vectors(names.index(name),signature,name,inputs)
+            code = [source.replace(old,new),WORD]
+            for name in targets:
+                inputs = (work/(name+'.txt')).read_text()
+                tests, _ = vectors(names.index(name),signature,name,inputs)
+                code.append(tests)
             mutant = work/(case['id']+'.lsrk')
-            mutant.write_text('\n'.join([source.replace(old,new),WORD,tests]))
+            mutant.write_text('\n'.join(code))
             bad = run(laser,'test',mutant,fail=True)
-            hit = re.search('FAIL (test_base_'+name+r'_\d+): pilot=Ok\(0\)',bad)
-            assert hit, (case, bad[-500:])
-            refused.append(dict(id=case['id'], test=hit[1]))
+            for name in targets:
+                hit = re.search('FAIL (test_base_'+name+r'_\d+): pilot=Ok\(0\)',bad)
+                assert hit, (case, name, bad[-500:])
+                refused.append(dict(id=case['id'],test=hit[1]))
     return refused

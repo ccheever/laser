@@ -40,16 +40,14 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 		let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
 		let immutable=js.at(fs_get(b:, js:, obj: input, key: b"immutable"))
 		let prior=js.at(fs_get(b:, js:, obj: input, key: b"previousDigest"))
-		var digest=prior.val
-		if prior.tag!=1 and prior.tag!=0: digest=FS_NONE
+		let digest=fs_prior(prior)
 		let plan=FsCommit(root:, path:, mode: 1+as_u32(head), digest:, immutable: immutable.tag==5, sync: true)
 		let result=fs_write(edit io:, log:, edit b:, lock:, plan:, dir: parent.fd, leaf: parent.leaf, body:, token:)
 		value=fs_result(edit io:, edit js:, node: fs_node(tag: 1, val: result))
 	else:
 		if fs_eq(b:, p: op, s: b"get"):
 			let bytes=fs_read(edit io:, log:, edit b:, dir: parent.fd, leaf: parent.leaf, maximum: FS_MAX)
-			let encoded=fs_encode(edit io:, edit b:, p: bytes)
-			value=fs_result(edit io:, edit js:, node: fs_node(tag: 1, val: encoded))
+			value=fs_result(edit io:, edit js:, node: fs_node(tag: 7, val: bytes))
 		else:
 			if fs_eq(b:, p: op, s: b"list"):
 				value=fs_list(edit io:, log:, edit b:, edit js:, dir: parent.fd, leaf: parent.leaf)
@@ -64,6 +62,8 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 	facets no_gc, fuel
 	var io=fs_init(pid)
 	io.mac=mac
+	io.walk=session.walk
+	session.walk=fs_idle()
 	let active=session.base!=0
 	var lock=fs_unheld()
 	if active:
@@ -131,8 +131,13 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 		if acquire and lock.fd!=FS_NONE:
 			session.held=lock
 			session.base=base
+	if io.err==FS_MORE: session.walk=io.walk
 	return io
 
 
 pub fn fs_resident(arg: Slice[u8]) -> bool:
 	return arg.len==13 and arg.eq_at(0,b"--serve-reads")
+
+fn fs_prior(prior: FsNode) -> u32:
+	if prior.tag!=1 and prior.tag!=0: return FS_NONE
+	return prior.val

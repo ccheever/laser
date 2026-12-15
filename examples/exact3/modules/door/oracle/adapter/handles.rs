@@ -3,8 +3,8 @@ use crate::store::Store;
 #[derive(Clone, Debug, Default)]
 pub struct HandleTable {
     k: Store,
-    records: BTreeMap<HandleId, SharedHandleRecord>,
-    released: Vec<HandleId>,
+    records: crate::store::Borrowed<SharedHandleRecord>,
+    released: std::cell::OnceCell<Vec<HandleId>>,
 }
 impl HandleTable {
     pub fn allocate(
@@ -16,10 +16,11 @@ impl HandleTable {
         session_id: u64,
         generation: u64,
     ) -> HandleId {
+        self.k.call(16, &[]);
         let (kind, package_id, provider) = (kind.into(), package_id.into(), provider.into());
         let k = &self.k;
         let id = HandleId(k.call(
-            10,
+            17,
             &[
                 0,
                 k.name(&kind),
@@ -30,22 +31,7 @@ impl HandleTable {
                 generation,
             ],
         ));
-        // A Rust borrow needs an address. Materialize it exclusively
-        // from the stable K slot, including ownership and binding.
-        let row = k.first(10, id.0);
-        self.records.insert(
-            id,
-            SharedHandleRecord {
-                id: HandleId(k.get(row, 0)),
-                kind: k.text(k.get(row, 1)),
-                package_id: k.text(k.get(row, 2)),
-                provider: k.text(k.get(row, 3)),
-                binding: crate::binding(k.get(row, 4)),
-                session_id: k.get(row, 5),
-                generation: k.get(row, 6),
-                ref_count: u32::try_from(k.get(row, 7)).unwrap(),
-            },
-        );
+        self.records.reset();
         id
     }
     pub fn retain(&mut self, id: HandleId, s: u64, g: u64) -> Result<u32, DoorError> {
@@ -62,7 +48,7 @@ impl HandleTable {
                     4294967298 => 1,
                     _ => u32::try_from(n).unwrap(),
                 };
-                self.records.get_mut(&id).unwrap().ref_count = count;
+                self.records.reset();
                 return Ok(count);
             }
         };
@@ -99,35 +85,46 @@ impl HandleTable {
                 "",
             ),
             3 => crate::reason(31, id.0, self.k.answer(4), "", "", ""),
-            4 => return Ok(&self.records[&id]),
+            4 => {
+                let k = &self.k;
+                return Ok(self
+                    .records
+                    .get(k, 10, id.0, |row| SharedHandleRecord {
+                        id: HandleId(k.get(row, 0)),
+                        kind: k.text(k.get(row, 1)),
+                        package_id: k.text(k.get(row, 2)),
+                        provider: k.text(k.get(row, 3)),
+                        binding: crate::binding(k.get(row, 4)),
+                        session_id: k.get(row, 5),
+                        generation: k.get(row, 6),
+                        ref_count: u32::try_from(k.get(row, 7)).unwrap(),
+                    })
+                    .unwrap());
+            }
             _ => unreachable!(),
         };
         Err(DoorError::HandleMismatch { reason })
     }
-    fn releases(&mut self) {
-        for i in self.released.len()..self.k.count(11) {
-            let id = HandleId(self.k.call(15, &[i as u64]));
-            self.records.remove(&id);
-            self.released.push(id);
-        }
+    fn releases(&self, start: usize) -> Vec<HandleId> {
+        let mut ids = vec![0; self.k.count(11) - start];
+        self.k.releases(start as u64, &mut ids);
+        ids.into_iter().map(HandleId).collect()
     }
     pub fn release(&mut self, id: HandleId) -> bool {
-        let released = self.k.call(13, &[id.0]) != 0;
-        self.releases();
-        if let Some(h) = self.records.get_mut(&id) {
-            h.ref_count = u32::try_from(self.k.get(self.k.first(10, id.0), 7)).unwrap();
-        }
-        released
+        self.records.reset();
+        self.released.take();
+        self.k.call(13, &[id.0]) != 0
     }
     pub fn destroy_session(&mut self, s: u64) -> Vec<HandleId> {
+        self.records.reset();
+        self.released.take();
         let start = usize::try_from(self.k.call(14, &[s])).unwrap();
-        self.releases();
-        self.released[start..].to_vec()
+        self.releases(start)
     }
     pub fn active_count(&self) -> usize {
         self.k.count(10)
     }
     pub fn released_order(&self) -> &[HandleId] {
-        &self.released[..self.k.count(11)]
+        self.released.get_or_init(|| self.releases(0))
     }
 }

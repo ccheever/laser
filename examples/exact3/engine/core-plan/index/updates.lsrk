@@ -117,6 +117,7 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	next.estimate=f64_to_bits(estimate)
 	if estimate==0.0: next.estimate=0
 	if gap==0.0: next.gap=0
+	let normalized=f64_from_bits(next.gap)
 	var j: u32=0
 	for i in 0..<n:
 		while j<kept.len:
@@ -127,7 +128,7 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 		if j<kept.len: keep=kept[j]==i
 		if keep:
 			let h=f64_from_bits(row.bits)
-			if h>0.0: row.bits=f64_to_bits(cp_index_hi(a: h-f64_from_bits(s.gap)+gap, b: gap))
+			if h>0.0: row.bits=f64_to_bits(cp_index_hi(a: h-f64_from_bits(s.gap)+normalized, b: normalized))
 		else:
 			row.bits=next.estimate
 			row.measured=0

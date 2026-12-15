@@ -1,0 +1,1132 @@
+Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b72cdf9cf8f0f9e3/out/exact_static_web-b72cdf9cf8f0f9e3)
+
+running 572 tests
+concat size=32 visits=64 elapsed_ms=0.21829100000000068
+concat size=256 visits=512 elapsed_ms=1.2782499999999999
+concat size=256 visits=1024 elapsed_ms=0.1962919999999997
+seed refused: concat work 1024 exceeds 512
+test head::authored_notfound_does_not_spend_a_concrete_url has been running for over 60 seconds
+test sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes ... FAILED
+
+failures:
+
+---- sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes stdout ----
+
+thread 'sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes' (1025671538) panicked at web/src/sanitize_tests.rs:825:5:
+assertion `left != right` failed
+  left: "use crate::diagnostic::{refusal, IO};\nuse crate::output_measure::{brotli_bytes, measure_brotli_parallel, Measure};\nuse crate::projection::Page;\nuse exact_diag::Diagnostic;\nuse exact_op::{Artifact, Outcome};\nuse serde_json::json;\n\nuse std::{\n    collections::{BTreeMap, BTreeSet},\n    fs::OpenOptions,\n    io::Write,\n    path::Path,\n};\n\npub(crate) const COVERING_CSS: &str = \"[data-route-pane][inert]{visibility:hidden}\";\npub(crate) const TABPANEL_COVERING_CSS: &str = concat!(\n    \"[data-route-pane][inert]{visibility:hidden}\",\n    \"[role=tabpanel]:has(>[data-route-pane][inert]):not(:has(>[data-route-pane]:not([inert]))){pointer-events:none}\"\n);\npub(crate) const DOCUMENT_END: &str = \"</body></html>\";\n\nuse web_output_k as k;\n\npub(crate) fn bytes(mut write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> Vec<u8> {\n    let mut buf=vec![0;256];\n    loop {\n        match write(&mut buf).unwrap() {\n            -1=>buf.resize(buf.len().checked_mul(2).unwrap(),0),\n            n=>{buf.truncate(usize::try_from(n).unwrap());return buf}\n        }\n    }\n}\nfn text(write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>)->String {\n    String::from_utf8(bytes(write)).unwrap()\n}\npub(crate) fn pack<'a>(iter: impl IntoIterator<Item=&'a str>)->(Vec<u8>,Vec<u32>) {\n    let mut data=Vec::new();\n    let mut ends=Vec::new();\n    for s in iter {\n        data.extend_from_slice(s.as_bytes());\n        ends.push(data.len().try_into().unwrap());\n    }\n    (data,ends)\n}\nfn role(plan:&crate::plan::Plan,site:usize)->Option<String>{\n    crate::projection::props::literal(plan,site,exact_kernel_style::PropId::AccessibilityRole)\n}\npub(crate) fn plan_has_tabpanel(plan: &crate::plan::Plan) -> bool {\n    let roles:Vec<_>=(0..plan.nodes.len()).filter_map(|i|role(plan,i)).collect();\n    let (data,ends)=pack(roles.iter().map(String::as_str));\n    k::web_plan_has_tabpanel(&data,&ends).unwrap()\n}\npub(crate) fn is_tabpanel(plan:&crate::plan::Plan,site:usize)->bool{\n    k::web_is_tabpanel(role(plan,site).as_deref().unwrap_or(\"\").as_bytes()).unwrap()\n}\npub(crate) fn covering_css(tabs:bool)->&'static str{\n    let value=bytes(|dst| k::web_covering_css(tabs,dst));\n    if value==COVERING_CSS.as_bytes() { COVERING_CSS }\n    else {assert_eq!(value,TABPANEL_COVERING_CSS.as_bytes());TABPANEL_COVERING_CSS}\n}\npub(crate) fn covering_script_if(needed:bool,tabs:bool)->String {\n    text(|dst|k::web_covering_script_if(needed,tabs,dst))\n}\npub(crate) fn append_scheme(css:&mut String,scheme:&str){\n    css.push_str(&text(|dst|k::web_append_scheme(scheme.as_bytes(),dst)));\n}\npub(crate) fn document_sheet(css:&str)->String{\n    text(|dst|k::web_document_sheet(css.as_bytes(),dst))\n}\npub(crate) fn open_document(title:&str,lang:&str,page:&Page,styles:(&str,&str),viewport:&str,editable:bool)->String{\n    let head=&page.head;\n    let fields=[title,head.title.as_deref().unwrap_or(\"\"),lang,head.description.as_deref().unwrap_or(\"\"),\n        styles.0,styles.1,viewport,&page.request_head.preconnect,&page.host_head,&page.root_mode,\n        &page.html,&page.request_head.html];\n    let (data,mut offsets)=pack(fields.into_iter().chain(page.hero_preloads.iter().map(|s|s.as_str())));\n    offsets.insert(0,0);\n    let flags=head.title.is_some() as u32|((head.description.is_some() as u32)<<1)|((editable as u32)<<2);\n    let scripts=(page.shape_data.len()+page.activation.len()).try_into().unwrap();\n    text(|dst|k::web_open_document(&data,&offsets,flags,scripts,dst))\n}\npub(crate) fn folded(name:&str)->String{\n    text(|dst|k::web_output_folded(name.as_bytes(),dst))\n}\nfn collisions(names:Vec<&str>,assets:usize,publishing:bool)->Result<(),Box<Diagnostic>>{\n    let keys:Vec<_>=names.iter().map(|name|folded(name)).collect();\n    let (data,ends)=pack(keys.iter().map(String::as_str));\n    let mut pair=[0;2];\n    let kind=k::web_check_document_assets(&data,&ends,assets.try_into().unwrap(),publishing,&mut pair).unwrap();\n    if kind==0 {return Ok(())}\n    let msg=text(|dst|k::web_output_conflict(kind,names[pair[0] as usize].as_bytes(),names[pair[1] as usize].as_bytes(),dst));\n    Err(refusal(crate::diagnostic::INPUT,msg,match kind{\n        1=>\"Move the asset or choose a route with a different output path\",\n        2=>\"Choose output paths that differ on a case-insensitive filesystem\",\n        _=>panic!(\"invalid conflict\")\n    }).into())\n}\npub(crate) fn check_document_assets(documents:&[(String,String)],assets:&crate::assets::Cache)->Result<(),Box<Diagnostic>>{\n    let keys=assets.iter().flat_map(|(name,fp)|[name.as_str(),fp.published_path.as_str()]);\n    collisions(keys.chain(documents.iter().map(|(_,doc)|doc.as_str())).collect(),assets.len()*2,false)\n}\n#[cfg(test)]\npub(crate) fn publish(\n    out: &Path,\n    files: BTreeMap<String, Vec<u8>>,\n) -> Result<Outcome, Box<Diagnostic>> {\n    publish_with_measure(out, files, Measure::ExactBrotli)\n}\n\n#[cfg(test)]\npub(crate) fn publish_with_measure(\n    out: &Path,\n    files: BTreeMap<String, Vec<u8>>,\n    measure: Measure,\n) -> Result<Outcome, Box<Diagnostic>> {\n    publish_recorded(out, files, None, &mut Default::default(), measure)\n}\n\npub(crate) fn publish_recorded(\n    out: &Path,\n    files: BTreeMap<String, Vec<u8>>,\n    receipt: Option<crate::build_record::Receipt>,\n    assets: &mut crate::assets::Cache,\n    measure: Measure,\n) -> Result<Outcome, Box<Diagnostic>> {\n    let mut assets:BTreeMap<_,_>=assets.values_mut().map(|v|(v.published_path.clone(),v)).collect();\n    let names:Vec<_>=files.keys().chain(assets.keys()).cloned().collect::<BTreeSet<_>>().into_iter().collect();\n    collisions(names.iter().map(String::as_str).collect(),0,true)?;\n    let flags:Vec<u8>=names.iter().map(|n|files.contains_key(n) as u8+2*assets.contains_key(n) as u8).collect();\n    let parent=out.parent().filter(|p|!p.as_os_str().is_empty()).unwrap_or(Path::new(\".\"));\n    let raw_only=measure==Measure::RawOnly;\n    let recorded=receipt.is_some();\n    let mut receipt=receipt;\n    let mut stage=None;\n    let mut staged_receipt=None;\n    let mut revisions=BTreeMap::new();\n    let mut compressed=BTreeMap::new();\n    let mut compression_bytes=0;\n    let mut artifacts=Vec::new();\n    let mut measured=Vec::new();\n    let mut job=[0u64;8];\n    let mut reply=Vec::new();\n    let mut error=None;\n    let mut raw=0;\n    let mut brotli=None;\n    loop {\n        match k::web_output_write(1,&flags,recorded,raw_only,false,&reply,&mut job).unwrap(){\n            0=>break,\n            3=>(),\n            5=>return Err(error.unwrap()),\n            status=>panic!(\"bad publication completion {status}\"),\n        }\n        let op=job[2];\n        let mut cached=false;\n        let result=(||->Result<(),Box<Diagnostic>>{\n            match op {\n                1=>if out.exists() {\n                    return Err(refusal(IO,\"Output already exists; a build cannot erase unrelated files\",\"Choose a new output destination\").into());\n                }\n                2=>std::fs::create_dir_all(parent).map_err(|e|refusal(IO,format!(\"Cannot create output parent: {e}\"),\"Choose a writable output parent directory\"))?,\n                3=>stage=Some(tempfile::Builder::new().prefix(\".exact-site-\").tempdir_in(parent)\n                    .map_err(|e|refusal(IO,format!(\"Cannot create staging directory: {e}\"),\"Choose a writable output parent\"))?),\n                4=>{\n                    let mut blobs=Vec::new();\n                    for (name,data) in &files {\n                        let revision=assets.get(name).map_or_else(\n                            ||text(|dst|k::web_output_revision(data,dst)),|v|v.digest.clone());\n                        blobs.push((revision.clone(),data.as_slice()));\n                        revisions.insert(name,revision);\n                    }\n                    (compressed,compression_bytes)=crate::output_measure::schedule(blobs,measure)?;\n                }\n                5..=10=>{\n                    let name=&names[job[3] as usize];\n                    let path=stage.as_ref().unwrap().path().join(name);\n                    let published=out.join(name);\n                    let refused=|e|refusal(IO,format!(\"Cannot write artifact {name}: {e}\"),\"Restore output write access and free disk space, then retry\");\n                    match op {\n                        5=>std::fs::create_dir_all(path.parent().unwrap()).map_err(|e|refusal(IO,format!(\"Cannot create artifact directory: {e}\"),\"Restore write access to the output parent and retry\"))?,\n                        6=>{\n                            let data=&files[name];\n                            OpenOptions::new().write(true).create_new(true).open(&path)\n                                .and_then(|mut f|f.write_all(data)).map_err(refused)?;\n                            raw=data.len() as u64;\n                            brotli=compressed.get(&revisions[name]).copied();\n                        }\n                        7=>{\n                            (raw,brotli)=assets[name].reuse(&path).map_err(refused)?;\n                            cached=brotli.is_some();\n                            if raw_only {brotli=None}\n                        }\n                        8=>brotli=Some(brotli_bytes(&std::fs::read(&path).map_err(refused)?)?),\n                        9=>assets.get_mut(name).unwrap().installed(&path,published,brotli).map_err(refused)?,\n                        10=>{\n                            let revision=revisions.remove(name).unwrap_or_else(||assets[name].digest.clone());\n                            artifacts.push(Artifact{path:published.to_string_lossy().into_owned(),revision,bytes:raw});\n                            measured.push(match brotli{\n                                Some(b)=>json!({\"file\":name,\"raw\":raw,\"brotli\":b}),\n                                None=>json!({\"file\":name,\"raw\":raw})\n                            });\n                        }\n                        _=>unreachable!()\n                    }\n                }\n                11=>staged_receipt=Some(receipt.take().unwrap().stage(out,stage.as_ref().unwrap().path())?),\n                12=>{\n                    let dir=stage.as_mut().unwrap();\n                    std::fs::rename(dir.path(),out).map_err(|e|refusal(IO,format!(\"Cannot publish staging directory: {e}\"),\"Choose a new output destination in a writable parent and retry\"))?;\n                    dir.disable_cleanup(true);\n                    if let Some(r)=&mut staged_receipt {r.disable_cleanup(true)}\n                }\n                13=>drop(staged_receipt.take()),\n                14=>drop(stage.take()),\n                _=>unreachable!(),\n            }\n            Ok(())\n        })();\n        reply=vec![job[0],job[1],job[7],result.is_err() as u64,1,cached as u64];\n        if let Err(e)=result{error=Some(e)}\n    }\n    let _=compression_bytes;\n    let mut outcome=Outcome::new(json!({\"files\":measured}),format!(\"Built {} files\",job[5]));\n    outcome.artifacts=artifacts;\n    #[cfg(test)]\n    {outcome.result[\"compression_work\"]=json!({\"artifacts\":compressed.len(),\"bytes\":compression_bytes});}\n    Ok(outcome)\n}\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn identical_artifacts_share_brotli_measurement() {\n        use super::{brotli_bytes, publish};\n        let output = tempfile::tempdir().unwrap();\n        let out = output.path().join(\"site\");\n        let one = b\"home and the other route render the same HTML\".to_vec();\n        let two = b\"different route bytes\".to_vec();\n        let files = [\n            (\"a.html\".into(), one.clone()),\n            (\"b.html\".into(), one.clone()),\n            (\"c.html\".into(), two.clone()),\n        ];\n        let result = publish(&out, files.clone().into()).unwrap();\n        assert_eq!(result.result[\"compression_work\"][\"artifacts\"], 2);\n        assert_eq!(\n            result.result[\"compression_work\"][\"bytes\"],\n            one.len() + two.len()\n        );\n        for ((file, bytes), measured) in\n            files.iter().zip(result.result[\"files\"].as_array().unwrap())\n        {\n            assert_eq!(std::fs::read(out.join(file)).unwrap(), *bytes);\n            assert_eq!(measured[\"brotli\"], brotli_bytes(bytes).unwrap());\n        }\n        assert_eq!(result.artifacts[0].revision, result.artifacts[1].revision);\n        assert_ne!(result.artifacts[0].revision, result.artifacts[2].revision);\n    }\n\n    #[test]\n    fn unmeasured_publication_compresses_nothing() {\n        use super::{publish_with_measure, Measure};\n        let output = tempfile::tempdir().unwrap();\n        let out = output.path().join(\"site\");\n        let a = b\"<html><body>dev page A</body></html>\".to_vec();\n        let b = b\"<html><body>dev page B</body></html>\".to_vec();\n        let files = [(\"a.html\".into(), a.clone()), (\"b.html\".into(), b.clone())];\n        let result = publish_with_measure(&out, files.into(), Measure::RawOnly).unwrap();\n        assert_eq!(result.result[\"compression_work\"][\"artifacts\"], 0);\n        assert_eq!(result.result[\"compression_work\"][\"bytes\"], 0);\n        for row in result.result[\"files\"].as_array().unwrap() {\n            assert!(\n                row.get(\"brotli\").is_none(),\n                \"RawOnly must omit `brotli` instead of fabricating 0: {row}\"\n            );\n            assert!(row[\"raw\"].as_u64().unwrap() > 0);\n        }\n        assert_eq!(std::fs::read(out.join(\"a.html\")).unwrap(), a);\n        assert_eq!(std::fs::read(out.join(\"b.html\")).unwrap(), b);\n    }\n\n    #[test]\n    fn parallel_measure_matches_sequential() {\n        use super::{brotli_bytes, measure_brotli_parallel};\n        let payloads: Vec<(String, Vec<u8>)> = (0..12)\n            .map(|i| {\n                let text = format!(\n                    \"route-{i}: {}\",\n                    \"exact3 static web payload \".repeat(100 + i * 73)\n                );\n                (format!(\"rev-{i:02}\"), text.into_bytes())\n            })\n            .collect();\n        let seq: std::collections::BTreeMap<String, usize> = payloads\n            .iter()\n            .map(|(rev, bytes)| (rev.clone(), brotli_bytes(bytes).unwrap()))\n            .collect();\n        let (par, total) = measure_brotli_parallel(\n            payloads\n                .iter()\n                .map(|(rev, bytes)| (rev.clone(), bytes.as_slice()))\n                .collect(),\n        )\n        .unwrap();\n        assert_eq!(\n            par, seq,\n            \"parallel Brotli-11 must match sequential byte-for-byte\"\n        );\n        assert_eq!(total, payloads.iter().map(|(_, b)| b.len()).sum::<usize>());\n    }\n\n    #[test]\n    fn hello_and_notes_build_without_a_runtime_on_path() {\n        const CHILD: &str = \"EXACT_BROTLI_NO_RUNTIME_CHILD\";\n        if std::env::var_os(CHILD).is_none() {\n            let empty = tempfile::tempdir().unwrap();\n            let output = std::process::Command::new(std::env::current_exe().unwrap())\n                .args([\n                    \"--exact\",\n                    \"output::tests::hello_and_notes_build_without_a_runtime_on_path\",\n                    \"--nocapture\",\n                ])\n                .env(\"PATH\", empty.path())\n                .env(CHILD, \"1\")\n                .output()\n                .unwrap();\n            assert!(\n                output.status.success(),\n                \"{}\\n{}\",\n                String::from_utf8_lossy(&output.stdout),\n                String::from_utf8_lossy(&output.stderr)\n            );\n            return;\n        }\n        assert_eq!(\n            std::process::Command::new(\"bun\")\n                .status()\n                .unwrap_err()\n                .kind(),\n            std::io::ErrorKind::NotFound\n        );\n        let root = std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\"))\n            .parent()\n            .unwrap();\n        for app in [\"hello\", \"notes\"] {\n            let temp = tempfile::tempdir().unwrap();\n            let result = crate::build(&crate::Build {\n                app: root.join(\"apps\").join(app),\n                out: temp.path().join(\"site\"),\n                development: false,\n                fragment: None,\n            });\n            assert_eq!(result.exit_code, 0, \"{app}: {:?}\", result.findings);\n            let files = result.result[\"files\"].as_array().unwrap();\n            // Notes publishes three documents, its route table and four shared modules.\n            assert_eq!(files.len(), if app == \"hello\" { 2 } else { 8 });\n            for file in files {\n                assert!(file[\"brotli\"].as_u64().unwrap() > 0, \"{app}: {file}\");\n            }\n        }\n    }\n}\n\n#[cfg(test)]\n#[path = \"output_tests.rs\"]\nmod list_maximum_tests;\n"
+ right: "use crate::diagnostic::{refusal, IO};\nuse crate::output_measure::{brotli_bytes, measure_brotli_parallel, Measure};\nuse crate::projection::Page;\nuse exact_diag::Diagnostic;\nuse exact_op::{Artifact, Outcome};\nuse serde_json::json;\n\nuse std::{\n    collections::{BTreeMap, BTreeSet},\n    fs::OpenOptions,\n    io::Write,\n    path::Path,\n};\n\npub(crate) const COVERING_CSS: &str = \"[data-route-pane][inert]{visibility:hidden}\";\npub(crate) const TABPANEL_COVERING_CSS: &str = concat!(\n    \"[data-route-pane][inert]{visibility:hidden}\",\n    \"[role=tabpanel]:has(>[data-route-pane][inert]):not(:has(>[data-route-pane]:not([inert]))){pointer-events:none}\"\n);\npub(crate) const DOCUMENT_END: &str = \"</body></html>\";\n\nuse web_output_k as k;\n\npub(crate) fn bytes(mut write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> Vec<u8> {\n    let mut buf=vec![0;256];\n    loop {\n        match write(&mut buf).unwrap() {\n            -1=>buf.resize(buf.len().checked_mul(2).unwrap(),0),\n            n=>{buf.truncate(usize::try_from(n).unwrap());return buf}\n        }\n    }\n}\nfn text(write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>)->String {\n    String::from_utf8(bytes(write)).unwrap()\n}\npub(crate) fn pack<'a>(iter: impl IntoIterator<Item=&'a str>)->(Vec<u8>,Vec<u32>) {\n    let mut data=Vec::new();\n    let mut ends=Vec::new();\n    for s in iter {\n        data.extend_from_slice(s.as_bytes());\n        ends.push(data.len().try_into().unwrap());\n    }\n    (data,ends)\n}\nfn role(plan:&crate::plan::Plan,site:usize)->Option<String>{\n    crate::projection::props::literal(plan,site,exact_kernel_style::PropId::AccessibilityRole)\n}\npub(crate) fn plan_has_tabpanel(plan: &crate::plan::Plan) -> bool {\n    let roles:Vec<_>=(0..plan.nodes.len()).filter_map(|i|role(plan,i)).collect();\n    let (data,ends)=pack(roles.iter().map(String::as_str));\n    k::web_plan_has_tabpanel(&data,&ends).unwrap()\n}\npub(crate) fn is_tabpanel(plan:&crate::plan::Plan,site:usize)->bool{\n    k::web_is_tabpanel(role(plan,site).as_deref().unwrap_or(\"\").as_bytes()).unwrap()\n}\npub(crate) fn covering_css(tabs:bool)->&'static str{\n    let value=bytes(|dst| k::web_covering_css(tabs,dst));\n    if value==COVERING_CSS.as_bytes() { COVERING_CSS }\n    else {assert_eq!(value,TABPANEL_COVERING_CSS.as_bytes());TABPANEL_COVERING_CSS}\n}\npub(crate) fn covering_script_if(needed:bool,tabs:bool)->String {\n    text(|dst|k::web_covering_script_if(needed,tabs,dst))\n}\npub(crate) fn append_scheme(css:&mut String,scheme:&str){\n    css.push_str(&text(|dst|k::web_append_scheme(scheme.as_bytes(),dst)));\n}\npub(crate) fn document_sheet(css:&str)->String{\n    text(|dst|k::web_document_sheet(css.as_bytes(),dst))\n}\npub(crate) fn open_document(title:&str,lang:&str,page:&Page,styles:(&str,&str),viewport:&str,editable:bool)->String{\n    let head=&page.head;\n    let fields=[title,head.title.as_deref().unwrap_or(\"\"),lang,head.description.as_deref().unwrap_or(\"\"),\n        styles.0,styles.1,viewport,&page.request_head.preconnect,&page.host_head,&page.root_mode,\n        &page.html,&page.request_head.html];\n    let (data,mut offsets)=pack(fields.into_iter().chain(page.hero_preloads.iter().map(|s|s.as_str())));\n    offsets.insert(0,0);\n    let flags=head.title.is_some() as u32|((head.description.is_some() as u32)<<1)|((editable as u32)<<2);\n    let scripts=(page.shape_data.len()+page.activation.len()).try_into().unwrap();\n    text(|dst|k::web_open_document(&data,&offsets,flags,scripts,dst))\n}\npub(crate) fn folded(name:&str)->String{\n    text(|dst|k::web_output_folded(name.as_bytes(),dst))\n}\nfn collisions(names:Vec<&str>,assets:usize,publishing:bool)->Result<(),Box<Diagnostic>>{\n    let keys:Vec<_>=names.iter().map(|name|folded(name)).collect();\n    let (data,ends)=pack(keys.iter().map(String::as_str));\n    let mut pair=[0;2];\n    let kind=k::web_check_document_assets(&data,&ends,assets.try_into().unwrap(),publishing,&mut pair).unwrap();\n    if kind==0 {return Ok(())}\n    let msg=text(|dst|k::web_output_conflict(kind,names[pair[0] as usize].as_bytes(),names[pair[1] as usize].as_bytes(),dst));\n    Err(refusal(crate::diagnostic::INPUT,msg,match kind{\n        1=>\"Move the asset or choose a route with a different output path\",\n        2=>\"Choose output paths that differ on a case-insensitive filesystem\",\n        _=>panic!(\"invalid conflict\")\n    }).into())\n}\npub(crate) fn check_document_assets(documents:&[(String,String)],assets:&crate::assets::Cache)->Result<(),Box<Diagnostic>>{\n    let keys=assets.iter().flat_map(|(name,fp)|[name.as_str(),fp.published_path.as_str()]);\n    collisions(keys.chain(documents.iter().map(|(_,doc)|doc.as_str())).collect(),assets.len()*2,false)\n}\n#[cfg(test)]\npub(crate) fn publish(\n    out: &Path,\n    files: BTreeMap<String, Vec<u8>>,\n) -> Result<Outcome, Box<Diagnostic>> {\n    publish_with_measure(out, files, Measure::ExactBrotli)\n}\n\n#[cfg(test)]\npub(crate) fn publish_with_measure(\n    out: &Path,\n    files: BTreeMap<String, Vec<u8>>,\n    measure: Measure,\n) -> Result<Outcome, Box<Diagnostic>> {\n    publish_recorded(out, files, None, &mut Default::default(), measure)\n}\n\npub(crate) fn publish_recorded(\n    out: &Path,\n    files: BTreeMap<String, Vec<u8>>,\n    receipt: Option<crate::build_record::Receipt>,\n    assets: &mut crate::assets::Cache,\n    measure: Measure,\n) -> Result<Outcome, Box<Diagnostic>> {\n    let mut assets:BTreeMap<_,_>=assets.values_mut().map(|v|(v.published_path.clone(),v)).collect();\n    let names:Vec<_>=files.keys().chain(assets.keys()).cloned().collect::<BTreeSet<_>>().into_iter().collect();\n    collisions(names.iter().map(String::as_str).collect(),0,true)?;\n    let flags:Vec<u8>=names.iter().map(|n|files.contains_key(n) as u8+2*assets.contains_key(n) as u8).collect();\n    let parent=out.parent().filter(|p|!p.as_os_str().is_empty()).unwrap_or(Path::new(\".\"));\n    let raw_only=measure==Measure::RawOnly;\n    let recorded=receipt.is_some();\n    let mut receipt=receipt;\n    let mut stage=None;\n    let mut staged_receipt=None;\n    let mut revisions=BTreeMap::new();\n    let mut compressed=BTreeMap::new();\n    let mut compression_bytes=0;\n    let mut artifacts=Vec::new();\n    let mut measured=Vec::new();\n    let mut job=[0u64;8];\n    let mut reply=Vec::new();\n    let mut error=None;\n    let mut raw=0;\n    let mut brotli=None;\n    loop {\n        match k::web_output_write(1,&flags,recorded,raw_only,false,&reply,&mut job).unwrap(){\n            0=>break,\n            3=>(),\n            5=>return Err(error.unwrap()),\n            status=>panic!(\"bad publication completion {status}\"),\n        }\n        let op=job[2];\n        let mut cached=false;\n        let result=(||->Result<(),Box<Diagnostic>>{\n            match op {\n                1=>if out.exists() {\n                    return Err(refusal(IO,\"Output already exists; a build cannot erase unrelated files\",\"Choose a new output destination\").into());\n                }\n                2=>std::fs::create_dir_all(parent).map_err(|e|refusal(IO,format!(\"Cannot create output parent: {e}\"),\"Choose a writable output parent directory\"))?,\n                3=>stage=Some(tempfile::Builder::new().prefix(\".exact-site-\").tempdir_in(parent)\n                    .map_err(|e|refusal(IO,format!(\"Cannot create staging directory: {e}\"),\"Choose a writable output parent\"))?),\n                4=>{\n                    let mut blobs=Vec::new();\n                    for (name,data) in &files {\n                        let revision=assets.get(name).map_or_else(\n                            ||text(|dst|k::web_output_revision(data,dst)),|v|v.digest.clone());\n                        blobs.push((revision.clone(),data.as_slice()));\n                        revisions.insert(name,revision);\n                    }\n                    (compressed,compression_bytes)=crate::output_measure::schedule(blobs,measure)?;\n                }\n                5..=10=>{\n                    let name=&names[job[3] as usize];\n                    let path=stage.as_ref().unwrap().path().join(name);\n                    let published=out.join(name);\n                    let refused=|e|refusal(IO,format!(\"Cannot write artifact {name}: {e}\"),\"Restore output write access and free disk space, then retry\");\n                    match op {\n                        5=>std::fs::create_dir_all(path.parent().unwrap()).map_err(|e|refusal(IO,format!(\"Cannot create artifact directory: {e}\"),\"Restore write access to the output parent and retry\"))?,\n                        6=>{\n                            let data=&files[name];\n                            OpenOptions::new().write(true).create_new(true).open(&path)\n                                .and_then(|mut f|f.write_all(data)).map_err(refused)?;\n                            raw=data.len() as u64;\n                            brotli=compressed.get(&revisions[name]).copied();\n                        }\n                        7=>{\n                            (raw,brotli)=assets[name].reuse(&path).map_err(refused)?;\n                            cached=brotli.is_some();\n                            if raw_only {brotli=None}\n                        }\n                        8=>brotli=Some(brotli_bytes(&std::fs::read(&path).map_err(refused)?)?),\n                        9=>assets.get_mut(name).unwrap().installed(&path,published,brotli).map_err(refused)?,\n                        10=>{\n                            let revision=revisions.remove(name).unwrap_or_else(||assets[name].digest.clone());\n                            artifacts.push(Artifact{path:published.to_string_lossy().into_owned(),revision,bytes:raw});\n                            measured.push(match brotli{\n                                Some(b)=>json!({\"file\":name,\"raw\":raw,\"brotli\":b}),\n                                None=>json!({\"file\":name,\"raw\":raw})\n                            });\n                        }\n                        _=>unreachable!()\n                    }\n                }\n                11=>staged_receipt=Some(receipt.take().unwrap().stage(out,stage.as_ref().unwrap().path())?),\n                12=>{\n                    let dir=stage.as_mut().unwrap();\n                    std::fs::rename(dir.path(),out).map_err(|e|refusal(IO,format!(\"Cannot publish staging directory: {e}\"),\"Choose a new output destination in a writable parent and retry\"))?;\n                    dir.disable_cleanup(true);\n                    if let Some(r)=&mut staged_receipt {r.disable_cleanup(true)}\n                }\n                13=>drop(staged_receipt.take()),\n                14=>drop(stage.take()),\n                _=>unreachable!(),\n            }\n            Ok(())\n        })();\n        reply=vec![job[0],job[1],job[7],result.is_err() as u64,1,cached as u64];\n        if let Err(e)=result{error=Some(e)}\n    }\n    let _=compression_bytes;\n    let mut outcome=Outcome::new(json!({\"files\":measured}),format!(\"Built {} files\",job[5]));\n    outcome.artifacts=artifacts;\n    #[cfg(test)]\n    {outcome.result[\"compression_work\"]=json!({\"artifacts\":compressed.len(),\"bytes\":compression_bytes});}\n    Ok(outcome)\n}\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn identical_artifacts_share_brotli_measurement() {\n        use super::{brotli_bytes, publish};\n        let output = tempfile::tempdir().unwrap();\n        let out = output.path().join(\"site\");\n        let one = b\"home and the other route render the same HTML\".to_vec();\n        let two = b\"different route bytes\".to_vec();\n        let files = [\n            (\"a.html\".into(), one.clone()),\n            (\"b.html\".into(), one.clone()),\n            (\"c.html\".into(), two.clone()),\n        ];\n        let result = publish(&out, files.clone().into()).unwrap();\n        assert_eq!(result.result[\"compression_work\"][\"artifacts\"], 2);\n        assert_eq!(\n            result.result[\"compression_work\"][\"bytes\"],\n            one.len() + two.len()\n        );\n        for ((file, bytes), measured) in\n            files.iter().zip(result.result[\"files\"].as_array().unwrap())\n        {\n            assert_eq!(std::fs::read(out.join(file)).unwrap(), *bytes);\n            assert_eq!(measured[\"brotli\"], brotli_bytes(bytes).unwrap());\n        }\n        assert_eq!(result.artifacts[0].revision, result.artifacts[1].revision);\n        assert_ne!(result.artifacts[0].revision, result.artifacts[2].revision);\n    }\n\n    #[test]\n    fn unmeasured_publication_compresses_nothing() {\n        use super::{publish_with_measure, Measure};\n        let output = tempfile::tempdir().unwrap();\n        let out = output.path().join(\"site\");\n        let a = b\"<html><body>dev page A</body></html>\".to_vec();\n        let b = b\"<html><body>dev page B</body></html>\".to_vec();\n        let files = [(\"a.html\".into(), a.clone()), (\"b.html\".into(), b.clone())];\n        let result = publish_with_measure(&out, files.into(), Measure::RawOnly).unwrap();\n        assert_eq!(result.result[\"compression_work\"][\"artifacts\"], 0);\n        assert_eq!(result.result[\"compression_work\"][\"bytes\"], 0);\n        for row in result.result[\"files\"].as_array().unwrap() {\n            assert!(\n                row.get(\"brotli\").is_none(),\n                \"RawOnly must omit `brotli` instead of fabricating 0: {row}\"\n            );\n            assert!(row[\"raw\"].as_u64().unwrap() > 0);\n        }\n        assert_eq!(std::fs::read(out.join(\"a.html\")).unwrap(), a);\n        assert_eq!(std::fs::read(out.join(\"b.html\")).unwrap(), b);\n    }\n\n    #[test]\n    fn parallel_measure_matches_sequential() {\n        use super::{brotli_bytes, measure_brotli_parallel};\n        let payloads: Vec<(String, Vec<u8>)> = (0..12)\n            .map(|i| {\n                let text = format!(\n                    \"route-{i}: {}\",\n                    \"exact3 static web payload \".repeat(100 + i * 73)\n                );\n                (format!(\"rev-{i:02}\"), text.into_bytes())\n            })\n            .collect();\n        let seq: std::collections::BTreeMap<String, usize> = payloads\n            .iter()\n            .map(|(rev, bytes)| (rev.clone(), brotli_bytes(bytes).unwrap()))\n            .collect();\n        let (par, total) = measure_brotli_parallel(\n            payloads\n                .iter()\n                .map(|(rev, bytes)| (rev.clone(), bytes.as_slice()))\n                .collect(),\n        )\n        .unwrap();\n        assert_eq!(\n            par, seq,\n            \"parallel Brotli-11 must match sequential byte-for-byte\"\n        );\n        assert_eq!(total, payloads.iter().map(|(_, b)| b.len()).sum::<usize>());\n    }\n\n    #[test]\n    fn hello_and_notes_build_without_a_runtime_on_path() {\n        const CHILD: &str = \"EXACT_BROTLI_NO_RUNTIME_CHILD\";\n        if std::env::var_os(CHILD).is_none() {\n            let empty = tempfile::tempdir().unwrap();\n            let output = std::process::Command::new(std::env::current_exe().unwrap())\n                .args([\n                    \"--exact\",\n                    \"output::tests::hello_and_notes_build_without_a_runtime_on_path\",\n                    \"--nocapture\",\n                ])\n                .env(\"PATH\", empty.path())\n                .env(CHILD, \"1\")\n                .output()\n                .unwrap();\n            assert!(\n                output.status.success(),\n                \"{}\\n{}\",\n                String::from_utf8_lossy(&output.stdout),\n                String::from_utf8_lossy(&output.stderr)\n            );\n            return;\n        }\n        assert_eq!(\n            std::process::Command::new(\"bun\")\n                .status()\n                .unwrap_err()\n                .kind(),\n            std::io::ErrorKind::NotFound\n        );\n        let root = std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\"))\n            .parent()\n            .unwrap();\n        for app in [\"hello\", \"notes\"] {\n            let temp = tempfile::tempdir().unwrap();\n            let result = crate::build(&crate::Build {\n                app: root.join(\"apps\").join(app),\n                out: temp.path().join(\"site\"),\n                development: false,\n                fragment: None,\n            });\n            assert_eq!(result.exit_code, 0, \"{app}: {:?}\", result.findings);\n            let files = result.result[\"files\"].as_array().unwrap();\n            // Notes publishes three documents, its route table and four shared modules.\n            assert_eq!(files.len(), if app == \"hello\" { 2 } else { 8 });\n            for file in files {\n                assert!(file[\"brotli\"].as_u64().unwrap() > 0, \"{app}: {file}\");\n            }\n        }\n    }\n}\n\n#[cfg(test)]\n#[path = \"output_tests.rs\"]\nmod list_maximum_tests;\n"
+
+
+failures:
+    sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes
+
+test result: FAILED. 454 passed; 1 failed; 117 ignored; 0 measured; 0 filtered out; finished in 521.66s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+     Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a326c172f7cd0068/out/authored_data-a326c172f7cd0068)
+
+running 15 tests
+test snapshot_constant_data_preserves_delivery ... FAILED
+test every_browser_fixture_script_parses_without_a_browser has been running for over 60 seconds
+
+failures:
+
+---- snapshot_constant_data_preserves_delivery stdout ----
+
+thread 'snapshot_constant_data_preserves_delivery' (1025758265) panicked at web/tests/authored_data.rs:1145:5:
+assertion `left == right` failed
+  left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+ right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_constant_data_preserves_delivery
+
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 83.44s
+
+error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c4221b002297bb72/out/browser_fixture-c4221b002297bb72)
+
+running 11 tests
+test counter_closure_ratchet ... FAILED
+test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
+test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_active_browser_steps ... FAILED
+test seeded_text_geometry has been running for over 60 seconds
+test seeded_text_geometry ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (1025825411) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
+
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (1025825668) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (1025825824) panicked at web/tests/browser_fixture.rs:545:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_active_browser_steps stdout ----
+
+thread 'seeded_active_browser_steps' (1025825659) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.4.2 (744846f84)
+
+running 1 test
+test std_site ... FAILED
+
+failures:
+
+failures:
+    std_site
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 2.66s
+
+
+web/tests/browser.test.mjs:
+
+thread 'std_site' (1025825757) panicked at web/tests/browser_fixture.rs:288:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+36 |   let timer,active=true;
+37 |   const reading=(async()=>{
+38 |     while(active){
+39 |       try{return (await Bun.file(file).text()).trim();}
+40 |       catch(error){if(error.code!=='ENOENT')throw error;}
+41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
+                                          ^
+error: browser_fixture exited before readiness: 101
+      at <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:41:38)
+      at async fixtureAddress ($TMPDIR/reference/web/tests/browser.test.mjs:45:28)
+      at async <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:89:16)
+(fail) (unnamed) [2690.32ms]
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 101
+
+      at <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [36.18ms]
+
+ 0 pass
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [2.80s]
+
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (1025826107) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.4.2 (744846f84)
+
+web/tests/browser.test.mjs:
+   Compiling ring v0.17.14
+   Compiling exact-trust v0.1.0 ($TMPDIR/reference/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/reference/delivery)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/reference/web)
+killed 1 dangling process
+(fail) (unnamed) [60002.26ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.03s]
+
+  left: false
+ right: true
+
+
+failures:
+    counter_closure_ratchet
+    seeded_active_browser_steps
+    seeded_client_hangup_keeps_the_next_request_alive
+    seeded_idle_client_does_not_block_server_shutdown
+    seeded_text_geometry
+
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.69s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+     Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/84c49efb5056bde7/out/cold_entries-84c49efb5056bde7)
+
+running 3 tests
+77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 |
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($TMPDIR/reference/web/tests/cold-entries/compare.mjs:82:22)
+      at $TMPDIR/reference/web/tests/cold-entries/compare.mjs:244:19
+77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 |
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($TMPDIR/reference/web/tests/cold-entries/compare.mjs:82:22)
+      at $TMPDIR/reference/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.4.2 (macOS arm64)
+
+Bun v1.4.2 (macOS arm64)
+test cold_entry_browser_subset ... FAILED
+test cold_entries_match_full_publications_in_chromium ... FAILED
+
+failures:
+
+---- cold_entry_browser_subset stdout ----
+
+thread 'cold_entry_browser_subset' (1025942644) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+thread 'cold_entries_match_full_publications_in_chromium' (1025942643) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+
+
+failures:
+    cold_entries_match_full_publications_in_chromium
+    cold_entry_browser_subset
+
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
+     Running tests/delivery.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/902ead03abd37079/out/delivery-902ead03abd37079)
+
+running 6 tests
+test opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite ... FAILED
+
+failures:
+
+---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
+
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (1026041938) panicked at web/tests/delivery.rs:360:53:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+
+failures:
+    opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
+
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 39.28s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery`
+     Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a23bdb06849f44d6/out/delivery_cold_scroll-a23bdb06849f44d6)
+
+running 1 test
+test cold_scroll_publications ... FAILED
+
+failures:
+
+---- cold_scroll_publications stdout ----
+
+thread 'cold_scroll_publications' (1026095357) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cold_scroll_publications
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`
+     Running tests/dimensions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f09e78422e695602/out/dimensions-f09e78422e695602)
+
+running 20 tests
+
+running 1 test
+DIMENSION_MATRIX release rows=53 accepted=1098 refused=278 omitted=320
+DIMENSION_OMITTED baseline_shift: inline atoms need the paragraph atom projection
+DIMENSION_OMITTED hit_slop_top: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_right: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_bottom: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_left: host hit testing has no CSS property
+DIMENSION_OMITTED local_inset_top: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_right: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_bottom: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited owner test
+DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
+DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 31.24s
+
+test plain_lengths_match_the_complete_prior_publications ... FAILED
+test regressions::unwritten_child_lengths_keep_their_publications ... FAILED
+test generated_length_contexts has been running for over 60 seconds
+
+failures:
+
+---- plain_lengths_match_the_complete_prior_publications stdout ----
+
+thread 'plain_lengths_match_the_complete_prior_publications' (1026145258) panicked at web/tests/dimensions.rs:907:5:
+assertion `left == right` failed: plain-length publication paths and SHA-256 digests
+  left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+ right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
+
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (1026146873) panicked at web/tests/dimensions/regressions.rs:27:5:
+assertion `left == right` failed: complete child-length publications
+  left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+ right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+
+
+failures:
+    plain_lengths_match_the_complete_prior_publications
+    regressions::unwritten_child_lengths_keep_their_publications
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 144.30s
+
+error: test failed, to rerun pass `-p exact-static-web --test dimensions`
+     Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/39c0ecdf79499ebf/out/draft-39c0ecdf79499ebf)
+
+running 3 tests
+test draft_is_emitted_before_publication ... FAILED
+
+failures:
+
+---- draft_is_emitted_before_publication stdout ----
+
+thread 'draft_is_emitted_before_publication' (1026264056) panicked at web/tests/draft.rs:42:13:
+draft.raw = 7138: growth needs a recorded exception
+
+
+failures:
+    draft_is_emitted_before_publication
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+error: test failed, to rerun pass `-p exact-static-web --test draft`
+     Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ee609a1c230ceb0f/out/duo_lab_publication-ee609a1c230ceb0f)
+
+running 9 tests
+test a_literal_popover_fits_its_byte_ceiling ... FAILED
+
+failures:
+
+---- a_literal_popover_fits_its_byte_ceiling stdout ----
+
+thread 'a_literal_popover_fits_its_byte_ceiling' (1026271646) panicked at web/tests/duo_lab_publication.rs:329:9:
+development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_literal_popover_fits_its_byte_ceiling
+
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
+     Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3cefa2437a779c39/out/events-3cefa2437a779c39)
+
+running 29 tests
+Test loopback addresses: 0 findings across 305 source files.
+test events_unchanged_pages_keep_all_main_artifacts ... FAILED
+
+failures:
+
+---- events_unchanged_pages_keep_all_main_artifacts stdout ----
+
+thread 'events_unchanged_pages_keep_all_main_artifacts' (1026292549) panicked at web/tests/events.rs:317:5:
+apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/FV0eb6DePqysuuDLXToPMtbwymjRMx0vkqZYuGr3n8M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/_aNNkTMxjQZZOuwjE6u_HiHsEB6k88S-OzBHvSA_8eQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/uOsw26vqZgxe_BoGC2rhtOUFlIE-rI5Fd2FYCKbzl-4.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/routes/1.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/studio/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/counter/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/form/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/10.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/11.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/12.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/13.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/14.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/15.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/16.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/8.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/9.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/live/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/products/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/2OVle5cQ0Nk8u3Ym-AocHVrJIYL6AIHI7dbRpj9S0Hw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/3mzVkSyfADL14gjGPhOHRGl8aXW1DWeyUi3ad9mtD7I.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/6fK5BUtDF6xzF7OgX08-0HIQH0DpJkcC7AQ70PNBwtY.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/71z576BYr8ZYp70iWaKjHVoV36dGcsTGsE23W5Y96Hg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/CwihQh1MFOBX2adDdYh1znIRI9QrRLNq_OV1sEQhVBg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/F4l1UHiy_bBjFwFNdu8cLFDWq8ehiBGpBNbMIoY1z2M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/KyP4d3laN3NEOTV2WKDV7Ff_uuk8RV5-eqb9VzQwbfQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/Nkm2cXdAH_g0SM80diQtpDpaiNhmT_71BfdBYsV4ubw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/OBMHAMnUXyYvrMFZTlyPEBkgt95J1Qlj-rI0Bbo2FPE.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/Ot_51rDoAwJ_IG_Hhpb3Fd3piDhNthMVF4sUObl5hDg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/RVU8Zp9kbiTN2JFTbNY5uFVNgTPempjLGFMonfrLUqs.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/byqE9pLtsP6h76RrR5xhudl5sa8yZHVUgoo4gYqd_QI.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/c3BLHnnH6yOKELvn2M3hNBl0TWZ-G4oHXekFe_fDcEk.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/dGYLWnie3609E-AWpxPteagSvTFUCH6nntNHfzSiaK8.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/ifOaCWc7Kr50l0uMkD4BXbZ5fOxO5qf6vEOJJ15JAy0.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/mPtrNxKJrEyqoY6AFArQwuRnUz6cy4B915jeTt75Zas.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/vf0mIBJqcwDpMCpWJd1w0zURT8LaStfcFa66TJ5_qls.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/wY0pE6rbRHxhvqtsjZPqTv12vYeXsn5nbudwkZ56h7M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/3.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/4.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/clock/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/dialog-command/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/draft/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/dynamic-controls/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/expr/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/feed/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/finite-values/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/list-default/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/second/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/other/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/about/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/CAWr5-phIab1Ht612hgHyylgBaOuP0PJrWQs9xU0mNw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/KBhFyV7YTvoTBsRmrWoalNiYoP1Lr-cZ7AkmPDlTxXk.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/WtOaAaA4dHtQyCTPVUxcgkQEmhVAPzBBKYWtvVLDD8Q.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/fs-XI6u5vqvt1u4XOG2aHJ94m6QWsZDtL6M8dI8GXJU.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/g7o8J7JZqGpTYm_WkVVlIa1e9PzYtOgNqeYWdVdSv2Y.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/gv55taIaAeuxZSPwFktReLNj2Ve-OAi2Kgb2dqdtJ7A.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/routes/2.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/routes/3.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/saves/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/sources/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/src3-constructors/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/src3-items/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/state-inputs/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/articles/layout-solvers/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/articles/state-machines/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/cart/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/Bu3CkAP2EgVUHZGUvUeBVgVi-k8s6tMBpgMjlW1qGzM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/K2kP065AnhXqB8wZhNlQo2D-B5Qe6qvLJUCOjO1YonQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/gZHpCFP6epgGb6unEcLcZ9qW9DxicmwT8e9QkTg-phA.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/routes/1.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/routes/2.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    events_unchanged_pages_keep_all_main_artifacts
+
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 28.28s
+
+error: test failed, to rerun pass `-p exact-static-web --test events`
+     Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c7d053a6e4f1379e/out/feed-c7d053a6e4f1379e)
+
+running 12 tests
+test feed_closure_and_handwritten_bytes ... FAILED
+test seeded_feed_hostless_forced_refresh ... FAILED
+
+failures:
+
+---- feed_closure_and_handwritten_bytes stdout ----
+feed.raw = 17901
+feed.brotli = 5052
+feed.script = 16812
+feed.script_brotli = 4777
+
+thread 'feed_closure_and_handwritten_bytes' (1026315279) panicked at web/tests/feed.rs:69:5:
+feed.raw = 17901: growth needs a recorded exception
+feed.brotli = 5052: growth needs a recorded exception
+feed.script = 16812: growth needs a recorded exception
+feed.script_brotli = 4777: growth needs a recorded exception
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_feed_hostless_forced_refresh stdout ----
+{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
+
+
+
+thread 'seeded_feed_hostless_forced_refresh' (1026315736) panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [1]
+
+
+failures:
+    feed_closure_and_handwritten_bytes
+    seeded_feed_hostless_forced_refresh
+
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+error: test failed, to rerun pass `-p exact-static-web --test feed`
+     Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eee60ba9ec807532/out/form-eee60ba9ec807532)
+
+running 8 tests
+test standalone_form_and_static_items_keep_their_script_bounds ... FAILED
+
+failures:
+
+---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
+
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (1026328092) panicked at web/tests/form.rs:364:5:
+standalone form ships 9664 bytes, above 8,909
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_form_and_static_items_keep_their_script_bounds
+
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+error: test failed, to rerun pass `-p exact-static-web --test form`
+     Running tests/list_decl.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1a30c1c5cd12953a/out/list_decl-1a30c1c5cd12953a)
+
+running 11 tests
+test control_publication_matches_main_bytes ... FAILED
+test long_list_fixture_writes_both_declarations_and_zero_extra_script_logic ... FAILED
+test static_long_list_emits_declarations_and_zero_script ... FAILED
+
+failures:
+
+---- control_publication_matches_main_bytes stdout ----
+
+thread 'control_publication_matches_main_bytes' (1026366899) panicked at web/tests/list_decl.rs:521:5:
+assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
+  left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
+ right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
+
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1026367024) panicked at web/tests/list_decl.rs:112:73:
+called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
+
+---- static_long_list_emits_declarations_and_zero_script stdout ----
+
+thread 'static_long_list_emits_declarations_and_zero_script' (1026367966) panicked at web/tests/list_decl.rs:159:5:
+assertion `left == right` failed
+  left: 1
+ right: 250
+
+
+failures:
+    control_publication_matches_main_bytes
+    long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
+    static_long_list_emits_declarations_and_zero_script
+
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.45s
+
+error: test failed, to rerun pass `-p exact-static-web --test list_decl`
+     Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/21859d2adb874089/out/llp1184_regressions-21859d2adb874089)
+
+running 16 tests
+test r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors ... FAILED
+
+failures:
+
+---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
+
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (1026379248) panicked at web/tests/llp1184_regressions.rs:25:5:
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                        ^
+error: Expected ";" but found "{"
+    at $TMPDIR/reference/web/[eval]:110:115
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                             ^
+error: Expected ";" but found ":"
+    at $TMPDIR/reference/web/[eval]:110:136
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                                                            ^
+error: Expected "}" but found ";"
+    at $TMPDIR/reference/web/[eval]:110:167
+
+111 |   },
+        ^
+error: Unexpected }
+    at $TMPDIR/reference/web/[eval]:111:3
+
+Bun v1.4.2 (macOS arm64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.07s
+
+error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
+     Running tests/mode_pins.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f628c12f9bb89b6b/out/mode_pins-f628c12f9bb89b6b)
+
+running 41 tests
+test inherited_rows_awaiting_live_pin_projection_are_named ... FAILED
+test changing_modes_refuse_incompatible_binding_shapes_by_name ... FAILED
+test mode_delivery_is_selected_by_computed_pins_across_region_arms ... FAILED
+test repairs::total_pin_publications ... FAILED
+test seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check ... FAILED
+test static_mode_pins_fold_to_the_engines_css_without_release_script ... FAILED
+test window::window_mode_script_bytes ... FAILED
+
+failures:
+
+---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
+
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (1027278438) panicked at web/tests/mode_pins.rs:1190:69:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
+
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1027278390) panicked at web/tests/mode_pins.rs:749:5:
+0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+1/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+2/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+2/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+3/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+3/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+
+---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
+
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (1027278649) panicked at web/tests/mode_pins.rs:1000:5:
+selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
+selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
+selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
+selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
+selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
+
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' (1027281792) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
+
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (1027284685) panicked at web/tests/mode_pins.rs:111:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
+
+---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
+
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (1027285189) panicked at web/tests/mode_pins.rs:90:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
+
+---- window::window_mode_script_bytes stdout ----
+seeded literal script refused 570 more Brotli bytes
+window script fixture=static development=false literal=(0, 0) dynamic=(493, 257) brotli_delta=257
+window document fixture=static development=false brotli=[175, 454] delta=279
+window script fixture=static development=true literal=(35526, 10045) dynamic=(34163, 9347) brotli_delta=-698
+window document fixture=static development=true brotli=[10177, 9528] delta=-649
+window script fixture=controls development=false literal=(11876, 3596) dynamic=(13537, 4122) brotli_delta=526
+window document fixture=controls development=false brotli=[3788, 4353] delta=565
+window script fixture=controls development=true literal=(45359, 12571) dynamic=(43902, 11928) brotli_delta=-643
+window document fixture=controls development=true brotli=[12735, 12138] delta=-597
+window script fixture=changing-pin development=false literal=(6627, 2204) dynamic=(8174, 2671) brotli_delta=467
+window document fixture=changing-pin development=false brotli=[2426, 2939] delta=513
+window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
+window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
+
+thread 'window::window_mode_script_bytes' (1027285614) panicked at web/tests/mode-pins/window.rs:120:5:
+window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
+
+
+failures:
+    changing_modes_refuse_incompatible_binding_shapes_by_name
+    inherited_rows_awaiting_live_pin_projection_are_named
+    mode_delivery_is_selected_by_computed_pins_across_region_arms
+    repairs::total_pin_publications
+    seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check
+    static_mode_pins_fold_to_the_engines_css_without_release_script
+    window::window_mode_script_bytes
+
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 17.18s
+
+error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
+     Running tests/omitted.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/79db1446957540c4/out/omitted-79db1446957540c4)
+
+running 21 tests
+test release_publications_keep_every_byte ... FAILED
+test release_recorder_changes_only_selected_rows ... FAILED
+
+failures:
+
+---- release_publications_keep_every_byte stdout ----
+
+thread 'release_publications_keep_every_byte' (1027448395) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/chronobounce
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- release_recorder_changes_only_selected_rows stdout ----
+
+thread 'release_recorder_changes_only_selected_rows' (1027449872) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/web-fixture
+
+
+failures:
+    release_publications_keep_every_byte
+    release_recorder_changes_only_selected_rows
+
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.82s
+
+error: test failed, to rerun pass `-p exact-static-web --test omitted`
+     Running tests/paint_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/5b877a6b1d75c02f/out/paint_edits-5b877a6b1d75c02f)
+
+running 14 tests
+test accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation ... FAILED
+
+failures:
+
+---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
+
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1027479516) panicked at web/tests/paint_edits/accepted.rs:207:5:
+assertion `left == right` failed
+  left: String("opacity:0;")
+ right: "opacity:-0;"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.17s
+
+error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
+     Running tests/products.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e8e8917db3d5e0b0/out/products-e8e8917db3d5e0b0)
+
+running 10 tests
+test products_documents_are_snapshots_without_script ... FAILED
+test seeded_products_zero_ceiling ... FAILED
+
+failures:
+
+---- products_documents_are_snapshots_without_script stdout ----
+
+thread 'products_documents_are_snapshots_without_script' (1027497605) panicked at web/tests/products.rs:152:9:
+products.brotli = 300
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_products_zero_ceiling stdout ----
+
+thread 'seeded_products_zero_ceiling' (1027498188) panicked at web/tests/products.rs:152:9:
+products.brotli = 300
+
+
+failures:
+    products_documents_are_snapshots_without_script
+    seeded_products_zero_ceiling
+
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p exact-static-web --test products`
+     Running tests/refusals.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9405a49e1aae85c2/out/refusals-9405a49e1aae85c2)
+
+running 14 tests
+test refused_reply_and_failure_settle_their_work ... FAILED
+test refused_turns_hostless_product ... FAILED
+test release_refuses_navigation_with_a_windowed_row_without_a_site ... FAILED
+test seeded_short_resource_recovery_leaves_the_reply_pending ... FAILED
+89 |   async function importModule(specifier){
+90 |     if(!modules.has(specifier))modules.set(specifier,(async()=>{
+91 |       const prefix=Object.keys(map?.imports??{}).find(key=>specifier.startsWith(key));
+92 |       const path=prefix&&map.imports[prefix]+specifier.slice(prefix.length);
+93 |       const source=p.chunks?.[path];
+94 |       if(!source||!map.integrity?.[path])throw Error(`unpublished module ${specifier}`);
+                                                    ^
+error: unpublished module regions/PaW2xa8_VQ2o9DAGB0EIJ2-RzrXsH0ItCfuLw-CM0qo.js
+      at <anonymous> ($TMPDIR/reference/web/tests/refusals-hostless.mjs:94:48)
+      at importModule ($TMPDIR/reference/web/tests/refusals-hostless.mjs:98:21)
+      at open (evalmachine.<anonymous>:1:79)
+      at evalmachine.<anonymous>:1:622
+      at run ($TMPDIR/reference/web/tests/refusals-hostless.mjs:131:72)
+      at $TMPDIR/reference/web/tests/refusals-hostless.mjs:183:59
+
+test seeded_carrier_without_the_startup_script_refuses_the_routed_case ... FAILED
+
+failures:
+
+---- refused_reply_and_failure_settle_their_work stdout ----
+
+thread 'refused_reply_and_failure_settle_their_work' (1027504781) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpWwJ4eo/resource-both-refused/app.contract"), related: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- refused_turns_hostless_product stdout ----
+
+thread 'refused_turns_hostless_product' (1027507072) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpWz6C25/resource-both-refused/app.contract"), related: [] }
+
+---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
+
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (1027515288) panicked at web/tests/refusals.rs:189:28:
+missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+
+---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
+
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (1027515873) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpAuYvo4/resource-both-refused/app.contract"), related: [] }
+
+---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
+
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (1027515409) panicked at web/tests/refusals.rs:71:5:
+assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
+
+
+failures:
+    refused_reply_and_failure_settle_their_work
+    refused_turns_hostless_product
+    release_refuses_navigation_with_a_windowed_row_without_a_site
+    seeded_carrier_without_the_startup_script_refuses_the_routed_case
+    seeded_short_resource_recovery_leaves_the_reply_pending
+
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.86s
+
+error: test failed, to rerun pass `-p exact-static-web --test refusals`
+     Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1807bbfe989973de/out/root_static-1807bbfe989973de)
+
+running 9 tests
+test words_beside_live_fixture_reports_resource_reason_and_keeps_bytes ... FAILED
+
+failures:
+
+---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
+
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (1027620938) panicked at web/tests/root-static.rs:251:13:
+index.html.brotli=3055/3054
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.20s
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+     Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7184c40b74cb8f76/out/route_requests-7184c40b74cb8f76)
+
+running 5 tests
+test every_published_document_defines_its_encoder_once has been running for over 60 seconds
+test publish_route_requests has been running for over 60 seconds
+test publish_route_requests ... FAILED
+
+failures:
+
+---- publish_route_requests stdout ----
+
+thread 'publish_route_requests' (1027659766) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/.tmp6Fn9ZX/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmp6Fn9ZX/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmp6Fn9ZX/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmp6Fn9ZX/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmp6Fn9ZX/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmp6Fn9ZX/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmp6Fn9ZX/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmp6Fn9ZX/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmp6Fn9ZX/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmp6Fn9ZX/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    publish_route_requests
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.79s
+
+error: test failed, to rerun pass `-p exact-static-web --test route_requests`
+     Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/89aca59702acf26e/out/scope_publications-89aca59702acf26e)
+
+running 20 tests
+test cold_and_prunes_only_route_invariant_guards ... FAILED
+test scalar_cold_counter_selects_its_fixed_helper ... FAILED
+
+failures:
+
+---- cold_and_prunes_only_route_invariant_guards stdout ----
+
+thread 'cold_and_prunes_only_route_invariant_guards' (1027786515) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- scalar_cold_counter_selects_its_fixed_helper stdout ----
+
+thread 'scalar_cold_counter_selects_its_fixed_helper' (1027790380) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    cold_and_prunes_only_route_invariant_guards
+    scalar_cold_counter_selects_its_fixed_helper
+
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 5.87s
+
+error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
+     Running tests/shadow.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3023252c1a9a1d1c/out/shadow-3023252c1a9a1d1c)
+
+running 19 tests
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (1027797301) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.40s
+
+error: test failed, to rerun pass `-p exact-static-web --test shadow`
+     Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/24d877ce401dd920/out/token_edits-24d877ce401dd920)
+
+running 2 tests
+test resident_publications_select_optional_paint_helpers ... FAILED
+
+failures:
+
+---- resident_publications_select_optional_paint_helpers stdout ----
+
+thread 'resident_publications_select_optional_paint_helpers' (1027888126) panicked at web/tests/token_edits.rs:463:9:
+assertion `left == right` failed: text: resident edit helper
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    resident_publications_select_optional_paint_helpers
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.44s
+
+error: test failed, to rerun pass `-p exact-static-web --test token_edits`
+     Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e12916d696b919cb/out/turn_correctness-e12916d696b919cb)
+
+running 20 tests
+test covered_members_fixture_publishes has been running for over 60 seconds
+test covered_members_fixture_publishes ... FAILED
+
+failures:
+
+---- covered_members_fixture_publishes stdout ----
+
+thread 'covered_members_fixture_publishes' (1027940251) panicked at web/tests/turn-correctness.rs:674:5:
+member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
+member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
+member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
+member-deep-tabs-twice-release: script 1 uses 13040 B Brotli, limit 13032 B
+member-deep-tabs-twice-release: digest df903cc8f81e8fa5a55508d84fc15982f3c07763fd4ed267519497c1e8b99690 differs from the recorded membership publication 53094c614e98e3a9a93be5d6d8712d3b6c469084ba04dc5d58979a4fe1aae966
+member-deep-second-test-release: script 1 uses 13036 B Brotli, limit 13029 B
+member-deep-second-test-release: digest 5469fca5e23955dfb102f3afe6e7992fbb61ea0d2fdf3a24be608fa57c462ff8 differs from the recorded membership publication 740085504af520faa1520e8652bdd8fe1ec9e431d444b72e80bf0e73bc638416
+member-ordinary-panels-release: script 1 uses 12407 B Brotli, limit 12379 B
+member-ordinary-panels-release: digest d27a2cdbb5413d1293f5abce7529bcf24241709adb60642202227955daf1c1ec differs from the recorded membership publication b69bf452197d1749eb9dc637f04e0be306c14212e34056d246c8f2167fd31c9a
+members-release: script 1 uses 11861 B Brotli, limit 11781 B
+member-scroller-release: script 1 uses 12812 B Brotli, limit 12773 B
+member-equal-release: script 1 uses 11802 B Brotli, limit 11778 B
+member-routed-count-release: script 1 uses 13202 B Brotli, limit 13190 B
+member-retire-resource-release: script 1 uses 12077 B Brotli, limit 12050 B
+member-request-group-release: script 2 uses 253 B Brotli, limit 238 B
+member-shared-release: script 1 uses 12983 B Brotli, limit 12974 B
+member-shared-window-release: script 2 uses 14846 B Brotli, limit 14820 B
+member-shared-scroller-release: script 1 uses 13971 B Brotli, limit 13943 B
+member-shared-equal-release: script 1 uses 12965 B Brotli, limit 12929 B
+member-routed-release: script 1 uses 13069 B Brotli, limit 13033 B
+member-selector-12-release: 2 scripts exceed the 1 recorded
+member-deep-tab-dev: script 1 uses 21047 B Brotli, limit 20868 B
+member-deep-tab-dev: digest 64880f3a76b1d9f0e9be7aa4dcd422653aab74abc9df7e2219b758ebeeb13ba4 differs from the recorded membership publication 6b6dcc1d22c1b07f9647d4d2da51a36d7b2acf08428d2785d0fa65589a3f2db6
+member-deep-stack-dev: script 2 uses 23066 B Brotli, limit 22879 B
+member-deep-stack-dev: digest 02d6fcab1dc0ad3285b69c4dabe66962e2caaeec016070a2ee344975f171f5df differs from the recorded membership publication 42805cca453c2732fe726815b569b0d6ad32b79a5c9f8cbf20033a5c2d847cfe
+member-deep-tabs-twice-dev: script 1 uses 21082 B Brotli, limit 20902 B
+member-deep-tabs-twice-dev: digest 586cbaec9656746cba8f07669ae89693be163766b5d31b33816b88c1639c9658 differs from the recorded membership publication d9037e20f40c97ad1c3484ca32bc703bc766eecf770139fbb6a531a30fc75740
+member-deep-second-test-dev: script 1 uses 21049 B Brotli, limit 20871 B
+member-deep-second-test-dev: digest d5896b0b4c277e579e18ff4f1cc14deaf0b8d38bf96bf5bc2bad2e930ff40301 differs from the recorded membership publication 21916da9dc73fb612ad63c73f7727c00b31928a162789ff43ed1aed150e9b3a1
+member-ordinary-panels-dev: script 1 uses 20364 B Brotli, limit 20196 B
+member-ordinary-panels-dev: digest 813e54a04bc92afa5e8e441388b85625c203e6b287392223733d7ed75ba514d5 differs from the recorded membership publication 01ac6872089a979d1528664dcc3f460d7843cacc5919f3143c3d2708d891085e
+members-dev: script 1 uses 19543 B Brotli, limit 19377 B
+member-scroller-dev: script 1 uses 20542 B Brotli, limit 20351 B
+member-equal-dev: script 1 uses 19543 B Brotli, limit 19374 B
+member-routed-count-dev: script 1 uses 21229 B Brotli, limit 21073 B
+member-retire-resource-dev: script 1 uses 19883 B Brotli, limit 19664 B
+member-request-dev: script 1 uses 20302 B Brotli, limit 19224 B
+member-request-group-dev: script 1 uses 20332 B Brotli, limit 19248 B
+member-owned-version-8-dev: script 1 uses 18656 B Brotli, limit 17890 B
+member-owned-version-64-dev: script 1 uses 18674 B Brotli, limit 17874 B
+member-shared-dev: script 1 uses 20989 B Brotli, limit 20799 B
+member-shared-window-dev: script 2 uses 22997 B Brotli, limit 22810 B
+member-shared-scroller-dev: script 1 uses 22053 B Brotli, limit 21801 B
+member-shared-equal-dev: script 1 uses 20972 B Brotli, limit 20846 B
+member-routed-dev: script 1 uses 21102 B Brotli, limit 20902 B
+member-selector-3-dev: script 1 uses 17896 B Brotli, limit 17195 B
+member-selector-12-dev: script 1 uses 19138 B Brotli, limit 18430 B
+member-gates-1-dev: script 2 uses 17358 B Brotli, limit 16554 B
+member-gates-16-dev: script 2 uses 18926 B Brotli, limit 18168 B
+member-selector-distinct-16-release: 2 scripts exceed the 1 recorded
+member-selector-array-release: 2 scripts exceed the 1 recorded
+member-replace-dev: script 1 uses 17689 B Brotli, limit 16944 B
+member-request-distinct-dev: script 1 uses 20471 B Brotli, limit 19366 B
+member-request-extra-dev: script 1 uses 20560 B Brotli, limit 19437 B
+member-selector-distinct-2-dev: script 1 uses 17791 B Brotli, limit 17089 B
+member-selector-distinct-16-dev: script 1 uses 20779 B Brotli, limit 20045 B
+member-selector-array-dev: 2 scripts exceed the 1 recorded
+notes/404.html-dev: script 1 uses 20354 B Brotli, limit 19325 B
+notes/routes/1.html-dev: script 1 uses 2569 B Brotli, limit 2310 B
+notes/routes/1.html-release: script 1 uses 2485 B Brotli, limit 2222 B
+web-fixture/turn-startup/8/404.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/cart/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/collection/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/search/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+member-shared-release: 13466 B Brotli exceeds 13448 B
+member-shared-window-release: 15406 B Brotli exceeds 15367 B
+member-shared-scroller-release: 14476 B Brotli exceeds 14453 B
+member-routed-release: 13549 B Brotli exceeds 13530 B
+member-shared-dev: 21504 B Brotli exceeds 21321 B
+member-shared-window-dev: 23558 B Brotli exceeds 23390 B
+member-shared-scroller-dev: 22498 B Brotli exceeds 22303 B
+member-shared-equal-dev: 21499 B Brotli exceeds 21327 B
+member-routed-dev: 21589 B Brotli exceeds 21404 B
+member-selector-3-dev: 18186 B Brotli exceeds 17753 B
+member-selector-12-dev: 19456 B Brotli exceeds 19032 B
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    covered_members_fixture_publishes
+
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 72.05s
+
+error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
+     Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/558b7418ead5f68c/out/viewport-558b7418ead5f68c)
+
+running 13 tests
+test viewport_bytes_and_seeded_growth ... FAILED
+test viewport_topology_comparisons has been running for over 60 seconds
+
+failures:
+
+---- viewport_bytes_and_seeded_growth stdout ----
+VIEWPORT_BYTES presence: raw=15187 brotli=4428
+VIEWPORT_BYTE_SEEDS presence: raw-only=18865 Brotli-only=15660; deleting either comparison refuses
+VIEWPORT_BYTES style: raw=14552 brotli=4271
+VIEWPORT_BYTE_SEEDS style: raw-only=18100 Brotli-only=15022; deleting either comparison refuses
+VIEWPORT_BYTES data: raw=15705 brotli=4586
+VIEWPORT_BYTE_SEEDS data: raw-only=19339 Brotli-only=16052; deleting either comparison refuses
+VIEWPORT_WIDTH_DOCUMENT raw=14417 brotli=4219
+VIEWPORT_HELPER raw=3626 brotli=1042
+VIEWPORT_BYTES pointer: raw=15427 brotli=4483
+VIEWPORT_BYTE_SEEDS pointer: raw-only=18949 Brotli-only=15729; deleting either comparison refuses
+VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
+VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
+VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
+
+thread 'viewport_bytes_and_seeded_growth' (1028139954) panicked at web/tests/viewport.rs:223:5:
+pointer_style: measured bytes exceed their row
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    viewport_bytes_and_seeded_growth
+
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 674.40s
+
+error: test failed, to rerun pass `-p exact-static-web --test viewport`
+   Doc-tests exact_static_web
+error[E0463]: can't find crate for `contract`
+ --> web/src/drawing_layout.rs:2:5
+  |
+2 | use contract::SourceMap;
+  |     ^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `exact_core_engine`
+ --> web/src/markup-row.rs:5:5
+  |
+5 | use exact_core_engine::DevStyleSnapshot;
+  |     ^^^^^^^^^^^^^^^^^ can't find crate
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0463`.
+error: doctest failed, to rerun pass `-p exact-static-web --doc`
+
+Caused by:
+  process didn't exit successfully: `$HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustdoc --edition=2021 --crate-type lib --color auto --crate-name exact_static_web --test web/src/lib.rs --test-run-directory $TMPDIR/reference/web -L native=$CARGO_TARGET_DIR/debug/build/brotlic-sys/a4a50b106f44b06a/out -L native=$CARGO_TARGET_DIR/debug/build/ibex-bc/e333f14b42e76b2e/out -L native=$CARGO_TARGET_DIR/debug/build/ring/18acff1b4d5624e3/out -L native=$TMPDIR/reference/contract/cli/cli-k -L native=$TMPDIR/reference/delivery/delivery-k -L native=$TMPDIR/reference/web/output-k --test-args --test-threads=2 --warn=unexpected_cfgs --check-cfg 'cfg(exact_canvas_draw)' --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern brotli=$CARGO_TARGET_DIR/debug/build/brotli/586ab5642ae3b826/out/libbrotli-586ab5642ae3b826.rlib --extern brotlic=$CARGO_TARGET_DIR/debug/build/brotlic/0bf0402d23217f60/out/libbrotlic-0bf0402d23217f60.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7b4ac1b08c83ac8b/out/libcontract-7b4ac1b08c83ac8b.rlib --extern contract_lower=$CARGO_TARGET_DIR/debug/build/contract-lower/ea00f3fd7da03380/out/libcontract_lower-ea00f3fd7da03380.rlib --extern contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out/libcontract_syntax-ef2df3fc81262aee.rlib --extern contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/eb66bee8fe118ca8/out/libcontract_types-eb66bee8fe118ca8.rlib --extern cssparser=$CARGO_TARGET_DIR/debug/build/cssparser/af039e5dec88ed6e/out/libcssparser-af039e5dec88ed6e.rlib --extern exact_canvas=$CARGO_TARGET_DIR/debug/build/exact-canvas/8d56a5f23291e909/out/libexact_canvas-8d56a5f23291e909.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/9a8e7459a02710c0/out/libexact_core_engine-9a8e7459a02710c0.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/31b27a94aea8175f/out/libexact_core_eval-31b27a94aea8175f.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/09a402eddb9d8ef5/out/libexact_core_link-09a402eddb9d8ef5.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/0bf58f5e18f3a346/out/libexact_core_plan-0bf58f5e18f3a346.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/d12730a8222cb15a/out/libexact_core_regions-d12730a8222cb15a.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/90ab79715bef6818/out/libexact_core_route-90ab79715bef6818.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/d179a0931c75c99f/out/libexact_data_seam-d179a0931c75c99f.rlib --extern exact_delivery=$CARGO_TARGET_DIR/debug/build/exact-delivery/3745278e48989d4b/out/libexact_delivery-3745278e48989d4b.rlib --extern exact_diag=$CARGO_TARGET_DIR/debug/build/exact-diag/65ed256f162e5622/out/libexact_diag-65ed256f162e5622.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/6c6987400717f924/out/libexact_engine_api-6c6987400717f924.rlib --extern exact_engine_slice=$CARGO_TARGET_DIR/debug/build/exact-engine-slice/631f621bf8ec2244/out/libexact_engine_slice-631f621bf8ec2244.rlib --extern exact_filesystem=$CARGO_TARGET_DIR/debug/build/exact-filesystem/971fcf903c415caf/out/libexact_filesystem-971fcf903c415caf.rlib --extern exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/3b6a141fe559f7e6/out/libexact_forma-3b6a141fe559f7e6.rlib --extern exact_js_ts_build=$CARGO_TARGET_DIR/debug/build/exact-js-ts-build/f09cdc1855b1f894/out/libexact_js_ts_build-f09cdc1855b1f894.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/42f526d6526d9e8a/out/libexact_kernel_style-42f526d6526d9e8a.rlib --extern exact_location=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out/libexact_location-994d9944002bfc1b.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out/libexact_markdown-688db6c1094d6bda.rlib --extern exact_module_schema=$CARGO_TARGET_DIR/debug/build/exact-module-schema/545fd8df3af806d5/out/libexact_module_schema-545fd8df3af806d5.rlib --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out/libexact_motion-5fd9e921d751a960.rlib --extern exact_op=$CARGO_TARGET_DIR/debug/build/exact-op/01620b3ded9a3b2b/out/libexact_op-01620b3ded9a3b2b.rlib --extern exact_pkg_clipboard=$CARGO_TARGET_DIR/debug/build/exact-pkg-clipboard/5f0a7cae8f176069/out/libexact_pkg_clipboard-5f0a7cae8f176069.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern exact_plan_analysis=$CARGO_TARGET_DIR/debug/build/exact-plan-analysis/9b4f9a7d98c60492/out/libexact_plan_analysis-9b4f9a7d98c60492.rlib --extern exact_plan_kernel_helpers=$CARGO_TARGET_DIR/debug/build/exact-plan-kernel-helpers/6feed42c79bc269f/out/libexact_plan_kernel_helpers-6feed42c79bc269f.rlib --extern exact_plan_observe=$CARGO_TARGET_DIR/debug/build/exact-plan-observe/8d6e78c850e204f8/out/libexact_plan_observe-8d6e78c850e204f8.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out/libexact_route-29e8a6ddf4280705.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/6617edb99efa6249/out/libexact_scene-6617edb99efa6249.rlib --extern exact_session_host=$CARGO_TARGET_DIR/debug/build/exact-session-host/fa816c39542c2d19/out/libexact_session_host-fa816c39542c2d19.rlib --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/41c9ff7c623038c3/out/libexact_static_web-41c9ff7c623038c3.rlib --extern exact_style=$CARGO_TARGET_DIR/debug/build/exact-style/dfd7bde1fa5c8526/out/libexact_style-dfd7bde1fa5c8526.rlib --extern exact_style_api=$CARGO_TARGET_DIR/debug/build/exact-style-api/d9517523d86ba2c4/out/libexact_style_api-d9517523d86ba2c4.rlib --extern icu_casemap=$CARGO_TARGET_DIR/debug/build/icu_casemap/e31c61209757f35a/out/libicu_casemap-e31c61209757f35a.rlib --extern icu_normalizer=$CARGO_TARGET_DIR/debug/build/icu_normalizer/c347272964e6f8b8/out/libicu_normalizer-c347272964e6f8b8.rlib --extern oxc_allocator=$CARGO_TARGET_DIR/debug/build/oxc_allocator/0f99e4d1649d439f/out/liboxc_allocator-0f99e4d1649d439f.rlib --extern oxc_ast=$CARGO_TARGET_DIR/debug/build/oxc_ast/62a5d2874509d67f/out/liboxc_ast-62a5d2874509d67f.rlib --extern oxc_parser=$CARGO_TARGET_DIR/debug/build/oxc_parser/034b9dff0c12c671/out/liboxc_parser-034b9dff0c12c671.rlib --extern oxc_semantic=$CARGO_TARGET_DIR/debug/build/oxc_semantic/c5be228fa7e80916/out/liboxc_semantic-c5be228fa7e80916.rlib --extern oxc_span=$CARGO_TARGET_DIR/debug/build/oxc_span/d40f9fbc54cef5aa/out/liboxc_span-d40f9fbc54cef5aa.rlib --extern ring=$CARGO_TARGET_DIR/debug/build/ring/66ab25d46413d8e9/out/libring-66ab25d46413d8e9.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out/libserde-ada224bb0f1c2ccb.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern tempfile=$CARGO_TARGET_DIR/debug/build/tempfile/5a509f79d5c9ae7c/out/libtempfile-5a509f79d5c9ae7c.rlib --extern toml=$CARGO_TARGET_DIR/debug/build/toml/6b927015e2578909/out/libtoml-6b927015e2578909.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern wasmparser=$CARGO_TARGET_DIR/debug/build/wasmparser/6a52d4b2580f086e/out/libwasmparser-6a52d4b2580f086e.rlib --extern wat=$CARGO_TARGET_DIR/debug/build/wat/94c6876e42a8fb90/out/libwat-94c6876e42a8fb90.rlib --extern web_output_k=$CARGO_TARGET_DIR/debug/build/web-output-k/b66c7a1fcca1214d/out/libweb_output_k-b66c7a1fcca1214d.rlib -L dependency=$CARGO_TARGET_DIR/debug/build/aho-corasick/65a2ea7d52065c8a/out -L dependency=$CARGO_TARGET_DIR/debug/build/alloc-no-stdlib/7afa6ba40aaf96a4/out -L dependency=$CARGO_TARGET_DIR/debug/build/alloc-stdlib/f04757417c6aeeb3/out -L dependency=$CARGO_TARGET_DIR/debug/build/allocator-api2/0db2e448030a267d/out -L dependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out -L dependency=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out -L dependency=$CARGO_TARGET_DIR/debug/build/bitflags/19825c571646ea84/out -L dependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out -L dependency=$CARGO_TARGET_DIR/debug/build/brotli-decompressor/b3a9daca2ec6289c/out -L dependency=$CARGO_TARGET_DIR/debug/build/brotlic-sys/2904434fa9a76f7b/out -L dependency=$CARGO_TARGET_DIR/debug/build/brotlic/0bf0402d23217f60/out -L dependency=$CARGO_TARGET_DIR/debug/build/bumpalo/508274e99184f471/out -L dependency=$CARGO_TARGET_DIR/debug/build/bytecount/dc26701c74eced8a/out -L dependency=$CARGO_TARGET_DIR/debug/build/castaway/3b3325bf3dc9eb27/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out -L dependency=$CARGO_TARGET_DIR/debug/build/cli-k/fe3ac703d4bb7949/out -L dependency=$CARGO_TARGET_DIR/debug/build/compact_str/053bae3633d45ef2/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/e1c7aaf81b0c3ba6/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-lower/ea00f3fd7da03380/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-types/eb66bee8fe118ca8/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract/7b4ac1b08c83ac8b/out -L dependency=$CARGO_TARGET_DIR/debug/build/cow-utils/543fbb4d4a0152c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/a902ba7aace3ab05/out -L dependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out -L dependency=$CARGO_TARGET_DIR/debug/build/cssparser/af039e5dec88ed6e/out -L dependency=$CARGO_TARGET_DIR/debug/build/delivery-k/e1380a4852d1649b/out -L dependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out -L dependency=$CARGO_TARGET_DIR/debug/build/displaydoc/0ca1c8669d24fa6b/out -L dependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out -L dependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out -L dependency=$CARGO_TARGET_DIR/debug/build/either/00b20ad053e4c189/out -L dependency=$CARGO_TARGET_DIR/debug/build/errno/27879e1da927f05d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/8d56a5f23291e909/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/e9d612bd6d5db5ef/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-engine/9a8e7459a02710c0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/31b27a94aea8175f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/e24a05b18ec1bb5f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-http/221e82f7af99289e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/bf00469f1f80c22b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-link/09a402eddb9d8ef5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-plan/0bf58f5e18f3a346/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/d12730a8222cb15a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/90ab79715bef6818/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core/3e2dc8ec048de863/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-data-seam/d179a0931c75c99f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-delivery/3745278e48989d4b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-diag/65ed256f162e5622/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-api/6c6987400717f924/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-filesystem/971fcf903c415caf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-forma/3b6a141fe559f7e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-grants/218392eb443175d3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-image-api/b6a87b08a50ad46a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-admit/c6b5d6ec8b37c606/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-api/7a0b061e5b7a08a3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/848ed05028c9cc1a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-prelude/100d80fb908e1b42/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-ts-build/f09cdc1855b1f894/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-value/5eb7d3ba0f9746b3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/42f526d6526d9e8a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/edfd3a12c11ec9e3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/c36730871aa7bdfe/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/68e85bfe9f46d16c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/87cbabe885dedac7/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout/2cc406e86591059a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-model/662110a3b3ad1328/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-module-door/ab1bff45a034a074/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-module-doubles/6a1d981a30cb52c5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-module-schema/545fd8df3af806d5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-op/01620b3ded9a3b2b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-pkg-clipboard/5f0a7cae8f176069/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan-analysis/9b4f9a7d98c60492/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan-kernel-helpers/6feed42c79bc269f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan-observe/8d6e78c850e204f8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-scene/6617edb99efa6249/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-schema/47c993486fd3c96c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-session-host/fa816c39542c2d19/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-style-api/d9517523d86ba2c4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-style/dfd7bde1fa5c8526/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/15ebac8adf1b2c0c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/c0c748bd8d92f6dd/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/a63824f3af2f19a0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/f1391cf3ec8ffc2e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text/145b35f8262fbe05/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-trust/80e9db44cd2c28f0/out -L dependency=$CARGO_TARGET_DIR/debug/build/fastrand/295cf9fd5f08f8e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/foldhash/226b8839d4cfd9eb/out -L dependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/5ce2fb397c464a4b/out -L dependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out -L dependency=$CARGO_TARGET_DIR/debug/build/getrandom/6c2b7f556d73870c/out -L dependency=$CARGO_TARGET_DIR/debug/build/getrandom/a0255c2d8b6bf345/out -L dependency=$CARGO_TARGET_DIR/debug/build/glob/c0f1f0f7e5b36b3f/out -L dependency=$CARGO_TARGET_DIR/debug/build/hashbrown/b989f6bce2e4880b/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-bc/1c0f70a890aad531/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-compile/65bd89af1cd2e3bc/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-value/4f988cc6594a800e/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_casemap/e31c61209757f35a/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_casemap_data/1329ea1705bd18cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_collections/531fa812f1184c02/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale/54ddfdc8e9b63e4c/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/977c08a2e972b4cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/06d34b6723a900de/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer/c347272964e6f8b8/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer_data/205de5676c14da2b/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_properties/536fe6da588294fe/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_properties_data/1080dc0858ea1dda/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_provider/b7d6485d03be37d7/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter/f43bf7b37a2edb28/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter_data/2d2a569b9852d01c/out -L dependency=$CARGO_TARGET_DIR/debug/build/idna/95d258fb4d850002/out -L dependency=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out -L dependency=$CARGO_TARGET_DIR/debug/build/itertools/cded4113f96c4860/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out -L dependency=$CARGO_TARGET_DIR/debug/build/leb128fmt/d38d35e283724a6b/out -L dependency=$CARGO_TARGET_DIR/debug/build/libc/32bca1b5b8e14ea8/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out -L dependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/4935fe9e4e7a7c06/out -L dependency=$CARGO_TARGET_DIR/debug/build/nonmax/735113a39052438c/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-bigint/55045f3d6bca8186/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-integer/d4d5b8d97717cdfe/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-traits/f43cf243e0661d78/out -L dependency=$CARGO_TARGET_DIR/debug/build/once_cell/f1dec7f0e7ae5a07/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_allocator/0f99e4d1649d439f/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ast/62a5d2874509d67f/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_macros/57f839074589ec9a/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_visit/a0ec11ea399d2300/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_data_structures/8a16f931615720f9/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_diagnostics/f51cb032c11bf8f6/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ecmascript/fff7e6491c2542eb/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_estree/2e3b497237b2393d/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_index/bdea70253b902542/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_parser/034b9dff0c12c671/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_regular_expression/b223b2af9a7cae30/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_semantic/c5be228fa7e80916/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_span/d40f9fbc54cef5aa/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_str/fc4d0effdf5d2797/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_syntax/f8c2074e57bb2d64/out -L dependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/1ee24d940a3c4424/out -L dependency=$CARGO_TARGET_DIR/debug/build/phf/bcc7dc049acd8c6a/out -L dependency=$CARGO_TARGET_DIR/debug/build/phf_macros/b1343a42ac13f1ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/phf_shared/3101b4b5a1e92168/out -L dependency=$CARGO_TARGET_DIR/debug/build/potential_utf/f1770a25003084ec/out -L dependency=$CARGO_TARGET_DIR/debug/build/regex-automata/ac0a21196caae997/out -L dependency=$CARGO_TARGET_DIR/debug/build/regex-syntax/4f7604286c6b924b/out -L dependency=$CARGO_TARGET_DIR/debug/build/regex/dbcb3d176ed8c95e/out -L dependency=$CARGO_TARGET_DIR/debug/build/ring/66ab25d46413d8e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustc-hash/4199f597e413b434/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustix/0b90d199a2cb4b68/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustversion/15c3dccbbdf9ddf7/out -L dependency=$CARGO_TARGET_DIR/debug/build/same-file/d54c9990ddda6544/out -L dependency=$CARGO_TARGET_DIR/debug/build/self_cell/fb421146ee754f44/out -L dependency=$CARGO_TARGET_DIR/debug/build/semver/9c4913277c7c49cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/seq-macro/c36ad76970015725/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_derive/ee0da873b7b09928/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_spanned/c3fb21af31735408/out -L dependency=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out -L dependency=$CARGO_TARGET_DIR/debug/build/siphasher/767cfbd1a65dc7bb/out -L dependency=$CARGO_TARGET_DIR/debug/build/smallvec/2ef1d682d1635f6f/out -L dependency=$CARGO_TARGET_DIR/debug/build/smawk/69bed811af6c25db/out -L dependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out -L dependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out -L dependency=$CARGO_TARGET_DIR/debug/build/static_assertions/a0d00a1ca59892e0/out -L dependency=$CARGO_TARGET_DIR/debug/build/tempfile/5a509f79d5c9ae7c/out -L dependency=$CARGO_TARGET_DIR/debug/build/textwrap/09bac4e6af82db99/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror-impl/3e103f54736d53ef/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror/53e184fc8097333f/out -L dependency=$CARGO_TARGET_DIR/debug/build/tinystr/228d4f701b483d96/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml/6b927015e2578909/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml_datetime/c11851230f0ffe1f/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml_parser/dd28164bf3a64a82/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml_writer/140e29bfb49bb5ba/out -L dependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out -L dependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-id-start/5a0c88d880ab9850/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-segmentation/8d5f5a64bdc064f8/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-width/597524da04feec79/out -L dependency=$CARGO_TARGET_DIR/debug/build/untrusted/4e5df62422a176ba/out -L dependency=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out -L dependency=$CARGO_TARGET_DIR/debug/build/wasm-encoder/35ad5d434a3c3457/out -L dependency=$CARGO_TARGET_DIR/debug/build/wasmparser/6a52d4b2580f086e/out -L dependency=$CARGO_TARGET_DIR/debug/build/wast/60ac3a6d1dddaf9a/out -L dependency=$CARGO_TARGET_DIR/debug/build/web-output-k/b66c7a1fcca1214d/out -L dependency=$CARGO_TARGET_DIR/debug/build/winnow/009b10f1c3039a28/out -L dependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/f06d654dfa65735e/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke/19373a8861fd1486/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/6cffb5756be32982/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom/b453042d3fb06f5c/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerotrie/125b06bc7236190f/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/b40256ef76265cf9/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec/15430d372801b568/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij_ecma/1cad775834e14973/out -C embed-bitcode=no --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("packed-toolchain"))' --error-format human` (exit status: 1)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.
+error: 27 targets failed:
+    `-p exact-static-web --lib`
+    `-p exact-static-web --test authored_data`
+    `-p exact-static-web --test browser_fixture`
+    `-p exact-static-web --test cold-entries`
+    `-p exact-static-web --test delivery`
+    `-p exact-static-web --test delivery-cold-scroll`
+    `-p exact-static-web --test dimensions`
+    `-p exact-static-web --test draft`
+    `-p exact-static-web --test duo_lab_publication`
+    `-p exact-static-web --test events`
+    `-p exact-static-web --test feed`
+    `-p exact-static-web --test form`
+    `-p exact-static-web --test list_decl`
+    `-p exact-static-web --test llp1184_regressions`
+    `-p exact-static-web --test mode_pins`
+    `-p exact-static-web --test omitted`
+    `-p exact-static-web --test paint_edits`
+    `-p exact-static-web --test products`
+    `-p exact-static-web --test refusals`
+    `-p exact-static-web --test root-static`
+    `-p exact-static-web --test route_requests`
+    `-p exact-static-web --test scope_publications`
+    `-p exact-static-web --test shadow`
+    `-p exact-static-web --test token_edits`
+    `-p exact-static-web --test turn-correctness`
+    `-p exact-static-web --test viewport`
+    `-p exact-static-web --doc`

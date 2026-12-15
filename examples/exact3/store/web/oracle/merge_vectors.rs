@@ -1,4 +1,29 @@
 pub(super) fn cases() {
+    // The stop decision at each relation of appended bytes to the stop.
+    {
+        use super::super::parts::Cutter;
+        let mut i = 0;
+        for total in [0, 1, 99, 100, 101, u64::MAX] {
+            for stop in [0, 1, 100, u64::MAX] {
+                for outputs in [0, 1, 2] {
+                    let mut store = super::example();
+                    let p = store.parts.as_mut().unwrap();
+                    let mut out = p.appends(0, 0);
+                    out.written = [total, 0, 0];
+                    let mut writer = Writer::new(0);
+                    for _ in 0..outputs {
+                        writer.output.push(Part::default());
+                    }
+                    let families = p.families.clone();
+                    let cutter = Cutter::new(p.limits(), &families, &[]);
+                    let got = stopped(stop, &out, &mut writer, &cutter, &mut vec![]).is_some();
+                    super::case("walkstopgrid", i);
+                    i += 1;
+                    println!("\treturn sw_walking_stopped(total: {total}, stop: {stop}, outputs: {outputs})=={got}");
+                }
+            }
+        }
+    }
     use super::{case, example, values::Pointer, write::Encoder, Fixture, RunFile};
     use crate::space::literal;
     for (i, (a, b)) in [(0, 1), (1, 2), (2, 5), (5, 5), (6, 7), (7, 8), (9, 14)]

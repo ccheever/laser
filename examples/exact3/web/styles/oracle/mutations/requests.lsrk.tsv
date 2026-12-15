@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 requests.lsrk	7	1	(web_styles_disposition(id)&255)==0	true	refused	4	if (web_styles_disposition(id)&255)==0: return web_styles_name(id:, property: true, edit dst:)
-requests.lsrk	8	1	id==92	false	refused	4	if id==92: return web_styles_put(edit dst:, pos: 0, s: b"wrap-flow")
+requests.lsrk	8	1	id==92	false	refused	3	if id==92: return web_styles_put(edit dst:, pos: 0, s: b"wrap-flow")
 requests.lsrk	10	1	id==148	false	refused	4	if id==148: return web_styles_put(edit dst:, pos: 0, s: b"animation-timeline")
 requests.lsrk	12	1	id==150	false	refused	4	if id==150: return web_styles_put(edit dst:, pos: 0, s: b"timeline-scope")
 requests.lsrk	13	1	==	!=	refused	4	if id==151: return web_styles_put(edit dst:, pos: 0, s: b"text-shadow")
 requests.lsrk	14	1	id==152	true	refused	4	if id==152: return web_styles_put(edit dst:, pos: 0, s: b"mask-image")
-requests.lsrk	18	1	id==217	true	refused	4	if id==217: return web_styles_put(edit dst:, pos: 0, s: b"font-variation-settings")
-requests.lsrk	20	1	==	!=	refused	3	if id==220 or id==221: return web_styles_put(edit dst:, pos: 0, s: b"vertical-align")
+requests.lsrk	18	1	id==217	true	refused	3	if id==217: return web_styles_put(edit dst:, pos: 0, s: b"font-variation-settings")
+requests.lsrk	20	1	==	!=	refused	4	if id==220 or id==221: return web_styles_put(edit dst:, pos: 0, s: b"vertical-align")
 requests.lsrk	20	1	or	and	refused	4	if id==220 or id==221: return web_styles_put(edit dst:, pos: 0, s: b"vertical-align")
-requests.lsrk	21	1	==	!=	refused	4	if id==233: return web_styles_put(edit dst:, pos: 0, s: b"font-feature-settings")
+requests.lsrk	21	1	==	!=	refused	3	if id==233: return web_styles_put(edit dst:, pos: 0, s: b"font-feature-settings")
 requests.lsrk	22	1	id==236	true	refused	4	if id==236: return web_styles_put(edit dst:, pos: 0, s: b"scroll-timeline-name")
 requests.lsrk	22	1	id==236	false	refused	4	if id==236: return web_styles_put(edit dst:, pos: 0, s: b"scroll-timeline-name")
 requests.lsrk	22	1	==	!=	refused	4	if id==236: return web_styles_put(edit dst:, pos: 0, s: b"scroll-timeline-name")
 requests.lsrk	24	1	id==240	true	refused	4	if id==240: return web_styles_put(edit dst:, pos: 0, s: b"view-timeline-inset")
 requests.lsrk	33	1	>	>=	refused	4	if id>=256 or printer>10: return 255
-requests.lsrk	34	1	not	(removed)	refused	3	if not present: return 0
-requests.lsrk	39	1	or	and	refused	5	if printer==2 or printer==3 or printer==6 or printer==9 or printer==10: return 1
-requests.lsrk	39	1	or	and	refused	4	if printer==2 or printer==3 or printer==6 or printer==9 or printer==10: return 1
-requests.lsrk	41	1	tag==4 and printer==1	false	refused	4	if tag==4 and printer==1: return 4
-requests.lsrk	42	1	==	!=	refused	4	if (tag==5 or tag==6) and printer==4: return tag
+requests.lsrk	34	1	not	(removed)	refused	4	if not present: return 0
+requests.lsrk	39	1	or	and	refused	3	if printer==2 or printer==3 or printer==6 or printer==9 or printer==10: return 1
+requests.lsrk	39	1	or	and	refused	3	if printer==2 or printer==3 or printer==6 or printer==9 or printer==10: return 1
+requests.lsrk	41	1	tag==4 and printer==1	false	refused	3	if tag==4 and printer==1: return 4
+requests.lsrk	42	1	==	!=	refused	3	if (tag==5 or tag==6) and printer==4: return tag
 requests.lsrk	42	1	==	!=	refused	4	if (tag==5 or tag==6) and printer==4: return tag
 requests.lsrk	43	1	and	or	refused	4	if tag==7 and printer==5: return 7
 requests.lsrk	44	1	<=	<	refused	4	if printer==7 and (tag==3 or (tag>=8 and tag<=11)): return tag
 requests.lsrk	44	1	==	!=	refused	4	if printer==7 and (tag==3 or (tag>=8 and tag<=11)): return tag
-requests.lsrk	49	1	==	!=	refused	4	return id==76
+requests.lsrk	49	1	==	!=	refused	5	return id==76
 requests.lsrk	55	1	look	false	refused	4	if look:
 requests.lsrk	56	1	state!=1 and state!=2	true	refused	4	if state!=1 and state!=2: return 255
-requests.lsrk	56	1	and	or	refused	5	if state!=1 and state!=2: return 255
-requests.lsrk	59	1	dataset	false	refused	3	if dataset: return 6
+requests.lsrk	56	1	and	or	refused	3	if state!=1 and state!=2: return 255
+requests.lsrk	59	1	dataset	false	refused	4	if dataset: return 6
 requests.lsrk	63	1	part==0	true	refused	4	if part==0: return 0
-requests.lsrk	63	1	part==0	false	refused	5	if part==0: return 0
-requests.lsrk	63	1	==	!=	refused	4	if part==0: return 0
-requests.lsrk	70	1	state==2	false	refused	4	if state==2: return web_styles_put(edit dst:, pos: 0, s: b"a literal :focus-visible style")
+requests.lsrk	63	1	part==0	false	refused	4	if part==0: return 0
+requests.lsrk	63	1	==	!=	refused	3	if part==0: return 0
+requests.lsrk	70	1	state==2	false	refused	3	if state==2: return web_styles_put(edit dst:, pos: 0, s: b"a literal :focus-visible style")
 requests.lsrk	78	1	kind>2	true	refused	4	if kind>2: return -3
-requests.lsrk	81	1	==	!=	refused	3	if kind==1: n=web_styles_put(edit dst:, pos: 0, s: b"node:")
+requests.lsrk	81	1	==	!=	refused	4	if kind==1: n=web_styles_put(edit dst:, pos: 0, s: b"node:")
 requests.lsrk	82	1	kind==2	true	refused	4	if kind==2: n=web_styles_put(edit dst:, pos: 0, s: b"binding:")
 requests.lsrk	103	1	end<start or end>text.len or dest<2 or dest>5	false	refused	4	if end<start or end>text.len or dest<2 or dest>5: return -3
-requests.lsrk	103	1	<	<=	refused	5	if end<start or end>text.len or dest<2 or dest>5: return -3
-requests.lsrk	105	1	!=	==	refused	3	if base_validate(part)!=as_u64(part.len): return -2
-requests.lsrk	116	1	dynamic or n<0	false	refused	5	if dynamic or n<0: return n
+requests.lsrk	103	1	<	<=	refused	4	if end<start or end>text.len or dest<2 or dest>5: return -3
+requests.lsrk	105	1	!=	==	refused	5	if base_validate(part)!=as_u64(part.len): return -2
+requests.lsrk	116	1	dynamic or n<0	false	refused	3	if dynamic or n<0: return n

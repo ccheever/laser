@@ -204,3 +204,32 @@ pub fn plan_value(b: &mut Vec<u8>, v: &V) {
         }
     }
 }
+
+/// Loan an already parsed value in js/value preorder, preserving node identity.
+pub fn tree<'a>(v: &'a Json, refs: &mut Vec<&'a Json>) -> Vec<u8> {
+    let mut b=Vec::new();
+    let mut todo=vec![("",v)];
+    while let Some((key,v))=todo.pop() {
+        refs.push(v);
+        blob(&mut b,key);
+        match v {
+            Json::Null=>{b.push(0); b.extend(0u64.to_le_bytes())}
+            Json::Bool(x)=>{b.push(1); b.extend((*x as u64).to_le_bytes())}
+            Json::Number(n)=>{
+                if let Some(x)=n.as_u64(){b.push(6); b.extend(x.to_le_bytes())}
+                else if let Some(x)=n.as_i64(){b.push(7); b.extend(x.to_le_bytes())}
+                else {b.push(2); b.extend(n.as_f64().unwrap().to_le_bytes())}
+            }
+            Json::String(s)=>{b.push(3); blob(&mut b,s)}
+            Json::Array(a)=>{
+                b.push(4); le_word(&mut b,a.len());
+                todo.extend(a.iter().rev().map(|x|("",x)));
+            }
+            Json::Object(a)=>{
+                b.push(5); le_word(&mut b,a.len());
+                todo.extend(a.iter().rev().map(|(k,x)|(k.as_str(),x)));
+            }
+        }
+    }
+    b
+}

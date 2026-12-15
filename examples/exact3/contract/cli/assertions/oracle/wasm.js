@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const m = new WebAssembly.Module(fs.readFileSync("assertions.wasm"));
+const m = new WebAssembly.Module(fs.readFileSync(process.argv[2]==="payloads"?"payloads.wasm":"assertions.wasm"));
 const api = new WebAssembly.Instance(m).exports;
 const out = api.memory.grow(2)*65536;
 const data = new DataView(api.memory.buffer);
@@ -26,6 +26,12 @@ const bytes=n=>loan(new Uint8Array(n));
 const words=n=>loan(new Uint32Array(n));
 const hex=s=>loan(Uint8Array.from(Buffer.from(s,"hex")));
 const bool=s=>s==="true"?1:0;
+function payload(v) {
+    require("./payload.js")(api,call,loan,words,bytes,hex,data,out,v);
+}
+payload();
+if (process.argv[2]==="payloads") process.exit(0);
+cursor=out+8;
 const table=words(2048);
 assert.equal(call("page_begin",table),1);
 const start=cursor;
@@ -51,6 +57,16 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
     }
     function run() {
         switch (kind) {
+            case "links": {
+                const ends=words(b.length/8), ids=words(b.length/8);
+                new Uint8Array(ends.copy.buffer,ends.copy.byteOffset,ends.copy.byteLength).set(Buffer.from(b,"hex"));
+                const text=hex(a);
+                assert.equal(call("link_index",text,ends,ids),1);
+                assert.equal(Buffer.from(ids.copy.buffer,ids.copy.byteOffset,ids.copy.byteLength).toString("hex"),d);
+                call("link_query",text,ends,ids,hex(c));
+                return data.getBigUint64(out,true);
+            }
+            case "payload": payload(a); return a;
             case "selection": {
                 const fields=Buffer.from(b,"hex");
                 const input=loan(new Uint32Array(fields.length/4));

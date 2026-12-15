@@ -1,0 +1,113 @@
+// The regular lattice has one contiguous run per cell. Its boxes lie wholly
+// inside their cells. Build the complete warm index once for all 200 requests.
+fn game_space_selection_axis(cell, j: u32) -> SpaceBoxSide:
+	facets no_gc
+	let base: f32=0.4
+	let step: f32=0.3
+	let x=f64_to_f32(u32_to_f64(cell)*2.0)+base+f64_to_f32(u32_to_f64(j))*step
+	let h: f32=0.02
+	return SpaceBoxSide(low: game_space_toward(x: f32_to_f64(x)-f32_to_f64(h), up: false, nearest: false), high: game_space_toward(x: f32_to_f64(x)+f32_to_f64(h), up: true, nearest: false))
+
+fn game_space_selection(data: Slice[u8], n, per: u32, batch, force: bool) -> u32:
+	facets no_gc, fuel
+	let width=game_space_width(n: n/per)
+	let held=(n+per-1)/per
+	let lo=SpaceGridKey(x: 0, y: 0, z: 0)
+	let hi=SpaceGridKey(x: as_i32(width-1), y: as_i32((held-1)/width), z: 0)
+	let bounds=SpaceCellSpan(lo:, hi:, ok: 1)
+	var axes: Arena[SpaceBoxSide]=arena_new(0)
+	for a in 0..<width*4:
+		if not axes.push(game_space_selection_axis(cell: a/4, j: a%4)): return 1
+	let h: f32=0.02
+	let low=game_space_toward(x: 1.0-f32_to_f64(h), up: false, nearest: false)
+	let high=game_space_toward(x: 1.0+f32_to_f64(h), up: true, nearest: false)
+	var rows: Arena[SpaceBox3]=arena_new(0)
+	for i in 0..<n:
+		let cell=i/per
+		let j=i%per
+		let x=axes.at((cell%width)*4+j%4)
+		let y=axes.at((cell/width)*4+j/4)
+		let b=SpaceBox3(lo: SpacePoint3(x: x.low, y: y.low, z: low), hi: SpacePoint3(x: x.high, y: y.high, z: high))
+		if not rows.push(b): return 2
+	var home: FixedArray[u32, 800]=fixed_new()
+	var offsets: FixedArray[u32, 200]=fixed_new()
+	var fronts: Arena[SpaceFront]=arena_new(0)
+	var at: u32=24
+	for i in 0..<200:
+		let p=game_space_read_point(data:, at:)
+		let f=game_space_front(p: game_space_point64(v: p), size: 2.0, max: 4.0, k: 8, occupied: true)
+		if not fronts.push(f): return 3
+		home[4*i]=as_u32(f.c.x)
+		home[4*i+1]=as_u32(f.c.y)
+		home[4*i+2]=as_u32(f.c.z)
+		home[4*i+3]=i
+		offsets[i]=at+12
+		at+=16+12*data.read_u32_le(at+12)
+	if at!=data.len: return 4
+	if batch and not game_space_job_order(edit jobs: home.as_mut_slice()): return 5
+	var words: FixedArray[u64, 3200]=fixed_new()
+	var heap: FixedArray[u64, 1]=fixed_new()
+	var cells: u64=0
+	var entries: u64=0
+	var exact: u64=0
+	var first: u32=0
+	while first<200:
+		let c=fronts.at(home[4*first+3]).c
+		var end=first+1
+		while batch and end<200:
+			if not game_space_same_key(a: c, b: fronts.at(home[4*end+3]).c): break
+			end+=1
+		var radius=game_space_apart(key: c, lo:, hi:)
+		var budget=as_u64(held)
+		while true:
+			let plan=game_space_nearest_round(bounds:, c:, radius:, size: 2.0, budget:, scan_all: false, unbudgeted: false)
+			var active=false
+			for j in first..<end:
+				let i=home[4*j+3]
+				let f=game_space_open(f: fronts.at(i), plan:, radius:, closed: false)
+				if f.last: return 6
+				fronts[i]=f
+				if f.open: active=true
+			if not active: break
+			budget=plan.remaining
+			var ring=game_space_ring(bounds:, c:, radius:)
+			while true:
+				ring=game_space_advance(cursor: ring)
+				if not ring.ready: break
+				cells+=1
+				let cell=as_u32(ring.key.y)*width+as_u32(ring.key.x)
+				if cell>=held: continue
+				for j in first..<end:
+					let i=home[4*j+3]
+					var f=fronts.at(i)
+					if not f.open: continue
+					if game_space_beyond(key: ring.key, p: f.p, size: 2.0, limit: f.limit): continue
+					for k in 0..<per:
+						let id=cell*per+k
+						if id>=n: break
+						let b=rows.at(id)
+						entries+=1
+						let d=game_space_offer(f:, lo: b.lo, hi: b.hi, select: true, narrow: false, force:, sides: 0, walked: 0)
+						if d.exact: exact+=1
+						if not d.admit: continue
+						let slots: MutSlice[u64]=words.as_mut_slice().tail_mut(i*16)
+						f=game_space_front_take(f:, id:, d:, spread: false, select: true, cut: true, ties: false, by_near: false, edit words: slots.take_mut(16), edit heap: heap.as_mut_slice())
+						if f.status!=0: return 7
+					fronts[i]=f
+			radius+=1
+		first=end
+	for i in 0..<200:
+		let p=offsets[i]
+		let count=fronts.at(i).used
+		if data.read_u32_le(p)!=count: return 100+i
+		for j in 0..<count:
+			let a=i*16+j*2
+			let r=p+4+12*j
+			if data.read_u32_le(r)!=as_u32(words[a+1]) or data.read_u32_le(r+4)!=0: return 400+i
+			let distance=f64_to_f32(game_space_root(x: f64_from_bits(words[a])))
+			if f32_to_bits(distance)!=data.read_u32_le(r+8): return 700+i
+	if cells!=data.read_u64_le(0): return 10000+as_u32(cells)
+	if entries!=data.read_u64_le(8): return 20000+as_u32(entries)
+	if exact!=data.read_u64_le(16): return 40000+as_u32(exact)
+	if (exact>2*(1600+cells))!=force: return 8
+	return 0

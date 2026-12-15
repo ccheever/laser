@@ -1,0 +1,67 @@
+// Request validation before design parsing. Tags are the caller's
+// Value variants (0 null, 1 string, 2 array, 3 other). No source
+// is inspected for a held transaction's marks.
+@export_abi
+pub fn cli_plan(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s) or s.read_u32_le(0)<2: return -2
+	let flags=s.read_u32_le(4)
+	let count=s.read_u32_le(8)
+	let kind=s.tail(cli_fe_start(s:, i: 0)).take(cli_fe_size(s:, i: 0))
+	let types=s.tail(cli_fe_start(s:, i: 1)).take(cli_fe_size(s:, i: 1))
+	if types.len!=4: return -2
+	var p: i64=0
+	if (flags&1)!=0:
+		if (flags&2)==0:
+			p=cli_fe_put(edit dst:, p:, s: b"the design file is not there: nothing to mark")
+		return p
+	if types[0]==0:
+		p=cli_fe_put(edit dst:, p:, s: b"\x60kind\x60 is shadcn, tailwind, dtcg or pen")
+		return p
+	if types[0]!=1:
+		p=cli_fe_put(edit dst:, p:, s: b"\x60kind\x60 is a string")
+		return p
+	if cli_fe_eq(a: kind, b: b"astryx") and (flags&4)==0:
+		p=cli_fe_put(edit dst:, p:, s: b"Astryx requires a pre-resolved theme package (\x60resolved: true\x60) before calling \x60import-plan\x60")
+		return p
+	if types[1]==0:
+		if types[2]>1:
+			p=cli_fe_put(edit dst:, p:, s: b"\x60name\x60 is a string")
+		else if types[3]==0:
+			p=cli_fe_put(edit dst:, p:, s: b"\x60source\x60 is the file's text, or \x60sources\x60 the files'")
+		else if types[3]!=1:
+			p=cli_fe_put(edit dst:, p:, s: b"\x60source\x60 is a string")
+		return p
+	if types[1]!=2 or count==0 or count>256:
+		p=cli_fe_put(edit dst:, p:, s: b"\x60sources\x60 is a list of 1 to 256 {name, text}")
+		return p
+	if s.read_u32_le(0)!=2+count: return -2
+	for i in 0..<count:
+		let fields=s.tail(cli_fe_start(s:, i: i+2)).take(cli_fe_size(s:, i: i+2))
+		if fields.len!=2: return -2
+		if fields[0]!=1 or fields[1]!=1:
+			p=cli_fe_put(edit dst:, p:, s: b"each of \x60sources\x60 is {name, text}")
+			return p
+	if count>1 and not cli_fe_eq(a: kind, b: b"dtcg"):
+		p=cli_fe_put(edit dst:, p:, s: b"\x60")
+		p=cli_fe_put(edit dst:, p:, s: kind)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 imports one stylesheet, not ")
+		if p<0: return p
+		p=base_padded(x: as_u64(count), hex: false, upper: false, width: 0, at: as_u32(p), edit dst:)
+		p=cli_fe_put(edit dst:, p:, s: b": several files are DTCG's")
+	return p
+
+// Called after the owned-export branch. A prefix limit counts scalars.
+@export_abi
+pub fn cli_fe_prefix(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var chars: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		if as_u32(scalar)==0xffffffff: return -2
+		if chars==128:
+			return cli_fe_put(edit dst:, p: 0, s: b"a prefix is at most 128 characters")
+		at=as_u32(scalar>>32)
+		chars+=1
+	return 0

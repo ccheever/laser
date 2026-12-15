@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+delta/motion.lsrk	6	1	x[at]==6	true	refused	11	if x[at]==6:
+delta/motion.lsrk	9	1	dst.len-p<12+n*4	false	refused	5	if dst.len-p<12+n*4: return AH_DL_SHORT
+delta/motion.lsrk	17	1	lo<hi	false	refused	4	while lo<hi:
+delta/motion.lsrk	20	1	key==id	false	refused	7	if key==id: return mid
+delta/motion.lsrk	21	1	<	<=	SURVIVED	7	if key<id: lo=mid+1
+delta/motion.lsrk	30	1	<	<=	refused	1	for j in 0..<x[7]:
+delta/motion.lsrk	32	1	i<n	false	refused	4	if i<n: work[i]=1
+delta/motion.lsrk	38	1	i<n	true	refused	7	if i<n: work[i]=1
+delta/motion.lsrk	41	1	!=	==	refused	9	if x[0]!=0 and x[pos+2*j+1]!=255: continue
+delta/motion.lsrk	41	1	and	or	refused	4	if x[0]!=0 and x[pos+2*j+1]!=255: continue
+delta/motion.lsrk	43	1	i==n	true	refused	8	if i==n: continue
+delta/motion.lsrk	45	1	or	and	refused	6	if x[a+4]!=0 or x[a+2]!=0: work[i]=1
+delta/motion.lsrk	50	1	x[a+2]!=0	true	refused	6	if x[a+2]!=0:
+delta/motion.lsrk	50	1	x[a+2]!=0	false	refused	10	if x[a+2]!=0:
+delta/motion.lsrk	52	1	x[a+3]!=0	false	refused	5	if x[a+3]!=0: event=x[3]
+delta/motion.lsrk	60	1	and	or	refused	6	if x[1]!=0 and (x[a+9]&16)!=0: flags=flags|(2)
+delta/motion.lsrk	60	1	x[1]!=0 and (x[a+9]&16)!=0	true	refused	11	if x[1]!=0 and (x[a+9]&16)!=0: flags=flags|(2)
+delta/motion.lsrk	66	1	!=	==	refused	7	if (flags&1)!=0:
+delta/motion.lsrk	71	1	(flags&2)!=0	true	refused	5	if (flags&2)!=0: return ah_dl_curve(x:,at:a+20,p:next,edit dst:)
+delta/motion.lsrk	71	1	!=	==	refused	9	if (flags&2)!=0: return ah_dl_curve(x:,at:a+20,p:next,edit dst:)
+delta/motion.lsrk	84	1	==	!=	refused	6	if work[i]==0 or x[a+1]==0: continue
+delta/motion.lsrk	84	1	==	!=	refused	5	if work[i]==0 or x[a+1]==0: continue
+delta/motion.lsrk	87	1	p==AH_DL_SHORT	false	refused	7	if p==AH_DL_SHORT: return p
+delta/motion.lsrk	89	1	count==0	true	refused	6	if count==0: return 0
+delta/motion.lsrk	89	1	count==0	false	refused	7	if count==0: return 0

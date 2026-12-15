@@ -1,0 +1,76 @@
+// Consume one bare fragment. Zero requests another frame or the
+// continuation of the parent. A nonzero result points into pool.
+fn forma_twstep(s: Slice[u8],tab: Slice[u32],edit memo: Slice[u32],edit text: Slice[u8],edit pool: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	let depth=memo[2]
+	let frame=3+4*depth
+	let id=memo[frame]
+	let row=forma_entry(s:,field: 0,i: id-1)
+	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+	let size=forma_import_bare(s: value,input: b"",at: memo[frame+1],missing: false,edit dst: tmp)
+	if size>=FORMA_SHORT-1: return FORMA_SHORT
+	let tag=tmp.read_u32_le(0)
+	if tag==1: return forma_twsave(s: tmp.tail(4).take(size-4),tag: 1,edit memo:,edit pool:)
+	let n=tmp.read_u32_le(4)
+	if not forma_twappend(s: tmp.tail(8).take(n),edit memo:,edit text:): return FORMA_SHORT
+	if tag==0:
+		let start=memo[frame+2]
+		let length=memo[frame+3]-start
+		if forma_twpast(length): return forma_twsave(s: b"its `var()`s write out past 64 KiB",tag: 1,edit memo:,edit pool:)
+		let at=forma_twsave(s: text.tail(start).take(length),tag: 0,edit memo:,edit pool:)
+		if depth==0: memo[2]=17
+		else if at!=FORMA_SHORT:
+			memo[forma_twcache(id:,depth: depth-1)]=at
+			memo[2]=depth-1
+		return at
+	memo[frame+1]=tmp.read_u32_le(8+n)
+	let key=tmp.tail(16+n).take(tmp.read_u32_le(12+n))
+	let next=forma_twvalue(s:,key:,tab:)
+	if next==0 or next==FORMA_SHORT: return forma_twmissing(s:,key:,tab:,edit memo:,edit pool:)
+	if depth==16: return forma_twsave(s: b"a chain of `var()` past 16",tag: 1,edit memo:,edit pool:)
+	let known=memo[forma_twcache(id: next,depth:)]
+	if known!=0: return known
+	let start=memo[frame+3]
+	let opened=forma_twpush(id: next,depth: depth+1,start:,edit memo:)
+	return 0
+
+fn forma_twwalk(s: Slice[u8],id: u32,tab: Slice[u32],edit memo: Slice[u32],edit text: Slice[u8],edit pool: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let top=forma_twpush(id:,depth: 0,start: 0,edit memo:)
+	while memo[2]<=16:
+		let at=forma_twstep(s:,tab:,edit memo:,edit text:,edit pool:,edit tmp:)
+		if at==FORMA_SHORT: return at
+		if at==0: continue
+		if pool.read_u32_le(at)!=0: return forma_twabort(at:,edit memo:)
+		if memo[2]==17: return at
+		let n=pool.read_u32_le(at+4)
+		if not forma_twcharge(n:,edit memo:):
+			let error=forma_twsave(s: b"its `var()`s, all told, write out past 16 MiB",tag: 1,edit memo:,edit pool:)
+			return forma_twabort(at: error,edit memo:)
+		if not forma_twappend(s: pool.tail(at+8).take(n),edit memo:,edit text:): return FORMA_SHORT
+	return FORMA_SHORT
+
+@export_abi
+pub fn forma_theme_expand(s: Slice[u8],tab,jobs: Slice[u32],edit memo: Slice[u32],edit text: Slice[u8],edit pool: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if memo.len<71 or (memo.len-71)/16<n: return FORMA_SHORT
+	for i in 0..<71+16*n: memo[i]=0
+	memo[1]=1
+	var p: u32=0
+	for i in 0..<jobs.len:
+		let at=forma_twwalk(s:,id: jobs[i]+1,tab:,edit memo:,edit text:,edit pool:,edit tmp:)
+		if at==FORMA_SHORT: return at
+		let size=pool.read_u32_le(at+4)
+		p=forma_add(edit dst:,pos: p,s: pool.tail(at).take(size+8))
+	return p
+
+@export_abi
+pub fn forma_theme_leading(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let next=forma_next(s:,at: i)
+		let c=as_u32(next)
+		if c==40 or forma_white(c): return true
+		i=as_u32(next>>32)
+	return false

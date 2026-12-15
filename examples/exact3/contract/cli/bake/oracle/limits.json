@@ -1,0 +1,33 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "finish_checks_per_build": 3,
+  "columns": [
+    "input_bytes",
+    "status",
+    "return_when_status_zero"
+  ],
+  "control": [
+    [
+      4294967290,
+      0,
+      -1
+    ],
+    [
+      4294967291,
+      0,
+      -3
+    ]
+  ],
+  "fault": [
+    [
+      4294967290,
+      0,
+      -1
+    ],
+    [
+      4294967291,
+      2,
+      0
+    ]
+  ]
+}

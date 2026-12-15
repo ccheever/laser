@@ -1,0 +1,200 @@
+fn cl_graphics_spelling(old, replacement: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: old)
+  n=cl_put(edit dst:,pos: n,part: b"` is spelled `")
+  n=cl_put(edit dst:,pos: n,part: replacement)
+  return cl_put(edit dst:,pos: n,part: b"` (LLP 1081)")
+
+fn cl_graphics_hint(name, value: Slice[u8], color: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let target=cl_tags_attr(name)
+  var buf: FixedArray[u8,256]=fixed_new()
+  var size: u32=1
+  if cl_tags_kind(target)==0: size=cl_tags_entry(ordinal: target,edit dst: buf.as_mut_slice())
+  let ordinal=cl_style_names_renamed_token(value:,rows: buf.as_slice().take(size).tail(1))
+  if ordinal!=CL_NONE:
+    let n=cl_rename_entry(ordinal:,edit dst: buf.as_mut_slice())
+    let pair=buf.as_slice().take(n)
+    let start=2+as_u32(pair[0])
+    return cl_graphics_spelling(old: pair.take(start).tail(2),replacement: pair.tail(start),edit dst:)
+  if color:
+    var hint: FixedArray[u32,3]=fixed_new()
+    if cl_edits_role_hint(text: value,colour: true,edit result: hint.as_mut_slice())==1:
+      return cl_edits_clause(word: value.take(hint[1]).tail(hint[0]),fix: hint[2],edit dst:)
+  return 0
+
+fn cl_graphics_axes(value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  var gap=false
+  var first=false
+  while p<value.len:
+    let c=base_scalar(s: value,at: p)
+    p=as_u32(c>>32)
+    if base_whitespace(as_u32(c)): gap=first
+    else if gap: return true
+    else: first=true
+  return false
+
+fn cl_graphics_frame_message(decl, name, value, why: Slice[u8], varying: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: name)
+  n=cl_put(edit dst:,pos: n,part: b"=\x22")
+  n=cl_put(edit dst:,pos: n,part: value)
+  n=cl_put(edit dst:,pos: n,part: b"\x22` in `keyframes ")
+  n=cl_put(edit dst:,pos: n,part: decl)
+  n=cl_put(edit dst:,pos: n,part: b"`: ")
+  n=cl_put(edit dst:,pos: n,part: why)
+  if varying: n=cl_put(edit dst:,pos: n,part: b"; animate an opacity layer of each colour instead")
+  return cl_graphics_status(kind: 1,n:)
+
+fn cl_graphics_property(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: name,t: b"border-color"): return 3
+  if cl_graphics_eq(s: name,t: b"animation-timing-function"): return 1
+  let p=motion_property_from_author_name(name)
+  if p==4 or p==MOTION_NONE: return 0
+  if p==22 or motion_property_is_color(p): return 2
+  return 1
+
+fn cl_graphics_decl(name,value: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos:,part: name)
+  n=cl_put(edit dst:,pos: n,part: b":")
+  n=cl_put(edit dst:,pos: n,part: value)
+  return cl_put(edit dst:,pos: n,part: b";")
+
+fn cl_graphics_render(decl,name,value: Slice[u8], kind: u32, edit hint: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: name,t: b"scale") and cl_graphics_axes(value):
+    return cl_graphics_frame_message(decl:,name:,value:,why: b"exact3's `scale` is one factor for both axes, here and on a row; a per-axis scale is not built. A bar can grow by `translate` inside a box that clips (`overflow=\x22hidden\x22`)",varying: false,edit dst:)
+  let message=cl_graphics_hint(name:,value:,color: kind>=2,edit dst: hint)
+  if message==CL_NONE: return 0xffffffffffffffff
+  if message!=0: return cl_graphics_frame_message(decl:,name:,value:,why: hint.take(message),varying: false,edit dst:)
+  var n: u32=0
+  if kind==3:
+    for i in 17..<21:
+      let span=motion_property_name(i)
+      n=cl_graphics_decl(name: MOTION_PROPERTY_NAMES.tail(span.first).take(span.count),value:,pos: n,edit dst:)
+  else: n=cl_graphics_decl(name:,value:,pos: 0,edit dst:)
+  return cl_graphics_status(kind: 0,n:)
+
+// Return CSS, a value diagnostic or a property diagnostic for this row.
+// A spelling refusal precedes any failure to fold its value.
+@export_abi
+pub fn cl_svg_frame_attr(decl,name,raw: Slice[u8], constant: bool, theme,tokens: Slice[u8], edit site: Slice[u32], edit tmp: Slice[u8], edit hint: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let kind=cl_graphics_property(name)
+  if kind==0:
+    let id=cl_tags_renamed(name)
+    if id!=CL_NONE:
+      let count=cl_tags_entry(ordinal: id,edit dst: tmp)
+      if count==CL_NONE: return 0xffffffffffffffff
+      return cl_graphics_status(kind: 2,n: cl_graphics_spelling(old: name,replacement: tmp.take(count),edit dst:))
+    var n=cl_put(edit dst:,pos: 0,part: b"`")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"` cannot animate: keyframes take opacity, translate, scale, rotate, stroke-dashoffset, r, cx, cy, x, y, rx, ry, color, background-color, border-color and its sides, -exact-tint-color, box-shadow, fill, stroke, font-weight, font-stretch, font-variation-settings and animation-timing-function (LLP 1055.000 D6, D15; LLP 1062 D9; LLP 1019 §13 D10)")
+    return cl_graphics_status(kind: 2,n:)
+  if not constant:
+    var n=cl_put(edit dst:,pos: 0,part: b"`")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"` in `keyframes ")
+    n=cl_put(edit dst:,pos: n,part: decl)
+    n=cl_put(edit dst:,pos: n,part: b"` is a number or a string known when the app compiles: written, or returned by a function of literal arguments")
+    return cl_graphics_status(kind: 1,n:)
+  if kind>=2:
+    let result=cl_styles_tokens(value: raw,theme:,edit dst: tmp)
+    if as_u32(result)==CL_NONE: return 0xffffffffffffffff
+    if (result>>32)!=0:
+      return cl_graphics_frame_message(decl:,name:,value: raw,why: tmp.take(as_u32(result)),varying: true,edit dst:)
+    return cl_graphics_render(decl:,name:,value: tmp.take(as_u32(result)),kind:,edit hint:,edit dst:)
+  let resolved=cl_motion_folded(name:,value: raw,tokens:,edit dst: tmp,edit site:)
+  if resolved==0xffffffffffffffff: return resolved
+  if resolved!=0: return cl_graphics_render(decl:,name:,value: tmp.take(as_u32(resolved)),kind:,edit hint:,edit dst:)
+  return cl_graphics_render(decl:,name:,value: raw,kind:,edit hint:,edit dst:)
+
+@export_abi
+pub fn cl_svg_frame_start(selectors: Slice[f64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=as_u64(0)
+  for i in 0..<selectors.len:
+    if i!=0: p=num_byte(edit dst:,pos: p,c: 44)
+    p=motion_anim_decimal(x: selectors[i],pos: p,edit dst:)
+    p=num_byte(edit dst:,pos: p,c: 37)
+  if p>=as_u64(dst.len): return CL_NONE
+  return cl_put(edit dst:,pos: as_u32(p),part: b"{")
+
+@export_abi
+pub fn cl_svg_frame_duplicate(name, names: Slice[u8], decls: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_graphics_ranges(text: names,rows: decls,stride: 3,field: 0): return CL_NONE
+  if cl_graphics_frames(names:,decls:,name:)==CL_NONE: return 0
+  var n=cl_put(edit dst:,pos: 0,part: b"`keyframes ")
+  n=cl_put(edit dst:,pos: n,part: name)
+  return cl_put(edit dst:,pos: n,part: b"` is declared twice")
+
+@export_abi
+pub fn cl_svg_declare_keyframes(name,css: Slice[u8], edit frames: Slice[f64], edit values: Slice[f64], edit curves: Slice[f64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var meta: FixedArray[u32,9]=fixed_new()
+  let code=motion_keyframes_parse(s: css,linked: true,links: 3,edit frames:,edit values:,edit curves:,edit meta: meta.as_mut_slice())
+  if code!=0:
+    var n=cl_put(edit dst:,pos: 0,part: b"`keyframes ")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"`: ")
+    if n==CL_NONE: return 0xffffffffffffffff
+    let why=cl_graphics_parse_error(code:,text: css,key: b"",meta: meta.as_slice(),edit dst: dst.tail_mut(n))
+    if why==CL_NONE: return 0xffffffffffffffff
+    return cl_graphics_status(kind: 0x80000000,n: n+why)
+  let rows=frames.take(meta[7]*5)
+  let result=motion_keyframes_css(frames: rows,values:,curves:,edit dst:)
+  if result.status!=0: return 0xffffffffffffffff
+  return cl_graphics_status(kind: motion_keyframes_properties(frames: rows,values:),n: result.end)
+
+// A frame row ends at the supplied selector and attribute counts.
+// Attribute rows carry name and value byte ranges and a constant bit.
+// Each diagnostic keeps the original attribute index, kind and byte end.
+@export_abi
+pub fn cl_svg_frames(name, text: Slice[u8], frames: Slice[u32], selectors: Slice[f64], attrs: Slice[u32], theme,tokens: Slice[u8], edit site: Slice[u32], edit tmp: Slice[u8], edit hint: Slice[u8], edit issues: Slice[u32], edit messages: Slice[u8], edit css: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if frames.len%2!=0 or not cl_graphics_ranges(text:,rows: attrs,stride: 5,field: 0) or not cl_graphics_ranges(text:,rows: attrs,stride: 5,field: 2): return 0xffffffffffffffff
+  var first: u32=0
+  var i: u32=0
+  var n: u32=0
+  var size: u32=0
+  var count: u32=0
+  var f: u32=0
+  var open=false
+  while f<frames.len/2:
+    let end=frames[2*f]
+    let stop=frames[2*f+1]
+    if not open:
+      if end<first or end>selectors.len or stop<i or stop>attrs.len/5: return 0xffffffffffffffff
+      let head=cl_svg_frame_start(selectors: selectors.take(end).tail(first),edit dst: css.tail_mut(n))
+      if head==CL_NONE: return 0xffffffffffffffff
+      n+=head
+      first=end
+      open=true
+    else if i<stop:
+      let p=5*i
+      let result=cl_svg_frame_attr(decl: name,name: text.tail(attrs[p]).take(attrs[p+1]),raw: text.tail(attrs[p+2]).take(attrs[p+3]),constant: attrs[p+4]!=0,theme:,tokens:,edit site:,edit tmp:,edit hint:,edit dst: css.tail_mut(n))
+      if result==0xffffffffffffffff: return result
+      let k=as_u32(result>>32)
+      if k==0: n+=as_u32(result)
+      else:
+        size=cl_put(edit dst: messages,pos: size,part: css.tail(n).take(as_u32(result)))
+        if size==CL_NONE or count>=issues.len/3: return 0xffffffffffffffff
+        issues[3*count]=i
+        issues[3*count+1]=k
+        issues[3*count+2]=size
+        count+=1
+      i+=1
+    else:
+      n=cl_put(edit dst: css,pos: n,part: b"}")
+      if n==CL_NONE: return 0xffffffffffffffff
+      open=false
+      f+=1
+  if i!=attrs.len/5 or first!=selectors.len: return 0xffffffffffffffff
+  return cl_graphics_status(kind: count,n:)

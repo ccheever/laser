@@ -3,19 +3,22 @@
 fn plan_schema_index(s: Slice[u8], edit ends: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if ends.len<s.len: return false
-	var stack: FixedArray[u32,127]=fixed_new()
-	var depth: u32=0
+	// Each open token temporarily stores its parent. Closing it installs
+	// its end offset. Constructed Values can be deeper than raw JSON.
+	var parent=s.len
 	var i: u32=0
 	while i<s.len:
 		let c=s[i]
 		let start=i
 		i+=1
 		if c==91 or c==123:
-			stack[depth]=start
-			depth+=1
+			ends[start]=parent
+			parent=start
 		else if c==93 or c==125:
-			depth-=1
-			ends[stack[depth]]=i
+			if parent==s.len: return false
+			let open=parent
+			parent=ends[open]
+			ends[open]=i
 		else if c==34:
 			while s[i]!=34:
 				if s[i]==92: i+=1
@@ -26,7 +29,7 @@ fn plan_schema_index(s: Slice[u8], edit ends: Slice[u32]) -> bool:
 			while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
 				i+=1
 			ends[start]=i
-	return depth==0
+	return parent==s.len
 
 fn plan_schema_strip(edit s: Slice[u8], ends: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -52,13 +55,20 @@ fn plan_schema_strip(edit s: Slice[u8], ends: Slice[u32]) -> u32:
 			i+=1
 	return n
 
-@export_abi
-pub fn plan_schema_read(input: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+fn plan_schema_declarations(input: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let size=base_json(s: input, edit tape: ends, edit dst:)
 	if size<0: return size
 	let count=as_u32(size)
 	if not plan_schema_index(s: dst.take(count), edit ends:): return -1
+	return size
+
+@export_abi
+pub fn plan_schema_read(input: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let size=plan_schema_declarations(input:, edit ends:, edit dst:)
+	if size<0: return size
+	let count=as_u32(size)
 	let n=plan_schema_strip(edit s: dst.take_mut(count), ends:)
 	if not plan_schema_index(s: dst.take(n), edit ends:): return -1
 	return as_i64(n)

@@ -1,3 +1,8 @@
 file	line	was	became	reason
 orientationlock.lsrk	41	<	<=	At the exclusive end of a typed element there is only another node, a top-level row, a command or the end of input. Attributes precede children and cannot follow an element. The kind guard still stops.
-compile_watch.lsrk	54	false	true	Deduplication searches the preceding diagnostic prefix. This root error is written at offset zero, so that prefix is empty.
+watch.lsrk	219	<	<=	The only additional call is cs_state_of on an empty suffix. It returns CS_NONE at state.lsrk line 21 and breaks without changing the offset.
+terminal.lsrk	63	<	<=	base_display returns either an error or at least one digit or a non-finite spelling. No binary64 value formats as zero bytes.
+walk.lsrk	96	>	>=	At p equal to the buffer length the remaining length is zero. The second comparison already rejects fewer than four bytes.
+walk.lsrk	104	>	>=	At p equal to the buffer length the remaining length is zero. The second comparison already rejects fewer than eight bytes.
+walk.lsrk	77	<	<=	The first comparison guards the end of the loan. At i equal to s.len the second comparison must be false since the parent ends no later. The adjacent-sibling test separately rejects widening the second comparison.
+share.lsrk	20	h[5]!=0	false	An allocation failure latches h[5] and rtCanonical returns the null URL. Its zero length precludes the trailing slash exit. rtParts cannot clear the latch, so line 24 returns the same capacity status.

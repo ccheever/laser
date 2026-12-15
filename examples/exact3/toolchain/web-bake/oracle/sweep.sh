@@ -4,15 +4,14 @@ cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR/sweep"
 if [[ $# == 0 ]]; then
-    set -- lib refusal bytes admission decode interpreter errors numeric memory vm rust selection metadata manifest main json_error wasm_abi wire
+    set -- lib refusal bytes types reader names wmsg decode admit module traps num body exec interpreter errors rust selection metadata manifest main json_error wasm_abi wire
 fi
 for file in "$@"; do
-    group=vm
+    group=engine
     count=8
     case "$file" in
         lib) group=work; count=40 ;;
         wasm_abi|wire) group=guest; count=40 ;;
-        admission|errors) group=admission ;;
         refusal|bytes) group=refusal; count=40 ;;
         selection|rust|manifest|metadata|main|json_error) group=cli; count=6 ;;
     esac

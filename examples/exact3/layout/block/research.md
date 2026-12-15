@@ -11,6 +11,28 @@ are separate. See [products](products/README.md),
 [corpus output](oracle/corpus-failure.txt). The section history below
 includes failures and workarounds from earlier compiler pins.
 
+The assignment labels src/overflow_seed.rs and src/place_seed.rs as
+source. Both module declarations in src/lib.rs require
+`cfg(all(test, debug_assertions))`. I counted these two files as
+replayed tests. All 66 paths and line counts match the assignment.
+
+The [whole check](evidence.json) passed 436 enabled tests, with 67
+ignored. All 8,201 checks passed on each of native O3, native ASan
+and UBSan, and Pilot. The check caught 578 named mutations, 62
+adapter bypasses and six disabled example registrations. The combined
+library had 11,802 of 20,987 sites approved by Lean, 9,185 residual
+sites and 9,093 emitted checks. A separate build with an empty Rust
+source directory passed on native and Wasm.
+
+The additional corpus comparison returned failure on both builds
+with 320 passes, 130 ignored and the same two paragraph-edge failures.
+The assertion output agreed byte for byte. The saved earlier transcript
+also includes a Rust backtrace hint. The ignored insertion test stopped
+at uncached seed 1 on both builds, leaving 127 seeds untested. The
+million-line test passed on both with 132,090 clamped polls and raw
+height 3,075. The three instruction failures on each build are recorded
+in the bounds section. The GNU map test remains the sole partial row.
+
 The [paired sweep](oracle/baseline-91ed8193.csv) covers only the band
 index. Each process ran 64 iterations of the 11 sessions. All 24
 measurements gave checksum 3911494085880835045. The nine Rust and K

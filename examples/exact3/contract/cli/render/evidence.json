@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -213,20 +213,20 @@
         "refused": true
       },
       {
-        "name": "reject_trim",
-        "cwd": "$WORK/fault_trim",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 70,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_column",
         "cwd": "$WORK/fault_column",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 67,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_trim",
+        "cwd": "$WORK/fault_trim",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 70,
         "tests": 81,
         "refused": true
       },
@@ -249,8 +249,8 @@
         "refused": true
       },
       {
-        "name": "reject_overlay",
-        "cwd": "$WORK/fault_overlay",
+        "name": "reject_disk",
+        "cwd": "$WORK/fault_disk",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -258,8 +258,8 @@
         "refused": true
       },
       {
-        "name": "reject_disk",
-        "cwd": "$WORK/fault_disk",
+        "name": "reject_overlay",
+        "cwd": "$WORK/fault_overlay",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -285,15 +285,6 @@
         "refused": true
       },
       {
-        "name": "reject_position",
-        "cwd": "$WORK/fault_position",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_file",
         "cwd": "$WORK/fault_file",
         "command": "$LASER test excerpt_test.lsrk",
@@ -303,11 +294,11 @@
         "refused": true
       },
       {
-        "name": "reject_invalid",
-        "cwd": "$WORK/fault_invalid",
+        "name": "reject_position",
+        "cwd": "$WORK/fault_position",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 77,
+        "passed": 80,
         "tests": 81,
         "refused": true
       },
@@ -317,6 +308,15 @@
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_invalid",
+        "cwd": "$WORK/fault_invalid",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 77,
         "tests": 81,
         "refused": true
       },
@@ -339,20 +339,20 @@
         "refused": true
       },
       {
-        "name": "reject_assign",
-        "cwd": "$WORK/fault_assign",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 8,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_duplicate",
         "cwd": "$WORK/fault_duplicate",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 1,
+        "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "reject_assign",
+        "cwd": "$WORK/fault_assign",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 8,
         "tests": 18,
         "refused": true
       },
@@ -636,15 +636,6 @@
         "refused": true
       },
       {
-        "name": "reject_id_utf8",
-        "cwd": "$WORK/fault_id_utf8",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 17,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_file_absent",
         "cwd": "$WORK/fault_file_absent",
         "command": "$LASER test cap_test.lsrk",
@@ -654,8 +645,8 @@
         "refused": true
       },
       {
-        "name": "reject_message_range",
-        "cwd": "$WORK/fault_message_range",
+        "name": "reject_id_utf8",
+        "cwd": "$WORK/fault_id_utf8",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -672,12 +663,12 @@
         "refused": true
       },
       {
-        "name": "reject_exact_window",
-        "cwd": "$WORK/fault_exact_window",
-        "command": "$LASER test excerpt_test.lsrk",
+        "name": "reject_message_range",
+        "cwd": "$WORK/fault_message_range",
+        "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 79,
-        "tests": 81,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
@@ -687,6 +678,15 @@
         "exit": 1,
         "passed": 17,
         "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "reject_exact_window",
+        "cwd": "$WORK/fault_exact_window",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 79,
+        "tests": 81,
         "refused": true
       },
       {
@@ -801,7 +801,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "4",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -811,7 +811,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "4",
             "source": "if count-start>140: stop=start+140"
           }
         ]
@@ -832,7 +832,19 @@
   "inventory": {
     "files": 372,
     "lines": 168522,
-    "groups": 48
+    "groups": 48,
+    "physical_line_tables": [
+      "bake",
+      "projection",
+      "emit",
+      "proof",
+      "vocabulary",
+      "publish",
+      "session",
+      "locations",
+      "forma_edit",
+      "forma_emit"
+    ]
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pin_commands": [

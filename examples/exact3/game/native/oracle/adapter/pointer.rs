@@ -14,11 +14,19 @@
 }
 impl<W: Cursor> Drop for Grab<W> {
     fn drop(&mut self) {
-        let ok=self.0.grab(CursorGrabMode::None).is_ok();
-        let request=gn::gn_grab(5,ok).unwrap();
-        if request==6 { self.0.show(true); }
-        if gn::gn_grab(request,ok).unwrap()==7 {
-            eprintln!("cursor release failed; fix: close the window");
+        let mut ok=true;
+        let mut op=0;
+        let mut message=[0;64];
+        loop {
+            let request=gn::gn_drop(op,ok,&mut message).unwrap();
+            op=request&255;
+            match op {
+                5=>ok=self.0.grab(CursorGrabMode::None).is_ok(),
+                6=>self.0.show(true),
+                7=>{eprintln!("{}",std::str::from_utf8(&message[..(request>>8)as usize]).unwrap());return}
+                8=>return,
+                _=>unreachable!()
+            }
         }
     }
 }
@@ -28,13 +36,18 @@ pub(super) struct WindowCapture<W: Cursor> {
     state: u32,
 }
 impl<W: Cursor> Default for WindowCapture<W> {
-    fn default()->Self {Self{grab:None,state:0}}
+    fn default()->Self {
+        let mut state=0;
+        gn::gn_cursor(0,std::slice::from_mut(&mut state)).unwrap();
+        Self{grab:None,state}
+    }
 }
 impl<W: Cursor> WindowCapture<W> {
-    pub(super) fn owned(&self)->bool { self.state&2!=0 }
+    pub(super) fn owned(&self)->bool { gn::gn_cursor(1,&mut [self.state]).unwrap()!=0 }
     pub(super) fn release(&mut self)->bool {
-        self.state&=1;
-        self.grab.take().is_some()
+        let detach=gn::gn_cursor(2,std::slice::from_mut(&mut self.state)).unwrap()!=0;
+        if detach { drop(self.grab.take()); }
+        detach
     }
     pub(super) fn demand<B>(&mut self,side:&mut Side<W,B>,wanted:bool,epoch:u32,at:[f64;2]){
         let next=gn::gn_demand(self.state,wanted,side.epoch,epoch).unwrap();
@@ -49,11 +62,17 @@ impl<W: Cursor> WindowCapture<W> {
     where W: Clone {
         if !gn::gn_press(self.state,focused).unwrap(){return Ok(false)}
         self.grab=Some(Grab::take(side.window().clone())?);
-        self.state|=2;
-        side.suspend(false);
-        side.focus(true);
-        side.captured(at);
-        Ok(true)
+        let mut op=3;
+        loop {
+            op=gn::gn_cursor(op,std::slice::from_mut(&mut self.state)).unwrap();
+            match op {
+                4=>side.suspend(false),
+                5=>side.focus(true),
+                6=>side.captured(at),
+                7=>return Ok(true),
+                _=>unreachable!()
+            }
+        }
     }
 }
 pub(super) fn motion(event:&Raw,captured:bool)->Option<Capture>{

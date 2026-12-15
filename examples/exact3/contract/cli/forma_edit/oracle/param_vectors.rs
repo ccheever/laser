@@ -51,4 +51,13 @@ fn fe_boundary_inputs(){
             writeln!(f,"{}",json!([text,names,spans,p.component,p.name,p.kind,p.default,attrs,adding,ans])).unwrap();
         }
     }
+    for pad in [" ","  ","   ","    "] {
+        let text=format!("component Card\n  params\n    size: length = \"1\"\n{pad}// keep\n  view\n    x\n");
+        let parsed=contract_syntax::parse(&text).unwrap();
+        let c=&parsed.components[0];
+        let q=&c.params.list[0];
+        let mut ans=vec![0];
+        ans.extend(remove(&text,&c.name,&q.name).unwrap().bytes());
+        writeln!(f,"{}",json!([text,b"Cardsize",[0,c.span.line,4,1,q.span.line,4],c.name,q.name,"","",[],false,ans])).unwrap();
+    }
 }

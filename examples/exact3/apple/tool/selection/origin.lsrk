@@ -58,3 +58,22 @@ pub fn at_selection_origin_suffix(wall, elapsed: bool, edit dst: Slice[u8]) -> i
 	if code==1: return at_origin_emit(code:, name: b"exact_origin_view_open_wall", edit dst:)
 	if code==2: return at_origin_emit(code:, name: b"exact_origin_view_open_monotonic", edit dst:)
 	return at_origin_emit(code:, name: b"exact_origin_view_open", edit dst:)
+
+// A complete recipe supplies the constructor and zero or two Cargo
+// arguments. NUL separates fields. The borrowed result has no terminator.
+// Invalid recipes and short buffers never publish a partial argument.
+@export_abi
+pub fn at_selection_origin_arguments(recipe: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let kind=recipe&255
+	if recipe==PLAN_NONE or recipe!=at_selection_origin_recipe(kind:): return 0
+	var n: i64=0
+	if kind==0:
+		n=at_registry_add(at: 0, part: b"exact_origin_links_create_flat", edit dst:)
+	else:
+		if kind==1:
+			n=at_registry_add(at: 0, part: b"exact_origin_links_create_projected\x00--features\x00projected-order", edit dst:)
+		else:
+			n=at_registry_add(at: 0, part: b"exact_origin_links_create_notebook\x00--features\x00notebook-write-stamps", edit dst:)
+	if n>as_i64(dst.len): return -n
+	return n

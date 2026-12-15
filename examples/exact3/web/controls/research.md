@@ -399,3 +399,77 @@ a paired box-shadow rebuild diagnostic. The exact stock binary passed
 that case alone 50 times and in 20 two-thread runs of all 19 shadow
 tests. This failure remains unexplained. It must stay distinct from
 the stock failures even if it is intermittent.
+
+## Assembly after 7ed7c602a
+
+[observed] The three-group build repeated 5,616 controls comparisons,
+189 embed calls, four event lowerings and eight listener checks.
+Both targets had 2,086 approvals and 1,743 retained checks. The lead
+assembler now handles the earlier NumWidth collision. All 42 groups
+give 34 conflicts, involving edits, styles and windows. The 39 inputs
+from the lead's held.tsv give nine conflicts. CSS pulls styles in
+again. Both errors reproduce without controls.
+
+[observed] To isolate the import I excluded CSS from the second
+diagnostic in scratch. The remaining 38 groups joined 459 sources.
+Each target passed Lean with 27,177 approvals and 16,763 residuals.
+Both sets of exports passed the lead check. The 3,263,125-byte wasm
+module passed the same comparisons as the three-group build. This is
+a diagnostic subset. It earns no integrated coverage. The controls
+join script exposes this roster as available --without-css.
+
+## Shadow reruns and update 6
+
+[observed] The same shadow case passed in the 91ed8193 adapter run.
+I copied the built shadow test binary before stock Cargo could replace
+it. Through oracle/runner.sh with the same temporary directory and
+NODE_OPTIONS, --exact source_shadow_edit_prepares_the_candidate_document_scheme
+passed 50 times with 17,100 recorded K returns. All 20 two-thread
+repetitions of the 19-case suite passed with 129,800 K returns. The
+preceding failure has no established cause.
+
+[observed] Update 6 landed at 335a4d45. No file remained partial for
+lack of storage or shared records. The 17-word evaluator state and
+row slices still cross a foreign interface and must remain flat. The
+lead still joins the group sources. The new compiler produced identical
+standalone controls wasm bytes to 91ed8193. The additional 38-group
+diagnostic repeated all 5,616 comparisons and retained the same Lean
+totals per target.
+
+[observed] With 335a4d45 the 21 paired median changes were +27.38%
+[14.18,27.79] for reader joins and -90.53% [-92.34,-89.41] for
+activation. Rust repeat medians were 0.00% [-0.30,0.09] and -2.76%
+[-12.69,35.47] respectively. The machine was shared and the activation
+repeat interval was wide. Storage and capacity costs did not change.
+These measurements support retaining Rust. They supply no evidence
+of parity for integrated publication.
+
+[observed] The complete 91ed8193 check finished with the expected
+nonzero gate. On the unmodified full suites the web result was 1,038
+passed, 46 failed and 250 ignored with 3,826,045 logged returns. Routes
+had 85 passes, six failures and 21 ignored with 93,573 returns. The
+original sources reproduced every failure at the same assertion site.
+Both integrated suites and both stock failure runs exited 101. The
+fresh mutation sample rejected 595 edits and accepted only the seven
+equivalences. All 60 regression positions and eight directed changes
+failed their assertions as intended.
+
+[observed] The addendum to update 6 calls for retaining the original
+kmutate sample for unchanged K and unchanged tests. I stopped the first
+335a4d45 wrapper during verification before its sweep started and
+restarted with this rule. The hashes in oracle/sweep.json were checked
+against the complete prior result at ddfec67c2, its raw TSV files and
+the source copies used by the sampler. An isolated extra newline in
+gesture_values.lsrk caused just its two edits to run. All 15 other
+samples retained their old pin. Separate changes to private.lsrk,
+probes.jsonl, wasm.mjs or the trial code each invalidated all 16.
+The eight directed changes and all stored regressions still run.
+
+[observed] The first run with sweep reuse exposed a race. The assembler
+temporarily changed the process working directory at the same time the
+worker tried to find its copies. The old sweep had taken long enough
+to mask this. The check now completes the join before submitting any
+worker. I reran the join followed by the worker in an isolated directory.
+The join output matched the original exactly. All 60 mutated token
+positions and eight directed changes triggered assertions under
+335a4d45. The 602-edit sample retains its 91ed8193 pin.

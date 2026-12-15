@@ -105,7 +105,7 @@ fn pose(p: Pose) -> [f32; 10] {
 pub struct Meshes {
     state: [u32; 7],
     models: Vec<u32>,
-    vertices: Vec<u8>,
+    vertices: Vec<k::GmshVertex>,
     indices: Vec<u32>,
     parts: Vec<u32>,
     payloads: Vec<Option<PayloadId>>,
@@ -181,19 +181,15 @@ impl Meshes {
             }
             _ => unreachable!(),
         }
-        let v = m
-            .vertices
-            .iter()
-            .flat_map(|v| {
-                let p = v.position;
-                [
-                    p.x.to_bits(),
-                    p.y.to_bits(),
-                    p.z.to_bits(),
-                    u32::from_le_bytes(v.colour),
-                ]
-            })
-            .collect::<Vec<_>>();
+        let base = self.vertices.len();
+        self.vertices.reserve(size[1] as usize);
+        self.vertices
+            .extend(m.vertices.iter().map(|v| k::GmshVertex {
+                x: v.position.x.to_bits(),
+                y: v.position.y.to_bits(),
+                z: v.position.z.to_bits(),
+                colour: u32::from_le_bytes(v.colour),
+            }));
         let mats = m
             .parts
             .iter()
@@ -205,16 +201,15 @@ impl Meshes {
             })
             .collect::<Vec<_>>();
         self.models.resize(size[0] as usize, 0);
-        self.vertices.resize(size[1] as usize, 0);
         self.indices.resize(size[2] as usize, 0);
         self.parts.resize(size[3] as usize, 0);
         let id = k::gmsh_append(
             &mut self.state,
             &mut self.models,
-            &mut self.vertices,
             &mut self.indices,
             &mut self.parts,
-            &v,
+            &self.vertices[base..],
+            size[1],
             &m.indices,
             &ranges,
             &mats,
@@ -222,6 +217,20 @@ impl Meshes {
         .unwrap();
         self.payloads.resize(self.state[6] as usize, None);
         ModelId(id)
+    }
+    fn geometry(&self) -> Vec<u8> {
+        const ROWS: usize = 65536;
+        const STRIDE: usize = std::mem::size_of::<k::GmshVertex>();
+        let mut bytes = vec![0; self.vertices.len() * STRIDE];
+        for (src, dst) in self
+            .vertices
+            .chunks(ROWS)
+            .zip(bytes.chunks_mut(ROWS * STRIDE))
+        {
+            let written = k::gmsh_pack(src, src.len().try_into().unwrap(), dst).unwrap();
+            assert_eq!(written as usize, dst.len());
+        }
+        bytes
     }
     fn missing(&self, model: u32, part: u32) -> ! {
         panic!("a look names part {part} of model {model}, and the producer was given {} models: name a part of a model given to `Meshes::model`",self.state[3])
@@ -248,7 +257,7 @@ impl Producer for Meshes {
                 5 => r.shader_part(1, &[]),
                 6 => r.payload(desc[0] as usize),
                 7 => panic!("a `Meshes` producer has no model: give it one (`Meshes::model`) before it is added"),
-                8 => geometry = Some(r.geometry(&VERTEX, self.vertices.clone(), Some(self.indices.clone()))),
+                8 => geometry = Some(r.geometry(&VERTEX, self.geometry(), Some(self.indices.clone()))),
                 9 | 10 => {
                     let pipeline = Pipeline::new(Role::Color, "mesh_vertex", &VERTEX).fragment("mesh_fragment");
                     colour = Some(if *op == 10 {r.scene_pipeline(pipeline)} else {r.pipeline(pipeline)});
@@ -300,7 +309,17 @@ impl Producer for Meshes {
                 t.is_some() as u32,
             ]);
         }
-        k::gmsh_tokens(&self.owners, &mut rows).unwrap();
+        // The merge buffers are reused for preflight, releases and compaction.
+        let mut work = vec![
+            0;
+            if tints.is_empty() {
+                0
+            } else {
+                self.owners.len() + self.payloads.len() + 1
+            }
+        ];
+        let count = k::gmsh_tokens(&self.owners, &mut rows, &mut work).unwrap();
+        assert_eq!(count as usize, tints.len());
         let code = k::gmsh_sync(
             &self.state,
             &self.models,
@@ -309,10 +328,11 @@ impl Producer for Meshes {
             &rows,
             scope,
             &mut log,
+            &mut work,
         )
         .unwrap();
         if !rows.is_empty() {
-            let used = k::gmsh_collect(&mut self.owners, &mut self.parts).unwrap();
+            let used = k::gmsh_collect(&mut self.owners, &mut self.parts, &mut work).unwrap();
             self.owners.truncate(used as usize);
         }
         for row in log[3..].chunks_exact(2).take(log[2] as usize) {

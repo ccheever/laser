@@ -1,0 +1,11 @@
+file	line	was	became	reason
+lighting.lsrk	56	<	<=	At the lower endpoint the input is already the exact positive binary64 value returned by the clamp.
+lighting.lsrk	57	>	>=	At the upper endpoint the input and the returned constant are both exactly one.
+lighting.lsrk	66	<	<=	At equality n already contains the same positive binary64 minimum cosine.
+lighting.lsrk	69	<	<=	A zero polynomial sum can only come from exact cancellation. Its final nonzero term is normal for the bounded r and t, so the zero is positive under round-to-nearest.
+lighting.lsrk	73	>	>=	At equality the clamped coefficients have the same value. A zero upper endpoint is positive and the lower clamp maps negative B to positive zero.
+lighting.lsrk	102	<	<=	At equality nv already contains the exact positive binary64 value used as its minimum.
+lighting.lsrk	105	<	<=	The only use of the adjusted nh is nh times itself, which erases either zero sign. The dot product was computed before this comparison.
+lighting.lsrk	107	>	>=	At equality subtracting either sign of zero leaves k exactly one.
+faults.lsrk	99	i==26	true	The only caller passes 0 through 26. Every value below 26 already returns in its own branch, so exactly 26 reaches the last comparison.
+config.lsrk	74	>	>=	For vertex equal to 0x7fffffff the next guard already rejects every positive n. Passing the nonempty index check and ix[j] < n requires n to be positive. The two other equality changes on this line fail the last-index and last-vertex cases.
