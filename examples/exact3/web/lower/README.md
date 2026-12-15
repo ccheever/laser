@@ -27,3 +27,6 @@ Use `./check.sh` with the pinned environment and RUST_TREE pointing to
 the Exact3 checkout. Use `./check.sh bench` for alternating paired samples
 of classifying the whole standard call roster. Compare elapsed nanoseconds
 per pass and allocation requirements. Timing has no bearing on the rungs.
+
+At the first checkpoint the roster harness has 40 lines of Rust,
+112 lines of Python and 16 of Node. No adapter is counted as K.
