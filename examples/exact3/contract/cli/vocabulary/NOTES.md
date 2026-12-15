@@ -32,3 +32,7 @@ file, spans and related payloads alive until K publishes the prefix.
   flag, unsorted warning rows and ranks, and the optional SourceMap
   with the Plan. K decides warning suppression and order. The guides
   also use contract::tests, Forma checks and Runner::boot.
+* tests/it/vocab/entries.rs needs the same text producers and their
+  error IDs and messages for invalid headings, keywords and commands.
+  The native-views.md assertion stops the stock test before the
+  notification example. A separate scratch target runs that suffix.

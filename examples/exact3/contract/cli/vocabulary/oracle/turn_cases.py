@@ -6,6 +6,9 @@ from collections import Counter
 # File-specific probes use passing tests so a pre-existing panic cannot
 # reject a seeded adapter fault by accident.
 probes = [
+    ('vocab::entries::headings_answer_in_text_json_and_listings','id'),
+    ('vocab::entries::compiler_attributes_answer_in_text_json_and_listings','stock'),
+    ('vocab::entries::listed_keywords_compile_and_refused_ones_are_named','skip'),
     ('docs::every_pattern_compiles_with_expected_diagnostics', 'id'),
     ('docs::content_design_readout_has_no_width_ceiling_warning', 'stock'),
     ('docs::every_split_app_in_the_guides_compiles_assembled', 'skip'),
@@ -72,7 +75,10 @@ def supplemental_source(it):
     before=body[:body.index('    let listed:')]
     loop=body[body.index('    for (name, tag, attr)'):body.index('        let error = contract::compile')]
     paths=Path(__file__).with_name('path_inputs.rs').read_text()
-    return paths+'''#[test]
+    entries=(it/'vocab/entries.rs').read_text()
+    tail=entries[entries.index('    let notif = contract::compile('):]
+    notification='#[test]\nfn notification() {\n'+tail
+    return paths+notification+'''#[test]
 fn contextual_sources() {
 '''+before+loop+'''
         let _ = name;
