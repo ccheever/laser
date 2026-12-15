@@ -120,3 +120,9 @@ Replace the adapter Choice list. Rank successful probes in enumeration order and
 Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame.
 
 `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`
+
+## [hazards](shared/hazards.lsrk)
+
+Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans.
+
+`GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`

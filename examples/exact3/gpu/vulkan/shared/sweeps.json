@@ -174,6 +174,31 @@
     "refused": 22,
     "seeded": 22
   },
+  "hazards": {
+    "command": [
+      "kmutate",
+      "hazards.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build hazards_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs hazards_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "a0f6b71b1dbfe6184764b2dc0263759b4e5fb7a1797e26ea768b45c9d0810132",
+    "refused": 20,
+    "seeded": 20
+  },
   "native_result": {
     "command": [
       "kmutate",

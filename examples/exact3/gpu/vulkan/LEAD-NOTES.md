@@ -94,6 +94,8 @@ Import [shared/flight.lsrk](shared/flight.lsrk) for `src/timestamps.rs`, `src/tr
 
 Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/transfer.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
 
+Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/ffi/legacy_barriers.rs`, `src/hazards.rs`, `src/transfer.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
+
 ### adapter
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -155,6 +157,8 @@ Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/encode.rs`, `sr
 Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
 
 Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/encode.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
+
+Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/encode.rs`, `src/render.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
 ### windows
 
@@ -219,6 +223,8 @@ Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/generation.
 Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.
 
 Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/lib.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
+
+Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/lib.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
 ### admission
 

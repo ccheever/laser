@@ -73,6 +73,10 @@
     "staging_belt": {
       "source": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
       "test": "6c85135e20553e50fd645e1f6cd1a5986fc6453bd38c3118726fe42253af3b22"
+    },
+    "hazards": {
+      "source": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
+      "test": "d9e7ee057abed40d9348a5acd378d83efb7d755853008877baeb4c6049c1ab1a"
     }
   },
   "commands": [
@@ -89,17 +93,17 @@
       "exit": 0
     }
   ],
-  "tests": 19,
+  "tests": 20,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 19,
-  "contracts": 22,
+  "wasm": 20,
+  "contracts": 23,
   "wasm_lean": [
-    90,
-    115
+    97,
+    124
   ],
-  "sweeps_sha256": "a9dca0ea3a3b46e25edfb836c90b42d78ca53326af76ce42d6a321682eedc1ca"
+  "sweeps_sha256": "7fae8d47cad31ec22eb91673ed7edc2f6e8046bf76c1edc81567de92aed3513a"
 }
