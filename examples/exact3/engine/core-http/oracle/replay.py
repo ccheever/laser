@@ -1,3 +1,4 @@
+from pathlib import Path
 def lit(h):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 def replay(lines):
@@ -48,3 +49,5 @@ def replay(lines):
             yield f"""pub fn test_http_word_{i}() -> bool:
 	return http_word_trial(s: {lit(s)}, word: {lit(word)}, status: {status}, next: {nxt})
 """
+    for path in sorted(Path('oracle').glob('*_test.lsrk')):
+        yield path.read_text()
