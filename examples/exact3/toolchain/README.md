@@ -1,7 +1,7 @@
 # exact-toolchain in Laser K
 
-Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
-payload and storage work. [Transport](transport/coverage.csv),
+Experimental port at Exact3 fa6a2bcc. [Payload](payload/coverage.csv),
+[storage](storage/coverage.csv), [transport](transport/coverage.csv),
 [signing](signing/coverage.csv), [archive](archive/coverage.csv),
 [origin](origin/coverage.csv), [client](client/coverage.csv),
 [catalog](catalog/coverage.csv), [rotation](rotation/coverage.csv) and
@@ -113,10 +113,10 @@ graph and compiles a fresh Wasm module. The reports keep seed order.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
-there. The CLI uses the caller's temporary directory for session work. The root coverage
-ledger excludes the nested API and vendored sources.
+there. The CLI uses the caller's temporary directory for session work. Each of the 46 files has one row in its assigned group's ledger. The root
+CSV holds only the header. The nested API and vendored sources have separate owners.
 
-Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
+Run `./payload/check.sh`, `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
 `./archive/check.sh`, `./origin/check.sh`, `./client/check.sh`, `./catalog/check.sh`,
 `./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use

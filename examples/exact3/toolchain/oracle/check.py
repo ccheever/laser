@@ -167,7 +167,8 @@ def check():
             name=row['group']
             path=name+'/evidence.json'
             group=(root/path).read_bytes()
-            report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed']}
+            report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed'],
+                          'coverage_sha256':sha((root/name/'coverage.csv').read_bytes())}
     report['rustc']=run(2,'rustc','--version').strip()
     fixtures(tree,work)
     for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','file_cases.rs','wasm.js']:

@@ -149,10 +149,12 @@ imports for public type declarations and base functions. Private
 helpers are joined within their consumer. The root check follows the
 rows of GROUPS.tsv, executes every available group check, and builds
 the combined K graph. The full test of the payload driver then links
-this graph in a disposable copy of the Rust workspace. An absent group
-is pending. A landed implementation without a build recipe or check
-is a reported integration failure. Group evidence remains with its
-writer. The lead records the aggregate result separately.
+this graph in a disposable copy of the Rust workspace. Each group supplies its own check.sh,
+evidence.json and coverage.csv. The root check requires exactly one row
+per Rust path in the ledger named by GROUPS.tsv, even for untested files.
+It records the hashes of the ten ledgers and reports separately. The
+standalone payload build shares the root oracle and its frozen vectors
+with the linked check. It imports its test helpers explicitly.
 
 
 Signing lists role_support in its order. It begins a separate private
