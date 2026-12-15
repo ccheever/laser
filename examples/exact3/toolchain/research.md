@@ -743,3 +743,12 @@ The cap fixture needs a larger test stack on Wasm.
 The joined release build approved 4,148 sites and retained 1,949.
 This slice covers serialization and parsing only. Rust still decides
 whether any key, group of signatures or supplied floor is trusted.
+
+The four-group checkpoint run passed all 96 unmodified toolchain tests
+with 62,077 completed K calls. All three checkpoint bindings ran. The
+audit saw 66 of 69 required bindings and detected each single omission
+and a complete bypass. It still missed xtc_admit_step,
+xtc_release_read_reason and xtc_roots_text. The CLI exercised five calls
+in two bindings, passed 166 tests and failed the pinned diagnostic
+fixture. The full run returned 1. It started before the archive claim
+at bb7a9e77e. Its combined ledger reflects the map at its start.
