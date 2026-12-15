@@ -1,3 +1,30 @@
+// Checker vectors and syntax declarations arrive independently. Consume
+// positions in the same order as the per-component jobs are visited.
+fn cli_proof_optional_type(id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	if id==0: cli_proof_bytes(s: b".unknown", edit q:, edit w:)
+	else: cli_proof_ref(x: id, edit q:, edit w:)
+
+fn cli_proof_checked_type(p: Slice[u8], row, index: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let types=cli_proof_field(p:, id: row, i: 1)
+	cli_proof_optional_type(id: cli_proof_field(p:, id: types, i: index), edit q:, edit w:)
+
+fn cli_proof_params(p: Slice[u8], id: u32, action: bool, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let pair=cli_proof_field(p:, id:, i: 1)
+	let names=cli_proof_field(p:, id: pair, i: 0)
+	var types=cli_proof_field(p:, id: pair, i: 1)
+	if action:
+		types=cli_proof_field(p:, id: types, i: w.action)
+		w.action+=1
+	cli_proof_fmt(p:, id:, f: b"{ name := $0, params := [", edit q:, edit w:)
+	for i in 0..<cli_proof_count(p:, id: names):
+		if i!=0: cli_proof_bytes(s: b", ", edit q:, edit w:)
+		cli_proof_bytes(s: b"(", edit q:, edit w:)
+		cli_proof_ref(x: cli_proof_field(p:, id: names, i: i), edit q:, edit w:)
+		cli_proof_bytes(s: b", ", edit q:, edit w:)
+		cli_proof_optional_type(id: cli_proof_field(p:, id: types, i: i), edit q:, edit w:)
+		cli_proof_bytes(s: b")", edit q:, edit w:)
+	cli_proof_bytes(s: b"]", edit q:, edit w:)
+
 fn cli_proof_resources(p: Slice[u8], rows: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
 	cli_proof_bytes(s: b"[", edit q:, edit w:)
 	cli_proof_items(p:, id: rows, start: 0, sep: b",\n    ", edit q:, edit w:)
@@ -9,7 +36,9 @@ fn cli_proof_resources(p: Slice[u8], rows: u32, edit q: Arena[u64], edit w: CliP
 		if ph==0 or cli_proof_eq(p:, id: source, s: b"empty"): continue
 		cli_proof_bytes(s: b",\n    { name := \"", edit q:, edit w:)
 		cli_proof_raw(x: cli_proof_field(p:, id: r, i: 0), edit q:, edit w:)
-		cli_proof_fmt(p:, id: r, f: b"#else\", ty := $1, source := ", edit q:, edit w:)
+		cli_proof_bytes(s: b"#else\", ty := ", edit q:, edit w:)
+		cli_proof_checked_type(p:, row: r, index: i, edit q:, edit w:)
+		cli_proof_bytes(s: b", source := ", edit q:, edit w:)
 		cli_proof_fmt(p:, id: ph, f: b"$0, args := $1 }", edit q:, edit w:)
 	cli_proof_bytes(s: b"]", edit q:, edit w:)
 
@@ -50,16 +79,27 @@ fn cli_proof_task(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -
 
 fn cli_proof_decl(p: Slice[u8], id, t: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
 	if t==61:
-		cli_proof_fmt(p:, id: id, f: b"{ name := $0, ty := $1, declared := ?2, action := ", edit q:, edit w:)
+		cli_proof_fmt(p:, id: id, f: b"{ name := $0, ty := ", edit q:, edit w:)
+		cli_proof_optional_type(id: cli_proof_field(p:, id:, i: 1), edit q:, edit w:)
+		cli_proof_fmt(p:, id:, f: b", declared := ?2, action := ", edit q:, edit w:)
 		let ty=cli_proof_field(p:, id: id, i: 3)
 		if cli_proof_eq(p:, id: ty, s: b"action"): cli_proof_bytes(s: b"true }", edit q:, edit w:)
 		else: cli_proof_bytes(s: b"false }", edit q:, edit w:)
-	else if t==63: cli_proof_fmt(p:, id: id, f: b"{ name := $0, ty := $1, body := $2 }", edit q:, edit w:)
+	else if t==63:
+		cli_proof_fmt(p:, id:, f: b"{ name := $0, ty := ", edit q:, edit w:)
+		let index=w.derived
+		cli_proof_checked_type(p:, row: id, index:, edit q:, edit w:)
+		w.derived+=1
+		cli_proof_fmt(p:, id:, f: b", body := $2 }", edit q:, edit w:)
 	else if t==64:
 		if cli_proof_field(p:, id: id, i: 4)!=0:
 			w.error=-13
 			return
-		cli_proof_fmt(p:, id: id, f: b"{ name := $0, ty := $1, source := $2, args := $3", edit q:, edit w:)
+		cli_proof_fmt(p:, id:, f: b"{ name := $0, ty := ", edit q:, edit w:)
+		let index=w.resource
+		cli_proof_checked_type(p:, row: id, index:, edit q:, edit w:)
+		w.resource+=1
+		cli_proof_fmt(p:, id:, f: b", source := $2, args := $3", edit q:, edit w:)
 		if cli_proof_field(p:, id: id, i: 5)!=0: cli_proof_fmt(p:, id: id, f: b", each := .some $5", edit q:, edit w:)
 		if cli_proof_field(p:, id: id, i: 6)!=0: cli_proof_fmt(p:, id: id, f: b", gate := .some ($6)", edit q:, edit w:)
 		cli_proof_bytes(s: b" }", edit q:, edit w:)
@@ -68,14 +108,22 @@ fn cli_proof_decl(p: Slice[u8], id, t: u32, edit q: Arena[u64], edit w: CliProof
 		if cli_proof_field(p:, id: id, i: 2)==0: cli_proof_bytes(s: b".none }", edit q:, edit w:)
 		else: cli_proof_fmt(p:, id: id, f: b"(.some $2) }", edit q:, edit w:)
 	else if t==66:
-		cli_proof_fmt(p:, id: id, f: b"{ name := $0, ty := $1, refreshes := $2, andThen := ", edit q:, edit w:)
+		cli_proof_fmt(p:, id:, f: b"{ name := $0, ty := ", edit q:, edit w:)
+		let index=w.mutation
+		cli_proof_checked_type(p:, row: id, index:, edit q:, edit w:)
+		w.mutation+=1
+		cli_proof_fmt(p:, id:, f: b", refreshes := $2, andThen := ", edit q:, edit w:)
 		if cli_proof_field(p:, id: id, i: 3)==0: cli_proof_bytes(s: b".none", edit q:, edit w:)
 		else: cli_proof_fmt(p:, id: id, f: b".some $3", edit q:, edit w:)
 		if cli_proof_field(p:, id: id, i: 4)==1: cli_proof_bytes(s: b", queue := true", edit q:, edit w:)
 		cli_proof_bytes(s: b" }", edit q:, edit w:)
-	else if t==67: cli_proof_fmt(p:, id: id, f: b"{ name := $0, params := $1, body := $2 }", edit q:, edit w:)
+	else if t==67:
+		cli_proof_params(p:, id:, action: true, edit q:, edit w:)
+		cli_proof_fmt(p:, id:, f: b", body := $2 }", edit q:, edit w:)
 	else if t==68: cli_proof_task(p:, id:, edit q:, edit w:)
-	else if t==70: cli_proof_fmt(p:, id: id, f: b"{ name := $0, params := $1, ret := $2, body := $3 }", edit q:, edit w:)
+	else if t==70:
+		cli_proof_params(p:, id:, action: false, edit q:, edit w:)
+		cli_proof_fmt(p:, id:, f: b", ret := $2, body := $3 }", edit q:, edit w:)
 	else if t==71: cli_proof_fmt(p:, id: id, f: b"{ name := $0, fields := $1 }", edit q:, edit w:)
 	else if t==72: cli_proof_fmt(p:, id: id, f: b"{ name := $0, ty := $1 }", edit q:, edit w:)
 	else if t==76: cli_proof_fmt(p:, id: id, f: b"($0, $1, $2)", edit q:, edit w:)

@@ -9,6 +9,10 @@ record CliProof:
 	root: u32
 	current: u32
 	depth: u32
+	derived: u32
+	resource: u32
+	mutation: u32
+	action: u32
 
 fn cli_proof_tag(p: Slice[u8], id: u32) -> u32:
 	if id==0 or id>p.len or p.len-id<5: return 255

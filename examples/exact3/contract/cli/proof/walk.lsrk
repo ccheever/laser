@@ -58,4 +58,4 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 	return pos
 
 fn cli_proof_new(root: u32, components: bool) -> CliProof:
-	return CliProof(error: 0, region: 0, components:, format_used: false, root:, current: root, depth: 0)
+	return CliProof(error: 0, region: 0, components:, format_used: false, root:, current: root, depth: 0, derived: 0, resource: 0, mutation: 0, action: 0)

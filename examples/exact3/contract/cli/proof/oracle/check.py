@@ -3,7 +3,7 @@ from pathlib import Path
 from build import libraries
 from join import join
 from replay import vectors, checked, packed, unpack
-from queries import stage_queries
+from queries import stage_queries,event_case
 from cases import cases
 from mutations import audit, semantic
 from concurrent.futures import ThreadPoolExecutor
@@ -81,6 +81,9 @@ def main():
     assert generated['per_entry']>=1_000_000 and generated['invalid_utf8']>0
     commands[-1].update(generated,entries=['cli_string','cli_ty','cli_proof_io','cli_proof_parent'])
     stage_queries(root,work)
+    (work/'events.lsrk').write_text(event_case(root,work,(root/'selectors.lsrk').read_text()))
+    run(2,'events',[laser,'test','events.lsrk','--json','--pilot-fuel','200000000'])
+    assert commands[-1]['passed'] and not commands[-1]['fuel_exhausted']
     run(1,'queries',[laser,'build','queries.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libqueries.a'])
     run(2,'link',rustc+['harvest.rs'])
     save('literals.tsv',run(2,'literals',['./harvest']))

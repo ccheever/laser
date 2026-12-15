@@ -78,17 +78,19 @@ impl Packet<'_> {
                             self.s(tag),
                             self.exprs(positional),
                             self.seq(attrs.iter().map(|a| {
-                                // Attribute target 3 carries the event name as bytes.
                                 let (text, nodes) = project_value(&a.value);
-                                let index =
-                                    queries::cl_tags_attr_valued(a.name.as_bytes(), &text, &nodes)
-                                        .unwrap();
                                 let mut data = [0; 256];
-                                let n = queries::cl_tags_entry(index, &mut data).unwrap();
-                                let event = if n != u32::MAX && n > 0 && data[0] == 3 {
-                                    self.s(std::str::from_utf8(&data[1..n as usize]).unwrap())
-                                } else {
+                                let n = queries::cli_proof_event(
+                                    a.name.as_bytes(),
+                                    &text,
+                                    &nodes,
+                                    &mut data,
+                                )
+                                .unwrap();
+                                let event = if n == 0 {
                                     0
+                                } else {
+                                    self.s(std::str::from_utf8(&data[..n as usize]).unwrap())
                                 };
                                 self.at(
                                     self.row(57, &[self.s(&a.name), self.expr(&a.value), event]),
@@ -173,14 +175,11 @@ impl Packet<'_> {
     }
     fn props(&self, v: &[Param]) -> u64 {
         self.seq(v.iter().map(|p| {
-            let ty =
-                p.ty.as_ref()
-                    .and_then(|t| self.checked.types.shapes.resolve(t).ok());
             self.row(
                 61,
                 &[
                     self.s(&p.name),
-                    self.ty(&ty.unwrap_or(Ty::Unknown)),
+                    p.ty.as_ref().map_or(0, |t| self.annotation(t)),
                     p.ty.is_some() as u64,
                     match &p.ty {
                         Some(TypeExpr::Named(n, _)) => self.s(n),
@@ -190,12 +189,8 @@ impl Packet<'_> {
             )
         }))
     }
-    fn params(&self, ps: &[Param], ts: &[Ty]) -> u64 {
-        self.seq(
-            ps.iter().enumerate().map(|(i, p)| {
-                self.pair(self.s(&p.name), self.ty(ts.get(i).unwrap_or(&Ty::Unknown)))
-            }),
-        )
+    fn param_names(&self, ps: &[Param]) -> u64 {
+        self.seq(ps.iter().map(|p| self.s(&p.name)))
     }
     fn opt(&self, e: &Option<Expr>) -> u64 {
         e.as_ref().map_or(0, |e| self.expr(e))
@@ -204,33 +199,28 @@ impl Packet<'_> {
         self.seq(v.iter().map(|t| self.ty(t)))
     }
     fn component(&self, c: &Component, ct: &ComponentTypes) -> u64 {
-        let states = self.seq(c.states.iter().map(|s| {
-            self.row(
-                62,
-                &[
-                    self.s(&s.name),
-                    self.expr(&s.expr),
-                    c.persists(&s.name) as u64,
-                ],
-            )
-        }));
-        let derives = self.seq(c.derives.iter().enumerate().map(|(i, d)| {
-            self.row(
-                63,
-                &[
-                    self.s(&d.name),
-                    self.ty(ct.derives.get(i).unwrap_or(&Ty::Unknown)),
-                    self.expr(&d.expr),
-                ],
-            )
-        }));
-        let resources = self.seq(c.resources.iter().enumerate().map(|(i, r)| {
+        let persist = self.seq(c.persist.iter().map(|p| self.s(&p.name)));
+        let derived = self.tys(&ct.derives);
+        let resource_types = self.tys(&ct.resources);
+        let mutation_types = self.tys(&ct.mutations);
+        let action_types = self.seq(ct.actions.iter().map(|ts| self.tys(ts)));
+        let states = self.seq(
+            c.states
+                .iter()
+                .map(|s| self.row(62, &[self.s(&s.name), self.expr(&s.expr), persist])),
+        );
+        let derives = self.seq(
+            c.derives
+                .iter()
+                .map(|d| self.row(63, &[self.s(&d.name), derived, self.expr(&d.expr)])),
+        );
+        let resources = self.seq(c.resources.iter().map(|r| {
             self.at(
                 self.row(
                     64,
                     &[
                         self.s(&r.name),
-                        self.ty(&ct.resources[i]),
+                        resource_types,
                         self.s(&r.source),
                         self.exprs(&r.args),
                         r.pages.is_some() as u64,
@@ -246,24 +236,24 @@ impl Packet<'_> {
                 r.span,
             )
         }));
-        let mutations = self.seq(c.mutations.iter().enumerate().map(|(i, m)| {
+        let mutations = self.seq(c.mutations.iter().map(|m| {
             self.row(
                 66,
                 &[
                     self.s(&m.name),
-                    self.ty(&ct.mutations[i]),
+                    mutation_types,
                     self.seq(m.refreshes.iter().map(|(s, _)| self.s(s))),
                     m.then.as_ref().map_or(0, |(s, _)| self.s(s)),
                     m.mode as u64,
                 ],
             )
         }));
-        let actions = self.seq(c.actions.iter().enumerate().map(|(i, a)| {
+        let actions = self.seq(c.actions.iter().map(|a| {
             self.row(
                 67,
                 &[
                     self.s(&a.name),
-                    self.params(&a.params, ct.actions.get(i).map_or(&[], Vec::as_slice)),
+                    self.pair(self.param_names(&a.params), action_types),
                     self.stmts(&a.body),
                 ],
             )
@@ -419,7 +409,7 @@ impl Packet<'_> {
                 70,
                 &[
                     self.s(&f.name),
-                    self.params(&f.params, params),
+                    self.pair(self.param_names(&f.params), self.tys(params)),
                     self.ty(ret),
                     self.expr(&f.body),
                 ],

@@ -41,5 +41,9 @@ vendor/plan, vendor/types and vendor/base. Reuse the joined dependencies when pr
 The scratch library stages imports at the top and inlines base text with
 its ABI annotations omitted so the proof archive exports those symbols
 once. Inlining lets the Lean checker see the no-allocation callees.
-The query module's generated bindings provide cl_expr_command_args,
-cl_tags_attr_valued, cl_tags_entry plan_runner_owned_source, ct_records_is_record_call and cl_formats_records.
+Join selectors.lsrk after the dependency files listed in oracle/queries.py.
+The query bindings provide cl_expr_command_args, cli_proof_event,
+cli_proof_terminal, plan_runner_owned_source, ct_records_is_record_call
+and cl_formats_records. The checker supplies namespace membership.
+K selects primitive, tagged enum, action or record and joins each type
+vector with its syntax declarations as it walks each component.

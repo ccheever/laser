@@ -120,7 +120,13 @@ fn cli_proof_states(p: Slice[u8], id: u32, first: bool, edit q: Arena[u64], edit
 		if ty==0: cli_proof_bytes(s: b".unknown", edit q:, edit w:)
 		else: cli_proof_ref(x: ty, edit q:, edit w:)
 		cli_proof_fmt(p:, id: s, f: b", init := $1", edit q:, edit w:)
-		var persist=cli_proof_field(p:, id: s, i: 2)==1
+		let names=cli_proof_field(p:, id: s, i: 2)
+		let name=cli_proof_field(p:, id: s, i: 0)
+		var persist=false
+		for j in 0..<cli_proof_count(p:, id: names):
+			if cli_proof_same(p:, a: name, b: cli_proof_field(p:, id: names, i: j)):
+				persist=true
+				break
 		if not w.components:
 			let owner=cli_proof_field(p:, id: owners, i: i)
 			let kind=cli_proof_field(p:, id: owner, i: 0)
@@ -137,6 +143,10 @@ fn cli_proof_component(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliPro
 	let comps=cli_proof_field(p:, id: root, i: 1)
 	let first=id==cli_proof_field(p:, id: comps, i: 0)
 	w.region=0
+	w.derived=0
+	w.resource=0
+	w.mutation=0
+	w.action=0
 	if w.components:
 		cli_proof_fmt(p:, id: id, f: b"{\n      name := $0, props := $1, injects := $2, provides := $3, slot := ?4,\n      states := ", edit q:, edit w:)
 	else: cli_proof_bytes(s: b"  states := ", edit q:, edit w:)

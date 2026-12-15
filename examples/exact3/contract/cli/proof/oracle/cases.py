@@ -74,7 +74,7 @@ component Child
         path=inputs/(name+'.contract')
         path.write_text(src)
         result.append(path)
-    for item in ['timers/gated-frame','timers/change','timers/after','counter' ,'components/device-facts','components/nested','components/own-state',
+    for item in ['persist/settings','timers/gated-frame','timers/change','timers/after','counter' ,'components/device-facts','components/nested','components/own-state',
                  'components/slot-in-rows','components/provide-inject','components/prop-sharing',
                  'resources/each','resources/gate','routes/tabs','mutations/send-in-branch','mutations/queue-then',
                  'timers/wait-frame','options/match-view','options/match-stmt','options/match-expr',

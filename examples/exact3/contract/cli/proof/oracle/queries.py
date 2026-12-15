@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 parts="""syntax/shared syntax/lex/lib syntax/lex/text syntax/lex/grammar_table syntax/tree/state
 lower/foundation/bytes lower/foundation/style_table lower/foundation/style_names
-lower/expressions/commands lower/tags/tables lower/tags/lookup lower/tags/valued
+types/algebra/support types/algebra/bounds lower/expressions/commands lower/tags/tables lower/tags/lookup lower/tags/valued
 plan/types plan/semantics/sources types/shared types/lead/frame types/lead/records lower/locales/cldr lower/locales/formats""".split()
 
 def stage_queries(root,work):
@@ -18,4 +18,10 @@ def stage_queries(root,work):
     for part in parts:
         module=(vendor/(part+'.lsrk')).read_text().expandtabs(2)
         sources.append('\n'.join(line for line in module.splitlines() if not line.startswith('from ')))
+        if part=='lower/tags/valued':
+            (work/'tags.k').write_text('\n'.join(sources)+'\n')
+    sources.append((root/'selectors.lsrk').read_text().expandtabs(2))
     (work/'queries.lsrk').write_text('\n'.join(sources)+'\n')
+
+def event_case(root,work,body):
+    return ((work/'tags.k').read_text()+body+(root/'oracle/events.lsrk').read_text()).expandtabs(2)

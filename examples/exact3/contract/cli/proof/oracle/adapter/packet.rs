@@ -1,5 +1,5 @@
 // Borrowed AST fields in postorder. K owns storage, offsets and source lookup.
-use contract_syntax::{Expr, IdCarrier, Span, TemplatePart, ast::vnext::MatchPattern};
+use contract_syntax::{Expr, IdCarrier, Span, TemplatePart, TypeExpr, ast::vnext::MatchPattern};
 use contract_types::{Checked, Ty};
 use std::cell::{Cell, RefCell};
 
@@ -83,6 +83,37 @@ impl<'a> Packet<'a> {
                     0,
                 ],
                 Ty::Unknown => [12, 0, 0],
+            },
+        )
+    }
+    // The checker has already validated bounds. Supply syntax and
+    // namespace membership, leaving terminal selection to the K resolver.
+    pub fn annotation(&self, t: &TypeExpr) -> u64 {
+        let shapes = &self.checked.types.shapes;
+        let named = |form, name: &str| {
+            let tag = super::queries::cli_proof_terminal(
+                form,
+                name.as_bytes(),
+                shapes.map.contains_key(name),
+                shapes.tagged_enums.contains_key(name),
+            )
+            .unwrap();
+            [u64::from(tag), self.s(name), 0]
+        };
+        self.row(
+            2,
+            &match t {
+                TypeExpr::Enum(v, _) => [0, self.names(v), 0],
+                TypeExpr::Id(n, c, _) => [1, self.s(n), matches!(c, IdCarrier::Number) as u64],
+                TypeExpr::Named(n, _) => named(13, n),
+                TypeExpr::Action(None, _) => named(11, "action"),
+                TypeExpr::Action(Some(ps), _) => {
+                    [11, self.seq(ps.iter().map(|t| self.annotation(t))), 0]
+                }
+                TypeExpr::Option(t, _) => [7, self.annotation(t), 0],
+                TypeExpr::List(t, _) => [8, self.annotation(t), 0],
+                TypeExpr::BoundedList(t, n, _) => [9, self.annotation(t), u64::from(n.get())],
+                TypeExpr::Infer(_) => [12, 0, 0],
             },
         )
     }
@@ -202,13 +233,7 @@ impl<'a> Packet<'a> {
             Expr::Let {
                 name, value, body, ..
             } => self.row(31, &[self.s(name), self.expr(value), self.expr(body)]),
-            Expr::Typed(x, t, _) => self.row(
-                32,
-                &[
-                    self.expr(x),
-                    self.ty(&shapes.resolve(t).unwrap_or(Ty::Unknown)),
-                ],
-            ),
+            Expr::Typed(x, t, _) => self.row(32, &[self.expr(x), self.annotation(t)]),
         };
         self.at(id, e.span())
     }

@@ -5,9 +5,12 @@ def stage(root,work):
     case=work/'faults'
     case.mkdir(exist_ok=True)
     shutil.copy(root.parent/'shared.lsrk',case)
-    for path in ('store.lsrk','sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk','vendor/paths/root.lsrk',*(root/'sources.txt').read_text().splitlines()):
+    shutil.copy(work/'tags.k',case)
+    for path in ('selectors.lsrk','oracle/events.lsrk','oracle/queries.py','store.lsrk','sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk','vendor/paths/root.lsrk',*(root/'sources.txt').read_text().splitlines()):
         (case/path).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/path,case/path)
+    for f in ('cursor','radix','number','fields'):
+        shutil.copy(work/(f+'.lsrk'),case)
     (case/'selected.k').write_text(vectors(root)+checked(work,[
         'ordered.0','modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
         'queue-then.0','tabs.0','slot-in-rows.2','wait-frame.0','match-stmt.0','texts.0']))
@@ -16,8 +19,9 @@ def stage(root,work):
 def audit(root,work):
     case=stage(root,work)
     result=[]
-    for name in ['store.lsrk',*(case/'sources.txt').read_text().splitlines()]:
-        cmd=['kmutate',name,'--root','.','--run','python3 -B oracle/mutant.py','--max','3','--seed','63','--out',str(work/(name+'.tsv'))]
+    for name in ['store.lsrk','selectors.lsrk',*(case/'sources.txt').read_text().splitlines()]:
+        runner='python3 -B oracle/mutant.py'+(' event' if name=='selectors.lsrk' else '')
+        cmd=['kmutate',name,'--root','.','--run',runner,'--max','3','--seed','63','--out',str(work/(name+'.tsv'))]
         proc=subprocess.run(cmd,cwd=case,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print(name,proc.returncode,proc.stdout[-500:],flush=True)
         (work/(name+'.log')).write_text(proc.stdout)
@@ -51,19 +55,23 @@ def semantic(root,work,run):
       ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
       ('shapes','base_compare(a:, b:)>=0','base_compare(a:, b:)>=-1','ordered.0'),
       ('entry','mode==8:','mode==9:',None),
+      ('selectors','entry[0]!=3','entry[0]==3',None),
       ('render','if op==39: return cli_proof_put','if op==38: return cli_proof_put','prop-sharing.3'),
       ('store','info[2]=item.span.col','info[2]=item.span.line',None),
       ('io','b": "','b"- "',None)]
     for stem,old,new,label in rules:
         body=(root/(stem+'.lsrk')).read_text()
         assert old in body
-        if stem=='store':
+        if stem=='selectors':
+            from queries import event_case
+            src=event_case(root,work,body.replace(old,new,1))
+        elif stem=='store':
             (work/'store.lsrk').write_text(body.replace(old,new,1))
             src=good
         else:
             assert body in good
             src=good.replace(body,body.replace(old,new,1),1)
-        tests=vectors(root) if label is None else checked(work,[label])
+        tests='' if stem=='selectors' else vectors(root) if label is None else checked(work,[label])
         (work/'fault.lsrk').write_text(src+tests)
         try:
             run(2,'semantic_'+stem,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
