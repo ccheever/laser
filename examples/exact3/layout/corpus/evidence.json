@@ -57,6 +57,7 @@
       "$TMPDIR/mutated/owner-test"
     ],
     "rung3": [
+      "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
       "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-parity -- --nocapture --test-threads=2",
       "cargo test --offline --locked --release --no-fail-fast -p exact-layout-parity -- --nocapture --test-threads=2",
       "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-corpus -- --nocapture --test-threads=2",
@@ -309,6 +310,14 @@
     }
   },
   "rung3": {
+    "inline": {
+      "producers": 15,
+      "lean": {
+        "approved": 1124,
+        "total": 1507,
+        "residual": 383
+      }
+    },
     "parity": {
       "stock": {
         "passed": 161,
