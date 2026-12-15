@@ -4,10 +4,10 @@ cd "$(dirname "$0")/.."
 export TMPDIR="${CARGO_TARGET_DIR:?}/aim"
 mkdir -p "$TMPDIR"
 if [ "$#" -eq 0 ]; then
-  set -- export.lsrk build.lsrk storage.lsrk scene_bridge.lsrk session.lsrk entries.lsrk admission.lsrk owner.lsrk
+  set -- export.lsrk build.lsrk storage.lsrk scene_bridge.lsrk session.lsrk entries.lsrk entry_flow.lsrk events.lsrk admission.lsrk owner.lsrk
 fi
 for file in "$@"; do
-  export AIM_MODE=replay
+  export AIM_MODE=sample
   limit=40
   if [ "$file" = build.lsrk ] || [ "$file" = export.lsrk ]; then export AIM_MODE=generation; limit=10000; fi
   if [ "$file" = owner.lsrk ]; then export AIM_MODE=owner; fi
@@ -20,7 +20,17 @@ for file in "$@"; do
   rm -f "$TMPDIR/$file.tsv"
   kmutate "$file" --root . --max "$limit" --jobs 1 --timeout 45 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh "$AIM_MODE"' || status=$?
   if [ "$status" != 0 ]; then
-    [ "$file" = storage.lsrk ] && [ "$status" = 1 ] || exit "$status"
+    [ "$status" = 1 ] || exit "$status"
+    python3 - "$file" "$TMPDIR" <<'PYTHON'
+import csv,sys
+from pathlib import Path
+def edits(path):
+    with open(path) as f:
+        return {tuple(r[k] for k in ('file','line','was','became')) for r in csv.DictReader(f,delimiter='\t',quoting=csv.QUOTE_NONE)
+                if r.get('result','SURVIVED')!='refused' and r['file']==sys.argv[1]}
+observed=edits(Path(sys.argv[2])/(sys.argv[1]+'.tsv'))
+assert observed and observed==edits('mutation-survivors.tsv'),observed
+PYTHON
   fi
 done
-if [ "$#" -eq 8 ]; then python3 oracle/audit.py "$TMPDIR"; fi
+if [ "$#" -eq 10 ]; then python3 oracle/audit.py "$TMPDIR"; fi

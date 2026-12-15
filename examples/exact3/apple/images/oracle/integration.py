@@ -100,6 +100,14 @@ def bypass(run,work,site,tree,commands):
     checks=[
         ('export','export.rs','let mut dst =','Err("skipped".into())',
          'export::tests::seeded_missing_and_duplicate_native_export_anchors_are_refused'),
+        ('constructor','src/entry_host.rs','let registry = links','ptr::null_mut()',
+         'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
+        ('publication','src/entry_host.rs','match k::aim_publication','ptr::null_mut()',
+         'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
+        ('ack','src/entry_host.rs','match k::aim_finish_entry(tag','false',
+         'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
+        ('input','src/input.rs','last = k::aim_input_step','false',
+         'scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post'),
         ('read','src/admission.rs','let mut diagnostic =','Err("skipped".into())',
          'scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post'),
         ('shown','src/lib.rs','if !k::aim_post(admission::same(self.shown,shown),SKIP_TARGET','false',
@@ -132,11 +140,14 @@ def ignored(tree,work,commands):
     """Compare both opt-in failures verbatim after dropping variable paths and thread IDs."""
     runs=[['cargo','test','--offline','--locked','-p',images,'--lib','--'],[str(work/'default/suite')]]
     saved=Path('oracle/ignored-errors.txt').read_text()
-    for cmd in runs:
+    failures={}
+    for arm,cmd in zip(('rust','mixed'),runs):
         cmd+=['--ignored','--test-threads=1']
         commands.append(' '.join(cmd).replace(str(work),'$BUILD'))
         p=subprocess.run(cmd,cwd=tree/'apple/images',capture_output=True,text=True)
         report=p.stdout[p.stdout.index('running 2 tests'):].split('test result:')[0].strip()
         report=re.sub(r' \(\d+\) panicked',' panicked',report.replace(str(work)+'/',''))
         assert p.returncode==101 and report==saved.strip(),p.stdout[-2000:]
-    return dict(status='failed',rust=2,mixed=2,output='oracle/ignored-errors.txt')
+        failures[arm]=len(re.findall(r'^test .* \.\.\. FAILED$',report,re.M))
+        assert failures[arm]>0
+    return dict(status='failed',**failures,output='oracle/ignored-errors.txt')

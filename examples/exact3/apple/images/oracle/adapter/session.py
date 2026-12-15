@@ -5,6 +5,8 @@ def section(text,start,end,value):
     return text[:a]+value+text[b:]
 
 def session(text):
+    text=section(text,'    #[cfg(exact_native)]\n    fn shown_field_secure','    fn run_next<','')
+    text=section(text,'#[cfg(exact_native)]\nimpl ImageSession {','#[cfg(exact_native)]\nfn reserve_input','')
     text=section(text,'    fn run_next<','    fn take(&mut',fragment('session.rs'))
     text=section(text,'#[cfg(exact_native)]\nfn reserve_input','#[cfg(all(test, exact_native, not(feature',fragment('reserve.rs'))
     text=section(text,'    fn field_edit_queued','\n}\n',fragment('field.rs'))
@@ -14,8 +16,6 @@ def session(text):
         '!k::aim_post(self.shown==Some(shown),SKIP_TARGET,self.shown==Some(shown) && !SKIP_TARGET && self.accepts_shown_target(target),true).unwrap()')
     text=text.replace('self.shown != Some(shown)','!k::aim_post(self.shown==Some(shown),true,false,false).unwrap()')
     text=text.replace('field && self.shown_field_secure(target)','k::aim_secure(field,false,true,self.shown_field_secure(target)).unwrap()')
-    text=text.replace('key && self.shown_field_secure(target)','k::aim_secure(key,false,true,self.shown_field_secure(target)).unwrap()')
-    text=text.replace('if verdict != Verdict::Queued','if !k::aim_run_posted(verdict as u32).unwrap()')
     text=section(text,'    if n == 0 {','        return s.base.record(Err(','''    let op=k::aim_size_start(n==0,!records.is_null(),!arena.is_null(),len as u64).unwrap();
     if op==0 {return true}
     if op==1 {

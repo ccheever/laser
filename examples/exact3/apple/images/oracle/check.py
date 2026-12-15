@@ -59,7 +59,7 @@ def replay():
 ''')
     program=work/'cases.lsrk'
     program.write_text(source+'\n'.join(tests))
-    if mode=='generation':
+    if mode in ('generation','sample'):
         wasm=work/'generation.wasm'
         run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
         count=int(run('node','oracle/wasm.js',wasm))
@@ -79,7 +79,7 @@ def replay():
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
 if mode=='generation':
     source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
-if mode in ('replay','generation'):
+if mode in ('replay','generation','sample'):
     replay()
     sys.exit()
 store=work/'store.lsrk'
