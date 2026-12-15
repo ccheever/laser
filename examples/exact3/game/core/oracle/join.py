@@ -68,13 +68,20 @@ assert all(files[f'game/core/{p}'] == int(n) for who, p, _, n in rows)
 with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as locations:
     line = 1
     declared = {}
+    references = {}
     for path in sources:
         s = path.read_text().rstrip('\n') + '\n'
         for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', s, re.M):
             if name in declared:
                 raise ValueError(f'duplicate {name} in {path.relative_to(g)} and {declared[name]}')
             declared[name] = path.relative_to(g)
+        # On dc92ac9b an unresolved helper in a condition can compile as false.
+        for code in s.splitlines():
+            for name in re.findall(r'\b((?:gc|gd)_[A-Za-z0-9_]+)\s*\(', code.partition('//')[0]):
+                references[name] = path.relative_to(g)
         print(line, path.relative_to(g), file=locations)
         stream.write(s)
         line += s.count('\n')
+for name in references.keys() - declared.keys():
+    raise ValueError(f'undefined K helper {name} in {references[name]}')
 print(f'Joined {len(sources)} sources. Group checks', *checks)

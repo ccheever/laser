@@ -218,3 +218,8 @@ for the procedural macros. No change to the test or measured program.
 constants silently overriding one another. The production join now
 rejects duplicate declarations with both source locations. No variable
 eq_at needles occur in the lead sources.
+
+[observed] The join also guards unbound gc_ and gd_ helper calls. Scratch
+probes with duplicate GC_WORLD_SLOT and a missing gc_missing condition
+both failed before reaching the compiler. This scan covers these two
+prefixes. It cannot catch unknown builtins or all errors in other modules.
