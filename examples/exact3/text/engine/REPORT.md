@@ -34,6 +34,64 @@ and limitations. [Blockers](BLOCKERS.md) includes the ownership and
 compiler reproducers. The lane forbids reviewers. Astra 6.3, Fable and
 Neon were unavailable under that rule. No adoption decision is supported.
 
+## Joined run and limits
+
+On K 2f0700f0 and Rust 1.100.1, the 39 vector streams
+retained their hashes across the individual and combined checks.
+There were 18,106 recorded rows, 415 passing tests per native arm
+(optimized, ASan/UBSan and Pilot), 192 Wasm tests and 256 rejected
+seeded changes. A separate kmutate sample by the lead rejected 193 of 197 changes.
+Four survived. See [core and flow](mutation-survivors.tsv),
+[paint](paint/mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
+for the arguments that they are equivalent. No reviewer confirmed them.
+
+The joint build had 1,251 symbols, 1,191 Lean-approved sites, 808
+residual checks and zero counterexamples. The original unrestricted
+vendor helper had one counterexample. The joined program adds the
+private caller domain in memory. The compiler changed during two
+earlier combined runs. Both stopped at the pin assertion. All groups
+then passed together on the current pin. See the
+[compiler history](research.md#compiler-and-runtime-checks).
+
+Stock and integrated builds each passed 81 default engine tests,
+three release-only engine cases, three balance tests and 12 typeset
+tests. Four full Unicode cases need external files. The native binding
+logged all 96 required entries. The extra 292-value comparison is
+separate from the unchanged suites. The [forced skips](skips.json)
+failed 96 targeted runs, including 6 using the supplemental probe.
+The [native generator](generated.json) matched 1,000,137 valid inputs
+and checked 31,378 malformed inputs. Those trials do not raise a rung.
+
+## Decision and next work
+
+No group is unassigned. The 23 source rows at rung 3 are all partial.
+Six test files were replayed, six have partial coverage and one is a
+fixture module. The [blocker log](BLOCKERS.md) gives reproducers.
+Remaining work includes the following.
+
+* Core and flow need chunked text loans, typed storage and drop.
+  Even the scan owner rejects inputs longer than i32::MAX bytes.
+* Bidi, itemization and preparation still need typed indexes, shaper
+  requests, retained replies and cancellable storage.
+* Paint, selection and walk need owned line data, visitor, exclusion
+  and selector protocols, and safe resumption of borrowed measurements.
+* Editing needs checkpoint storage, suffix publication, rollback and
+  reclamation. The module root and fixture shapers remain Rust.
+* Mutable record imports, private contracts and typed cross-module
+  layouts constrain these interfaces. Full Unicode data is absent.
+  Independent review is outside this lane.
+
+Keep shipping Rust. [Raw triples](bench.json) and the
+[26-workload comparison](research.md#integrated-costs-after-editing)
+show slower K-path medians throughout. Layout took 15.66 ms against
+9.77 ms for Rust, with a paired change of +61.54% (5th to 17th,
++22.40% to +111.46%). Its peak increased from 292,348 to 317,644
+requested bytes. [Eager allocation](cow-profile.json) saved one
+validation on dirty text and added 6,274 bytes on clean text.
+It was rejected. Next, test a chunked owner with high offsets and
+typed requests, then remeasure setup, projection and per-cell calls.
+No production replacement is supported.
+
 ## Files
 
 Each group has a disjoint coverage table. Paths omit text/engine/.
@@ -44,12 +102,12 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/bidi/sequence.rs` | bidi | src | 172 | partial | 3 |
 | `src/edit.rs` | edit | src | 602 | partial | 3 |
 | `src/edit/source.rs` | edit | src | 180 | partial | 3 |
-| `src/grapheme.rs` | core | src | 119 | complete | 3 |
+| `src/grapheme.rs` | core | src | 119 | partial | 3 |
 | `src/itemize.rs` | itemize | src | 811 | partial | 3 |
 | `src/itemize/fallback_tests.rs` | itemize | test | 410 | replayed | 3 |
 | `src/items.rs` | flow | src | 788 | partial | 3 |
 | `src/lib.rs` | core | src | 31 | untouched | 0 |
-| `src/linebreak.rs` | core | src | 338 | complete | 3 |
+| `src/linebreak.rs` | core | src | 338 | partial | 3 |
 | `src/linebreak/css.rs` | bidi | src | 698 | partial | 3 |
 | `src/lines.rs` | selection | src | 1211 | partial | 3 |
 | `src/lines/balance.rs` | selection | src | 215 | partial | 3 |

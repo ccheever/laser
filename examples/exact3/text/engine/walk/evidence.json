@@ -9,11 +9,11 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 126,
+          "approved": 133,
           "residual": 50
         },
         "wasm32": {
-          "approved": 126,
+          "approved": 133,
           "residual": 50
         }
       },

@@ -492,7 +492,7 @@ joined consumers. The Rust API still holds the open stack and cached
 views, and its bidi producer supplies the controls. The standalone K
 item table consumes virtual controls with zero-width source ranges.
 
-[observed] The latest [paired run](bench.json) had 19 workloads with
+[observed] The [flow run](flow-baseline.json) had 19 workloads with
 21 triples each, then 21 separate allocation triples per workload.
 The two engines emitted identical paragraph dumps and all 2,194
 layout lines matched byte for byte. The table reports percent time
@@ -771,3 +771,288 @@ cycling among appends, replacements, deletions and prefix changes.
 The output comparison includes the text, epoch and every line of
 the final paragraph. Only the combined measurement can quantify
 the effect of reusing the prepared artifacts across these edits.
+
+## Integrated costs after editing
+
+[observed] The [26 workloads](bench.json) use 21 timed triples each
+and a separate 21 allocation triples each. For the public comparisons
+the reference is the unmodified release crate and the alternative
+is the same caller linked with the experimental K bodies. They use
+the same shaper, inputs, schedules and result type. Rust uses the
+pinned release profile and thin LTO. Native K uses the release Lean
+build and Clang at O3 with floating contraction disabled. No call
+recorders or negative tests run in these binaries.
+
+The two scan writers also have a Rust comparison with matched buffers.
+The allocated rows use each implementation's own storage strategy and
+include the public conversion. The second Rust run measures variability
+on this shared arm64 host. One-minute load averages were 128.48 and
+108.24 at the ends of the run. Other validation builds overlapped.
+These samples cannot isolate the cost of generated code from ABI calls,
+allocation, projection and remaining Rust work.
+
+Each duration is the median nanoseconds for the batch in
+[bench.rs](oracle/bench.rs) or [layout_bench.rs](oracle/layout_bench.rs).
+The percentages are the 5th, 11th and 17th ordered changes relative to
+the first Rust measurement within each triple. Negative means faster.
+The interval estimates uncertainty about the median assuming independent
+pairs. Host load can correlate trials. Peaks are maximum live requested
+heap bytes above the pre-call level from the separate metered builds.
+They exclude resident code, stacks, inputs and allocator overhead.
+
+| Workload | Rust ns | K path ns | K change (%) | Rust control (%) | Rust bytes | K path bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| `parts_schedule` | 546,042 | 2,392,000 | +297.13 / +338.67 / +440.16 | -11.29 / +0.15 / +15.79 | 0 | 0 |
+| `parts_into` | 620,791 | 1,255,958 | +91.94 / +96.75 / +105.41 | -2.49 / -0.79 / +0.17 | 3,168 | 3,192 |
+| `parts_allocated` | 659,917 | 1,232,625 | +66.58 / +80.63 / +87.28 | -3.33 / +0.00 / +1.37 | 5,220 | 5,244 |
+| `retire_decision` | 394,042 | 565,458 | +42.70 / +43.80 / +47.29 | -0.16 / +0.18 / +0.87 | 0 | 0 |
+| `corpus_line_scan` | 4,086,250 | 5,326,709 | +7.17 / +30.40 / +32.26 | -17.13 / +1.45 / +35.76 | 0 | 0 |
+| `corpus_line_allocated` | 3,858,542 | 5,490,833 | +16.67 / +20.65 / +39.13 | -0.49 / +4.78 / +28.83 | 149,376 | 9,608 |
+| `corpus_scan` | 3,190,000 | 4,191,042 | +31.22 / +33.77 / +38.25 | -0.51 / +0.00 / +0.46 | 0 | 0 |
+| `corpus_allocated` | 3,426,625 | 4,511,417 | +29.84 / +33.55 / +102.47 | -0.37 / +0.88 / +29.73 | 24,576 | 20,680 |
+| `ascii_line_scan` | 36,018,250 | 68,116,417 | +83.11 / +90.56 / +106.64 | -3.78 / +0.64 / +8.05 | 0 | 0 |
+| `ascii_line_allocated` | 38,170,958 | 72,736,208 | +74.67 / +93.68 / +104.70 | -3.89 / +2.78 / +10.07 | 4,368 | 1,176 |
+| `ascii_scan` | 1,989,125 | 2,901,000 | +32.89 / +46.11 / +69.76 | -16.69 / -0.12 / +19.88 | 0 | 0 |
+| `ascii_allocated` | 780,417 | 17,289,375 | +2025.46 / +2154.05 / +2829.34 | -0.86 / +2.26 / +33.81 | 2,064 | 5,272 |
+| `layout` | 9,773,500 | 15,663,959 | +22.40 / +61.54 / +111.46 | -16.45 / -0.72 / +31.55 | 292,348 | 317,644 |
+| `cancel_2048` | 105,833 | 216,542 | +53.37 / +104.00 / +132.47 | -12.83 / -0.23 / +15.30 | 179,276 | 180,612 |
+| `cancel_8192` | 395,166 | 829,875 | +56.34 / +95.63 / +143.51 | -7.32 / +4.56 / +17.63 | 696,020 | 697,332 |
+| `cancel_65536` | 3,063,209 | 6,538,833 | +36.53 / +112.08 / +189.36 | -22.44 / +5.01 / +27.32 | 5,518,292 | 5,519,604 |
+| `phase_one` | 1,292,208 | 2,187,041 | +65.42 / +70.43 / +111.00 | -2.56 / +20.54 / +28.69 | 67,552 | 73,864 |
+| `normal_cow` | 551,709 | 3,776,333 | +543.78 / +584.41 / +683.70 | -1.43 / +1.35 / +9.72 | 6,274 | 6,274 |
+| `collect_items` | 482,292 | 1,324,042 | +168.83 / +177.97 / +272.54 | -1.64 / +14.89 / +28.14 | 19,115 | 19,139 |
+| `bidi` | 5,809,042 | 8,206,500 | -20.29 / +54.74 / +86.82 | -42.30 / -0.78 / +29.68 | 208,036 | 225,096 |
+| `itemize` | 9,241,917 | 14,887,792 | +21.42 / +70.76 / +122.89 | -19.29 / +4.27 / +37.68 | 24,213 | 48,380 |
+| `prepare` | 33,973,834 | 60,350,917 | +41.42 / +78.57 / +118.31 | -24.05 / +1.00 / +25.49 | 289,692 | 317,644 |
+| `paint_lines` | 6,045,667 | 8,948,916 | +9.76 / +48.08 / +136.49 | -27.07 / +2.91 / +38.26 | 157,280 | 157,330 |
+| `min_content` | 7,656,209 | 30,241,167 | +256.96 / +290.25 / +440.84 | -15.25 / +3.83 / +26.86 | 3,714 | 3,714 |
+| `walk` | 3,907,834 | 7,286,792 | +62.09 / +94.18 / +155.71 | -6.61 / -0.40 / +14.95 | 7,912 | 7,998 |
+| `edit_32` | 948,666 | 1,748,166 | +39.45 / +83.36 / +138.13 | -4.80 / +0.69 / +30.79 | 53,966 | 57,414 |
+
+The layout trial covers preparation and line output for 271 paragraphs
+at width 320. All 2,194 formatted lines matched the earlier scan run
+byte for byte. The separate flow and detail files matched too. Each
+section batch runs four passes. For example, edit_32 includes four
+paragraph constructions and four series of 32 edits. Its allocation
+trial runs one series. The section callers overlap. Adding their times
+would double count substantial work.
+
+[inferred] Keep Rust for every measured path. The median paired cost
+is higher for all 26. The bidi interval crosses zero and its control
+is noisy. The line writer and some paint results also overlap wide
+control intervals. There is no evidence of parity. The full layout
+peak grows by 25,296 bytes. In isolation, line publication reduces
+the corpus peak from 149,376 to 9,608 bytes, but takes longer. The
+largest relative loss is the allocated ASCII grapheme API. Its
+matched-buffer counterpart also loses, by much less. That narrows
+the next investigation to owner setup and conversion as well as
+the scalar loop.
+
+### Follow-up on repeated normal whitespace validation
+
+[observed] Profiling the public call sequence in
+[the adapter](flow/oracle/adapter/whitespace.rs) identifies a redundant
+pass on dirty text. K validates and decides whether the caller needs
+space. For an owned result the adapter then allocates and repeats the
+same validation before writing. The first standalone profile build got
+E0433, "cannot find module or crate `alloc` in this scope". Declaring
+alloc in the profile driver fixed the build. An exploratory metadata
+check also reproduced E0463 with a guessed deps directory. The committed
+driver reads the actual Cargo artifact paths.
+
+[The follow-up](cow-profile.json) compares stock, the integrated adapter,
+a candidate that provides a full destination immediately and a second
+stock run. Only the order of allocation changes. It calls the same
+verified K body and checks the same UTF-8 result and borrowed or owned
+variant. The driver alternates direction over 21 trials and repeats each
+measurement with the allocation meter. All 271 decorated inputs required
+a copy. All 271 same-length ASCII controls borrowed.
+
+| Inputs | Stock ns | Integrated ns | Eager ns | Eager vs integrated (%) | Stock control (%) | Peak bytes, stock / integrated / eager |
+|---|---:|---:|---:|---:|---:|---:|
+| dirty | 663,458 | 3,894,750 | 3,042,542 | -30.06 / -22.44 / -3.66 | -33.71 / -10.69 / +35.75 | 6274 / 6274 / 6274 |
+| clean | 474,167 | 1,319,917 | 1,331,083 | -4.94 / +4.21 / +6.00 | -25.36 / -0.09 / +5.81 | 0 / 0 / 6274 |
+
+[inferred] Reject eager allocation. The dirty median improved by 22.44%
+in the paired run. Stock variability is large, the clean interval
+crosses zero and clean inputs now allocate. The candidate still takes
+longer than stock on both workloads. Neither the integrated algorithm
+nor its user-visible allocation behavior changed. A better experiment
+would let one owner continue writing after it requests space, with
+the same input loan and a checked continuation. It must retain the
+invalid-suffix refusal and leave the destination unchanged on failure.
+
+## Additional validation on 2f0700f0
+
+[observed] The [native generator](oracle/generated.rs) used seed
+1403501953. It compared [1,000,137 valid inputs and 31,378 malformed
+inputs](generated.json), counting trials including repeated short
+strings. The generator combines ASCII, arbitrary Unicode scalars,
+bidi isolates, separators, spaces, combining marks, regional indicators,
+emoji and control characters. It covers all single bytes, empty strings
+and lengths around charge and index boundaries. It inserts invalid
+bytes at different positions. The driver prints the first failing
+input and query. These are native comparisons. They add no tests to
+the three-arm or Wasm totals.
+
+For valid strings the stock engine supplies grapheme and line offsets,
+opportunities with before and after state, whitespace ownership and
+bytes, styled item rows and UTF-16 offsets. The harness also compares
+plain cells and index lookup with Rust character boundaries, the clean
+predicate with the rule in phase_one and admission with the epoch and
+str boundary checks. Rust str cannot represent malformed UTF-8.
+The refusal reference there is Rust from_utf8. K must refuse the bad
+input, including a malformed suffix after whitespace, and leave the
+collapse destination untouched. The index and edit calls that require
+a valid loan only receive valid text. The generator does not cover
+arbitrary external shaping responses, unbounded texts or all possible
+suspensions.
+
+[observed] The [early-return campaign](oracle/skip.py) builds a separate
+binding from the same K ABI. It discovers a test for each declared
+entry during a passing run. The next process returns Fail(417) once
+at that entry before native dispatch. Both the marker and a failing
+test are required. Subsequent calls remain available for cleanup.
+The first build failed in exact-text-typeset with E0463, "can't find
+crate for `exact_text`". Adding the separate binding directory to the
+transitive dependency paths fixed it. This supplements the trace
+deletion experiment above. The latter simulates a fallback returning
+the correct result. An explicit error probes the actual path through
+the caller. Neither establishes that all individual invocations reach
+K or that every output field matters.
+
+## Author assessment and draft sub-RFCs
+
+These are lane-local proposals under the port study. They have no
+assigned central numbers. The lane's write boundary excludes the
+repository LLP directory. The brief excludes reviewers and remote
+commands. Astra 6.3, Fable via Claude CLI and Neon via OpenRouter
+remain open. The following judgments are the author's.
+
+### Sub-RFC A. Preserve exclusive record edits across imports
+
+**Type** RFC · **Status** Draft · **Systems** Language, Interop
+**Author** Codex · **Date** 2026-12-15
+
+[observed] The [read](oracle/imports/argument.lsrk) call works.
+The [change](oracle/imports/change.lsrk) call still reports LSR0203.
+The result probe by itself lacks the Row import. In a scratch copy
+of oracle/imports, prepend the first line of argument.lsrk to
+result.lsrk and append the following test.
+
+```text
+@export_abi
+fn test_read() -> bool:
+	return demo()==3
+```
+
+With K tab indentation, `"$LASER" test result.lsrk --target=native64`
+passed 1/1 on all three arms. Retain the explicit type import.
+The change needed for mutable records is narrower.
+
+[inferred] Accept the existing `change_row(edit row:)` across a
+module boundary for an imported fixed-width record with the same
+definition and no escaping fields. Check exclusive access through
+return and preserve the callee's effects and contracts at the call
+site. Reject overlapping loans and incompatible record identities.
+No new surface syntax is needed. Compare emitted copies and retained
+guards with the joined version on Work and the scan cursor. Test
+native and Wasm results, charged yields, refused edits and aliases.
+Keep the joined build until those comparisons agree. There is no
+evidence that splitting a translation unit alone will save time.
+
+### Sub-RFC B. Borrow a checked writable prefix
+
+**Type** RFC · **Status** Draft · **Systems** Language, Ownership
+**Author** Codex · **Date** 2026-12-15
+
+[observed] The [prefix call](oracle/limits/writable.lsrk) gives
+LSR0105. Passing dst in full checked successfully but exposes the
+unused tail. Changing only Slice to SlabView in
+[columns](oracle/limits/columns.lsrk) checked and built with the
+native ABI. Its generated C type holds a const pointer and u32
+length. This already handles read-only rows with a matching layout.
+
+[inferred] For a writable loan, allow a checked prefix expression in
+an edit argument to reborrow just that range for the duration of the
+call. Preserve the range check, exclude all simultaneous mutable access
+through the parent, and forbid saving the loan. Retain read-only take
+in other contexts. Test empty, exact and excessive lengths, a competing
+borrow, a failed callback and a sentinel just outside the prefix.
+Compare index writes, copy traffic and live storage with today's
+whole-buffer and count convention before adopting new syntax. Prefer
+a library operation if the checker can already express the same loan.
+
+### Sub-RFC C. Carry private arithmetic obligations across a join
+
+**Type** RFC · **Status** Draft · **Systems** Verification, Modules
+**Author** Codex · **Date** 2026-12-15
+
+[observed] Selection needs a restricted private helper domain. The
+[assembler](oracle/assemble.py) currently adds that precondition
+in memory. The unmodified vendor verification and the differential
+checks are described above.
+
+[inferred] Allow a module-local proof of a private function's input
+domain derived from every caller. Require a closed call graph, reject
+an escaping function or unresolved edge and invalidate the proof
+whenever a caller or imported body changes. Never accept an unproved
+assumption from the importer. Test with the guarded fmod callers, then
+add a direct zero-divisor call and require rejection. Compare surviving
+integer checks and release timings on the tab workload. Prefer a
+contract in the shared source if its owner can supply one. There is
+no need to extend the language for this example alone.
+
+### Keep the current lifetime rules
+
+[inferred] The retained loan diagnostic prevents a suspended consumer
+from reading a reclaimed string or glyph run. Use owned row handles
+and explicit request and reply jobs. Test refusal, stale completions
+and drop ordering before measuring whether batching avoids the current
+per-cell adapter costs. Function pointers with arbitrary effects or
+long-lived borrowed fields would undermine the present guarantees.
+The main remaining design work is ownership of the typed producer
+and consumer together.
+
+## Joint verification after editing
+
+[observed] On K 2f0700f0 and Rust 1.100.1, the 39 vector streams
+retained their hashes across the individual and combined checks.
+There were 18,106 recorded rows, 415 passing tests per native arm
+(optimized, ASan/UBSan and Pilot), 192 Wasm tests and 256 rejected
+seeded changes. The independent mutation sample here means a
+separate run of kmutate by the lead. It rejected 193 of 197 changes.
+Four survived. See [core and flow](mutation-survivors.tsv),
+[paint](paint/mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
+for the arguments that they are equivalent. No reviewer confirmed them.
+
+The joint build had 1,251 symbols, 1,191 Lean-approved sites, 808
+residual checks and zero counterexamples. The original unrestricted
+vendor helper had one counterexample. The joined program adds the
+private caller domain in memory. The compiler changed during two
+earlier combined runs. Both stopped at the pin assertion. All groups
+then passed together on the current pin. See the
+[compiler history](research.md#compiler-and-runtime-checks).
+
+Stock and integrated builds each passed 81 default engine tests,
+three release-only engine cases, three balance tests and 12 typeset
+tests. Four full Unicode cases need external files. The native binding
+logged all 96 required entries. The extra 292-value comparison is
+separate from the unchanged suites. The [forced skips](skips.json)
+failed 96 targeted runs, including 6 using the supplemental probe.
+The [native generator](generated.json) matched 1,000,137 valid inputs
+and checked 31,378 malformed inputs. Those trials do not raise a rung.
+
+[observed] The generated binding for both begin and advance has an
+i32 length guard. A [minimal owner](oracle/limits/length.lsrk)
+produces the same check. I revised the two scan rows from complete
+to partial. This finding comes from the emitted code. The tests did
+not allocate a multi-gigabyte paragraph. The portable u32 count and
+the native owner check both need attention before a Rust usize API
+can be replaced. The [blocker](BLOCKERS.md#native-text-loan-bound)
+gives the exact guard and a small reproducer.
+
+[inferred] The next experiment should preserve the owner checks and
+carry a 64-bit source origin between chunks. Stress boundary histories,
+poll charges, late invalid input, cancellation and rollback before
+timing it. No change to the language is needed to try that protocol.

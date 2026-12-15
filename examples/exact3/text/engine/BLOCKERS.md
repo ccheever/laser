@@ -1,5 +1,73 @@
 # exact-text lead
 
+## Current scope on 2f0700f0
+
+All nine groups have partial integration. The scans have a native loan size
+limit described below. The Rust module root in src/lib.rs
+still exports the typed and asynchronous APIs below. Replacing that
+root requires consumers for the outstanding shaper, visitor and
+queue lifetimes. tests/support/mod.rs provides two fixture shapers
+and has no tests of its own. Run `./check.sh` for the production
+calls through those fixtures. Run the following from this directory
+to reproduce the direct translation limits on the current pin.
+
+```sh
+"$LASER" check oracle/limits/request.lsrk
+"$LASER" check oracle/limits/loan.lsrk
+"$LASER" check oracle/limits/columns.lsrk
+"$LASER" check oracle/limits/writable.lsrk
+```
+
+The four diagnostics are LSR0005, LSR1001, LSR0102 and LSR0105.
+The [bidi section](#bidi-and-css) gives the observed text. These
+diagnostics rule out the direct interfaces. Explicit requests and
+owned indexed buffers remain possible. The per-group sections name
+what still needs that work. Current siblings accept plain record
+arguments and explicit native64 and wasm32 targets. The change
+probe now says "shared records require a contract-free function
+with read-only inputs, plain integer records and no projections".
+The result probe says "missing type `Row` required by import from
+`provider`". This is a missing import in that probe. Prepend the
+first line of argument.lsrk to result.lsrk in a scratch copy and
+`"$LASER" check` accepts the returned Row. Changing only Slice to
+SlabView in columns.lsrk also passes the native ABI build. The
+resulting pointer and u32 length describe a read-only view over
+matching storage. The existing Rust objects do not have that
+representation. Passing all of dst to te_clear in writable.lsrk
+works for this small example. It provides no subrange isolation.
+Nested, float and bool fields, shared sums and the owner build
+remain limited. See combined.schema in [evidence.json](evidence.json)
+for current outcomes. Earlier pin diagnostics below are historical.
+
+## Native text loan bound
+
+The public scans in src/grapheme.rs and src/linebreak.rs take &str
+and produce usize offsets. On a 64-bit host the integrated native
+owner has a smaller domain. Reproduce with the five-line
+[length probe](oracle/limits/length.lsrk) from the engine directory.
+
+```sh
+"$LASER" build oracle/limits/length.lsrk --owner LengthProbe --lean --release --emit-abi "$TMPDIR/lengths"
+grep -F 'arg_text.len() >' "$TMPDIR/lengths/length.rs"
+```
+
+Both this binding and the full scan owner's begin and advance methods
+contain the following guard.
+
+```rust
+if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
+```
+
+The Rust adapter unwraps the result. Larger loans would panic there.
+The regular native function adapter also checks the u32 conversion
+of the slice length. Packed opportunity history may hit row capacity
+earlier than input length. No multi-gigabyte runtime result is claimed.
+Both scan rows are partial. The integrated work needs a chunk protocol
+with a 64-bit base offset, straddling scalar and CRLF handling, retained
+lookahead and precisely the original work charges. Keep the guard.
+Test the high base with small pages before allocating large real inputs.
+The same issue applies to flow storage and edits.
+
 ## Friction
 
 ### Scope of shared declaration imports on 378c10b8
@@ -276,7 +344,10 @@ The bundled Unicode tests ran. Full GraphemeBreakTest, LineBreakTest,
 BidiTest and BidiCharacterTest require the external Unicode 18.0.0
 files listed by text/engine/tests/ucd.sha256. Only the subsets are
 available in the pin. The brief forbids downloading the full corpus.
-tests/unicode_conformance.rs also needs the bidi group. The two
+Run `cargo test --locked --offline -p exact-text --test unicode_conformance -- --ignored`
+in the stock scratch workspace with EXACT_UCD_DIR unset to see the
+missing-data requirement. The delivered bidi kernels cover only
+part of the public resolver. The two
 host shapers in tests/support/mod.rs are fixtures without their own
 test functions. Their shaping and selection consumers still use Rust.
 The brief forbids independent review. Astra 6.3, Fable and Neon remain

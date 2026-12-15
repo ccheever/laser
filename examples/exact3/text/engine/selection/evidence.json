@@ -9,11 +9,11 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 96,
+          "approved": 103,
           "residual": 5
         },
         "wasm32": {
-          "approved": 96,
+          "approved": 103,
           "residual": 5
         }
       },
@@ -88,6 +88,7 @@
       }
     },
     "3": {
+      "extra": {},
       "native": {
         "successful": [
           "te_balance_kind",
