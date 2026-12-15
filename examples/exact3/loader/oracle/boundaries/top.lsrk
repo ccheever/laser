@@ -40,7 +40,14 @@ pub fn test_loader_routed_path() -> bool:
   if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=1 or h[10]!=0: return false
   if loader_top(s:, url: b"/i/1?q=yes", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=1 or h[10]!=1: return false
   if loader_top(s:, url: b"/i/2", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
-  // Route checks reject a duplicate name at both the requested URL and root.
+  // A notfound row may not have a nonempty pattern. Location can
+  // canonicalize the home path, but both router attempts must refuse.
+  v[19]=1
+  v[21]=4294967295
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
+  if a[2]!=0 or h[5]!=0: return false
+  // A duplicate name is also invalid.
+  v[19]=0
   v[13]=0
   v[14]=4
   v[21]=4294967295
