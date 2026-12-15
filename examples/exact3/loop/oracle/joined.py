@@ -123,7 +123,9 @@ def combined(run, evidence, work, launch=True):
                             shutil.copytree(sibling, dest)
                         elif not dest.exists():
                             dest.symlink_to(sibling)
-                    env = dict(os.environ, CARGO_TARGET_DIR=str(work/'group-targets'/group))
+                    env = dict(os.environ)
+                    if group != 'units':
+                        env['CARGO_TARGET_DIR'] = str(work/'group-targets'/group)
                     Path(env['CARGO_TARGET_DIR']).mkdir(parents=True, exist_ok=True)
                     status = subprocess.run(['bash','check.sh'], cwd=workspace/group, env=env)
                     result = report['checks'][group] = dict(command=f'cd {group} && bash check.sh',
