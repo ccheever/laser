@@ -18,8 +18,9 @@ The earlier join omitted writer, digits and text, producing LSR0102 for
 num_byte, num_bytes, num_char, num_float, num_format, num_scalar_valid and
 num_unsigned. The unchanged lead assembler resolves the paths and
 deduplicates records, decimal and lib. All six agree byte for byte with
-vendor.txt. The 142-file join passed verification and static library
-build with 7,570 of 13,024 sites certified and 5,454 residual checks.
+vendor.txt. The Update 4 join included 201 files with all 16 params
+implementations. It passed verification and release library build
+with 10,865 of 18,326 sites certified and 7,461 residual checks.
 
 The aggregate still needs a checked view generation with pre-expansion
 source spans, the merged design fold and a per-column kernel evaluator.
