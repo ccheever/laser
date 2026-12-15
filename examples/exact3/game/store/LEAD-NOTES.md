@@ -49,3 +49,7 @@ Base now supplies gs_table_read, gs_table_segment, gs_table_position, gs_table_c
 ## Coverage on the fifth merge
 
 The current shared workarounds ask for one row per path. The seven base rows now live only in the root ledger. No group ledger had landed by 02:20 Pacific. Keep your own coverage.csv with your assigned paths. On its first merge I will retire the matching inventory rows from the root ledger and check the union. The combined driver rejects duplicate ownership.
+
+## Page snapshots
+
+The GsSlab session now exposes `gs_retain_table(ids: Slice[u32]) -> bool`. An empty page is GS_NONE. Slot zero is live. The K owner rolls back the whole acquired prefix if a slot is invalid or cannot take another reference, including when an id occurs twice. Publish the new table only on success. The single-page retain and release operations are unchanged.

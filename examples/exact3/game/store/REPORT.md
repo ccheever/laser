@@ -75,3 +75,7 @@ The fifth check added 528 wire header and backing window cases, 90 row address c
 ## Additional probes of inherited operations
 
 The separate audit of twelve original group files sampled 421 changes. Including follow-ups, 403 were refused, twelve preserve behavior for valid callers and six timed out after 90 seconds. The timeouts involve two dense scans, three column hash loops and one hold scan. [Integration notes](LEAD-NOTES.md) list the exact edits and requested changes. Unmodified controls passed. Only selected changes were rerun for marks, the page directory, the hold scan and the column codec. This tally excludes the lead's base audit and the manual mutations.
+
+## Table retain follow-up
+
+A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The full checkpoint above predates this change.
