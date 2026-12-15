@@ -90,3 +90,11 @@ failure and two actual appends. Private tests cover the unobservable
 clock and write failures, tagged input validation and a depth of 160.
 The checkpoint overlay matched 164 answers and passed both host tests
 and all 14 host-engine tests. The original timing body is entirely gone.
+
+[observed] The registry now dispatches the six carrier variants through
+a tagged record and a K match. The public launch adapter asks K which
+borrowed trait view or replay operation is available. Revision reads
+consume requests in order, including optional fallback, design, entry
+and read failure. The checkpoint passed 2 host and 14 dependent tests
+and replayed the 164 answers. The callbacks themselves are still open
+implementations and include arbitrary user-supplied Rust plans.

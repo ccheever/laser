@@ -97,3 +97,18 @@ pub fn test_host_timing_names() -> bool:
 	if host_timing_label(request: 6, edit dst: buf.as_mut_slice())!=21: return false
 	if not host_equal(a: buf.as_slice().take(21), b: b"write edit timing row"): return false
 	return true
+
+pub fn test_host_manifest_requests() -> bool:
+	facets no_gc, fuel
+	if host_revision_request(previous: 0, found: false, ok: true)!=1: return false
+	if host_revision_request(previous: 1, found: true, ok: true)!=3: return false
+	if host_revision_request(previous: 1, found: false, ok: false)!=2: return false
+	if host_revision_request(previous: 2, found: true, ok: true)!=3: return false
+	if host_revision_request(previous: 2, found: false, ok: true)!=4: return false
+	if host_revision_request(previous: 3, found: false, ok: true)!=4: return false
+	if host_revision_request(previous: 3, found: false, ok: false)!=5: return false
+	if host_revision_request(previous: 4, found: false, ok: false)!=5: return false
+	if host_revision_request(previous: 4, found: false, ok: true)!=0: return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=host_read_failure(path: b"x", error: b"missing", edit dst: buf.as_mut_slice())
+	return n>0 and host_equal(a: buf.as_slice().take(as_u32(n)), b: b"Cannot read x (missing). Restore it.")

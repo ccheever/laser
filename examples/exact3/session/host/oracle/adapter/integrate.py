@@ -52,12 +52,16 @@ def launch(s):
         let refusal=launch_error(host,Some(&copy.about().host));
         if !refusal.is_empty(){return Err(refusal)}
 """+s[s.index("        Ok(copy)",a):]
-    s=replace(s,"design_path(","""
-        let manifest=std::fs::read(app.join("app.json")).unwrap_or_default();
-        let mut buf=vec![0;manifest.len()+16];
-        let n=crate::k::host_design(&manifest,app.join("app.forma").is_file(),&mut buf).unwrap();
-        if n == -2{return None}
-        Some(app.join(std::str::from_utf8(&buf[..n as usize]).unwrap()))""")
+    s=s[:s.index("fn design_path(")] + Path("oracle/adapter/revision.rs").read_text() + s[s.index("/// A carrier's in-memory"):]
+    for method,mask,empty,after in [
+        ("calls(",1,"None","impl Launched {"),("staged(",2,"None","impl Launched {"),
+        ("staged_at(",4,"None","impl Launched {"),("replay_candidate(",8,"Ok(None)","impl Launched {"),
+        ("replay_copy(",16,"Ok(None)","impl Host for Launched {")]:
+        begin=s.index("{",s.index("fn "+method,s.index(after)))+1
+        s=s[:begin]+f"\n        if self.operations()&{mask}==0{{return {empty}}}"+s[begin:]
+    s=s.replace("Self::Plain(_) | Self::InPlace(_) | Self::Candidate(_) | Self::Staged(_) => None,", "_ => unreachable!(),")
+    s=s.replace("Self::Plain(_) | Self::InPlace(_) => None,", "Self::Plain(_) | Self::InPlace(_) => unreachable!(),")
+    s=s.replace("Self::InPlace(_) | Self::Staged(_) | Self::Scoped(_) | Self::StagedAt(_) => Ok(None),","_ => unreachable!(),")
     s+="\n"+Path("oracle/adapter/bank.rs").read_text()
     s=replace(s,"superseded_edit(","""
         let text=|field|crate::refusal_field("",verb,true,field);
