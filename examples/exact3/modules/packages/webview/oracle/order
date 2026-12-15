@@ -3,3 +3,8 @@ vendor/schema/wire.lsrk
 types.lsrk
 text.lsrk
 artifact_jail.lsrk
+schema.lsrk
+store.lsrk
+reducer.lsrk
+session.lsrk
+navigation.lsrk

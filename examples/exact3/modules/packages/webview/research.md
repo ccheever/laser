@@ -43,3 +43,21 @@ Rust and 63,123,124 ns in K. Process RSS medians were 2,367,488 and
 The Rust caller already has str and error values allocate. This small
 sample is inconclusive for deployment and shows a regression in time.
 See oracle/baseline.json for all pairs.
+
+## Store, reducer and views
+
+At this checkpoint 363 reference comparisons and two private K tests
+passed on all arms and Wasm. Short mount output does not publish a new
+view. The next call retries with the original image. File-type errors
+skip a list entry but stop a clear. 65 mutations failed. Three initial
+mutations survived because their chosen individual cases did not reach
+the changed branch (empty grants, first insertion and a list without a
+matching item). The retained probes use attach-only, second insertion
+and a list whose emission would be omitted. No oracle answers changed.
+
+The session image is rebuilt on edit. This simplifies all-or-nothing
+publication at the expense of copying unrelated messages. Numeric handles
+are u64 but the packed image and count are bounded by u32. The Rust
+adapter caches decoded projections to support borrowed return values.
+The reducer scans compact JSON from typed values and preserves arbitrary
+nested subtrees verbatim. It does not accept arbitrary JSON source text.
