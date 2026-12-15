@@ -2,6 +2,8 @@ import os
 import re
 
 from .overlay import install
+from .decoders import compare
+from . import bypass
 
 
 def integrated(lane, work, run):
@@ -15,9 +17,13 @@ def integrated(lane, work, run):
     os.environ['TIE_BINDINGS'] = str(work/'queue/ties.rs')
     os.environ['HOLD_BINDINGS'] = str(work/'loans/holds.rs')
     game = install(lane, work)
+    generated = compare(lane, work, game, run)
+    print('Generated', generated, flush=True)
     release = run('cargo', 'check', '--locked', '--offline', '--release',
                   '-p', 'exact-game-store', '-p', 'exact-game-core', cwd=game)
     (work/'release-check.log').write_text(release)
+    expected = bypass.setup(lane, work, game, run)
+    entries = bypass.instrument(work, game)
     output = run('cargo', 'test', '--locked', '--offline', '-p', 'exact-game-store',
                  '-p', 'exact-game-core', cwd=game)
     (work/'integrated.log').write_text(output)
@@ -35,4 +41,5 @@ def integrated(lane, work, run):
                 counts[active][key] += int(n)
     for p in counts.values():
         assert p['passed'] and not p['failed']
-    return dict(release_check='passed', scope='Base operations, tie queue, page directories, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)
+    probes = bypass.check(work, game, entries, output, expected, run)
+    return dict(release_check='passed', generated=generated, bypass=probes, scope='Base operations, tie queue, page directories, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)
