@@ -17,7 +17,7 @@ def lines(name):
 def head():
     s=lines('head')
     # Plan walk, route address service, boot and typed JSON transport.
-    host=s(49,118)+s(193,310)
+    host=part('query')+s(84,118)+s(193,310)
     host=host.replace('format!("head/{}.html", documents.len())',
         'text(|d| k::web_pages_file(documents.len() as u64,d))')
     host=host.replace('if !enabled(plan) {\n        return Ok(());\n    }\n    known.check(known.concrete)?;', '''
@@ -39,6 +39,10 @@ def head():
                     let n=k::web_pages_statuses(true,row.get("redirect").is_some(),status.is_some(),u32::from(status.unwrap_or(0))).unwrap();
                     if n>=0 {row["status"]=serde_json::json!(n);}
 ''')
+    host=host.replace('serde_json::json!({"url":url,"document":file,"head_path":false})',
+        'crate::pages_bridge::row(2,url,&file,false)')
+    host=host.replace('serde_json::json!({"url":url,"document":file,"head_path":k::web_pages_path_head(false,false,!path_heads,url.as_bytes()).unwrap()})',
+        'crate::pages_bridge::row(3,&url,&file,path_heads)')
     return part('head')+'\n'+host+s(311)
 
 def native():
@@ -54,7 +58,11 @@ def native():
             if state==0 {continue;}
             let in_list=state==2;
 '''+visible[visible.index('            pending.extend'):]
-    prove=s(538,652)+'''
+    prove=s(538,569)+"""
+    if let Some(reason)=first_persisted_input(plan,&persisted){return Proof::Refused(reason);}
+"""+s(598,611)+"""
+    if let Some(reason)=pending_request(plan,runner){return Proof::Refused(reason);}
+"""+s(623,652)+'''
         for handler in row.handlers.iter().map(|h|plan.handler(h)) {
             let navigate=handler.event==EventKind::Navigate;
             let nav=!navigate && crate::snapshot::navigation(plan,site,node.props.str(PropId::Href).is_some());
@@ -94,10 +102,20 @@ def install(run):
         return m[0]+' crate::hit("'+m[1]+'");'
     bindings=re.sub(r'(?ms)^pub fn (web_\w+)\(.*?LaserError::from_status\(st\)\?;',hit,bindings)
     assert bindings.count('crate::hit(')==bindings.count('pub fn web_')
+    def control(m):
+        return m[0]+'\n    if crate::skip("'+m[1]+'") {return Ok(Default::default());}'
+    bindings=re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',control,bindings)
+    assert bindings.count('crate::skip(')==bindings.count('pub fn web_')
     abi=work/'web_pages_k.rs'
     abi.write_text(bindings+'''
+pub mod records { include!("pagesrecords.rs"); }
 pub mod route { include!("pagesroute.rs"); }
 thread_local! {static SEEN:std::cell::RefCell<std::collections::BTreeSet<&'static str>>=Default::default();}
+fn skip(name:&str)->bool {
+    static FAULT:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
+    let fault=FAULT.get_or_init(||std::env::var("PAGES_BYPASS").ok());
+    if fault.as_deref()==Some(name) { eprintln!("seeded bypass {name}"); true } else { false }
+}
 fn hit(name:&'static str) {
     use std::io::Write;
     if !SEEN.with(|s|s.borrow_mut().insert(name)){return}
@@ -107,9 +125,37 @@ fn hit(name:&'static str) {
     file.write_all(format!("{}\\t{name}\\n",t.name().unwrap_or("worker")).as_bytes()).unwrap();
 }
 ''')
-    run('rustc','--edition=2021','--crate-type=rlib','--crate-name','web_pages_k',
-        '-L','native='+str(work),'-lstatic=pages','-lstatic=pagesroute',abi,'-o',work/'libweb_pages_k.rlib')
-    (src/'lib.rs').write_text(source('lib')+'\nextern crate web_pages_k;\nmod pages_bridge;\n')
+    # Cargo must track the bindings and all three archives. A search
+    # path alone let another scratch checkout resolve an old rlib.
+    package=tree/'web/pages-k'
+    package.mkdir(exist_ok=True)
+    (package/'Cargo.toml').write_text('''[package]
+name="web-pages-k"
+version="0.0.0"
+edition="2021"
+[lib]
+path="web_pages_k.rs"
+''')
+    for name in ['web_pages_k.rs','pagesrecords.rs','pagesroute.rs','libpages.a','libpagesroute.a','libpagesrecords.a']:
+        shutil.copyfile(work/name,package/name)
+    (package/'build.rs').write_text('''fn main() {
+    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+    for name in ["pages","pagesroute","pagesrecords"] {
+        println!("cargo:rustc-link-lib=static={name}");
+        println!("cargo:rerun-if-changed=lib{name}.a");
+    }
+}
+''')
+    manifest=(root/'web/Cargo.toml').read_text()
+    (tree/'web/Cargo.toml').write_text(manifest.replace('[dependencies]','[dependencies]\nweb-pages-k = { path = "pages-k" }'))
+    lock=(root/'Cargo.lock').read_text()
+    pos=lock.index('dependencies = [',lock.index('name = "exact-static-web"'))+len('dependencies = [')
+    (tree/'Cargo.lock').write_text(lock[:pos]+'\n "web-pages-k",'+lock[pos:]+'\n[[package]]\nname = "web-pages-k"\nversion = "0.0.0"\n')
+    shutil.copyfile(root/'web/build.rs',tree/'web/build.rs')
+    (src/'lib.rs').write_text(source('lib')+'\nextern crate web_pages_k;\nmod pages_bridge;\n#[allow(dead_code,unused_imports)] mod pages_records;\n')
+    records=Path('../records/oracle/adapter')
+    code=(records/'diagnostic.rs').read_text()+(records/'carrier.rs').read_text()
+    (src/'pages_records.rs').write_text(code.replace('web_records_k::ffi','web_pages_k::records::ffi'))
     (src/'pages_bridge.rs').write_text(part('pages_bridge'))
     (src/'static_pages.rs').write_text(part('static_pages'))
     (src/'head.rs').write_text(head())
@@ -118,8 +164,3 @@ fn hit(name:&'static str) {
         assert (src/(name+'.rs')).read_text().endswith(lines(name)(start))
     for test in (root/'web/tests').glob('*.rs'):
         assert test.read_bytes()==(tree/'web/tests'/test.name).read_bytes()
-    build=(root/'web/build.rs').read_text()
-    (tree/'web/build.rs').write_text(build.replace('fn main() {','''fn main() {
-    let lib=env::var("TMPDIR").unwrap();
-    println!("cargo:rustc-link-search={lib}");
-    println!("cargo:rerun-if-changed={lib}/libweb_pages_k.rlib");'''))

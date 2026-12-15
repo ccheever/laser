@@ -152,3 +152,81 @@ pub fn web_native_route_prove(headers, reads, slots: Slice[u32], location: bool,
 		work[frame+2]=id+1
 		work[frame+3]=headers[(id+1)*5+3]
 	return 0
+
+// Gate values 0, 1 and 2 mean false, true and a failed or non-bool
+// evaluation. A failed resource gate cannot prove absence of a request.
+@export_abi
+pub fn web_pages_pending(ends: Slice[u32], gates: Slice[u8]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>gates.len: return -2
+		var active=true
+		for j in start..<end:
+			if gates[j]==0: active=false
+		if active: return as_i64(i)
+		start=end
+	if start!=gates.len: return -2
+	return -1
+
+@export_abi
+pub fn web_pages_affected(reads: Slice[u32], persisted: Slice[u8]) -> i64:
+	facets fuel
+	for i in 0..<reads.len:
+		let id=reads[i]
+		if id>=persisted.len: return -2
+		if persisted[id]!=0: return as_i64(id)
+	return -1
+
+fn web_pages_timer_reachable(timers: Slice[u32], row: u32, reads: Slice[u32], flags, marks: Slice[u8]) -> i32:
+	facets fuel
+	let base=flags.len
+	let mode=timers[row+1]
+	var active=(mode&1)!=0
+	for j in 0..<2:
+		if j==1 and (mode&2)==0: break
+		let code=row+2+j*3
+		if timers[code]!=0: active=true
+		let start=timers[code+1]
+		let count=timers[code+2]
+		if start>reads.len or count>reads.len-start: return -1
+		for k in 0..<count:
+			let slot=reads[start+k]
+			if slot>=base: return -1
+			if (flags[slot]&8)!=0: continue
+			if (flags[slot]&7)!=0 or marks[slot]!=0: active=true
+	if active: return 1
+	return 0
+
+// Slot ids precede action ids in marks. Each timer row contains its action,
+// flags (ungated, change), then two triples of external-read bit, offset,
+// count. A timer that can be enabled by a write may itself write a slot.
+// Revisit the timer frontier until neither kind of edge adds an action.
+@export_abi
+pub fn web_pages_written(seeds, edges, timers, reads: Slice[u32], flags: Slice[u8], edit marks: Slice[u8]) -> bool:
+	facets fuel
+	let base=flags.len
+	if base>marks.len or timers.len%8!=0 or seeds.len%2!=0: return false
+	let actions=marks.len-base
+	for i in 0..<marks.len:
+		marks[i]=0
+	for i in 0..<seeds.len/2:
+		let id=seeds[i*2]
+		if id>=actions: return false
+		if seeds[i*2+1]==0: marks[base+id]=1
+	var again=true
+	while again:
+		again=false
+		if not web_pages_closure(edges:, edit marks:): return false
+		for i in 0..<timers.len/8:
+			let row=i*8
+			let id=timers[row]
+			if id>=actions: return false
+			if marks[base+id]!=0: continue
+			let reachable=web_pages_timer_reachable(timers:, row:, reads:, flags:, marks:)
+			if reachable<0: return false
+			if reachable==1:
+				marks[base+id]=1
+				again=true
+	return true

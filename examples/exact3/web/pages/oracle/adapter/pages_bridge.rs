@@ -52,3 +52,8 @@ pub(crate) fn path(table: &exact_route::Table, name: &str, value: &str) -> Resul
     }
     Ok(serde_json::from_value(v).unwrap())
 }
+
+pub(crate) fn row(tag: u32, url: &str, file: &str, independent: bool) -> serde_json::Value {
+    let json = text(|dst| k::web_pages_row(tag, url.as_bytes(), file.as_bytes(), independent, dst));
+    serde_json::from_str(&json).unwrap()
+}

@@ -118,7 +118,7 @@ fn web_pages_matches(pattern, url: Slice[u8]) -> bool:
 	let u=web_pages_path(url)
 	let a=pattern.take(p.start+p.count)
 	let b=url.take(u.start+u.count)
-	if a.len==1 or b.len==1: return a.len==b.len
+	if web_pages_eq(a:, b: b"/") or web_pages_eq(a: b, b: b"/"): return web_pages_eq(a:, b:)
 	var i=p.start
 	var j=u.start
 	while true:

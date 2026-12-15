@@ -1,5 +1,6 @@
-use crate::diagnostic::{refusal, INPUT, STATIC, URL_CONTINUITY};
+use crate::diagnostic::{INPUT, STATIC, URL_CONTINUITY};
 use crate::pages_bridge::{k, pack, text};
+use crate::pages_records::refusal;
 use crate::plan::Plan;
 use exact_diag::Diagnostic;
 use exact_plan::{RenderPolicy, RoutesRow};
@@ -9,8 +10,7 @@ pub(crate) fn valid_root(root: &str) -> bool {
 }
 
 pub(crate) fn literal_escape_redirect_row(pattern: &str, document: &str) -> serde_json::Value {
-    let escaped = text(|dst| k::web_pages_redirect(pattern.as_bytes(), dst));
-    serde_json::json!({"pattern":escaped,"document":document,"status":308,"redirect":pattern})
+    crate::pages_bridge::row(1, pattern, document, false)
 }
 
 pub(crate) fn parse_exact_paths(manifest: &serde_json::Value) -> Result<bool, Box<Diagnostic>> {
@@ -213,7 +213,7 @@ pub(crate) fn push_static_documents(
             .into());
         }
         if let Some(rows) = rows.as_deref_mut() {
-            rows.push(serde_json::json!({"url":url,"document":file}));
+            rows.push(crate::pages_bridge::row(0, &url, &file, false));
         }
         docs.push((url, file));
     }
@@ -252,7 +252,7 @@ pub(crate) fn check_url_continuity(
     let literal = plan
         .routes
         .iter()
-        .filter(|r| !r.notfound && !plan.str(r.pattern).contains(':'));
+        .filter(|r| k::web_pages_literal(r.notfound, plan.str(r.pattern).as_bytes()).unwrap());
     let old: Vec<_> = previous
         .iter()
         .map(|u| crate::pages_bridge::canonical(u))
@@ -287,24 +287,23 @@ pub(crate) fn check_url_continuity(
     }
     assert!(n > 0);
     let first = &old[lost[0] as usize];
-    let list = if n == 1 {
-        format!("`{first}`")
-    } else {
-        format!("`{first}` (and {} more)", n - 1)
-    };
     let target = literal
         .into_iter()
         .next()
         .map(|r| plan.str(r.name))
         .unwrap_or("home");
-    Err(refusal(
-        URL_CONTINUITY,
-        format!("Previously published static URL {list} was removed without a redirect"),
-        format!(
-            "Restore the removed entry or declare `redirect \"{first}\" -> {target}` in `routes`"
-        ),
-    )
-    .into())
+    let part = |fix| {
+        text(|dst| {
+            k::web_pages_removed(
+                first.as_bytes(),
+                target.as_bytes(),
+                n.try_into().unwrap(),
+                fix,
+                dst,
+            )
+        })
+    };
+    Err(refusal(URL_CONTINUITY, part(false), part(true)).into())
 }
 
 pub(crate) fn refuse_external_pages(pattern: &str, message: &str, fix: &str) -> Box<Diagnostic> {

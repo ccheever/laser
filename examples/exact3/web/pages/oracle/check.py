@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -10,6 +10,7 @@ stage = result['rung1'] = dict(commands=[])
 
 
 def clean(s):
+    s=s.replace(sys.executable,'python3')
     for key in ('LASER', 'TMPDIR', 'CARGO_TARGET_DIR', 'RUST_TREE', 'HOME'):
         if key in env:
             s = s.replace(env[key], '$'+key)
@@ -92,7 +93,6 @@ def main():
     stage = result['rung2'] = dict(commands=[])
     if mode not in ['k','replay']:
         stock()
-    if mode not in ['k','replay']:
         env['BINDINGS'] = str(work/'pages.rs')
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=pages','-o',work/'bench')
         rows = run(work/'bench').splitlines()
@@ -101,10 +101,18 @@ def main():
         if mode == 'bench':
             print('fragment roots: Rust ns, K ns, checksum')
             print(*rows,sep='\n')
+            # Heap traffic of the measured predicates is zero. Peak RSS
+            # is taken in a fresh process so compiler high water is excluded.
+            rss = run(sys.executable,'-B','oracle/rss.py',work/'bench').strip()
+            print('benchmark process peak RSS bytes',rss)
+            Path('oracle/baseline.txt').write_text('\n'.join(rows)+'\npeak_rss_bytes '+rss+'\n')
             return
     import fragments, observed
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
+        run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=pages','-o',work/'generated')
+        stage['grammar']=json.loads(run(work/'generated'))
+        assert sum(stage['grammar'].values())>=1000000
     tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),Path('oracle/private.lsrk').read_text()])
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
@@ -128,9 +136,40 @@ def main():
         assert bad['failed'] and not bad['ok']
         stage['refused'].append(before+' -> '+after)
     print(stage)
-    if mode in ['harvest','check']:
-        Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+    if mode in ('k','harvest'): return
+    if mode not in ('check','compare'): raise ValueError(mode)
+    from dependencies import route, records
+    from results import reference, compare
+    from concurrent.futures import ThreadPoolExecutor
+    # Keep the Cargo job count from the environment. One mutation at a time.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        sweep=pool.submit(subprocess.run,['bash','oracle/mutate.sh'],capture_output=True,text=True)
+        try:
+            stage = result['rung3'] = dict(commands=[],complete=False)
+            route(work,run)
+            records(work,run)
+            if mode=='check': reference()
+            complete=compare(stage,run)
+        finally:
+            m=sweep.result()
+            print(m.stdout,m.stderr,flush=True)
+            m.check_returncode()
+            seeds=[]
+            for path in sorted(Path('.').glob('*.lsrk')):
+                with (work/(path.name+'.tsv')).open() as f:
+                    entries=list(csv.DictReader(f,delimiter='\t'))
+                assert entries and all(x['result']=='refused' for x in entries),entries
+                seeds.extend(entries)
+            result['rung2']['kmutate']=dict(command='bash oracle/mutate.sh',seeds=seeds)
+    if not complete: raise SystemExit(1)
 
 
 if __name__=='__main__':
-    main()
+    try:
+        main()
+    except Exception as e:
+        result['error']=clean(repr(e))
+        raise
+    finally:
+        if mode in ['check','compare']:
+            Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')

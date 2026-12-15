@@ -149,3 +149,79 @@ pub fn test_web_pages_priority() -> bool:
 	if web_pages_visible(in_list: false, key: true, width: false, inactive: true)!=0: return false
 	if web_pages_handler(navigate: true, navigation: true)!=1: return false
 	return web_pages_handler(navigate: false, navigation: false)==2
+
+pub fn test_web_pages_query_scope() -> bool:
+	var nodes: FixedArray[u32,6]=fixed_new()
+	var arms: FixedArray[u32,4]=fixed_new()
+	nodes[3]=1
+	nodes[5]=1
+	nodes[1]=2
+	arms[2]=1
+	if web_pages_query_free(resources: false, mutations: false, nodes: nodes.as_slice(), arms: arms.as_slice())!=1: return false
+	arms[1]=2
+	if web_pages_query_free(resources: false, mutations: false, nodes: nodes.as_slice(), arms: arms.as_slice())!=0: return false
+	arms[1]=0
+	arms[0]=2
+	if web_pages_query_free(resources: false, mutations: false, nodes: nodes.as_slice(), arms: arms.as_slice())!= -3: return false
+	nodes[1]=0
+	nodes[0]=2
+	return web_pages_query_free(resources: false, mutations: false, nodes: nodes.as_slice(), arms: arms.as_slice())== -3
+
+pub fn test_web_pages_request_order() -> bool:
+	var words: FixedArray[u32,3]=fixed_new()
+	words[0]=1
+	words[1]=2
+	words[2]=2
+	if web_pages_pending(ends: words.as_slice(), gates: b"\x00\x02")!=1: return false
+	if web_pages_pending(ends: words.as_slice(), gates: b"\x00\x00")!=2: return false
+	if web_pages_pending(ends: words.as_slice().take(2), gates: b"\x00\x00")!= -1: return false
+	if web_pages_affected(reads: words.as_slice(), persisted: b"\x00\x00\x01")!=2: return false
+	return web_pages_affected(reads: words.as_slice(), persisted: b"\x00\x00")== -2
+
+pub fn test_web_pages_rows() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let expected=b"{\"document\":\"a\\\"b\",\"pattern\":\"/%61\",\"redirect\":\"/a\",\"status\":308}"
+	let n=web_pages_row(tag: 1, url: b"/a", file: b"a\"b", independent: false, edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if web_pages_row(tag: 1, url: b"/a", file: b"a\"b", independent: false, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	if web_pages_row(tag: 4, url: b"", file: b"", independent: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_row(tag: 0, url: b"", file: b"\xff", independent: true, edit dst: dst.as_mut_slice())!= -2: return false
+	let cold=b"{\"document\":\"a\",\"head_path\":true,\"url\":\"/a\"}"
+	if web_pages_row(tag: 3, url: b"/a", file: b"a", independent: true, edit dst: dst.as_mut_slice())!=as_i64(cold.len): return false
+	return dst.as_slice().eq_at(0,cold)
+
+pub fn test_web_pages_remedy() -> bool:
+	var dst: FixedArray[u8,140]=fixed_new()
+	let msg=b"Previously published static URL `/x` (and 2 more) was removed without a redirect"
+	if web_pages_removed(first: b"/x", target: b"home", count: 3, fix: false, edit dst: dst.as_mut_slice())!=as_i64(msg.len): return false
+	if not dst.as_slice().eq_at(0,msg): return false
+	if web_pages_removed(first: b"/x", target: b"home", count: 0, fix: true, edit dst: dst.as_mut_slice())!= -3: return false
+	return web_pages_removed(first: b"/x", target: b"home", count: 1, fix: true, edit dst: dst.as_mut_slice().take_mut(1))== -1
+
+pub fn test_web_pages_timer_frontier() -> bool:
+	var marks: FixedArray[u8,6]=fixed_new()
+	var seeds: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,6]=fixed_new()
+	var timers: FixedArray[u32,16]=fixed_new()
+	var reads: FixedArray[u32,2]=fixed_new()
+	for i in 0..<3:
+		edges[i*2]=i+3
+		edges[i*2+1]=i
+	// Timer 2 reads the write by timer 1. Reverse order forces a retry.
+	timers[0]=2
+	timers[4]=1
+	timers[8]=1
+	timers[11]=1
+	timers[12]=1
+	reads[0]=1
+	if not web_pages_written(seeds: seeds.as_slice(), edges: edges.as_slice(), timers: timers.as_slice(), reads: reads.as_slice(), flags: b"\x00\x00\x00", edit marks: marks.as_mut_slice()): return false
+	if marks[2]!=1: return false
+	seeds[1]=1
+	if not web_pages_written(seeds: seeds.as_slice(), edges: edges.as_slice(), timers: timers.as_slice(), reads: reads.as_slice(), flags: b"\x08\x00\x00", edit marks: marks.as_mut_slice()): return false
+	return marks[0]==0 and marks[1]==0 and marks[2]==0
+
+pub fn test_web_pages_record_priority() -> bool:
+	if web_pages_record(proof: false, draws: false, window: false, activation: false, shape: false, inline_script: false, request: false, viewport: false, host: b"")!=0: return false
+	if web_pages_record(proof: false, draws: false, window: true, activation: true, shape: true, inline_script: false, request: false, viewport: false, host: b"<script")!=30: return false
+	if web_pages_record(proof: false, draws: true, window: true, activation: false, shape: false, inline_script: false, request: false, viewport: true, host: b"")!=17: return false
+	return web_pages_record(proof: true, draws: true, window: true, activation: false, shape: false, inline_script: false, request: true, viewport: false, host: b"")==16

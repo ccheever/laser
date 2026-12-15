@@ -150,3 +150,34 @@ pub fn web_pages_overflow(limit: u64, edit dst: Slice[u8]) -> i64:
 	n+=as_u32(digits)
 	if not web_pages_write(edit dst:, edit n:, s: b" URLs; reduce its build-time closure"): return -1
 	return as_i64(n)
+
+// Each node has a one-based parent, arm and head/binding flags. An arm
+// points to its enclosing arm and carries subject and key dependency bits.
+// A malformed parent chain cannot keep a checked reader spinning.
+@export_abi
+pub fn web_pages_query_free(resources, mutations: bool, nodes, arms: Slice[u32]) -> i32:
+	facets fuel
+	if resources or mutations: return 0
+	if nodes.len%3!=0 or arms.len%2!=0: return -3
+	let count=nodes.len/3
+	let regions=arms.len/2
+	for i in 0..<count:
+		let flags=nodes[3*i+2]
+		if (flags&1)==0: continue
+		if (flags&2)!=0: return 0
+		var parent=i+1
+		var remaining=count
+		while parent!=0:
+			if parent>count or remaining==0: return -3
+			remaining-=1
+			let at=(parent-1)*3
+			var arm=nodes[at+1]
+			var budget=regions
+			while arm!=0:
+				if arm>regions or budget==0: return -3
+				budget-=1
+				let row=(arm-1)*2
+				if arms[row+1]!=0: return 0
+				arm=arms[row]
+			parent=nodes[at]
+	return 1
