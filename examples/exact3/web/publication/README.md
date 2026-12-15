@@ -62,7 +62,10 @@ This is the interface plan. A name in the table does not imply integrated covera
   private copy under the supplied target directory. Start with an empty
   target directory when changing Rust revisions.
 * `./check.sh k` verifies and replays the committed vectors without Rust
-  source. `./check.sh bench` measures the optimized tag and script helpers.
+  source. Both replay modes check 169 tag and byte results and another
+  693 wasm32 calls in wasm-policy.json. The latter include actual
+  record arguments for the two overlay state transitions.
+  `./check.sh bench` measures the optimized tag and script helpers.
   The raw samples and paired quartiles are in baseline.json.
   footprint.json records fresh-process script timings, peak resident
   bytes and Rust repeats on both small and large inputs. Each pair
@@ -117,7 +120,7 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 1385 lines of source. The adapter
+The oracle and check script contain 1467 lines of source. The adapter
 directory contains 171 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 These totals exclude data vectors, generated bindings and vendored code.

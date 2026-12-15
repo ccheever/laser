@@ -1,0 +1,17 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "calls": 693,
+  "counts": {
+    "regions": 312,
+    "cover": 256,
+    "fallback": 16,
+    "embed_usage": 18,
+    "embed_policy": 18,
+    "summary": 4,
+    "build_in_session": 2,
+    "publication_finish": 2,
+    "publication_publish": 1,
+    "identity": 64
+  }
+}
