@@ -1,0 +1,96 @@
+fn web_data_copy(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return at+src.len
+
+fn web_data_length(edit dst: Slice[u8], at, n: u32) -> u32:
+	for i in 0..<4: dst[at+i]=as_u8(n>>(8*i))
+	return at+4
+
+// The argument list is already encoded by the plan owner. Construct
+// Record([Str(name), List(args)]) without rebuilding any child value.
+@export_abi
+pub fn web_rust_bake_entry_evaluate(name, args: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	if args.len<5 or args[0]!=6: return -3
+	if dst.len<10 or name.len>dst.len-10 or args.len>dst.len-10-name.len: return -1
+	dst[0]=7
+	dst[1]=2
+	dst[2]=0
+	dst[3]=0
+	dst[4]=0
+	dst[5]=2
+	let start=web_data_length(edit dst:, at: 6, n: name.len)
+	let pos=web_data_copy(edit dst:, at: start, src: name)
+	return as_i64(web_data_copy(edit dst:, at: pos, src: args))
+
+// Cache entries are length-prefixed request bytes, in answer order.
+// Positive values index a cached answer (one based), zero is a new call.
+@export_abi
+pub fn web_data_lookup(cache, request: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var ordinal: i64=0
+	while pos<cache.len:
+		if cache.len-pos<4: return -3
+		let n=cache.read_u32_le(pos)
+		pos+=4
+		ordinal+=1
+		if n>cache.len-pos: return -3
+		if n==request.len and cache.eq_at(pos,request): return ordinal
+		pos+=n
+	return 0
+
+@export_abi
+pub fn web_data_remember(request: Slice[u8], edit cache: Slice[u8], at: u32) -> i64:
+	facets no_gc, fuel
+	if at>cache.len or cache.len-at<4 or request.len>cache.len-at-4: return -1
+	let pos=web_data_length(edit dst: cache, at:, n: request.len)
+	return as_i64(web_data_copy(edit dst: cache, at: pos, src: request))
+
+// Table triples are (tag, element or field start, field count). Tags
+// 0 scalar, 1 option/list, 2 record. Fields are (type, name offset, len).
+// Use an explicit DFS. Shared children consume one order per occurrence,
+// even under an empty list. The type graph belongs to a validated plan.
+@export_abi
+pub fn web_data_orders(types, fields: Slice[u32], names, orders: Slice[u8], root: u32, edit detail: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if types.len%3!=0 or fields.len%3!=0 or detail.len<2: return 3
+	var todo: Arena[u32]=arena_new(0)
+	if not todo.push(root): return 4
+	var pos: u32=0
+	var ordinal: u32=0
+	while todo.len>0:
+		var ty=todo.at(todo.len-1)
+		todo.pop()
+		var depth: u32=0
+		while ty<types.len/3 and types[3*ty]==1:
+			if depth>=types.len/3: return 3
+			ty=types[3*ty+1]
+			depth+=1
+		if ty>=types.len/3: return 3
+		let tag=types[3*ty]
+		if tag==0: continue
+		if tag!=2: return 3
+		let start=types[3*ty+1]
+		let n=types[3*ty+2]
+		if start>fields.len/3 or n>fields.len/3-start: return 3
+		detail[0]=ty
+		detail[1]=ordinal
+		if orders.len-pos<5 or orders[pos]!=6 or orders.read_u32_le(pos+1)!=n: return 1
+		pos+=5
+		for i in 0..<n:
+			let p=(start+i)*3
+			let off=fields[p+1]
+			let len=fields[p+2]
+			if off>names.len or len>names.len-off: return 3
+			if orders.len-pos<5 or orders[pos]!=2 or orders.read_u32_le(pos+1)!=len: return 1
+			pos+=5
+			if len>orders.len-pos or not orders.eq_at(pos,names.tail(off).take(len)): return 1
+			pos+=len
+			if not todo.push(fields[(start+n-1-i)*3]): return 4
+		ordinal+=1
+	detail[1]=ordinal
+	if ordinal!=0 and pos!=orders.len: return 2
+	return 0

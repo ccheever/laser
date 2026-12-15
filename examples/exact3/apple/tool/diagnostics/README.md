@@ -1,29 +1,99 @@
 # Apple command diagnostics
 
 This group owns the failure, library entry points and command dispatch
-in the six paths in coverage.csv. The table gives the interface and
-ownership plan. Coverage and evidence track what runs.
+in the six paths in coverage.csv. The table maps the interface, including planned child owners.
+The three production files are partial. See coverage.csv for the claims.
 
 | Rust item | K counterpart | Owner |
 | --- | --- | --- |
-| failure, Failure, Result, Usage, Environment, Findings, Admission, Internal, Compile | AtFailure and AtResult in ../types.lsrk, at_failure_class | Job owns one payload per active tag, including the ordered findings or compile error |
-| CHECK_FAILED, ENVIRONMENT | at_check_failed, at_failure_outcome_of | K owns both Apple diagnostic rows |
-| Failure::usage, environment, From of String and &str | at_failure_new | Caller lends text, job retains it until publication |
+| failure, Failure, Result, Usage, Environment, Findings, Admission, Internal, Compile | at_failure_class and at_diagnostics use the AtFailure tag order from ../types.lsrk | Rust projects the active payload. K borrows its normalized tape for one call |
+| CHECK_FAILED, ENVIRONMENT | at_check_failed, at_failure_outcome_of | K emits both IDs and diagnostic fields. Rust retains public Id constants and titles |
+| Failure::usage, environment, From of String and &str | at_failure_new | K validates and copies into an exclusive loan. Rust retains the typed variant |
 | Failure::finding, check_failed, compilation_refusals | at_check_failed, at_compilation_refusals | K builds command fixes in input order |
 | Failure::class, outcome, outcome_of | at_failure_class, at_failure_outcome_of | K selects class and writes the refusal with the selected argv |
 | Display, From of Failure for String | at_failure_display | K formats locations and separators, compiler supplies its own error representation |
-| root, tool_command, raise_open_file_limit | at_root, at_limit, at_run | K requests workspace resolution and process limits, host performs OS calls |
-| strings, run, sdk_tool, terminate | at_strings, at_run, at_sdk_tool, at_terminate | Command owns argv, raw captures, status and first failure |
+| root, tool_command, raise_open_file_limit | at_root, at_limit, at_run | K appends the relative path and requests limit operations. Host canonicalizes and performs OS calls |
+| strings, run, sdk_tool, terminate | at_strings, at_run, at_sdk_tool, at_terminate | Host lends captures and status. K owns limit and spawn transitions, trimming, classification and refusal text |
 | swift_module_cache, run_swift | at_swift_module_cache, at_run_swift | Job owns override or derived path and extended command |
-| artifact | at_artifact | K consumes file bytes and emits relative path, length and digest |
+| artifact | at_artifact | K emits relative display and SHA-256 revision. Host reads the file and supplies length |
 | envelope, envelope_of | at_envelope_of | Command owns the receipt, outcome and ordered fixes until transfer |
 | build_request, test_request, build_request_from, target | at_build_request, at_test_request | K checks host and target before borrowing child build or test job |
-| qualify, SUITE, qualification_outcome | at_qualify, at_suite, at_qualification_outcome | K orders cleanup, child, evidence and artifact requests, then publishes findings |
+| qualify, SUITE, qualification_outcome | at_qualification_step, at_qualify, at_suite, at_qualification_outcome | K orders cleanup, child, evidence and artifact requests, then publishes findings |
 | AppTarget, parse_app_target, USAGE, operation, main | at_parse_app_target, at_operation, at_main | Command chooses the first error or child, captures its result and orders output and exit |
 | admit, admit_ios_plan, IosAdmissionRefusal | at_admit_ios_plan, AtIosAdmissionRefusal | Admission group |
 | build, interactive, launch, ledger, ratchets, selection, simulator | at_build, at_select_simulator, at_schedule, at_ledger_of_link_map, at_ratchets_check, at_selection_required_inputs, at_simulator_start | Respective product, device, measurement, symbol and selection groups |
 | calls_wire, order_file, recorded_canvas | external wire source, at_validated_order_file_parse_bytes, at_recorded_canvas_commands | External package, ordering and canvas groups |
 
-Use ./check.sh with the lane environment and RUST_TREE pointing at the
-reference. Use ./check.sh build for K alone and ./check.sh bench for
-the paired workload. Scaffolding is excluded from the port totals.
+## Calling the port
+
+Join the files listed in `order` in that order. The local driver
+normalizes indentation in scratch and leaves the vendor files intact.
+The group uses the scalar representations in the lead plan directly.
+No shared declarations are duplicated. The data sources are base 006
+text and digest, diag revision, and cli/op JSON, diagnostics, records,
+request and envelope. The Unicode table is checked in as K data.
+
+`at_diagnostics` accepts a mode and a typed JSON tuple. See
+`oracle/reference.rs` and `oracle/continuations.py` for exact tuples.
+Allocate one scratch byte per input byte, four u32 tape cells per
+input byte plus four, and input length plus four u32 entries for
+deduplication. The caller supplies an exclusive output window. A
+positive length publishes only that prefix. Zero rejects a tuple.
+Discard the scratch output on 0xffffffff and grow the window for a
+well-typed call. The adapter retries only pure writers. Inputs come
+from typed projections, so this interface assumes the documented shape.
+
+| Modes | Operation |
+| --- | --- |
+| 0–7, 10–15 | Failure outcomes, findings, compile refusals and display |
+| 20–22 | Suite command, qualification outcome and envelope |
+| 30–34 | Option scan, app target, receipt argv, terminal lines and product completion |
+| 40–45 | Child result, SDK result, termination result and argv, string list and Swift argv |
+| 50–52 | Build, test and simulator evidence decisions |
+| 60–68 | Workspace paths, revision command and host error text |
+
+`at_command_step` and `at_qualification_step` take 17 u64 cells in
+AtJob then AtRequest order. Start with a fresh zeroed job and a caller
+generation. Pass no completion initially. Return exactly eight
+AtCompletion cells on resumption. K matches generation, sequence,
+operation and handle before advancing. Status 1 means short state, 2
+means already published, 3 means a mismatched or unsolicited completion
+and 4 means cancellation. The caller releases all borrowed captures
+and windows after publication or abandonment. No job owns a persistent
+OS handle. Child owners still construct products, run device commands
+and provide their results. Rust retains the OS resources, public types,
+serde conversions and output streams. No claim covers arbitrary malformed
+serde diagnostic records or in-process execution of other groups' jobs.
+
+## Reproduction
+
+Source the lane environment, set `RUST_TREE` to the pinned Exact3 root
+if necessary and run from this directory. The default uses a disposable
+workspace below `CARGO_TARGET_DIR/diagnostics`. The tests use the pinned
+Rust toolchain, offline locked Cargo, the configured Laser and Lean
+checker, Node, Python 3 and kmutate. A detached group copy can specify
+`AT_BASE_SNAPSHOTS` to locate the base snapshot directory.
+
+* `./check.sh build` verifies the production library with no Rust tree.
+* `./check.sh replay` also reconstructs all Rust vectors, rejects drift
+  and runs the native three-arm tests.
+* `./check.sh generated` runs the optimized generated comparisons.
+* `./check.sh bench` prints paired nanoseconds, checksums and peak RSS.
+* `./check.sh` runs the correctness checks, including Wasm, mutation,
+  the pinned control, adapter probes, assigned tests and wider suites.
+  It records the results in evidence.json and exits nonzero on a failed
+  suite. The pinned Swift ratchet currently fails. See research.md.
+  A successful mutation sample is reused only for identical joined
+  source, assertions, compiler pin, order and mutation driver.
+
+The original test sources remain byte-identical. In integration the
+termination shim checks K's requested TERM arguments and substitutes
+signal zero for the kernel permission and existence probes. This keeps
+the tests from signaling unrelated processes. The separate continuation
+tests exercise the original TERM text. No successful live TERM is claimed.
+
+The 778 production K lines include one generated data line and exclude
+vendor code. Scaffolding outside the adapter totals 1,216 lines under
+oracle (655 Rust, 387 Python, 161 K tests and 13 JavaScript) and 14
+shell lines. The adapter and probes add 759 lines (649 Rust and 110
+Python). These counts exclude the JSONL vectors, timings and generated ABI.

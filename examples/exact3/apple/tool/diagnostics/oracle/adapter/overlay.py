@@ -1,6 +1,6 @@
 """Only rewrite production modules in the scratch tree. Assert the test sources stay intact."""
 from pathlib import Path
-import os, re, subprocess
+import os, re, subprocess, sys
 
 base = Path(__file__).resolve().parent
 work = Path(os.environ["TMPDIR"])
@@ -15,29 +15,63 @@ def install():
         println!("cargo:rerun-if-changed={}/libdiag.a",std::env::var("DIAG_ROOT").unwrap());
     }''')
     f = (reference/"failure.rs").read_text()
-    (src/"failure.rs").write_text(f[:f.index("impl Failure {")] + (base/"failure.rs").read_text() + f[f.index("#[cfg(test)]"):])
+    f=f.replace("ids, Applicability, Class, Diagnostic, Fix, Id, Severity","Class, Diagnostic, Id, Severity").replace("use std::fmt;","use std::fmt;\n#[cfg(test)] use exact_diag::ids;")
+    (src/"failure.rs").write_text(f[:f.index("impl Failure {")] + (base/"fields.rs").read_text() + (base/"failure.rs").read_text() + f[f.rindex("#[cfg(test)]"):])
     lib = (reference/"lib.rs").read_text()
-    (src/"lib.rs").write_text(lib+"\n"+(base/"bridge.rs").read_text())
+    lib=lib.replace("use sha2::{Digest, Sha256};","").replace("use exact_diag::ids;","")
+    shared = lib[lib.index("pub const SUITE:"):lib.index("/// Failed qualification")]
+    lib = lib[:lib.index("pub fn root()")] + shared + lib[lib.index("#[cfg(test)]"):]
+    for module in ("bridge","effects","cli","process","outcome","requests"):
+        lib += "\n" + (base/(module+".rs")).read_text()
+    (src/"lib.rs").write_text(lib)
+    main = (reference/"main.rs").read_text()
+    (src/"main.rs").write_text((base/"main.rs").read_text()+"\n"+main[main.index("#[cfg(test)]"):])
     for m in ("failure", "lib", "main"):
         path = m+"_tests.rs"
         assert (src/path).read_bytes()==(reference/path).read_bytes()
 
 def test(package,flags,log):
     cmd = ["cargo","test","--offline","--locked","-p",package,*flags]
-    env = dict(os.environ,DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"abi/diagnostics.rs"))
+    env = dict(os.environ,DIAG_PROBE_ONLY="1",DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"abi/diagnostics.rs"))
+    if os.environ.get("LANE_ROOT"):
+        env["TMPDIR"] = str(Path(os.environ["LANE_ROOT"])/"scratch")
+    env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
+    env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
+    (work/"home").mkdir(exist_ok=True)
+    env.update(HOME=str(work/"home"),CLANG_MODULE_CACHE_PATH=str(work/"home/clang"),
+               SWIFT_MODULECACHE_PATH=str(work/"home/swift"))
     with (work/log).open("w") as out:
         r = subprocess.run(cmd,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT)
     text = (work/log).read_text()
     hits = re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",text)
     result = dict(command=" ".join(cmd),status=r.returncode)
     if hits:
-        result.update(zip(("passed","failed","ignored","filtered"),map(int,hits[-1])))
+        if "--lib" in flags or "--bin" in flags:
+            hits=hits[-1:]
+        result["suites"]=len(hits)
+        result.update(zip(("passed","failed","ignored","filtered"),[sum(map(int,col)) for col in zip(*hits)]))
+    if r.returncode:
+        result["failures"]=[s for s in text.splitlines() if s.endswith(" ... FAILED")]
+        result["summary"]=text.split("failures:")[-1][-1100:]
     if r.returncode or not hits:
         print(text[-2400:])
     print(result,flush=True)
     return result
 
-if __name__=="__main__":
+def integrate():
     install()
-    test("exact-apple-tool",["--lib","--","failure::tests::","--test-threads=1"],"failure-tests.log")
-    test("exact-session-ios",["--lib","--","pool::tests::","--test-threads=1"],"dependent.log")
+    names = []
+    for stem, prefix in (("failure","failure::tests::"),("lib","tests::")):
+        text = (reference/(stem+"_tests.rs")).read_text()
+        for name in re.findall(r"#\[test\]\s*fn (\w+)", text):
+            if not sys.platform=="darwin" and "raised_open_file_limit" in name:
+                continue
+            names.append(prefix+name)
+    return [test("exact-apple-tool",["--lib","--","--exact",*names,"--test-threads=1"],"failure-tests.log"),
+            test("exact-apple-tool",["--bin","exact-apple-tool","--","--test-threads=1"],"binary.log"),
+            test("exact-session-ios",["--lib","--","pool::tests::","exchange_tests::","--test-threads=1"],"pool.log"),
+            test("exact-macos",["--no-fail-fast","--","--test-threads=1"],"fullmac.log"),
+            test("exact-apple-tool",["--lib","--","--test-threads=1"],"fulltool.log")]
+
+if __name__=="__main__":
+    integrate()

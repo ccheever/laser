@@ -126,10 +126,10 @@ fn gc_resource_refusal(status: u32) -> GcResourceLoan:
 // 1 absent, 2 conflicting borrow, 3 frozen, 4 content, 5 no ticket.
 fn gc_resource_loan(edit s: GcResourceSlot, edit loans: Slice[u64], write, frozen: bool) -> GcResourceLoan:
 	facets no_gc
-	if write and frozen: return gc_resource_refusal(3)
-	if write and s.content: return gc_resource_refusal(4)
-	if s.writer!=0 or (write and s.readers!=0): return gc_resource_refusal(2)
-	if s.row==0: return gc_resource_refusal(1)
+	var holds=as_u64(s.readers)
+	if s.writer!=0: holds=GC_RESOURCE_WRITER
+	let access=gc_resource_open(holds:, write:, frozen:, content: s.content, available: true, present: s.row!=0)
+	if access.status!=0: return gc_resource_refusal(access.status)
 	if s.serial==18446744073709551615: return gc_resource_refusal(5)
 	for i in 0..<loans.len:
 		if loans[i]==0:
@@ -140,7 +140,7 @@ fn gc_resource_loan(edit s: GcResourceSlot, edit loans: Slice[u64], write, froze
 				s.writer=ticket
 				s.written=false
 			else:
-				s.readers+=1
+				s.readers=as_u32(access.holds)
 			return GcResourceLoan(status: 0, ticket:, position: i)
 	return gc_resource_refusal(5)
 
@@ -164,11 +164,15 @@ fn gc_resource_held(loans: Slice[u64], loan: GcResourceLoan) -> bool:
 fn gc_resource_return(edit s: GcResourceSlot, edit loans: Slice[u64], loan: GcResourceLoan) -> bool:
 	facets no_gc
 	if not gc_resource_held(loans:, loan:): return false
+	var holds=as_u64(s.readers)
+	if s.writer!=0: holds=GC_RESOURCE_WRITER
+	let access=gc_resource_close(holds:, write: s.writer==loan.ticket)
+	if access.status!=0: return false
 	loans[loan.position]=0
 	if s.writer==loan.ticket:
 		s.writer=0
 	else:
-		s.readers-=1
+		s.readers=as_u32(access.holds)
 	return true
 
 fn gc_resource_get(s: GcResourceSlot, pool: Slice[u64]) -> u32:

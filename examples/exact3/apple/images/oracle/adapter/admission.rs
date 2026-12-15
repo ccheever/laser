@@ -18,6 +18,9 @@ pub(super) fn live(generation: Option<u32>, wanted: u32) -> bool {
 
 // The existing caller promises a readable, immutable span for the loan.
 pub(super) unsafe fn read<'a>(bytes: *const u8, len: usize) -> Result<&'a str, String> {
+    if !bytes.is_null() && !k::aim_span(len as u64).unwrap() {
+        return Err("UTF-8 input exceeds the image ABI length".into());
+    }
     let data = if len == 0 || bytes.is_null() {
         &[]
     } else {

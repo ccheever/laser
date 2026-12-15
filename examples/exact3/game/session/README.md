@@ -1,8 +1,10 @@
 # Game session
 
 Experimental port of `exact-game-session`. Shipping Rust remains in place.
-Run `./check.sh` with RUST_TREE pointing at the Exact3 checkout, LASER and LASER_LEAN_CHECK
-pointing at the pinned executables and both cache and target directories set.
+Run ./check.sh with RUST_TREE pointing to the Exact3 checkout and LASER
+and LASER_LEAN_CHECK pointing to the pinned executables. Set LASER_CACHE_DIR
+and CARGO_TARGET_DIR outside the source tree. Supply EXACT3_PIN, K_PIN
+(or its alias LASER_PIN) and RUSTUP_TOOLCHAIN from the port environment.
 See [coverage](coverage.csv) for implemented scope. The following interface is a
 plan. Unimplemented entries still belong to Rust. All transfers are synchronous.
 Expected failure carries a code and progress. A trapped operation loses its
@@ -565,33 +567,44 @@ violates the loan. The public Rust session retains its poison guard.
   optimized, forced sanitizer and Pilot replays, runs the clock traces on
   Wasm, then checks the session and hosted tests in a fresh overlay.
   The original session tests are byte-compared before running. The elapsed
-  example and the safe AppKit scene probe run on both workspaces. A final
-  audit compares the inventory with the Rust tree, checks that every mutation
-  has a witness and includes both run summaries in the evidence. Evidence is in [evidence.json](evidence.json)
-  and [private guard results](oracle/guards.json), keyed by source digest.
-  The guard suite covers invalid requests and short buffers unavailable
-  through the safe Rust API. Run it separately with `./check.sh guards`.
-* Run `./check.sh kmutate MODULE` for a 40-change sample on a local
-  implementation stem, then check any survivors against
-  [the explanations](mutation-survivors.tsv). The default check audits
-  the recorded samples, line text and outcome of every implementation.
+  example and the safe AppKit scene run in both workspaces. Four
+  supplemental probes compare stock and adapted builds after the original
+  tests. They cover clock and wheel state, delivery, wall phase bounds
+  and report serialization. They do not add to the two Cargo test counts.
+  The scratch bindings emit a marker once per called function per process.
+  The receipt separates direct crossings from K helpers reachable through
+  those calls. The combined pixel helper has only differential coverage.
+* The check writes evidence.json and guards.json under SESSION_RESULTS
+  (default $CARGO_TARGET_DIR/game-session-check). The checked-in
+  [receipt](evidence.json) and [guards](oracle/guards.json) are snapshots
+  from a verified run. The audit compares source digests, file counts,
+  both test totals, call sites, witnesses and mutation tables. Run
+  ./check.sh guards for just the private failure and capacity checks.
+* Run ./check.sh kmutate MODULE for a local implementation stem. It uses
+  the same vector decoders in a private copy, sampling up to 40 faults
+  per file. Compare $SESSION_RESULTS/kmutate/MODULE.tsv with
+  [the explanations](mutation-survivors.tsv). The normal check audits
+  the recorded samples. It does not repeat the sampling campaign.
+* Computed NaNs compare by class, including arithmetic perimeter words
+  inside binary reports. Signed zeros and input payloads remain bit exact.
 * Run `./check.sh bench` for paired raw clock, contact, pixel, wheel and
   settings samples. See [research](research.md) for comparator limits.
 
 The Rust sources stay outside the Laser checkout. The vendored sources
-come from 57ddbe47c, including base snapshot 004 and base libm remainder.
+come from 57ddbe47c, including base snapshot 006 and base libm remainder.
 The source list in `join` selects the session dependencies. The input library
 has its own `modules` list. Other vendored provider code is a snapshot for
 integration work. The generated bindings live only under the build target.
 
 Shared game/data types, digest and index are unchanged. The join resolves
-the one fields import in base snapshot 004 after checking its exact text.
+the one fields import in base snapshot 006 after checking its exact text.
 See [the join helper](oracle/sources.py).
 
-The excluded harness under oracle has 2,928 Rust, 989 Python, 608 K, 30 JavaScript
-lines. The session adapter has 1,641 Rust, 318 Python lines and
-check.sh has 17 shell lines. The vendored input adapter has
-692 Rust, 52 Python lines. Counts use splitlines
-and exclude raw vectors, generated bindings, mutation tables and output.
+The excluded harness under oracle has 3,132 Rust, 1,222 Python,
+671 K and 30 JavaScript lines. The session adapter has
+1,661 Rust and 328 Python lines. The vendored input adapter has
+692 Rust and 52 Python lines. The check.sh driver has
+20 shell lines. Counts use wc -l and exclude raw vectors, generated
+bindings, mutation tables and output.
 The mixed overlay leaves unported bodies intact. Passing that suite alone
 does not earn a test replay row.

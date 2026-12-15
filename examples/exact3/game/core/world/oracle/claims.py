@@ -28,6 +28,10 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if 'construction' in proof['2'] and {'gc_world_construct', 'gc_world_constructed'} <= proof['3'].get('adapter_bypasses_refused', {}).keys():
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' construct.lsrk',
+        notes.replace('Four roll methods', 'Construction order and keys, four roll methods'))
 if 'gc_scratch_probe' in proof['3'].get('adapter_bypasses_refused', {}):
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' scratch_search.lsrk',
@@ -80,10 +84,29 @@ if 'dense_reloads' in proof['2']:
     paths, notes = changes['tests/dense.rs']
     changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/load.lsrk vendor/game/store/base/page/table.lsrk vendor/game/store/base/page/decode.lsrk',
         notes.replace('Rust loads them.', 'K reloads the captured columns and resumes the hashes. Rust owns generic game loading.'))
+if 'ordinary' in proof['2']:
+    paths, notes = changes['tests/dense/twins.rs']
+    changes['tests/dense/twins.rs'] = (paths + ' dense/ordinary.lsrk oracle/ordinary/replay.lsrk',
+        'Both traversals, setup, slot reuse, watches, poison, six digests and 9,092 current and previous Shown rows per form. Rust owns unwinding and generic presentation.')
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
         notes.replace('Checkpoint paths remain in Rust.', 'K replays 12 checkpoint and fork snapshots of Body. Sim hashes and save codecs remain in Rust.'))
+if proof['2'].get('drift_seeded') == 150:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths, notes.replace('K replays 12', 'K initializes positions, velocities and phases from the seed and replays 12'))
+if 'anchor_hashes' in proof['2']:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/anchors/replay.lsrk oracle/stage_frames/digest.lsrk',
+        notes.replace('Sim hashes and save codecs remain in Rust.', 'K compares Anchor hashes after writes, reuse and restore. Drift hashes and save codecs remain in Rust.'))
+if 'drift_checkpoint' in proof['2']:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/drift/digest.lsrk oracle/drift/frame.lsrk',
+        notes.replace('Drift hashes and save codecs remain in Rust.', 'K compares the twelve Drift hash pairs and writes the uncompressed checkpoint. The wide load still copies rows directly.'))
+if proof['2'].get('drift_checkpoint', {}).get('restored_ticks') == [2,3]:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/drift/wide.lsrk',
+        notes.replace('writes the uncompressed checkpoint. The wide load still copies rows directly.', 'writes both forms, loads its compact frame into a wider page and checks the next tick. Rust still presents.'))
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')
@@ -108,12 +131,21 @@ if 'scratch_restore' in proof['2']:
     paths, notes = changes['tests/scratch.rs']
     changes['tests/scratch.rs'] = (paths + ' oracle/scratch_restore/replay.lsrk',
         notes.replace('Rust supplies', 'K writes and loads Example and rewinds its checkpoint. Rust supplies'))
+if 'scratch_attribution' in proof['2']:
+    paths, notes = changes['tests/scratch.rs']
+    changes['tests/scratch.rs'] = (paths + ' oracle/attribution/replay.lsrk scratch_text.lsrk',
+        notes.replace('The exact attribution ignore remains.',
+                      'The isolated ignored assertion fails upstream. K reproduces both actual type names and the message.'))
 if 'stage_frames' in proof['2']:
     changes['tests/staged.rs'] = ('oracle/columns/replay.lsrk oracle/stage_frames/replay.lsrk oracle/stage_frames/digest.lsrk oracle/stage_frames/frame.lsrk',
         'Four original cases including the panic. K compares all six hashes and both saves after real staging, cancellation and independent spawns.')
 if 'scratch_edges' in proof['2']:
     changes['tests/scratch_boundaries.rs'] = ('oracle/scratch_edges/replay.lsrk oracle/scratch_edges/frame.lsrk oracle/scratch_restore/schema.lsrk',
         'K executes the two edit and rebuild rounds, load, restore, clear retries and poison transitions. The Rust host unwinds and invokes arbitrary typed callbacks.')
+if proof['2'].get('missing_reasons') == 10 and 'gc_world_missing' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' missing.lsrk require.lsrk',
+        notes + ' K formats missing component diagnostics and replays required Transform reads and writes.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')
@@ -121,6 +153,14 @@ for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'
     name = path.removeprefix('game/core/')
+    if (name == 'tests/dense/twins.rs' and 'dense_interrupt' in proof['2'] and 'dense_readers' in proof['2']
+            and proof['2'].get('ordinary', {}).get('shown_per_form') == 9092 and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
+    if (name == 'tests/scratch.rs' and 'scratch_restore' in proof['2']
+            and 'computed_scratch_hashes' in proof['2'] and proof['2']['callback_events'] == 193
+            and proof['2'].get('scratch_attribution', {}).get('explicit_rust_failures') == 1
+            and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
     if (name == 'tests/scratch_boundaries.rs' and 'scratch_edges' in proof['2']
             and proof['2']['callback_events'] == 193 and path not in proof['2']['partial']):
         row['status'] = 'replayed'

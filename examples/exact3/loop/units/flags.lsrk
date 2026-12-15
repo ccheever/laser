@@ -1,0 +1,102 @@
+// Kinds are Cargo, harness and Bun. Tags are invalid, switch, value and
+// Cargo profile. Inline assignment is allowed only on value flags.
+fn lo_units_argument(kind: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0:
+		if lo_units_equal(text: key, word: b"--bins"): return 1
+		if lo_units_equal(text: key, word: b"--doc"): return 1
+		if lo_units_equal(text: key, word: b"--lib"): return 1
+		if lo_units_equal(text: key, word: b"--locked"): return 1
+		if lo_units_equal(text: key, word: b"--no-fail-fast"): return 1
+		if lo_units_equal(text: key, word: b"--offline"): return 1
+		if lo_units_equal(text: key, word: b"--tests"): return 1
+		if lo_units_equal(text: key, word: b"--workspace"): return 1
+		if lo_units_equal(text: key, word: b"-p"): return 2
+		if lo_units_equal(text: key, word: b"--package"): return 2
+		if lo_units_equal(text: key, word: b"--exclude"): return 2
+		if lo_units_equal(text: key, word: b"--manifest-path"): return 2
+		if lo_units_equal(text: key, word: b"--target-dir"): return 2
+		if lo_units_equal(text: key, word: b"--test"): return 2
+		if lo_units_equal(text: key, word: b"--bin"): return 2
+		if lo_units_equal(text: key, word: b"--example"): return 2
+		if lo_units_equal(text: key, word: b"--features"): return 2
+		if lo_units_equal(text: key, word: b"-F"): return 2
+		if lo_units_equal(text: key, word: b"-j"): return 2
+		if lo_units_equal(text: key, word: b"--jobs"): return 2
+		if lo_units_equal(text: key, word: b"--profile"): return 3
+	if kind==1:
+		if lo_units_equal(text: key, word: b"--exact"): return 1
+		if lo_units_equal(text: key, word: b"--ignored"): return 1
+		if lo_units_equal(text: key, word: b"--include-ignored"): return 1
+		if lo_units_equal(text: key, word: b"--nocapture"): return 1
+		if lo_units_equal(text: key, word: b"--skip"): return 2
+		if lo_units_equal(text: key, word: b"--test-threads"): return 2
+	if kind==2:
+		if lo_units_equal(text: key, word: b"--test-name-pattern"): return 2
+		if lo_units_equal(text: key, word: b"-t"): return 2
+		if lo_units_equal(text: key, word: b"--timeout"): return 2
+	return 0
+
+fn lo_units_value(tag: u32, value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if value.len==0 or value[0]==45: return 1
+	if tag!=3: return 0
+	if lo_units_equal(text: value, word: b"dev"): return 0
+	if lo_units_equal(text: value, word: b"test"): return 0
+	return 2
+
+// Return the first refusal and emit positions before that point in
+// argument order. The three original callers accept every positional.
+@export_abi
+pub fn lo_units_flags(kind: u32, words: Slice[u64], text: Slice[u8], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if state.len<2 or state.len-2<words.len: return 4
+	if kind>2: return 3
+	state[0]=0xffffffff
+	state[1]=0
+	var pending: u32=0
+	for i in 0..<words.len:
+		let span=words[i]
+		let word=text.tail(as_u32(span>>32)).take(as_u32(span))
+		if pending!=0:
+			let status=lo_units_value(tag: pending, value: word)
+			if status!=0: return status
+			state[0]=0xffffffff
+			pending=0
+		else if word.len==0 or word[0]!=45:
+			state[2+state[1]]=i
+			state[1]+=1
+		else:
+			var end: u32=0
+			while end<word.len:
+				if word[end]==61: break
+				end+=1
+			let tag=lo_units_argument(kind:, key: word.take(end))
+			state[0]=i
+			if tag==0: return 1
+			if end<word.len:
+				if tag==1: return 1
+				let error=lo_units_value(tag:, value: word.tail(end+1))
+				if error!=0: return error
+			else if tag!=1:
+				pending=tag
+			if pending==0: state[0]=0xffffffff
+	if pending!=0: return 1
+	return 0
+
+@export_abi
+pub fn lo_units_flag_message(kind, status: u32, word: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if status==2:
+		return lo_units_reason(id: b"blocking Cargo commands allow only --profile dev or test", prefix: b"", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if status!=1: return 0
+	let ending=b"; use listed debug test arguments or move the command hourly"
+	if kind==0:
+		return lo_units_reason(id: b"blocking Cargo does not admit ", prefix: word, name: ending, middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if kind==1:
+		return lo_units_reason(id: b"blocking harness does not admit ", prefix: word, name: ending, middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if kind==2:
+		return lo_units_reason(id: b"blocking Bun does not admit ", prefix: word, name: ending, middle: b"", publisher: b"", suffix: b"", edit dst:)
+	return 0
