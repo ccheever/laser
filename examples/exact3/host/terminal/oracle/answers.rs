@@ -44,6 +44,15 @@ fn answers() {
         2
     );
     assert_eq!(draw, [1, 3, 1, 10, 2, 1, 0, 1, 1, 0]);
+    let mut then = [0; 2];
+    assert!(term_host_commit_presented(8, &[1], &[7], &[0, 1], &mut [0; 2], &mut then).unwrap());
+    assert_eq!(then, [8, 7]);
+    let mut table = [TermShown::default(); 2];
+    assert!(term_host_publish(&[], 8, &[1, 3], &[], &mut table).unwrap());
+    assert_eq!(term_host_armed(&table, 3).unwrap(), 1);
+    assert_eq!(term_host_armed(&[], 3).unwrap(), 0);
+    assert_eq!(table[0].frame, 8);
+    assert!(!term_host_publish(&[], 9, &[1, 2], &[], &mut table[..1]).unwrap());
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.

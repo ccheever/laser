@@ -200,3 +200,28 @@ pub fn test_term_ibex_retire() -> bool:
 	if term_ibex_next(edit faults: f.as_mut_slice(),done: 2,ok: false,retired: false)!=5: return false
 	if term_ibex_message(init: false,error: b"bad",edit dst: buf.as_mut_slice())!=20: return false
 	return f[0]==2 and buf.as_slice().eq_at(0,b"malformed reply: bad")
+
+pub fn test_term_armed() -> bool:
+	facets fuel
+	var old: FixedArray[TermShown,2]=fixed_new()
+	old[1]=TermShown(node: 1,used: 1,frame: 10)
+	old[0]=TermShown(node: 3,used: 1,frame: 11)
+	if term_host_armed(old: old.as_slice(),node: 3)!=1: return false
+	if term_host_armed(old: old.as_slice(),node: 1)!=2: return false
+	if term_host_armed(old: old.as_slice(),node: 5)!=0: return false
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=3
+	ids[1]=7
+	ids[2]=3
+	ids[3]=0xffffffff
+	var ages: FixedArray[u64,4]=fixed_new()
+	var table: Arena[TermShown]=arena_new(0)
+	if term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice().take(0),cap: 3,edit rows: table): return false
+	if term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice().take(3),cap: 4,edit rows: table): return false
+	if not term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice().take(0),cap: 4,edit rows: table): return false
+	if table[3].node!=3 or table[3].frame!=11 or table[0].node!=7 or table[0].frame!=12 or table[1].node!=0xffffffff or table[2].used!=0: return false
+	ages[0]=2
+	ages[2]=4
+	var restored: Arena[TermShown]=arena_new(0)
+	if not term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice(),cap: 4,edit rows: restored): return false
+	return restored[3].frame==4 and restored[0].used==1 and restored[0].frame==0

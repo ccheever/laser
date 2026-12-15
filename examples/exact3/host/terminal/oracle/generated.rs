@@ -117,7 +117,7 @@ fn keyboard(count: usize) {
     println!("decoder {tried}");
     println!("window {tried}");
 }
-use exact_terminal::{Key, PixelFormat, RasterMode, ScaleFit, grid};
+use exact_terminal::{grid, Key, PixelFormat, RasterMode, ScaleFit};
 include!("osc.inc");
 #[allow(dead_code)]
 mod images {
@@ -339,7 +339,9 @@ fn texts(count: usize) {
         "%20",
         "/",
     ];
+    let mut publication = Publication::default();
     for i in 0..count {
+        publication.compare(i);
         let mut name = String::new();
         for _ in 0..seed.next() % 7 {
             name.push_str(seed.pick(&atoms));
@@ -424,9 +426,29 @@ fn texts(count: usize) {
         tried += 1;
     }
     for entry in [
-        "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "line", "metrics", "rows", "glyph", "edit", "shortcut", "piece", "trim", "field", "viewport",
-        "overlay", "fixture",
+        "parse",
+        "chord",
+        "format",
+        "fit",
+        "mode",
+        "link",
+        "paste",
+        "query",
+        "cluster",
+        "width",
+        "line",
+        "metrics",
+        "rows",
+        "glyph",
+        "edit",
+        "shortcut",
+        "piece",
+        "trim",
+        "field",
+        "viewport",
+        "publication",
+        "overlay",
+        "fixture",
     ] {
         println!("{entry} {tried}");
     }
@@ -611,38 +633,94 @@ mod field {
         put: Vec<(i32, i32, String, usize)>,
     }
     impl Commands {
-        fn put(&mut self, x:i32, y:i32, g:&str, width:usize, _:(), _:CellRect) {
-            self.put.push((x,y,g.to_owned(),width))
+        fn put(&mut self, x: i32, y: i32, g: &str, width: usize, _: (), _: CellRect) {
+            self.put.push((x, y, g.to_owned(), width))
         }
     }
-    struct Painted { grid: Commands, fields: Vec<FieldHits> }
-    struct Context { caret: usize }
+    struct Painted {
+        grid: Commands,
+        fields: Vec<FieldHits>,
+    }
+    struct Context {
+        caret: usize,
+    }
 
-    fn viewport(i:usize, display:&str, multiline:bool, secure:bool) {
-        let rect=CellRect{x:1,y:2,w:(i%13) as i32,h:(i%5) as i32};
-        let clip=CellRect{x:(i%4) as i32,y:(i%7) as i32,w:(i%9) as i32,h:(i%11) as i32};
-        let focused=i%5!=0;
-        let showing_placeholder=i%7==0;
-        let node_id=1;
-        let ctx=Context{caret:i%23};
-        let mut out=Painted{grid:Commands::default(),fields:Vec::new()};
-        let style=();
+    fn viewport(i: usize, display: &str, multiline: bool, secure: bool) {
+        let rect = CellRect {
+            x: 1,
+            y: 2,
+            w: (i % 13) as i32,
+            h: (i % 5) as i32,
+        };
+        let clip = CellRect {
+            x: (i % 4) as i32,
+            y: (i % 7) as i32,
+            w: (i % 9) as i32,
+            h: (i % 11) as i32,
+        };
+        let focused = i % 5 != 0;
+        let showing_placeholder = i % 7 == 0;
+        let node_id = 1;
+        let ctx = Context { caret: i % 23 };
+        let mut out = Painted {
+            grid: Commands::default(),
+            fields: Vec::new(),
+        };
+        let style = ();
         include!("viewport.inc");
-        let mut stops=vec![0;3*(display.len()+1)];
-        let mut draw=vec![0;4+6*display.len()];
-        let n=k::term_paint_layout(display.as_bytes(),rect.w.max(1) as u32,multiline,secure,showing_placeholder,
-            focused,ctx.caret as u32,&[rect.x,rect.y,rect.w,rect.h,clip.x,clip.y,clip.w,clip.h],
-            &mut vec![0;display.len()],&mut stops,&mut draw).unwrap() as usize;
-        let expected=&out.fields[0].stops;
-        assert_eq!(n,expected.len(),"viewport {i} {display:?}");
-        for (j,&((y,x),index)) in expected.iter().enumerate() {
-            assert_eq!((stops[2*j],stops[2*j+1],stops[stops.len()-1-j] as usize),(y,x,index),"viewport {i} {display:?}");
+        let mut stops = vec![0; 3 * (display.len() + 1)];
+        let mut draw = vec![0; 4 + 6 * display.len()];
+        let n = k::term_paint_layout(
+            display.as_bytes(),
+            rect.w.max(1) as u32,
+            multiline,
+            secure,
+            showing_placeholder,
+            focused,
+            ctx.caret as u32,
+            &[
+                rect.x, rect.y, rect.w, rect.h, clip.x, clip.y, clip.w, clip.h,
+            ],
+            &mut vec![0; display.len()],
+            &mut stops,
+            &mut draw,
+        )
+        .unwrap() as usize;
+        let expected = &out.fields[0].stops;
+        assert_eq!(n, expected.len(), "viewport {i} {display:?}");
+        for (j, &((y, x), index)) in expected.iter().enumerate() {
+            assert_eq!(
+                (
+                    stops[2 * j],
+                    stops[2 * j + 1],
+                    stops[stops.len() - 1 - j] as usize
+                ),
+                (y, x, index),
+                "viewport {i} {display:?}"
+            );
         }
-        assert_eq!((draw[0]!=0).then_some((draw[1] as usize,draw[2] as usize)),out.grid.cursor,"cursor {i} {display:?}");
-        assert_eq!(draw[3] as usize,4+6*out.grid.put.len(),"draw {i} {display:?}");
-        for (v,(x,y,g,w)) in draw[4..].chunks_exact(6).zip(out.grid.put) {
-            let glyph=match v[5] {0=>&display[v[2] as usize..v[3] as usize],1=>"•",3=>" ",_=>unreachable!()};
-            assert_eq!((v[0],v[1],glyph,v[4] as usize),(x,y,g.as_str(),w),"glyph {i} {display:?}");
+        assert_eq!(
+            (draw[0] != 0).then_some((draw[1] as usize, draw[2] as usize)),
+            out.grid.cursor,
+            "cursor {i} {display:?}"
+        );
+        assert_eq!(
+            draw[3] as usize,
+            4 + 6 * out.grid.put.len(),
+            "draw {i} {display:?}"
+        );
+        for (v, (x, y, g, w)) in draw[4..].chunks_exact(6).zip(out.grid.put) {
+            let glyph = match v[5] {
+                0 => &display[v[2] as usize..v[3] as usize],
+                1 => "•",
+                3 => " ",
+                _ => unreachable!(),
+            };
+            assert_eq!(
+                (v[0], v[1], glyph, v[4] as usize),
+                (x, y, g.as_str(), w),
+                "glyph {i} {display:?}"
+            );
         }
     }
 
@@ -650,7 +728,7 @@ mod field {
         let width = i % 11;
         let multi = i % 2 == 0;
         let secure = i % 3 == 0;
-        viewport(i,text,multi,secure);
+        viewport(i, text, multi, secure);
         let layout = FieldLayout::new(text, width, multi, secure);
         let mut ends = vec![0; text.len()];
         let n = k::term_measure_boundaries(text.as_bytes(), false, &mut ends).unwrap();
@@ -764,5 +842,51 @@ fn routes(i: usize, text: &str) {
         let mut msg = vec![0; verb.len() + url.len() + 40];
         let n = k::term_handlers_text(3, verb.as_bytes(), url.as_bytes(), &mut msg).unwrap();
         assert_eq!(body, &msg[..n as usize], "refusal {i} {verb:?} {url:?}");
+    }
+}
+
+#[derive(Default)]
+struct Publication {
+    shown_at_frame: std::collections::HashMap<u32, u64>,
+    slots: Vec<k::TermShown>,
+}
+struct Visible {
+    shown: Vec<u32>,
+}
+impl Publication {
+    fn compare(&mut self, i: usize) {
+        let frame_no = i as u64 + 1;
+        let painted = Visible {
+            shown: (0..i % 17)
+                .map(|j| match j % 5 {
+                    0 => u32::MAX,
+                    1 => 0,
+                    _ => ((i * 3 + j * 6) % 29) as u32,
+                })
+                .collect(),
+        };
+        include!("publication.inc");
+        let mut next = vec![k::TermShown::default(); painted.shown.len() * 2];
+        assert!(
+            k::term_host_publish(&self.slots, frame_no, &painted.shown, &[], &mut next).unwrap(),
+            "publication {i}"
+        );
+        self.slots = next;
+        assert_eq!(
+            self.shown_at_frame.len(),
+            self.slots.iter().filter(|r| r.used != 0).count(),
+            "publication {i}"
+        );
+        for (&node, &frame) in &self.shown_at_frame {
+            let idx = k::term_host_armed(&self.slots, node).unwrap();
+            assert_ne!(idx, 0, "publication {i} node {node}");
+            let r = self.slots[idx as usize - 1];
+            assert_eq!((r.node, r.frame), (node, frame), "publication {i}");
+        }
+        assert_eq!(
+            k::term_host_armed(&self.slots, 77).unwrap(),
+            0,
+            "publication {i}"
+        );
     }
 }

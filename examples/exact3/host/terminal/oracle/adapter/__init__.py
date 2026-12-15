@@ -297,12 +297,22 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let value=String::from_utf8(dst).unwrap();
         """)
     swap("input","sc.split_ascii_whitespace().any(|tok| tok == chord)","crate::k::term_input_shortcut(sc.as_bytes(),chord.as_bytes()).unwrap()")
+    swap("host","shown_at_frame: HashMap<u32, u64>","shown_at_frame: Vec<crate::k::TermShown>")
+    swap("host","shown_at_frame: HashMap::new()","shown_at_frame: Vec::new()")
     section("host","let shown_set:", "self.presented = Some(painted);","""
-        let (ids,ages):(Vec<_>,Vec<_>)=self.shown_at_frame.iter().map(|(k,v)|(*k,*v)).unzip();
-        let mut slots=vec![0;4*ids.len()];
-        let mut next=vec![0;painted.shown.len()];
-        assert!(crate::k::term_host_commit_presented(frame_no,&ids,&ages,&painted.shown,&mut slots,&mut next).unwrap());
-        self.shown_at_frame=painted.shown.iter().copied().zip(next).collect();
+        let mut next=vec![crate::k::TermShown::default();2*painted.shown.len()];
+        assert!(crate::k::term_host_publish(&self.shown_at_frame,frame_no,&painted.shown,&[],&mut next).unwrap());
+        self.shown_at_frame=next;
+        """)
+    body("host","pub fn is_armed(", """
+        crate::k::term_host_armed(&self.shown_at_frame,node).unwrap()!=0""")
+    swap("reload",".filter_map(|(&nid, &frame)| {",""".filter(|row|row.used!=0).filter_map(|row| {
+                let (nid,frame)=(row.node,row.frame);""")
+    section("reload","self.shown_at_frame.clear();","self.focus = focus_key","""
+        let (nodes,ages):(Vec<_>,Vec<_>)=prev_armed.into_iter().filter_map(|(key,age)|
+            key.resolve(&self.snapshot,&self.companion).map(|node|(node,age))).unzip();
+        self.shown_at_frame.resize(2*nodes.len(),crate::k::TermShown::default());
+        assert!(crate::k::term_host_publish(&[],0,&nodes,&ages,&mut self.shown_at_frame).unwrap());
         """)
     section("host","let max_off = (content_h - ph).max(0.0);\n                    let desired = match block", "if (next - cur)", """
                     let next=crate::k::term_host_scroll(rel_y,th,ph,cur,content_h,block.as_bytes()).unwrap();
