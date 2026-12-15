@@ -1,0 +1,161 @@
+// The store never allocates generation 0xffffffff. Keep both halves of
+// each handle, even while walking a list whose slots might be recycled.
+const GC_TREE_NONE: u64=0xffffffffffffffff
+
+record GcTreeLinks:
+	parent: u64
+	prev: u64
+	next: u64
+	first: u64
+	last: u64
+
+record GcChildren:
+	front: u64
+	back: u64
+
+record GcTreeYield:
+	value: u64
+	front: u64
+	back: u64
+
+@export_abi
+pub fn gc_world_children(first, last: u64) -> GcChildren:
+	return GcChildren(front: first, back: last)
+
+@export_abi
+pub fn gc_tree_next(front, back, next: u64) -> GcTreeYield:
+	if front==GC_TREE_NONE: return GcTreeYield(value: front, front:, back:)
+	if front==back: return GcTreeYield(value: front, front: GC_TREE_NONE, back: GC_TREE_NONE)
+	return GcTreeYield(value: front, front: next, back:)
+
+@export_abi
+pub fn gc_tree_next_back(front, back, prev: u64) -> GcTreeYield:
+	let rev=gc_tree_next(front: back, back: front, next: prev)
+	return GcTreeYield(value: rev.value, front: rev.back, back: rev.front)
+
+@export_abi
+pub fn gc_read_pose_epoch(alive: bool, index: u32, epochs: Slice[u32]) -> u32:
+	if not alive or index>=epochs.len: return 0
+	return epochs[index]
+
+@export_abi
+pub fn gc_read_epochs_start_over(since, started: u64) -> bool:
+	return since<started
+
+@export_abi
+pub fn gc_world_parent(parent: u64, live: bool) -> u64:
+	if not live: return GC_TREE_NONE
+	return parent
+
+// Row, column, epoch plus life, reset, and WorldPose plus lives respectively.
+// The caller records these before issuing the corresponding read.
+@export_abi
+pub fn gc_tree_dependency(op: u32) -> u32:
+	if op==0: return 1
+	if op<=2: return 2
+	if op==3: return 12
+	if op==4: return 16
+	return 96
+
+fn gc_read_parent(row: GcTreeLinks, live: bool) -> u64:
+	return gc_world_parent(parent: row.parent, live:)
+
+fn gc_read_children(row: GcTreeLinks) -> GcChildren:
+	return gc_world_children(first: row.first, last: row.last)
+
+record GcTreeVisit:
+	value: u64
+	climb: u64
+
+// A climb requests another row without yielding a descendant. Never
+// follow the top's next sibling, even if the top was itself attached.
+@export_abi
+pub fn gc_world_descendants(top, x, parent, next, first: u64, ascending: bool) -> GcTreeVisit:
+	if not ascending and first!=GC_TREE_NONE:
+		return GcTreeVisit(value: first, climb: GC_TREE_NONE)
+	if x==top: return GcTreeVisit(value: GC_TREE_NONE, climb: GC_TREE_NONE)
+	if next!=GC_TREE_NONE: return GcTreeVisit(value: next, climb: GC_TREE_NONE)
+	return GcTreeVisit(value: GC_TREE_NONE, climb: parent)
+
+fn gc_read_descendants(top, x: u64, row: GcTreeLinks, ascending: bool) -> GcTreeVisit:
+	return gc_world_descendants(top:, x:, parent: row.parent, next: row.next, first: row.first, ascending:)
+
+record GcParentRefused:
+	code: u32
+	child: u64
+	parent: u64
+
+// Codes 1..5 follow the public error order. 6 requests the next ancestor,
+// 7 is unchanged and 8 asks for the two current frames.
+@export_abi
+pub fn gc_world_set_parent(child, parent, old, ancestor: u64, child_live, parent_live, keep, skip_cycle: bool) -> GcParentRefused:
+	var code: u32=0
+	if not child_live: return GcParentRefused(code: 1, child:, parent:)
+	if not parent_live: return GcParentRefused(code: 1, child: parent, parent:)
+	if child==parent: code=2
+	else if not skip_cycle and ancestor==child: code=3
+	else if not skip_cycle and ancestor!=GC_TREE_NONE: code=6
+	else if parent==old: code=7
+	else if keep: code=8
+	return GcParentRefused(code:, child:, parent:)
+
+@export_abi
+pub fn gc_world_set_parent_keep_world(child, parent: u64, invertible, inverse_finite, local_finite, unchecked_root, unchecked: bool) -> GcParentRefused:
+	var code: u32=0
+	if parent!=GC_TREE_NONE and (not invertible or not inverse_finite): code=4
+	else if not local_finite and (parent!=GC_TREE_NONE or not unchecked_root): code=5
+	if unchecked: code=0
+	return GcParentRefused(code:, child:, parent:)
+
+record GcTreePatch:
+	entity: u64
+	field: u32
+	value: u64
+	prev: u64
+
+// Compute each patch from the same before-image. The receiver reloads
+// its destination because both ends can belong to the same parent.
+// Fields 0..4 follow Links. Field 0 replaces the whole sibling triple.
+@export_abi
+pub fn gc_tree_patch(i: u32, child, old, prev, next, parent, last: u64, keep_last: bool) -> GcTreePatch:
+	let none=GC_TREE_NONE
+	if i<3 and old!=none:
+		if i==0:
+			if prev!=none: return GcTreePatch(entity: prev, field: 2, value: next, prev: none)
+			return GcTreePatch(entity: old, field: 3, value: next, prev: none)
+		if i==1:
+			if next!=none: return GcTreePatch(entity: next, field: 1, value: prev, prev: none)
+			if not keep_last: return GcTreePatch(entity: old, field: 4, value: prev, prev: none)
+		if i==2: return GcTreePatch(entity: child, field: 0, value: none, prev: none)
+	if parent!=none:
+		if i==3:
+			if last!=none: return GcTreePatch(entity: last, field: 2, value: child, prev: none)
+			return GcTreePatch(entity: parent, field: 3, value: child, prev: none)
+		if i==4: return GcTreePatch(entity: parent, field: 4, value: child, prev: none)
+		if i==5: return GcTreePatch(entity: child, field: 0, value: parent, prev: last)
+	return GcTreePatch(entity: none, field: 0, value: none, prev: none)
+
+@export_abi
+pub fn gc_tree_links(parent, prev, next, first, last: u64, field: u32, value, before: u64) -> GcTreeLinks:
+	var row=GcTreeLinks(parent:, prev:, next:, first:, last:)
+	if field==0:
+		row.parent=value
+		row.prev=before
+		row.next=GC_TREE_NONE
+	if field==1: row.prev=value
+	if field==2: row.next=value
+	if field==3: row.first=value
+	if field==4: row.last=value
+	return row
+
+@export_abi
+pub fn gc_world_forge_links(old, fresh: Slice[u64], before, after: u32) -> u32:
+	if old.len!=5 or fresh.len!=5: return 3
+	var changed=before!=after
+	var present=after!=0
+	for i in 0..<5:
+		if old[i]!=fresh[i]: changed=true
+		if fresh[i]!=GC_TREE_NONE: present=true
+	if not changed: return 0
+	if not present: return 1
+	return 2

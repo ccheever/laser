@@ -1,0 +1,23 @@
+# Layout corpus integration
+
+The first steering merge found no group notes or additional directories.
+Frames has completed differential checks. The root test still reports
+the pinned paragraph-edge failure and exits 3. The original and K-backed
+suites give identical eight-row diagnostics. Do not refresh the fixture.
+
+## All groups
+
+Import public records from a byte-for-byte scratch sibling of shared.lsrk.
+The lead's native and Wasm probes exchange all 28 records and check all
+159 fields. For the portable joined build put a join.txt in your directory
+listing the production K files, including needed vendors, in order relative
+to your directory. Exclude standalone owners. The group check must still
+build and exercise each owner. Without a manifest the lead discovers
+production .lsrk files outside vendor, oracle, tests, fixtures and repro.
+Do not redeclare shared types. Post requests under `## For the lead` in
+your own NOTES.md. The lead will record decisions here after each merge.
+
+## Inline
+
+Reserved to the lead in commit 88244d3ae. Controls and inline share the
+control tree boundary in PLAN.md. The controls producer is still open.

@@ -1,0 +1,90 @@
+"""Account for every binary, preserve actual failed assertions on either side."""
+import re
+
+def counts(log):
+    results=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+    failed=re.findall(r'^test (.*?) \.\.\. FAILED$',log,re.M)
+    totals=list(map(sum,zip(*(map(int,row) for row in results))))
+    return dict(binaries=len(results),counts=totals,failures=failed)
+
+def failures(log):
+    details=re.findall(r'(?ms)^---- .*? stdout ----\n.*?(?=^---- .*? stdout ----|^failures:|\Z)',log)
+    return re.sub(r'\(\d+\) panicked','panicked','\n'.join(details))
+
+def stock_logs(log):
+    chunks=re.split(r'(?m)^ +(?=Running |Doc-tests )',log)[1:]
+    by={'physics-2d':'','wharf':''}
+    for part in chunks:
+        head,rest=part.split('\n',1)
+        if 'exact-game-physics-2d/' in head or 'exact_game_physics_2d' in head: crate='physics-2d'
+        elif 'exact-game-wharf/' in head or 'exact_game_wharf' in head: crate='wharf'
+        else: raise ValueError(head)
+        by[crate]+=rest
+    return by
+
+def summary(original,adapted):
+    import hashlib
+    def case_list(text):
+        return sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)',text,re.M))
+    def assertion(text):
+        return re.sub(r'at .*/physics/2d/src/\.\./tests/', 'at tests/', failures(text)).strip()
+    stock=counts(original)
+    adapter=counts(adapted)
+    assert stock['binaries'] and adapter['binaries'],(stock,adapter)
+    assert sum(stock['counts'])==len(case_list(original)),stock
+    assert sum(adapter['counts'])==len(case_list(adapted)),adapter
+    result=dict(stock=stock,adapter=adapter,
+        same_cases_and_results=case_list(original)==case_list(adapted),
+        same_assertions=assertion(original)==assertion(adapted),
+        cases_sha256=hashlib.sha256(str(case_list(original)).encode()).hexdigest())
+    if assertion(original): result['stock_output']=assertion(original)
+    if not result['same_assertions']: result['adapter_output']=assertion(adapted)
+    return result
+
+def samples(folder):
+    from pathlib import Path
+    import csv
+    files=sorted([*Path('.').glob('*.lsrk'),*Path('ccd').rglob('*.lsrk'),*Path('solver').rglob('*.lsrk')])
+    trials=[]
+    for f in files:
+        if f.name=='types.lsrk':continue
+        data=folder/(str(f).replace('/','_')+'.tsv')
+        with data.open() as stream:
+            for item in csv.DictReader(stream,delimiter='\t'):
+                assert item['source'].strip()==f.read_text().splitlines()[int(item['line'])-1].strip(),item
+                trials.append([str(f),int(item['line']),item['was'],item['became'],item['result']])
+    survivors=[t[:4] for t in trials if t[4]!='refused']
+    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,
+        rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
+
+def report(e,stock,full,contact,sample_folder):
+    from pathlib import Path
+    from join import join
+    import hashlib,json
+    assert (full/'p2.lsrk').read_text()==join(False)
+    assert (contact/'p2.lsrk').read_text()==join()
+    assert hashlib.sha256(join(plan=True).encode()).hexdigest()==e['source_sha256']
+    assert hashlib.sha256(Path('oracle/vectors.jsonl').read_bytes()).hexdigest()==e['vectors_sha256']
+    e['kmutate']=samples(sample_folder)
+    baseline=stock_logs(stock.read_text())
+    commands=['cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d -p exact-game-wharf -- --test-threads=2',
+              './check.sh integrate',
+              './check.sh contacts']
+    comparison={key:summary(log,(full/(key+'.log')).read_text()) for key,log in baseline.items()}
+    comparison['with_ignored']=summary((contact/'contact_reference.log').read_text(),(contact/'contact_expanded.log').read_text())
+    claim=all(r['same_cases_and_results'] and r['same_assertions'] and r['adapter']['counts'][1]==0
+              for r in comparison.values())
+    e['integration']=dict(passed=claim,commands=commands,counts_order=['passed','failed','ignored'],
+        library_sha256=hashlib.sha256(join(False).encode()).hexdigest(),
+        adapter_sha256=json.loads((full/'integrated.json').read_text())['adapter_sha256'],
+        contact_library_sha256=hashlib.sha256(join().encode()).hexdigest(),
+        contact_filters=['geometry_corpus::','relaxation_tests::','closed_form::','solver::lanes::tests::'],
+        results=comparison)
+    e['evidence_rungs']={'1':['native64','wasm32'],'2':['three_arm','wasm_passed','operations','mutations','kmutate'],'3':['integration']}
+    Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    print('Rung 3 passed',claim)
+    for name,x in comparison.items():
+        print(name,x['stock'],x['adapter'],x['same_cases_and_results'],x['same_assertions'])
+    if e['kmutate']['survivors']!=[['ccd/search.lsrk',44,'<','<=']]:
+        raise SystemExit('Review mutation findings in evidence.json')
+    if not claim: raise SystemExit(1)

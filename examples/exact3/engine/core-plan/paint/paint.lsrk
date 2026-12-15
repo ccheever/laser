@@ -26,7 +26,8 @@ pub fn cp_paint_op(code, a, b, sub: u32, edit op: Slice[u32]) -> u32:
 		tag=sub
 		if sub==3: tag=7
 	if code==7:
-		if sub!=0 and ((sub&255)!=31 or (sub>>8)>=4): return 1
+		if (sub&255)>32 or (sub>>8)>=4: return 1
+		if (sub&255)<31 and sub>255: return 1
 		field=sub
 	if code==8:
 		if sub>2: return 1
@@ -108,6 +109,7 @@ pub fn cp_paint_apply(op: Slice[u32], width,height,font: u32, edit update: Slice
 	if code==7:
 		slot=39
 		if field==31: slot=40+side
+		if field==32: slot=39+side
 	if code==8:
 		present=tag
 		if tag==7: present=3

@@ -14,6 +14,16 @@ function reset(){
     assert.equal(call("reset_queue",q,nodes,words),1);
 }
 function turn(value=0,packet=0n){return call("turn",state,q,nodes,words,value,packet);}
+const diagnostics=records("details").filter(r=>r[0]===projected);
+function checkDetail(rejected,expected){
+    const address=m.getUint32(dst,true);
+    assert.equal(call("report",state,rejected,BigInt(address),dst,fields),7);
+    const ptr=m.getUint32(fields,true);
+    assert.equal(m.getBigUint64(ptr,true),BigInt(address));
+    assert.equal(m.getBigUint64(ptr+16,true),0n);
+    const len=Number(m.getBigUint64(ptr+8,true));
+    assert.equal(new TextDecoder().decode(new Uint8Array(m.buffer,address,len)),expected);
+}
 let rows=0;
 for(const row of records("worker")){
     if(row[0]!==projected)continue;
@@ -31,12 +41,17 @@ for(const row of records("worker")){
     bytes(input).set(tail,n);
     assert.deepEqual([...bytes(input)],data);
     assert.equal(call("send",q,nodes,words,42,input),status);
+    const [,which,body,rejected,reported]=diagnostics.shift();
+    assert.deepEqual([which,body],[op,tail]);
+    if(status===7)checkDetail(1,rejected);
     assert.equal(turn(),step);
     assert.equal(call("ticket",state),ticket);
     assert.equal(call("result",state,fields),result);
+    checkDetail(0,reported);
     assert.equal(call("preparation",state),prep);
     assert.equal(call("receipt",state),receipt);
 }
+assert.equal(diagnostics.length,0);
 // Open an engine boundary. Hand the queue's actual request to the
 // decoder and return a Rust receipt as the dependency completion.
 reset();
@@ -65,6 +80,7 @@ assert.equal(call("finish",state,projected,op,16,0,0,address,BigInt(receipt.leng
 assert.equal(turn(),2);
 assert.equal(call("ticket",state),101);
 assert.equal(call("result",state,fields),0);
+assert.equal(call("report",state,0,0n,input,fields),0);
 const ptr=m.getUint32(fields,true);
 assert.equal(m.getBigUint64(ptr,true),address);
 assert.equal(m.getBigUint64(ptr+8,true),BigInt(receipt.length));

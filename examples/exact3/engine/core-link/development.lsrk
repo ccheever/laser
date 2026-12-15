@@ -1,0 +1,13 @@
+// Source flags are members, pages, viewport, host facts, page and accounts.
+// Upper word carries these flags and the full theme bit. The low word is
+// the actual property mask. The dynamic column and other links pass through.
+@export_abi
+pub fn cl_development(base: u32, tabs: Slice[u8], accounts: bool) -> u64:
+	var mask=(base&0xffffdfff)|131072
+	for i in 0..<tabs.len:
+		if tabs[i]!=0:
+			mask=mask|8192
+			break
+	var sources: u32=31
+	if accounts: sources=sources|32
+	return (as_u64(sources|64)<<32)|as_u64(mask)

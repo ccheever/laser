@@ -139,3 +139,110 @@ On refusal the high word is the offending index plus one and the low
 word counts the ID, NUL and message bytes. Discard all scratch on
 CL_TAGS_BAD for invalid references, a cyclic binding or short storage.
 No reference survives a call.
+
+## Literal choices
+
+Use cl_styles_literals to enumerate possible literal arms and
+cl_styles_portable_literal to enforce the native keyword requirement.
+The input is one byte per result node in preorder. Kind 0 is opaque,
+1 a string, 2 absent, 3 a ternary or match with two arms and 4 a let
+with one body. Keep spans and values by input ordinal. Conditions,
+subjects and bound values are outside this result projection.
+
+For enumeration supply a u32 slot for each node. A zero return
+means a computed arm, and a positive return is the number of literal
+indices plus one. An absent arm contributes no index. For a portable
+check, zero accepts. A diagnostic uses the first offending ordinal
+plus one in the high word and the ID, NUL and message size in the low
+word. An absent arm offends here. Both functions return CL_TAGS_BAD
+for a malformed tree or short output. Discard provisional indices
+unless enumeration succeeds.
+
+## Text box components
+
+cl_styles_text_box takes the authored property and its UTF-8 literal.
+Lend a u32 offset buffer of text length plus two, a lowercase buffer
+as long as the input and result space of name plus text length plus
+192 bytes. On success the high word is zero and the result holds the
+trim name, NUL and edge name. On error the high word is one, identifying
+the literal span, and the result holds the diagnostic ID, NUL and message.
+The low word is the byte count. Invalid UTF-8 or insufficient storage
+returns CL_TAGS_BAD. The job drops all unpublished data.
+
+At this checkpoint the oracle directory contains 1,647 Rust, 463 Python,
+357 K, 13 JavaScript and 16 shell lines, excluding the adapter.
+The driver adds seven shell lines. The adapter has 702 Rust and 174
+Python lines. All of these counts exclude data and generated bindings.
+
+## Timeline components
+
+cl_styles_timeline takes the property name and literal, a u32 offset
+buffer of text length plus two and a byte buffer of combined input
+length plus 192. A zero high word publishes the timeline name with
+a little-endian u32 length, axis with a one-byte length and remaining
+inset bytes for a view timeline. A high word of one publishes the
+diagnostic ID, NUL and message at the literal span. The low word counts
+bytes. On CL_TAGS_BAD discard all output. The caller retains all storage.
+
+## Trim policy
+
+cl_styles_check_text_box consumes the tag, parent tag (empty for none)
+and a stream of declarations in source order. Each declaration holds
+the name, literal-choice node kinds, then one UTF-8 string per literal
+node. Each field starts with its little-endian u32 byte count. Keep
+the source span at the first byte of each declaration. Supply two more
+offset slots than the stream length, a lowercase buffer as long as
+the stream and a result buffer 256 bytes larger than the stream.
+
+Zero accepts. A diagnostic uses the effective trim declaration's byte
+offset plus one in the high word and the diagnostic ID, NUL and message
+size in the low word. CL_TAGS_BAD rejects a malformed projection or
+short buffer. All work storage is private until a diagnostic is returned.
+
+## Column components
+
+cl_styles_columns takes a literal, a u32 offset buffer of text length
+plus two and output space of 192 bytes plus the literal length.
+cl_styles_columns_longhand takes a name and literal and needs only the
+output buffer. A zero high word publishes width and count in order
+or one longhand. Each result starts with a tag. Byte 1 precedes a u32
+length and string bytes, and byte 2 precedes the eight bytes of an
+f64. Integers and floats use little endian. High word one selects the
+literal span and publishes the ID, NUL and message instead. The low
+word counts bytes. CL_TAGS_BAD discards the output.
+
+## Font shorthand
+
+cl_styles_font_clear returns 1 for inherit, 2 for unset, 0 otherwise
+and CL_NONE for invalid UTF-8. cl_styles_font needs 512 output bytes
+for the pinned schema. A zero high word publishes style, NUL and size.
+High word one publishes diagnostic ID, NUL and message at the literal
+span. The low word counts bytes. Discard output on CL_TAGS_BAD.
+Both font and timeline use the unchanged schema ROM from kernel/style.
+
+## Text decoration
+
+cl_styles_decoration takes the literal, a u32 offset buffer of text
+length plus two and a byte buffer of three times the length plus 256.
+Zero in the high word publishes the canonical string. One publishes
+the diagnostic ID, NUL and message at the literal span. The low word
+counts bytes. CL_TAGS_BAD discards the private buffers.
+
+## State choices
+
+cl_styles_state_choices takes the literal-choice preorder kinds and
+one u32 little-endian length and UTF-8 string per kind 1 node.
+The low bit marks a style metric anywhere among the results. Bit 1
+marks an absent arm outside a let. CL_NONE rejects malformed input.
+No stack or retained storage is needed.
+
+## Constant fold budget
+
+Start with cl_styles_fold_budget() visits per expression. Keep the low
+word of cl_styles_fold_charge as the new balance. Operation 0 debits
+visits. Operations 1 and 2 check a constructed string size in normal
+and SVG mode. High word 0 permits the work, 1 refuses visits and 3
+refuses bytes. CL_TAGS_BAD indicates a malformed call. On exhaustion
+stop folding. Pass 1, 2 (call depth) or 3 to cl_styles_fold_diagnostic
+with the span's line and column and 192 bytes of storage. CL_NONE
+means invalid input or short storage. Other results count UTF-8 bytes.

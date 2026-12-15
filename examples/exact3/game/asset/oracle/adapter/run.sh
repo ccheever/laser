@@ -18,27 +18,17 @@ export RUSTDOCFLAGS="$RUSTFLAGS"
 # Only the scratch asset facade needs const_eval_select. Keep the Cargo
 # environment identical while building core and linking the bridge.
 export RUSTC_BOOTSTRAP=exact_game_asset
-cargo build --locked --offline -p exact-game-core
-for core in "$CARGO_TARGET_DIR"/debug/{deps,build/exact-game-core/*/out}/libexact_game_core-*.rlib; do
-    if [[ "$core" -ef "$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" ]]; then ln -sf "$core" "$S/$(basename "$core")"; fi
-done
-libs=()
-for dir in "$CARGO_TARGET_DIR"/debug/{deps,build/*/*/out}; do libs+=(-L "dependency=$dir"); done
+cargo build --message-format=json --locked --offline -p exact-game-core >"$S/overlay.jsonl"
+python3 "$here/../artifacts.py" overlay
+libs=("@$S/overlay.args")
 ar rcs "$S/libasset_instrumented.a" "$S/instrumented.o"
 rustc --edition 2021 --crate-type rlib --crate-name ga_ffi -O "$here/bridge.rs" \
-    --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
     "${libs[@]}" -L "native=$S" -l static=asset_instrumented -o "$S/libga_ffi.rlib"
 # Retain only the upstream syntax parser. The declaration payload comes from K.
 sed '/^    let mut consts =/,$d;s/^pub fn expand/fn expand/' "$R/../derive/src/assets.rs" >"$S/assets.rs"
 cat "$here/assets.rs" >>"$S/assets.rs"
-macros=()
-for name in proc_macro2 quote syn; do
-    for lib in "$CARGO_TARGET_DIR"/debug/{deps,build/*/*/out}/lib"$name"-*.rlib; do
-        if [[ -f "$lib" ]]; then macros+=(--extern "$name=$lib"); break; fi
-    done
-done
 rustc --edition 2021 --crate-type proc-macro --crate-name ga_assets "$S/assets.rs" \
-    --extern "ga_ffi=$S/libga_ffi.rlib" "${libs[@]}" "${macros[@]}" -L "$S" \
+    --extern "ga_ffi=$S/libga_ffi.rlib" "${libs[@]}" "@$S/macro.args" -L "$S" \
     -o "$S/$(rustc --crate-type proc-macro --print file-names --crate-name ga_assets - </dev/null)"
 for package in exact-game-asset exact-game-clips; do
     cargo test --locked --offline -p "$package" | tee "$S/$package.log"

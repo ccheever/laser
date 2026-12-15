@@ -1,2 +1,3 @@
 file	line	change	equivalence
 pair.lsrk	3	weight bit mask 0x7f800000 to 0x7f800001	The extra mantissa bit can change the exponent-all-ones test only for NaNs. They already fail weight >= zero. Both infinities have a zero mantissa. The distinct change to the comparison constant is rejected by the positive infinity vector.
+sample.lsrk	117	not ok to false	Each used entry passed gci_valid and skipped zero. Thus 1 to 3 finite positive weights reach gcx_curve_blend with exactly n step bytes and 4n floats. These are all its failure guards. Every valid branch constructs gcx_value with ok true.

@@ -3,7 +3,7 @@
 @export_abi
 pub fn se_journal(tag, verdict: u32, moved, admitted, keep: bool) -> bool:
 	if not keep or not admitted: return false
-	if tag==13: return moved and ea_delivered(verdict)
+	if tag==13: return moved and host_admits(tag: 1, verdict:, opened: true)
 	return (tag>=3 and tag<=8) or tag==20 or tag==21
 
 const SE_NONE: u64=0xffffffffffffffff

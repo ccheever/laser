@@ -1,0 +1,70 @@
+// The game supplies the unit callback and three unwinds. Use the
+// Pages owner for mutation windows and for storage in every case.
+@export_abi
+pub fn gc_map_callbacks(input: Slice[u8]) -> u32:
+	facets fuel
+	if input.len!=112: return 1
+	var pool: FixedArray[u64, 2308]=fixed_new()
+	let p=pool.as_mut_slice()
+	let set=gc_pages_create(edit p:, set_only: true)
+	let unit=gc_pages_control(set_only: true)
+	if set.index==0 or set.rows!=0: return 2
+	if gc_paged_map_upsert(edit p:, m: set, key: 1, initial: 0, updated: 0).status!=0: return 3
+	let start=gc_pages_begin(state: unit, op: 3, next: 0)
+	let hit=gc_paged_map_contains_key(p:, m: set, key: 1)
+	let update=gc_pages_resume(state: unit, turn: start, present: hit, slot: 0)
+	if update.command!=7 or update.poison!=1: return 4
+	let done=gc_pages_resume(state: unit, turn: update, present: false, slot: 0)
+	if done.command!=0 or done.poison!=0 or as_u64(done.found)!=input.read_u64_le(0): return 5
+	let miss=gc_paged_map_contains_key(p:, m: set, key: 2)
+	let absent=gc_pages_resume(state: unit, turn: start, present: miss, slot: 0)
+	if absent.command!=0 or absent.found!=0 or absent.poison!=0: return 6
+	if gc_paged_map_insert(edit p:, m: set, key: 2, value: 0).status!=0: return 7
+	if gc_paged_map_insert(edit p:, m: set, key: 3, value: 0).status!=0: return 8
+	var scratch: FixedArray[u64, 3]=fixed_new()
+	let filtered=gc_paged_map_retain(edit p:, m: set, keep: b"\x01\x00\x01", edit scratch: scratch.as_mut_slice())
+	if filtered.status!=0 or filtered.written!=1 or scratch[0]!=2: return 9
+	if gc_paged_map_len(p:, h: set.index)!=input.read_u64_le(8): return 10
+	for i in 0..<3:
+		if gc_paged_map_contains_key(p:, m: set, key: as_u64(i+1))!=(i!=1): return 11
+	if gc_paged_map_digest(edit p:, m: set, layout: 0, cached: true).key!=input.read_u64_le(16): return 12
+	if gc_paged_map_digest(edit p:, m: set, layout: 0, cached: false).key!=input.read_u64_le(24): return 13
+	if not gc_pages_drop(edit p:, m: set): return 14
+	let poison=gc_pages_create(edit p:, set_only: false)
+	if gc_paged_map_insert(edit p:, m: poison, key: 1, value: 10).status!=0: return 15
+	let state=gc_pages_control(set_only: false)
+	let open=gc_pages_begin(state:, op: 3, next: 1)
+	let found=gc_paged_map_contains_key(p:, m: poison, key: 1)
+	let callback=gc_pages_resume(state:, turn: open, present: found, slot: 0)
+	if callback.command!=8 or input.read_u64_le(32)!=1: return 16
+	let failed=gc_pages_window(state:, active: callback.poison!=0)
+	if gc_pages_allowed(failed) or input.read_u64_le(40)!=1: return 17
+	if gc_pages_begin(state: failed, op: 3, next: 1).command!=20: return 18
+	if not gc_pages_drop(edit p:, m: poison): return 19
+	let clean=gc_pages_create(edit p:, set_only: false)
+	if gc_paged_map_insert(edit p:, m: clean, key: 1, value: 10).status!=0: return 20
+	if gc_paged_map_insert(edit p:, m: clean, key: 2, value: 20).status!=0: return 21
+	let upsert=gc_pages_begin(state:, op: 4, next: 2)
+	let exists=gc_paged_map_contains_key(p:, m: clean, key: 3)
+	let initial=gc_pages_resume(state:, turn: upsert, present: exists, slot: 0)
+	if initial.command!=2 or initial.poison!=0 or input.read_u64_le(80)!=1: return 22
+	// The initial callback unwinds before returning a row. The next
+	// predicate accepts neither row and unwinds on the second key.
+	var path: FixedArray[u32, 40]=fixed_new()
+	let _=gc_paged_map_iter(p:, m: clean, edit path: path.as_mut_slice())
+	let first=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+	if first.kind!=1 or first.key!=input.read_u64_le(96): return 29
+	let selection=gc_pages_select(n: as_u32(gc_paged_map_len(p:, h: clean.index)))
+	let rejected=gc_pages_selected(state: selection, keep: false)
+	if rejected.command!=2 or rejected.rejected!=1: return 23
+	let pending=gc_pages_selected(state: rejected, keep: false)
+	let second=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+	if second.kind!=1 or second.key!=input.read_u64_le(104) or input.read_u64_le(88)!=1: return 30
+	if pending.command!=1 or pending.next!=0 or pending.pending!=1: return 24
+	if gc_paged_map_len(p:, h: clean.index)!=input.read_u64_le(48): return 25
+	for i in 0..<2:
+		let row=gc_paged_map_get(p:, m: clean, key: as_u64(i+1))
+		if row.kind!=1 or as_u64(row.slot)!=input.read_u64_le(56+i*8): return 26
+	if gc_paged_map_digest(edit p:, m: clean, layout: 0, cached: false).key!=input.read_u64_le(72): return 27
+	if not gc_pages_drop(edit p:, m: clean) or p[0]!=p[2]: return 28
+	return 0

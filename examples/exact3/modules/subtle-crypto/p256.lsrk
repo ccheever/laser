@@ -74,6 +74,11 @@ pub fn sc_p_sign(secret,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
 pub fn sc_p_verify(key,msg,sig: Slice[u8]) -> bool:
   facets no_gc, fuel
   if sig.len!=64: return false
+  // Reject malformed encodings before modular inversion.
+  if key.len==33:
+    if key[0]!=2 and key[0]!=3 and key[0]!=5: return false
+  else if key.len!=65 or key[0]!=4:
+    return false
   var words: FixedArray[u32,128]=fixed_new()
   let w=words.as_mut_slice()
   let _=sc_message(edit w:,msg:)

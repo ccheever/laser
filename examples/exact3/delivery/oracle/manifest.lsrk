@@ -40,3 +40,13 @@ pub fn test_del_accept_order() -> bool:
   if del_verify_recovery(done: 5,failed: false,missing: true)!=9: return false
   if del_recovery(activation: 7,before: 6,active: true,healthy: true,stable: false,was_stable: false): return false
   return floors[0]==3 and floors[1]==7
+
+@export_abi
+pub fn test_del_head_order() -> bool:
+  facets no_gc, fuel
+  for i in 0..<4:
+    if del_head(done: i,failed: false,length: 2,expected: 2,target: b"a",host: b"a")!=i+1: return false
+    if del_head(done: i,failed: true,length: 2,expected: 2,target: b"a",host: b"b")!=7: return false
+  if del_head(done: 0,failed: false,length: 2,expected: 3,target: b"a",host: b"b")!=5: return false
+  if del_head(done: 1,failed: false,length: 2,expected: 2,target: b"a",host: b"b")!=6: return false
+  return del_head(done: 1,failed: false,length: 2,expected: 2,target: b"a",host: b"ab")==6

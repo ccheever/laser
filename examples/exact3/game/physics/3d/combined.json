@@ -1,0 +1,95 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify combined.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify combined.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build combined.lsrk --release --lean --emit-abi combined_abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c combined_abi/combined.c -o combined.o",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build combined.lsrk --target=wasm32 --release --lean -o combined.wasm",
+      "exit": 0
+    }
+  ],
+  "mode": "joined",
+  "assignment": {
+    "groups": 14,
+    "files": 111,
+    "lines": 35486,
+    "rotation": 5,
+    "types_sha256": "34430fc8892062240d5340561cfc7a08380d61b0847b30e5e3056fc51a162c4b"
+  },
+  "landed": [
+    "rotation"
+  ],
+  "missing_join_or_check": [],
+  "checks": {
+    "rotation": {
+      "command": [
+        "python3",
+        "oracle/check.py",
+        "differential"
+      ],
+      "exit": 0
+    }
+  },
+  "sources": [
+    "rotation/friction.lsrk",
+    "rotation/spatial_math.lsrk",
+    "rotation/tumble.lsrk"
+  ],
+  "sha256": "c3f503fa32be362b57d8e427382f7c4f76a8ca4bdb419acd5ab8cb28dfcb050e",
+  "native64": {
+    "approved": 241,
+    "residual": 0
+  },
+  "wasm32": {
+    "approved": 241,
+    "residual": 0
+  },
+  "imports": {
+    "wasm_calls": 5,
+    "records": 40,
+    "sums": 5,
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "proofs": {
+      "native64": [
+        5,
+        5
+      ],
+      "wasm32": [
+        5,
+        5
+      ]
+    },
+    "checks": "laser check probe.lsrk per declaration, laser test consumer.lsrk, laser verify consumer.lsrk --lean per target"
+  },
+  "passed": true
+}

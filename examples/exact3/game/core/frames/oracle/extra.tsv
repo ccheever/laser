@@ -1,0 +1,10 @@
+file	line	was	became
+keys.lsrk	12	end>=4294967295 or end>as_u64(dst.len)	true
+keys.lsrk	14	==	!=
+keys.lsrk	7	text: true	text: false
+scopes.lsrk	12	<=	<
+present.lsrk	42	word	0
+scopes.lsrk	76	==	!=
+publish.lsrk	29	not trim	trim
+publish.lsrk	61	not trim	true
+publish.lsrk	73	not trim	true

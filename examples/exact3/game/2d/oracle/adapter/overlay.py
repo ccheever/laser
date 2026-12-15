@@ -6,6 +6,10 @@ here=Path(__file__).resolve().parent
 def patch(src,constants):
     from . import physics
     physics.patch(src)
+    from . import sprite_payload
+    sprite_payload.patch(src)
+    from . import held
+    held.patch(src)
     from . import install
     install.patch(src)
     from . import layers
@@ -49,7 +53,15 @@ def patch(src,constants):
 }
 ''' +(here/'project.rs').read_text())
     atlas=src/'atlas.rs'
-    a=atlas.read_text()
+    # The reference oracle checks that default order and blend equal
+    # the corresponding two fields from the default sprite constructor.
+    a=atlas.read_text().replace('        Order::Key(0)\n','        Sprite::cell(0, Vec2::new(0.,0.)).order\n',1)
+    a=a.replace('Debug, Default, PartialEq, Eq)]','Debug, PartialEq, Eq)]',1).replace('    #[default]\n','',1)
+    a=a.replace('impl Sprite {','''impl Default for Blend {
+    fn default() -> Self { Sprite::cell(0, Vec2::new(0.,0.)).blend }
+}
+
+impl Sprite {''',1)
     a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
     atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
@@ -77,7 +89,7 @@ def patch(src,constants):
         let count=crate::g2::g2_hud_layout(text.as_bytes(),position.x.to_bits(),position.y.to_bits(),size.to_bits(),alignment as u32,&mut bytes).unwrap();
         assert!(count as usize<=MAX_HUD_TEXT_GLYPHS);
         for (i,chunk) in bytes.chunks_exact(48).take(count as usize).enumerate(){
-            Self::upsert_record(out,owner,base_part+i as u32,sort,words,chunk.try_into().unwrap(),clip_id);
+            Self::upsert_record(out,owner,base_part+u32::try_from(i).expect("HUD part exceeds u32"),sort,words,chunk.try_into().unwrap(),clip_id);
         }
     '''+h[h.index('if count < old.0',h.index('let mut count = 0u32;')):]
     from . import hold
@@ -86,7 +98,10 @@ def patch(src,constants):
 
 def integrate(run,work,target,tree):
     from .trace import bindings,collect
-    bindings(work)
+    expected=bindings(work)
+    run('rustc','--edition=2021','--cfg','bypass','-O','bypass.rs','-Lnative=.','-lstatic=g2','-o','bypass')
+    bypassed=int(run('./bypass'))
+    assert bypassed==expected
     digest=hashlib.sha256((work/'libg2.a').read_bytes()).hexdigest()
     native='g2_'+digest[:16]
     deps=target/'g2-ffi'
@@ -105,11 +120,19 @@ def integrate(run,work,target,tree):
     with (src/'lib.rs').open('a') as f:
         f.write(f'\nextern crate {native} as g2;\n')
     patch(src,run('./constants'))
+    # The ordinary tests do not force the forgotten-view path. Call its
+    # real helper from the extra driver with every slot in the Rust oracle.
+    with (src/'hud.rs').open('a') as f:
+        f.write('\npub fn probe_base_part(slot:u8)->u32 {ScreenHud::base_part(slot)}\n')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[doc(hidden)] pub use hud::probe_base_part;\n')
     for crate in ['2d','tiles']:
         for path in (tree/'game'/crate/'tests').rglob('*'):
             if path.is_file(): assert path.read_bytes()==(overlay/path.relative_to(tree)).read_bytes()
     for flag in ('RUSTFLAGS','RUSTDOCFLAGS'):
-        os.environ[flag]=os.environ.get(flag,'')+' -L'+str(deps)
+        key='CARGO_ENCODED_'+flag
+        flags=os.environ[key].split('\x1f') if os.environ.get(key) else os.environ.get(flag,'').split()
+        os.environ[key]='\x1f'.join(flags+['-L'+str(deps)])
     print("Running 2d and tiles in",overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d','-p','exact-game-tiles',
             '--','--test-threads=2',cwd=overlay/'game')
@@ -127,5 +150,7 @@ def integrate(run,work,target,tree):
                '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
     assert timing.count('1 passed; 0 failed')==2
     from .arrival import arrival
-    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
-                arrival=arrival(run,work,overlay,native))
+    visits=collect(work,log,timing)
+    observed,probes=arrival(run,work,overlay,native)
+    return dict(bypass_entries=bypassed,packages=counts,timing_passed=timing.count('1 passed; 0 failed'),
+                archive_sha256=digest,visits=visits,arrival=observed,probes=probes)

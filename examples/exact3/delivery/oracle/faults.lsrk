@@ -35,3 +35,14 @@ fn del_expect_sites(kind,mod_id: u32,ids,keys,code: Slice[u8],number: u64,reason
   for i in 0..<n:
     if dst[i]!=message[i]: return false
   return true
+
+@export_abi
+pub fn test_del_fault_request() -> bool:
+  facets no_gc, fuel
+  var n: FixedArray[u32,1]=fixed_new()
+  for i in 0..<4:
+    if del_fault_request(tag: i,count: 7,edit detail: n.as_mut_slice())!=i+1: return false
+    var expected: u32=1
+    if i==1: expected=7
+    if n[0]!=expected: return false
+  return del_fault_request(tag: 4,count: 7,edit detail: n.as_mut_slice())==0 and n[0]==0

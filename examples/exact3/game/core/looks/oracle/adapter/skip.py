@@ -1,0 +1,75 @@
+"""Skip each generated binding in isolation, using the original Rust assertions."""
+import os, re, subprocess, json
+
+# Cargo target and test filter. The observer, work seed and name counts
+# have private callers, so these checks use the corresponding unit binaries.
+reader=('suite','publications::seeded_reader_reports_the_publication_and_both_shapes')
+work=('exact_game_session','publications::tests::cumulative_work_crosses_u32_max_through_the_reader')
+hints=('suite','hints::')
+queries={
+    'gc_looks_restart_step':('exact_game_core','restarts::tests::a_load_between_restores_keeps_another_history'),
+    'gc_publish_names_work':work,
+    'gc_looks_seed_publication_name_work':work,
+    'gc_publish_names_reserve':reader,
+    'gc_looks_name_op':reader,
+    'gc_looks_projection_step':reader,
+    'gc_publish_limit':('exact_game_core','publish::limit_tests::integer_limits_name_the_field_before_transfer'),
+    'gc_owner_ordered_ordinal':('suite','present_fixes::ordered_look_recognizes_its_channel_among_arbitrary_instance_keys'),
+    'gc_looks_starts_over':hints,
+    'gc_looks_hint':('present_cost','a_warm_declaration_uses_one_index_step'),
+    'gc_looks_birth':('present_cost','a_warm_declaration_uses_one_index_step'),
+    'gc_looks_can_remove':hints,
+    'gc_looks_declaration':hints,
+    'gc_looks_before_visible':('suite','render::a_row_is_read_with_its_value_before_for_an_entity_and_for_an_instance'),
+    'gc_sampling_exact_track_ease':('suite','track_phase::ease_has_the_pinned_native_table'),
+    'gc_looks_deadline':('suite','track_deadline::track_deadline_and_ends_account_for_nonzero_phase_and_overflow'),
+    'gc_looks_sample_request':('suite','track_phase::zero_duration_completes_at_its_start_for_every_curve'),
+    'gc_looks_retarget_check':('suite','track_phase::retarget_refuses_a_non_finite_target_for_every_field_type'),
+}
+
+def instrument(work,src):
+    calls=set()
+    for name in ('looks.rs','publish.rs','restarts.rs'):
+        calls.update(re.findall(r'gc::(gc_\w+)',(src/name).read_text()))
+    assert calls==set(queries),calls^set(queries)
+    abi=(work/'abi/looks.rs').read_text()
+    for name in queries:
+        pos=abi.index('{',abi.index('pub fn '+name+'('))+1
+        value='true' if name=='gc_looks_starts_over' else 'Default::default()'
+        abi=abi[:pos]+f'''
+    if looks_skip("{name}") {{ return Ok({value}); }}
+'''+abi[pos:]
+    abi+='''
+fn looks_skip(name:&str)->bool {
+    static SKIP:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+    if SKIP.get_or_init(||std::env::var("LOOKS_SKIP").unwrap_or_default())!=name {return false;}
+    static REPORTED:std::sync::Once=std::sync::Once::new();
+    REPORTED.call_once(||eprintln!("skipped binding {name}"));
+    true
+}
+'''
+    path=work/'instrumented.rs'
+    path.write_text(abi)
+    return str(path)
+
+def check(package,game,env,work):
+    args=['cargo','test','--offline','--locked','-p',package,'--no-run','--message-format=json','--lib']
+    if package=='exact-game-core': args.extend(['--test','suite','--test','present_cost'])
+    builds=subprocess.check_output(args,cwd=game,env=env,text=True)
+    bins={item['target']['name']:item['executable'] for item in map(json.loads,builds.splitlines())
+          if item.get('executable') and item['profile']['test']}
+    result={}
+    for name,(target,query) in queries.items():
+        if (target=='exact_game_session')!=(package=='exact-game-session'): continue
+        def invoke(skip):
+            return subprocess.run([bins[target],query,'--test-threads=1','--nocapture'],cwd=game/('session' if target=='exact_game_session' else 'core'),
+                env=dict(env,LOOKS_SKIP=skip),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        normal=invoke('')
+        assert normal.returncode==0 and re.search(r'test result: ok. [1-9]\d* passed',normal.stdout),normal.stdout[-1200:]
+        fault=invoke(name)
+        (work/(name+'.skip.log')).write_text(fault.stdout)
+        if fault.returncode!=101 or 'test result: FAILED' not in fault.stdout or f'skipped binding {name}' not in fault.stdout:
+            raise RuntimeError(f'{name} bypass did not fail its test: {fault.stdout[-1000:]}')
+        result[name]=[target,query]
+        print('refused bypass',name,flush=True)
+    return result

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/intl-collator/src/lib.rs,125,src,partial,3,blob.lsrk types.lsrk key.lsrk trie.lsrk context.lsrk elements.lsrk cache.lsrk errors.lsrk,Postcard and FIFO plus a subset of ICU comparison. Includes inline test
+js/intl-collator/src/lib.rs,125,src,partial,3,blob.lsrk types.lsrk key.lsrk trie.lsrk context.lsrk numeric.lsrk elements.lsrk cache.lsrk errors.lsrk,Postcard and FIFO plus a subset of ICU comparison. Includes inline test

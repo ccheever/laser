@@ -27,14 +27,17 @@ if ar:
 os.environ["PATH"] = f"{tools}:" + os.environ["PATH"]
 laser = os.environ["LASER"]
 compiler = Path(shutil.which(laser)).resolve()
-pin = os.environ.get("COMPILER_PIN") or sp.check_output(
-    ["git", "-C", compiler.parent, "rev-parse", "HEAD"], text=True).strip()
+pin = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
+if not pin:
+    sys.exit("Set K_PIN or LASER_PIN to the compiler commit")
+if os.environ.get("LASER_PIN",pin)!=pin:
+    sys.exit("K_PIN and LASER_PIN disagree")
 rustc = sp.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 "), rustc
 commands = []
 modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore", "merge", "ascii", "narrow", "sizes"]
 report = {
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rust_pin": os.environ.get("EXACT3_PIN"), "nan_comparison": "class",
     "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
     "rustc": rustc, "host": platform.platform(),
     "entry": "./check.sh", "setup": commands, "modules": {},
@@ -45,7 +48,7 @@ cargo = ["--manifest-path", "oracle/Cargo.toml", "--offline", "--locked", "--rel
 
 def command(*args, **kw):
     env = kw.get("env", {})
-    prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES") if k in env)
+    prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES", "BASE_SKIP") if k in env)
     commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
                     .replace(str(root), ".").replace(str(scratch), "$CARGO_TARGET_DIR/base-check")
                     .replace(str(bin_dir), "$CARGO_TARGET_DIR/release")
@@ -54,10 +57,28 @@ def command(*args, **kw):
     return p
 
 
+def missing_crate(message, lock):
+    # Keep Cargo's own diagnostic too, including the dependency chain.
+    for pattern in (r"no matching package named .([^`']+)", r"failed to download .([^ ]+) v",
+                    r"failed to select a version for the requirement .([\w-]+)"):
+        hit = re.search(pattern, message)
+        if hit:
+            name=hit[1]
+            version=re.search(r'name = "'+re.escape(name)+r'"\nversion = "([^"]+)"',lock.read_text())
+            return name + (" "+version[1] if version else "")
+    return None
+
+
 def run(*args, **kw):
     p = command(*args, **kw)
     if p.returncode:
-        raise RuntimeError(p.stdout + (p.stderr or ""))
+        diagnostic = p.stdout + (p.stderr or "")
+        if args[0]=="cargo":
+            stage = args[args.index("--bin")+1] if "--bin" in args else args[1]
+            missing = missing_crate(diagnostic,Path("oracle/Cargo.lock"))
+            if missing:
+                print(f"{stage}: offline registry lacks {missing}",file=sys.stderr)
+        raise RuntimeError(diagnostic)
     return p.stdout
 
 
@@ -80,15 +101,41 @@ def native(src, d):
 
 
 def differential(name, d, bench=False):
-    env = dict(os.environ, BASE_BINDINGS=str(d / (name + ".rs")),
+    bindings = d / (name + ".rs")
+    entries = re.findall(r"(?m)^pub fn (\w+)\(", Path(name+".lsrk").read_text())
+    if not bench:
+        # Negative controls only. Return a default value without entering
+        # K at one selected binding. Every other binding stays live.
+        instrumented = bindings.read_text()
+        for entry in entries:
+            pattern=r"(?m)^pub fn "+entry+r"\(.*\) -> Result<.*> \{"
+            probe = ('\nstatic SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();'
+                     '\nif *SKIP.get_or_init(|| std::env::var("BASE_SKIP").as_deref()==Ok("'+entry+'"))'
+                     ' { return Ok(Default::default()); }')
+            instrumented,n = re.subn(pattern,lambda m:m[0]+probe,instrumented)
+            assert n==1,entry
+        bindings=d/"negative_controls.rs"
+        bindings.write_text(instrumented)
+    env = dict(os.environ, BASE_BINDINGS=str(bindings),
                BASE_CASES=str(root / "oracle" / (name + ".rs")))
     env.pop("BASE_BENCH", None)
+    env.pop("BASE_SKIP", None)
     if bench:
         env["BASE_BENCH"] = "1"
     run("cargo", "rustc", *cargo, "--bin", "base-oracle", "--", "-Lnative=" + str(d),
         "-lstatic=base", env=env)
     result = run(bin_dir / "base-oracle", env=env)
     print(result, end="", flush=True)
+    if not bench:
+        rejected=[]
+        for entry in entries:
+            env["BASE_SKIP"]=entry
+            probe=command(bin_dir/"base-oracle",env=env)
+            if not probe.returncode or "panicked at" not in probe.stdout:
+                raise RuntimeError(f"skipped K entry {entry} was not detected: "+probe.stdout[:500])
+            rejected.append(entry)
+        report["modules"][name]["rung2"]["skipped_calls_rejected"]=rejected
+        print("refused skipped bindings",len(rejected),flush=True)
     return result.splitlines()
 
 
@@ -119,7 +166,7 @@ def check(name):
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
     inputs = {"json": ["text", "number", "radix", "pull"],
-              "pull": ["text", "radix"], "ignore": ["radix"], "ascii": ["radix"]}
+              "pull": ["text", "radix"], "ignore": ["text", "radix", "pull"], "ascii": ["radix"]}
     if name in inputs:
         for dep in inputs[name]:
             path = Path(dep + ".lsrk")
@@ -130,6 +177,9 @@ def check(name):
                 # in the standalone target unit, after copying the real module.
                 source = source[:source.index("fn base_exact(")] + source[source.index("@export_abi\npub fn base_digits("):]
             deps += re.sub(r"(?m)^from .*\n", "", source)
+    if name == "ignore":
+        vectors = Path("oracle/typed.lsrk").read_text() + "\n" + vectors
+        (d / "vectors.lsrk").write_text(vectors)
     if raw.startswith("from "):
         imported = d / "imports.lsrk"
         imported.write_text(raw + "\n" + tests)
@@ -187,7 +237,7 @@ def check(name):
     print("Lean", info["rung1"]["native64"], "Wasm", info["wasm32"], flush=True)
 
 
-def upstream_tests(manifest):
+def upstream_tests(manifest, required):
     # Use an isolated copy so that even a write to Cargo.lock cannot
     # change the shared registry source. Its dev dependencies are optional
     # for the base replay, which links the unmodified release crate.
@@ -198,8 +248,19 @@ def upstream_tests(manifest):
         env["CARGO_HOME"] = env["SERDE_TEST_CARGO_HOME"]
     suites = ["debug", "map", "regression", "stream", "test"]
     flags = [arg for name in suites for arg in ("--test", name)]
-    raw = run("cargo", "test", "--manifest-path", src / "Cargo.toml",
-              "--offline", "--locked", *flags, env=env)
+    job = command("cargo", "test", "--manifest-path", src / "Cargo.toml",
+                  "--offline", "--locked", *flags, env=env)
+    raw = job.stdout
+    if job.returncode:
+        missing=missing_crate(raw,src/"Cargo.lock")
+        if missing:
+            reason=f"serde_json upstream offline registry lacks {missing}"
+            if not required:
+                report["upstream"]={"skipped": suites,"reason":reason}
+                print("SKIPPED",*suites,reason,flush=True)
+                return
+            print(reason,file=sys.stderr)
+        raise RuntimeError(raw)
     counts = re.findall(r"test result: ok. (\d+) passed", raw)
     assert len(counts) == len(suites)
     report["upstream"] = dict(zip(suites, map(int, counts)))
@@ -238,11 +299,20 @@ def bulk(group="bulk"):
     print(group, "passed", info["tests"], flush=True)
 
 
-if sys.argv[1:] in (["bench"], ["bench-merge"]):
+if sys.argv[1:] in (["bench"], ["bench-merge"], ["bench-json"]):
     d = scratch / "bench"
     d.mkdir(exist_ok=True)
-    name = "merge" if sys.argv[1]=="bench-merge" else "text"
-    native(Path(name+".lsrk"), d)
+    name = {"bench": "text", "bench-merge": "merge", "bench-json": "json"}[sys.argv[1]]
+    if name=="json":
+        metadata = json.loads(run("cargo","metadata",*cargo[:-1],"--format-version","1"))
+        package, = [p for p in metadata["packages"] if p["name"]=="serde_json"]
+        os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
+        inputs = ["fields", "text", "number", "radix", "pull", "json"]
+        joined = "\n".join(Path(p+".lsrk").read_text() for p in inputs)
+        (d/"json.lsrk").write_text(re.sub(r"(?m)^from .*\n", "", joined).replace("pub record ", "record "))
+        native(d/"json.lsrk", d)
+    else:
+        native(Path(name+".lsrk"), d)
     differential(name, d, True)
 else:
     requested = sys.argv[1:] or modules
@@ -254,8 +324,8 @@ else:
     package, = [p for p in metadata["packages"] if p["name"]=="serde_json"]
     os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
     report["serde_json"] = package["version"]
-    if sys.argv[1:] == ["upstream"] or (full and "SERDE_TEST_CARGO_HOME" in os.environ):
-        upstream_tests(Path(package["manifest_path"]))
+    if sys.argv[1:] == ["upstream"] or full:
+        upstream_tests(Path(package["manifest_path"]), not full or "SERDE_TEST_CARGO_HOME" in os.environ)
         if not full:
             evidence.write_text(json.dumps(report, indent=2)+"\n")
             sys.exit(0)
@@ -268,6 +338,7 @@ else:
         report["case_tables_verified"] = 4
     print("scratch", work, flush=True)
     for name in requested:
+        if name not in modules+["bulk","allchars"]: sys.exit("Unknown suite "+name)
         if name in ("bulk","allchars"):
             bulk(name)
         else:

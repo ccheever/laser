@@ -1,9 +1,9 @@
 # Contract analysis in Laser K
 
 Experimental interface at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-All 11 source rows reached rung 3. See [coverage.csv](coverage.csv) and
+Eight complete rows and three partial rows have integration evidence. See [coverage.csv](coverage.csv) and
 [evidence.json](evidence.json) for the measured scope.
-Source the lane environment and run `./check.sh` or `./check.sh bench`.
+Set the environment described below and run `./check.sh` or `./check.sh bench`.
 
 | Rust public surface | K counterpart | Owner |
 |---|---|---|
@@ -26,7 +26,7 @@ Source the lane environment and run `./check.sh` or `./check.sh bench`.
 
 The caller retains the typed document, external declarations, span identities
 and backing loans across each synchronous call. K allocates scratch entries,
-decides every analysis result and selects the published prefix. The caller
+checks the supplied projections and selects the published prefix. The caller
 discards all output on insufficient capacity or trap, releases the loans
 and retries with fresh storage on capacity refusal. A trap has unknown cost.
 No references escape. Rust materializes the ABI return types.
@@ -54,21 +54,22 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 567 answers include all 30 diagnostic IDs. Wasm replays the stream.
-Optimized native, ASan/UBSan and Pilot also run 18 private tests plus
-327 tests of individual K decisions. These substitute boundary values
-for the decision inputs, including lookup results. They check the
-condition in isolation. The differential vectors check the complete
-computation. Each of 32 additional source faults must produce a byte
-mismatch. The unmutated dispatch must pass in the same module.
+The 1,534 comparisons cover 24 operations and all 30 diagnostic IDs.
+Wasm compares the full stream and probes capacity, malformed rows and
+single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
+replay the vectors and 125 private state, ABI and failure tests.
+Forty-three injected source changes must change the returned bytes.
+A separate three-arm test requires the list and literal-set mutation
+to fail in the merge routine. The control must pass in each case.
 
-The integration copy contains shells for public types, conversions,
-forwarders and the original inline tests. Four additional K variants
-expose the faults requested by the original reread test. Cargo runs
-both crate tests and 205 contract-lower tests. Cargo ignores three
-full-width operand tests as declared upstream. A second integration
-link counts entry into the K functions. Both links must reproduce the
-entire Rust stream. See research.md for the separate kmutate campaign.
+The integrated copy replaces analyzer bodies with a Rust adapter over K.
+It keeps both unmodified inline tests. The original reread test asks
+for four deliberately incorrect variants, which also run in K.
+The full run checks contract-lower, compares the integrated stream,
+compares a million seeded chords, records K entries and requires an
+early return for each operation to break the comparison.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the findings and
+[research.md](research.md) for the dependency boundary and mutation run.
 
 ## ABI and storage
 
@@ -91,14 +92,20 @@ output bytes. The internal prefilter
 returns a boolean count. Diagnostics carry a NUL-terminated ID, span index
 and NUL-terminated message. Empty IDs attach related notes to the preceding
 diagnostic. Collections use marker bytes, lengths or terminators as decoded
-in oracle/adapter. The format assumes normal Contract identifiers and
-NUL-free diagnostic fields. It is a local testing transport.
+in oracle/adapter. In text fields, the byte 0xfe encodes embedded NUL.
+This byte cannot occur in validated UTF-8. The adapter reverses the
+mapping before returning a diagnostic. This is a local test transport.
 
 K owns analysis, traversal, storage within the loans and retry decisions.
 The Rust caller owns the original syntax tree, dependency expansion,
 checked types, serialization, backing buffers and result reconstruction.
-There are 4,731 lines of local K excluding vendors and tests. The oracle
-has 1,513 lines of harness and test code. The adapter has 1,313 lines
-including shared transport. Counts exclude manifests, lockfile, generated
-bindings, harvested vectors, data logs and the copied Rust tests.
-See [research.md](research.md) for dependency substitutions and limits.
+Rust also expands retained components and prepares scoped operands,
+pattern bindings, module markers, display types and decimal literals.
+Full handler argument inference is still missing. The partial rows
+are lib.rs, rereads.rs and suggestions.rs.
+
+The local implementation has 4,854 lines across 36 K modules, plus a
+two-line generated Unicode table. The oracle has 2,696 lines of Rust,
+Python, JS and K in its top directory and 1,332 lines in the adapter
+directory. These counts exclude manifests, lockfiles, vectors, logs,
+generated bindings and copied reference modules.
