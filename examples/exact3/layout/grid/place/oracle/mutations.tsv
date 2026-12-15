@@ -20,8 +20,8 @@ line	if v.left or v.right: definite=1	if v.left and v.right: definite=1
 cells	s.auto_group and s.locked	s.auto_group or s.locked
 cells	if p.x==p.col+i:	if p.x>p.col+i:
 cells	if group!=0: store.wide+=1	if group==0: store.wide+=1
-cells	if i.tag==3: return 2	if i.tag==3: return 1
-cells	if b.tag==3: return 2	if b.tag==3: return 1
+cells	\t\t\tif i.tag==3: return 2	\t\t\tif i.tag==3: return 1
+cells	\t\t\tif b.tag==3: return 2	\t\t\tif b.tag==3: return 1
 cells	const GD_CELLS_PER_CHARGE: u32=64	const GD_CELLS_PER_CHARGE: u32=63
 phase	a.order==b.order and a.id<b.id	a.order==b.order and a.id>b.id
 phase	negative=top.order<0	negative=top.order>0

@@ -2,8 +2,7 @@
 # The dependency gate also calls rustc directly with a minimal sysroot.
 # Give both builds exactly the same no_std binding. Preserve Cargo's flags.
 set -euo pipefail
-opts=()
 case " $* " in
-    *" --crate-name exact_core "*) opts=(--extern "core_k=$BRIDGE/libcore_k.rlib") ;;
+    *" --crate-name exact_core "*) set -- "$@" --extern "core_k=$BRIDGE/libcore_k.rlib" ;;
 esac
-exec "$CORE_RUSTC" "$@" "-Ldependency=$BRIDGE" "${opts[@]}"
+exec "$CORE_RUSTC" "$@" "-Ldependency=$BRIDGE"

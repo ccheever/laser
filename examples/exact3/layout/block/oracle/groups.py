@@ -7,11 +7,11 @@ import re
 import shutil
 import tempfile
 
-from run import join, laser, production, run, tmp, units
+from run import join, laser, length_math, production, run, tmp, units
 
 
 def assigned():
-    with open("coverage.csv") as src:
+    with open("aggregate.csv") as src:
         rows = list(csv.DictReader(src))
     with open("GROUPS.tsv") as src:
         groups = list(csv.DictReader(src, delimiter="\t"))
@@ -83,26 +83,35 @@ def production_paths(folder):
 
 def ledger():
     """Count only claims made by a file's assigned writer."""
-    with open("coverage.csv") as src:
+    with open("aggregate.csv") as src:
         rows = {r["rust_path"]:r for r in csv.DictReader(src)}
     with open("GROUPS.tsv") as src:
         groups = list(csv.DictReader(src, delimiter="\t"))
-    ranks = {"untouched":0, "adapter":1, "partial":2, "complete":3, "replayed":3}
-    def rank(row):
-        return int(row["rung"]), ranks[row["status"]]
-    inputs = ["coverage.csv"]
     for group in groups:
-        path = Path(group["group"])/"coverage.csv"
+        for name in group["paths"].split(","):
+            rows[name].update(status="untouched",rung="0",k_paths="",
+                              notes=group["group"]+" group. Rust owns the file.")
+    inputs = []
+    for group in groups:
+        path = Path("coverage.csv") if group["group"]=="geometry" else Path(group["group"])/"coverage.csv"
         if not path.is_file():
             continue
         inputs.append(str(path))
         owned = set(group["paths"].split(","))
         with path.open() as src:
+            seen = set()
             for row in csv.DictReader(src):
                 name = row["rust_path"]
-                if name in owned and rank(row)>rank(rows[name]):
-                    assert rows[name]["rust_lines"]==row["rust_lines"], name
-                    rows[name] = row
+                assert name in owned and name not in seen,(name,path)
+                assert rows[name]["rust_lines"]==row["rust_lines"], name
+                seen.add(name)
+                rows[name] = row
+            if path==Path("coverage.csv"):
+                assert seen==owned
+    with (tmp/"aggregate.csv").open("w") as dst:
+        output = csv.DictWriter(dst,fieldnames=next(iter(rows.values())).keys(),lineterminator="\n")
+        output.writeheader()
+        output.writerows(rows.values())
     summary = {}
     for row in rows.values():
         key = row["rung"]+" "+row["status"]
@@ -139,18 +148,23 @@ def exercise(folder):
 def combined(check_groups=False):
     groups = assigned()
     sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
-               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk"]
+               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", *length_math]
     sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
                 ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
-    for part in ("lengths","text","lists","tree","graph","scene","views","leaf"):
+    for part in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs","txn"):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
     sources += ["vendor/text/engine/core/"+name+".lsrk" for name in
                 ("work","pages","grapheme","linebreak","parts","retire","scan")]
+    flow = Path("vendor/text/engine/flow")
+    for manifest in ("join.txt","native.txt"):
+        sources += [str(flow/name.strip()) for name in (flow/manifest).read_text().splitlines()
+                    if name.strip() and not name.startswith("#")]
     sources.append("shared.lsrk")
     included, checked, failures = {}, {}, []
     for name in ["bands", *groups]:

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/style_snapshot/builder.rs,488,src,partial,2,builder.lsrk,Frame and site traversal from evaluator subjects. Binding evaluation and style emission remain Rust.
-engine/core-engine/src/style_snapshot/harness.rs,263,src,partial,2,harness.lsrk,Dispatch decisions and due batch state. Session delivery and journal remain Rust.
-engine/core-engine/src/style_snapshot/helpers.rs,117,src,partial,2,helpers.lsrk viewport.lsrk,Canonical keys and resources including K plan value reader and type defaults. Rust bridges core tagged scalars and reifies Values.
-engine/core-engine/src/style_snapshot/index.rs,418,src,partial,2,index.lsrk code.lsrk,Adjacency and lexical slots plus constant analysis and find recognition. Rust retains Rc step and value caches.
-engine/core-engine/src/style_snapshot/mod.rs,1353,src,partial,2,snapshot.lsrk,Slot and mode and tracking decisions. Rust retains live tree and evaluator.
+engine/core-engine/src/style_snapshot/builder.rs,488,src,partial,2,builder.lsrk,Frame and site traversal and binding order and patch flags and row key fallback. Theme and property conversion and tree operations remain Rust.
+engine/core-engine/src/style_snapshot/harness.rs,263,src,complete,2,harness.lsrk,K dispatch and navigation and journal schedule and due effects. Rust performs session and engine requests.
+engine/core-engine/src/style_snapshot/helpers.rs,117,src,complete,2,helpers.lsrk viewport.lsrk,Canonical keys and resources including K plan value reader and type defaults. Rust bridges core tagged scalars and reifies Values.
+engine/core-engine/src/style_snapshot/index.rs,418,src,complete,2,index.lsrk code.lsrk,K adjacency and program scheduling plus constant analysis and step heap and pair directory and symbol table and uncached diagnostics. Rust reifies typed handles.
+engine/core-engine/src/style_snapshot/mod.rs,1353,src,partial,2,snapshot.lsrk,K slot selection and view pairing and modes and lexical and resource reads and root lookup. Rust retains evaluator execution and live tree.

@@ -110,13 +110,33 @@ def install(root):
             """            for id in terminal_reload::filter_open_modals(p, &seed.carry.open_modals) {
                 session.port.modal(&id, true, &mut state.open_modals);
             }""")
-    replace(state, "fn install<const DATA: bool, const SELECT: u32>(", "\n",
-            "fn install<const DATA: bool, const SELECT: u32>(\n    modal_port: &port::Port,")
-    replace(directory / "settlement.rs", "|| install::<DATA, SELECT>(state,", " &mut self.mounted,",
-            "|| install::<DATA, SELECT>(&self.port, state,")
+    # The unmodified unit tests call install directly. Lend the mounted
+    # state's handle to that function without changing its signature.
+    replace(state, "    open_modals: Vec<String>,", "\n",
+            "    open_modals: Vec<String>,\n    session_port: Option<port::Port>,")
+    replace(mount, "    let mut state = State {", "\n",
+            "    let mut state = State {\n        session_port: Some(session.port.clone()),")
     replace(state, '        if name == "showModal" {\n            if let Some(id)', '\n        state.commands.push',
             """        if name == "showModal" || name == "close" {
             if let Some(id) = args.first().and_then(Value::as_str) {
-                modal_port.modal(id, name == "showModal", &mut state.open_modals);
+                state.session_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
             }
         }""")
+    # Leave hooks and actions outside the numeric subset on their own
+    # evaluation path. Both successful paths lend intents to settlement.
+    replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
+            } else if port::number_action(plan, state, id, params, &mut scope.writes) {
+                Ok(())
+            } else {
+""")
+    replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
+    replace(mount, "    session.journal = once(journal);", "\n",
+            '    session.journal = port::journal(journal).map_err(|e| format!("{e:?}"))?;')
+    replace(directory / "settlement.rs", "            let lines = once(journal);", "\n",
+            "            let lines = port::journal(journal)?;")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    geometry_frames:", "\n    #[cfg(", "")
+    replace(state, "        hooks::eval_geometry(", "\n",
+            "        self.state.session_port.as_ref().unwrap().geometry(op, args, pc)")
+    replace(hooks, "            state.geometry_frames = frames;", "\n",
+            "            state.session_port.as_ref().unwrap().set_frames(frames);")
+    replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")

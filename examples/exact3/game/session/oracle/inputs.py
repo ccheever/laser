@@ -36,6 +36,29 @@ def replay(text):
         if policy:
             fn,body=policy
             code=f'pub fn test_gs_policy_{fn}_{i}() -> bool:\n'+body
+        elif op=='raw':
+            t,n,pressed,bits,tag,index,down=args
+            code+=f'\tlet r=gs_read_control(raw: {t}, connection: {n}, pressed: {pressed}, bits: {bits})\n'
+            code+=f'\treturn r.tag=={tag} and r.index=={index} and r.down=={down}\n'
+        elif op=='same':
+            t,u,i,j,a,b,eq,v=args
+            code+=f'\treturn gs_same_control(left: {t}, right: {u}, pad_a: {i}, pad_b: {j}, axis_a: {a}, axis_b: {b}, equal: {eq})=={v}\n'
+        elif op=='control':
+            t,i,read,id,event,query,pad,action,bits,down,kept=args
+            code+=f'\tlet c=gs_control(tag: {t}, index: {i}, as_read: {read})\n'
+            code+=f'\tif c.connection!={id} or c.event!={event} or c.query!={query} or c.pad!={pad} or c.action!={action}: return false\n'
+            code+=f'\treturn gs_query_result(query: c.query, axis_bits: {bits}, down: {down})=={kept}\n'
+        elif op=='binding':
+            expected,*args=args
+            code+='\tvar hash=gs_binding_start()\n'
+            while args:
+                player,name,axis,zone,scale,n,*args=args
+                code+=f'\tlet _=gs_binding_row(edit hash:, player: {player}, target: b"{name}", count: {n})\n'
+                for _ in range(int(n)):
+                    control=args.pop(0)
+                    code+=f'\tlet _=gs_binding_control(edit hash:, name: b"{control}")\n'
+                code+=f'\tlet _=gs_binding_shape(edit hash:, axis: {axis}, dead_zone: {zone}, scale: {scale})\n'
+            code+=f'\treturn gs_binding_digest(hash)=={expected}\n'
         elif op=="axis":
             y,x,v=args
             code+=f'\treturn gs_pad_standard_axis(vertical: {y}, bits: {x})=={v}\n'
@@ -51,6 +74,63 @@ def replay(text):
             x,a,b,valid=args
             code+=f'\tif gs_units(bits: {x}, away: false)!=as_i32({int(a)%2**32}) or gs_units(bits: {x}, away: true)!=as_i32({int(b)%2**32}): return false\n'
             code+=f'\treturn gs_travel_valid(x: f64_from_bits({x}), y: 0.0)=={valid} and gs_travel_valid(x: 0.0, y: f64_from_bits({x}))=={valid}\n'
+        elif op=='wheel':
+            x,y,d,held,tag,*parts=args
+            code+=f'\tlet p=gs_wheel_add(x: f64_from_bits({x}), y: f64_from_bits({y}), distance: f64_from_bits({d}), held: f64_from_bits({held}))\n'
+            for field,value in zip(['x','y','unit'],parts):code+=f'\tif f64_to_bits(p.{field})!={value}: return false\n'
+            code+=f'\treturn p.tag=={tag}\n'
+        elif op=='source':
+            x,y,at,total=args
+            if total=='1' and x=='0':
+                sources='\tvar keys: FixedArray[f64, 12]=fixed_new()\n'
+                live=0
+            sources+=f'\tif gs_source(edit keys: keys.as_mut_slice(), n: {live}, x: f64_from_bits({x}), y: f64_from_bits({y}))!={at}: return false\n'
+            live=int(total)
+            code+=sources+'\treturn true\n'
+        elif op=='blend':
+            op,d,bits,n,*parts=args
+            code+='\tvar src: FixedArray[f64, 4]=fixed_new()\n\tvar dst: FixedArray[f64, 24]=fixed_new()\n'
+            for j,value in enumerate(parts[:int(n)]):code+=f'\tsrc[{j}]=f64_from_bits({value})\n'
+            answer=parts[int(n):]
+            code+=f'\tlet count=gs_merge_source(edit dst: dst.as_mut_slice(), n: 1, src: src.as_slice().take({n}), unit_size: f64_from_bits({d}), op: {op})\n'
+            code+=f'\tif count!={len(answer)}: return false\n'
+            for j,value in enumerate(answer):code+=f'\tif f64_to_bits(dst[{j}])!={value}: return false\n'
+            code+=f'\treturn gs_wheel_axis(dst.as_slice().take(count))=={bits}\n'
+        elif op=='delivery':
+            status,now,early,single,quiet,retag,keep,nxt,history,confirmed,simulated,lifetime,cursor,*rows=args
+            old=int(status)
+            code+=f'''	let plan=gs_delivery(history: 10, number: 5, installed: {str(old!=0).lower()}, same: {str(old==1).lower()}, quiet: {quiet}, early: {early}, single: {single}, retag: {retag})
+	if plan.history!={history} or plan.next!={nxt} or plan.number!=5: return false
+	if plan.reset!={int(old!=1)} or plan.early!={int(early=="true")} or plan.clear!={int(single=="true")} or plan.retag!={int(retag=="true")}: return false
+	var readers: FixedArray[u64, 1]=fixed_new()
+	if gs_subscribe(edit readers: readers.as_mut_slice(), count: 0, next: plan.number)!=0 or readers[0]!={cursor}: return false
+'''
+            if early=='true':
+                assert simulated==now
+                code+=f'\tif gs_confirm_before({now})!={confirmed}: return false\n'
+            assert lifetime=='1'
+            replaced=old==2 and quiet=='false'
+            code+=f'\tif plan.replace!={int(replaced)}: return false\n'
+            if single=='false':
+                number,hist,msg,*rows=rows
+                assert msg=='99' and number=='5'
+                code+=f'\tif gs_entry_history(plan:, prior: 9, outbound: true)!={hist}: return false\n'
+                if replaced:
+                    number,hist,msg,*rows=rows
+                    code+=f'\tlet change=gs_delivery_entry(plan:, index: 0, replacement: true)\n\tif change.tag!=2 or change.history!={hist} or change.previous!={int(msg)-100} or plan.number!={number}: return false\n'
+            index=0
+            for payload in (0,99,3,4):
+                if early=='true':
+                    wanted=bool(rows and rows[2]==str(payload))
+                    code+=f'\tif gs_cue_eligible(cue: {str(payload!=99).lower()}, tick: {payload}, simulated: 3)!={str(wanted).lower()}: return false\n'
+                    if not wanted:continue
+                if keep=='true' and payload!=99:continue
+                number,hist,msg,*rows=rows
+                assert int(msg)==payload
+                code+=f'\tlet e{index}=gs_delivery_entry(plan:, index: {index}, replacement: false)\n\tif e{index}.tag!=1 or e{index}.history!={hist} or e{index}.token!={index} or plan.number!={number}: return false\n'
+                index+=1
+            assert not rows
+            code+='\treturn true\n'
         elif op=="travel":
             x,y,u,v,d,hi,lo,grid,step,*out=args
             code+='\tvar t: FixedArray[f64, 8]=fixed_new()\n\tvar r: FixedArray[f64, 12]=fixed_new()\n\tvar n: u32=1\n'
@@ -137,6 +217,7 @@ def readers(src,w):
     head=q[q.index('pub const KEPT'):q.index('pub(crate) fn seed(')]
     macro=q[q.index('macro_rules! seeded'):q.index('/// Holds confirmation')]
     methods=q[q.index('    pub(crate) fn reader('):]
+    (w/'delivery.rs').write_text(head+macro+q[q.index('impl Deliveries {'):])
     (w/'queue.rs').write_text(head+macro+'impl Deliveries {\n'+methods)
     counts=(src/'publications/work.rs').read_text()
     (w/'counts.rs').write_text(counts.replace('use exact_game_core::Looks;', 'use super::Looks;'))
@@ -193,9 +274,11 @@ def devices(src,w):
         end='\n'+start[:len(start)-len(start.lstrip())]+'}'
         return text[a:text.index(end,a)+len(end)]+'\n'
     code=body(methods,'fn units(')+body(travel,'#[derive(Default, Clone)]')+body(travel,'impl Sum {')
-    code+=body(travel,'pub(super) fn checked(')
+    code+=travel[travel.index('#[derive(Default)]'):travel.index('impl Devices {')]
     code+='#[derive(PartialEq,Clone)]\n'+body(data,'pub enum Held {')+'impl Held {\n'
-    code+=body(data,'    pub(super) fn same(')+body(data,'    pub(super) fn pad(')+'}\n'
+    for fn in ['read','same','pad','told','action','kept']:
+        code+=body(data,'    pub(super) fn '+fn+'(')
+    code+='}\n'+body(data,'pub(super) fn digest(')
     code+=body(data,'pub(super) fn check(')+'impl Host {\n'+body(methods,'    pub fn host_pad(')+'}\n'
     (w/'arithmetic.rs').write_text(code)
     (w/'devices.rs').write_bytes(P('oracle/devices.rs').read_bytes())

@@ -5,10 +5,10 @@ fn emit(v: &[u32], text: &[u8], result: &[u32]) {
 }
 fn key(i: &ShapeInput) -> Vec<u32> {
     vec![
-        i.target.start as _,
-        i.target.end as _,
-        i.context.start as _,
-        i.context.end as _,
+        u32::try_from(i.target.start).expect("index exceeds K range"),
+        u32::try_from(i.target.end).expect("index exceeds K range"),
+        u32::try_from(i.context.start).expect("index exceeds K range"),
+        u32::try_from(i.context.end).expect("index exceeds K range"),
         i.font.0,
         i.font.size().to_bits(),
         i.features.0,
@@ -103,12 +103,23 @@ pub fn cases() {
             };
             let start = text.chars().next().map_or(0, char::len_utf8);
             let f = s.fallback_window(text, start..text.len(), &style, Lang(0));
-            let mut expected = vec![f.len() as u32];
+            let mut expected = vec![u32::try_from(f.len()).expect("index exceeds K range")];
             for (r, face) in f {
-                expected.extend([r.start as _, r.end as _, face.0, face.size().to_bits()])
+                expected.extend([
+                    u32::try_from(r.start).expect("index exceeds K range"),
+                    u32::try_from(r.end).expect("index exceeds K range"),
+                    face.0,
+                    face.size().to_bits(),
+                ])
             }
             emit(
-                &[4, 83, em.to_bits(), start as _, text.len() as _],
+                &[
+                    4,
+                    83,
+                    em.to_bits(),
+                    u32::try_from(start).expect("index exceeds K range"),
+                    u32::try_from(text.len()).expect("index exceeds K range"),
+                ],
                 text.as_bytes(),
                 &expected,
             );
@@ -160,7 +171,7 @@ pub fn cases() {
         let mut v = vec![9];
         v.extend(key(&base));
         v.extend(key(&b));
-        v.push(text.len() as _);
+        v.push(u32::try_from(text.len()).expect("index exceeds K range"));
         v.extend(halves(p.hash()));
         v.extend(halves(b.paragraph.hash()));
         emit(
@@ -205,7 +216,11 @@ pub fn cases() {
             let run = s.shape(&req);
             let mut v = cmd(8);
             v.push(s.em.to_bits());
-            let mut expected = vec![run.font.0, run.font.size().to_bits(), run.glyphs.len() as _];
+            let mut expected = vec![
+                run.font.0,
+                run.font.size().to_bits(),
+                u32::try_from(run.glyphs.len()).expect("index exceeds K range"),
+            ];
             for g in &run.glyphs {
                 expected.extend(glyph(g));
             }

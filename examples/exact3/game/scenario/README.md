@@ -80,34 +80,42 @@ allocation is retained across calls.
 
 ## Reproduce
 
-Use a sourced lane, or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE pointing at the Exact3 checkout root.
-The pins are recorded in [evidence.json](evidence.json). Outside a lane
-provide COMPILER_PIN and EXACT3_PIN for binaries or snapshots without Git
-metadata. The lane reads both pins and records the actual rustc version
-and the compiler binary SHA-256. Use the workspace
-Rust toolchain with the wasm32-unknown-unknown target, an offline Cargo
-cache, Python 3, Node, clang, llvm-ar and wasm-ld. NATIVE_CLANG and
-WASM_CLANG can select separate drivers. The stock Apple linker is used
-for native code on macOS.
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR supplied by the environment. The default and bench
+commands also need RUST_TREE pointing at the Exact3 checkout root,
+EXACT3_PIN, and K_PIN or LASER_PIN. If both compiler variables are set
+they must agree. The check records the environment commit, compiler
+binary SHA-256 and the output of `rustc --version`. Use Rust 1.100.1
+with the wasm32-unknown-unknown target, an offline Cargo cache, Python
+3.9 or newer, Node, clang, llvm-ar and wasm-ld. NATIVE_CLANG and
+WASM_CLANG can select separate drivers. Native macOS uses the stock linker.
 
 ```sh
-./check.sh build
+env -u RUST_TREE ./check.sh build
 ./check.sh
 ./check.sh bench
 ./check.sh sweep
 ./check.sh all
 ```
 
-The build command verifies and builds the library for both targets with
-no reference tree. The default command regenerates the oracle vectors,
-tests both targets, builds private Rust workspaces, checks the JS host
-including its two seeds and reruns mutation controls. It rewrites the
-evidence file even on failure. The benchmark writes [paired samples](oracle/bench.txt).
-All other output is under CARGO_TARGET_DIR and LASER_CACHE_DIR. No build
-script copies an algorithm or table out of Rust into production K.
+The build command verifies and builds native64 and wasm32 from the
+committed K modules alone. The default command builds stock Rust,
+harvests fresh vectors, tests both targets, builds private workspaces,
+checks the JS host including its two seeds and runs manual mutation
+controls. Cargo's JSON messages supply artifact paths. Builds use
+`--offline --locked`. The benchmark runs optimized paired samples.
 
-The sweep command requires kmutate on PATH. It runs the default 40
+Outputs go to `$CARGO_TARGET_DIR/scenario-port` and the compiler cache.
+The driver writes evidence.json there even on a default-run failure.
+The reviewed snapshots in this tree are [run evidence](evidence.json),
+[vector bytes](oracle/vectors.txt), [paired samples](oracle/bench.txt)
+and [sweep evidence](mutation-evidence.json). Check commands never update
+them. Compare fresh results under the target directory before promoting
+any snapshot. No build step transcribes Rust into production K.
+
+The sweep command requires kmutate on PATH. Its subprocesses inherit
+the environment. SCENARIO_SHELL_INIT may name a shell initialization
+file for hosts that need one. The sweep runs the default 40
 faults per file or all available faults for smaller files. Each copied
 tree builds the joined Wasm tests that can reach the modified file,
 including committed vectors. The unmodified control join also runs on
@@ -119,16 +127,19 @@ checks in order.
 
 The source counts below exclude checked-in vectors, raw timings, mutation
 data and generated artifacts. Count each file once, including comments and
-blank lines. The 1,999 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 2,643 lines, the adapter in oracle/adapter/
-is 1,966 lines. The reference frame encoder lives with the harness.
+blank lines. The 2,013 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 2,791 lines, the adapter in oracle/adapter/
+is 1,993 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
 ## Reading the evidence
 
 Each vector is a group name and hex bytes. The driver frames groups in
 batches of up to 32 with u32 little-endian lengths. It also runs private
-misuse and cleanup tests. Native optimization, forced sanitizer checks,
+misuse and cleanup tests. Floating-point results are compared by bit
+pattern, including signed zeros. NaNs compare by class because the sign
+and payload can vary by host. Raw input bits used for ordering remain
+part of the test input. Native optimization, forced sanitizer checks,
 Pilot and standalone Wasm must all agree. The first_k_return table gives
 a per-test runtime witness. A null means the test did not call K.
 The returned_bindings table lists all distinct wrappers observed by suite.
@@ -136,3 +147,12 @@ A test replay row denotes a call during every case, not replacement of
 every operation on every path. The compile-fail doctest has no runtime
 witness. Commands with nonzero status in a successful run are intentional
 single-mutant refusals. An unmatched failure aborts the check.
+
+The separate native control inserts a flag at each scenario
+function entry in the generated C for the same K suite. It fails on
+any missing body. See `function_coverage` for public and private names
+by file. This covers the differential join. The adapter records actual
+returns separately for Rust tests and CLI processes. Wasm runs the
+original counter example and the K counter version with the same JS
+assertions. The four mixed source rows still have Rust owners listed
+above.

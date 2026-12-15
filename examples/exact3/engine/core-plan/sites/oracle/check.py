@@ -56,7 +56,8 @@ def clock():
     return replay+'\treturn true\n',len(data.splitlines())
 
 def main():
-    src=Path('clock.lsrk').read_text()
+    from join import join
+    src=join()
     (work/'query.lsrk').write_text(src)
     run(1,laser,'build','query.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcpsites.a')
     result=clock()
@@ -64,7 +65,7 @@ def main():
     replay,n=result
     (work/'test.lsrk').write_text(src+replay)
     run(2,laser,'test','test.lsrk',vectors=n)
-    (work/'fault.lsrk').write_text(src.replace('hours>=24','hours>24')+replay)
+    (work/'fault.lsrk').write_text(Path('clock.lsrk').read_text().replace('hours>=24','hours>24')+replay)
     run(2,laser,'test','fault.lsrk',mutation=True,seed='midnight')
 
 try:

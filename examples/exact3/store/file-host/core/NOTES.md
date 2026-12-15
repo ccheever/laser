@@ -25,7 +25,7 @@ for space, 4 for other I/O, 5 for denied, 6 for a malformed history and
   with that same index after the requested close. A crash discards the
   operation without cleanup.
 * Op 0 returns the status with progress in a and remaining bytes in b.
-  Op 1 requests a larger byte loan. Op 2 creates exclusively with mode
+  Op 1 requests a larger byte loan. For publication op 2 creates exclusively with mode
   0600. Op 3 closes. Op 5 reads metadata without following a link.
   Op 9 unlinks, 11 renames, 13 writes at the requested position, 17
   syncs the writer and 22 syncs the destination parent. The path pair
@@ -45,6 +45,36 @@ injection index. Return 6 rejects an inconsistent seed or invalid call.
 Use fh_stage_path(path, edit dst) on raw Unix destination bytes. It
 returns the required length. If dst is too short, retry with that many
 initialized bytes. No prefix is written on shortage.
+
+Use fh_parent_len(path) to obtain the raw prefix for the directory
+sync after a successful rename. A single relative leaf has an empty
+parent. An empty path or the root has no parent and returns u32::MAX.
+Keep the original path loan until the sync has finished.
+
+Use fh_metadata_step(edit state, request, completions) with command
+106 for a no-follow metadata lookup or 107 for an observed read.
+Bit 1 of the flags enables the observer. Op 19 requests a callback for
+the command in a. Bit 2 simulates ReadStops on a read callback error.
+Use the same cancellation flag and completion index as publication.
+A successful lookup returns a equal to one for present and zero for
+absent. Only ENOENT from op 5 means absent. A callback error ends the
+operation before that lookup. On an observed read failure, a contains
+the payload flags from fh_names_state. Publish the first error and
+stop messages indicated by those bits.
+
+Use fh_read_step(request, completions, bytes) for command 104 to read a
+whole file and 105 to read a 16-byte identity from the kernel source.
+The path belongs to the caller. Use the same completion and cancellation
+rules as publication. Op 2 with flags zero opens for reading. Op 12
+requests a sequential read of at most b bytes into the loan at a.
+A retry after op 1 retains the entire prefix and all completions. Op 3
+closes the descriptor even on refusal or cancellation. Return a single
+read result per completion including interruptions, short transfers and
+EOF. When op is zero and flags is zero the first a bytes are complete.
+Status 1 means missing, 2 premature EOF on an identity and 8 no room
+for another EOF probe at the u32 limit. Keep the prefix private on a
+nonzero status. The reader is intended for the small metadata files
+opened by name.
 
 Use fh_write_step(request, completions, bytes) for a single positioned
 write on a borrowed descriptor. Op 13 carries the source offset in a,
@@ -68,6 +98,36 @@ the additional fill bytes before the normal op 13. Op 23 takes the start
 and end offsets of a run allocation. Ops 9, 11, 17 and 22 count unlink,
 rename, file sync and directory sync. Count one logical write across all
 the partial results in fh_write_step.
+
+Use fh_fault_model(calls, data, edit reply) for the numbered file model.
+Each call uses six u64 words in order. They hold the operation, file
+number, position, length, start in the data loan and a reserved zero.
+Use the position for the new length on truncate. Use it for the one-based
+call index on a scheduled refusal, with the refusal code in length.
+Only ops 1 through 5 advance the index.
+
+| Op | Action |
+|---|---|
+| 1 | Read length as u64 |
+| 2 | Read bytes |
+| 3 | Write bytes from data |
+| 4 | Truncate |
+| 5 | Flush |
+| 6 | Create |
+| 7 | Remove |
+| 8 | Schedule a refusal |
+| 9 | Load an initial image from data |
+| 10 | List the u32 file count and sorted u32 numbers |
+
+Keep the history including failed operations. A no-space write can
+change a prefix of the file. K rebuilds the private file and operation
+arenas on each invocation. The reply starts with one status byte for
+the final call followed by its payload in little-endian order. Status
+0 denotes success, 1 a missing file, 2 a short read, 3 no space, 4 a
+duplicate file and 5 the scheduled host refusal. The return value is
+the required reply size. A short loan remains untouched. A bad command
+shape, invalid input window or exhausted provider capacity returns
+u32::MAX. The faults provider limits writes and truncations to 16 MiB.
 
 ## For the lead
 

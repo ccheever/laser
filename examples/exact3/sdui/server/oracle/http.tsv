@@ -41,3 +41,32 @@ hub	state[0]>=capacity	state[0]>capacity	fanout_2
 hub	if event==1	if event!=1	fanout_2
 hub	state[0]=state[2]	state[0]=0	fanout_3
 hub	state[2]=0	state[2]=1	fanout_4
+request	upper: false	upper: true	request_6
+request	i=2	i=0	request_6
+request	dir[1]+=2	dir[1]+=1	request_5
+request	order<=0	order>=0	request_8
+request	if c==line.len	if c!=line.len	request_1
+request	dir[2]=1	dir[2]=0	request_3
+request	stop: line.len	stop: c	request_8
+request	b"HTTP/1.1 	b"HTTP/1.0 	reply_0
+request	i%2==0	i%2!=0	reply_2
+request	if at<0: return ss_msg_put	if at<=0: return ss_msg_put	inject_3
+request	/demo.css	/test.css	inject_2
+parser_messages	n==token	n!=token	texmsg_7
+parser_messages	code==1:	code==0:	texmsg_0
+parser_messages	TeX token budget	TeX byte budget	texmsg_1
+parser_messages	depth 12	depth 11	texmsg_2
+parser_messages	code==13	code==14	texmsg_12
+parser_messages	unexpected trailing TeX token: RBrace	unexpected trailing TeX token: LBrace	texmsg_15
+parser_messages	unterminated string	unterminated number	exprmsg_0
+parser_messages	max depth 16	max depth 15	exprmsg_1
+parser_messages	unknown identifier	unknown symbol	exprmsg_2
+parser_messages	in template	in widget	exprmsg_3
+request	command>10	command>=10	endpoint_0
+request	not ok or command	ok or command	endpoint_1
+request	n: u32=36	n: u32=35	endpoint_1
+request	n=16	n=15	static_1
+request	n>=3 and rel	n>3 and rel	static_7
+request	n>=4 and rel.eq_at(n-4,b".css")	n>4 and rel.eq_at(n-4,b".css")	static_4
+request	n>=5 and rel	n>=7 and rel	static_5
+request	r|4294967296	r|0	static_1

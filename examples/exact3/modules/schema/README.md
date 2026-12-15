@@ -2,19 +2,24 @@
 
 This is an experimental implementation at Exact3 fa6a2bcc. The table maps the
 public interface. See coverage.csv and evidence.json for the tested scope.
-Source the lane environment first. Run `./check.sh` from this directory
+Source the lane environment if present. Run `./check.sh` from this directory
 to harvest Rust fixtures, compare three K builds, test seeded faults, verify
 with Lean, execute Wasm and link the original schema and receipts suites.
 Use `./check.sh bench` for seven alternating pairs after warmup. The named
 workload constructs 500,000 Pascal slugs. RSS covers the entire process.
 
-The check accepts `RUST_TREE`, defaulting to the lane's pinned Rust checkout.
-It uses the lane's `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and
-`CARGO_TARGET_DIR`. Cargo runs locked and offline. The macOS runner selects
-the installed 26 SDK. All generated bindings, app fixtures and Cargo builds
-stay under lane scratch. K compilation joins the files in `oracle/order`
-without reading Rust. The oracle copies the Rust workspace before replacing
-bodies, and restores that copy after integration.
+For an independent checkout, supply the pinned environment including
+`K_PIN`, `EXACT3_PIN`, `RUSTUP_TOOLCHAIN=1.100.1`, `LASER`,
+`LASER_LEAN_CHECK` and `RUST_TREE`. Cargo runs locked and offline.
+`SCHEMA_SCRATCH` selects the working directory. The default is lane
+scratch or a fresh temporary directory. `LASER_CACHE_DIR` and
+`CARGO_TARGET_DIR` override the build locations. The macOS runner
+looks for the installed 26 SDK if the user has not set `SDKROOT`.
+The build joins `oracle/order` without reading Rust. Integration
+replaces bodies only in a scratch workspace and restores it afterward.
+The fixture writer rebases the three temporary filesystem roots to
+`/fixtures` in both loans and answers before computing string lengths.
+The linked adapter retains real paths.
 
 The check also runs one deterministic kmutate sample per implementation
 file with a candidate, using seed 1. The constant Unicode escape table
@@ -59,15 +64,21 @@ length represents a domain error or an explicit host request. Requests
 are resumed with a completion log. Public return values never borrow the
 temporary arenas.
 
-The port includes local replacements for Contract type declarations and
-Plan package selection. Contract's full parser was unavailable at the last
-merge. The shared base/toml reader owns document parsing. The caller lends
-separate UTF-8 storage and a u32 event tape. K walks the published rows,
-checks field types and variants, applies defaults and renders schema errors.
-The schema visitor omits generic serde facilities. Uncommon Contract syntax
-and diagnostic spans or wording on malformed documents can still differ.
-The host path ABI requires UTF-8. Seeded faults cover the tested behavior,
-without establishing exhaustive branch equivalence. See research.md.
+The module declaration reader uses Contract's published raw lexer,
+string decoder and reserved-name table. It reads the type expressions
+accepted by the module schema into a bounded stack of wrapper tags and
+indices. A separate local walker implements Plan's package extension
+selection over slices. The published Plan implementation requires an
+arena interface unavailable on Wasm. See `repro/plan_arena.lsrk`.
+
+The shared TOML reader produces an event tape and decoded text.
+K handles wide integer conversion, field types, defaults, enum maps,
+flattened fields, predicate payloads and source spans. K reconstructs
+syntax errors from the source and the reader's first error offset.
+The port implements the schema entry points. It does not expose general
+Contract or serde APIs. Wording and spans for untested malformed documents
+remain a risk. Host paths must be UTF-8. Mutation results cover a finite
+sample. See research.md for scope and earlier failures.
 
 ## Public mapping
 
@@ -212,6 +223,6 @@ without establishing exhaustive branch equivalence. See research.md.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 1,680 source lines. The
+The differential and benchmark harness has 2,075 source lines. The
 adapter has 860 lines including its overlay installer. These counts exclude
 data, K sources, generated bindings and the unmodified Rust test files.

@@ -67,7 +67,7 @@ The native harness also runs 8,192 style preset and table comparisons.
 ## Replay and negative controls
 
 The recorder redirects imports in a scratch copy of all six stock test
-cases and records 545 observations. It separately records 2,017 boundary
+cases and records 545 observations. It separately records 2,026 boundary
 and seeded observations. Rebuilding the oracle must match the pinned
 decompressed bytes before replay. A million-byte all-zero push is
 represented compactly and expanded back to the full input by K.
@@ -78,7 +78,7 @@ operations checks retained state and a later successful retry.
 
 | Group | Observations |
 |---|---:|
-| Frames and credits | 453 |
+| Frames and credits | 455 |
 | Deep checked encodes | 6 |
 | Aggregate string budgets | 2 |
 | Maximum vector scene | 1 |
@@ -91,9 +91,9 @@ operations checks retained state and a later successful retry.
 | Events | 48 |
 | Names and tags | 300 |
 | JSON numbers | 21 |
-| Layout, requests and diagrams | 169 |
+| Layout, requests and diagrams | 176 |
 
-The 2,562 observations form 60 replay tests. Another 21 tests exercise
+The 2,571 observations form 60 replay tests. Another 21 tests exercise
 private state and misuse. Seven vendor tests run in all three arms.
 Requests from a recording measurer are compared in
 order. Replaying its answers and using the built-in proportional path
@@ -151,14 +151,17 @@ the failure reproductions, mutation results and rerun.
 
 A later mixed-row test at f32::MAX also exposed the negative quiet NaN
 that x86 emits for invalid infinite coordinate differences. The K bit
-conversion dropped the sign. sw_shift now preserves the reference
-encoding for NaN coordinates. Arbitrary custom NaN payloads and other
-reference architectures were not tested.
+conversion dropped the sign. The sign chosen by sw_shift agrees for
+that case but can differ for a NaN width supplied by the caller.
+Seven custom width cases now cover both NaN signs, a nonzero payload,
+positive infinity, both zeros and a negative finite width. The recorder
+canonicalizes only NaN geometry results. Replay accepts either sign and
+any payload for these results. All other geometry remains bit-exact.
 
 The final clean archive run at compiler 378c10b8 passed all 88 three-arm
 tests and all 81 local Wasm exports. Lean approved 1,197 of 2,041
 native production sites with 844 residual checks. The Wasm replay
-build reported 1,676 of 2,694. All six unmodified wire tests passed
+build reported 1,682 of 2,707. All six unmodified wire tests passed
 on the reference and again over the K library. The 17 dependent host
 tests passed against the adapter. The separate K-only run used a
 directory with no Rust files or Cargo manifests.

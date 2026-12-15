@@ -191,3 +191,50 @@ pub fn test_gc_motion_seeds() -> bool:
 	if gc_motion_next(s: s.as_slice(),row: 0)!=0 or gc_motion_next(s: s.as_slice(),row: 17)!=0: return false
 	if gc_motion_row(s: s.as_slice(),row: 16,edit fields: none.as_mut_slice()): return false
 	return gc_motion_header()==16
+
+pub fn test_gc_motion_limits() -> bool:
+	var a: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u64,32]=fixed_new()
+	var none: FixedArray[u64,1]=fixed_new()
+	var key: FixedArray[u8,1]=fixed_new()
+	if gc_motion_copy(s: none.as_slice(),edit dst: b.as_mut_slice()): return false
+	if gc_motion_next(s: none.as_slice(),row: 16)!=0: return false
+	if gc_motion_key(s: none.as_slice(),row: 16,edit dst: key.as_mut_slice()): return false
+	if gc_motion_row(s: none.as_slice(),row: 16,edit fields: b.as_mut_slice()): return false
+	if gc_motion_begin(edit s: none.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 0)!=0: return false
+	if gc_motion_publish(edit s: none.as_mut_slice(),edit batch: b.as_mut_slice(),prior: a.as_slice(),serial: 0): return false
+	if gc_motion_stage(s: none.as_slice(),edit batch: b.as_mut_slice(),source: 2,instance: false,first: 0,second: 0,key: b"",look: 3,present: false,end: 0)!=1: return false
+	if not gc_motion_init(edit s: a.as_mut_slice(),dev: true,fault: 0): return false
+	a[0]=4294967312
+	if gc_motion_copy(s: a.as_slice(),edit dst: b.as_mut_slice()): return false
+	if gc_motion_size(a.as_slice())!=0: return false
+	if gc_motion_begin(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 0)!=0: return false
+	a[0]=0
+	if gc_motion_copy(s: a.as_slice(),edit dst: b.as_mut_slice()): return false
+	a[0]=16
+	if gc_motion_begin(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 0)!=1: return false
+	if gc_motion_stage(s: a.as_slice(),edit batch: b.as_mut_slice(),source: 3,instance: true,first: 1,second: 2,key: b"large",look: 4,present: true,end: 5)!=1: return false
+	if gc_motion_stage(s: a.as_slice(),edit batch: none.as_mut_slice(),source: 1,instance: true,first: 1,second: 2,key: b"large",look: 4,present: true,end: 5)!=1: return false
+	if gc_motion_stage(s: a.as_slice(),edit batch: b.as_mut_slice(),source: 2,instance: false,first: 1,second: 2,key: b"",look: 4,present: true,end: 5)!=0: return false
+	if b[1]!=1 or b[29]!=0: return false
+	b[1]=4294967297
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: none.as_slice())!=0: return false
+	b[1]=1
+	b[0]=31
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: none.as_slice())!=0: return false
+	b[0]=32
+	b[5]=4294967296
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: none.as_slice())!=0: return false
+	b[5]=4294967280
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: none.as_slice())!=0: return false
+	b[5]=0
+	a[4]=18446744073709551615
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: none.as_slice())!=0: return false
+	if b[4]!=0 or a[14]!=0: return false
+	a[4]=0
+	return gc_motion_test_commit(edit s: a.as_mut_slice(),edit b: b.as_mut_slice(),serial: 1)
+
+pub fn test_gc_motion_seed_codes() -> bool:
+	for i in 0..<9:
+		if gc_registration_seed_deadlines(i)!=i: return false
+	return gc_registration_seed_deadlines(9)==0 and gc_registration_seed_deadlines(4294967295)==0

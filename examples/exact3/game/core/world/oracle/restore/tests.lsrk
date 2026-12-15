@@ -14,7 +14,7 @@ pub fn test_gc_restore_short_loan() -> bool:
 
 pub fn test_gc_restore_digest_options() -> bool:
 	facets no_gc
-	var words: FixedArray[u64, 15]=fixed_new()
+	var words: FixedArray[u64, 20]=fixed_new()
 	// Same low bits, distinct identities. A zero digest can be present.
 	words[0]=3
 	words[1]=4294967299
@@ -26,6 +26,9 @@ pub fn test_gc_restore_digest_options() -> bool:
 	words[11]=5
 	words[13]=1
 	words[14]=99
+	// A fourth complete row distinguishes division by four from five.
+	words[15]=13
+	words[16]=13
 	let n=gc_resource_restore_list(edit words: words.as_mut_slice(), revision: 18446744073709551615, skip_content: false)
 	if n!=3: return false
 	for i in 0..<3:

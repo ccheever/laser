@@ -1,7 +1,8 @@
 from pathlib import Path
 import os,subprocess,sys
 g=Path(sys.argv[1])
-s=(g.parent/'vendor/game/data/text.lsrk').read_text()+(g/'oracle/store.lsrk').read_text()
+data=Path(os.environ.get('PAGES_DATA',g.parent/'vendor/game/data'))
+s=(data/'text.lsrk').read_text()+(g/'oracle/store.lsrk').read_text()
 def literal(data):
     if data=='-': return 'b""'
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(data))+'"'
@@ -12,6 +13,10 @@ for i,line in enumerate(Path('store.txt').read_text().splitlines()):
         s+=f'gc_pages_vector_diff(a: {literal(a)}, b: {literal(b)})=={ans[0]}\n'
     else:
         s+=f'gc_pages_shown(src: {literal(a)}, expected: {literal(b)})\n'
+s+=(g/'oracle/store_limits.lsrk').read_text()
+if '--source' in sys.argv:
+    print(s)
+    sys.exit(0)
 for name,body in [('store',s),('length',s.replace('if a.len!=b.len: return n','if a.len!=b.len: return 0')),
                   ('decimal',s.replace('dst[n]=46','dst[n]=44'))]:
     file=Path('fixture_'+name+'.lsrk')

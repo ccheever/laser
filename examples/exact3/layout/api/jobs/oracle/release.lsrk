@@ -2,27 +2,21 @@ fn la_jobs_release_case(n, units, want, spent: u32, done: bool) -> bool:
 	facets fuel
 	var links: FixedArray[u32, 6]=fixed_new()
 	let owner_id=la_layout_releases_default(1)
-	let live=la_layout_releases_into_job(owner_id: owner_id.handle, edit links: links.as_mut_slice())
-	if not live.owned or not la_live_job_handoff(edit links: links.as_mut_slice(), slot: live.slot): return false
+	var live=la_layout_releases_into_job(owner_id: owner_id.handle, edit links: links.as_mut_slice())
+	if not live.owned or la_live_job_close(edit links: links.as_mut_slice(), owner: 1, edit live:, retire: true)!=5: return false
 	var b=la_budget_new(units)
 	var rows=n
-	var fresh=true
-	for poll in 0..<21:
-		let slot=la_layout_releases_step(edit links: links.as_mut_slice(), edit budget: b)
-		if slot<5: return (slot==0)==done and b.remaining==want and b.spent==spent
-		var c=la_job_release_begin(fresh)
-		fresh=false
-		for hop in 0..<400:
-			if c==0 or c==23: break
-			let op=c&255
-			var reply=op==22
-			if op==20 and rows!=0:
-				rows=rows-1
-				reply=true
-			c=la_job_release_next(cursor: c, reply:)
-		if c!=0 and c!=23: return false
-		if c==23:
-			if rows!=0 or not la_layout_releases_finish(edit links: links.as_mut_slice(), slot:): return false
+	var cursor: u32=0
+	var reply=false
+	for hop in 0..<6400:
+		cursor=la_layout_releases_poll(edit links: links.as_mut_slice(), edit budget: b, shutdown: false, cursor:, reply:)
+		let op=cursor&255
+		if op==25 or op==26: return (op==25)==done and b.remaining==want and b.spent==spent
+		if op==23 and rows!=0: return false
+		reply=op==22
+		if op==20 and rows!=0:
+			rows=rows-1
+			reply=true
 	return false
 
 pub fn test_la_jobs_release_handoff() -> bool:
@@ -60,3 +54,61 @@ pub fn test_la_jobs_release_protocol() -> bool:
 		if cursor!=j or la_job_release_next(cursor:, reply: true)!=267: return false
 		cursor=la_job_release_next(cursor:, reply: false)
 	return cursor==22
+
+pub fn test_la_jobs_release_owner() -> bool:
+	facets fuel
+	if la_release_capacity(0)!=5 or la_release_capacity(4)!=5 or la_release_capacity(5)!=10: return false
+	if la_release_capacity(0x7fffffff)!=0xfffffffe or la_release_capacity(0x80000000)!=0: return false
+	var q: FixedArray[u32, 7]=fixed_new()
+	var live=la_layout_releases_job(owner_id: 2, edit links: q.as_mut_slice(), owned: false)
+	if la_live_job_access(links: q.as_slice(), owner: 1, live:): return false
+	if not la_live_job_access(links: q.as_slice(), owner: 2, live:): return false
+	if la_live_job_close(edit links: q.as_mut_slice(), owner: 2, edit live:, retire: true)!=0: return false
+	if la_live_job_close(edit links: q.as_mut_slice(), owner: 1, edit live:, retire: false)!=0: return false
+	let old=live
+	if la_live_job_close(edit links: q.as_mut_slice(), owner: 2, edit live:, retire: false)!=5 or live.slot!=0: return false
+	if la_live_job_access(links: q.as_slice(), owner: 2, live: old): return false
+	if la_live_job_close(edit links: q.as_mut_slice(), owner: 2, edit live:, retire: false)!=0: return false
+	live.slot=7
+	if la_live_job_access(links: q.as_slice(), owner: 2, live:): return false
+	var b=la_budget_new(0)
+	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: 24, reply: false)!=27: return false
+	var op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: 0, reply: false)
+	if op!=24 or b.spent!=1 or b.remaining!=0xfffffffe: return false
+	for i in 1..<11:
+		op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: op, reply: false)
+		if op!=i: return false
+	b=LaBudget(remaining: 0, spent: 32)
+	op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: op, reply: true)
+	if op!=10 or b.spent!=1 or q[2]!=5: return false
+	for i in 11..<23:
+		op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: op, reply: false)
+		if op!=i: return false
+	op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: op, reply: true)
+	if op!=23 or q[2]!=5: return false
+	op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: op, reply: false)
+	return op==25 and q[2]==0 and q[3]==5 and b.spent==1
+
+pub fn test_la_jobs_bad_completion() -> bool:
+	facets fuel
+	var q: FixedArray[u32, 6]=fixed_new()
+	var b=la_budget_new(4)
+	let short=la_layout_releases_into_job(owner_id: 1, edit links: q.as_mut_slice().take_mut(4))
+	if short.slot!=0: return false
+	if la_layout_releases_poll(edit links: q.as_mut_slice().take_mut(4), edit budget: b, shutdown: true, cursor: 0, reply: false)!=27: return false
+	if la_layout_releases_poll(edit links: q.as_mut_slice().take_mut(5), edit budget: b, shutdown: false, cursor: 0, reply: false)!=25: return false
+	q[2]=5
+	for i in 0..<7:
+		var cursor: u32=25
+		if i==1: cursor=256
+		if i==2: cursor=(32<<8)|11
+		if i==3: cursor=256|10
+		if i==4: cursor=256|23
+		if i==5: q[2]=4
+		if i==6: q[2]=6
+		if i>=5: cursor=24
+		if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor:, reply: true)!=27: return false
+	q[2]=5
+	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|11, reply: false)!=((31<<8)|12): return false
+	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|22, reply: true)!=23: return false
+	return b.remaining==4 and q[2]==5

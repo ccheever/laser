@@ -2,7 +2,8 @@ use crate::incremental::{finished, parent_summary_eq, ObservedAnswer, obs_wire};
 use crate::*;
 fn message(op:u32,solver:&str,answer:&str,actual:&str)->String {
     let mut bytes=vec![0;solver.len()+answer.len()+actual.len()+32];
-    let size=observe_k::la_obs_comparison_message(op,solver.as_bytes(),answer.as_bytes(),actual.as_bytes(),&mut bytes).unwrap() as usize;
+    let needed=observe_k::la_obs_comparison_message(op,solver.as_bytes(),answer.as_bytes(),actual.as_bytes(),&mut bytes).unwrap();
+    let size=u32::try_from(needed).expect("comparison message length") as usize;
     assert!(size>0 && size<=bytes.len());
     bytes.truncate(size);
     String::from_utf8(bytes).unwrap()
@@ -37,7 +38,7 @@ impl LayoutJob {
                 let mut counts=RevalidationResult::default();
                 let mut task=core::pin::pin!(fresh.run_isolated(other,obs_wire::from_solver(c[2]),q,&slices,&mut counts));
                 loop {
-                    match slices.poll(task.as_mut(),&mut Budget::new(c[1] as u32)) {
+                    match slices.poll(task.as_mut(),&mut Budget::new(u32::try_from(c[1]).unwrap())) {
                         core::task::Poll::Pending=>assert_eq!(step(&mut c,4,0,false),4),
                         core::task::Poll::Ready(Ok(a))=>break a,
                         core::task::Poll::Ready(Err(e))=>{

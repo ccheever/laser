@@ -15,17 +15,17 @@ discards unpublished writes on trap. Lengths are u32 and byte totals u64.
 | button_policy, separator_role | ce_button_policy, ce_separator_role | K selects from borrowed tags, styles and product facts. |
 | VideoRow { flags, src }, video_props, video_flags | ce_video_props, ce_fields_video_flags | K selects source and computes playback bits. Source bytes live in the property pool. |
 | native_view_payload, parse_keyboard_event | ce_native_view_payload, ce_parse_keyboard_event | K writes payload bytes and keyboard record fields, caller owns delivery. |
-| material_row, box_shadow_row | ce_material_row, ce_box_shadow_row | K resolves glass spacing, style and visible layers into candidate rows. |
+| material_row, box_shadow_row | ce_material_row, ce_fields_shadow_list, ce_box_shadow_row | K resolves glass spacing, style and visible layers into candidate rows. |
 | range_bounds_from_props, sanitize_range_value, form_control_row | ce_range_bounds_from_props, ce_sanitize_range_value, ce_form_control_row | K owns parsing, snapping and authored state update. |
 | shortcut_prop, uses_reorder, Sites::publish_refresh | ce_shortcut_prop, ce_uses_reorder, ce_publish_refresh | Plan owns usage and handler facts. K decides presence and flags. |
-| transform_row, scroll_edge_row, press_feedback_row, keyframe_anim_row | ce_transform_row, ce_scroll_edge_row, ce_press_feedback_row, ce_keyframe_anim_row | K projects paint and policy into candidate side rows and wire buffers. |
-| remove_table_key, merge_sides, diff_node_sides, remove_rows | ce_remove_table_key, ce_merge_sides, ce_diff_node_sides, ce_remove_rows | K updates candidate tables and removal order. Held scene stays borrowed during diff. |
+| transform_row, scroll_edge_row, press_feedback_row, keyframe_anim_row | ce_transform_row, ce_scroll_edge_row, ce_press_feedback_row, ce_fields_motion_document, ce_keyframe_anim_row | K projects paint and policy into candidate side rows and wire buffers. |
+| remove_table_key, merge_sides, diff_node_sides, remove_rows | ce_remove_table_key, ce_merge_sides, ce_diff_node_sides, ce_remove_rows, ce_fields_side_visit, ce_fields_record_equal | K updates candidate tables and removal order. Held scene stays borrowed during diff. |
 | uses_pointer, keyboard_hints, pointer_target | ce_uses_pointer, ce_keyboard_hints, ce_pointer_target | K scans usage, event and binding rows, candidate owns retained text. |
 | markdown_text, markdown, target_prop, control_type_of | ce_markdown_text, ce_markdown, ce_target_prop, ce_control_type_of | K selects retained words and concatenates Markdown pieces. |
-| dialog_command_of, run_dialog_command_button | ce_dialog_command_of, ce_run_dialog_command_button | K checks command and target. Session owns modal state. |
+| dialog_command_of, run_dialog_command_button | ce_dialog_command_of, ce_fields_dialog_target, ce_run_dialog_command_button | K checks command and target. Session owns modal state. |
 | image_edges, image_is_lazy, progress_valued_state | ce_image_edges, ce_image_is_lazy, ce_progress_valued_state | K resolves image direction, load policy and fraction. |
-| Sites::repeated_site, header_flags, editor_flags | ce_repeated_site, ce_header_flags, ce_editor_flags | Projection holds declaration cache across reads. Live role and value stay with the row. |
-| Keyed { backs, nodes, by_key }, holds, walked_with_key, put | ce_keyed_holds, ce_keyed_walked_with_key, ce_keyed_put | K owns node membership and key order until projection release. |
+| Sites::repeated_site, header_flags, editor_flags | ce_repeated_site, ce_fields_binding, ce_fields_bind_step, ce_fields_site_facts, ce_fields_section_step, ce_header_flags, ce_editor_flags | Projection holds declaration cache across reads. Live role and value stay with the row. |
+| Keyed { backs, nodes, by_key }, holds, walked_with_key, put | ce_keyed_holds, ce_keyed_walked_with_key, ce_keyed_put, ce_fields_keyed_patch | K owns node membership and key order until projection release. |
 | is_split_placeholder, navigates, extent, fault, sort_removals | ce_is_split_placeholder, ce_navigates, ce_extent, ce_fault, ce_sort_removals | K computes predicates, totals and diagnostic bytes, then orders borrowed removals by schema rank and key. |
 | DevelopmentSites::read, sources, node_site | ce_site_read, ce_site_sources, ce_site_node | K validates XST, indexes entries and interns paths in lookup order. Each table owns immutable bytes and mutable index until drop. |
 
@@ -33,3 +33,83 @@ The benchmark workload is a batch of video flag combinations. Compare
 identical Boolean inputs and output checksums, alternating optimized K and
 Rust first. Record elapsed nanoseconds and scratch bytes. No shipping
 performance claim.
+
+## Running the checks
+
+Use the lane environment or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN, the pinned RUSTUP_TOOLCHAIN and
+K_PIN or LASER_PIN from the active toolchain. The check writes temporary
+files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
+
+* `./check.sh build` verifies and builds native64 and wasm32 from K alone.
+* `./check.sh differential` also compiles the Rust oracle, checks the
+  committed vectors, runs the three K arms and Wasm, and seeds faults.
+* `./check.sh` adds a scratch stock build and a separate binding crate
+  linked to K. It runs the engine worker, engine library, full crate and
+  all integration targets outside contract. It writes evidence.json and
+  returns failure if any command fails, including the stock contract.
+* `./check.sh quick sites` runs one K replay against committed answers.
+  The other selectors are video, publication, carried, controls, effects,
+  projection, markdown and sides. Use these with kmutate.
+* `./check.sh lead` uses the lead's production assembler with paint,
+  state, fields and engine and writes lead.json. The lead's dependency
+  selector imports two integral functions from state.
+* `./check.sh bench` prints the paired video timings. Columns in bench.tsv
+  are workload, calls, pair, Rust ns, K ns and checksum.
+* `./check.sh native` additionally enables exact_native and
+  exact_host_appkit and runs the engine library tests through K. It uses
+  the same scratch overlay as the default check. Run them in sequence.
+* `./check.sh recheck carried controls effects projection sides`
+  replays each matching occurrence of a surviving replacement from
+  oracle/mutations. It writes separate *.retest.tsv files. Use
+  `kmutate sites.lsrk --root . --run './check.sh quick sites'` to sample
+  an implementation from scratch. For publication_helpers.lsrk use
+  the selector publication.
+
+## How the adapter works
+
+The scratch overlay replaces the assigned bodies at their existing
+Rust signatures. It preserves the test modules and test dependencies.
+The compiled Rust oracle uses the unmodified pin. The default and
+native builds have different scene schemas. Cargo identifies each
+active generated schema. The adapter reads the field declarations to
+emit typed loans with an exhaustive Sides destructuring check. No
+Rust schema, build step or source is needed for the K-only build.
+
+* DevelopmentSites owns immutable XST bytes and two K-managed indexes.
+  K checks every byte range, validates the plan hash, looks up sites
+  and interns source names. Rust copies out strings and empty fields.
+* The CoreEngine, plan and session remain external owners. The reader
+  supplies only one epoch. K requests a fallback slot only for a
+  missing host number. It selects journal and string handles, formats
+  columns and parses holder and gap keys. K returns modal actions to
+  the session owner. It never retains a loan in a later epoch.
+* Projection owns its public map storage and the Sites::kind classifier.
+  K drives declaration cache requests, last-writer property resolution,
+  first-cursor selection, section traversal, flag computation and keyed
+  map edits. The binding applies the insertions and removals to the
+  same maps accessed by the other engine groups.
+* K can operate on indexed side tables or a stream of borrowed schema
+  rows. For the latter, it compares typed fields, including nested
+  records, and the text payload. K decides which tables count, which
+  rows are upserts and which keys are removed. The adapter executes
+  those commands on the caller's maps and copies out scene records.
+* Native paint input is a loan of tagged columns. K selects owned lists
+  even when empty. It packs stop options, serializes shadow and motion
+  documents, and writes wire or diagnostic bytes. Transition timing
+  handles index six caller-owned values plus a default.
+* For numerical differential results, two NaNs compare equal by class.
+  All other results must match bit for bit, including signed zeros.
+  Scene field equality follows Rust PartialEq instead. Even identically
+  encoded NaNs differ there. Both Unicode tables are rebuilt with the
+  pinned Rust compiler during the full check and compared byte for byte.
+
+## Size accounting
+
+The nine implementation files contain 1,428 lines. The generated
+Markdown table under integration/ adds two. Generated ABI
+bindings, vectors and measurement logs are excluded. The oracle and
+adapter counts below describe scaffolding outside the ported line total.
+The oracle contains 2,171 lines (849 Rust, 801 Python, 506 K tests and
+15 JS) before the adapter. The adapter adds 1,061 lines, with 481 Rust
+and 580 Python. The shell check driver adds 27 lines.

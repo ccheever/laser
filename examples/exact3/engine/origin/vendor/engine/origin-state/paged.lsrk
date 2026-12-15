@@ -1,0 +1,133 @@
+// The index is usable only at the exact head and viewport of its read.
+fn os_exact(h:Arena[u32]) -> bool:
+	let p=h[OS_PAGE]
+	let head=h[OS_HEAD]
+	return p!=0 and head!=0 and h[OS_LIVE]==0 and h[p+1]==h[OS_LIMIT] and os_load(h:,p:h[p])==os_load(h:,p:head)
+
+fn os_index(edit h:Arena[u32], head,asked:u32) -> unit:
+	var t:u32=0
+	if h[OS_POS]!=0:
+		let v=h[OS_BASE]
+		let n=h[v]
+		let cap=n+asked
+		t=os_table(edit h:,count:cap)
+		for i in 0..<n:
+			let row=h[h[v+1]+i]
+			if os_keyed(h:,row:):
+				let _=os_map(edit h:,t:,row:,x:i)
+	let p=os_pack(edit h:,a:head,b:asked,c:t,d:0)
+	h[OS_PAGE]=p
+
+fn os_page_fits(h:Arena[u32], head:u32) -> u32:
+	if h[OS_PAGED]==0: return 7
+	if h[OS_ASK]!=2: return 17
+	if h[head+2]!=0: return 5
+	let old=h[OS_HEAD]
+	if old==0: return 18
+	let seq=os_load(h:,p:head)
+	let prior=os_load(h:,p:old)
+	if seq<prior or (seq==prior and h[OS_PAGE_SEED]==3): return 18
+	return 0
+
+fn os_page_row(edit h:Arena[u32], row:u32) -> bool:
+	let v=h[OS_BASE]
+	let shown=h[OS_SHOWN]
+	let n=h[v]
+	let limit=h[OS_LIMIT]
+	var at=n
+	var found=false
+	h[OS_DIFF]+=1
+	if h[OS_POS]!=0:
+		let t=h[h[OS_PAGE]+2]
+		let bucket=os_bucket(h:,t:,key:os_key(h:,row:),second:os_second(h:,row:))
+		if h[bucket]!=0:
+			found=true
+			at=h[bucket+2]
+		else if n<limit:
+			let _=os_map(edit h:,t:,row:,x:n)
+	else:
+		let pos=os_find(h:,v:,n:,x:row,mode:2)
+		h[OS_PROBES]+=pos.probes
+		at=pos.at
+		found=at<n and os_key_cmp(h:,a:h[h[v+1]+at],b:row)==0
+	if found:
+		if os_equiv(h:,a:h[h[v+1]+at],b:row): return false
+		h[h[v+1]+at]=row
+		h[h[shown+1]+at]=row
+		h[OS_CHANGE]+=1
+	else:
+		if at>=limit: return false
+		h[OS_ENTER]+=1
+		h[OS_SHIFTS]+=2*(n-at)
+		for j in 0..<2:
+			let r=h[OS_BASE+j]
+			let _=os_add(edit h:,v:r,x:row)
+			let _=os_rotate(edit h:,v:r,start:n,end:at)
+			if n>=limit: h[r]=n
+		if n>=limit: h[OS_LEAVE]+=1
+	h[OS_COPY]+=2
+	return true
+
+// 0 unchanged, 1 delta, 2 reset. Check all keys before the first edit.
+fn os_page_window(edit h:Arena[u32], head,rows:u32) -> u32:
+	if not os_exact(h) or h[OS_ORDER]!=OS_NONE or h[h[OS_SHOWN]]!=h[h[OS_BASE]]: return 2
+	let edits=h[OS_EDITS]
+	let count=h[edits]
+	for i in 0..<count:
+		if h[h[h[edits+1]+i]+5]==0: return 2
+	let prior=os_load(h:,p:h[OS_HEAD])
+	let seq=os_load(h:,p:head)
+	if prior==seq: return 0
+	if prior==18446744073709551615 or prior+1!=seq: return 2
+	let n=h[rows]
+	for i in 0..<n:
+		if not os_keyed(h:,row:h[h[rows+1]+i]): return 2
+	var delta=false
+	for i in 0..<n:
+		let row=h[h[rows+1]+i]
+		if os_page_row(edit h:,row:): delta=true
+	if h[OS_POS]==0:
+		let limit=h[OS_LIMIT]
+		for i in 0..<2:
+			let v=h[OS_BASE+i]
+			let _=os_frame(edit h:,v:,asked:limit)
+	h[h[OS_PAGE]]=head
+	return os_bit(delta)
+
+fn os_fence(edit h:Arena[u32]) -> unit:
+	h[OS_FENCE]=h[OS_READS]
+	h[OS_FENCE+1]=h[OS_READS+1]
+
+fn os_page(edit h:Arena[u32], head,rows:u32, more,current:bool) -> bool:
+	let result=os_page_window(edit h:,head:,rows:)
+	h[OS_HEAD]=head
+	if result==2:
+		h[OS_PAGE]=0
+		if current:
+			let _=os_flag(edit h:,field:OS_CURRENT,b:false)
+	else if result==1:
+		if h[OS_PAGE_SEED]==1:
+			let _=os_refold(edit h:)
+		else:
+			h[OS_UPDATES]+=1
+			let _=os_window(edit h:)
+	if more:
+		h[OS_ASK]=1
+		let _=os_fence(edit h:)
+		if result!=2 and not current and h[OS_READ_FAILED]==0 and h[OS_PAGE_SEED]!=4:
+			let _=os_flag(edit h:,field:OS_CURRENT,b:true)
+		return result==2
+	if result==2:
+		h[OS_ASK]=3
+		h[OS_LANDED]=head
+		let _=os_fence(edit h:)
+		return true
+	let _=os_flag(edit h:,field:OS_PENDING,b:false)
+	let none=os_vec(edit h:,tag:6)
+	let _=os_fail_slot(edit h:,val:none)
+	if not current:
+		let _=os_flag(edit h:,field:OS_CURRENT,b:true)
+	h[OS_ASK]=0
+	h[OS_RETAKE]=0
+	h[OS_READ_FAILED]=0
+	return false

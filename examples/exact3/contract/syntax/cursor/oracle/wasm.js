@@ -61,9 +61,56 @@ while (pos<input.length) {
   const slip=next(), expected=next()
   assert.equal(api.laser_cs_wrap_diff_lines(s,pair(6,addr,length),out),0)
   assert.equal(words[24],expected)
-  assert.equal(next(),slip)
-  next()
+  const silent=next(), exact=next()
+  assert.equal(silent,slip)
+  assert.equal(api.laser_cs_measure_edit_geometry(s,pair(6,addr,length),rows,slip,out),0)
+  assert.equal(words[24],expected)
+  assert.equal(mem[out+4],silent)
+  assert.equal(mem[out+5],exact)
   assert.equal(pos,end)
   trees++
 }
 console.log(trees,"Wasm trees,",checked,"nodes matched")
+console.log(trees,"Wasm geometry reports matched")
+
+// The lexer prefix and parser suffix refer to immutable records.
+// Verify the full stable permutation and its published length.
+const errors = fs.readFileSync("errors.bin")
+let offset=0, merged=0
+while (offset<errors.length) {
+  const lexed=errors.readUInt32LE(offset)
+  const size=errors.readUInt32LE(offset+4)
+  const count=errors.readUInt32LE(offset+8)
+  assert(size<=128 && count<=size)
+  offset+=12
+  mem.set(errors.subarray(offset,offset+size*12),raw)
+  offset+=size*12
+  assert.equal(api.laser_cs_p_merge_refusals(lexed,pair(0,raw,3*size),pair(1,order,size),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[25],count)
+  assert(mem.subarray(order,order+count*4).equals(errors.subarray(offset,offset+count*4)))
+  offset+=count*4
+  merged++
+}
+assert.equal(offset,errors.length)
+console.log(merged,"Wasm diagnostic streams matched")
+
+const closing=fs.readFileSync("closing.bin")
+let closed=0
+offset=0
+while (offset<closing.length) {
+  const size=closing.readUInt32LE(offset)
+  const count=closing.readUInt32LE(offset+4)
+  assert(size<=128 && count<=size)
+  offset+=8
+  mem.set(closing.subarray(offset,offset+size*12),raw)
+  offset+=size*12
+  assert.equal(api.laser_cs_p_file_refusals(pair(0,raw,3*size),pair(1,order,size),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[25],count)
+  assert(mem.subarray(order,order+count*4).equals(closing.subarray(offset,offset+count*4)))
+  offset+=count*4
+  closed++
+}
+assert.equal(offset,closing.length)
+console.log(closed,"Wasm file close streams matched")

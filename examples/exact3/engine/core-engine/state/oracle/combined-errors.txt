@@ -1,0 +1,12 @@
+Integration revision 57ddbe47c
+./check.sh combined
+FileNotFoundError: [Errno 2] No such file or directory: 'vendor/base/002/text.lsrk'
+
+After substituting the identical windows/vendor/base/text.lsrk for the missing path
+ValueError: BASE_HEX declared in fields/oracle (selected dependencies) and fields/vendor/base/004/codec.lsrk
+
+The first diagnostic selection also omitted two core-plan modules.
+  [LSR0102] Error line 14008:2 (1358923..1358994): unknown K function `cp_native_tables_appkit_settings_shortcut`
+  [LSR0102] Error line 14189:2 (1365360..1365385): unknown K function `cp_clock_minutes`
+  [LSR0102] Error line 14190:2 (1365387..1365429): unknown identifier `CP_SITES_NONE`
+./check.sh combined --vendors keeps both core-plan modules. See combined.json.

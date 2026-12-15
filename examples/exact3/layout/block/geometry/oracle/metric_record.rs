@@ -80,6 +80,19 @@ fn lb_extra_metrics(){
             let _=Metrics::new(&s,&ConstraintSpace::default(),&calc);
         }
     }
+    for axis in 0..2 {
+        for value in [Px(f32::NAN),Px(f32::INFINITY)] {
+            for which in 0..3 {
+                let mut s=BoxStyle::default();
+                match which {
+                    0=>s.size[axis]=value,
+                    1=>s.min_size[axis]=value,
+                    _=>s.max_size[axis]=value,
+                }
+                let _=Metrics::new(&s,&ConstraintSpace::default(),&calc);
+            }
+        }
+    }
     // The stock length-math tests use Max. Cover the other comparison
     // and binary headers, with an inner tree that reads its basis.
     let term=|px, fraction|CalcValue::from(CalcExpression{px,fraction,..Default::default()});

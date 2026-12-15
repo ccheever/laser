@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/ir.rs,202,src,untouched,0,,folding
+forma/src/lib.rs,586,src,untouched,0,,folding
+forma/tests/it/common.rs,57,test,untouched,0,,folding
+forma/tests/it/corpus.rs,123,test,untouched,0,,folding
+forma/tests/it/expected.rs,213,test,untouched,0,,folding
+forma/tests/it/main.rs,22,test,untouched,0,,folding
+forma/tests/it/pair.rs,174,test,untouched,0,,folding

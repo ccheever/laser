@@ -3,6 +3,30 @@ use listen::*;
 use local_network::{Reach, State};
 
 pub fn harvest() {
+    fn deny(_: &str) -> Result<(), String> {Err("line 1: no link".to_owned())}
+    for spec in [
+        "", " # only\r\n  \n", "env.launch FLAG\nnet.listen unix:/tmp",
+        "secret.keep key user-presence optional apple.orWatch\nsecret.keep token",
+        "net.fetch https://x.test\nnet.fetch https://x.test",
+        "\n# ignored\nenv.launch bad\nunknown line\nnet.listen bad",
+        "process.spawn foo\nprocess.spawn path:sh\nsecret.hold token\nsecret.keep token",
+        "doc.keep\n  net.fetch https:\nsecret.keep key\nenv.launch EXACT_HOST"
+    ] {
+        for (link,validator) in [None,Some(grants::validate as fn(&str)->Result<(),String>),Some(deny)].into_iter().enumerate(){
+            let value=match grants::parse_with(spec,validator){
+                Ok(parsed)=>{
+                    for line in parsed.lines(){
+                        let name=grants::parse(line).ok().and_then(|g|g.secrets().next());
+                        let span=name.map_or(0,|n|(((n.as_ptr() as usize-line.as_ptr() as usize) as u64)<<32)|n.len() as u64);
+                        println!("seam_grants_word(line: {},launch: false)=={span}",lit(line));
+                    }
+                    parsed.lines().join("\n")
+                }
+                Err(errors)=>grants::refusal(&errors)
+            };
+            bytes(format!("seam_test_grant_scan(spec: {},link: {link},edit dst: buf.as_mut_slice())",lit(spec)),value.as_bytes());
+        }
+    }
     for (name, v) in [
         ("API_BASE_URL", "http://launch.test"),
         ("FROM_FILE", "A"),
@@ -397,6 +421,10 @@ pub fn harvest() {
 }
 
 pub fn codecs() {
+    for n in [-0.0,0.0,1.5,-1.0,0.00001,1e-7,999999999999999.,1e15,1e30,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::MAX,f64::from_bits(1)]{
+        let rendered=encoding::num(n).to_string();
+        bytes(format!("seam_encoding_number(bits: {},edit dst: buf.as_mut_slice())",n.to_bits()),rendered.as_bytes());
+    }
     for s in [
         "", "AQ==", "A", "AQ=====", "AB==", "A=Q=", "AQ", "AQI", "AB", "AQI=", "++++", "////",
         "AQ===", "AQ=", "AAAAA",

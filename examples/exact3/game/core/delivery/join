@@ -1,6 +1,8 @@
 reader.lsrk
 vendor/game/data/codec.lsrk
 vendor/game/data/shape.lsrk
+sequence.lsrk
+vendor/game/data/fixed.lsrk
 kinds.lsrk
 state.lsrk
 counts.lsrk

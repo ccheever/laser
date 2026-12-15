@@ -48,7 +48,7 @@ def adapted_session(work, dest, env, records):
     from session.oracle.inputs import harvest
     build = work / "adapted_session"
     build.mkdir()
-    env = dict(env, CP_FIXTURES=str(build))
+    env = dict(env, CP_FIXTURES=str(build), CP_TRACE_NUMBERS="1")
     target = Path(env["CARGO_TARGET_DIR"])
     expected = Path("session/oracle/vectors.tsv").read_text()
     commands = []
@@ -72,6 +72,23 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
+    calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
+    # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
+    # Division by zero and overflow still send their intents to settlement.
+    if len(calls) != 17 or item["numeric_stores"] != 30:
+        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
+    # The refused turn and empty batch do not submit any lines.
+    if item["journal_batches"] != [[8, 4], [3, 2], [3, 2], [9, 9], [2, 1], [1, 1]]:
+        raise RuntimeError(f"unexpected K journal batches {item['journal_batches']}")
+    lookups = re.findall(r"^K geometry (\d+) missing (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    expected_flags = [line.split("\t")[-1].split(",")[-1] for line in expected.splitlines()
+                      if line.startswith("geometry\t28\t")]
+    item.update(geometry_calls=len(lookups), geometry_misses=lookups.count(("0", "1")))
+    if not expected_flags or lookups != [("0", missing) for missing in expected_flags]:
+        raise RuntimeError("geometry calls or availability differ from Rust")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:
@@ -94,6 +111,8 @@ def integrated(work, rust, target, records):
         for package in ["exact-core-plan", "exact-core-cost"]:
             cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast",
                    "-p", package, "--", "--test-threads=2"]
+            if package == "exact-core-cost":
+                cmd.append("--show-output")
             log = work / f"{mode}-{package}.log"
             print(mode, package, flush=True)
             with log.open("w") as stream:
@@ -105,6 +124,13 @@ def integrated(work, rust, target, records):
             entry = dict(command=" ".join(cmd), cwd="$RUST_TREE" if mode == "stock" else "$BUILD/overlay",
                          exit=proc.returncode, passed=passed, failed=failed, ignored=ignored,
                          failures=[name for name, result in tests if result == "FAILED"])
+            held = re.search(r"HELD first revision: one row (\d+) bytes, 10,000 rows (\d+), (\d+) a row", output)
+            if held:
+                entry["first_revision_bytes"] = dict(zip(("one", "ten_thousand", "per_row"), map(int, held.groups())))
+            if proc.returncode:
+                errors = [line for line in output.splitlines() if line.startswith("error[") or "panicked at" in line]
+                if errors:
+                    entry["errors"] = errors[:8]
             if package == "exact-core-plan" and census.is_file():
                 entry["census_sha256"] = hashlib.sha256(census.read_bytes()).hexdigest()
                 for line in output.splitlines():

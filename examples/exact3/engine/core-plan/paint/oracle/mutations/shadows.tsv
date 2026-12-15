@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+shadows.lsrk	12	1	>	>=	refused	8	if tag>1: return CP_PAINT_MISSING
+shadows.lsrk	14	1	tag==1	true	refused	9	if tag==1:
+shadows.lsrk	15	1	<	<=	refused	7	if data.len-pos<5: return CP_PAINT_MISSING
+shadows.lsrk	19	1	pos!=data.len	false	refused	7	if pos!=data.len: return CP_PAINT_MISSING
+shadows.lsrk	19	1	!=	==	refused	10	if pos!=data.len: return CP_PAINT_MISSING
+shadows.lsrk	25	1	>	>=	refused	5	if src.len>dst.len-at: return 2
+shadows.lsrk	32	1	cp_shadow_list_layers(data)==CP_PAINT_MISSING	false	refused	8	if cp_shadow_list_layers(data)==CP_PAINT_MISSING: return 1
+shadows.lsrk	38	1	==	!=	refused	5	if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return false
+shadows.lsrk	43	1	inputs.len<6 or id==CP_PAINT_MISSING	false	refused	7	if inputs.len<6 or id==CP_PAINT_MISSING: return false
+shadows.lsrk	43	1	<	<=	refused	9	if inputs.len<6 or id==CP_PAINT_MISSING: return false

@@ -58,9 +58,8 @@ fn plan_values_path(types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], na
 			if not plan_values_write_name(names:, data:, id: f.name, edit dst:): return false
 	return true
 
-fn plan_values_reason(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], maxima: Arena[PlanListMaximaRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, ty: u32, edit dst: Arena[u8]) -> bool:
+fn plan_values_reason(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], maxima: Arena[PlanListMaximaRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, ty: u32, edit path: Arena[PlanValuesVisit], edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
-	var path: Arena[PlanValuesVisit]=arena_new(0)
 	let reason=plan_values_check(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:, finite: true, edit path:)
 	if reason==4: return false
 	let root=types.at(ty)
@@ -97,6 +96,7 @@ fn plan_values_reason(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], typ
 
 fn plan_mismatch(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], maxima: Arena[PlanListMaximaRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, ty: u32, edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
+	var path: Arena[PlanValuesVisit]=arena_new(0)
 	let mark=dst.len
-	if plan_values_reason(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:, edit dst:): return true
+	if plan_values_reason(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:, edit path:, edit dst:): return true
 	return plan_writer_rollback(edit dst:, mark:)

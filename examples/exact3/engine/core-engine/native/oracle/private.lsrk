@@ -57,3 +57,14 @@ fn test_ce_native_appkit() -> bool:
 	r[83]=0
 	let retry=ce_native_dialog_publish(r:r.as_slice(),e:r.as_slice().take(0),pool:,mode:0,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
 	return retry==0 and dst[66]==6
+
+@export_abi
+fn test_ce_native_pool_comparison() -> bool:
+	let pool=b"xx\x03\x00\x00\x00bar\x03\x00\x00\x00bat"
+	let needle=pool.tail(13)
+	if not ce_native_word(pool:,h:9,s:needle): return false
+	if ce_native_word(pool:,h:2,s:needle): return false
+	if ce_native_word(pool:pool.take(15),h:9,s:needle): return false
+	if ce_native_word(pool:pool.take(12),h:9,s:needle): return false
+	if ce_native_word(pool:,h:17,s:needle): return false
+	return not ce_native_same(pool:,a:9,b:2) and ce_native_same(pool:,a:9,b:9)

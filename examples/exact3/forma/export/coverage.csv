@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/export.rs,558,src,untouched,0,,export
+forma/src/export/refs.rs,158,src,untouched,0,,export
+forma/src/export/reimport.rs,899,src,untouched,0,,export
+forma/src/export_batch.rs,654,src,untouched,0,,export
+forma/src/export_dials.rs,622,src,untouched,0,,export
+forma/src/export_kinds.rs,633,src,untouched,0,,export
+forma/tests/it/export.rs,1082,test,untouched,0,,export
+forma/tests/it/export_dials.rs,551,test,untouched,0,,export
+forma/tests/it/scale.rs,185,test,untouched,0,,export

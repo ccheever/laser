@@ -59,3 +59,14 @@ if publish: return ee_set	if not publish: return ee_set	expect_28
 if dropped and v==4:	if dropped and v==3:	controller
 report[0]+=1	report[0]+=0	controller
 if k==0 or e[k]!=14	if k==0 or e[k]==14	document
+dst[p+3]=scratch[at+5]	dst[p+3]=scratch[at+4]	decode_retry
+return config>>4	return config>>3	decode_error
+EeMountPhase.Plan: return 5	EeMountPhase.Plan: return 0	mount
+rows[row+2]=node	rows[row+2]=0	directory
+if done==4 and verdict==1: return 5	if done==4 and verdict==1: return 6	delivery_order
+q[4+last]=slot	q[4+last]=0	pending
+sessions[slot-1]=session	sessions[slot-1]=0	bindings
+if policy!=0: return false	if policy==0: return false	bindings
+if report[3]==0: mask=1	if report[3]==0: mask=2	report_sides
+rows[i+2]=mid	rows[i+2]=start	report_retry
+m[51]=MODEL_SEAL	m[51]=0	session_0_0

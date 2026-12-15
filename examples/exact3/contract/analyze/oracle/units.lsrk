@@ -217,3 +217,14 @@ pub fn test_digit_capacity() -> bool:
   var d: FixedArray[u8, 2]=fixed_new()
   if ca_num(edit d: d.as_mut_slice(), pos: 0, n: 100)!=CA_FULL: return false
   return ca_num(edit d: d.as_mut_slice(), pos: 0, n: 99)==2
+
+// Rust joins a list and a literal as Unknown. A list carries only one
+// child after tag 33. It must never be copied as 33 literal references.
+pub fn test_list_not_literal_set() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u32, 32]=fixed_new()
+  w[23]=25
+  let list=ca_list_value(edit w: w.as_mut_slice(), v: 2)
+  let literal=ca_literal_value(edit w: w.as_mut_slice(), item: 5)
+  let merged=ca_merge_values(x: b"", edit w: w.as_mut_slice(), a: list, b: literal)
+  return merged==1 and w[23]==29 and w[24]==0

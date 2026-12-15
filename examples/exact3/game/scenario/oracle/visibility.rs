@@ -9,7 +9,7 @@ fn capture_why(report:&LookReport, target:&LookTarget)->VisibilityVerdict{
         RejectedByProducer{..}=>(1,0,0.0),
         ZeroExtent{..}=>(2,0,0.0),
         OffScreen{edges:e,..}=>(3,e.left as u32+2*e.right as u32+4*e.top as u32+8*e.bottom as u32,0.0),
-        LikelyOccluded{by,depth_delta,..}=>(4,report.seen.iter().position(|s|&s.owner==by).unwrap() as u32,*depth_delta),
+        LikelyOccluded{by,depth_delta,..}=>(4,u32::try_from(report.seen.iter().position(|s|&s.owner==by).unwrap()).unwrap(),*depth_delta),
         AbsentFromReport=>(5,0,0.0),
     };
     let mut row=vec![code];

@@ -81,9 +81,14 @@ impl ShapeTables {
     fn issue(&mut self, t: ShapeTicket, index: usize, input: ShapeInput) {
         let words = ticket_words(t);
         loop {
-            let slot =
-                k::la_jobs_pending(&mut self.directory, &words, index.try_into().unwrap(), true)
-                    .unwrap();
+            let slot = k::la_jobs_pending(
+                &mut self.directory,
+                &words,
+                crate::job::job_count(index),
+                true,
+            )
+            .unwrap();
+            assert!(slot != u32::MAX, "duplicate run ticket");
             if let Some(i) = slot.checked_sub(1) {
                 assert!(self.pending[i as usize].replace((index, input)).is_none());
                 break;
@@ -93,7 +98,8 @@ impl ShapeTables {
                 self.pending.len(),
                 "duplicate ticket"
             );
-            let cap = self.pending.len() * 2 + 1;
+            let cap = k::la_jobs_grow(crate::job::job_count(self.pending.len())).unwrap() as usize;
+            assert_ne!(cap, 0, "shape directory exhausted");
             self.directory.resize(3 + 9 * cap, 0);
             self.pending.resize_with(cap, || None);
             k::la_jobs_rehash(&mut self.directory).unwrap();
@@ -104,8 +110,8 @@ impl ShapeTables {
 fn check_all(input: &ShapeInput, run: &ShapedRun) -> bool {
     let mut start = 0usize;
     loop {
-        let total = run.glyphs.len().try_into().unwrap();
-        let end = k::la_jobs_glyph_end(start.try_into().unwrap(), total).unwrap();
+        let total = crate::job::job_count(run.glyphs.len());
+        let end = k::la_jobs_glyph_end(crate::job::job_count(start), total).unwrap();
         let valid = check_chunk(input, run, start, end as usize);
         match k::la_jobs_shape_stage(end, total, valid).unwrap() {
             0 => return false,

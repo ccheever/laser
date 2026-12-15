@@ -179,15 +179,20 @@ fn ja_emit(edit dst: Slice[u8], buf: Slice[u8], site: JaSite, edit report: JaRep
 
 // Traps consume disjoint ranges in source order. Copy the gaps once and
 // escape decoded symbol bytes. Keep raw key spelling for shorthand.
-fn ja_rewrite(s: Slice[u8], edit dst: Slice[u8], end: u32) -> u32:
+fn ja_rewrite(s: Slice[u8], edit dst: Slice[u8], end: u32, edit state: Slice[u32]) -> u32:
   facets no_gc, fuel
-  var pos=end
-  var p: u32=28
-  var cursor: u32=0
+  var pos=state[1]
+  var p=state[2]
+  var cursor=state[3]
   while p<end:
     let n=dst.read_u32_le(p+20)
     let reason=dst.read_u32_le(p+24)
     if dst.read_u32_le(p)==JA_TRAP:
+      // The current replacement is atomic. On exhaustion retry this
+      // trap only, retaining the completed prefix of the rewrite.
+      state[1]=pos
+      state[2]=p
+      state[3]=cursor
       let start=dst.read_u32_le(p+8)
       let stop=dst.read_u32_le(p+12)
       pos=ja_append(edit dst:,pos:,src:s,lo:cursor,hi:start)
@@ -207,5 +212,10 @@ fn ja_rewrite(s: Slice[u8], edit dst: Slice[u8], end: u32) -> u32:
       pos=ja_put(edit dst:,pos:,text:b"\x22);})()")
       if pos==JA_BAD: return JA_BAD
       cursor=stop
+      // Count completed replacements across resumptions.
+      state[5]=state[5]+1
     p=p+28+n+reason
+  state[1]=pos
+  state[2]=end
+  state[3]=cursor
   return ja_append(edit dst:,pos:,src:s,lo:cursor,hi:s.len)
