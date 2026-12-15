@@ -443,8 +443,11 @@ the vendored SVG adapter with the same generated bindings. A separate layout pro
 the group's vectors with the joined library and checks every recorded
 operation. The width
 suite must also reach the collection width, local and field limits.
-The driver records the SHA-256 of every changed Rust source before
-appending private probes. It traces completed calls in a scratch copy
+Before compiling the stock suites, the driver checks the 105 inline
+lower tests and all 282 external Rust test files across four packages
+against the pinned checkout. It records SHA-256 digests of the external
+tests, generated bindings and changed projections. A second manifest
+captures the files that add the private probes. It traces completed calls in a scratch copy
 of the generated bindings. The styles installer obtains the
 seven PAIRS from the values declaration so the remaining Rust callers
 see the same row order as K. The original
@@ -474,8 +477,8 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 887 | 220 | 36 | 26 |
-| oracle/adapter | 230 | 661 | 0 | 0 | 0 |
+| oracle | 824 | 889 | 220 | 36 | 26 |
+| oracle/adapter | 230 | 707 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,163 | 1,724 | 2,256 | 13 | 27 |

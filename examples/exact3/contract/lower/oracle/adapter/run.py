@@ -4,6 +4,7 @@ import hashlib, json, os, re, runpy, shutil, subprocess, sys
 sys.dont_write_bytecode = True
 from rom import rom, string, tables
 from observed import observed
+from test_inputs import check_inputs
 import group_projections, params_projection
 
 adapter = Path(__file__).resolve().parent
@@ -94,6 +95,9 @@ param_calls,param_helpers=params_projection.install(lower,tree,overlay)
 bindings=work/'observed.rs'
 bindings.write_text(observed((work/'combined_abi/combined.rs').read_text())+'\n'+param_helpers)
 # Record the stock build inputs before appending any supplemental probes.
+stock=check_inputs(tree,overlay)
+stock["bindings_sha256"]=hashlib.sha256(bindings.read_bytes()).hexdigest()
+(work/"stock.json").write_text(json.dumps(stock,indent=2)+"\n")
 manifest={}
 for package in ('contract/lower','contract/types','plan','host/svg-file'):
     for path in sorted((overlay/package).rglob('*.rs')):
@@ -246,6 +250,10 @@ with (lower/"lib.rs").open("a") as lib:
 group_projections.collection_probes(lower,collection_modules)
 with (lower/"warnings/forward.rs").open("a") as forward:
     forward.write(layout_probe)
+private_files=["lib.rs","warnings/forward.rs","origin.rs","origin/abi_edges.rs","origin/work_abi.rs"]
+probes={str((lower/path).relative_to(overlay)):hashlib.sha256((lower/path).read_bytes()).hexdigest()
+        for path in private_files}
+(work/"probes.json").write_text(json.dumps(probes,indent=2)+"\n")
 # All probes are in the same library. Compile it once, then run each
 # exact test in its own process with a fresh trace, as Cargo would.
 compile_probes=["cargo","test","--offline","--locked","-p","contract-lower",

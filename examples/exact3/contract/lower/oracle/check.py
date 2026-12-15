@@ -199,6 +199,8 @@ ev = dict(**initial, inventory=inventory, combined=combined, host=platform.platf
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
           rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building libcombined.a',
                      overlay_sha256=json.loads((work/'overlay.json').read_text()),
+                     stock=json.loads((work/'stock.json').read_text()),
+                     probe_sha256=json.loads((work/'probes.json').read_text()),
                      library='combined.lsrk',
                      replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))]
                               +['contract/lower/src/'+p for p in ('tags.rs','tags/valued.rs','spelling.rs','roles.rs')],

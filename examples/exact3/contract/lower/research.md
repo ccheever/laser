@@ -1117,3 +1117,14 @@ installed source hashes and call lists. The subsequent join_computed
 library approves 15,425 of 24,781 sites. It contains the second
 graph entry and the isolated class publication step. Its build
 and the earlier runtime results have distinct records.
+
+## Preserving original test inputs
+
+The staged workspace at 8d67536ac and the border component staging
+at e7fadb5df each preserved 105 original inline lower tests and 282
+external Rust files under the four packages' test directories. These
+are source counts. Several files provide helpers or fixtures. A control
+added a space to a test attribute in operand_limits.rs, then independently
+in keyframes.rs. Both comparisons failed. Restoring those files restored
+the counts. The parent now checks before the stock runs and separately
+hashes the modules used only after these runs.
