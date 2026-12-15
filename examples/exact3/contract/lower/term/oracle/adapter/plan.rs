@@ -245,18 +245,44 @@ pub fn project(plan: &Plan) -> (Vec<u32>, Vec<u8>) {
     (p, text)
 }
 
-pub fn span_tables(tables:[Vec<contract_syntax::Span>; 9], mapped:bool, root:contract_syntax::Span)->Vec<u32>{
-    let mut spans=vec![0;23];
-    spans[..5].copy_from_slice(&[mapped as u32,root.line,root.col,root.end_col,root.source_id]);
-    for (i,rows) in tables.into_iter().enumerate(){
-        spans[5+2*i]=spans.len() as u32;
-        spans[6+2*i]=rows.len() as u32;
-        for s in rows { spans.extend([s.line,s.col,s.end_col,s.source_id]); }
+pub fn span_tables<const N: usize>(
+    tables: [Vec<contract_syntax::Span>; N],
+    mapped: bool,
+    root: contract_syntax::Span,
+) -> Vec<u32> {
+    let mut spans = vec![0; 5 + 2 * N];
+    spans[..5].copy_from_slice(&[
+        mapped as u32,
+        root.line,
+        root.col,
+        root.end_col,
+        root.source_id,
+    ]);
+    for (i, rows) in tables.into_iter().enumerate() {
+        spans[5 + 2 * i] = spans.len() as u32;
+        spans[6 + 2 * i] = rows.len() as u32;
+        for s in rows {
+            spans.extend([s.line, s.col, s.end_col, s.source_id]);
+        }
     }
     spans
 }
 #[cfg(oracle)]
-pub fn oracle_spans(s:Option<&contract_lower::Sites>)->Vec<u32>{
-    let Some(s)=s else {return Vec::new()};
-    span_tables([s.actions.iter().map(|x|x.span).collect(),s.derives.iter().map(|x|x.span).collect(),s.slots.iter().map(|x|x.span).collect(),vec![],vec![],vec![],s.resources.iter().map(|x|x.span).collect(),s.region_spans.iter().map(|x|x.0).collect(),s.nodes.iter().map(|x|x.span).collect()],true,Default::default())
+pub fn oracle_spans(s: Option<&contract_lower::Sites>) -> Vec<u32> {
+    let Some(s) = s else { return Vec::new() };
+    span_tables(
+        [
+            s.actions.iter().map(|x| x.span).collect(),
+            s.derives.iter().map(|x| x.span).collect(),
+            s.slots.iter().map(|x| x.span).collect(),
+            vec![],
+            vec![],
+            vec![],
+            s.resources.iter().map(|x| x.span).collect(),
+            s.region_spans.iter().map(|x| x.0).collect(),
+            s.nodes.iter().map(|x| x.span).collect(),
+        ],
+        true,
+        Default::default(),
+    )
 }

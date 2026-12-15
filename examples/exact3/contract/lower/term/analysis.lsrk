@@ -206,3 +206,19 @@ pub fn cl_termination_check_bounds(m: Slice[u64]) -> u32:
 
 pub fn cl_termination_check_has_warnings(m: Slice[u64]) -> bool:
   return m[50]!=0
+
+// Check's Rust unit tests can edit a single-input bound between calls.
+// Re-intern the input when it differs from the published quantity.
+@export_abi
+pub fn cl_termination_replace_input(edit m: Slice[u64], site: u32, input: u64) -> u32:
+  if m.len<160 or site<160 or site>m.len-6 or m[51]!=m[20] or m[56]!=0: return 5
+  let old=as_u32(m[site+4])
+  let root=as_u32(m[old+6])
+  if root!=0 and m[root]==0 and m[root+2]==input: return 0
+  let q=cl_term_missing(edit m:, x: input)
+  let _=cl_termination_inputs_values(edit m:, root: as_u32(m[q+6]))
+  if m[21]!=0: return 2
+  m[q+7]=m[old+7]
+  m[site+4]=as_u64(q)
+  m[51]=m[20]
+  return 0

@@ -26,3 +26,11 @@ The optimized benchmark first failed in the Apple linker with
 "Not an int attribute (Producer: LLVM23.1.5-rust-1.100.1-stable
 Reader: LLVM APPLE_1_2100.4.1.1_0)". Passing -C lto=thin to rustc
 consumes the bitcode before linking. The paired counts matched.
+
+[observed] Native and Wasm matched 1,853 sites from 30 plans, then
+the native replay also passed UTF-16 and a 255-entry branch prefix.
+Pilot, sanitizer and release agreed on 83 tests in the initial suite.
+The native scratch adapter passed 205 lower tests with 3 ignored, plus
+the 12 CLI termination cases with EXACT_ROOT pointing at scratch. The
+full CLI run failed in six targets, including the wire snapshots, cost
+and a stack overflow. See the final results below for retests.

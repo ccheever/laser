@@ -92,9 +92,18 @@ fn cl_term_combine(op: u32, a: u64, b: u64) -> u64:
   if op==0 or op==2:
     if b>CL_TERM_MAX-a: return CL_TERM_MAX
     return a+%b
-  if a==0: return 0
-  if b>CL_TERM_MAX/a: return CL_TERM_MAX
-  return a*%b
+  // Only one high half can contribute to a representable product.
+  let ah=a>>32
+  let bh=b>>32
+  if ah!=0 and bh!=0: return CL_TERM_MAX
+  let al=a&4294967295
+  let bl=b&4294967295
+  let cross=(ah*%bl)+%(al*%bh)
+  if cross>4294967295: return CL_TERM_MAX
+  let high=cross<<32
+  let result=high+%(al*%bl)
+  if result<high: return CL_TERM_MAX
+  return result
 
 fn cl_term_reason(edit m: Slice[u64], q: u32) -> u32:
   if m[q+4]==4: return as_u32(m[q+6])

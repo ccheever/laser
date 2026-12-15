@@ -1,84 +1,238 @@
-use contract_lower::{Bound, Input, Site, termination::{Check, plan_warnings, plan_warnings_mapped}};
+use contract_lower::{
+    Bound, Input, Site,
+    termination::{Check, plan_warnings, plan_warnings_mapped},
+};
 use exact_plan::Plan;
-mod projection { include!(concat!(env!("ORACLE"), "/adapter/plan.rs")); }
+mod projection {
+    include!(concat!(env!("ORACLE"), "/adapter/plan.rs"));
+}
 include!(concat!(env!("K_WORK"), "/fixtures.rs"));
 
-fn compile(src:&str)->Plan {
-    let file=contract_syntax::parse(src).unwrap();
-    let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
-    let analysis=contract_analyze::check(&checked).unwrap();
-    contract_lower::lower(&checked,&analysis,None).unwrap()
+fn compile(src: &str) -> Plan {
+    let file = contract_syntax::parse(src).unwrap();
+    let checked = contract_types::check(&file, contract_lower::tags::style).unwrap();
+    let analysis = contract_analyze::check(&checked).unwrap();
+    contract_lower::lower(&checked, &analysis, None).unwrap()
 }
 
-fn input(x:Input)->u64 {
+fn input(x: Input) -> u64 {
     use Input::*;
-    let (kind,id):(u64,u32)=match x{
-        Reply(i)=>(0,i.0), Mutation(i)=>(1,i.0), Slot(i)=>(2,i.0), Snapshot(i)=>(3,i.0),
-        PersistedState(i)=>(4,i.0), CarriedState(i)=>(5,i.0), LateState(i)=>(6,i.0), Locale(i)=>(7,i.0),
-        Parameter(i,k)=>return (8<<48)|((k as u64)<<32)|i.0 as u64,
-        Route=>(9,0),RouteStack=>(10,0),RouteParameter(i)=>(11,i.map_or(u32::MAX,|x|x.0)),
-        Query(i)=>(12,i.map_or(u32::MAX,|x|x.0)),Clock=>(13,0),Geometry=>(14,0),SharedFiles=>(15,0),
-        Row(i)=>(16,i.map_or(u32::MAX,|x|x.0)),AnalysisSnapshotLimit=>(17,0),AnalysisCallbackLimit=>(18,0),
-        AnalysisIncomplete=>(19,0),PlanValue=>(20,0),
+    let (kind, id): (u64, u32) = match x {
+        Reply(i) => (0, i.0),
+        Mutation(i) => (1, i.0),
+        Slot(i) => (2, i.0),
+        Snapshot(i) => (3, i.0),
+        PersistedState(i) => (4, i.0),
+        CarriedState(i) => (5, i.0),
+        LateState(i) => (6, i.0),
+        Locale(i) => (7, i.0),
+        Parameter(i, k) => return (8 << 48) | ((k as u64) << 32) | i.0 as u64,
+        Route => (9, 0),
+        RouteStack => (10, 0),
+        RouteParameter(i) => (11, i.map_or(u32::MAX, |x| x.0)),
+        Query(i) => (12, i.map_or(u32::MAX, |x| x.0)),
+        Clock => (13, 0),
+        Geometry => (14, 0),
+        SharedFiles => (15, 0),
+        Row(i) => (16, i.map_or(u32::MAX, |x| x.0)),
+        AnalysisSnapshotLimit => (17, 0),
+        AnalysisCallbackLimit => (18, 0),
+        AnalysisIncomplete => (19, 0),
+        PlanValue => (20, 0),
     };
-    kind<<48|id as u64
+    kind << 48 | id as u64
 }
-fn words(b:&Bound,d:&mut Vec<u64>){
+fn words(b: &Bound, d: &mut Vec<u64>) {
     match b {
-        Bound::AtMost(n)=>d.extend([0,*n]),
-        Bound::FromInput(x)=>d.extend([1,input(*x)]),
-        Bound::FromInputs(xs)=>{let v=xs.values();d.extend([2,v.len() as u64]);d.extend(v.into_iter().map(input))}
-    }
-}
-fn site(s:Site)->[u32;3] {
-    use Site::*;
-    match s {
-        Action(i)=>[0,i.0,0],Derive(i)=>[1,i.0,0],State(i)=>[2,i.0,0],Handler(n,h)=>[3,n.0,h.0],
-        Timer(i)=>[4,i.0,0],Sequence(i)=>[5,i.0,0],Resource(i)=>[6,i.0,0],RenderRegion(i)=>[7,i.0,0],RenderNode(i)=>[8,i.0,0]
-    }
-}
-fn hex(b:&[u8])->String { use std::fmt::Write;let mut s=String::new();for byte in b {write!(&mut s,"{byte:02x}").unwrap()} s }
-
-fn record(name:&str,plan:&Plan,sites:Option<&contract_lower::Sites>,render:bool) {
-    let (p,text)=projection::project(plan);
-    let c=Check::with_render_bindings(plan,render);
-    let mut d=vec![c.iteration_sites() as u64,c.has_warnings() as u64,c.bounds().len() as u64];
-    for (_,v,e) in c.coverage().rows(){d.extend([v as u64,e as u64]);}
-    for b in c.bounds(){
-        d.extend(site(b.site).map(u64::from));words(&b.steps,&mut d);words(&b.instances,&mut d);
-    }
-    let mut w=vec![];
-    let plain=if let Some(s)=sites{plan_warnings_mapped(plan,s)}else{plan_warnings(plan)};
-    let mut warnings=vec![];
-    if let Some(s)=sites {c.warnings(s,|_,err|warnings.push(err))} else {warnings=plain.clone()}
-    for list in [&plain,&warnings] {
-        w.extend((list.len() as u32).to_le_bytes());
-        for err in list {
-            for n in [err.span.line,err.span.col,err.span.end_col,err.span.source_id,err.id.len() as u32,err.message.len() as u32]{w.extend(n.to_le_bytes());}
-            w.extend(err.id.as_bytes());w.extend(err.message.as_bytes());
+        Bound::AtMost(n) => d.extend([0, *n]),
+        Bound::FromInput(x) => d.extend([1, input(*x)]),
+        Bound::FromInputs(xs) => {
+            let v = xs.values();
+            d.extend([2, v.len() as u64]);
+            d.extend(v.into_iter().map(input))
         }
     }
-    let spans=projection::oracle_spans(sites);
-    println!("{name} {} {} {} {} {} {} {}",if render {1}else{2},hex(&p.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()),hex(&text),hex(&plan.code),hex(&d.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()),hex(&spans.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()),hex(&w));
 }
-fn mapped(name:&str,src:&str){
-    let f=contract_syntax::parse(src).unwrap();
-    let checked=contract_types::check(&f,contract_lower::tags::style).unwrap();
-    let a=contract_analyze::check(&checked).unwrap();
-    let (plan,sites)=contract_lower::lower_all(&checked,&a,None,true,contract_lower::Profile::Web,None).unwrap();
-    record(name,&plan,sites.as_ref(),true);
-}
-fn main(){
-    for (i,path) in ["contract/cli/tests/fixtures/termination/literal-over-bound.contract","diag/fixtures/lower-termination-bound/input/app.contract","diag/fixtures/lower-termination-bound/within/app.contract"].iter().enumerate(){
-        let src=std::fs::read_to_string(path).unwrap();
-        record(&format!("fixture{i}"),&compile(&src),None,true);
-        mapped(&format!("mapped{i}"),&src);
+fn site(s: Site) -> [u32; 3] {
+    use Site::*;
+    match s {
+        Action(i) => [0, i.0, 0],
+        Derive(i) => [1, i.0, 0],
+        State(i) => [2, i.0, 0],
+        Handler(n, h) => [3, n.0, h.0],
+        Timer(i) => [4, i.0, 0],
+        Sequence(i) => [5, i.0, 0],
+        Resource(i) => [6, i.0, 0],
+        RenderRegion(i) => [7, i.0, 0],
+        RenderNode(i) => [8, i.0, 0],
     }
-    for (i,s) in remedies().iter().enumerate(){mapped(&format!("remedy{i}"),s);}
-    record("loops",&loops(),None,true);
-    for n in [1,3,24,192] {record(&format!("scope{n}"),&scope(n),None,true);}
-    record("skipped",&scope(3),None,false);
-    for n in [2,16,128,1024] {record(&format!("names{n}"),&formatting(n),None,true);}
-    for n in [1,64,65] {record(&format!("depth{n}"),&callback(n),None,true);}
-    for (n,uses) in [(8,1),(384,1),(5632,1),(2048,1),(512,128)]{record(&format!("work{n}"),&work_size(n,uses).0,None,true);}
+}
+fn hex(b: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut s = String::new();
+    for byte in b {
+        write!(&mut s, "{byte:02x}").unwrap()
+    }
+    s
+}
+
+fn record(name: &str, plan: &Plan, sites: Option<&contract_lower::Sites>, render: bool) {
+    let (p, text) = projection::project(plan);
+    let c = Check::with_render_bindings(plan, render);
+    let mut d = vec![
+        c.iteration_sites() as u64,
+        c.has_warnings() as u64,
+        c.bounds().len() as u64,
+    ];
+    for (_, v, e) in c.coverage().rows() {
+        d.extend([v as u64, e as u64]);
+    }
+    for b in c.bounds() {
+        d.extend(site(b.site).map(u64::from));
+        words(&b.steps, &mut d);
+        words(&b.instances, &mut d);
+    }
+    let mut w = vec![];
+    let plain = if let Some(s) = sites {
+        plan_warnings_mapped(plan, s)
+    } else {
+        plan_warnings(plan)
+    };
+    let mut warnings = vec![];
+    if let Some(s) = sites {
+        c.warnings(s, |_, err| warnings.push(err))
+    } else {
+        warnings = plain.clone()
+    }
+    for list in [&plain, &warnings] {
+        w.extend((list.len() as u32).to_le_bytes());
+        for err in list {
+            for n in [
+                err.span.line,
+                err.span.col,
+                err.span.end_col,
+                err.span.source_id,
+                err.id.len() as u32,
+                err.message.len() as u32,
+            ] {
+                w.extend(n.to_le_bytes());
+            }
+            w.extend(err.id.as_bytes());
+            w.extend(err.message.as_bytes());
+        }
+    }
+    let spans = projection::oracle_spans(sites);
+    println!(
+        "{name} {} {} {} {} {} {} {}",
+        if render { 1 } else { 2 },
+        hex(&p.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
+        hex(&text),
+        hex(&plan.code),
+        hex(&d.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
+        hex(&spans
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<_>>()),
+        hex(&w)
+    );
+}
+fn mapped(name: &str, src: &str) {
+    let f = contract_syntax::parse(src).unwrap();
+    let checked = contract_types::check(&f, contract_lower::tags::style).unwrap();
+    let a = contract_analyze::check(&checked).unwrap();
+    let (plan, sites) =
+        contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
+            .unwrap();
+    record(name, &plan, sites.as_ref(), true);
+}
+fn branch(n: usize) -> Plan {
+    use exact_plan::{Opcode, Stdlib, asm::Asm, builder::PlanBuilder};
+    let mut builder = PlanBuilder::new(0, 1);
+    let mut a = Asm::new();
+    let other = a.label();
+    let end = a.label();
+    for _ in 0..n {
+        a.number(0.0);
+    }
+    a.bool(true)
+        .jump_if_false(other)
+        .number(4.0)
+        .jump(end)
+        .place(other)
+        .number(10.0)
+        .place(end);
+    a.call(Stdlib::Range).simple(Opcode::Pop);
+    for _ in 0..n {
+        a.simple(Opcode::Pop);
+    }
+    let body = builder.code(a);
+    builder.action("branch", &[], &[], body);
+    builder.finish().unwrap()
+}
+fn random_ranges(seed: u64) -> Plan {
+    use exact_plan::{Opcode, Stdlib, asm::Asm, builder::PlanBuilder};
+    let mut builder = PlanBuilder::new(0, 1);
+    let mut state = seed;
+    for (i, x) in [-1.0, 0.0, 1.5, 65535.0, 65536.0, 65537.0, 1e25]
+        .into_iter()
+        .chain((0..4).map(|_| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (state >> 47) as f64
+        }))
+        .enumerate()
+    {
+        let mut a = Asm::new();
+        a.number(x).call(Stdlib::Range).simple(Opcode::Pop);
+        let body = builder.code(a);
+        builder.action(&format!("compute{i}"), &[], &[], body);
+    }
+    builder.finish().unwrap()
+}
+fn strings() -> Plan {
+    use exact_plan::{asm::Asm, builder::PlanBuilder, Opcode, Stdlib};
+    let mut builder=PlanBuilder::new(0,1);
+    for (i,sep) in ["", "a", "much longer than input"].iter().enumerate() {
+        let mut a=Asm::new();
+        a.str(builder.str("aé🌵")).str(builder.str(sep)).call(Stdlib::Split)
+            .str(builder.str(",")).call(Stdlib::Join).simple(Opcode::Pop);
+        let body=builder.code(a);
+        builder.action(&format!("split{i}"),&[],&[],body);
+    }
+    builder.finish().unwrap()
+}
+fn main() {
+    record("strings",&strings(),None,true);
+    for (i, path) in [
+        "contract/cli/tests/fixtures/termination/literal-over-bound.contract",
+        "diag/fixtures/lower-termination-bound/input/app.contract",
+        "diag/fixtures/lower-termination-bound/within/app.contract",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let src = std::fs::read_to_string(path).unwrap();
+        record(&format!("fixture{i}"), &compile(&src), None, true);
+        mapped(&format!("mapped{i}"), &src);
+    }
+    for (i, s) in remedies().iter().enumerate() {
+        mapped(&format!("remedy{i}"), s);
+    }
+    record("loops", &loops(), None, true);
+    for n in [1, 3, 24, 192] {
+        record(&format!("scope{n}"), &scope(n), None, true);
+    }
+    record("skipped", &scope(3), None, false);
+    for n in [2, 16, 128, 1024] {
+        record(&format!("names{n}"), &formatting(n), None, true);
+    }
+    for n in [0, 255, 256, 257] {
+        record(&format!("branch{n}"), &branch(n), None, true);
+    }
+    record("random", &random_ranges(1254), None, true);
+    for n in [1, 64, 65] {
+        record(&format!("depth{n}"), &callback(n), None, true);
+    }
+    for (n, uses) in [(8, 1), (384, 1), (5632, 1), (2048, 1), (512, 128)] {
+        record(&format!("work{n}"), &work_size(n, uses).0, None, true);
+    }
 }

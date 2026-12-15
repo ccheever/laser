@@ -9,3 +9,5 @@ coverage.lsrk
 render.lsrk
 pass.lsrk
 analysis.lsrk
+names.lsrk
+warnings.lsrk

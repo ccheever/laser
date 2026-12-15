@@ -185,8 +185,8 @@ fn cl_term_requests(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sl
       var next_scope=cl_term_member(edit m:, id: i, v: reply)
       next_scope.previous_cursor=cursor
       let next=cl_term_evaluate(edit m:, p:, text:, code:, at: at+4, scope: next_scope)
-      let _=cl_term_visit(edit m:, kind: 12, id: as_u64(i)*2)
-      let _=cl_term_visit(edit m:, kind: 12, id: as_u64(i)*2+1)
+      let _=cl_term_visit(edit m:, kind: 12, id: as_u64(i)*%2)
+      let _=cl_term_visit(edit m:, kind: 12, id: as_u64(i)*%2+1)
       steps=cl_term_pair(edit m:, op: 4, a: key.steps, b: next.steps)
     let args=cl_term_expressions(edit m:, p:, text:, code:, range: row+4, kind: 6, scope:, initial: 0)
     let all_args=cl_term_expressions(edit m:, p:, text:, code:, range: row+6, kind: 6, scope:, initial: args)
@@ -210,7 +210,7 @@ fn cl_term_clocks(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
         base=at
       let limit=width
       for j in 0..<limit:
-        let _=cl_term_visit(edit m:, kind:, id: as_u64(i)*16+as_u64(j))
+        let _=cl_term_visit(edit m:, kind:, id: as_u64(i)*%16+as_u64(j))
         m[22]+=1
         let r=cl_term_evaluate(edit m:, p:, text:, code:, at: base+2*j, scope: cl_term_scope(0))
         steps=cl_term_pair(edit m:, op: 4, a: steps, b: r.steps)
