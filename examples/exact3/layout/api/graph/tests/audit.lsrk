@@ -147,8 +147,8 @@ pub fn test_la_graph_cache_bounds() -> bool:
 	let key=f.key
 	let solver=LA_SOLVER_BALANCE
 	let kind=LA_CACHE_KIND_MEASURE
-	for i in 0..<2:
-		if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: empty.as_slice().take(0), reserved: true)!=i: return false
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: empty.as_slice().take(0), reserved: true)!=0: return false
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: empty.as_slice().take(0), reserved: true)!=1: return false
 	if la_node_cache_store(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node:, solver:, kind:, id: 2): return false
 	if la_node_cache_store(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node:, solver: solver+1, kind:, id: 0): return false
 	if la_node_cache_store(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node:, solver:, kind: kind+1, id: 0): return false
