@@ -207,31 +207,31 @@ pub fn test_web_mutation_walk_closure() -> bool:
 	let code=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x07\x00\x00\x00\x00\x0f"
 	var marks: FixedArray[u8, 3]=fixed_new()
 	var stack: FixedArray[u32, 3]=fixed_new()
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 5, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
-	if web_mutation_walk(code:, rows: rows.as_slice().take(11), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice().take_mut(2))!= -1: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 5, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice().take(11), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice().take_mut(2))!= -1: return false
 	rows[0]=7
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
 	rows[0]=0
 	rows[2]=17
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
 	rows[2]=0
 	rows[3]=17
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
 	rows[3]=5
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 2, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 3, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 1, router: 0, edit marks: marks.as_mut_slice().take_mut(2), edit stack: stack.as_mut_slice())!= -1: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 2, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 3, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 1, router: 0, edit marks: marks.as_mut_slice().take_mut(2), edit stack: stack.as_mut_slice())!= -1: return false
 	rows[11]=5
-	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if web_mutation_flat_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
 	rows[0]=3
 	let loads=b"\x06\x00\x00\x00\x00"
-	if web_mutation_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if web_mutation_flat_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
 	rows[1]=1
-	if web_mutation_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if web_mutation_flat_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
 	rows[3]=4
-	return web_mutation_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())== -3
+	return web_mutation_flat_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())== -3
 
 pub fn test_web_mutation_slot_map() -> bool:
 	facets fuel
@@ -608,3 +608,25 @@ pub fn test_web_mutation_action_spans() -> bool:
 	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 17)
 	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -122: return false
 	return error.as_slice().eq_at(0,b"DecodeError { pc: 16 }")
+
+pub fn test_web_mutation_pending_roots() -> bool:
+	facets fuel
+	var rows: FixedArray[WebMutationCode, 3]=fixed_new()
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 5)
+	rows[1]=WebMutationCode(kind: 5, id: 0, offset: 5, length: 5)
+	rows[2]=WebMutationCode(kind: 6, id: 0, offset: 10, length: 6)
+	let code=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x07\x00\x00\x00\x00\x0f"
+	if web_mutation_walk(code:, rows: rows.as_slice(), query: 0, routed: 0, router: 0)!=1: return false
+	if web_mutation_walk(code:, rows: rows.as_slice(), query: 1, routed: 0, router: 0)!=1: return false
+	rows[2]=WebMutationCode(kind: 6, id: 0, offset: 10, length: 5)
+	if web_mutation_walk(code:, rows: rows.as_slice(), query: 0, routed: 0, router: 0)!=0: return false
+	rows[0]=WebMutationCode(kind: 2, id: 0, offset: 15, length: 1)
+	if web_mutation_walk(code:, rows: rows.as_slice(), query: 0, routed: 1, router: 0)!=1: return false
+	if web_mutation_walk(code:, rows: rows.as_slice(), query: 0, routed: 0, router: 0)!=0: return false
+	rows[0]=WebMutationCode(kind: 3, id: 1, offset: 0, length: 5)
+	rows[1]=rows[0]
+	rows[2]=rows[0]
+	let loads=b"\x06\x00\x00\x00\x00"
+	if web_mutation_walk(code: loads, rows: rows.as_slice(), query: 2, routed: 0, router: 0)!=0: return false
+	if web_mutation_walk(code: loads, rows: rows.as_slice(), query: 2, routed: 0, router: 1)!=1: return false
+	return web_mutation_walk(code: loads.take(4), rows: rows.as_slice(), query: 0, routed: 0, router: 0)== -3

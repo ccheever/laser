@@ -4,3 +4,4 @@ vendor/base/006/digest.lsrk
 oracle/saves/history.lsrk
 oracle/saves/product.lsrk
 oracle/columns.lsrk
+oracle/flat_walk.lsrk

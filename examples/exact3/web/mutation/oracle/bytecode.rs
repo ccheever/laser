@@ -69,3 +69,36 @@ fn generated_actions(){
     }
     println!("mutation_actions {passed} {malformed} {mixed}");
 }
+
+// Every role refers to the same code. All derive and resource indices
+// point back to that code. Rust's active::visit sees one unique span.
+#[test]
+fn generated_gate_walk(){
+    use exact_plan::{Operand,bytecode::instructions};
+    let mut valid=0;
+    let mut invalid=0;
+    let mut state=0x97acb26bu32;
+    for i in 0..1_000_000u32 {
+        state=state.wrapping_mul(1103515245).wrapping_add(12345);
+        let mut input=[0u8;32];
+        input[0]=i as u8;
+        let mut iter=instructions(&input);
+        let _=iter.next();
+        let width=iter.next().map_or(1,|x|x.map_or_else(|e|e.pc,|op|op.pc));
+        let len=if state%4==0 && width>1 {1+state as usize%(width-1)}else{width};
+        let query=(i>>8)%3;
+        let code=&input[..len];
+        let rows=[0,2,4,6].map(|kind|k::WebMutationCode{kind,id:0,offset:0,length:len as u32});
+        let got=k::web_mutation_walk(code,&rows,query,(state&1) as u8,0).unwrap();
+        let want=if let Ok(op)=instructions(code).next().unwrap() {
+            valid+=1;
+            (match query {
+                0=>matches!(op.op,Opcode::Add|Opcode::Sub|Opcode::Mul|Opcode::Div|Opcode::Rem),
+                1=>op.op.operands().contains(&Operand::Idx("resources")),
+                _=>!matches!(op.op,Opcode::LoadSlot|Opcode::StoreSlot)
+            }) as i64
+        }else{invalid+=1;-3};
+        assert_eq!(got,want,"case {i} query {query} {code:?}");
+    }
+    println!("mutation_walk {valid} {invalid}");
+}

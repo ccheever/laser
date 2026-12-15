@@ -43,7 +43,9 @@ mod witness {
     assert product[:3]==max(histories)
     decoded=list(map(int,re.search(r'mutation_actions (\d+) (\d+) (\d+)',text).groups()))
     assert sum(decoded)==1000000 and min(decoded)>0
-    return dict(actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
+    walked=list(map(int,re.search(r'mutation_walk (\d+) (\d+)',text).groups()))
+    assert sum(walked)==1000000 and min(walked)>0
+    return dict(walk=walked,actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
 
 def fixtures(work,run,refresh=False):
     import shutil

@@ -93,11 +93,10 @@ def gates(src):
         'k::write(runtime.len()+256,|dst|k::web_mutation_guard_gates(runtime.as_bytes(),cycle,keyed as u8,pages,dst))',
         'let cycle=can_cycle_gates(plan) as u8;let pages=(!plan.resource_pages.is_empty()) as u8;'+('let original=runtime.clone();' if capture else ''))
     if not capture:
-        src=edit(src,'arithmetic',"""
-    let mode=if root.is_some(){0}else if plan.facts.route_arms.is_some(){2}else{1};
-    mutation_walk(plan,root,mode,0)""")
-        src=edit(src,'can_cycle_gates','    mutation_walk(plan,None,3,0)')
-        src=edit(src,'unread_router','    mutation_walk(plan,None,4,router.0)')
+        src=edit(src,'guarded','    arithmetic(plan,root)')
+        src=edit(src,'arithmetic','    mutation_walk(plan,root,0,0)')
+        src=edit(src,'can_cycle_gates','    mutation_walk(plan,None,1,0)')
+        src=edit(src,'unread_router','    mutation_walk(plan,None,2,router.0)')
         src+='\n'+Path('oracle/adapter/roots.rs').read_text()
     return src
 
