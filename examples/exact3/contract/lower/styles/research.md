@@ -465,3 +465,10 @@ lower suite reaches K for expression evaluation, theme stacks,
 selection and binding publication. The origin suite also reaches
 selection and binding publication. The adapter now requires those
 calls in each suite where observed.
+
+The immutable 464-test font checkpoint also refused all 54 edits
+numbered 114 through 167. Each log contains both three-arm parity
+output and the named failing K test. This replaces the interrupted
+attempt whose test harness referenced a later declaration. The
+repeat exercised text-box, trim policy, timeline, column and font
+families on the source and vector hashes under font in evidence.json.

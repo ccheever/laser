@@ -457,7 +457,281 @@
     "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
     "wasm_tests": 464,
     "wasm_approved": 8983,
-    "wasm_residual": 1147
+    "wasm_residual": 1147,
+    "mutation_command": "laser test mutant.lsrk, individual seeds 114 to 167 with the complete affected family",
+    "mutations_refused": 54,
+    "witnesses": [
+      {
+        "seed": 114,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_0"
+      },
+      {
+        "seed": 115,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_224"
+      },
+      {
+        "seed": 116,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_0"
+      },
+      {
+        "seed": 117,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_16"
+      },
+      {
+        "seed": 118,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_16"
+      },
+      {
+        "seed": 119,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_16"
+      },
+      {
+        "seed": 120,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_16"
+      },
+      {
+        "seed": 121,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_0"
+      },
+      {
+        "seed": 122,
+        "family": "text_box",
+        "test": "test_cl_styles_box_limits"
+      },
+      {
+        "seed": 123,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_0"
+      },
+      {
+        "seed": 124,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_0"
+      },
+      {
+        "seed": 125,
+        "family": "text_box",
+        "test": "test_cl_styles_text_box_0"
+      },
+      {
+        "seed": 126,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 127,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 128,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 129,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_16"
+      },
+      {
+        "seed": 130,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 131,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 132,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 133,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 134,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      },
+      {
+        "seed": 135,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_128"
+      },
+      {
+        "seed": 136,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_112"
+      },
+      {
+        "seed": 137,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_112"
+      },
+      {
+        "seed": 138,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_176"
+      },
+      {
+        "seed": 139,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_192"
+      },
+      {
+        "seed": 140,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_176"
+      },
+      {
+        "seed": 141,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_176"
+      },
+      {
+        "seed": 142,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_176"
+      },
+      {
+        "seed": 143,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_176"
+      },
+      {
+        "seed": 144,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_0"
+      },
+      {
+        "seed": 145,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_0"
+      },
+      {
+        "seed": 146,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_0"
+      },
+      {
+        "seed": 147,
+        "family": "trim_policy",
+        "test": "test_cl_styles_trim_policy_176"
+      },
+      {
+        "seed": 148,
+        "family": "columns",
+        "test": "test_cl_styles_columns_16"
+      },
+      {
+        "seed": 149,
+        "family": "columns",
+        "test": "test_cl_styles_columns_0"
+      },
+      {
+        "seed": 150,
+        "family": "columns",
+        "test": "test_cl_styles_columns_0"
+      },
+      {
+        "seed": 151,
+        "family": "columns",
+        "test": "test_cl_styles_columns_16"
+      },
+      {
+        "seed": 152,
+        "family": "columns",
+        "test": "test_cl_styles_columns_48"
+      },
+      {
+        "seed": 153,
+        "family": "columns",
+        "test": "test_cl_styles_columns_48"
+      },
+      {
+        "seed": 154,
+        "family": "columns",
+        "test": "test_cl_styles_columns_0"
+      },
+      {
+        "seed": 155,
+        "family": "column_long",
+        "test": "test_cl_styles_column_long_0"
+      },
+      {
+        "seed": 156,
+        "family": "column_long",
+        "test": "test_cl_styles_column_long_48"
+      },
+      {
+        "seed": 157,
+        "family": "column_long",
+        "test": "test_cl_styles_column_long_0"
+      },
+      {
+        "seed": 158,
+        "family": "column_long",
+        "test": "test_cl_styles_column_long_80"
+      },
+      {
+        "seed": 159,
+        "family": "font_clear",
+        "test": "test_cl_styles_font_clear_0"
+      },
+      {
+        "seed": 160,
+        "family": "font_clear",
+        "test": "test_cl_styles_font_limits"
+      },
+      {
+        "seed": 161,
+        "family": "font",
+        "test": "test_cl_styles_font_0"
+      },
+      {
+        "seed": 162,
+        "family": "font",
+        "test": "test_cl_styles_font_0"
+      },
+      {
+        "seed": 163,
+        "family": "font",
+        "test": "test_cl_styles_font_0"
+      },
+      {
+        "seed": 164,
+        "family": "font",
+        "test": "test_cl_styles_font_0"
+      },
+      {
+        "seed": 165,
+        "family": "font",
+        "test": "test_cl_styles_font_0"
+      },
+      {
+        "seed": 166,
+        "family": "font",
+        "test": "test_cl_styles_font_0"
+      },
+      {
+        "seed": 167,
+        "family": "timeline",
+        "test": "test_cl_styles_timeline_0"
+      }
+    ]
   },
   "decor": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
