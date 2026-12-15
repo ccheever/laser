@@ -501,3 +501,61 @@ gesture_arena_step	compete	if motion_arena_active(a[q+13]) and not win:	if not m
 gesture_arena_step	pending	if r==0 or a[r+13]!=1 or	if r==0 or a[r+13]==1 or
 gesture_arena_step	unlock	a[j+5]=1	a[j+5]=0
 gesture_arena_step	reset	if a[r+13]<4 or a[r+15]!=0: continue	if a[r+13]<4 or a[r+15]==0: continue
+gesture_reorder_helpers	span	a[17]>=a[as_u32(a[l+14])+1]	a[17]<a[as_u32(a[l+14])+1]
+gesture_reorder_helpers	group	if a[23]==0: return motion_reorder_list	if a[23]!=0: return motion_reorder_list
+gesture_reorder_helpers	target	x<ox+w and y	x>ox+w and y
+gesture_reorder_helpers	document	f64_from_bits(a[l+6])-f64_from_bits(a[l+4])	f64_from_bits(a[l+6])+f64_from_bits(a[l+4])
+gesture_reorder_helpers	horizontal	return f64_from_bits(a[l+3])+f64_from_bits(a[26])	return f64_from_bits(a[l+3])-f64_from_bits(a[26])
+gesture_reorder_helpers	hysteresis	x: h*0.12	x: h*2.0
+gesture_reorder_helpers	window	if motion_reorder_mounted(a:,l:): return 1	if not motion_reorder_mounted(a:,l:): return 1
+gesture_reorder_helpers	gap	if y<mid: return a[s+2]	if y>mid: return a[s+2]
+gesture_reorder_helpers	peer	if j>=idx: a[r+4]=a[18]	if j<idx: a[r+4]=a[18]
+gesture_reorder_helpers	displace	else if j>a[17] and j<idx:	else if j<a[17] and j<idx:
+gesture_reorder_helpers	damping	y: f64_to_bits(30.0)	y: f64_to_bits(31.0)
+gesture_reorder_helpers	seed	op: 10,node: key	op: 4,node: key
+gesture_reorder_helpers	snap	op: 7,node: key	op: 4,node: key
+gesture_reorder_helpers	remove	op: 1,node:,p:	op: 6,node:,p:
+gesture_reorder_helpers	advance	op: 2,node: 0,p: 0,x: now	op: 2,node: 0,p: 0,x: 0
+gesture_reorder_helpers	sample	a[35+words]=x	a[35+words]=y
+gesture_reorder_helpers	velocity	hi: 4000.0	hi: 3999.0
+gesture_reorder_helpers	overlay	x: f64_to_bits(380.0)	x: f64_to_bits(381.0)
+gesture_reorder_helpers	release	q[j+5]=1	q[j+5]=0
+gesture_reorder_helpers	fade	if fade: opacity=0	if fade: opacity=one
+gesture_reorder_helpers	noOp	if noop or l==0	if not noop or l==0
+gesture_reorder_helpers	commit	op: 9,node:,p: item	op: 9,node:,p: src
+gesture_reorder_helpers	timeout	f64_from_bits(a[54])+MOTION_GESTURE_REORDER_REORDER_HOLD_TIMEOUT_S	f64_from_bits(a[54])+2.0
+gesture_reorder_helpers	empty	y=y+f64_from_bits(a[l+13])	y=y+1.0
+gesture_reorder_helpers	retarget	op: 4,node: MOTION_GESTURE_REORDER_REORDER_OVERLAY_NODE	op: 4,node: 0
+gesture_reorder_mod	duplicate	if motion_reorder_distinct(	if not motion_reorder_distinct(
+gesture_reorder_mod	mount	a[r+5]=motion_reorder_flag(prev==0)	a[r+5]=motion_reorder_flag(prev!=0)
+gesture_reorder_mod	arm	a[8]=a[h]	a[8]=a[h]+1
+gesture_reorder_mod	accept	if not motion_reorder_visible(a: a.tail(0),l: target)	if motion_reorder_visible(a: a.tail(0),l: target)
+gesture_reorder_mod	gone	and motion_reorder_span(a:,l: origin): return 2	and motion_reorder_span(a:,l: origin): return 0
+gesture_reorder_mod	landed	if a[27]!=a[13]: return 1	if a[27]!=a[13]: return 0
+gesture_reorder_mod	handle	if h==0: h=motion_reorder_handle	if h!=0: h=motion_reorder_handle
+gesture_reorder_mod	finite	not motion_finite(y) or not motion_finite(f64_from_bits(v[0]))	motion_finite(y) or not motion_finite(f64_from_bits(v[0]))
+gesture_reorder_mod	slop	var slop=MOTION_GESTURE_REORDER_REORDER_SLOP_MIN	var slop=1000.0
+gesture_reorder_mod	pointer	or a[9]!=id: return	or a[9]==id: return
+gesture_reorder_mod	lift	a[28]=1	a[28]=0
+gesture_reorder_mod	contact	a[31]=f64_to_bits(dy)	a[31]=f64_to_bits(dx)
+gesture_reorder_mod	lost	phase>2:	phase>1:
+gesture_reorder_mod	reject	a[54])>=f64_from_bits(a[32])	a[54])<f64_from_bits(a[32])
+gesture_reorder_mod	scroll	x: f64_from_bits(v[2]),lo: 0.0,hi:	x: 0.0,lo: 0.0,hi:
+gesture_reorder_mod	callbacks	a[l+17]==as_u64(i)	a[l+17]!=as_u64(i)
+gesture_reorder_mod	valid	if required and (	if not required and (
+gesture_reorder_mod	measure	a[19+i]=v[2+i]	a[19+i]=v[1+i]
+gesture_reorder_mod	auto	0.25+0.75*t*t	0.5+0.5*t*t
+gesture_reorder_mod	scale	z[17]=env[10]	z[17]=env[16]
+gesture_reorder_mod	hidden	return z[20]!=0 and z[21]==id	return z[20]==0 and z[21]==id
+gesture_reorder_mod	offset	and a[r+1]!=0: return value	and a[r+1]!=0: return 0.0
+gesture_reorder_mod	active	return a[1]!=0	return a[1]==0
+gesture_reorder_mod	has	return a[56]!=0	return a[56]==0
+gesture_reorder_mod	index	return 0x0604	return 0x0605
+gesture_reorder_a11y	key	if a[27]==a[l] and	if a[27]!=a[l] and
+gesture_reorder_a11y	next	if found: return l	if found: return 0
+gesture_reorder_a11y	drop	if a[28]==0 or not	if a[28]!=0 or not
+gesture_reorder_a11y	up	a[s-4]+1==a[s+1]	a[s-4]+1!=a[s+1]
+gesture_reorder_a11y	down	a[s+6]!=a[s+1]+1	a[s+6]==a[s+1]+1
+gesture_reorder_a11y	action	z[p+1]=a[d+1]	z[p+1]=a[l+1]
+gesture_reorder_a11y	access	op: 8,node:,p: 1	op: 8,node:,p: 0
+gesture_reorder_a11y	screen	if before==0 or not	if before!=0 or not

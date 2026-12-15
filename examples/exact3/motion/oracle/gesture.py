@@ -60,4 +60,15 @@ def adapter(entry,original,impl):
         return impl.replace("// IMPORTS",head).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/arena_rows.rs").read_text())
     if entry=="gesture_arena_step":
         return impl
+    if entry=="gesture_reorder_mod":
+        head=original[original.index("use super::commit"):original.index("const SIBLING_SPRING")]
+        head+=original[original.index("/// Live geometry"):original.index("#[derive(Debug, Clone, PartialEq)]\nenum Neighbor")]
+        head+=original[original.index("/// One mounted row"):original.index("#[derive(Debug, Clone)]\nstruct ArmedState")]
+        assert "fn " not in head
+        k=Path("gesture_reorder_helpers.lsrk").read_text()
+        for name,value in re.findall(r"^const MOTION_GESTURE_REORDER_(REORDER_\w+): \w+=(.+)$",k,re.M):
+            head=re.sub(r"("+name+r": \w+ = )[^;]+;",lambda m:m[1]+value+";",head)
+        return impl.replace("// DECLARATIONS",head).replace("// ROWS",Path("oracle/reorder_rows.rs").read_text())
+    if entry in ("gesture_reorder_helpers","gesture_reorder_a11y"):
+        return impl
     raise ValueError(entry)

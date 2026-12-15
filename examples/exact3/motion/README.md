@@ -2,7 +2,7 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9170 lines of harness and 6147 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9862 lines of harness and 6529 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 ## Replay
 
@@ -13,6 +13,8 @@ The checker recreates a four-package workspace with the original source trees, p
 The velocity recorder compiles the original engine integration module with a forwarding tracker. It records new, reset, push and estimate in sequence and asks stock Rust for the slope after every operation. The adapter carries a private inline K value across calls. The same library now includes number and time grammar, easing, the math profile, physical springs, UIKit resolution, absolute paths, property values, color, transition shorthand, running transitions, keyframe sampling, step scheduling CSS animation grammar, sparse engine slots, links engine transactions, first-frame releases, animation clocks, timelines and playback. The compiler cannot export Rust const functions. Value::scalar, new and four are runtime calls in the adapter. PlatformFeel constructors and TouchAction methods likewise use runtime bindings. Gesture validation, touch-action masks, CSS, diagnostics and swipe displacement now use K. The host provides atomic storage for the process link flags and calls the user's name or rule lookup on request. K assigns each kept and dropped rule its destination. The spring and UIKit recorders observe public calls from a separate scratch copy of the original cases. The integrated build runs the original tests unchanged. Large vector files use gzip over little-endian records. The checker regenerates and compares the bytes before replay. [Evidence](evidence.json) lists bypassed bodies and the exact commands. Only those bodies have integration evidence.
 
 K decides sparse slot expansion, index growth, node removal, changes, frame publication and retirement. The adapter supplies backing memory, applies K edit requests and keeps borrowed Rust views for the remaining engine modules. An ordered index can shift later entries on each insertion. See [research](research.md) for limits and failure logs.
+
+K owns the gesture arena, streams of pointer samples, DSL parser, program validation, reorder session, overlay and displacement requests. Reorder stores its active strings in an owned byte region and copies the live subset when publishing a new layout. The host reserves space, encodes typed inputs, invokes requested viewport callbacks in K order and services engine requests. A dropped Rust facade releases the backing allocation. The portable ABI addresses at most 32 bits of elements per slice. A Rust allocator failure is fatal.
 
 ## Interface contract
 
@@ -534,10 +536,10 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/program.rs | `GestureProgramEvent::Present(program_id, node, property, value)` | `MotionGestureProgramEvent.Present + MotionGestureProgramEventPresentData` | program holder |
 | gesture/program.rs | `GestureProgramEvent::Haptic(0)` | `MotionGestureProgramEvent.Haptic + MotionGestureProgramEventHapticData` | program holder |
 | gesture/program.rs | `GestureProgramEvent::Commit(0)` | `MotionGestureProgramEvent.Commit + MotionGestureProgramEventCommitData` | program holder |
-| gesture/reorder/a11y.rs | `ReorderSession::key_begin` | `motion_reorder_session_key_begin` | reorder session |
+| gesture/reorder/a11y.rs | `ReorderSession::key_begin` | `motion_reorder_session_apply (11) → motion_reorder_begin` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::key_step` | `motion_reorder_session_key_step` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::key_drop` | `motion_reorder_session_key_drop` | reorder session |
-| gesture/reorder/a11y.rs | `ReorderSession::key_cancel` | `motion_reorder_session_key_cancel` | reorder session |
+| gesture/reorder/a11y.rs | `ReorderSession::key_cancel` | `motion_reorder_session_apply (14)` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::available_actions` | `motion_reorder_session_available_actions` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::step_action` | `motion_reorder_session_step_action` | reorder session |
 | gesture/reorder/mod.rs | `reorder` | `motion_gesture_reorder` | static |
@@ -593,11 +595,11 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/reorder/mod.rs | `ReorderSession::refresh_viewports` | `motion_reorder_session_refresh_viewports` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::measure_armed_row` | `motion_reorder_session_measure_armed_row` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::step_scroll` | `motion_reorder_session_step_scroll` | reorder session |
-| gesture/reorder/mod.rs | `ReorderSession::reject_hold` | `motion_reorder_session_reject_hold` | reorder session |
+| gesture/reorder/mod.rs | `ReorderSession::reject_hold` | `motion_reorder_session_apply (9)` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::cancel` | `motion_reorder_session_cancel` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::lifted_visual` | `motion_reorder_session_lifted_visual` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::sibling_offset` | `motion_reorder_session_sibling_offset` | reorder session |
-| gesture/reorder/mod.rs | `ReorderSession::active_sibling_nodes` | `motion_reorder_session_active_sibling_nodes` | reorder session |
+| gesture/reorder/mod.rs | `ReorderSession::active_sibling_nodes` | `motion_reorder_session_view (25 onward)` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::is_row_hidden` | `motion_reorder_session_is_row_hidden` | reorder session |
 | gesture/runtime.rs | `runtime` | `motion_gesture_runtime` | static |
 | gesture/runtime.rs | `GestureRuntime` | `MotionGestureRuntime` | runtime |
