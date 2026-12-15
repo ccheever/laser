@@ -1320,3 +1320,17 @@ at 42,042/45,954 sites. The isolated test failed at 351/619 sites.
 Separating the loop that loads previous keys and the per-declaration
 check from the file loop passed on the reduced input at 483/621.
 Keep the same ordinals, spans, flags, lengths and terminal check.
+
+K now assigns destinations and child slots for shorthand constructors
+in postorder. The traversal's two scratch words per node become the
+slot plan. The peak determines the number of Rust syntax loans.
+Branch and match construction consumes two slots and reuses the first.
+A let consumes and replaces one. The adapter checks for accidental
+overwrites and leftover expressions.
+
+The isolated nested and malformed plans passed two three-arm tests and
+two Wasm tests. The first fault pass caught 11 of 12. The surviving
+change from a bound of 15 to 16 was equivalent because 16 had already
+taken the let branch. Moving the upper bound before dispatch made
+opcode 17 the boundary case. Both controls and all 12 changed copies
+then produced their required results. Full vector replay remains pending.

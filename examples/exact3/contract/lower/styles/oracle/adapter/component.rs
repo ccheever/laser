@@ -49,8 +49,9 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
     .unwrap();
     crate::tags::record("component");
     assert_eq!(n as usize, plan.len());
-    let mut results = Vec::<Expr>::new();
-    for step in plan.chunks_exact(3) {
+    let mut results = vec![None; stack[0] as usize];
+    for (step, loans) in plan.chunks_exact(3).zip(stack.chunks_exact(2)) {
+        let target = loans[1] as usize;
         let at = step[0] as usize;
         let expr = refs[at];
         let span = expr.span();
@@ -95,16 +96,16 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
                 let Expr::Ternary(cond, ..) = expr else {
                     unreachable!()
                 };
-                let b = results.pop().unwrap();
-                let a = results.pop().unwrap();
+                let b = results[loans[0] as usize].take().unwrap();
+                let a = results[target].take().unwrap();
                 Expr::Ternary(cond.clone(), Box::new(a), Box::new(b), span)
             }
             15 => {
                 let Expr::Match { subject, var, .. } = expr else {
                     unreachable!()
                 };
-                let none = results.pop().unwrap();
-                let some = results.pop().unwrap();
+                let none = results[loans[0] as usize].take().unwrap();
+                let some = results[target].take().unwrap();
                 Expr::Match {
                     subject: subject.clone(),
                     var: var.clone(),
@@ -120,14 +121,15 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
                 Expr::Let {
                     name: name.clone(),
                     value: value.clone(),
-                    body: Box::new(results.pop().unwrap()),
+                    body: Box::new(results[target].take().unwrap()),
                     span,
                 }
             }
             _ => unreachable!(),
         };
-        results.push(result)
+        assert!(results[target].replace(result).is_none());
     }
-    assert_eq!(results.len(), 1);
-    Ok(results.pop().unwrap())
+    let root = results[0].take().unwrap();
+    assert!(results.iter().all(Option::is_none));
+    Ok(root)
 }

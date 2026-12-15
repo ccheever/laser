@@ -891,7 +891,14 @@ Each node has a kind byte and a binary64 payload slot. Two stack
 words and three plan words per node suffice. The caller follows the
 triples of source ordinal, operation and component index. Leaf services
 execute left to right. Constructors follow their children. They reuse
-conditions, subjects, binders and source spans. The width operation
+conditions, subjects, binders and source spans. K reuses the traversal
+stack to publish the result storage plan. Word zero is the maximum
+number of live expressions. For step i the destination is word 2i+1.
+A leaf takes an empty destination. A let replaces its body in that
+slot. A conditional or match also consumes the second input in word
+2i. On success slot zero holds the only remaining expression. Release
+the other loans and return that expression. On failure release all
+live expressions. The width operation
 preserves named lengths, converts point lengths by four thirds, and
 parses the original text at binary64 precision after CSS admission at
 binary32. Numeric errors use the vendored number formatter.

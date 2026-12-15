@@ -176,6 +176,38 @@ fn lower_adapter_style_values_probe() {
     for (i, (id, value)) in rows.into_iter().enumerate() {
         assert_eq!((id, value), (ids[i], components[i % 3].clone()));
     }
+    // Two live subtrees and a third leaf exercise result reuse.
+    let nested = |baseline: bool| {
+        let leaf = |line: u32| {
+            let span = Span::point(line, 5);
+            if baseline {
+                Expr::Str("baseline".into(), span)
+            } else {
+                Expr::Number(f64::from(line), span)
+            }
+        };
+        Expr::Ternary(
+            Box::new(Expr::Ident("choose".into(), at)),
+            Box::new(Expr::Let {
+                name: "x".into(),
+                value: Box::new(Expr::Number(12., at)),
+                body: Box::new(leaf(35)),
+                span: at,
+            }),
+            Box::new(Expr::Match {
+                subject: Box::new(Expr::Ident("opt".into(), at)),
+                var: "y".into(),
+                some: Box::new(leaf(36)),
+                none: Box::new(leaf(37)),
+                span: at,
+            }),
+            at,
+        )
+    };
+    for part in 0..2 {
+        let result = crate::shorthands::component(&nested(false), "vertical-align", part).unwrap();
+        assert_eq!(result, nested(part == 0));
+    }
     let invalid = Expr::Str("solid secondary-label".into(), at);
     let hint = crate::style_values("border", &invalid).unwrap_err();
     assert_eq!(hint.id, "lower-css-shorthand");
