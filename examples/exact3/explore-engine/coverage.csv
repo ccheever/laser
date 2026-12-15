@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-explore-engine/src/check.rs,708,src,untouched,0,,Rust reference
-explore-engine/src/fixture.rs,148,src,partial,1,fixture.lsrk,Control generation and text width. Rust backend still constructs engine.
-explore-engine/src/host.rs,287,src,untouched,0,,Rust reference
-explore-engine/src/lib.rs,585,src,untouched,0,,Rust reference
-explore-engine/src/prepared.rs,174,src,partial,2,prepared.lsrk data.lsrk bfs.lsrk,Policy and fixture bytes plus stream catalogue and breadth-first histories. Contract compiler remains external.
-explore-engine/src/tests.rs,1421,test,untouched,0,,Rust reference
-explore-engine/src/tests/suspended_controls.rs,1020,test,untouched,0,,Rust reference
-explore-engine/tests/census.rs,600,test,untouched,0,,Rust reference
-explore-engine/tests/differential.rs,251,test,untouched,0,,Rust reference
-explore-engine/tests/families.rs,1447,test,untouched,0,,Rust reference
-explore-engine/tests/families/tally.rs,134,test,untouched,0,,Rust reference
-explore-engine/tests/findings.rs,1237,test,untouched,0,,Rust reference
-explore-engine/tests/full_queue.rs,324,test,untouched,0,,Rust reference
-explore-engine/tests/ordering.rs,256,test,untouched,0,,Rust reference
-explore-engine/tests/ordering/engine.rs,901,test,untouched,0,,Rust reference
-explore-engine/tests/ordering/model.rs,304,test,untouched,0,,Rust reference
-explore-engine/tests/ordering/owner_pause.rs,846,test,untouched,0,,Rust reference
-explore-engine/tests/ordering/reader.rs,420,test,untouched,0,,Rust reference
-explore-engine/tests/replay.rs,279,test,untouched,0,,Rust reference
-explore-engine/tests/search.rs,570,test,untouched,0,,Rust reference
-explore-engine/tests/search/press.rs,107,test,untouched,0,,Rust reference
-explore-engine/tests/search/support.rs,405,test,untouched,0,,Rust reference
-explore-engine/tests/support/findings.rs,452,test,untouched,0,,Rust reference
-explore-engine/tests/support/scan.rs,111,test,untouched,0,,Rust reference
+explore-engine/src/check.rs,708,src,partial,2,check.lsrk,K owns fixture oracle and comparison decisions. Rust forwards model and formats and stores reports.
+explore-engine/src/fixture.rs,148,src,partial,2,fixture.lsrk,"K builds controls, validates root shape and measures width. Rust provider constructs plan and backend."
+explore-engine/src/host.rs,287,src,partial,2,host.lsrk subject.lsrk,"K owns timer identity, responses, slot extraction and changes. Rust forwards engine calls and owns snapshot, controls and typed effects."
+explore-engine/src/lib.rs,585,src,partial,2,subject.lsrk,"Admission, drive requests, cancellation, queue, slots and projection. Rust retains typed witnesses, capability objects and call dispatch."
+explore-engine/src/prepared.rs,174,src,partial,2,prepared.lsrk data.lsrk bfs.lsrk,"Policy, compiler sequence, pinned TOML and stream catalogue, fixture bytes and BFS. Rust supplies plan, compiler, text decoding and result allocation."
+explore-engine/src/tests.rs,1421,test,untouched,0,,Mixed. Subject cases use K but child_device_facts also probes the compiler and engine directly.
+explore-engine/src/tests/suspended_controls.rs,1020,test,untouched,0,,Four visibility and cancellation cases drive subject and comparison calls.
+explore-engine/tests/census.rs,600,test,untouched,0,,Six stock failures in Rust source and findings census. No subject input.
+explore-engine/tests/differential.rs,251,test,untouched,0,,Both runner schedules and the queue capacity seed drive the adapter.
+explore-engine/tests/families.rs,1447,test,untouched,0,,The transition measurement drives all ten fixture searches through the adapter.
+explore-engine/tests/families/tally.rs,134,test,untouched,0,,Pure Rust tally seed with a synthetic last step.
+explore-engine/tests/findings.rs,1237,test,untouched,0,,"Mixed fixture, pure record checks, contract and model cases."
+explore-engine/tests/full_queue.rs,324,test,untouched,0,,All five queue pressure and false admission cases use the adapter.
+explore-engine/tests/ordering.rs,256,test,untouched,0,,Ordering traces drive a separate Rust model and direct engine probes.
+explore-engine/tests/ordering/engine.rs,901,test,untouched,0,,Drives the real Rust backend directly.
+explore-engine/tests/ordering/model.rs,304,test,untouched,0,,Rust ordering helper. No standalone cases.
+explore-engine/tests/ordering/owner_pause.rs,846,test,untouched,0,,Mixed. Some fixture cases reach K. Direct routing and visit probes stay in Rust.
+explore-engine/tests/ordering/reader.rs,420,test,untouched,0,,Direct reader and engine including a stock ignore.
+explore-engine/tests/replay.rs,279,test,untouched,0,,Mixed. Command cases use the adapter. The host boundary source scan stays Rust.
+explore-engine/tests/search.rs,570,test,untouched,0,,"All nine corpus, press and unsupported-step cases use the adapter."
+explore-engine/tests/search/press.rs,107,test,untouched,0,,Rust press helper. No standalone cases.
+explore-engine/tests/search/support.rs,405,test,untouched,0,,Rust corpus helper used by search and families. No standalone cases.
+explore-engine/tests/support/findings.rs,452,test,untouched,0,,Rust records and fixture helpers. No standalone cases.
+explore-engine/tests/support/scan.rs,111,test,untouched,0,,Rust test source scanner. No standalone cases.

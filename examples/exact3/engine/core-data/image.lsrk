@@ -134,3 +134,42 @@ pub fn cd_type_print(types, fields, roots: Slice[u32], names: Slice[u8], edit ds
 	dst[3]=as_u8(size>>16)
 	dst[4]=as_u8(size>>24)
 	return w.pos
+
+// The name pool contains counted bytes. The seven offsets name the
+// source, method, URL, origin, body, document and pointer in that order.
+fn cd_pairs(names: Slice[u8], pairs: Slice[u32], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if pairs.len%2!=0: return false
+	if not ce_byte(edit dst:, edit w:, b: 6): return false
+	if not ce_word(edit dst:, edit w:, u: pairs.len): return false
+	for i in 0..<pairs.len:
+		if not cd_emit_name(names:, id: pairs[i], edit dst:, edit w:): return false
+	return true
+
+@export_abi
+pub fn cd_request_key(names: Slice[u8], declaration, params, headers, types, fields, roots: Slice[u32], arguments, account: Slice[u8], edit printed, edit wire, edit key: Slice[u8]) -> bool:
+	if declaration.len!=7 or headers.len%2!=0 or roots.len==0: return false
+	if arguments.len<5 or arguments[0]!=6: return false
+	if account.len==0:
+		let count=headers.len/2
+		for i in 0..<count:
+			let id=headers[i*2+1]
+			let r=names.tail(id+4)
+			if cd_fetch_uses_secret(r.take(names.read_u32_le(id))): return false
+	let n=cd_type_print(types:, fields:, roots:, names:, edit dst: printed)
+	if n==0: return false
+	var w=ce_writer(4294967295)
+	if not ce_byte(edit dst: wire, edit w:, b: 6): return false
+	var size: u32=11
+	if account.len!=0: size=12
+	if not ce_word(edit dst: wire, edit w:, u: size): return false
+	for i in 0..<4:
+		if not cd_emit_name(names:, id: declaration[i], edit dst: wire, edit w:): return false
+	if not cd_pairs(names:, pairs: params, edit dst: wire, edit w:): return false
+	if not cd_pairs(names:, pairs: headers, edit dst: wire, edit w:): return false
+	for i in 4..<7:
+		if not cd_emit_name(names:, id: declaration[i], edit dst: wire, edit w:): return false
+	if not ce_put(edit dst: wire, edit w:, s: printed.take(n)): return false
+	if not ce_put(edit dst: wire, edit w:, s: arguments): return false
+	if account.len!=0:
+		if not cd_str(edit dst: wire, edit w:, text: account): return false
+	return base_sha256(s: wire.take(w.pos), edit dst: key)==32

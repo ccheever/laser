@@ -198,4 +198,58 @@ ceiling=5"#;
         let _ = transition(&a, &b);
     }
     let _ = validate("[[piece]]\npath='p'\nceiling=[\n");
+    edges();
+}
+
+fn edges() {
+    let growing = "[[piece]]\npath='x'\nceiling=3\ngrow=[[1,'a']]";
+    let edited = "[[piece]]\npath='x'\nceiling=3\ngrow=[[1,'b']]";
+    let smaller = "[[piece]]\npath='x'\nceiling=2";
+    let same = "[[piece]]\npath='x'\nceiling=4";
+    let why = "Ceiling-Reason: ok";
+    for (a, z, msg) in [
+        ("", growing, ""),
+        (growing, same, ""),
+        (growing, smaller, why),
+        (growing, same, why),
+        (growing, edited, ""),
+        (same, growing, ""),
+        (growing, growing, ""),
+        ("piece=1", "", ""),
+        ("", "piece=1", ""),
+    ] {
+        let result = rust::revision_transition(a, z, msg).map(|r| {
+            let mut wire = String::new();
+            for e in r.failures {
+                wire += &format!("{}\0", escape(&e));
+            }
+            wire.push('\x01');
+            for (k, v) in r.checked_ceilings {
+                wire += &format!("{}\0{v}\0", escape(&k));
+            }
+            wire.push('\x01');
+            wire
+        });
+        emit(4, a, z, msg, "", "", result);
+    }
+    for s in [
+        "[[piece]]\npath='x'",
+        "[[piece]]\npath=2",
+        "[[piece]]",
+        "[[piece]]\npath='x'\ngrow=[]",
+        "\n\n\n\n\n\n\n[[piece]]\n path = 'x' \nceiling=\n",
+        "piece=[{path='x',ceiling=2, meta={key='v'}}]",
+    ] {
+        let _ = validate(s);
+    }
+    for s in ["ceiling=3", "", "ceiling=-1", "ceiling=0\ngrow=[[-1,'a']]"] {
+        let result = rust::ceiling(s.parse().unwrap())
+            .map(|n| n.map(|v| v.to_string()).unwrap_or_default())
+            .map_err(str::to_owned);
+        emit(0, "", s, "", "", "", result);
+    }
+    let a = format!("{growing}\nmeta.key=2");
+    for tail in ["other.key=2", "meta.key=3", "meta.key=2"] {
+        let _ = transition(&a, &format!("{same}\ngrow=[]\n{tail}"));
+    }
 }

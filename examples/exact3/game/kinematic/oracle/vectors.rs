@@ -6,7 +6,7 @@ fn low(a:u64,b:u64)->u64 {
     (e.index as u64)<<32|e.generation as u64
 }
 fn main(){
-    fixtures::run();script_digest();placement();bench();
+    fixtures::run();script_digest();placement();bench();raw_args();capability();platforms::inspect();
     let mut seed=17u64;
     for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
@@ -19,7 +19,7 @@ mod fixtures {
     use exact_game_collide::{self as collide,Collider,Shape,Contact,Phase};
     use exact_game_physics_kinematic::{self as kinematic,Character,Limits,touching,walk};
     use exact_game_spatial::Grid;
-    fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
+    pub(super) fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
     include!(concat!(env!("S"),"/fixture.rs"));
     fn refusals() {
         use std::panic::{catch_unwind,AssertUnwindSafe};
@@ -33,12 +33,15 @@ mod fixtures {
                 9=>motion.x=f32::NAN, 10=>c.radius=f32::INFINITY, 11=>c.height=1.0, _=>{}
             }
             let mut sim=Sim::new::<Walk>(Course::Flat,1,Identity::default()).unwrap();
+            let mut who=(0,0);
+            let mut message=String::new();
             let code=catch_unwind(AssertUnwindSafe(||sim.edit(|w|{
                 let t=Transform(Pose::IDENTITY);
                 let e=match case {
                     12=>w.spawn((t,)), 13=>w.spawn((c,)),
                     _=>w.spawn((t,c))
                 };
+                who=(e.index,e.generation);
                 if case==14 {
                     let parent=w.spawn((Transform(Pose::IDENTITY),));
                     w.set_parent(e,Some(parent)).unwrap();
@@ -47,6 +50,7 @@ mod fixtures {
             }))).err().map_or(0,|err|{
                 let msg=err.downcast_ref::<String>().map(String::as_str)
                     .or_else(||err.downcast_ref::<&str>().copied()).unwrap();
+                message=msg.into();
                 if msg.contains("give it a radius"){320}
                 else if msg.contains("has no Character"){321}
                 else if msg.contains("give it finite coordinates"){322}
@@ -57,6 +61,10 @@ mod fixtures {
             let (nx,ny,nz)=c.plane.map_or((0.,0.,0.),|v|(v.x,v.y,v.z));
             let bits=[c.radius,c.height,c.slope,c.step,c.snap,c.skin,nx,ny,nz,motion.x]
                 .into_iter().flat_map(f32::to_le_bytes).map(|n|format!("\\x{n:02x}")).collect::<String>();
+            if code!=0 {
+                let raw=message.bytes().map(|b|format!("\\x{b:02x}")).collect::<String>();
+                println!("kin_message(data: b\"{bits}\", planar: {}, touches: {}, code: {code}, a: {}, b: {}, expected: b\"{raw}\")",c.plane.is_some(),c.touches,who.0,who.1);
+            }
             println!("kin_check_case(data: b\"{bits}\", planar: {}, present: {}, parent: {}, transform: {})=={code}",
                 c.plane.is_some(),case!=12,case==14,case!=13);
         }
@@ -78,6 +86,23 @@ mod fixtures {
             if [1,2,10,20,50].contains(&i) {
                 println!("kin_flat_course(n: {i}, x: {}, y: {})",v.x.to_bits(),v.y.to_bits());
             }
+        }
+        for scenario in [0,1] {
+            let mut w=Sim::new::<Scenes>(scenario,1,Identity::default()).unwrap();
+            w.edit(|w|{
+                let empty=w.resource::<kinematic::Touching>().clone();
+                let first=heard(w)[0];
+                let label=w.resource::<kinematic::Touching>().paged_difference(&empty).unwrap().a;
+                let pair=kinematic::Pair::of(first.low,first.high);
+                let raw=data::encode(&pair).iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+                w.despawn(first.low);
+                w.despawn(first.high);
+                let last=heard(w)[0];
+                let key=|e:Entity|((e.index as u64)<<32)|e.generation as u64;
+                let phase=|p:Phase|if p==Phase::Began {2}else{3};
+                println!("kin_transition(low: {}, high: {}, begin: {}, end: {}, encoded: b\"{raw}\", label: b\"{label}\")",
+                    key(first.low),key(first.high),phase(first.phase),phase(last.phase));
+            });
         }
         let mut scene=Sim::new::<Scenes>(2,1,Identity::default()).unwrap();
         let a=scene.edit(heard);
@@ -116,5 +141,54 @@ fn bench(){
     for i in [0u32,6,7,252,253,63999] {
         let (x,y,z)=((i%253) as f32-126.5,0.5+(i%7) as f32*0.02,(i/253) as f32-126.5);
         println!("kin_bench_vector(i: {i}, x: {}, y: {}, z: {}, median_hi: {})",x.to_bits(),y.to_bits(),z.to_bits(),samples[15].to_bits()>>32);
+    }
+}
+
+fn raw_args(){
+    use exact_game_core::data::refusal::Argument;
+    for bits in [0x7f800001,0xffc34567,0x80000000,0x7fc00000] {
+        let Argument::Float(stored)=Argument::from(f32::from_bits(bits)) else{unreachable!()};
+        println!("kin_raw_case(bits: {bits}, stored: {stored})");
+    }
+}
+
+fn capability(){
+    use exact_game_core::*;
+    use exact_game_physics_kinematic::Kinematic;
+    let mut sim=Sim::new::<script::Crowd>((),7,Identity::default()).unwrap();
+    let name=sim.edit(|w|w.capability::<Kinematic>().name());
+    let raw=name.as_bytes().iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+    println!("kin_name_case(b\"{raw}\")");
+    for (on,ground) in [(0,0u32),(7,32),(u32::MAX,99)] {
+        use exact_game_physics_kinematic::{Body,Riding};
+        let key=entity((u64::from(ground)<<32)|5);
+        let mut tape=data::encode(&Body{on});
+        tape.extend(data::encode(&Riding{ground:key,local:math::Vec3::new(-0.0,0.25,12.0)}));
+        let bytes=tape.iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+        println!("kin_component_case(on: {on}, ground: {ground}, expected: b\"{bytes}\")");
+    }
+}
+
+mod platforms {
+    use super::fixtures::registration;
+    use exact_game_core::{*,math::{Pose,Vec3}};
+    use exact_game_collide::{Collider,Shape};
+    use exact_game_physics_kinematic::{walk,Character,Limits,Riding,touching};
+    include!(concat!(env!("S"),"/riding.rs"));
+    pub fn inspect(){
+        for tiny in [false,true]{
+            let mut sim=Sim::new::<Platform>(tiny,1,Identity::default()).unwrap();
+            sim.edit(|w|{
+                ride(w,Vec3::ZERO);
+                let point=x(w,ON);
+                let local=w.require::<Riding>(ON).local;
+                let at=w.require::<Transform>(PLATFORM).0;
+                let by=Vec3::new(1.0,0.5,0.0);
+                let moved=ride(w,by).0;
+                let raw=[point.y,at.translation.y,at.scale.x,local.y,moved.x,moved.y]
+                    .into_iter().flat_map(f32::to_le_bytes).map(|b|format!("\\x{b:02x}")).collect::<String>();
+                println!("kin_ride_vector(b\"{raw}\")");
+            });
+        }
     }
 }

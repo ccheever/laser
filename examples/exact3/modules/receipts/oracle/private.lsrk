@@ -1,0 +1,9 @@
+pub fn test_rc_invalid() -> bool:
+  var dst: FixedArray[u8, 8]=fixed_new()
+  if rc_run(op: 6, s: b"", edit dst: dst.as_mut_slice())!=-2: return false
+  if rc_run(op: 1, s: b"\x01\x00\x00\x00\x1f", edit dst: dst.as_mut_slice())!=1: return false
+  return dst[0]==0
+
+pub fn test_rc_short_field() -> bool:
+  if rc_valid(b"\x01"): return false
+  return rc_skip(s: b"", at: 0, count: 1)==0

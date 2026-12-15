@@ -1,0 +1,147 @@
+// A path contains its depth, 17 (node, position) pairs and five
+// search words. The caller keeps it private to the root's loan.
+// Result kinds: 0 end or miss, 1 row, 2 comparison request, 3 refused,
+// 4 branch. A comparison answers 1 less, 2 equal or 3 greater.
+fn gc_pages_read(p: Slice[u64], node, at, visits: u32) -> GcPagesRead:
+	let i=node+6+2*at
+	var kind: u32=1
+	if p[node+1]!=0: kind=4
+	return GcPagesRead(key: p[i], slot: as_u32(p[i+1]), kind:, visits:)
+
+@export_abi
+pub fn gc_pages_head(p: Slice[u64], path: Slice[u32]) -> GcPagesRead:
+	let d=path[0]
+	if d==0: return GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	return gc_pages_read(p:, node: path[2*d-1], at: path[2*d], visits: 0)
+
+fn gc_pages_advance(p: Slice[u64], edit path: Slice[u32], depth: u32) -> bool:
+	facets fuel
+	var d=depth
+	while d>0:
+		let node=path[2*d-1]
+		let at=path[2*d]+1
+		if at<as_u32(p[node+2]):
+			path[2*d]=at
+			break
+		d=d-1
+	path[0]=d
+	return d>0
+
+// Modes: point, edit, first, inclusive range, strictly after, pop.
+// An edit or point query charges one leaf. A range charges each node.
+// A comparison with slot 1 asks for target against stored (the tail
+// shortcut). Answers are normalized to stored against target.
+// The last-child shortcut and binary decisions run here. In the
+// generic ABI the game answers only the requested key comparison.
+@export_abi
+pub fn gc_pages_seek(p: Slice[u64], h: u64, edit path: Slice[u32], mode, answer: u32) -> GcPagesRead:
+	facets fuel
+	let refused=GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+	let a=gc_pages_root(p:, h:)
+	if a==0 or path.len<40 or p[a+4]!=0: return refused
+	if answer==0:
+		path[0]=1
+		path[1]=as_u32(p[a+3])
+		path[35]=0
+		path[39]=path[1]
+	var cmp=answer
+	var visits: u32=0
+	for level in 0..<17:
+		let d=path[0]
+		let node=path[2*d-1]
+		let leaf=p[node+1]==0
+		let n=as_u32(p[node+2])
+		var pos: u32=0
+		var found=false
+		if path[35]==0:
+			if leaf or (mode>=2 and mode<=4): visits=visits+1
+			path[36]=0
+			path[37]=n
+			if mode!=2 and mode!=5 and n>0:
+				path[35]=2
+				if not leaf or mode==1: path[35]=1
+		if path[35]==1:
+			if cmp==0: return GcPagesRead(key: p[node+4+2*n], slot: 1, kind: 2, visits:)
+			if cmp==1 or (not leaf and cmp==2):
+				pos=n
+				path[35]=0
+			else:
+				path[35]=2
+			cmp=0
+		if path[35]==2:
+			// Preserve the pinned slice search's comparison schedule.
+			// Equal midpoints still narrow the interval, including
+			// the final probe of the chosen base.
+			let base=path[36]
+			let size=path[37]
+			if cmp!=0:
+				if size==1:
+					pos=base
+					if cmp==1: pos=pos+1
+					found=cmp==2
+					path[35]=0
+				else:
+					let half=size/2
+					if cmp!=3: path[36]=base+half
+					path[37]=size-half
+				cmp=0
+			if path[35]==2:
+				let next=path[36]+path[37]/2
+				return GcPagesRead(key: p[node+6+2*next], slot: 0, kind: 2, visits:)
+		path[35]=0
+		if leaf:
+			if mode==4 and found: pos=pos+1
+			path[2*d]=pos
+			path[38]=0
+			if found or ((mode==2 or mode==5) and n>0): path[38]=1
+			if mode>=2 and pos==n:
+				let _=gc_pages_advance(p:, edit path:, depth: d-1)
+			if pos==n or (mode<2 and not found): return GcPagesRead(key: 0, slot: 0, kind: 0, visits:)
+			return gc_pages_read(p:, node:, at: pos, visits:)
+		if not found and pos>0: pos=pos-1
+		path[2*d]=pos
+		path[2*d+1]=as_u32(p[node+7+2*pos])
+		path[0]=d+1
+	return refused
+
+fn gc_pages_order(x, y: u64) -> u32:
+	if x<y: return 1
+	if x==y: return 2
+	return 3
+
+@export_abi
+pub fn gc_pages_find(p: Slice[u64], h, key: u64, edit path: Slice[u32], mode: u32) -> GcPagesRead:
+	facets fuel
+	var r=gc_pages_seek(p:, h:, edit path:, mode:, answer: 0)
+	var total=r.visits
+	while r.kind==2:
+		let answer=gc_pages_order(x: r.key, y: key)
+		r=gc_pages_seek(p:, h:, edit path:, mode:, answer:)
+		total=total+r.visits
+	r.visits=total
+	return r
+
+// action 0 iterates, 1 steps a single edge or row, 2 skips a subtree.
+@export_abi
+pub fn gc_pages_step(p: Slice[u64], edit path: Slice[u32], action: u32, reseek: bool) -> GcPagesRead:
+	facets fuel
+	var visits: u32=0
+	for level in 0..<17:
+		let d=path[0]
+		if d==0: break
+		let node=path[2*d-1]
+		let at=path[2*d]
+		var item=gc_pages_read(p:, node:, at:, visits:)
+		if action==2:
+			let _=gc_pages_advance(p:, edit path:, depth: d-1)
+			return item
+		if item.kind==1:
+			let _=gc_pages_advance(p:, edit path:, depth: d)
+			if reseek and at+1==as_u32(p[node+2]): item.kind=5
+			return item
+		path[2*d+1]=item.slot
+		path[2*d+2]=0
+		path[0]=d+1
+		visits=visits+1
+		if action==1: return GcPagesRead(key: 0, slot: 0, kind: 4, visits:)
+	return GcPagesRead(key: 0, slot: 0, kind: 0, visits:)

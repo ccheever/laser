@@ -3,11 +3,14 @@ import hashlib,json,os,platform,re,shlex,subprocess,sys
 from pathlib import Path
 here=Path.cwd()
 s=Path(os.environ["S"])
-game=Path(os.environ["LANE_ROOT"])/"rust/game"
-pin=Path(os.environ["KPORT"])/"compiler-pin"
+game=Path(os.environ["RUST_TREE"])/"game"
+def compiler_pin():
+    if os.getenv("LASER_PIN"):return os.environ["LASER_PIN"]
+    if os.getenv("KPORT"):return (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+    return "sha256:"+hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest()
 laser=os.environ["LASER"]
 target=Path(os.environ["CARGO_TARGET_DIR"])/"release"
-e=dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",laser=pin.read_text().strip(),
+e=dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",laser=compiler_pin(),
        host=platform.platform(),commands=[])
 def run(*args,cwd=s,negative=False):
     cmd=shlex.join(list(map(str,args)))
@@ -60,6 +63,7 @@ compile_rs("vectors")
 result=run(s/"vectors")
 vectors=[v for v in result.splitlines() if v.startswith("pc_")]
 assert vectors
+Path("oracle/shapes.lsrk").write_bytes((s/"shapes.lsrk").read_bytes())
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 e["vectors"]=len(vectors)
 from collections import Counter
@@ -105,10 +109,21 @@ e["integration"]=json.loads(integration.splitlines()[-1])
 print(e["integration"]["passed"])
 assert e["integration"]["passed"]["core"]==e["stock_core_passed"]
 assert e["integration"]["steps"]=={"2d":600,"3d":600}
-assert e["laser"]==pin.read_text().strip()
+assert e["laser"]==compiler_pin()
 print(len(vectors),"vectors,",len(e["mutations"]),"mutants rejected")
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 for tier,result in e['integration']['saved_comparison'].items():
     print('durable_save',tier,'passed/failed/ignored',result['stock']['totals'],'on each side')
+subprocess.run(["python3",here/"oracle/audit.py"],check=True)
+from record import record
+record(e)
+assert e["laser"]==compiler_pin()
+Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if sys.argv[1:]==["extended"]:
-    sys.exit(subprocess.run(["python3",here/"oracle/extended.py"]).returncode)
+    status=0
+    for script in ("extended","supplement","fixtures","observed","drawn"):
+        result=subprocess.run(["python3",here/("oracle/"+script+".py")])
+        status|=result.returncode
+    from combined import collect
+    collect()
+    sys.exit(status)

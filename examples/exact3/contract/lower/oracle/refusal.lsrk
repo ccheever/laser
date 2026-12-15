@@ -93,3 +93,11 @@ pub fn test_cl_site_boundaries() -> bool:
   if cl_warning_rank_one_scheme_line(close: b"\xf5", sites: b"x", ends: ends.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   ends[1]=2
   return cl_warning_rank_one_scheme_line(close: b"", sites: b"\xc3\xa9", ends: ends.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_operand_private_refusal() -> bool:
+  facets no_gc
+  let row=cl_operand_result(n: 91, width: 7)
+  if row.status!=5 or row.value!=0 or row.maximum!=0: return false
+  let wide=cl_operand_result(n: 65536, width: 16)
+  if wide.status!=1 or wide.value!=0 or wide.maximum!=65535: return false
+  return cl_next_local(65536)==0xffffffff00010000

@@ -1,0 +1,103 @@
+fn ca_identifier(x: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	let n=ca_len(x:, i:)
+	for j in 0..<n:
+		let ch=x[i+25+j]
+		if ch==95 or (ch>=65 and ch<=90) or (ch>=97 and ch<=122): continue
+		if j==0 or ch<48 or ch>57: return false
+	return n!=0
+
+// A frame returns its original cursor for Keep or Widen. Head 22
+// retains the widening decision across other lines in the block.
+fn ca_suggest_frame(x: Slice[u8], c,kind,line: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=ca_byte(edit d:, p: pos, v: 2)
+	p=ca_text(edit d:, p:, s: b"frame")
+	p=ca_byte(edit d:, p:, v: 0)
+	var bad: u32=0
+	if ca_tag(x:, i: kind)==CA_AFTER:
+		let a=ca_find(x:, root: c, tag: CA_ACTION, key: kind)
+		if a==0:
+			bad=kind
+		else:
+			bad=ca_action(x:, c:, action: a, suggest: true, edit w:)
+	else if ca_tag(x:, i: kind)==CA_CLOCK:
+		bad=ca_action(x:, c:, action: 0, suggest: true, edit w:)
+	else:
+		p=ca_text(edit d:, p:, s: b"a frame needs an action or the clock")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	if bad==CA_FULL: return CA_FULL
+	if bad!=0:
+		let t=ca_tag(x:, i: bad)
+		if t==CA_ACTION:
+			p=ca_text(edit d:, p:, s: b"call/send cycle through `")
+		else if t==CA_SEND:
+			p=ca_text(edit d:, p:, s: b"unknown send `")
+		else if t==CA_COMMAND:
+			p=ca_text(edit d:, p:, s: b"unknown call `")
+		else:
+			p=ca_text(edit d:, p:, s: b"unknown action `")
+		p=ca_name(edit d:, p:, x:, i: bad)
+		p=ca_text(edit d:, p:, s: b"` may write any slot")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	var i=ca_child(x:, i: line)
+	while i!=0:
+		if not ca_contains(x:, w:, set: 1, key: i):
+			p=ca_text(edit d:, p:, s: b"observed writes exceed the static write set")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		i=ca_next(x:, i:)
+	i=w[1]
+	while i!=0:
+		if not ca_identifier(x:, i:):
+			p=ca_text(edit d:, p:, s: b"a static write has no property identifier")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		if ca_find(x:, root: line, tag: CA_WRITE, key: i)==0: w[22]=1
+		i=w[i+1]
+	return pos
+
+fn ca_suggestion(x: Slice[u8], c,prop: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let kind=ca_child(x:, i: prop)
+	var line=ca_next(x:, i: kind)
+	w[22]=0
+	var p=pos
+	while line!=0:
+		let t=ca_tag(x:, i: line)
+		if t==CA_ONLY:
+			p=ca_suggest_frame(x:, c:, kind:, line:, edit w:, edit d:, pos:)
+		else if t==CA_HOLD:
+			p=ca_hold(x:, c:, line:, edit w:, edit d:, pos:)
+		else:
+			p=ca_byte(edit d:, p:, v: 2)
+			if t==CA_EXPR:
+				p=ca_text(edit d:, p:, s: b"expr")
+				p=ca_byte(edit d:, p:, v: 0)
+				p=ca_text(edit d:, p:, s: b"generalized expression properties have no suggestion walk")
+				p=ca_byte(edit d:, p:, v: 0)
+			else:
+				p=ca_text(edit d:, p:, s: b"frame")
+				p=ca_byte(edit d:, p:, v: 0)
+				p=ca_text(edit d:, p:, s: b"commands have no suggestion walk")
+				p=ca_byte(edit d:, p:, v: 0)
+		if p!=pos: return p
+		line=ca_next(x:, i: line)
+	if w[22]!=0:
+		p=ca_byte(edit d:, p:, v: 1)
+		return ca_names(x:, w:, set: 1, edit d:, pos: p)
+	return ca_byte(edit d:, p:, v: 0)
+
+fn ca_check_suggestions(x: Slice[u8], c: u32, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ca_facts(x:, c:, edit w:): return CA_FULL
+	var p: u32=0
+	var i=ca_child(x:, i: 1)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_PROPERTY:
+			p=ca_suggestion(x:, c:, prop: i, edit w:, edit d:, pos: p)
+			if p==CA_FULL: return CA_FULL
+		i=ca_next(x:, i:)
+	return p

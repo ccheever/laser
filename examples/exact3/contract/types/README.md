@@ -142,7 +142,7 @@ See the plan for storage, rollback and release rules.
 See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
 [LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
 includes records. The [evidence](evidence.json) covers src/url.rs,
-src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs and src/literals.rs.
+src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs, src/literals.rs, src/shadows.rs, src/strings.rs and src/placeholder.rs.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -223,6 +223,36 @@ the diagnostic discriminant above the rendered byte count. The caller
 lends a byte range and retains the source spans. The edit distance row
 is an independent u32 loan. Both number and fields come from base 003.
 
+### Shadow declarations
+
+K sorts a loan of row indices for the public shadow map and preserves
+the first declaration of a standard name. A row contains three UTF-8
+ranges for component, name and declaration kind, then the line number.
+Rust retains the rest of the source span and owns the public map for
+unconverted consumers. K selects direct and lifted matches and writes
+the note into a caller buffer after checking capacity.
+
+### Localized strings
+
+The driver lends a locale and six words per row for arguments and
+base-table entries. K checks the key, asks for each inferred type in
+source order, then asks for the table. A duplicate or a failed child
+stops further requests. The result selects the parent or child span
+and the exact UTF-8 message. The adapter preserves the public Strings
+structure. The build selects Plan's original message-piece scanner
+from the unchanged vendored source with oracle/pieces.py.
+
+### Resource placeholders
+
+Two private K stacks build default values and evaluate explicit
+overrides. Data crosses as UTF-8 and eleven-word rows. One stack
+expands types in field order and the other keeps the current path
+and next child. The result holds four-word value slots or ordered
+diagnostic ranges. Status 15 discards the candidate and retries
+with larger loans. Rust projects the existing types, enum fields and
+expressions, supplies external type display and materializes the
+returned Exact3 values without making type decisions.
+
 ### Rust boundary
 
 The scratch overlay preserves all tests and replaces the covered bodies.
@@ -244,13 +274,13 @@ LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to
 the pinned tools, writable scratch paths and pinned Exact3 root.
 LASER_PIN can label an alternate compiler when no compiler-pin file
 is available. Use Python 3, Node, the pinned Rust toolchain, the
-offline Cargo cache and LLVM ar. Run the script from any directory.
+offline Cargo cache and system ar with compiler 378c10b8. Run the script from any directory.
 
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
-| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches and check_all. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders and check_all. |
 
 All modes print the scratch work directory first. Paths in evidence use
 $WORK for this directory. Sources, generated bindings, compiled objects
@@ -258,9 +288,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 771 |
-| Rust adapter including 17 lines for constant extraction | 645 |
-| Rust benchmarks and allocator meter | 401 |
-| Python runners | 729 |
-| K replay helpers and private state tests | 346 |
-| Shell entry and Node Wasm runner | 15 + 11 |
+| Rust harvesters | 1400 |
+| Rust adapter including 25 lines for constant extraction | 1193 |
+| Rust benchmarks and allocator meter | 683 |
+| Python runners | 960 |
+| K replay helpers and private state tests | 603 |
+| Shell entry and Node Wasm runner | 11 + 11 |

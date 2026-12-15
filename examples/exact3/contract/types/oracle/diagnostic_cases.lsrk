@@ -79,3 +79,54 @@ pub fn test_ct_surface_refusal() -> bool:
 	if not ct_surface_equal(left: w.as_slice(), a: b"a", right: v.as_slice(), b: b"a"): return false
 	key[4]=1
 	return ct_component_types_surface_arguments(w: w.as_slice(), key: key.as_slice())==4294967295
+
+pub fn test_ct_surface_storage() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 10]=fixed_new()
+	var b: FixedArray[u32, 10]=fixed_new()
+	var data: FixedArray[u8, 2]=fixed_new()
+	var key: FixedArray[u32, 5]=fixed_new()
+	a[0]=1
+	b[0]=1
+	if not ct_surface_equal(left: a.as_slice(), a: b"", right: b.as_slice(), b: b""): return false
+	if ct_sink_surface_arguments(edit w: a.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"", id: 1)!=0: return false
+	a[1]=3
+	if ct_sink_surface_arguments(edit w: a.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"", id: 1)!=3: return false
+	a[1]=1
+	b[1]=1
+	a[8]=2
+	if ct_sink_surface_arguments(edit w: a.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"", id: 1)!=3: return false
+	a[8]=0
+	a[9]=1
+	if ct_surface_equal(left: a.as_slice(), a: b"x", right: b.as_slice(), b: b"x"): return false
+	b[9]=1
+	if ct_sink_surface_arguments(edit w: a.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"\x00", id: 1)!=0: return false
+	a[1]=0
+	if ct_surface_equal(left: a.as_slice(), a: b"x", right: b.as_slice(), b: b"x"): return false
+	a[1]=1
+	b[1]=0
+	if ct_surface_equal(left: a.as_slice(), a: b"x", right: b.as_slice(), b: b"x"): return false
+	b[1]=1
+	a[9]=0
+	b[9]=0
+	a[8]=2
+	b[8]=2
+	if ct_surface_equal(left: a.as_slice(), a: b"xx", right: b.as_slice(), b: b"xx"): return false
+	a[7]=4294967295
+	b[7]=4294967295
+	if not ct_surface_equal(left: a.as_slice(), a: b"x", right: b.as_slice(), b: b"x"): return false
+	return ct_sink_surface_arguments(edit w: a.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"z", id: 1)==0
+
+pub fn test_ct_sink_unreadable_range() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 10]=fixed_new()
+	var w: FixedArray[u32, 11]=fixed_new()
+	row[2]=1
+	row[3]=1
+	if ct_sink_push(edit w: w.as_mut_slice(), text: b"x\xff", entry: row.as_slice())!=3: return false
+	if w[0]!=0: return false
+	row[3]=0
+	w[0]=1
+	w[1]=1
+	w[2]=1
+	return ct_sink_push(edit w: w.as_mut_slice(), text: b"x\xff", entry: row.as_slice())==3

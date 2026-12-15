@@ -76,3 +76,28 @@ pub fn dev_event(edit published: Slice[u64], op: u32, incoming: u64) -> u64:
 		return published[0]
 	if op==1: published[1]+=1
 	return published[1]
+
+// This script requests the real door and edge operations in protocol order.
+@export_abi
+pub fn dev_script(step: u32, edit data: Slice[u64]) -> u32:
+	data[0]=dev_scenario(0)
+	if step==0: return 1
+	if step==1:
+		data[0]=dev_scenario(1)
+		data[1]=dev_scenario(3)
+		return 2
+	if step==2:
+		data[0]=dev_scenario(2)
+		return 3
+	if step==3: return 4
+	return 5
+
+@export_abi
+pub fn dev_command(op: u64, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==1: return dev_put(edit dst:, at: 0, v: b"getInfo")
+	if op==2: return dev_put(edit dst:, at: 0, v: b"getNetwork")
+	if op==3: return dev_put(edit dst:, at: 0, v: b"PENDING")
+	if base_validate(detail)!=as_u64(detail.len): return 4294967294
+	let n=dev_put(edit dst:, at: 0, v: b"canonical scenario left a call pending: ")
+	return dev_put(edit dst:, at: n, v: detail)

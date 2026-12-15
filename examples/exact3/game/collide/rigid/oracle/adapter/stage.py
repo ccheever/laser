@@ -5,7 +5,9 @@ here=Path(__file__).resolve().parent
 s=Path(os.environ['S'])
 base=Path(os.environ['RUST_TREE'])
 root=s/'overlay'
-root.mkdir(exist_ok=True)
+# Rebuild from the selected pin, even if the scratch tree was used before.
+if root.exists():shutil.rmtree(root)
+root.mkdir()
 for f in base.iterdir():
     if f.name in ['game','android','apple','.git','target']:continue
     if not (root/f.name).is_symlink(): (root/f.name).symlink_to(f)
@@ -27,8 +29,6 @@ for file in sorted(src.glob('*.rs')):
     for hit in re.finditer(r'^(?:#\[.*?\]\n)*(?:pub )?(?:trait|enum|struct) (\w+)[^\n]*(?:;\n|\n[\s\S]*?^}\n)',text,re.M):
         if hit[1] in ['Frame','Tile','Facets','Solid','PartGeometry','Turn']:continue
         declarations.append(hit[0].split("impl Faults")[0])
-    if file.stem=='lib':
-        declarations.append(text[text.index('impl std::fmt::Display'):].split('\n}\n',1)[0]+'\n}')
 out='''#![allow(dead_code,unused_imports)]
 use exact_game_core::{Data,Entity,PagedMap,data::Shared,math::{Pose,Vec3,Quat}};
 use exact_game_tiles::{Layer,Cell};

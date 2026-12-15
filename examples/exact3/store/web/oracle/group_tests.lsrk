@@ -1,0 +1,58 @@
+fn sw_test_group(edit s: Slice[u64], place: u64, after: bool) -> bool:
+	return sw_group_at(edit s:, lo: 331902, hi: 0, file: 61726, session: 9, place:, after:)
+
+fn sw_test_append(start, logical, covered: u64, data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 10]=fixed_new()
+	var dst: FixedArray[u8, 9216]=fixed_new()
+	var copy: FixedArray[u8, 16384]=fixed_new()
+	if not sw_test_group(edit s: s.as_mut_slice(), place: 4096, after: false): return false
+	s[5]=start
+	s[6]=start-4096
+	let n=sw_group_size(s: s.as_slice(), bytes: data.len, host: false)
+	if n!=expected.len: return false
+	if not sw_group_append(s: s.as_slice(), logical:, data:, edit dst: dst.as_mut_slice().take_mut(n)): return false
+	if sa_compare(a: dst.as_slice().take(n), b: expected)!=0: return false
+	let total=sw_group_copy(s: s.as_slice(), length: n)
+	if total!=as_u32(start-4096)+n: return false
+	if not sw_group_charge(edit s: s.as_mut_slice(), bytes: dst.as_slice().take(n), host: false, edit copy: copy.as_mut_slice().take_mut(total)): return false
+	if sw_group_view(s: s.as_slice(), field: 1)!=covered: return false
+	if sw_group_view(s: s.as_slice(), field: 3)!=1: return false
+	let offset=as_u32(start-4096)
+	if sa_compare(a: copy.as_slice().tail(offset).take(n), b: expected)!=0: return false
+	let at=sw_group_barrier(edit s: s.as_mut_slice())
+	if at!=sw_boundary(start+as_u64(n)) or s[5]!=covered: return false
+	if not sw_group_settled(edit s: s.as_mut_slice()): return false
+	return sw_group_due(s: s.as_slice(), mode: 0)==0 and sw_group_due(s: s.as_slice(), mode: 1)==4160
+
+fn sw_test_host(start, primary, covered: u64, data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 10]=fixed_new()
+	var dst: FixedArray[u8, 12288]=fixed_new()
+	var copy: FixedArray[u8, 16384]=fixed_new()
+	if not sw_test_group(edit s: s.as_mut_slice(), place: 4096, after: false): return false
+	s[5]=start
+	s[6]=start-4096
+	let n=sw_group_size(s: s.as_slice(), bytes: data.len, host: true)
+	if n!=expected.len: return false
+	if sw_group_host(s: s.as_slice(), data:, edit dst: dst.as_mut_slice().take_mut(n))!=primary: return false
+	if sa_compare(a: dst.as_slice().take(n), b: expected)!=0: return false
+	let total=sw_group_copy(s: s.as_slice(), length: n)
+	let old=as_u32(start-4096)
+	copy[old]=7
+	if not sw_group_charge(edit s: s.as_mut_slice(), bytes: dst.as_slice().take(n), host: true, edit copy: copy.as_mut_slice().take_mut(total)): return false
+	if sw_group_view(s: s.as_slice(), field: 1)!=covered: return false
+	return sw_zero(b: copy.as_slice(), pos: old, end: total)
+
+fn sw_test_packet(b: Slice[u8], start: u32, tag, session, origin, logical, end: u64, expected: Slice[u8], cost: u64) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 8]=fixed_new()
+	var header: FixedArray[u8, 64]=fixed_new()
+	var data: FixedArray[u8, 9216]=fixed_new()
+	let ok=sw_packet_header(b:, start:, lo: 331902, hi: 0, file: 61726, any: false, edit header: header.as_mut_slice(), edit s: s.as_mut_slice())
+	if not ok: return tag==0 and cost==0
+	let n=as_u32(s[5])
+	if not sw_packet_data(b:, start:, header: header.as_slice(), edit s: s.as_mut_slice(), edit data: data.as_mut_slice().take_mut(n), lengths: true): return tag==0 and s[7]==cost
+	if tag==0 or s[1]!=tag or s[2]!=session or s[3]!=origin or s[4]!=logical: return false
+	if s[6]!=end or s[7]!=cost: return false
+	return sa_compare(a: data.as_slice().take(as_u32(s[5])), b: expected)==0

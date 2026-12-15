@@ -8,7 +8,7 @@ game=Path(os.getenv('RUST_TREE','.'),'game')
 s=Path(os.environ['S'])
 laser=os.environ['LASER']
 dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
-e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',laser=os.getenv('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
+e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',laser=os.getenv('LASER_PIN','378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe'),compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)

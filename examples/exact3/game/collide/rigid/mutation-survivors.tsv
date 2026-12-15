@@ -1,0 +1,6 @@
+file	line	was	became	reason
+cells.lsrk	75	<	<=	Tied heads have identical keys. Normal merging advances all of them. The intentionally unmerged mode breaks on the first head before any tie.
+digest.lsrk	102	>=	>	One more local value is filled at offset 9. The tile routine only reads offsets 0 to 8, and the script lookup has no side effects.
+heights.lsrk	41	true	false	Every caller discards the return from rg_point. The three output writes are unchanged.
+revision.lsrk	178	>	>=	The heap can take either equal child. The distinct sorted prefix of integer keys is identical.
+tiles.lsrk	26	<	<=	Face 2 has nx zero, so ay is zero and the next condition ay==1 is false.

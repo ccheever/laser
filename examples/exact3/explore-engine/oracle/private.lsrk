@@ -1,0 +1,88 @@
+// Trusted test wire. Vectors prefix word arrays with u16 counts and
+// encode rare large values as 255 followed by eight little endian bytes.
+fn ee_unpack(data: Slice[u8], pos: u32, edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=data.read_u16_le(pos)
+	var p=pos+2
+	for i in 0..<n:
+		let v=data[p]
+		p+=1
+		if v==255:
+			words[i]=as_u64(data.read_u32_le(p))|(as_u64(data.read_u32_le(p+4))<<32)
+			p+=8
+		else:
+			words[i]=as_u64(v)
+	return p
+
+fn ee_gate_cases(app: u32, lifecycle: bool, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var obs: FixedArray[u64, 512]=fixed_new()
+	var after: FixedArray[u64, 512]=fixed_new()
+	var senders: FixedArray[u64, 2]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var reason: FixedArray[u8, 256]=fixed_new()
+	var p=ee_unpack(data:, pos: 0, edit words: obs.as_mut_slice())
+	let count=data.read_u16_le(p)
+	p=ee_unpack(data:, pos: p, edit words: senders.as_mut_slice())
+	let queued=as_u32(data[p])
+	let refuse=data[p+1]!=0
+	p+=2
+	while p<data.len:
+		p=ee_unpack(data:, pos: p, edit words: cmd.as_mut_slice())
+		p=ee_unpack(data:, pos: p, edit words: after.as_mut_slice())
+		let tag=ee_gate(obs: obs.as_slice(), after: after.as_slice(), cmd: cmd.as_slice(), senders: senders.as_slice().take(count), app:, queued:, refusal: refuse, lifecycle:)
+		let n=ee_reason(tag:, edit dst: reason.as_mut_slice())
+		if n!=data.read_u16_le(p): return false
+		p+=2
+		if base_compare(a: reason.as_slice().take(n), b: data.tail(p).take(n))!=0: return false
+		p+=n
+	return p==data.len
+
+fn ee_payload(m: Slice[u64], data: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let calls=as_u32(data[p])
+	p+=1
+	if m[8]!=as_u64(calls): return 0
+	for i in 0..<calls:
+		if ee_call(m: m, index: i)!=as_u32(data[p]): return 0
+		p+=1
+	for i in 0..<14:
+		let size=ee_expected_text(m: m, key: i, edit dst: dst.as_mut_slice())
+		if size!=data.read_u16_le(p): return 0
+		p+=2
+		if ee_difference(expected: data.tail(p).take(size), actual: dst.as_slice().take(size)): return 0
+		p+=size
+	return p
+
+fn ee_check_cases(app, policy: u32, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var before: FixedArray[u64, 512]=fixed_new()
+	var after: FixedArray[u64, 512]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var preview: FixedArray[u64, 16]=fixed_new()
+	var released: FixedArray[u64, 16]=fixed_new()
+	var deadline: FixedArray[u64, 1]=fixed_new()
+	if not ee_expect_new(edit m: m.as_mut_slice(), app:, policy:): return false
+	var p: u32=0
+	while p<data.len:
+		p=ee_unpack(data:, pos: p, edit words: before.as_mut_slice())
+		p=ee_unpack(data:, pos: p, edit words: cmd.as_mut_slice())
+		let n=data.read_u16_le(p)
+		p=ee_unpack(data:, pos: p, edit words: preview.as_mut_slice())
+		let gate=ee_reference_gate(m: m.as_slice(), obs: before.as_slice(), cmd: cmd.as_slice(), preview: preview.as_slice().take(n))
+		if gate!=as_u32(data[p]): return false
+		p+=1
+		if gate!=0: return p==data.len
+		p=ee_unpack(data:, pos: p, edit words: after.as_mut_slice())
+		let count=data.read_u16_le(p)
+		p=ee_unpack(data:, pos: p, edit words: released.as_mut_slice())
+		let v=ee_expect(edit m: m.as_mut_slice(), before: before.as_slice(), after: after.as_slice(), cmd: cmd.as_slice(), released: released.as_slice().take(count), verdict: as_u32(preview[n-1]))
+		if v!=as_u32(data[p]): return false
+		p=ee_unpack(data:, pos: p+1, edit words: deadline.as_mut_slice())
+		if deadline[0]!=m[12]: return false
+		p=ee_payload(m: m.as_slice(), data:, start: p)
+		if p==0: return false
+	return p==data.len

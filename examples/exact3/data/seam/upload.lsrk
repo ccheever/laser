@@ -50,3 +50,27 @@ pub fn seam_upload_sent(event,id,data: Slice[u8],edit pair: Slice[u64]) -> bool:
 	pair[0]=a
 	pair[1]=b
 	return true
+
+@export_abi
+pub fn seam_upload_enable(flags: u32) -> u32:
+	return flags|SEAM_UPLOAD
+
+// Publish all three fields together. Lengths are for event, id and data.
+@export_abi
+pub fn seam_upload_message(start: bool,loaded,total: u64,edit dst: Slice[u8],edit sizes: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if sizes.len<3: return false
+	var n: u32=0
+	if start: n=gr_put(edit dst:,p: 0,s: SEAM_UPLOAD_SENDING)
+	else: n=gr_put(edit dst:,p: 0,s: SEAM_UPLOAD_PROGRESS)
+	if n==SEAM_NONE: return false
+	let p=gr_put(edit dst:,p: n,s: SEAM_UPLOAD_ID)
+	if p==SEAM_NONE: return false
+	var written: u32=0
+	if not start:
+		written=seam_upload_progress(loaded:,total:,edit dst: dst.tail_mut(p))
+		if written==SEAM_NONE: return false
+	sizes[0]=n
+	sizes[1]=p-n
+	sizes[2]=written
+	return true

@@ -1,0 +1,41 @@
+// The reflection adapter supplies the Debug spelling, or raw labels for
+// collisions. A failure never publishes a partial diagnostic.
+@export_abi
+pub fn gw_reason(edit dst: Slice[u8], code: u32, table, label: Slice[u8], size: u32) -> u32:
+	facets fuel
+	if not gd_utf8(table) or not gd_utf8(label): return GW_BAD
+	var p=gd_copy(edit dst:, at: 0, src: table)
+	p=gd_copy(edit dst:, at: p, src: b": ")
+	if code==2:
+		p=gd_copy(edit dst:, at: p, src: b"name is ")
+		p=gw_num(edit dst:, pos: p, x: as_u64(size), hex: false)
+		return gd_copy(edit dst:, at: p, src: b" bytes; fix: shorten it to 65506 UTF-8 bytes")
+	if code==3: p=gd_copy(edit dst:, at: p, src: b"invalid ")
+	if code==4: p=gd_copy(edit dst:, at: p, src: b"reserved ")
+	if code==5: p=gd_copy(edit dst:, at: p, src: b"duplicate ")
+	p=gd_copy(edit dst:, at: p, src: label)
+	p=gd_copy(edit dst:, at: p, src: b"; fix: ")
+	if code==1: return gd_copy(edit dst:, at: p, src: b"remove the leading byte order mark")
+	if code==3: return gd_copy(edit dst:, at: p, src: b"use a nonempty, printable name other than __proto__")
+	if code==4: return gd_copy(edit dst:, at: p, src: b"use a game topic outside the development prefix")
+	if code==5: return gd_copy(edit dst:, at: p, src: b"declare the name once in this table")
+	if code==6: return gd_copy(edit dst:, at: p, src: b"use an enum for nested options because both absent cases decode as null")
+	if code==7: return gd_copy(edit dst:, at: p, src: b"rename the variant field `name` because it holds the variant discriminator")
+	return GW_BAD
+
+@export_abi
+pub fn gw_clash(edit dst: Slice[u8], code: u32, held, name, key: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(held) or not gd_utf8(name) or not gd_utf8(key): return GW_BAD
+	var p: u32=0
+	if code==1:
+		p=gd_copy(edit dst:, at: p, src: b"`")
+		p=gd_copy(edit dst:, at: p, src: held)
+		p=gd_copy(edit dst:, at: p, src: b"` and `")
+	else:
+		p=gd_copy(edit dst:, at: p, src: b"two types named `")
+	p=gd_copy(edit dst:, at: p, src: name)
+	p=gd_copy(edit dst:, at: p, src: b"` have one id, ")
+	p=gd_copy(edit dst:, at: p, src: key)
+	if code==2: p=gd_copy(edit dst:, at: p, src: b", and different shapes")
+	return gd_copy(edit dst:, at: p, src: b"; fix: give one a distinct #[data(name = \"\xe2\x80\xa6\")]")

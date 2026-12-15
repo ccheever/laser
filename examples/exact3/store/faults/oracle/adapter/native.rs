@@ -21,5 +21,6 @@
 pub fn masks(sectors:usize)->Vec<u32>{
     let mut v=[0;104];
     let n=kcuts::sf_masks(sectors.try_into().unwrap(),&mut v).unwrap();
+    assert_ne!(n, u32::MAX, "invalid sector count");
     v[..n as usize].to_vec()
 }

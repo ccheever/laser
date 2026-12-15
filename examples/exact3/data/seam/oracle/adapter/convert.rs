@@ -40,12 +40,10 @@ pub fn protocols(q: &Request) -> Result<(), String> {
     let i = (status >> 32) as usize;
     match status as u32 {
         0 => Ok(()),
-        1 => Err("exactProtocols: only a WebSocket stream takes protocols".into()),
-        2 => Err(format!(
-            "invalid WebSocket protocol {:?}: expected a non-empty RFC 7230 token",
-            q.protocols[i]
-        )),
-        3 => Err(format!("duplicate WebSocket protocol {:?}", q.protocols[i])),
+        code @ 1..=3 => {
+            let name = q.protocols[i].as_bytes();
+            Err(text(96 + name.len() * 10, |dst| seam_k::seam_request_socket_error(code, name, dst)))
+        }
         _ => panic!("bad protocol loan"),
     }
 }
@@ -184,4 +182,17 @@ pub fn write_tape(tape: &[u8], mode: u32) -> Option<(String, usize)> {
     }
     dst.truncate(status as u32 as usize);
     Some((String::from_utf8(dst).unwrap(), (status >> 32) as usize))
+}
+
+pub fn upload(start: bool, loaded: u64, total: u64) -> crate::Message {
+    let mut bytes = [0; 96];
+    let mut sizes = [0; 3];
+    assert!(seam_k::seam_upload_message(start, loaded, total, &mut bytes, &mut sizes).unwrap());
+    let mut src = bytes.as_slice();
+    let [event, id, data] = sizes.map(|n| {
+        let (s, rest) = src.split_at(n as usize);
+        src = rest;
+        String::from_utf8(s.to_vec()).unwrap()
+    });
+    crate::Message { event, id, data, ..Default::default() }
 }
