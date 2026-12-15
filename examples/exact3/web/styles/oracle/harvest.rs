@@ -204,6 +204,8 @@ fn collect_options() {
     std::fs::write(std::env::var("STYLE_OPTIONS").unwrap(), cases).unwrap();
 }
 fn collect_styles() {
+    // Contract also links this OnceLock. Make its availability independent of test order.
+    exact_kernel_style::style::link_backdrop_filter();
     use exact_kernel_style::StyleValue;
     use std::{collections::BTreeSet, fmt::Write};
     let plan_data = exact_plan::Plan::default();

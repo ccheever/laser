@@ -52,21 +52,51 @@ def suite(work,stage,tree,label,package,args):
     env=dict(os.environ,STYLE_LIB=str(work),EXACT_STYLES_CASES=str(work/'cases.json'),
              NODE_OPTIONS='--require="'+str(P('../oracle/tempdir.cjs').resolve())+'"',
              CARGO_NET_OFFLINE='true')
-    cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
-    if sys.platform.startswith('linux'):
-        cmd=[sys.executable,'-B',str(P('../oracle/offline.py').resolve()),*cmd]
-    stage['commands'].append(' '.join(cmd).replace(str(P('..').resolve()),'$WEB').replace(sys.executable,'python3'))
+    batches=[args]
+    targets=[]
+    if package==label=='exact-static-web':
+        metadata=['cargo','metadata','--offline','--locked','--format-version','1','--no-deps']
+        stage['commands'].append(' '.join(metadata))
+        manifest=json.loads(subprocess.check_output(metadata,cwd=tree,env=env))
+        unit=next(p for p in manifest['packages'] if p['name']==package)
+        targets=[t['name'] for t in unit['targets'] if t['kind']==['test'] and t['test']]
+        assert len(targets)==86
+        assert {tuple(t['kind']) for t in unit['targets']}=={('lib',),('test',),('custom-build',)}
+        # Keep the 86 large integration executables in bounded batches.
+        # Only unlink test programs newly produced inside the dedicated cache.
+        batches=[['--lib']]+[sum((['--test',t] for t in targets[i:i+3]),[]) for i in range(0,len(targets),3)]+[['--doc']]
     log=work/(label+'.log')
+    status=0
     with log.open('w') as stream:
-        r=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
+        for index,batch in enumerate(batches):
+            cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*batch]
+            if sys.platform.startswith('linux'):
+                cmd=[sys.executable,'-B',str(P('../oracle/offline.py').resolve()),*cmd]
+            stage['commands'].append(' '.join(cmd).replace(str(P('..').resolve()),'$WEB').replace(sys.executable,'python3'))
+            if targets:
+                print(package,index+1,'of',len(batches),*batch,flush=True)
+            r=subprocess.run(cmd,cwd=tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            stream.write(r.stdout)
+            stream.flush()
+            status=status or r.returncode
+            if targets and batch[0]=='--test':
+                for binary in re.findall(r'(?m)^ +Running tests/[^\n]+?\.rs \((.+)\)$',r.stdout):
+                    path=(tree/binary).resolve()
+                    if (path.is_file() and P(env['CARGO_TARGET_DIR']).resolve() in path.parents
+                        and path.name.rpartition('-')[0] in [t.replace('-','_') for t in batch[1::2]]
+                        and re.fullmatch('[a-f0-9]{16}',path.name.rpartition('-')[2])):
+                        path.unlink()
     output=log.read_text()
     totals=Counter()
+    executed=0
     for part in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)[1:]:
         found=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
         if found:
+            executed+=1
             totals.update(dict(zip(('passed','failed','ignored'),map(int,found[-1]))))
-    stage[label]=dict(totals,exit=r.returncode)
-    if r.returncode:
+    if targets and executed!=len(targets)+2: status=status or 1
+    stage[label]=dict(totals,exit=status,targets=executed)
+    if status:
         dest=P('oracle/failures')/(label+'.txt')
         output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
         for directory,key in [(str(work),'$WORK'),(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(env['LANE_ROOT'] if 'LANE_ROOT' in env else env['HOME'],'$LANE'),(env['HOME'],'$HOME')]:
@@ -74,7 +104,7 @@ def suite(work,stage,tree,label,package,args):
         dest.write_text('\n'.join(line.rstrip() for line in output.splitlines())+'\n')
         stage[label]['log']=str(dest)
     print(label,stage[label],flush=True)
-    return r.returncode==0 and totals['passed']>0
+    return status==0 and totals['passed']>0
 
 def integrate(work,stage,run,scope=False):
     tree=prepare(work,run)

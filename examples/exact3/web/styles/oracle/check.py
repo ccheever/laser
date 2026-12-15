@@ -57,6 +57,8 @@ def harvest():
         assert result['inputs']>=1000000 and result['differences']==0
         stage['readers'][name]=result
         print(name,result,flush=True)
+    for name in ('lengths','options','frames'):
+        (work/(name+'.bin')).unlink()
     fixture=work/'stock-cases.json'
     log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
             'styles_cases_for_the_browser','--','--include-ignored',cwd=tree,
@@ -181,13 +183,13 @@ if mode in ('check','bench','vectors'):
     assert extra==P('oracle/seeds.jsonl').read_bytes()
     stage['seeds.jsonl']=dict(count=len(extra.splitlines()),sha256=hashlib.sha256(extra).hexdigest())
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webstyles.wasm'))
-if mode!='k': harvest()
-if mode=='harvest': sys.exit(0)
 if mode=='check':
     from concurrent.futures import ThreadPoolExecutor
     sampled=dict(commands=[])
     pool=ThreadPoolExecutor(max_workers=1)
     pending=pool.submit(audit,sampled,work,sources())
+if mode!='k': harvest()
+if mode=='harvest': sys.exit(0)
 test(source)
 if mode=='k': sys.exit(0)
 save()
