@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
     if (!data || !work || fread(data,1,n,f)!=(size_t)n) return 2;
     fclose(f);
     uint32_t failed=UINT32_MAX;
-    uint32_t code=laser_md_replay((LaserSliceU8){data,n},(LaserMutSliceU8){(uint8_t *)work,4*words},&failed);
+    uint32_t code=laser_md_replay((LaserSliceU8){data,n},(LaserMutSliceU32){work,words},&failed);
     free(work);
     free(data);
     if (code || failed) {
