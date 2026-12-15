@@ -68,6 +68,14 @@ failed its selected original case. The installer output and the generated
 bindings both matched the restored files. See the layout, bypass and
 worker results in [evidence.json](evidence.json).
 
+The final run on compiler 91ed8193 passed 144 tests per arm and
+rejected all 16 targeted K changes. All 41 worker tests passed. The
+engine library and 19 non-contract binaries passed 248 tests with six
+ignored. This inventory overlaps the separate layout run. Both the
+adapted full engine and the unmodified stock contract target exited
+101 with E0063 at engine/core-link/tests/fixtures/body.expr line 1.
+The fixture omits `Links.clipboard`. This still blocks rung 3.
+
 ## New mutation sample
 
 I used seed 2 and 40 changes per implementation file, compared with

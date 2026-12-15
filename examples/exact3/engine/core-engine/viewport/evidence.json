@@ -1,8 +1,8 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "laser_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "rungs": {
     "1": {
       "base": {
@@ -38,10 +38,18 @@
       }
     },
     "2": {
+      "native_link": {
+        "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "CCC_OVERRIDE_OPTIONS": "#x-fuse-ld=lld",
+        "sanitizer_probe": "passed",
+        "command": "clang -x c - -fuse-ld=lld -fsanitize=address,undefined -fno-sanitize-recover=all -o sanitizer_probe"
+      },
       "commands": [
         "laser test test.lsrk",
         "laser build test.lsrk --lean --target=wasm32 --release -o test.wasm",
         "node ../oracle/wasm_test.js test.wasm",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
         "laser test mutant.lsrk",
         "laser test mutant.lsrk",
         "laser test mutant.lsrk",
@@ -66,14 +74,15 @@
         "sample",
         "cargo test --offline --locked -p exact-core-engine --features development --test ce_capture -- --test-threads=1"
       ],
-      "tests": 132,
+      "tests": 144,
       "arms": [
         "native -O3",
         "forced checks ASan/UBSan",
         "Pilot"
       ],
-      "wasm": 132,
+      "wasm": 144,
       "refused": [
+        "fn ce_viewport_literal(a,b:Slice[u8]) -> bool:\n\tif a.len!=b.len: return false\n\tfor i in 0..<a.len: -> fn ce_viewport_literal(a,b:Slice[u8]) -> bool:\n\tif a.len!=b.len: return false\n\tfor i in 1..<a.len:",
         "dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points -> dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points",
         "return CE_VIEWPORT_FONT_RANGE -> return CE_VIEWPORT_INVALID",
         "merged[i]=old[i] -> merged[i]=0",
@@ -82,6 +91,7 @@
         "if error!=0: -> if error==0:",
         "ce_viewport_gap(clearance)/units -> f64_to_f32(i64_to_f64(clearance))/units",
         "if op==3 and ce_viewport_poll(value==1)==2: -> if op==3 and ce_viewport_poll(value==0)==2:",
+        "if f[4]>=f[7]: return CE_VIEWPORT_STALE -> if false: return CE_VIEWPORT_STALE",
         "if reply.count>req.capacity -> if reply.count>=req.capacity",
         "if not recorded: return ce_viewport_issue -> if recorded: return ce_viewport_issue",
         "if minimum: return 2 -> if minimum: return 1",
@@ -96,7 +106,7 @@
       },
       "strings": {
         "per_entry": 1000000,
-        "invalid_utf8": 258441,
+        "invalid_utf8": 323347,
         "entries": [
           "keyboard_policy",
           "dismissal",
@@ -105,7 +115,7 @@
         ]
       },
       "gap_comparisons": 1170000,
-      "observations_vectors": 58,
+      "observations_vectors": 169,
       "sample_vectors": 189,
       "capture_vectors": 91,
       "rust_cases": [
@@ -136,44 +146,105 @@
           {
             "method": "sample",
             "filter": "root_lengths::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "resize_with_sample",
             "filter": "root_lengths::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "resize_viewport",
             "filter": "root_lengths::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "resize_with_insets",
             "filter": "fixed_window_padding_refreshes",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "viewport_sample",
             "filter": "preferences::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "update_owner",
             "filter": "container_units::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "update_owner_with_keyboard",
             "filter": "container_units::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
           },
           {
             "method": "report_owner",
             "filter": "container_units::",
-            "exit": 101
+            "exit": 101,
+            "layer": "adapter"
+          },
+          {
+            "method": "ce_sample",
+            "filter": "root_lengths::",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_resize_with_sample",
+            "filter": "root_lengths::",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_resize_viewport",
+            "filter": "root_lengths::",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_resize_with_insets",
+            "filter": "fixed_window_padding_refreshes",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_viewport_sample",
+            "filter": "preferences::",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_update_controller_regions",
+            "filter": "container_units::",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_viewport_turn",
+            "filter": "root_lengths::",
+            "exit": 101,
+            "layer": "binding"
+          },
+          {
+            "method": "ce_viewport_finish",
+            "filter": "root_lengths::",
+            "exit": 101,
+            "layer": "binding"
           }
-        ]
+        ],
+        "baseline": {
+          "passed": 79,
+          "ignored": 0
+        },
+        "restored": true
       },
       "worker": {
         "command": "cargo test --offline --locked -p exact-engine-worker",
