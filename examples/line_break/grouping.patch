@@ -1,0 +1,186 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -7,6 +7,9 @@
+ use exact_text_tables::{bidi_bracket, bidi_class, BidiBracketType, BidiClass as C};
+ use C::*;
+ mod sequence;
++mod grouping {
++    include!("grouping.rs.in");
++}
+ fn isolate(c: C) -> bool {
+     matches!(c, LRI | RLI | FSI)
+ }
+@@ -508,83 +511,99 @@
+     let n = chars.len();
+     let embedding::Resolved { base, mut types, levels, mate, checkpoints } =
+         embedding::apply(&chars,&original,requested,emit_checkpoints,work).await;
+-    let mut active = Vec::with_capacity(n);
+-    for (i, &c) in original.iter().enumerate() {
+-        charge!(work);
+-        if !removed(c) {
+-            active.push(i);
+-        }
+-    }
+-    let mut runs: Vec<Range<usize>> = Vec::with_capacity(active.len());
+-    let mut run_at = crate::work::filled(work, 0, n).await;
+-    for (j, &i) in active.iter().enumerate() {
+-        charge!(work);
+-        if j == 0 || levels[i] != levels[active[j - 1]] {
+-            runs.push(j..j + 1)
+-        } else {
+-            runs.last_mut().unwrap().end = j + 1
+-        }
+-        run_at[i] = runs.len() - 1;
+-    }
+-    let mut visited = crate::work::filled(work, false, runs.len()).await;
+-    let mut implicit = crate::work::copied(work, &levels).await;
+-    // The runs of one sequence are disjoint from every other's, so one list holds each
+-    // in turn.
+-    let mut seq = Vec::with_capacity(active.len());
+-    for k in 0..runs.len() {
+-        charge!(work);
+-        if visited[k] {
+-            continue;
+-        }
+-        seq.clear();
+-        let mut run = k;
+-        let start = runs[k].start;
+-        let initial = active[start];
+-        let sos = direction(levels[initial].max(if start > 0 {
+-            levels[active[start - 1]]
+-        } else {
+-            base
+-        }));
+-        let end = loop {
++    // @ref LLP 0038#constructing-directional-runs — consume the
++    // embedding words once. Retain the wide path for large inputs.
++    let implicit = if let embedding::Links::Packed(mut words) = mate {
++        let mut groups = grouping::build(&mut words, base, work).await;
++        drop(words);
++        let mut implicit = crate::work::copied(work, &levels).await;
++        while let Some(edges) = groups.next(restart, work).await {
++            sequence::apply(
++                &groups.seq, &mut types, &original, &chars, &levels, &mut implicit, edges, work,
++            )
++            .await;
++        }
++        implicit
++    } else {
++        let mut active = Vec::with_capacity(n);
++        for (i, &c) in original.iter().enumerate() {
+             charge!(work);
+-            visited[run] = true;
+-            let r = runs[run].clone();
+-            crate::work::extend(work, &mut seq, &active[r.clone()]).await;
+-            let last = active[r.end - 1];
+-            if let Some(next) = mate.get(last) {
+-                let j = run_at[next];
+-                if !visited[j] {
+-                    run = j;
+-                    continue;
+-                }
+-            }
+-            break r.end;
+-        };
+-        let last = *seq.last().unwrap();
+-        let eos = direction(
+-            levels[last].max(if end < active.len() && !isolate(original[last]) {
+-                levels[active[end]]
++            if !removed(c) {
++                active.push(i);
++            }
++        }
++        let mut runs: Vec<Range<usize>> = Vec::with_capacity(active.len());
++        let mut run_at = crate::work::filled(work, 0, n).await;
++        for (j, &i) in active.iter().enumerate() {
++            charge!(work);
++            if j == 0 || levels[i] != levels[active[j - 1]] {
++                runs.push(j..j + 1)
++            } else {
++                runs.last_mut().unwrap().end = j + 1
++            }
++            run_at[i] = runs.len() - 1;
++        }
++        let mut visited = crate::work::filled(work, false, runs.len()).await;
++        let mut implicit = crate::work::copied(work, &levels).await;
++        // The runs of one sequence are disjoint from every other's, so one list holds each
++        // in turn.
++        let mut seq = Vec::with_capacity(active.len());
++        for k in 0..runs.len() {
++            charge!(work);
++            if visited[k] {
++                continue;
++            }
++            seq.clear();
++            let mut run = k;
++            let start = runs[k].start;
++            let initial = active[start];
++            let sos = direction(levels[initial].max(if start > 0 {
++                levels[active[start - 1]]
+             } else {
+                 base
+-            }),
+-        );
+-        let strong = if start == 0 && levels[initial] == base {
+-            restart.unwrap_or(sos)
+-        } else {
+-            sos
+-        };
+-        sequence::apply(
+-            &seq,
+-            &mut types,
+-            &original,
+-            &chars,
+-            &levels,
+-            &mut implicit,
+-            (eos, strong),
+-            work,
+-        )
+-        .await;
+-    }
++            }));
++            let end = loop {
++                charge!(work);
++                visited[run] = true;
++                let r = runs[run].clone();
++                crate::work::extend(work, &mut seq, &active[r.clone()]).await;
++                let last = active[r.end - 1];
++                if let Some(next) = mate.get(last) {
++                    let j = run_at[next];
++                    if !visited[j] {
++                        run = j;
++                        continue;
++                    }
++                }
++                break r.end;
++            };
++            let last = *seq.last().unwrap();
++            let eos = direction(
++                levels[last].max(if end < active.len() && !isolate(original[last]) {
++                    levels[active[end]]
++                } else {
++                    base
++                }),
++            );
++            let strong = if start == 0 && levels[initial] == base {
++                restart.unwrap_or(sos)
++            } else {
++                sos
++            };
++            sequence::apply(
++                &seq,
++                &mut types,
++                &original,
++                &chars,
++                &levels,
++                &mut implicit,
++                (eos, strong),
++                work,
++            )
++            .await;
++        }
++        implicit
++    };
+     let checkpoints = crate::work::collect(
+         work,
+         checkpoints.into_iter().map(|(i, byte)| Checkpoint {

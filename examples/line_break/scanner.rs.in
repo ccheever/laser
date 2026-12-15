@@ -1,0 +1,311 @@
+// @ref LLP 0038#scanning-a-line — keep a single eight-byte owner per
+// opportunity. It can be read as ordinary BreakPoint values or loaned
+// to K without transmuting an enum or exposing Rust padding.
+include!("scan_words.rs.in");
+
+// Select this once when the rows are built. A zero payload is a valid
+// trimmed index. A reader cannot infer the encoding from the first row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BreakEncoding {
+    General,
+    Mixed,
+    Wide,
+    Packed,
+}
+
+impl BreakEncoding {
+    fn new(plain: bool, cells: usize) -> Self {
+        if !plain {
+            // A mixed row reserves the maximum index to request detail.
+            if cells < SCAN_LAST_CELL as usize {
+                Self::Mixed
+            } else {
+                Self::General
+            }
+        } else if cells > SCAN_LAST_CELL as usize {
+            Self::Wide
+        } else {
+            Self::Packed
+        }
+    }
+}
+
+/// An immutable part of one prepared paragraph. Rebuild it together
+/// with the flow, style, trim and joining data after an edit.
+#[derive(Clone, Debug)]
+pub struct BreakTable {
+    rows: Vec<u64>,
+    encoding: BreakEncoding,
+}
+
+const _: () = assert!(core::mem::size_of::<BreakPoint>() == 8);
+
+#[inline]
+fn point(row: u64) -> BreakPoint {
+    let kind = match row as u32 & 3 {
+        FIT_SOFT => BreakKind::Soft,
+        FIT_FORCED => BreakKind::Forced,
+        FIT_END => BreakKind::End,
+        FIT_EMERGENCY => BreakKind::Emergency,
+        _ => unreachable!(),
+    };
+    BreakPoint {
+        byte: (row >> 32) as u32,
+        kind,
+    }
+}
+
+impl BreakTable {
+    fn packed(&self) -> bool {
+        self.encoding == BreakEncoding::Packed
+    }
+    fn tail(&self, from: usize) -> &[u64] {
+        debug_assert!(self.packed() || self.encoding == BreakEncoding::Mixed);
+        &self.rows[from..]
+    }
+    fn range(&self, range: Range<usize>) -> impl Iterator<Item = BreakPoint> + '_ {
+        self.rows[range].iter().copied().map(point)
+    }
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+    pub fn capacity(&self) -> usize {
+        self.rows.capacity()
+    }
+    pub fn at(&self, i: usize) -> BreakPoint {
+        point(self.rows[i])
+    }
+    pub fn last(&self) -> Option<BreakPoint> {
+        self.rows.last().copied().map(point)
+    }
+    pub fn get(&self, i: usize) -> Option<BreakPoint> {
+        self.rows.get(i).copied().map(point)
+    }
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = BreakPoint> + '_ {
+        self.rows.iter().copied().map(point)
+    }
+    pub(crate) fn find_byte(&self, byte: usize) -> Option<usize> {
+        self.rows
+            .binary_search_by_key(&byte, |row| point(*row).byte())
+            .ok()
+    }
+    fn after_byte(&self, byte: usize) -> usize {
+        self.rows.partition_point(|row| point(*row).byte() <= byte)
+    }
+}
+
+#[inline]
+fn trailing_cell(flow: &Flow, styles: &[TextStyle], trim: &[u32], mut i: usize) -> usize {
+    if !trim.is_empty() {
+        return trim[i] as usize;
+    }
+    while i > 0 {
+        let c = flow.cells[i - 1];
+        let trailing = whitespace::phase_two(styles[flow.style(i - 1)].white_space);
+        if (matches!(c.ch(), ' ' | '\t') && trailing != whitespace::Trailing::Keep)
+            || c.is_forced_break()
+        {
+            i -= 1;
+        } else {
+            break;
+        }
+    }
+    i
+}
+
+#[inline]
+fn joins_across(runs: &[CachedRun], byte: usize) -> bool {
+    let j = runs.partition_point(|r| r.run.bytes.end <= byte);
+    runs.get(j).is_some_and(|r| {
+        shaping::joining_run(&r.run) && r.run.bytes.start != byte && r.cluster_start(byte) != byte
+    })
+}
+
+fn min_soft(style: &TextStyle) -> bool {
+    style.overflow_wrap == OverflowWrap::Anywhere || style.word_break == WordBreak::BreakWord
+}
+
+#[inline]
+fn scan_row(
+    b: BreakPoint,
+    encoding: BreakEncoding,
+    flow: &Flow,
+    styles: &[TextStyle],
+    trim: &[u32],
+    joining_runs: &[CachedRun],
+    edges: bool,
+    hyphens: &[SpacedHyphen],
+) -> u64 {
+    let raw = (u64::from(b.byte) << 32) | u64::from(fit_kind(b.kind));
+    if matches!(encoding, BreakEncoding::General | BreakEncoding::Wide) {
+        return raw;
+    }
+    let end = flow.index(b.byte());
+    let trimmed = trailing_cell(flow, styles, trim, end);
+    let mut code = (trimmed as u32) << 4;
+    if encoding == BreakEncoding::Mixed {
+        // @ref LLP 0038#measuring-mixed-lines — ask for the actual
+        // geometry only where a prefix delta can miss a contribution.
+        // AtomicPlace is included in is_atomic. A hanging space
+        // before a place needs the same handoff as a closing edge.
+        let terminal = matches!(b.kind, BreakKind::Forced | BreakKind::End);
+        if (terminal && flow.has_place)
+            || (edges && trimmed != end)
+            || flow.cells.get(end).is_some_and(|c| c.is_atomic())
+            || hyphen_for(hyphens, flow.cells.len(), 0, end).is_some()
+        {
+            code = SCAN_LAST_CELL << 4;
+        }
+    }
+    if b.kind == BreakKind::Emergency && end != 0 && min_soft(&styles[flow.style(end - 1)]) {
+        code |= SCAN_MIN_SOFT;
+    }
+    if !joining_runs.is_empty() && joins_across(joining_runs, b.byte()) {
+        code |= SCAN_JOIN_BLOCKED;
+    }
+    raw | u64::from(code)
+}
+
+fn hyphen_for(
+    hyphens: &[SpacedHyphen],
+    cells: usize,
+    start: usize,
+    end: usize,
+) -> Option<&SpacedHyphen> {
+    let at = hyphens.partition_point(|h| h.end < end);
+    hyphens
+        .get(at)
+        .filter(|h| start <= h.cell && (h.cell + 1 < end || end == cells && h.end == end))
+}
+
+fn scan_mode(p: PreparedRef<'_>) -> u32 {
+    let filter = match p.filter {
+        BreakFilter::Layout => SCAN_LAYOUT,
+        BreakFilter::MinContent => SCAN_MIN,
+        BreakFilter::MaxContent => SCAN_MAX,
+    };
+    if p.settings.joining == Joining::WholeRun && p.has_joining_runs {
+        filter | SCAN_WHOLE
+    } else {
+        filter
+    }
+}
+
+fn save_choices(mut bits: u32, base: usize, total: usize, list: &mut Vec<usize>) {
+    while bits != 0 {
+        let i = base + bits.trailing_zeros() as usize;
+        if list.len() == list.capacity() && list.len() >= 256 {
+            list.reserve_exact(total - i);
+        }
+        list.push(i);
+        bits &= bits - 1;
+    }
+}
+
+// A marker or an unpaid tab at the very first row would return to
+// the host immediately. The scalar branch still filters, charges and
+// checks exclusions. A tab at the end of the prefix is not included.
+#[inline]
+fn detail_first(p: PreparedRef<'_>, measure: &Measure, next: usize) -> bool {
+    let row = p.breaks.rows.get(next).expect("missing terminal break");
+    let cell = (*row as u32 >> 4) as usize;
+    cell == SCAN_LAST_CELL as usize || p.tabs().get(measure.next_tab).is_some_and(|t| cell > t.0)
+}
+
+// The host retains the tab cursor and its exact rounded position.
+// No borrow or partial mask survives the next call to the scheduler.
+fn mixed_span(
+    p: PreparedRef<'_>,
+    measure: &Measure,
+    leading: usize,
+    width: f64,
+    from: usize,
+    previous: bool,
+    credit: Option<u32>,
+) -> laser_line::LineScan {
+    let mut mode = scan_mode(p);
+    if previous {
+        mode |= SCAN_PREVIOUS;
+    }
+    let mut rows = p.breaks.tail(from);
+    if credit.is_some() {
+        mode |= SCAN_PAID;
+        rows = &rows[..rows.len().min(32)];
+    }
+    let tab = p
+        .tabs()
+        .get(measure.next_tab)
+        .map_or(u32::MAX, |t| t.0 as u32);
+    let batch = laser_line::scan_mixed(
+        mode,
+        credit.unwrap_or(0),
+        p.flow.byte(leading) as u32,
+        measure.start as u32,
+        measure.origin,
+        width,
+        rows,
+        &p.prefix,
+        measure.settled as u32,
+        measure.x,
+        tab,
+    )
+    .expect("mixed line scan");
+    assert!(batch.flags & SCAN_OK != 0 && batch.next as usize <= rows.len());
+    assert!(batch.flags & SCAN_DETAIL == 0 || (batch.next as usize) < rows.len());
+    batch
+}
+
+// The masks refer to raw (unfiltered) positions. Commit only after
+// the loan has ended. Earlier emergency choices survive across yields.
+fn scheduled_scan(
+    p: PreparedRef<'_>,
+    start: usize,
+    scan: &mut Scan,
+    budget: &mut Budget,
+) -> Poll<bool> {
+    debug_assert!(!scan.measuring);
+    let mode = scan_mode(p) | SCAN_PAID;
+    let leading = p.flow.byte(scan.leading) as u32;
+    loop {
+        if budget.remaining == 0 {
+            scan.next = p.next_filtered_break(scan.next, p.filter);
+            return Poll::Pending;
+        }
+        let base = scan.next;
+        let tail = p.breaks.tail(base);
+        let rows = &tail[..tail.len().min(32)];
+        let previous = !scan.regular.is_empty() || !scan.emergency.is_empty();
+        let batch = laser_line::scan_line(
+            if previous { mode | SCAN_PREVIOUS } else { mode },
+            budget.remaining,
+            leading,
+            scan.measure.start as u32,
+            scan.measure.origin,
+            scan.width,
+            rows,
+            &p.prefix,
+        )
+        .expect("bounded break scan");
+        assert!(batch.flags & SCAN_OK != 0 && batch.next != 0 && batch.next as usize <= rows.len());
+        assert!(budget.charge(batch.spent));
+        debug_assert_eq!(batch.flags & SCAN_REGULAR != 0, batch.regular != 0);
+        save_choices(batch.regular, base, p.breaks.len(), &mut scan.regular);
+        save_choices(batch.emergency, base, p.breaks.len(), &mut scan.emergency);
+        scan.next += batch.next as usize;
+        if batch.flags & SCAN_DONE != 0 {
+            let wrap = batch.flags & SCAN_NEWLINE_QUERY != 0 && {
+                let end = p
+                    .flow
+                    .index(p.breaks.at(base + batch.selected as usize).byte());
+                wrap_before_newline(p, start, end, batch.used, scan.width)
+            };
+            return Poll::Ready(wrap);
+        }
+    }
+}
+
+#[cfg(test)]
+include!("scanner_tests.rs.in");

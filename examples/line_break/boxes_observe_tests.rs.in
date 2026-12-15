@@ -1,0 +1,300 @@
+fn visit(flags: u32, index: u64, range: Range<u64>, ends: [i32; 2]) -> BoxVisit {
+    BoxVisit {
+        flags,
+        index,
+        begin: range.start,
+        end: range.end,
+        end_decoration: ends[0],
+        end_margin: ends[1],
+    }
+}
+
+// Independent single-visit model from Exact3 c412b1a3. Keep it separate
+// from the batch implementation, including the units used at a forced break.
+fn expected(r: BoxVisit, cell: u64, line: Range<u64>, mode: u32) -> u32 {
+    let flag = |mask| r.flags & mask != 0;
+    let seen = flag(VISIT_SEEN);
+    let advance = InlineEdge {
+        decoration: LayoutUnit::from_raw(r.end_decoration),
+        margin: LayoutUnit::from_raw(r.end_margin),
+    }
+    .advance();
+    let content = if mode & 1 != 0 {
+        cell + 1 == r.end && advance != 0.
+    } else {
+        mode & 2 != 0
+    };
+    let only_space = r.end.saturating_sub(r.begin) == 1 && mode & 8 != 0;
+    let removed = !content && mode & 4 != 0 && !only_space;
+    let mut action = 0;
+    if content || flag(VISIT_CONTENT) {
+        action |= OBS_CONTENT;
+    }
+    if removed && (!seen || flag(VISIT_REMOVED)) {
+        action |= OBS_REMOVED;
+    }
+    if !seen || content && !flag(VISIT_CONTENT) {
+        action |= OBS_FIRST;
+    }
+    if !seen || content {
+        action |= OBS_LAST;
+    }
+    if !flag(VISIT_CULLED) && r.begin.max(line.start) == cell {
+        action |= OBS_OPEN;
+    }
+    if !seen {
+        let mut sides = [
+            flag(VISIT_START) && line.contains(&r.begin),
+            flag(VISIT_END) && line.contains(&r.end.saturating_sub(1)),
+        ];
+        if flag(VISIT_RTL) {
+            sides.reverse();
+            action |= OBS_REVERSE;
+        }
+        if sides[0] {
+            action |= OBS_LEFT;
+        }
+        if sides[1] {
+            action |= OBS_RIGHT;
+        }
+    }
+    action
+}
+
+#[test]
+fn observation_matches_clipping_removal_and_forced_edges() {
+    for (line, cell) in [
+        (0..4, 0),
+        (1..4, 1),
+        (1..4, 3),
+        (u64::MAX - 2..u64::MAX, u64::MAX - 1),
+    ] {
+        for prior in [
+            0,
+            VISIT_SEEN,
+            VISIT_SEEN | VISIT_CONTENT,
+            VISIT_SEEN | VISIT_REMOVED,
+        ] {
+            for flags in 0..16 {
+                let f = flags | prior;
+                let rows = [
+                    visit(f, 8, 0..0, [0, 0]),
+                    visit(f, 7, 0..1, [1, -1]),
+                    visit(f, 6, 0..4, [i32::MIN, i32::MAX]),
+                    visit(f, 5, 0..4, [i32::MAX, -i32::MAX]),
+                    visit(f, 4, 2..6, [-3, 7]),
+                    visit(f, 3, 3..4, [1, 2]),
+                    visit(f, 2, 1..2, [0, 0]),
+                    visit(f, 1, u64::MAX - 1..u64::MAX, [i32::MAX, i32::MAX]),
+                ];
+                for mode in 0..16 {
+                    let mut actions = [u32::MAX; 8];
+                    assert!(
+                        laser_line::observe_boxes(
+                            &rows,
+                            &mut actions,
+                            cell,
+                            line.start,
+                            line.end,
+                            mode & 1 != 0,
+                            mode & 2 != 0,
+                            mode & 4 != 0,
+                            mode & 8 != 0
+                        )
+                        .unwrap()
+                    );
+                    for (row, got) in rows.into_iter().zip(actions) {
+                        assert_eq!(got, expected(row, cell, line.clone(), mode));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn observation_refuses_bad_windows_and_non_decreasing_parents() {
+    let mut words = [42; 8];
+    let rows = core::array::from_fn::<_, 8, _>(|i| visit(0, 7 - i as u64, 0..3, [0, 0]));
+    let call = |r: &[BoxVisit], out: &mut [u32], cell| {
+        laser_line::observe_boxes(r, out, cell, 1, 3, false, true, false, false).unwrap()
+    };
+    assert!(!call(&[], &mut [], 1));
+    assert!(!call(&rows, &mut words[..7], 1));
+    assert!(!call(&rows[..7], &mut words, 1));
+    assert!(!call(&rows, &mut words, 0));
+    assert!(!call(&rows, &mut words, 3));
+    assert_eq!(words, [42; 8]);
+    for i in 1..8 {
+        for delta in [0, 1] {
+            let mut bad = rows;
+            bad[i].index = bad[i - 1].index + delta;
+            words.fill(42);
+            assert!(!call(&bad, &mut words, 1));
+            assert!(words[i..].iter().all(|&v| v == 42));
+        }
+    }
+}
+
+// @ref LLP 0038#revisiting-inline-boxes — dense keys need not follow
+// paragraph order. A stopped parent still owes its original visit.
+#[test]
+fn revisits_stop_before_inactive_members_and_pay_only_for_visited_links() {
+    let cell = u64::MAX - 1;
+    let node = |index, parent, culled| LineBox {
+        index,
+        parent,
+        culled,
+        last: cell,
+        ..LineBox::default()
+    };
+    let mut rows = [node(70, 2, 1), node(90, 0, 0), node(20, u32::MAX, 0)];
+    for ink in [true, false] {
+        for budget in [1, 2, 3, u32::MAX] {
+            let mut ends = [7, 9, 2];
+            let r = laser_line::revisit_boxes(&rows, &mut ends, 1, cell, budget, ink).unwrap();
+            let n = budget.min(3);
+            assert_eq!(r.count, n);
+            assert_eq!(r.last, [1, 0, 2][n as usize - 1]);
+            assert_eq!(r.opening, if n == 3 { 2 } else { 1 });
+            let mut expected = [7, 9, 2];
+            if ink {
+                for &i in &[1, 0, 2][..n as usize] {
+                    expected[i] = cell;
+                }
+            }
+            assert_eq!(ends, expected);
+        }
+    }
+    rows[0].last = u64::MAX;
+    let mut ends = [7, 9, 2];
+    let r = laser_line::revisit_boxes(&rows, &mut ends, 1, cell, 3, true).unwrap();
+    assert_eq!((r.count, r.last, r.opening, ends), (1, 1, 1, [7, cell, 2]));
+    let r = laser_line::revisit_boxes(&rows, &mut ends, 0, cell, 3, true).unwrap();
+    assert_eq!((r.count, ends), (0, [7, cell, 2]));
+}
+
+#[test]
+fn revisits_reject_bad_links_even_on_the_last_paid_step() {
+    let mut rows = [
+        LineBox {
+            index: 9,
+            parent: 1,
+            ..LineBox::default()
+        },
+        LineBox {
+            index: 3,
+            parent: u32::MAX,
+            ..LineBox::default()
+        },
+    ];
+    let fails = |nodes: &[LineBox], start, cell, budget| {
+        let r = laser_line::revisit_boxes(nodes, &mut [0, 0], start, cell, budget, true).unwrap();
+        assert_eq!(r.count, 0);
+    };
+    fails(&rows, 0, 1, 0);
+    fails(&rows, 0, u64::MAX, 1);
+    fails(&rows, 2, 1, 1);
+    fails(&rows[..1], 0, 1, 1);
+    for link in [0, 1, 2] {
+        rows[1].parent = link;
+        fails(&rows, 0, 1, 2);
+    }
+    // The first write is already visible if the next link is bad.
+    // Its value must stay private to this abandoned line.
+    let mut ends = [7, 8];
+    let bad = laser_line::revisit_boxes(&rows, &mut ends, 0, 42, 2, true).unwrap();
+    assert_eq!((bad.count, ends), (0, [42, 8]));
+    let short = laser_line::revisit_boxes(&rows[..1], &mut ends[..1], 0, 1, 1, true).unwrap();
+    assert_eq!(short.count, 0);
+    rows[1].index = 9;
+    fails(&rows, 0, 1, 1);
+}
+
+#[test]
+fn revisit_budget_stops_before_an_inactive_or_unlinked_parent() {
+    let mut rows: Vec<_> = (0..257u32)
+        .map(|i| LineBox {
+            index: u64::from(257 - i),
+            parent: if i == 256 { u32::MAX } else { i + 1 },
+            last: 15,
+            ..LineBox::default()
+        })
+        .collect();
+    for cut in [127usize, 128, 129, 255, 256] {
+        for inactive in [true, false] {
+            if inactive {
+                rows[cut].last = u64::MAX;
+            } else {
+                rows[cut - 1].parent = u32::MAX;
+            }
+            let mut ends = [3; 257];
+            let mut count = 0;
+            while count < cut {
+                let part = laser_line::revisit_boxes(&rows, &mut ends, count as u32, 15, 128, true)
+                    .unwrap();
+                assert_eq!(part.count as usize, (cut - count).min(128));
+                count += part.count as usize;
+                assert_eq!(part.last as usize, count - 1);
+                assert_eq!(part.last, part.opening);
+                assert!(ends[..count].iter().all(|v| *v == 15));
+                assert!(ends[count..].iter().all(|v| *v == 3));
+            }
+            rows[cut].last = 15;
+            rows[cut - 1].parent = cut as u32;
+        }
+    }
+}
+
+#[test]
+#[cfg(debug_assertions)]
+#[should_panic(expected = "wrong parent")]
+fn decreasing_link_cannot_skip_a_paragraph_parent() {
+    let mut items = Items::default();
+    use crate::items::ItemKind;
+    let node = |index| NodeKey {
+        index,
+        generation: 2,
+    };
+    for index in 0..3 {
+        items.push(
+            ItemKind::InlineBoxStart {
+                node: node(index),
+                direction: Direction::Ltr,
+                continuation: false,
+                padding_start: LayoutUnit::ZERO,
+                border_start: LayoutUnit::ZERO,
+                margin_start: LayoutUnit::ZERO,
+                vertical_align: VerticalAlign::Baseline,
+                paint_only: false,
+            },
+            0..0,
+            0,
+        );
+    }
+    items.push_text("AB", 0, 0);
+    for index in (0..3).rev() {
+        items.push(
+            ItemKind::InlineBoxEnd {
+                node: node(index),
+                padding_end: LayoutUnit::ZERO,
+                border_end: LayoutUnit::ZERO,
+                margin_end: LayoutUnit::ZERO,
+            },
+            2..2,
+            0,
+        );
+    }
+    let p = Prepared::new(
+        &items,
+        &[TextStyle::default()],
+        Settings::default(),
+        &mut DeterministicShaper { em: 8.75 },
+    )
+    .unwrap();
+    let mut pieces = Pieces::default();
+    let first = pieces.observe(p.as_ref(), 2, u32::MAX, 0, 0..2, true, 3);
+    assert_eq!(first.count, 3);
+    pieces.nodes[0].parent = 2;
+    pieces.observe(p.as_ref(), 2, u32::MAX, 1, 0..2, true, 3);
+}

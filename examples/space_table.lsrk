@@ -1,0 +1,237 @@
+// Exact3 ConstraintSpace values after normalization. Each pair stores two
+// 32-bit fields, low half first. Keep the supplied 64-bit hash separate.
+// @ref LLP 0035#constraint-space-ownership — never infer equality from the hash.
+const NONE: u32=4294967295
+
+record Space:
+	flags_exclusion: u64
+	token_clearance: u64
+	available: u64
+	fixed: u64
+	basis: u64
+	margin: u64
+	origin: u64
+	fragment: u64
+	env: u64
+
+record Entry:
+	value: Space
+	hash: u64
+	id: u32
+	refs: u32
+	next_id: u32
+	next_value: u32
+
+record Bucket:
+	by_value: u32
+	by_id: u32
+	recent: u32
+
+fn equal(item: Entry, hash: u64, data: Slice[u64]) -> bool:
+	facets no_gc
+	certify no_alloc
+	if item.hash!=hash or data.len!=9: return false
+	let v=item.value
+	if v.flags_exclusion!=data[0] or v.env!=data[8]: return false
+	if v.available!=data[2] or v.fixed!=data[3] or v.basis!=data[4]: return false
+	if v.token_clearance!=data[1] or v.margin!=data[5]: return false
+	return v.origin==data[6] and v.fragment==data[7]
+
+fn find(buckets: Arena[Bucket], entries: Arena[Entry], mask: u32, hash: u64, data: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if mask==0: return NONE
+	let index=as_u32(hash)
+	let cache=buckets.at(index&63)
+	if cache.recent!=NONE:
+		let hot=entries.at(cache.recent)
+		if equal(item: hot, hash:, data:): return cache.recent
+	let b=buckets.at(index&mask)
+	var p=b.by_value
+	while p!=NONE:
+		let item=entries.at(p)
+		if equal(item:, hash:, data:): return p
+		p=item.next_value
+	return NONE
+
+fn locate(buckets: Arena[Bucket], entries: Arena[Entry], mask, id: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if mask==0: return NONE
+	let b=buckets.at(id&mask)
+	var p=b.by_id
+	while p!=NONE:
+		let item=entries.at(p)
+		if item.id==id: return p
+		p=item.next_id
+	return NONE
+
+fn index_slot(edit buckets: Arena[Bucket], edit entries: Arena[Entry], mask, slot: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	var item=entries.at(slot)
+	let a=item.id&mask
+	let b=as_u32(item.hash)&mask
+	// @ref LLP 0034.010.001#one-statement-one-field — a and b may be equal.
+	item.next_id=buckets[a].by_id
+	item.next_value=buckets[b].by_value
+	buckets[a].by_id=slot
+	buckets[b].by_value=slot
+	entries[slot]=item
+	return true
+
+fn grow(edit buckets: Arena[Bucket], edit entries: Arena[Entry], n: u32) -> bool:
+	facets no_gc, fuel
+	let empty=Bucket(by_value: NONE, by_id: NONE, recent: NONE)
+	// An unpublished suffix may survive refusal. Leave the live prefix
+	// untouched until the whole replacement is available.
+	while buckets.len<n:
+		if not buckets.push(empty): return false
+	for i in 0..<n:
+		buckets[i]=empty
+	let count=entries.len
+	let mask=n-1
+	for i in 0..<count:
+		let item=entries.at(i)
+		if item.refs!=0:
+			let ok=index_slot(edit buckets:, edit entries:, mask:, slot: i)
+	return true
+
+fn unlink(edit buckets: Arena[Bucket], edit entries: Arena[Entry], mask, slot, spare: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var item=entries.at(slot)
+	let c=as_u32(item.hash)&63
+	if buckets[c].recent==slot: buckets[c].recent=NONE
+	let a=item.id&mask
+	var p=buckets[a].by_id
+	if p==slot:
+		buckets[a].by_id=item.next_id
+	else:
+		while p!=NONE:
+			let left=entries[p].next_id
+			if left==slot:
+				entries[p].next_id=item.next_id
+				break
+			p=left
+	// A shared predecessor must keep the new ID link.
+	let b=as_u32(item.hash)&mask
+	var q=buckets[b].by_value
+	if q==slot:
+		buckets[b].by_value=item.next_value
+	else:
+		while q!=NONE:
+			let prior=entries[q].next_value
+			if prior==slot:
+				entries[q].next_value=item.next_value
+				break
+			q=prior
+	item.refs=0
+	item.next_id=spare
+	entries[slot]=item
+	return true
+
+owner SpaceTable:
+	buckets: Arena[Bucket]=arena_new(0)
+	entries: Arena[Entry]=arena_new(0)
+	mask: u32=0
+	free: u32=4294967295
+	next: u32=0
+	live: u32=0
+
+	fn count() -> u32:
+		facets no_gc
+		certify no_alloc
+		return live
+
+	fn lookup(hash: u64, data: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		let slot=find(buckets:, entries:, mask:, hash:, data:)
+		if slot==NONE: return NONE
+		let item=entries.at(slot)
+		return item.id
+
+	fn intern(hash: u64, data: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if data.len!=9: return NONE
+		var slot=find(buckets:, entries:, mask:, hash:, data:)
+		var id=next
+		if slot!=NONE:
+			var old=entries.at(slot)
+			if old.refs==NONE: return NONE
+			old.refs+=1
+			entries[slot]=old
+			id=old.id
+		else:
+			if next==NONE: return NONE
+			if mask==0 or (live>mask and mask<1073741823):
+				var n: u32=64
+				if mask!=0: n=(mask+1)*2
+				if not grow(edit buckets:, edit entries:, n:): return NONE
+				mask=n-1
+			let value=Space(flags_exclusion: data[0], token_clearance: data[1], available: data[2], fixed: data[3], basis: data[4], margin: data[5], origin: data[6], fragment: data[7], env: data[8])
+			let item=Entry(value:, hash:, id:, refs: 1, next_id: NONE, next_value: NONE)
+			slot=free
+			if slot==NONE:
+				slot=entries.len
+				if not entries.push(item): return NONE
+			else:
+				let retired=entries.at(slot)
+				free=retired.next_id
+				entries[slot]=item
+			let ok=index_slot(edit buckets:, edit entries:, mask:, slot:)
+			next+=1
+			live+=1
+		let c=as_u32(hash)&63
+		buckets[c].recent=slot
+		return id
+
+	fn read(id: u32, edit data: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		if data.len!=9: return false
+		let slot=locate(buckets:, entries:, mask:, id:)
+		if slot==NONE: return false
+		let item=entries.at(slot)
+		let v=item.value
+		data[0]=v.flags_exclusion
+		data[1]=v.token_clearance
+		data[2]=v.available
+		data[3]=v.fixed
+		data[4]=v.basis
+		data[5]=v.margin
+		data[6]=v.origin
+		data[7]=v.fragment
+		data[8]=v.env
+		return true
+
+	// 0 peek, 1 acquire, 2 release. Every successful operation returns
+	// both optional edges, including releases that leave the entry live.
+	// Status 0 refused, 1 live, 2 retired. Refusal leaves output untouched.
+	fn edges(id, op: u32, edit links: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		if links.len!=2 or op>2: return 0
+		let slot=locate(buckets:, entries:, mask:, id:)
+		if slot==NONE: return 0
+		var item=entries.at(slot)
+		if op==1 and item.refs==NONE: return 0
+		// Finish the table write before publishing either output word.
+		let v=item.value
+		var status: u32=1
+		if op==2 and item.refs==1:
+			let ok=unlink(edit buckets:, edit entries:, mask:, slot:, spare: free)
+			free=slot
+			live-=1
+			status=2
+		else:
+			if op!=0:
+				if op==1:
+					item.refs+=1
+				else:
+					item.refs-=1
+				entries[slot]=item
+		links[0]=v.flags_exclusion
+		links[1]=v.token_clearance
+		return status

@@ -1,0 +1,294 @@
+// @ref LLP 0038#font-character-maps — Core Text lends one whole cmap.
+// Preserve Exact3's directory order and lazy reads. A missing field
+// differs from a real zero and from an absent mapping.
+const MISSING: u32=65536
+const SHORT: u64=4294967296
+
+// @ref LLP 0038#reusing-font-directories — explicit loads keep byte
+// reversal and the failure sentinel local to the two big-endian readers.
+// Every offset is a sum of a u32 origin and at most 12 bytes per
+// u32 row plus fixed fields. Widen before computing it, narrow only
+// when the read fits. The largest such sum fits in 36 bits.
+fn read_be16(data: Slice[u8], at: u64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if at>=SHORT: return MISSING
+	let i=as_u32(at)
+	if i>=data.len: return MISSING
+	if data.len-i<2: return MISSING
+	let x=data.read_u16_le(i)
+	return ((x&255)<<8)|(x>>8)
+
+fn read_be32(data: Slice[u8], at: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if at>=SHORT: return SHORT
+	let i=as_u32(at)
+	if i>=data.len: return SHORT
+	if data.len-i<4: return SHORT
+	let x=data.read_u32_le(i)
+	let outer=(x<<24)|(x>>24)
+	let inner=((x&65280)<<8)|((x>>8)&65280)
+	return as_u64(outer|inner)
+
+record Subtable:
+	format: u32
+	count: u32
+	base: u64
+
+fn directory(data: Slice[u8], index, cp: u32) -> Subtable:
+	facets no_gc
+	certify no_alloc, no_trap
+	let bad=Subtable(format: MISSING, count: 0, base: 0)
+	let skip=Subtable(format: 0, count: 0, base: 0)
+	let rec=4+%(as_u64(index)<<3)
+	let platform=read_be16(data:, at: rec)
+	let encoding=read_be16(data:, at: rec+%2)
+	if platform==MISSING or encoding==MISSING: return bad
+	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): return skip
+	let offset=read_be32(data:, at: rec+%4)
+	let fmt=read_be16(data:, at: offset)
+	if fmt==MISSING: return bad
+	if fmt==4 and cp<65536:
+		let twice=read_be16(data:, at: offset+%6)
+		if twice==MISSING: return bad
+		return Subtable(format: 4, count: twice>>1, base: offset+%14)
+	if fmt==12:
+		let groups=read_be32(data:, at: offset+%12)
+		if groups==SHORT: return bad
+		return Subtable(format: 12, count: as_u32(groups), base: offset+%16)
+	return skip
+
+fn range_start(data: Slice[u8], t: Subtable, i: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if t.format==12: return read_be32(data:, at: t.base+%(as_u64(i)*%12))
+	let a=t.base+%2+%(as_u64(t.count)<<1)+%(as_u64(i)<<1)
+	let x=read_be16(data:, at: a)
+	if x==MISSING: return SHORT
+	return as_u64(x)
+
+fn range_end(data: Slice[u8], t: Subtable, i: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if t.format==12: return read_be32(data:, at: t.base+%(as_u64(i)*%12)+%4)
+	let x=read_be16(data:, at: t.base+%(as_u64(i)<<1))
+	if x==MISSING: return SHORT
+	return as_u64(x)
+
+// Index only bounded, strictly ordered, disjoint tables. One bit per
+// directory entry, valid only for the same immutable bytes.
+@export_abi
+fn cmap_order(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=read_be16(data:, at: 2)
+	if n==MISSING: return 0
+	var bits=0
+	var last4: u64=0
+	var last12: u64=0
+	for j in 0..<8:
+		if j>=n: break
+		let t=directory(data:, index: j, cp: 0)
+		if t.count<16 or t.count>65536: continue
+		if (t.format==4 and last4==t.base) or (t.format==12 and last12==t.base):
+			bits=bits|(1<<j)
+			continue
+		var ok=true
+		var prev: u64=0
+		let count=t.count
+		for i in 0..<count:
+			let a=range_start(data:, t:, i:)
+			let b=range_end(data:, t:, i:)
+			if b==SHORT or a>b or (i!=0 and a<=prev):
+				ok=false
+				break
+			prev=b
+		if ok:
+			bits=bits|(1<<j)
+			if t.format==4: last4=t.base
+			else: last12=t.base
+	return bits
+
+fn lower(data: Slice[u8], t: Subtable, cp: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var lo=0
+	var hi=t.count
+	while lo<hi:
+		let m=lo+%((hi-%lo)>>1)
+		if range_end(data:, t:, i: m)<as_u64(cp): lo=m+%1
+		else: hi=m
+	return lo
+
+// The format 4 delta wraps at 16 bits. In format 12 an out-of-range
+// glyph is absent. Do not turn it into a valid glyph by narrowing.
+fn mapped(data: Slice[u8], t: Subtable, i, cp, first: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let distance=as_u64(cp-%first)
+	if t.format==12:
+		let start=read_be32(data:, at: t.base+%(as_u64(i)*%12)+%8)
+		if start==SHORT: return MISSING
+		let wide=start+%distance
+		if wide>=65536: return 0
+		return as_u32(wide)
+	let step=as_u64(t.count)<<1
+	let delta_pos=t.base+%2+%step+%step+%(as_u64(i)<<1)
+	let pos=delta_pos+%step
+	let offset=read_be16(data:, at: pos)
+	if offset==MISSING: return MISSING
+	var glyph=cp
+	if offset!=0:
+		glyph=read_be16(data:, at: pos+%as_u64(offset)+%(distance<<1))
+		if glyph==MISSING or glyph==0: return glyph
+	let delta=read_be16(data:, at: delta_pos)
+	if delta==MISSING: return MISSING
+	return (glyph+%delta)&65535
+
+@export_abi
+fn cmap_gid(data: Slice[u8], cp, ordered: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=read_be16(data:, at: 2)
+	if n==MISSING: return 0
+	// Compare locations from this call only. Returning here a second
+	// time means the earlier visit did not produce a terminal answer.
+	var last4: u64=0
+	var last12: u64=0
+	for j in 0..<n:
+		let t=directory(data:, index: j, cp:)
+		if t.format==MISSING: return 0
+		if t.format==0: continue
+		let fast=j<8 and ((ordered>>j)&1)!=0
+		var row=0
+		if t.format==4:
+			if t.base==last4: continue
+			last4=t.base
+		else:
+			if t.base==last12: continue
+			last12=t.base
+		if fast: row=lower(data:, t:, cp:)
+		let count=t.count
+		for i in row..<count:
+			let b=range_end(data:, t:, i:)
+			if b==SHORT: return 0
+			if t.format==4 and b<as_u64(cp): continue
+			let a=range_start(data:, t:, i:)
+			if a==SHORT: return 0
+			if a>as_u64(cp) and (fast or t.format==4): break
+			if a<=as_u64(cp) and as_u64(cp)<=b:
+				let gid=mapped(data:, t:, i:, cp:, first: as_u32(a))
+				if gid==MISSING: return 0
+				if gid!=0 or t.format==12: return gid
+			if fast: break
+	return 0
+
+record AsciiMask:
+	low: u64
+	high: u64
+	valid: bool
+
+// Unlike the scalar query, the mask uses only the first supported
+// subtable, even when that table contributes no printable characters.
+@export_abi
+fn cmap_ascii(data: Slice[u8]) -> AsciiMask:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=AsciiMask(low: 0, high: 0, valid: false)
+	let n=read_be16(data:, at: 2)
+	if n==MISSING: return bad
+	for j in 0..<n:
+		let t=directory(data:, index: j, cp: 0)
+		if t.format==MISSING: return bad
+		if t.format==0: continue
+		var low: u64=0
+		var high: u64=0
+		let count=t.count
+		for i in 0..<count:
+			let b=range_end(data:, t:, i:)
+			if b==SHORT: return bad
+			if b<32: continue
+			let a=range_start(data:, t:, i:)
+			if a==SHORT: return bad
+			if a>126: break
+			var first=as_u32(a)
+			if first<32: first=32
+			var last=as_u32(b)
+			if last>126: last=126
+			if first>last:
+				// Exact3 still reads the row header for an empty range.
+				if t.format==4:
+					let pos=t.base+%2+%(as_u64(count)*%6)+%(as_u64(i)<<1)
+					if read_be16(data:, at: pos)==MISSING: return bad
+				else:
+					if read_be32(data:, at: t.base+%(as_u64(i)*%12)+%8)==SHORT: return bad
+				continue
+			let stop=last+%1
+			for code in first..<stop:
+				let gid=mapped(data:, t:, i:, cp: code, first: as_u32(a))
+				if gid==MISSING: return bad
+				if gid!=0:
+					let bit=as_u64(1)<<as_u64(code&63)
+					if code<64: low=low|bit
+					else: high=high|bit
+		return AsciiMask(low:, high:, valid: true)
+	return bad
+
+@export_abi
+fn cmap_covers(text: Slice[u8], low, high: u64) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	for i in 0..<text.len:
+		let code=as_u32(text[i])
+		if code<32 or code>126: return false
+		var bits=low
+		if code>=64: bits=high
+		if ((bits>>as_u64(code&63))&1)==0: return false
+	return true
+
+// @ref LLP 0034.002#several-byte-views-in-a-native-call — keep the
+// native adapter's order hints and masks out of the script interface.
+pub fn covers_ascii(data: Slice[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let mask=cmap_ascii(data:)
+	if not mask.valid: return false
+	return cmap_covers(text:, low: mask.low, high: mask.high)
+
+pub fn glyph(data: Slice[u8], cp: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	return cmap_gid(data:, cp:, ordered: 0)
+
+// @ref LLP 0038#font-coverage-cache — the adapter starts fresh with each
+// immutable table. An empty mask, a failed read and a cold cache differ.
+record Coverage:
+	low: u64
+	high: u64
+	order: u32
+	has_order: bool
+	has_mask: bool
+	valid: bool
+
+@export_abi
+fn coverage_mask(edit state: Coverage, data: Slice[u8]) -> AsciiMask:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if state.has_mask:
+		return AsciiMask(low: state.low, high: state.high, valid: state.valid)
+	let bits=cmap_ascii(data:)
+	state.low=bits.low
+	state.high=bits.high
+	state.valid=bits.valid
+	state.has_mask=true
+	return bits
+
+@export_abi
+fn coverage_glyph(edit state: Coverage, data: Slice[u8], cp: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if not state.has_order:
+		state.order=cmap_order(data:)
+		state.has_order=true
+	return cmap_gid(data:, cp:, ordered: state.order)

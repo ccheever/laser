@@ -1,0 +1,186 @@
+
+// @ref LLP 0038#ordering-bidirectional-lines — L1 and L2 share storage.
+// High halves hold levels in reverse logical order. Low halves hold
+// raw input until reset, then the permutation in visual order.
+record OrderStep:
+	phase: u32
+	cursor: u32
+	seek: u32
+	reset: u32
+	highest: u32
+	lowest: u32
+	placed: u32
+	left: u32
+	right: u32
+	paid: u32
+
+// One transition per Exact3 step, including run boundaries. A rejected
+// continuation returns paid=0. Discard the entire unpublished line.
+@export_abi
+fn reset_order(state: SlabView[OrderStep], edit words: Slice[u64], size, mode, budget: u32) -> OrderStep:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=OrderStep(phase: 0, cursor: 0, seek: 0, reset: 0, highest: 0, lowest: 0, placed: 0, left: 0, right: 0, paid: 0)
+	let base=mode&ORDER_LEVEL
+	if state.len!=1 or budget==0 or base==0 or base>256: return bad
+	let s=state.at(0)
+	var phase=s.phase
+	var at=s.cursor
+	var seek=s.seek
+	var reset=s.reset
+	var paid: u32=0
+	let mask=as_u64(0xffffffff)
+	let level_mask=as_u64(ORDER_LEVEL)
+	if at>size: return bad
+	// Uniform LTR has no permutation to store. The reference takes
+	// one reset step, one per gather, then a final gather step.
+	if (mode&ORDER_IDENTITY)!=0:
+		if phase>ORDER_GATHER or words.len!=0: return bad
+		if phase==ORDER_RESET:
+			phase=ORDER_GATHER
+			paid=1
+		let space=budget-paid
+		let cells=size-at
+		if cells<space:
+			paid=paid+cells+1
+			at=size
+			phase=ORDER_DONE
+		else:
+			at=at+space
+			paid=budget
+		return OrderStep(phase:, cursor: at, seek: 0, reset: 1, highest: 0, lowest: ORDER_NO_ODD, placed: at, left: 0, right: 0, paid:)
+	if phase!=ORDER_RESET: return bad
+	for tick in 0..<budget:
+		paid=tick+1
+		if at==size or (mode&ORDER_COMPACT)!=0:
+			phase=ORDER_GATHER
+			at=0
+			break
+		if at>=words.len: return bad
+		let raw=as_u32(words[at]&mask)
+		var value=raw&ORDER_LEVEL
+		let override=(raw>>ORDER_HYPHEN_SHIFT)&ORDER_LEVEL
+		if override!=0: value=override
+		if value==0:
+			if (mode&ORDER_PAINT)!=0:
+				value=base
+				if at>0 and (mode&ORDER_NEXT)!=0:
+					let previous=at-1
+					if previous>=words.len: return bad
+					let next=as_u32(words[previous]>>32)
+					if next!=0: value=next
+				else:
+					if reset==0 and at<size and size-at>1:
+						// Seek the preceding original level, one read
+						// per step. The next removed cell shares it.
+						var found: u32=0
+						if seek>at:
+							if seek>=words.len: return bad
+							found=as_u32(words[seek]&level_mask)
+						else:
+							seek=at
+						if found==0 and seek<size and size-seek>1:
+							seek=seek+1
+							if seek>=words.len: return bad
+							found=as_u32(words[seek]&level_mask)
+							if found==0 and seek<size and size-seek>1: continue
+						if found!=0: value=found
+		else:
+			if (raw&ORDER_SEPARATOR)!=0:
+				reset=1
+				value=base
+			else:
+				if (raw&ORDER_SPACING)!=0:
+					if reset!=0 and ((raw&ORDER_SPACE)==0 or (mode&ORDER_KEEP)==0): value=base
+				else:
+					if (raw&ORDER_BEFORE)!=0: reset=0
+		words[at]=as_u64(value)<<32
+		at=at+1
+	return OrderStep(phase:, cursor: at, seek:, reset:, highest: 0, lowest: ORDER_NO_ODD, placed: 0, left: 0, right: 0, paid:)
+
+// Gather levels and reverse each run down to the lowest odd level.
+@export_abi
+fn order_line(state: SlabView[OrderStep], edit words: Slice[u64], budget: u32) -> OrderStep:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=OrderStep(phase: 0, cursor: 0, seek: 0, reset: 0, highest: 0, lowest: 0, placed: 0, left: 0, right: 0, paid: 0)
+	if state.len!=1 or budget==0: return bad
+	let s=state.at(0)
+	let size=words.len
+	var phase=s.phase
+	var at=s.cursor
+	var high=s.highest
+	var low=s.lowest
+	var placed=s.placed
+	var left=s.left
+	var right=s.right
+	var paid: u32=0
+	let mask=as_u64(0xffffffff)
+	if phase==ORDER_RESET or at>size or placed>size or phase>=ORDER_DONE: return bad
+	for tick in 0..<budget:
+		paid=tick+1
+		if phase==ORDER_GATHER:
+			if at==size:
+				if high<low:
+					phase=ORDER_DONE
+					break
+				phase=ORDER_FIND
+				at=0
+			else:
+				if at>=size: return bad
+				let offset=size-at
+				if offset==0: return bad
+				let logical=offset-1
+				if logical>=words.len: return bad
+				let code=as_u32(words[logical]>>32)
+				if code!=0:
+					if placed>=words.len: return bad
+					words[placed]=(words[placed]&(mask<<32))|as_u64(at)
+					placed=placed+1
+					let level=code-1
+					if level>high: high=level
+					if (level&1)!=0 and level<low: low=level
+				at=at+1
+		else:
+			if phase==ORDER_REVERSE:
+				if left>=right:
+					phase=ORDER_FIND
+				else:
+					if left>=words.len or right>=words.len: return bad
+					let a=words[left]
+					let b=words[right]
+					words[left]=(a&(mask<<32))|(b&mask)
+					words[right]=(b&(mask<<32))|(a&mask)
+					left=left+1
+					if right==0: return bad
+					right=right-1
+			else:
+				if phase==ORDER_FIND and at==placed:
+					if high==low:
+						phase=ORDER_DONE
+						break
+					if high==0: return bad
+					high=high-1
+					at=0
+				else:
+					var inside=false
+					if at<placed:
+						if at>=words.len: return bad
+						let index=as_u32(words[at]&mask)
+						if index>=size: return bad
+						let offset=size-index
+						if offset==0: return bad
+						let logical=offset-1
+						if logical>=words.len: return bad
+						inside=as_u32(words[logical]>>32)>high
+					if phase==ORDER_EXTEND and not inside:
+						if at==0: return bad
+						right=at-1
+						phase=ORDER_REVERSE
+					else:
+						if phase==ORDER_FIND and inside:
+							left=at
+							phase=ORDER_EXTEND
+						if at>=placed: return bad
+						at=at+1
+	return OrderStep(phase:, cursor: at, seek: 0, reset: 0, highest: high, lowest: low, placed:, left:, right:, paid:)

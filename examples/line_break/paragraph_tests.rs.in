@@ -1,0 +1,448 @@
+// Exact3 c412b1a3, text/engine/src/lines/prepare.rs. The section
+// receives shaped inputs. Isolated hyphen requests stay in prepare_steps.
+// The local advance replaces the original discarded scratch write.
+async fn reference_columns(
+    flow: &Flow,
+    styles: &[TextStyle],
+    merged: &bidi::Paragraph,
+    settings: &Settings,
+    advances: &[f64],
+    edge_width: &[(f64, f64)],
+    work: &mut crate::work::Work,
+) -> WidthPlan {
+    let cells = flow.cells.len();
+    let has_edges = !edge_width.is_empty();
+    // A list of one more than the cells, its room taken once and its first entry set.
+    fn started<T>(first: T, cells: usize) -> Vec<T> {
+        let mut list = Vec::with_capacity(cells + 1);
+        list.push(first);
+        list
+    }
+    let mut prefix = started(0., cells);
+    let mut break_space_items: Vec<Range<usize>> = Vec::new();
+    let (mut edge_prefix, mut removed_edge_prefix) = if !has_edges {
+        (Vec::new(), Vec::new())
+    } else {
+        (started(0., cells), started(0., cells))
+    };
+    let inline_trims = cells <= 1024 && !has_edges && !flow.has_place && !flow.has_paint_positions;
+    let mut trim_end = if inline_trims {
+        Vec::new()
+    } else {
+        started(0u32, cells)
+    };
+    let mut trim_end_identity = true;
+    let mut trim_start = if inline_trims {
+        Vec::new()
+    } else {
+        crate::work::filled(work, 0u32, cells + 1).await
+    };
+    let mut all_text_no_shy = true;
+    for (i, &c) in flow.cells.iter().enumerate() {
+        charge!(work);
+        all_text_no_shy &= c.is_text() && c.ch() != '\u{ad}';
+        let c_style = flow.style(i);
+        let ew = if has_edges { edge_width[i] } else { (0., 0.) };
+        let mut advance = advances[i] + (ew.0 + ew.1);
+        if let Some(&previous) = edge_prefix.last() {
+            edge_prefix.push(previous + ew.0 + ew.1);
+            // At a soft wrap, the edges on a collapsible space the line
+            // removes take no part in its fit: a box closed after such a
+            // space may overflow (the pinned browser's closing-edge
+            // controls). At a forced break or the paragraph's end they do.
+            let removed = c.ch() == ' '
+                && whitespace::phase_two(styles[c_style].white_space)
+                    == whitespace::Trailing::Remove;
+            let previous = removed_edge_prefix.last().copied().unwrap_or_default();
+            removed_edge_prefix.push(previous + if removed { ew.0 + ew.1 } else { 0. });
+        }
+        if c.is_text() {
+            if styles[c_style].white_space == WhiteSpace::BreakSpaces {
+                match break_space_items.last_mut() {
+                    Some(run)
+                        if run.end == i
+                            && flow.cells[i - 1].is_text()
+                            && flow.style(i - 1) == c_style
+                            && merged.level(i - 1) == merged.level(i) =>
+                    {
+                        run.end += 1
+                    }
+                    _ => break_space_items.push(i..i + 1),
+                }
+            }
+            advance += styles[c_style].letter_spacing.to_f64();
+            if c.ch() == ' ' {
+                advance += styles[c_style].word_spacing.to_f64()
+            }
+        }
+        // A forced ending in the same text item terminates that item.
+        // A separate forced ending leaves the space's soft break intact.
+        if c.is_forced_break()
+            && i > 0
+            && flow.cells[i - 1].ch() == ' '
+            && flow.same_text_item(i - 1, i)
+        {
+            if let Some(item) = break_space_items.last_mut().filter(|item| item.end == i) {
+                item.end += 1;
+            }
+        }
+        prefix.push(prefix[i] + advance);
+        if !inline_trims {
+            let trailing = whitespace::phase_two(styles[c_style].white_space);
+            let space = matches!(c.ch(), ' ' | '\t');
+            // A preserved space hangs even when it carries a box's edge; the
+            // edge is still measured after it (CSS Text 3 §4.1.3).
+            // The border around a blank leaf establishes line height, while
+            // the collapsed leaf still lets a preceding trailing space trim.
+            let trim = (c.is_empty_inline()
+                && (c.is_undecorated_empty()
+                    || !flow.source(i).is_empty()
+                        && flow.opening_decorations_at(c.byte()).last() == Some(false)))
+                || (space && trailing != whitespace::Trailing::Keep)
+                || (ew == (0., 0.) && c.is_forced_break());
+            let te = if trim { trim_end[i] } else { (i + 1) as u32 };
+            if te != (i + 1) as u32 {
+                trim_end_identity = false;
+            }
+            trim_end.push(te);
+        }
+    }
+    if !inline_trims {
+        if trim_end_identity {
+            trim_end = Vec::new();
+        }
+        trim_start[flow.cells.len()] = flow.cells.len() as u32;
+        let mut trim_start_identity = true;
+        // A line's leading collapsible spaces are removed past any
+        // out-of-flow place before or among them: the place is no content
+        // of the line, and its own style is not read.
+        for (i, &c) in flow.cells.iter().enumerate().rev() {
+            charge!(work);
+            let ew = if has_edges { edge_width[i] } else { (0., 0.) };
+            let space = c.ch() == ' ' && whitespace::collapses(styles[flow.style(i)].white_space);
+            let place = c.is_place() && settings.applies(PlaceRule::LeadingTrim);
+            let ts = if (space || place) && ew == (0., 0.) {
+                trim_start[i + 1]
+            } else {
+                i as u32
+            };
+            if ts != i as u32 {
+                trim_start_identity = false;
+            }
+            trim_start[i] = ts;
+        }
+        if trim_start_identity {
+            trim_start = Vec::new();
+        }
+    }
+
+    WidthPlan {
+        prefix,
+        edge_prefix,
+        removed_edge_prefix,
+        trim_start,
+        trim_end,
+        break_space_items,
+        flags: if all_text_no_shy { 0 } else { NONTRIVIAL_TEXT },
+    }
+}
+async fn candidate_columns(
+    flow: &Flow,
+    styles: &[TextStyle],
+    merged: &bidi::Paragraph,
+    settings: &Settings,
+    advances: &[f64],
+    edge_width: &[(f64, f64)],
+    work: &mut crate::work::Work,
+) -> WidthPlan {
+    let mut plan = WidthPlan::new(flow, !edge_width.is_empty(), work).await;
+    while plan.prefix.len() <= flow.cells.len() {
+        charge!(work);
+        plan.append(flow, merged, styles, settings, advances, edge_width, work);
+    }
+    plan.resolve(work).await;
+    plan
+}
+
+fn compare_columns(input: &Items, styles: &[TextStyle], decorated: bool, seeds: &[usize]) {
+    let flow = whitespace::phase_one(input, styles);
+    let merged = bidi::resolve(&flow.text, None);
+    let settings = Settings::default();
+    let n = flow.cells.len();
+    let advances: Vec<f64> = (0..n)
+        .map(|i| [0., -0., 0.01, -0.3, 0.125, 1.0e15, 1.0e-300, 3.14][i % 8])
+        .collect();
+    let edges: Vec<_> = if decorated {
+        (0..n)
+            .map(|i| [(0., 0.), (0.1, -0.1), (0., 1.25), (-2.25, 0.), (-0., 0.)][i % 5])
+            .collect()
+    } else {
+        Vec::new()
+    };
+    for &seed in seeds {
+        let run = |old: bool, stop: usize| {
+            let mut work = crate::work::Work::scheduled(Default::default());
+            assert!(!work.due_chunk(seed));
+            let mut polls = 0;
+            let result = {
+                let mut task = core::pin::pin!(async {
+                    if old {
+                        reference_columns(
+                            &flow, styles, &merged, &settings, &advances, &edges, &mut work,
+                        )
+                        .await
+                    } else {
+                        candidate_columns(
+                            &flow, styles, &merged, &settings, &advances, &edges, &mut work,
+                        )
+                        .await
+                    }
+                });
+                let mut cx = Context::from_waker(Waker::noop());
+                loop {
+                    if polls == stop {
+                        break None;
+                    }
+                    match task.as_mut().poll(&mut cx) {
+                        Poll::Pending => polls += 1,
+                        Poll::Ready(p) => break Some(p),
+                    }
+                }
+            };
+            assert!(work.releases.as_ref().unwrap().release_queue().is_empty());
+            (result, polls, work.uninterrupted())
+        };
+        let (old, polls, left) = run(true, usize::MAX);
+        let (new, got, rem) = run(false, usize::MAX);
+        assert_eq!((got, rem), (polls, left));
+        let (a, b) = (old.unwrap(), new.unwrap());
+        let bits = |xs: &[f64]| xs.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&a.prefix), bits(&b.prefix));
+        assert_eq!(bits(&a.edge_prefix), bits(&b.edge_prefix));
+        assert_eq!(bits(&a.removed_edge_prefix), bits(&b.removed_edge_prefix));
+        assert_eq!(a.trim_start, b.trim_start);
+        assert_eq!(a.trim_end, b.trim_end);
+        assert_eq!(a.break_space_items, b.break_space_items);
+        assert_eq!(a.flags & NONTRIVIAL_TEXT, b.flags & NONTRIVIAL_TEXT);
+        for stop in 1..=polls {
+            let (cut, observed, remaining) = run(false, stop);
+            assert!(cut.is_none());
+            assert_eq!((observed, remaining), (stop, run(true, stop).2));
+        }
+    }
+}
+
+#[test]
+fn paragraph_width_schedules() {
+    let styles: Vec<_> = [
+        WhiteSpace::Normal,
+        WhiteSpace::Nowrap,
+        WhiteSpace::PreLine,
+        WhiteSpace::Pre,
+        WhiteSpace::PreWrap,
+        WhiteSpace::BreakSpaces,
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, white_space)| TextStyle {
+        white_space,
+        letter_spacing: LayoutUnit::from_raw(i as i32 - 3),
+        word_spacing: LayoutUnit::from_raw(9 - i as i32),
+        ..Default::default()
+    })
+    .collect();
+    let mut items = Items::default();
+    for i in 0..12 {
+        let at = 100 * i;
+        items.push_text(" a  אב\t \u{ad} b  \n  ", at, i % 6);
+        items.push(
+            ItemKind::EmptyInline {
+                decorated: i % 2 == 1,
+            },
+            at + 30..at + 31,
+            i % 6,
+        );
+        items.push(
+            ItemKind::AtomicInline {
+                node: NodeKey {
+                    index: i as u32,
+                    generation: 1,
+                },
+                width: LayoutUnit::ZERO,
+                height: LayoutUnit::ZERO,
+                baseline: LayoutUnit::ZERO,
+                vertical_align: VerticalAlign::Baseline,
+                out_of_flow: true,
+            },
+            at + 31..at + 32,
+            i % 6,
+        );
+        items.push_text("  z ", at + 32, i % 6);
+        items.push(ItemKind::ForcedBreak, at + 36..at + 37, i % 6);
+    }
+    let seeds: Vec<_> = (0..256).collect();
+    for edges in [true, false] {
+        compare_columns(&items, &styles, edges, &seeds);
+    }
+    for n in [0, 1, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025] {
+        let mut items = Items::default();
+        items.push_text(&"x".repeat(n), 0, 5);
+        compare_columns(&items, &styles, false, &[0, 1, 254, 255]);
+    }
+    println!("556 paragraph schedules with exact width bits");
+}
+
+#[test]
+fn paragraph_loan_shapes_and_limits() {
+    let mut ends = [4u32, 0, 0];
+    let mut starts = [0u32; 3];
+    let mut widths = [0.0; 3];
+    let mut actions = [TEXT_CELL, ASCII_SPACE | TEXT_CELL];
+    let result = laser_line::measure_cells(
+        u32::MAX,
+        COLLAPSE_SPACES,
+        0,
+        true,
+        0.,
+        0.,
+        &[1., 2.],
+        &[],
+        &[],
+        &mut actions,
+        &mut widths,
+        &mut [],
+        &mut [],
+        &mut ends,
+        &mut starts[..2],
+    )
+    .unwrap();
+    assert_ne!(result & WIDTHS_READY, 0);
+    assert_eq!(widths, [0., 1., 3.]);
+    assert_eq!(ends, [4, u32::MAX - 1, u32::MAX - 1]);
+    starts[2] = u32::MAX;
+    assert_eq!(
+        laser_line::resolve_leading(u32::MAX, &mut starts).unwrap(),
+        2
+    );
+    assert_eq!(starts, [u32::MAX - 2, u32::MAX, u32::MAX]);
+    assert_eq!(laser_line::resolve_leading(1, &mut starts).unwrap(), 0);
+    assert_eq!(laser_line::resolve_leading(1, &mut []).unwrap(), 0);
+    for bad in 0..10 {
+        let mut cells = [TEXT_CELL; BLOCK + 1];
+        let copy = cells;
+        let n = if bad == 0 {
+            0
+        } else if bad == 1 {
+            BLOCK + 1
+        } else {
+            2
+        };
+        let code = laser_line::measure_cells(
+            if bad == 2 { 1 } else { 99 },
+            if bad == 3 { 4 } else { 0 },
+            0,
+            true,
+            0.,
+            0.,
+            &[0.; 2][..if bad == 4 { 1 } else { 2 }],
+            &[0.; 2][..if bad == 5 { 1 } else { 2 }],
+            &[0.; 2],
+            &mut cells[..n],
+            &mut widths[..if bad == 6 { 2 } else { 3 }],
+            &mut [0.; 3],
+            &mut [0.; 3][..if bad == 7 { 2 } else { 3 }],
+            &mut ends[..if bad == 8 { 2 } else { 3 }],
+            &mut starts[..if bad == 9 { 1 } else { 2 }],
+        )
+        .unwrap();
+        assert_eq!(code, 0);
+        assert_eq!(cells, copy);
+    }
+}
+
+#[test]
+fn paragraph_distinct_items_with_equal_spacing() {
+    // Four visibly identical runs can share a loan, never an item.
+    let mut items = Items::default();
+    for i in 0..4 {
+        items.push_text("x ", i * 2, i % 2);
+    }
+    let mut styles = vec![
+        TextStyle {
+            white_space: WhiteSpace::BreakSpaces,
+            ..Default::default()
+        };
+        2
+    ];
+    styles[1].lang = Lang(1);
+    let flow = whitespace::phase_one(&items, &styles);
+    let merged = bidi::resolve(&flow.text, None);
+    let mut work = crate::work::Work::default();
+    let mut plan = crate::work::finish(WidthPlan::new(&flow, false, &mut work));
+    plan.append(
+        &flow,
+        &merged,
+        &styles,
+        &Settings::default(),
+        &[1.; 8],
+        &[],
+        &mut work,
+    );
+    assert_eq!(plan.prefix.len(), 9);
+    assert_eq!(plan.break_space_items, [0..2, 2..4, 4..6, 6..8]);
+    for variant in 0..4 {
+        let mut changed = styles.clone();
+        match variant {
+            1 => changed[1].letter_spacing = LayoutUnit::from_raw(3),
+            2 => changed[1].word_spacing = LayoutUnit::from_raw(-2),
+            3 => changed[1].white_space = WhiteSpace::PreWrap,
+            _ => {}
+        }
+        compare_columns(
+            &items,
+            &changed,
+            true,
+            &[0, 1, 250, 251, 252, 253, 254, 255],
+        );
+    }
+}
+
+#[test]
+fn paragraph_place_policy_and_rounding() {
+    for leading in [false, true] {
+        let mut cells = [FLOATING_PLACE, TEXT_CELL | ASCII_SPACE, FORCED_CELL];
+        let mut prefix = [0.; 4];
+        let mut edges = [1.0; 4];
+        let mut removed = [0.; 4];
+        let mut ends = [0; 4];
+        let mut starts = [0; 4];
+        let big = 18014398509481984.0;
+        let status = laser_line::measure_cells(
+            3,
+            COLLAPSE_SPACES,
+            0,
+            leading,
+            0.,
+            0.,
+            &[0., 1., 0.],
+            &[0., big, -0.],
+            &[-0., -big, 0.],
+            &mut cells,
+            &mut prefix,
+            &mut edges,
+            &mut removed,
+            &mut ends,
+            &mut starts[..3],
+        )
+        .unwrap();
+        assert_ne!(status & WIDTHS_READY, 0);
+        // Edge recurrence (1 + big) - big rounds to zero, while
+        // advance 1 + (big - big) stays at one.
+        assert_eq!(prefix, [0., 0., 1., 1.]);
+        assert_eq!(edges, [1., 1., 0., 0.]);
+        assert_eq!(ends, [0, 1, 1, 1]);
+        starts[3] = 3;
+        assert_eq!(laser_line::resolve_leading(3, &mut starts).unwrap(), 3);
+        assert_eq!(starts, [u32::from(leading), 1, 2, 3]);
+    }
+}

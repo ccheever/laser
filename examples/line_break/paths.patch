@@ -1,0 +1,304 @@
+--- a/text/engine/src/lines/pieces.rs
++++ b/text/engine/src/lines/pieces.rs
+@@ -33,19 +33,15 @@
+
+ struct Piece {
+     box_index: usize,
+-    first: usize,
+-    last: usize,
+     has_content: bool,
+     /// Every cell of the box on this line is white space the line removed.
+     removed: bool,
+     present: [bool; 2],
+-    edges: [InlineEdge; 2],
+     left: f64,
+     right: f64,
+     baseline: LayoutUnit,
+     fragments: Vec<[f64; 2]>,
+     fragment: Option<[f64; 2]>,
+-    next_visual: usize,
+     /// A culled box's rectangles in visual order, and the visual position
+     /// of the last cell inside it: a run continues only across adjacent cells.
+     runs: Vec<Run>,
+@@ -70,9 +66,17 @@
+ pub(super) struct Pieces {
+     indices: HashMap<usize, usize>,
+     members: Vec<Piece>,
++    nodes: Vec<LineBox>,
++    adjacent: Vec<u64>,
+     /// Where the next published rectangle comes from: a piece and, for a
+     /// culled box, one of its runs.
+     cursor: (usize, usize),
++}
++
++// Zero represents an absent slot link. A full table may contain
++// u32::MAX members, whose zero-based keys are strictly below ROOT.
++fn member(i: usize) -> core::num::NonZeroU32 {
++    core::num::NonZeroU32::new(u32::try_from(i + 1).expect("too many boxes on one line")).unwrap()
+ }
+
+ impl Pieces {
+@@ -87,7 +91,7 @@
+         cell: usize,
+         line: Range<usize>,
+         has_content: bool,
+-    ) {
++    ) -> core::num::NonZeroU32 {
+         // White space the line removed: a space outside its painted cells.
+         let bx = &p.itemization.boxes[index];
+         // A space trimmed from a whole box leaves its empty rectangle.
+@@ -98,12 +102,12 @@
+             piece.removed &= removed;
+             if has_content {
+                 if !piece.has_content {
+-                    piece.first = cell;
++                    self.nodes[i].first = cell as u64;
+                     piece.has_content = true;
+                 }
+-                piece.last = cell;
+-            }
+-            return;
++                self.nodes[i].last = cell as u64;
++            }
++            return member(i);
+         }
+         let mut present = [
+             bx.boundaries[0] && line.contains(&bx.cells.start),
+@@ -114,40 +118,42 @@
+             present.reverse();
+             edges.reverse();
+         }
+-        let edges = core::array::from_fn(|i| {
++        let edges: [InlineEdge; 2] = core::array::from_fn(|i| {
+             if present[i] {
+                 edges[i]
+             } else {
+                 InlineEdge::default()
+             }
+         });
++        let key = member(self.members.len());
+         self.indices.insert(index, self.members.len());
++        self.nodes.push(LineBox {
++            index: index as u64,
++            first: cell as u64,
++            last: cell as u64,
++            parent: u32::MAX,
++            culled: bx.culled.into(),
++            left: edges[0].decoration.raw(),
++            right: edges[1].decoration.raw(),
++            margin_left: edges[0].margin.raw(),
++            margin_right: edges[1].margin.raw(),
++        });
++        self.adjacent.push(0);
+         self.members.push(Piece {
+             box_index: index,
+-            first: cell,
+-            last: cell,
+             has_content,
+             removed,
+             present,
+-            edges,
+             left: 0.,
+             right: 0.,
+             baseline: LayoutUnit::ZERO,
+             fragments: Vec::new(),
+             fragment: None,
+-            next_visual: 0,
+             runs: Vec::new(),
+             descendant_fragments: HashSet::new(),
+             last_visual: usize::MAX,
+         });
+-    }
+-
+-    pub(super) fn attachment(&self, i: usize) -> Option<[(usize, f64); 2]> {
+-        let piece = self.members.get(i)?;
+-        Some([
+-            (piece.first, piece.edges[0].advance()),
+-            (piece.last, piece.edges[1].advance()),
+-        ])
++        key
+     }
+
+     /// One cell of a culled box, at visual position `visual`: it extends
+@@ -157,7 +163,7 @@
+     #[allow(clippy::too_many_arguments)]
+     pub(super) fn leaf(
+         &mut self,
+-        index: usize,
++        key: u32,
+         leaf: Option<Leaf>,
+         item: usize,
+         level: Option<u8>,
+@@ -166,7 +172,7 @@
+         baseline: LayoutUnit,
+         style: usize,
+     ) {
+-        let piece = &mut self.members[self.indices[&index]];
++        let piece = &mut self.members[key as usize];
+         let adjacent = piece.last_visual.wrapping_add(1) == visual;
+         piece.last_visual = visual;
+         let Some(leaf) = leaf else { return };
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -23,7 +23,8 @@
+     text_item: usize,
+     advance: f64,
+     visual_edges: [f64; 2],
+-    opening_box: Option<usize>,
++    opening_box: Option<core::num::NonZeroUsize>,
++    member: Option<core::num::NonZeroU32>,
+     glyphs: Vec<Glyph>,
+     font: FontId,
+     source_end: usize,
+@@ -69,12 +70,12 @@
+     Emit,
+     EmitBox {
+         cell: usize,
+-        index: usize,
++        member: u32,
+         baseline: LayoutUnit,
+         interval: [f64; 2],
+         inline: f64,
+         /// The cell's content interval and visual position, and what it is
+-        /// to the box at `index` if that box is culled; `None` at the cell's
++        /// to the box at `member` if that box is culled; `None` at the cell's
+         /// own box, where it is decided.
+         content: [f64; 2],
+         visual: usize,
+@@ -509,10 +510,11 @@
+                     (self.first..self.ink_end).contains(cell) && !c.is_bidi_control()
+                 };
+                 if !bx.culled && bx.cells.start.max(self.start) == *cell {
+-                    self.slots[*cell - self.start].opening_box = Some(*index);
+-                }
+-                self.pieces
+-                    .observe(p, *index, *cell, self.start..self.end, has_content);
++                    self.slots[*cell - self.start].opening_box = core::num::NonZeroUsize::new(*index + 1);
++                }
++                // Observe visits the innermost member first.
++                let key = self.pieces.observe(p, *index, *cell, self.start..self.end, has_content);
++                self.slots[*cell - self.start].member.get_or_insert(key);
+                 if let Some(parent) = bx.parent {
+                     *index = parent;
+                 } else {
+@@ -520,7 +522,7 @@
+                 }
+             }
+             Phase::Attach => {
+-                if let Some(edges) = self.pieces.attachment(self.visual_cursor) {
++                if let Some(edges) = self.pieces.attachment(&p.itemization.boxes, self.visual_cursor) {
+                     for (side, (cell, advance)) in edges.into_iter().enumerate() {
+                         self.slots[cell - self.start].visual_edges[side] += advance;
+                     }
+@@ -540,7 +542,7 @@
+             }
+             Phase::EmitBox {
+                 cell,
+-                index,
++                member,
+                 baseline,
+                 ref mut interval,
+                 inline,
+@@ -550,15 +552,18 @@
+                 piece_level,
+                 range_end,
+             } => {
+-                // @ref LLP 0038#inline-boxes — each visited ancestor costs
++                // @ref LLP 0038#line-local-box-paths — each visited ancestor costs
+                 // one step. The first step was charged by the caller.
+                 let c = p.flow.cells[*cell];
+                 let trimmed = !(self.first..self.ink_end).contains(cell);
+                 let i = *cell - self.start;
+                 debug_assert!(self.ends.is_none());
++                // An unwind can leave adjacency ahead of published rows.
++                // Only successful publication installs a resumable cursor.
++                let start = core::mem::replace(member, u32::MAX);
++                assert_ne!(start, u32::MAX, "interrupted box path");
+                 let path = self.pieces.path(
+-                    &p.itemization.boxes,
+-                    *index,
++                    start,
+                     *cell,
+                     *visual,
+                     self.slots[i].opening_box,
+@@ -577,21 +582,23 @@
+                 // has a distinct piece and borrows end before mutation.
+                 *interval = path.outer;
+                 for j in 0..path.count {
+-                    let bx = &p.itemization.boxes[*index];
++                    let key = path.key(j);
++                    let index = self.pieces.index(key);
++                    let bx = &p.itemization.boxes[index];
+                     let empty = up.is_none() && c.is_empty_inline();
+                     let leaf = *up.get_or_insert(if c.is_forced_break() {
+                         // A preserved newline is a zero-width rectangle of its own.
+-                        Some(Leaf::Tab(*index))
++                        Some(Leaf::Tab(index))
+                     } else if trimmed {
+                         None
+                     } else if c.is_atomic() {
+                         Some(Leaf::Atomic(p.flow.atomic(*cell).unwrap().node))
+                     } else if c.is_tab() {
+-                        Some(Leaf::Tab(*index))
++                        Some(Leaf::Tab(index))
+                     } else if c.is_bidi_control() || c.is_empty_inline() {
+                         None
+                     } else {
+-                        Some(Leaf::Text(*index))
++                        Some(Leaf::Text(index))
+                     });
+                     let sets = path.sets_baseline(j);
+                     #[cfg(test)]
+@@ -602,10 +609,10 @@
+                             self.alignment_lookups += 1;
+                         }
+                         self.alignment.as_ref().map_or(*baseline, |a| {
+-                            unit(self.ascent + a.box_offset(*index), Rounding::Trunc)
++                            unit(self.ascent + a.box_offset(index), Rounding::Trunc)
+                         })
+                     });
+-                    path.place(&mut self.pieces, j, *visual, piece_baseline);
++                    path.place(&mut self.pieces, j, piece_baseline);
+                     if bx.culled && !empty {
+                         let style = p.flow.style(*cell);
+                         let level = *piece_level;
+@@ -623,7 +630,7 @@
+                             }
+                             for (leaf, interval) in parts {
+                                 self.pieces.leaf(
+-                                    *index, leaf, item, level, interval, *visual, *baseline, style,
++                                    key, leaf, item, level, interval, *visual, *baseline, style,
+                                 );
+                             }
+                         } else {
+@@ -639,7 +646,7 @@
+                                 level
+                             };
+                             self.pieces.leaf(
+-                                *index, leaf, item, level, *content, *visual, *baseline, style,
++                                key, leaf, item, level, *content, *visual, *baseline, style,
+                             );
+                         }
+                     }
+@@ -648,14 +655,13 @@
+                     if empty || !bx.culled {
+                         *up = Some(Some(path.descendant(&self.pieces, j)));
+                     }
+-                    if let Some(parent) = bx.parent {
+-                        *index = parent;
+-                    } else {
+-                        let (cell, baseline, inline, range_end) =
+-                            (*cell, *baseline, *inline, *range_end);
+-                        self.emit_glyphs(p, cell, baseline, inline, range_end);
+-                        break;
+-                    }
++                }
++                if path.next == u32::MAX {
++                    let (cell, baseline, inline, range_end) =
++                        (*cell, *baseline, *inline, *range_end);
++                    self.emit_glyphs(p, cell, baseline, inline, range_end);
++                } else {
++                    *member = path.next;
+                 }
+             }
+             Phase::EmitPieces => {

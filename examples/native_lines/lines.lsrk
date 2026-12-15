@@ -1,0 +1,15 @@
+// Line feed ends a line. Treat a final unterminated line as a line too.
+pub fn breaks(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var count: u32=0
+	for i in 0..<data.len:
+		if data[i]==10: count+=1
+	return count
+
+pub fn trailing(data: Slice[u8]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if data.len==0: return 0
+	if data[data.len-1]==10: return 0
+	return 1

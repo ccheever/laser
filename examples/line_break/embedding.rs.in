@@ -1,0 +1,173 @@
+// @ref LLP 0038#explicit-embedding-levels — K owns the two state
+// transitions. Paragraph storage belongs to this future. The only
+// wide fallback is for inputs beyond the native slice extent.
+use super::*;
+use crate::work::{PART, Work};
+use laser_line::{EmbedStep, IsolateScan};
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(#[allow(dead_code)] const $name:u32 = $value;)*
+    };
+}
+include!("embedding_words.rs.in");
+
+// Original class bits retained for the directional run pass.
+const _: () = assert!(EMB_RESTART & (31 << 16) == 0);
+
+pub(super) enum Links {
+    Wide(Vec<Option<usize>>),
+    Packed(Vec<u64>),
+}
+
+impl Links {
+    pub(super) fn get(&self, i: usize) -> Option<usize> {
+        match self {
+            Self::Wide(v) => v[i],
+            Self::Packed(v) => {
+                let link = (v[i] >> 32) as usize;
+                // A link to an earlier cell is an unmatched opener's
+                // stack predecessor, never a matching PDI.
+                if link > i + 1 { Some(link - 1) } else { None }
+            }
+        }
+    }
+}
+
+pub(super) struct Resolved {
+    pub base: u8,
+    pub types: Vec<C>,
+    pub levels: Vec<u8>,
+    pub mate: Links,
+    pub checkpoints: publish::Plan,
+}
+
+fn pack(c: C, ch: char, emit: bool) -> u64 {
+    let mut low = c as u32;
+    if emit && c == ON {
+        if let Some((partner, kind)) = bidi_bracket(ch) {
+            low |= match kind {
+                BidiBracketType::Open => (canonical(partner) as u32) << 8 | EMB_OPEN,
+                BidiBracketType::Close => (canonical(ch) as u32) << 8 | EMB_CLOSE,
+            };
+        }
+    }
+    u64::from(low)
+}
+
+fn part_budget(work: &Work, begin: usize, budget: u32) -> u32 {
+    if work.can_wait_for_shaping {
+        budget.min((PART - begin % PART) as u32)
+    } else {
+        budget
+    }
+}
+
+pub(super) async fn apply(
+    chars: &[char],
+    original: &[C],
+    requested: Option<u8>,
+    emit: bool,
+    work: &mut Work,
+) -> Resolved {
+    let n = original.len();
+    if u32::try_from(n).is_err() {
+        return reference(chars, original, requested, emit, work).await;
+    }
+    let mut types = crate::work::copied(work, original).await;
+    let mut words = Vec::with_capacity(n);
+    let mut scan = IsolateScan::default();
+    while (scan.at as usize) < n {
+        // Pay once per part as before. Pack only the prefix the scan
+        // will consume this poll, including the prepaid transition.
+        let begin = scan.at as usize;
+        if work.can_wait_for_shaping && begin % PART == 0 {
+            charge!(work);
+        }
+        let paid = if work.sequence_room() == 0 {
+            charge!(work);
+            1
+        } else {
+            0
+        };
+        let budget = work.sequence_room() + paid;
+        let budget = part_budget(work, begin, budget);
+        let end = n.min(begin.saturating_add(budget as usize));
+        words.extend(
+            original[begin..end]
+                .iter()
+                .zip(&chars[begin..end])
+                .map(|(&c, &ch)| pack(c, ch, emit)),
+        );
+        let next =
+            laser_line::scan_isolates(&[scan], &mut words, budget).expect("isolate scan slices");
+        let count = next
+            .at
+            .checked_sub(scan.at)
+            .expect("monotone isolate cursor");
+        assert!((1..=budget).contains(&count) && next.at as usize == end);
+        assert!(!work.due_chunk((count - paid) as usize));
+        scan = next;
+    }
+    let base = requested.unwrap_or(u8::from(scan.first == EMB_RIGHT));
+    assert!(base <= 1);
+    let mut levels = crate::work::filled(work, base, n).await;
+    let mut stack = [0u32; EMB_SPACE as usize];
+    stack[0] = base.into();
+    let mut state = EmbedStep::default();
+    let mut markers = publish::Markers::new(if emit { n } else { 0 });
+    while (state.at as usize) < n {
+        // Likewise pay for a scatter part at its start and publish
+        // only into the private paragraph arrays for this prefix.
+        let begin = state.at as usize;
+        if work.can_wait_for_shaping && begin % PART == 0 {
+            charge!(work);
+        }
+        let paid = if work.sequence_room() == 0 {
+            charge!(work);
+            1
+        } else {
+            0
+        };
+        let budget = work.sequence_room() + paid;
+        let budget = part_budget(work, begin, budget);
+        let next =
+            laser_line::embed_levels(&[state], &mut words, &mut stack, base.into(), budget, emit)
+                .expect("explicit embedding slices");
+        let count = next
+            .at
+            .checked_sub(state.at)
+            .expect("monotone embedding cursor");
+        assert!((1..=budget).contains(&count) && next.at as usize <= n);
+        assert!(!work.due_chunk((count - paid) as usize));
+        state = next;
+        for (j, &word) in words[begin..state.at as usize].iter().enumerate() {
+            let i = begin + j;
+            let c = (word & 31) as u8;
+            if c != types[i] as u8 {
+                types[i] = match c {
+                    v if v == L as u8 => L,
+                    v if v == R as u8 => R,
+                    _ => panic!("invalid direction override"),
+                };
+            }
+            levels[i] = (word >> 8) as u8;
+            if emit {
+                let hit = word as u32 & EMB_RESTART != 0;
+                markers.push(original[i], chars[i], hit);
+            }
+        }
+    }
+    Resolved {
+        base,
+        types,
+        levels,
+        mate: Links::Packed(words),
+        checkpoints: publish::Plan::Bytes(markers),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("embedding_tests.rs.in");
+}

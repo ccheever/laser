@@ -1,0 +1,73 @@
+-- @ref LLP 0038#paint-windows — append after the emitted checkedMod and
+-- PaintEvents.lean. Find the function by name so
+-- a missing or changed function cannot pass by a vacuous implication.
+
+namespace PaintEvents
+
+private def bits (x : Int) : Mask := BitVec.ofInt 32 x
+
+private theorem wrap_bits (x : Int) : bits (wrapTy .u32 x) = bits x := by
+  apply BitVec.eq_of_toNat_eq
+  simp [bits, wrapTy, ScalarTy.modulus, ScalarTy.isSigned]
+  omega
+
+private theorem unsigned (x : Int) : wrapUnsignedNat .u32 x = (bits x).toNat := by
+  simp [bits, wrapUnsignedNat, ScalarTy.modulus]
+  omega
+
+private theorem plus (x y : Int) : bits (x + y) = bits x + bits y := BitVec.ofInt_add _ _
+
+private theorem bor (x y : Mask) :
+    bits (Int.ofNat (x.toNat ||| y.toNat)) = x ||| y := by
+  rw [← BitVec.toNat_or]
+  simp [bits]
+
+private theorem band (x y : Mask) :
+    bits (Int.ofNat (x.toNat &&& y.toNat)) = x &&& y := by
+  rw [← BitVec.toNat_and]
+  simp [bits]
+
+private theorem flip (x : Mask) :
+    bits (Int.ofNat (x.toNat ^^^ (bits 4294967295).toNat)) = ~~~x := by
+  rw [← BitVec.toNat_xor]
+  have h : bits 4294967295 = BitVec.allOnes 32 := by decide
+  rw [h, BitVec.xor_allOnes, show ∀ z : Mask, bits (Int.ofNat z.toNat) = z from by intro z; simp [bits]]
+
+private theorem flag (x : Int) :
+    bits (if x == 0 then 1 else 0) = BitVec.setWidth 32 (BitVec.ofBool (!(x != 0))) := by
+  by_cases h : x == 0
+  · simp [h, bne]; rfl
+  · simp [h, bne]; rfl
+
+def answer : StmtOut → Option Mask
+  | .ret (some v) _ _ => some (bits v)
+  | _ => none
+
+theorem project_result (ρ : Env) (o : Oracle) :
+    match checkedMod.functions.find? (·.name == "project_events") with
+    | some f => f.name = "project_events" ∧
+        answer (evalStmts checkedMod.functions 3 o ρ f.body) =
+          some (window (bits (ρ 0)) (bits (ρ 1)) (ρ 2 != 0))
+    | none => False := by
+  simp only [checkedMod, List.find?_cons, String.reduceBEq]
+  constructor
+  · trivial
+  simp only [evalStmts, evalOneStmt, evalExpr, answer, envUpdate]
+  simp only [Nat.reduceBEq,
+    ite_false, ite_true, Bool.false_eq_true, unsigned, wrap_bits, plus, bor, band, flip, flag, window, visible]
+
+-- This statement includes successful return. Neither a trap nor the
+-- absence of the expected function or return value satisfies it.
+theorem project_correct (ρ : Env) (o : Oracle) (i : Nat) (hi : i < 32) :
+    match checkedMod.functions.find? (·.name == "project_events") with
+    | some f => f.name = "project_events" ∧ f.retTy = some .u32 ∧
+        f.params = [(0, .u32), (1, .u32), (2, .u32)] ∧
+        (answer (evalStmts checkedMod.functions 3 o ρ f.body)).map (·.getLsbD i) =
+          some (event (bits (ρ 0)) (bits (ρ 1)) (ρ 2 != 0) i)
+    | none => False := by
+  have h := project_result ρ o
+  simp only [checkedMod, List.find?_cons, String.reduceBEq] at h ⊢
+  exact ⟨h.1, trivial, trivial, by rw [h.2, Option.map_some, agrees _ _ _ _ hi]⟩
+
+#print axioms project_correct
+end PaintEvents

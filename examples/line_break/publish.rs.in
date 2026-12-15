@@ -1,0 +1,264 @@
+// @ref LLP 0038#mixed-paragraph-output — keep the public Rust
+// representation. Only the window-relative offsets enter the ABI.
+use super::*;
+use crate::work::Work;
+const WINDOW: usize = 256;
+const POINT: u8 = 128;
+
+pub(super) enum Plan {
+    Bytes(Markers),
+    Wide(Vec<(usize, usize)>),
+}
+
+// The producer cannot supply a separate count. One append records
+// the eligibility bit and increments the count from that same bit.
+pub(super) struct Markers {
+    cells: Vec<u8>,
+    points: usize,
+}
+impl Markers {
+    pub(super) fn new(n: usize) -> Self {
+        Self {
+            cells: Vec::with_capacity(n),
+            points: 0,
+        }
+    }
+    pub(super) fn push(&mut self, class: C, ch: char, point: bool) {
+        let code = cell(class, ch, point);
+        self.cells.push(code);
+        self.points += usize::from(code >> 7);
+    }
+}
+
+const _: () = {
+    let mut i = 0;
+    while i < left::CLASSES.len() {
+        assert!(left::CLASSES[i] as usize == i);
+        i += 1;
+    }
+};
+
+fn cell(class: C, ch: char, point: bool) -> u8 {
+    (class as u8) | (((ch.len_utf8() - 1) as u8) << 5) | (u8::from(point) << 7)
+}
+
+impl Plan {
+    fn count(&self) -> usize {
+        match self {
+            Self::Bytes(Markers { points, .. }) => *points,
+            Self::Wide(pairs) => pairs.len(),
+        }
+    }
+
+    fn hit(&self, i: usize, next: usize) -> bool {
+        match self {
+            Self::Bytes(m) => m.cells[i] & POINT != 0,
+            Self::Wide(pairs) => pairs.get(next).is_some_and(|pair| pair.0 == i),
+        }
+    }
+
+    // Only scheduled mixed windows need a sizing walk. One bounded
+    // lookahead suffices. Stop before the first unaffordable row.
+    fn fit(&self, at: usize, first: usize, limit: usize, room: usize) -> usize {
+        if room >= 2 * limit {
+            return limit;
+        }
+        let mut left = room;
+        let mut next = first;
+        for j in 0..limit {
+            if left == 0 {
+                return j;
+            }
+            let hit = usize::from(self.hit(at + j, next));
+            if left < 1 + hit {
+                return j;
+            }
+            next += hit;
+            left -= 1 + hit;
+        }
+        limit
+    }
+
+    // The wide embedding fallback uses native-width indices. Convert
+    // only the current window, keeping the unconsumed source immutable.
+    fn window<'a>(
+        &'a self,
+        first: usize,
+        start: usize,
+        chars: &[char],
+        original: &[C],
+        scratch: &'a mut [u8],
+    ) -> &'a [u8] {
+        match self {
+            Self::Bytes(Markers { cells, .. }) => &cells[start..start + original.len()],
+            Self::Wide(pairs) => {
+                let mut next = first;
+                for (j, (&c, &ch)) in original.iter().zip(chars).enumerate() {
+                    let hit = pairs.get(next).is_some_and(|p| p.0 == start + j);
+                    scratch[j] = cell(c, ch, hit);
+                    next += usize::from(hit);
+                }
+                &scratch[..original.len()]
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn pairs(&self) -> Vec<(usize, usize)> {
+        match self {
+            Self::Wide(pairs) => pairs.clone(),
+            Self::Bytes(Markers { cells, points }) => {
+                let mut out = Vec::new();
+                let mut byte = 0;
+                for (i, &item) in cells.iter().enumerate() {
+                    byte += 1 + usize::from((item >> 5) & 3);
+                    if item & POINT != 0 {
+                        out.push((i, byte));
+                    }
+                }
+                assert_eq!(out.len(), *points);
+                out
+            }
+        }
+    }
+}
+
+struct Output {
+    levels: Vec<Option<u8>>,
+    checkpoints: Vec<Checkpoint>,
+    byte: usize,
+}
+
+fn classes(input: &[C], bytes: &mut [u8]) {
+    assert_eq!(input.len(), bytes.len());
+    for (dst, &c) in bytes.iter_mut().zip(input) {
+        *dst = c as u8;
+    }
+}
+
+impl Output {
+    fn levels_only(&mut self, original: &[C], implicit: &[u8]) {
+        let n = original.len();
+        let mut codes = [0; WINDOW];
+        let mut out = [0; WINDOW];
+        classes(original, &mut codes[..n]);
+        assert!(
+            laser_line::publish_levels(&codes[..n], implicit, &mut out[..n])
+                .expect("level buffers")
+        );
+        self.levels
+            .extend(out[..n].iter().map(|&v| (v != 128).then_some(v)));
+    }
+
+    fn mixed(
+        &mut self,
+        base: u8,
+        plan: &Plan,
+        chars: &[char],
+        original: &[C],
+        resolved: &[C],
+        implicit: &[u8],
+    ) -> usize {
+        let n = original.len();
+        let previous = self.checkpoints.len();
+        let mut scratch = [0; WINDOW];
+        let input = plan.window(previous, self.levels.len(), chars, original, &mut scratch);
+        let mut codes = [0; WINDOW];
+        let mut rows = [0; WINDOW];
+        classes(resolved, &mut codes[..n]);
+        let step =
+            laser_line::publish_mixed(input, &codes[..n], implicit, base.into(), &mut rows[..n])
+                .expect("mixed output buffers");
+        let span = step.span as usize;
+        assert!((n..=4 * n).contains(&span) && step.points as usize <= n);
+        let end = self.byte.checked_add(span).expect("paragraph extent");
+        for &word in &rows[..n] {
+            let level = word as u8;
+            self.levels.push((level != 128).then_some(level));
+            let offset = (word >> 19) as usize;
+            if offset != 0 {
+                assert!(offset <= span);
+                self.checkpoints.push(Checkpoint {
+                    byte: self.byte + offset,
+                    base: ((word >> 18) & 1) as u8,
+                    strong: left::CLASSES[((word >> 8) & 31) as usize],
+                    resolved: left::CLASSES[((word >> 13) & 31) as usize],
+                    level,
+                });
+            }
+        }
+        self.byte = end;
+        let added = self.checkpoints.len() - previous;
+        assert_eq!(added, step.points as usize);
+        added
+    }
+}
+
+// Each scalar costs one charge plus one for a checkpoint.
+// Prepay a split row before taking any native loan.
+pub(super) async fn finish(
+    base: u8,
+    chars: &[char],
+    original: &[C],
+    resolved: &[C],
+    implicit: &[u8],
+    plan: &Plan,
+    work: &mut Work,
+) -> (Vec<Option<u8>>, Vec<Checkpoint>) {
+    let n = original.len();
+    assert!(n == chars.len() && n == resolved.len() && n == implicit.len());
+    let count = plan.count();
+    assert!(count <= n);
+    let mut out = Output {
+        levels: Vec::with_capacity(n),
+        checkpoints: Vec::with_capacity(count),
+        byte: 0,
+    };
+    while out.levels.len() < n {
+        let at = out.levels.len();
+        let room = work.sequence_room() as usize;
+        let points = out.checkpoints.len() < count;
+        let prepaid = room < 1 + usize::from(points);
+        let width = if prepaid {
+            charge!(work);
+            1
+        } else {
+            let limit = (n - at).min(WINDOW).min(room);
+            if points {
+                plan.fit(at, out.checkpoints.len(), limit, room)
+            } else {
+                limit
+            }
+        };
+        let end = at + width;
+        let extra = if points {
+            if prepaid {
+                if plan.hit(at, out.checkpoints.len()) {
+                    charge!(work);
+                }
+            }
+            out.mixed(
+                base,
+                plan,
+                &chars[at..end],
+                &original[at..end],
+                &resolved[at..end],
+                &implicit[at..end],
+            )
+        } else {
+            out.levels_only(&original[at..end], &implicit[at..end]);
+            0
+        };
+        if !prepaid {
+            assert!(!work.due_chunk(width + extra));
+        }
+    }
+    assert_eq!(out.checkpoints.len(), count);
+    (out.levels, out.checkpoints)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("publish_tests.rs.in");
+}

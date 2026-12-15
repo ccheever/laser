@@ -25,23 +25,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
         if let Expr::Field { base, field, .. } = callee.as_ref() {
             if let Expr::Ident(sname, _) = base.as_ref() {
                 if let Some(&sid) = self.elab.sum_by_name.get(sname) {
-                    let vinfo = self.elab.sums[sid.0 as usize]
+                    let vtag = self.elab.sums[sid.0 as usize]
                         .variants
                         .iter()
                         .find(|v| v.name == *field)
-                        .map(|v| (v.tag, v.fields.clone()));
-                    if let Some((tag, vfields)) = vinfo {
-                        let mut fexprs = Vec::new();
-                        for (i, a) in args.iter().enumerate() {
-                            let fty = vfields.get(i).map(|(_, t)| *t);
-                            fexprs.push(self.lower_expr_to_pure(&a.value, fty, out));
-                        }
-                        return PureExpr::SumLit {
-                            sum: sid,
-                            variant: tag,
-                            fields: fexprs,
-                            span,
-                        };
+                        .map(|v| v.tag);
+                    if let Some(tag) = vtag {
+                        return self.lower_constructor(Ty::Sum(sid), Some(tag), args, span, out);
                     }
                 }
             }
@@ -63,6 +53,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 other => other,
             };
             if let PureExpr::Local(blid, bty, _) = base_p {
+                // @ref LLP 0017.000#11-decision-1--sound-inoutout-lowering-ownership-rules-trap-semantics--byte-range-export-disjointness — setters require exclusive receiver access.
+                if matches!((bty,field.as_str()),
+                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), "set" | "push") |
+                    (Ty::FixedArray { .. }, "set" | "as_mut_slice") |
+                    (Ty::Pool(_), "insert" | "remove" | "set" | "update")) {
+                    let loc = &self.locals[blid.0 as usize];
+                    if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
+                        self.elab.err("LSR1003", span, format!("cannot call {field} on read-only storage {}", loc.name), None);
+                    }
+                }
                 match (bty, field.as_str()) {
                     (Ty::Slice { elem, writable }, "tail" | "tail_mut") => {
                         let req_mut = field == "tail_mut";
@@ -170,6 +170,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(elem), span });
+                        // @ref LLP 0033#1-summary — a byte table index has the same
+                        // unsigned value in Pilot and C. Retain the u8 local so
+                        // the checker sees its range at both read and write.
+                        let idx = match idx {
+                            PureExpr::Local(_, Ty::Scalar(ScalarTy::U8), _) => idx,
+                            _ => self.check_type(idx, Ty::Scalar(ScalarTy::U32)),
+                        };
+                        let val = self.check_type(val, Ty::Scalar(elem));
                         out.push(IrStmt::SliceStore {
                             slice: blid,
                             index: idx,
@@ -257,6 +265,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(elem), span });
+                        let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
+                        let val = self.check_type(val, Ty::Scalar(elem));
                         out.push(IrStmt::SliceStore {
                             slice: blid,
                             index: idx,
@@ -322,6 +332,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
                         let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        let val = self.check_type(val, Ty::Record(rid));
                         out.push(IrStmt::ArenaPush {
                             dst: Some(dst),
                             arena: blid,
@@ -330,26 +341,31 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
-                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), "clear") => {
+                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), "clear" | "pop") => {
                         if !args.is_empty() {
-                            self.elab.err("LSR0107", span, "`Arena.clear()` takes 0 arguments", None);
+                            self.elab.err("LSR0107", span, format!("`Arena.{field}()` takes 0 arguments"), None);
                         }
                         let loc = &self.locals[blid.0 as usize];
                         if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
                             self.elab.err(
                                 "LSR1003",
                                 span,
-                                format!("cannot `.clear()` on read-only `Arena` `{}`", loc.name),
+                                format!("cannot `.{field}()` on read-only `Arena` `{}`", loc.name),
                                 Some("Declare the arena with `var` or pass it as `inout`.".into()),
                             );
                         }
-                        if bty.ownership_in(&self.elab.records) == OwnershipKind::LinearProtocol {
+                        if self.elab.type_defs().ownership(bty) == OwnershipKind::LinearProtocol {
                             self.elab.err(
                                 "LSR1006",
                                 span,
-                                format!("cannot `.clear()` linear protocol `Arena` `{}`", loc.name),
+                                format!("cannot `.{field}()` linear protocol `Arena` `{}`", loc.name),
                                 Some("Linear protocol elements must be explicitly consumed, not bulk-cleared.".into()),
                             );
+                        }
+                        if field == "pop" {
+                            let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                            out.push(IrStmt::ArenaPop { dst, arena: blid, span });
+                            return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                         }
                         out.push(IrStmt::ArenaClear { arena: blid, span });
                         return PureExpr::Bool(true, span);
@@ -373,7 +389,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                 Some("Declare the arena with `var` or pass it as `inout`.".into()),
                             );
                         }
-                        if elem_ty.ownership_in(&self.elab.records) != OwnershipKind::Copy {
+                        if self.elab.type_defs().ownership(elem_ty) != OwnershipKind::Copy {
                             self.elab.err(
                                 "LSR1014",
                                 span,
@@ -390,6 +406,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(elem_ty), out))
                             .unwrap_or(PureExpr::Hole { expected: elem_ty, span });
                         let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        let cnt = self.check_type(cnt, Ty::Scalar(ScalarTy::U32));
+                        let val = self.check_type(val, elem_ty);
                         out.push(IrStmt::ArenaFill {
                             dst: Some(dst),
                             arena: blid,
@@ -405,6 +423,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(sc)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(sc), span });
                         let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        let val = self.check_type(val, Ty::Scalar(sc));
                         out.push(IrStmt::ArenaPush {
                             dst: Some(dst),
                             arena: blid,
@@ -454,6 +473,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
+                        let val = self.check_type(val, Ty::Record(rid));
                         out.push(IrStmt::ArenaSet {
                             arena: blid,
                             index: idx,
@@ -473,6 +494,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(sc)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(sc), span });
+                        let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
+                        let val = self.check_type(val, Ty::Scalar(sc));
                         out.push(IrStmt::ArenaSet {
                             arena: blid,
                             index: idx,
@@ -489,6 +512,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
                         let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        let val = self.check_type(val, Ty::Handle(rid));
                         out.push(IrStmt::ArenaPush {
                             dst: Some(dst),
                             arena: blid,
@@ -522,6 +546,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
+                        let val = self.check_type(val, Ty::Handle(rid));
                         out.push(IrStmt::ArenaSet {
                             arena: blid,
                             index: idx,
@@ -538,6 +564,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
                         let dst = self.fresh_tmp(Ty::Handle(rid), span);
+                        let val = self.check_type(val, Ty::Record(rid));
                         out.push(IrStmt::PoolInsert {
                             dst,
                             pool: blid,
@@ -569,6 +596,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        let h = self.check_type(h, Ty::Handle(rid));
+                        let val = self.check_type(val, Ty::Record(rid));
                         out.push(IrStmt::PoolUpdate {
                             pool: blid,
                             handle: h,
@@ -605,6 +634,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
+                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), _) => {
+                        self.elab.err("LSR0107", span, format!("unknown Arena method `{field}`"), None);
+                        return PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span };
+                    }
                     _ => {
                         // Builtin container/capability method (e.g. `pool.is_live(h)`, `root_alloc.sub_budget(...)`).
                         let mut cargs = vec![(ParamMode::In, PureExpr::Local(blid, bty, span))];
@@ -637,17 +670,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         if let Expr::Ident(name, _) = callee.as_ref() {
             if let Some(&rid) = self.elab.record_by_name.get(name) {
                 self.elab.used_imports.insert(name.clone());
-                let fields = self.elab.records[rid.0 as usize].fields.clone();
-                let mut fexprs = Vec::new();
-                for (i, a) in args.iter().enumerate() {
-                    let fty = fields.get(i).map(|f| f.ty);
-                    fexprs.push(self.lower_expr_to_pure(&a.value, fty, out));
-                }
-                return PureExpr::RecordLit {
-                    record: rid,
-                    fields: fexprs,
-                    span,
-                };
+                return self.lower_constructor(Ty::Record(rid), None, args, span, out);
             }
             if let Some(&cid) = self.elab.fn_by_name.get(name) {
                 self.check_named_arg_rule(name, cid, args, span);
@@ -658,6 +681,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     let exp = sig_params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    let pe = self.check_arg(pe, name, sig_params.get(i));
                     cargs.push((mode, pe));
                 }
                 let dst = if sig_ret == Ty::Scalar(ScalarTy::Unit) {
@@ -876,6 +900,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             ) && args.len() == 1
             {
                 let inner = self.lower_expr_to_pure(&args[0].value, None, out);
+                self.check_scalar_operands(span, &[inner.ty()]);
                 let (to, sext) = match name.as_str() {
                     "as_u8" => (ScalarTy::U8, 0),
                     "as_u32" => (ScalarTy::U32, 0),
@@ -892,23 +917,29 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     span,
                 };
             }
-            if name == "v128_load_u" && args.len() == 2 {
+            if (name == "v128_load_u" || name == "v256_load_u") && args.len() == 2 {
+                let (width, vty) = if name == "v256_load_u" {
+                    (32u8, Ty::V256U8)
+                } else {
+                    (16u8, Ty::V128U8)
+                };
                 let sl = self.lower_expr_to_pure(&args[0].value, None, out);
                 let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
                 let slid = match sl {
                     PureExpr::Local(l, _, _) => l,
                     _ => LocalId(0),
                 };
-                let dst = self.fresh_tmp(Ty::V128U8, span);
+                let dst = self.fresh_tmp(vty, span);
                 out.push(IrStmt::V128LoadU {
                     dst,
                     slice: slid,
                     index: off,
+                    width,
                     unchecked: false,
                     site_id: 0,
                     span,
                 });
-                return PureExpr::Local(dst, Ty::V128U8, span);
+                return PureExpr::Local(dst, vty, span);
             }
             if name == "v128_or" && args.len() == 2 {
                 let a = self.lower_expr_to_pure(&args[0].value, Some(Ty::V128U8), out);
@@ -970,16 +1001,27 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let req_named = imp.params.len() >= 4
                     || imp.params.windows(2).any(|w| w[0].2 == w[1].2);
                 self.check_call_signature(name, &imp.params, req_named, args, span);
+                // @ref LLP 0034.004#native-k-modules — Beam may infer inout.
+                // K needs both an explicit edit and the provider's label.
+                if self.elab.k_imports {
+                    for (arg, (label, mode, _, _)) in args.iter().zip(&imp.params) {
+                        if *mode == ParamMode::InOut
+                            && (arg.mode != Some(*mode) || arg.label.as_ref() != Some(label))
+                        {
+                            self.elab.err(
+                                "LSR0107", arg.span,
+                                format!("{name} mutates {label}. Use `edit {label}:` at the call"),
+                                None,
+                            );
+                        }
+                    }
+                }
                 let mut cargs = Vec::new();
                 for (i, a) in args.iter().enumerate() {
                     let exp = imp.params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| imp.params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
-                    let pe = if let Some(ety) = exp {
-                        self.check_type(pe, ety)
-                    } else {
-                        pe
-                    };
+                    let pe = self.check_arg(pe, name, imp.params.get(i));
                     cargs.push((mode, pe));
                 }
                 let dst = if imp.ret_ty == Ty::Scalar(ScalarTy::Unit) {

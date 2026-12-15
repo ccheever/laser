@@ -4,7 +4,7 @@
 //! `laser-emit-c` — so Pilot, ASan/UBSan, Sunfish normalized IR hashes, and future
 //! lift-back / proof checkers observe the EXACT same RAII drop sites!
 //!
-//! Rules enforced (`LLP 0014 §1.1`):
+//! Rules enforced (`LLP 0014 §1.1`, `LLP 0031.000` Step 16.2):
 //! 1. Inserts `IrStmt::DropLocal { local, span }` in reverse lexical declaration order
 //!    at lexical block exit, before `return`/`fail`, and after `with` lock scopes exit.
 //! 2. **Uniform-move rule (zero hidden drop flags):** if an `AffineRaii` local is moved on
@@ -12,37 +12,44 @@
 //!    explicit `DropLocal` is inserted at the end of the non-moving branch so both paths
 //!    leave the local dead at the join point without any runtime boolean drop flag!
 //! 3. **Strict compositional linearity:** `DropLocal` is ONLY inserted for `AffineRaii`
-//!    types (resolved via `ty.ownership_in(&module.records)`). Containers holding
-//!    `LinearProtocol` elements are `LinearProtocol` themselves and are NEVER auto-dropped!
+//!    types (resolved via `defs.ownership(ty)`). Containers or aggregates holding
+//!    `LinearProtocol` payloads are `LinearProtocol` themselves and are NEVER auto-dropped!
 //!
 //! @ref LLP 0014#11-explicit-typedir-droplocal-compositional-linearity--self-contained-cancellation-consumers — DropLocal pass
+//! @ref LLP 0031.000#summary — Step 16.2 compositional aggregate ownership consolidation
 
 use std::collections::BTreeSet;
 
 use laser_syntax::{ParamMode, Span};
 
+use crate::aggregates::TypeDefs;
 use crate::ir::*;
+use crate::laws_audit::block_always_terminates as block_terminates;
+use crate::moves::forget_transferred;
 use crate::types::*;
 
 /// Insert explicit `IrStmt::DropLocal` statements across all functions in `module`.
 pub fn insert_explicit_drops(module: &mut IrModule) {
-    let records = module.records.clone();
+    let defs = TypeDefs {
+        records: &module.records,
+        sums: &module.sums,
+    };
     for f in &mut module.functions {
-        insert_drops_in_fn(f, &records);
+        insert_drops_in_fn(f, defs);
     }
 }
 
-fn insert_drops_in_fn(f: &mut IrFunction, records: &[RecordDef]) {
+fn insert_drops_in_fn(f: &mut IrFunction, defs: TypeDefs<'_>) {
     let mut live_affine: Vec<LocalId> = Vec::new();
     for &pid in &f.params {
         let l = &f.locals[pid.0 as usize];
-        if l.mode == ParamMode::Move && l.ty.ownership_in(records) == OwnershipKind::AffineRaii {
+        if l.mode == ParamMode::Move && defs.ownership(l.ty) == OwnershipKind::AffineRaii {
             live_affine.push(pid);
         }
     }
     let fn_end = Span::new(f.span.end, f.span.end);
     let body = std::mem::take(&mut f.body);
-    let mut out = rewrite_block(body, &mut f.locals, records, &mut live_affine, &[]);
+    let mut out = rewrite_block(body, &mut f.locals, defs, &mut live_affine, &[]);
     if !block_terminates(&out) {
         for lid in live_affine.into_iter().rev() {
             out.push(IrStmt::DropLocal {
@@ -54,18 +61,20 @@ fn insert_drops_in_fn(f: &mut IrFunction, records: &[RecordDef]) {
     f.body = out;
 }
 
-/// Rewrite a lexical block, tracking affine RAII locals introduced in this block (`local_scope`)
+/// Rewrite a lexical block, tracking affine RAII locals introduced in this block
 /// alongside outer live affine locals (`live`). On `return`/`fail`, emit `DropLocal` for ALL
-/// currently live affine locals (excluding a local being returned by value!). On `break`/`continue`,
+/// currently live affine locals (excluding a local being returned/transferred!). On `break`/`continue`,
 /// emit `DropLocal` for all affine locals declared inside the enclosing loop scope.
 fn rewrite_block(
     stmts: Vec<IrStmt>,
     locals: &mut Vec<LocalDecl>,
-    records: &[RecordDef],
+    defs: TypeDefs<'_>,
     live: &mut Vec<LocalId>,
     loop_scope_depth: &[usize],
 ) -> Vec<IrStmt> {
-    let entry_len = live.len();
+    // A transfer can replace an outer owner with a newly scoped binding
+    // without changing the stack length. Track identity across that move.
+    let outer = live.clone();
     let mut out = Vec::with_capacity(stmts.len() + 4);
 
     for stmt in stmts {
@@ -76,7 +85,7 @@ fn rewrite_block(
                 budget_bytes,
                 span,
             } => {
-                let is_aff = locals[dst.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii;
+                let is_aff = defs.ownership(locals[dst.0 as usize].ty) == OwnershipKind::AffineRaii;
                 out.push(IrStmt::ArenaNew {
                     dst,
                     elem,
@@ -93,7 +102,7 @@ fn rewrite_block(
                 cap,
                 span,
             } => {
-                let is_aff = locals[dst.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii;
+                let is_aff = defs.ownership(locals[dst.0 as usize].ty) == OwnershipKind::AffineRaii;
                 out.push(IrStmt::PoolNew {
                     dst,
                     elem,
@@ -105,7 +114,8 @@ fn rewrite_block(
                 }
             }
             IrStmt::Let { dst, value, span } => {
-                let is_aff = locals[dst.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii;
+                let is_aff = defs.ownership(locals[dst.0 as usize].ty) == OwnershipKind::AffineRaii;
+                forget_transferred(&value, defs, live);
                 out.push(IrStmt::Let { dst, value, span });
                 if is_aff && !live.contains(&dst) {
                     live.push(dst);
@@ -120,10 +130,7 @@ fn rewrite_block(
                 span,
                 ..
             } => {
-                consume_moved_args(&args, live);
-                // Populate explicit `on_err_drops` in reverse lexical order for ALL currently-live
-                // AffineRaii locals so propagating errors/traps drop strictly initialized locals
-                // in BOTH Pilot and C11 (zero ad-hoc C-emitter cleanup!).
+                consume_moved_args(&args, defs, live);
                 let on_err_drops: Vec<LocalId> = live.iter().rev().copied().collect();
                 out.push(IrStmt::Call {
                     dst,
@@ -136,7 +143,7 @@ fn rewrite_block(
                     span,
                 });
                 if let Some(d) = dst {
-                    if locals[d.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii
+                    if defs.ownership(locals[d.0 as usize].ty) == OwnershipKind::AffineRaii
                         && !live.contains(&d)
                     {
                         live.push(d);
@@ -151,7 +158,7 @@ fn rewrite_block(
                 span,
                 ..
             } => {
-                consume_moved_args(&args, live);
+                consume_moved_args(&args, defs, live);
                 let on_err_drops: Vec<LocalId> = live.iter().rev().copied().collect();
                 out.push(IrStmt::BuiltinCall {
                     dst,
@@ -163,7 +170,7 @@ fn rewrite_block(
                     span,
                 });
                 if let Some(d) = dst {
-                    if locals[d.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii
+                    if defs.ownership(locals[d.0 as usize].ty) == OwnershipKind::AffineRaii
                         && !live.contains(&d)
                     {
                         live.push(d);
@@ -179,9 +186,9 @@ fn rewrite_block(
                 let mut live_then = live.clone();
                 let mut live_else = live.clone();
                 let mut new_then =
-                    rewrite_block(then_body, locals, records, &mut live_then, loop_scope_depth);
+                    rewrite_block(then_body, locals, defs, &mut live_then, loop_scope_depth);
                 let mut new_else =
-                    rewrite_block(else_body, locals, records, &mut live_else, loop_scope_depth);
+                    rewrite_block(else_body, locals, defs, &mut live_else, loop_scope_depth);
 
                 let then_term = block_terminates(&new_then);
                 let else_term = block_terminates(&new_else);
@@ -196,8 +203,6 @@ fn rewrite_block(
                         *live = live_then;
                     }
                     (false, false) => {
-                        // Uniform-move rule (zero drop flags!): any outer affine local moved on
-                        // one branch must be explicitly dropped at the end of the sibling branch!
                         let set_then: BTreeSet<LocalId> = live_then.iter().copied().collect();
                         let set_else: BTreeSet<LocalId> = live_else.iter().copied().collect();
                         for &lid in live_then.iter().rev() {
@@ -226,16 +231,28 @@ fn rewrite_block(
                 arms,
                 span,
             } => {
+                forget_transferred(&scrutinee, defs, live);
                 let mut new_arms = Vec::with_capacity(arms.len());
                 let mut arm_lives: Vec<(usize, Vec<LocalId>)> = Vec::new();
                 for arm in arms {
                     let mut al = live.clone();
                     for &bid in &arm.bindings {
-                        if locals[bid.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii {
+                        if defs.ownership(locals[bid.0 as usize].ty) == OwnershipKind::AffineRaii {
                             al.push(bid);
                         }
                     }
-                    let nb = rewrite_block(arm.body, locals, records, &mut al, loop_scope_depth);
+                    let mut nb = rewrite_block(arm.body, locals, defs, &mut al, loop_scope_depth);
+                    if !block_terminates(&nb) {
+                        for &id in arm.bindings.iter().rev() {
+                            if al.contains(&id) {
+                                nb.push(IrStmt::DropLocal {
+                                    local: id,
+                                    span: arm.span,
+                                });
+                                al.retain(|other| *other != id);
+                            }
+                        }
+                    }
                     let idx = new_arms.len();
                     if !block_terminates(&nb) {
                         arm_lives.push((idx, al));
@@ -285,7 +302,7 @@ fn rewrite_block(
                 let mut branch_lives: Vec<(Option<usize>, Vec<LocalId>)> = Vec::new();
                 for arm in arms {
                     let mut al = live.clone();
-                    let nb = rewrite_block(arm.body, locals, records, &mut al, loop_scope_depth);
+                    let nb = rewrite_block(arm.body, locals, defs, &mut al, loop_scope_depth);
                     let idx = new_arms.len();
                     if !block_terminates(&nb) {
                         branch_lives.push((Some(idx), al));
@@ -297,7 +314,7 @@ fn rewrite_block(
                     });
                 }
                 let mut dl = live.clone();
-                let mut new_def = rewrite_block(default, locals, records, &mut dl, loop_scope_depth);
+                let mut new_def = rewrite_block(default, locals, defs, &mut dl, loop_scope_depth);
                 if !block_terminates(&new_def) {
                     branch_lives.push((None, dl));
                 }
@@ -344,7 +361,7 @@ fn rewrite_block(
                 let mut depths = loop_scope_depth.to_vec();
                 depths.push(live.len());
                 let mut body_live = live.clone();
-                let new_body = rewrite_block(body, locals, records, &mut body_live, &depths);
+                let new_body = rewrite_block(body, locals, defs, &mut body_live, &depths);
                 out.push(IrStmt::ForCounted {
                     iv,
                     start,
@@ -364,7 +381,7 @@ fn rewrite_block(
                 let mut depths = loop_scope_depth.to_vec();
                 depths.push(live.len());
                 let mut body_live = live.clone();
-                let new_body = rewrite_block(body, locals, records, &mut body_live, &depths);
+                let new_body = rewrite_block(body, locals, defs, &mut body_live, &depths);
                 out.push(IrStmt::While {
                     cond,
                     invariants,
@@ -382,9 +399,7 @@ fn rewrite_block(
                 body,
                 span,
             } => {
-                // `WithLock` drops inner affine locals at block exit; outer affine locals live
-                // until AFTER the `WithLock` exits (Law 1 lock release precedes outer drops!).
-                let new_body = rewrite_block(body, locals, records, live, loop_scope_depth);
+                let new_body = rewrite_block(body, locals, defs, live, loop_scope_depth);
                 out.push(IrStmt::WithLock {
                     root,
                     mutable,
@@ -396,9 +411,9 @@ fn rewrite_block(
                 });
             }
             IrStmt::Return { value, span } => {
-                // Evaluate return expression BEFORE dropping affine locals whenever it references
-                // a live container (e.g. `return insts.len | (needs_types << 31)` -> `let __ret = ...;
-                // DropLocal(insts); return __ret;`)!
+                if let Some(v) = &value {
+                    forget_transferred(v, defs, live);
+                }
                 let returned_local = match &value {
                     Some(PureExpr::Local(lid, _, _)) => Some(*lid),
                     _ => None,
@@ -418,6 +433,7 @@ fn rewrite_block(
                             is_mut: false,
                             is_param: false,
                             is_project: false,
+                            field_snapshot: false,
                             mode: ParamMode::In,
                             span,
                         });
@@ -454,7 +470,7 @@ fn rewrite_block(
                 args,
                 span,
             } => {
-                consume_moved_args(&args, live);
+                consume_moved_args(&args, defs, live);
                 live.clear();
                 out.push(IrStmt::Tailcall {
                     callee_name,
@@ -490,10 +506,9 @@ fn rewrite_block(
         }
     }
 
-    // Drop any affine locals introduced inside this lexical block (if control falls through).
     if !block_terminates(&out) {
         let drop_span = out.last().map(stmt_span).unwrap_or(Span::new(0, 0));
-        while live.len() > entry_len {
+        while live.last().is_some_and(|id| !outer.contains(id)) {
             if let Some(lid) = live.pop() {
                 out.push(IrStmt::DropLocal {
                     local: lid,
@@ -523,27 +538,16 @@ fn expr_mentions_any(expr: &PureExpr, live: &[LocalId]) -> bool {
     }
 }
 
-fn consume_moved_args(args: &[(ParamMode, PureExpr)], live: &mut Vec<LocalId>) {
+fn consume_moved_args(
+    args: &[(ParamMode, PureExpr)],
+    defs: TypeDefs<'_>,
+    live: &mut Vec<LocalId>,
+) {
     for (mode, expr) in args {
         if *mode == ParamMode::Move {
-            if let PureExpr::Local(lid, _, _) = expr {
-                live.retain(|id| id != lid);
-            }
+            forget_transferred(expr, defs, live);
         }
     }
-}
-
-fn block_terminates(stmts: &[IrStmt]) -> bool {
-    stmts.last().is_some_and(|s| {
-        matches!(
-            s,
-            IrStmt::Return { .. }
-                | IrStmt::Fail { .. }
-                | IrStmt::Tailcall { .. }
-                | IrStmt::Break(_)
-                | IrStmt::Continue(_)
-        )
-    })
 }
 
 fn stmt_span(s: &IrStmt) -> Span {
@@ -563,7 +567,7 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::V128AllAscii { span, .. }
         | IrStmt::ArenaNew { span, .. }
         | IrStmt::ArenaPush { span, .. }
-        | IrStmt::ArenaClear { span, .. }
+        | IrStmt::ArenaPop { span, .. } | IrStmt::ArenaClear { span, .. }
         | IrStmt::ArenaFill { span, .. }
         | IrStmt::ArenaGet { span, .. }
         | IrStmt::ArenaSet { span, .. }

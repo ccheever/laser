@@ -1,0 +1,9 @@
+// @ref LLP 0038#line-geometry — independent of Rust discriminants.
+paragraph_words! {
+    ALIGN_LEFT = 0;
+    ALIGN_RIGHT = 1;
+    ALIGN_CENTER = 2;
+    ALIGN_START = 3;
+    ALIGN_END = 4;
+    ALIGN_JUSTIFY = 5;
+}

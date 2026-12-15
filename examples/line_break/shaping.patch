@@ -1,0 +1,80 @@
+--- a/text/engine/src/itemize.rs
++++ b/text/engine/src/itemize.rs
+@@ -329,4 +329,7 @@
+     }
+     edges
++}
++mod shaping {
++    include!("shaping.rs.in");
+ }
+ pub fn itemize(
+@@ -430,48 +433,14 @@
+     }
+     let mut runs = crate::work::Parts::default();
+-    // Removed format characters belong to the surrounding shaping run. In
+-    // particular, a discretionary hyphen inside a joining word stays invisible.
+-    let mut preceding = bidi.base;
+-    let levels = if bidi.levels.is_empty() {
+-        Vec::new()
+-    } else {
+-        crate::work::collect(
+-            work,
+-            bidi.levels.iter().map(|level| {
+-                preceding = level.unwrap_or(preceding);
+-                preceding
+-            }),
+-        )
+-        .await
+-    };
+-    let level_at = |idx: usize| -> u8 {
+-        if levels.is_empty() {
+-            bidi.base
+-        } else {
+-            levels[idx]
+-        }
+-    };
+-    let mut i = 0;
+-    while i < flow.cells.len() {
+-        charge!(work);
+-        let start = i;
+-        let c = &flow.cells[i];
+-        let c_style = flow.style(i);
++    // @ref LLP 0038#shaping-run-boundaries — K supplies maximal
++    // spans before script and font fallback split them further.
++    let mut cursor = shaping::Cursor::new(bidi.base);
++    while let Some((span, effective)) = cursor.next(flow, styles, bidi, &splits, work).await {
++        let start = span.start;
++        let i = span.end;
++        let c = &flow.cells[start];
++        let c_style = flow.style(start);
+         let style = &styles[c_style];
+-        let level = BidiLevel(level_at(i));
+-        i += 1;
+-        while i < flow.cells.len() {
+-            charge!(work);
+-            let next = &flow.cells[i];
+-            if special(c)
+-                || special(next)
+-                || level_at(i) != level.0
+-                || !same_metrics(style, &styles[flow.style(i)])
+-                || splits.binary_search(&next.byte()).is_ok()
+-            {
+-                break;
+-            }
+-            i += 1;
+-        }
++        let level = BidiLevel(effective);
+         let bytes = c.byte()..flow.byte(i);
+         fallback_runs(
+--- a/text/engine/src/items.rs
++++ b/text/engine/src/items.rs
+@@ -645,4 +645,9 @@
+     }
+
++    // @ref LLP 0038#shaping-run-boundaries — an absent column
++    // means uniform style zero. Other columns require checked lookup.
++    pub(crate) fn shaping_styles(&self) -> &[u32] {
++        &self.cell_styles
++    }
+     #[inline(always)]
+     pub fn style(&self, i: usize) -> usize {

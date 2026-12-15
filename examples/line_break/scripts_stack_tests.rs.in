@@ -1,0 +1,307 @@
+#[test]
+fn scripts_stack_paid_pops_and_page_retirement() {
+    let mut cx = Context::from_waker(Waker::noop());
+    for depth in [1usize, 8, 9, 127, 128, 255, 256, 257, 511, 512, 513, 769] {
+        let prefix = format!("a({}א", "[".repeat(depth - 1));
+        for suffix in ["", ")", "]", ")]"] {
+            let text = format!("{prefix}{suffix}");
+            let f = Flow::from_plain_text(&text);
+            let expected = super::super::tests::searched(&f, false);
+            let count = f.cells.len();
+            // A complete outer match discards depth-1 inner brackets.
+            // Otherwise, a last part that just became empty is retained.
+            let extra = if suffix.starts_with(')') {
+                depth - 1
+            } else {
+                (depth - 1) / 256
+            };
+            let units = count.div_ceil(256) + count + extra;
+            for seed in 0..256 {
+                let mut work = Work::scheduled(Default::default());
+                assert!(!work.due_chunk(seed));
+                let mut polls = 0;
+                {
+                    let mut job = core::pin::pin!(resolve(&f, &mut work));
+                    loop {
+                        match job.as_mut().poll(&mut cx) {
+                            Poll::Ready(got) => {
+                                assert_eq!(got, expected);
+                                break;
+                            }
+                            Poll::Pending => polls += 1,
+                        }
+                        assert!(polls <= units / 256 + 1);
+                    }
+                }
+                assert_eq!(
+                    (polls, work.uninterrupted()),
+                    ((units + seed) / 256, 255 - (units + seed) % 256),
+                    "{depth} {suffix} {seed}"
+                );
+            }
+        }
+    }
+}
+
+fn source_rows(xs: &[u32]) -> Vec<Cell> {
+    xs.iter()
+        .map(|&cp| {
+            laser_line::make_text_cell(
+                17,
+                char::from_u32(cp).unwrap(),
+                laser_line::CellTag::AtomicPlace,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn scripts_stack_wide_history_and_restored_heads() {
+    let mut j = ScriptJob::default();
+    let mut active = [0; 23];
+    let mut heads = [0; SCR_KEYS as usize];
+    let mut page = [0; 9];
+    let a = ['(' as u32, '(' as u32, '[' as u32];
+    let r = laser_line::script_window(
+        &mut j,
+        &mut active,
+        &source_rows(&a),
+        &mut [0; 3],
+        &mut heads,
+        &mut page,
+        0,
+        &[],
+        3,
+    )
+    .unwrap();
+    assert_eq!(
+        (r.event, r.paid, j.at, j.depth, j.slots),
+        (SCR_ADVANCE, 3, 3, 3, 3)
+    );
+    // Model a published prefix beyond a 32-bit loan. Cell 1 now
+    // belongs to an old run, outside the current view of history.
+    j.at = 1 << 34;
+    j.start = j.at - 1;
+    j.choices = 1;
+    active[0] = 11;
+    let bytes = source_rows(&[')' as u32; 2]);
+    let mut close = [233; 2];
+    let r = laser_line::script_window(
+        &mut j,
+        &mut active,
+        &bytes,
+        &mut close,
+        &mut heads,
+        &mut page,
+        10,
+        &[9],
+        1,
+    )
+    .unwrap();
+    assert_eq!(
+        (r.event, r.paid, j.at, j.depth),
+        (SCR_ADVANCE, 1, 1 << 34, 2)
+    );
+    let r = laser_line::script_window(
+        &mut j,
+        &mut active,
+        &bytes,
+        &mut close,
+        &mut heads,
+        &mut page,
+        10,
+        &[9],
+        2,
+    )
+    .unwrap();
+    assert_eq!((r.event, r.paid, r.lookup, j.depth), (SCR_HISTORY, 0, 1, 2));
+    let r = laser_line::script_window(
+        &mut j,
+        &mut active,
+        &bytes,
+        &mut close,
+        &mut heads,
+        &mut page,
+        0,
+        &[3, 7],
+        2,
+    )
+    .unwrap();
+    assert_eq!(
+        (r.event, r.paid, r.prefix, j.depth, j.slots),
+        (SCR_ADVANCE, 2, 11, 0, 0)
+    );
+    assert_eq!(close, [7, 233]);
+    assert_eq!(active[0], 3);
+    assert_eq!(heads, [0; SCR_KEYS as usize]);
+}
+
+#[test]
+fn scripts_stack_rejects_corrupt_frames() {
+    let mut active = [0; 23];
+    let mut heads = [0; SCR_KEYS as usize];
+    let mut page = [0; 3];
+    let mut j = ScriptJob::default();
+    let open = source_rows(&['(' as u32]);
+    let mut r = [233];
+    let step = laser_line::script_window(
+        &mut j,
+        &mut active,
+        &open,
+        &mut r,
+        &mut [],
+        &mut [],
+        0,
+        &[],
+        1,
+    )
+    .unwrap();
+    assert_eq!((step.event, step.paid, j.at), (SCR_GROW, 0, 0));
+    let step = laser_line::script_window(
+        &mut j,
+        &mut active,
+        &open,
+        &mut r,
+        &mut heads,
+        &mut page,
+        0,
+        &[],
+        1,
+    )
+    .unwrap();
+    assert_eq!((step.event, step.paid, j.depth), (SCR_ADVANCE, 1, 1));
+    for (index, value) in [(0, 0), (0, 66), (1, 1), (2, 1), (2, u64::MAX)] {
+        let mut broken = page;
+        broken[index] = value;
+        let step = laser_line::script_window(
+            &mut j.clone(),
+            &mut active,
+            &source_rows(&[')' as u32]),
+            &mut [0],
+            &mut heads.clone(),
+            &mut broken,
+            0,
+            &[],
+            1,
+        )
+        .unwrap();
+        assert_eq!(step.event, SCR_BAD);
+    }
+}
+
+#[test]
+fn scripts_stack_all_pairs_with_intervening_script() {
+    let mut pairs = 0;
+    for ch in char::MIN..=char::MAX {
+        if let Some((close, BidiBracketType::Open)) = bidi_bracket(ch) {
+            pairs += 1;
+            for n in [0, 124, 125, 126, 127, 128, 255] {
+                let text = format!("{}{ch}א{close}a{ch}x({close})", "a".repeat(n + 1));
+                let f = Flow::from_plain_text(&text);
+                assert_eq!(
+                    finish(resolve(&f, &mut Work::default())),
+                    super::super::tests::searched(&f, false),
+                    "{ch:?} {n}"
+                );
+            }
+        }
+    }
+    assert_eq!(pairs, 65);
+}
+
+#[test]
+fn scripts_typed_cell_tags_and_output_limits() {
+    use laser_line::CellTag::*;
+    for (i, tag) in [
+        Text,
+        ForcedBreak,
+        Tab,
+        SoftHyphen,
+        EmptyInlinePlain,
+        EmptyInlineDecorated,
+        BidiControl,
+        AtomicInline,
+        AtomicPlace,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for ch in ['a', 'א', '𐐀', '😀', '\u{10ffff}'] {
+            let mut row = source_rows(&['a' as u32, 'א' as u32, ch as u32]);
+            row[2] = laser_line::make_text_cell(usize::from(u16::MAX), ch, tag);
+            let c = row[2];
+            assert_eq!((c.tag() as usize, c.byte(), c.ch()), (i, 65535, ch));
+            let mut dst = [233; 5];
+            let mut j = ScriptJob::default();
+            let bad = laser_line::script_window(
+                &mut j,
+                &mut [0; 23],
+                &row,
+                &mut dst[1..3],
+                &mut [],
+                &mut [],
+                0,
+                &[],
+                3,
+            )
+            .unwrap();
+            assert_eq!((bad.event, j.at, dst), (SCR_BAD, 0, [233; 5]));
+            let mut active = [0; 23];
+            let r = laser_line::script_window(
+                &mut j,
+                &mut active,
+                &row,
+                &mut dst[1..4],
+                &mut [],
+                &mut [],
+                0,
+                &[],
+                3,
+            )
+            .unwrap();
+            assert_eq!((r.event, r.paid, r.prefix), (SCR_ADVANCE, 3, 0));
+            let end = 1 + j.start as usize;
+            assert!(dst[end..].iter().all(|&x| x == 233));
+            dst[end..4].fill(active[0]);
+            let expected =
+                super::super::tests::searched(&Flow::from_plain_text(&format!("aא{ch}")), false);
+            assert!(dst[1..4].iter().copied().map(name).eq(expected.0));
+            assert_eq!((dst[0], dst[4]), (233, 233));
+        }
+    }
+}
+
+#[test]
+fn scripts_loan_prefix_and_local_history() {
+    // Within one loan, pop openers in the prefix settled by this
+    // call, in earlier history, and inside the new output slice.
+    for n in [0, 1, 124, 125, 126, 127, 128, 255, 256, 8192] {
+        let text = format!("a({}א)b[א]a(شxא)ש", " ".repeat(n));
+        let flow = Flow::from_plain_text(&text);
+        let expected = super::super::tests::searched(&flow, false);
+        for credit in [1, 2, 3, 7, 8, 64, 127, 128, 256] {
+            let mut s = State::default();
+            let mut raw = vec![244; flow.cells.len() + 2];
+            let out = &mut raw[1..1 + flow.cells.len()];
+            while s.job.at < out.len() as u64 {
+                let paid = s.scan::<1>(&flow, out, credit);
+                assert!((1..=credit).contains(&paid));
+                let end = s.job.start as usize;
+                assert!(out[end..].iter().all(|&x| x == 244));
+                assert!(
+                    out[..end]
+                        .iter()
+                        .copied()
+                        .map(name)
+                        .eq(expected.0[..end].iter().copied())
+                );
+            }
+            out[s.job.start as usize..].fill(s.active[0]);
+            assert!(out.iter().copied().map(name).eq(expected.0.iter().copied()));
+            assert_eq!(
+                (s.committed, raw[0], raw[raw.len() - 1]),
+                (expected.1, 244, 244)
+            );
+        }
+    }
+}

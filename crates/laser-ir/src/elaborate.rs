@@ -24,6 +24,15 @@ pub fn elaborate_source_with_imports(
     src: &str,
     imports: &[(ModuleInterface, Vec<String>, Span)],
 ) -> (IrModule, BTreeSet<String>) {
+    elaborate_module(module_name, src, imports, false)
+}
+
+pub(crate) fn elaborate_module(
+    module_name: &str,
+    src: &str,
+    imports: &[(ModuleInterface, Vec<String>, Span)],
+    k_imports: bool,
+) -> (IrModule, BTreeSet<String>) {
     let parsed = laser_syntax::parse(src);
     let mut diags: Vec<Diagnostic> = parsed
         .errors
@@ -38,11 +47,13 @@ pub fn elaborate_source_with_imports(
         .collect();
 
     let mut elab = Elaborator::new(module_name, src, &mut diags);
+    elab.k_imports = k_imports;
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
     check_tier0(&mut module);
     crate::drops::insert_explicit_drops(&mut module);
+    crate::field_reads::lower(&mut module);
     crate::site_ids::assign_site_ids(&mut module);
     (module, used)
 }
@@ -55,6 +66,7 @@ pub(crate) struct FnSigInfo {
 }
 
 pub(crate) struct Elaborator<'a> {
+    pub(crate) k_imports: bool,
     pub(crate) module_name: &'a str,
     src: &'a str,
     diags: &'a mut Vec<Diagnostic>,
@@ -77,6 +89,7 @@ pub(crate) struct Elaborator<'a> {
 impl<'a> Elaborator<'a> {
     fn new(module_name: &'a str, src: &'a str, diags: &'a mut Vec<Diagnostic>) -> Self {
         Self {
+            k_imports: false,
             module_name,
             src,
             diags,
@@ -98,7 +111,85 @@ impl<'a> Elaborator<'a> {
     }
 
     fn seed_imports(&mut self, imports: &[(ModuleInterface, Vec<String>, Span)]) {
+        // A type ID only names a slot in its defining module. Allocate all
+        // imported slots before interpreting any payload or signature.
+        let mut next_record = 0u32;
+        let mut next_sum = 0u32;
+        for (iface, syms, _) in imports {
+            for sym in syms {
+                if iface.records.contains_key(sym) {
+                    self.record_by_name
+                        .insert(sym.clone(), RecordId(next_record));
+                    next_record += 1;
+                } else if iface.sums.contains_key(sym) {
+                    self.sum_by_name.insert(sym.clone(), SumId(next_sum));
+                    next_sum += 1;
+                }
+            }
+        }
         for (iface, syms, sp) in imports {
+            let mut remap = |ty: Ty| {
+                let (name, mapped) = match ty {
+                    Ty::Sum(s) => {
+                        let name = iface.sum_names.get(s.0 as usize);
+                        (
+                            name,
+                            name.and_then(|n| self.sum_by_name.get(n))
+                                .copied()
+                                .map(Ty::Sum),
+                        )
+                    }
+                    Ty::Record(r)
+                    | Ty::Arena(r)
+                    | Ty::Pool(r)
+                    | Ty::SlabView(r)
+                    | Ty::View { target: r, .. }
+                    | Ty::Handle(r)
+                    | Ty::ArenaHandle(r)
+                    | Ty::RootSlot(r)
+                    | Ty::Ptr32(r) => {
+                        let name = iface.record_names.get(r.0 as usize);
+                        let mapped =
+                            name.and_then(|n| self.record_by_name.get(n))
+                                .map(|&id| match ty {
+                                    Ty::Arena(_) => Ty::Arena(id),
+                                    Ty::Pool(_) => Ty::Pool(id),
+                                    Ty::SlabView(_) => Ty::SlabView(id),
+                                    Ty::View { mutable, .. } => Ty::View {
+                                        target: id,
+                                        mutable,
+                                    },
+                                    Ty::Handle(_) => Ty::Handle(id),
+                                    Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
+                                    Ty::RootSlot(_) => Ty::RootSlot(id),
+                                    Ty::Ptr32(_) => Ty::Ptr32(id),
+                                    _ => Ty::Record(id),
+                                });
+                        (name, mapped)
+                    }
+                    _ => return ty,
+                };
+                if let (Some(name), Some(mapped)) = (name, mapped) {
+                    self.used_imports.insert(name.clone());
+                    mapped
+                } else {
+                    self.diags.push(Diagnostic {
+                        code: "LSR0203",
+                        span: *sp,
+                        severity: Severity::Error,
+                        message: format!(
+                            "missing type `{}` required by import from `{}`",
+                            name.map_or("?", String::as_str),
+                            iface.name
+                        ),
+                        hint: Some(
+                            "Explicitly import the payload types along with the function or aggregate."
+                                .into(),
+                        ),
+                    });
+                    Ty::Hole
+                }
+            };
             for sym in syms {
                 if let Some(c) = iface.consts.get(sym) {
                     if let ConstVal::RomBytes(ref bytes) = c.value {
@@ -115,33 +206,38 @@ impl<'a> Elaborator<'a> {
                     );
                 } else if let Some(rec) = iface.records.get(sym) {
                     let id = RecordId(self.records.len() as u32);
-                    self.record_by_name.insert(sym.clone(), id);
-                    let (fields, size, align) =
-                        solve_record_layout(&rec.fields, &self.records, rec.layout_kind);
+                    let fields = rec
+                        .fields
+                        .iter()
+                        .map(|(name, ty)| FieldLayout::pending(name, remap(*ty)))
+                        .collect();
                     self.records.push(RecordDef {
+                        ownership: OwnershipKind::Copy,
                         id,
                         name: rec.name.clone(),
                         is_pub: false,
                         export_abi: false,
                         layout_kind: rec.layout_kind,
                         fields,
-                        size,
-                        align,
+                        size: 0,
+                        align: 1,
                         span: *sp,
                     });
                 } else if let Some(sm) = iface.sums.get(sym) {
                     let id = SumId(self.sums.len() as u32);
-                    self.sum_by_name.insert(sym.clone(), id);
                     let variants = sm
                         .variants
                         .iter()
                         .map(|(tag, vname, vf)| VariantDef {
                             tag: *tag,
                             name: vname.clone(),
-                            fields: vf.clone(),
+                            fields: vf.iter().map(|(n, t)| (n.clone(), remap(*t))).collect(),
                         })
                         .collect();
                     self.sums.push(SumDef {
+                        ownership: OwnershipKind::Copy,
+                        size: 0,
+                        align: 1,
                         id,
                         name: sm.name.clone(),
                         is_pub: false,
@@ -149,57 +245,14 @@ impl<'a> Elaborator<'a> {
                         span: *sp,
                     });
                 } else if let Some(f) = iface.functions.get(sym) {
-                    let remap_ty = |ty: Ty, rmap: &BTreeMap<String, RecordId>, smap: &BTreeMap<String, SumId>| -> Ty {
-                        match ty {
-                            Ty::Record(rid) => iface
-                                .record_names
-                                .get(rid.0 as usize)
-                                .and_then(|n| rmap.get(n).copied())
-                                .map(Ty::Record)
-                                .unwrap_or(ty),
-                            Ty::Sum(sid) => iface
-                                .sum_names
-                                .get(sid.0 as usize)
-                                .and_then(|n| smap.get(n).copied())
-                                .map(Ty::Sum)
-                                .unwrap_or(ty),
-                            Ty::SlabView(rid) => iface
-                                .record_names
-                                .get(rid.0 as usize)
-                                .and_then(|n| rmap.get(n).copied())
-                                .map(Ty::SlabView)
-                                .unwrap_or(ty),
-                            Ty::Handle(rid) => iface
-                                .record_names
-                                .get(rid.0 as usize)
-                                .and_then(|n| rmap.get(n).copied())
-                                .map(Ty::Handle)
-                                .unwrap_or(ty),
-                            Ty::Arena(rid) => iface
-                                .record_names
-                                .get(rid.0 as usize)
-                                .and_then(|n| rmap.get(n).copied())
-                                .map(Ty::Arena)
-                                .unwrap_or(ty),
-                            Ty::Pool(rid) => iface
-                                .record_names
-                                .get(rid.0 as usize)
-                                .and_then(|n| rmap.get(n).copied())
-                                .map(Ty::Pool)
-                                .unwrap_or(ty),
-                            other => other,
-                        }
-                    };
                     let idx = self.imported_fns.len();
                     self.imported_fn_by_name.insert(sym.clone(), idx);
                     let params = f
                         .params
                         .iter()
-                        .map(|(n, m, t, p)| {
-                            (n.clone(), *m, remap_ty(*t, &self.record_by_name, &self.sum_by_name), *p)
-                        })
+                        .map(|(n, m, t, p)| (n.clone(), *m, remap(*t), *p))
                         .collect();
-                    let ret_ty = remap_ty(f.ret_ty, &self.record_by_name, &self.sum_by_name);
+                    let ret_ty = remap(f.ret_ty);
                     self.imported_fns.push(ImportedFnMeta {
                         module: iface.name.clone(),
                         name: f.name.clone(),
@@ -212,6 +265,13 @@ impl<'a> Elaborator<'a> {
                     });
                 }
             }
+        }
+    }
+
+    pub(crate) fn type_defs(&self) -> crate::aggregates::TypeDefs<'_> {
+        crate::aggregates::TypeDefs {
+            records: &self.records,
+            sums: &self.sums,
         }
     }
 
@@ -230,6 +290,9 @@ impl<'a> Elaborator<'a> {
         for item in &file.items {
             match item {
                 Item::Record(r) => {
+                    if self.sum_by_name.contains_key(&r.name) {
+                        self.err("LSR0102", r.span, format!("type {} already names a sum", r.name), None);
+                    }
                     let id = RecordId(self.records.len() as u32);
                     self.record_by_name.insert(r.name.clone(), id);
                     let layout_kind = match r.kind {
@@ -240,6 +303,7 @@ impl<'a> Elaborator<'a> {
                     let export_abi = r.attrs.iter().any(|a| a.name == "export_abi")
                         || r.kind == RecordKind::Slab;
                     self.records.push(RecordDef {
+                        ownership: OwnershipKind::Copy,
                         id,
                         name: r.name.clone(),
                         is_pub: r.is_pub,
@@ -253,8 +317,14 @@ impl<'a> Elaborator<'a> {
                 }
                 Item::Sum(s) => {
                     let id = SumId(self.sums.len() as u32);
+                    if self.sum_by_name.contains_key(&s.name) || self.record_by_name.contains_key(&s.name) {
+                        self.err("LSR0102", s.span, format!("duplicate type {}", s.name), None);
+                    }
                     self.sum_by_name.insert(s.name.clone(), id);
                     self.sums.push(SumDef {
+                        ownership: OwnershipKind::Copy,
+                        size: 0,
+                        align: 1,
                         id,
                         name: s.name.clone(),
                         is_pub: s.is_pub,
@@ -266,31 +336,55 @@ impl<'a> Elaborator<'a> {
             }
         }
 
-        // Pass 2: resolve record layouts, sum variants, type aliases, externs, and function headers.
+        // Pass 2: resolve record fields, sum variants, type aliases, externs, and function headers.
         for item in &file.items {
             match item {
                 Item::Record(r) => {
                     let id = self.record_by_name[&r.name];
-                    let fields_ty: Vec<(String, Ty)> = r
+                    let fields: Vec<FieldLayout> = r
                         .fields
                         .iter()
-                        .map(|f| (f.name.clone(), self.resolve_type(&f.ty, ParamMode::In)))
+                        .map(|f| {
+                            let fty = self.resolve_type(&f.ty, ParamMode::In);
+                            if matches!(fty, Ty::V128U8 | Ty::V256U8) {
+                                self.err(
+                                    "LSR0102",
+                                    f.span,
+                                    format!("SIMD vector type cannot be stored in record `{}` field `{}`", r.name, f.name),
+                                    Some("Keep `v128`/`v256` values as function locals.".into()),
+                                );
+                            }
+                            FieldLayout::pending(&f.name, fty)
+                        })
                         .collect();
-                    let kind = self.records[id.0 as usize].layout_kind;
-                    let (fields, size, align) = solve_record_layout(&fields_ty, &self.records, kind);
-                    let rec = &mut self.records[id.0 as usize];
-                    rec.fields = fields;
-                    rec.size = size;
-                    rec.align = align;
+                    self.records[id.0 as usize].fields = fields;
                 }
                 Item::Sum(s) => {
                     let id = self.sum_by_name[&s.name];
                     let mut variants = Vec::new();
+                    if s.variants.is_empty() {
+                        self.err("LSR0102", s.span, "a sum needs at least one variant", None);
+                    }
+                    let mut names = std::collections::BTreeSet::new();
                     for (tag, v) in s.variants.iter().enumerate() {
+                        if !names.insert(&v.name) {
+                            self.err("LSR0102", v.span, format!("duplicate variant {}.{}", s.name, v.name), None);
+                        }
                         let vfields = v
                             .fields
                             .iter()
-                            .map(|f| (f.name.clone(), self.resolve_type(&f.ty, ParamMode::In)))
+                            .map(|f| {
+                                let fty = self.resolve_type(&f.ty, ParamMode::In);
+                                if matches!(fty, Ty::V128U8 | Ty::V256U8) {
+                                    self.err(
+                                        "LSR0102",
+                                        f.span,
+                                        format!("SIMD vector type cannot be stored in sum `{}` variant `{}`", s.name, v.name),
+                                        Some("Keep `v128`/`v256` values as function locals.".into()),
+                                    );
+                                }
+                                (f.name.clone(), fty)
+                            })
                             .collect();
                         variants.push(VariantDef {
                             tag: tag as u32,
@@ -365,6 +459,14 @@ impl<'a> Elaborator<'a> {
             }
         }
 
+        // Pass 2.5: finalize aggregate topological order, layout, and compositional ownership
+        // BEFORE elaborating function bodies!
+        let aggregate_order = crate::aggregates::resolve_aggregates(
+            &mut self.records,
+            &mut self.sums,
+            self.diags,
+        );
+
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.
         let mut functions = Vec::new();
         for item in &file.items {
@@ -380,6 +482,7 @@ impl<'a> Elaborator<'a> {
             imported_roms: std::mem::take(&mut self.imported_roms),
             records: std::mem::take(&mut self.records),
             sums: std::mem::take(&mut self.sums),
+            aggregate_order,
             functions,
             imported_fns: std::mem::take(&mut self.imported_fns),
             externs: std::mem::take(&mut self.externs),
@@ -415,16 +518,21 @@ impl<'a> Elaborator<'a> {
         set
     }
 
-    fn resolve_certify(certify: &[String]) -> CertifySet {
+    fn resolve_certify(&mut self, certify: &[String], span: Span) -> CertifySet {
         let mut c = CertifySet::default();
         for s in certify {
             match s.as_str() {
                 "no_alloc" => c.no_alloc = true,
                 "bounds_eliminated" => c.bounds_eliminated = true,
                 "no_trap" => c.no_trap = true,
-                "no_indirect" => c.no_indirect = true,
-                "bit_exact" => c.bit_exact = true,
-                _ => {}
+                other => {
+                    self.err(
+                        "LSR0120",
+                        span,
+                        format!("unknown or unsupported `certify:` obligation `{other}`"),
+                        Some("Supported `certify:` obligations are: `no_alloc`, `bounds_eliminated`, `no_trap`."),
+                    );
+                }
             }
         }
         c
@@ -449,30 +557,26 @@ impl<'a> Elaborator<'a> {
                     elem: ScalarTy::U8,
                     writable: false,
                 },
-                "Slice" => {
-                    let elem = args
-                        .first()
-                        .and_then(|a| match self.resolve_type(a, ParamMode::In) {
-                            Ty::Scalar(s) => Some(s),
-                            _ => None,
-                        })
-                        .unwrap_or(ScalarTy::U8);
+                "Slice" | "MutSlice" => {
+                    // @ref LLP 0034.003#row-controls — substituting bytes
+                    // changes both the layout and the unit of the length.
+                    let elem = match args.as_slice() {
+                        [] => ScalarTy::U8,
+                        [arg] => match self.resolve_type(arg, ParamMode::In) {
+                            Ty::Scalar(s) if s != ScalarTy::Unit => s,
+                            _ => {
+                                self.err("LSR0102", *span, "slice requires a scalar element type", None);
+                                return Ty::Hole;
+                            }
+                        },
+                        _ => {
+                            self.err("LSR0102", *span, "slice takes one element type", None);
+                            return Ty::Hole;
+                        }
+                    };
                     Ty::Slice {
                         elem,
-                        writable: matches!(mode, ParamMode::Out | ParamMode::InOut),
-                    }
-                }
-                "MutSlice" => {
-                    let elem = args
-                        .first()
-                        .and_then(|a| match self.resolve_type(a, ParamMode::In) {
-                            Ty::Scalar(s) => Some(s),
-                            _ => None,
-                        })
-                        .unwrap_or(ScalarTy::U8);
-                    Ty::Slice {
-                        elem,
-                        writable: true,
+                        writable: name == "MutSlice" || matches!(mode, ParamMode::Out | ParamMode::InOut),
                     }
                 }
                 "SlabView" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
@@ -496,9 +600,12 @@ impl<'a> Elaborator<'a> {
                 "FrameBuffer" => {
                     let elem = args
                         .first()
-                        .and_then(|a| match self.resolve_type(a, ParamMode::In) {
-                            Ty::Scalar(s) => Some(s),
-                            _ => None,
+                        .map(|a| match self.resolve_type(a, ParamMode::In) {
+                            Ty::Scalar(s) if s != ScalarTy::Unit => s,
+                            _ => {
+                                self.err("LSR0102", *span, "FrameBuffer requires a scalar element type", None);
+                                ScalarTy::U64
+                            }
                         })
                         .unwrap_or(ScalarTy::U64);
                     Ty::FrameBuffer(elem)
@@ -531,7 +638,10 @@ impl<'a> Elaborator<'a> {
                     Some(Ty::Record(rid)) => Ty::Arena(rid),
                     Some(Ty::Scalar(s)) => Ty::ArenaScalar(s),
                     Some(Ty::Handle(rid)) => Ty::ArenaHandle(rid),
-                    _ => Ty::Hole,
+                    _ => {
+                        self.err("LSR0102", *span, "Arena requires a record, scalar or handle element type", None);
+                        Ty::Hole
+                    }
                 },
                 "Ptr32" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
                     Some(Ty::Record(rid)) => Ty::Ptr32(rid),
@@ -548,30 +658,31 @@ impl<'a> Elaborator<'a> {
                 "IbexRealm" => Ty::IbexRealm,
                 "Cage" => Ty::Cage,
                 "v128" | "u8x16" => Ty::V128U8,
+                "v256" | "u8x32" => Ty::V256U8,
                 "FixedArray" => {
-                    let elem = args
-                        .first()
-                        .and_then(|a| match self.resolve_type(a, ParamMode::In) {
-                            Ty::Scalar(s) => Some(s),
-                            _ => None,
-                        })
-                        .unwrap_or(ScalarTy::U8);
-                    let len = match args.get(1) {
-                        Some(TypeExpr::IntLit { val, .. }) if *val > 0 && *val <= (1 << 20) => *val,
-                        Some(TypeExpr::Named { name: cname, .. }) => {
-                            if let Some((_, _, ConstVal::Int(n), _)) = self.const_by_name.get(cname)
-                            {
-                                (*n as u32).clamp(1, 1 << 20)
-                            } else {
-                                self.err("LSR0102", *span, format!("FixedArray length `{cname}` must be a positive const integer"), None);
-                                1
-                            }
-                        }
+                    // A fixed array promises the requested inline layout. Never silently
+                    // clamp a named constant or replace a record with bytes.
+                    let elem = match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
+                        Some(Ty::Scalar(s)) if args.len() == 2 => s,
                         _ => {
-                            self.err("LSR0102", *span, "FixedArray[T, N] requires positive integer length N <= 1048576", None);
-                            1
+                            self.err("LSR0102", *span, "FixedArray requires a scalar element type and a length", None);
+                            ScalarTy::U8
                         }
                     };
+                    let n = match args.get(1) {
+                        Some(TypeExpr::IntLit { val, .. }) => Some(*val),
+                        Some(TypeExpr::Named { name, args, .. }) if args.is_empty() => {
+                            match self.const_by_name.get(name) {
+                                Some((_, _, ConstVal::Int(n), _)) => u32::try_from(*n).ok(),
+                                _ => None,
+                            }
+                        }
+                        _ => None,
+                    };
+                    let len = n.filter(|n| (1..=1 << 20).contains(n)).unwrap_or_else(|| {
+                        self.err("LSR0102", *span, "FixedArray[T, N] requires positive integer length N <= 1048576", None);
+                        1
+                    });
                     Ty::FixedArray { elem, len }
                 }
                 "ViewBundle" => Ty::ViewBundle,
@@ -591,12 +702,54 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    // @ref LLP 0035.001#closed-outcomes — generated callers consume
+    // public names and pass a copy. There is no mutable tag copy-back.
+    fn check_outcome_boundary(&mut self, ty: Ty, mode: ParamMode, span: Span) {
+        if let Ty::Record(r) = ty {
+            let mut pending = vec![r];
+            let mut seen = std::collections::HashSet::new();
+            while let Some(id) = pending.pop() {
+                if !seen.insert(id) { continue; }
+                for field in &self.records[id.0 as usize].fields {
+                    match field.ty {
+                        Ty::Record(child) => pending.push(child),
+                        Ty::Sum(s) if self.sums[s.0 as usize].is_fieldless() => {
+                            self.err("LSR0105", span, "nested outcome has no checked foreign mirror", None);
+                            return;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        if let Ty::Sum(id) = ty {
+            let s = &self.sums[id.0 as usize];
+            if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
+                self.err("LSR0105", span,
+                    format!("exported outcome `{}` must be a public sum passed by value", s.name),
+                    Some("Declare a pub sum and return the updated outcome instead of editing it.".into()));
+            }
+        }
+    }
+
     fn elaborate_fn(&mut self, f: &FnDecl) -> IrFunction {
         let fn_id = self.fn_by_name[&f.name];
         let ret_ty = self.fn_sigs[fn_id.0 as usize].ret_ty;
         let facets = self.fn_sigs[fn_id.0 as usize].facets;
-        let certify = Self::resolve_certify(&f.certify);
+        let certify = self.resolve_certify(&f.certify, f.header_span);
         let export_abi = f.attrs.iter().any(|a| a.name == "export_abi") || f.is_pub;
+        let has_explicit_export_abi = f.attrs.iter().any(|a| a.name == "export_abi");
+        if export_abi {
+            self.check_outcome_boundary(ret_ty, ParamMode::In, f.header_span);
+        }
+        if has_explicit_export_abi && matches!(ret_ty, Ty::V128U8 | Ty::V256U8) {
+            self.err(
+                "LSR0105",
+                f.header_span,
+                format!("`@export_abi` function `{}` cannot return a SIMD vector (`v128`/`v256`)", f.name),
+                Some("Return a scalar or Copy record from `@export_abi` functions.".into()),
+            );
+        }
 
         let mut fctx = FnElab {
             elab: self,
@@ -609,6 +762,17 @@ impl<'a> Elaborator<'a> {
         let mut param_ids = Vec::new();
         for p in &f.params {
             let ty = fctx.elab.resolve_type(&p.ty, p.mode);
+            if export_abi {
+                fctx.elab.check_outcome_boundary(ty, p.mode, p.span);
+            }
+            if has_explicit_export_abi && matches!(ty, Ty::V128U8 | Ty::V256U8) {
+                fctx.elab.err(
+                    "LSR0105",
+                    p.span,
+                    format!("`@export_abi` function `{}` parameter `{}` cannot have SIMD vector type", f.name, p.name),
+                    Some("Pass byte slices (`Slice[u8]`) across `@export_abi` boundaries.".into()),
+                );
+            }
             let lid = fctx.alloc_local(
                 p.name.clone(),
                 ty,
@@ -633,6 +797,11 @@ impl<'a> Elaborator<'a> {
             .collect();
 
         let body = fctx.lower_block(&f.body);
+        // @ref LLP 0034.010.000#limits-of-this-experiment — success
+        // must initialize the result, even inside a nested match.
+        if ret_ty != Ty::Scalar(ScalarTy::Unit) && !crate::laws_audit::block_always_terminates(&body) {
+            fctx.elab.err("LSR0105", f.header_span, "value function can fall through without returning a result", None);
+        }
         let locals = fctx.locals;
 
         IrFunction {

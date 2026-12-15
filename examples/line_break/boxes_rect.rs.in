@@ -1,0 +1,157 @@
+// @ref LLP 0038#publishing-inline-rectangles — the job retains its
+// vectors and node identities. Only values cross the native boundary.
+use laser_line::RectSource;
+
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {$(const $name:u32 = $value;)*};
+}
+include!("boxes_rect_words.rs.in");
+
+impl Pieces {
+    fn order_runs(&mut self, i: usize, boxes: &[InlineBox]) {
+        let mut runs = core::mem::take(&mut self.members[i].runs);
+        // The child's line key is stable across vector reallocation.
+        let order = |r: &Run| match r.leaf {
+            Leaf::Box(k, _) => boxes[self.members[k].box_index].cells.start,
+            _ => r.item,
+        };
+        let left = |r: &Run| match r.leaf {
+            Leaf::Box(k, part) => self.members[k].interval(part)[0],
+            _ => r.left,
+        };
+        runs.sort_by(|a, b| {
+            order(a)
+                .cmp(&order(b))
+                .then_with(|| left(a).total_cmp(&left(b)))
+        });
+        self.members[i].runs = runs;
+    }
+
+    fn border(&self, boxes: &[InlineBox], k: usize, part: usize) -> RectSource {
+        let piece = &self.members[k];
+        let [left, right] = piece.interval(part);
+        let [l, r] = piece.present;
+        RectSource {
+            left,
+            right,
+            part: part as u64,
+            last_part: piece.fragments.len() as u64,
+            style: boxes[piece.box_index].style as u64,
+            baseline: piece.baseline.raw(),
+            present: u32::from(l) * RECT_LEFT | u32::from(r) * RECT_RIGHT,
+            ..RectSource::default()
+        }
+    }
+
+    fn candidate(
+        &self,
+        boxes: &[InlineBox],
+        atomics: &[PlacedAtomic],
+    ) -> (RectSource, Option<NodeKey>) {
+        let (i, pos) = self.cursor;
+        let piece = &self.members[i];
+        let bx = &boxes[piece.box_index];
+        if !bx.culled || piece.runs.is_empty() {
+            // Only non-culled members can receive PAINT in walk_boxes.
+            debug_assert!(!bx.culled || (piece.fragments.is_empty() && piece.fragment.is_none()));
+            let mut row = self.border(boxes, i, pos);
+            row.kind = if bx.culled { RECT_EMPTY } else { RECT_OWN };
+            row.removed = piece.removed.into();
+            row.position = pos as u64;
+            row.final_position = row.last_part;
+            return (row, None);
+        }
+        let r = &piece.runs[pos];
+        let mut extent = None;
+        let mut row = match r.leaf {
+            Leaf::Box(k, part) => {
+                extent = Some(boxes[self.members[k].box_index].node);
+                RectSource {
+                    kind: RECT_CHILD,
+                    ..self.border(boxes, k, part)
+                }
+            }
+            _ => {
+                let mut row = RectSource {
+                    left: r.left,
+                    right: r.right,
+                    baseline: piece.baseline.raw(),
+                    style: bx.style as u64,
+                    run_baseline: r.baseline.raw(),
+                    run_style: r.style as u64,
+                    kind: RECT_TEXT,
+                    ..RectSource::default()
+                };
+                if let Leaf::Atomic(node) = r.leaf {
+                    row.kind = RECT_MISSING;
+                    if let Some(a) = atomics.iter().find(|a| a.node == node) {
+                        row.kind = RECT_ATOMIC;
+                        row.atomic_x = a.inline.raw();
+                        row.atomic_width = a.size.width.raw();
+                        row.top = a.top.raw();
+                        row.height = a.size.height.raw();
+                    }
+                }
+                row
+            }
+        };
+        row.position = pos as u64;
+        row.final_position = (piece.runs.len() - 1) as u64;
+        (row, extent)
+    }
+
+    pub(super) fn next(
+        &mut self,
+        boxes: &[InlineBox],
+        atomics: &[PlacedAtomic],
+    ) -> Option<PlacedInline> {
+        // Removed members cost no additional paint step in the reference.
+        // Keep the skip inside this call without recursion or retained loans.
+        loop {
+            let (i, pos) = self.cursor;
+            let node = boxes[self.members.get(i)?.box_index].node;
+            if pos == 0 {
+                self.order_runs(i, boxes);
+            }
+            let (row, extent) = self.candidate(boxes, atomics);
+            let rect =
+                laser_line::publish_rect(core::slice::from_ref(&row)).expect("one rectangle");
+            let (extent_of, atomic) = match rect.kind {
+                RECT_SKIP => {
+                    self.cursor = (i + 1, 0);
+                    continue;
+                }
+                RECT_OWN => (None, None),
+                RECT_CHILD => (Some(extent.expect("child identity")), None),
+                RECT_ATOMIC => (
+                    None,
+                    Some([
+                        LayoutUnit::from_raw(rect.top),
+                        LayoutUnit::from_raw(rect.height),
+                    ]),
+                ),
+                _ => panic!("invalid inline rectangle"),
+            };
+            self.cursor = if rect.next == 0 {
+                (i + 1, 0)
+            } else {
+                (i, usize::try_from(rect.next).expect("run index"))
+            };
+            return Some(PlacedInline {
+                node,
+                style: usize::try_from(rect.style).expect("style index"),
+                inline: LayoutUnit::from_raw(rect.x),
+                width: LayoutUnit::from_raw(rect.width),
+                baseline: LayoutUnit::from_raw(rect.baseline),
+                edges: [rect.edges & RECT_LEFT != 0, rect.edges & RECT_RIGHT != 0],
+                extent_of,
+                atomic,
+            });
+        }
+    }
+}
+#[cfg(test)]
+mod rectangle_tests {
+    use super::*;
+    include!("boxes_rect_tests.rs.in");
+}

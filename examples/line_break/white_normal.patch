@@ -1,0 +1,13 @@
+--- a/text/engine/src/whitespace.rs
++++ b/text/engine/src/whitespace.rs
+@@ -293,4 +293,10 @@
+ /// returns `Cow::Borrowed(text)` without allocating when already normalized.
+ pub fn collapse_normal(text: &str) -> alloc::borrow::Cow<'_, str> {
++    normal_native(text, u32::MAX).unwrap_or_else(|| reference_normal(text))
++}
++
++include!("white_normal.rs.in");
++
++fn reference_normal(text: &str) -> alloc::borrow::Cow<'_, str> {
+     if !needs_normal_collapse(text) {
+         return alloc::borrow::Cow::Borrowed(text);

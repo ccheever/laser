@@ -1,0 +1,13 @@
+from "main.ts" import decide
+
+@export_abi
+pub fn inspect(word: u32) -> u32:
+	let edges=CacheEdges(left_safe: (word&1)!=0, right_safe: (word&2)!=0, join_start: (word&4)!=0, join_end: (word&8)!=0, whole_run: (word&16)!=0, hyphen: (word&32)!=0)
+	let action=decide(edges:)
+	var flags=0
+	if action.reuse: flags=flags|1
+	if action.extend_start: flags=flags|2
+	if action.extend_end: flags=flags|4
+	if action.virtual_start: flags=flags|8
+	if action.virtual_end: flags=flags|16
+	return flags

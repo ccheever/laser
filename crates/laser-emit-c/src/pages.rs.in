@@ -1,0 +1,64 @@
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Default)]
+#[repr(C)]
+pub struct PageStats {
+    pub len: u32,
+    pub blocks: u32,
+    pub first_capacity: u32,
+    pub directory_capacity: u32,
+}
+
+unsafe extern "C" {
+    #[link_name = "@stats"] fn stats(p: *const c_void, index: u32, field: u32, out: *mut PageStats) -> u32;
+    #[link_name = "@remaining"] fn remaining(p: *const c_void) -> u64;
+    #[link_name = "@release"] fn release(p: *mut c_void, index: u32) -> bool;
+}
+
+impl Session {
+    pub fn page_stats(&self, index: u32, field: &str) -> Result<PageStats, Error> {
+        let id = match field {
+$NAMES            _ => return Err(Error::Bounds),
+        };
+        let mut out = PageStats::default();
+        // SAFETY: only scalar counts cross the boundary. The state stays borrowed.
+        status(unsafe { stats(self.state.as_ptr(), index, id, &mut out) })?;
+        Ok(out)
+    }
+
+    /// Consume this session before releasing any backing. Dropping the
+    /// iterator early reclaims all remaining storage through Session::drop.
+    pub fn retire(self) -> Retirement {
+        Retirement { session: self, index: 0 }
+    }
+}
+
+pub struct Retirement {
+    session: Session,
+    index: u32,
+}
+
+impl Iterator for Retirement {
+    type Item = ();
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // Exact3 can finish small retirements inline. Never walk other
+        // sessions or scan a table to answer this question.
+        if self.index == self.session.count { return (0, Some(0)); }
+        if self.session.count == 1 {
+            // SAFETY: the single slot is still owned by this iterator.
+            let n = unsafe { remaining(self.session.state.as_ptr()) };
+            if let Ok(n) = usize::try_from(n) { return (n, Some(n)); }
+        }
+        (0, None)
+    }
+
+    fn next(&mut self) -> Option<Self::Item> {
+        while self.index < self.session.count {
+            // SAFETY: no method can run after the session has been consumed.
+            if unsafe { release(self.session.state.as_ptr(), self.index) } {
+                return Some(());
+            }
+            self.index += 1;
+        }
+        None
+    }
+}

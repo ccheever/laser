@@ -6,13 +6,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use laser_syntax::{BinOp, ParamMode, Span};
 
+use crate::aggregates::TypeDefs;
 use crate::ir::*;
 use crate::laws::{ActiveLock, LockKind};
 use crate::types::*;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn check_call_args_and_facets(
     f: &IrFunction,
-    records: &[RecordDef],
+    defs: TypeDefs<'_>,
     callee_name: &str,
     callee_facets: FacetSet,
     args: &[(ParamMode, PureExpr)],
@@ -61,8 +63,11 @@ pub(crate) fn check_call_args_and_facets(
     }
     let mut call_locks: Vec<ActiveLock> = Vec::new();
     for (mode, expr) in args {
-        if *mode != ParamMode::Move {
-            check_expr_reads(f, records, expr, locks, live_linear, live_affine, span, diags);
+        let moving = *mode == ParamMode::Move && defs.ownership(expr.ty()) != OwnershipKind::Copy;
+        if moving {
+            crate::moves::transfer(f, defs, expr, locks, live_linear, live_affine, diags);
+        } else {
+            check_expr_reads(f, defs, expr, locks, live_linear, live_affine, span, diags);
         }
         if let Some((root, field)) = expr_root_path(expr) {
             let kind = match mode {
@@ -75,10 +80,12 @@ pub(crate) fn check_call_args_and_facets(
                 kind,
                 span,
             };
-            check_lock_conflict(f, al.clone(), locks, diags);
+            if !moving {
+                check_lock_conflict(f, al.clone(), locks, diags);
+            }
             check_lock_conflict(f, al.clone(), &call_locks, diags);
             call_locks.push(al);
-            if *mode == ParamMode::Move {
+            if *mode == ParamMode::Move && !moving {
                 let rl = &f.locals[root.0 as usize];
                 if rl.is_param && matches!(rl.mode, ParamMode::InOut | ParamMode::Out | ParamMode::In) {
                     diags.push(Diagnostic {
@@ -91,37 +98,6 @@ pub(crate) fn check_call_args_and_facets(
                         ),
                         hint: Some("Declare the parameter `move` to transfer ownership into this function.".into()),
                     });
-                }
-                match rl.ty.ownership_in(records) {
-                    OwnershipKind::LinearProtocol => {
-                        if !live_linear.remove(&root) {
-                            diags.push(Diagnostic {
-                                code: "LSR1005",
-                                severity: Severity::Error,
-                                span,
-                                message: format!(
-                                    "linear protocol token `{}` was already moved/consumed (use-after-move, Law 4/5)",
-                                    f.locals[root.0 as usize].name
-                                ),
-                                hint: None,
-                            });
-                        }
-                    }
-                    OwnershipKind::AffineRaii => {
-                        if !live_affine.remove(&root) {
-                            diags.push(Diagnostic {
-                                code: "LSR1005",
-                                severity: Severity::Error,
-                                span,
-                                message: format!(
-                                    "owned value `{}` was already moved (use-after-move)",
-                                    f.locals[root.0 as usize].name
-                                ),
-                                hint: None,
-                            });
-                        }
-                    }
-                    OwnershipKind::Copy => {}
                 }
             }
         }
@@ -176,7 +152,7 @@ pub(crate) fn check_lock_conflict(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_expr_reads(
     f: &IrFunction,
-    records: &[RecordDef],
+    defs: TypeDefs<'_>,
     expr: &PureExpr,
     locks: &[ActiveLock],
     live_linear: &BTreeSet<LocalId>,
@@ -185,31 +161,12 @@ pub(crate) fn check_expr_reads(
     diags: &mut Vec<Diagnostic>,
 ) {
     match expr {
-        PureExpr::Local(lid, ty, sp) => {
-            let l = &f.locals[lid.0 as usize];
-            if !l.is_param || l.mode == ParamMode::Move {
-                match ty.ownership_in(records) {
-                    OwnershipKind::LinearProtocol if !live_linear.contains(lid) => {
-                        diags.push(Diagnostic {
-                            code: "LSR1005",
-                            severity: Severity::Error,
-                            span: *sp,
-                            message: format!("use of already-moved linear value `{}`", l.name),
-                            hint: None,
-                        });
-                    }
-                    OwnershipKind::AffineRaii if !live_affine.contains(lid) => {
-                        diags.push(Diagnostic {
-                            code: "LSR1005",
-                            severity: Severity::Error,
-                            span: *sp,
-                            message: format!("use of already-moved owned value `{}`", l.name),
-                            hint: None,
-                        });
-                    }
-                    _ => {}
-                }
-            }
+        PureExpr::SliceLen { slice: lid, span: sp }
+        | PureExpr::ContainerLen { container: lid, span: sp } => {
+            crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
+        }
+        PureExpr::Local(lid, _, sp) => {
+            crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
             check_lock_conflict(
                 f,
                 ActiveLock {
@@ -224,6 +181,7 @@ pub(crate) fn check_expr_reads(
         }
         PureExpr::FieldGet { base, field_idx, span: sp, .. } => {
             if let PureExpr::Local(lid, _, _) = base.as_ref() {
+                crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
                 check_lock_conflict(
                     f,
                     ActiveLock {
@@ -236,23 +194,23 @@ pub(crate) fn check_expr_reads(
                     diags,
                 );
             } else {
-                check_expr_reads(f, records, base, locks, live_linear, live_affine, span, diags);
+                check_expr_reads(f, defs, base, locks, live_linear, live_affine, span, diags);
             }
         }
         PureExpr::Cast { expr, .. } | PureExpr::Unary { expr, .. } => {
-            check_expr_reads(f, records, expr, locks, live_linear, live_affine, span, diags)
+            check_expr_reads(f, defs, expr, locks, live_linear, live_affine, span, diags)
         }
         PureExpr::Binary { lhs, rhs, .. } => {
-            check_expr_reads(f, records, lhs, locks, live_linear, live_affine, span, diags);
-            check_expr_reads(f, records, rhs, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, defs, lhs, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, defs, rhs, locks, live_linear, live_affine, span, diags);
         }
         PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
             for fe in fields {
-                check_expr_reads(f, records, fe, locks, live_linear, live_affine, span, diags);
+                check_expr_reads(f, defs, fe, locks, live_linear, live_affine, span, diags);
             }
         }
         PureExpr::ErrorWrap { inner, .. } => {
-            check_expr_reads(f, records, inner, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, defs, inner, locks, live_linear, live_affine, span, diags);
         }
         _ => {}
     }
@@ -275,12 +233,30 @@ pub(crate) fn expr_root_path(expr: &PureExpr) -> Option<(LocalId, Option<u32>)> 
 }
 
 pub(crate) fn block_always_terminates(stmts: &[IrStmt]) -> bool {
-    stmts.last().is_some_and(|s| {
-        matches!(
-            s,
-            IrStmt::Return { .. } | IrStmt::Fail { .. } | IrStmt::Tailcall { .. }
-        )
-    })
+    stmts.iter().any(stmt_terminates)
+}
+
+pub(crate) fn stmt_terminates(stmt: &IrStmt) -> bool {
+    match stmt {
+        IrStmt::Return { .. }
+        | IrStmt::Fail { .. }
+        | IrStmt::Tailcall { .. }
+        | IrStmt::Break(_)
+        | IrStmt::Continue(_) => true,
+        IrStmt::If {
+            then_body,
+            else_body,
+            ..
+        } => block_always_terminates(then_body) && block_always_terminates(else_body),
+        IrStmt::Match { arms, .. } => {
+            !arms.is_empty() && arms.iter().all(|a| block_always_terminates(&a.body))
+        }
+        IrStmt::SwitchInt { arms, default, .. } => {
+            block_always_terminates(default) && arms.iter().all(|a| block_always_terminates(&a.body))
+        }
+        IrStmt::WithLock { body, .. } => block_always_terminates(body),
+        _ => false,
+    }
 }
 
 /// Bradley–Manna–Sipma (VMCAI 2006) Array Property Fragment linter (`LLP 0013.002 §3`).

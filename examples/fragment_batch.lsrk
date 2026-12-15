@@ -1,0 +1,130 @@
+// @ref LLP 0035#one-row-completion — share the checked head transition
+// between an isolated release and the plan for a list with successors.
+record HeadChange:
+	count: u32
+	tickets: u32
+	status: u32
+
+fn spend_head(id, count, tickets: u32) -> HeadChange:
+	facets no_gc
+	certify no_alloc, no_trap
+	if id==4294967295 or tickets==0 or tickets>count:
+		return HeadChange(count:, tickets:, status: 0)
+	var status: u32=1
+	if count==1: status=2
+	return HeadChange(count: count-1, tickets: tickets-1, status:)
+
+// One distinct successor needs a free hold. Keep exhaustion separate
+// from an inconsistent snapshot, including when both counts are zero.
+record ChildChange:
+	tickets: u32
+	status: u32
+
+fn assign_child(id, count, tickets: u32) -> ChildChange:
+	facets no_gc
+	certify no_alloc, no_trap
+	if id==4294967295 or count==0 or tickets>count:
+		return ChildChange(tickets:, status: 0)
+	if tickets>=count: return ChildChange(tickets:, status: 4)
+	return ChildChange(tickets: tickets+1, status: 1)
+
+// @ref LLP 0035#bounded-fragment-completion — stage one head, one optional
+// continuation and up to four inline children before spending any hold.
+// Each occurrence supplies an immutable (id, count, tickets) snapshot.
+// The private plan is disposable until the queue has reserved all successors.
+fn plan_tickets(rows: Slice[u32], edit next: FixedArray[u32, 6]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rows.len<3 or rows.len>18 or rows.len%3!=0: return 0
+	let last=rows.len-3
+	let head=rows[0]
+	let head_count=rows[1]
+	let held=rows[2]
+	let spent=spend_head(id: head, count: head_count, tickets: held)
+	let status=spent.status
+	if status==0: return 0
+	// One head and at most one distinct successor have no duplicate sums.
+	// A self-continuation still needs the full snapshot checks below.
+	next[0]=spent.tickets
+	if rows.len==3: return status
+	if rows.len==6:
+		let child=rows[3]
+		if child!=head:
+			let claim=assign_child(id: child, count: rows[4], tickets: rows[5])
+			if claim.status!=1: return claim.status
+			next[1]=claim.tickets
+			return status
+	for i in 0..<6:
+		let at=i*3
+		if at>last: break
+		let id=rows[at]
+		let count=rows[at+1]
+		let tickets=rows[at+2]
+		if id==4294967295 or count==0 or tickets>count: return 0
+		var proposed=tickets
+		var limit=count
+		if id==head:
+			if count!=head_count or tickets!=held: return 0
+			proposed=spent.tickets
+			limit=spent.count
+		// Every occurrence of this ID must commit the same final value.
+		for j in 1..<6:
+			let pos=j*3
+			if pos>last: break
+			if rows[pos]==id:
+				if rows[pos+1]!=count or rows[pos+2]!=tickets: return 0
+				if proposed>=limit: return 4
+				proposed+=1
+		next[i]=proposed
+	return status
+
+fn apply_tickets(edit rows: Slice[u32], next: FixedArray[u32, 6]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rows.len<3 or rows.len>18 or rows.len%3!=0: return false
+	let count=rows[1]
+	if count==0: return false
+	let last=rows.len-3
+	let head=rows[0]
+	let after=count-1
+	rows[1]=after
+	rows[2]=next.at(0)
+	if rows.len==3: return true
+	if rows.len==6:
+		if rows[3]==head: rows[4]=after
+		rows[5]=next.at(1)
+		return true
+	for i in 1..<6:
+		let at=i*3
+		if at>last: return true
+		if rows[at]==head: rows[at+1]=after
+		rows[at+2]=next.at(i)
+	return true
+
+// Standalone entry for a caller that already owns its successor capacity.
+// 0 invalid, 1 survives, 2 retires, 4 insufficient independent holds.
+@export_abi
+pub fn settle(edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rows.len==3:
+		let spent=spend_head(id: rows[0], count: rows[1], tickets: rows[2])
+		if spent.status==0: return 0
+		rows[1]=spent.count
+		rows[2]=spent.tickets
+		return spent.status
+	// A self-transfer must compare snapshots and spend before claiming.
+	if rows.len==6 and rows[0]!=rows[3]:
+		let spent=spend_head(id: rows[0], count: rows[1], tickets: rows[2])
+		if spent.status==0: return 0
+		let claim=assign_child(id: rows[3], count: rows[4], tickets: rows[5])
+		if claim.status!=1: return claim.status
+		rows[1]=spent.count
+		rows[2]=spent.tickets
+		rows[5]=claim.tickets
+		return spent.status
+	var next: FixedArray[u32, 6]=fixed_new()
+	let status=plan_tickets(rows:, edit next:)
+	if status==1 or status==2:
+		if not apply_tickets(edit rows:, next:): return 0
+	return status

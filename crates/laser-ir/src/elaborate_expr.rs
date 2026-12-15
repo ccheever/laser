@@ -93,7 +93,71 @@ fn mask_const_int(n: i128, ty: Ty) -> i128 {
     }
 }
 
+fn magnitude(expr: &Expr) -> Option<i128> {
+    match expr {
+        Expr::Int(n, _) => Some(*n),
+        Expr::Paren(inner, _) => magnitude(inner),
+        _ => None,
+    }
+}
+
+// Only a literal, optionally negated or complemented, can be lowered
+// after its peer. A named constant already has an integer type.
+fn literal_operand(expr: &Expr) -> bool {
+    match expr {
+        Expr::Int(..) => true,
+        Expr::Paren(inner, _) => literal_operand(inner),
+        Expr::Unary {
+            op: UnaryOp::Neg | UnaryOp::BitNot,
+            expr,
+            ..
+        } => magnitude(expr).is_some(),
+        _ => false,
+    }
+}
+
 impl<'a, 'b> FnElab<'a, 'b> {
+    // @ref LLP 0034.007#mixed-integer-widths — Pilot truncates at the IR
+    // result width, while C promotes the operands of a nested bitwise op.
+    // Choose one width before verification, including in contract clauses.
+    fn binary_operands(
+        &mut self,
+        op: BinOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        expected: Option<Ty>,
+        mut lower: impl FnMut(&mut Self, &Expr, Option<Ty>) -> PureExpr,
+    ) -> (PureExpr, PureExpr) {
+        let shift = matches!(op, BinOp::Shl | BinOp::Shr);
+        let (l, r) = if !shift && expected.is_none() && literal_operand(lhs) {
+            let r = lower(self, rhs, None);
+            let l = lower(self, lhs, Some(r.ty()));
+            (l, r)
+        } else {
+            let l = lower(self, lhs, expected);
+            let r = lower(self, rhs, Some(l.ty()));
+            (l, r)
+        };
+        if !shift && l.ty().is_int() && r.ty().is_int() && l.ty() != r.ty() {
+            let defs = self.elab.type_defs();
+            let message = format!(
+                "binary operands have different integer types: `{}` and `{}`",
+                defs.spelling(l.ty()),
+                defs.spelling(r.ty()),
+            );
+            self.elab.err("LSR0105", rhs.span(), message,
+                Some("Use a typed constant or explicitly convert the operands to the same integer type."));
+        }
+        (l, r)
+    }
+
+    pub(crate) fn check_scalar_operands(&mut self, span: Span, operands: &[Ty]) {
+        if operands.iter().any(|ty| matches!(ty, Ty::Sum(_))) {
+            self.elab.err("LSR0105", span, "a sum cannot be used as a scalar",
+                Some("Use match to handle each variant.".into()));
+        }
+    }
+
     pub(crate) fn collect_int_pat_values(&mut self, pat: &Pattern, out: &mut Vec<i128>) {
         match pat {
             Pattern::Int(n, _) => out.push(*n),
@@ -123,6 +187,50 @@ impl<'a, 'b> FnElab<'a, 'b> {
             _ => {}
         }
     }
+    // @ref LLP 0034.007#short-circuit-guards — a nested call argument can
+    // contain a short circuit too. Keep every statement needed by its right
+    // operand inside the selected branch, including other conditional calls.
+    fn lower_logical(
+        &mut self,
+        op: BinOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let ty = Ty::Scalar(ScalarTy::Bool);
+        let lhs = self.lower_condition(lhs, out);
+        let start = out.len();
+        let rhs = self.lower_condition(rhs, out);
+        if out.len() == start {
+            // A pure expression already short-circuits in Pilot and native code.
+            return PureExpr::Binary {
+                op,
+                lhs: Box::new(lhs),
+                rhs: Box::new(rhs),
+                ty,
+                unchecked: false,
+                site_id: 0,
+                span,
+            };
+        }
+        let mut eval = out.split_off(start);
+        let dst = self.fresh_tmp(ty, span);
+        self.locals[dst.0 as usize].is_mut = true;
+        let is_or = op == BinOp::Or;
+        out.push(IrStmt::Let { dst, value: PureExpr::Bool(is_or, span), span });
+        eval.push(IrStmt::Assign { dst, value: rhs, span });
+        let (then_body, else_body) = if is_or { (vec![], eval) } else { (eval, vec![]) };
+        out.push(IrStmt::If { cond: lhs, then_body, else_body, span });
+        PureExpr::Local(dst, ty, span)
+    }
+
+    pub(crate) fn lower_condition(&mut self, cond: &Expr, out: &mut Vec<IrStmt>) -> PureExpr {
+        let ty = Ty::Scalar(ScalarTy::Bool);
+        let expr = self.lower_expr_to_pure(cond, Some(ty), out);
+        self.check_type(expr, ty)
+    }
+
     /// Lower an arbitrary AST expression into ANF: effectful sub-operations emit statements into
     /// `out` and return a pure `PureExpr::Local(tmp)` referencing the result.
     pub(crate) fn lower_expr_to_pure(
@@ -137,14 +245,39 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     Some(t) if t.is_int() => t,
                     _ => Ty::Scalar(ScalarTy::U32),
                 };
+                if let Ty::Scalar(s) = ty {
+                    if let Some((min, max)) = s.bounds() {
+                        if !(min..=max).contains(v) {
+                            self.elab.err(
+                                "LSR0105",
+                                *sp,
+                                format!(
+                                    "integer literal {v} does not fit `{}`",
+                                    self.elab.type_defs().spelling(ty)
+                                ),
+                                Some("Use a wider integer type or an explicit conversion."),
+                            );
+                        }
+                    }
+                }
                 PureExpr::Int(*v, ty, *sp)
             }
             Expr::Float(v, sp) => {
-                let ty = match expected {
-                    Some(Ty::Scalar(ScalarTy::F32)) => Ty::Scalar(ScalarTy::F32),
-                    _ => Ty::Scalar(ScalarTy::F64),
-                };
-                PureExpr::Float(*v, ty, *sp)
+                // @ref LLP 0038.002#widening — a contextual f32 literal
+                // must acquire its input precision before a pure conversion.
+                if expected == Some(Ty::Scalar(ScalarTy::F32)) {
+                    if !v.is_finite() || v.abs() > f64::from(f32::MAX) {
+                        self.elab.err(
+                            "LSR0105",
+                            *sp,
+                            format!("float literal {v} does not fit `f32`"),
+                            Some("Use an f64 input or a smaller magnitude."),
+                        );
+                    }
+                    PureExpr::Float(f64::from(*v as f32), Ty::Scalar(ScalarTy::F32), *sp)
+                } else {
+                    PureExpr::Float(*v, Ty::Scalar(ScalarTy::F64), *sp)
+                }
             }
             Expr::Bool(b, sp) => PureExpr::Bool(*b, *sp),
             Expr::Byte(b, sp) => PureExpr::Byte(*b, *sp),
@@ -188,7 +321,22 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
             }
             Expr::Unary { op, expr, span } => {
+                // A signed minimum fits even though its positive magnitude
+                // cannot be an intermediate value of the same type.
+                if let (UnaryOp::Neg, Some(Ty::Scalar(s))) = (op, expected) {
+                    if let Some((min, _)) = s.bounds() {
+                        if min < 0 && magnitude(expr) == Some(-min) {
+                            return PureExpr::Int(min, Ty::Scalar(s), *span);
+                        }
+                    }
+                }
                 let inner = self.lower_expr_to_pure(expr, expected, out);
+                let inner = if *op == UnaryOp::Not {
+                    self.check_type(inner, Ty::Scalar(ScalarTy::Bool))
+                } else {
+                    inner
+                };
+                self.check_scalar_operands(*span, &[inner.ty()]);
                 let ty = match op {
                     UnaryOp::Not => Ty::Scalar(ScalarTy::Bool),
                     UnaryOp::Neg | UnaryOp::BitNot => inner.ty(),
@@ -202,14 +350,19 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     span: *span,
                 }
             }
+            Expr::Binary { op: op @ (BinOp::And | BinOp::Or), lhs, rhs, span } => {
+                self.lower_logical(*op, lhs, rhs, *span, out)
+            }
             Expr::Binary { op, lhs, rhs, span } => {
-                let is_cmp_or_log = matches!(
+                let is_cmp = matches!(
                     op,
-                    BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or
+                    BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge
                 );
-                let op_exp = if is_cmp_or_log { None } else { expected };
-                let l = self.lower_expr_to_pure(lhs, op_exp, out);
-                let r = self.lower_expr_to_pure(rhs, Some(l.ty()), out);
+                let op_exp = if is_cmp { None } else { expected };
+                let (l, r) = self.binary_operands(*op, lhs, rhs, op_exp, |this, e, ty| {
+                    this.lower_expr_to_pure(e, ty, out)
+                });
+                self.check_scalar_operands(*span, &[l.ty(), r.ty()]);
                 if *op == BinOp::Shr && matches!(l.ty(), Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
                     self.elab.err(
                         "LSR0117",
@@ -218,7 +371,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         Some("Use `shr_arith(x, sh)` for signed arithmetic right shift, or `as_u32(x) >> sh` / `as_u64(x) >> sh` for logical shift.".into()),
                     );
                 }
-                let ty = if is_cmp_or_log {
+                let ty = if is_cmp {
                     Ty::Scalar(ScalarTy::Bool)
                 } else {
                     l.ty()
@@ -237,14 +390,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 // Check unit sum variant `SumName.Variant`!
                 if let Expr::Ident(sname, _) = base.as_ref() {
                     if let Some(&sid) = self.elab.sum_by_name.get(sname) {
-                        if let Some(vdef) = self.elab.sums[sid.0 as usize]
+                        if let Some((tag, arity)) = self.elab.sums[sid.0 as usize]
                             .variants
                             .iter()
                             .find(|v| v.name == *field)
+                            .map(|v| (v.tag, v.fields.len()))
                         {
+                            if arity != 0 {
+                                self.elab.err(
+                                    "LSR0106",
+                                    *span,
+                                    format!(
+                                        "variant `{sname}.{field}` expects {arity} argument(s)"
+                                    ),
+                                    None,
+                                );
+                            }
                             return PureExpr::SumLit {
                                 sum: sid,
-                                variant: vdef.tag,
+                                variant: tag,
                                 fields: Vec::new(),
                                 span: *span,
                             };
@@ -269,7 +433,20 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
                         } else {
-                            PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
+                            // Keep nested `t.writer.cap` rooted through a `BuiltinCall` so Tier-0
+                            // `check_expr_reads` checks liveness of `t` (preventing silent `Ty::Hole`
+                            // bypass of use-after-move on nested owned fields!).
+                            let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::U32), *span);
+                            out.push(IrStmt::BuiltinCall {
+                                dst: Some(dst),
+                                name: "__frame_cap".to_owned(),
+                                args: vec![(ParamMode::In, b)],
+                                on_err_drops: Vec::new(),
+                                requires_unchecked: false,
+                                site_id: 0,
+                                span: *span,
+                            });
+                            PureExpr::Local(dst, Ty::Scalar(ScalarTy::U32), *span)
                         }
                     }
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_)
@@ -413,8 +590,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             Expr::Paren(inner, _) => self.lower_contract_expr(inner, allow_result),
             Expr::Binary { op, lhs, rhs, span } => {
-                let l = self.lower_contract_expr(lhs, allow_result);
-                let r = self.lower_contract_expr(rhs, allow_result);
+                let (l, r) = self.binary_operands(*op, lhs, rhs, None, |this, e, ty| {
+                    if literal_operand(e) {
+                        this.lower_expr_to_pure(e, ty, &mut Vec::new())
+                    } else {
+                        this.lower_contract_expr(e, allow_result)
+                    }
+                });
+                self.check_scalar_operands(*span, &[l.ty(), r.ty()]);
                 if *op == BinOp::Shr && matches!(l.ty(), Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
                     self.elab.err(
                         "LSR0117",

@@ -1,0 +1,220 @@
+// @ref LLP 0038#batched-font-replies — neither the service's Vec
+// nor the typed result changes ownership at the native boundary.
+use super::*;
+use laser_line::FontAnswer;
+
+type Answer = (Range<usize>, FontId);
+type Bounds<'a> = (alloc::borrow::Cow<'a, [usize]>, usize);
+const WIDTH: usize = 16;
+const _: () = assert!(exact_layout::FALLBACK_BYTES_PER_POLL <= 4096);
+
+fn font_key(font: FontId) -> u64 {
+    (u64::from(font.0) << 32) | u64::from(font.size().to_bits())
+}
+
+// Project typed lookups for one candidate endpoint. The table uses
+// either paragraph bytes or span bytes. The answer uses request
+// bytes. Never index with a malformed reply, including lookahead.
+fn project(
+    flow: &Flow,
+    base: usize,
+    j: &ItemJob,
+    bounds: Option<&Bounds<'_>>,
+    reply: &Answer,
+) -> FontAnswer {
+    let (range, font) = reply;
+    let mut out = FontAnswer {
+        lo: u32::try_from(range.start).unwrap_or(u32::MAX),
+        hi: u32::try_from(range.end).unwrap_or(u32::MAX),
+        boundary: u32::MAX,
+        until: 0,
+        back: 0,
+        font: font_key(*font),
+    };
+    let at = j.at as usize;
+    let len = j.target as usize - at;
+    if range.end > len {
+        return out;
+    }
+    let end = if range.end == len {
+        j.resume as usize
+    } else {
+        if let Some((table, origin)) = bounds {
+            let start = origin + at;
+            let i = table.partition_point(|&x| x < start + range.end);
+            if let Some(&next) = table.get(i) {
+                out.boundary = u32::try_from(next - start).unwrap_or(u32::MAX);
+            }
+        }
+        at + range.end
+    };
+    if end != j.length as usize {
+        let cell = flow.index(base + end);
+        out.until = cell as u64;
+        out.back = flow.byte(cell).saturating_sub(base) as u64;
+    }
+    out
+}
+
+// Numeric descriptors use batch-relative cells. Only the first
+// can extend the previously published prefix of this private job.
+fn publish(
+    flow: &Flow,
+    run: &Run,
+    runs: &mut Parts<Run>,
+    answers: &[Answer],
+    start: usize,
+    cells: usize,
+    descriptors: &[u32],
+) {
+    if descriptors.is_empty() {
+        assert_eq!(cells, 0);
+        return;
+    }
+    let mut from = flow.byte(start);
+    let mut offset = 0;
+    for (i, &word) in descriptors.iter().enumerate() {
+        assert_eq!((word >> 16) as usize, offset);
+        let slot = ((word >> 9) & 15) as usize;
+        let font = answers[slot].1;
+        let end = descriptors
+            .get(i + 1)
+            .map_or(cells, |next| (next >> 16) as usize);
+        assert!(offset < end && end <= cells);
+        let to = flow.byte(start + end);
+        let script = script_scan::name(word as u8);
+        if word & 256 != 0 {
+            assert_eq!(i, 0);
+            let last = runs.last_mut().expect("missing run prefix");
+            assert!(last.font == font && last.script == script && last.bytes.end == from);
+            last.bytes.end = to;
+        } else {
+            runs.push(Run {
+                bytes: from..to,
+                script,
+                font,
+                ..*run
+            });
+        }
+        from = to;
+        offset = end;
+    }
+}
+
+// Scratch lives on the native caller's stack for this call only.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn consume(
+    j: &mut ItemJob,
+    rows: &[u32],
+    flow: &Flow,
+    scripts: &[u8],
+    bounds: Option<&Bounds<'_>>,
+    run: &Run,
+    replies: &[Answer],
+    runs: &mut Parts<Run>,
+    work: &mut Work,
+) {
+    let base = run.bytes.start;
+    let text = &flow.text.as_bytes()[base + j.at as usize..base + j.target as usize];
+    let start = j.cell as usize;
+    let remaining = if j.phase == ITEM_REQUEST {
+        1
+    } else {
+        j.remaining as usize
+    };
+    let first = replies.len() - remaining;
+    let credit = work.uninterrupted().saturating_add(1).min(4097);
+    let width = remaining.min(WIDTH).min(credit / 2 + 1);
+    let batch = &replies[first..first + width];
+    let codes = &scripts[start..start + (j.stop as usize - start).min(credit).min(4096)];
+    let previous = if j.at != 0 && first == 0 {
+        runs.last().map_or(0, |r| font_key(r.font))
+    } else {
+        0
+    };
+    // A resumed slot needs neither a lookup nor a second validation.
+    // A reachable prefix can still include lookahead. Flow stays frozen.
+    let single;
+    let mut scratch;
+    let projected: &[FontAnswer] = if width == 1 {
+        single = if j.phase == ITEM_EMIT {
+            FontAnswer::default()
+        } else {
+            project(flow, base, j, bounds, &batch[0])
+        };
+        core::slice::from_ref(&single)
+    } else {
+        scratch = [FontAnswer::default(); WIDTH];
+        let mut take = 0;
+        for (i, answer) in batch.iter().enumerate() {
+            let until = if i == 0 && j.phase == ITEM_EMIT {
+                j.until
+            } else {
+                scratch[i] = project(flow, base, j, bounds, answer);
+                scratch[i].until
+            };
+            take = i + 1;
+            if until.saturating_sub(start as u64) >= credit as u64 || answer.0.end >= text.len() {
+                break;
+            }
+        }
+        &scratch[..take]
+    };
+    let mut small;
+    let mut full;
+    let descriptors: &mut [u32] = if codes.len() <= 4 {
+        small = [0; 4];
+        &mut small
+    } else {
+        full = [0; 64];
+        &mut full
+    };
+    let progress = laser_line::answer_batch(
+        j,
+        rows,
+        text,
+        codes,
+        projected,
+        previous,
+        credit as u32,
+        descriptors,
+    )
+    .expect("reply batch");
+    assert_ne!(j.phase, ITEM_INVALID, "invalid reply batch");
+    let charged = progress.paid as usize;
+    let used = progress.cells as usize;
+    assert!(charged > 0 && charged <= credit && used <= codes.len());
+    assert_eq!(j.cell as usize, start + used);
+    assert!(!work.due_chunk(charged - 1));
+    publish(
+        flow,
+        run,
+        runs,
+        batch,
+        start,
+        used,
+        &descriptors[..progress.count as usize],
+    );
+}
+
+#[test]
+fn item_protocol_font_keys_preserve_equality() {
+    let sizes = [
+        0,
+        1,
+        0x8000_0000,
+        0x3f80_0000,
+        0x7fc0_0001,
+        0x7fc0_0002,
+        u32::MAX,
+    ];
+    let fonts: Vec<_> = [0, 1, u32::MAX]
+        .into_iter()
+        .flat_map(|face| sizes.map(|bits| FontId(face).at_size(f32::from_bits(bits))))
+        .collect();
+    for &a in &fonts {
+        for &b in &fonts {
+            assert_eq!(font_key(a) == font_key(b), a == b);
+        }
+    }
+}

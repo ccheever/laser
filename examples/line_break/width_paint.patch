@@ -1,0 +1,181 @@
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -470,12 +470,7 @@
+                         used
+                     }
+                 } else {
+-                    let (line, used) = self.paint(start, b, LayoutUnit::ZERO, indent, 0., shaper);
+-                    if min && unit(used, Rounding::Ceil) == line.used {
+-                        self.minimum_line_width(&line).to_f64()
+-                    } else {
+-                        used
+-                    }
++                    self.width_after_miss(start, b, indent, min, shaper)
+                 }
+             } else {
+                 let (line, used) = self.paint(start, b, LayoutUnit::ZERO, indent, 0., shaper);
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -209,7 +209,87 @@
+     }
+ }
+
++// @ref LLP 0038#width-only-painting — a measurement never stands in for a Line.
++struct Measured {
++    bytes: Range<usize>,
++    typed: LayoutUnit,
++    raw: f64,
++}
++
++impl Measured {
++    fn from_line(line: Line, raw: f64) -> Self {
++        Self { bytes: line.bytes, typed: line.used, raw }
++    }
++}
++
++#[derive(Clone, Copy, PartialEq)]
++enum Output {
++    Width,
++    Line,
++}
++
+ impl Prepared {
++    pub(super) fn width_after_miss(
++        &self,
++        start: usize,
++        b: BreakPoint,
++        indent: f64,
++        min: bool,
++        shaper: &mut dyn Shaper,
++    ) -> f64 {
++        let m = self.measure_miss(start, b, indent, shaper);
++        if min && unit(m.raw, Rounding::Ceil) == m.typed {
++            self.minimum_segment_width(
++                self.flow.index(m.bytes.start),
++                self.flow.index(m.bytes.end),
++                m.typed,
++            ).to_f64()
++        } else {
++            m.raw
++        }
++    }
++
++    // Only the eligible intrinsic fallback requests this synchronous projection.
++    // A queued job must drain its slots in the original cleanup phase.
++    fn measure_miss(
++        &self,
++        start: usize,
++        b: BreakPoint,
++        indent: f64,
++        shaper: &mut dyn Shaper,
++    ) -> Measured {
++        if self.runs.releases.is_some() {
++            let (line, used) = self.paint(start, b, LayoutUnit::ZERO, indent, 0., shaper);
++            return Measured::from_line(line, used);
++        }
++        let p = self.as_ref();
++        let mut job = PaintJob::new(p, start, b, LayoutUnit::ZERO, indent, 0.);
++        job.synchronous = true;
++        // Preserve even the simple path's call to shaper.capabilities().
++        if job.ends.is_some() {
++            let mut budget = Budget::new(u32::MAX);
++            if let Some(done) = job.try_paint_simple_ltr(p, shaper, &mut budget) {
++                let Poll::Ready((line, used)) = done else {
++                    unreachable!("one charge fits the fresh synchronous budget")
++                };
++                return Measured::from_line(line, used);
++            }
++        }
++        while job.find_ends(p) {}
++        // Justification can change the width. Stop only after placement.
++        while !matches!(job.phase, Phase::Visual(_)) {
++            match job.step_for(p, shaper, &mut 0, Output::Width) {
++                Poll::Ready(false) | Poll::Pending => (),
++                Poll::Ready(true) => unreachable!("visual order precedes line completion"),
++            }
++        }
++        Measured {
++            bytes: self.flow.byte(start)..b.byte(),
++            typed: LayoutUnit::from_raw(job.final_geometry().1.used),
++            raw: job.used - job.fit_excess,
++        }
++    }
++
+     pub(crate) fn paint(
+         &self,
+         start: usize,
+@@ -380,6 +460,16 @@
+         shaper: &mut dyn Shaper,
+         remaining: &mut usize,
+     ) -> Poll<bool> {
++        self.step_for(p, shaper, remaining, Output::Line)
++    }
++
++    fn step_for(
++        &mut self,
++        p: PreparedRef<'_>,
++        shaper: &mut dyn Shaper,
++        remaining: &mut usize,
++        output: Output,
++    ) -> Poll<bool> {
+         #[cfg(test)]
+         if matches!(
+             self.phase,
+@@ -407,7 +497,9 @@
+                     }
+                 }
+                 self.slots.reserve_exact(self.end - self.start);
+-                self.glyphs.reserve(self.end - self.start);
++                if output == Output::Line {
++                    self.glyphs.reserve(self.end - self.start);
++                }
+                 self.phase = Phase::Slots;
+             }
+             Phase::Slots if self.slots.len() < self.end - self.start => {
+@@ -437,7 +529,9 @@
+                 });
+             }
+             Phase::Slots => {
+-                self.text_ranges.reserve_exact(self.range_count);
++                if output == Output::Line {
++                    self.text_ranges.reserve_exact(self.range_count);
++                }
+                 self.phase = Phase::Run;
+             }
+             Phase::Run => self.start_run(p, shaper),
+@@ -456,8 +550,12 @@
+                     let i = p.flow.index(glyph.cluster as usize);
+                     let slot = &mut self.slots[i - self.start];
+                     slot.advance += f64::from(glyph.advance);
+-                    slot.font = font;
+-                    slot.glyphs.push(glyph.clone());
++                    // Glyph presence also sets source ends for emission.
++                    // Neither source ends nor font affect the width.
++                    if output == Output::Line {
++                        slot.font = font;
++                        slot.glyphs.push(glyph.clone());
++                    }
+                     *offset += 1;
+                 } else {
+                     self.phase = Phase::Metrics;
+@@ -1148,7 +1246,7 @@
+         }
+     }
+
+-    fn finish(&mut self, p: PreparedRef<'_>) -> (Line, f64) {
++    fn final_geometry(&self) -> (bool, laser_line::PaintGeometry) {
+         // A forced break ends a line box with its strut, whatever it holds
+         // (CSS Text 3 §4.1.2: a preserved segment break is a forced break).
+         let empty_inline_line =
+@@ -1157,6 +1255,11 @@
+             self.used, self.available, self.ascent, self.descent, self.aligned,
+             self.justification_edges.map(|[_, end]| end), empty_inline_line,
+         );
++        (empty_inline_line, m)
++    }
++
++    fn finish(&mut self, p: PreparedRef<'_>) -> (Line, f64) {
++        let (empty_inline_line, m) = self.final_geometry();
+         (
+             Line {
+                 bytes: p.flow.byte(self.start)..self.b.byte(),

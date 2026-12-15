@@ -1,0 +1,138 @@
+--- a/text/engine/src/itemize.rs
++++ b/text/engine/src/itemize.rs
+@@ -119,7 +119,11 @@
+ mod script_scan {
+     include!("scripts.rs.in");
+ }
++#[cfg(test)]
+ use script_scan::resolve as scripts;
++mod fallback {
++    include!("fallback.rs.in");
++}
+
+ fn same_metrics(a: &TextStyle, b: &TextStyle) -> bool {
+     a.font == b.font
+@@ -202,7 +206,7 @@
+     shaper: &mut dyn Shaper,
+     work: &mut crate::work::Work,
+ ) -> Result<Itemization, exact_layout::LayoutRefusal> {
+-    let (scripts, committed_through) = scripts(flow, work).await;
++    let (scripts, committed_through) = script_scan::codes(flow, work).await;
+     let edges = edges(flow, work).await;
+     let mut splits = Vec::with_capacity(edges.len());
+     for edge in &edges {
+@@ -302,7 +306,7 @@
+                 bytes,
+                 level,
+                 font: style.font.font,
+-                script: scripts[start],
++                script: script_scan::name(scripts[start]),
+                 style: c_style,
+             },
+             style,
+@@ -328,7 +332,7 @@
+ #[allow(clippy::too_many_arguments)]
+ async fn fallback_runs(
+     flow: &Flow,
+-    scripts: &[Script],
++    scripts: &[u8],
+     cells: Range<usize>,
+     paragraph_bounds: &[usize],
+     run: Run,
+@@ -404,68 +408,35 @@
+             let abs_start = run.bytes.start + start;
+             let abs_end = run.bytes.start + end;
+             let stitch_first = at != 0 && range.start == 0;
+-            // Advance cell cursor to `abs_start` and split `abs_start..abs_end`
+-            // by `scripts` so each emitted `Run` keeps a single script.
+-            while cell_cursor < cells.end && flow.cells[cell_cursor].byte() < abs_start {
++            // @ref LLP 0038#font-fallback-runs — validated replies are
++            // contiguous. The final piece can include a grapheme tail.
++            assert_eq!(flow.byte(cell_cursor), abs_start);
++            let until = if abs_end == run.bytes.end {
++                cells.end
++            } else {
++                flow.index(abs_end)
++            };
++            assert!(cell_cursor < until && until <= cells.end);
++            assert_eq!(flow.byte(until), abs_end);
++            let mut prior = fallback::NEW_RUN;
++            if stitch_first && runs.last().is_some_and(|p| p.font == font) {
++                prior = u32::from(scripts[cell_cursor - 1]);
++            }
++            while cell_cursor < until {
+                 charge!(work);
+-                cell_cursor += 1;
+-            }
+-            let mut seg_start = abs_start;
+-            let mut seg_script = if cell_cursor < cells.end {
+-                scripts[cell_cursor]
+-            } else {
+-                run.script
+-            };
+-            let mut first_piece = true;
+-            while cell_cursor < cells.end && flow.cells[cell_cursor].byte() < abs_end {
+-                charge!(work);
+-                let c_byte = flow.cells[cell_cursor].byte();
+-                let c_script = scripts[cell_cursor];
+-                if c_script != seg_script && c_byte > seg_start {
+-                    let seg_end = c_byte;
+-                    if first_piece && stitch_first {
+-                        if let Some(previous) = runs
+-                            .last_mut()
+-                            .filter(|p| p.font == font && p.script == seg_script)
+-                        {
+-                            previous.bytes.end = seg_end;
+-                            first_piece = false;
+-                            seg_start = seg_end;
+-                            seg_script = c_script;
+-                            cell_cursor += 1;
+-                            continue;
+-                        }
+-                    }
+-                    runs.push(Run {
+-                        bytes: seg_start..seg_end,
+-                        font,
+-                        script: seg_script,
+-                        ..run
+-                    });
+-                    first_piece = false;
+-                    seg_start = seg_end;
+-                    seg_script = c_script;
+-                } else if c_byte == seg_start {
+-                    seg_script = c_script;
+-                }
+-                cell_cursor += 1;
+-            }
+-            if seg_start < abs_end {
+-                if first_piece && stitch_first {
+-                    if let Some(previous) = runs
+-                        .last_mut()
+-                        .filter(|p| p.font == font && p.script == seg_script)
+-                    {
+-                        previous.bytes.end = abs_end;
+-                        continue;
+-                    }
+-                }
+-                runs.push(Run {
+-                    bytes: seg_start..abs_end,
+-                    font,
+-                    script: seg_script,
+-                    ..run
+-                });
++                // The host may choose a font for an arbitrarily long
++                // grapheme after inspecting just its first scalar.
++                let available = (until - cell_cursor)
++                    .min(4096)
++                    .min(work.uninterrupted().saturating_add(1));
++                let n = fallback::append(
++                    flow, scripts, cell_cursor..cell_cursor + available, prior, &run, font, runs,
++                );
++                let crossed = work.due_chunk(n - 1);
++                assert!(!crossed);
++                let stop = cell_cursor + n;
++                prior = u32::from(scripts[stop - 1]);
++                cell_cursor = stop;
+             }
+         }
+         assert_eq!(

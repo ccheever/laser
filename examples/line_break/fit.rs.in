@@ -1,0 +1,146 @@
+// @ref LLP 0038#choosing-a-line-break — keep the shape and budget state
+// in Exact3. A settled measurement can resume after a tab charge fails.
+// A prefix difference must still be rounded through the line origin.
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {$(const $name: u32 = $value;)*};
+}
+include!("fit_words.rs.in");
+const _: () = assert!(FIT_ALLOWANCE == 0.015625);
+
+enum Advance {
+    Prefix {
+        origin: f64,
+        base: f64,
+        through: f64,
+    },
+    Detailed(Detail),
+    #[cfg(test)]
+    Settled(f64),
+}
+
+// @ref LLP 0038#measuring-mixed-lines — preserve each subtraction
+// and pass a hyphen as a separate alternative to the measured width.
+struct Detail {
+    origin: f64,
+    x: f64,
+    base: f64,
+    through: f64,
+    edges: (f64, f64),
+    removed: (f64, f64),
+    hyphen: Option<(f64, f64)>,
+}
+
+impl Detail {
+    fn fit(&self, kind: u32, previous: bool, width: f64) -> laser_line::Fit {
+        let (at, extra) = self.hyphen.unwrap_or_default();
+        laser_line::measured_fit(
+            kind,
+            previous,
+            width,
+            self.origin,
+            self.x,
+            self.base,
+            self.through,
+            self.edges.0,
+            self.edges.1,
+            self.removed.0,
+            self.removed.1,
+            self.hyphen.is_some(),
+            at,
+            extra,
+        )
+        .expect("measured candidate")
+    }
+}
+
+fn fit_kind(kind: BreakKind) -> u32 {
+    match kind {
+        BreakKind::Soft => FIT_SOFT,
+        BreakKind::Emergency => FIT_EMERGENCY,
+        BreakKind::Forced => FIT_FORCED,
+        BreakKind::End => FIT_END,
+    }
+}
+
+#[inline]
+fn classify_candidate(
+    p: PreparedRef<'_>,
+    start: usize,
+    end: usize,
+    b: BreakPoint,
+    advance: Advance,
+    width: f64,
+    has_any: bool,
+    #[cfg(test)] work: Option<&mut AtomicBreakWork>,
+) -> (CandidateAction, f64) {
+    let kind = fit_kind(b.kind);
+    let plain = matches!(advance, Advance::Prefix { .. });
+    debug_assert!(!plain || !p.flow.has_place);
+    let fit = match advance {
+        Advance::Prefix {
+            origin,
+            base,
+            through,
+        } => laser_line::fit_candidate(kind, has_any, true, origin, base, through, width)
+            .expect("valid prefix measurement"),
+        Advance::Detailed(detail) => detail.fit(kind, has_any, width),
+        #[cfg(test)]
+        Advance::Settled(value) => {
+            laser_line::fit_candidate(kind, has_any, false, 0., 0., value, width)
+                .expect("reference measurement")
+        }
+    };
+    let (mut action, used) = (fit.action, fit.used);
+
+    // The closing edge can invalidate a fitting soft opportunity. Keep
+    // this query lazy and preserve the original duplicate-work control.
+    let check = matches!(action, FIT_NEXT | FIT_FALLBACK);
+    let mut clipped = false;
+    if check {
+        let overlaps = || closing_edge_overflows_before_atomic(p, end, used, width + FIT_ALLOWANCE);
+        #[cfg(test)]
+        if let Some(counter) = work {
+            counter.candidates += 1;
+            counter.checks += 1;
+            if counter.repeat_check {
+                counter.checks += 1;
+                core::hint::black_box(overlaps());
+            }
+            clipped = overlaps();
+        } else if !plain {
+            clipped = overlaps();
+        }
+        #[cfg(not(test))]
+        if !plain {
+            clipped = overlaps();
+        }
+    }
+    if clipped || action == FIT_INSPECT {
+        let hanging = !has_any && p.after_hanging_space_with(end, p.settings);
+        let wrap = !has_any
+            && !hanging
+            && b.kind == BreakKind::Forced
+            && wrap_before_newline(p, start, end, used, width);
+        action = laser_line::overfull(kind, has_any, hanging, wrap).expect("valid break kind");
+    }
+    let result = match action {
+        FIT_SKIP => CandidateAction::Skip,
+        FIT_STOP => CandidateAction::Stop,
+        FIT_NEXT | FIT_FALLBACK | FIT_LAST | FIT_LAST_FALLBACK | FIT_NEWLINE => {
+            CandidateAction::Push {
+                emergency: matches!(action, FIT_FALLBACK | FIT_LAST_FALLBACK),
+                stop: matches!(action, FIT_LAST | FIT_LAST_FALLBACK | FIT_NEWLINE),
+                wrap_newline: action == FIT_NEWLINE,
+            }
+        }
+        FIT_INVALID => panic!("invalid candidate inputs"),
+        _ => panic!("unknown candidate action"),
+    };
+    (result, used)
+}
+
+#[cfg(test)]
+include!("fit_tests.rs.in");
+
+#[cfg(test)]
+include!("fit_mixed_tests.rs.in");

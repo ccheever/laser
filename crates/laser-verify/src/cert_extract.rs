@@ -448,6 +448,27 @@ fn prove_with_graph(
             }
             Ok(None) => {}
         },
+        // @ref LLP 0035.002#checked-strides — first establish a unit
+        // bound, including any integer tightening, then multiply the lemma.
+        [(x, sx)] if (2..=u32::MAX as u128).contains(&sx.unsigned_abs()) => {
+            let sign = sx.signum();
+            let scale = sx.unsigned_abs() as u64;
+            if let Ok(Some((bound, pf))) = derive_unary(*x, sign) {
+                if bound <= goal.rhs.div_euclid(i128::from(scale)) {
+                    let cert = ProofCert::HaveCut {
+                        lemma: LinIneq::from_terms([(*x, sign)], bound),
+                        pf: Box::new(pf),
+                        rest: Box::new(ProofCert::FarkasCG {
+                            mults: vec![(hyps.len(), scale)],
+                            div: 1,
+                        }),
+                    };
+                    if cert.verify(hyps, goal) {
+                        return Some(cert);
+                    }
+                }
+            }
+        }
         [(x, sx), (y, sy)] if sx.abs() == 1 && sy.abs() == 1 => {
             // Try direct shortest path in potential graph (`(-sx*x) -> (sy*y)`)!
             let from = if *sx == 1 { 2 * x + 1 } else { 2 * x };
@@ -502,6 +523,10 @@ fn prove_with_graph(
             }
         }
         _ => {}
+    }
+
+    if let Some(pf) = crate::stride::prove(hyps, goal) {
+        return Some(pf);
     }
 
     // 3. Pairwise & 3-step general Farkas fallback (for multi-variable goals like `a + b <= c`)!
@@ -607,6 +632,21 @@ mod tests {
                 if let Some(cert) = proof {
                     assert!(cert.verify(&hyps, &goal));
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn scaled_unit_bounds_round_down_even_for_negative_limits() {
+        for sign in [1, -1] {
+            for bound in [-5, 5] {
+                let hyp = LinIneq::from_terms([(0, sign)], bound);
+                let hyps = [hyp];
+                let goal = |rhs| LinIneq::from_terms([(0, sign * 3)], rhs);
+                let proof = extract_proof_cert(&hyps, &goal(bound * 3)).unwrap();
+                assert!(proof.verify(&hyps, &goal(bound * 3)));
+                assert!(!proof.verify(&hyps, &goal(bound * 3 - 1)));
+                assert!(extract_proof_cert(&hyps, &goal(bound * 3 - 1)).is_none());
             }
         }
     }

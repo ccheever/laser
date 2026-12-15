@@ -1,0 +1,24 @@
+fn offer(edit queue: FixedArena[u32], value: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	return queue.push(value)
+
+pub fn drain(edit slots: Slice[u32], incoming: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var queue=slots.fixed_arena()
+	for i in 0..<incoming.len:
+		if not offer(edit queue: queue, value: incoming[i]): break
+	return queue.len
+
+pub fn recycle(edit slots: Slice[u32], a, b: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if slots.len>0:
+		var queue: FixedArena[u32]=slots.fixed_arena()
+		if not queue.push(a): return 0
+		queue.clear()
+		if not queue.push(b): return 0
+	// After the loan ends, the caller can inspect the original storage.
+	if slots.len>0: return slots[0]
+	return 0

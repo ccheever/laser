@@ -1,0 +1,197 @@
+// @ref LLP 0038#styled-paragraph-edits — immutable marker payloads stay
+// in their paragraph. Only offsets and indices cross the synchronous ABI.
+use super::{EditReceipt, source::StyledSource as Wide};
+use crate::items::{ItemKind, Items};
+#[cfg(exact_core_no_std)]
+#[allow(unused_imports)]
+use crate::no_std_prelude::*;
+use core::ops::Range;
+
+pub(super) struct StyledSource {
+    live: Pieces,
+    spare: Vec<u64>,
+}
+
+enum Pieces {
+    Indexed {
+        words: Vec<u64>,
+        markers: Vec<ItemKind>,
+    },
+    Wide(Wide),
+}
+
+// A dropped update leaves the old text pieces readable. The enclosing
+// paragraph is the only caller that can publish a successfully shaped edit.
+pub(super) struct Staged<'a> {
+    owner: &'a mut StyledSource,
+    wide: Option<Wide>,
+}
+
+// A piece can split into two. Reserve one more row for the replacement.
+// Wider books keep the original full-width implementation.
+const MAX_WORDS: usize = (u32::MAX as usize / 8 - 1) * 4;
+
+impl StyledSource {
+    pub fn new(source: &str, items: &Items) -> Self {
+        let count = items.iter().count();
+        if count > MAX_WORDS / 4 {
+            return Self {
+                live: Pieces::Wide(Wide::new(source, items)),
+                spare: Vec::new(),
+            };
+        }
+        // This buffer becomes the spare on the first commit. Leave
+        // space for two consecutive splits before growing it again.
+        let capacity = if count == 0 { 0 } else { (count + 4) * 4 };
+        let mut words = Vec::with_capacity(capacity);
+        let mut markers = Vec::new();
+        for item in items.iter() {
+            if matches!(item.kind, ItemKind::EmptyInline { .. }) {
+                continue;
+            }
+            let text = source
+                .get(item.source.clone())
+                .expect("item outside UTF-8 source");
+            let tag = match item.kind {
+                ItemKind::InlineBoxStart { .. } => 1,
+                ItemKind::InlineBoxEnd { .. } => 2,
+                ItemKind::AtomicInline { .. } => 3,
+                _ if text == &items.text()[item.bytes.clone()] => 0,
+                ItemKind::Text => panic!("text item differs from source"),
+                _ => 3,
+            };
+            let marker = if tag == 0 {
+                0
+            } else {
+                let token = ((markers.len() as u64) << 2) | tag;
+                markers.push(item.kind.clone());
+                token
+            };
+            words.extend_from_slice(&[
+                item.source.start as u64,
+                item.source.end as u64,
+                item.style as u64,
+                marker,
+            ]);
+        }
+        Self {
+            live: Pieces::Indexed { words, markers },
+            spare: Vec::new(),
+        }
+    }
+
+    pub fn edited(&mut self, e: &EditReceipt, size: usize) -> Staged<'_> {
+        let wide = match &self.live {
+            Pieces::Wide(w) => Some(w.edited(e)),
+            Pieces::Indexed { words, markers } if words.len() > MAX_WORDS => {
+                Some(Wide::from_book(words, markers).edited(e))
+            }
+            Pieces::Indexed { words, markers } => {
+                let scratch = &mut self.spare;
+                // A contiguous edit splits at most one ordinary text piece.
+                // Non-monotone or overlapping source ranges can require more.
+                scratch.resize(words.len() + 8, 0);
+                let stage = |out: &mut [u64]| {
+                    laser_styles::style_edit(
+                        words,
+                        markers.len() as u64,
+                        size as u64,
+                        e.range.start as u64,
+                        e.range.end as u64,
+                        e.new_text.len() as u64,
+                        out,
+                    )
+                    .expect("representable style book")
+                };
+                let mut r = stage(scratch);
+                if !r.ok && (r.words as usize) > scratch.len() {
+                    assert!((r.words as usize) <= 2 * words.len() + 4);
+                    scratch.resize(r.words as usize, 0);
+                    r = stage(scratch);
+                }
+                assert!(r.ok && r.words % 4 == 0 && r.words as usize <= scratch.len());
+                scratch.truncate(r.words as usize);
+                None
+            }
+        };
+        Staged { owner: self, wide }
+    }
+
+    pub fn window(&self, out: &mut Items, source: &str, range: Range<usize>) {
+        match &self.live {
+            Pieces::Wide(w) => w.window(out, source, range),
+            Pieces::Indexed { words, markers } => window(words, markers, out, source, range),
+        }
+    }
+}
+
+impl Staged<'_> {
+    pub fn window(&self, out: &mut Items, source: &str, range: Range<usize>) {
+        if let Some(w) = &self.wide {
+            w.window(out, source, range);
+        } else if let Pieces::Indexed { markers, .. } = &self.owner.live {
+            window(&self.owner.spare, markers, out, source, range);
+        } else {
+            unreachable!("staged book has no marker store")
+        }
+    }
+
+    pub fn commit(self) {
+        if let Some(w) = self.wide {
+            self.owner.live = Pieces::Wide(w);
+            self.owner.spare = Vec::new();
+        } else if let Pieces::Indexed { words, .. } = &mut self.owner.live {
+            core::mem::swap(words, &mut self.owner.spare);
+        } else {
+            unreachable!("staged book has no destination")
+        }
+    }
+}
+
+fn window(words: &[u64], markers: &[ItemKind], out: &mut Items, source: &str, range: Range<usize>) {
+    if words.len() > u32::MAX as usize {
+        return Wide::from_book(words, markers).window(out, source, range);
+    }
+    let text = &source[range.clone()];
+    let mut publish = |page: &[u64]| {
+        for row in page.chunks_exact(4) {
+            let span = row[0] as usize..row[1] as usize;
+            let style = row[2] as usize;
+            if row[3] == 0 {
+                out.push_text(&text[span.clone()], span.start, style);
+            } else {
+                out.push(markers[(row[3] >> 2) as usize].clone(), span, style);
+            }
+        }
+    };
+    // Whole-paragraph coordinates are already local. Both outer
+    // edges include all markers. push_text ignores an empty span.
+    if range == (0..source.len()) {
+        publish(words);
+        return;
+    }
+    let mut rows = [0u64; 128];
+    let mut cursor = 0;
+    while (cursor as usize) < words.len() {
+        let page = laser_styles::style_window(
+            words,
+            markers.len() as u64,
+            source.len() as u64,
+            range.start as u64,
+            range.end as u64,
+            cursor,
+            &mut rows,
+        )
+        .expect("representable window");
+        assert!(page.ok && page.next > cursor && page.next as usize <= words.len());
+        assert!(page.words % 4 == 0 && page.next % 4 == 0);
+        publish(&rows[..page.words as usize]);
+        cursor = page.next;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("tests.rs.in");
+}

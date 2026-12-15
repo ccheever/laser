@@ -1,0 +1,80 @@
+
+// @ref LLP 0038#checkpoint-selection-during-classification — record
+// an exclusion only for L inside a bracket pair or after overflow.
+// A later mixed class invalidates the paragraph's local decisions.
+const LEFT_HIDDEN: u32=128
+
+record LeftPoints:
+	bytes: u32
+	count: u32
+	depth: u32
+	mixed: u32
+
+fn points_bad() -> LeftPoints:
+	facets no_gc
+	return LeftPoints(bytes: 0, count: 0, depth: 0, mixed: 1)
+
+// Depth 64 permanently disables later checkpoints. 65 rejects the call.
+fn left_bracket(edit stack: Slice[u8], level, entry: u32) -> u32:
+	facets no_gc
+	if level>=64: return level
+	if (entry&1)!=0: return left_close(stack:, depth: level, key: entry)
+	if level==63: return 64
+	if level>=stack.len: return 65
+	stack[level]=as_u8(entry|1)
+	return level+1
+
+@export_abi
+fn left_points(text, data: Slice[u8], budget, depth: u32, edit stack: Slice[u8], edit rows: Slice[u32]) -> LeftPoints:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if depth>64 or stack.len!=63 or text.len>1024: return points_bad()
+	if budget>256 or rows.len<budget: return points_bad()
+	var level=depth
+	var at=0
+	var count=0
+	var mixed=0
+	for i in 0..<budget:
+		if at>=text.len: break
+		let s=left_decode(text:, i: at)
+		let size=s.size
+		if size==0: return points_bad()
+		if size>text.len-at: return points_bad()
+		if size>4: return points_bad()
+		at+=size
+		count=i+1
+		let entry=left_entry(code: s.code, data:)
+		var c=left_class(entry:)
+		if c==31: return points_bad()
+		if not left_ok(c:): mixed=1
+		if entry>=32:
+			level=left_bracket(edit stack:, level:, entry:)
+			if level>64: return points_bad()
+		else if level!=0 and c==BC_L: c=c|LEFT_HIDDEN
+		if i>=rows.len: return points_bad()
+		rows[i]=(s.code<<8)|c
+	return LeftPoints(bytes: at, count:, depth: level, mixed:)
+
+@export_abi
+fn left_letters(text, page: Slice[u8], depth: u32, edit stack: Slice[u8], edit outbuf: Slice[u8]) -> LeftPoints:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if depth>64 or stack.len!=63 or page.len!=128: return points_bad()
+	if text.len>256 or outbuf.len<text.len: return points_bad()
+	var level=depth
+	var mixed=0
+	for i in 0..<text.len:
+		let b=as_u32(text[i])
+		if b>=page.len: return points_bad()
+		let entry=as_u32(page[b])
+		if entry==0: return points_bad()
+		var c=entry-1
+		if entry>=32:
+			c=BC_ON
+			level=left_bracket(edit stack:, level:, entry:)
+			if level>64: return points_bad()
+		else if level!=0 and c==BC_L: c=c|LEFT_HIDDEN
+		else if c==BC_BN or c==BC_B: mixed=1
+		if i>=outbuf.len: return points_bad()
+		outbuf[i]=as_u8(c)
+	return LeftPoints(bytes: text.len, count: text.len, depth: level, mixed:)

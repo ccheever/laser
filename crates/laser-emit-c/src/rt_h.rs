@@ -85,6 +85,8 @@ typedef struct { const int32_t  *ptr; uint32_t len; } LaserSliceI32;
 typedef struct { int32_t        *ptr; uint32_t len; } LaserMutSliceI32;
 typedef struct { const uint64_t *ptr; uint32_t len; } LaserSliceU64;
 typedef struct { uint64_t       *ptr; uint32_t len; } LaserMutSliceU64;
+typedef struct { const float    *ptr; uint32_t len; } LaserSliceF32;
+typedef struct { float          *ptr; uint32_t len; } LaserMutSliceF32;
 typedef struct { const double   *ptr; uint32_t len; } LaserSliceF64;
 typedef struct { double         *ptr; uint32_t len; } LaserMutSliceF64;
 
@@ -424,6 +426,27 @@ static inline uint64_t laser_read_u64_le(const uint8_t *ptr, uint32_t off) {
     return v;
 }
 
+/* Total leading-zero counts. The zero guard is required before C's clz builtins. */
+static LASER_ALWAYS_INLINE uint32_t laser_clz32(uint32_t x) {
+    if (x == 0u) return 32u;
+#if !defined(LASER_FORCE_SCALAR_CLZ) && (defined(__GNUC__) || defined(__clang__)) && __SIZEOF_INT__ == 4 && __CHAR_BIT__ == 8
+    return (uint32_t)__builtin_clz(x);
+#else
+    uint32_t n = 0u;
+    while ((x & UINT32_C(0x80000000)) == 0u) { n++; x <<= 1; }
+    return n;
+#endif
+}
+static LASER_ALWAYS_INLINE uint32_t laser_clz64(uint64_t x) {
+    if (x == 0u) return 64u;
+#if !defined(LASER_FORCE_SCALAR_CLZ) && (defined(__GNUC__) || defined(__clang__)) && __SIZEOF_LONG_LONG__ == 8 && __CHAR_BIT__ == 8
+    return (uint32_t)__builtin_clzll(x);
+#else
+    uint32_t hi = (uint32_t)(x >> 32);
+    return hi == 0u ? 32u + laser_clz32((uint32_t)x) : laser_clz32(hi);
+#endif
+}
+
 /* Total, UB-free trailing-zero bit-scan intrinsics (`LLP 0027.000` Step 12.0c):
  * `ctz32(0) == 32`, `ctz64(0) == 64` across GCC, Clang, and portable ISO C11 fallback. */
 static LASER_ALWAYS_INLINE uint32_t laser_ctz32(uint32_t x) {
@@ -461,6 +484,9 @@ static LASER_ALWAYS_INLINE uint32_t laser_ctz64(uint64_t x) {
 #if !defined(LASER_FORCE_SCALAR_V128) && defined(__SSE2__) && (!defined(__has_include) || __has_include(<emmintrin.h>))
 #include <emmintrin.h>
 typedef __m128i LaserV128;
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_zero(void) {
+    return _mm_setzero_si128();
+}
 static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
     return _mm_loadu_si128((const __m128i *)(const void *)(ptr + off));
 }
@@ -501,10 +527,17 @@ static LASER_ALWAYS_INLINE uint32_t laser_v128_first_msb_u8(LaserV128 v) {
     uint32_t m = (uint32_t)_mm_movemask_epi8(v);
     return m == 0u ? 16u : laser_ctz32(m);
 }
-#elif !defined(LASER_FORCE_SCALAR_V128) && (defined(__ARM_NEON) || defined(__aarch64__)) && \
+static LASER_ALWAYS_INLINE uint32_t laser_v128_movemask_msb(LaserV128 v) {
+    return (uint32_t)_mm_movemask_epi8(v);
+}
+/* @ref LLP 0034.011#freestanding-arm64 — AArch64 can target general registers only. */
+#elif !defined(LASER_FORCE_SCALAR_V128) && defined(__ARM_NEON) && \
       (!defined(__BYTE_ORDER__) || (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))
 #include <arm_neon.h>
 typedef uint8x16_t LaserV128;
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_zero(void) {
+    return vdupq_n_u8(0u);
+}
 static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
     return vld1q_u8(ptr + off);
 }
@@ -548,8 +581,24 @@ static LASER_ALWAYS_INLINE uint32_t laser_v128_first_msb_u8(LaserV128 v) {
     uint64_t bits = vget_lane_u64(vreinterpret_u64_u8(nibbles), 0);
     return bits == 0u ? 16u : (laser_ctz64(bits) >> 2u);
 }
+static LASER_ALWAYS_INLINE uint32_t laser_v128_movemask_msb(LaserV128 v) {
+    static const uint8_t bit_weights[16] = {
+        1u, 2u, 4u, 8u, 16u, 32u, 64u, 128u,
+        1u, 2u, 4u, 8u, 16u, 32u, 64u, 128u
+    };
+    uint8x16_t msb = vcltzq_s8(vreinterpretq_s8_u8(v));
+    uint8x16_t masked = vandq_u8(msb, vld1q_u8(bit_weights));
+    uint32_t lo = (uint32_t)vaddv_u8(vget_low_u8(masked));
+    uint32_t hi = (uint32_t)vaddv_u8(vget_high_u8(masked));
+    return lo | (hi << 8u);
+}
 #else
 typedef struct { uint8_t b[16]; } LaserV128;
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_zero(void) {
+    LaserV128 r;
+    for (uint32_t i = 0u; i < 16u; i++) r.b[i] = 0u;
+    return r;
+}
 static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
     LaserV128 v;
     memcpy(v.b, ptr + off, 16u);
@@ -630,6 +679,209 @@ static LASER_ALWAYS_INLINE uint32_t laser_v128_first_msb_u8(LaserV128 v) {
         if ((v.b[i] & 0x80u) != 0u) return i;
     }
     return 16u;
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v128_movemask_msb(LaserV128 v) {
+    uint32_t m = 0u;
+    for (uint32_t i = 0u; i < 16u; i++) {
+        if ((v.b[i] & 0x80u) != 0u) m |= (1u << i);
+    }
+    return m;
+}
+#endif
+
+/* Portable 256-bit SIMD primitives (`LLP 0030.000` Step 15.1 — Two-TU AVX2 Hybrid):
+ * - Native `__m256i` when compiled with `-mavx2` / `/arch:AVX2` (`__AVX2__` defined)
+ * - Composable `2x LaserV128` (SSE2 / little-endian NEON / scalar) everywhere else
+ * - Explicit endian-safe scalar under `LASER_FORCE_SCALAR_V256` (bit-exact with Pilot!) */
+#if !defined(LASER_FORCE_SCALAR_V256) && !defined(LASER_FORCE_SCALAR_V128) && defined(__AVX2__) && \
+    (!defined(__has_include) || __has_include(<immintrin.h>))
+#include <immintrin.h>
+typedef __m256i LaserV256;
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_zero(void) {
+    return _mm256_setzero_si256();
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_load_u(const uint8_t *ptr, uint32_t off) {
+    return _mm256_loadu_si256((const __m256i *)(const void *)(ptr + off));
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_splat_u8(uint8_t b) {
+    return _mm256_set1_epi8((char)b);
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_splat_u16_le(uint16_t u) {
+    return _mm256_set1_epi16((short)u);
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_or(LaserV256 a, LaserV256 b) {
+    return _mm256_or_si256(a, b);
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_and(LaserV256 a, LaserV256 b) {
+    return _mm256_and_si256(a, b);
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_cmpeq_u8(LaserV256 a, LaserV256 b) {
+    return _mm256_cmpeq_epi8(a, b);
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_cmpeq_u16_le(LaserV256 a, LaserV256 b) {
+    return _mm256_cmpeq_epi16(a, b);
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_le_u8(LaserV256 a, LaserV256 b) {
+    return _mm256_cmpeq_epi8(_mm256_min_epu8(a, b), a);
+}
+static LASER_ALWAYS_INLINE bool laser_v256_all_ascii(LaserV256 v) {
+    return _mm256_movemask_epi8(v) == 0;
+}
+static LASER_ALWAYS_INLINE bool laser_v256_all_highbit(LaserV256 v) {
+    return (uint32_t)_mm256_movemask_epi8(v) == 0xFFFFFFFFu;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_zext_u8_u16(LaserV128 v) {
+    return _mm256_cvtepu8_epi16(v);
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v256_first_msb_u8(LaserV256 v) {
+    uint32_t m = (uint32_t)_mm256_movemask_epi8(v);
+    return m == 0u ? 32u : laser_ctz32(m);
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v256_movemask_msb(LaserV256 v) {
+    return (uint32_t)_mm256_movemask_epi8(v);
+}
+#elif !defined(LASER_FORCE_SCALAR_V256)
+typedef struct { LaserV128 lo; LaserV128 hi; } LaserV256;
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_zero(void) {
+    LaserV256 r; r.lo = laser_v128_zero(); r.hi = laser_v128_zero(); return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_load_u(const uint8_t *ptr, uint32_t off) {
+    LaserV256 r;
+    r.lo = laser_v128_load_u(ptr, off);
+    r.hi = laser_v128_load_u(ptr, off + 16u);
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_splat_u8(uint8_t b) {
+    LaserV128 v = laser_v128_splat_u8(b);
+    LaserV256 r; r.lo = v; r.hi = v; return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_splat_u16_le(uint16_t u) {
+    LaserV128 v = laser_v128_splat_u16_le(u);
+    LaserV256 r; r.lo = v; r.hi = v; return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_or(LaserV256 a, LaserV256 b) {
+    LaserV256 r; r.lo = laser_v128_or(a.lo, b.lo); r.hi = laser_v128_or(a.hi, b.hi); return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_and(LaserV256 a, LaserV256 b) {
+    LaserV256 r; r.lo = laser_v128_and(a.lo, b.lo); r.hi = laser_v128_and(a.hi, b.hi); return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_cmpeq_u8(LaserV256 a, LaserV256 b) {
+    LaserV256 r; r.lo = laser_v128_cmpeq_u8(a.lo, b.lo); r.hi = laser_v128_cmpeq_u8(a.hi, b.hi); return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_cmpeq_u16_le(LaserV256 a, LaserV256 b) {
+    LaserV256 r; r.lo = laser_v128_cmpeq_u16_le(a.lo, b.lo); r.hi = laser_v128_cmpeq_u16_le(a.hi, b.hi); return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_le_u8(LaserV256 a, LaserV256 b) {
+    LaserV256 r; r.lo = laser_v128_le_u8(a.lo, b.lo); r.hi = laser_v128_le_u8(a.hi, b.hi); return r;
+}
+static LASER_ALWAYS_INLINE bool laser_v256_all_ascii(LaserV256 v) {
+    return laser_v128_all_ascii(laser_v128_or(v.lo, v.hi));
+}
+static LASER_ALWAYS_INLINE bool laser_v256_all_highbit(LaserV256 v) {
+    return laser_v128_all_highbit(laser_v128_and(v.lo, v.hi));
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_zext_u8_u16(LaserV128 v) {
+    LaserV256 r;
+    r.lo = laser_v128_zext_lo_u8_u16(v);
+    r.hi = laser_v128_zext_hi_u8_u16(v);
+    return r;
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v256_first_msb_u8(LaserV256 v) {
+    if (!laser_v128_all_ascii(v.lo)) return laser_v128_first_msb_u8(v.lo);
+    return 16u + laser_v128_first_msb_u8(v.hi);
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v256_movemask_msb(LaserV256 v) {
+    return laser_v128_movemask_msb(v.lo) | (laser_v128_movemask_msb(v.hi) << 16u);
+}
+#else
+typedef struct { uint8_t b[32]; } LaserV256;
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_zero(void) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 32u; i++) r.b[i] = 0u;
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_load_u(const uint8_t *ptr, uint32_t off) {
+    LaserV256 v;
+    memcpy(v.b, ptr + off, 32u);
+    return v;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_splat_u8(uint8_t x) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 32u; i++) r.b[i] = x;
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_splat_u16_le(uint16_t u) {
+    LaserV256 r;
+    uint8_t lo = (uint8_t)(u & 0xFFu);
+    uint8_t hi = (uint8_t)((u >> 8u) & 0xFFu);
+    for (uint32_t i = 0u; i < 16u; i++) {
+        r.b[i * 2u] = lo;
+        r.b[i * 2u + 1u] = hi;
+    }
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_or(LaserV256 a, LaserV256 b) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 32u; i++) r.b[i] = (uint8_t)(a.b[i] | b.b[i]);
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_and(LaserV256 a, LaserV256 b) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 32u; i++) r.b[i] = (uint8_t)(a.b[i] & b.b[i]);
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_cmpeq_u8(LaserV256 a, LaserV256 b) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 32u; i++) r.b[i] = a.b[i] == b.b[i] ? 0xFFu : 0x00u;
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_cmpeq_u16_le(LaserV256 a, LaserV256 b) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 16u; i++) {
+        uint8_t fill = (a.b[i * 2u] == b.b[i * 2u] && a.b[i * 2u + 1u] == b.b[i * 2u + 1u]) ? 0xFFu : 0x00u;
+        r.b[i * 2u] = fill;
+        r.b[i * 2u + 1u] = fill;
+    }
+    return r;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_le_u8(LaserV256 a, LaserV256 b) {
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 32u; i++) r.b[i] = a.b[i] <= b.b[i] ? 0xFFu : 0x00u;
+    return r;
+}
+static LASER_ALWAYS_INLINE bool laser_v256_all_ascii(LaserV256 v) {
+    uint8_t acc = 0u;
+    for (uint32_t i = 0u; i < 32u; i++) acc = (uint8_t)(acc | v.b[i]);
+    return (acc & 0x80u) == 0u;
+}
+static LASER_ALWAYS_INLINE bool laser_v256_all_highbit(LaserV256 v) {
+    uint8_t acc = 0xFFu;
+    for (uint32_t i = 0u; i < 32u; i++) acc = (uint8_t)(acc & v.b[i]);
+    return (acc & 0x80u) != 0u;
+}
+static LASER_ALWAYS_INLINE LaserV256 laser_v256_zext_u8_u16(LaserV128 v) {
+    /* Extract bytes via memcpy so -DLASER_FORCE_SCALAR_V256 works even without LASER_FORCE_SCALAR_V128! */
+    uint8_t src[16];
+    memcpy(src, &v, 16u);
+    LaserV256 r;
+    for (uint32_t i = 0u; i < 16u; i++) {
+        r.b[i * 2u] = src[i];
+        r.b[i * 2u + 1u] = 0u;
+    }
+    return r;
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v256_first_msb_u8(LaserV256 v) {
+    for (uint32_t i = 0u; i < 32u; i++) {
+        if ((v.b[i] & 0x80u) != 0u) return i;
+    }
+    return 32u;
+}
+static LASER_ALWAYS_INLINE uint32_t laser_v256_movemask_msb(LaserV256 v) {
+    uint32_t m = 0u;
+    for (uint32_t i = 0u; i < 32u; i++) {
+        if ((v.b[i] & 0x80u) != 0u) m |= (1u << i);
+    }
+    return m;
 }
 #endif
 
@@ -1016,9 +1268,12 @@ static inline bool laser_pool_remove(LaserPool *p, LaserHandle h) {
         p->desc.drop_fn(base + (size_t)h.idx * (size_t)sz);
     }
     live[h.idx] = 0u;
-    gens[h.idx] += 1u;
-    if (gens[h.idx] == 0u) gens[h.idx] = 1u;
-    free_stack[p->free_top++] = h.idx;
+    /* Handles may outlive removal. Never issue the same (index, generation)
+       twice within this pool, even if this costs the last available slot. */
+    if (gens[h.idx] != UINT32_MAX) {
+        gens[h.idx] += 1u;
+        free_stack[p->free_top++] = h.idx;
+    }
     p->len -= 1u;
     return true;
 }

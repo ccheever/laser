@@ -1,0 +1,25 @@
+record TextRange:
+	start: u32
+	end: u32
+
+record Hit:
+	index: u32
+	found: bool
+
+@export_abi
+pub fn find_byte(data: Slice[u8], window: TextRange, needle: u32) -> Hit:
+	facets no_gc, fuel
+	certify no_alloc, no_trap, bounds_eliminated
+	let miss=Hit(index: 0, found: false)
+	if window.end>data.len: return miss
+	if window.start>=window.end: return miss
+	for i in window.start..<window.end:
+		if as_u32(data[i])==needle: return Hit(index: i, found: true)
+	return miss
+
+pub fn main(data: Slice[u8], start: u32, end: u32, needle: u32) -> u32:
+	facets no_gc
+	let window=TextRange(start:, end:)
+	let hit=find_byte(data:, window:, needle:)
+	if hit.index<data.len and hit.found: return hit.index+1
+	return 0

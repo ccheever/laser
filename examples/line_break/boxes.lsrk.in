@@ -1,0 +1,76 @@
+
+// @ref LLP 0038#line-local-box-paths — parent is a stable member of
+// this line, not the paragraph's box number. Parent box numbers decrease.
+record LineBox:
+	index: u64
+	first: u64
+	last: u64
+	parent: u32
+	culled: u32
+	left: i32
+	right: i32
+	margin_left: i32
+	margin_right: i32
+
+record PathEnd:
+	left: f64
+	right: f64
+	next: u32
+	count: u32
+	valid: u32
+
+const BOX_ROOT: u32=0xffffffff
+const BOX_FIRST: u32=1
+const BOX_LAST: u32=2
+const BOX_PAINT: u32=4
+const BOX_EXTEND: u32=8
+
+// State belongs to one unpublished line. Discard it on a rejected
+// path. Scratch and adjacency may already contain a prefix.
+@export_abi
+fn walk_boxes(nodes: SlabView[LineBox], edit adjacent: Slice[u64], edit keys, edit actions: Slice[u32], edit lefts, edit rights: Slice[f64], start: u32, cell, visual, opener: u64, left, right: f64, visible, rtl: bool) -> PathEnd:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=PathEnd(left:, right:, next: BOX_ROOT, count: 0, valid: 0)
+	let n=keys.len
+	if n==0 or n!=actions.len or n!=lefts.len or n!=rights.len or adjacent.len!=nodes.len: return bad
+	let following=visual+%as_u64(1)
+	if visual==as_u64(0) or following==as_u64(0) or start>=nodes.len: return bad
+	var lo=left
+	var hi=right
+	var key=start
+	var count: u32=0
+	for i in 0..<n:
+		if key>=nodes.len: return bad
+		let row=nodes.at(key)
+		let parent=row.parent
+		if parent!=BOX_ROOT:
+			if parent>=nodes.len: return bad
+			let outer=nodes.at(parent)
+			if outer.index>=row.index: return bad
+		var action: u32=0
+		// Store the border before adding the margin to the next interval.
+		if row.first==cell:
+			action=action|BOX_FIRST
+			lo=lo-i32_to_f64(row.left)*0.015625
+		if row.last==cell:
+			action=action|BOX_LAST
+			hi=hi+i32_to_f64(row.right)*0.015625
+		lefts[i]=lo
+		rights[i]=hi
+		if row.first==cell: lo=lo-i32_to_f64(row.margin_left)*0.015625
+		if row.last==cell: hi=hi+i32_to_f64(row.margin_right)*0.015625
+		if visible and row.culled==0:
+			action=action|BOX_PAINT
+			let opening=opener<row.index
+			if key>=adjacent.len: return bad
+			if adjacent[key]==visual and (rtl or not opening): action=action|BOX_EXTEND
+			var next=following
+			if opening and rtl: next=as_u64(0)
+			adjacent[key]=next
+		keys[i]=key
+		actions[i]=action
+		count=i+1
+		key=parent
+		if key==BOX_ROOT: break
+	return PathEnd(left: lo, right: hi, next: key, count:, valid: 1)

@@ -1,0 +1,60 @@
+
+// @ref LLP 0038#reading-across-text-items — replay Items::push_text
+// on the original bytes. An explicit push (even a BidiControl carrying
+// a space) has its own tag and source and must use the item path.
+fn white_text_tag(cp: u32) -> u32:
+	facets no_gc
+	ensures result<=WS_BIDI
+	if cp<128:
+		if cp==9: return WS_TAB
+		if cp>=10 and cp<=13: return WS_BREAK
+		return 0
+	if cp==0x85 or cp==0x2028 or cp==0x2029: return WS_BREAK
+	if cp==0xad: return WS_SOFT
+	if cp==0x61c or cp==0x200e or cp==0x200f: return WS_BIDI
+	if cp>=0x202a and cp<=0x202e: return WS_BIDI
+	if cp>=0x2066 and cp<=0x2069: return WS_BIDI
+	return 0
+
+record WhiteStream:
+	bytes: u32
+	count: u32
+	paid: u32
+	phase: u32
+
+// Phase 0 starts a new item. Phase 1 can extend a text run. Phase
+// 2 has charged an item but has yet to consume its first scalar.
+// Resume on the same suffix after a header-only step. Zero paid
+// rejects the input and invalidates the whole output buffer.
+@export_abi
+fn white_stream(text: Slice[u8], phase, credit: u32, edit words: Slice[u64]) -> WhiteStream:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=WhiteStream(bytes: 0, count: 0, paid: 0, phase: WS_NEW_ITEM)
+	if words.len==0 or words.len>WS_BATCH or text.len==0 or text.len>512: return bad
+	if credit==0 or credit>256 or phase>WS_HEADER_PAID: return bad
+	var state=phase
+	var at=0
+	var paid=0
+	var count=0
+	for i in 0..<words.len:
+		if at>=text.len or paid>=credit: break
+		let s=left_decode(text:, i: at)
+		let size=s.size
+		if size==0 or size>4 or i>=WS_BATCH: return bad
+		if size>text.len-at: return bad
+		let tag=white_text_tag(cp: s.code)
+		if state!=WS_HEADER_PAID and (state==WS_NEW_ITEM or tag!=0):
+			if paid>=256: return bad
+			paid+=1
+			if paid==credit:
+				state=WS_HEADER_PAID
+				break
+		if paid>=256: return bad
+		paid+=1
+		at+=size
+		words[i]=(as_u64(at)<<32)|as_u64((tag<<24)|s.code)
+		state=WS_NEW_ITEM
+		if tag==0: state=WS_IN_TEXT
+		count=i+1
+	return WhiteStream(bytes: at, count:, paid:, phase: state)

@@ -1,0 +1,124 @@
+// Exact3 intrinsic sizes. The three optional dimensions each have a
+// presence bit. All signed raw values, including zero, are valid.
+record Width:
+	epoch: u64
+	env: u64
+	x: i32
+	y: i32
+	block: i32
+	solver: u8
+	mode: u8
+	direction: u8
+	low: i32
+	high: i32
+	has_x: bool
+	has_y: bool
+	definite: bool
+	ignore_preferred: bool
+	ignore_bounds: bool
+
+// The complete key fits in four words. The axes hold the two raw
+// percentage bases. The other word holds the raw block, three tags and five
+// presence or policy flags. Clear absent payloads before comparing.
+record WidthSlot:
+	epoch: u64
+	env: u64
+	axes: u64
+	details: u64
+	low: i32
+	high: i32
+	live: bool
+
+record WidthPair:
+	first: WidthSlot
+	second: WidthSlot
+
+record WidthHit:
+	low: i32
+	high: i32
+	found: bool
+
+fn payload(value: i32, present: bool) -> u64:
+	facets no_gc
+	if present: return as_u64(as_u32(value))
+	return 0
+
+fn flag(present: bool) -> u64:
+	facets no_gc
+	if present: return 1
+	return 0
+
+fn encode(w: Width) -> WidthSlot:
+	facets no_gc
+	let x=payload(value: w.x, present: w.has_x)
+	let y=payload(value: w.y, present: w.has_y)
+	let block=payload(value: w.block, present: w.definite)
+	let tags=as_u64(w.solver)|(as_u64(w.mode)<<8)|(as_u64(w.direction)<<16)
+	let dimensions=flag(present: w.has_x)|(flag(present: w.has_y)<<1)|(flag(present: w.definite)<<2)
+	let policy=flag(present: w.ignore_preferred)|(flag(present: w.ignore_bounds)<<1)
+	let axes=x|(y<<32)
+	let details=block|(tags<<32)|(dimensions<<56)|(policy<<59)
+	return WidthSlot(epoch: w.epoch, env: w.env, axes: axes, details: details, low: w.low, high: w.high, live: true)
+
+fn same(a, key: WidthSlot) -> bool:
+	facets no_gc
+	return a.live and a.epoch==key.epoch and a.env==key.env and a.axes==key.axes and a.details==key.details
+
+@export_abi
+pub fn width_find(pair: WidthPair, key: Width) -> WidthHit:
+	facets no_gc
+	certify no_alloc
+	let encoded=encode(w: key)
+	let a=pair.first
+	if same(a: a, key: encoded): return WidthHit(low: a.low, high: a.high, found: true)
+	let b=pair.second
+	if same(a: b, key: encoded): return WidthHit(low: b.low, high: b.high, found: true)
+	return WidthHit(low: 0, high: 0, found: false)
+
+// Rotate up to the matching key. An empty slot still participates in a
+// rotation. Only a key match stops the shift into the following pair.
+fn shift(edit pair: WidthPair, edit carry: WidthSlot, key: WidthSlot) -> bool:
+	facets no_gc
+	let a=pair.first
+	pair.first=carry
+	if same(a: a, key: key): return true
+	let b=pair.second
+	pair.second=a
+	carry=b
+	return same(a: b, key: key)
+
+@export_abi
+pub fn width_store(edit hot, edit tail: WidthPair, item: Width) -> bool:
+	facets no_gc
+	certify no_alloc
+	let encoded=encode(w: item)
+	var carry=encoded
+	if shift(edit pair: hot, edit carry: carry, key: encoded): return true
+	return shift(edit pair: tail, edit carry: carry, key: encoded)
+
+@export_abi
+pub fn width_store_block(edit a, edit b, edit c, edit d: WidthPair, item: Width) -> bool:
+	facets no_gc
+	certify no_alloc
+	let encoded=encode(w: item)
+	var carry=encoded
+	if shift(edit pair: a, edit carry: carry, key: encoded): return true
+	if shift(edit pair: b, edit carry: carry, key: encoded): return true
+	if shift(edit pair: c, edit carry: carry, key: encoded): return true
+	return shift(edit pair: d, edit carry: carry, key: encoded)
+
+@export_abi
+pub fn width_evict(edit pair: WidthPair, before: u64) -> bool:
+	facets no_gc
+	certify no_alloc
+	var a=pair.first
+	var b=pair.second
+	let stale_a=a.live and a.epoch<before
+	let stale_b=b.live and b.epoch<before
+	if stale_a:
+		a.live=false
+		pair.first=a
+	if stale_b:
+		b.live=false
+		pair.second=b
+	return stale_a or stale_b

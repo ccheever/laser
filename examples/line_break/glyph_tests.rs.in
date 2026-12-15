@@ -1,0 +1,404 @@
+use super::*;
+use exact_layout::Rounding;
+
+fn glyph(cluster: u32, advance: f32) -> Glyph {
+    Glyph {
+        id: 7,
+        advance,
+        x_offset: -0.25,
+        y_offset: 1.5,
+        cluster,
+    }
+}
+
+fn check(rows: &[Glyph], origin: f64) {
+    let groups = rows.chunk_by(|a, b| a.cluster == b.cluster);
+    let mut logical = origin;
+    for group in rows.chunk_by(|a, b| a.cluster == b.cluster).rev() {
+        let step = group.iter().fold(0., |a, g| a + f64::from(g.advance));
+        logical += step;
+    }
+    assert_eq!(measure(rows, origin, true).to_bits(), logical.to_bits());
+    let mut forward = origin;
+    let mut visual = origin;
+    let rtl = rows.windows(2).any(|p| p[0].cluster > p[1].cluster);
+    let (placed, pen) = place(rows, origin, &"x".repeat(300), 0..300, &[], rtl);
+    let mut positions = placed.iter();
+    for group in groups {
+        let mut inside = visual;
+        let mut sum = 0.;
+        for row in group {
+            assert_eq!(
+                positions.next().unwrap().inline,
+                LayoutUnit::saturating_from_f64(inside, Rounding::Trunc).unwrap()
+            );
+            inside += f64::from(row.advance);
+            sum += f64::from(row.advance);
+        }
+        visual += sum;
+        forward += group[1..]
+            .iter()
+            .fold(f64::from(group[0].advance), |a, g| a + f64::from(g.advance));
+    }
+    assert_eq!(measure(rows, origin, false).to_bits(), forward.to_bits());
+    assert_eq!(pen.to_bits(), visual.to_bits());
+}
+
+#[test]
+fn cluster_cancellation_changes_both_orders() {
+    let big = f32::from_bits(187 << 23);
+    let rows = [glyph(5, 1.), glyph(2, big), glyph(2, -big), glyph(2, 2.)];
+    check(&rows, 0.);
+    assert_eq!(measure(&rows, 0., true), 3.);
+    assert_eq!(measure(&rows, 0., false), 3.);
+    let mixed = [glyph(7, 1.), glyph(3, big), glyph(1, -big)];
+    assert_eq!(measure(&mixed, 0., true), 1.);
+    assert_eq!(measure(&mixed, 0., false), 0.);
+    check(&mixed, 0.);
+}
+
+#[test]
+fn positions_keep_the_open_cluster_across_windows() {
+    check(&[], -0.);
+    check(&[glyph(0, -0.)], -0.);
+    for offset in [0, 1, 63, 64, 65, 127, 128, 129] {
+        let mut rows = vec![glyph(0, 0.125); offset];
+        rows.extend([
+            glyph(1, f32::from_bits(187 << 23)),
+            glyph(1, -f32::from_bits(187 << 23)),
+        ]);
+        rows.extend([glyph(1, -0.03125); 192]);
+        rows.push(glyph(299, 3.));
+        check(&rows, 3.125);
+    }
+}
+
+#[test]
+fn differential_glyph_runs_and_subnormals() {
+    let mut seed = 0x91348259u32;
+    for n in 0..=257 {
+        let mut rows = Vec::new();
+        let mut key = 0;
+        for _ in 0..n {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            key += u32::from((seed & 0x100) == 0);
+            let advance = f32::from_bits(seed & 0xfeff_ffff);
+            rows.push(glyph(key, advance));
+        }
+        check(&rows, -1. / 128.);
+        rows.reverse();
+        check(&rows, 1. / 64.);
+    }
+    for f in [
+        f32::from_bits(1),
+        f32::MIN_POSITIVE,
+        f32::MAX,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+    ] {
+        check(&[glyph(0, f), glyph(1, 1.)], 0.);
+    }
+}
+
+// Independent oracle. Find each glyph's next greater key from all
+// emitted clusters, then use the first and last source cells in that span.
+fn place(
+    rows: &[Glyph],
+    origin: f64,
+    text: &str,
+    bytes: core::ops::Range<u32>,
+    sources: &[SourceRange],
+    rtl: bool,
+) -> (Vec<PlacedGlyph>, f64) {
+    let mut placed = Vec::new();
+    let run = Run {
+        rows,
+        text: text.as_bytes(),
+        sources,
+        bytes: bytes.clone(),
+        rtl,
+        font: FontId(4),
+        baseline: LayoutUnit::from_raw(79),
+    };
+    let pen = run.append(&mut placed, origin);
+    assert_eq!(placed.len(), rows.len());
+    let cells: Vec<_> = text
+        .char_indices()
+        .map(|(i, _)| i as u32)
+        .filter(|i| bytes.contains(i))
+        .collect();
+    for (row, result) in rows.iter().zip(&placed) {
+        let key = row.cluster;
+        let end = rows
+            .iter()
+            .map(|r| r.cluster)
+            .filter(|&x| x > key)
+            .min()
+            .unwrap_or(bytes.end);
+        let source = if sources.is_empty() {
+            key as usize..end as usize
+        } else {
+            let first = cells.iter().position(|&b| b == key).unwrap();
+            let last = cells.iter().rposition(|&b| b < end).unwrap();
+            sources[first].start as usize..sources[last].end as usize
+        };
+        assert_eq!(source, result.source);
+        assert_eq!(result.glyph.cluster, key);
+        assert_eq!(result.font, run.font);
+        assert_eq!(result.baseline, run.baseline);
+    }
+    (placed, pen)
+}
+
+#[test]
+fn clipped_and_skipped_cells_with_independent_source_endpoints() {
+    for text in ["#abcdefgh!", "#é四a🖌שbcد!"] {
+        let starts: Vec<_> = text.char_indices().map(|(i, _)| i as u32).collect();
+        let span = starts[1]..starts[9];
+        let sources: Vec<_> = (0..8)
+            .map(|j| SourceRange {
+                start: if j == 1 { u32::MAX } else { 100 + j * 17 },
+                end: if j == 7 { 0 } else { 38 - j },
+            })
+            .collect();
+        for mask in 0..256 {
+            let mut rows = Vec::new();
+            for i in 0..8 {
+                if mask & (1 << i) != 0 {
+                    rows.extend(vec![
+                        glyph(starts[i + 1], 1.25);
+                        if i == 3 { 131 } else { 2 }
+                    ]);
+                }
+            }
+            for rtl in [false, true] {
+                if rtl {
+                    rows.reverse()
+                }
+                for map in [&sources[..], &[]] {
+                    let (output, pen) = place(&rows, 0., text, span.clone(), map, rtl);
+                    assert_eq!(pen, rows.len() as f64 * 1.25);
+                    for (j, r) in output.iter().enumerate() {
+                        assert_eq!(r.inline.raw(), j as i32 * 80)
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn invalid_shape_and_incomplete_windows() {
+    let start = GlyphCursor {
+        valid: 1,
+        ..Default::default()
+    };
+    let call = laser_line::glyph_positions;
+    let mut x = [17; 3];
+    let mut s = [23; 3];
+    let rows = [glyph(0, f32::NAN), glyph(0, 1.)];
+    assert_eq!(
+        call(&rows, b"one", &[], 0, 3, false, &mut x, &mut s, &start)
+            .unwrap()
+            .valid,
+        0
+    );
+    assert_eq!(
+        call(&rows, b"one", &[], 0, 3, false, &mut x[..2], &mut s, &start)
+            .unwrap()
+            .valid,
+        0
+    );
+    assert_eq!(
+        call(
+            &rows,
+            b"one",
+            &[],
+            0,
+            3,
+            false,
+            &mut x[..2],
+            &mut s[..2],
+            &GlyphCursor { next: 1, ..start }
+        )
+        .unwrap()
+        .valid,
+        0
+    );
+    assert_eq!(x, [17; 3]);
+    assert_eq!(s, [23; 3]);
+    assert_eq!(
+        call(
+            &rows,
+            b"one",
+            &[],
+            0,
+            3,
+            false,
+            &mut x[..2],
+            &mut s[..2],
+            &start
+        )
+        .unwrap()
+        .valid,
+        0
+    );
+    assert_eq!(x[1..], [17; 2]);
+    assert!(measure(&rows, 0., true).is_nan());
+    for (keys, rtl) in [
+        ([0, 2, 1], false),
+        ([2, 0, 1], true),
+        ([0, 1, 3], false),
+        ([u32::MAX, 2, 1], true),
+    ] {
+        assert_eq!(
+            call(
+                &keys.map(|k| glyph(k, 1.)),
+                b"one",
+                &[],
+                0,
+                3,
+                rtl,
+                &mut x,
+                &mut s,
+                &start
+            )
+            .unwrap()
+            .valid,
+            0
+        );
+    }
+    assert_eq!(
+        call(
+            &[glyph(1, 1.)],
+            b"one",
+            &[SourceRange::default()],
+            0,
+            3,
+            false,
+            &mut x[..1],
+            &mut s[..1],
+            &start
+        )
+        .unwrap()
+        .valid,
+        0
+    );
+}
+
+#[test]
+fn invalid_trailing_pen_is_distinct_from_invalid_position() {
+    for values in [vec![f32::NAN], vec![f32::INFINITY, f32::NEG_INFINITY]] {
+        let rows: Vec<_> = values.into_iter().map(|v| glyph(7, v)).collect();
+        let (out, pen) = place(&rows, 0., "abcdefgh", 0..8, &[], false);
+        assert_eq!(out[0].inline.raw(), 0);
+        if rows.len() > 1 {
+            assert_eq!(out[1].inline.raw(), i32::MAX)
+        }
+        assert!(pen.is_nan());
+    }
+    for key in [4, 5] {
+        let mut rows = vec![glyph(4, 0.); 65];
+        rows[63] = glyph(4, f32::NAN);
+        rows[64] = glyph(key, 1.);
+        let mut x = [0; 64];
+        let mut s = [0; 64];
+        let call = laser_line::glyph_positions;
+        let c = call(
+            &rows,
+            b"abcdef",
+            &[],
+            0,
+            6,
+            false,
+            &mut x,
+            &mut s,
+            &GlyphCursor {
+                valid: 1,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(c.valid, 1);
+        assert_eq!(
+            call(
+                &rows,
+                b"abcdef",
+                &[],
+                0,
+                6,
+                false,
+                &mut x[..1],
+                &mut s[..1],
+                &c
+            )
+            .unwrap()
+            .valid,
+            0
+        );
+    }
+}
+
+#[test]
+fn same_key_across_runs_starts_a_new_cluster() {
+    let big = f32::from_bits(187 << 23);
+    let rows = [glyph(1, big), glyph(1, -big)];
+    let (_, pen) = place(&rows, 3.125, "ab", 0..2, &[], false);
+    let (out, last) = place(&[glyph(1, 0.)], pen, "ab", 0..2, &[], true);
+    assert_eq!(out[0].inline.raw(), 200);
+    assert_eq!(last, 3.125);
+}
+
+#[test]
+fn impossible_start_and_wrong_scalar_count_leave_no_output() {
+    let start = GlyphCursor {
+        valid: 1,
+        ..Default::default()
+    };
+    let rows = [glyph(0, 1.), glyph(2, 1.)];
+    let mut x = [17; 2];
+    let mut s = [19; 2];
+    let sources = [SourceRange { start: 7, end: 13 }; 3];
+    for (cursor, n) in [
+        (GlyphCursor { stop: 2, ..start }, 0),
+        (
+            GlyphCursor {
+                boundary: 1,
+                ..start
+            },
+            2,
+        ),
+        (start, 1),
+        (start, 3),
+    ] {
+        let c = laser_line::glyph_positions(
+            &rows,
+            "éa".as_bytes(),
+            &sources[..n],
+            0,
+            3,
+            false,
+            &mut x,
+            &mut s,
+            &cursor,
+        )
+        .unwrap();
+        assert_eq!(c.valid, 0);
+        assert_eq!(x, [17; 2]);
+        assert_eq!(s, [19; 2]);
+    }
+    let c = laser_line::glyph_positions(
+        &rows,
+        "éa".as_bytes(),
+        &sources[..2],
+        0,
+        3,
+        false,
+        &mut x,
+        &mut s,
+        &start,
+    )
+    .unwrap();
+    assert_eq!(c.valid, 1);
+    assert_eq!(s, [7 | (13 << 32); 2]);
+}

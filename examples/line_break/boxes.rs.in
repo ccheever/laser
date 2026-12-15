@@ -1,0 +1,169 @@
+// @ref LLP 0038#line-local-box-paths — only integer keys survive a
+// suspension. Resizing fragment buffers cannot move the table entries.
+use laser_line::LineBox;
+
+pub(super) const BOX_WINDOW: usize = 8;
+const FIRST: u32 = 1;
+const LAST: u32 = 2;
+const PAINT: u32 = 4;
+const EXTEND: u32 = 8;
+
+#[derive(Default)]
+pub(super) struct BoxPath {
+    pub(super) count: usize,
+    pub(super) next: u32,
+    keys: [u32; BOX_WINDOW],
+    lefts: [f64; BOX_WINDOW],
+    rights: [f64; BOX_WINDOW],
+    actions: [u32; BOX_WINDOW],
+    pub(super) outer: [f64; 2],
+}
+
+impl Pieces {
+    pub(super) fn index(&self, key: u32) -> usize {
+        self.members[key as usize].box_index
+    }
+
+    // Observation has already resolved parent links, including
+    // links across a credit boundary. Apply advances in member order.
+    pub(super) fn attachment(&mut self, i: usize) -> Option<[(usize, f64); 2]> {
+        // @ref LLP 0038#revisiting-inline-boxes — attachment visits
+        // each member once, after observation and before any paint.
+        let row = self.nodes.get_mut(i)?;
+        row.last = core::mem::take(&mut self.adjacent[i]);
+        let advance = |a, b| LayoutUnit::from_raw(a).to_f64() + LayoutUnit::from_raw(b).to_f64();
+        Some([
+            (row.first as usize, advance(row.left, row.margin_left)),
+            (row.last as usize, advance(row.right, row.margin_right)),
+        ])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn path(
+        &mut self,
+        start: u32,
+        cell: usize,
+        visual: usize,
+        opening: Option<core::num::NonZeroUsize>,
+        rtl: bool,
+        visible: bool,
+        [left, right]: [f64; 2],
+        steps: usize,
+    ) -> BoxPath {
+        let mut out = BoxPath::default();
+        let n = steps.min(BOX_WINDOW);
+        let opener = opening.map_or(u64::MAX, |v| (v.get() - 1) as u64);
+        let end = laser_line::walk_boxes(
+            &self.nodes,
+            &mut self.adjacent,
+            &mut out.keys[..n],
+            &mut out.actions[..n],
+            &mut out.lefts[..n],
+            &mut out.rights[..n],
+            start,
+            cell as u64,
+            visual as u64,
+            opener,
+            left,
+            right,
+            visible,
+            rtl,
+        )
+        .expect("line table fits, columns disjoint");
+        // On malformed input abandon the unpublished line. Do not
+        // attempt to resume after partial updates to adjacency.
+        assert_eq!(end.valid, 1, "invalid inline box path");
+        out.count = end.count as usize;
+        assert!((1..=n).contains(&out.count), "invalid box step count");
+        #[cfg(debug_assertions)]
+        {
+            let mut key = start;
+            for &actual in &out.keys[..out.count] {
+                debug_assert_eq!(actual, key);
+                key = self.nodes[key as usize].parent;
+            }
+            debug_assert_eq!(end.next, key);
+            debug_assert!(end.next == u32::MAX || out.count == n);
+        }
+        out.next = end.next;
+        out.outer = [end.left, end.right];
+        out
+    }
+}
+
+impl BoxPath {
+    pub(super) fn key(&self, i: usize) -> u32 {
+        self.keys[i]
+    }
+
+    pub(super) fn sets_baseline(&self, i: usize) -> bool {
+        self.actions[i] & FIRST != 0
+    }
+
+    pub(super) fn descendant(&self, pieces: &Pieces, i: usize) -> Leaf {
+        let piece = &pieces.members[self.key(i) as usize];
+        Leaf::Box(self.key(i) as usize, piece.fragments.len())
+    }
+
+    pub(super) fn place(&self, pieces: &mut Pieces, i: usize, baseline: Option<LayoutUnit>) {
+        let piece = &mut pieces.members[self.key(i) as usize];
+        let action = self.actions[i];
+        let bounds = [self.lefts[i], self.rights[i]];
+        if self.sets_baseline(i) {
+            piece.left = bounds[0];
+            piece.baseline = baseline.expect("first cell baseline");
+        }
+        if action & LAST != 0 {
+            piece.right = bounds[1];
+        }
+        if action & PAINT == 0 {
+            return;
+        }
+        if action & EXTEND != 0 {
+            piece.fragment.as_mut().expect("adjacent fragment")[1] = bounds[1];
+        } else if let Some(previous) = piece.fragment.replace(bounds) {
+            piece.fragments.push(previous);
+        }
+    }
+}
+
+#[cfg(test)]
+mod box_tests {
+    use super::*;
+    include!("boxes_tests.rs.in");
+}
+
+#[cfg(test)]
+impl Pieces {
+    pub(super) fn check_publication(&self, other: &Self) {
+        assert_eq!(self.nodes, other.nodes);
+        assert_eq!(self.adjacent, other.adjacent);
+        assert_eq!(self.cursor, other.cursor);
+        assert_eq!(self.members.len(), other.members.len());
+        for (a, b) in self.members.iter().zip(&other.members) {
+            assert_eq!(a.box_index, b.box_index);
+            assert_eq!(a.left.to_bits(), b.left.to_bits());
+            assert_eq!(a.right.to_bits(), b.right.to_bits());
+            assert_eq!(a.baseline, b.baseline);
+            assert_eq!(a.last_visual, b.last_visual);
+            assert_eq!(a.fragment, b.fragment);
+            assert_eq!(a.fragments, b.fragments);
+            assert_eq!(a.descendant_fragments, b.descendant_fragments);
+            assert_eq!(a.runs.len(), b.runs.len());
+            for (l, r) in a.runs.iter().zip(&b.runs) {
+                let fields = |v: &Run| {
+                    (
+                        v.item,
+                        v.leaf,
+                        v.level,
+                        v.left.to_bits(),
+                        v.right.to_bits(),
+                        v.baseline,
+                        v.style,
+                    )
+                };
+                assert_eq!(fields(l), fields(r));
+            }
+        }
+    }
+}

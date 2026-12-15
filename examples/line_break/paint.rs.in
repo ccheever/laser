@@ -1,0 +1,355 @@
+// @ref LLP 0038#paint-positions — keep the wire domains distinct until
+// the final call. The generated ABI accepts only positional integers.
+macro_rules! paint_words {
+    ($($group:ident { $($name:ident = $value:literal;)* })*) => {
+        $(mod $group {
+            #[derive(Debug, Default, Copy, Clone, Eq, PartialEq)]
+            pub(super) struct Word(pub(super) u32);
+            $(pub(super) const $name: Word = Word($value);)*
+            impl core::ops::BitOr for Word {
+                type Output=Self;
+                fn bitor(self, other:Self)->Self {Self(self.0 | other.0)}
+            }
+            impl core::ops::BitOrAssign for Word {
+                fn bitor_assign(&mut self, other:Self) {self.0 |= other.0;}
+            }
+            impl core::ops::BitAnd for Word {
+                type Output=Self;
+                fn bitand(self,other:Self)->Self {Self(self.0 & other.0)}
+            }
+        })*
+    };
+}
+fn flag<T: Default>(enabled: bool, bit: T) -> T {
+    if enabled { bit } else { T::default() }
+}
+include!("paint_words.rs.in");
+
+// Only the preceding visible blank's style matters. Rust supplies
+// its whitespace facts, K decides whether the place can hang.
+fn hangs(
+    visible: &Flow,
+    cell: crate::items::Cell,
+    styles: &[TextStyle],
+    newline: cell_fact::Word,
+) -> bool {
+    let blank = |c: crate::items::Cell| matches!(c.ch(), ' ' | '\t');
+    let Some(&last) = visible.cells.last() else {
+        return false;
+    };
+    if !blank(last) {
+        return false;
+    }
+    let mode = styles[visible.style(visible.cells.len() - 1)].white_space;
+    let prior = cell_fact::PENDING_PLACE
+        | cell_fact::BLANK
+        | match mode {
+            WhiteSpace::PreWrap => cell_fact::PRE_WRAP,
+            WhiteSpace::BreakSpaces => cell_fact::PRESERVE_EACH,
+            _ => cell_fact::Word::default(),
+        };
+    let facts = flag(blank(cell), cell_fact::BLANK)
+        | flag(cell.is_forced_break(), cell_fact::NEWLINE)
+        | newline;
+    let action = laser_line::project_cell(prior.0, facts.0).expect("K paint projection");
+    match project_action::Word(action) {
+        project_action::HANG_SPACE => true,
+        project_action::COPY_CELL => false,
+        project_action::OMIT_CELL | project_action::SAVE_PLACE => panic!("expected visible cell"),
+        _ => panic!("invalid K projection"),
+    }
+}
+
+// @ref LLP 0038#paint-windows — each set bit is a visible cell or
+// the first saved place since the last visible one. Ignore bits above the paid prefix.
+fn project_window(
+    input: &mut BreakInput,
+    flow: &Flow,
+    range: core::ops::Range<usize>,
+    place: &mut Option<usize>,
+    styles: &[TextStyle],
+    newline: cell_fact::Word,
+) {
+    let cells = &flow.cells[range.clone()];
+    assert!((1..=32).contains(&cells.len()));
+    let mut places = 0u32;
+    let mut empty = 0u32;
+    for (i, cell) in cells.iter().enumerate() {
+        places |= u32::from(cell.is_place()) << i;
+        empty |= u32::from(cell.is_empty_inline()) << i;
+    }
+    let mut events = laser_line::project_events(places, empty, u32::from(place.is_some()))
+        .expect("K paint events");
+    events &= u32::MAX >> (32 - cells.len());
+    while events != 0 {
+        let pos = events.trailing_zeros() as usize;
+        events &= events - 1;
+        let cell = cells[pos];
+        if places & (1 << pos) != 0 {
+            debug_assert!(place.is_none());
+            *place = Some(cell.byte());
+            continue;
+        }
+        if let Some(byte) = place.take() {
+            if hangs(&input.visible, cell, styles, newline) {
+                input.hanging.push(byte);
+            }
+        }
+        input.original.push(input.visible.text.len(), cell.byte());
+        input.visible.push_copied_cell(flow, range.start + pos);
+    }
+}
+
+async fn project_break_input(
+    flow: &Flow,
+    styles: &[TextStyle],
+    newline: bool,
+    work: &mut crate::work::Work,
+) -> BreakInput {
+    let mut input = BreakInput {
+        visible: Flow::with_capacity(flow.text.len(), flow.cells.len()),
+        original: Positions::new(flow),
+        hanging: Vec::new(),
+        #[cfg(test)]
+        cells_visited: 0,
+    };
+    let newline = flag(newline, cell_fact::BEFORE_NEWLINE);
+    let mut place = None;
+    let mut from = 0;
+    while from < flow.cells.len() {
+        charge!(work);
+        let extra = (flow.cells.len() - from - 1)
+            .min(31)
+            .min(work.uninterrupted());
+        if extra != 0 {
+            assert!(!work.due_chunk(extra));
+        }
+        let end = from + 1 + extra;
+        #[cfg(test)]
+        {
+            input.cells_visited += end - from;
+        }
+        project_window(&mut input, flow, from..end, &mut place, styles, newline);
+        #[cfg(test)]
+        {
+            work.projected_cells = end;
+        }
+        from = end;
+    }
+    input.visible.finish_indices();
+    input
+}
+
+#[derive(Default)]
+struct PaintGap {
+    state: gap_state::Word,
+    mark: Option<usize>,
+}
+impl PaintGap {
+    // @ref LLP 0038#paid-gap-windows — every omitted cell is either
+    // a place or an empty inline. Mark bytes belong to the original flow.
+    fn visit_window(&mut self, cells: &[crate::items::Cell], kind: u32, policy: wrap_fact::Word) {
+        assert!((1..=32).contains(&cells.len()));
+        let mut places = 0;
+        for (i, cell) in cells.iter().enumerate() {
+            places |= u32::from(cell.is_place()) << i;
+        }
+        let empty = (u32::MAX >> (32 - cells.len())) ^ places;
+        let result = laser_line::gap_window(self.facts().0, places, empty, kind, policy.0)
+            .expect("K paint gap");
+        let mark = (result >> 4) as u32;
+        if mark != 0 {
+            assert!(self.mark.is_none() && mark.is_power_of_two());
+            self.mark = Some(cells[mark.trailing_zeros() as usize].byte());
+        }
+        self.state = gap_state::Word(result as u32)
+            & (gap_state::SEEN_PLACE | gap_state::SEEN_EMPTY | gap_state::SPLIT_GROUP);
+        debug_assert_eq!(result as u32 & 15, self.facts().0);
+    }
+    fn facts(&self) -> gap_state::Word {
+        self.state | flag(self.mark.is_some(), gap_state::MARKED)
+    }
+    fn visit(&mut self, cell: crate::items::Cell, kind: u32, policy: wrap_fact::Word) {
+        let fact = if cell.is_place() {
+            cell_fact::PLACE
+        } else {
+            cell_fact::EMPTY_BOX
+        };
+        let next = gap_state::Word(
+            laser_line::gap_cell(self.facts().0, fact.0, kind, policy.0).expect("K omitted cell"),
+        );
+        self.state =
+            next & (gap_state::SEEN_PLACE | gap_state::SEEN_EMPTY | gap_state::SPLIT_GROUP);
+        if next & gap_state::MARKED != gap_state::Word::default() && self.mark.is_none() {
+            self.mark = Some(cell.byte());
+        }
+        debug_assert_eq!(
+            next & gap_state::MARKED != gap_state::Word::default(),
+            self.mark.is_some()
+        );
+        debug_assert!(
+            self.mark.is_none() || self.state & gap_state::SEEN_EMPTY != gap_state::Word::default()
+        );
+        debug_assert!(
+            self.state & gap_state::SPLIT_GROUP == gap_state::Word::default()
+                || (policy & wrap_fact::SEPARATED != wrap_fact::Word::default()
+                    && kind == SOFT_BREAK
+                    && self.mark.is_some())
+        );
+    }
+}
+
+#[inline]
+fn placement(
+    b: &mut CssBreak,
+    left: usize,
+    right: usize,
+    mark: Option<usize>,
+    plan: position::Word,
+) -> Option<CssBreak> {
+    let middle = || mark.expect("K selected an unmarked paint position");
+    b.byte = match plan {
+        position::LEFT_ONLY => left,
+        position::RIGHT_ONLY | position::LEFT_RIGHT | position::MARK_RIGHT => right,
+        position::MARK_ONLY | position::LEFT_MARK => middle(),
+        _ => panic!("invalid K restoration plan"),
+    };
+    let byte = match plan {
+        position::LEFT_MARK | position::LEFT_RIGHT => left,
+        position::MARK_RIGHT => middle(),
+        _ => return None,
+    };
+    // An extra wrap opportunity never duplicates the paragraph terminator.
+    let kind = if b.kind == BreakKind::End {
+        BreakKind::Soft
+    } else {
+        b.kind
+    };
+    Some(CssBreak { byte, kind, ..*b })
+}
+
+#[inline(always)]
+async fn restore_breaks(
+    found: Vec<CssBreak>,
+    visible: &Flow,
+    original: &Positions,
+    flow: &Flow,
+    styles: &[TextStyle],
+    hanging: &[usize],
+    [both, end_stays, break_spaces, separated]: [bool; 4],
+    work: &mut crate::work::Work,
+) -> Restored {
+    let mut restored = Restored {
+        breaks: Vec::with_capacity(found.len() + 1 + hanging.len()),
+        #[cfg(test)]
+        cells_read: 0,
+    };
+    let mut hanging = hanging.iter().copied().peekable();
+    let mut visited = 0;
+    let mut follows = 0;
+    let policy = flag(both, wrap_fact::BOTH_SIDES)
+        | flag(end_stays, wrap_fact::KEEP_END)
+        | flag(break_spaces, wrap_fact::CHECK_SPACES)
+        | flag(separated, wrap_fact::SEPARATED);
+    for mut b in found {
+        charge!(work);
+        let at = visible.index(b.byte);
+        for (i, cell) in visible.cells[visited..at].iter().enumerate() {
+            charge!(work);
+            let byte = original.at(visited + i);
+            let facts = if cell.is_forced_break() {
+                text_fact::TEXT_NEWLINE
+            } else if cell.ch() != ' ' {
+                text_fact::Word::default()
+            } else if break_spaces && follows == 0 && flow.opening_decorations_at(byte).any(|v| v) {
+                text_fact::LITERAL_SPACE | text_fact::DECORATED
+            } else {
+                text_fact::LITERAL_SPACE
+            };
+            follows = laser_line::follow_text(follows, facts.0).expect("K visible text");
+        }
+        visited = at;
+        let previous = at.checked_sub(1);
+        let left = previous.map_or(0, |i| original.at(i) + visible.cells[i].ch().len_utf8());
+        let right = original.at(at);
+        let kind = match b.kind {
+            BreakKind::Forced => FORCED_BREAK,
+            BreakKind::Soft => SOFT_BREAK,
+            BreakKind::Emergency => EMERGENCY_BREAK,
+            BreakKind::End => END_BREAK,
+        };
+        let mut gap = PaintGap::default();
+        // Forced breaks consume no work from the following omitted run.
+        if kind != FORCED_BREAK && left != right {
+            let omitted = flow
+                .cells
+                .get(flow.index(left)..flow.index(right))
+                .unwrap_or_default();
+            #[cfg(test)]
+            {
+                restored.cells_read += omitted.len();
+            }
+            let mut rest = omitted;
+            while !rest.is_empty() {
+                charge!(work);
+                let n = rest
+                    .len()
+                    .min(32)
+                    .min(work.uninterrupted().saturating_add(1));
+                if n < 4 {
+                    gap.visit(rest[0], kind, policy);
+                    rest = &rest[1..];
+                } else {
+                    assert!(!work.due_chunk(n - 1));
+                    gap.visit_window(&rest[..n], kind, policy);
+                    rest = &rest[n..];
+                }
+            }
+        }
+        let (gap, mark) = (gap.facts(), gap.mark);
+        let mut flags = policy;
+        if let Some(i) =
+            previous.filter(|_| both && gap & gap_state::SEEN_PLACE != gap_state::Word::default())
+        {
+            flags |= wrap_fact::LEFT_EXISTS;
+            let mode = styles[visible.style(i)].white_space;
+            if whitespace::wraps(mode) {
+                flags |= wrap_fact::LEFT_WRAPS;
+            }
+            if break_spaces && follows != 0 {
+                flags |= wrap_fact::FOLLOWS_TEXT;
+                if visible.cells[i].ch() == ' ' && mode == WhiteSpace::BreakSpaces {
+                    flags |= wrap_fact::LEFT_PRESERVED_SPACE;
+                }
+                if visible.cells.get(at).is_some_and(|cell| cell.ch() == ' ') {
+                    flags |= wrap_fact::RIGHT_SPACE;
+                }
+                if mark.is_some_and(|byte| flow.opens_inline_at(byte)) {
+                    flags |= wrap_fact::OPENS_INLINE;
+                    if flow.resumes_outer_text_at(right) {
+                        flags |= wrap_fact::RESUMES_OUTER;
+                    }
+                }
+            }
+        }
+        let plan = position::Word(
+            laser_line::restore_gap(kind, gap.0, flags.0).expect("K paint placement"),
+        );
+        let extra = placement(&mut b, left, right, mark, plan);
+        let next = extra.map_or(b.byte, |e| e.byte);
+        // A hanging opportunity at the selected byte is already covered.
+        while let Some(byte) = hanging.next_if(|&byte| byte <= next) {
+            charge!(work);
+            if byte < next {
+                restored.breaks.push(CssBreak {
+                    byte,
+                    kind: BreakKind::Soft,
+                    ..b
+                });
+            }
+        }
+        restored.breaks.extend(extra);
+        restored.breaks.push(b);
+    }
+    restored
+}

@@ -1,0 +1,421 @@
+// @ref LLP 0038#shape-exclusions — half-open bands and outward rounding
+// use raw LayoutUnit coordinates. A zero word means no exclusion.
+const MAX_WORD: u64=0xffffffff
+const MIN_EDGE: i32=-2147483648
+
+fn lesser(a,b: f64) -> f64:
+	facets no_gc
+	if a<b: return a
+	return b
+
+fn greater(a,b: f64) -> f64:
+	facets no_gc
+	if a>b: return a
+	return b
+
+fn edge_up(value: f64) -> i32:
+	facets no_gc
+	if value>=2147483647.0: return 2147483647
+	if value<=-2147483648.0: return MIN_EDGE
+	let n=f64_to_js_i32(value)
+	if i32_to_f64(n)<value and n<2147483647: return n+1
+	return n
+
+fn exclude(left,right,x,width: f64, wrap: u32) -> u64:
+	facets no_gc
+	let a=greater(a: 0.0,b: left+x)
+	let b=lesser(a: width,b: right+x)
+	if a>=b: return 0
+	var lo=as_u32(f64_to_js_i32(a))
+	var hi=as_u32(edge_up(value: b))
+	if wrap==1 or wrap==3: hi=as_u32(f64_to_js_i32(width))
+	if wrap==2 or wrap==3: lo=0
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+// In base 2^32 the low halves carry into each cross-product.
+// Split before adding the next term so no intermediate needs 65 bits.
+fn high_product(a,b: u64) -> u64:
+	facets no_gc
+	let lo=a&MAX_WORD
+	let hi=a>>32
+	let x=b&MAX_WORD
+	let y=b>>32
+	let t=(hi*%x)+%((lo*%x)>>32)
+	let u=(lo*%y)+%(t&MAX_WORD)
+	return (hi*%y)+%(t>>32)+%(u>>32)
+
+fn reaches(q: u32, ry,remaining,xx: u64) -> bool:
+	facets no_gc
+	let a=as_u64(q)*%ry
+	let lhs=high_product(a:,b: a)
+	let rhs=high_product(a: xx,b: remaining)
+	if lhs!=rhs: return lhs>rhs
+	return a*%a>=xx*%remaining
+
+// Find the least q with (q*ry)^2 >= rx^2 * (ry^2-d^2). Fast
+// estimate with two exact bracket tests. Bisection always has the
+// feasible upper bound rx, even if the estimate is inaccurate.
+@export_abi
+fn integer_chord(rx,ry,d: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rx==0 or d>=ry: return 0
+	if d==0: return rx
+	let y=as_u64(ry)
+	let h=as_u64(d)
+	let remaining=y*%y-%h*%h
+	let xx=as_u64(rx)*%as_u64(rx)
+	let r=u32_to_f64(ry)
+	let v=u32_to_f64(d)
+	let root=f64_sqrt((r-v)*(r+v))
+	let approx=u32_to_f64(rx)*(root/r)
+	let q=as_u32(f64_to_js_i32(approx))
+	if q==rx:
+		if not reaches(q: q-1,ry: y,remaining:,xx:): return q
+	if q<rx:
+		if not reaches(q:,ry: y,remaining:,xx:):
+			if reaches(q: q+1,ry: y,remaining:,xx:): return q+1
+		else if q>0:
+			if not reaches(q: q-1,ry: y,remaining:,xx:): return q
+	var low=0
+	var high=rx
+	for step in 0..<32:
+		if low>=high: break
+		let mid=low+%((high-low)>>1)
+		if reaches(q: mid,ry: y,remaining:,xx:): high=mid
+		else: low=mid+%1
+	return high
+
+fn distance(top,bottom,y: f64) -> f64:
+	facets no_gc
+	return greater(a: greater(a: top-y,b: y-bottom),b: 0.0)
+
+fn chord(radius,d: f64) -> f64:
+	facets no_gc
+	return f64_sqrt(greater(a: (radius-d)*(radius+d),b: 0.0))
+
+fn sample_arc(rx,ry,top,bottom,margin,y: f64) -> f64:
+	facets no_gc
+	return rx*(chord(radius: ry,d: y)/ry)+chord(radius: margin,d: distance(top:,bottom:,y:))
+
+// Negative means no intersection. The order of evaluations, tie
+// choice and stopping rule match Exact3's rounded-corner search.
+fn arc(rx,ry,top,bottom,margin: f64) -> f64:
+	facets no_gc, fuel
+	var low=greater(a: top-margin,b: 0.0)
+	var high=lesser(a: bottom+margin,b: ry)
+	if low>high: return -1.0
+	var best=greater(a: sample_arc(rx:,ry:,top:,bottom:,margin:,y: low),b: sample_arc(rx:,ry:,top:,bottom:,margin:,y: high))
+	if margin==0.0: return best
+	for step in 0..<64:
+		let delta=(high-low)/3.0
+		let left=low+delta
+		let right=high-delta
+		let a=sample_arc(rx:,ry:,top:,bottom:,margin:,y: left)
+		let b=sample_arc(rx:,ry:,top:,bottom:,margin:,y: right)
+		best=greater(a: greater(a: best,b: a),b: b)
+		if left>=right or left==low or right==high: break
+		if a<b: low=left
+		else: high=right
+	return best
+
+@export_abi
+fn curved(cx,cy,rx,ry,top,bottom,margin,x,width: f64,wrap: u32,circle: bool) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let d=distance(top:,bottom:,y: cy)
+	if rx<=0.0 or ry<=0.0 or d>=ry+margin: return 0
+	var extent=rx+margin
+	if d!=0.0:
+		if circle or margin==0.0:
+			let a=as_u32(f64_to_js_i32(rx+margin))
+			let b=as_u32(f64_to_js_i32(ry+margin))
+			extent=u32_to_f64(integer_chord(rx: a,ry: b,d: as_u32(f64_to_js_i32(d))))
+		else: extent=arc(rx:,ry:,top: d,bottom: d,margin:)
+	return exclude(left: cx-extent,right: cx+extent,x:,width:,wrap:)
+
+record Corners:
+	ax: f64
+	ay: f64
+	bx: f64
+	by: f64
+	cx: f64
+	cy: f64
+	dx: f64
+	dy: f64
+
+fn limit(scale,length,total: f64) -> f64:
+	facets no_gc
+	if total>0.0: return lesser(a: scale,b: length/total)
+	return scale
+
+fn normalize(w,h: f64,r: Corners) -> Corners:
+	facets no_gc
+	var a=r
+	if a.ax<=0.0 or a.ay<=0.0:
+		a.ax=0.0
+		a.ay=0.0
+	if a.bx<=0.0 or a.by<=0.0:
+		a.bx=0.0
+		a.by=0.0
+	if a.cx<=0.0 or a.cy<=0.0:
+		a.cx=0.0
+		a.cy=0.0
+	if a.dx<=0.0 or a.dy<=0.0:
+		a.dx=0.0
+		a.dy=0.0
+	var s=limit(scale: 1.0,length: w,total: a.ax+a.bx)
+	s=limit(scale: s,length: w,total: a.dx+a.cx)
+	s=limit(scale: s,length: h,total: a.ay+a.dy)
+	s=limit(scale: s,length: h,total: a.by+a.cy)
+	return Corners(ax: a.ax*s,ay: a.ay*s,bx: a.bx*s,by: a.by*s,cx: a.cx*s,cy: a.cy*s,dx: a.dx*s,dy: a.dy*s)
+
+fn reach(ax,ay,bx,by,lo,hi,top,bottom,margin: f64) -> f64:
+	facets no_gc, fuel
+	let first=lo+ay
+	let last=hi-by
+	var extent=f64_from_bits(0xfff0000000000000)
+	if top<last+margin and bottom>first-margin:
+		let d=greater(a: greater(a: top-last,b: first-bottom),b: 0.0)
+		extent=chord(radius: margin,d:)
+	if ay>0.0:
+		let v=arc(rx: ax,ry: ay,top: first-bottom,bottom: first-top,margin:)
+		if v>=0.0: extent=greater(a: extent,b: v-ax)
+	if by>0.0:
+		let v=arc(rx: bx,ry: by,top: top-last,bottom: bottom-last,margin:)
+		if v>=0.0: extent=greater(a: extent,b: v-bx)
+	return extent
+
+@export_abi
+fn inset(left,y,w,h,top,bottom,margin,x,width: f64,wrap: u32,radii: Corners) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let hi=y+h
+	if w<=0.0 or h<=0.0 or top>=hi+margin or bottom<=y-margin: return 0
+	if radii.ax==0.0 and radii.bx==0.0 and radii.cx==0.0 and radii.dx==0.0:
+		let d=greater(a: greater(a: top-hi,b: y-bottom),b: 0.0)
+		let spread=chord(radius: margin,d:)
+		return exclude(left: left-spread,right: left+w+spread,x:,width:,wrap:)
+	let r=normalize(w:,h:,r: radii)
+	let a=reach(ax: r.ax,ay: r.ay,bx: r.dx,by: r.dy,lo: y,hi:,top:,bottom:,margin:)
+	let b=reach(ax: r.bx,ay: r.by,bx: r.cx,by: r.cy,lo: y,hi:,top:,bottom:,margin:)
+	return exclude(left: left-a,right: left+w+b,x:,width:,wrap:)
+
+// Clamping precedes conversion. The band inputs are sums of raw i32
+// coordinates, so the first and last sampled rows fit in a positive i32.
+fn first_row(y: f64) -> u32:
+	facets no_gc
+	if y<=0.0: return 0
+	return as_u32(f64_to_js_i32(y/64.0))
+
+fn past_row(y: f64) -> u32:
+	facets no_gc
+	if y<=0.0: return 0
+	return as_u32(edge_up(value: y/64.0))
+
+// Only occupied runs in the intersected rows can contribute. Keep
+// the prefix on overflow. Low 32 bits count written spans, upper bits
+// are one plus the first unwritten run's byte offset or zero for done.
+// Resume only with the same descriptor, bytes and band, after growth.
+@export_abi
+fn mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,width: f64,wrap,resume: u32,edit spans: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if stride==0 or rows==0 or data.len==0: return 0
+	var first=first_row(y: top-margin)
+	let next=resume/stride
+	if next>first: first=next
+	var end=past_row(y: bottom+margin)
+	if rows<end: end=rows
+	let full=data.len/stride
+	var available=full
+	if data.len%stride!=0: available=available+%1
+	if available<end: end=available
+	if first>=end: return 0
+	var count=0
+	for row in first..<end:
+		let offset=row*%stride
+		if offset>=data.len: break
+		var n=data.len-offset
+		if n>stride: n=stride
+		let y=u32_to_f64(row)*64.0
+		let spread=chord(radius: margin,d: greater(a: greater(a: top-(y+64.0),b: y-bottom),b: 0.0))
+		let last=offset+%n
+		var pos=offset
+		if resume>pos: pos=resume
+		while pos<last:
+			if pos>=data.len: break
+			if data[pos]<=threshold:
+				pos+=1
+				continue
+			let token=pos+1
+			let start=pos-%offset
+			pos+=1
+			while pos<last:
+				if pos>=data.len: break
+				if data[pos]<=threshold: break
+				pos+=1
+			let stop=pos-%offset
+			let span=exclude(left: u32_to_f64(start)*64.0-spread,right: u32_to_f64(stop)*64.0+spread,x:,width:,wrap:)
+			if span!=0:
+				if count>=spans.len: return (as_u64(token)<<32)|as_u64(count)
+				spans[count]=span
+				count+=1
+	return as_u64(count)
+
+// Rust keeps the exact i128 crossing determinant and unstable total
+// ordering. Each row carries the x at the midpoint and a signed tangent.
+record Crossing:
+	at_x: f64
+	x: f64
+	y: f64
+	dx: f64
+	dy: f64
+	tangent: f64
+	winding: i32
+
+fn bounded(y,lo,hi: f64) -> f64:
+	facets no_gc
+	return lesser(a: greater(a: y,b: lo),b: hi)
+
+fn evaluate(e: Crossing,y,top,bottom,margin,dir: f64) -> f64:
+	facets no_gc
+	return dir*(e.x+e.dx*((y-e.y)/e.dy))+chord(radius: margin,d: distance(top:,bottom:,y:))
+
+fn far(e: Crossing,lo,hi,top,bottom,margin,dir: f64) -> f64:
+	facets no_gc, fuel
+	let t=dir*e.tangent
+	var best=evaluate(e:,y: lo,top:,bottom:,margin:,dir:)
+	for i in 0..<5:
+		var y=hi
+		if i==1: y=top
+		else if i==2: y=bottom
+		else if i==3: y=top+lesser(a: t,b: 0.0)
+		else if i==4: y=bottom+greater(a: t,b: 0.0)
+		let v=evaluate(e:,y: bounded(y:,lo:,hi:),top:,bottom:,margin:,dir:)
+		if v>best: best=v
+	return best
+
+fn outside(w: i32,parity: bool) -> bool:
+	facets no_gc
+	if parity: return (as_u32(w)&1)==0
+	return w==0
+
+// Keep the first edge of a tied group. Its winding change is the sum
+// of the group. Each complete span consumes at least two input edges.
+@export_abi
+fn slab_spans(edges: SlabView[Crossing],parity: bool,lo,hi,top,bottom,margin,x,width: f64,wrap: u32,edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var winding: i32=0
+	var first=0
+	var left=0
+	var count=0
+	for i in 0..<edges.len:
+		let e=edges.at(i)
+		let was=outside(w: winding,parity:)
+		if i==first:
+			if was: left=first
+		winding=winding+%e.winding
+		let next=i+1
+		if next<edges.len:
+			let f=edges.at(next)
+			if f.at_x==e.at_x: continue
+		if outside(w: winding,parity:) and left<first:
+			if left>=edges.len or first>=edges.len: break
+			let a=far(e: edges.at(left),lo:,hi:,top:,bottom:,margin:,dir: -1.0)
+			let b=far(e: edges.at(first),lo:,hi:,top:,bottom:,margin:,dir: 1.0)
+			let span=exclude(left: -a,right: b,x:,width:,wrap:)
+			if span!=0:
+				if count<spans.len: spans[count]=span
+				count=count+%1
+		first=next
+	return count
+
+// Packed endpoints sort lexicographically. Each iteration reads an
+// exclusion before it writes a gap. The last gap needs one extra slot.
+@export_abi
+fn gaps(width,n: u32,edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if n>=spans.len: return 0xffffffff
+	var cursor=0
+	var out_count=0
+	for i in 0..<n:
+		let item=spans[i]
+		let a=as_u32(item>>32)
+		let b=as_u32(item&MAX_WORD)
+		if cursor<a:
+			if out_count>=spans.len: return 0xffffffff
+			spans[out_count]=(as_u64(cursor)<<32)|as_u64(a)
+			out_count+=1
+		if b>cursor: cursor=b
+	if cursor<width:
+		if out_count>=spans.len: return 0xffffffff
+		spans[out_count]=(as_u64(cursor)<<32)|as_u64(width)
+		out_count+=1
+	return out_count
+
+// The least representable coordinate can never be strictly after y.
+// Use it as an empty accumulator, preserving i32::MAX as a real edge.
+fn consider(y,best: i32,value: f64) -> i32:
+	facets no_gc
+	let v=edge_up(value:)
+	if v>y and (best==MIN_EDGE or v<best): return v
+	return best
+
+@export_abi
+fn interval_edge(y,best: i32,base,lo,hi,margin: f64) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let a=consider(y:,best:,value: base+lo-margin)
+	return consider(y:,best: a,value: base+hi+margin)
+
+@export_abi
+fn inset_edge(y,best: i32,base,top,w,h,margin: f64,radii: Corners) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if w<=0.0 or h<=0.0: return best
+	let bottom=top+h
+	let r=normalize(w:,h:,r: radii)
+	var b=interval_edge(y:,best:,base:,lo: top,hi: bottom,margin:)
+	b=consider(y:,best: b,value: base+(top+r.ay))
+	b=consider(y:,best: b,value: base+(top+r.by))
+	b=consider(y:,best: b,value: base+(bottom-r.cy))
+	return consider(y:,best: b,value: base+(bottom-r.dy))
+
+@export_abi
+fn vertex_edge(y,best: i32,base,margin: f64,points: Slice[i32]) -> i32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var b=best
+	for i in 0..<points.len:
+		let v=i32_to_f64(points[i])
+		b=interval_edge(y:,best: b,base:,lo: v,hi: v,margin:)
+	return b
+
+@export_abi
+fn mask_edge(y,best: i32,base,margin: f64,data: Slice[u8],stride,rows: u32,threshold: u8) -> i32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if stride==0 or rows==0 or data.len==0: return best
+	var b=best
+	// Earlier rows end at or before the cursor, including the margin.
+	let first=first_row(y: i32_to_f64(y)-base-margin)
+	if first>=rows or first>data.len/stride: return best
+	var index=first*%stride
+	for row in first..<rows:
+		if index>=data.len: break
+		let lo=u32_to_f64(row)*64.0
+		if b!=MIN_EDGE and base+lo-margin>=i32_to_f64(b): break
+		var n=data.len-index
+		if n>stride: n=stride
+		if base+(lo+64.0)+margin>i32_to_f64(y):
+			for i in 0..<n:
+				let pos=index+%i
+				if pos>=data.len: break
+				if data[pos]>threshold:
+					b=interval_edge(y:,best: b,base:,lo:,hi: lo+64.0,margin:)
+					break
+		index=index+%n
+	return b

@@ -1,0 +1,8 @@
+from "main.ts" import inspect
+
+pub fn main(text: Slice[u8], first, stop, boundary: u32) -> u32:
+	let span=FontSpan(first:, stop:, boundary:)
+	let answer=inspect(text:, span:)
+	if not answer.range_ok: return 1
+	if not answer.boundary_ok: return 2
+	return 0

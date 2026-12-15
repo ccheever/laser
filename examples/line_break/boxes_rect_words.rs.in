@@ -1,0 +1,13 @@
+// @ref LLP 0038#publishing-inline-rectangles — input and output tags
+// share one definition in the Exact3 adapter and the K generator.
+paragraph_words! {
+    RECT_OWN = 1;
+    RECT_EMPTY = 2;
+    RECT_TEXT = 3;
+    RECT_CHILD = 4;
+    RECT_ATOMIC = 5;
+    RECT_MISSING = 6;
+    RECT_SKIP = 7;
+    RECT_LEFT = 1;
+    RECT_RIGHT = 2;
+}

@@ -13,6 +13,96 @@
 
 [inferred] Begin with a guarantee a programmer can rely on after startup. A function processing an event should be able to use previously reserved memory, return an ordinary capacity error and show precisely why it cannot reach the heap or script runtime. Use the same checked facts to explain failed builds, authorize optimizations and define what a TypeScript caller may borrow. Continue measuring real Exact3 code while building a second, deterministic storage workload.
 
+## Where to spend performance work
+
+[confirmed] Charlie Cheever, 2026-12-14, put [author control](0000.000-fire-goals.principles.md#performance-priorities-for-k)
+at the center of K's performance strategy. Keep fast builds and good
+default output. Make inspecting, changing, measuring and verifying the
+expensive part of a program unusually easy.
+
+[inferred] When a profile shows a gap, ask who else pays the same cost.
+
+- **Many ordinary programs.** If unrelated loops repeatedly pay for the
+  same redundant check, copy or conversion, fix the common cause. A
+  [validated transformation](0034.008-validated-optimizations.rfc.md#trust-boundary)
+  can be worth its cost when it removes a recurring workaround without
+  changing failures, weakening guarantees or slowing the edit loop.
+- **One workload.** Start with its data layout, alignment, allocation and
+  boundary crossings. If the hot loop still dominates, give its author
+  [direct control over that function](0034.013-specification-driven-optimization.research.md#tuning-one-function).
+  Compare ordinary K, tuned K, equivalent optimized Rust and shipping
+  Rust on the same inputs. Keep the simple version if the gain disappears
+  in the caller.
+- **One target.** Let the author select the required instructions and
+  state the target assumptions. A freestanding [Exposé operation](0034.011-expose-kernel.research.md#questions-for-the-language)
+  may require exact ordering even when speed is irrelevant. Give these
+  obligations priority in verification work.
+
+[inferred] Count time to the first correct change, clean and incremental
+build time, verification effort and integrated performance separately.
+A broad optimizer adds costs to every build that runs it. Require evidence
+of recurring benefits before paying them. Preserve the existing
+[backend experiment criteria](0034.009-execution-tiers.rfc.md#conditional-experiment).
+
+### Reviewing performance on a port
+
+[inferred] Use the [port review](#reuse-after-the-fragment-release-port)
+to answer two different questions. **What does a clear first version
+cost? How cheaply can its author remove the cost that matters?**
+Keep the first correct, idiomatic K version as a baseline. A tuned
+result alone can hide an expensive default. A slow first version
+alone tells us little about the limits of the language.
+
+[inferred] During the separate optimization pass, ask the reviewer to
+identify the expensive operation in a caller and what control the
+author needs. Try the smallest change that would settle the question.
+For example, if the caller copies glyphs before every query, measure
+borrowing the rows before changing the search instructions. If the
+copy is gone and the search still dominates, inspect the linked loop
+and compare a targeted implementation against the same reference.
+
+[inferred] Record the gain over ordinary K separately from the gap to
+Rust. Give Rust the same algorithm, batching, allocation policy and
+data layout. Where that is impractical, name the difference and leave
+the language comparison open. In the [shaped run cache](0038-exact3-line-breaking.research.md#shaped-run-cache),
+giving Rust the same batching and mask construction changed the
+conclusion about the apparent K speedup.
+Describe what the author had to write, what the compiler did by default
+and [what remains unproved](0039-verifying-k.research.md#how-far-the-evidence-goes).
+A useful outcome can be deleting a specialization, improving a library
+or identifying a missing control. Propose a general compiler change
+when the evidence points to a recurring cost. This comparison adds no
+requirement to tune each section before continuing the port.
+
+[inferred] **Give authors control over one function at a time.** A
+request for one instruction should leave the compiler free to schedule
+the surrounding work where possible. Show when that freedom is lost.
+In the [bit reversal example](0034.013-specification-driven-optimization.research.md#when-one-instruction-costs-more),
+the same override helped on two entries and lost on longer tables.
+Make this comparison easy before spending effort on a compiler pass
+to choose between the two.
+
+## Three long-term implementation targets
+
+[confirmed] Charlie Cheever, 2026-12-13, wants **the Exact3 framework first and the Ibex3 engine itself second** as long-term targets for Laser K. This sets priorities within [LLP 0011](0011-laser-v2-ibex3-systems-partner.rfc.md#summary). Keep the ability to start an application in either K or TypeScript.
+
+[confirmed] Charlie Cheever, 2026-12-13, added **[Exposé](0034.011-expose-kernel.research.md)** as the third target. Start a new, somewhat Linux-like operating system from scratch in K for Android hardware. Carry forward applicable lessons from bringing up devices. Give the lowest-level operations the highest priority for formal verification.
+
+[inferred] Use all three targets when judging a language change. Exact3 asks whether K can own long-lived layout state, release resources in order and meet frame budgets. For the developer editing that code, measure [time to a runnable build](#agents-and-build-latency). Ibex3 asks whether K can implement a language runtime, from compiling source to executing it and collecting guest objects. Exposé asks whether K can run before an allocator or operating system exists, control hardware directly and state exactly which machine effects have been proved. Ask which parts of a solution would work unchanged in the other projects. Record real differences before adding abstractions.
+
+### Writing Ibex3 in K
+
+[observed] In Ibex3 `59ad00ab323fce7464acc78cd5fcb7b1ae459902`, `crates/ibex-bc/src/decode.rs` shares a typed instruction decoder across disassembly, ahead-of-time compilation and the compiler. `crates/ibex-vm/src/dispatch.c` and `crates/ibex-heap/src/gc.rs` expose two other demands on K, control over native dispatch and control over a moving heap. The engine's `VERIFICATION.json` and `TCB.md` distinguish proved properties from trusted code.
+
+[inferred] Work toward a complete engine in independently testable sections. The following order is a starting hypothesis.
+
+1. Port the shared bytecode decoder end to end. Compare `decode_inst` and `decode_all` with the pinned Rust version on valid programs, unknown opcodes and every truncation point. Check operands, instruction boundaries, exact errors and offsets. Exercise a real consumer such as the disassembler. This tests typed outcomes, byte views, variable lengths and allocation policy together.
+2. Extend ownership across bytecode verification, values, interpreter dispatch and host calls. Compare execution traces, exceptions, fuel exhaustion and resumption. Keep the existing proof obligations visible as implementations change.
+3. Implement the guest heap and collector with explicit memory management in K. Stress relocation, roots and host re-entry. Build the engine with standalone K and no preinstalled Ibex3. A K program that never imports scripting must still ship without the engine or its collector. See [the build boundary](0034.002-typed-ibex-modules.rfc.md#building-the-engine).
+4. Cover the remaining frontend, compiler, runtime libraries and ahead-of-time path. Run the same Test262 selection and compare interpreter and native results on the same inputs. Name residual Rust, C and third-party dependencies. Track K ownership by complete subsystem separately from accelerated helpers and [two-way imports](0034.002-typed-ibex-modules.rfc.md).
+
+[inferred] Reuse the [Exact3 port policy](#reuse-after-the-fragment-release-port). Reassess authoring, syntax, correctness and performance with the panel after each coherent section. Record differential and ownership results, allocation counts, peak bytes and baseline timings before advancing. Measure both the section and its consumer, including compile latency, execution throughput, collection pauses and binary size where relevant. Compare paired runs with equivalent optimized Rust and with the shipping implementation when different. Keep the incumbent until correctness, existing guarantees and at least parity on every primary workload are demonstrated.
+
 ## Findings and confidence
 
 [observed] This study uses the experimental K tree `7c4d640c677648359e21ef186c947fffd4eb8326` based on `c24467d2`. The later upstream study uses a different checkout. Paths below refer to the K snapshot. The companion research bundle preserves the allocation witness and excerpts of the named local experiments. The active foundation establishes [ownership](0011-laser-v2-ibex3-systems-partner.rfc.md), [TypedIR and verification](0011.000-laser-v2-core-spec.spec.md) and [resource cleanup](0014-laser-v2-phase-2-and-beyond.rfc.md). The new question is how the K frontend, typed interop and storage policies preserve those properties together.
@@ -40,6 +130,14 @@
 
 ### Agents and build latency
 
+[confirmed] Charlie Cheever, 2026-12-14, set two [language objectives](0000.000-fire-goals.principles.md#laser-k-objectives) alongside native runtime performance and verifiability. **Authoring a correct change in K should be faster than in Rust. Compiling K should also be faster than compiling Rust.**
+
+[inferred] For systems ports, distinguish the [authoring comparison](0034.007-agent-authoring.rfc.md#trial) from the [build comparison](0034.009-execution-tiers.rfc.md#measurement-protocol). Record both gaps alongside runtime and verification results. Mark missing comparisons as unmeasured. A retrospective port from an existing Rust implementation gives evidence about friction but cannot establish which language is quicker to author.
+
+[confirmed] Charlie Cheever, 2026-12-13, wants [subsecond incremental compilation of an Exact3-sized application](0034.004-k-frontend-and-incrementality.rfc.md#subsecond-incremental-compilation). Treat this as a design goal alongside native runtime performance, explicit memory control and verification.
+
+[inferred] When assessing an Exact3 port, record how an ordinary change to a K function affects the time to rebuild its consuming application. Identify repeated work in unchanged modules and at the Rust or TypeScript boundary. Record the gap even when a port already beats Rust at runtime. Use the [shared protocol](0034.009-execution-tiers.rfc.md#measurement-protocol) as the port grows toward a full application.
+
 [observed] The 2026-12-12 Laser syntax trial compared 12 tasks × three models × four surfaces. Braced Beam took 4,190 initial code tokens and the indented Pythonic variant took 3,460. Both passed 35/36 compiled trials before repair. That study measured returned source on isolated tasks. It did not measure total agent costs for large K changes. [The reader](../crates/laser-syntax/src/compact/mod.rs) still expands to Beam.
 
 [observed] Upstream [Phase 18](https://github.com/ccheever/laser/blob/2c41c448c57ba674129d37da98eff050ab782f00/llp/0032.001-phase-18-conformance-build-verdict-and-docs.research.md) reports a 136.98 ms Target B one-line development rebuild. The K bridge and owner builds have different dependency paths. Confidence is low that replacing Clang or introducing a worker would improve the dominant cost here.
@@ -65,6 +163,8 @@
 
 ## A second systems workload
 
+[inferred] The ledger below is a bounded storage experiment for the memory model. Keep it separate from the three [implementation targets](#three-long-term-implementation-targets).
+
 [inferred] After fixed storage and the page codec, use a bounded transfer ledger with one writer as their shared acceptance fixture. Limit the first case to two accounts, 16 deduplication slots, a 16-page append-only journal, one simulated write at a time and no slot reuse. No networking or OS I/O is needed. Prepare fixed tables, aligned pages, a command queue and scratch storage. During execution validate both account IDs, duplicate request IDs, available funds, overflow and capacity before mutation. Append a sequence-numbered record, synchronously flush through a simulated library provider, then publish once and acknowledge. Only one command runs at a time. No asynchronous loan or new compiler feature is needed. A failed or ambiguous completion requires recovery before more commands. Preserve replay identity across restarts.
 
 Define two simulator buffers, volatile and durable. A successful flush makes the full contiguous prefix durable. Before flush a crash may preserve none, a torn suffix or the entire pending record. Replay valid pages in order from a fixed genesis balance, checking file identity, sequence, predecessor, payload length and checksum. Stop at the first invalid tail. Fail closed on an interior gap. Do not accept another request after recovery until the invalid suffix is discarded durably. Deduplicate by stored request ID and payload, reject changed payload under the same ID and fail full before any mutation. A checksum is an error detector under this bounded fault model.
@@ -89,3 +189,17 @@ Compare each acknowledged prefix to a simple independent integer model. Inject s
 | Scope | Both outside reviewers endorsed a narrower first stage, leaving later choices dependent on evidence. | Keep all ten directions in scope as experiments with stop conditions. Make the ledger synchronous and compare against slices. No blanket adoption of language features. |
 
 [inferred] I am satisfied that the first correction is ready for implementation and the later experiments have sufficiently specific ways to fail. A proposal can succeed by demonstrating that the existing implementation is preferable. The drafts remain open for human judgment.
+
+## Reuse after the fragment release port
+
+[observed] The [release experiment](0035-exact3-release-port.research.md#single-lookup-and-typed-results) avoided a second lookup. Checked Rust could use the same algorithm and we retained Rust. A separate integration problem remains even when speed is adequate. At tree `19d2e01b`, a public u32 adapter around the same portable reference helpers passed four of four Lean sites. Both a standalone program and a TypeScript import rejected the declarations on a helper. Removing only the declarations in scratch copies made both return 8 for 9. The launcher rejected the promise before attempting verification.
+
+[inferred] Let the same portable K source keep its guarantees in the library, standalone program and TypeScript graph. Reuse [resource effects](0034.001-resource-effects.rfc.md) and [the typed boundary](0034.002-typed-ibex-modules.rfc.md#certified-k-in-programs). Measure build and runtime cost separately. Treat this as one compiler change for an existing port. It does not change the Exact3 adoption decision.
+
+[confirmed] Charlie Cheever, 2026-12-12, separated experimental progress from production adoption. Move to the next section after correctness and ownership checks and baseline measurements. Carry regressions and open comparisons into a separate subsystem optimization pass. Require evidence of at least parity on each primary workload before replacing Rust.
+
+[observed] The [program experiment](0034.002-typed-ibex-modules.rfc.md#certified-k-in-programs) now accepts the certified reference-count helpers on both launch paths. The [contract study](0034.007-agent-authoring.rfc.md#source-contract-verdicts) found differences between effect claims, the return goals that Lean checked and the verdict shown to an author. The companion bundle includes the checked decrement, negative controls, original outputs and a separate Lean theorem for the modeled result. It does not establish a proof for the Exact3 subsystem.
+
+## Authoring across ports
+
+[observed] [LLP 0034.010](0034.010-rust-authoring.research.md) compares the directory, reply queue, fragment updates, bucket edits, audio and text experiments with Rust. Its first mutation preserved all the advertised safety checks while changing the outcome a caller saw. [LLP 0035.001](0035.001-owner-value-results.rfc.md#closed-outcomes) describes the follow-up experiment.

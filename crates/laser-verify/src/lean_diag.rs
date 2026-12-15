@@ -21,6 +21,8 @@ use crate::lean_mask::LeanCheckMask;
 pub enum LeanRejectReason {
     /// Non-linear arithmetic, wrapping sub/mul, shift, or `sign_ext_bits` cast that `linearize_exact` refuses.
     NonlinearOrWrap,
+    /// A field projection without a stable scalar binding.
+    UntrackedField,
     /// `extract_proof_cert` could not derive the required linear goal from the surviving cutpoint facts.
     CertMissing,
     /// Loop/if cutpoint or `forCounted` side-condition (`bodyDoesNotWrite`/`endFits`) failed or dropped facts.
@@ -37,6 +39,7 @@ impl LeanRejectReason {
     pub fn code(self) -> &'static str {
         match self {
             Self::NonlinearOrWrap => "LEAN_NONLINEAR_OR_WRAP",
+            Self::UntrackedField => "LEAN_UNTRACKED_FIELD",
             Self::CertMissing => "LEAN_CERT_MISSING",
             Self::CutpointFail => "LEAN_CUTPOINT_FAIL",
             Self::RecursiveOrForwardCall => "LEAN_RECURSIVE_OR_FORWARD_CALL",
@@ -80,10 +83,44 @@ pub struct LeanFnNote {
 pub struct WitnessDiagTable {
     pub sites: BTreeMap<(u32, u32), LeanSiteRecord>,
     pub fn_notes: Vec<LeanFnNote>,
+    /// Per function and source clause. Empty ranges represent unsupported clauses.
+    pub postconditions: BTreeMap<(u32, usize), std::ops::Range<usize>>,
     /// Functions attempted with projected `[0..index_vars)` cutpoint candidates (`LLP 0028.000` Step 13.0).
     pub projected: usize,
     /// Projected functions that fell back to full `[0..vmap.n())` cutpoint inference.
     pub retries: usize,
+}
+
+impl WitnessDiagTable {
+    pub fn clause_verdict(
+        &self,
+        mask: &LeanCheckMask,
+        id: u32,
+        clause: usize,
+    ) -> crate::ClauseVerdict {
+        use crate::ClauseVerdict::*;
+        let Some(goals) = self.postconditions.get(&(id, clause)) else {
+            return Unsupported;
+        };
+        if goals.is_empty() {
+            return Unsupported;
+        }
+        let Some(f) = mask
+            .fn_masks
+            .iter()
+            .find(|f| f.fn_id == id && f.cutpoints_ok)
+        else {
+            return Unproved;
+        };
+        if goals
+            .clone()
+            .all(|index| f.certified_ens.contains(&(index as u32)))
+        {
+            Proved
+        } else {
+            Unproved
+        }
+    }
 }
 
 /// Final reconciled `--lean` residual diagnostic surfaced to humans and `--json` consumers.

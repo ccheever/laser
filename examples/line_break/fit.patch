@@ -1,0 +1,173 @@
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -673,37 +673,7 @@
+     },
+ }
+
+-/// Single shared candidate-decision rule used by both `LineJob::candidate` and
+-/// `PreparedCore`'s glyphless line walker (`P11`, `LLP 1186.004` D2).
+-#[inline]
+-pub(super) fn classify_candidate(
+-    p: PreparedRef<'_>,
+-    start: usize,
+-    end: usize,
+-    b: BreakPoint,
+-    used: f64,
+-    width: f64,
+-    has_any: bool,
+-    fits_line: bool,
+-) -> CandidateAction {
+-    if !fits_line && has_any {
+-        return CandidateAction::Stop;
+-    }
+-    if !fits_line && p.after_hanging_space_with(end, p.settings) {
+-        return CandidateAction::Skip;
+-    }
+-    let emergency = b.kind == BreakKind::Emergency;
+-    let stop = !fits_line || matches!(b.kind, BreakKind::Forced | BreakKind::End);
+-    let wrap_newline = stop
+-        && !fits_line
+-        && b.kind == BreakKind::Forced
+-        && wrap_before_newline(p, start, end, used, width);
+-    CandidateAction::Push {
+-        emergency,
+-        stop,
+-        wrap_newline,
+-    }
+-}
++include!("fit.rs.in");
+
+ impl Measure {
+     pub(super) fn new(p: PreparedRef<'_>, start: usize, origin: f64) -> Self {
+@@ -997,39 +967,28 @@
+                 scan.measuring = true;
+             }
+             let soft = matches!(b.kind, BreakKind::Soft | BreakKind::Emergency);
+-            let used = if plain_measure {
++            let advance = if plain_measure {
+                 let fit_end = p.trim_end_at(end).max(scan.measure.start).min(end);
+-                (scan.measure.origin + (p.prefix[fit_end] - prefix_start)) - scan.measure.origin
++                Advance::Prefix {
++                    origin: scan.measure.origin,
++                    base: prefix_start,
++                    through: p.prefix[fit_end],
++                }
+             } else {
+                 let Some(u) = scan.measure.through(p, end, soft, budget) else {
+                     return Poll::Pending;
+                 };
+-                u
++                Advance::Settled(u)
+             };
+             scan.measuring = false;
+             scan.next += 1;
+-            let width = scan.width + FIT_ALLOWANCE;
+-            let mut fits_line = fits(used, scan.width);
+-            if fits_line && soft {
++            let has_any = !scan.regular.is_empty() || !scan.emergency.is_empty();
++            let (action, _) = classify_candidate(
++                p, self.start, end, b, advance, scan.width, has_any,
+                 #[cfg(test)]
+-                {
+-                    self.atomic_break_work.candidates += 1;
+-                    self.atomic_break_work.checks += 1;
+-                    if self.atomic_break_work.repeat_check {
+-                        self.atomic_break_work.checks += 1;
+-                        core::hint::black_box(closing_edge_overflows_before_atomic(
+-                            p, end, used, width,
+-                        ));
+-                    }
+-                    fits_line = !closing_edge_overflows_before_atomic(p, end, used, width);
+-                }
+-                #[cfg(not(test))]
+-                if !plain_measure {
+-                    fits_line = !closing_edge_overflows_before_atomic(p, end, used, width);
+-                }
+-            }
+-            let has_any = !scan.regular.is_empty() || !scan.emergency.is_empty();
+-            match classify_candidate(p, self.start, end, b, used, scan.width, has_any, fits_line) {
++                Some(&mut self.atomic_break_work),
++            );
++            match action {
+                 CandidateAction::Stop => break false,
+                 CandidateAction::Skip => continue,
+                 CandidateAction::Push {
+--- a/text/engine/src/lines/walk.rs
++++ b/text/engine/src/lines/walk.rs
+@@ -142,21 +142,19 @@
+             continue;
+         }
+         let soft = matches!(b.kind, BreakKind::Soft | BreakKind::Emergency);
+-        let used = if plain_measure {
++        let advance = if plain_measure {
+             let fit_end = p.trim_end_at(end).max(measure_start).min(end);
+-            (origin + (p.prefix[fit_end] - prefix_start)) - origin
++            Advance::Prefix { origin, base: prefix_start, through: p.prefix[fit_end] }
+         } else {
+-            measure
+-                .through(p, end, soft, &mut budget)
+-                .expect("unlimited budget")
++            Advance::Settled(measure.through(p, end, soft, &mut budget).expect("unlimited budget"))
+         };
+         next += 1;
+-        let mut fits_line = fits(used, width);
+-        if fits_line && soft && !plain_measure {
+-            fits_line = !closing_edge_overflows_before_atomic(p, end, used, width + FIT_ALLOWANCE);
+-        }
+-        let has_any = reg_count > 0 || emg_count > 0;
+-        match classify_candidate(p, start, end, b, used, width, has_any, fits_line) {
++        let (action, used) = classify_candidate(
++            p, start, end, b, advance, width, reg_count > 0 || emg_count > 0,
++            #[cfg(test)]
++            None,
++        );
++        match action {
+             CandidateAction::Stop => break false,
+             CandidateAction::Skip => continue,
+             CandidateAction::Push {
+@@ -281,7 +279,9 @@
+         if let Some((range, used)) =
+             paint::fast::simple_ltr_line_range(p, start, b, indent, width, shaper.capabilities())
+         {
+-            if fits(used, width) || (summary.choice_count == 1 && !summary.has_earlier) {
++            if laser_line::reusable_line(
++                used, width, summary.choice_count == 1 && !summary.has_earlier,
++            ).expect("cached line fit") {
+                 *cursor = range.next;
+                 return Some(range);
+             }
+@@ -343,7 +343,9 @@
+         if let Some((range, used)) =
+             paint::fast::simple_ltr_line_range(p, start, b, indent, width, self.shaper_caps)
+         {
+-            if fits(used, width) || (summary.choice_count == 1 && !summary.has_earlier) {
++            if laser_line::reusable_line(
++                used, width, summary.choice_count == 1 && !summary.has_earlier,
++            ).expect("cached line fit") {
+                 *cursor = range.next;
+                 return Some(WalkOutcome::Exact(range));
+             }
+@@ -482,9 +484,9 @@
+                 let first_byte = self.flow.byte(first);
+                 let last_byte = self.flow.byte(fit_end);
+                 let ulp_safe = first < fit_end
+-                    && (scaled - rounded).abs() > 1e-7
+-                    && (used - width).abs() > 1e-7
+-                    && (fits(used, width) || (summary.choice_count == 1 && !summary.has_earlier))
++                    && laser_line::prefix_fit(
++                        used, width, rounded, summary.choice_count == 1 && !summary.has_earlier,
++                    ).expect("prefix fit")
+                     && line_edge_safe(first_byte, last_byte, &mut run_cursor);
+                 if ulp_safe {
+                     let (height, baseline) = if let Some(hb) = uniform_height_baseline {
+@@ -595,7 +597,9 @@
+         if let Some((range, used)) =
+             paint::fast::simple_ltr_line_range(p, start, b, indent, width, caps)
+         {
+-            if fits(used, width) || (summary.choice_count == 1 && !summary.has_earlier) {
++            if laser_line::reusable_line(
++                used, width, summary.choice_count == 1 && !summary.has_earlier,
++            ).expect("cached line fit") {
+                 *cursor = range.next;
+                 return WalkOutcome::Exact(range);
+             }

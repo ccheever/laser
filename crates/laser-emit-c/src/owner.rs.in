@@ -1,0 +1,87 @@
+
+/// Persistent owner binding. Only copied messages can outlive a call.
+pub mod host {
+extern crate alloc;
+use self::alloc::alloc::{Layout, alloc_zeroed, dealloc};
+use core::ffi::c_void;
+use core::ptr::NonNull;
+#[allow(unused_imports)]
+use self::alloc::sync::Arc;
+
+type Route = $ROUTE;
+$RECORDS
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Error { Closed, Occupied, Bounds, Refused, Trap, WrongSession }
+
+fn status(code: u32) -> Result<(), Error> {
+    match code {
+        0 => Ok(()),
+        1 => Err(Error::Closed),
+        2 => Err(Error::Occupied),
+        3 => Err(Error::Bounds),
+        4 => Err(Error::Refused),
+        _ => Err(Error::Trap),
+    }
+}
+
+unsafe extern "C" {
+    #[link_name = "@size"] fn size(count: u32) -> usize;
+    #[link_name = "@align"] fn align() -> usize;
+    #[link_name = "@begin"] fn begin(p: *mut c_void, count: u32);
+    #[link_name = "@clear"] fn clear(p: *mut c_void);
+    #[link_name = "@create"] fn create(p: *mut c_void, i: u32) -> u32;
+    #[link_name = "@destroy"] fn destroy(p: *mut c_void, i: u32) -> u32;
+$FFI}
+
+/// Rust owns the allocation and never shares a storage pointer with a message.
+/// K decides whether a message is still current within the same session.
+pub struct Session {
+    state: NonNull<c_void>,
+    layout: Layout,
+    count: u32,
+    route: Route,
+}
+
+impl Session {
+    pub fn new(count: u32) -> Result<Self, Error> {
+        let route = Route::default();
+        // SAFETY: the same native unit supplies both layout and entry points.
+        let layout = unsafe { Layout::from_size_align(size(count), align()) }
+            .map_err(|_| Error::Bounds)?;
+        if layout.size() == 0 { return Err(Error::Bounds); }
+        let state = NonNull::new(unsafe { alloc_zeroed(layout) }).ok_or(Error::Refused)?.cast();
+        unsafe { begin(state.as_ptr(), count) };
+        Ok(Self { state, layout, count, route })
+    }
+
+    // SAFETY: edits are exclusive. Methods take disjoint state, copied
+    // scalars, read-only messages, and a separate initialized output.
+    pub fn create(&mut self, index: u32) -> Result<(), Error> {
+        status(unsafe { create(self.state.as_ptr(), index) })
+    }
+
+    pub fn destroy(&mut self, index: u32) -> Result<(), Error> {
+        status(unsafe { destroy(self.state.as_ptr(), index) })
+    }
+
+    pub fn restart(&mut self) {
+        let next = Route::default();
+        unsafe {
+            clear(self.state.as_ptr());
+            begin(self.state.as_ptr(), self.count);
+        }
+        self.route = next;
+    }
+
+$METHODS}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        // SAFETY: no method or message retains a reference into this storage.
+        unsafe {
+            clear(self.state.as_ptr());
+            dealloc(self.state.as_ptr().cast(), self.layout);
+        }
+    }
+}
+}

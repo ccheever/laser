@@ -1,0 +1,51 @@
+// @ref LLP 0035#fragment-tickets-and-publication — a queued job owns one live hold.
+// A plan is a value. Publish it only after reserving every successor.
+record Counts:
+	count: u32
+	tickets: u32
+
+record Change:
+	next: Counts
+	accepted: bool
+	enqueue: bool
+	retire: bool
+
+@export_abi
+pub fn acquire(refs: Counts) -> Change:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.count==0 or refs.count>=4294967295 or refs.tickets>refs.count:
+		return Change(next: refs, accepted: false, enqueue: false, retire: false)
+	let next=Counts(count: refs.count+1, tickets: refs.tickets)
+	return Change(next:, accepted: true, enqueue: false, retire: false)
+
+// Transfer an external reference to a chunk cursor or inline child.
+@export_abi
+pub fn assign(refs: Counts) -> Change:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.tickets>=refs.count:
+		return Change(next: refs, accepted: false, enqueue: false, retire: false)
+	let next=Counts(count: refs.count, tickets: refs.tickets+1)
+	return Change(next:, accepted: true, enqueue: true, retire: false)
+
+@export_abi
+pub fn release(refs: Counts) -> Change:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.count<=refs.tickets:
+		return Change(next: refs, accepted: false, enqueue: false, retire: false)
+	if refs.count==1:
+		let last=Counts(count: 1, tickets: 1)
+		return Change(next: last, accepted: true, enqueue: true, retire: false)
+	let next=Counts(count: refs.count-1, tickets: refs.tickets)
+	return Change(next:, accepted: true, enqueue: false, retire: false)
+
+@export_abi
+pub fn finish(refs: Counts) -> Change:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.tickets>refs.count or refs.tickets==0:
+		return Change(next: refs, accepted: false, enqueue: false, retire: false)
+	let next=Counts(count: refs.count-1, tickets: refs.tickets-1)
+	return Change(next:, accepted: true, enqueue: false, retire: refs.count==1)

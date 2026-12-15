@@ -1,0 +1,27 @@
+// @ref LLP 0038#choosing-a-line-break — local wire values, independent
+// of enum layout and of the token resolver's words.
+paragraph_words! {
+    FIT_SOFT = 0;
+    FIT_EMERGENCY = 1;
+    FIT_FORCED = 2;
+    FIT_END = 3;
+
+    FIT_INVALID = 0;
+    FIT_NEXT = 1;
+    FIT_FALLBACK = 2;
+    FIT_LAST = 3;
+    FIT_LAST_FALLBACK = 4;
+    FIT_STOP = 5;
+    FIT_SKIP = 6;
+    FIT_NEWLINE = 7;
+    FIT_INSPECT = 8;
+
+    // @ref LLP 0038#refitting-a-shaped-line — one action after each completed paint.
+    REFIT_INVALID = 0;
+    REFIT_RETRY = 1;
+    REFIT_SAVE = 2;
+    REFIT_SWITCH = 3;
+    REFIT_EMIT = 4;
+    REFIT_WIN = 5;
+    REFIT_REUSE = 6;
+}

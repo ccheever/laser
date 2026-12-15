@@ -1,0 +1,139 @@
+// @ref LLP 0038#borrowed-script-cells — methods from Exact3
+// c412b1a3 items.rs. Keep the fields and raw constructor private.
+// The engine passes a char and a valid tag to make_text_cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum CellTag {
+    Text = 0,
+    ForcedBreak = 1,
+    Tab = 2,
+    SoftHyphen = 3,
+    EmptyInlinePlain = 4,
+    EmptyInlineDecorated = 5,
+    BidiControl = 6,
+    AtomicInline = 7,
+    AtomicPlace = 8,
+}
+
+impl CellTag {
+    #[inline(always)]
+    fn from_bits(bits: u32) -> Self {
+        match bits {
+            0 => Self::Text,
+            1 => Self::ForcedBreak,
+            2 => Self::Tab,
+            3 => Self::SoftHyphen,
+            4 => Self::EmptyInlinePlain,
+            5 => Self::EmptyInlineDecorated,
+            6 => Self::BidiControl,
+            7 => Self::AtomicInline,
+            _ => Self::AtomicPlace,
+        }
+    }
+}
+
+const TAG_SHIFT: u32 = 24;
+pub const TEXT_CELL_MASK: u32 = 0x001F_FFFF;
+
+impl TextCell {
+    #[inline(always)]
+    fn new(byte: usize, ch: char, tag: CellTag) -> Self {
+        Self {
+            byte: u32::try_from(byte).expect("paragraph exceeds u32 byte range"),
+            ch_and_tag: (ch as u32) | ((tag as u32) << TAG_SHIFT),
+        }
+    }
+
+    #[inline(always)]
+    pub fn tag(self) -> CellTag {
+        CellTag::from_bits(self.ch_and_tag >> TAG_SHIFT)
+    }
+
+    #[inline(always)]
+    pub fn byte(self) -> usize {
+        self.byte as usize
+    }
+
+    #[inline(always)]
+    pub fn ch(self) -> char {
+        char::from_u32(self.ch_and_tag & TEXT_CELL_MASK).expect("valid cell scalar")
+    }
+
+    #[inline(always)]
+    pub fn is_text(self) -> bool {
+        self.tag() == CellTag::Text
+    }
+
+    #[inline(always)]
+    pub fn is_forced_break(self) -> bool {
+        self.tag() == CellTag::ForcedBreak
+    }
+
+    #[inline(always)]
+    pub fn is_tab(self) -> bool {
+        self.tag() == CellTag::Tab
+    }
+
+    #[inline(always)]
+    pub fn is_soft_hyphen(self) -> bool {
+        self.tag() == CellTag::SoftHyphen
+    }
+
+    #[inline(always)]
+    pub fn is_empty_inline(self) -> bool {
+        matches!(
+            self.tag(),
+            CellTag::EmptyInlinePlain | CellTag::EmptyInlineDecorated
+        )
+    }
+
+    #[inline(always)]
+    pub fn is_undecorated_empty(self) -> bool {
+        self.tag() == CellTag::EmptyInlinePlain
+    }
+
+    #[inline(always)]
+    pub fn is_bidi_control(self) -> bool {
+        self.tag() == CellTag::BidiControl
+    }
+
+    #[inline(always)]
+    pub fn is_atomic(self) -> bool {
+        matches!(self.tag(), CellTag::AtomicInline | CellTag::AtomicPlace)
+    }
+
+    #[inline(always)]
+    pub fn is_place(self) -> bool {
+        self.tag() == CellTag::AtomicPlace
+    }
+
+    #[inline(always)]
+    pub fn is_outside_line_breaking(self) -> bool {
+        self.is_empty_inline() || self.is_place()
+    }
+
+    #[inline(always)]
+    pub fn is_glyphless_interval(self) -> bool {
+        match self.tag() {
+            CellTag::Tab | CellTag::ForcedBreak => true,
+            CellTag::BidiControl => matches!(self.ch(), '\u{200e}' | '\u{200f}' | '\u{61c}'),
+            _ => false,
+        }
+    }
+}
+
+pub fn make_text_cell(byte: usize, ch: char, tag: CellTag) -> TextCell {
+    TextCell::new(byte, ch, tag)
+}
+
+// @ref LLP 0038#whitespace-and-text-cells — validate the packed
+// scalar returned by the scanner before exposing a cell to Rust.
+pub fn collapsed_cell(byte: usize, word: u32) -> (TextCell, char) {
+    assert!(word >> TAG_SHIFT <= CellTag::AtomicPlace as u32);
+    let ch = char::from_u32(word & 0x00ff_ffff).expect("whitespace scalar");
+    let cell = TextCell {
+        byte: u32::try_from(byte).expect("paragraph exceeds u32 byte range"),
+        ch_and_tag: word,
+    };
+    (cell, ch)
+}

@@ -1,0 +1,199 @@
+// @ref LLP 0038#borrowing-item-groups — rejecting a later header
+// must leave the open leaf and preceding cell available for retry.
+#[test]
+fn white_group_refusal() {
+    use laser_line::WhiteHeader;
+    let head = |end| WhiteHeader {
+        end,
+        tag: 0,
+        mode: WS_NORMAL,
+    };
+    let a = head(1);
+    let b = head(2);
+    let mut job = WhiteGather::default();
+    laser_line::white_edge(&mut job, 13, 0, true, false, true).unwrap();
+    let before = job;
+    for (text, headers, cap) in [
+        (&b"xx"[..], vec![a, b], 1),
+        (b"xx", vec![a], 2),
+        (b"xx", vec![a, a], 2),
+        (b"xx", vec![a, b, b], 2),
+        (b"xx", vec![a, head(3)], 2),
+        (b"xx", vec![a, WhiteHeader { mode: 0, ..b }], 2),
+        (
+            b"xx",
+            vec![
+                a,
+                WhiteHeader {
+                    mode: WS_KEEP + 1,
+                    ..b
+                },
+            ],
+            2,
+        ),
+        (b"xx", vec![a, WhiteHeader { tag: WS_PLACE, ..b }], 2),
+        (b"x\x80", vec![a, b], 2),
+        ("é".as_bytes(), vec![a, b], 2),
+        (b"x", vec![a; 129], 1),
+        (&[32; 129], vec![head(129)], 129),
+        (b"x", vec![], 1),
+        (b"", vec![a], 1),
+    ] {
+        let mut scratch = [37; 131];
+        assert_eq!(
+            laser_line::white_headers(&mut job, text, &headers, true, &mut scratch[1..1 + cap])
+                .unwrap(),
+            0
+        );
+        assert_eq!(job, before);
+        assert_eq!((scratch[0], scratch[1 + cap]), (37, 37));
+    }
+    let mut words = [37; 130];
+    let headers: Vec<_> = (1..=128).map(head).collect();
+    let n = laser_line::white_headers(&mut job, &[b'x'; 128], &headers, true, &mut words[1..129])
+        .unwrap();
+    assert_eq!((n, job.leaf, job.last), (128, 1, 1));
+    assert_eq!(
+        (words[0], words[128], words[129]),
+        (37, (128 << 32) | 120, 37)
+    );
+}
+
+#[test]
+fn white_group_credits_and_sources() {
+    let styles = [WhiteSpace::Normal, WhiteSpace::PreLine, WhiteSpace::Pre].map(styled);
+    let mut items = Items::default();
+    items.push_text("éa", 20, 0);
+    items.push(ItemKind::BidiControl('\n'), 47..51, 1);
+    items.push_text("🦉", 7, 2);
+    let mut job = WhiteGather::default();
+    let mut rows = vec![];
+    assert_eq!(
+        gather_group(
+            &mut job,
+            &mut rows,
+            &mut vec![],
+            items.text(),
+            items.items(),
+            &styles,
+            true,
+            5
+        ),
+        None
+    );
+    assert!(rows.is_empty());
+    assert_eq!(
+        gather_group(
+            &mut job,
+            &mut rows,
+            &mut vec![],
+            items.text(),
+            items.items(),
+            &styles,
+            true,
+            6
+        ),
+        Some((2, 5))
+    );
+    assert_eq!(
+        rows.iter()
+            .map(|r| (r.lo, r.hi, r.style, r.word))
+            .collect::<Vec<_>>(),
+        [
+            (20, 22, 0, 233),
+            (22, 23, 0, 97),
+            (47, 51, 1, (WS_BIDI << 24) | 10)
+        ]
+    );
+    assert_eq!(job.last, 1);
+    items.push_text(&"x".repeat(129), 0, 0);
+    for i in 0..513 {
+        items.push_text(if i % 2 == 0 { "漢\t" } else { " ç" }, 5000 - i, i % 3);
+    }
+    for seed in 0..=255 {
+        compare(&items, &styles, true, true, seed);
+    }
+}
+
+#[test]
+fn white_group_boxes_and_atoms() {
+    let styles = [WhiteSpace::Normal, WhiteSpace::PreLine, WhiteSpace::Nowrap].map(styled);
+    for word in [
+        "a[ \t  ]@b\r\n*z",
+        "{[é   ]\t_~ }\n",
+        "{ \t\u{2069}   }a",
+        "z [  \n \t ]x",
+    ] {
+        let items = build(word, 3);
+        for seed in 225..=255 {
+            for places in [false, true] {
+                for boxes in [false, true] {
+                    compare(&items, &styles, places, boxes, seed);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn white_group_atomic_indices() {
+    use laser_line::WhiteHeader;
+    let h = |end, tag| WhiteHeader {
+        end,
+        tag,
+        mode: WS_NORMAL,
+    };
+    for places in [false, true] {
+        for tag in [WS_ATOM, WS_PLACE] {
+            let mut job = WhiteGather::default();
+            let mut words = [0; 12];
+            let text = "\u{fffc}\u{fffc}";
+            let bad = [h(6, tag)];
+            assert_eq!(
+                laser_line::white_headers(&mut job, text.as_bytes(), &bad, places, &mut words)
+                    .unwrap(),
+                0
+            );
+            let heads = [h(3, tag), h(6, tag)];
+            assert_eq!(
+                laser_line::white_headers(&mut job, text.as_bytes(), &heads, places, &mut words)
+                    .unwrap(),
+                2
+            );
+            assert_eq!(job.last, u32::from(!places || tag == WS_ATOM));
+        }
+    }
+    let styles = [styled(WhiteSpace::Normal)];
+    let mut items = build("éa@*b", 1);
+    items.push(ItemKind::BidiControl('\u{fffc}'), 3..82, 0);
+    items.push(ItemKind::BidiControl(' '), 17..17, 0);
+    let mut rows = vec![WhiteRow::default()];
+    let mut atoms = vec![];
+    let step = gather_group(
+        &mut WhiteGather::default(),
+        &mut rows,
+        &mut atoms,
+        items.text(),
+        items.items(),
+        &styles,
+        true,
+        256,
+    );
+    assert_eq!(step, Some((7, 14)));
+    assert_eq!(
+        atoms
+            .iter()
+            .map(|(at, a)| (*at, a.out_of_flow))
+            .collect::<Vec<_>>(),
+        [(3, true), (4, false)]
+    );
+    assert_eq!(
+        (rows[6].lo, rows[6].hi, rows[7].lo, rows[7].hi),
+        (3, 82, 17, 17)
+    );
+    for seed in 0..=255 {
+        for places in [true, false] {
+            compare(&items, &styles, places, true, seed)
+        }
+    }
+}

@@ -8,6 +8,7 @@
 //!
 //! @ref LLP 0011.000#8-phase-1-hand-off-checklist — Pilot checked oracle & PBT falsifier
 
+mod eval_builtins;
 mod eval_pure;
 mod exec_containers;
 mod trace_sched;
@@ -46,6 +47,7 @@ pub enum Val {
     Handle { idx: u32, generation: u32 },
     /// Portable 128-bit SIMD vector (`v128` / `u8x16`).
     V128([u8; 16]),
+    V256([u8; 32]),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,7 +67,7 @@ pub enum ExecOutcome {
     Trap(PilotTrap),
 }
 
-enum Flow {
+pub(crate) enum Flow {
     Next,
     Return(Val),
     Give(Val),
@@ -75,21 +77,21 @@ enum Flow {
 }
 
 pub struct PilotState<'a> {
-    module: &'a IrModule,
+    pub(crate) module: &'a IrModule,
     /// Optional multi-module set (`ProgramIr.modules`) for cross-module `__modcall_*` execution.
-    program_modules: Option<&'a [IrModule]>,
+    pub(crate) program_modules: Option<&'a [IrModule]>,
     fuel_left: u64,
     /// Optional Lean `Oracle` trace recorder (`I <int>` / `B 0|1` lines matching `Semantics.lean`
     /// opaque loads, opaque branches, and havocked post-states for `--eval-trace` 4th-arm parity!).
-    trace: Option<Vec<String>>,
+    pub(crate) trace: Option<Vec<String>>,
     /// Optional `witness.rs`-computed tracked-variable schedule (`LLP 0020.000 §1.3`).
     pub(crate) trace_schedule: Option<PilotTraceSchedule>,
     /// Intrinsic `SiteId` of the last trapping check (when available), for Oracle B SiteId parity!
-    last_trap_site: Option<u32>,
+    pub(crate) last_trap_site: Option<u32>,
 }
 
 /// Mutable view alias provenance (`derived_local -> (root_local, byte/elem offset, len)`).
-type ViewAliasMap = BTreeMap<LocalId, (LocalId, usize, usize)>;
+pub(crate) type ViewAliasMap = BTreeMap<LocalId, (LocalId, usize, usize)>;
 
 impl<'a> PilotState<'a> {
     pub fn new(module: &'a IrModule, fuel_budget: u64) -> Self {
@@ -169,7 +171,7 @@ impl<'a> PilotState<'a> {
         self.eval_fn_in_module(self.module, fn_id, args)
     }
 
-    fn eval_fn_in_module(
+    pub(crate) fn eval_fn_in_module(
         &mut self,
         cur_mod: &'a IrModule,
         fn_id: FnId,
@@ -256,7 +258,7 @@ impl<'a> PilotState<'a> {
     }
 
     /// Write back mutations from a derived mutable view `view_lid` into its ancestor chain in `env`.
-    fn sync_view_to_root(view_lid: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
+    pub(crate) fn sync_view_to_root(view_lid: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
         let mut cur = view_lid;
         while let Some(&(parent, off, len)) = aliases.get(&cur) {
             let child_val = env[cur.0 as usize].clone();
@@ -275,7 +277,7 @@ impl<'a> PilotState<'a> {
         }
     }
 
-    fn charge_fuel(&mut self) -> Result<(), PilotTrap> {
+    pub(crate) fn charge_fuel(&mut self) -> Result<(), PilotTrap> {
         if self.fuel_left == 0 {
             return Err(PilotTrap::FuelExhausted);
         }
@@ -722,234 +724,17 @@ impl<'a> PilotState<'a> {
                     on_err_drops,
                     ..
                 } => {
-                    if let Some(target_name) = name.strip_prefix("__modcall_") {
-                        self.charge_fuel()?;
-                        let Some(mods) = self.program_modules else {
-                            return Err(PilotTrap::Unsupported(format!(
-                                "cross-module call `{target_name}` requires PilotState::new_program"
-                            )));
-                        };
-                        let imp = self
-                            .module
-                            .imported_fns
-                            .iter()
-                            .find(|im| im.name == target_name)
-                            .ok_or_else(|| {
-                                PilotTrap::Unsupported(format!("missing imported fn `{target_name}`"))
-                            })?;
-                        let target_mod = mods
-                            .iter()
-                            .find(|m| m.name == imp.module)
-                            .ok_or_else(|| {
-                                PilotTrap::Unsupported(format!("missing module `{}`", imp.module))
-                            })?;
-                        let target_fn = target_mod
-                            .functions
-                            .iter()
-                            .find(|tf| tf.name == target_name)
-                            .ok_or_else(|| {
-                                PilotTrap::Unsupported(format!(
-                                    "missing fn `{target_name}` in module `{}`",
-                                    imp.module
-                                ))
-                            })?;
-                        let mut cvals = Vec::with_capacity(args.len());
-                        for (_, a) in args {
-                            cvals.push(self.eval_pure(a, f, env, None)?);
-                        }
-                        match self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals) {
-                            ExecOutcome::Return(rv) => {
-                                for (i, (m, a)) in args.iter().enumerate() {
-                                    if matches!(
-                                        m,
-                                        laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                                    ) {
-                                        if let PureExpr::Local(lid, _, _) = a {
-                                            env[lid.0 as usize] = cvals[i].clone();
-                                            Self::sync_view_to_root(*lid, env, aliases);
-                                        }
-                                    }
-                                }
-                                if let Some(d) = dst {
-                                    env[d.0 as usize] = rv;
-                                }
-                            }
-                            ExecOutcome::Fail(ev) => {
-                                for (i, (m, a)) in args.iter().enumerate() {
-                                    if matches!(
-                                        m,
-                                        laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                                    ) {
-                                        if let PureExpr::Local(lid, _, _) = a {
-                                            env[lid.0 as usize] = cvals[i].clone();
-                                            Self::sync_view_to_root(*lid, env, aliases);
-                                        }
-                                    }
-                                }
-                                for &lid in on_err_drops {
-                                    env[lid.0 as usize] = Val::Unit;
-                                }
-                                return Ok(Flow::Fail(ev));
-                            }
-                            ExecOutcome::Trap(t) => {
-                                for &lid in on_err_drops {
-                                    env[lid.0 as usize] = Val::Unit;
-                                }
-                                return Err(t);
-                            }
-                        }
-                    } else {
-                        let mut vals = Vec::with_capacity(args.len());
-                        for (_, a) in args {
-                            if self.trace.is_some() && trace_sched::expr_has_trap_site(a) {
-                                vals.push(self.eval_pure_traced(a, f, env)?);
-                            } else {
-                                vals.push(self.eval_pure(a, f, env, None)?);
-                            }
-                        }
-                        let res = match (name.as_str(), vals.as_slice()) {
-                            ("ctz32", [Val::Int(n)]) => {
-                                Some(Val::Int((*n as u32).trailing_zeros() as i128))
-                            }
-                            ("ctz64", [Val::Int(n)]) => {
-                                Some(Val::Int((*n as u64).trailing_zeros() as i128))
-                            }
-                            ("v128_splat_u8", [Val::Int(b)]) => Some(Val::V128([*b as u8; 16])),
-                            ("v128_splat_u16_le", [Val::Int(u)]) => {
-                                let [lo, hi] = (*u as u16).to_le_bytes();
-                                let mut out = [0u8; 16];
-                                for i in 0..8 {
-                                    out[i * 2] = lo;
-                                    out[i * 2 + 1] = hi;
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_and", [Val::V128(a), Val::V128(b)]) => {
-                                let mut out = [0u8; 16];
-                                for i in 0..16 {
-                                    out[i] = a[i] & b[i];
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_cmpeq_u8", [Val::V128(a), Val::V128(b)]) => {
-                                let mut out = [0u8; 16];
-                                for i in 0..16 {
-                                    out[i] = if a[i] == b[i] { 0xFF } else { 0x00 };
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_cmpeq_u16_le", [Val::V128(a), Val::V128(b)]) => {
-                                let mut out = [0u8; 16];
-                                for i in 0..8 {
-                                    let eq = a[i * 2] == b[i * 2] && a[i * 2 + 1] == b[i * 2 + 1];
-                                    let fill = if eq { 0xFF } else { 0x00 };
-                                    out[i * 2] = fill;
-                                    out[i * 2 + 1] = fill;
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_le_u8", [Val::V128(a), Val::V128(b)]) => {
-                                let mut out = [0u8; 16];
-                                for i in 0..16 {
-                                    out[i] = if a[i] <= b[i] { 0xFF } else { 0x00 };
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_zext_lo_u8_u16", [Val::V128(a)]) => {
-                                let mut out = [0u8; 16];
-                                for i in 0..8 {
-                                    out[i * 2] = a[i];
-                                    out[i * 2 + 1] = 0;
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_zext_hi_u8_u16", [Val::V128(a)]) => {
-                                let mut out = [0u8; 16];
-                                for i in 0..8 {
-                                    out[i * 2] = a[8 + i];
-                                    out[i * 2 + 1] = 0;
-                                }
-                                Some(Val::V128(out))
-                            }
-                            ("v128_all_highbit", [Val::V128(a)]) => {
-                                Some(Val::Bool(a.iter().all(|&b| (b & 0x80) != 0)))
-                            }
-                            ("v128_first_msb_u8", [Val::V128(a)]) => {
-                                let idx = a
-                                    .iter()
-                                    .position(|&b| (b & 0x80) != 0)
-                                    .unwrap_or(16);
-                                Some(Val::Int(idx as i128))
-                            }
-                            ("f64_to_bits", [Val::Float(v)]) => {
-                                let bits = if v.is_nan() {
-                                    0x7ff8_0000_0000_0000u64
-                                } else {
-                                    v.to_bits()
-                                };
-                                Some(Val::Int(bits as i128))
-                            }
-                            ("f64_from_bits", [Val::Int(b)]) => {
-                                Some(Val::Float(f64::from_bits(*b as u64)))
-                            }
-                            ("i32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i32) as f64)),
-                            ("u32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as u32) as f64)),
-                            ("f64_fmod", [Val::Float(a), Val::Float(b)]) => {
-                                Some(Val::Float(*a % *b))
-                            }
-                            ("f64_to_js_i32", [Val::Float(d)]) => {
-                                let i = if *d >= -2147483648.0 && *d <= 2147483647.0 {
-                                    *d as i32
-                                } else if !d.is_finite() || *d == 0.0 {
-                                    0i32
-                                } else {
-                                    let t = d.trunc();
-                                    let mut m = t % 4294967296.0;
-                                    if m < 0.0 {
-                                        m += 4294967296.0;
-                                    }
-                                    (m as u32) as i32
-                                };
-                                Some(Val::Int(i as i128))
-                            }
-                            _ => None,
-                        };
-                        if let (Some(d), Some(v)) = (dst, res) {
-                            env[d.0 as usize] = v;
-                        }
-                        // Mirror `witness_stmt.rs:517–548` `(havoc ...)` oracle reads in exact order
-                        // for 4th-arm `--eval-trace` replay!
-                        if self.trace.is_some() {
-                            for (m, a) in args {
-                                if matches!(
-                                    m,
-                                    laser_syntax::ParamMode::InOut
-                                        | laser_syntax::ParamMode::Out
-                                        | laser_syntax::ParamMode::Move
-                                ) {
-                                    if let PureExpr::Local(lid, _, _) = a {
-                                        if self.is_tracked_local(f, *lid) {
-                                            let n = Self::val_to_trace_int(&env[lid.0 as usize]);
-                                            self.record_int(n);
-                                        }
-                                        if self.is_tracked_len(f, *lid) {
-                                            let n = Self::val_to_trace_int(&env[lid.0 as usize]);
-                                            self.record_int(n);
-                                        }
-                                    }
-                                }
-                            }
-                            if let Some(d) = dst {
-                                if self.is_tracked_local(f, *d) {
-                                    let n = Self::val_to_trace_int(&env[d.0 as usize]);
-                                    self.record_int(n);
-                                }
-                                if self.is_tracked_len(f, *d) {
-                                    let n = Self::val_to_trace_int(&env[d.0 as usize]);
-                                    self.record_int(n);
-                                }
-                            }
-                        }
+                    let flow = self.exec_builtin_call(
+                        dst,
+                        name,
+                        args,
+                        on_err_drops,
+                        f,
+                        env,
+                        aliases,
+                    )?;
+                    if !matches!(flow, Flow::Next) {
+                        return Ok(flow);
                     }
                 }
                 IrStmt::Call {
@@ -960,99 +745,18 @@ impl<'a> PilotState<'a> {
                     site_id,
                     ..
                 } => {
-                    self.charge_fuel()?;
-                    let mut cvals = Vec::with_capacity(args.len());
-                    for (_, a) in args {
-                        // In `witness_stmt.rs`, a slice/container arg lowers to `(var lv u32)` (no opaque),
-                        // while other args lower through `ser_cexpr`!
-                        let is_tracked_len_arg = matches!(a, PureExpr::Local(lid, _, _) if self.is_tracked_len(f, *lid));
-                        if self.trace.is_some() && !is_tracked_len_arg {
-                            cvals.push(self.eval_pure_traced(a, f, env)?);
-                        } else {
-                            cvals.push(self.eval_pure(a, f, env, None)?);
-                        }
-                    }
-                    let prev_site = self.last_trap_site;
-                    match self.eval_fn_id(*callee, &mut cvals) {
-                        ExecOutcome::Return(rv) => {
-                            // Propagate mutated `out`/`inout` args back into caller locals & view roots.
-                            for (i, (m, a)) in args.iter().enumerate() {
-                                if matches!(
-                                    m,
-                                    laser_syntax::ParamMode::InOut
-                                        | laser_syntax::ParamMode::Out
-                                        | laser_syntax::ParamMode::Move
-                                ) {
-                                    if let PureExpr::Local(lid, _, _) = a {
-                                        if matches!(
-                                            m,
-                                            laser_syntax::ParamMode::InOut
-                                                | laser_syntax::ParamMode::Out
-                                        ) {
-                                            env[lid.0 as usize] = cvals[i].clone();
-                                            Self::sync_view_to_root(*lid, env, aliases);
-                                        }
-                                        if self.is_tracked_local(f, *lid) {
-                                            if let Val::Int(n) = &cvals[i] {
-                                                self.record_int(*n);
-                                            }
-                                        }
-                                        if self.is_tracked_len(f, *lid) {
-                                            match &cvals[i] {
-                                                Val::Bytes(b) => self.record_int(b.len() as i128),
-                                                Val::Slice(s) => self.record_int(s.len() as i128),
-                                                Val::Arena { items, .. } => {
-                                                    self.record_int(items.len() as i128)
-                                                }
-                                                Val::Pool { len, .. } => {
-                                                    self.record_int(*len as i128)
-                                                }
-                                                _ => self.record_int(0),
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if let Some(d) = dst {
-                                if !self.is_tracked_local(f, *d) && self.is_tracked_len(f, *d) {
-                                    match &rv {
-                                        Val::Bytes(b) => self.record_int(b.len() as i128),
-                                        Val::Slice(s) => self.record_int(s.len() as i128),
-                                        Val::Arena { items, .. } => {
-                                            self.record_int(items.len() as i128)
-                                        }
-                                        Val::Pool { len, .. } => self.record_int(*len as i128),
-                                        _ => self.record_int(0),
-                                    }
-                                }
-                                env[d.0 as usize] = rv;
-                            }
-                        }
-                        ExecOutcome::Fail(ev) => {
-                            for (i, (m, a)) in args.iter().enumerate() {
-                                if matches!(m, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out) {
-                                    if let PureExpr::Local(lid, _, _) = a {
-                                        env[lid.0 as usize] = cvals[i].clone();
-                                        Self::sync_view_to_root(*lid, env, aliases);
-                                    }
-                                }
-                            }
-                            for &lid in on_err_drops {
-                                env[lid.0 as usize] = Val::Unit;
-                            }
-                            return Ok(Flow::Fail(ev));
-                        }
-                        ExecOutcome::Trap(t) => {
-                            if matches!(t, PilotTrap::ContractViolation { kind: "requires", .. })
-                                && self.last_trap_site == prev_site
-                            {
-                                self.last_trap_site = Some(*site_id);
-                            }
-                            for &lid in on_err_drops {
-                                env[lid.0 as usize] = Val::Unit;
-                            }
-                            return Err(t);
-                        }
+                    let flow = self.exec_user_call(
+                        dst,
+                        *callee,
+                        args,
+                        on_err_drops,
+                        *site_id,
+                        f,
+                        env,
+                        aliases,
+                    )?;
+                    if !matches!(flow, Flow::Next) {
+                        return Ok(flow);
                     }
                 }
                 IrStmt::Return { value, .. } => {
@@ -1119,7 +823,7 @@ impl<'a> PilotState<'a> {
                 | IrStmt::V128AllAscii { .. }
                 | IrStmt::ArenaNew { .. }
                 | IrStmt::ArenaPush { .. }
-                | IrStmt::ArenaClear { .. }
+                | IrStmt::ArenaPop { .. } | IrStmt::ArenaClear { .. }
                 | IrStmt::ArenaFill { .. }
                 | IrStmt::ArenaGet { .. }
                 | IrStmt::ArenaSet { .. }
@@ -1162,6 +866,8 @@ impl<'a> PilotState<'a> {
                     Val::Slice(vec![self.default_val_for_ty(Ty::Scalar(elem)); len as usize])
                 }
             }
+            Ty::V128U8 => Val::V128([0u8; 16]),
+            Ty::V256U8 => Val::V256([0u8; 32]),
             _ => Val::Unit,
         }
     }

@@ -53,7 +53,8 @@ impl<'a> CEmitter<'a> {
         format!("&_arg_{tid}")
     }
 
-    /// Emit ONLY the explicit `TypedIR` drops recorded by `laser-ir/src/drops.rs` (`LLP 0015.001 §2`).
+    /// Emit ONLY the explicit `TypedIR` drops recorded by `laser-ir/src/drops.rs` (`LLP 0015.001 §2`,
+    /// generalized recursively to `Record` / `Sum` aggregates in `LLP 0031.000` Step 16.2).
     pub(crate) fn emit_explicit_drops(&mut self, drops: &[LocalId], f: &IrFunction, indent: usize) {
         let pad = "    ".repeat(indent);
         for &local in drops {
@@ -61,14 +62,105 @@ impl<'a> CEmitter<'a> {
             if self.is_ptr_param(local, f) {
                 continue;
             }
-            match f.locals[local.0 as usize].ty {
+            self.drop_value(f.locals[local.0 as usize].ty, &format!("l_{}", local.0), &pad);
+        }
+    }
+
+    /// Recursively emit C11 drops for `AffineRaii` storage (`Arena*` / `Pool`, directly or nested
+    /// inside `Record` / `Sum`).
+    ///
+    /// **Zero-descriptor sum invariant (`LLP 0031.000` D7):** a zero-initialized or
+    /// `memset`-cleared `Sum` local has `tag == 0`, so trap cleanup enters variant 0's branch;
+    /// this is sound because `laser_arena_drop` and `laser_pool_drop` are no-ops on all-zero
+    /// descriptors (`data == NULL`, `heap_block == NULL`, `len == 0`, `drop_fn == NULL`).
+    fn drop_value(&mut self, ty: Ty, place: &str, pad: &str) {
+        let defs = self.module.type_defs();
+        if !defs.has_droppable_storage(ty) {
+            return;
+        }
+        match ty {
+            Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
+                let _ = writeln!(self.c, "{pad}laser_arena_drop(&{place});");
+            }
+            Ty::Pool(_) => {
+                let _ = writeln!(self.c, "{pad}laser_pool_drop(&{place});");
+            }
+            Ty::Record(r) => {
+                let fields: Vec<(String, Ty)> = self
+                    .module
+                    .record(r)
+                    .fields
+                    .iter()
+                    .rev()
+                    .map(|f| (f.name.clone(), f.ty))
+                    .collect();
+                for (fname, fty) in fields {
+                    self.drop_value(fty, &format!("{place}.{fname}"), pad);
+                }
+            }
+            Ty::Sum(s) => {
+                let variants: Vec<(u32, Vec<(String, Ty)>)> = self
+                    .module
+                    .sum(s)
+                    .variants
+                    .iter()
+                    .filter(|v| v.fields.iter().any(|&(_, fty)| defs.has_droppable_storage(fty)))
+                    .map(|v| (v.tag, v.fields.clone()))
+                    .collect();
+                for (tag, fields) in variants {
+                    let _ = writeln!(self.c, "{pad}if ({place}.tag == {tag}u) {{");
+                    for (fname, fty) in fields.into_iter().rev() {
+                        self.drop_value(
+                            fty,
+                            &format!("{place}.u.v_{tag}.{fname}"),
+                            &format!("{pad}    "),
+                        );
+                    }
+                    let _ = writeln!(self.c, "{pad}}}");
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Invalidate moved caller-owned `AffineRaii` storage slots immediately after value transfer
+    /// (in `Let`/`Assign`/`Match` and before `Call`/`BuiltinCall`) so any later `_laser_trap:`
+    /// cleanup can NEVER double-free transferred heap pointers (`LLP 0027.000` Step 12.0a,
+    /// generalized to aggregates in `LLP 0031.000` Step 16.2).
+    ///
+    /// Preserves the fast header-field clear for bare `Arena`/`Pool` locals (avoiding 1–2 KiB
+    /// `memset` of inline SBO buffers) and uses `memset(&l_N, 0, sizeof(l_N))` for `Record`/`Sum`
+    /// aggregates (establishing the zero-descriptor sum invariant).
+    pub(crate) fn clear_transferred(&mut self, value: &PureExpr, f: &IrFunction, pad: &str) {
+        let defs = self.module.type_defs();
+        let mut to_clear = Vec::new();
+        defs.moved_affine(value, |id| to_clear.push(id));
+        for id in to_clear {
+            if self.is_ptr_param(id, f) {
+                continue;
+            }
+            let ty = f.locals[id.0 as usize].ty;
+            if !defs.has_droppable_storage(ty) {
+                continue;
+            }
+            match ty {
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
-                    let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", local.0);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{}.data = NULL; l_{}.len = 0u; l_{}.cap = 0u; l_{}.desc.drop_fn = NULL;",
+                        id.0, id.0, id.0, id.0
+                    );
                 }
                 Ty::Pool(_) => {
-                    let _ = writeln!(self.c, "{pad}laser_pool_drop(&l_{});", local.0);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{}.heap_block = NULL; l_{}.len = 0u; l_{}.cap = 0u; l_{}.bump_next = 0u; l_{}.free_top = 0u; l_{}.desc.drop_fn = NULL;",
+                        id.0, id.0, id.0, id.0, id.0, id.0
+                    );
                 }
-                _ => {}
+                _ => {
+                    let _ = writeln!(self.c, "{pad}memset(&l_{0}, 0, sizeof(l_{0}));", id.0);
+                }
             }
         }
     }
@@ -92,7 +184,14 @@ impl<'a> CEmitter<'a> {
                         "    if (!laser_mul_size_ok((size_t)l_{}.len, sizeof({ety}), &_dsz_{tid})) return LASER_TRAP_CONTRACT;",
                         pid.0
                     );
-                    regions.push((writable, format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
+                    // The length-only local deliberately lacks a pointer. Only
+                    // this ABI overlap check and checked stores use the real one.
+                    let ptr = if self.output_slot(f) == Some(pid) {
+                        "(const void *)laser_output.ptr".into()
+                    } else {
+                        format!("(const void *)l_{}.ptr", pid.0)
+                    };
+                    regions.push((writable, ptr, format!("_dsz_{tid}")));
                 }
                 Ty::SlabView(rid) => {
                     let rname = &self.module.record(rid).name;
@@ -153,6 +252,10 @@ impl<'a> CEmitter<'a> {
         let pad = "    ".repeat(indent);
         match expr {
             PureExpr::Int(n, ty, _) => match ty {
+                // @ref LLP 0034.007#mixed-integer-widths — a positive
+                // magnitude of 2^63 would make native comparisons unsigned.
+                Ty::Scalar(ScalarTy::I64) if *n == i128::from(i64::MIN) => "INT64_MIN".into(),
+                Ty::Scalar(ScalarTy::I32) if *n == i128::from(i32::MIN) => "INT32_MIN".into(),
                 Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("UINT64_C({n})"),
                 Ty::Scalar(ScalarTy::I64) => format!("INT64_C({n})"),
                 Ty::Scalar(ScalarTy::U32) => format!("{n}u"),
@@ -301,6 +404,7 @@ impl<'a> CEmitter<'a> {
                 rhs,
                 ty,
                 unchecked,
+                site_id,
                 ..
             } => {
                 // Short-circuit `&&` / `||` MUST evaluate `rhs` ONLY when `lhs` permits it so
@@ -323,8 +427,14 @@ impl<'a> CEmitter<'a> {
                     }
                     return format!("_sc_{tid}");
                 }
+                if *op == BinOp::Rem && let Some(value) = self.bounded_rem(expr, f, &pad) {
+                    return value;
+                }
                 let l = self.emit_checked_expr(lhs, f, indent);
                 let r = self.emit_checked_expr(rhs, f, indent);
+                if *op == BinOp::Add && self.guarded_add == Some(*site_id) {
+                    return format!("((uint32_t)(({l}) + ({r})))");
+                }
                 match op {
                     BinOp::WrapAdd => match ty {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_add_wrap({l}, {r})"),
@@ -727,6 +837,8 @@ pub(crate) fn c_zero_init(ty: Ty) -> &'static str {
         Ty::Scalar(ScalarTy::Bool) => "false",
         Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => "0.0",
         Ty::Scalar(_) => "0",
+        Ty::V128U8 => "laser_v128_zero()",
+        Ty::V256U8 => "laser_v256_zero()",
         _ => "{0}",
     }
 }

@@ -1,0 +1,51 @@
+// @ref LLP 0038#paint-positions — overlapping values belong to separate arguments.
+paint_words! {
+    cell_fact {
+        PLACE = 1;
+        EMPTY_BOX = 2;
+        BLANK = 4;
+        NEWLINE = 8;
+        PRE_WRAP = 16;
+        PRESERVE_EACH = 32;
+        BEFORE_NEWLINE = 64;
+        PENDING_PLACE = 128;
+    }
+    project_action {
+        OMIT_CELL = 0;
+        SAVE_PLACE = 1;
+        COPY_CELL = 2;
+        HANG_SPACE = 3;
+    }
+    text_fact {
+        DECORATED = 1;
+        LITERAL_SPACE = 2;
+        TEXT_NEWLINE = 8;
+    }
+    gap_state {
+        SEEN_PLACE = 1;
+        SEEN_EMPTY = 2;
+        MARKED = 4;
+        SPLIT_GROUP = 8;
+    }
+    wrap_fact {
+        SEPARATED = 16;
+        BOTH_SIDES = 32;
+        KEEP_END = 64;
+        CHECK_SPACES = 128;
+        LEFT_EXISTS = 256;
+        LEFT_WRAPS = 512;
+        LEFT_PRESERVED_SPACE = 1024;
+        RIGHT_SPACE = 2048;
+        FOLLOWS_TEXT = 4096;
+        OPENS_INLINE = 8192;
+        RESUMES_OUTER = 16384;
+    }
+    position {
+        LEFT_ONLY = 1;
+        RIGHT_ONLY = 2;
+        MARK_ONLY = 3;
+        LEFT_MARK = 4;
+        LEFT_RIGHT = 5;
+        MARK_RIGHT = 6;
+    }
+}

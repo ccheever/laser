@@ -1,0 +1,78 @@
+// @ref LLP 0038#resuming-after-an-edit — the caller owns the output.
+// A nonempty gap keeps a visible anchor in each adjacent piece.
+fn normal_pieces(text: &str) -> Option<(&str, &str, &str)> {
+    if text.len() < 128 {
+        return Some((text, "", ""));
+    }
+    let gap = laser_line::normal_gap(text.as_bytes()).ok()?;
+    let left = gap.begin as usize;
+    let right = gap.stop as usize;
+    if left == text.len() && right == left {
+        return Some((text, "", ""));
+    }
+    if left == 0 || left >= right || right >= text.len() {
+        return None;
+    }
+    Some((
+        text.get(..left)?,
+        text.get(left..right)?,
+        text.get(right..)?,
+    ))
+}
+
+// @ref LLP 0038#reusing-title-text — K returns the region that may
+// change, including boundary context. The caller keeps the full loan.
+fn normal_native(text: &str, limit: u32) -> Option<alloc::borrow::Cow<'_, str>> {
+    use alloc::{borrow::Cow, string::String};
+    if text.len() > limit as usize {
+        return None;
+    }
+    let (begin, stop) = if text.len() >= 64 {
+        let window = laser_line::normal_window(text.as_bytes()).ok()?;
+        (window.begin as usize, window.stop as usize)
+    } else {
+        (0, text.len())
+    };
+    let part = text.get(begin..stop)?;
+    if part.is_empty() && !text.is_empty() {
+        return None;
+    }
+    // @ref LLP 0038#resuming-after-an-edit — check independent pieces
+    // until the first edit. Keep the loan while every piece is clean.
+    let mut rest = part;
+    let mut pending = loop {
+        let (piece, gap, tail) = normal_pieces(rest)?;
+        if !laser_line::normal_clean(piece.as_bytes()).ok()? {
+            break (piece, gap, tail);
+        }
+        if tail.is_empty() {
+            return Some(Cow::Borrowed(text));
+        }
+        rest = tail;
+    };
+    let mut bytes = alloc::vec::Vec::with_capacity(text.len());
+    bytes.extend_from_slice(&text.as_bytes()[..stop - rest.len()]);
+    loop {
+        let (piece, gap, tail) = pending;
+        let at = bytes.len();
+        bytes.resize(at + piece.len(), 0);
+        let result = laser_line::normal_write(piece.as_bytes(), &mut bytes[at..]).ok()?;
+        if !result.ok || result.count as usize > piece.len() {
+            return None;
+        }
+        bytes.truncate(at + result.count as usize);
+        bytes.extend_from_slice(gap.as_bytes());
+        if tail.is_empty() {
+            break;
+        }
+        pending = normal_pieces(tail)?;
+    }
+    bytes.extend_from_slice(&text.as_bytes()[stop..]);
+    String::from_utf8(bytes).ok().map(Cow::Owned)
+}
+
+#[cfg(test)]
+mod normal_tests {
+    use super::{collapse_normal, normal_native, reference_normal};
+    include!("white_normal_tests.rs.in");
+}

@@ -38,7 +38,10 @@ fn step_60b_rust_side_lean_repair_packets_all_4_failure_modes_and_cli_json() {
     let root = repo_root();
 
     // ------------------------------------------------------------------
-    // Mode 1: Real corpus file `examples/http_head.lsr`
+    // Mode 1: Unproved `pos >= 1` missing guard (`LEAN_CERT_MISSING` with concrete hint!)
+    // (Note: `examples/http_head.lsr` is now 10/10 Lean-certified as of Step 17.1, so we exercise
+    //  a dedicated unguarded `pos - 1` fixture for `LEAN_CERT_MISSING` AND verify `http_head.lsr`
+    //  reports 0 residuals / 10/10 Lean!)
     // ------------------------------------------------------------------
     let http_src = std::fs::read_to_string(root.join("examples/http_head.lsr")).unwrap();
     let mut http_m = elaborate_source("http_head", &http_src);
@@ -49,22 +52,42 @@ fn step_60b_rust_side_lean_repair_packets_all_4_failure_modes_and_cli_json() {
     let lsrw_path = tmp.join("http_head.lsrw");
     std::fs::write(&lsrw_path, &lsrw).unwrap();
     let mask = run_lean_check(&lean_bin, &lsrw_path, total_sites, None).unwrap();
-    let res = reconcile_lean_residuals(&http_m, &diag_table, &mask);
+    assert_eq!(mask.approved_sites, mask.total_sites, "http_head is 100% Lean after Step 17.1");
+    let http_res = reconcile_lean_residuals(&http_m, &diag_table, &mask);
+    assert!(http_res.is_empty(), "http_head should have 0 Lean residuals: {http_res:?}");
+
+    let missing_guard_src = r#"
+pub fn unguarded_prev(in rx_buf: Slice[u8], in pos: u32) -> u8
+  facets: no_gc
+  requires: pos < rx_buf.len
+{
+  return rx_buf.at(pos - 1)
+}
+"#;
+    let mut mg_m = elaborate_source("missing_guard", missing_guard_src);
+    assert!(!mg_m.has_errors(), "{:?}", mg_m.diagnostics);
+    let _ = verify_module(&mut mg_m);
+    let (lsrw_mg, sites_mg, table_mg) =
+        build_module_lsrw_with_diags(&mg_m, "h_mg", "s_mg");
+    let mg_path = tmp.join("missing_guard.lsrw");
+    std::fs::write(&mg_path, &lsrw_mg).unwrap();
+    let mask_mg = run_lean_check(&lean_bin, &mg_path, sites_mg, None).unwrap();
+    let res = reconcile_lean_residuals(&mg_m, &table_mg, &mask_mg);
     assert!(
         !res.is_empty(),
-        "examples/http_head.lsr must report Lean residuals for its 2 uncertified sites"
+        "unguarded_prev must report Lean residuals for its uncertified `pos - 1` sites"
     );
     assert!(
-        res.iter().any(|r| r.fn_name == "parse_http_head"
+        res.iter().any(|r| r.fn_name == "unguarded_prev"
             && r.reason == LeanRejectReason::CertMissing
             && r.detail.contains("pos >= 1")
             && !r.hint.is_empty()),
-        "http_head must explain missing `pos >= 1` goal cleanly: {res:?}"
+        "unguarded_prev must explain missing `pos >= 1` goal cleanly: {res:?}"
     );
     assert!(
         res.iter()
             .all(|r| r.reason != LeanRejectReason::CheckerMismatch),
-        "http_head should have 0 LEAN_CHECKER_MISMATCH: {res:?}"
+        "unguarded_prev should have 0 LEAN_CHECKER_MISMATCH: {res:?}"
     );
 
     // ------------------------------------------------------------------
@@ -201,10 +224,24 @@ pub fn ok_at(in s: Slice[u8]) -> u8
     );
 
     // ------------------------------------------------------------------
-    // CLI integration check: `laser verify examples/http_head.lsr --lean --json`
+    // CLI integration check: `laser verify --lean --json` on unguarded fixture AND `http_head.lsr`
     // ------------------------------------------------------------------
     let cli_bin = root.join("target/debug/laser");
     if cli_bin.is_file() {
+        let mg_lsr = tmp.join("missing_guard.lsr");
+        std::fs::write(&mg_lsr, missing_guard_src).unwrap();
+        let out_mg = Command::new(&cli_bin)
+            .args(["verify", mg_lsr.to_str().unwrap(), "--lean", "--json"])
+            .output()
+            .expect("run laser verify missing_guard --lean --json");
+        let stdout_mg = String::from_utf8_lossy(&out_mg.stdout);
+        assert!(
+            stdout_mg.contains("\"lean_residuals\":[")
+                && stdout_mg.contains("\"reason_code\":\"LEAN_CERT_MISSING\"")
+                && stdout_mg.contains("\"fn\":\"unguarded_prev\""),
+            "JSON output missing structured lean_residuals: {stdout_mg}"
+        );
+
         let out = Command::new(&cli_bin)
             .args([
                 "verify",
@@ -221,11 +258,9 @@ pub fn ok_at(in s: Slice[u8]) -> u8
         );
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(
-            stdout.contains("\"lean_residuals\":[")
-                && stdout.contains("\"reason_code\":\"LEAN_CERT_MISSING\"")
-                && stdout.contains("\"fn\":\"parse_http_head\"")
-                && stdout.contains("line 38:"),
-            "JSON output missing structured lean_residuals: {stdout}"
+            stdout.contains("\"lean_residuals\":[]")
+                && stdout.contains("\"lean_approved_sites\":10,\"lean_total_sites\":10"),
+            "examples/http_head.lsr should report 10/10 Lean with empty residuals: {stdout}"
         );
     }
 

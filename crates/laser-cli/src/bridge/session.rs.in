@@ -1,0 +1,416 @@
+// Generated Laser K bridge for the matching archive and trusted Ibex3 bytecode.
+// @ref LLP 0016#11-decision-1--host-entry-point--synchronous-ibex-embed-c-c-abi — synchronous host turns
+use ibex_heap::{CellHeader, CellKind, TypedArrayCell, TypedArrayKind};
+use ibex_seam::{BufferOwnership, DetachedBufferScope, as_bytes};
+use ibex_value::Value;
+use ibex_vm::{
+    Vm, VmConfig, alloc_external_native_fn,
+    host::HostRoot,
+    object::get_prop_result,
+    proxy::is_callable,
+    register_external_native,
+    typed_array::{is_typed_array_detached, typed_array_kind_from_u16},
+};
+use std::{
+    ffi::c_void,
+    marker::PhantomData,
+    panic::{AssertUnwindSafe, catch_unwind},
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+const FUEL: u64 = 2_000_000;
+
+#[derive(Debug, PartialEq, Eq, Copy, Clone)]
+pub enum Fault {
+    Init,
+    Artifact,
+    Retired,
+    Throw,
+    Type,
+    Loan,
+    Budget,
+    Memory,
+    Native(u32),
+    Panic,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Bytes {
+    ptr: *const u8,
+    len: u32,
+}
+
+impl Bytes {
+    fn of(data: &[u8]) -> Result<Self, Fault> {
+        Ok(Self {
+            ptr: data.as_ptr(),
+            len: data.len().try_into().map_err(|_| Fault::Loan)?,
+        })
+    }
+}
+
+fn initialization_error(e: ibex_vm::VmError) -> Fault {
+    match e {
+        ibex_vm::VmError::OutOfMemory => Fault::Memory,
+        ibex_vm::VmError::BudgetExceeded => Fault::Budget,
+        ibex_vm::VmError::Thrown(_) => Fault::Throw,
+        _ => Fault::Init,
+    }
+}
+
+fn native_result<T>(code: u32, out: T) -> Result<T, Fault> {
+    if code == 0 {
+        Ok(out)
+    } else {
+        Err(Fault::Native(code))
+    }
+}
+
+fn number(v: Value) -> Result<u32, Fault> {
+    // Both signs of zero denote the same u32 value.
+    let n = v.as_f64().ok_or(Fault::Type)?;
+    if (0.0..=u32::MAX as f64).contains(&n) && n.fract() == 0.0 {
+        Ok(n as u32)
+    } else {
+        Err(Fault::Type)
+    }
+}
+
+// @ref LLP 0034.002#flat-values — reading JS input cannot execute script or
+// allocate. Constructing a fresh script result happens after the native call.
+trait Marshal {
+    fn read(vm: &Vm, value: Value) -> Result<Self, Fault>
+    where
+        Self: Sized;
+    fn write(&self, vm: &mut Vm) -> Result<Value, Fault>;
+}
+
+impl Marshal for u32 {
+    fn read(_: &Vm, value: Value) -> Result<Self, Fault> {
+        number(value)
+    }
+    fn write(&self, _: &mut Vm) -> Result<Value, Fault> {
+        Ok(Value::from_f64(*self as f64))
+    }
+}
+
+impl Marshal for bool {
+    fn read(_: &Vm, value: Value) -> Result<Self, Fault> {
+        value.as_bool().ok_or(Fault::Type)
+    }
+    fn write(&self, _: &mut Vm) -> Result<Value, Fault> {
+        Ok(Value::from_bool(*self))
+    }
+}
+
+fn own_field(vm: &Vm, value: Value, key: &str) -> Result<Value, Fault> {
+    if vm.heap.is_poisoned() || !value.is_object() {
+        return Err(Fault::Type);
+    }
+    let ptr = value.as_ptr().filter(|p| !p.is_null()).ok_or(Fault::Type)?;
+    // Live argument/result from this VM. Same tag and shape representation
+    // as ibex_seam::plain_object_entries, without enumerating extra fields.
+    // No VM mutation, prototype traversal, proxy traps or getter invocation.
+    let header = unsafe { &*vm.heap.ptr_to_raw(ptr).cast::<CellHeader>() };
+    if header.kind() != Some(CellKind::Object) {
+        return Err(Fault::Type);
+    }
+    let atom = vm.roots.atoms.lookup(key).ok_or(Fault::Type)?;
+    let field = vm.shapes.lookup(header.extra, atom).ok_or(Fault::Type)?;
+    if field.attrs & ibex_vm::shape::PROP_ACCESSOR != 0 {
+        return Err(Fault::Type);
+    }
+    Ok(ibex_vm::object::read_own_slot(vm, ptr, field.slot))
+}
+
+fn object(vm: &mut Vm, fields: &[(&str, Value)]) -> Result<Value, Fault> {
+    // Fields are primitives. Only the container can move during construction.
+    let obj = ibex_seam::new_plain_object(vm, fields.len() as u16).map_err(|_| Fault::Memory)?;
+    let mut scope = vm.root_scope();
+    let root = scope.root(obj);
+    for &(key, value) in fields {
+        let current = scope.get(root);
+        ibex_seam::set_plain_prop(scope.vm(), current, key, value).map_err(|_| Fault::Memory)?;
+    }
+    Ok(scope.get(root))
+}
+
+// Only for live values from the same VM, with no intervening VM allocation.
+// as_bytes also accepts raw buffers, other element kinds and some detached
+// empty views. Require an attached Uint8Array before borrowing any bytes.
+fn detached(vm: &Vm, v: Value) -> Result<bool, Fault> {
+    if vm.heap.is_poisoned() || !v.is_object() {
+        return Err(Fault::Type);
+    }
+    let ptr = v.as_ptr().filter(|p| !p.is_null()).ok_or(Fault::Type)?;
+    let raw = vm.heap.ptr_to_raw(ptr);
+    // Ibex object cells start with a header. Check its tag before casting.
+    let hdr = unsafe { &*raw.cast::<CellHeader>() };
+    if hdr.kind() != Some(CellKind::TypedArray)
+        || typed_array_kind_from_u16(hdr.aux()) != Some(TypedArrayKind::Uint8)
+    {
+        return Err(Fault::Type);
+    }
+    let view = unsafe { &*raw.cast::<TypedArrayCell>() };
+    // Even an empty SharedArrayBuffer view must not enter the ordinary
+    // read-only profile. Host loans have a distinct immutable backing kind.
+    if vm.heap.ept.is_shared_buffer(view.ept_handle) {
+        return Err(Fault::Loan);
+    }
+    Ok(is_typed_array_detached(vm, view))
+}
+
+fn byte_view(vm: &Vm, v: Value) -> Result<Bytes, Fault> {
+    if detached(vm, v)? {
+        return Err(Fault::Loan);
+    }
+    Bytes::of(as_bytes(vm, v).ok_or(Fault::Loan)?)
+}
+
+type Failure = Mutex<Option<Fault>>;
+
+fn guard<T>(f: impl FnOnce() -> Result<T, Fault>) -> Result<T, Fault> {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or(Err(Fault::Panic))
+}
+
+// K failures are sticky even when script code catches the exception. Do not
+// let another kernel run on this turn once the first failure is recorded.
+fn dispatch(vm: &mut Vm, _this: Value, args: &[Value], op: u16) -> Result<Value, Value> {
+    let failure = vm
+        .abort_hooks
+        .host_ext()
+        .and_then(|x| x.downcast::<Failure>().ok())
+        .ok_or(Value::UNDEFINED)?;
+    if failure.lock().map_err(|_| Value::UNDEFINED)?.is_some() {
+        return Err(Value::UNDEFINED);
+    }
+    match guard(|| kernel_call(vm, args, op)) {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            *failure.lock().map_err(|_| Value::UNDEFINED)? = Some(e);
+            Err(Value::UNDEFINED)
+        }
+    }
+}
+
+struct Engine {
+    vm: Vm,
+    roots: Vec<HostRoot>,
+    failure: Arc<Failure>,
+}
+
+impl Engine {
+    fn start(ibc: &[u8]) -> Result<Self, Fault> {
+        if !matches_program(ibc) {
+            return Err(Fault::Artifact);
+        }
+        let mut vm = Vm::new(VmConfig {
+            max_heap_bytes: 64 * 1024 * 1024,
+            fuel_budget: FUEL,
+            ..Default::default()
+        })
+        .map_err(initialization_error)?;
+        let failure = Arc::new(Failure::default());
+        vm.abort_hooks.set_host_ext(Some(failure.clone()));
+        install(&mut vm)?;
+        let ns = vm.run_module(ibc.to_vec());
+        Self::check(&vm, &failure)?;
+        let module = vm.push_root(ns.map_err(initialization_error)?);
+        let mut roots = Vec::new();
+        for name in SCRIPT_NAMES {
+            let atom = vm.roots.atoms.lookup(name).ok_or(Fault::Init)?;
+            let ns = vm.root_at(module);
+            let result = get_prop_result(&mut vm, ns, atom, None);
+            Self::check(&vm, &failure)?;
+            let f = result.map_err(|_| Fault::Init)?;
+            if !is_callable(&vm, f) {
+                return Err(Fault::Init);
+            }
+            roots.push(vm.pin_host_root(f, 0));
+        }
+        vm.pop_roots(module);
+        Self::check(&vm, &failure)?;
+        Ok(Self { vm, roots, failure })
+    }
+
+    fn check(vm: &Vm, failure: &Failure) -> Result<(), Fault> {
+        if let Some(e) = *failure.lock().map_err(|_| Fault::Panic)? {
+            return Err(e);
+        }
+        if vm.heap.is_poisoned()
+            || vm.memory_exhausted()
+            || vm.state.status == ibex_vm::abi::DISPATCH_OOM
+        {
+            return Err(Fault::Memory);
+        }
+        if vm.budget_exhausted() {
+            return Err(Fault::Budget);
+        }
+        Ok(())
+    }
+}
+
+/// One synchronous, thread-affine module instance. Failing turns discard the
+/// instance. Reset starts from the original module and cannot undo host effects.
+pub struct Session {
+    code: Arc<[u8]>,
+    engine: Option<Engine>,
+    thread: PhantomData<Rc<()>>,
+}
+
+impl Session {
+    pub fn new(ibc: &[u8]) -> Result<Self, Fault> {
+        Ok(Self {
+            code: ibc.into(),
+            engine: Some(guard(|| Engine::start(ibc))?),
+            thread: PhantomData,
+        })
+    }
+
+    pub fn reset(&mut self) -> Result<(), Fault> {
+        self.engine = None;
+        self.engine = Some(guard(|| Engine::start(&self.code))?);
+        Ok(())
+    }
+
+    fn turn<T>(
+        &mut self,
+        loan: Option<Arc<[u8]>>,
+        f: impl FnOnce(&mut Turn<'_>, Option<Bytes>) -> Result<T, Fault>,
+    ) -> Result<T, Fault> {
+        let engine = self.engine.as_mut().ok_or(Fault::Retired)?;
+        engine.vm.set_fuel_budget(FUEL);
+        let result = guard(|| {
+            let bytes = loan.as_deref().map(Bytes::of).transpose()?;
+            let mut turn = Turn {
+                engine,
+                loan,
+                fault: None,
+            };
+            let result = f(&mut turn, bytes);
+            turn.fault.map_or(result, Err)
+        });
+        if result.is_err() {
+            self.engine = None
+        }
+        result
+    }
+}
+
+struct Turn<'a> {
+    engine: &'a mut Engine,
+    loan: Option<Arc<[u8]>>,
+    fault: Option<Fault>,
+}
+
+impl Turn<'_> {
+    fn call<T: Marshal>(
+        &mut self,
+        slot: usize,
+        args: &mut [Value],
+        records: &[(usize, &dyn Marshal)],
+        input: Option<(usize, Bytes)>,
+    ) -> Result<T, Fault> {
+        let Engine { vm, roots, failure } = &mut *self.engine;
+        let mut scope = DetachedBufferScope::new(vm);
+        let mut view = None;
+        if let Some((index, raw)) = input {
+            // The compiler permits only direct forwarding of the unique loan.
+            // Never construct a Rust slice from an incoming C pointer.
+            let data = self.loan.as_ref().ok_or(Fault::Loan)?;
+            if raw.ptr != data.as_ptr() || raw.len as usize != data.len() {
+                return Err(Fault::Loan);
+            }
+            // @ref LLP 0034.002#ownership-and-failure — one profile for
+            // this graph. Length or allocation failure cannot change it.
+            let v = if LOAN {
+                scope.alloc_shared_uint8_array(data.clone(), BufferOwnership::DetachedOnReturn)
+            } else {
+                scope.alloc_uint8_array(data, BufferOwnership::Owned)
+            }
+            .map_err(|err| match err {
+                ibex_seam::SeamError::OutOfMemory => Fault::Memory,
+                _ => Fault::Loan,
+            })?;
+            if LOAN {
+                view = Some(scope.vm().pin_host_root(v, 0));
+            }
+            args[index] = v;
+        }
+        let result = call_script(scope.vm(), &roots[slot], args, records);
+        drop(scope);
+        Engine::check(vm, failure)?;
+        if let Some(root) = view {
+            let v = vm.read_host_root(&root).ok_or(Fault::Loan)?;
+            if !detached(vm, v)? {
+                return Err(Fault::Loan);
+            }
+            if !vm.unpin_host_root(root) {
+                return Err(Fault::Loan);
+            }
+        }
+        result
+    }
+}
+
+fn call_script<T: Marshal>(
+    vm: &mut Vm,
+    function: &HostRoot,
+    args: &mut [Value],
+    records: &[(usize, &dyn Marshal)],
+) -> Result<T, Fault> {
+    let mut scope = vm.root_scope();
+    if !records.is_empty() {
+        // Up to eight arguments. Root the byte view before allocating any
+        // object and refresh every argument after the final allocation.
+        let mut live = [None; 8];
+        for (i, arg) in args.iter().enumerate() {
+            if arg.is_object() {
+                live[i] = Some(scope.root(*arg));
+            }
+        }
+        for &(i, row) in records {
+            let v = row.write(scope.vm())?;
+            live[i] = Some(scope.root(v));
+        }
+        for (arg, h) in args.iter_mut().zip(live) {
+            if let Some(h) = h {
+                *arg = scope.get(h);
+            }
+        }
+    }
+    let vm = scope.vm();
+    let func = vm.read_host_root(function).ok_or(Fault::Init)?;
+    let value = vm
+        .call_value(func, Value::UNDEFINED, args)
+        .map_err(|_| Fault::Throw)?;
+    T::read(vm, value)
+}
+
+// SAFETY: only an active generated K entry may call this function. It passes
+// back its unique stack context and a distinct writable result slot of the matching generated type.
+unsafe fn callback<T>(
+    ctx: *mut c_void,
+    out: *mut T,
+    f: impl FnOnce(&mut Turn<'_>) -> Result<T, Fault>,
+) -> u32 {
+    if ctx.is_null() || out.is_null() {
+        return 4;
+    }
+    let turn = unsafe { &mut *ctx.cast::<Turn<'_>>() };
+    if turn.fault.is_some() {
+        return 4;
+    }
+    match guard(|| f(turn)) {
+        Ok(n) => {
+            unsafe { out.write(n) };
+            0
+        }
+        Err(e) => {
+            turn.fault = Some(e);
+            4
+        }
+    }
+}

@@ -1,0 +1,909 @@
+use laser_line::{CacheEdges, CellTag, make_text_cell};
+
+fn glyph(cluster: u32, advance: f32) -> Glyph {
+    Glyph {
+        id: 0,
+        advance,
+        x_offset: 0.,
+        y_offset: 0.,
+        cluster,
+    }
+}
+
+fn safe() -> CacheEdges {
+    CacheEdges {
+        left_safe: true,
+        right_safe: true,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn direction_changes_the_order_inside_a_cluster() {
+    let cells = [make_text_cell(5, 'x', CellTag::Text)];
+    // Adding 1 between these powers of two loses it at f64 precision.
+    let big = 2f32.powi(60);
+    let rows = [glyph(5, big), glyph(5, -big), glyph(5, 1.)];
+    for (rtl, expected) in [(false, 4.), (true, 3.)] {
+        let w = laser_line::intrinsic_run(&rows, &cells, safe(), rtl, 5, 6, 6, 3., 0, 0).unwrap();
+        assert!(w.valid && w.measured);
+        assert_eq!(w.pen, expected);
+    }
+}
+
+#[test]
+fn hanging_ink_and_unsafe_cuts() {
+    let cells = [make_text_cell(0, ' ', CellTag::Text)];
+    for rtl in [false, true] {
+        let mut rows = [glyph(0, 0.25), glyph(3, 11.)];
+        if rtl {
+            rows.reverse();
+        }
+        for join in 0..64 {
+            let e = CacheEdges {
+                left_safe: join & 1 != 0,
+                right_safe: join & 2 != 0,
+                join_start: join & 4 != 0,
+                join_end: join & 8 != 0,
+                whole_run: join & 16 != 0,
+                hyphen: join & 32 != 0,
+            };
+            let whole = e.whole_run && (e.join_start || e.join_end);
+            let reusable = !e.hyphen
+                && (whole || !e.join_start && !e.join_end)
+                && (e.left_safe || whole && e.join_start)
+                && (e.right_safe || whole && e.join_end);
+            for n in 0..=1 {
+                for fit in [3, 4, u64::MAX] {
+                    let w = laser_line::intrinsic_run(
+                        &rows,
+                        &cells[..n],
+                        e,
+                        rtl,
+                        0,
+                        4,
+                        fit,
+                        1.,
+                        -16,
+                        32,
+                    )
+                    .unwrap();
+                    assert!(w.valid);
+                    assert_eq!(w.measured, reusable && (n == 0 || fit <= 3));
+                    assert_eq!(w.pen, if w.measured && n == 1 { 1.5 } else { 1. });
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn intrinsic_matches_partition_and_cell_order() {
+    let mut seed = 17u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as u32
+    };
+    let mut accepted = 0;
+    let mut painted = 0;
+    for i in 0..16384 {
+        let rtl = i & 1 != 0;
+        let len = next() % 26;
+        let mut rows: Vec<_> = (0..len)
+            .map(|_| {
+                let key = next() % 19;
+                let advance = [
+                    0.,
+                    -0.,
+                    f32::from_bits(1),
+                    -7.25,
+                    0.1,
+                    1.,
+                    f32::MAX,
+                    -f32::MAX,
+                ][(next() % 8) as usize];
+                glyph(key, advance)
+            })
+            .collect();
+        if i & 2 == 0 {
+            rows.sort_by_key(|g| g.cluster);
+        }
+        if rtl {
+            rows.reverse();
+        }
+        let lo = (next() % 6) as u64;
+        let hi = if i & 4 == 0 {
+            u64::MAX
+        } else {
+            lo + (next() % 16) as u64
+        };
+        let fit = lo + (next() % 17) as u64;
+        let cells: Vec<_> = (lo..fit.min(hi))
+            .map(|b| {
+                let (ch, tag) = match next() % 5 {
+                    0 => (' ', CellTag::Text),
+                    1 => (' ', CellTag::BidiControl),
+                    2 => ('\u{ad}', CellTag::SoftHyphen),
+                    3 => ('界', CellTag::Text),
+                    _ => ('\u{a0}', CellTag::Text),
+                };
+                make_text_cell(b as usize, ch, tag)
+            })
+            .collect();
+        let (letter, word) = match i % 3 {
+            0 => (0, 0),
+            1 => (i32::MIN, i32::MAX),
+            _ => (-3, 7),
+        };
+        let origin = if i & 8 == 0 { -0.0 } else { 0.1 };
+        let got = laser_line::intrinsic_run(
+            &rows,
+            &cells,
+            safe(),
+            rtl,
+            lo,
+            hi,
+            fit,
+            origin,
+            letter,
+            word,
+        )
+        .unwrap();
+        assert!(got.valid, "unexpected native guard at {i}");
+        let rank = |b| rows.partition_point(|g| ((g.cluster as u64) < b) != rtl);
+        let mut reference = if rtl {
+            rows[rank(hi)..rank(lo)].to_vec()
+        } else {
+            rows[rank(lo)..rank(hi)].to_vec()
+        };
+        if rtl {
+            reference.reverse();
+        }
+        let mut pen = origin;
+        let mut it = reference.iter().peekable();
+        for cell in &cells {
+            let mut advance = 0.;
+            while let Some(g) = it.next_if(|g| g.cluster as usize == cell.byte()) {
+                advance += f64::from(g.advance);
+            }
+            if (letter != 0 || word != 0) && cell.is_text() {
+                advance += LayoutUnit::from_raw(letter).to_f64();
+                if cell.ch() == ' ' {
+                    advance += LayoutUnit::from_raw(word).to_f64();
+                }
+            }
+            pen += advance;
+        }
+        if !cells.is_empty() && it.next().is_some_and(|g| (g.cluster as u64) < fit) {
+            assert!(!got.measured);
+            painted += 1;
+        } else {
+            assert!(got.measured);
+            assert_eq!(got.pen.to_bits(), pen.to_bits(), "case {i}");
+            accepted += 1;
+        }
+    }
+    assert!(accepted > 0 && painted > 0);
+    eprintln!("{accepted} measured, {painted} returned to paint");
+}
+
+#[test]
+fn host_distinguishes_hanging_runs_from_paint() {
+    use crate::{itemize::Run, shaping::SafeBits};
+    use exact_layout::{BidiLevel, FontId};
+
+    let style = TextStyle::default();
+    let cell = [make_text_cell(3, 'x', CellTag::Text)];
+    for rtl in [false, true] {
+        let font = FontId(7);
+        let cache = CachedRun {
+            run: Run {
+                bytes: 3..7,
+                level: BidiLevel(rtl as u8),
+                font,
+                script: exact_text_tables::Script::Arabic,
+                style: 0,
+            },
+            glyphs: vec![glyph(3, 1.25)].into_boxed_slice(),
+            font,
+            safe: SafeBits::AllUnsafe,
+            clusters: None,
+        };
+        let make = |visible: bool, edge: bool, joining| Segment {
+            cache: &cache,
+            style: &style,
+            range: 3..7,
+            joining,
+            edges: Edges {
+                join_start: edge,
+                join_end: false,
+                hyphen: false,
+            },
+            caps: ShaperCapabilities::default(),
+            cells: if visible { &cell } else { &[] },
+            fit: 7,
+        };
+        for visible in [false, true] {
+            for edge in [false, true] {
+                for joining in [Joining::WholeRun, Joining::VirtualJoiner] {
+                    let expect = if edge && joining == Joining::VirtualJoiner {
+                        None
+                    } else if visible {
+                        Some(4.25)
+                    } else {
+                        Some(3.)
+                    };
+                    let run = make(visible, edge, joining);
+                    assert_eq!(run.reference(3.), expect);
+                    assert_eq!(run.measure(3.), expect);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn maximum_cluster_and_wide_fit_boundary() {
+    let m = u32::MAX;
+    let cells = [make_text_cell(0, 'a', CellTag::Text)];
+    for rtl in [false, true] {
+        let mut rows = [glyph(0, 1.), glyph(m, 2.)];
+        if rtl {
+            rows.reverse();
+        }
+        let run = |fit| {
+            laser_line::intrinsic_run(
+                &rows,
+                &cells,
+                safe(),
+                rtl,
+                0,
+                u64::from(m) + 1,
+                fit,
+                0.,
+                0,
+                0,
+            )
+            .unwrap()
+        };
+        assert!(run(m.into()).measured);
+        assert!(!run(u64::from(m) + 1).measured);
+    }
+}
+// @ref LLP 0038#walking-a-borrowed-run — compare with independent
+// partition points and exact safety hits, even when the hint is stale.
+#[test]
+fn walk_resumes_only_before_the_lower_bound() {
+    let mut checks = 0;
+    let mut summed = 0;
+    let mut incomplete = 0;
+    for n in [0, 1, 3, 63, 64, 65, 127, 128, 129, 512] {
+        let rows: Vec<_> = (0..n).map(|i| glyph(2 * i + 2, 0.25)).collect();
+        let cells: Vec<_> = rows
+            .iter()
+            .map(|g| make_text_cell(g.cluster as usize, ' ', CellTag::Text))
+            .collect();
+        let words = [1 | (1 << 63), 1 | (1 << 63), 1];
+        for lo in [
+            0,
+            1,
+            2,
+            3,
+            4,
+            127,
+            128,
+            130,
+            255,
+            256,
+            258,
+            1024,
+            u32::MAX - 1,
+        ] {
+            for hi in [2, 3, 4, 128, 130, 256, 1024, u32::MAX] {
+                let start = rows.partition_point(|g| g.cluster < lo);
+                let stop = rows.partition_point(|g| g.cluster < hi);
+                for hint in [0, 1, start as u32, stop as u32, n, u32::MAX] {
+                    for flags in 0..8 {
+                        let all = flags & 1 != 0;
+                        let first = flags & 2 != 0;
+                        let last = flags & 4 != 0;
+                        let allowed = |key| {
+                            rows.binary_search_by_key(&key, |g| g.cluster)
+                                .is_ok_and(|i| {
+                                    all || words
+                                        .get(i / 64)
+                                        .is_some_and(|w| w & (1u64 << (i % 64)) != 0)
+                                })
+                        };
+                        let got = laser_line::intrinsic_walk(
+                            &rows,
+                            &[],
+                            &words,
+                            all,
+                            hint,
+                            lo,
+                            hi,
+                            first,
+                            last,
+                            hi.into(),
+                            1.25,
+                            0,
+                            0,
+                        )
+                        .unwrap();
+                        assert_eq!(got.valid, lo < hi);
+                        let hit = lo < hi && (first || allowed(lo)) && (last || allowed(hi));
+                        assert_eq!(got.measured, hit);
+                        assert_eq!(got.pen, 1.25);
+                        if hit {
+                            assert_eq!(got.next as usize, stop);
+                        }
+                        if start < stop {
+                            let call = |end| {
+                                laser_line::intrinsic_walk(
+                                    &rows,
+                                    &cells[start..end],
+                                    &words,
+                                    all,
+                                    hint,
+                                    lo,
+                                    hi,
+                                    first,
+                                    last,
+                                    hi.into(),
+                                    1.25,
+                                    -3,
+                                    17,
+                                )
+                                .unwrap()
+                            };
+                            let answer = call(stop);
+                            assert!(answer.valid);
+                            assert_eq!(answer.measured, hit);
+                            let expected = if hit {
+                                1.25 + (stop - start) as f64 * (0.25 + 14. / 64.)
+                            } else {
+                                1.25
+                            };
+                            assert_eq!(answer.pen.to_bits(), expected.to_bits());
+                            if hit {
+                                assert_eq!(answer.next as usize, stop);
+                                summed += 1;
+                                if stop > start + 1 {
+                                    let partial = call(stop - 1);
+                                    assert!(partial.valid && !partial.measured);
+                                    assert_eq!(partial.pen, 1.25);
+                                    incomplete += 1;
+                                }
+                            }
+                        }
+                        checks += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(checks, 49920);
+    assert!(summed > 0 && incomplete > 0);
+    eprintln!("{summed} walk sums, {incomplete} incomplete returns");
+}
+
+#[test]
+fn cursor_rechecks_order_when_the_run_changes() {
+    use crate::{itemize::Run, shaping::SafeBits};
+    use exact_layout::{BidiLevel, FontId};
+    let style = TextStyle::default();
+    let font = FontId(7);
+    let make = |keys: &[u32]| CachedRun {
+        run: Run {
+            bytes: 3..20,
+            level: BidiLevel(0),
+            font,
+            script: exact_text_tables::Script::Latin,
+            style: 0,
+        },
+        glyphs: keys.iter().map(|&key| glyph(key, 1.25)).collect(),
+        font,
+        safe: SafeBits::AllSafe,
+        clusters: None,
+    };
+    let a = make(&[3, 4, 6, 7, 9, 16]);
+    let b = make(&[3, 4, 4, 7, 9, 16]);
+    let unsorted = make(&[3, 7, 4, 6, 9, 16]);
+    let large = make(&(3..516).collect::<Vec<_>>());
+    let cells = [3, 4, 6, 7, 9, 16].map(|i| make_text_cell(i, 'x', CellTag::Text));
+    let mut cursor = Cursor::default();
+    for (cache, start, stop, eligible) in [
+        (&a, 0, 3, true),
+        (&a, 3, 5, true),
+        (&a, 1, 2, true),
+        (&b, 0, 1, false),
+        (&a, 1, 5, true),
+        (&unsorted, 0, 1, false),
+        (&large, 0, 1, false),
+        (&a, 0, 1, true),
+    ] {
+        let lo = cells[start].byte();
+        let hi = cells[stop].byte();
+        let s = Segment {
+            cache,
+            style: &style,
+            range: lo..hi,
+            joining: Joining::WholeRun,
+            edges: Edges {
+                join_start: false,
+                join_end: false,
+                hyphen: false,
+            },
+            caps: ShaperCapabilities {
+                unsafe_to_break: true,
+                unsafe_to_concat: true,
+                ..Default::default()
+            },
+            cells: &cells[start..stop],
+            fit: hi,
+        };
+        let old = s.reference(2.5);
+        let got = cursor.measure(s, 2.5);
+        assert_eq!(got.map(f64::to_bits), old.map(f64::to_bits));
+        assert_eq!(cursor.ordered.is_some(), eligible);
+        if eligible {
+            assert_eq!(cursor.next as usize, stop);
+        }
+    }
+}
+#[test]
+fn clear_joining_edges_and_reentry_after_refusal() {
+    use crate::{itemize::Run, shaping::SafeBits};
+    use exact_layout::{BidiLevel, FontId};
+    let font = FontId(7);
+    let style = TextStyle::default();
+    let cells = [3, 4, 5, 6, 7].map(|i| make_text_cell(i, 'x', CellTag::Text));
+    let cache = CachedRun {
+        run: Run {
+            bytes: 3..8,
+            level: BidiLevel(0),
+            font,
+            script: exact_text_tables::Script::Latin,
+            style: 0,
+        },
+        glyphs: (3..8).map(|i| glyph(i, 0.25)).collect(),
+        font,
+        safe: SafeBits::Inline(0b1_1010),
+        clusters: None,
+    };
+    for joining in [Joining::WholeRun, Joining::VirtualJoiner] {
+        let mut cursor = Cursor::default();
+        for (lo, hi, hit) in [
+            (0, 1, true),
+            (1, 2, false),
+            (2, 3, false),
+            (3, 4, true),
+            (4, 5, true),
+        ] {
+            let s = Segment {
+                cache: &cache,
+                style: &style,
+                range: lo + 3..hi + 3,
+                joining,
+                edges: Edges {
+                    join_start: false,
+                    join_end: false,
+                    hyphen: false,
+                },
+                caps: ShaperCapabilities {
+                    unsafe_to_break: true,
+                    unsafe_to_concat: true,
+                    ..Default::default()
+                },
+                cells: &cells[lo..hi],
+                fit: hi + 3,
+            };
+            let old = s.reference(1.);
+            assert_eq!(old, hit.then_some(1.25));
+            assert_eq!(cursor.measure(s, 1.), old);
+            assert!(cursor.ordered.is_some());
+            if !hit {
+                cursor = Cursor::default();
+            }
+        }
+    }
+}
+
+#[test]
+fn direct_offsets_require_all_rows_and_preserve_cut_masks() {
+    use laser_line::{dense_offsets, intrinsic_dense};
+    let mut checked = 0;
+    for n in [1u32, 2, 63, 64, 65, 513, 1024] {
+        for base in [0, 13, u32::MAX - n] {
+            let mut rows: Vec<_> = (0..n)
+                .map(|i| glyph(base + i, (i % 7) as f32 * 0.33))
+                .collect();
+            assert!(dense_offsets(&rows, base).unwrap());
+            for at in 0..n as usize {
+                rows[at].cluster ^= 1;
+                assert!(!dense_offsets(&rows, base).unwrap());
+                rows[at].cluster ^= 1;
+            }
+            let cells: Vec<_> = (0..n)
+                .map(|i| {
+                    make_text_cell(
+                        (base + i) as usize,
+                        if i % 3 == 1 { ' ' } else { 'x' },
+                        CellTag::Text,
+                    )
+                })
+                .collect();
+            let words = [0x9555_5555_5555_5555u64, 0x2222_2222_2222_2223];
+            for mask in [&words[..], &words[..1], &words[..0]] {
+                for all in [true, false] {
+                    let safe = |i: usize| {
+                        all || i == 0
+                            || i == rows.len()
+                            || mask.get(i / 64).is_some_and(|w| w & (1 << (i % 64)) != 0)
+                    };
+                    for i in 0..rows.len() {
+                        for j in [i + 1, (i + 4).min(rows.len()), rows.len()] {
+                            let lo = base + i as u32;
+                            let hi = base + j as u32;
+                            let hit = safe(i) && safe(j);
+                            let answer = intrinsic_dense(
+                                &rows,
+                                &cells[i..j],
+                                mask,
+                                all,
+                                base,
+                                lo,
+                                hi,
+                                hi as u64,
+                                0.3,
+                                -3,
+                                17,
+                            )
+                            .unwrap();
+                            assert!(answer.valid);
+                            assert_eq!(answer.measured, hit);
+                            let mut expected = 0.3f64;
+                            if hit {
+                                for pos in i..j {
+                                    let mut delta = f64::from(rows[pos].advance) - 3. / 64.;
+                                    if pos % 3 == 1 {
+                                        delta += 17. / 64.;
+                                    }
+                                    expected += delta;
+                                }
+                            }
+                            assert_eq!(answer.pen.to_bits(), expected.to_bits());
+                            checked += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(!dense_offsets(&[glyph(u32::MAX, 1.), glyph(0, 1.)], u32::MAX).unwrap());
+    for (lo, hi) in [(0, 3), (1, 1), (2, 1), (1, 4)] {
+        let w = intrinsic_dense(
+            &[glyph(1, 0.), glyph(2, 0.)],
+            &[],
+            &[],
+            true,
+            1,
+            lo,
+            hi,
+            3,
+            1.,
+            0,
+            0,
+        )
+        .unwrap();
+        assert!(!w.valid && !w.measured);
+    }
+    eprintln!("{checked} dense cut and sum comparisons");
+}
+
+#[test]
+fn dense_loan_requires_repetition_and_tracks_one_immutable_run() {
+    use crate::{itemize::Run, shaping::SafeBits};
+    use exact_layout::{BidiLevel, FontId};
+    let font = FontId(7);
+    let mut a = CachedRun {
+        run: Run {
+            bytes: 13..526,
+            level: BidiLevel(0),
+            font,
+            script: exact_text_tables::Script::Latin,
+            style: 0,
+        },
+        glyphs: (13..526).map(|i| glyph(i, 0.375)).collect(),
+        font,
+        safe: SafeBits::AllSafe,
+        clusters: None,
+    };
+    let style = TextStyle::default();
+    let mut words = vec![u64::MAX; 9];
+    words[1] ^= 1;
+    a.safe = SafeBits::Heap(words.into_boxed_slice());
+    let cells: Vec<_> = (13..526)
+        .map(|i| make_text_cell(i, 'x', CellTag::Text))
+        .collect();
+    let segment = |i: usize| Segment {
+        cache: &a,
+        style: &style,
+        range: 13 + i..14 + i,
+        joining: Joining::WholeRun,
+        edges: Edges {
+            join_start: false,
+            join_end: false,
+            hyphen: false,
+        },
+        caps: ShaperCapabilities {
+            unsafe_to_break: true,
+            unsafe_to_concat: true,
+            ..Default::default()
+        },
+        cells: &cells[i..i + 1],
+        fit: 14 + i,
+    };
+    let mut cursor = Cursor::default();
+    for i in 0..3 {
+        assert_eq!(cursor.measure(segment(i), 1.), Some(1.375));
+        assert!(matches!(cursor.dense.state, Density::Waiting(_)));
+        cursor.rewind();
+    }
+    for i in [512, 63, 64, 65, 0, 10] {
+        let s = segment(i);
+        let expected = s.reference(1.);
+        assert_eq!(cursor.measure(s, 1.), expected);
+        assert!(matches!(cursor.dense.state, Density::Ready));
+        assert_eq!(cursor.next, 0);
+        if expected.is_none() {
+            assert!(matches!(i, 63 | 64));
+            cursor.rewind();
+        }
+    }
+    // No cells, hanging ink, missing interior ink, and a full hit
+    // exercise the very same spacing and fit policy in both modes.
+    for joining in [Joining::WholeRun, Joining::VirtualJoiner] {
+        for (count, fit, hit) in [(0, 17, true), (2, 15, true), (2, 16, false), (4, 17, true)] {
+            let mut s = segment(0);
+            s.range = 13..17;
+            s.cells = &cells[..count];
+            s.joining = joining;
+            s.fit = fit;
+            let reference = s.reference(0.5);
+            assert_eq!(reference.is_some(), hit);
+            let w = cursor.step(&s, 0.5).unwrap();
+            assert!(w.valid);
+            assert_eq!(
+                w.measured.then_some(w.pen.to_bits()),
+                reference.map(f64::to_bits)
+            );
+        }
+    }
+    for range in [12..16, 14..527, 15..15, 13..526] {
+        let mut s = segment(1);
+        s.range = range;
+        assert!(cursor.step(&s, 0.).is_none());
+    }
+    for mut s in [segment(1), segment(2), segment(3)] {
+        match s.range.start {
+            14 => s.caps.unsafe_to_break = false,
+            15 => s.edges.hyphen = true,
+            _ => s.edges.join_start = true,
+        }
+        assert!(cursor.step(&s, 0.).is_none());
+    }
+    // Alternating runs may defeat reuse. A pointer into neither run
+    // escapes, and neither side receives credit for the other's calls.
+    let other = a.clone();
+    let mut alternating = Dense::default();
+    for _ in 0..12 {
+        assert!(!alternating.accepts(&a));
+        assert!(!alternating.accepts(&other));
+    }
+    for run in [&a, &other, &a] {
+        for _ in 0..3 {
+            assert!(!alternating.accepts(run));
+        }
+        assert!(alternating.accepts(run));
+    }
+    let mut b = a.clone();
+    b.glyphs.swap(15, 16);
+    for _ in 0..16 {
+        assert!(!cursor.dense.accepts(&b));
+    }
+    assert!(matches!(cursor.dense.state, Density::Rejected));
+    assert!(!cursor.dense.accepts(&a));
+    drop(cursor);
+    a.glyphs[100].cluster = 112;
+    let mut fresh = Dense::default();
+    for _ in 0..16 {
+        assert!(!fresh.accepts(&a));
+    }
+    assert!(matches!(fresh.state, Density::Rejected));
+}
+
+#[test]
+fn whole_widths_still_check_every_cluster() {
+    // Every pattern of below / inside / above the requested interval,
+    // including unordered interiors and both sides of the eight-row limit.
+    let mut compared = 0;
+    for len in 0..=9 {
+        let mut rows = vec![glyph(0, 0.); len];
+        for mut digits in 0..3usize.pow(len as u32) {
+            for (i, g) in rows.iter_mut().enumerate() {
+                g.cluster = 4 + (digits % 3) as u32;
+                g.advance = (i + 1) as f32;
+                digits /= 3;
+            }
+            for rtl in [false, true] {
+                let rank = |key| width_probe(&rows, key, rtl);
+                let (first, stop) = if rtl {
+                    (rank(6), rank(5))
+                } else {
+                    (rank(5), rank(6))
+                };
+                let mut selected = rows[first..stop].to_vec();
+                if rtl {
+                    selected.reverse();
+                }
+                let cells = [make_text_cell(5, ' ', CellTag::Text)];
+                let expected: f64 = selected
+                    .iter()
+                    .take_while(|g| g.cluster == 5)
+                    .map(|g| f64::from(g.advance))
+                    .sum();
+                let next = selected.iter().find(|g| g.cluster != 5);
+                for fit in [6, u64::MAX] {
+                    let got = laser_line::intrinsic_run(
+                        &rows,
+                        &cells,
+                        safe(),
+                        rtl,
+                        5,
+                        6,
+                        fit,
+                        1.,
+                        -16,
+                        32,
+                    )
+                    .unwrap();
+                    let ok = next.is_none_or(|x| u64::from(x.cluster) >= fit);
+                    assert!(got.valid);
+                    assert_eq!(got.measured, ok);
+                    assert_eq!(
+                        got.pen.to_bits(),
+                        (if ok { 1.25 + expected } else { 1. }).to_bits()
+                    );
+                    compared += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(compared, 118096);
+    eprintln!("{compared} short interval comparisons");
+}
+
+// @ref LLP 0038#short-run-searches-and-native-calls — keep the pinned
+// binary search schedule explicit on unordered inputs. A future Rust
+// standard library may choose different probes outside its contract.
+fn width_probe(rows: &[Glyph], bound: u64, rtl: bool) -> usize {
+    let mut base = 0;
+    let mut width = rows.len();
+    let take = |i: usize| (u64::from(rows[i].cluster) < bound) != rtl;
+    while width > 1 {
+        let half = width / 2;
+        if take(base + half) {
+            base += half;
+        }
+        width -= half;
+    }
+    base + usize::from(width != 0 && take(base))
+}
+
+#[test]
+fn width_interval_mutation_and_refusal_priority() {
+    let big = 2f32.powi(60);
+    let cells = [
+        make_text_cell(4, 'a', CellTag::Text),
+        make_text_cell(5, ' ', CellTag::Text),
+        make_text_cell(6, 'z', CellTag::Text),
+    ];
+    let mut compared = 0;
+    for rtl in [false, true] {
+        let mut rows = [
+            glyph(4, 0.25),
+            glyph(5, big),
+            glyph(5, -big),
+            glyph(5, 1.),
+            glyph(6, 0.125),
+            glyph(u32::MAX, 0.5),
+        ];
+        if rtl {
+            rows.reverse();
+        }
+        for change in [5, 3, 7, u32::MAX, 5] {
+            rows[if rtl { 3 } else { 2 }].cluster = change;
+            let high = u64::from(u32::MAX);
+            for (lo, hi) in [(4, 7), (4, high + 1), (5, 5), (7, 4), (high, u64::MAX)] {
+                let a = width_probe(&rows, lo, rtl);
+                let b = width_probe(&rows, hi, rtl);
+                let (first, stop) = if rtl { (b, a) } else { (a, b) };
+                for count in 0..=cells.len() {
+                    for (edges, reuse) in [
+                        (safe(), true),
+                        (
+                            CacheEdges {
+                                hyphen: true,
+                                ..safe()
+                            },
+                            false,
+                        ),
+                        (
+                            CacheEdges {
+                                join_start: true,
+                                ..safe()
+                            },
+                            false,
+                        ),
+                        (
+                            CacheEdges {
+                                join_end: true,
+                                right_safe: false,
+                                whole_run: true,
+                                ..safe()
+                            },
+                            true,
+                        ),
+                    ] {
+                        let got = laser_line::intrinsic_run(
+                            &rows,
+                            &cells[..count],
+                            edges,
+                            rtl,
+                            lo,
+                            hi,
+                            u64::MAX,
+                            -0.,
+                            -3,
+                            17,
+                        )
+                        .unwrap();
+                        let valid = !reuse || count == 0 || first <= stop;
+                        let mut measured = valid && reuse;
+                        let mut pen = -0.0f64;
+                        if measured && count != 0 {
+                            let mut selected = rows[first..stop].to_vec();
+                            if rtl {
+                                selected.reverse();
+                            }
+                            let mut it = selected.iter().peekable();
+                            for cell in &cells[..count] {
+                                let mut subtotal = 0.0;
+                                while let Some(g) =
+                                    it.next_if(|g| g.cluster as usize == cell.byte())
+                                {
+                                    subtotal += f64::from(g.advance);
+                                }
+                                subtotal -= 3.0 / 64.0;
+                                if cell.ch() == ' ' {
+                                    subtotal += 17.0 / 64.0;
+                                }
+                                pen += subtotal;
+                            }
+                            measured = it.next().is_none();
+                        }
+                        assert_eq!((got.valid, got.measured), (valid, measured));
+                        assert_eq!(
+                            got.pen.to_bits(),
+                            (if measured { pen } else { -0.0 }).to_bits()
+                        );
+                        compared += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(compared, 800);
+}

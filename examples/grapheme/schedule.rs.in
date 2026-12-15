@@ -1,0 +1,84 @@
+// @ref LLP 0038#graphemes-in-the-line-engine — compare both futures at
+// each suspension, including the work counter left behind by a drop.
+#[cfg(test)]
+mod grapheme_schedule {
+    use super::{Context, Future, Waker, Work, pin};
+    use crate::grapheme;
+
+    mod original {
+        include!("grapheme_reference.rs");
+    }
+
+    fn together(
+        text: &str,
+        hint: usize,
+        start: u8,
+        scheduled: bool,
+        cancel: Option<usize>,
+    ) -> usize {
+        let make = || Work {
+            steps: start,
+            can_wait_for_shaping: scheduled,
+            ..Work::default()
+        };
+        let (mut a, mut b) = (make(), make());
+        let mut cx = Context::from_waker(Waker::noop());
+        let mut pauses = 0;
+        {
+            let mut rust = pin!(original::boundary_steps(text, hint, &mut a));
+            let mut laser = pin!(grapheme::boundary_steps(text, hint, &mut b));
+            while cancel != Some(pauses) {
+                let expected = rust.as_mut().poll(&mut cx);
+                let actual = laser.as_mut().poll(&mut cx);
+                assert_eq!(
+                    actual, expected,
+                    "credit {start}, hint {hint}, pause {pauses}"
+                );
+                if actual.is_ready() {
+                    assert!(cancel.is_none());
+                    break;
+                }
+                pauses += 1;
+            }
+        }
+        assert_eq!(
+            a.steps, b.steps,
+            "credit {start}, hint {hint}, pause {pauses}"
+        );
+        if !scheduled {
+            assert_eq!(b.steps, start);
+            assert_eq!(pauses, 0);
+        }
+        pauses
+    }
+
+    #[test]
+    fn grapheme_credits_and_cancellation() {
+        let mut inputs = vec![String::new(), "short".into(), "🧑🏽‍💻".repeat(100)];
+        for prefix in [0, 1, 254, 255, 256, 257, 511, 512] {
+            for seam in ["\r\n", "👩\u{200d}💻", "🇮🇳🇫🇷", "\u{600}Z", "क्‍क", "e\u{301}"]
+            {
+                inputs.push(format!("{}{seam}abc", "x".repeat(prefix)));
+            }
+        }
+        for text in inputs {
+            let count = text.chars().count();
+            assert_eq!(grapheme::boundaries(&text), original::boundaries(&text));
+            for start in [0, 1, 254, 255] {
+                for hint in [0, 1, count, text.len() + 1] {
+                    together(&text, hint, start, false, None);
+                }
+            }
+            for start in 0..=u8::MAX {
+                let pauses = together(&text, count, start, true, None);
+                for cut in 0..=pauses {
+                    together(&text, count, start, true, Some(cut));
+                }
+                // Insufficient estimates can trigger a retry in the K adapter.
+                for hint in [0, 1, text.len() + 1] {
+                    assert_eq!(together(&text, hint, start, true, None), pauses);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -517,12 +517,10 @@
+         let mut groups = grouping::build(&mut words, base, work).await;
+         drop(words);
+         let mut implicit = crate::work::copied(work, &levels).await;
+-        while let Some(edges) = groups.next(restart, work).await {
+-            sequence::apply(
+-                &groups.seq, &mut types, &original, &chars, &levels, &mut implicit, edges, work,
+-            )
+-            .await;
+-        }
++        groups.resolve(
++            &mut types, &original, &chars, &levels, &mut implicit, restart, work,
++        )
++        .await;
+         implicit
+     } else {
+         let mut active = Vec::with_capacity(n);

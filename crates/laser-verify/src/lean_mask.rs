@@ -151,20 +151,35 @@ pub struct LeanCheckMask {
     pub approved_sites: u32,
 }
 
-/// Locate the compiled `laser-lean-check` binary (checking `LASER_LEAN_CHECK`, sibling to
-/// `current_exe()`, `~/.cache/laser/bin/laser-lean-check`, and repo `lean/LaserCheck/.lake/build/bin/`).
+/// Locate the compiled `laser-lean-check` binary.
+///
+/// **Fail-closed `LASER_LEAN_CHECK` contract (`Beam cb0d3ba4 Phase 19` Step 19.0):**
+/// When `LASER_LEAN_CHECK` is present in the environment, it is strictly authoritative:
+/// if it is empty or does not point to an existing regular file, return `None` immediately
+/// without silently falling through to sibling/`PATH`/`$HOME`/ancestor binaries!
+/// When `LASER_LEAN_CHECK` is unset, search: sibling to `current_exe()`, `PATH`,
+/// `~/.cache/laser/bin/laser-lean-check`, and ancestor `lean/LaserCheck/.lake/build/bin/`.
 pub fn find_lean_check_bin() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("LASER_LEAN_CHECK") {
         let pb = PathBuf::from(p);
         if pb.is_file() {
             return Some(pb);
         }
+        return None;
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             let sibling = dir.join("laser-lean-check");
             if sibling.is_file() {
                 return Some(sibling);
+            }
+        }
+    }
+    if let Ok(path_env) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path_env) {
+            let cand = dir.join("laser-lean-check");
+            if cand.is_file() {
+                return Some(cand);
             }
         }
     }
@@ -186,51 +201,56 @@ pub fn find_lean_check_bin() -> Option<PathBuf> {
 }
 
 /// Parse the JSON output of `laser-lean-check` cleanly with zero external crates.
+// Consume the exact wire format of formatMaskJson in lean/LaserCheck/Main.lean.
+// Skipping unrecognized fragments can turn a truncated reply into an approval.
 fn parse_mask_json(json: &str, total_sites: u32) -> Result<LeanCheckMask, String> {
-    let mut masks = Vec::new();
-    let mut approved_total = 0u32;
-    let mut rest = json;
-    while let Some(pos) = rest.find("\"fn_id\":") {
-        rest = &rest[pos + 8..];
-        let fn_id = parse_leading_u32(rest).ok_or("bad fn_id")?;
-        let cut_pos = rest.find("\"cutpoints_ok\":").ok_or("missing cutpoints_ok")?;
-        let cutpoints_ok = rest[cut_pos + 15..].trim_start().starts_with("true");
-        let app_pos = rest.find("\"approved_sites\":[").ok_or("missing approved_sites")?;
-        let app_tail = &rest[app_pos + 18..];
-        let app_end = app_tail.find(']').ok_or("unclosed approved_sites")?;
-        let approved_sites = parse_u32_csv(&app_tail[..app_end]);
-        approved_total += approved_sites.len() as u32;
-        let ens_pos = rest.find("\"certified_ens\":[").ok_or("missing certified_ens")?;
-        let ens_tail = &rest[ens_pos + 17..];
-        let ens_end = ens_tail.find(']').ok_or("unclosed certified_ens")?;
-        let certified_ens = parse_u32_csv(&ens_tail[..ens_end]);
-        masks.push(LeanFnMask {
-            fn_id,
-            cutpoints_ok,
-            approved_sites,
-            certified_ens,
-        });
-        rest = &ens_tail[ens_end + 1..];
+    fn number(s: &str) -> Result<u32, String> {
+        if !s.bytes().all(|b| b.is_ascii_digit()) || (s.starts_with('0') && s.len() > 1) {
+            return Err("invalid Lean index".into());
+        }
+        s.parse().map_err(|_| "invalid Lean index".into())
+    }
+    fn indices(s: &str) -> Result<Vec<u32>, String> {
+        if s.is_empty() {
+            return Ok(vec![]);
+        }
+        s.split(',').map(number).collect()
+    }
+    let bad = "invalid laser-lean-check response";
+    let body = json
+        .trim()
+        .strip_prefix(r#"{"fn_masks":["#)
+        .and_then(|s| s.strip_suffix("]}"))
+        .ok_or(bad)?;
+    let mut fn_masks = Vec::new();
+    let mut approved_sites = 0u32;
+    if !body.is_empty() {
+        let items = body
+            .strip_prefix('{')
+            .and_then(|s| s.strip_suffix('}'))
+            .ok_or(bad)?;
+        for item in items.split("},{") {
+            let rest = item.strip_prefix(r#""fn_id":"#).ok_or(bad)?;
+            let (id, rest) = rest.split_once(r#","cutpoints_ok":"#).ok_or(bad)?;
+            let (ok, rest) = rest.split_once(r#","approved_sites":["#).ok_or(bad)?;
+            let (sites, rest) = rest.split_once(r#"],"certified_ens":["#).ok_or(bad)?;
+            let mask = LeanFnMask {
+                fn_id: number(id)?,
+                cutpoints_ok: ok.parse().map_err(|_| bad)?,
+                approved_sites: indices(sites)?,
+                certified_ens: indices(rest.strip_suffix(']').ok_or(bad)?)?,
+            };
+            approved_sites = approved_sites
+                .checked_add(u32::try_from(mask.approved_sites.len()).map_err(|_| bad)?)
+                .ok_or(bad)?;
+            fn_masks.push(mask);
+        }
     }
     Ok(LeanCheckMask {
-        fn_masks: masks,
+        fn_masks,
         total_sites,
-        approved_sites: approved_total,
+        approved_sites,
     })
-}
-
-fn parse_leading_u32(s: &str) -> Option<u32> {
-    let trimmed = s.trim_start();
-    let end = trimmed
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(trimmed.len());
-    trimmed[..end].parse::<u32>().ok()
-}
-
-fn parse_u32_csv(s: &str) -> Vec<u32> {
-    s.split(',')
-        .filter_map(|part| part.trim().parse::<u32>().ok())
-        .collect()
 }
 
 /// Run `laser-lean-check` on `lsrw_path` (optionally also emitting a `--emit-kernel` `.lean` file!).
@@ -245,6 +265,11 @@ pub fn run_lean_check(
     if let Some(ko) = emit_kernel_out {
         cmd.arg("--emit-kernel").arg(ko);
     }
+    let stdout = checker_stdout(cmd)?;
+    parse_mask_json(&stdout, total_sites)
+}
+
+fn checker_stdout(mut cmd: Command) -> Result<String, String> {
     let out = cmd
         .output()
         .map_err(|e| format!("failed to spawn laser-lean-check: {e}"))?;
@@ -255,8 +280,46 @@ pub fn run_lean_check(
             String::from_utf8_lossy(&out.stderr)
         ));
     }
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    parse_mask_json(&stdout, total_sites)
+    String::from_utf8(out.stdout).map_err(|_| "invalid laser-lean-check output encoding".into())
+}
+
+/// @ref LLP 0034.004#bounded-replay — an intrinsic SiteId is unique only inside its
+/// module. Match the actual input consumed by Lean, including the proof and IR,
+/// before accepting the corresponding JSON. A failed process has no usable prefix.
+pub struct LeanInput {
+    pub path: PathBuf,
+    pub witness: String,
+    pub total_sites: u32,
+}
+
+pub fn run_lean_batch(bin: &Path, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMask>, String> {
+    if inputs.is_empty() {
+        return Err("empty Lean batch".into());
+    }
+    let mut cmd = Command::new(bin);
+    cmd.arg("--check-batch").args(inputs.iter().map(|i| &i.path));
+    parse_batch(&checker_stdout(cmd)?, inputs)
+}
+
+fn parse_batch(mut reply: &str, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMask>, String> {
+    let mut masks = Vec::with_capacity(inputs.len());
+    for (idx, input) in inputs.iter().enumerate() {
+        // No delimiter search inside a witness. Its full bytes and extent are known.
+        let (json, rest) = reply
+            .strip_prefix(input.witness.as_str())
+            .and_then(|s| s.strip_prefix('\n'))
+            .and_then(|s| s.split_once('\n'))
+            .ok_or_else(|| format!("missing or mismatched Lean batch input {idx}"))?;
+        if json.trim() != json {
+            return Err(format!("malformed Lean batch mask {idx}"));
+        }
+        masks.push(parse_mask_json(json, input.total_sites)?);
+        reply = rest;
+    }
+    if !reply.is_empty() {
+        return Err("unexpected bytes after Lean batch".into());
+    }
+    Ok(masks)
 }
 
 /// Fail-closed mask application using module-unique intrinsic `SiteId`s (`LLP 0019.000 §1.1 Stage 5.0a`):
@@ -267,15 +330,30 @@ pub fn run_lean_check(
 ///    flag to `false` (fail-closed!).
 /// 3. Never approves `CageLoad`, `CageStoreBarrier`, or `BuiltinCall` (conservative runtime-checked).
 pub fn apply_lean_mask_fail_closed(module: &mut IrModule, mask: &LeanCheckMask) -> Result<(), String> {
+    let mut by_id = std::collections::BTreeMap::new();
+    for fm in &mask.fn_masks {
+        if by_id.insert(fm.fn_id, fm).is_some() {
+            return Err(format!("duplicate Lean function {}", fm.fn_id));
+        }
+    }
     let mut seen_sites = BTreeSet::new();
     for f in &mut module.functions {
-        let approved: BTreeSet<u32> = mask
-            .fn_masks
-            .iter()
-            .find(|fm| fm.fn_id == f.id.0 && fm.cutpoints_ok)
-            .map(|fm| fm.approved_sites.iter().copied().collect())
-            .unwrap_or_default();
-        apply_stmts_mask(&mut f.body, &approved, &mut seen_sites)?;
+        let fm = by_id.remove(&f.id.0).ok_or_else(|| format!("missing Lean function {}", f.name))?;
+        let approved: BTreeSet<_> = fm.approved_sites.iter().copied().collect();
+        if approved.len() != fm.approved_sites.len() || (!fm.cutpoints_ok && !approved.is_empty()) {
+            return Err(format!("invalid Lean site approvals for {}", f.name));
+        }
+        let mut owned = BTreeSet::new();
+        apply_stmts_mask(&mut f.body, &approved, &mut owned)?;
+        if !approved.is_subset(&owned) {
+            return Err(format!("Lean approved a site outside {}", f.name));
+        }
+        for site in owned {
+            record_site(site, &mut seen_sites)?;
+        }
+    }
+    if !by_id.is_empty() {
+        return Err("unexpected Lean function".into());
     }
     if seen_sites.len() as u32 != mask.total_sites {
         return Err(format!(
@@ -373,7 +451,7 @@ fn apply_stmts_mask(
             | IrStmt::PoolInsert { value, .. } => {
                 apply_expr_mask(value, approved, seen)?;
             }
-            IrStmt::ArenaClear { .. } => {}
+            IrStmt::ArenaPop { .. } | IrStmt::ArenaClear { .. } => {}
             IrStmt::ArenaFill { count, value, .. } => {
                 apply_expr_mask(count, approved, seen)?;
                 apply_expr_mask(value, approved, seen)?;
@@ -492,4 +570,81 @@ fn apply_stmts_mask(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_requires_exact_ordered_inputs_and_complete_masks() {
+        let inputs = ["mod a\nproof 1\n", "mod b\nproof 2\n"].map(|s| LeanInput {
+            path: PathBuf::new(),
+            witness: s.into(),
+            total_sites: 1,
+        });
+        let mask = r#"{"fn_masks":[{"fn_id":0,"cutpoints_ok":true,"approved_sites":[0],"certified_ens":[]}]}"#;
+        let a = format!("{}\n{mask}\n", inputs[0].witness);
+        let b = format!("{}\n{}\n", inputs[1].witness, mask.replace("[0]", "[]"));
+        let good = format!("{a}{b}");
+        let masks = parse_batch(&good, &inputs).unwrap();
+        assert_eq!(masks.len(), 2);
+        assert_eq!((masks[0].approved_sites, masks[1].approved_sites), (1, 0));
+        for n in 0..good.len() {
+            assert!(parse_batch(&good[..n], &inputs).is_err());
+        }
+        for bad in [
+            format!("{b}{a}"),
+            format!("{a}{a}"),
+            format!("{good}{b}"),
+            format!("{good}\n"),
+            good.replace("proof 1", "proof 2"),
+            good.replace("[0]", "[0,]"),
+            good.replace("true", "true "),
+            format!("{a}{}\n", mask),
+        ] {
+            assert!(parse_batch(&bad, &inputs).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn reject_partial_or_misassigned_lean_verdicts() {
+        let item = r#"{"fn_id":0,"cutpoints_ok":true,"approved_sites":[0],"certified_ens":[]}"#;
+        let good = format!(
+            r#"{{"fn_masks":[{item},{}]}}"#,
+            item.replace("id\":0", "id\":1").replace("[0]", "[]")
+        );
+        for bad in [
+            format!("{good} extra"),
+            good.replace("[0]", "[0,]"),
+            good.replace("[0]", "[+0]"),
+            good.replace("[0]", "[01]"),
+            good.replace("true", "truee"),
+            good.replace("[]", "[4294967296]"),
+            good.replace("],\"certified_ens\":[", ""),
+        ] {
+            assert!(parse_mask_json(&bad, 1).is_err(), "{bad}");
+        }
+        let mut m = elaborate_source("m", "pub fn a(in n: u32) -> u32\n{\n  return n-1\n}\npub fn b(in n: u32) -> u32\n{\n  return n\n}\n");
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let mask = parse_mask_json(&good, 1).unwrap();
+        apply_lean_mask_fail_closed(&mut m.clone(), &mask).unwrap();
+        for bad in [
+            good.replace("id\":1", "id\":0"),
+            good.replace("true", "false"),
+            good.replace("[0]", "[0,0]"),
+            good.replace("[0]", "[1]"),
+            format!(r#"{{"fn_masks":[{item}]}}"#),
+        ] {
+            let mask = parse_mask_json(&bad, 1).unwrap();
+            assert!(
+                apply_lean_mask_fail_closed(&mut m.clone(), &mask).is_err(),
+                "{bad}"
+            );
+        }
+        let mut swapped = mask;
+        swapped.fn_masks[0].fn_id = 1;
+        swapped.fn_masks[1].fn_id = 0;
+        assert!(apply_lean_mask_fail_closed(&mut m, &swapped).is_err());
+    }
 }

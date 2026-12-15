@@ -1,0 +1,431 @@
+// @ref LLP 0038#font-character-maps — exercise the two different
+// selection rules and the indexed lookup against the retained scan.
+fn put(b: &mut [u8], at: usize, value: u16) {
+    b[at..at + 2].copy_from_slice(&value.to_be_bytes());
+}
+
+fn table(parts: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
+    let mut b = vec![0; 4 + 8 * parts.len()];
+    put(&mut b, 2, parts.len() as u16);
+    for (i, (p, e, rows)) in parts.iter().enumerate() {
+        let j = 4 + i * 8;
+        put(&mut b, j, *p);
+        put(&mut b, j + 2, *e);
+        let offset = b.len() as u32;
+        b[j + 4..j + 8].copy_from_slice(&offset.to_be_bytes());
+        b.extend(rows);
+    }
+    b
+}
+
+fn four(rows: &[(u16, u16, u16, u16)], glyphs: &[u16]) -> Vec<u8> {
+    let n = rows.len();
+    let mut b = vec![0; 16 + n * 8];
+    put(&mut b, 0, 4);
+    put(&mut b, 6, 2 * n as u16);
+    for (i, &(first, last, delta, offset)) in rows.iter().enumerate() {
+        put(&mut b, 14 + 2 * i, last);
+        put(&mut b, 16 + 2 * n + 2 * i, first);
+        put(&mut b, 16 + 4 * n + 2 * i, delta);
+        put(&mut b, 16 + 6 * n + 2 * i, offset);
+    }
+    for g in glyphs {
+        b.extend(g.to_be_bytes());
+    }
+    let len = b.len();
+    put(&mut b, 2, len as u16);
+    b
+}
+
+fn twelve(rows: &[(u32, u32, u32)]) -> Vec<u8> {
+    let mut b = vec![0; 16];
+    put(&mut b, 0, 12);
+    b[12..16].copy_from_slice(&(rows.len() as u32).to_be_bytes());
+    for &(a, bound, g) in rows {
+        for x in [a, bound, g] {
+            b.extend(x.to_be_bytes());
+        }
+    }
+    let len = b.len();
+    b[4..8].copy_from_slice(&(len as u32).to_be_bytes());
+    b
+}
+
+fn compare(data: &[u8], queries: &[u32]) {
+    let bits = laser_cmap::cmap_order(data).unwrap();
+    let got = laser_cmap::cmap_ascii(data).unwrap();
+    assert_eq!(got.valid.then_some([got.low, got.high]), rust_mask(data));
+    for text in [b"".as_slice(), b"A:", b"a very long line", b"\xff", b"\x1f", b" ~"] {
+        let expected = rust_mask(data).is_some_and(|mask| {
+            text.iter().all(|&b| {
+                (32..=126).contains(&b) && mask[(b >> 6) as usize] & (1 << (b & 63)) != 0
+            })
+        });
+        assert_eq!(laser_cmap::covers_ascii(data, text).unwrap(), expected);
+    }
+    let mut state = laser_cmap::Coverage::default();
+    for _ in 0..2 {
+        let m = laser_cmap::coverage_mask(&mut state, data).unwrap();
+        assert_eq!(m.valid.then_some([m.low, m.high]), rust_mask(data));
+        assert!(state.has_mask && !state.has_order);
+    }
+    for &cp in queries {
+        let expected = rust_gid(data, cp).unwrap_or(0) as u32;
+        assert_eq!(laser_cmap::glyph(data, cp).unwrap(), expected);
+        for _ in 0..2 {
+            assert_eq!(laser_cmap::coverage_glyph(&mut state, data, cp).unwrap(), expected);
+        }
+        for hint in [0, bits, bits | 0xffff_ff00] {
+            assert_eq!(
+                laser_cmap::cmap_gid(data, cp, hint).unwrap(),
+                expected,
+                "query {cp}, order {hint}, len {}",
+                data.len()
+            );
+        }
+    }
+}
+
+#[test]
+fn first_supported_mask_and_first_glyph_differ() {
+    let a = four(&[(32, 34, 2, 4), (64, 64, 65535, 0)], &[0, 65534, 1]);
+    let b = twelve(&[(32, 40, 400), (64, 66, 0), (65536, 65537, 65535)]);
+    let data = table(&[
+        (1, 0, vec![]),
+        (3, 0, b.clone()),
+        (0, 8, vec![0, 14]),
+        (3, 1, a),
+        (3, 10, b),
+    ]);
+    assert_eq!(mask(&data), Some([1 << 34, 1]));
+    assert_eq!(cmap_gid(&data, 32), Some(400));
+    assert_eq!(cmap_gid(&data, 33), Some(401));
+    assert_eq!(cmap_gid(&data, 34), Some(3));
+    assert_eq!(cmap_gid(&data, 64), Some(63));
+    assert_eq!(cmap_gid(&data, 65536), Some(65535));
+    assert_eq!(cmap_gid(&data, 65537), None);
+    let zero = table(&[
+        (0, 0, twelve(&[(32, 32, 0)])),
+        (0, 0, four(&[(32, 32, 0, 0)], &[])),
+    ]);
+    assert_eq!(cmap_gid(&zero, 32), None);
+    assert_eq!(mask(&zero), Some([0, 0]));
+    let queries = [
+        0,
+        31,
+        32,
+        33,
+        34,
+        35,
+        40,
+        63,
+        64,
+        65,
+        66,
+        126,
+        127,
+        65535,
+        65536,
+        65537,
+        u32::MAX,
+    ];
+    for end in 0..=data.len() {
+        compare(&data[..end], &queries);
+    }
+    let mut bad = data;
+    bad[24..28].copy_from_slice(&u32::MAX.to_be_bytes());
+    compare(&bad, &queries);
+    assert_eq!(mask(&bad), None);
+}
+
+#[test]
+fn order_requires_disjoint_ranges_on_this_table() {
+    let mut small = Vec::new();
+    let mut wide = Vec::new();
+    for i in 0..65u16 {
+        small.push((i * 3, i * 3 + 1, 65533, 0));
+        wide.push((i as u32 * 4, i as u32 * 4 + 2, 700 + i as u32));
+    }
+    let queries = (0..=270)
+        .chain([0x10000, 0x10ffff, u32::MAX])
+        .collect::<Vec<_>>();
+    for mutation in 0..5 {
+        let mut small = small.clone();
+        let mut wide = wide.clone();
+        match mutation {
+            0 => (),
+            1 => {
+                small[12].0 -= 2;
+                wide[20].0 -= 2;
+            }
+            2 => {
+                small.swap(4, 5);
+                wide.swap(45, 46);
+            }
+            3 => {
+                small[12] = small[11];
+                wide[20] = wide[19];
+            }
+            _ => {
+                small[3].0 += 3;
+                wide[3].0 += 4;
+            }
+        }
+        let data = table(&[(0, 0, four(&small, &[])), (3, 10, twelve(&wide))]);
+        assert_eq!(ordered(&data), if mutation == 0 { 3 } else { 0 });
+        compare(&data, &queries);
+        for end in 0..data.len() {
+            compare(&data[..end], &[0, 32, 37, 126, 127, 194, 258, 65534, 65537]);
+        }
+    }
+    let mut large = table(&[(3, 10, twelve(&[(32, 32, 19)]))]);
+    large[24..28].copy_from_slice(&u32::MAX.to_be_bytes());
+    compare(&large, &queries);
+    assert_eq!(ordered(&large), 0);
+}
+
+#[test]
+fn no_narrowing_into_false_coverage() {
+    let data = table(&[(3, 10, twelve(&[(32, 34, u32::MAX)]))]);
+    assert_eq!(cmap_gid(&data, 34), None);
+    assert_eq!(mask(&data), Some([0, 0]));
+    for code in 0..=127u8 {
+        let text = String::from(char::from(code));
+        let mut mask = [0, 0];
+        mask[usize::from(code / 64)] |= 1 << (code % 64);
+        assert_eq!(printable(&text, mask), (32..=126).contains(&code));
+        assert!(!printable(&text, [0, 0]));
+    }
+    assert!(printable("", [0, 0]));
+    assert!(!printable("xé", [u64::MAX; 2]));
+}
+
+#[test]
+fn face_lifetime_and_reuse() {
+    use crate::ffi::CtFont;
+    let mut map = CharacterMap::cold(CtFont::system(16.).table(*b"cmap").unwrap());
+    let before = map.data.bytes().to_vec();
+    assert_eq!(map.ascii(), rust_mask(&before));
+    assert!(map.state.has_mask);
+    assert!(!map.state.has_order);
+    for n in (0..0x110000).step_by(241).chain(0..=127) {
+        let Some(ch) = char::from_u32(n) else {
+            continue;
+        };
+        let expected = rust_gid(&before, n);
+        assert_eq!(map.covers(ch), expected.is_some());
+        assert!(map.state.has_order);
+        assert_eq!(lookup(map.data.bytes(), n, map.state.order), expected);
+        assert_eq!(map.covers(ch), expected.is_some());
+    }
+    assert_eq!(map.data.bytes(), before);
+}
+
+#[test]
+fn directory_positions_row_limits_and_late_failure() {
+    for n in [15u32, 16, 65536, 65537] {
+        let rows = (0..n)
+            .map(|i| (i * 2, i * 2, 1 + i % 65535))
+            .collect::<Vec<_>>();
+        for skip in [7, 8] {
+            let mut parts = vec![(1, 0, Vec::new()); skip];
+            parts.push((3, 10, twelve(&rows)));
+            let b = table(&parts);
+            let expected = if skip == 7 && (16..=65536).contains(&n) {
+                128
+            } else {
+                0
+            };
+            assert_eq!(ordered(&b), expected);
+            let tail = (n - 1) * 2;
+            compare(&b, &[0, 1, 2, tail - 1, tail, tail + 1, 0x10ffff]);
+            let short = &b[..b.len() - 4];
+            // Readable endpoints do not guarantee a readable glyph.
+            assert_eq!(ordered(short), expected);
+            compare(short, &[0, 1, tail, tail + 1]);
+            assert_eq!(lookup(short, tail, ordered(short)), None);
+        }
+    }
+}
+
+#[test]
+fn out_of_range_match_stops_directory_search() {
+    let later = four(&[(32, 126, 5, 0)], &[]);
+    for start in [0, 65533u32, 65534, 65535, 65536, u32::MAX] {
+        let rows = (0..17)
+            .map(|i| (32 + i * 4, 34 + i * 4, start))
+            .collect::<Vec<_>>();
+        let b = table(&[(0, 0, twelve(&rows)), (3, 1, later.clone())]);
+        let bits = ordered(&b);
+        assert_eq!(bits, 1);
+        let mut expected = [0u64; 2];
+        for code in 32..=126u32 {
+            let glyph = if code <= 98 && code % 4 < 3 {
+                u16::try_from(u64::from(start) + u64::from(code % 4))
+                    .ok()
+                    .filter(|&g| g != 0)
+            } else {
+                Some(code as u16 + 5)
+            };
+            assert_eq!(lookup(&b, code, bits), glyph);
+            assert_eq!(lookup(&b, code, 0), glyph);
+            if code <= 98 && code % 4 < 3 && glyph.is_some() {
+                expected[code as usize >> 6] |= 1u64 << (code & 63);
+            }
+        }
+        assert_eq!(mask(&b), Some(expected));
+    }
+}
+
+#[test]
+fn offset_failures_and_unordered_fallback() {
+    let mut odd = four(&[(32, 33, 1, 2)], &[0, 1]);
+    put(&mut odd, 6, 3);
+    let b = table(&[(0, 0, odd)]);
+    assert_eq!(cmap_gid(&b, 33), Some(2));
+    compare(&b, &[31, 32, 33, 34]);
+    let off = four(&[(32, 33, 1, 65535)], &[1, 2]);
+    let b = table(&[(3, 1, off), (3, 10, twelve(&[(32, 33, 123)]))]);
+    assert_eq!(mask(&b), None);
+    assert_eq!(lookup(&b, 32, ordered(&b)), None);
+    compare(&b, &[31, 32, 33, 34]);
+
+    // The same byte length cannot establish that an order bit still holds.
+    let mut rows = (0..32).map(|i| (i * 2, i * 2, i + 1)).collect::<Vec<_>>();
+    let a = table(&[(3, 10, twelve(&rows))]);
+    rows.swap(0, 31);
+    let b = table(&[(3, 10, twelve(&rows))]);
+    assert_eq!(a.len(), b.len());
+    assert_eq!(ordered(&a), 1);
+    assert_eq!(ordered(&b), 0);
+    assert_eq!(lookup(&b, 0, ordered(&b)), Some(1));
+    assert_eq!(cmap_gid(&b, 0), Some(1));
+    compare(&b, &[0, 1, 2, 61, 62, 63]);
+}
+
+// @ref LLP 0038#reusing-font-directories — an alias is the same offset,
+// even when reached by a different platform and encoding.
+#[test]
+fn compare_aliases_in_directory_order() {
+    let narrow = (0..16u16).map(|i| (2 * i, 2 * i, 0, 0)).collect::<Vec<_>>();
+    let wide = (0..16u32).map(|i| (i, i, 70 + i)).collect::<Vec<_>>();
+    let a = four(&narrow, &[]);
+    let b = twelve(&wide);
+    let mut bytes = table(&[
+        (0, 3, a.clone()),
+        (0, 4, b.clone()),
+        (3, 1, Vec::new()),
+        (3, 10, Vec::new()),
+    ]);
+    bytes.copy_within(8..12, 24);
+    bytes.copy_within(16..20, 32);
+    let index = ordered(&bytes);
+    assert_eq!(index, 15);
+    // A zero glyph in format 4 permits a later match. A nonzero wins.
+    assert_eq!(lookup(&bytes, 0, index), Some(70));
+    assert_eq!(lookup(&bytes, 2, index), Some(2));
+    compare(&bytes, &[0, 1, 2, 3, 15, 16, 29, 30, 65536, u32::MAX]);
+
+    let reversed = table(&[(0, 4, b.clone()), (3, 1, a.clone())]);
+    assert_eq!(lookup(&reversed, 2, ordered(&reversed)), Some(72));
+    let mut zero = wide.clone();
+    zero[2].2 = 0;
+    let terminal = table(&[(0, 4, twelve(&zero)), (3, 1, a.clone())]);
+    assert_eq!(ordered(&terminal), 3);
+    assert_eq!(lookup(&terminal, 2, ordered(&terminal)), None);
+
+    // Equal bytes at different offsets still need independent validation.
+    let three = table(&[(0, 3, a.clone()), (0, 4, a), (3, 10, b)]);
+    assert_eq!(ordered(&three), 7);
+    assert_eq!(lookup(&three, 1, ordered(&three)), Some(71));
+    compare(&three, &[0, 1, 2, 3, 15, 16, 65536]);
+}
+
+#[test]
+fn odd_offsets_and_long_directories_keep_the_scan() {
+    let rows = (0..16u32).map(|i| (i, i, i + 1)).collect::<Vec<_>>();
+    let sub = twelve(&rows);
+    for offset in [8187usize, 8188, 8190, 65537] {
+        let mut bytes = table(&[(0, 4, Vec::new())]);
+        bytes[8..12].copy_from_slice(&(offset as u32).to_be_bytes());
+        bytes.resize(offset, 0);
+        bytes.extend(&sub);
+        assert_eq!(ordered(&bytes), 1);
+        compare(&bytes, &[0, 1, 15, 16, u32::MAX]);
+    }
+
+    let mut parts = vec![(0, 4, sub.clone())];
+    parts.extend(vec![(1, 0, Vec::new()); 7]);
+    let eight = table(&parts);
+    assert_eq!(ordered(&eight), 1);
+    parts.push((3, 10, sub.clone()));
+    let nine = table(&parts);
+    assert_eq!(ordered(&nine), 1);
+    compare(&nine, &[0, 1, 15, 16, u32::MAX]);
+
+    // A missing directory load may stop a search between two valid tables.
+    let other = (0..16u32).map(|i| (20 + i, 20 + i, 5)).collect::<Vec<_>>();
+    let mut broken = table(&[(3, 1, sub), (0, 4, Vec::new()), (0, 4, twelve(&other))]);
+    broken[16..20].copy_from_slice(&u32::MAX.to_be_bytes());
+    assert_eq!(ordered(&broken), 5);
+    assert_eq!(lookup(&broken, 20, ordered(&broken)), None);
+    compare(&broken, &[0, 15, 16, 20, u32::MAX]);
+}
+
+// @ref LLP 0038#reusing-font-directories — a previous experiment
+// interpreted the upper bits as locations and invented coverage here.
+#[test]
+fn skip_non_unicode_even_with_a_location_in_the_high_bits() {
+    let rows = (0..16).map(|i| (i, i, 3)).collect::<Vec<_>>();
+    let mut bytes = table(&[(3, 10, twelve(&rows))]);
+    let packed = 1 | ((12 / 2 + 1) << 8);
+    assert_eq!(lookup(&bytes, 5, ordered(&bytes)), Some(3));
+    put(&mut bytes, 4, 1);
+    assert_eq!(ordered(&bytes), 0);
+    assert_eq!(lookup(&bytes, 5, 0), None);
+    assert_eq!(lookup(&bytes, 5, packed), None);
+}
+
+#[test]
+fn reversed_storage_and_late_failure_keep_directory_order() {
+    let a = (0..16).map(|i| (i, i, i + 1)).collect::<Vec<_>>();
+    let mut b = (0..16).map(|i| (i, i, 40)).collect::<Vec<_>>();
+    b[15] = (65536, 65537, u32::MAX);
+    let mut bytes = table(&[
+        (0, 4, twelve(&a)),
+        (3, 10, twelve(&b)),
+        (0, 4, Vec::new()),
+        (3, 10, Vec::new()),
+    ]);
+    bytes.copy_within(8..12, 32);
+    bytes.copy_within(16..20, 8);
+    bytes.copy_within(8..12, 24);
+    bytes.copy_within(32..36, 16);
+    let idx = ordered(&bytes);
+    assert_eq!(idx, 15);
+    // Two aliases refer to each table, in reverse physical order.
+    assert_eq!(lookup(&bytes, 0, idx), Some(40));
+    assert_eq!(lookup(&bytes, 15, idx), Some(16));
+    for bits in [idx, 0] {
+        assert_eq!(lookup(&bytes, 65537, bits), None);
+    }
+    let short = &bytes[..bytes.len() - 4];
+    assert_eq!(ordered(short), idx);
+    compare(short, &[0, 14, 15, 16, 65535, 65536, 65537, 65538]);
+}
+
+// @ref LLP 0038#font-coverage-cache — two equal-length tables with
+// different order flags, ASCII masks and glyphs need independent state.
+#[test]
+fn cold_state_separates_equal_length_tables() {
+    let ascending: Vec<_> = (65..81).map(|n| (n, n, n - 64)).collect();
+    let descending: Vec<_> = (66..82).rev().map(|n| (n, n, 82 - n)).collect();
+    let a = table(&[(3, 10, twelve(&ascending))]);
+    let b = table(&[(3, 10, twelve(&descending))]);
+    assert_eq!(a.len(), b.len());
+    assert_eq!((ordered(&a), ordered(&b)), (1, 0));
+    assert_ne!(mask(&a), mask(&b));
+    for bytes in [&a, &b, &a] {
+        compare(bytes, &[65, 66, 80, 81, 0x10ffff, u32::MAX]);
+    }
+}

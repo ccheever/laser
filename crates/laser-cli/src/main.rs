@@ -6,16 +6,24 @@
 //! - `laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--json]`
 //! - `laser test <file.lsr> [--json]` (3-arm differential parity + PBT falsification!)
 //! - `laser fmt <file.lsr> [--check] [--stdout]`
-//! - `laser query facts <file.lsr>:<line>`
+//! - `laser query facts <file.lsr|file.lsrk>:<line>`
 //! - `laser query layout <file.lsr> <Type>`
-//! - `laser query checks <file.lsr> <fn>`
+//! - `laser query checks <file.lsr|file.lsrk> <fn|Owner.method>`
 //! - `laser spec-lock <file.lsr> [--json]`
 //! - `laser audit <file.lsr> [--json]`
 //!
 //! @ref LLP 0011#4-verification-explicit-tcb-ledger--agent-native-tooling — CLI
 
+mod bridge;
+mod project;
 mod build_cmd;
+mod owner_cmd;
+mod feedback;
+mod thin_lto;
+#[cfg(test)]
+mod compact_tests;
 mod verify_cmd;
+mod effects;
 
 use std::env;
 use std::fs;
@@ -38,10 +46,71 @@ fn main() {
         print_help();
         return;
     }
+    let mut options = &args[1..];
+    if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
+        options = &options[..end];
+    }
+    if options.iter().any(|s| s.starts_with("--k-modules"))
+        && (!matches!(args[0].as_str(), "check" | "build")
+            || options.iter().filter(|s| *s == "--k-modules").count() != 1
+            || options.iter().any(|s| s.starts_with("--k-modules") && s != "--k-modules")
+            || !first_positional(options).is_some_and(|s| Path::new(s).is_dir())
+            || options.iter().any(|s| matches!(s.as_str(), "--entry" | "--guard-sums" | "--owner")
+                || s.starts_with("--buffers") || s.starts_with("--entry=")))
+    {
+        eprintln!("--k-modules selects every K root for check or build of a directory");
+        process::exit(2);
+    }
+    let experiment = if thin_lto::requested(options) {
+        Some("--thin-lto")
+    } else if options.iter().any(|s| s.starts_with("--prefix-out") || s.starts_with("--guard-range")) {
+        Some("--prefix-output")
+    } else if options.iter().any(|s| s.starts_with("--inline-record")) {
+        Some("--inline-records")
+    } else {
+        None
+    };
+    if let Some(flag) = experiment {
+        if args[0] != "build" {
+            eprintln!("{flag} is only available for standalone K builds");
+            process::exit(2);
+        }
+        if let Err(e) = owner_cmd::validate_experiment(options, flag) {
+            eprintln!("{e}");
+            process::exit(2);
+        }
+    }
+    if args[1..].iter().any(|s| s.starts_with("--paged"))
+        && (args[0] != "build" || args[1..].iter().any(|s| s == "--exe" || s.starts_with("--exe="))) {
+        eprintln!("--paged requires build --owner Name --emit-abi <dir>");
+        process::exit(2);
+    }
+    if args[0] == "run" || (args[0] == "build" && args[1..].iter().any(|s| s == "--exe" || s.starts_with("--exe="))) {
+        process::exit(bridge::program::command(&args[1..], args[0] == "run"));
+    }
+    if options.iter().any(|s| s.starts_with("--cache-mixed")) {
+        eprintln!("--cache-mixed requires build --exe or run with a script");
+        process::exit(2);
+    }
+    let mut native = false;
+    for arg in &args[1..] {
+        if matches!(arg.as_str(), "--asm" | "--check-asm") {
+            if native || args[0] != "build" {
+                eprintln!("select one of --asm or --check-asm for build only");
+                process::exit(2);
+            }
+            native = true;
+        } else if arg.starts_with("--asm=") || arg.starts_with("--check-asm=") {
+            eprintln!("--asm and --check-asm take no value");
+            process::exit(2);
+        }
+    }
     let json = args.iter().any(|a| a == "--json");
     let rc = match args[0].as_str() {
+        "lower-k" => cmd_lower_k(&args[1..]),
         "check" => cmd_check(&args[1..], json),
         "verify" => verify_cmd::cmd_verify(&args[1..], json),
+        "bridge" => bridge::command(&args[1..]),
         "build" => build_cmd::cmd_build(&args[1..], json),
         "test" => cmd_test(&args[1..], json),
         "fmt" => cmd_fmt(&args[1..]),
@@ -59,18 +128,36 @@ fn main() {
 
 fn print_help() {
     println!(
-        "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish)\n\n\
+        "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish + Lean 4)\n\n\
          Usage:\n\
-           laser check <file.lsr> [--std-dir <dir>] [--json]\n\
-           laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]\n\
-           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]\n\
+           laser check <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--json]\n\
+           laser check <file.lsrk|file.ts> [--entry <fn>] [--buffers=snapshot|--buffers=loan] [--guard-sums] [--json]\n\
+           laser verify <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--explain] [--json]\n\
+           laser run <file.lsrk|file.ts> [--entry <fn>] [--buffers=snapshot|--buffers=loan] [--release] [--guard-sums] [--cache-mixed] [-- [--lines] <u32>...]\n\
+           laser build <file.lsrk|file.ts> --exe <new-file> [--entry <fn>] [--buffers=snapshot|--buffers=loan] [--release] [--guard-sums] [--cache-mixed] [--json]\n\
+           Native K projects also accept --batch-lean[=N] with run or build --exe (1..24 replay workers, default 8 when batched)\n\
+           laser bridge <dir> --out <new-dir> [--release] [--guard-sums] [--seal] [--buffers=snapshot|--buffers=loan] [--json]\n\
+           laser bridge <out> --check <bundle-digest> [--json]\n\
+           laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
+           laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
+           laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
+           laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
+           laser build <file.lsrk> [--owner <Name> [--paged]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
+           laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
            laser test <file.lsr> [--std-dir <dir>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
-           laser query facts <file.lsr>:<line> [--json]\n\
-           laser query layout <file.lsr> <Type> [--json]\n\
-           laser query checks <file.lsr> <fn> [--json]\n\
-           laser spec-lock <file.lsr> [--json]\n\
-           laser audit <file.lsr> [--json]"
+           laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
+           laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
+           laser query effects <file.lsr|file.lsrk> <fn> [--std-dir <dir>] [--json]\n\
+           laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\
+           laser query parents <before.lsrk> <after.lsrk> [--json]\n\
+           laser query layout <file.lsr> <Type> [--std-dir <dir>] [--json]\n\
+           laser query checks <file.lsr|file.lsrk> <fn|Owner.method> [--std-dir <dir>] [--json]\n\
+           laser spec-lock <file.lsr> [--std-dir <dir>] [--json]\n\
+           laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]\n\n\
+         Portable ABI builds, verify and audit require Lean 4 witness checking by default\n\
+         (fail-closed if `laser-lean-check` is absent). Pass `--tier1-only` to opt out explicitly\n\
+         (stamped `UNVERIFIED --tier1-only` in generated provenance banners)."
     );
 }
 
@@ -90,6 +177,8 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
         if matches!(
             a.as_str(),
             "--std-dir"
+                | "--owner"
+                | "--prefix-output"
                 | "--emit-abi"
                 | "--emit-inline-header"
                 | "--static-lib"
@@ -113,6 +202,14 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
 }
 
 pub(crate) fn file_has_imports(path: &Path) -> bool {
+    // The Beam loader resolves even the entry by module name + ".lsr".
+    // Never let an unsupported K use statement select a sibling Beam file.
+    if path.extension().is_some_and(|ext| ext == "lsrk") {
+        return fs::read_to_string(path).is_ok_and(|s| laser_syntax::compact::has_native_import(&s));
+    }
+    if path.extension().is_none_or(|ext| ext != "lsr") {
+        return false;
+    }
     fs::read_to_string(path)
         .map(|s| s.lines().any(|l| l.trim_start().starts_with("use ")))
         .unwrap_or(false)
@@ -145,14 +242,70 @@ pub(crate) fn format_span_loc(src: Option<&str>, span: laser_syntax::Span) -> St
     }
 }
 
+fn portable_k(src: &str) -> Result<String, String> {
+    let (beam, variants) = laser_syntax::compact::lower_with_asm(src)?;
+    if !variants.is_empty() {
+        eprintln!("K: portable body only. Assembly is outside verification. For native alternatives use build --asm or --check-asm.");
+    }
+    Ok(beam)
+}
+
+fn cmd_lower_k(args: &[String]) -> i32 {
+    let [path] = args else {
+        eprintln!("usage: laser lower-k <file.lsrk>");
+        return 2;
+    };
+    let result = fs::read_to_string(path)
+        .map_err(|e| e.to_string())
+        .and_then(|source| if laser_syntax::compact::has_native_import(&source) {
+            laser_syntax::compact::lower_native_module(&source).map(|m| m.beam)
+        } else {
+            portable_k(&source)
+        })
+        .and_then(|beam| format_source(&beam).map_err(|e| format!("{e:?}")));
+    match result {
+        Ok(beam) => {
+            print!("{beam}");
+            0
+        }
+        Err(e) => {
+            eprintln!("{path}: {e}");
+            1
+        }
+    }
+}
+
 pub(crate) fn load_module(path: &str) -> Result<(String, String), String> {
     let src = fs::read_to_string(path).map_err(|e| format!("failed to read `{path}`: {e}"))?;
+    let src = if path.ends_with(".lsrk") {
+        portable_k(&src).map_err(|e| format!("{path}: {e}"))?
+    } else {
+        src
+    };
     let name = Path::new(path)
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("module")
         .to_string();
     Ok((name, src))
+}
+
+fn mapped_input(path: &str) -> Result<(String, String, Option<laser_syntax::compact::SourceMap>), String> {
+    if !path.ends_with(".lsrk") {
+        return load_module(path).map(|(name, src)| (name, src, None));
+    }
+    let source = fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    mapped_k(path, &source)
+}
+
+fn mapped_k(path: &str, source: &str) -> Result<(String, String, Option<laser_syntax::compact::SourceMap>), String> {
+    let (beam, variants, map) = laser_syntax::compact::lower_mapped(source)
+        .map_err(|e| format!("{path}: {e}"))?;
+    if !variants.is_empty() {
+        eprintln!("K: portable body only. Assembly is outside verification. For native alternatives use build --asm or --check-asm.");
+    }
+    let name = Path::new(path).file_stem().and_then(|s| s.to_str()).unwrap_or("module");
+    Ok((name.to_owned(), beam, Some(map)))
 }
 
 fn cmd_check(args: &[String], json: bool) -> i32 {
@@ -163,29 +316,42 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
     let std_dir = std_dir_arg(args);
     let t0 = Instant::now();
     let p = Path::new(path);
-    if p.is_dir() || file_has_imports(p) {
-        let mut prog = if p.is_dir() {
-            match load_program_dir_with_std(p, std_dir.as_deref()) {
-                Ok(pr) => pr,
-                Err(e) => {
-                    eprintln!("{e}");
-                    return 2;
-                }
+    let k_source = if !p.is_dir() && path.ends_with(".lsrk") {
+        match fs::read_to_string(p) {
+            Ok(source) => Some(source),
+            Err(e) => {
+                eprintln!("{path}: {e}");
+                return 2;
             }
-        } else {
-            match load_program_from_disk_with_std(p, std_dir.as_deref()) {
-                Ok(pr) => pr,
-                Err(e) => {
+        }
+    } else {
+        None
+    };
+    if let Some(rc) = bridge::check_program(args, path, k_source.as_deref(), json) {
+        return rc;
+    }
+    let imports = k_source.as_deref().map_or_else(
+        || file_has_imports(p), laser_syntax::compact::has_native_import,
+    );
+    if p.is_dir() || imports {
+        let k_dir = args.iter().any(|s| s == "--k-modules");
+        let (mut prog, selection) = match project::load(p, std_dir.as_deref(), k_dir) {
+            Ok(pair) => pair,
+            Err(e) => {
+                if json {
+                    println!(r#"{{"file":{},"ok":false,"diagnostics":[{{"code":"project","severity":"Error","message":{}}}]}}"#, jstr(path), jstr(&e));
+                } else {
                     eprintln!("{e}");
-                    return 2;
                 }
+                return 2;
             }
         };
-        let mut all_diags: Vec<(Option<String>, Diagnostic)> = prog
+        let module_count = prog.modules.len();
+        let mut all_diags: Vec<(Option<&str>, Option<String>, Diagnostic)> = prog
             .diagnostics
             .iter()
             .cloned()
-            .map(|d| (None, d))
+            .map(|d| (None, None, d))
             .collect();
         let mut checks_deleted = 0u32;
         let mut checks_total = 0u32;
@@ -194,25 +360,30 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
             let vac = audit_spec_vacuity(m);
             checks_deleted += rep.functions.iter().map(|f| f.checks_deleted).sum::<u32>();
             checks_total += rep.functions.iter().map(|f| f.checks_total).sum::<u32>();
-            for d in &m.diagnostics {
-                all_diags.push((Some(m.source.clone()), d.clone()));
-            }
-            for d in vac {
-                all_diags.push((Some(m.source.clone()), d));
+            for mut d in m.diagnostics.iter().cloned().chain(vac) {
+                if let Some(map) = prog.k_sources.get(&m.name) {
+                    if let Some(o) = map.origin(d.span) {
+                        d.span = o.span;
+                    }
+                    all_diags.push((Some(&map.source), Some(format!("{}.lsrk", m.name)), d));
+                } else {
+                    all_diags.push((Some(&m.source), None, d));
+                }
             }
         }
         let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-        let ok = all_diags.iter().all(|(_, d)| d.severity != Severity::Error);
+        let ok = all_diags.iter().all(|(_, _, d)| d.severity != Severity::Error);
         if json {
             let dj: Vec<String> = all_diags
                 .iter()
-                .map(|(src_opt, d)| {
+                .map(|(src_opt, file, d)| {
+                    let filename = file.as_deref().map_or_else(String::new, |s| format!(r#""file":{},"#, jstr(s)));
                     let (line, col) = src_opt
                         .as_deref()
                         .map(|s| byte_offset_to_line_col(s, d.span.start))
                         .unwrap_or((0, 0));
                     format!(
-                        "{{\"code\":{},\"severity\":{},\"line\":{},\"col\":{},\"span\":[{},{}],\"message\":{},\"hint\":{}}}",
+                        "{{{filename}\"code\":{},\"severity\":{},\"line\":{},\"col\":{},\"span\":[{},{}],\"message\":{},\"hint\":{}}}",
                         jstr(d.code),
                         jstr(&format!("{:?}", d.severity)),
                         line,
@@ -225,9 +396,9 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
                 })
                 .collect();
             println!(
-                "{{\"file\":{},\"modules\":{},\"ok\":{},\"elapsed_ms\":{:.3},\"checks_deleted\":{},\"checks_total\":{},\"diagnostics\":[{}]}}",
+                "{{\"file\":{}{selection},\"modules\":{},\"ok\":{},\"elapsed_ms\":{:.3},\"checks_deleted\":{},\"checks_total\":{},\"diagnostics\":[{}]}}",
                 jstr(path),
-                prog.modules.len(),
+                module_count,
                 ok,
                 elapsed_ms,
                 checks_deleted,
@@ -237,12 +408,15 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
         } else {
             println!(
                 "check {path} ({} modules): {} ({:.2} ms, {} diags, {checks_deleted}/{checks_total} checks deleted)",
-                prog.modules.len(),
+                module_count,
                 if ok { "OK" } else { "FAILED" },
                 elapsed_ms,
                 all_diags.len(),
             );
-            for (src_opt, d) in &all_diags {
+            for (src_opt, file, d) in &all_diags {
+                if let Some(file) = file {
+                    print!("{file}: ");
+                }
                 println!(
                     "  [{}] {:?} {}: {}",
                     d.code,
@@ -257,7 +431,11 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
         }
         return if ok { 0 } else { 1 };
     }
-    let (name, src) = match load_module(path) {
+    let input = match k_source {
+        Some(source) => mapped_k(path, &source),
+        None => mapped_input(path),
+    };
+    let (name, src, map) = match input {
         Ok(v) => v,
         Err(e) => {
             eprintln!("{e}");
@@ -271,6 +449,16 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
 
     let mut all_diags = m.diagnostics.clone();
     all_diags.extend(vac);
+    if let Some(map) = &map {
+        for d in &mut all_diags {
+            if let Some(o) = map.origin(d.span) {
+                d.span = o.span;
+                if let Some(line) = o.declaration {
+                    d.message.push_str(&format!(" (field declared on K line {line})"));
+                }
+            }
+        }
+    }
     let ok = all_diags.iter().all(|d| d.severity != Severity::Error);
 
     if json {
@@ -289,7 +477,7 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
                 "  [{}] {:?} {}: {}",
                 d.code,
                 d.severity,
-                format_span_loc(Some(&src), d.span),
+                format_span_loc(Some(map.as_ref().map_or(&src, |m| &m.source)), d.span),
                 d.message
             );
             if let Some(h) = &d.hint {
@@ -328,7 +516,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
             }
             for m in &prog.modules {
                 for d in &m.diagnostics {
-                    eprintln!("{}: [{}] {}", m.name, d.code, d.message);
+                    eprintln!("{}", project::diagnostic(&prog, &m.name, d));
                 }
             }
             return 1;
@@ -588,13 +776,31 @@ fn cmd_fmt(args: &[String]) -> i32 {
             return 2;
         }
     };
-    let formatted = match format_source(&src) {
-        Ok(f) => f,
-        Err(errs) => {
-            for e in errs {
-                eprintln!("[{}] {}", e.code, e.message);
+    let formatted = if path.ends_with(".lsrk") {
+        use laser_syntax::compact::Layout;
+        let layout = if args.iter().any(|a| a == "--readable") {
+            Layout::Readable
+        } else if args.iter().any(|a| a == "--spaces") {
+            Layout::Spaces
+        } else {
+            Layout::Compact
+        };
+        match bridge::format_k(&src, layout) {
+            Ok(text) => text,
+            Err(e) => {
+                eprintln!("{path}: {e}");
+                return 1;
             }
-            return 1;
+        }
+    } else {
+        match format_source(&src) {
+            Ok(f) => f,
+            Err(errs) => {
+                for e in errs {
+                    eprintln!("[{}] {}", e.code, e.message);
+                }
+                return 1;
+            }
         }
     };
     if check_only {
@@ -655,6 +861,7 @@ pub(crate) fn jstr(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
+            c if c < ' ' => out.push_str(&format!("\\u{:04x}", c as u32)),
             c => out.push(c),
         }
     }

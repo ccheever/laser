@@ -21,6 +21,8 @@ pub struct LocalDecl {
     pub is_mut: bool,
     pub is_param: bool,
     pub is_project: bool,
+    /// A compiler-generated integer field read uses only spare proof slots.
+    pub field_snapshot: bool,
     pub mode: ParamMode,
     pub span: Span,
 }
@@ -284,12 +286,14 @@ pub enum IrStmt {
         site_id: u32,
         span: Span,
     },
-    /// Portable 128-bit SIMD unaligned 16-byte load (`dst = v128_load_u(slice, off)`).
-    /// Tier-1 verifies `0 <= off && off + 16 <= slice.len`!
+    /// Portable SIMD unaligned byte-slice load (`width = 16` for `v128_load_u`, `width = 32` for
+    /// `v256_load_u`, `LLP 0030.000` Step 15.1 — zero new `IrStmt` variants, `0` lines in `lean/`).
+    /// Tier-1 & Lean verify `0 <= off && off + width <= slice.len`!
     V128LoadU {
         dst: LocalId,
         slice: LocalId,
         index: PureExpr,
+        width: u8,
         unchecked: bool,
         site_id: u32,
         span: Span,
@@ -318,6 +322,12 @@ pub enum IrStmt {
         dst: Option<LocalId>,
         arena: LocalId,
         value: PureExpr,
+        span: Span,
+    },
+    /// Remove the last Copy element if present. The result reports whether one existed.
+    ArenaPop {
+        dst: LocalId,
+        arena: LocalId,
         span: Span,
     },
     /// Reset `arena.len = 0` while retaining allocated capacity (`LLP 0029.000` Step 14.0b).
@@ -585,6 +595,7 @@ pub struct IrModule {
     pub imported_roms: Vec<ImportedRomMeta>,
     pub records: Vec<RecordDef>,
     pub sums: Vec<SumDef>,
+    pub aggregate_order: Vec<crate::aggregates::Aggregate>,
     pub functions: Vec<IrFunction>,
     pub imported_fns: Vec<ImportedFnMeta>,
     pub externs: Vec<(String, FacetSet)>,
@@ -608,5 +619,12 @@ impl IrModule {
 
     pub fn func(&self, id: FnId) -> &IrFunction {
         &self.functions[id.0 as usize]
+    }
+
+    pub fn type_defs(&self) -> crate::aggregates::TypeDefs<'_> {
+        crate::aggregates::TypeDefs {
+            records: &self.records,
+            sums: &self.sums,
+        }
     }
 }

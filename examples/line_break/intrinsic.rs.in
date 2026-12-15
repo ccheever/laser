@@ -1,0 +1,290 @@
+// @ref LLP 0038#intrinsic-run-widths — both arrays remain immutable
+// and live through one synchronous call. No array of projected rows.
+use super::{CachedRun, Joining};
+use crate::shaping::{Edges, LineSource};
+use core::ops::Range;
+use exact_layout::{Glyph, LayoutUnit, ShaperCapabilities, TextStyle};
+use laser_line::TextCell;
+
+const MAX_NATIVE: usize = u32::MAX as usize;
+const _: () = assert!(LayoutUnit::SCALE == 64);
+const _: () = assert!(laser_line::CellTag::Text as u8 == 0);
+const _: () = assert!(laser_line::TEXT_CELL_MASK == 0x001f_ffff);
+
+pub(super) struct Segment<'a> {
+    pub cache: &'a CachedRun,
+    pub style: &'a TextStyle,
+    pub range: Range<usize>,
+    pub joining: Joining,
+    pub edges: Edges,
+    pub caps: ShaperCapabilities,
+    pub cells: &'a [TextCell],
+    pub fit: usize,
+}
+
+impl Segment<'_> {
+    #[inline]
+    pub(super) fn measure(self, pen: f64) -> Option<f64> {
+        if self.cache.glyphs.len() > MAX_NATIVE || self.cells.len() > MAX_NATIVE {
+            return self.reference(pen);
+        }
+        let request = self
+            .cache
+            .cache_edges(&self.range, self.joining, self.edges, self.caps);
+        let width = laser_line::intrinsic_run(
+            &self.cache.glyphs,
+            self.cells,
+            request,
+            self.cache.run.level.0 & 1 != 0,
+            self.range.start as u64,
+            self.range.end as u64,
+            self.fit as u64,
+            pen,
+            self.style.letter_spacing.raw(),
+            self.style.word_spacing.raw(),
+        )
+        .expect("bounded immutable width inputs");
+        // A guard failure must not act like a valid request to paint.
+        let answer = match (width.valid, width.measured) {
+            (false, _) => return self.reference(pen),
+            (true, false) => None,
+            (true, true) => Some(width.pen),
+        };
+        #[cfg(test)]
+        assert_eq!(
+            answer.map(f64::to_bits),
+            self.reference(pen).map(f64::to_bits)
+        );
+        answer
+    }
+
+    // Preserve usize ranges wider than the ABI. A refusal to measure
+    // needs painting, while an unsupported representation needs the
+    // previous calculation. In tests compare even before quantization.
+    #[cold]
+    fn reference(&self, pen: f64) -> Option<f64> {
+        let LineSource::Cached(indices) = self.cache.line_source(
+            self.style,
+            self.range.clone(),
+            self.joining,
+            self.edges,
+            self.caps,
+        ) else {
+            return None;
+        };
+        if self.cells.is_empty() {
+            return Some(pen);
+        }
+        let rows = &self.cache.glyphs[indices];
+        if self.cache.run.level.0 & 1 != 0 {
+            self.consume(rows.iter().rev(), pen)
+        } else {
+            self.consume(rows.iter(), pen)
+        }
+    }
+
+    fn consume<'a>(&self, rows: impl Iterator<Item = &'a Glyph>, mut pen: f64) -> Option<f64> {
+        let mut rows = rows.peekable();
+        let style = self.style;
+        let spaced =
+            style.letter_spacing != LayoutUnit::ZERO || style.word_spacing != LayoutUnit::ZERO;
+        for cell in self.cells {
+            let mut advance = 0.;
+            while let Some(g) = rows.next_if(|g| g.cluster as usize == cell.byte()) {
+                advance += f64::from(g.advance);
+            }
+            if spaced && cell.is_text() {
+                advance += style.letter_spacing.to_f64();
+                if cell.ch() == ' ' {
+                    advance += style.word_spacing.to_f64();
+                }
+            }
+            pen += advance;
+        }
+        if rows.next().is_some_and(|g| (g.cluster as usize) < self.fit) {
+            return None;
+        }
+        Some(pen)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("intrinsic_tests.rs.in");
+}
+
+#[cfg(test)]
+mod width_paint_tests {
+    include!("width_paint_tests.rs.in");
+}
+// @ref LLP 0038#walking-a-borrowed-run — validate the actual immutable
+// run, never a remembered pointer or an earlier version of its rows.
+#[derive(Default)]
+pub(super) struct Cursor<'a> {
+    dense: Dense<'a>,
+    ordered: Option<&'a CachedRun>,
+    next: u32,
+}
+
+impl<'a> Cursor<'a> {
+    // Only the immutable density result and its warmup may survive
+    // a paint or fallback. Always discard the search position.
+    pub(super) fn rewind(&mut self) {
+        self.ordered = None;
+        self.next = 0;
+    }
+
+    #[inline]
+    pub(super) fn measure(&mut self, s: Segment<'a>, pen: f64) -> Option<f64> {
+        let Some(step) = self.step(&s, pen) else {
+            self.rewind();
+            return s.measure(pen);
+        };
+        self.next = step.next;
+        let answer = step.measured.then_some(step.pen);
+        #[cfg(test)]
+        assert_eq!(answer.map(f64::to_bits), s.reference(pen).map(f64::to_bits));
+        answer
+    }
+
+    #[inline]
+    fn step(&mut self, s: &Segment<'a>, pen: f64) -> Option<laser_line::WidthStep> {
+        use crate::shaping::SafeBits;
+        let c = s.cache;
+        let bytes = &c.run.bytes;
+        // Whole runs need no key lookups. Bound the upfront order check
+        // when there may be only one short query before a paint callback.
+        if s.range == *bytes
+            || c.clusters.is_some()
+            || c.run.level.0 & 1 != 0
+            || s.edges.join_start
+            || s.edges.join_end
+            || s.edges.hyphen
+            || !s.caps.unsafe_to_break
+            || !s.caps.unsafe_to_concat
+            || s.range.start < bytes.start
+            || s.range.end > bytes.end
+            || s.range.is_empty()
+        {
+            return None;
+        }
+        let lo = u32::try_from(s.range.start).ok()?;
+        let hi = u32::try_from(s.range.end).ok()?;
+        let (mask, all): (&[u64], bool) = match &c.safe {
+            SafeBits::AllUnsafe => return None,
+            SafeBits::AllSafe => (&[], true),
+            SafeBits::Inline(word) => (core::slice::from_ref(word), false),
+            SafeBits::Heap(words) => (words, false),
+        };
+        if c.glyphs.len() > 512 {
+            if !self.dense.accepts(c) {
+                return None;
+            }
+            self.rewind();
+            let step = laser_line::intrinsic_dense(
+                &c.glyphs,
+                s.cells,
+                mask,
+                all,
+                bytes.start as u32,
+                lo,
+                hi,
+                s.fit as u64,
+                pen,
+                s.style.letter_spacing.raw(),
+                s.style.word_spacing.raw(),
+            )
+            .ok()?;
+            return step.valid.then_some(laser_line::WidthStep {
+                pen: step.pen,
+                next: 0,
+                measured: step.measured,
+                valid: true,
+            });
+        }
+        if !self.ordered.is_some_and(|old| core::ptr::eq(old, c)) {
+            if laser_line::cache_order(&c.glyphs).ok()? as usize != c.glyphs.len() {
+                return None;
+            }
+            self.ordered = Some(c);
+            self.next = 0;
+        }
+        let step = laser_line::intrinsic_walk(
+            &c.glyphs,
+            s.cells,
+            mask,
+            all,
+            self.next,
+            lo,
+            hi,
+            s.range.start == bytes.start,
+            s.range.end == bytes.end,
+            s.fit as u64,
+            pen,
+            s.style.letter_spacing.raw(),
+            s.style.word_spacing.raw(),
+        )
+        .ok()?;
+        step.valid.then_some(step)
+    }
+}
+
+// @ref LLP 0038#dense-run-widths — this reference is tied to the
+// shared Prepared, independent of any pointer passed to native code.
+#[derive(Default)]
+struct Dense<'a> {
+    run: Option<&'a CachedRun>,
+    state: Density,
+}
+
+#[derive(Default)]
+enum Density {
+    #[default]
+    Unknown,
+    Waiting(usize),
+    Ready,
+    Rejected,
+}
+
+impl<'a> Dense<'a> {
+    #[inline]
+    fn accepts(&mut self, c: &'a CachedRun) -> bool {
+        if !self.run.is_some_and(|old| core::ptr::eq(old, c)) {
+            self.run = Some(c);
+            self.state = Density::Unknown;
+        }
+        match self.state {
+            Density::Ready => return true,
+            Density::Rejected => return false,
+            Density::Waiting(ref mut left) if *left > 1 => {
+                *left -= 1;
+                return false;
+            }
+            Density::Unknown => {
+                let bytes = &c.run.bytes;
+                let n = c.glyphs.len();
+                if bytes.end > u32::MAX as usize || n != bytes.len() {
+                    self.state = Density::Rejected;
+                    return false;
+                }
+                // Defer a linear check until repeated eligible requests
+                // can pay for it. A single lookup stays logarithmic.
+                let delay = n.div_ceil(256);
+                if delay != 0 {
+                    self.state = Density::Waiting(delay);
+                    return false;
+                }
+            }
+            Density::Waiting(_) => {}
+        }
+        let base = c.run.bytes.start as u32;
+        let ok = laser_line::dense_offsets(&c.glyphs, base).unwrap_or(false);
+        self.state = if ok {
+            Density::Ready
+        } else {
+            Density::Rejected
+        };
+        ok
+    }
+}

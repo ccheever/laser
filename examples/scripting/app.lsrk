@@ -1,0 +1,10 @@
+from "main.ts" import record, width
+
+fn update(bytes: Slice[u8], value: u32) -> u32:
+	return record(data: bytes, needle: value)
+
+@export_abi
+pub fn observe(bytes: Slice[u8], value: u32) -> u32:
+	let count=update(bytes: bytes, value: value)
+	let bits=width()
+	return count+bits

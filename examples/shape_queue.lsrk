@@ -1,0 +1,111 @@
+const NONE: u32=4294967295
+
+// Pending measurement metadata. One batch can outlive its layout turn.
+// Payloads stay with Exact3, so only the target keys cross this boundary.
+record ShapeRoute:
+	session: u64
+	generation: u64
+	job: u64
+	first: u32
+	posted: u32
+	remaining: u32
+
+slab ShapeTarget:
+	epoch: u64
+	node: u32
+	version: u32
+
+slab ShapeReply:
+	session: u64
+	generation: u64
+	job: u64
+	epoch: u64
+	node: u32
+	version: u32
+	run: u32
+
+// Runs are consecutive within one posted batch, even when the first index
+// continues from an earlier batch. Start posting before accepting any replies.
+@export_abi
+pub fn issue_run(edit route: ShapeRoute, t: ShapeReply) -> bool:
+	facets no_gc
+	let run=t.run
+	let first=route.first
+	let n=route.remaining
+	if route.posted!=n or run==NONE: return false
+	if n==0:
+		route=ShapeRoute(session: t.session, generation: t.generation, job: t.job, first: t.run, posted: 1, remaining: 1)
+		return true
+	if route.session!=t.session or route.generation!=t.generation or route.job!=t.job: return false
+	if run<first: return false
+	if run-first!=n: return false
+	if n<NONE:
+		route.posted=n+1
+		route.remaining=n+1
+		return true
+	return false
+
+// Return the payload position, or u32::MAX without consuming anything.
+// A valid cancelled result is still cacheable. The job decides liveness.
+@export_abi
+pub fn claim_run(edit route: ShapeRoute, targets: SlabView[ShapeTarget], edit positions: Slice[u32], tail: u32, t: ShapeReply) -> u32:
+	facets no_gc
+	let run=t.run
+	let first=route.first
+	let n=route.remaining
+	if n<1 or n>route.posted: return NONE
+	if targets.len!=route.posted or positions.len!=route.posted: return NONE
+	if t.session!=route.session or t.generation!=route.generation or t.job!=route.job: return NONE
+	if run<first: return NONE
+	let i=run-first
+	if i>=targets.len: return NONE
+	let target=targets[i]
+	if target.epoch!=t.epoch or target.node!=t.node or target.version!=t.version: return NONE
+	// Dense payloads in the host. The previous last payload fills the
+	// hole. Only live inputs remain to retire on cancellation.
+	if i>=positions.len or tail>=positions.len: return NONE
+	let found=positions[i]
+	if found>=n: return NONE
+	let last=n-1
+	if positions[tail]!=last: return NONE
+	positions[tail]=found
+	positions[i]=NONE
+	route.remaining=last
+	return found
+
+// Prepare a fresh route in one crossing. Nothing is published if
+// validation fails. An empty batch needs no storage.
+@export_abi
+pub fn prepare_runs(edit route: ShapeRoute, issued: SlabView[ShapeReply], edit positions, edit live: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if route.posted!=0 or route.remaining!=0: return false
+	if issued.len!=positions.len or issued.len!=live.len: return false
+	var next=ShapeRoute(session: 0, generation: 0, job: 0, first: 0, posted: 0, remaining: 0)
+	for i in 0..<issued.len:
+		let t=issued[i]
+		if not issue_run(edit route: next, t: t): return false
+	for i in 0..<positions.len:
+		positions[i]=i
+		live[i]=i
+	route=next
+	return true
+
+// Process arrivals in order. Each result is a position in the shrinking
+// host list at that step. The host applies swap-removals in that order.
+@export_abi
+pub fn claim_runs(edit route: ShapeRoute, targets: SlabView[ShapeTarget], edit positions, edit live: Slice[u32], replies: SlabView[ShapeReply], edit results: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if replies.len!=results.len or targets.len!=live.len: return false
+	if targets.len!=positions.len or targets.len!=route.posted: return false
+	if route.remaining>live.len: return false
+	for j in 0..<replies.len:
+		results[j]=NONE
+		let n=route.remaining
+		if n<1 or n>live.len: continue
+		let tail=live[n-1]
+		let t=replies[j]
+		let pos=claim_run(edit route: route, targets: targets, edit positions: positions, tail: tail, t: t)
+		if pos<live.len:
+			live[pos]=tail
+			results[j]=pos
+	return true

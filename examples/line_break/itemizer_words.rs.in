@@ -1,0 +1,20 @@
+// @ref LLP 0038#itemization-job — successful steps name the
+// next host service. Discard the job on any terminal status.
+paragraph_words! {
+    ITEM_BEGIN = 0;
+    ITEM_SCRIPTS = 1;
+    ITEM_EDGES = 2;
+    ITEM_ROWS = 3;
+    ITEM_SPAN = 4;
+    ITEM_CUT = 5;
+    ITEM_REQUEST = 6;
+    ITEM_BOUNDS = 7;
+    ITEM_REPLY = 8;
+    ITEM_EMIT = 10;
+    ITEM_DONE = 11;
+    ITEM_UNAVAILABLE = 12;
+    ITEM_RANGE = 13;
+    ITEM_SPLIT = 14;
+    ITEM_SHORT = 15;
+    ITEM_INVALID = 16;
+}

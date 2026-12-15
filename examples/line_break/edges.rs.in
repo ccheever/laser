@@ -1,0 +1,250 @@
+// @ref LLP 0038#paired-inline-edges — only integer rows cross
+// the synchronous loan. Typed edges, boxes and work stay here.
+use super::*;
+use crate::work::Work;
+use laser_line::EdgePlan;
+
+fn advance(rows: &mut [u64], begin: u32, state: EdgePlan) -> EdgePlan {
+    laser_line::pair_edges(
+        rows,
+        begin,
+        state.top,
+        state.active,
+        state.boxes,
+        state.splits,
+    )
+    .expect("inline edges")
+}
+
+struct Plan {
+    edges: Vec<Edge>,
+    splits: Vec<usize>,
+    rows: Vec<u64>,
+    boxes: usize,
+}
+
+// One paid visit per source item, even when it emits no edge.
+// Never read a future item's fields across a checkpoint.
+async fn pair(flow: &Flow, work: &mut Work) -> Plan {
+    let mut edges = Vec::with_capacity(flow.edges.len());
+    let mut rows = Vec::with_capacity(flow.edges.len());
+    let mut state = EdgePlan::default();
+    let mut rest = flow.edges.as_slice();
+    while !rest.is_empty() {
+        charge!(work);
+        let n = rest
+            .len()
+            .min(work.uninterrupted().saturating_add(1))
+            .min(4096);
+        let (batch, tail) = rest.split_at(n);
+        let begin = rows.len();
+        for item in batch {
+            let (start, parts, raised) = match item.kind {
+                ItemKind::InlineBoxStart {
+                    padding_start,
+                    border_start,
+                    margin_start,
+                    vertical_align,
+                    ..
+                } => (
+                    true,
+                    [padding_start, border_start, margin_start],
+                    vertical_align != VerticalAlign::Baseline,
+                ),
+                ItemKind::InlineBoxEnd {
+                    padding_end,
+                    border_end,
+                    margin_end,
+                    ..
+                } => (false, [padding_end, border_end, margin_end], false),
+                _ => continue,
+            };
+            // Negative margins can cancel a border without cancelling the split.
+            let decorated = raised || parts.iter().any(|&v| v != LayoutUnit::ZERO);
+            rows.push((u64::from(start) << 1) | u64::from(decorated));
+            edges.push(Edge {
+                byte: item.bytes.start,
+                start,
+                width: parts.into_iter().map(LayoutUnit::to_f64).sum(),
+                split: false,
+            });
+        }
+        if rows.len() != begin {
+            state = advance(&mut rows, begin as u32, state);
+            assert!(
+                state.top as usize <= rows.len()
+                    && state.active <= state.boxes
+                    && (state.active == 0) == (state.top == 0)
+                    && state.boxes as usize <= rows.len()
+                    && state.splits as usize <= rows.len()
+            );
+        }
+        assert!(!work.due_chunk(n - 1));
+        rest = tail;
+    }
+    let mut splits = Vec::with_capacity(state.splits as usize);
+    for (edge, &row) in edges.iter_mut().zip(&rows) {
+        charge!(work);
+        edge.split = row & 1 != 0;
+        if edge.split {
+            splits.push(edge.byte)
+        }
+    }
+    assert_eq!(splits.len(), state.splits as usize);
+    Plan {
+        edges,
+        splits,
+        rows,
+        boxes: state.boxes as usize,
+    }
+}
+
+// An opening and its matching close both describe their parent.
+fn parent(rows: &mut core::slice::Iter<'_, u64>, opening: bool) -> Option<usize> {
+    let word = *rows.next().expect("missing edge");
+    assert_eq!(word >> 63, u64::from(opening));
+    let id = (word >> 32 & 0x7fff_ffff) as usize;
+    id.checked_sub(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("edges_tests.rs.in");
+}
+pub(super) type Projection = (Vec<Edge>, Vec<usize>, Vec<InlineBox>, Vec<Option<usize>>);
+
+// For source columns beyond the link format retain the original
+// full-width stack. Also used as the oracle on small inputs.
+pub(super) async fn project(flow: &Flow, work: &mut Work) -> Projection {
+    project_with(flow, work, 0x7fff_ffff).await
+}
+async fn project_with(flow: &Flow, work: &mut Work, limit: usize) -> Projection {
+    let (edges, splits, packed, count) = if flow.edges.is_empty() || flow.edges.len() > limit {
+        let edges = edges(flow, work).await;
+        let mut splits = Vec::with_capacity(edges.len());
+        let mut count = 0;
+        for edge in &edges {
+            charge!(work);
+            count += usize::from(edge.start);
+            if edge.split {
+                splits.push(edge.byte);
+            }
+        }
+        (edges, splits, None, count)
+    } else {
+        let Plan {
+            edges,
+            splits,
+            rows,
+            boxes,
+        } = pair(flow, work).await;
+        (edges, splits, Some(rows), boxes)
+    };
+    // Both projections know the full count before building the first
+    // box. Reserve once so a push cannot move an unbounded prefix.
+    let mut owners = packed.as_deref().map(|rows| rows.iter());
+    let mut boxes = Vec::with_capacity(count);
+    let mut contexts = if flow.edges.is_empty() {
+        Vec::new()
+    } else {
+        Vec::with_capacity(flow.cells.len())
+    };
+    let mut active = None;
+    for edge in &flow.edges {
+        charge!(work);
+        let at = flow.index(edge.bytes.start);
+        crate::work::grow(work, &mut contexts, active, at).await;
+        match edge.kind {
+            ItemKind::InlineBoxStart {
+                node,
+                direction,
+                continuation,
+                vertical_align,
+                padding_start,
+                border_start,
+                margin_start,
+                paint_only,
+                ..
+            } => {
+                let key = boxes.len();
+                assert!(key < count);
+                boxes.push(InlineBox {
+                    culled: paint_only,
+                    parent: match &mut owners {
+                        Some(rows) => {
+                            let id = parent(rows, true);
+                            assert_eq!(id, active);
+                            id
+                        }
+                        None => active,
+                    },
+                    node,
+                    align: vertical_align,
+                    style: edge.style,
+                    direction,
+                    cells: at..flow.cells.len(),
+                    boundaries: [!continuation, false],
+                    edges: [
+                        InlineEdge {
+                            decoration: padding_start + border_start,
+                            margin: margin_start,
+                        },
+                        InlineEdge::default(),
+                    ],
+                });
+                active = Some(key);
+            }
+            ItemKind::InlineBoxEnd {
+                padding_end,
+                border_end,
+                margin_end,
+                ..
+            } => {
+                if let Some(i) = active {
+                    let bx = &mut boxes[i];
+                    bx.cells.end = at;
+                    bx.boundaries[1] = true;
+                    bx.edges[1] = InlineEdge {
+                        decoration: padding_end + border_end,
+                        margin: margin_end,
+                    };
+                    active = match &mut owners {
+                        Some(rows) => {
+                            let id = parent(rows, false);
+                            assert_eq!(id, bx.parent);
+                            id
+                        }
+                        None => bx.parent,
+                    };
+                } else if let Some(rows) = &mut owners {
+                    assert_eq!(parent(rows, false), None);
+                }
+            }
+            _ => (),
+        }
+    }
+    if let Some(rest) = owners {
+        assert!(rest.as_slice().is_empty());
+    }
+    drop(packed);
+    assert_eq!(boxes.len(), count);
+    if !flow.edges.is_empty() {
+        crate::work::grow(work, &mut contexts, active, flow.cells.len()).await;
+    }
+    // Parts::gather charges at least one part, even for zero boxes.
+    // Retain the same checkpoints while publishing in-place storage.
+    if work.can_wait_for_shaping {
+        let parts = count.div_ceil(crate::work::PART).max(1);
+        let charges = core::mem::size_of::<InlineBox>().div_ceil(16).max(1);
+        for _ in 0..parts {
+            for _ in 0..charges {
+                charge!(work);
+            }
+        }
+    }
+    if boxes.is_empty() {
+        contexts = Vec::new();
+    }
+    (edges, splits, boxes, contexts)
+}

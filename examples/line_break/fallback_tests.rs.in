@@ -1,0 +1,500 @@
+use crate::work::{Parts, Work, finish};
+use core::{
+    future::Future,
+    task::{Context, Poll, Waker},
+};
+use exact_layout::{
+    FontMetrics, FontStyle, Lang, Segmentation, ShapeRequest, ShapedRun, ShaperCapabilities,
+};
+
+fn reference(prior: u32, codes: &[u8]) -> (u64, usize) {
+    let mut last = prior;
+    let mut mask = 0;
+    for (i, &code) in codes.iter().take(64).enumerate() {
+        let code = u32::from(code);
+        if code != last {
+            mask |= 1u64 << i;
+        }
+        last = code;
+    }
+    // The fixed width oracle is used on inputs up to 72 bytes.
+    (mask, codes.len().min(64))
+}
+
+#[test]
+fn font_masks_every_pair_and_lane() {
+    let mut data = [0; 16];
+    for first in 0..=255u8 {
+        for second in 0..=255u8 {
+            data.fill(first);
+            for j in 0..8 {
+                data[8 + j] = second;
+                assert_eq!(starts(first.into(), &data), reference(first.into(), &data));
+                data[8 + j] = first;
+            }
+        }
+    }
+    for i in 0..=65535u32 {
+        for (j, x) in data.iter_mut().enumerate() {
+            *x = if i >> j & 1 == 0 { 0x81 } else { 0xfe };
+        }
+        assert_eq!(starts(0x81, &data), reference(0x81, &data));
+    }
+}
+
+#[test]
+fn font_masks_unaligned_and_clipped() {
+    let mut bytes = [0; 80];
+    let mut x = 847333u32;
+    for _ in 0..32 {
+        for b in &mut bytes {
+            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            *b = (x >> 24) as u8;
+        }
+        for offset in 0..8 {
+            for n in 0..=72 {
+                let slice = &bytes[offset..offset + n];
+                for prior in [0, 7, u32::from(bytes[offset]), 255, NEW_RUN, u32::MAX] {
+                    assert_eq!(starts(prior, slice), reference(prior, slice));
+                }
+            }
+        }
+    }
+}
+
+struct Replies {
+    limit: usize,
+    // Multiple adjacent answers in one request, matching and
+    // different font sizes across requests, or malformed replies.
+    mode: u8,
+    calls: Vec<Range<usize>>,
+}
+impl Shaper for Replies {
+    fn fallback_window_limit(&self) -> usize {
+        self.limit
+    }
+    fn fallback_window(
+        &mut self,
+        text: &str,
+        target: Range<usize>,
+        _: &FontStyle,
+        _: Lang,
+    ) -> Vec<(Range<usize>, FontId)> {
+        let n = target.len();
+        let j = self.calls.len();
+        let one = text[target.clone()].chars().next().unwrap().len_utf8();
+        self.calls.push(target);
+        let f = FontId(7);
+        match self.mode {
+            1 if n > one => vec![(0..one, f), (one..n, f)],
+            12..=26 => {
+                let slot = [1, 16, 17][(self.mode as usize - 12) / 5];
+                let mut out: Vec<_> = (0..slot).map(|i| (i..i + 1, f)).collect();
+                out.push((
+                    match (self.mode - 12) % 5 {
+                        0 => slot..usize::MAX,
+                        1 => slot..u32::MAX as usize,
+                        2 => slot + 1..n,
+                        3 => slot - 1..n,
+                        _ => slot..slot + 1,
+                    },
+                    f,
+                ));
+                out
+            }
+            27 => vec![(0..n, f), (n..n, f)],
+            28 => vec![(0..1, f); 5000],
+            11 if j == 1 => vec![(0..1, f), (2..n, f)],
+            2 if j % 2 == 1 => vec![(0..n, f.at_size(19.0))],
+            3 => vec![(0..n - 1, f)],
+            4 => vec![(1..n, f)],
+            5 => vec![(0..1, f), (1..n, f)],
+            6 => vec![],
+            7 => vec![(0..2, f), (1..n, f)],
+            8 => vec![(0..2, f), (2..n + 1, f)],
+            9 => vec![(0..2, f), (2..1, f)],
+            10 => vec![(0..1, f), (1..2, f), (2..n, f)],
+            _ => vec![(0..n, f)],
+        }
+    }
+    fn fallback(&mut self, _: &str, _: &FontStyle, _: Lang) -> Vec<(Range<usize>, FontId)> {
+        unreachable!()
+    }
+    fn shape(&mut self, _: &ShapeRequest<'_>) -> ShapedRun {
+        unreachable!()
+    }
+    fn metrics(&mut self, _: FontId) -> FontMetrics {
+        unreachable!()
+    }
+    fn word_boundaries(&mut self, _: &str, _: Lang) -> Option<Segmentation> {
+        unreachable!()
+    }
+    fn capabilities(&self) -> ShaperCapabilities {
+        unreachable!()
+    }
+}
+
+fn base(bytes: Range<usize>) -> Run {
+    Run {
+        bytes,
+        script: Script::Latin,
+        style: 17,
+        level: BidiLevel(3),
+        font: FontId(22),
+    }
+}
+fn resolve(text: &str, codes: &[u8], limit: usize, mode: u8) -> (Vec<Run>, Vec<Range<usize>>) {
+    try_resolve(text, codes, limit, mode).unwrap()
+}
+
+fn try_resolve(
+    text: &str,
+    codes: &[u8],
+    limit: usize,
+    mode: u8,
+) -> Result<(Vec<Run>, Vec<Range<usize>>), exact_layout::LayoutRefusal> {
+    let flow = Flow::from_plain_text(text);
+    let mut host = Replies {
+        limit,
+        mode,
+        calls: vec![],
+    };
+    let mut runs = Parts::default();
+    let mut work = Work::default();
+    finish(fallback_runs(
+        &flow,
+        codes,
+        0..codes.len(),
+        &crate::grapheme::boundaries(text),
+        base(0..text.len()),
+        &TextStyle::default(),
+        &mut host,
+        &mut runs,
+        &mut work,
+    ))?;
+    Ok((finish(runs.gather(&mut work)), host.calls))
+}
+
+#[test]
+fn font_ranges_split_and_stitch() {
+    let latin = Script::Latin as u8 + 1;
+    let han = Script::Han as u8 + 1;
+    let mut cases = 0;
+    for scalar in ['a', 'é', '日', '🦉'] {
+        let size = scalar.len_utf8();
+        for n in [1, 2, 7, 8, 9, 63, 64, 65, 127, 128, 129, 255, 256, 257, 513] {
+            let text = scalar.to_string().repeat(n);
+            for width in [1, 2, 7, 8, 63, 64, 65, 127, 1024] {
+                let codes: Vec<_> = (0..n).map(|i| [latin, han, 0][(i / width) % 3]).collect();
+                for limit in [
+                    1, 2, 7, 8, 31, 63, 64, 65, 127, 128, 129, 255, 256, 257, 4096,
+                ] {
+                    for mode in 0..3 {
+                        let (got, calls) = resolve(&text, &codes, limit * size, mode);
+                        let mut expected = Vec::<Run>::new();
+                        for i in 0..n {
+                            let script =
+                                [Script::Latin, Script::Han, Script::Common][(i / width) % 3];
+                            let font = if mode == 2 && (i / limit) % 2 == 1 {
+                                FontId(7).at_size(19.)
+                            } else {
+                                FontId(7)
+                            };
+                            let distinct_reply = mode == 1 && i % limit == 1;
+                            if let Some(r) = expected
+                                .last_mut()
+                                .filter(|p| !distinct_reply && p.script == script && p.font == font)
+                            {
+                                r.bytes.end += 1;
+                            } else {
+                                expected.push(Run {
+                                    font,
+                                    script,
+                                    ..base(i..i + 1)
+                                });
+                            }
+                        }
+                        for run in &mut expected {
+                            run.bytes.start *= size;
+                            run.bytes.end *= size;
+                        }
+                        assert_eq!(got, expected, "{scalar} {n} {width} {limit} {mode}");
+                        assert_eq!(calls.len(), n.div_ceil(limit));
+                        cases += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(cases, 24300);
+    println!("{cases} font partitions");
+}
+
+#[test]
+fn font_oversize_grapheme_covers_omitted_tail() {
+    let text = format!("a{}中", "\u{301}".repeat(130));
+    let mut codes = vec![Script::Latin as u8 + 1; 131];
+    codes.push(Script::Han as u8 + 1);
+    let (runs, calls) = resolve(&text, &codes, 3, 0);
+    assert_eq!(calls, [0..1, 261..264]);
+    assert_eq!(runs.len(), 2);
+    assert_eq!(runs[0].bytes, 0..261);
+    assert_eq!(runs[1].bytes, 261..264);
+}
+
+#[test]
+fn font_window_pauses_and_cancellation() {
+    let flow = Flow::from_plain_text(&"a".repeat(519));
+    let codes = vec![Script::Latin as u8 + 1; 519];
+    let bounds = crate::grapheme::boundaries(&flow.text);
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut drops = 0;
+    let style = TextStyle::default();
+    for seed in 0..256 {
+        for stop in 0..20 {
+            let mut work = Work::scheduled(Default::default());
+            assert!(!work.due_chunk(seed));
+            let mut host = Replies {
+                mode: 1,
+                limit: 65,
+                calls: vec![],
+            };
+            let mut runs = Parts::default();
+            {
+                let mut job = std::pin::pin!(fallback_runs(
+                    &flow,
+                    &codes,
+                    0..519,
+                    &bounds,
+                    base(0..519),
+                    &style,
+                    &mut host,
+                    &mut runs,
+                    &mut work
+                ));
+                for _ in 0..stop {
+                    assert!(job.as_mut().poll(&mut cx).is_pending());
+                }
+                if let Poll::Ready(value) = job.as_mut().poll(&mut cx) {
+                    value.unwrap();
+                } else {
+                    drops += 1;
+                    assert!(stop < 19);
+                    continue;
+                }
+            }
+            assert_eq!(host.calls.len(), 8);
+            assert_eq!(runs.len(), 9);
+            assert_eq!(runs.last().unwrap().bytes, 456..519);
+            break;
+        }
+    }
+    println!("{drops} pending fallback jobs dropped");
+}
+
+#[test]
+fn font_refuses_invalid_replies() {
+    use exact_layout::{LayoutRefusal, LeafFailure};
+    // Empty and short replies, gaps, overlaps, an end beyond the request,
+    // a reversed range, a split UTF-8 scalar, and a gap after a good window.
+    for (text, limit, mode) in [
+        ("aaa", 2, 3),
+        ("aa", 64, 3),
+        ("aa", 64, 4),
+        ("e\u{301}", 64, 5),
+        ("abcd", 10, 6),
+        ("abcd", 10, 7),
+        ("abcd", 10, 8),
+        ("abcd", 10, 9),
+        ("a日b", 10, 10),
+        ("abcdefgh", 4, 11),
+    ] {
+        let result = try_resolve(text, &vec![0; text.chars().count()], limit, mode);
+        assert_eq!(
+            result.unwrap_err(),
+            LayoutRefusal::Leaf(LeafFailure::InvalidReply)
+        );
+    }
+    assert_eq!(
+        try_resolve("日", &[0], 2, 0).unwrap_err(),
+        LayoutRefusal::Leaf(LeafFailure::Unavailable)
+    );
+}
+
+#[test]
+fn font_uniform_prefix_and_refusal() {
+    let mut input = [0x88; 4097];
+    assert_eq!(starts(NEW_RUN, &input), (0, 0));
+    for len in 64..=4096 {
+        for prior in [0x88, NEW_RUN] {
+            assert_eq!(
+                starts(prior, &input[..len]),
+                (u64::from(prior == NEW_RUN), len / 32 * 32)
+            );
+        }
+    }
+    for i in 0..4096 {
+        input[i] = 8;
+        let chunk = &input[..4096];
+        let actual = starts(0x88, chunk);
+        assert_eq!(actual.0, reference(0x88, chunk).0);
+        assert_eq!(actual.1, 64usize.max(i / 32 * 32));
+        input[i] = 0x88;
+    }
+}
+
+#[test]
+fn font_nonzero_origin_with_and_without_indices() {
+    for count in [1024, 1025] {
+        let text = format!("🦉a\u{301}{}z", "日".repeat(count - 4));
+        let flow = Flow::from_plain_text(&text);
+        let bounds = crate::grapheme::boundaries(&text);
+        let mut codes = vec![Script::Han as u8 + 1; count];
+        codes[2] = Script::Latin as u8 + 1;
+        let mut host = Replies {
+            limit: 65,
+            mode: 0,
+            calls: vec![],
+        };
+        let mut work = Work::default();
+        let mut runs = Parts::default();
+        // Begin inside the second grapheme. Recompute local bounds.
+        let stop = text.len() - 1;
+        finish(fallback_runs(
+            &flow,
+            &codes,
+            2..count - 1,
+            &bounds,
+            base(5..stop),
+            &TextStyle::default(),
+            &mut host,
+            &mut runs,
+            &mut work,
+        ))
+        .unwrap();
+        let v = finish(runs.gather(&mut work));
+        assert_eq!(
+            v,
+            [
+                Run {
+                    font: FontId(7),
+                    ..base(5..7)
+                },
+                Run {
+                    font: FontId(7),
+                    script: Script::Han,
+                    ..base(7..stop)
+                }
+            ]
+        );
+        assert_eq!(host.calls[0].start, 5);
+        assert_eq!(host.calls.last().unwrap().end, stop);
+    }
+}
+
+#[test]
+fn font_script_change_in_oversize_tail() {
+    let text = format!("a{}z", "\u{301}".repeat(130));
+    let mut codes = vec![Script::Latin as u8 + 1; 132];
+    codes[64..].fill(Script::Han as u8 + 1);
+    let (runs, calls) = resolve(&text, &codes, 1, 0);
+    assert_eq!(calls, [0..1, 261..262]);
+    assert_eq!(
+        runs,
+        [
+            Run {
+                font: FontId(7),
+                ..base(0..127)
+            },
+            Run {
+                font: FontId(7),
+                script: Script::Han,
+                ..base(127..262)
+            }
+        ]
+    );
+}
+
+#[test]
+fn font_much_larger_than_the_host_limit() {
+    let text = format!("a{}z", "\u{301}".repeat(8193));
+    let mut codes = vec![Script::Latin as u8 + 1; 8195];
+    codes[4096..].fill(Script::Han as u8 + 1);
+    let (runs, calls) = resolve(&text, &codes, 1, 0);
+    assert_eq!(calls, [0..1, 16387..16388]);
+    assert_eq!(
+        runs,
+        [
+            Run {
+                font: FontId(7),
+                ..base(0..8191)
+            },
+            Run {
+                font: FontId(7),
+                script: Script::Han,
+                ..base(8191..16388)
+            }
+        ]
+    );
+}
+
+#[test]
+fn font_names_unique() {
+    let mut seen = [false; 256];
+    for code in 0..=Script::Inherited as u8 {
+        let name = script_scan::name(code) as usize;
+        assert!(!seen[name]);
+        seen[name] = true;
+    }
+}
+
+#[test]
+fn short_single_reply_is_distinct_from_a_split() {
+    let mut j = laser_line::ItemJob {
+        total: 2,
+        scanned: 2,
+        head: 2,
+        stop: 2,
+        phase: itemizer::ITEM_SPAN,
+        ..Default::default()
+    };
+    let flow = Flow::from_plain_text("aa");
+    let mut h = Replies {
+        limit: 64,
+        mode: 3,
+        calls: vec![],
+    };
+    let result = finish(itemizer::fonts(
+        &mut j,
+        &mut [],
+        &flow,
+        &[0, 0],
+        &[0, 1, 2],
+        base(0..2),
+        &TextStyle::default(),
+        &mut h,
+        &mut Parts::default(),
+        &mut Work::default(),
+    ));
+    assert_eq!(
+        result,
+        Err(exact_layout::LayoutRefusal::Leaf(
+            exact_layout::LeafFailure::InvalidReply
+        ))
+    );
+    assert_eq!(j.phase, itemizer::ITEM_SHORT);
+}
+#[test]
+fn bad_replies_across_batch_edges() {
+    for mode in 12..=28 {
+        let slot = [1, 16, 17, 17][(mode as usize - 12) / 5];
+        let text = "a".repeat(slot) + "éabc";
+        assert_eq!(
+            try_resolve(&text, &vec![0; slot + 4], 64, mode).err(),
+            Some(exact_layout::LayoutRefusal::Leaf(
+                exact_layout::LeafFailure::InvalidReply
+            )),
+            "mode {mode}"
+        );
+    }
+}

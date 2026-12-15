@@ -1,0 +1,141 @@
+--- a/layout/shapes/src/lib.rs
++++ b/layout/shapes/src/lib.rs
+@@ -201,9 +201,12 @@
+     &data[start..end]
+ }
+
+-/// Subtract the union of shape projections over the half-open block band.
+-/// Exclusion edges round outward to the 1/64 px lattice.
+-pub fn free_inline_segments(
++mod query;
++pub use query::{free_inline_segments, next_band_y};
++#[cfg(test)]
++mod parity;
++
++fn rust_free_inline_segments(
+     container_inline: LayoutUnit,
+     band_top: LayoutUnit,
+     band_bottom: LayoutUnit,
+@@ -252,7 +255,7 @@
+ }
+
+ /// Return the next exclusion edge strictly after `y`, if one is representable.
+-pub fn next_band_y(y: LayoutUnit, shapes: &[PlacedShape]) -> Option<LayoutUnit> {
++fn rust_next_band_y(y: LayoutUnit, shapes: &[PlacedShape]) -> Option<LayoutUnit> {
+     let mut next = None;
+     for shape in shapes {
+         shape.block_edges(|edge| {
+--- a/layout/shapes/src/polygon.rs
++++ b/layout/shapes/src/polygon.rs
+@@ -2,10 +2,10 @@
+ use exact_layout_unit::LayoutPoint;
+
+ #[derive(Clone, Copy)]
+-struct Edge {
+-    low: [f64; 2],
++pub(crate) struct Edge {
++    pub(crate) low: [f64; 2],
+     high: [f64; 2],
+-    winding: i32,
++    pub(crate) winding: i32,
+ }
+
+ impl Edge {
+@@ -19,11 +19,11 @@
+         Some(Self { low, high, winding })
+     }
+
+-    fn dx(self) -> f64 {
++    pub(crate) fn dx(self) -> f64 {
+         self.high[0] - self.low[0]
+     }
+
+-    fn dy(self) -> f64 {
++    pub(crate) fn dy(self) -> f64 {
+         self.high[1] - self.low[1]
+     }
+
+@@ -77,6 +77,47 @@
+     margin: f64,
+     mut emit: impl FnMut(Span),
+ ) {
++    slabs(points, band, margin, |low, high, crossings| {
++        let mut winding: i32 = 0;
++        let mut left = None;
++        let mut iter = crossings.iter().peekable();
++        while let Some(&(x, edge)) = iter.next() {
++            let mut delta = edge.winding;
++            while iter.peek().is_some_and(|next| next.0 == x) {
++                delta += iter.next().unwrap().1.winding;
++            }
++            let outside = |w: i32| {
++                if even_odd {
++                    w.rem_euclid(2) == 0
++                } else {
++                    w == 0
++                }
++            };
++            let before = outside(winding);
++            winding += delta;
++            match (before, outside(winding)) {
++                (true, false) => left = Some(edge),
++                (false, true) => {
++                    if let Some(left) = left.take() {
++                        let start = -left.reach((low, high), band, margin, -1.);
++                        let end = edge.reach((low, high), band, margin, 1.);
++                        emit((start, end));
++                    }
++                }
++                _ => {}
++            }
++        }
++    });
++}
++
++// @ref LLP 0038#shape-exclusions — both selectors receive the original
++// crossing order, including the representative of each tied group.
++pub(crate) fn slabs(
++    points: &[LayoutPoint],
++    band: Band,
++    margin: f64,
++    mut visit: impl FnMut(f64, f64, &[(f64, Edge)]),
++) {
+     if points.len() < 3 {
+         return;
+     }
+@@ -119,34 +160,6 @@
+                 .map(|edge| (edge.x(mid), edge)),
+         );
+         crossings.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+-        let mut winding: i32 = 0;
+-        let mut left = None;
+-        let mut iter = crossings.iter().peekable();
+-        while let Some(&(x, edge)) = iter.next() {
+-            let mut delta = edge.winding;
+-            while iter.peek().is_some_and(|next| next.0 == x) {
+-                delta += iter.next().unwrap().1.winding;
+-            }
+-            let outside = |w: i32| {
+-                if even_odd {
+-                    w.rem_euclid(2) == 0
+-                } else {
+-                    w == 0
+-                }
+-            };
+-            let before = outside(winding);
+-            winding += delta;
+-            match (before, outside(winding)) {
+-                (true, false) => left = Some(edge),
+-                (false, true) => {
+-                    if let Some(left) = left.take() {
+-                        let start = -left.reach((low, high), band, margin, -1.);
+-                        let end = edge.reach((low, high), band, margin, 1.);
+-                        emit((start, end));
+-                    }
+-                }
+-                _ => {}
+-            }
+-        }
++        visit(low, high, &crossings);
+     }
+ }

@@ -1,0 +1,100 @@
+// Exact3 NodeCache layout and measurement answers. Every live entry
+// accounts for one reference retained by the caller. A lookup borrows it.
+// Empty slots cannot use a sentinel because all 32 bits of an ID are valid.
+record Answer:
+	epoch: u64
+	space: u32
+	fragment: u32
+	solver: u32
+	live: bool
+
+record AnswerPair:
+	first: Answer
+	second: Answer
+
+const MISS: u64=4294967296
+
+fn matches(a: Answer, epoch: u64, space, solver: u32) -> bool:
+	facets no_gc
+	return a.live and a.epoch==epoch and a.space==space and a.solver==solver
+
+fn id(a: Answer) -> u64:
+	facets no_gc
+	if a.live: return as_u64(a.fragment)
+	return MISS
+
+@export_abi
+pub fn cache_find(pair: AnswerPair, epoch: u64, space, solver: u32) -> u64:
+	facets no_gc
+	certify no_alloc
+	let a=pair.first
+	if matches(a: a, epoch: epoch, space: space, solver: solver): return id(a: a)
+	let b=pair.second
+	if matches(a: b, epoch: epoch, space: space, solver: solver): return id(a: b)
+	return MISS
+
+// Move a retained answer to the front. Preserve slot order, including
+// holes from earlier invalidations. Return exactly the displaced reference.
+@export_abi
+pub fn cache_store(edit hot, edit tail: AnswerPair, item: Answer) -> u64:
+	facets no_gc
+	certify no_alloc
+	if not item.live: return MISS
+	let a=hot.first
+	hot.first=item
+	if matches(a: a, epoch: item.epoch, space: item.space, solver: item.solver): return id(a: a)
+	let b=hot.second
+	hot.second=a
+	if matches(a: b, epoch: item.epoch, space: item.space, solver: item.solver): return id(a: b)
+	let c=tail.first
+	tail.first=b
+	if matches(a: c, epoch: item.epoch, space: item.space, solver: item.solver): return id(a: c)
+	let d=tail.second
+	tail.second=c
+	return id(a: d)
+
+// Release each stale reference once, leaving its position empty.
+// Teardown must also cover the highest epoch.
+@export_abi
+pub fn cache_take(edit pair: AnswerPair, before: u64, all: bool) -> AnswerPair:
+	facets no_gc
+	certify no_alloc
+	let empty=Answer(epoch: 0, space: 0, fragment: 0, solver: 0, live: false)
+	var a=pair.first
+	var b=pair.second
+	if all or a.epoch<before:
+		pair.first=empty
+	else:
+		a=empty
+	if all or b.epoch<before:
+		pair.second=empty
+	else:
+		b=empty
+	return AnswerPair(first: a, second: b)
+
+fn test_cache() -> bool:
+	facets no_gc
+	let empty=Answer(epoch: 0, space: 0, fragment: 0, solver: 0, live: false)
+	let a=Answer(epoch: 7, space: 9, fragment: 0, solver: 1, live: true)
+	let b=Answer(epoch: 8, space: 9, fragment: 23, solver: 1, live: true)
+	let c=Answer(epoch: 8, space: 9, fragment: 42, solver: 2, live: true)
+	let d=Answer(epoch: 18446744073709551615, space: 9, fragment: 4294967295, solver: 2, live: true)
+	var hot=AnswerPair(first: a, second: b)
+	var tail=AnswerPair(first: c, second: d)
+	if cache_find(pair: hot, epoch: 7, space: 9, solver: 1)!=0: return false
+	if cache_find(pair: hot, epoch: 7, space: 8, solver: 1)!=MISS: return false
+	let moved=cache_store(edit hot: hot, edit tail: tail, item: c)
+	if moved!=42 or hot.first.fragment!=42 or tail.first.fragment!=23: return false
+	let removed=cache_take(edit pair: hot, before: 8, all: false)
+	if removed.first.live or removed.second.fragment!=0 or not removed.second.live: return false
+	if hot.second.live: return false
+	let skipped=cache_store(edit hot: hot, edit tail: tail, item: empty)
+	if skipped!=MISS: return false
+	let displaced=cache_store(edit hot: hot, edit tail: tail, item: a)
+	if displaced!=4294967295 or tail.first.live or tail.second.fragment!=23: return false
+	let old=cache_store(edit hot: hot, edit tail: tail, item: d)
+	if old!=23: return false
+	let stale=cache_take(edit pair: hot, before: 18446744073709551615, all: false)
+	if stale.first.live or not stale.second.live: return false
+	let last=cache_take(edit pair: hot, before: 0, all: true)
+	return last.first.live and last.first.fragment==4294967295 and not hot.first.live

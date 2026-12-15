@@ -34,6 +34,8 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
             (ScalarTy::I32, true) => "LaserMutSliceI32".into(),
             (ScalarTy::U64, false) => "LaserSliceU64".into(),
             (ScalarTy::U64, true) => "LaserMutSliceU64".into(),
+            (ScalarTy::F32, false) => "LaserSliceF32".into(),
+            (ScalarTy::F32, true) => "LaserMutSliceF32".into(),
             (ScalarTy::F64, false) => "LaserSliceF64".into(),
             (ScalarTy::F64, true) => "LaserMutSliceF64".into(),
             _ => "LaserSliceU8".into(),
@@ -43,6 +45,7 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Pool(_) => "LaserPool".into(),
         Ty::Handle(_) => "LaserHandle".into(),
         Ty::V128U8 => "LaserV128".into(),
+        Ty::V256U8 => "LaserV256".into(),
         Ty::FixedArray { elem, len } => format!("LaserFixed_{}_{}", scalar_tag(elem), len),
         _ => "uint64_t".into(),
     }
@@ -93,6 +96,138 @@ pub(crate) fn c_param_ty(ty: Ty, mode: ParamMode, module: &IrModule) -> String {
     }
 }
 
+// @ref LLP 0035.001#direct-outcome-binding-trial — keep module-local
+// type IDs out of the key. A separately compiled caller can number them
+// differently. This catches stale artifacts, not malicious replacements.
+fn tag_symbol<'a>(
+    m: &IrModule,
+    module: &str,
+    name: &str,
+    params: impl Iterator<Item = (&'a str, ParamMode, Ty)> + Clone,
+    ret: Ty,
+) -> Option<String> {
+    let types = params.clone().map(|(_, _, ty)| ty).chain([ret]);
+    if !types.clone().any(|ty| matches!(ty, Ty::Sum(id) if m.sum(id).is_fieldless())) {
+        return None;
+    }
+    let mut key = format!("tag-v1|{module}|{name}");
+    for (arg, mode, ty) in params {
+        let _ = write!(key, "|{arg}:{mode:?}:{}", c_param_ty(ty, mode, m));
+    }
+    let _ = write!(key, "->{}", c_ty(ret, m));
+    for ty in types {
+        if let Ty::Sum(id) = ty {
+            let s = m.sum(id);
+            let _ = write!(key, "|{}", s.name);
+            for v in &s.variants {
+                let _ = write!(key, ":{}={}", v.name, v.tag);
+            }
+        }
+    }
+    let hash = key.bytes().fold(0xcbf29ce484222325u64, |a, b| {
+        (a ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    });
+    Some(format!("outcome_{hash:016x}_{name}"))
+}
+
+fn outcome_symbol(m: &IrModule, f: &IrFunction) -> Option<String> {
+    let params = f.params.iter().map(|id| {
+        let p = &f.locals[id.0 as usize];
+        (p.name.as_str(), p.mode, p.ty)
+    });
+    tag_symbol(m, &m.name, &f.name, params, f.ret_ty)
+}
+
+pub(crate) fn imported_outcomes(out: &mut String, m: &IrModule, prefix: &str) {
+    for f in &m.imported_fns {
+        let params = f.params.iter().map(|(n, mode, ty, _)| (n.as_str(), *mode, *ty));
+        if let Some(name) = tag_symbol(m, &f.module, &f.name, params, f.ret_ty) {
+            let _ = writeln!(out, "#define {prefix}{} {prefix}{name}", f.name);
+        }
+    }
+}
+
+// Use the same symbol for C callers and definitions. Never publish
+// an unversioned synonym that an old numeric binding could silently link.
+pub(crate) fn outcome_aliases(out: &mut String, m: &IrModule, prefix: &str) {
+    for f in m.functions.iter().filter(|f| f.export_abi) {
+        if let Some(name) = outcome_symbol(m, f) {
+            let _ = writeln!(out, "#define {prefix}{} {prefix}{name}", f.name);
+        }
+    }
+}
+
+fn uses_outcome(m: &IrModule, id: SumId) -> bool {
+    let is_tag = |ty: Ty| ty == Ty::Sum(id);
+    m.functions.iter().any(|f| {
+        is_tag(f.ret_ty) || f.params.iter().any(|p| is_tag(f.locals[p.0 as usize].ty))
+    }) || m.records.iter().any(|r| r.fields.iter().any(|f| is_tag(f.ty)))
+}
+
+fn raw_type(ty: Ty, m: &IrModule) -> String {
+    match ty {
+        Ty::Sum(id) if m.sum(id).is_fieldless() => "LaserRawTag".into(),
+        _ => rust_abi_ty(ty, m),
+    }
+}
+
+/// Both foreign interfaces need the full layout of every by-value field.
+/// Walk the IR order backwards to discover dependencies, then emit leaves
+/// first so C sees complete types. Keep owned records out of Copy mirrors.
+fn binding_records(module: &IrModule) -> impl Iterator<Item = &RecordDef> {
+    let mut needed = std::collections::HashSet::new();
+    for f in module.functions.iter().filter(|f| f.export_abi) {
+        needed.insert(f.ret_ty);
+        needed.extend(f.params.iter().map(|p| f.locals[p.0 as usize].ty));
+    }
+    let mut records = Vec::new();
+    for &node in module.aggregate_order.iter().rev() {
+        let Aggregate::Record(id) = node else {
+            continue;
+        };
+        let r = module.record(id);
+        if r.ownership == OwnershipKind::Copy
+            && (r.is_pub
+                || r.export_abi
+                || needed.contains(&Ty::Record(id))
+                || needed.contains(&Ty::SlabView(id)))
+        {
+            needed.extend(r.fields.iter().map(|field| field.ty));
+            records.push(r);
+        }
+    }
+    records.into_iter().rev()
+}
+
+// @ref LLP 0038.003#row-contract — the record keeps its own stride.
+// A sibling header may already have declared the row without using a view.
+fn record_views(m: &IrModule, public: bool) -> std::collections::HashSet<RecordId> {
+    m.functions
+        .iter()
+        .filter(|f| !public || f.export_abi)
+        .flat_map(|f| f.params.iter().map(|id| f.locals[id.0 as usize].ty))
+        .filter_map(|ty| match ty {
+            Ty::SlabView(id) if m.record(id).layout_kind != LayoutKind::SlabIbslV1 => Some(id),
+            _ => None,
+        })
+        .collect()
+}
+
+fn emit_record_view(out: &mut String, prefix: &str, r: &RecordDef) {
+    let row = &r.name;
+    let guard = format!("{prefix}VIEW_{row}");
+    let _ = writeln!(out, "#ifndef {guard}\n#define {guard}");
+    let _ = writeln!(out, "typedef struct {{ const {row} *ptr; uint32_t len; }} SlabView_{row};");
+    out.push_str("#endif\n");
+    // Check even on a repeated include from another module with this prefix.
+    let _ = writeln!(out, "_Static_assert(sizeof({row}) == {}u, \"{row} stride\");", r.size);
+    let _ = writeln!(out, "_Static_assert(_Alignof({row}) == {}u, \"{row} alignment\");", r.align);
+    for f in &r.fields {
+        let name = &f.name;
+        let _ = writeln!(out, "_Static_assert(offsetof({row}, {name}) == {}u, \"{row}.{name}\");", f.offset);
+    }
+}
+
 /// Emit public `@export_abi` C11 `.h` header from one single schema source (`LLP 0011.000 §6`).
 pub fn emit_c_header(module: &IrModule) -> String {
     emit_c_header_with_prefix(module, "laser_")
@@ -120,43 +255,46 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
             "#ifndef LASER_FIXED_TY_{name}\n#define LASER_FIXED_TY_{name}\ntypedef struct {{ {ety} data[{len}]; }} {name};\n#endif\n"
         );
     }
-    for r in &module.records {
-        // Emit every record referenced in exported function signatures (including imported records!),
-        // not just locally `pub` records, so multi-module `.rs` bindings compile standalone!
-        let used_in_export = module.functions.iter().any(|f| {
-            f.export_abi
-                && (f.ret_ty == Ty::Record(r.id)
-                    || f.params.iter().any(|pid| {
-                        matches!(
-                            f.locals[pid.0 as usize].ty,
-                            Ty::Record(rid) | Ty::SlabView(rid) if rid == r.id
-                        )
-                    }))
-        });
-        if r.export_abi || r.is_pub || used_in_export {
-            // Prefix-scoped typedef guard (`LLP 0025.000 Step 10.1`): deduplicates identical records
-            // across sibling headers of the SAME consumer prefix without silently shadowing
-            // incompatible record layouts across DIFFERENT consumer prefixes!
-            let ty_guard = format!("{pfx_upper}TY_{}", r.name);
-            let _ = writeln!(h, "#ifndef {ty_guard}\n#define {ty_guard}");
-            let _ = writeln!(h, "typedef struct {{");
-            for f in &r.fields {
-                let _ = writeln!(h, "    {} {};", c_ty(f.ty, module), f.name);
-            }
-            let _ = writeln!(h, "}} {};", r.name);
-            if r.layout_kind == LayoutKind::SlabIbslV1 {
-                let _ = writeln!(
-                    h,
-                    "#define {}_IBSL_STRIDE {}u\ntypedef struct {{ const {} *ptr; uint32_t len; }} SlabView_{};",
-                    r.name.to_uppercase(),
-                    r.size,
-                    r.name,
-                    r.name
-                );
-            }
-            let _ = writeln!(h, "#endif /* {ty_guard} */\n");
+    for s in module.sums.iter().filter(|s| s.is_fieldless()) {
+        if !uses_outcome(module, s.id) {
+            continue;
+        }
+        let name = &s.name;
+        let guard = format!("{pfx_upper}TY_{name}");
+        let _ = writeln!(h, "#ifndef {guard}\n#define {guard}\ntypedef struct {{ uint32_t tag; }} {name};");
+        for v in &s.variants {
+            let _ = writeln!(h, "#define {pfx_upper}{name}_{} {}u", v.name, v.tag);
+        }
+        h.push_str("#endif\n\n");
+    }
+    let views = record_views(module, true);
+    for r in binding_records(module) {
+        // Prefix-scoped typedef guard (`LLP 0025.000 Step 10.1`): deduplicates identical records
+        // across sibling headers of the SAME consumer prefix without silently shadowing
+        // incompatible record layouts across DIFFERENT consumer prefixes!
+        let ty_guard = format!("{pfx_upper}TY_{}", r.name);
+        let _ = writeln!(h, "#ifndef {ty_guard}\n#define {ty_guard}");
+        let _ = writeln!(h, "typedef struct {{");
+        for f in &r.fields {
+            let _ = writeln!(h, "    {} {};", c_ty(f.ty, module), f.name);
+        }
+        let _ = writeln!(h, "}} {};", r.name);
+        if r.layout_kind == LayoutKind::SlabIbslV1 {
+            let _ = writeln!(
+                h,
+                "#define {}_IBSL_STRIDE {}u\ntypedef struct {{ const {} *ptr; uint32_t len; }} SlabView_{};",
+                r.name.to_uppercase(),
+                r.size,
+                r.name,
+                r.name
+            );
+        }
+        let _ = writeln!(h, "#endif /* {ty_guard} */\n");
+        if views.contains(&r.id) {
+            emit_record_view(&mut h, &pfx_upper, r);
         }
     }
+    outcome_aliases(&mut h, module, symbol_prefix);
     for f in &module.functions {
         if f.export_abi {
             let _ = write!(h, "uint32_t {symbol_prefix}{}(", f.name);
@@ -207,6 +345,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         module.name
     );
     rs.push_str("#[allow(dead_code, non_camel_case_types, clippy::too_many_arguments)]\n");
+    let has_tags = module.sums.iter().any(|s| s.is_fieldless() && uses_outcome(module, s.id));
     rs.push_str("pub mod ffi {\n\n");
     rs.push_str(
         "#[derive(Copy, Clone, Debug, Eq, PartialEq)]\n\
@@ -217,8 +356,13 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
              ContractViolation,\n\
              FuelExhausted,\n\
              Fail(u32),\n\
-             UnknownStatus(u32),\n\
-         }\n\n\
+             UnknownStatus(u32),\n",
+    );
+    if has_tags {
+        rs.push_str("InvalidTag(u32),\n");
+    }
+    rs.push_str(
+        "}\n\n\
          impl LaserError {\n\
              #[inline]\n\
              pub fn from_status(st: u32) -> Result<(), Self> {\n\
@@ -248,51 +392,48 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
          }\n\n",
     );
 
-    for r in &module.records {
-        // Emit every record referenced in exported function signatures (including imported records!),
-        // not just locally `pub` records, so multi-module `.rs` bindings compile standalone!
-        let used_in_export = module.functions.iter().any(|f| {
-            f.export_abi
-                && (f.ret_ty == Ty::Record(r.id)
-                    || f.params.iter().any(|pid| {
-                        matches!(
-                            f.locals[pid.0 as usize].ty,
-                            Ty::Record(rid) | Ty::SlabView(rid) if rid == r.id
-                        )
-                    }))
-        });
-        if r.export_abi || r.is_pub || used_in_export {
+    if has_tags {
+        rs.push_str("#[repr(C)]\n#[derive(Copy, Clone, Debug, PartialEq, Eq)]\npub struct LaserRawTag { pub tag: u32 }\nimpl Default for LaserRawTag { fn default() -> Self { Self { tag: u32::MAX } } }\n\n");
+    }
+    let views = record_views(module, true);
+    for r in binding_records(module) {
+        let _ = writeln!(
+            rs,
+            "#[repr(C)]\n#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct {} {{",
+            r.name
+        );
+        for f in &r.fields {
+            let _ = writeln!(rs, "    pub {}: {},", f.name, raw_type(f.ty, module));
+        }
+        rs.push_str("}\n");
+        if r.layout_kind == LayoutKind::SlabIbslV1 {
             let _ = writeln!(
                 rs,
-                "#[repr(C)]\n#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct {} {{",
-                r.name
+                "pub const {}_IBSL_STRIDE: usize = {};",
+                r.name.to_uppercase(),
+                r.size
             );
+        }
+        if views.contains(&r.id) {
+            let row = &r.name;
+            let _ = writeln!(rs, "const _: () = assert!(core::mem::align_of::<{row}>() == {});", r.align);
             for f in &r.fields {
-                let _ = writeln!(rs, "    pub {}: {},", f.name, rust_abi_ty(f.ty, module));
+                let _ = writeln!(rs, "const _: () = assert!(core::mem::offset_of!({row}, {}) == {});", f.name, f.offset);
             }
-            rs.push_str("}\n");
-            if r.layout_kind == LayoutKind::SlabIbslV1 {
-                let _ = writeln!(
-                    rs,
-                    "pub const {}_IBSL_STRIDE: usize = {};",
-                    r.name.to_uppercase(),
-                    r.size
-                );
-            }
-            if r.size > 0 {
-                let _ = writeln!(
-                    rs,
-                    "const _: () = assert!(core::mem::size_of::<{}>() == {});\n",
-                    r.name, r.size
-                );
-            } else {
-                rs.push('\n');
-            }
+        }
+        if r.size > 0 {
+            let _ = writeln!(
+                rs,
+                "const _: () = assert!(core::mem::size_of::<{}>() == {});\n",
+                r.name, r.size
+            );
+        } else {
+            rs.push('\n');
         }
     }
 
     for s in &module.sums {
-        if s.is_pub && s.variants.iter().all(|v| v.fields.is_empty()) {
+        if s.is_pub && s.is_fieldless() {
             let _ = writeln!(
                 rs,
                 "#[repr(u32)]\n#[derive(Copy, Clone, Debug, Eq, PartialEq)]\npub enum {} {{",
@@ -316,9 +457,35 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         }
     }
 
+    // Only skip Rust FFI generation for functions whose signature directly passes or returns
+    // an owned `Record` or `Sum` (which has no `#[derive(Copy)]` Rust struct mirror). Bare
+    // `Arena`/`Pool` `inout` params map to `*mut u64` inside `pub unsafe fn` as on `main`!
+    let needs_owned_aggregate_mirror = |f: &IrFunction| {
+        let defs = module.type_defs();
+        let is_owned_agg = |ty: Ty| {
+            matches!(ty, Ty::Record(_) | Ty::Sum(_))
+                && defs.ownership(ty) != OwnershipKind::Copy
+        };
+        // A payload-bearing sum has no Rust mirror. A mutable
+        // outcome needs a separate copy-back protocol on all exits.
+        let unsupported = |ty| matches!(ty, Ty::Sum(id) if !module.sum(id).is_pub || !module.sum(id).is_fieldless());
+        unsupported(f.ret_ty)
+            || f.params.iter().any(|id| {
+                let l = &f.locals[id.0 as usize];
+                unsupported(l.ty) || (matches!(l.ty, Ty::Sum(_)) && l.mode != ParamMode::In)
+            })
+            || is_owned_agg(f.ret_ty)
+            || f.params
+                .iter()
+                .any(|id| is_owned_agg(f.locals[id.0 as usize].ty))
+    };
+
     rs.push_str("unsafe extern \"C\" {\n");
     for f in &module.functions {
-        if f.export_abi {
+        if f.export_abi && !needs_owned_aggregate_mirror(f) {
+            if let Some(name) = outcome_symbol(module, f) {
+                let _ = writeln!(rs, "    #[link_name = \"{symbol_prefix}{name}\"]");
+            }
             let _ = write!(rs, "    pub fn {symbol_prefix}{}(", f.name);
             let mut first = true;
             for &pid in &f.params {
@@ -335,7 +502,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                         let _ = write!(rs, "{}: *mut {}", l.name, rust_abi_ty(l.ty, module));
                     }
                     ParamPassing::ByVal => {
-                        let _ = write!(rs, "{}: {}", l.name, rust_abi_ty(l.ty, module));
+                        let _ = write!(rs, "{}: {}", l.name, raw_type(l.ty, module));
                     }
                 }
             }
@@ -343,7 +510,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 if !first {
                     rs.push_str(", ");
                 }
-                let _ = write!(rs, "out_ret: *mut {}", rust_abi_ty(f.ret_ty, module));
+                let _ = write!(rs, "out_ret: *mut {}", raw_type(f.ret_ty, module));
             }
             rs.push_str(") -> u32;\n");
         }
@@ -351,11 +518,12 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     rs.push_str("}\n\n");
 
     for f in &module.functions {
-        if !f.export_abi {
+        if !f.export_abi || needs_owned_aggregate_mirror(f) {
             continue;
         }
         let class1_safe = is_class1_safe_export(f, module);
         let qual = if class1_safe { "pub fn" } else { "pub unsafe fn" };
+        rs.push_str("#[inline]\n");
         let _ = write!(rs, "{qual} {}(", f.name);
         let mut first = true;
         for &pid in &f.params {
@@ -409,6 +577,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                         l.name
                     ));
                 }
+                Ty::Sum(_) => call_args.push(format!("LaserRawTag {{ tag: {} as u32 }}", l.name)),
                 _ => match c_param_passing(l.ty, l.mode, &module.records) {
                     ParamPassing::ConstPtr => call_args.push(format!("{} as *const _", l.name)),
                     ParamPassing::MutPtr => call_args.push(format!("{} as *mut _", l.name)),
@@ -418,7 +587,8 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         }
 
         if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
-            let _ = writeln!(rs, "    let mut out_ret = <{ret_rust} as Default>::default();");
+            let raw = raw_type(f.ret_ty, module);
+            let _ = writeln!(rs, "    let mut out_ret = <{raw} as Default>::default();");
             call_args.push("&mut out_ret as *mut _".into());
         }
         let _ = writeln!(
@@ -428,7 +598,9 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
             call_args.join(", ")
         );
         rs.push_str("    LaserError::from_status(st)?;\n");
-        if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
+        if matches!(f.ret_ty, Ty::Sum(_)) {
+            let _ = writeln!(rs, "    {ret_rust}::from_tag(out_ret.tag).ok_or(LaserError::InvalidTag(out_ret.tag))");
+        } else if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
             rs.push_str("    Ok(out_ret)\n");
         } else {
             rs.push_str("    Ok(())\n");
@@ -444,26 +616,29 @@ fn is_class1_safe_export(f: &IrFunction, module: &IrModule) -> bool {
     if f.facets.may_gc || f.facets.raw {
         return false;
     }
+    let defs = module.type_defs();
     let param_ok = f.params.iter().all(|pid| {
         let ty = f.locals[pid.0 as usize].ty;
-        is_class1_param_ty(ty, &module.records)
+        is_class1_param_ty(ty, defs)
     });
-    let ret_ok = is_class1_ret_ty(f.ret_ty, &module.records);
+    let ret_ok = is_class1_ret_ty(f.ret_ty, defs);
     param_ok && ret_ok
 }
 
-fn is_class1_param_ty(ty: Ty, records: &[RecordDef]) -> bool {
+fn is_class1_param_ty(ty: Ty, defs: TypeDefs<'_>) -> bool {
     match ty {
         Ty::Scalar(_) | Ty::Slice { .. } | Ty::SlabView(_) => true,
-        Ty::Record(_) => ty.ownership_in(records) == OwnershipKind::Copy,
+        Ty::Record(_) => defs.ownership(ty) == OwnershipKind::Copy,
+        Ty::Sum(id) => defs.sums[id.0 as usize].is_fieldless(),
         _ => false,
     }
 }
 
-fn is_class1_ret_ty(ty: Ty, records: &[RecordDef]) -> bool {
+fn is_class1_ret_ty(ty: Ty, defs: TypeDefs<'_>) -> bool {
     match ty {
         Ty::Scalar(_) => true,
-        Ty::Record(_) => ty.ownership_in(records) == OwnershipKind::Copy,
+        Ty::Record(_) => defs.ownership(ty) == OwnershipKind::Copy,
+        Ty::Sum(id) => defs.sums[id.0 as usize].is_fieldless(),
         _ => false,
     }
 }
@@ -481,7 +656,7 @@ fn rust_safe_param_ty(ty: Ty, module: &IrModule) -> String {
     }
 }
 
-fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
+pub(crate) fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
     match ty {
         Ty::Scalar(ScalarTy::Bool) => "bool".into(),
         Ty::Scalar(ScalarTy::U8) => "u8".into(),
@@ -504,5 +679,132 @@ fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
         }
         Ty::SlabView(rid) => format!("LaserSlice<{}>", module.record(rid).name),
         _ => "u64".into(),
+    }
+}
+
+/// Emit record, slab, and sum declarations in topological dependency order (`aggregate_order`)
+/// so mutually nested `record`-in-`sum` and `sum`-in-`record` compile cleanly in ISO C11.
+///
+/// `_Static_assert(sizeof(T) == N)` is emitted ONLY on fixed-width, non-empty aggregates
+/// (`!defs.has_target_dependent_size(ty)`) so 32-bit and `wasm32` targets never fail assertions
+/// on `Arena`/`Pool`/`SharedBytes`/`Slice` descriptors (`LLP 0031.000` D7).
+pub(crate) fn emit_aggregates(
+    out: &mut String,
+    m: &IrModule,
+    pfx_upper: &str,
+    guard_types: bool,
+    header_only: bool,
+) {
+    use std::collections::HashSet;
+    let defs = m.type_defs();
+    let views = record_views(m, header_only);
+    let mut visible = HashSet::new();
+    if header_only {
+        for f in m.functions.iter().filter(|f| f.export_abi) {
+            visible.insert(f.ret_ty);
+            for &p in &f.params {
+                visible.insert(f.locals[p.0 as usize].ty);
+            }
+        }
+        for &node in m.aggregate_order.iter().rev() {
+            match node {
+                Aggregate::Record(id) => {
+                    let r = m.record(id);
+                    if r.is_pub
+                        || r.export_abi
+                        || visible.contains(&Ty::Record(id))
+                        || visible.contains(&Ty::SlabView(id))
+                    {
+                        visible.insert(Ty::Record(id));
+                        visible.extend(r.fields.iter().map(|f| f.ty));
+                    }
+                }
+                Aggregate::Sum(id) => {
+                    let s = m.sum(id);
+                    if s.is_pub || visible.contains(&Ty::Sum(id)) {
+                        visible.insert(Ty::Sum(id));
+                        visible.extend(s.variants.iter().flat_map(|v| &v.fields).map(|p| p.1));
+                    }
+                }
+            }
+        }
+    }
+    for &node in &m.aggregate_order {
+        match node {
+            Aggregate::Record(id) => {
+                if header_only && !visible.contains(&Ty::Record(id)) {
+                    continue;
+                }
+                let r = m.record(id);
+                let ty_guard = format!("{pfx_upper}TY_{}", r.name);
+                if guard_types {
+                    let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
+                }
+                out.push_str("typedef struct {\n");
+                for f in &r.fields {
+                    let _ = writeln!(out, "    {} {};", c_ty(f.ty, m), f.name);
+                }
+                if r.fields.is_empty() {
+                    out.push_str("    uint8_t _empty;\n");
+                }
+                let _ = writeln!(out, "}} {};", r.name);
+                if r.layout_kind == LayoutKind::SlabIbslV1 {
+                    if header_only {
+                        let _ = writeln!(
+                            out,
+                            "#define {}_IBSL_STRIDE {}u",
+                            r.name.to_uppercase(),
+                            r.size
+                        );
+                    }
+                    let _ = writeln!(
+                        out,
+                        "typedef struct {{ const {} *ptr; uint32_t len; }} SlabView_{};",
+                        r.name, r.name
+                    );
+                }
+                if !header_only && r.size > 0 && !defs.has_target_dependent_size(Ty::Record(id)) {
+                    let _ = writeln!(
+                        out,
+                        "_Static_assert(sizeof({}) == {}u, \"Laser layout size mismatch for {}\");",
+                        r.name, r.size, r.name
+                    );
+                }
+                if guard_types {
+                    let _ = writeln!(out, "#endif /* {ty_guard} */");
+                }
+                if views.contains(&id) {
+                    emit_record_view(out, pfx_upper, r);
+                }
+                out.push('\n');
+            }
+            Aggregate::Sum(id) => {
+                if header_only && !visible.contains(&Ty::Sum(id)) {
+                    continue;
+                }
+                let s = m.sum(id);
+                let ty_guard = format!("{pfx_upper}TY_{}", s.name);
+                if guard_types {
+                    let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
+                }
+                out.push_str("typedef struct {\n    uint32_t tag;\n");
+                if s.variants.iter().any(|v| !v.fields.is_empty()) {
+                    out.push_str("    union {\n");
+                    for v in s.variants.iter().filter(|v| !v.fields.is_empty()) {
+                        out.push_str("        struct {\n");
+                        for (name, ty) in &v.fields {
+                            let _ = writeln!(out, "            {} {};", c_ty(*ty, m), name);
+                        }
+                        let _ = writeln!(out, "        }} v_{};", v.tag);
+                    }
+                    out.push_str("    } u;\n");
+                }
+                let _ = writeln!(out, "}} {};", s.name);
+                if guard_types {
+                    let _ = writeln!(out, "#endif /* {ty_guard} */");
+                }
+                out.push('\n');
+            }
+        }
     }
 }

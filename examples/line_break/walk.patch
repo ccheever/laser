@@ -1,0 +1,74 @@
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -338,6 +338,7 @@
+             used_unit
+         }
+     }
++    #[cfg(test)]
+     fn try_intrinsic_segment(
+         &self,
+         start: usize,
+@@ -345,6 +346,17 @@
+         b: BreakPoint,
+         indent: f64,
+         caps: exact_layout::ShaperCapabilities,
++    ) -> Option<f64> {
++        self.try_intrinsic_with(start, end, b, indent, caps, &mut Default::default())
++    }
++    fn try_intrinsic_with<'a>(
++        &'a self,
++        start: usize,
++        end: usize,
++        b: BreakPoint,
++        indent: f64,
++        caps: exact_layout::ShaperCapabilities,
++        cursor: &mut intrinsic::Cursor<'a>,
+     ) -> Option<f64> {
+         if b.byte() < self.flow.text.len()
+             && end > start
+@@ -415,7 +427,7 @@
+             } else {
+                 &[]
+             };
+-            x = intrinsic::Segment {
++            let segment = intrinsic::Segment {
+                 cache,
+                 style: &self.styles[cache.run.style],
+                 range,
+@@ -424,8 +436,8 @@
+                 caps,
+                 cells,
+                 fit: fit_end_byte,
+-            }
+-            .measure(x)?;
++            };
++            x = cursor.measure(segment, x)?;
+         }
+         Some(x - indent)
+     }
+@@ -437,6 +449,7 @@
+             && !self.flow.has_paint_positions
+             && self.itemization.boxes.is_empty();
+         let caps = shaper.capabilities();
++        let mut cursor = intrinsic::Cursor::default();
+         let mut width: f64 = 0.;
+         let mut start = 0;
+         for raw_b in self.breaks.iter() {
+@@ -459,7 +472,7 @@
+                 0.
+             };
+             let contribution = if fast_ok {
+-                if let Some(used) = self.try_intrinsic_segment(start, end, b, indent, caps) {
++                if let Some(used) = self.try_intrinsic_with(start, end, b, indent, caps, &mut cursor) {
+                     let mut typed = unit(used, Rounding::Ceil);
+                     if fits(used, 0.) {
+                         typed = typed.min(LayoutUnit::ZERO);
+@@ -470,6 +483,8 @@
+                         used
+                     }
+                 } else {
++                    // @ref LLP 0038#dense-run-widths — discard position before shaping.
++                    cursor.rewind();
+                     self.width_after_miss(start, b, indent, min, shaper)
+                 }
+             } else {

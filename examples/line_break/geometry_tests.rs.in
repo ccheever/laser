@@ -1,0 +1,259 @@
+// @ref LLP 0038#line-geometry — compare against Exact3's own LayoutUnit
+// conversions. Exercise the exported K functions, including invalid inputs.
+fn units(v: f64, r: Rounding) -> i32 {
+    LayoutUnit::saturating_from_f64(v, r).unwrap().raw()
+}
+
+fn check_box(used: f64, width: f64, above: f64, below: f64) {
+    let mut typed = units(used, Rounding::Ceil);
+    if fits(used, width) {
+        typed = typed.min(units(width.max(0.), Rounding::Trunc));
+    }
+    let height = units(above + below, Rounding::Ceil);
+    let baseline = units(above, Rounding::Trunc);
+    let r = laser_line::range_geometry(used, width, above, below).unwrap();
+    assert_eq!(
+        (r.valid, r.used, r.height, r.baseline),
+        (1, typed, height, baseline)
+    );
+    let p =
+        laser_line::paint_geometry(used, width, above, below, above, used, false, false).unwrap();
+    assert_eq!(
+        (p.valid, p.used, p.height, p.baseline),
+        (1, typed, height, baseline)
+    );
+    assert_eq!(
+        (p.origin, p.available, p.scrollable),
+        (baseline, units(width, Rounding::NearestAway), typed)
+    );
+}
+
+#[test]
+fn geometry_rounding_and_saturation() {
+    // Include ties, their immediate neighbors, negative leading, and both
+    // signed saturation boundaries. Every comparison is in raw units.
+    for raw in [
+        -2147483649.,
+        -2147483648.,
+        -2147483647.,
+        -64.,
+        -1.,
+        0.,
+        1.,
+        64.,
+        2147483646.,
+        2147483647.,
+        2147483648.,
+    ] {
+        for delta in [-0.5, 0., 0.5] {
+            let x: f64 = (raw + delta) / 64.;
+            for q in [x.next_down(), x, x.next_up()] {
+                let edge = q + 0.015625;
+                for used in [q, edge.next_down(), edge, edge.next_up()] {
+                    check_box(used, q, q, 0.);
+                }
+            }
+        }
+    }
+    for x in [
+        0.,
+        -0.,
+        f64::MAX,
+        f64::MIN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ] {
+        check_box(x, x, x, 0.);
+    }
+    let mut bits = 0xd2b5_b43e_93d4_2765u64;
+    let mut value = || {
+        bits ^= bits << 13;
+        bits ^= bits >> 7;
+        bits ^= bits << 17;
+        f64::from_bits(bits)
+    };
+    for _ in 0..65536 {
+        let (u, w, a, d) = (value(), value(), value(), value());
+        if !u.is_nan() && !w.is_nan() && !(a + d).is_nan() {
+            check_box(u, w, a, d);
+        }
+    }
+}
+
+#[test]
+fn geometry_undefined_and_unused_fields() {
+    let n = f64::NAN;
+    let range = |u, w, a, d| laser_line::range_geometry(u, w, a, d).unwrap();
+    assert_eq!(range(n, 1., 1., 0.).valid, 0);
+    assert_eq!(range(1., n, 1., 0.).valid, 1); // No conversion of this offer.
+    assert_eq!(range(1., 1., f64::INFINITY, f64::NEG_INFINITY).valid, 0);
+    let frame = |u, w, a, o, edge, empty, justified| {
+        laser_line::paint_geometry(u, w, a, 2., o, edge, empty, justified).unwrap()
+    };
+    for (u, w, a, o, e) in [
+        (n, 1., 1., 0., 1.),
+        (1., n, 1., 0., 1.),
+        (1., 1., n, 0., 1.),
+        (1., 1., 1., n, 1.),
+        (1., 1., 1., 0., n),
+        (1., 1., 1., f64::INFINITY, f64::INFINITY),
+    ] {
+        assert_eq!(frame(u, w, a, o, e, false, true).valid, 0);
+    }
+    let p = frame(1., 2., n, 0., n, true, false);
+    assert_eq!((p.valid, p.height, p.baseline, p.scrollable), (1, 0, 0, 64));
+    let p = frame(1., 2., 3., 0.375, -0.2, false, true);
+    assert_eq!(p.scrollable, units(-0.2 - 0.375, Rounding::Trunc));
+}
+
+#[test]
+fn geometry_placement_matches_visual_start() {
+    use TextAlign::*;
+    let origin = -0.125;
+    let used = 7.25;
+    let edge: f64 = used - 0.015625;
+    for align in [Left, Right, Center, Start, End, Justify] {
+        for base in [0, 1] {
+            for terminal in [false, true] {
+                for width in [-1., edge.next_down(), edge, edge.next_up(), used, 8., 19.] {
+                    for excess in [-0.1_f64, 0., 0.125, 18.] {
+                        for spaces in [0, 1, 3, 1027] {
+                            let p =
+                                place(align, base, terminal, origin, used, width, excess, spaces);
+                            let hanging = excess.max(0.);
+                            let retained = if terminal {
+                                hanging.min((width - used).max(0.))
+                            } else {
+                                0.
+                            };
+                            let spare = width - used - retained;
+                            let spare = if spare < -exact_layout::FIT_ALLOWANCE {
+                                0.
+                            } else {
+                                spare
+                            };
+                            let expand = align == Justify && !terminal && spare > 0. && spaces > 0;
+                            let share = if expand { spare / spaces as f64 } else { 0. };
+                            let aligned = origin
+                                + match align {
+                                    Center => spare / 2.,
+                                    Right => spare,
+                                    End if base == 0 => spare,
+                                    Start if base == 1 => spare,
+                                    Justify if base == 1 && share == 0. => spare,
+                                    _ => 0.,
+                                };
+                            let pen = if base == 1 {
+                                aligned - (hanging - retained)
+                            } else {
+                                aligned
+                            };
+                            assert_eq!(p.fits, u32::from(fits(used, width)));
+                            assert_eq!(p.used, if expand { width } else { used });
+                            assert_eq!(p.aligned.to_bits(), aligned.to_bits());
+                            assert_eq!(p.share.to_bits(), share.to_bits());
+                            assert_eq!(p.pen.to_bits(), pen.to_bits());
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn geometry_cached_pen_survives_rounding() {
+    use TextAlign::*;
+    for align in [Left, Right, Center, Start, End, Justify] {
+        for base in [0, 1] {
+            for width in [0., 1., 8., 8.0125, 19.] {
+                for used in [0., 8., 8.015625, 8.015625_f64.next_up()] {
+                    let start = -1.0 / 64.;
+                    let spare = width - used;
+                    let spare = if spare < -exact_layout::FIT_ALLOWANCE {
+                        0.
+                    } else {
+                        spare
+                    };
+                    let aligned = start
+                        + match align {
+                            Center => spare / 2.,
+                            Right => spare,
+                            End if base == 0 => spare,
+                            Start | Justify if base == 1 => spare,
+                            _ => 0.,
+                        };
+                    let m = cached(align, base, start, used, width, 9.7, 1.1);
+                    assert_eq!(m.aligned.to_bits(), aligned.to_bits());
+                    assert_eq!(m.origin, units(aligned, Rounding::Trunc));
+                    assert_eq!(m, paint(used, width, 9.7, 1.1, aligned, None, false));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn geometry_prefix_respects_both_exclusion_zones() {
+    for width in [-1., 0., 1., 10.103, 4096.] {
+        for d in [-0.016, -1e-7, 0., 1e-7, 0.015625, 0.016] {
+            let t: f64 = width + d;
+            for used in [
+                t.next_down(),
+                t,
+                t.next_up(),
+                1e-7 / 64.,
+                (1e-7_f64 / 64.).next_up(),
+            ] {
+                let scaled = used * 64.;
+                let rounded = scaled.round();
+                for sole in [false, true] {
+                    let ok = (scaled - rounded).abs() > 1e-7
+                        && (used - width).abs() > 1e-7
+                        && (fits(used, width) || sole);
+                    let mut expected = units(used, Rounding::Ceil);
+                    if fits(used, width) {
+                        expected = expected.min(units(width.max(0.), Rounding::Trunc));
+                    }
+                    assert_eq!(
+                        prefix(used, width, rounded, sole).map(LayoutUnit::raw),
+                        ok.then_some(expected)
+                    );
+                }
+            }
+        }
+    }
+    assert_eq!(prefix(f64::NAN, 1., 0., true), None);
+}
+
+// Use independent fields so a positional swap at the Rust boundary fails.
+#[test]
+fn geometry_distinguishes_offsets_and_edges() {
+    let mut state = 0x80c2_037d_u32;
+    let mut advance = || {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        f64::from(state as i32)
+    };
+    for _ in 0..8192 {
+        let half = (advance() + 0.5) / 64.;
+        let a = advance() / 128.;
+        let d = advance() / 128.;
+        let x = advance() / 96.;
+        let end = advance() / 160.;
+        let used = advance() / 192.;
+        for width in [half.next_down(), half, half.next_up()] {
+            let m = paint(used, width, a, d, x, Some(end), false);
+            let mut typed = units(used, Rounding::Ceil);
+            if fits(used, width) {
+                typed = typed.min(units(width.max(0.), Rounding::Trunc));
+            }
+            assert_eq!(m.used, typed);
+            assert_eq!(m.height, units(a + d, Rounding::Ceil));
+            assert_eq!(m.baseline, units(a, Rounding::Trunc));
+            assert_eq!(m.aligned.to_bits(), x.to_bits());
+            assert_eq!(m.origin, units(x, Rounding::Trunc));
+            assert_eq!(m.available, units(width, Rounding::NearestAway));
+            assert_eq!(m.scrollable, units(end - x, Rounding::Trunc));
+        }
+    }
+}

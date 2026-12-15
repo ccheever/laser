@@ -619,3 +619,265 @@ int main(void) {
 
     let _ = fs::remove_dir_all(dir);
 }
+
+// @ref LLP 0031.000#summary — Step 16.2 ASan + LSan (`detect_leaks=1`) soundness oracle for
+// `AffineRaii` (`Arena` & `Pool`, forced to heap-spill > 1 KiB!) nested inside `record` & `sum`:
+// 1. Scope-exit recursive drop of spilled `Arena` & `Pool` inside `Record` and `Sum`;
+// 2. Match-arm move-out + sibling arm drop + post-match trap (no double-free of moved sum!);
+// 3. `fail` & propagating `try` call error cleanup of live aggregate (`_laser_error_N:`);
+// 4. Direct `return bag.data` field extraction (whole-owner move out of single-owner record);
+// 5. Call-site `requires:` trap AFTER passing `move spilled_arena` (verifies D7 fix: zero leak!);
+// 6. Zero-descriptor sum invariant: trap BEFORE initializing a `Sum` whose variant 0 holds `Arena`
+//    (zero-initialized `tag == 0` runs `laser_arena_drop` on all-zero descriptor safely!).
+// 7. 32-bit/`wasm32`-safe layout check: emitted C MUST NOT emit hardcoded 64-bit `_Static_assert`
+//    on aggregates containing `Arena`/`Pool` (`has_target_dependent_size`).
+#[test]
+fn step_162_affine_raii_aggregates_pass_3arm_asan_lsan_requires_trap_and_zero_sum_invariant() {
+    let src = r#"
+record Slot { val: u32 }
+record Bag {
+  data: Arena[u32]
+  tag: u32
+}
+record PoolBag {
+  pool: Pool[Slot]
+  count: u32
+}
+sum Boxed {
+  WithArena(bag: Bag),
+  WithPool(pbag: PoolBag),
+  Empty
+}
+sum Err { Boom }
+
+fn fill_spilled_arena(in n: u32) -> Arena[u32]
+  facets: fuel, no_gc
+{
+  var a: Arena[u32] = arena_new(65536)
+  var i: u32 = 0
+  while i < n {
+    let _ok: bool = a.push(i)
+    i = i +% 1
+  }
+  return a
+}
+
+fn fill_spilled_pool(in n: u32) -> Pool[Slot]
+  facets: fuel, no_gc
+{
+  var p: Pool[Slot] = pool_new(8)
+  var i: u32 = 0
+  while i < n {
+    let _h: Handle[Slot] = p.insert(Slot(val: i))
+    i = i +% 1
+  }
+  return p
+}
+
+fn make_boxed(in kind: u32, in n: u32) -> Boxed
+  facets: fuel, no_gc
+{
+  if kind == 0 {
+    let a: Arena[u32] = fill_spilled_arena(n)
+    return Boxed.WithArena(move Bag(move a, 10))
+  }
+  if kind == 1 {
+    let p: Pool[Slot] = fill_spilled_pool(n)
+    return Boxed.WithPool(move PoolBag(move p, 20))
+  }
+  return Boxed.Empty
+}
+
+fn extract_arena(move b: Bag) -> Arena[u32]
+  facets: no_gc
+{
+  return b.data
+}
+
+fn may_fail(in boom: bool) -> u32
+  facets: no_gc, fail[Err]
+{
+  if boom { fail Err.Boom }
+  return 7
+}
+
+fn guarded_sink(move a: Arena[u32], in mode: u32) -> u32
+  facets: no_gc
+  requires: mode < 10
+{
+  return a.len +% mode
+}
+
+fn guarded_bag_sink(move b: Bag, in mode: u32) -> u32
+  facets: no_gc
+  requires: mode < 10
+{
+  return b.tag +% mode
+}
+
+/// Exercises scope-exit drop, match-arm move-out, sibling drop, direct field return,
+/// fail, propagating try, bounds trap after move, requires: trap on spilled moved arg,
+/// and zero-descriptor sum trap (all with forced heap spills: 400 u32s = 1600B > 1024B SBO!).
+pub fn exercise(in scenario: u32, in buf: Slice[u8]) -> u32
+  facets: fuel, no_gc, fail[Err]
+{
+  // Scenario 0: scope-exit drop of spilled Arena inside Record & Sum
+  if scenario == 0 {
+    let b: Boxed = make_boxed(kind: 0, n: 400)
+    match b {
+      Boxed.WithArena(bag) => { return bag.tag }
+      Boxed.WithPool(pbag) => { return pbag.count }
+      Boxed.Empty => { return 0 }
+    }
+  }
+  // Scenario 1: scope-exit drop of spilled Pool inside Record & Sum
+  if scenario == 1 {
+    let b: Boxed = make_boxed(kind: 1, n: 200)
+    match b {
+      Boxed.WithArena(bag) => { return bag.tag }
+      Boxed.WithPool(pbag) => { return pbag.count }
+      Boxed.Empty => { return 0 }
+    }
+  }
+  // Scenario 2: direct `return bag.data` extraction & use
+  if scenario == 2 {
+    let a0: Arena[u32] = fill_spilled_arena(400)
+    let bag: Bag = Bag(move a0, 99)
+    let a1: Arena[u32] = extract_arena(move bag)
+    return a1.get(399)
+  }
+  // Scenario 3: explicit `fail` with live spilled `Boxed` sum (shared `_laser_error_N:` drop!)
+  if scenario == 3 {
+    let _b: Boxed = make_boxed(kind: 0, n: 400)
+    fail Err.Boom
+  }
+  // Scenario 4: propagating `try` fail with live spilled `Boxed` (WithPool)
+  if scenario == 4 {
+    let _b: Boxed = make_boxed(kind: 1, n: 200)
+    let x: u32 = try may_fail(true)
+    return x
+  }
+  // Scenario 5: match moves out spilled `Boxed`, drops it, THEN bounds-traps (must NOT double-free!)
+  if scenario == 5 {
+    let b: Boxed = make_boxed(kind: 0, n: 400)
+    var acc: u32 = 0
+    match b {
+      Boxed.WithArena(bag) => { acc = bag.tag }
+      Boxed.WithPool(pbag) => { acc = pbag.count }
+      Boxed.Empty => { acc = 0 }
+    }
+    let bad: u8 = buf.at(999)
+    return acc +% as_u32(bad)
+  }
+  // Scenario 6: call-site `requires:` trap with `move spilled_arena` (D7 leak fix!)
+  if scenario == 6 {
+    let a: Arena[u32] = fill_spilled_arena(400)
+    return guarded_sink(move a, 99)
+  }
+  // Scenario 7: call-site `requires:` trap with `move Bag` holding spilled Arena (D7 leak fix!)
+  if scenario == 7 {
+    let a: Arena[u32] = fill_spilled_arena(400)
+    let b: Bag = Bag(move a, 5)
+    return guarded_bag_sink(move b, 99)
+  }
+  // Scenario 8: zero-descriptor sum invariant — trap BEFORE `uninit_sum` is ever assigned!
+  if scenario == 8 {
+    if buf.len == 0 {
+      let _trap: u8 = buf.at(5)
+    }
+    let uninit_sum: Boxed = make_boxed(kind: 0, n: 400)
+    match uninit_sum {
+      Boxed.WithArena(bag) => { return bag.tag }
+      Boxed.WithPool(pbag) => { return pbag.count }
+      Boxed.Empty => { return 0 }
+    }
+  }
+  // Scenario 9: non-trapping requires call passing `move Bag`
+  let a: Arena[u32] = fill_spilled_arena(400)
+  let b: Bag = Bag(move a, 5)
+  return guarded_bag_sink(move b, 3)
+}
+"#;
+
+    let mut m = laser_ir::elaborate_source("agg_ownership_asan", src);
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    laser_verify::verify_module(&mut m);
+
+    // 1. Verify NO hardcoded 64-bit `_Static_assert` on target-dependent `Bag`/`PoolBag`/`Boxed`!
+    let emitted_o3 = emit_module(&m, EmitOptions::default());
+    assert!(
+        !emitted_o3.c_source.contains("Laser layout size mismatch for Bag")
+            && !emitted_o3.c_source.contains("Laser layout size mismatch for PoolBag")
+            && !emitted_o3.c_source.contains("Laser layout size mismatch for Boxed"),
+        "target-dependent Arena/Pool aggregates must not emit hardcoded 64-bit _Static_assert!"
+    );
+
+    // 2. Pilot oracle across ALL 10 scenarios!
+    let mut pilot = PilotState::new(&m, 500_000);
+    let expected: &[(u32, u32, u32)] = &[
+        (0, 0, 10),   // LASER_OK, out=10
+        (1, 0, 20),   // LASER_OK, out=20
+        (2, 0, 399),  // LASER_OK, out=399
+        (3, 6, 0),    // LASER_FAIL + 0
+        (4, 6, 0),    // LASER_FAIL + 0
+        (5, 1, 0),    // LASER_TRAP_BOUNDS
+        (6, 4, 0),    // LASER_TRAP_CONTRACT (requires: on spilled Arena!)
+        (7, 4, 0),    // LASER_TRAP_CONTRACT (requires: on spilled Bag!)
+        (8, 1, 0),    // LASER_TRAP_BOUNDS before uninit Boxed (zero-descriptor sum invariant!)
+        (9, 0, 8),    // LASER_OK, out=8
+    ];
+    let mut driver = String::from(
+        "#include <stdio.h>\nint main(void) {\n    uint8_t dummy[1] = {0};\n    LaserSliceU8 empty = { dummy, 0u };\n",
+    );
+    for &(sc, want_st, want_out) in expected {
+        let out = pilot.eval_fn(
+            "exercise",
+            &mut [Val::Int(sc as i128), Val::Bytes(Vec::new())],
+        );
+        let got_st = match &out {
+            ExecOutcome::Return(Val::Int(v)) => {
+                assert_eq!(*v, want_out as i128, "pilot out mismatch for scenario {sc}");
+                0u32
+            }
+            ExecOutcome::Fail(Val::Sum(_, tag, _)) => 6 + *tag,
+            ExecOutcome::Trap(PilotTrap::Bounds { .. }) => 1,
+            ExecOutcome::Trap(PilotTrap::ContractViolation { .. }) => 4,
+            other => panic!("unexpected pilot outcome for scenario {sc}: {other:?}"),
+        };
+        assert_eq!(got_st, want_st, "pilot status mismatch for scenario {sc}");
+        driver.push_str(&format!(
+            "    {{ uint32_t out = 0u; uint32_t st = laser_exercise({sc}u, empty, &out); if (st != {want_st}u || ({want_st}u == 0u && out != {want_out}u)) {{ fprintf(stderr, \"scenario {sc}: st=%u out=%u\\n\", st, out); return {}; }} }}\n",
+            sc + 1
+        ));
+    }
+    driver.push_str("    return 0;\n}\n");
+
+    // 3. Compile and execute under BOTH `-O3` and `-O0 -fsanitize=address,undefined` with
+    //    `ASAN_OPTIONS=detect_leaks=1` (verifying ZERO leaks and ZERO double-frees on every path!).
+    let dir = std::env::temp_dir().join(format!("laser-step162-agg-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    for (tag, opt, sanitize) in [("o3", "-O3", false), ("asan_lsan", "-O0", true)] {
+        let emitted = emit_module(
+            &m,
+            EmitOptions {
+                force_all_checks: sanitize,
+                ..EmitOptions::default()
+            },
+        );
+        let bin = dir.join(tag);
+        compile_c_to_executable(&format!("{}{driver}", emitted.c_source), &bin, opt, sanitize)
+            .unwrap_or_else(|e| panic!("compile {tag} failed: {e}"));
+        let out = Command::new(&bin)
+            .env("ASAN_OPTIONS", "detect_leaks=1")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{tag} failed ({}): {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
+}

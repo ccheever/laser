@@ -1,0 +1,372 @@
+// @ref LLP 0038#measuring-mixed-lines — reference loop from Exact3 c412b1a3, lines.rs.
+impl Measure {
+    fn reference_through(
+        &mut self,
+        p: PreparedRef<'_>,
+        end: usize,
+        soft: bool,
+        budget: &mut Budget,
+    ) -> Option<f64> {
+        let mut fit_end = p.trim_end_at(end).max(self.start).min(end);
+        if !soft {
+            fit_end = p.before_ending_places(self.start, fit_end);
+        }
+        let tabs = p.tabs();
+        while let Some(&(i, stop)) = tabs.get(self.next_tab) {
+            if i >= fit_end {
+                break;
+            }
+            if !budget.charge(1) {
+                return None;
+            }
+            let ew = p.edge_width_at(i);
+            self.x += p.prefix[i] - p.prefix[self.settled] + ew.0;
+            self.x += stop.advance(self.x) + ew.1;
+            self.settled = i + 1;
+            self.next_tab += 1;
+        }
+        let edge_prefix = p.edge_prefix();
+        let removed_edge_prefix = p.removed_edge_prefix();
+        let edges = edge_prefix
+            .get(end)
+            .map_or(0., |after| after - edge_prefix[fit_end])
+            - if soft {
+                removed_edge_prefix
+                    .get(end)
+                    .map_or(0., |after| after - removed_edge_prefix[fit_end])
+            } else {
+                0.
+            };
+        let used = self.x + (p.prefix[fit_end] - p.prefix[self.settled]) + edges - self.origin;
+        // The breaker's word offer includes the possible discretionary ending.
+        // An earlier word can wrap on that offer even if the settled line
+        // removes the space and leaves its soft hyphen invisible.
+        Some(match p.spaced_hyphen(self.start, end) {
+            Some(h) => used
+                .max(self.x - self.origin + (p.prefix[h.cell] - p.prefix[self.settled]) + h.width),
+            None => used,
+        })
+    }
+}
+
+// Compare every pause as well as the final sum. In particular, a
+// measure may have settled several tabs when the next charge fails.
+#[test]
+fn mixed_measure_credit_and_bits() {
+    let mut pauses = 0;
+    let mut discretionary = 0;
+    let mut checked = 0;
+    for text in [
+        "a\t\t\t\tz\t tail\t\tq\nend",
+        "\tألف\t\t x\u{ad}   y\u{ad}    \tmore ",
+        "  a\u{ad}   b  hy\u{ad} phen\u{ad}    ",
+    ] {
+        for white_space in [
+            WhiteSpace::PreWrap,
+            WhiteSpace::Normal,
+            WhiteSpace::BreakSpaces,
+        ] {
+            for tab_size in [0., 0.375, 3.5, 8.] {
+                let p = Prepared::new(
+                    &Items::plain(text),
+                    &[TextStyle {
+                        white_space,
+                        letter_spacing: LayoutUnit::from_raw(-2),
+                        word_spacing: LayoutUnit::from_raw(3),
+                        ..Default::default()
+                    }],
+                    Settings {
+                        tab_size,
+                        ..Settings::default()
+                    },
+                    &mut DeterministicShaper { em: 12.125 },
+                )
+                .unwrap();
+                let p = p.as_ref();
+                for origin in [-47.125, 0., 0.1, 3_000_000.] {
+                    for credit in [0, 1, 2, 7, 255] {
+                        for start in [0, p.flow.cells.len() / 2] {
+                            for soft in [true, false] {
+                                let mut old = Measure::new(p, start, origin);
+                                let mut new = Measure::new(p, start, origin);
+                                for end in [
+                                    start,
+                                    (start + 1).min(p.flow.cells.len()),
+                                    p.flow.cells.len(),
+                                ] {
+                                    let mut allowance = credit;
+                                    if p.spaced_hyphen(new.start, end).is_some() {
+                                        discretionary += 1;
+                                    }
+                                    loop {
+                                        let mut a = Budget::new(allowance);
+                                        let mut b = Budget::new(allowance);
+                                        let expected = old.reference_through(p, end, soft, &mut a);
+                                        let measured = new.through(p, end, soft, &mut b);
+                                        assert_eq!(
+                                            expected.map(f64::to_bits),
+                                            measured.map(f64::to_bits)
+                                        );
+                                        assert_eq!((a.remaining, a.spent), (b.remaining, b.spent));
+                                        assert_eq!(
+                                            (old.x.to_bits(), old.settled, old.next_tab),
+                                            (new.x.to_bits(), new.settled, new.next_tab)
+                                        );
+                                        checked += 1;
+                                        if expected.is_some() {
+                                            break;
+                                        }
+                                        pauses += 1;
+                                        allowance = 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(pauses > 0 && discretionary > 0);
+    println!("{checked} measurements, {pauses} pauses, {discretionary} discretionary offers");
+}
+
+#[test]
+fn mixed_detail_stops_before_charging() {
+    let row = |cell: u32, kind: u32| (9_u64 << 32) | u64::from((cell << 4) | kind);
+    let marker = row(SCAN_LAST_CELL, FIT_SOFT);
+    let blocked = marker | u64::from(SCAN_JOIN_BLOCKED);
+    let prefix = [0., 1., 2., 3., 9.];
+    let rows = [row(1, FIT_EMERGENCY), blocked, row(2, FIT_SOFT), marker];
+    for credit in 0..=5 {
+        let r = laser_line::scan_mixed(
+            SCAN_WHOLE | SCAN_PAID,
+            credit,
+            0,
+            0,
+            0.,
+            5.,
+            &rows,
+            &prefix,
+            0,
+            0.,
+            u32::MAX,
+        )
+        .unwrap();
+        assert_eq!((r.next, r.spent), (credit.min(3), credit.min(3)));
+        assert_eq!(r.flags & SCAN_DETAIL != 0, credit > 3);
+        assert_eq!(r.regular, if credit > 2 { 4 } else { 0 });
+        assert_eq!(r.emergency, u32::from(credit > 0));
+        assert_eq!(r.flags & SCAN_EARLIER != 0, credit > 2);
+    }
+    let tab = [row(2, FIT_SOFT), row(3, FIT_SOFT)];
+    let cut = laser_line::scan_mixed(SCAN_PAID, 2, 0, 0, 0., 20., &tab, &prefix, 0, 0., 2).unwrap();
+    assert_eq!((cut.next, cut.spent, cut.regular), (1, 1, 1));
+    assert_ne!(cut.flags & SCAN_DETAIL, 0);
+    let done = laser_line::scan_mixed(
+        SCAN_PAID | SCAN_PREVIOUS,
+        1,
+        0,
+        0,
+        0.,
+        4.,
+        &tab[1..],
+        &prefix,
+        3,
+        8.,
+        u32::MAX,
+    )
+    .unwrap();
+    assert_eq!((done.next, done.spent, done.regular), (1, 1, 0));
+    assert_ne!(done.flags & SCAN_DONE, 0);
+    for (start, settled, tab) in [(0, 5, 7), (1, 0, 7), (1, 3, 2)] {
+        let status =
+            laser_line::scan_mixed(0, 0, 0, start, 0., 4., &rows, &prefix, settled, 0., tab)
+                .unwrap();
+        assert_eq!(status.flags, 0);
+    }
+}
+
+#[test]
+fn mixed_advance_rounding_and_actions() {
+    let mut n = 0;
+    for x in [0., 0.1, -12.125, 9_000_000.] {
+        for origin in [0., 0.015625, -15.1, 1000000.] {
+            for (base, through) in [(1., 0.1), (1e10, 1e10 + 0.1), (-0.1, -1.), (1., 1.)] {
+                for (after, before, rend, rstart) in
+                    [(0., 0., 0., 0.), (1., 0.3, 0.2, 0.09), (0.2, 1.9, -5., 1.)]
+                {
+                    let edge = (after - before) - (rend - rstart);
+                    let plain: f64 = x + (through - base) + edge - origin;
+                    for (discretionary, at, extra) in
+                        [(false, 0., 0.), (true, through, 3.), (true, 0.1, -1.)]
+                    {
+                        let expected = if discretionary {
+                            plain.max(x - origin + (at - base) + extra)
+                        } else {
+                            plain
+                        };
+                        for kind in [FIT_SOFT, FIT_FORCED, FIT_EMERGENCY, FIT_END] {
+                            for previous in [false, true] {
+                                for width in
+                                    [expected - FIT_ALLOWANCE, expected - 0.015626, expected]
+                                {
+                                    let fit = laser_line::measured_fit(
+                                        kind,
+                                        previous,
+                                        width,
+                                        origin,
+                                        x,
+                                        base,
+                                        through,
+                                        after,
+                                        before,
+                                        rend,
+                                        rstart,
+                                        discretionary,
+                                        at,
+                                        extra,
+                                    )
+                                    .unwrap();
+                                    assert_eq!(fit.used.to_bits(), expected.to_bits());
+                                    let action = if !fits(expected, width) {
+                                        if previous { FIT_STOP } else { FIT_INSPECT }
+                                    } else {
+                                        match kind {
+                                            FIT_SOFT => FIT_NEXT,
+                                            FIT_EMERGENCY => FIT_FALLBACK,
+                                            _ => FIT_LAST,
+                                        }
+                                    };
+                                    assert_eq!(fit.action, action);
+                                    n += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(n, 13_824);
+}
+
+#[test]
+fn mixed_zero_offer_preserves_the_sign() {
+    for a in [-0.0_f64, 0.0] {
+        for b in [-0.0_f64, 0.0] {
+            let fit = laser_line::measured_fit(
+                FIT_SOFT, false, 0., 0., a, 0., a, a, 0., 0., 0., true, b, b,
+            )
+            .unwrap();
+            let expected = if a.is_sign_negative() && b.is_sign_negative() {
+                -0.0_f64
+            } else {
+                0.0
+            };
+            assert_eq!(fit.used.to_bits(), expected.to_bits());
+        }
+    }
+}
+
+#[test]
+fn mixed_place_keeps_the_hanging_space_veto() {
+    let mut items = Items::default();
+    items.push_text("word ", 0, 0);
+    items.push(
+        ItemKind::AtomicInline {
+            node: NodeKey {
+                index: 1,
+                generation: 1,
+            },
+            width: LayoutUnit::ZERO,
+            height: LayoutUnit::ZERO,
+            baseline: LayoutUnit::ZERO,
+            vertical_align: VerticalAlign::Baseline,
+            out_of_flow: true,
+        },
+        5..6,
+        0,
+    );
+    items.push_text(" next", 6, 0);
+    let prepared = Prepared::new(
+        &items,
+        &[TextStyle {
+            white_space: WhiteSpace::PreWrap,
+            ..Default::default()
+        }],
+        Settings::default(),
+        &mut DeterministicShaper { em: 12.125 },
+    )
+    .unwrap();
+    let p = prepared.as_ref();
+    let end = p.flow.cells.iter().position(|c| c.is_place()).unwrap();
+    assert!(p.flow.cells[end].is_atomic());
+    assert!(p.after_hanging_space_with(end, p.settings));
+    let b = BreakPoint::new(p.flow.byte(end), BreakKind::Soft);
+    let row = scan_row(
+        b,
+        p.breaks.encoding,
+        &p.flow,
+        &p.styles,
+        &p.trim_end,
+        &[],
+        false,
+        &[],
+    );
+    assert_eq!(row as u32 >> 4, SCAN_LAST_CELL);
+    let mut m = Measure::new(p, 0, 0.);
+    let d = m.detail(p, end, true, &mut Budget::new(1)).unwrap();
+    let (action, used) = classify_candidate(p, 0, end, b, Advance::Detailed(d), 0., false, None);
+    assert!(used > FIT_ALLOWANCE && matches!(action, CandidateAction::Skip));
+}
+
+#[test]
+fn mixed_masks_cross_the_detail_boundary() {
+    let row = |cell: u32, kind: u32| (8_u64 << 32) | u64::from((cell << 4) | kind);
+    let marker = row(SCAN_LAST_CELL, FIT_SOFT);
+    let blocked = marker | u64::from(SCAN_JOIN_BLOCKED);
+    let mut rows = [blocked; 32];
+    rows[30] = row(1, FIT_EMERGENCY);
+    rows[31] = row(2, FIT_SOFT);
+    let call = |rows: &[u64], mode, credit| {
+        laser_line::scan_mixed(
+            SCAN_WHOLE | SCAN_PAID | mode,
+            credit,
+            0,
+            0,
+            0.,
+            4.,
+            rows,
+            &[0., 1., 2., 3., 9.],
+            0,
+            0.,
+            u32::MAX,
+        )
+        .unwrap()
+    };
+    let a = call(&rows, 0, 32);
+    assert_eq!(
+        (a.next, a.spent, a.emergency, a.regular),
+        (32, 32, 1 << 30, 1 << 31)
+    );
+    assert_ne!(a.flags & SCAN_EARLIER, 0);
+    assert_eq!(
+        (a.count, a.selected, a.used.to_bits()),
+        (1, 31, 2_f64.to_bits())
+    );
+    let mut saved = vec![];
+    save_choices(a.regular, 0, 36, &mut saved);
+    assert_eq!(saved, [31]);
+    let stop = call(&[marker], SCAN_PREVIOUS, 1);
+    assert_eq!((stop.next, stop.spent, stop.regular), (0, 0, 0));
+    assert_ne!(stop.flags & SCAN_DETAIL, 0);
+    // A filtered marker is free. Only the terminal row spends credit.
+    let filtered = call(&[marker, row(1, FIT_END)], SCAN_MAX, 1);
+    assert_eq!((filtered.next, filtered.spent, filtered.regular), (2, 1, 2));
+    let tail = call(&[row(3, FIT_EMERGENCY), row(4, FIT_SOFT)], SCAN_PREVIOUS, 2);
+    assert_eq!((tail.spent, tail.emergency, tail.regular), (2, 1, 0));
+    assert_ne!(tail.flags & SCAN_DONE, 0);
+    save_choices(tail.regular, 33, 36, &mut saved);
+    assert_eq!(saved, [31]);
+}

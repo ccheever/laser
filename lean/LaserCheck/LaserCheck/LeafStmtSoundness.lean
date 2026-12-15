@@ -269,26 +269,21 @@ theorem ret_eval_sound {fns : List FnIr} {callees : List (FnIr × List Nat)}
             | none => simp [hW] at hEi
             | some wp =>
                 rcases wp with ⟨_, cs⟩
-                cases cs with
-                | nil => simp [hW] at hEi
-                | cons pf r1c =>
-                    cases r1c with
-                    | cons _ _ => simp [hW] at hEi
-                    | nil =>
-                        simp only [hW] at hEi
-                        simp only [ensuresHolds, hG]
-                        cases hRv : fn.resultVar with
-                        | none =>
-                            simp only [hRv] at hEi
-                            exact checkCert_sound ρ hyps goal pf hHyps hEi.2
-                        | some rvId =>
-                            cases hRt : fn.retTy with
-                            | none =>
-                                simp only [hRv, hRt] at hEi
-                                exact checkCert_sound ρ hyps goal pf hHyps hEi.2
-                            | some rty =>
-                                simp only [hRv, hRt] at hEi
-                                exact checkCert_sound ρ hyps goal pf hHyps hEi.2
+                simp only [hW] at hEi
+                obtain ⟨pf, _, hPf⟩ := List.any_eq_true.mp hEi.2
+                simp only [ensuresHolds, hG]
+                cases hRv : fn.resultVar with
+                | none =>
+                    simp only [hRv] at hPf
+                    exact checkCert_sound ρ hyps goal pf hHyps hPf
+                | some rvId =>
+                    cases hRt : fn.retTy with
+                    | none =>
+                        simp only [hRv, hRt] at hPf
+                        exact checkCert_sound ρ hyps goal pf hHyps hPf
+                    | some rty =>
+                        simp only [hRv, hRt] at hPf
+                        exact checkCert_sound ρ hyps goal pf hHyps hPf
   | some ve =>
       dsimp only
       cases hE : evalExpr o ρ ve with
@@ -311,26 +306,21 @@ theorem ret_eval_sound {fns : List FnIr} {callees : List (FnIr × List Nat)}
               | none => simp [hW] at hEi
               | some wp =>
                   rcases wp with ⟨_, cs⟩
-                  cases cs with
-                  | nil => simp [hW] at hEi
-                  | cons pf r1c =>
-                      cases r1c with
-                      | cons _ _ => simp [hW] at hEi
-                      | nil =>
-                          simp only [hW] at hEi
-                          simp only [ensuresHolds, hG]
-                          cases hRv : fn.resultVar with
-                          | none =>
-                              simp only [hRv] at hEi
-                              exact checkCert_sound ρ hyps goal pf hHyps hEi.2
-                          | some rvId =>
-                              cases hRt : fn.retTy with
-                              | none =>
-                                  simp only [hRv, hRt] at hEi
-                                  exact checkCert_sound ρ hyps goal pf hHyps hEi.2
-                              | some rty =>
-                                  simp only [hRv, hRt] at hEi
-                                  have hRetH := applyAssignHyps_sound (w := w) (dst := rvId) (ty := rty) (tag := tagBase + 50) hHyps hE
-                                  exact checkCert_sound (envUpdate ρ rvId (wrapTy rty rv)) _ goal pf hRetH hEi.2
+                  simp only [hW] at hEi
+                  obtain ⟨pf, _, hPf⟩ := List.any_eq_true.mp hEi.2
+                  simp only [ensuresHolds, hG]
+                  cases hRv : fn.resultVar with
+                  | none =>
+                      simp only [hRv] at hPf
+                      exact checkCert_sound ρ hyps goal pf hHyps hPf
+                  | some rvId =>
+                      cases hRt : fn.retTy with
+                      | none =>
+                          simp only [hRv, hRt] at hPf
+                          exact checkCert_sound ρ hyps goal pf hHyps hPf
+                      | some rty =>
+                          simp only [hRv, hRt] at hPf
+                          have hRetH := applyAssignHyps_sound (w := w) (dst := rvId) (ty := rty) (tag := tagBase + 50) hHyps hE
+                          exact checkCert_sound (envUpdate ρ rvId (wrapTy rty rv)) _ goal pf hRetH hPf
 
 end LaserCheck

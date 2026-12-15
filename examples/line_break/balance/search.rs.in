@@ -1,0 +1,226 @@
+// @ref LLP 0038#balanced-line-selection — keep the full-width implementation
+// for tables that do not fit a u32 loan. Tests also use it as an oracle.
+#[allow(dead_code)]
+mod rust_balance;
+
+const PAGE: usize = 64;
+
+#[derive(Clone)]
+struct Scratch {
+    pairs: [u64; PAGE],
+    widths: [f64; PAGE],
+    ready: usize,
+}
+
+// A callback can consume credit and then yield or unwind. In either
+// case the cursor already points beyond this page. Save its replies
+// and retry exactly the unanswered pair on the next poll.
+struct Checkpoint<'a> {
+    parked: &'a mut Option<Box<Scratch>>,
+    local: Scratch,
+    measuring: bool,
+}
+
+impl Drop for Checkpoint<'_> {
+    fn drop(&mut self) {
+        if self.measuring && self.parked.is_none() {
+            *self.parked = Some(Box::new(self.local.clone()));
+        }
+    }
+}
+
+/// Indices address the caller's break opportunities, including zero and the paragraph end.
+/// The measurement callback accounts for hanging spaces, tabs and discretionary hyphens.
+pub struct Balance {
+    greedy: Vec<usize>,
+    width: f64,
+    columns: u32,
+    previous: Vec<f64>,
+    current: Vec<f64>,
+    parents: Vec<u32>,
+    line: usize,
+    page: laser_balance::BalancePage,
+    extent: u32,
+    parked: Option<Box<Scratch>>,
+    wide: Option<Box<rust_balance::Balance>>,
+}
+
+impl Balance {
+    pub fn new(
+        opportunities: usize,
+        greedy: &[usize],
+        width: LayoutUnit,
+        max_lines: usize,
+    ) -> Self {
+        assert!(opportunities > 0 && greedy.windows(2).all(|p| p[0] < p[1]));
+        assert_eq!(greedy.last().copied().unwrap_or(0), opportunities - 1);
+        let lines = greedy.len();
+        let stride = opportunities - lines;
+        let enabled = lines > 0 && lines <= max_lines && stride > 0;
+        let wide = (enabled && !representable(opportunities, lines)).then(|| {
+            Box::new(rust_balance::Balance::new(
+                opportunities,
+                greedy,
+                width,
+                max_lines,
+            ))
+        });
+        let columns = if enabled && wide.is_none() { stride } else { 0 };
+        let mut previous = Vec::with_capacity(columns);
+        if columns != 0 {
+            previous.push(0.);
+        }
+        Self {
+            greedy: if wide.is_none() {
+                greedy.to_vec()
+            } else {
+                Vec::new()
+            },
+            width: width.to_f64(),
+            columns: columns as u32,
+            previous,
+            current: Vec::with_capacity(columns),
+            parents: Vec::with_capacity(columns),
+            line: 1,
+            page: Default::default(),
+            extent: 0,
+            parked: None,
+            wide,
+        }
+    }
+    pub fn poll(
+        &mut self,
+        budget: &mut Budget,
+        mut measure: impl FnMut(usize, usize) -> f64,
+    ) -> Poll<Vec<usize>> {
+        exact_text::lines::BalanceSearch::poll(self, budget, &mut |i, j, _| {
+            Poll::Ready(measure(i, j))
+        })
+    }
+
+    fn finish(&self) -> Vec<usize> {
+        if self.previous.len() != self.columns as usize {
+            return self.greedy.clone();
+        }
+        let mut short = [0; 16];
+        let mut long;
+        let ends = if self.greedy.len() <= short.len() {
+            &mut short[..self.greedy.len()]
+        } else {
+            long = vec![0; self.greedy.len()];
+            &mut long[..]
+        };
+        assert!(laser_balance::balance_trace(&self.parents, self.columns, ends).unwrap());
+        ends.iter().map(|&v| v as usize).collect()
+    }
+}
+
+fn representable(count: usize, lines: usize) -> bool {
+    u32::try_from(count).is_ok()
+        && (count - lines)
+            .checked_mul(lines)
+            .is_some_and(|n| u32::try_from(n).is_ok() && n <= isize::MAX as usize / 4)
+}
+
+impl exact_text::lines::BalanceSearch for Balance {
+    fn poll(
+        &mut self,
+        budget: &mut Budget,
+        measure: &mut dyn FnMut(usize, usize, &mut Budget) -> Poll<f64>,
+    ) -> Poll<Vec<usize>> {
+        if let Some(job) = &mut self.wide {
+            return exact_text::lines::BalanceSearch::poll(&mut **job, budget, measure);
+        }
+        if self.columns == 0 {
+            return Poll::Ready(self.greedy.clone());
+        }
+        // A synchronous job never owns a reply buffer. On its first
+        // suspended measurement keep the entire page and reuse it on
+        // every subsequent poll. No borrow survives this call.
+        let mut checkpoint = Checkpoint {
+            parked: &mut self.parked,
+            measuring: false,
+            local: Scratch {
+                pairs: [0; PAGE],
+                widths: [0.; PAGE],
+                ready: 0,
+            },
+        };
+        let scratch = checkpoint
+            .parked
+            .as_deref_mut()
+            .unwrap_or(&mut checkpoint.local);
+        while self.line <= self.greedy.len() {
+            if self.page.count == 0 {
+                if self.page.credit == 0 {
+                    if !budget.charge(1) {
+                        return Poll::Pending;
+                    }
+                    self.page.credit = 256;
+                }
+                self.page = laser_balance::balance_plan(
+                    &self.previous,
+                    self.columns,
+                    self.page.cell,
+                    self.page.prior,
+                    self.page.credit,
+                    &mut scratch.pairs,
+                )
+                .unwrap();
+                assert!(self.page.ok);
+            }
+            // The charge was paid before planning. A paused measurement
+            // owes neither another planning call nor another charge.
+            let n = self.page.count as usize;
+            checkpoint.measuring = true;
+            while scratch.ready < n {
+                let pair = scratch.pairs[scratch.ready];
+                let i = self.line - 1 + (pair as u32) as usize;
+                let j = self.line + (pair >> 32) as usize;
+                let Poll::Ready(width) = measure(i, j, budget) else {
+                    return Poll::Pending;
+                };
+                scratch.widths[scratch.ready] = width;
+                scratch.ready += 1;
+            }
+
+            checkpoint.measuring = false;
+
+            // Initialize only the prefix reached so far. The cursor may
+            // point inside the last cell of this page.
+            let len = self.page.cell as usize + usize::from(self.page.prior != 0);
+            let row = (self.line - 1) * self.columns as usize;
+            self.current.resize(len, f64::INFINITY);
+            self.parents.resize(row + len, u32::MAX);
+            if n != 0 {
+                let end = laser_balance::balance_score(
+                    &self.previous,
+                    self.width,
+                    exact_layout_unit::FIT_ALLOWANCE,
+                    &scratch.pairs[..n],
+                    &scratch.widths[..n],
+                    &mut self.current,
+                    &mut self.parents[row..],
+                )
+                .unwrap();
+                assert!(end <= self.columns);
+                self.extent = self.extent.max(end);
+                self.page.count = 0;
+                scratch.ready = 0;
+            }
+            if self.page.cell == self.columns {
+                self.current.truncate(self.extent as usize);
+                self.extent = 0;
+                core::mem::swap(&mut self.previous, &mut self.current);
+                self.current.clear();
+                self.line += 1;
+                self.page.cell = 0;
+            }
+        }
+        drop(checkpoint);
+        Poll::Ready(self.finish())
+    }
+}
+
+#[cfg(test)]
+mod parity;

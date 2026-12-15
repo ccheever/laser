@@ -1,0 +1,618 @@
+//! Opt-in persistent K owners. The public boundary is a generated Rust module.
+//! Private C entry points share the translation unit and the ordinary Beam ABI.
+//! @ref LLP 0014#11-explicit-typedir-droplocal-compositional-linearity--self-contained-cancellation-consumers — transfer cleanup from the initializer to the slot.
+use crate::{
+    EmitOptions, EmittedBundle, ParamPassing, c_param_passing,
+    emit::CEmitter,
+    emit_module,
+    ffi::{c_ty, rust_abi_ty},
+    is_valid_symbol_prefix,
+};
+use laser_ir::*;
+use laser_syntax::{ParamMode, compact::HostOwner};
+use std::fmt::Write as _;
+
+type Result<T> = std::result::Result<T, String>;
+
+struct Field<'a> {
+    local: &'a LocalDecl,
+    shared: Option<u64>,
+}
+
+fn scalar(ty: Ty) -> bool {
+    matches!(ty, Ty::Scalar(s) if s != ScalarTy::Unit)
+}
+
+pub(crate) fn slice_parameter(elem: ScalarTy, writable: bool, mode: ParamMode) -> bool {
+    matches!(
+        elem,
+        ScalarTy::U8
+            | ScalarTy::U32
+            | ScalarTy::I32
+            | ScalarTy::U64
+            | ScalarTy::F32
+            | ScalarTy::F64
+    ) && matches!(
+        (mode, writable),
+        (ParamMode::In, false) | (ParamMode::InOut, true)
+    )
+}
+
+fn stored(ty: Ty, m: &IrModule) -> bool {
+    match ty {
+        Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Handle(_) => true,
+        Ty::Pool(id) | Ty::Arena(id) | Ty::Record(id) => {
+            let r = m.record(id);
+            r.size > 0
+                && r.align <= 8
+                && r.fields
+                    .iter()
+                    .all(|f| scalar(f.ty) || matches!(f.ty, Ty::Handle(_)))
+        }
+        _ => scalar(ty),
+    }
+}
+
+// @ref LLP 0034.005#nested-arena-values — the new private row case
+// admits only scalar leaves. Copy alone also admits views and handles.
+// Check each reachable layout once, children first. An explicit stack
+// keeps the admission check independent of source nesting depth.
+pub(crate) fn numeric_row(root: RecordId, m: &IrModule, seen: &mut [Option<bool>]) -> Result<()> {
+    let mut work = vec![(root, false)];
+    while let Some((id, finish)) = work.pop() {
+        let i = id.0 as usize;
+        let row = m
+            .records
+            .get(i)
+            .filter(|r| r.id == id)
+            .ok_or_else(|| format!("unknown arena record {i}"))?;
+        if !finish {
+            match seen[i] {
+                Some(true) => continue,
+                Some(false) => return Err(format!("cyclic arena record {}", row.name)),
+                None => seen[i] = Some(false),
+            }
+            work.push((id, true));
+            for field in &row.fields {
+                match field.ty {
+                    Ty::Record(inner) => work.push((inner, false)),
+                    ty if scalar(ty) => {}
+                    _ => {
+                        return Err(format!(
+                            "{}.{} is not a plain numeric field",
+                            row.name, field.name
+                        ));
+                    }
+                }
+            }
+            continue;
+        }
+        check_row_layout(row, &m.records)?;
+        seen[i] = Some(true);
+    }
+    Ok(())
+}
+
+fn check_row_layout(row: &RecordDef, records: &[RecordDef]) -> Result<()> {
+    let invalid = || format!("invalid private arena layout for {}", row.name);
+    if row.ownership != OwnershipKind::Copy || row.fields.is_empty() {
+        return Err(invalid());
+    }
+    // Match the IR's natural layout but reject overflow instead of
+    // accepting a saturated size. Nested alignment was checked first.
+    let mut align = if row.layout_kind == LayoutKind::SlabIbslV1 {
+        8
+    } else {
+        1
+    };
+    let mut end = 0u32;
+    for field in &row.fields {
+        let (size, a) = ty_size_align(field.ty, records);
+        if size == 0 || !a.is_power_of_two() || a > 8 {
+            return Err(invalid());
+        }
+        let offset = end.checked_next_multiple_of(a).ok_or_else(invalid)?;
+        if (field.offset, field.size, field.align) != (offset, size, a) {
+            return Err(format!(
+                "invalid field layout for {}.{}",
+                row.name, field.name
+            ));
+        }
+        end = offset.checked_add(size).ok_or_else(invalid)?;
+        align = align.max(a);
+    }
+    if row.align != align || end.checked_next_multiple_of(align) != Some(row.size) {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
+fn literal(v: &PureExpr) -> bool {
+    match v {
+        PureExpr::Int(n, Ty::Scalar(s), _) => {
+            s.bounds().is_some_and(|(lo, hi)| (lo..=hi).contains(n))
+        }
+        PureExpr::Byte(..) | PureExpr::Bool(..) | PureExpr::Float(..) => true,
+        PureExpr::RecordLit { fields, .. } => fields.iter().all(literal),
+        PureExpr::Local(_, Ty::Handle(_), _) => true,
+        _ => false,
+    }
+}
+
+fn storage_type(ty: Ty, m: &IrModule, paged: bool) -> String {
+    if paged && matches!(ty, Ty::Arena(_)) {
+        "LaserPageView".into()
+    } else {
+        c_ty(ty, m)
+    }
+}
+
+// Only straight-line construction. In particular no hidden moves, external calls,
+// borrows, preconditions, or dependencies on an already running session.
+fn constructor(
+    paged: bool,
+    m: &IrModule,
+    init: &IrFunction,
+    fields: &[Field<'_>],
+    opts: EmitOptions,
+) -> Result<(String, String)> {
+    let Some((
+        IrStmt::Return {
+            value: Some(PureExpr::Bool(true, _)),
+            ..
+        },
+        body,
+    )) = init.body.split_last()
+    else {
+        return Err("expected terminal return true in owner initializer".into());
+    };
+    if !init.params.is_empty()
+        || init.ret_ty != Ty::Scalar(ScalarTy::Bool)
+        || !fields.iter().any(|f| f.shared.is_none())
+    {
+        return Err("invalid owner initializer signature or empty receiver".into());
+    }
+    let mut e = CEmitter::new(m, opts);
+    let mut drops = vec![];
+    let mut release = String::new();
+    let mut fallible = false;
+    let mut rows = vec![None; m.records.len()];
+    for l in &init.locals {
+        if !stored(l.ty, m) {
+            match l.ty {
+                Ty::Arena(id) => numeric_row(id, m, &mut rows)
+                    .map_err(|why| format!("unsupported persistent local {}: {why}", l.name))?,
+                _ => return Err(format!("unsupported persistent local {}", l.name)),
+            }
+        }
+        writeln!(
+            e.c,
+            "    {} l_{} = {{0}};",
+            storage_type(l.ty, m, paged),
+            l.id.0
+        )
+        .unwrap();
+    }
+    for stmt in body {
+        let guard = match stmt {
+            IrStmt::Let { value, .. } if literal(value) => None,
+            IrStmt::PoolNew { dst, cap: PureExpr::Int(n, ..), .. } if *n > 0 && u32::try_from(*n).is_ok() => Some((dst, "cap")),
+            IrStmt::PoolInsert { dst, value, .. } if literal(value) => Some((dst, "gen")),
+            // The paged descriptor starts empty, with no stale self-pointers or allocation.
+            IrStmt::ArenaNew { budget_bytes: PureExpr::Int(0, ..), .. } if paged => continue,
+            IrStmt::ArenaNew { .. } if paged => return Err("paged backing needs arena_new(0)".into()),
+            IrStmt::ArenaNew { budget_bytes: PureExpr::Int(n, ..), .. } if u32::try_from(*n).is_ok() => None,
+            IrStmt::Return { .. } => return Err("early return in owner initializer".into()),
+            IrStmt::DropLocal {local, ..} => {
+                if drops.contains(local) {
+                    return Err("duplicate cleanup in owner initializer".into());
+                }
+                let i = fields.iter().position(|f| f.local.id == *local && f.shared.is_none())
+                    .ok_or("temporary container in owner initializer")?;
+                let drop_fn = match fields[i].local.ty {
+                    Ty::Arena(_) if paged => "laser_page_drop",
+                    Ty::Pool(_) => "laser_pool_drop",
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => "laser_arena_drop",
+                    _ => return Err("unsupported owner destructor".into()),
+                };
+                writeln!(release, "    {drop_fn}(&slot->f{i});").unwrap();
+                drops.push(*local);
+                continue;
+            }
+            _ => return Err("owner export requires literal initializers, arena_new, positive pool_new or insertion of a literal record".into()),
+        };
+        e.emit_stmts(std::slice::from_ref(stmt), init, 1);
+        if let Some((id, member)) = guard {
+            fallible = true;
+            writeln!(e.c, "    if (!l_{}.{member}) goto refused;", id.0).unwrap();
+        }
+    }
+    for (i, f) in fields.iter().enumerate() {
+        if f.shared.is_some() {
+            continue;
+        }
+        if matches!(
+            f.local.ty,
+            Ty::Pool(_) | Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_)
+        ) && !drops.contains(&f.local.id)
+        {
+            return Err("missing owner cleanup".into());
+        }
+        // LaserPool and LaserArena have relocatable inline storage. On this path
+        // the slot takes the single owning copy and consumes its DropLocal.
+        writeln!(e.c, "    slot->f{i} = l_{};", f.local.id.0).unwrap();
+    }
+    e.c.push_str("    slot->ready = true;\n    return 0;\n");
+    if fallible {
+        e.c.push_str("refused:\n");
+        e.emit_explicit_drops(&drops, init, 1);
+        e.c.push_str("    return 4;\n");
+    }
+    Ok((e.c, release))
+}
+
+fn function<'a>(m: &'a IrModule, name: &str) -> Result<&'a IrFunction> {
+    m.functions
+        .iter()
+        .find(|f| f.name == name && !f.is_pub && !f.export_abi && f.requires.is_empty())
+        .ok_or_else(|| format!("missing private {name} or unsupported method preconditions"))
+}
+
+/// Build both halves together. A host binding cannot safely mix with an
+/// independently cached ordinary module or a differently shaped owner.
+pub fn emit_owner(m: &IrModule, owner: &HostOwner, opts: EmitOptions) -> Result<EmittedBundle> {
+    emit_storage(m, owner, opts, false)
+}
+
+/// Closed native provider for Copy records. Ordinary arena bindings and the
+/// Sunfish cache never carry page descriptors.
+/// @ref LLP 0034.000#where-this-grows — choose backing outside the inner loop.
+pub fn emit_paged_owner(
+    m: &IrModule,
+    owner: &HostOwner,
+    mut opts: EmitOptions,
+) -> Result<EmittedBundle> {
+    if opts.guard_loops || opts.guard_sums || opts.audit_deleted_checks || opts.external_rt_h {
+        return Err("paged owners require the standalone checked emitter".into());
+    }
+    opts.force_all_checks = true;
+    emit_storage(m, owner, opts, true)
+}
+
+fn emit_storage(
+    m: &IrModule,
+    owner: &HostOwner,
+    opts: EmitOptions,
+    paged: bool,
+) -> Result<EmittedBundle> {
+    let tag = &owner.tag;
+    if m.has_errors()
+        || !m.externs.is_empty()
+        || opts.header_inline
+        || !opts.static_internal
+        || !is_valid_symbol_prefix(tag)
+        || !is_valid_symbol_prefix(&opts.symbol_prefix)
+    {
+        return Err("expected a standalone native owner without external calls".into());
+    }
+    let init = function(m, &format!("{tag}construct"))?;
+    if paged {
+        crate::paged::check(m, Some(init.id))?;
+    }
+    let mut page_fields = Vec::new();
+    let mut fields = vec![];
+    let (mut shared, mut individual, mut reset) = (String::new(), String::new(), String::new());
+    for (i, (name, start)) in owner.fields.iter().enumerate() {
+        let local = init
+            .locals
+            .iter()
+            .find(|l| l.name == format!("{tag}state_{name}"))
+            .ok_or_else(|| format!("missing initializer for {name}"))?;
+        fields.push(Field {
+            local,
+            shared: *start,
+        });
+        if paged && matches!(local.ty, Ty::Arena(_)) {
+            page_fields.push((i, name.as_str()));
+        }
+        let declaration = format!("    {} f{i};\n", storage_type(local.ty, m, paged));
+        if let Some(n) = start {
+            let width = match local.ty {
+                Ty::Scalar(ScalarTy::U32) if u32::try_from(*n).is_ok() => 32,
+                Ty::Scalar(ScalarTy::U64) => 64,
+                _ => return Err("expected an in-range unsigned session counter".into()),
+            };
+            shared.push_str(&declaration);
+            writeln!(reset, "    s->f{i} = UINT{width}_C({n});").unwrap();
+        } else {
+            individual.push_str(&declaration);
+        }
+    }
+    let (create, release) = constructor(paged, m, init, &fields, opts.clone())?;
+    let mut bundle = if paged {
+        let mut emitter = CEmitter::new(m, opts.clone());
+        emitter.paged = true;
+        emitter.page_constructor = Some(init.id);
+        emitter.finish()
+    } else {
+        emit_module(m, opts.clone())
+    };
+    let mut rust = String::new();
+    let mut c = String::new();
+    let mut ffi = String::new();
+    let mut methods = String::new();
+    for name in &owner.records {
+        if paged
+            && matches!(
+                name.as_str(),
+                "PageStats" | "Retirement" | "Iterator" | "Option" | "Some" | "None"
+            )
+            || !name.starts_with(|c: char| c.is_ascii_uppercase())
+            || matches!(
+                name.as_str(),
+                "Session"
+                    | "Error"
+                    | "Route"
+                    | "Self"
+                    | "Arc"
+                    | "NonNull"
+                    | "Layout"
+                    | "Result"
+                    | "Ok"
+                    | "Err"
+                    | "Default"
+                    | "Drop"
+            )
+        {
+            return Err(format!("reserved or unsupported Rust record name {name}"));
+        }
+        let r = m
+            .records
+            .iter()
+            .find(|r| r.name == format!("{tag}type_{name}"))
+            .ok_or("missing private record")?;
+        if r.fields.is_empty() || !r.fields.iter().all(|f| scalar(f.ty)) {
+            return Err("opaque host messages require plain scalar fields".into());
+        }
+        let raw = format!("__Raw{}", r.id.0);
+        writeln!(
+            rust,
+            "#[derive(Clone)] pub struct {name} {{ route: Route, raw: {raw} }}
+#[derive(Clone,Copy,Default,PartialEq)] #[repr(C)] struct {raw} {{"
+        )
+        .unwrap();
+        for (i, f) in r.fields.iter().enumerate() {
+            writeln!(rust, "    f{i}: {},", rust_abi_ty(f.ty, m)).unwrap();
+        }
+        writeln!(rust, "}}
+const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of::<{raw}>() == {});", r.size,r.align).unwrap();
+        for (i, f) in r.fields.iter().enumerate() {
+            writeln!(
+                rust,
+                "const _: () = assert!(core::mem::offset_of!({raw}, f{i}) == {});",
+                f.offset
+            )
+            .unwrap();
+        }
+    }
+    let boundary = |ty| -> Result<(String, String)> {
+        if scalar(ty) {
+            let t = rust_abi_ty(ty, m);
+            return Ok((t.clone(), t));
+        }
+        if let Ty::Record(rid) = ty
+            && let Some(name) = m.record(rid).name.strip_prefix(&format!("{tag}type_"))
+            && owner.records.iter().any(|r| r == name)
+        {
+            return Ok((name.to_string(), format!("__Raw{}", rid.0)));
+        }
+        Err("only scalars and private messages may cross a persistent owner boundary".into())
+    };
+    // @ref LLP 0017.000#11-decision-1--sound-inoutout-lowering-ownership-rules-trap-semantics--byte-range-export-disjointness — one exclusive receiver and disjoint outputs.
+    for (j, name) in owner.methods.iter().enumerate() {
+        if matches!(
+            name.as_str(),
+            "new" | "create" | "destroy" | "restart" | "self" | "Self" | "super" | "crate" | "_"
+        ) {
+            return Err(format!("reserved host method {name}"));
+        }
+        if paged && matches!(name.as_str(), "page_stats" | "retire") {
+            return Err(format!("reserved paged method {name}"));
+        }
+        let f = function(m, &format!("{tag}call_{name}"))?;
+        let params: Vec<_> = f.params.iter().map(|id| &f.locals[id.0 as usize]).collect();
+        if params.len() < fields.len() {
+            return Err("missing receiver fields".into());
+        }
+        let mut call = vec![];
+        for (i, field) in fields.iter().enumerate() {
+            let arg = params[i];
+            if arg.mode != ParamMode::InOut
+                || arg.ty != field.local.ty
+                || arg.name != owner.fields[i].0
+            {
+                return Err(format!("invalid receiver for {name}"));
+            }
+            let base = if field.shared.is_some() { "s" } else { "slot" };
+            call.push(format!("&{base}->f{i}"));
+        }
+        let (mut cs, mut rs, mut api, mut args, mut checks) = (
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+        );
+        for (i, p) in params[fields.len()..].iter().enumerate() {
+            let key = format!("arg_{}", p.name);
+            let ct = c_ty(p.ty, m);
+            if let Ty::Slice { elem, writable } = p.ty {
+                // A descriptor exists only for this call. Neither stored state
+                // nor messages contain views. Rust enforces exclusive outputs.
+                if !slice_parameter(elem, writable, p.mode) {
+                    return Err("unsupported owner slice or mode".into());
+                }
+                let (borrow, desc, ptr) = if writable {
+                    ("&mut ", "LaserMutSlice", "as_mut_ptr")
+                } else {
+                    ("&", "LaserSlice", "as_ptr")
+                };
+                let element = rust_abi_ty(Ty::Scalar(elem), m);
+                write!(cs, ", {ct} a{i}").unwrap();
+                write!(rs, ", a{i}: super::ffi::{desc}<{element}>").unwrap();
+                write!(api, ", {key}: {borrow}[{element}]").unwrap();
+                writeln!(
+                    checks,
+                    "        if {key}.len() > i32::MAX as usize {{ return Err(Error::Bounds); }}"
+                )
+                .unwrap();
+                write!(
+                    args,
+                    ", super::ffi::{desc} {{ptr: {key}.{ptr}(), len: {key}.len() as u32}}"
+                )
+                .unwrap();
+                call.push(format!("a{i}"));
+                continue;
+            }
+            if p.mode != ParamMode::In {
+                return Err("expected value parameter".into());
+            }
+            let (public, raw) = boundary(p.ty)?;
+            if scalar(p.ty) {
+                write!(cs, ", {ct} a{i}").unwrap();
+                write!(rs, ", a{i}: {raw}").unwrap();
+                write!(api, ", {key}: {public}").unwrap();
+                write!(args, ", {key}").unwrap();
+                call.push(format!("a{i}"));
+            } else {
+                write!(cs, ", const {ct} *a{i}").unwrap();
+                write!(rs, ", a{i}: *const {raw}").unwrap();
+                write!(api, ", {key}: &{public}").unwrap();
+                write!(args, ", &{key}.raw").unwrap();
+                writeln!(checks,"        if !Arc::ptr_eq(&{key}.route, &self.route) {{ return Err(Error::WrongSession); }}").unwrap();
+                call.push(match c_param_passing(p.ty, p.mode, &m.records) {
+                    ParamPassing::ByVal => format!("*a{i}"),
+                    ParamPassing::ConstPtr => format!("a{i}"),
+                    _ => return Err("mutable message".into()),
+                });
+            }
+        }
+        let (public, raw) = boundary(f.ret_ty)?;
+        // The generated state is private and !Sync. A trap can still poison
+        // this session. No Rust reference into its storage is ever exposed.
+        let receiver = if paged && crate::paged::read_only(m, f, &f.body) {
+            "&self"
+        } else {
+            "&mut self"
+        };
+        let result = if scalar(f.ret_ty) {
+            "value".into()
+        } else {
+            format!("{public} {{ route: self.route.clone(), raw: value }}")
+        };
+        let ct = c_ty(f.ret_ty, m);
+        let target = format!("{}{}", opts.symbol_prefix, f.name);
+        let list = call.join(", ");
+        // @ref LLP 0035.002#small-results-from-exclusive-owner-calls — the
+        // status and the value have disjoint bits. Preserve the receiver.
+        let packed = match f.ret_ty {
+            Ty::Scalar(ScalarTy::U32) => Some("Ok(pair as u32)"),
+            Ty::Scalar(ScalarTy::Bool) if receiver == "&mut self" => {
+                Some("match pair as u32 { 0 => Ok(false), 1 => Ok(true), _ => Err(Error::Trap) }")
+            }
+            _ => None,
+        };
+        if let Some(decode) = packed {
+            let hint = if receiver == "&self" {
+                "    #[inline]\n"
+            } else {
+                ""
+            };
+            writeln!(
+                c,
+                "uint64_t @method{j}(@State *s, uint32_t i{cs}) {{
+    if (i >= s->count) return UINT64_C(3) << 32;
+    if (s->poisoned) return UINT64_C(5) << 32;
+    @Slot *slot = &s->slots[i];
+    if (!slot->ready) return UINT64_C(1) << 32;
+    {ct} out = 0;
+    if ({target}({list}, &out) != LASER_OK) {{ s->poisoned = true; return UINT64_C(5) << 32; }}
+    return out;
+}}"
+            )
+            .unwrap();
+            writeln!(
+                ffi,
+                "    #[link_name = \"@method{j}\"] fn method{j}(p: *mut c_void, i: u32{rs}) -> u64;"
+            )
+            .unwrap();
+            writeln!(
+                methods,
+                "{hint}    pub fn r#{name}({receiver}, index: u32{api}) -> Result<{public}, Error> {{
+{checks}        let pair = unsafe {{ method{j}(self.state.as_ptr(), index{args}) }};
+        status((pair >> 32) as u32)?;
+        {decode}
+    }}"
+            )
+            .unwrap();
+            continue;
+        }
+        writeln!(
+            c,
+            "uint32_t @method{j}(@State *s, uint32_t i{cs}, {ct} *out) {{
+    if (i >= s->count) return 3;
+    if (s->poisoned) return 5;
+    @Slot *slot = &s->slots[i];
+    if (!slot->ready) return 1;
+    if ({target}({list}, out) != LASER_OK) {{ s->poisoned = true; return 5; }}
+    return 0;
+}}"
+        )
+        .unwrap();
+        writeln!(ffi,"    #[link_name = \"@method{j}\"] fn method{j}(p: *mut c_void, i: u32{rs}, out: *mut {raw}) -> u32;").unwrap();
+        writeln!(
+            methods,
+            "    pub fn r#{name}({receiver}, index: u32{api}) -> Result<{public}, Error> {{
+{checks}        let mut value = {raw}::default();
+        status(unsafe {{ method{j}(self.state.as_ptr(), index{args}, &mut value) }})?;
+        Ok({result})
+    }}"
+        )
+        .unwrap();
+    }
+    let route = if owner.records.is_empty() {
+        "()"
+    } else {
+        "Arc<()>"
+    };
+    if paged {
+        let (storage_c, storage_rs) = crate::paged::host_bindings(&page_fields);
+        c.push_str(&storage_c);
+        rust.push_str(&storage_rs);
+    }
+    let native = include_str!("owner.c.in")
+        .replace("$SHARED", &shared)
+        .replace("$FIELDS", &individual)
+        .replace("$RESET", &reset)
+        .replace("$CREATE", &create)
+        .replace("$RELEASE", &release)
+        + &c;
+    let wrapper = include_str!("owner.rs.in")
+        .replace("$ROUTE", route)
+        .replace("$RECORDS", &rust)
+        .replace("$FFI", &ffi)
+        .replace("$METHODS", &methods);
+    // Bind layout and signatures to both artifacts, so stale pairs fail to link.
+    let hash = native
+        .bytes()
+        .chain(wrapper.bytes())
+        .chain(bundle.c_source.bytes())
+        .chain(bundle.rust_ffi.bytes())
+        .fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
+    let prefix = format!("{}host{tag}{hash:016x}_", opts.symbol_prefix);
+    bundle.c_source.push_str(&native.replace('@', &prefix));
+    bundle.rust_ffi.push_str(&wrapper.replace('@', &prefix));
+    Ok(bundle)
+}

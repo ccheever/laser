@@ -1,0 +1,99 @@
+// @ref LLP 0038#paragraph-widths-and-trimming — each block is one style.
+// Only an open break-spaces item can continue over a style or work cut.
+fn space_action(cell, mode: u32, opened: bool) -> u32:
+	facets no_gc
+	if (cell&TEXT_CELL)!=0 and mode==BREAK_EACH:
+		if opened and (cell&SAME_LEVEL_TEXT)!=0: return EXTEND_ITEM
+		return BEGIN_ITEM
+	if opened and (cell&(FORCED_CELL|SPACE_IN_ITEM))==(FORCED_CELL|SPACE_IN_ITEM): return EXTEND_ITEM
+	return NO_ITEM
+
+// Prefix loans include the preceding entry, even across a work yield.
+// The caller may omit both edge prefixes or both trim arrays. Invalid
+// shapes return zero. Valid batches include at least one cell.
+@export_abi
+fn measure_cells(limit, mode, carry: u32, leading: bool, letter, word: f64, shaped, left, right: Slice[f64], edit cells: Slice[u32], edit widths, edit edges, edit removed: Slice[f64], edit ends, edit starts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=cells.len
+	if n==0 or n>PARAGRAPH_BATCH: return 0
+	if mode>BREAK_EACH: return 0
+	if limit<n: return 0
+	if shaped.len!=n or widths.len<=n: return 0
+	let decorated=edges.len!=0
+	if decorated:
+		if edges.len<=n or removed.len<=n: return 0
+		if left.len!=n or right.len!=n: return 0
+	else:
+		if removed.len!=0 or left.len!=0 or right.len!=0: return 0
+	let indexed=ends.len!=0
+	if indexed:
+		if ends.len<=n or starts.len!=n: return 0
+	else:
+		if starts.len!=0 or decorated: return 0
+	var flags: u32=WIDTHS_READY
+	var opened=(carry&OPEN_ITEM)!=0
+	for i in 0..<cells.len:
+		let c=cells[i]
+		let space=(c&ASCII_SPACE)!=0
+		let action=space_action(cell: c, mode:, opened:)
+		opened=action!=NO_ITEM
+		cells[i]=action
+		if opened: flags=flags|ITEM_ACTIONS
+		if (c&(TEXT_CELL|SHY_SCALAR))!=TEXT_CELL: flags=flags|NONTRIVIAL_TEXT
+		let next=i+1
+		var a: f64=0.0
+		var b: f64=0.0
+		if decorated:
+			if i>=left.len or i>=right.len: return 0
+			if next>=edges.len or next>=removed.len: return 0
+			a=left[i]
+			b=right[i]
+			// A line can drop a space's edges at a soft break. The
+			// edge prefix and the total advance have different rounding.
+			edges[next]=edges[i]+a+b
+			var skip: f64=0.0
+			if space and mode==COLLAPSE_SPACES: skip=a+b
+			removed[next]=removed[i]+skip
+		var advance=shaped[i]+(a+b)
+		if (c&TEXT_CELL)!=0:
+			advance=advance+letter
+			if space: advance=advance+word
+		widths[next]=widths[i]+advance
+		if indexed:
+			if next>=ends.len or i>=starts.len: return 0
+			let bare=a==0.0 and b==0.0
+			let blank=(c&(ASCII_SPACE|TAB_CELL))!=0
+			let hang=blank and (mode==COLLAPSE_SPACES or mode==HANG_SPACES)
+			let empty=(c&(EMPTY_PLAIN|EMPTY_COLLAPSED))!=0
+			if empty or hang or (bare and (c&FORCED_CELL)!=0):
+				ends[next]=ends[i]
+				flags=flags|END_TRIMS
+			else:
+				ends[next]=limit-(n-next)
+			let place=leading and (c&FLOATING_PLACE)!=0
+			if bare and (place or (space and mode==COLLAPSE_SPACES)):
+				starts[i]=1
+				flags=flags|START_TRIMS
+			else:
+				starts[i]=0
+	if opened: flags=flags|OPEN_ITEM
+	return flags
+
+// Markers become absolute cell positions from right to left. The last
+// slot is the resolved suffix, shared with the next higher block.
+@export_abi
+fn resolve_leading(limit: u32, edit starts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	ensures result<=starts.len
+	if starts.len<2: return 0
+	let n=starts.len-1
+	if limit<n: return 0
+	for j in 0..<n:
+		let i=n-1-j
+		if starts[i]==0:
+			starts[i]=limit-(j+1)
+		else:
+			starts[i]=starts[i+1]
+	return n

@@ -1,0 +1,11 @@
+// The host draws a fresh random index r in 0..<10000 on every call.
+@export_abi
+pub fn loops(divisor, r: u32) -> u32:
+	facets no_gc, fuel
+	if divisor==0 or r>=10000: return 4294967295
+	var a: FixedArray[u32, 10000]=fixed_new()
+	for i in 0..<10000:
+		for j in 0..<10000:
+			a[i]+=j%divisor
+		a[i]+=r
+	return a.at(r)

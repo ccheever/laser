@@ -1,0 +1,81 @@
+-- @ref LLP 0038#direct-tokens — exact result in the emitted CheckIr.
+-- The pinned class order is checked in prepare.rs and the Rust adapter.
+-- Exhaustive native tests compare the mask to the resolver independently.
+namespace DirectTokens
+
+private def result : StmtOut → Option Int
+  | .ret (some v) _ _ => some v
+  | _ => none
+
+def exceptions : Int :=
+  2^1 + 2^11 + 2^13 + 2^40 + 2^41 + 2^47 + 2^49
+
+theorem mask (ρ : Env) (o : Oracle) :
+    match checkedMod.functions.find? (·.name == "special_classes") with
+    | some f => f.name = "special_classes" ∧ f.retTy = some .u64 ∧
+        f.params = [] ∧
+        result (evalStmts checkedMod.functions 5 o ρ f.body) = some exceptions
+    | none => False := by
+  simp only [checkedMod, List.find?_cons, String.reduceBEq]
+  refine ⟨trivial, trivial, trivial, ?_⟩
+  simp only [evalStmts, evalOneStmt, evalExpr, result, envUpdate, Nat.reduceBEq, ite_true, ite_false, Bool.false_eq_true]
+  decide +kernel
+
+#print axioms mask
+end DirectTokens
+
+-- @ref LLP 0038#classifying-the-input — CJ = 11. For any earlier class,
+-- the two token_action branches of CheckIr return ID = 25 and NS = 33.
+-- This does not check which argument a caller passes, or its stores.
+namespace DirectTokens
+
+theorem cj (ρ : Env) (o : Oracle) :
+    match checkedMod.functions.find? (·.name == "token_action") with
+    | some f => f.name = "token_action" ∧ f.retTy = some .u32 ∧
+        f.params = [(0, .u32), (1, .u32)] ∧
+        result (evalStmts checkedMod.functions 7 o (envUpdate ρ 1 11) f.body) = some 25 ∧
+        result (evalStmts checkedMod.functions 7 o (envUpdate ρ 1 139) f.body) = some 33
+    | none => False := by
+  simp only [checkedMod, List.find?_cons, String.reduceBEq]
+  refine ⟨trivial, trivial, trivial, ?_, ?_⟩ <;>
+    simp [evalStmts, evalOneStmt, evalExpr, evalCond, result, envUpdate, wrapTy, wrapUnsignedNat, ScalarTy.modulus, ScalarTy.isSigned]
+
+#print axioms cj
+end DirectTokens
+
+-- @ref LLP 0038#classifying-the-input — a separate transition model.
+-- The mandatory() branch in the emitted helper is opaque. Check the model's
+-- implication for all suffixes here and compare native actions separately.
+namespace AfterCJ
+
+def accepts (p : Nat) : Bool :=
+  p != 0 && p != 42 && p != 48 && p != 9 && p != 15 && p != 31 && p != 32
+
+-- One-based classes. Input bit 7 is either strict CJ or mark SA.
+def action (p w : Nat) : Nat :=
+  let c := w &&& 63
+  let context := (w &&& 128) != 0
+  if c == 1 || c == 41 || c == 47 then 3
+  else if c == 11 then (if context then 33 else 25)
+  else if c == 40 && !context then 3
+  else if c != 40 && c != 13 && c != 49 then c
+  else (if c == 49 then 64 else 0) + (if accepts p then 0 else 131)
+
+def actions (p : Nat) : List Nat → List Nat
+  | [] => []
+  | w :: ws =>
+    let a := action p w
+    let c := a &&& 63
+    a :: actions (if c = 0 then p else c) ws
+
+theorem suffix (ws : List Nat) : actions 25 ws = actions 33 ws := by
+  induction ws with
+  | nil => rfl
+  | cons w ws ih =>
+    have same : action 25 w = action 33 w := by
+      simp only [action, show accepts 25 = accepts 33 from rfl]
+    simp only [actions, same]
+    split <;> simp_all
+
+#print axioms suffix
+end AfterCJ

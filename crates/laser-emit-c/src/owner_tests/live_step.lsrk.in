@@ -1,0 +1,53 @@
+// The caller proves the queue nonempty and passes exclusive access to
+// exactly the two tables and queue required to advance the front job.
+fn step_live(edit cells: Arena[Cell], edit queue: Queue, edit claims: Slice[u32], edit tracks: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let front=cells.at(queue.head)
+	let tag=as_u32(front.work>>32)
+	if tag<=10 or (tag&15)!=10: return 0
+	let token=tag>>4
+	if token==0: return NONE
+	let index=token-1
+	let capacity=tracks.len/66
+	if index>=capacity: return NONE
+	let base=index*66
+	let pos=tracks[base]
+	let n=tracks[base+1]
+	if n>32 or pos>=n: return NONE
+	if pos+1==n: return 0
+	if pos>30: return NONE
+	let at=base+2+pos*2
+	if tracks.len<4: return NONE
+	if at>tracks.len-4: return NONE
+	let head=tracks[at]
+	let child=tracks[at+2]
+	if head!=as_u32(front.work) or child==NONE: return NONE
+	let a=tracks[at+1]
+	let b=tracks[at+3]
+	let slots=claims.len/3
+	if a>=slots: return NONE
+	if b>=slots: return NONE
+	let x=a*3
+	let y=b*3
+	if claims[x]!=head or claims[y]!=child: return NONE
+	let spent=spend_head(id: head, count: claims[x+1], tickets: claims[x+2])
+	if spent.status==2: return 0
+	if spent.status!=1: return NONE
+	// For a repeated child the inherited hold must still be free
+	// after spending. Net tickets are unchanged in this case.
+	var count=claims[y+1]
+	var tickets=claims[y+2]
+	if head==child:
+		if a!=b: return NONE
+		count=spent.count
+		tickets=spent.tickets
+	let claim=assign_child(id: child, count:, tickets:)
+	if claim.status!=1: return NONE
+	if not consume(edit cells:, edit queue:): return NONE
+	if not enqueue(edit cells:, edit queue:, tag:, id: child): return NONE
+	claims[x+1]=spent.count
+	claims[x+2]=spent.tickets
+	claims[y+2]=claim.tickets
+	tracks[base]=pos+1
+	return 1

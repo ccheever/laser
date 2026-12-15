@@ -1,0 +1,272 @@
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -22,4 +22,7 @@
+ use hyphen::SpacedHyphen;
+ mod paint;
++mod geometry {
++    include!("geometry.rs.in");
++}
+ mod pieces;
+ mod walk;
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -940,36 +940,13 @@
+             }
+         }
+-        self.content_fits = fits(self.used, self.available);
+-        let hanging = (self.x - self.origin - self.used).max(0.);
+-        let retained = if matches!(self.b.kind, BreakKind::Forced | BreakKind::End) {
+-            hanging.min((self.available - self.used).max(0.))
+-        } else {
+-            0.
+-        };
+-        let spare = self.available - self.used - retained;
+-        let spare = if spare < -FIT_ALLOWANCE { 0. } else { spare };
+-        let align = p.styles[0].text_align;
+-        if align == TextAlign::Justify
+-            && matches!(self.b.kind, BreakKind::Soft | BreakKind::Emergency)
+-            && spare > 0.
+-            && self.spaces > 0
+-        {
+-            self.share = spare / self.spaces as f64;
+-            self.used = self.available;
+-        }
+-        self.aligned = self.origin
+-            + match align {
+-                TextAlign::Center => spare / 2.,
+-                TextAlign::Right => spare,
+-                TextAlign::End if base == 0 => spare,
+-                TextAlign::Start if base == 1 => spare,
+-                TextAlign::Justify if base == 1 && self.share == 0. => spare,
+-                _ => 0.,
+-            };
+-        self.x = if base == 1 {
+-            self.aligned - (hanging - retained)
+-        } else {
+-            self.aligned
+-        };
++        let placed = geometry::place(
++            p.styles[0].text_align, base, geometry::terminal(self.b.kind),
++            self.origin, self.used, self.available, self.x - self.origin - self.used, self.spaces,
++        );
++        self.content_fits = placed.fits != 0;
++        self.used = placed.used;
++        self.aligned = placed.aligned;
++        self.share = placed.share;
++        self.x = placed.pen;
+         self.pen_gap = self.x - self.aligned;
+         if self.share > 0. && self.break_spaces_text {
+@@ -1207,11 +1184,8 @@
+         let empty_inline_line =
+             self.has_empty_inline && !self.has_line_content && self.b.kind != BreakKind::Forced;
+-        let mut typed = unit(self.used, Rounding::Ceil);
+-        if fits(self.used, self.available) {
+-            typed = typed.min(unit(self.available.max(0.), Rounding::Trunc));
+-        }
+-        let scrollable_width = self
+-            .justification_edges
+-            .map_or(typed, |[_, end]| unit(end - self.aligned, Rounding::Trunc));
++        let m = geometry::paint(
++            self.used, self.available, self.ascent, self.descent, self.aligned,
++            self.justification_edges.map(|[_, end]| end), empty_inline_line,
++        );
+         (
+             Line {
+@@ -1219,18 +1193,10 @@
+                 source: p.flow.source_start(self.start)..p.flow.source_end(self.end - 1),
+                 block: self.block,
+-                origin: unit(self.aligned, Rounding::Trunc),
+-                height: if empty_inline_line {
+-                    LayoutUnit::ZERO
+-                } else {
+-                    unit(self.ascent + self.descent, Rounding::Ceil)
+-                },
+-                baseline: if empty_inline_line {
+-                    LayoutUnit::ZERO
+-                } else {
+-                    unit(self.ascent, Rounding::Trunc)
+-                },
+-                used: typed,
+-                available: unit(self.available, Rounding::NearestAway),
+-                scrollable_width,
++                origin: LayoutUnit::from_raw(m.origin),
++                height: LayoutUnit::from_raw(m.height),
++                baseline: LayoutUnit::from_raw(m.baseline),
++                used: LayoutUnit::from_raw(m.used),
++                available: LayoutUnit::from_raw(m.available),
++                scrollable_width: LayoutUnit::from_raw(m.scrollable),
+                 selection_extension: self.selection_extension.take(),
+                 discretionary: self.hyphen_end.map(|end| end - '\u{ad}'.len_utf8()),
+--- a/text/engine/src/lines/paint/fast.rs
++++ b/text/engine/src/lines/paint/fast.rs
+@@ -260,10 +260,6 @@
+         descent = descent.max(run_ext.below);
+     }
+-    let baseline = unit(ascent, Rounding::Trunc);
+     let used = logical_used(p, slices, origin, slice.base == 1);
+-    let mut typed = unit(used, Rounding::Ceil);
+-    if fits(used, available) {
+-        typed = typed.min(unit(available.max(0.), Rounding::Trunc));
+-    }
++    let m = geometry::measure(used, available, ascent, descent);
+     Some((
+         LineRange {
+@@ -271,7 +267,7 @@
+             bytes: (p.flow.byte(start), b.byte()),
+             source: (p.flow.source_start(start), p.flow.source_end(end - 1)),
+-            used: typed,
+-            height: unit(ascent + descent, Rounding::Ceil),
+-            baseline,
++            used: LayoutUnit::from_raw(m.used),
++            height: LayoutUnit::from_raw(m.height),
++            baseline: LayoutUnit::from_raw(m.baseline),
+             forced: b.kind == BreakKind::Forced,
+             next: LineCursor { cell: end },
+@@ -336,16 +332,8 @@
+         let (aligned, precomputed_used) = if needs_align_offset || base == 1 {
+             let used = logical_used(p, slices, self.origin, base == 1);
+-            let spare = self.available - used;
+-            let spare = if spare < -FIT_ALLOWANCE { 0. } else { spare };
+-            let aligned = self.origin
+-                + match style.text_align {
+-                    TextAlign::Center => spare / 2.,
+-                    TextAlign::Right => spare,
+-                    TextAlign::End if base == 0 => spare,
+-                    TextAlign::Start if base == 1 => spare,
+-                    TextAlign::Justify if base == 1 => spare,
+-                    _ => 0.,
+-                };
+-            (aligned, Some(used))
++            let m = geometry::cached(
++                style.text_align, base, self.origin, used, self.available, ascent, descent,
++            );
++            (m.aligned, Some((used, m)))
+         } else {
+             (self.origin, None)
+@@ -454,19 +442,20 @@
+             }
+         }
+-        let used = precomputed_used.unwrap_or(pen - self.origin);
+-        let mut typed = unit(used, Rounding::Ceil);
+-        if fits(used, self.available) {
+-            typed = typed.min(unit(self.available.max(0.), Rounding::Trunc));
+-        }
++        let (used, m) = precomputed_used.unwrap_or_else(|| {
++            let used = pen - self.origin;
++            let m = geometry::paint(used, self.available, ascent, descent, aligned, None, false);
++            (used, m)
++        });
++        debug_assert_eq!(baseline.raw(), m.baseline);
+         let line = Line {
+             bytes: p.flow.byte(self.start)..self.b.byte(),
+             source: p.flow.source_start(self.start)..p.flow.source_end(self.end - 1),
+             block: self.block,
+-            origin: unit(aligned, Rounding::Trunc),
+-            height: unit(ascent + descent, Rounding::Ceil),
+-            baseline,
+-            used: typed,
+-            available: unit(self.available, Rounding::NearestAway),
+-            scrollable_width: typed,
++            origin: LayoutUnit::from_raw(m.origin),
++            height: LayoutUnit::from_raw(m.height),
++            baseline: LayoutUnit::from_raw(m.baseline),
++            used: LayoutUnit::from_raw(m.used),
++            available: LayoutUnit::from_raw(m.available),
++            scrollable_width: LayoutUnit::from_raw(m.scrollable),
+             selection_extension: None,
+             discretionary: None,
+--- a/text/engine/src/lines/walk.rs
++++ b/text/engine/src/lines/walk.rs
+@@ -397,16 +397,13 @@
+         }
+         let end = self.flow.index(b.byte());
+-        let mut typed = unit(summary.last_used, Rounding::Ceil);
+-        if fits(summary.last_used, width) {
+-            typed = typed.min(unit(width.max(0.), Rounding::Trunc));
+-        }
+         let root = paint::extents(self.strut, &self.styles[0]);
++        let m = geometry::measure(summary.last_used, width, root.above, root.below);
+         let range = LineRange {
+             cells: (start, end),
+             bytes: (self.flow.byte(start), b.byte()),
+             source: (self.flow.source_start(start), self.flow.source_end(end - 1)),
+-            used: typed,
+-            height: unit(root.above + root.below, Rounding::Ceil),
+-            baseline: unit(root.above, Rounding::Trunc),
++            used: LayoutUnit::from_raw(m.used),
++            height: LayoutUnit::from_raw(m.height),
++            baseline: LayoutUnit::from_raw(m.baseline),
+             forced: b.kind == BreakKind::Forced,
+             next: LineCursor { cell: end },
+@@ -443,13 +440,10 @@
+         let root_ext = paint::extents(self.strut, style0);
+         let uniform_height_baseline = if self.metrics.is_empty() {
+-            Some((
+-                unit(root_ext.above + root_ext.below, Rounding::Ceil),
+-                unit(root_ext.above, Rounding::Trunc),
+-            ))
++            Some(geometry::vertical(root_ext.above, root_ext.below))
+         } else if self.runs.len() == 1 {
+             let ext = paint::extents(self.run_metrics(0), style0);
+             let a = root_ext.above.max(ext.above);
+             let d = root_ext.below.max(ext.below);
+-            Some((unit(a + d, Rounding::Ceil), unit(a, Rounding::Trunc)))
++            Some(geometry::vertical(a, d))
+         } else {
+             None
+@@ -529,10 +523,14 @@
+                 let first_byte = self.flow.byte(first);
+                 let last_byte = self.flow.byte(fit_end);
+-                let ulp_safe = first < fit_end
+-                    && laser_line::prefix_fit(
++                let prefix = if first < fit_end {
++                    geometry::prefix(
+                         used, width, rounded, summary.choice_count == 1 && !summary.has_earlier,
+-                    ).expect("prefix fit")
+-                    && line_edge_safe(first_byte, last_byte, &mut run_cursor);
+-                if ulp_safe {
++                    )
++                } else {
++                    None
++                };
++                if let Some(typed) =
++                    prefix.filter(|_| line_edge_safe(first_byte, last_byte, &mut run_cursor))
++                {
+                     let (height, baseline) = if let Some(hb) = uniform_height_baseline {
+                         hb
+@@ -556,13 +554,6 @@
+                             r += 1;
+                         }
+-                        (
+-                            unit(ascent + descent, Rounding::Ceil),
+-                            unit(ascent, Rounding::Trunc),
+-                        )
++                        geometry::vertical(ascent, descent)
+                     };
+-                    let mut typed = unit(used, Rounding::Ceil);
+-                    if fits(used, width) {
+-                        typed = typed.min(unit(width.max(0.), Rounding::Trunc));
+-                    }
+                     let range = LineRange {
+                         cells: (start, end),
+@@ -668,16 +659,13 @@
+             return WalkOutcome::Exact(range);
+         }
+-        let mut typed = unit(summary.last_used, Rounding::Ceil);
+-        if fits(summary.last_used, width) {
+-            typed = typed.min(unit(width.max(0.), Rounding::Trunc));
+-        }
+         let root = paint::extents(self.strut, &self.styles[0]);
++        let m = geometry::measure(summary.last_used, width, root.above, root.below);
+         let range = LineRange {
+             cells: (start, end),
+             bytes: (self.flow.byte(start), b.byte()),
+             source: (self.flow.source_start(start), self.flow.source_end(end - 1)),
+-            used: typed,
+-            height: unit(root.above + root.below, Rounding::Ceil),
+-            baseline: unit(root.above, Rounding::Trunc),
++            used: LayoutUnit::from_raw(m.used),
++            height: LayoutUnit::from_raw(m.height),
++            baseline: LayoutUnit::from_raw(m.baseline),
+             forced: b.kind == BreakKind::Forced,
+             next: LineCursor { cell: end },

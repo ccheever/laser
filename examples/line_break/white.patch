@@ -1,0 +1,124 @@
+--- a/text/engine/src/items.rs
++++ b/text/engine/src/items.rs
+@@ -96,6 +96,33 @@
+     RemovedBesideNext,
+ }
+ impl ItemKind {
++    // @ref LLP 0038#whitespace-and-text-cells — shared by both constructors.
++    pub(crate) fn cell_tag(&self) -> CellTag {
++        match self {
++            ItemKind::Text => CellTag::Text,
++            ItemKind::ForcedBreak => CellTag::ForcedBreak,
++            ItemKind::Tab => CellTag::Tab,
++            ItemKind::SoftHyphen => CellTag::SoftHyphen,
++            ItemKind::EmptyInline { decorated: false } => CellTag::EmptyInlinePlain,
++            ItemKind::EmptyInline { decorated: true } => CellTag::EmptyInlineDecorated,
++            ItemKind::BidiControl(_) => CellTag::BidiControl,
++            ItemKind::AtomicInline { out_of_flow: true, .. } => CellTag::AtomicPlace,
++            ItemKind::AtomicInline { .. } => CellTag::AtomicInline,
++            ItemKind::InlineBoxStart { .. } | ItemKind::InlineBoxEnd { .. } => {
++                unreachable!("inline box edges live in Flow::edges")
++            }
++        }
++    }
++
++
++    pub(crate) fn atomic_payload(&self) -> Option<AtomicCell> {
++        if let Self::AtomicInline { node, width, height, baseline, vertical_align, out_of_flow } = *self {
++            Some(AtomicCell { node, width, height, baseline, vertical_align, out_of_flow })
++        } else {
++            None
++        }
++    }
++
+     /// A source-bearing instance has its own selection interval outside glyph clusters.
+     pub fn glyphless_interval(&self) -> bool {
+         matches!(
+@@ -380,48 +407,25 @@
+         style: usize,
+         kind: ItemKind,
+     ) {
+-        let byte = self.text.len();
++        let tag = kind.cell_tag();
++        if let Some(payload) = kind.atomic_payload() {
++            self.atomics.push((
++                u32::try_from(self.cells.len()).expect("paragraph exceeds cluster index range"),
++                payload,
++            ));
++        }
++        let cell = make_text_cell(self.text.len(), ch, tag);
++        self.push_cell(cell, ch, source, style);
++    }
++
++    pub(crate) fn finish_atoms(&mut self, atoms: Vec<(u32, AtomicCell)>) {
++        self.atomics = atoms;
++    }
++
++    pub(crate) fn push_cell(&mut self, cell: Cell, ch: char, source: Range<usize>, style: usize) {
++        let byte = cell.byte();
++        let tag = cell.tag();
+         let ch_len = ch.len_utf8();
+-        let tag = match kind {
+-            ItemKind::Text => CellTag::Text,
+-            ItemKind::ForcedBreak => CellTag::ForcedBreak,
+-            ItemKind::Tab => CellTag::Tab,
+-            ItemKind::SoftHyphen => CellTag::SoftHyphen,
+-            ItemKind::EmptyInline { decorated: false } => CellTag::EmptyInlinePlain,
+-            ItemKind::EmptyInline { decorated: true } => CellTag::EmptyInlineDecorated,
+-            ItemKind::BidiControl(_) => CellTag::BidiControl,
+-            ItemKind::AtomicInline {
+-                node,
+-                width,
+-                height,
+-                baseline,
+-                vertical_align,
+-                out_of_flow,
+-            } => {
+-                let cell_idx =
+-                    u32::try_from(self.cells.len()).expect("paragraph exceeds cluster index range");
+-                self.atomics.push((
+-                    cell_idx,
+-                    AtomicCell {
+-                        node,
+-                        width,
+-                        height,
+-                        baseline,
+-                        vertical_align,
+-                        out_of_flow,
+-                    },
+-                ));
+-                if out_of_flow {
+-                    CellTag::AtomicPlace
+-                } else {
+-                    CellTag::AtomicInline
+-                }
+-            }
+-            ItemKind::InlineBoxStart { .. } | ItemKind::InlineBoxEnd { .. } => {
+-                unreachable!("inline box edges live in Flow::edges")
+-            }
+-        };
+-        let cell = make_text_cell(byte, ch, tag);
+         let identity_source = source.start == byte && source.end == byte + ch_len;
+         if !self.sources.is_empty() || !identity_source {
+             if self.sources.is_empty() {
+--- a/text/engine/src/whitespace.rs
++++ b/text/engine/src/whitespace.rs
+@@ -21,6 +21,9 @@
+         &mut Default::default(),
+     ))
+ }
++// @ref LLP 0038#whitespace-and-text-cells — keep the wide reference.
++include!("white.rs.in");
++
+ #[derive(Clone)]
+ struct RawCell<'a> {
+     source: core::ops::Range<usize>,
+@@ -31,7 +34,7 @@
+
+ /// `phase_one`, reading past out-of-flow places when `places` is set: a
+ /// development paragraph can leave that out (`PlaceRule::Collapsing`).
+-pub(crate) async fn collapsed(
++async fn wide_collapse(
+     items: &Items,
+     styles: &[TextStyle],
+     places: bool,

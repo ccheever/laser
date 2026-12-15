@@ -1,0 +1,44 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -380,4 +380,7 @@
+     ))
+ }
++mod publish {
++    include!("publish.rs.in");
++}
+ // @ref LLP 0038#left-to-right-paragraphs — the input stage returns
+ // a complete paragraph or the columns needed for mixed resolution.
+@@ -524,23 +527,7 @@
+         implicit
+     };
+-    let checkpoints = crate::work::collect(
+-        work,
+-        checkpoints.into_iter().map(|(i, byte)| Checkpoint {
+-            byte,
+-            base,
+-            strong: original[i],
+-            level: implicit[i],
+-            resolved: types[i],
+-        }),
+-    )
+-    .await;
+-    let levels = crate::work::collect(
+-        work,
+-        implicit
+-            .into_iter()
+-            .zip(&original)
+-            .map(|(v, &c)| (!removed(c)).then_some(v)),
+-    )
+-    .await;
++    let (levels, checkpoints) = publish::finish(
++        base, &chars, &original, &types, &implicit, &checkpoints, work,
++    ).await;
+     Paragraph {
+         base,
+@@ -683,5 +670,5 @@
+             }
+         }
+-        Resolved { base, types, levels, mate: Links::Wide(mate), checkpoints }
++        Resolved { base, types, levels, mate: Links::Wide(mate), checkpoints: publish::Plan::Wide(checkpoints) }
+     }
+ }

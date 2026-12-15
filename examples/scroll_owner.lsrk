@@ -1,0 +1,206 @@
+// All stores in one invocation or host session share the delivery route.
+// A retained row and a frame's worth of measurements have different lifetimes.
+record Row:
+	height: u32
+	ticket: u32
+
+record Pending:
+	row: Handle[Row]
+	spent: bool
+
+owner Store:
+	// The only state shared by Store instances in this invocation.
+	session last: u64=0
+	active: u64=0
+	frame: u32=0
+	rows: Pool[Row]=pool_new(1)
+	jobs: Arena[Pending]=arena_new(1024)
+	key: Handle[Row]=rows.insert(Row(height: 0, ticket: 0))
+
+	record Ticket:
+		stamp: u64
+		epoch: u32
+		slot: u32
+
+	// Reuse the same storage for a new logical store. Exhaustion leaves
+	// the current one alone. No caller chooses the new identity.
+	fn open(height: u32) -> bool:
+		facets no_gc
+		if not rows.is_live(key): return false
+		if last<18446744073709551615:
+			last=last+1
+			active=last
+			frame=1
+			jobs.clear()
+			rows.update(key, Row(height: height, ticket: 0))
+			return true
+		return false
+
+	fn next_frame() -> bool:
+		facets no_gc
+		if active==0: return false
+		if frame<4294967295:
+			frame=frame+1
+			jobs.clear()
+			return true
+		return false
+
+	fn replace(height: u32) -> bool:
+		facets no_gc
+		if active==0: return false
+		let removed=rows.remove(key)
+		if not removed: return false
+		key=rows.insert(Row(height: height, ticket: 0))
+		return rows.is_live(key)
+
+	fn height() -> u32:
+		facets no_gc
+		if not rows.is_live(key): return 0
+		let row=rows.get(key)
+		return row.height
+
+	fn request() -> Ticket:
+		facets no_gc
+		let invalid=Ticket(stamp: 0, epoch: 0, slot: 0)
+		if active==0 or jobs.len>=2: return invalid
+		if not rows.is_live(key): return invalid
+		let index=jobs.len
+		let saved=jobs.push(Pending(row: key, spent: false))
+		if not saved: return invalid
+		let row=rows.get(key)
+		rows.update(key, Row(height: row.height, ticket: jobs.len))
+		return Ticket(stamp: active, epoch: frame, slot: index)
+
+	fn issued(token: Ticket) -> bool:
+		facets no_gc
+		return token.stamp!=0
+
+	fn redeem(token: Ticket, value: u32) -> u32:
+		facets no_gc
+		if token.stamp==0: return 5
+		if token.stamp!=active: return 10
+		if token.epoch!=frame: return 2
+		let index=token.slot
+		if index>=jobs.len: return 6
+		let job=jobs.at(index)
+		if not rows.is_live(job.row): return 3
+		if job.spent: return 4
+		let row=rows.get(job.row)
+		if row.ticket!=index+1: return 7
+		jobs[index]=Pending(row: job.row, spent: true)
+		rows.update(job.row, Row(height: value, ticket: row.ticket))
+		return 1
+
+pub fn test_live_stores() -> bool:
+	facets no_gc
+	var a: Store=Store()
+	var b: Store=Store()
+	if not a.open(height: 32): return false
+	if not b.open(height: 91): return false
+	let ta=a.request()
+	let tb=b.request()
+	let wrong=b.redeem(token: ta, value: 999)
+	if wrong!=10 or b.height()!=91 or a.height()!=32: return false
+	let valid=b.redeem(token: tb, value: 60)
+	let again=b.redeem(token: tb, value: 777)
+	let other=a.redeem(token: ta, value: 38)
+	if valid!=1 or again!=4 or other!=1: return false
+	return a.height()==38 and b.height()==60
+
+pub fn test_recreation() -> bool:
+	facets no_gc
+	var s: Store=Store()
+	if not s.open(height: 32): return false
+	let old=s.request()
+	if not s.open(height: 91): return false
+	let fresh=s.request()
+	let wrong=s.redeem(token: old, value: 999)
+	if wrong!=10 or s.height()!=91: return false
+	let valid=s.redeem(token: fresh, value: 61)
+	return valid==1 and s.height()==61
+
+pub fn test_frame_and_row_reuse() -> bool:
+	facets no_gc
+	var s: Store=Store()
+	if not s.open(height: 91): return false
+	let old=s.request()
+	if not s.next_frame(): return false
+	let current=s.request()
+	let stale=s.redeem(token: old, value: 999)
+	if stale!=2 or s.height()!=91: return false
+	if not s.replace(height: 43): return false
+	let replaced=s.redeem(token: current, value: 999)
+	if replaced!=3 or s.height()!=43: return false
+	let fresh=s.request()
+	let valid=s.redeem(token: fresh, value: 70)
+	return valid==1 and s.height()==70
+
+pub fn test_out_of_order_and_full() -> bool:
+	facets no_gc
+	var s: Store=Store()
+	let early=s.request()
+	if not s.open(height: 12): return false
+	let old=s.request()
+	let latest=s.request()
+	let full=s.request()
+	let unopened=s.redeem(token: early, value: 999)
+	let refused=s.redeem(token: full, value: 999)
+	let stale=s.redeem(token: old, value: 999)
+	if unopened!=5 or refused!=5 or stale!=7 or s.height()!=12: return false
+	let valid=s.redeem(token: latest, value: 100)
+	return valid==1 and s.height()==100
+
+// The host selects a store and one of two mailboxes. Ticket contents stay
+// inside the invocation. Each command is (op, side, mailbox, height).
+@export_abi
+pub fn replay_owners(ops: Slice[u32], edit trace: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if ops.len!=trace.len or ops.len%4!=0: return 0
+	var left: Store=Store()
+	var right: Store=Store()
+	var first=left.request()
+	var second=right.request()
+	if not left.open(height: 32): return 0
+	if not right.open(height: 91): return 0
+	var i: u32=0
+	while i<ops.len:
+		invariant i<=ops.len
+		invariant i<=trace.len
+		if ops.len-i<4 or trace.len-i<4: return 0
+		let op=ops[i]
+		let side=ops[i+1]
+		let mailbox=ops[i+2]
+		let value=ops[i+3]
+		if side>1 or mailbox>1: return 0
+		var status: u32=1
+		var message=first
+		if mailbox==1:
+			message=second
+		if op==1:
+			if side==0:
+				message=left.request()
+			if side==1:
+				message=right.request()
+			if mailbox==0:
+				first=message
+			if mailbox==1:
+				second=message
+		if op==2:
+			if side==0: status=left.redeem(token: message, value: value)
+			if side==1: status=right.redeem(token: message, value: value)
+		if op==3:
+			if side==0 and not left.next_frame(): return 0
+			if side==1 and not right.next_frame(): return 0
+		if op==4:
+			if side==0 and not left.replace(height: value): return 0
+			if side==1 and not right.replace(height: value): return 0
+		if op==5:
+			if side==0 and not left.open(height: value): return 0
+			if side==1 and not right.open(height: value): return 0
+		if op<1 or op>5: return 0
+		trace[i]=status
+		trace[i+1]=left.height()
+		trace[i+2]=right.height()
+		trace[i+3]=op
+		i+=4
+	return 1

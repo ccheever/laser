@@ -1,0 +1,49 @@
+// Wagner–Fischer over bytes, with two fresh rows per call. For a short word
+// of length m, store distance(i, j) + (m - i) at column i. The left candidate
+// is now just the prior cell. The diagonal loses one on a match, and the
+// upper cell gains one. The bias is zero at the answer column.
+//
+// Every diagonal used here still has at least one column of bias. With
+// lengths below 2^31 - 1, every candidate fits in u32. The explicit wrapping
+// operations in this private loop are therefore exact for rows we construct.
+fn advance(word: Slice[u8], ch: u8, previous: Arena[u32], edit current: Arena[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	if word.len>=previous.len or word.len>=current.len: return 4294967295
+	current[0]=start
+	var left=start
+	var diagonal=previous.at(0)
+	for i in 0..<word.len:
+		let up=previous.at(i+1)
+		var best=diagonal
+		if word[i]==ch: best=best-%1
+		if up+%1<best: best=up+%1
+		if left<best: best=left
+		current[i+1]=best
+		diagonal=up
+		left=best
+	return left
+
+// A row begins at j + m, including the bias. The initial row is constant.
+fn rows(short: Slice[u8], long: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a: Arena[u32]=arena_new(0)
+	var b: Arena[u32]=arena_new(0)
+	let width=short.len+1
+	if not a.fill(width, short.len): return 4294967295
+	if not b.fill(width, 0): return 4294967295
+	var result=short.len
+	for j in 0..<long.len:
+		let ch=long[j]
+		if j%2==0:
+			result=advance(word: short, ch: ch, previous: a, edit current: b, start: width+j)
+		else:
+			result=advance(word: short, ch: ch, previous: b, edit current: a, start: width+j)
+	return result
+
+// UINT32_MAX reports unsupported length or unsuccessful allocation.
+@export_abi
+pub fn distance(a: Slice[u8], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if a.len>=2147483647 or b.len>=2147483647: return 4294967295
+	if a.len>b.len: return rows(short: b, long: a)
+	return rows(short: a, long: b)

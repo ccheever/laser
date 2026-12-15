@@ -1,0 +1,133 @@
+// @ref LLP 0038#returning-to-paragraph-bytes — both starts come from
+// Cell, which checks that each fits u32. The end can exceed either start's
+// range. Store it separately so a trailing omitted run is preserved.
+struct Positions {
+    rows: Vec<u64>,
+    end: usize,
+}
+
+impl Positions {
+    fn new(flow: &Flow) -> Self {
+        Self {
+            rows: Vec::with_capacity(flow.cells.len()),
+            end: flow.text.len(),
+        }
+    }
+
+    fn push(&mut self, visible: usize, original: usize) {
+        let visible = u32::try_from(visible).expect("visible cell byte");
+        let original = u32::try_from(original).expect("paragraph cell byte");
+        self.rows
+            .push((u64::from(visible) << 32) | u64::from(original));
+    }
+
+    fn at(&self, cell: usize) -> usize {
+        if cell == self.rows.len() {
+            self.end
+        } else {
+            self.rows[cell] as u32 as usize
+        }
+    }
+
+    #[cfg(test)]
+    fn bytes(&self) -> Vec<usize> {
+        (0..=self.rows.len()).map(|i| self.at(i)).collect()
+    }
+
+    // One scratch window bridges usize to u64 without a pointer cast.
+    // The Rust caller's cursor can survive a suspension. K's loans
+    // and the temporary storage end synchronously inside this call.
+    fn restore(&self, visible: &Flow, bytes: &mut [usize], limit: usize) {
+        assert!(bytes.len() <= OUTPUT_WINDOW);
+        let dense = visible.break_indices();
+        // The K ABI counts elements in u32. A last scalar can extend
+        // beyond that limit even when every cell start fits.
+        if self.rows.len() > limit || dense.len() > limit {
+            for byte in bytes {
+                *byte = self.at(visible.index(*byte));
+            }
+            return;
+        }
+        let mut scratch = [0u64; OUTPUT_WINDOW];
+        let offsets = &mut scratch[..bytes.len()];
+        for (slot, &byte) in offsets.iter_mut().zip(bytes.iter()) {
+            *slot = byte as u64;
+        }
+        let written = laser_line::restore_offsets(&self.rows, dense, self.end as u64, offsets)
+            .expect("K projected offsets");
+        assert_eq!(written as usize, bytes.len());
+        for (byte, &offset) in bytes.iter_mut().zip(offsets.iter()) {
+            debug_assert_eq!(self.at(visible.index(*byte)) as u64, offset);
+            *byte = usize::try_from(offset).expect("paragraph offset");
+        }
+    }
+}
+
+const OUTPUT_WINDOW: usize = 32;
+
+// @ref LLP 0038#returning-to-paragraph-bytes — the first boundary may
+// suspend. Charge only a non-suspending suffix before lending the batch.
+async fn restore_words(
+    visible: &Flow,
+    positions: &Positions,
+    words: &mut [Segmentation],
+    work: &mut crate::work::Work,
+) {
+    for record in words {
+        charge!(work);
+        let mut remaining = record.boundaries.as_mut_slice();
+        while !remaining.is_empty() {
+            charge!(work);
+            let extra = (remaining.len() - 1)
+                .min(OUTPUT_WINDOW - 1)
+                .min(work.uninterrupted());
+            if extra != 0 {
+                assert!(!work.due_chunk(extra));
+            }
+            let (paid, rest) = remaining.split_at_mut(1 + extra);
+            positions.restore(visible, paid, u32::MAX as usize);
+            remaining = rest;
+        }
+    }
+}
+
+fn finish_breaks(breaks: &mut Vec<CssBreak>, entry: BreakState, end: usize) {
+    let last = breaks.last();
+    let action = laser_line::terminal(
+        u32::from(last.is_some()),
+        last.map_or(0, |b| b.byte as u64),
+        end as u64,
+    )
+    .expect("K paragraph end");
+    let state = match action {
+        ALREADY_COMPLETE => return,
+        FROM_ENTRY => entry,
+        FROM_LOOKAHEAD => last.expect("terminal needs a predecessor").after_lookahead,
+        _ => panic!("unknown K terminal action"),
+    };
+    breaks.push(CssBreak {
+        byte: end,
+        kind: BreakKind::End,
+        after_lookahead: state,
+        state,
+    });
+}
+
+// The synchronous entry has one language. Split only to respect the ABI
+// limit. Any match requests the entire original text exactly once.
+fn needs_dictionary(text: &str, lang: Lang) -> bool {
+    scan_parts(text, lang, u32::MAX as usize)
+}
+
+fn scan_parts(mut text: &str, lang: Lang, limit: usize) -> bool {
+    assert!(limit >= 4);
+    while !text.is_empty() {
+        let n = text.floor_char_boundary(limit);
+        let (part, rest) = text.split_at(n);
+        if let DictionaryAction::Finish(true) = dictionary_action(part, false, lang, None) {
+            return true;
+        }
+        text = rest;
+    }
+    false
+}

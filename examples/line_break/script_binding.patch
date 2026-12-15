@@ -1,0 +1,17 @@
+--- a/line.rs
++++ b/line.rs
+@@ -582,9 +582,10 @@
+
+ #[repr(C)]
+-#[derive(Copy, Clone, Debug, Default, PartialEq)]
++#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+ pub struct TextCell {
+-    pub byte: u32,
+-    pub ch_and_tag: u32,
+-}
++    byte: u32,
++    ch_and_tag: u32,
++}
++include!("cell_methods.rs.in");
+ const _: () = assert!(core::mem::align_of::<TextCell>() == 4);
+ const _: () = assert!(core::mem::offset_of!(TextCell, byte) == 0);

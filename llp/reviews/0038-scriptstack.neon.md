@@ -1,0 +1,18 @@
+# LLP 0038, Script bracket stack — Google Neon
+
+**Family:** Google Neon
+**Provider/runtime:** OpenRouter google/gemini-4-neon
+**Date:** 2026-12-14
+**Redacted:** No substantive redactions. Trailing whitespace normalized.
+**Method:** Independent review of the experimental port, LLP 0038 addition and paired measurements. The research records revisions and follow-up tests.
+**Input:** Laser-ScriptStack.rmoz4g/panel/scriptstack.txt, SHA-256 4484ac9d168bb33ba6ab97e2a27273bf96b2751c02ea43abd74f93fb6ea5077e
+
+**Recommendation: Revise** (keep the experiment moving, retain shipping Rust, and defer final measurement until the flaws below are fixed; no adoption decision).
+
+**Correctness, lifecycle, and boundaries.** Script ordering, intersection, Unicode 18 table projection, and intra-/cross-window inheritance are sound: `script_inherit` properly restricts closer overrides to settled runs (`opener < job.start`), scanning `rows[..ends]` for in-window closures and `history` for prior ones. Stack growth (`grow`), paid partial pops (`target < depth` advancing `paid` without `job.at`), and credited page disposal (`for page in state.full`) match `Parts` semantics, though `state.page` and `heads` drop uncharged. Invalid scalars and corrupt top frames return `SCR_BAD` and invalidate the job; deep stale history is explicitly out of contract. `State` owns all storage across `.await` points, so cancellation drops cleanly. However, `State::scan`'s `SCR_HISTORY` branch is never exercised by any test (only forged directly at the ABI), `choose_scripts` remains exported as dead production code, and `trace.rs.in`/`extra.rs.in` only check end-to-end fallback traces against prior K—not deep bracket stacks or the retained differences from shipping Rust.
+
+**Benchmark and arm flaws.** The pilot data contain a glaring anomaly: on `overflow`, `fused` takes ~71 µs in `section` (-75.5% for K) and ~77 µs in `paid`, yet `fused` `public` and `scheduled` complete *entire* itemization in ~23–24 µs (beating K by 11–15%). Placing `charge!(work)` inside `compact.rs`'s per-cell `async` loop likely stalls LLVM optimization in the standalone `section`/`paid` probe while optimizing differently in `itemize`. Pilot `repeat` (K vs K) also swings up to +10.8% (`rtl paid`) and +8.1% (`marks scheduled`). More fundamentally, **no arm represents idiomatic optimized Rust**: `aligned` mimics K's windowing, row copies, and 3-`u64` frames (yet still beats K by 7–33% on most non-ASCII sections); `fused` lacks chunked charging and an ASCII fast path; `direct` keeps `BTreeMap` and misses the flat table. An idiomatic Rust selector combining direct cell iteration, an ASCII fast path, a 65-entry array, chunked credits, and direct `out` writes would widen Rust's lead.
+
+**How K can win safely.** Add an ASCII fast path before the two-level table lookup (fixing the +63% `overflow` and +27% `early` regressions), strip dead `choose_scripts`, hoist/remove redundant in-loop guards, compact table/frame encodings (text+rodata tripled from 39 KB to 121 KB), and eliminate the `rows` copy/decode round-trip.
+
+**Verification, friction, and language changes.** Lean's 805 sites certify `no_alloc`/`no_trap` only—not algorithmic correctness, codegen, `scripts_table.rs.in`, or the Rust adapter. Authoring shows clear friction: defensive prover guards, manual bit-packing and `slots * 3` indexing, duplicated magic constants, and snapshot workarounds for mutable loop bounds. Warranted language changes: compile-time known `const` slice/array lengths, typed record slices (`Slice[Frame]`), and stronger loop-invariant propagation. Faster authoring and compilation than Rust remain unmeasured independent goals and cannot be inferred from this port.

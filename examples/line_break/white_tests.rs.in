@@ -1,0 +1,684 @@
+use crate::work::{Work, finish};
+use exact_layout::{Direction, LayoutUnit, NodeKey, VerticalAlign};
+
+fn styled(mode: WhiteSpace) -> TextStyle {
+    TextStyle {
+        white_space: mode,
+        ..Default::default()
+    }
+}
+
+fn build(s: &str, styles: usize) -> Items {
+    let mut items = Items::default();
+    let mut keys = Vec::new();
+    for (i, ch) in s.chars().enumerate() {
+        let source = 7 * i..7 * i + 4;
+        let k = i % styles;
+        let node = NodeKey {
+            index: i as u32,
+            generation: 17,
+        };
+        let z = LayoutUnit::ZERO;
+        let kind = match ch {
+            '@' | '*' => ItemKind::AtomicInline {
+                node,
+                width: LayoutUnit::from_raw(i as i32),
+                height: z,
+                baseline: z,
+                vertical_align: VerticalAlign::Baseline,
+                out_of_flow: ch == '@',
+            },
+            '_' | '~' => ItemKind::EmptyInline {
+                decorated: ch == '~',
+            },
+            '[' | '{' => {
+                keys.push(node);
+                ItemKind::InlineBoxStart {
+                    node,
+                    direction: Direction::Ltr,
+                    continuation: false,
+                    padding_start: z,
+                    border_start: z,
+                    margin_start: z,
+                    vertical_align: VerticalAlign::Baseline,
+                    paint_only: ch == '[',
+                }
+            }
+            ']' | '}' => ItemKind::InlineBoxEnd {
+                node: keys.pop().unwrap(),
+                padding_end: z,
+                border_end: z,
+                margin_end: z,
+            },
+            _ => {
+                items.push_text(&ch.to_string(), source.start, k);
+                continue;
+            }
+        };
+        items.push(kind, source, k);
+    }
+    assert!(keys.is_empty());
+    items
+}
+
+fn compare(items: &Items, styles: &[TextStyle], places: bool, boxes: bool, offset: usize) {
+    use core::{
+        future::Future,
+        task::{Context, Poll, Waker},
+    };
+    fn drive(f: impl Future<Output = Flow>) -> (Flow, usize) {
+        let mut f = core::pin::pin!(f);
+        let mut cx = Context::from_waker(Waker::noop());
+        for polls in 1.. {
+            if let Poll::Ready(flow) = f.as_mut().poll(&mut cx) {
+                return (flow, polls);
+            }
+        }
+        unreachable!()
+    }
+    let mut a = Work::scheduled(Default::default());
+    let mut b = Work::scheduled(Default::default());
+    assert!(!a.due_chunk(offset) && !b.due_chunk(offset));
+    let old = drive(wide_collapse(items, styles, places, boxes, &mut a));
+    let new = drive(collapsed(items, styles, places, boxes, &mut b));
+    assert_eq!(old, new);
+    assert_eq!(a.uninterrupted(), b.uninterrupted());
+}
+
+#[test]
+fn white_short_words() {
+    let symbols = [
+        'a', ' ', '\t', '\n', '\r', '\u{200b}', '\u{202a}', '_', '~', '*', '@', '\u{ad}',
+    ];
+    let mut count = 0;
+    for mode in [
+        WhiteSpace::Normal,
+        WhiteSpace::Nowrap,
+        WhiteSpace::PreLine,
+        WhiteSpace::Pre,
+        WhiteSpace::PreWrap,
+        WhiteSpace::BreakSpaces,
+    ] {
+        let styles = [styled(mode)];
+        for code in 0..symbols.len().pow(4) {
+            let mut word = String::new();
+            let mut n = code;
+            for _ in 0..4 {
+                word.push(symbols[n % symbols.len()]);
+                n /= symbols.len();
+            }
+            let items = build(&word, 1);
+            compare(&items, &styles, true, true, 255 - code % 16);
+            count += 1;
+        }
+    }
+    assert_eq!(count, 124416);
+}
+
+#[test]
+fn white_edges_runs_and_credits() {
+    let modes = [
+        WhiteSpace::Normal,
+        WhiteSpace::Nowrap,
+        WhiteSpace::PreLine,
+        WhiteSpace::Pre,
+        WhiteSpace::PreWrap,
+        WhiteSpace::BreakSpaces,
+    ];
+    let mixed = modes.map(styled);
+    let normal = [styled(WhiteSpace::Normal)];
+    let line = [styled(WhiteSpace::PreLine)];
+    for text in [
+        "a\r[\n]x\u{ad}{[   ]}b[ \t] \u{2069}@@\r\u{200b} \t* \r\n~\n".repeat(7),
+        format!(
+            "{}\r\n[{}] \u{200b}{}\r\n{}a",
+            " ".repeat(257),
+            "\t".repeat(513),
+            "@_".repeat(128),
+            "\u{2069}".repeat(260)
+        ),
+        format!(
+            " \r{}a{} \n{0}齿",
+            "\u{202a}".repeat(275),
+            "🦉\u{a0}".repeat(513)
+        ),
+    ] {
+        for styles in [&mixed[..], &normal[..], &line[..]] {
+            let items = build(&text, styles.len());
+            for places in [false, true] {
+                for boxes in [false, true] {
+                    for offset in 0..=255 {
+                        compare(&items, styles, places, boxes, offset);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn white_plain_and_invalid_style() {
+    for s in [
+        "",
+        " ",
+        "a b ",
+        "a  b",
+        "é🦉\u{200b} ",
+        " \r\n",
+        "a \t",
+        " \u{2069} ",
+    ] {
+        let items = Items::plain(s);
+        let styles = [styled(WhiteSpace::Normal)];
+        assert_eq!(
+            phase_one(&items, &styles),
+            finish(wide_collapse(
+                &items,
+                &styles,
+                true,
+                true,
+                &mut Work::default()
+            ))
+        );
+    }
+    let mut items = Items::default();
+    items.push_text("\r", 0, 0);
+    items.push_text("\n", 1, usize::MAX);
+    compare(&items, &[styled(WhiteSpace::Normal)], true, true, 251);
+    let row = WhiteRow {
+        mode: 0,
+        word: 32,
+        ..Default::default()
+    };
+    let mut dst = [17; 3];
+    let mut j = WhiteJob::default();
+    let step = laser_line::white_step(&mut j, &[row], 1, 1, true, &mut dst[1..2]).unwrap();
+    assert_eq!((step.fault, step.paid, j.at, dst), (2, 0, 0, [17; 3]));
+}
+
+#[test]
+fn white_resume_and_refusal() {
+    let space = WhiteRow {
+        mode: WS_NORMAL,
+        word: 32,
+        ..Default::default()
+    };
+    let letter = WhiteRow {
+        word: 'b' as u32,
+        ..space
+    };
+    let raw = [space, space, letter];
+    let mut result = [19; 3];
+    let mut job = WhiteJob::default();
+    for (edge, credit) in [(0, 1), (3, 0), (4, 1), (3, 257)] {
+        let s =
+            laser_line::white_step(&mut job, &raw, edge, credit, true, &mut result[1..2]).unwrap();
+        assert_eq!((s.fault, job.at, result), (1, 0, [19; 3]));
+    }
+    for n in [1, 2] {
+        let s = laser_line::white_step(&mut job, &raw, 1, 1, true, &mut result[1..2]).unwrap();
+        assert_eq!(
+            (s.fault, s.paid, s.count, job.start, job.at, result),
+            (0, 1, 0, 0, n, [19; 3])
+        );
+    }
+    let s = laser_line::white_step(&mut job, &raw, 1, 1, true, &mut result[1..2]).unwrap();
+    assert_eq!(
+        (s.fault, s.paid, s.count, job.start, job.at),
+        (0, 1, 1, 2, 2)
+    );
+    assert_eq!(result, [19, (2 << 32) | 32, 19]);
+    let s = laser_line::white_step(&mut job, &raw, 3, 1, true, &mut result[1..2]).unwrap();
+    assert_eq!(
+        (s.fault, s.paid, s.count, job.start, job.at),
+        (0, 1, 1, 3, 3)
+    );
+    assert_eq!(result, [19, (3 << 32) | 98, 19]);
+}
+
+#[test]
+fn white_failure_order_and_credit() {
+    use core::{
+        future::Future,
+        task::{Context, Poll, Waker},
+    };
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    fn run(items: &Items, seed: usize, reference: bool, places: bool) -> (usize, usize, usize) {
+        let styles = [styled(WhiteSpace::Normal)];
+        let mut w = Work::scheduled(Default::default());
+        assert!(!w.due_chunk(seed));
+        let mut polls = 0;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            let mut cx = Context::from_waker(Waker::noop());
+            let mut f = core::pin::pin!(async {
+                if reference {
+                    wide_collapse(items, &styles, places, true, &mut w).await
+                } else {
+                    collapsed(items, &styles, places, true, &mut w).await
+                }
+            });
+            loop {
+                polls += 1;
+                if let Poll::Ready(_) = f.as_mut().poll(&mut cx) {
+                    break;
+                }
+            }
+        }));
+        let payload = result.expect_err("exceptional input");
+        let text = payload
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| payload.downcast_ref::<&str>().copied())
+            .unwrap();
+        let class = if text.contains("source exceeds") {
+            1
+        } else if text.contains("index out of bounds") || text.contains("invalid style") {
+            2
+        } else {
+            panic!("unexpected failure {text}")
+        };
+        (polls, w.uninterrupted(), class)
+    }
+    for prefix in ["a", " ", "a \t ", "a\n\u{200b} "] {
+        for wide in [false, true] {
+            let mut items = Items::plain(prefix);
+            if wide {
+                items.push_text("!", usize::MAX - 1, 0);
+            }
+            items.push_text("x", 0, 9);
+            for seed in [0, 245, 249, 250, 252, 254, 255] {
+                assert_eq!(
+                    run(&items, seed, false, true),
+                    run(&items, seed, true, true)
+                );
+            }
+        }
+    }
+    for word in [
+        "[ ]",
+        "x\n[ ]",
+        "a@{  }",
+        "{[\t ]}",
+        "[x  ]",
+        " [\u{2066} ]",
+    ] {
+        let items = build(word, 2);
+        for places in [false, true] {
+            for seed in [0, 245, 251, 252, 255] {
+                assert_eq!(
+                    run(&items, seed, false, places),
+                    run(&items, seed, true, places)
+                );
+            }
+        }
+    }
+    let mut wide = Items::default();
+    wide.push_text("é漢🦉", usize::MAX - 9, 0);
+    for seed in 250..=255 {
+        assert_eq!(run(&wide, seed, false, true), run(&wide, seed, true, true));
+    }
+}
+
+#[test]
+fn white_limits_and_transparent_runs() {
+    let mut state = WhiteJob::default();
+    let row = WhiteRow {
+        word: 97,
+        mode: WS_NORMAL,
+        ..Default::default()
+    };
+    let raw = [row; 129];
+    for len in [0, 129] {
+        let mut dst = vec![73; len];
+        let s = laser_line::white_step(&mut state, &raw, 129, 256, true, &mut dst).unwrap();
+        assert_eq!((s.fault, state.at), (1, 0));
+        assert!(dst.iter().all(|&n| n == 73));
+    }
+    for mut bad in [
+        WhiteJob { start: 1, ..state },
+        WhiteJob {
+            visible: 130,
+            ..state
+        },
+        WhiteJob { at: 129, ..state },
+    ] {
+        let mut dst = [73; 128];
+        let s = laser_line::white_step(&mut bad, &raw, 129, 256, true, &mut dst).unwrap();
+        assert_eq!((s.fault, dst), (1, [73; 128]));
+    }
+    let mut dst = [0; 128];
+    let s = laser_line::white_step(&mut state, &raw, 129, 256, true, &mut dst).unwrap();
+    assert_eq!(
+        (s.fault, s.count, state.at, dst[127]),
+        (0, 128, 128, (128 << 32) | 97)
+    );
+    let s = laser_line::white_step(&mut state, &raw, 129, 256, true, &mut dst).unwrap();
+    assert_eq!(
+        (s.fault, s.count, state.at, dst[0]),
+        (0, 1, 129, (129 << 32) | 97)
+    );
+
+    // The public API permits arbitrary scalar payloads on a bidi
+    // control. Alternate breaks and transparent non-spaces.
+    let mut items = Items::default();
+    for i in 0..513 {
+        items.push(
+            ItemKind::BidiControl(if i % 2 == 0 { '\n' } else { '\u{2069}' }),
+            i..i + 1,
+            0,
+        );
+    }
+    items.push_text("\u{200b}", 100, 0);
+    for seed in [0, 126, 254, 255] {
+        compare(&items, &[styled(WhiteSpace::Normal)], true, true, seed);
+        compare(
+            &build(&"*@".repeat(512), 1),
+            &[styled(WhiteSpace::Normal)],
+            true,
+            true,
+            seed,
+        );
+    }
+}
+
+#[test]
+fn white_read_window_and_refusal() {
+    let mut job = WhiteGather::default();
+    let mut dst = [91; 131];
+    let read = laser_line::white_read(
+        &mut job,
+        "aé🦉".as_bytes(),
+        0,
+        WS_NORMAL,
+        true,
+        &mut dst[1..3],
+    )
+    .unwrap();
+    assert_eq!((read.count, read.bytes), (2, 3));
+    assert_eq!(&dst[..4], &[91, (1 << 32) | 97, (3 << 32) | 233, 91]);
+    let mut probe = WhiteGather::default();
+    assert_eq!(
+        laser_line::white_edge(&mut probe, 0, 0, true, true, true).unwrap(),
+        WS_DROP
+    );
+    for (bytes, tag, mode, len) in [
+        (&b"a\xf0\x9f"[..], 0, WS_NORMAL, 2),
+        (&[0xc0, 0x80], 0, WS_NORMAL, 1),
+        (&[0xed, 0xa0, 0x80], 0, WS_NORMAL, 1),
+        (&[0xf4, 0x90, 0x80, 0x80], 0, WS_NORMAL, 1),
+        (&[], 0, WS_NORMAL, 1),
+        (&[32; 513], 0, WS_NORMAL, 128),
+        (b" ", 0, WS_NORMAL, 129),
+        (b" ", 0, WS_NORMAL, 0),
+        (b" ", 9, WS_NORMAL, 1),
+        (b" ", 0, 5, 1),
+    ] {
+        dst.fill(91);
+        let out = laser_line::white_read(&mut probe, bytes, tag, mode, true, &mut dst[1..1 + len])
+            .unwrap();
+        assert_eq!(
+            (
+                out.count,
+                out.bytes,
+                probe.last,
+                probe.leaf,
+                dst[0],
+                dst[len + 1]
+            ),
+            (0, 0, 0, 0, 91, 91)
+        );
+    }
+    let text = "🦉".repeat(128);
+    let out = laser_line::white_read(
+        &mut probe,
+        text.as_bytes(),
+        0,
+        WS_NORMAL,
+        true,
+        &mut dst[1..129],
+    )
+    .unwrap();
+    assert_eq!(
+        (out.count, out.bytes, dst[128]),
+        (128, 512, (512 << 32) | ('🦉' as u64))
+    );
+}
+
+#[test]
+fn white_nested_leaf_and_multibyte_windows() {
+    let modes = [styled(WhiteSpace::Normal), styled(WhiteSpace::PreLine)];
+    let mut items = Items::default();
+    let z = LayoutUnit::ZERO;
+    let outer = NodeKey {
+        index: u32::MAX,
+        generation: 1,
+    };
+    let inner = NodeKey {
+        generation: 0,
+        ..outer
+    };
+    let start = |node, paint_only| ItemKind::InlineBoxStart {
+        node,
+        direction: Direction::Ltr,
+        continuation: false,
+        padding_start: z,
+        border_start: z,
+        margin_start: z,
+        vertical_align: VerticalAlign::Baseline,
+        paint_only,
+    };
+    let end = |node| ItemKind::InlineBoxEnd {
+        node,
+        padding_end: z,
+        border_end: z,
+        margin_end: z,
+    };
+    items.push(start(outer, false), 0..0, 0);
+    for node in [inner, inner, outer, inner] {
+        if node == inner {
+            items.push(start(node, true), 3..3, 0);
+            items.push_text(&" ".repeat(513), 3, 0);
+            items.push(ItemKind::BidiControl('\t'), 7..12, 0);
+        }
+        items.push(end(node), 617..618, 0);
+    }
+    items.push_text(&"aé漢🦉   ".repeat(150), 631, 0);
+    for boxes in [true, false] {
+        for offset in 0..=255 {
+            compare(&items, &modes, true, boxes, offset);
+        }
+    }
+    // CR is not a box blank. Its LF has an invalid style but is
+    // skipped by both the leaf predicate and the CRLF consumer.
+    let mut skip = Items::default();
+    skip.push(start(inner, true), 0..0, 0);
+    skip.push_text("\r", 0, 0);
+    skip.push_text("\n", 1, usize::MAX);
+    skip.push(end(inner), 2..2, 0);
+    for offset in 245..=255 {
+        compare(&skip, &modes, true, true, offset);
+    }
+}
+
+#[test]
+fn white_partial_suffix_and_unmatched_edge() {
+    for scalar in ["é", "漢", "🦉"] {
+        let text = format!("a{scalar}");
+        for cut in 1..text.len() {
+            let mut job = WhiteGather::default();
+            let mut words = [44, 44];
+            let read = laser_line::white_read(
+                &mut job,
+                &text.as_bytes()[..cut],
+                0,
+                WS_NORMAL,
+                true,
+                &mut words[..1],
+            )
+            .unwrap();
+            assert_eq!(
+                (read.count, read.bytes, words),
+                (1, 1, [(1 << 32) | 97, 44])
+            );
+            if cut > 1 {
+                let bad = laser_line::white_read(
+                    &mut job,
+                    &text.as_bytes()[..cut],
+                    0,
+                    WS_NORMAL,
+                    true,
+                    &mut words,
+                )
+                .unwrap();
+                assert_eq!((bad.count, bad.bytes), (0, 0));
+            }
+        }
+    }
+    let mut items = build(" {@ [  ]} \n", 1);
+    items.push(
+        ItemKind::InlineBoxEnd {
+            node: NodeKey {
+                index: 0,
+                generation: 0,
+            },
+            padding_end: LayoutUnit::ZERO,
+            border_end: LayoutUnit::ZERO,
+            margin_end: LayoutUnit::ZERO,
+        },
+        0..0,
+        0,
+    );
+    for seed in 230..=255 {
+        for places in [false, true] {
+            compare(&items, &[styled(WhiteSpace::Normal)], places, true, seed);
+        }
+    }
+}
+
+#[test]
+fn white_stream_header_and_refusal() {
+    let mut words = [11; 131];
+    for (text, phase, credit, cap) in [
+        (&b""[..], 0, 1, 1),
+        (b"x", 3, 1, 1),
+        (b"x", 0, 0, 1),
+        (b"x", 0, 257, 1),
+        (b"x", 0, 1, 0),
+        (b"x", 0, 1, 129),
+        (&[32; 513], 0, 256, 128),
+        (b"x\xf0\x9f", 0, 4, 2),
+        (b"\xc0\x80", 0, 1, 1),
+        (b"\xed\xa0\x80", 0, 1, 1),
+    ] {
+        words.fill(11);
+        let step = laser_line::white_stream(text, phase, credit, &mut words[1..1 + cap]).unwrap();
+        assert_eq!(step, laser_line::WhiteStream::default());
+        assert_eq!((words[0], words[1 + cap]), (11, 11));
+    }
+    let mut at = 0;
+    let mut phase = 0;
+    for (end, expected) in [(0, 2), (1, 1), (2, 1), (2, 2), (3, 0), (3, 2), (7, 1)] {
+        let before = at;
+        let step = laser_line::white_stream(&"ab\t🦉".as_bytes()[at..], phase, 1, &mut words[1..2])
+            .unwrap();
+        phase = step.phase;
+        at += step.bytes as usize;
+        assert_eq!(
+            (at, phase, step.paid, step.count),
+            (end, expected, 1, u32::from(at != before))
+        );
+    }
+    let text = "🐢".repeat(128);
+    let step = laser_line::white_stream(text.as_bytes(), 0, 256, &mut words[1..129]).unwrap();
+    assert_eq!(
+        (step.bytes, step.count, step.paid, step.phase),
+        (512, 128, 129, 1)
+    );
+    assert_eq!(words[128], (512 << 32) | ('🐢' as u64));
+}
+
+#[test]
+fn white_stream_provenance_and_credits() {
+    let styles = [
+        styled(WhiteSpace::Normal),
+        styled(WhiteSpace::PreLine),
+        styled(WhiteSpace::Pre),
+    ];
+    let all = " \t\r\n\u{b}\u{c}\u{85}\u{2028}\u{2029}\u{ad}\u{202a}\u{202e}\u{2066}\u{2069}\u{200e}\u{200f}\u{61c}aé漢🦉";
+    for text in [
+        all.repeat(11),
+        format!("{}\t{}\r\n", "🦉".repeat(129), "ab  ".repeat(66)),
+        " \t \n ".repeat(100),
+    ] {
+        for k in 0..styles.len() {
+            let mut items = Items::default();
+            let source = u32::MAX as usize - text.len();
+            items.push_text(&text, source, k);
+            assert_eq!(items.text_origin(), Some((source, k)));
+            for offset in 0..=255 {
+                compare(&items, &styles, true, true, offset);
+            }
+        }
+    }
+    let mut items = Items::plain("ab\tc");
+    assert_eq!(items.text_origin(), Some((0, 0)));
+    items.push_text("", 0, 2);
+    let mut clone = items.clone();
+    clone.push(ItemKind::BidiControl(' '), 2..9, 0);
+    assert_eq!(clone.text_origin(), None);
+    compare(&clone, &styles, true, true, 254);
+    assert_eq!(items.text_origin(), Some((0, 0)));
+    items.push_text("d", 4, 0);
+    assert_eq!(items.text_origin(), None);
+    compare(&items, &styles, true, true, 255);
+    let mut bad = Items::default();
+    bad.push_text("\nx", 0, usize::MAX);
+    assert!(TextInput::from_items(&bad, &styles).is_none());
+    let mut wide = Items::default();
+    wide.push_text("\ty", usize::MAX - 2, 0);
+    assert!(wide.text_origin().is_none());
+}
+
+#[test]
+fn white_stream_partial_item_and_cache() {
+    // One scalar and the following tab's header exhaust the grant.
+    let mut words = [44; 3];
+    let step = laser_line::white_stream(b"x\t", WS_NEW_ITEM, 3, &mut words).unwrap();
+    assert_eq!(
+        (step.bytes, step.paid, step.phase, step.count),
+        (1, 3, WS_HEADER_PAID, 1)
+    );
+    assert_eq!(words, [(1 << 32) | 120, 44, 44]);
+    let next = laser_line::white_stream(b"\t", step.phase, 1, &mut words).unwrap();
+    assert_eq!(
+        (next.bytes, next.paid, next.phase, next.count),
+        (1, 1, WS_NEW_ITEM, 1)
+    );
+    assert_eq!(words[0], (1 << 32) | ((WS_TAB as u64) << 24) | 9);
+
+    let styles = [styled(WhiteSpace::Normal)];
+    let mut items = Items::default();
+    assert!(items.items().is_empty());
+    assert_eq!(items.utf16_offset(0), Some(0));
+    items.push_text(&"\t".repeat(257), 7, 0);
+    assert_eq!(items.text_origin(), Some((7, 0)));
+    assert_eq!(items.items().len(), 257);
+    assert_eq!(items.utf16_offset(257), Some(257));
+    let keep = items.clone();
+    items.push(ItemKind::BidiControl('\t'), 400..403, 0);
+    assert_eq!(items.text_origin(), None);
+    assert_eq!(items.items().len(), 258);
+    assert_eq!(keep.text_origin(), Some((7, 0)));
+    for offset in 0..=255 {
+        compare(&keep, &styles, true, true, offset);
+        compare(&items, &styles, true, true, offset);
+    }
+    // One explicit item, then text with many internal separators.
+    let mut explicit = Items::default();
+    explicit.push(ItemKind::BidiControl('\n'), 0..2, 0);
+    explicit.push_text(" \t\n", 9, 0);
+    assert_eq!(explicit.text_origin(), None);
+    compare(&explicit, &styles, true, true, 255);
+}
+
+include!("white_group_tests.rs.in");

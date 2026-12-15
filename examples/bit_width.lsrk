@@ -1,0 +1,16 @@
+// Count significant bits for unsigned fields, including width zero for 0.
+fn leading_zeros(x: u32) -> u32:
+	unsafe asm arm64 "clz {out}, {x}"
+	facets no_gc, fuel
+	for i in 0..<32:
+		if (x>>(31-%i))!=0: return i
+	return 32
+
+@export_abi
+pub fn widths(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		let value=src[i]
+		let zeros=leading_zeros(x: value)
+		dst[i]=32-zeros
+	return src.len

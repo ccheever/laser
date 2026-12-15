@@ -1,0 +1,227 @@
+
+// @ref LLP 0038#borrowed-script-cells — the Rust binding stores
+// these exact rows. Only the scalar field selects a script.
+record TextCell:
+	byte: u32
+	ch_and_tag: u32
+
+record ScriptJob:
+	at: u64
+	start: u64
+	depth: u64
+	slots: u32
+	choices: u32
+
+record ScriptProgress:
+	paid: u32
+	prefix: u32
+	committed: u32
+	event: u32
+	lookup: u64
+
+fn script_word(cp: u32) -> u32:
+	facets no_gc
+	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffff
+	let directory=SCR_INDEX
+	let slot=cp>>7
+	if slot>=directory.len: return 0xffffffff
+	let page=as_u32(directory[slot])
+	let code=(page<<7)|(cp&127)
+	let pages=SCR_PAGES
+	if code>=pages.len: return 0xffffffff
+	let entry=as_u32(pages[code])
+	if entry==0: return 0
+	if entry<=SCR_LAST: return entry|SCR_COMMIT
+	let offsets=SCR_OFFSETS
+	let at=page<<1
+	if at>offsets.len or offsets.len-at<2: return 0xffffffff
+	let base=offsets.read_u16_le(at)
+	if base>65535 or entry>255: return 0xffffffff
+	let special=SCR_SPECIAL
+	let index=(base+(entry-SCR_LAST-1))<<2
+	if index>special.len or special.len-index<4: return 0xffffffff
+	return special.read_u32_le(index)
+
+// On page zero every non-bracket is neutral or committed Latin.
+// A failed probe has no side effects. The general loop still sees
+// the complete original window and any earlier unresolved choices.
+fn script_plain(source: SlabView[TextCell], count: u32) -> u32:
+	facets no_gc, fuel
+	let pages=SCR_PAGES
+	if pages.len<128: return SCR_BAD
+	var last=0
+	for k in 0..<count:
+		if k>=SCR_WINDOW: return SCR_BAD
+		if k>=source.len: return SCR_BAD
+		let item=source.at(k)
+		let cp=item.ch_and_tag&SCR_SCALAR
+		if cp>=128 or cp>=pages.len: return SCR_BAD
+		let script=as_u32(pages[cp])
+		if script>SCR_LAST: return SCR_BAD
+		if script!=0: last=k+1
+	return last
+
+fn script_simple(edit job: ScriptJob, edit active: Slice[u8], source: SlabView[TextCell], count: u32, edit result: ScriptProgress) -> bool:
+	facets no_gc, fuel
+	if active.len==0: return false
+	if job.choices!=0 and (job.choices!=1 or as_u32(active[0])!=SCR_LATIN): return false
+	let last=script_plain(source:, count:)
+	if last==SCR_BAD: return false
+	let base=job.at
+	let width=as_u64(count)
+	if base>ITEM_MAX or width>ITEM_MAX: return false
+	let next=base+width
+	if next>ITEM_MAX: return false
+	if last!=0:
+		active[0]=as_u8(SCR_LATIN)
+		job.choices=1
+	job.at=next
+	result.paid=count
+	result.committed=last
+	return true
+
+// At entry the old output before published is final. If the open
+// run from before this loan closes, prefix holds its script. In
+// the new window read the settled byte at the opener directly.
+fn script_inherit(cell, base, published, history_at: u64, history, output: Slice[u8], prefix: u32) -> u32:
+	facets no_gc
+	if cell<published:
+		if cell<history_at: return 256
+		let offset=cell-history_at
+		if offset>=as_u64(history.len): return 256
+		let index=as_u32(offset)
+		if index>=history.len: return 0
+		return as_u32(history[index])
+	if cell<base: return prefix
+	let pos=cell-base
+	if pos>=as_u64(output.len): return 0
+	let k=as_u32(pos)
+	if k>=output.len: return 0
+	return as_u32(output[k])
+
+// The frame key is one-based. Invalid keys map outside every
+// admissible head array, including the three-entry ASCII array.
+fn script_head(key: u64) -> u32:
+	facets no_gc
+	if key<1: return SCR_KEYS
+	if key>as_u64(SCR_KEYS): return SCR_KEYS
+	return as_u32(key-1)
+
+// The host keeps pages stable. A frame holds a one-based bracket
+// key, the previous one-based depth for that key, and a cell.
+// A closing cell pays for its first pop. Each extra pop takes
+// another unit. Revisit the same cell while the target is deeper.
+// Discard the entire job, including edits, on SCR_BAD.
+@export_abi
+fn script_window(edit job: ScriptJob, edit active: Slice[u8], source: SlabView[TextCell], edit output: Slice[u8], edit heads: Slice[u64], edit page: Slice[u64], history_at: u64, history: Slice[u8], credit: u32) -> ScriptProgress:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=ScriptProgress(paid: 0, prefix: 0, committed: 0, event: SCR_BAD, lookup: as_u64(0))
+	let count=output.len
+	if count==0 or count>SCR_WINDOW or credit==0 or credit>256: return bad
+	if source.len!=count: return bad
+	if active.len!=SCR_LIMIT or job.choices>SCR_LIMIT: return bad
+	if heads.len!=0 and heads.len!=3 and heads.len!=SCR_KEYS: return bad
+	if page.len>768 or job.slots>SCR_PART or job.slots>page.len/3: return bad
+	let base=job.at
+	let published=job.start
+	if base>ITEM_MAX or published>base or job.depth>base or as_u64(job.slots)>job.depth: return bad
+	if history_at>published: return bad
+	if as_u64(history.len)>published-history_at: return bad
+	let choices=job.choices
+	for a in 0..<choices:
+		if a>=active.len or active[a]==0 or as_u32(active[a])>SCR_LAST: return bad
+	var result=ScriptProgress(paid: 0, prefix: 0, committed: 0, event: SCR_ADVANCE, lookup: as_u64(0))
+	if count>=8 and count<=credit:
+		if script_simple(edit job:, edit active:, source:, count:, edit result:): return result
+	var i=0
+	var filled=0
+	for unit in 0..<credit:
+		if i>=count: break
+		if i>=SCR_WINDOW or base>ITEM_MAX or unit>=256: return bad
+		let cell=job.at
+		if cell>=ITEM_MAX: return bad
+		if i>=source.len: return bad
+		let item=source.at(i)
+		let raw=script_word(cp: item.ch_and_tag&SCR_SCALAR)
+		if raw==0xffffffff: return bad
+		let key=(raw>>24)&127
+		var row=raw&0xffffff
+		if key!=0:
+			if key>SCR_KEYS: return bad
+			let id=key-1
+			let slots=job.slots
+			let depth=job.depth
+			if slots>SCR_PART or depth>cell: return bad
+			if (raw>>31)==0:
+				if id>=heads.len or slots>=page.len/3:
+					result.lookup=as_u64(key)
+					result.event=SCR_GROW
+					break
+				if id>=heads.len or depth>=ITEM_MAX or slots>=SCR_PART: return bad
+				let below=heads[id]
+				if below>depth: return bad
+				let pos=slots*3
+				if pos>page.len or page.len-pos<3: return bad
+				page[pos]=as_u64(key)
+				page[pos+1]=below
+				page[pos+2]=cell
+				heads[id]=depth+1
+				job.depth=depth+1
+				job.slots=slots+1
+			else if depth!=as_u64(0) and id<heads.len:
+				if id>=heads.len: return bad
+				let target=heads[id]
+				if target>depth: return bad
+				if target!=as_u64(0):
+					if slots==0:
+						result.event=SCR_PREVIOUS
+						break
+					let popped=slots-1
+					if popped>=SCR_PART: return bad
+					let pos=popped*3
+					if pos>page.len or page.len-pos<3: return bad
+					let top=page[pos]
+					let below=page[pos+1]
+					let opener=page[pos+2]
+					if below>=depth or opener>=cell: return bad
+					let head=script_head(key: top)
+					if head>=heads.len or heads[head]!=depth: return bad
+					if (top==as_u64(key))!=(target==depth): return bad
+					if target==depth and opener<job.start:
+						let choice=script_inherit(cell: opener, base:, published:, history_at:, history:, output:, prefix: result.prefix)
+						if choice==256:
+							result.event=SCR_HISTORY
+							result.lookup=opener
+							break
+						if choice==0 or choice>SCR_LAST: return bad
+						row=(row&SCR_COMMIT)|choice
+					if depth<1: return bad
+					heads[head]=below
+					job.depth=depth-1
+					job.slots=slots-1
+					if target<depth:
+						result.paid=unit+1
+						continue
+		result.paid=unit+1
+		job.at=cell+1
+		i+=1
+		if row==0: continue
+		if (row&SCR_COMMIT)!=0: result.committed=i
+		if active.len==0: return bad
+		let first=as_u32(active[0])
+		let n=job.choices
+		if n==1 and (row==first or row==(SCR_COMMIT|first)): continue
+		let change=script_step(n:, row:, edit active:, pool: SCR_OPTIONS)
+		if change==0: return bad
+		job.choices=change&SCR_BYTE
+		if (change&SCR_CLOSED)!=0:
+			if i==0 or i>output.len: return bad
+			let stop=i-1
+			if job.start<base: result.prefix=first
+			for k in filled..<stop:
+				if k>=output.len: return bad
+				output[k]=as_u8(first)
+			filled=stop
+			job.start=cell
+	return result

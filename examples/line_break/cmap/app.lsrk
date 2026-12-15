@@ -1,0 +1,4 @@
+from "policy.ts" import choose
+
+pub fn main(data: Slice[u8], cp: u32) -> u32:
+	return choose(data:, cp:)

@@ -1,0 +1,30 @@
+// @ref LLP 0038#shaped-run-cache — the inputs describe the two
+// cut positions after accounting for the font's capabilities.
+record CacheEdges:
+	left_safe: bool
+	right_safe: bool
+	join_start: bool
+	join_end: bool
+	whole_run: bool
+	hyphen: bool
+
+record CacheAction:
+	reuse: bool
+	extend_start: bool
+	extend_end: bool
+	virtual_start: bool
+	virtual_end: bool
+
+@export_abi
+pub fn cache_policy(edges: CacheEdges) -> CacheAction:
+	facets no_gc
+	certify no_alloc, no_trap
+	let left=edges.join_start
+	let right=edges.join_end
+	let whole=edges.whole_run and (left or right)
+	let start=whole and left
+	let end=whole and right
+	let plain=not left and not right
+	let safe=(edges.left_safe or start) and (edges.right_safe or end)
+	let reuse=not edges.hyphen and safe and (plain or whole)
+	return CacheAction(reuse:, extend_start: start, extend_end: end, virtual_start: left and not whole, virtual_end: right and not whole)

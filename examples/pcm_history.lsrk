@@ -1,0 +1,81 @@
+// One preparation per capacity. Store whole stereo frames through wraparound.
+record Stereo:
+	left: f32
+	right: f32
+
+owner History:
+	frames: Arena[Stereo]=arena_new(0)
+	head: u32=0
+	used: u32=0
+
+	fn prepare(capacity: u32) -> bool:
+		facets no_gc
+		var n=capacity
+		if n==0: n=1
+		if n>2147483647: return false
+		let ready=frames.fill(n, Stereo(left: 0.0, right: 0.0))
+		if not ready: return false
+		head=0
+		used=0
+		return true
+
+	fn reset() -> bool:
+		facets no_gc
+		head=0
+		used=0
+		return true
+
+	fn length() -> u32:
+		facets no_gc
+		return used
+
+	fn push(samples: Slice[f32]) -> u32:
+		facets no_gc
+		let cap=frames.len
+		if cap==0: return 0
+		let count=samples.len/2
+		if count>=cap:
+			used=save(edit dst: frames, samples: samples, source: count-cap, target: 0, count: cap)
+			head=0
+			return count
+		// Each helper sees one continuous range, even when the block wraps.
+		var first=cap-head
+		if first>count: first=count
+		let copied=save(edit dst: frames, samples: samples, source: 0, target: head, count: first)
+		head+=copied
+		if head==cap: head=0
+		if copied<count:
+			head=save(edit dst: frames, samples: samples, source: copied, target: 0, count: count-copied)
+		used+=count
+		if used>cap: used=cap
+		return count
+
+	fn reverse(back: u32, edit output: Slice[f32]) -> u32:
+		facets no_gc
+		if back>=used: return 0
+		var count=used-back
+		if count>output.len/2: count=output.len/2
+		var end=head
+		if end<back: end+=frames.len
+		end-=back
+		var first=end
+		if first>count: first=count
+		let copied=play(src: frames, edit output: output, end: end, target: 0, count: first)
+		if copied<count:
+			let rest=play(src: frames, edit output: output, end: frames.len, target: copied, count: count-copied)
+			return copied+rest
+		return copied
+
+fn save(edit dst: Arena[Stereo], samples: Slice[f32], source, target, count: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count:
+		dst[target+i]=Stereo(left: samples[2*(source+i)], right: samples[2*(source+i)+1])
+	return count
+
+fn play(src: Arena[Stereo], edit output: Slice[f32], end, target, count: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count:
+		let frame=src.at(end-i-1)
+		output[2*(target+i)]=frame.left
+		output[2*(target+i)+1]=frame.right
+	return count

@@ -1,0 +1,143 @@
+	// @ref LLP 0035#reserving-fragment-ids — the sole publisher holds
+	// [first, limit). The exclusive limit may be the reserved sentinel.
+	fn fragment_reserve(first: u32, limit: u32) -> bool:
+		facets no_gc
+		certify no_alloc
+		if first!=fragment_next or limit<=first: return false
+		fragment_next=limit
+		return true
+
+	// The upper bits of a chunk tag carry one plus its cursor row.
+	fn schedule_fragment(id, tag: u32) -> u32:
+		facets no_gc, fuel
+		if id==NONE or (tag!=8 and (tag&15)!=10): return 0
+		if queue.capacity==queue.count:
+			if not grow_ring(edit cells:, edit queue:): return 3
+		if not enqueue(edit cells:, edit queue:, tag:, id:): return 5
+		return 1
+
+	// @ref LLP 0035#bounded-fragment-completion — all targets are snapshots
+	// protected by the caller's exclusive directory access for this call.
+	fn complete(origin, flags, space, exclusion, token, line: u32, edit rows: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if queue.count==0 or rows.len<3 or origin<8 or (origin>10 and (origin&15)!=10): return 0
+		let front=cells.at(queue.head)
+		if as_u32(front.work>>32)!=origin or as_u32(front.work)!=rows[0]: return 0
+		// A single optional space fits in the cell being consumed.
+		// Delay the host writes until every queue change has succeeded.
+		if flags==0 and rows.len==3:
+			let spent=spend_head(id: rows[0], count: rows[1], tickets: rows[2])
+			if spent.status==0: return 0
+			if not consume(edit cells:, edit queue:): return 5
+			if spent.status==2:
+				if not enqueue(edit cells:, edit queue:, tag: 1, id: space): return 5
+			rows[1]=spent.count
+			rows[2]=spent.tickets
+			return spent.status
+		if flags>31: return 0
+		let more=flags>>4
+		if more!=0 and (origin&15)!=10: return 0
+		let first=1+more
+		let n=rows.len/3
+		if n<first or n>first+4: return 0
+		if (flags&8)!=0 and n!=first: return 0
+		var next: FixedArray[u32, 6]=fixed_new()
+		let status=plan_tickets(rows:, edit next:)
+		if status!=1 and status!=2: return status
+		if status==1 and ((flags&15)!=0 or n!=first): return 0
+		if status==2:
+			// The consumed head provides the cell for the space.
+			let need=n-1+(flags&1)+((flags>>1)&1)+((flags>>2)&1)+((flags>>3)&1)
+			if queue.capacity-queue.count<need:
+				if not grow_ring(edit cells:, edit queue:): return 3
+		// 5 is fatal. The host transfer guard must abandon this store
+		// if an internal invariant fails once queue publication starts.
+		if not consume(edit cells:, edit queue:): return 5
+		if more!=0:
+			if not enqueue(edit cells:, edit queue:, tag: origin, id: rows[3]): return 5
+		if status==2:
+			if not enqueue(edit cells:, edit queue:, tag: 1, id: space): return 5
+			if (flags&1)!=0:
+				if not enqueue(edit cells:, edit queue:, tag: 2, id: exclusion): return 5
+			if (flags&2)!=0:
+				if not enqueue(edit cells:, edit queue:, tag: 3, id: token): return 5
+			if (flags&4)!=0:
+				if not enqueue(edit cells:, edit queue:, tag: 5, id: line): return 5
+			if (flags&8)!=0:
+				if not enqueue(edit cells:, edit queue:, tag: 6, id: 0): return 5
+			for i in first..<n:
+				if not enqueue(edit cells:, edit queue:, tag: 9, id: rows[i*3]): return 5
+		if not apply_tickets(edit rows:, next:): return 5
+		return status
+
+	// @ref LLP 0035#consecutive-retirements — one proposed row per
+	// consecutive ID on one page. Each triple holds (count, tickets, space).
+	// Return the number consumed, or NONE if the host must abandon the graph.
+	fn retire_prefix(first: u32, rows: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		if rows.len==0 or rows.len>48 or rows.len%3!=0: return 0
+		let n=rows.len/3
+		if n>256-(first&255): return 0
+		for i in 0..<n:
+			if queue.count==0: return i
+			let id=first+i
+			let front=cells.at(queue.head)
+			if id==NONE or as_u32(front.work>>32)!=8 or as_u32(front.work)!=id: return i
+			let at=i*3
+			if rows[at]!=1 or rows[at+1]!=1: return i
+			let space=rows[at+2]
+			// One consumed cell always fits the successor, even after trim.
+			if not consume(edit cells:, edit queue:): return NONE
+			if not enqueue(edit cells:, edit queue:, tag: 1, id: space): return NONE
+		return n
+
+	// @ref LLP 0035#interleaved-chunk-heads — no newly queued
+	// continuation can spend a second snapshot from the same call.
+	fn turn_chunks(edit rows: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		if rows.len<6 or rows.len>48 or rows.len%6!=0: return 0
+		let last=rows.len-6
+		let limit=queue.count
+		for i in 0..<8:
+			let at=i*6
+			if at>last: return i
+			if i>=limit: return i
+			let head=rows[at]
+			let front=cells.at(queue.head)
+			if front.work!=((as_u64(10)<<32)|as_u64(head)): return i
+			let child=rows[at+3]
+			if head==child: return i
+			let spent=spend_head(id: head, count: rows[at+1], tickets: rows[at+2])
+			if spent.status!=1: return i
+			let claim=assign_child(id: child, count: rows[at+4], tickets: rows[at+5])
+			if claim.status!=1: return i
+			// A previously used ID would now have a stale snapshot.
+			for j in 0..<7:
+				if j>=i: break
+				let earlier=j*6
+				if earlier>last: return i
+				let a=rows[earlier]
+				let b=rows[earlier+3]
+				if head==a or head==b or child==a or child==b: return i
+			if not consume(edit cells:, edit queue:): return NONE
+			if not enqueue(edit cells:, edit queue:, tag: 10, id: child): return NONE
+			rows[at+1]=spent.count
+			rows[at+2]=spent.tickets
+			rows[at+5]=claim.tickets
+		return 8
+
+	// @ref LLP 0035#live-child-cursors — only this call can advance these
+	// lists while it borrows both tables. NONE closes the store on failure.
+	fn walk_live(limit: u32, edit claims: Slice[u32], edit tracks: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		if limit>256 or claims.len%3!=0 or tracks.len%66!=0: return NONE
+		let jobs=queue.count
+		for i in 0..<limit:
+			if i>=jobs: return i
+			let done=step_live(edit cells:, edit queue:, edit claims:, edit tracks:)
+			if done==0: return i
+			if done!=1: return NONE
+		return limit

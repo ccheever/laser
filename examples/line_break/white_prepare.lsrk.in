@@ -1,0 +1,88 @@
+
+// @ref LLP 0038#preparing-raw-text — zero initialization means no
+// decoration, no open leaf and no preceding visible cell.
+record WhiteGather:
+	root: u64
+	rooted: u32
+	mark: u32
+	opened: u32
+	before: u32
+	last: u32
+	leaf: u32
+
+record WhiteRead:
+	bytes: u32
+	count: u32
+
+// The first disqualifying cell wins. A missing style only faults
+// if the original short-circuiting test would reach that cell.
+const WS_NOT_BLANK: u32=1
+const WS_INVALID: u32=2
+
+fn white_blank(cp, mode: u32) -> u32:
+	facets no_gc
+	if mode==0: return WS_INVALID
+	if mode!=WS_KEEP and (cp==32 or cp==9 or (cp==10 and mode!=WS_LINE)): return 0
+	return WS_NOT_BLANK
+
+// Up to 512 bytes from one item. The output length buys that many
+// scalars. The upper half gives the exclusive byte end relative
+// to this call, the lower half the tagged scalar. Discard scratch
+// on rejection (zero count). No state is committed on that path.
+@export_abi
+fn white_read(edit job: WhiteGather, text: Slice[u8], tag, mode: u32, places: bool, edit rows: Slice[u64]) -> WhiteRead:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=WhiteRead(bytes: 0, count: 0)
+	if text.len>512: return bad
+	if tag>WS_PLACE or mode>WS_KEEP or rows.len==0 or rows.len>WS_BATCH or text.len==0: return bad
+	var leaf=job.leaf
+	var at=0
+	var count=0
+	var tail=0
+	for i in 0..<rows.len:
+		if at>=text.len: break
+		let s=left_decode(text:, i: at)
+		let size=s.size
+		if size==0 or i>=WS_BATCH: return bad
+		if size>text.len-at: return bad
+		if size>4: return bad
+		at+=size
+		rows[i]=(as_u64(at)<<32)|as_u64((tag<<24)|s.code)
+		if job.opened!=0 and leaf==0:
+			leaf=white_blank(cp: s.code, mode:)
+		tail=s.code
+		count=i+1
+	job.leaf=leaf
+	if not white_transparent(tag:, places:):
+		job.last=white_blank(cp: tail, mode:)
+		if tag==WS_BREAK and mode!=0: job.last=0
+	return WhiteRead(bytes: at, count:)
+
+// Record only the latest opener, even for nested boxes. A close
+// consumes that opener. A decorated ancestor lasts until its own
+// key closes. Return WS_DROP for no rewrite, zero on style failure.
+@export_abi
+fn white_edge(edit job: WhiteGather, key: u64, count: u32, opening, paint_only, boxes: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if opening:
+		if not paint_only and job.rooted==0:
+			job.root=key
+			job.rooted=1
+		job.mark=count
+		job.before=job.last
+		job.opened=WS_EMPTY
+		if job.rooted!=0: job.opened=WS_PAINT
+		job.leaf=0
+		return WS_DROP
+	let tag=job.opened
+	job.opened=0
+	if key==job.root: job.rooted=0
+	if not boxes or tag==0 or job.mark>=count: return WS_DROP
+	if job.before==WS_INVALID: return 0
+	if job.before!=0: return WS_DROP
+	if job.leaf==WS_INVALID: return 0
+	if job.leaf!=0: return WS_DROP
+	job.last=job.before
+	return (tag<<24)|0x2060

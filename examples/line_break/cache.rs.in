@@ -1,0 +1,185 @@
+// @ref LLP 0038#shaped-run-cache — keep the backing store and every
+// suspension in Rust. Each K call borrows only its current window.
+impl SafeBits {
+    fn from_run(utb: Option<&[bool]>, utc: Option<&[bool]>, count: usize) -> Self {
+        let (Some(b), Some(c)) = (utb, utc) else {
+            return Self::AllUnsafe;
+        };
+        let n = count.min(b.len()).min(c.len());
+        if n == 0 {
+            return Self::AllUnsafe;
+        }
+
+        // Avoid a heap allocation while all represented bits agree.
+        // Missing tail bits count as unsafe even if all supplied bits are set.
+        let mut any = false;
+        let mut all = n == count;
+        let mut words = None;
+        for (i, (left, right)) in b[..n].chunks(64).zip(c[..n].chunks(64)).enumerate() {
+            let mask = laser_line::cache_mask(left, right).unwrap();
+            let fill = if any { u64::MAX } else { 0 };
+            any |= mask != 0;
+            all &= mask == u64::MAX >> (64 - left.len());
+            if any && !all {
+                if n <= 64 {
+                    return Self::Inline(mask);
+                }
+                let v = words.get_or_insert_with(|| {
+                    let mut v = Vec::with_capacity(n.div_ceil(64));
+                    v.resize(i, fill);
+                    v
+                });
+                v.push(mask);
+            }
+        }
+        if let Some(v) = words {
+            Self::Heap(v.into_boxed_slice())
+        } else if all {
+            Self::AllSafe
+        } else {
+            Self::AllUnsafe
+        }
+    }
+}
+
+impl CachedRun {
+    async fn strict(rows: &[Glyph], work: &mut crate::work::Work) -> bool {
+        let mut at = 1;
+        while at < rows.len() {
+            charge!(work);
+            let take = (rows.len() - at)
+                .min(4096)
+                .min(work.uninterrupted().saturating_add(1));
+            // Include one preceding glyph. A failure at i consumes i comparisons.
+            let stop = laser_line::cache_order(&rows[at - 1..at + take]).unwrap() as usize;
+            assert!((1..=take + 1).contains(&stop));
+            let wrapped = work.due_chunk(stop.min(take) - 1);
+            assert!(!wrapped);
+            if stop <= take {
+                return false;
+            }
+            at += take;
+        }
+        true
+    }
+
+    fn append(v: &mut Vec<u32>, rows: &[Glyph], rtl: bool) {
+        let mut keys = [0; 256];
+        let prior = v.last().map_or(1u64 << 32, |&x| u64::from(x));
+        let count = laser_line::cache_compact(rows, prior, rtl, &mut keys).unwrap();
+        assert!(count as usize <= rows.len());
+        v.extend_from_slice(&keys[..count as usize]);
+    }
+
+    async fn offsets(
+        rows: &[Glyph],
+        run: &Run,
+        work: &mut crate::work::Work,
+    ) -> Option<Box<[u32]>> {
+        let rtl = run.level.0 & 1 != 0;
+        if !rtl && Self::strict(rows, work).await {
+            return None;
+        }
+        let n = rows.len();
+        let mut v = Vec::with_capacity(n + 1);
+        let mut at = 0;
+        while at < n {
+            charge!(work);
+            let take = (n - at)
+                .min(256)
+                .min(work.uninterrupted().saturating_add(1));
+            let start = if rtl { n - at - take } else { at };
+            Self::append(&mut v, &rows[start..start + take], rtl);
+            let wrapped = work.due_chunk(take - 1);
+            assert!(!wrapped);
+            at += take;
+        }
+        v.push(run.bytes.end as u32);
+        Some(v.into_boxed_slice())
+    }
+
+    // @ref LLP 0038#certifying-every-cut — evaluate before exposing
+    // mutable fields. No edited or caller-supplied cache can enter here.
+    pub(crate) async fn build_for_flow(
+        run: Run,
+        shaped: ShapedRun,
+        work: &mut crate::work::Work,
+        bytes: usize,
+    ) -> (Self, bool) {
+        let cached = Self::build(run, shaped, work).await;
+        let dense = cached.covers_every_cut(bytes);
+        (cached, dense)
+    }
+
+    // Only for an unmodified result of build. An absent table means
+    // that strict checked every adjacent pair, including window seams.
+    fn covers_every_cut(&self, bytes: usize) -> bool {
+        self.run.bytes == (0..bytes)
+            && self.clusters.is_none()
+            && self.safe == SafeBits::AllSafe
+            && !joining_run(&self.run)
+            && laser_line::cache_dense_bounds(&self.glyphs, bytes as u64).unwrap_or(false)
+    }
+
+    // @ref LLP 0038#paired-cut-checks — test capabilities before
+    // accepting the opposite endpoint. A whole run needs no search.
+    #[inline(always)]
+    fn cut_safety(&self, range: &Range<usize>, caps: ShaperCapabilities) -> (bool, bool) {
+        let left = range.start == self.run.bytes.start;
+        let right = range.end == self.run.bytes.end;
+        if left && right || !caps.unsafe_to_break || !caps.unsafe_to_concat {
+            return (left, right);
+        }
+        let lo = left || range.start == self.run.bytes.end;
+        let hi = right || range.end == self.run.bytes.start;
+        if matches!(self.safe, SafeBits::AllUnsafe) {
+            return (lo, hi);
+        }
+        if !lo && !hi && self.clusters.is_none() {
+            // Match safe_at's key conversion even on mutated public rows.
+            if let Some(pair) = self.direct_cuts(range.start as u32, range.end as u32) {
+                return pair;
+            }
+        }
+        (lo || self.safe_at(range.start), hi || self.safe_at(range.end))
+    }
+
+    fn direct_cuts(&self, left: u32, right: u32) -> Option<(bool, bool)> {
+        let (mask, all): (&[u64], bool) = match &self.safe {
+            SafeBits::AllSafe => (&[], true),
+            SafeBits::AllUnsafe => return Some((false, false)),
+            SafeBits::Inline(word) => (core::slice::from_ref(word), false),
+            SafeBits::Heap(words) => (words, false),
+        };
+        // The generated wrapper checks both lengths before lending either view.
+        let cuts = laser_line::cache_cuts(&self.glyphs, mask, all, left, right).ok()?;
+        cuts.valid.then_some((cuts.left, cuts.right))
+    }
+
+    fn lookup(&self, key: u32) -> Option<laser_line::CacheKey> {
+        let (rows, keys): (&[Glyph], &[u32]) = match &self.clusters {
+            Some(table) => (&[], table),
+            None => (&self.glyphs, &[]),
+        };
+        // The public API can represent arrays wider than a K view.
+        if rows.len().max(keys.len()) > u32::MAX as usize {
+            return None;
+        }
+        Some(
+            laser_line::cache_key(
+                rows,
+                keys,
+                self.clusters.is_some(),
+                key,
+                self.run.bytes.start as u64,
+            )
+            .unwrap(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+    include!("cache_tests.rs.in");
+}

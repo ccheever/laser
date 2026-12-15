@@ -1,0 +1,271 @@
+// @ref LLP 0038#state-and-lookahead — replace the private rule engine.
+// Keep token identity intact. CSS and incremental edits read the characters.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct BreakState {
+    last: Option<Token>,
+    before: Option<Token>,
+    summary: u32,
+}
+
+impl BreakState {
+    fn push(&mut self, t: Token, decision: u32) {
+        self.before = self.last;
+        self.last = Some(t);
+        self.summary = decision & HISTORY;
+    }
+}
+
+fn describe(t: Token) -> u32 {
+    let class = (t.class as u32 + 1) | ((t.zwj_end as u32) << 6);
+    if t.ch.is_ascii() {
+        return class;
+    }
+    const PAGES: &[u8] = include_bytes!("line-properties.bin");
+    let code = t.ch as usize;
+    let page = PAGES[code >> 8] as usize;
+    class | (u32::from(PAGES[4352 + (page << 8) + (code & 255)]) << 7)
+}
+
+#[test]
+fn descriptor_equivalence() {
+    let mut n = 0;
+    for ch in (0..0x110000).filter_map(char::from_u32) {
+        let t = Token {
+            class: line_break_class(ch),
+            ch,
+            zwj_end: n % 2 == 0,
+        };
+        assert_eq!(describe(t), direct_descriptor(t));
+        n += 1;
+    }
+    assert_eq!(n, 1112064);
+    println!("{n} scalar descriptors checked");
+}
+
+#[cfg(test)]
+fn direct_descriptor(t: Token) -> u32 {
+    let class = (t.class as u32 + 1) | ((t.zwj_end as u32) << 6);
+    if t.ch.is_ascii() {
+        return class;
+    }
+    let mut word = class | ((t.east() as u32) << 7);
+    if t.initial_quote() {
+        word |= 1 << 8;
+    } else if t.final_quote() {
+        word |= 1 << 9;
+    }
+    word |= ((t.ch == '◌') as u32) << 10;
+    if is_unassigned_cn(t.ch) && is_extended_pictographic(t.ch) {
+        word |= 1 << 11;
+    }
+    word
+}
+
+const HISTORY: u32 = (1 << 10) - 1;
+const ALLOW: u32 = 1 << 12;
+// @ref LLP 0038#fast-transitions — bound speculative work per refill and
+// the storage retained across a scheduled CSS suspension.
+const BLOCK: usize = 16;
+struct Decisions {
+    start: usize,
+    end: usize,
+    words: [u32; BLOCK + 2],
+}
+
+impl Decisions {
+    fn new() -> Self {
+        Self {
+            start: 0,
+            end: 0,
+            words: [0; BLOCK + 2],
+        }
+    }
+
+    // Each scan has one monotone cursor. Peeking at i preserves its
+    // decision until CSS consumes that token. No borrow survives a yield.
+    #[inline]
+    fn at(&mut self, tokens: &[(usize, Token)], i: usize, state: BreakState) -> u32 {
+        // A past cursor could otherwise read one of the two input descriptors.
+        assert!(i < tokens.len() && i >= self.start && i <= self.end);
+        #[cfg(any(test, debug_assertions))]
+        {
+            if i > 0 {
+                assert_eq!(state.last, Some(tokens[i - 1].1));
+            }
+            if i > 1 {
+                assert_eq!(state.before, Some(tokens[i - 2].1));
+            }
+            if i > self.start {
+                assert_eq!(state.summary, self.words[1 + i - self.start] & HISTORY);
+            }
+        }
+        if i >= self.end {
+            self.refill(&tokens[i..], i, state);
+        }
+        self.words[2 + i - self.start]
+    }
+
+    fn refill(&mut self, rest: &[(usize, Token)], i: usize, state: BreakState) {
+        let count = rest.len().min(BLOCK);
+        let words = &mut self.words[..count + 2];
+        let loaded = rest.len().min(words.len());
+        for (out, &(_, token)) in words.iter_mut().zip(rest) {
+            *out = describe(token);
+        }
+        words[loaded..].fill(0);
+        let n = laser_line::decide(
+            state.before.map_or(0, describe),
+            state.last.map_or(0, describe),
+            state.summary,
+            words[0],
+            words[1],
+            &mut words[2..],
+        )
+        .expect("K line break window");
+        assert_eq!(n as usize, count);
+        self.start = i;
+        self.end = i + count;
+    }
+}
+
+// @ref LLP 0038#resolving-tokens-across-windows — the caller owns characters
+// and byte offsets. An attachment can update the previous window's last token.
+const CLASSES: [C; 49] = [
+    AI, AK, AL, AP, AS, B2, BA, BB, BK, CB, CJ, CL, CM, CP, CR, EB, EM, EX, GL, H2, H3, HH, HL, HY,
+    ID, IN, IS, JL, JT, JV, LF, NL, NS, NU, OP, PO, PR, QU, RI, SA, SG, SP, SY, VF, VI, WJ, XX, ZW,
+    ZWJ,
+];
+const _: () = {
+    let mut i = 0;
+    while i < CLASSES.len() {
+        assert!(CLASSES[i] as usize == i);
+        i += 1;
+    }
+};
+const INPUTS: usize = 64;
+const _: () = assert!(INPUTS * 4 <= 256);
+const LINE_CLASSES: &[u8] = include_bytes!("line-classes.bin");
+const CLASS_MASK: u32 = 63;
+const ENDS_IN_ZWJ: u32 = 64;
+// Bit 7 changes meaning when the resolver overwrites the input.
+#[cfg(test)]
+const INPUT_CONTEXT: u32 = 128;
+const OUTPUT_REPLACE: u32 = 128;
+type Row = (usize, Token);
+
+// @ref LLP 0038#classifying-the-input — the next charge is already
+// paid. The loan covers at most four input bytes per allowed scalar.
+// Settle through each strict callback and no further, even on unwind.
+fn scan_window(
+    text: &str,
+    mut at: usize,
+    strict: &impl Fn(usize) -> bool,
+    work: &mut crate::work::Work,
+    previous: u32,
+    special: u64,
+    mut emit: impl FnMut(usize, char, u32),
+) -> usize {
+    let n = 1 + (INPUTS - 1).min(work.uninterrupted());
+    let rest = &text.as_bytes()[at..];
+    // The existing direct path needs no scratch for ordinary ASCII.
+    // Control characters classified CM must go through the resolver.
+    let mut direct = 0;
+    for &b in rest.iter().take(n) {
+        if !b.is_ascii() {
+            break;
+        }
+        let class = ASCII_LINE_BREAK[b as usize] as u32 + 1;
+        if special & (1 << class) != 0 {
+            break;
+        }
+        emit(at + direct, char::from(b), class);
+        direct += 1;
+    }
+    if direct != 0 {
+        let due = work.due_chunk(direct - 1);
+        assert!(!due);
+        return at + direct;
+    }
+    if !work.can_wait_for_shaping && !rest[0].is_ascii() {
+        let ch = text[at..].chars().next().unwrap();
+        let width = ch.len_utf8();
+        if rest.get(width).is_none_or(u8::is_ascii) {
+            let class = css::css_class(ch) as u32 + 1;
+            if special & (1 << class) == 0 {
+                emit(at, ch, class);
+                return at + width;
+            }
+        }
+    }
+    let mut rows = [0u64; INPUTS];
+    let input = &rest[..rest.len().min(n * 4)];
+    let count = laser_line::scan_classes(previous, input, LINE_CLASSES, &mut rows[..n])
+        .expect("K input scan") as usize;
+    assert!((1..=n).contains(&count));
+    let mut paid = 1;
+    for (j, &row) in rows[..count].iter().enumerate() {
+        let ch = char::from_u32((row >> 16) as u32).expect("K scalar");
+        let alternative = (row >> 8) as u8;
+        let action = if alternative != 0 {
+            assert!(!work.due_chunk(j + 1 - paid));
+            paid = j + 1;
+            if strict(at) { alternative } else { row as u8 }
+        } else {
+            row as u8
+        };
+        emit(at, ch, u32::from(action));
+        at += ch.len_utf8();
+    }
+    assert!(!work.due_chunk(count - paid));
+    at
+}
+
+fn materialize(offset: usize, ch: char, word: u32, last: Option<&mut Row>) -> Option<Row> {
+    let class = word & CLASS_MASK;
+    let zwj_end = word & ENDS_IN_ZWJ != 0;
+    if class == 0 {
+        last.expect("K attachment without a base").1.zwj_end = zwj_end;
+        return None;
+    }
+    Some((
+        offset,
+        Token {
+            class: CLASSES[class as usize - 1],
+            ch: if word & OUTPUT_REPLACE != 0 { 'A' } else { ch },
+            zwj_end,
+        },
+    ))
+}
+
+async fn tokens(
+    text: &str,
+    strict: impl Fn(usize) -> bool,
+    work: &mut crate::work::Work,
+) -> Vec<Row> {
+    let special = laser_line::special_classes().expect("K token classes");
+    let mut at = 0;
+    let prior = |v: &Row| v.1.class as u32 + 1;
+    if !work.can_wait_for_shaping {
+        let mut out = Vec::with_capacity(text.len());
+        while at < text.len() {
+            let previous = out.last().map_or(0, prior);
+            at = scan_window(text, at, &strict, work, previous, special, |i, ch, word| {
+                if let Some(row) = materialize(i, ch, word, out.last_mut()) {
+                    out.push(row);
+                }
+            });
+        }
+        return out;
+    }
+    let mut out = crate::work::Parts::<Row>::default();
+    while at < text.len() {
+        charge!(work);
+        let previous = out.last().map_or(0, prior);
+        at = scan_window(text, at, &strict, work, previous, special, |i, ch, word| {
+            if let Some(row) = materialize(i, ch, word, out.last_mut()) {
+                out.push(row);
+            }
+        });
+    }
+    out.gather(work).await
+}

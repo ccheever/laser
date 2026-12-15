@@ -1,0 +1,160 @@
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -5,6 +5,9 @@
+ use crate::no_std_prelude::*;
+ use crate::shaping::{Edges, IsolatedShape, LineSource};
+ use core::ops::Range;
++mod cells {
++    include!("../cells.rs.in");
++}
+ mod emission {
+     include!("../emission.rs.in");
+ }
+@@ -366,7 +369,7 @@
+     }
+
+     // @ref LLP 0038#general-glyph-emission — one step is already charged.
+-    // Only the glyph phase may consume more, never beyond the current credit.
++    // Cell and glyph windows may consume more within the current credit.
+     fn step_batch(
+         &mut self,
+         p: PreparedRef<'_>,
+@@ -528,9 +531,8 @@
+                 }
+             }
+             Phase::Emit => {
+-                if let Some(&i) = self.order.get(self.visual_cursor) {
+-                    self.visual_cursor += 1;
+-                    self.start_emit(p, i);
++                if self.visual_cursor < self.order.len() {
++                    self.start_emit(p, remaining);
+                 } else {
+                     self.visual_cursor = 0;
+                     self.phase = Phase::EmitPieces;
+@@ -1008,92 +1010,6 @@
+         );
+     }
+
+-    fn start_emit(&mut self, p: PreparedRef<'_>, i: usize) {
+-        let expansion = self.expansion(p, i);
+-        let range_end = self.justification_end(i);
+-        #[cfg(test)]
+-        {
+-            self.justification_corrections += usize::from(range_end.is_some());
+-        }
+-        let slot = &mut self.slots[i - self.start];
+-        let offset = self.ascent
+-            + self
+-                .alignment
+-                .as_ref()
+-                .map_or(0., |a| a.offset(slot.attachment));
+-        let baseline = unit(offset, Rounding::Trunc);
+-        let inline = self.x + slot.visual_edges[0];
+-        let cell = p.flow.cells[i];
+-        if cell.is_atomic() {
+-            let a = p.flow.atomic(i).unwrap();
+-            self.atomics.push(PlacedAtomic {
+-                node: a.node,
+-                source: p.flow.source(i),
+-                inline: unit(inline, Rounding::Trunc),
+-                top: baseline.sub(a.baseline),
+-                size: LayoutSize {
+-                    width: a.width,
+-                    height: a.height,
+-                },
+-            });
+-        }
+-        let advance = slot.advance + expansion;
+-        let ew = p.edge_width_at(i);
+-        let content = advance - ew.0 - ew.1;
+-        let end = range_end.unwrap_or(inline + content);
+-        if (self.fit_end..self.ink_end).contains(&i)
+-            && (cell.ch() == ' ' || cell.is_tab() && p.settings.applies(PlaceRule::TabRange))
+-        {
+-            let [a, b] = self.hanging.get_or_insert([inline, end]);
+-            *a = a.min(inline);
+-            *b = b.max(end);
+-        }
+-        if has_text_range(&p.flow, i, &p.settings) {
+-            let left = unit(inline, Rounding::Trunc);
+-            self.text_ranges.push(PlacedTextRange {
+-                byte: cell.byte(),
+-                glyphs_before: self.glyphs.len(),
+-                gap: unit(self.pen_gap + slot.visual_edges[0], Rounding::NearestAway),
+-                advance: unit(content, Rounding::NearestAway),
+-                range: LineTextRange {
+-                    character: cell.ch(),
+-                    source: p.flow.source(i),
+-                    position: LayoutPoint {
+-                        x: left,
+-                        y: baseline,
+-                    },
+-                    width: unit(end, Rounding::Trunc) - left,
+-                },
+-            });
+-            self.pen_gap = slot.visual_edges[1];
+-        } else if slot.glyphs.is_empty() {
+-            self.pen_gap += slot.visual_edges[0] + content + slot.visual_edges[1];
+-        }
+-        self.x = end + slot.visual_edges[1];
+-        if let Some(index) = p.itemization.context(i) {
+-            let extra = self
+-                .selection_extension
+-                .as_ref()
+-                .filter(|(extent, _)| p.flow.source_end(i) == extent.source.end && cell.is_text())
+-                .map_or(0., |(extent, _)| extent.advance.to_f64());
+-            let bounds = [inline + extra.min(0.), end + extra.max(0.)];
+-            self.phase = Phase::EmitBox {
+-                cell: i,
+-                index,
+-                baseline,
+-                interval: bounds,
+-                inline,
+-                content: bounds,
+-                visual: self.visual_cursor,
+-                up: None,
+-                piece_level: self.piece_level(p, i, p.itemization.boxes[index].cells.end),
+-                range_end,
+-            };
+-        } else {
+-            self.emit_glyphs(p, i, baseline, inline, range_end);
+-        }
+-    }
+-
+     /// Each culled ancestor exposes the text fragment of the innermost
+     /// inline that owns the character, including its hanging-space split.
+     fn piece_level(&self, p: PreparedRef<'_>, cell: usize, owner_end: usize) -> Option<u8> {
+@@ -1144,16 +1060,7 @@
+         self.phase = if slot.glyphs.is_empty() {
+             Phase::Emit
+         } else {
+-            // The chosen hyphen owns its source even when it was invisible
+-            // during shaping and the preceding cluster originally covered it.
+-            if let Some(end) = self.hyphen_end {
+-                let h_idx = p.flow.index(end) - 1;
+-                let hyphen = p.flow.cells[h_idx];
+-                slot.source_end = emission::clip(
+-                    p.flow.cells[i].byte(), hyphen.byte(), p.flow.source_start(h_idx),
+-                    slot.source_end,
+-                );
+-            }
++            slot.clip_source(p, i, self.hyphen_end);
+             Phase::EmitGlyphs {
+                 glyphs: core::mem::take(&mut slot.glyphs).into_iter(),
+                 source: p.flow.source_start(i)..slot.source_end,
+@@ -1181,9 +1088,14 @@
+             && p.flow.cells[i].ch() == ' '
+     }
+
++    #[cfg(test)]
+     fn justification_end(&self, cell: usize) -> Option<f64> {
++        self.edge_after(cell, self.visual_cursor)
++    }
++
++    fn edge_after(&self, cell: usize, next_visual: usize) -> Option<f64> {
+         let edges = self.justification_edges?;
+-        match self.order.get(self.visual_cursor) {
++        match self.order.get(next_visual) {
+             None => Some(edges[1]),
+             Some(&next) if (cell < self.leading_end) != (next < self.leading_end) => Some(edges[0]),
+             _ => None,

@@ -90,6 +90,19 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             }
             _ => Err(PilotTrap::Unsupported(format!("int op {op:?}"))),
         },
+        // @ref LLP 0038.004#narrowing — Val stores both widths as f64.
+        // Round each binary32 result before its next use.
+        (Val::Float(a), Val::Float(b)) if ty == Ty::Scalar(ScalarTy::F32) => {
+            let (x, y) = (a as f32, b as f32);
+            let value = match op {
+                BinOp::Add => x + y,
+                BinOp::Sub => x - y,
+                BinOp::Mul => x * y,
+                BinOp::Div => x / y,
+                _ => return Err(PilotTrap::Unsupported(format!("float op {op:?}"))),
+            };
+            Ok(Val::Float(f64::from(value)))
+        }
         (Val::Float(a), Val::Float(b)) => match op {
             BinOp::Add => Ok(Val::Float(a + b)),
             BinOp::Sub => Ok(Val::Float(a - b)),
@@ -162,6 +175,8 @@ pub(crate) fn eval_pure_expr_with_site(
             ..
         } => {
             let n = match eval_pure_expr_with_site(module, expr, f, env, None, trap_site)? {
+                // Mirror the native conversion of C11 _Bool to an integer.
+                Val::Bool(v) if *sign_ext_bits == 0 => i128::from(v),
                 Val::Int(n) => n,
                 other => return Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
             };

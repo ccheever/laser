@@ -1,0 +1,433 @@
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -488,5 +488,5 @@
+         let mut width: f64 = 0.;
+         let mut start = 0;
+-        for &raw_b in &self.breaks {
++        for raw_b in self.breaks.iter() {
+             let Some(b) = self.filter_break(raw_b, self.filter) else {
+                 continue;
+@@ -675,4 +675,5 @@
+
+ include!("fit.rs.in");
++include!("scanner.rs.in");
+
+ impl Measure {
+@@ -827,10 +828,10 @@
+             let hint = self.break_cursor;
+             let base_idx = if hint < p.breaks.len()
+-                && p.breaks[hint].byte() > byte
+-                && (hint == 0 || p.breaks[hint - 1].byte() <= byte)
++                && p.breaks.at(hint).byte() > byte
++                && (hint == 0 || p.breaks.at(hint - 1).byte() <= byte)
+             {
+                 hint
+             } else {
+-                p.breaks.partition_point(|b| b.byte() <= byte)
++                p.breaks.after_byte(byte)
+             };
+             let next = p.next_filtered_break(base_idx, p.filter);
+@@ -861,5 +862,5 @@
+                 self.probe_height = h;
+                 let available = bands(self.block, self.block.add(h));
+-                let first_b = p.filter_break(p.breaks[next], p.filter).unwrap();
++                let first_b = p.filter_break(p.breaks.at(next), p.filter).unwrap();
+                 let end = p.flow.index(first_b.byte());
+                 if let Some(b) = available.iter().copied().find(|&(left, right)| {
+@@ -941,74 +942,77 @@
+         }
+         let scan = self.scan.as_mut().unwrap();
+-        let plain_measure = p.tabs().is_empty()
+-            && p.edge_prefix().is_empty()
+-            && p.spaced_hyphens().is_empty()
+-            && !p.flow.has_place
+-            && p.itemization.boxes.is_empty();
+-        let prefix_start = p.prefix[scan.measure.start];
+-        let wrap_newline = loop {
+-            let raw_b = p.breaks[scan.next];
+-            let Some(b) = p.filter_break(raw_b, p.filter) else {
+-                scan.next += 1;
+-                continue;
+-            };
+-            let end = walk::advance_cell(&p.flow, &mut scan.cell_cursor, b.byte());
+-            let i = scan.next;
+-            if !scan.measuring {
+-                if !budget.charge(1) {
+-                    return Poll::Pending;
+-                }
+-                if (end <= scan.leading && matches!(b.kind, BreakKind::Emergency | BreakKind::Soft))
+-                    || !p.allowed_with(&b, p.settings.joining)
+-                {
++        let plain_measure = p.breaks.encoding != BreakEncoding::General;
++        let wrap_newline = if p.breaks.packed() {
++            let Poll::Ready(wrap) = scheduled_scan(p, self.start, scan, budget) else {
++                return Poll::Pending;
++            };
++            wrap
++        } else {
++            let prefix_start = p.prefix[scan.measure.start];
++            loop {
++                let raw_b = p.breaks.at(scan.next);
++                let Some(b) = p.filter_break(raw_b, p.filter) else {
+                     scan.next += 1;
+                     continue;
+-                }
+-                scan.measuring = true;
+-            }
+-            let soft = matches!(b.kind, BreakKind::Soft | BreakKind::Emergency);
+-            let advance = if plain_measure {
+-                let fit_end = p.trim_end_at(end).max(scan.measure.start).min(end);
+-                Advance::Prefix {
+-                    origin: scan.measure.origin,
+-                    base: prefix_start,
+-                    through: p.prefix[fit_end],
+-                }
+-            } else {
+-                let Some(u) = scan.measure.through(p, end, soft, budget) else {
+-                    return Poll::Pending;
+                 };
+-                Advance::Settled(u)
+-            };
+-            scan.measuring = false;
+-            scan.next += 1;
+-            let has_any = !scan.regular.is_empty() || !scan.emergency.is_empty();
+-            let (action, _) = classify_candidate(
+-                p, self.start, end, b, advance, scan.width, has_any,
+-                #[cfg(test)]
+-                Some(&mut self.atomic_break_work),
+-            );
+-            match action {
+-                CandidateAction::Stop => break false,
+-                CandidateAction::Skip => continue,
+-                CandidateAction::Push {
+-                    emergency,
+-                    stop,
+-                    wrap_newline,
+-                } => {
+-                    // A line's candidates are few. A list that has filled 256 places is a line
+-                    // as long as its paragraph: it takes a place for every break left, once, so
+-                    // a candidate found moves none before it.
+-                    let found = if emergency {
+-                        &mut scan.emergency
+-                    } else {
+-                        &mut scan.regular
++                let end = walk::advance_cell(&p.flow, &mut scan.cell_cursor, b.byte());
++                let i = scan.next;
++                if !scan.measuring {
++                    if !budget.charge(1) {
++                        return Poll::Pending;
++                    }
++                    if (end <= scan.leading && matches!(b.kind, BreakKind::Emergency | BreakKind::Soft))
++                        || !p.allowed_with(&b, p.settings.joining)
++                    {
++                        scan.next += 1;
++                        continue;
++                    }
++                    scan.measuring = true;
++                }
++                let soft = matches!(b.kind, BreakKind::Soft | BreakKind::Emergency);
++                let advance = if plain_measure {
++                    let fit_end = p.trim_end_at(end).max(scan.measure.start).min(end);
++                    Advance::Prefix {
++                        origin: scan.measure.origin,
++                        base: prefix_start,
++                        through: p.prefix[fit_end],
++                    }
++                } else {
++                    let Some(u) = scan.measure.through(p, end, soft, budget) else {
++                        return Poll::Pending;
+                     };
+-                    if found.len() == found.capacity() && found.len() >= 256 {
+-                        found.reserve_exact(p.breaks.len() - i);
+-                    }
+-                    found.push(i);
+-                    if stop {
+-                        break wrap_newline;
++                    Advance::Settled(u)
++                };
++                scan.measuring = false;
++                scan.next += 1;
++                let has_any = !scan.regular.is_empty() || !scan.emergency.is_empty();
++                let (action, _) = classify_candidate(
++                    p, self.start, end, b, advance, scan.width, has_any,
++                    #[cfg(test)]
++                    Some(&mut self.atomic_break_work),
++                );
++                match action {
++                    CandidateAction::Stop => break false,
++                    CandidateAction::Skip => continue,
++                    CandidateAction::Push {
++                        emergency,
++                        stop,
++                        wrap_newline,
++                    } => {
++                        // A line's candidates are few. A list that has filled 256 places is a line
++                        // as long as its paragraph: it takes a place for every break left, once, so
++                        // a candidate found moves none before it.
++                        let found = if emergency {
++                            &mut scan.emergency
++                        } else {
++                            &mut scan.regular
++                        };
++                        if found.len() == found.capacity() && found.len() >= 256 {
++                            found.reserve_exact(p.breaks.len() - i);
++                        }
++                        found.push(i);
++                        if stop {
++                            break wrap_newline;
++                        }
+                     }
+                 }
+@@ -1064,5 +1068,5 @@
+             let paint = render.paint.get_or_insert_with(|| {
+                 let mut b = p
+-                    .filter_break(p.breaks[render.choices[index]], p.filter)
++                    .filter_break(p.breaks.at(render.choices[index]), p.filter)
+                     .unwrap();
+                 if render.wrap_newline {
+--- a/text/engine/src/lines/walk.rs
++++ b/text/engine/src/lines/walk.rs
+@@ -100,10 +100,10 @@
+     let byte = p.flow.byte(start);
+     let mut next = if break_hint < p.breaks.len()
+-        && p.breaks[break_hint].byte() > byte
+-        && (break_hint == 0 || p.breaks[break_hint - 1].byte() <= byte)
++        && p.breaks.at(break_hint).byte() > byte
++        && (break_hint == 0 || p.breaks.at(break_hint - 1).byte() <= byte)
+     {
+         p.next_filtered_break(break_hint, p.filter)
+     } else {
+-        p.next_filtered_break(p.breaks.partition_point(|b| b.byte() <= byte), p.filter)
++        p.next_filtered_break(p.breaks.after_byte(byte), p.filter)
+     };
+     let leading = p.leading(start);
+@@ -111,10 +111,24 @@
+     let mut measure = Measure::new(p, start, origin);
+     let mut budget = Budget::new(u32::MAX);
+-    let plain_measure = p.tabs().is_empty()
+-        && p.edge_prefix().is_empty()
+-        && p.spaced_hyphens().is_empty()
+-        && !p.flow.has_place
+-        && p.itemization.boxes.is_empty();
++    let plain_measure = p.breaks.encoding != BreakEncoding::General;
+     let measure_start = measure.start;
++    if p.breaks.packed() {
++        let result = laser_line::scan_line(
++            scan_mode(p), 0, p.flow.byte(leading) as u32, measure_start as u32,
++            origin, width, p.breaks.tail(next), &p.prefix,
++        ).expect("plain line scan");
++        assert!(result.flags & SCAN_DONE != 0 && result.count != 0);
++        let last_idx = next + result.selected as usize;
++        let last_end = p.flow.index(p.breaks.at(last_idx).byte());
++        return ScanSummary {
++            last_idx,
++            last_end,
++            last_used: result.used,
++            choice_count: result.count as usize,
++            has_earlier: result.flags & SCAN_EARLIER != 0,
++            wrap_newline: result.flags & SCAN_NEWLINE_QUERY != 0
++                && wrap_before_newline(p, start, last_end, result.used, width),
++        };
++    }
+     let prefix_start = p.prefix[measure_start];
+     let mut first_reg = None;
+@@ -129,5 +143,5 @@
+     let mut last_emg_used = 0.0f64;
+     let wrap_newline = loop {
+-        let raw_b = p.breaks[next];
++        let raw_b = p.breaks.at(next);
+         let Some(b) = p.filter_break(raw_b, p.filter) else {
+             next += 1;
+@@ -269,5 +283,5 @@
+         let summary = scan_summary(p, start, indent, width);
+         let mut b = self
+-            .filter_break(self.breaks[summary.last_idx], offer.filter)
++            .filter_break(self.breaks.at(summary.last_idx), offer.filter)
+             .unwrap();
+         if summary.wrap_newline {
+@@ -333,5 +347,5 @@
+         let summary = scan_summary(p, start, indent, width);
+         let mut b = self
+-            .filter_break(self.breaks[summary.last_idx], offer.filter)
++            .filter_break(self.breaks.at(summary.last_idx), offer.filter)
+             .unwrap();
+         if summary.wrap_newline {
+@@ -428,5 +442,5 @@
+             let summary = scan_summary_from(p, start, break_cursor, indent, width);
+             let mut b = self
+-                .filter_break(self.breaks[summary.last_idx], offer.filter)
++                .filter_break(self.breaks.at(summary.last_idx), offer.filter)
+                 .unwrap();
+             let end = if summary.wrap_newline {
+--- a/text/engine/src/lines/prepare.rs
++++ b/text/engine/src/lines/prepare.rs
+@@ -679,4 +679,14 @@
+         let mut all_breaks_prefix_exact = start_safe && !has_joining_runs;
+         let mut soft_breaks_prefix_exact = start_safe;
++        let plain = tabs.is_empty()
++            && edge_prefix.is_empty()
++            && spaced_hyphens.is_empty()
++            && !flow.has_place
++            && itemization.boxes.is_empty();
++        let encoding = BreakEncoding::new(plain, flow.cells.len());
++        let pack = |b| scan_row(
++            b, encoding, &flow, &owned_styles, &trim_end,
++            if has_joining_runs { &runs } else { &[] },
++        );
+         let mut breaks = Vec::with_capacity(raw_breaks.len());
+         let edit = if editable {
+@@ -695,5 +705,5 @@
+                     }
+                 }
+-                breaks.push(BreakPoint::new(b.byte, b.kind));
++                breaks.push(pack(BreakPoint::new(b.byte, b.kind)));
+                 break_states.push((b.state, b.after_lookahead));
+             }
+@@ -719,5 +729,5 @@
+                     }
+                 }
+-                breaks.push(BreakPoint::new(b.byte, b.kind));
++                breaks.push(pack(BreakPoint::new(b.byte, b.kind)));
+             }
+             None
+@@ -765,5 +775,5 @@
+             styles: owned_styles,
+             bidi: merged,
+-            breaks,
++            breaks: BreakTable { rows: breaks, encoding },
+             itemization,
+             runs,
+--- a/text/engine/src/lines/prepared.rs
++++ b/text/engine/src/lines/prepared.rs
+@@ -102,5 +102,5 @@
+     pub styles: alloc::rc::Rc<Vec<TextStyle>>,
+     pub bidi: bidi::Paragraph,
+-    pub breaks: Vec<BreakPoint>,
++    pub breaks: BreakTable,
+     pub itemization: Itemization,
+     pub runs: CachedRuns,
+@@ -239,10 +239,5 @@
+         }
+         let byte = b.byte();
+-        let j = self.runs.partition_point(|r| r.run.bytes.end <= byte);
+-        self.runs.get(j).is_none_or(|r| {
+-            !shaping::joining_run(&r.run)
+-                || r.run.bytes.start == byte
+-                || r.cluster_start(byte) == byte
+-        })
++        !joins_across(&self.runs, byte)
+     }
+
+@@ -319,21 +314,6 @@
+
+     #[inline(always)]
+-    pub(crate) fn trim_end_at(&self, mut i: usize) -> usize {
+-        if !self.trim_end.is_empty() {
+-            return self.trim_end[i] as usize;
+-        }
+-        let cells = &self.flow.cells;
+-        while i > 0 {
+-            let c = cells[i - 1];
+-            let trailing = whitespace::phase_two(self.styles[self.flow.style(i - 1)].white_space);
+-            if (matches!(c.ch(), ' ' | '\t') && trailing != whitespace::Trailing::Keep)
+-                || c.is_forced_break()
+-            {
+-                i -= 1;
+-            } else {
+-                break;
+-            }
+-        }
+-        i
++    pub(crate) fn trim_end_at(&self, i: usize) -> usize {
++        trailing_cell(&self.flow, &self.styles, &self.trim_end, i)
+     }
+
+@@ -371,7 +351,5 @@
+                     let end = self.flow.index(b.byte());
+                     let style = &self.styles[self.flow.style(end - 1)];
+-                    if style.overflow_wrap == OverflowWrap::Anywhere
+-                        || style.word_break == WordBreak::BreakWord
+-                    {
++                    if min_soft(style) {
+                         b.kind = BreakKind::Soft;
+                         Some(b)
+@@ -390,5 +368,5 @@
+             return idx;
+         }
+-        while let Some(&b) = self.breaks.get(idx) {
++        while let Some(b) = self.breaks.get(idx) {
+             if self.filter_break(b, filter).is_some() {
+                 break;
+--- a/text/engine/src/lines/balance.rs
++++ b/text/engine/src/lines/balance.rs
+@@ -79,5 +79,5 @@
+                 }
+                 let end = (self.breaks_read + 128).min(p.breaks.len());
+-                for &raw_b in &p.breaks[self.breaks_read..end] {
++                for raw_b in p.breaks.range(self.breaks_read..end) {
+                     let Some(b) = p.filter_break(raw_b, p.filter) else {
+                         continue;
+--- a/text/engine/src/edit.rs
++++ b/text/engine/src/edit.rs
+@@ -85,5 +85,5 @@
+         return None;
+     }
+-    let b = p.breaks.binary_search_by_key(&byte, |b| b.byte()).ok()?;
++    let b = p.breaks.find_byte(byte)?;
+     let stack = |mut current: Option<usize>| {
+         let mut stack = vec![];
+--- a/text/engine/src/lines/paint/fast.rs
++++ b/text/engine/src/lines/paint/fast.rs
+@@ -565,5 +565,5 @@
+                     for line in &lines {
+                         let start = p.flow.index(line.bytes.start);
+-                        let b = *p
++                        let b = p
+                             .breaks
+                             .iter()
+@@ -586,5 +586,5 @@
+                         let mut slow_max: f64 = 0.;
+                         let mut start = 0;
+-                        for &b in &p.breaks {
++                        for b in p.breaks.iter() {
+                             let end = p.flow.index(b.byte());
+                             let st = &p.styles[p.flow.style(end - 1)];
+--- a/text/engine/src/lines/paint/ends.rs
++++ b/text/engine/src/lines/paint/ends.rs
+@@ -178,5 +178,5 @@
+                     p.as_ref(),
+                     0,
+-                    *p.breaks.last().unwrap(),
++                    p.breaks.last().unwrap(),
+                     LayoutUnit::ZERO,
+                     0.,
+@@ -258,5 +258,5 @@
+             let p = Prepared::new(&items, &[style], Settings::default(), &mut shaper).unwrap();
+             let end = p.flow.cells.len() - usize::from(walk == 2);
+-            let b = *p
++            let b = p
+                 .breaks
+                 .iter()
+--- a/text/engine/src/lines/paint/tests.rs
++++ b/text/engine/src/lines/paint/tests.rs
+@@ -33,5 +33,5 @@
+                 )
+                 .unwrap();
+-                let b = *p
++                let b = p
+                     .breaks
+                     .iter()
+@@ -147,5 +147,5 @@
+                     p.as_ref(),
+                     0,
+-                    *p.breaks.last().unwrap(),
++                    p.breaks.last().unwrap(),
+                     LayoutUnit::ZERO,
+                     0.,
+@@ -228,5 +228,5 @@
+                 p.as_ref(),
+                 0,
+-                *p.breaks.last().unwrap(),
++                p.breaks.last().unwrap(),
+                 LayoutUnit::ZERO,
+                 0.,

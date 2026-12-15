@@ -1,0 +1,16 @@
+# LLP 0035 small owner results — Google Neon
+
+**Family:** Google Neon
+**Provider/runtime:** OpenRouter google/gemini-4-neon, medium effort, no tools
+**Date:** 2026-12-13
+**Redacted:** No substantive redactions. Trailing whitespace normalized.
+**Method:** Independent review of guarded ID lookup and the proposed native result experiment in LLP 0035 and 0035.002. The result experiments follow this review.
+**Input:** Laser-Direct.lLEe6f/panel/small.txt, SHA-256 709cba6409f753d7399a0aae1d8ab23b7813cd9411a000732dd03eed87c7e2e2
+
+1. **Fix the Rust comparison with the opaque-boundary control.** `[observed]` The proposal compares against matched and shipping Rust, yet `oldK` is ~2.3× slower than `oldR` on the four hold microbenchmarks while `newK` beats `original` Rust on `burst` (−10.6%) and `edges` (−23.8%) and trails `oldR` by 14–21% on `insert`/`burst`. `[inferred]` Direct Rust inlines across `space_hold_section`, conflating FFI boundary cost with return-value transport. Add the `Same session control` (`Laser-Batch.0rF8KE`) to the benchmark matrix—explicitly noting it lacks K's trap/poison, fuel, and Lean guarantees—to separate ABI transport overhead from K's C body.
+
+2. **Audit the 19-pointer internal call and `#[inline]` interaction.** `[observed]` `method16` passes 19 separate field pointers (`&slot->f0`…`&slot->f18`) plus `a0` and `out` to `call_retain` (exceeding arm64's 8 argument registers), and exclusive wrappers in `owner.rs` omit `#[inline]`. `[inferred]` Packing `bool`/`u32` into `u64` removes only one pointer while keeping the Rust wrapper out-of-line if existing inline hints are preserved. Test packed returns both with and without `#[inline]` in separate builds, and inspect linked arm64 disassembly of the `insert` loop and `method16`/`method17` to verify whether `call_retain` inlines and stack spills actually shrink.
+
+3. **Harden `bool` normalization, type gating, and trap priority.** `[observed]` `owner.rs` FNV-1a-hashes both generated artifacts into `@` symbol prefixes so stale pairs fail to link, and the shared `u32` path zero-extends `uint32_t out` into `u64`. `[inferred]` For exclusive `bool` results, emit `return out ? UINT64_C(1) : UINT64_C(0);` in C and decode `(pair as u32) != 0` in Rust so stray bits cannot corrupt the high status word or yield invalid Rust `bool` bit patterns. Restrict packing strictly to unsigned `U32`/`Bool` (never signed types, which sign-extend into status) and test post-mutation traps to ensure `s->poisoned` suppresses any partially written `out`.
+
+4. **Strengthen measurement gates and target higher-leverage K speedups.** `[observed]` Halving `insert` FFI calls (`Laser-Counts.rPuGc8`) spanned zero (−1.6% [−6.6, +3.6]), and 31-round `retained` intervals were >30% wide. `[inferred]` Removing one output pointer is unlikely to move whole workloads; before adopting, run enough rounds on primary layouts (`retained`, `large`, `grid`) to bound regressions tightly, and gate adoption on both whole-program gain and verified codegen improvement. For larger, guarantee-preserving K speedups, pass `@Slot *slot` (or only accessed fields) instead of 19 pointers, mark lifecycle error checks `__builtin_expect(..., 0)`, and hoist repeated slot checks inside K rather than expanding FFI.

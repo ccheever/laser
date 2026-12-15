@@ -1,0 +1,219 @@
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -915,7 +915,7 @@
+                             width,
+                             choices: vec![next],
+                             earlier: vec![],
+-                            attempt: Attempt::Last,
++                            attempt: Attempt::last(1),
+                             paint: Some(paint),
+                             best_line: None,
+                         });
+@@ -1065,9 +1065,9 @@
+             tab_offset: scan.measure.origin - scan.origin,
+             origin: scan.origin,
+             width: scan.width,
++            attempt: Attempt::last(choices.len()),
+             choices,
+             earlier,
+-            attempt: Attempt::Last,
+             paint: None,
+             best_line: None,
+         });
+@@ -1082,24 +1082,9 @@
+     ) -> Poll<Option<Line>> {
+         let render = self.render.as_mut().unwrap();
+         loop {
+-            let index = match render.attempt {
+-                Attempt::Last => render.choices.len() - 1,
+-                Attempt::Probe { low, high } => low + (high - low) / 2,
+-                Attempt::Best(index) => {
+-                    // Carry the winning `Attempt::Probe` line directly into emission
+-                    // without re-painting or double-shaping (LLP 1186.004 S2).
+-                    if let Some((cached_idx, line)) = render.best_line.take() {
+-                        if cached_idx == index {
+-                            let finished = self.render.take().unwrap();
+-                            self.break_cursor = finished.choices[index] + 1;
+-                            self.regular_buf = finished.choices;
+-                            self.emergency_buf = finished.earlier;
+-                            return Poll::Ready(Some(line));
+-                        }
+-                    }
+-                    index
+-                }
+-            };
++            #[cfg(debug_assertions)]
++            render.check_refit();
++            let index = render.attempt.index;
+             let paint = render.paint.get_or_insert_with(|| {
+                 let mut b = p
+                     .filter_break(p.breaks.at(render.choices[index]), p.filter)
+@@ -1124,54 +1109,73 @@
+                 return Poll::Pending;
+             };
+             render.paint = None;
+-            let fits = fits(used, render.width);
+-            match render.attempt {
+-                Attempt::Last if !fits && render.choices.len() > 1 => {
+-                    // `choices.len() - 1` was just proven not to fit; exclude it
+-                    // from the binary-search range so it is never shaped twice.
+-                    render.attempt = if render.choices.len() == 2 {
+-                        Attempt::Best(0)
++            // @ref LLP 0038#refitting-a-shaped-line — K sees only completed
++            // measurements. Pending paint and both line owners stay here.
++            let step = laser_line::refit_line(
++                render.choices.len() as u64,
++                render.earlier.len() as u64,
++                render.attempt.low,
++                render.attempt.high,
++                used,
++                render.width,
++            ).expect("refit decision");
++            #[cfg(debug_assertions)]
++            {
++                match step.action {
++                    REFIT_EMIT => debug_assert_eq!(step.index, 0),
++                    REFIT_WIN => debug_assert_eq!(step.index, index as u64),
++                    // REUSE checks the saved index below, including in release.
++                    // New attempts check the index at the next paint entry.
++                    _ => {}
++                }
++            }
++            match step.action {
++                REFIT_EMIT | REFIT_WIN | REFIT_REUSE => {
++                    let (winner, line) = if step.action == REFIT_REUSE {
++                        let saved = render.best_line.take().expect("missing winning probe");
++                        assert_eq!(saved.0 as u64, step.index);
++                        saved
+                     } else {
+-                        Attempt::Probe {
+-                            low: 0,
+-                            high: render.choices.len() - 1,
+-                        }
++                        (index, line)
+                     };
+-                }
+-                Attempt::Probe { low, high } => {
+-                    if fits {
+-                        render.best_line = Some((index, line));
+-                    }
+-                    let (low, high) = if fits { (index, high) } else { (low, index) };
+-                    render.attempt = if low + 1 < high {
+-                        Attempt::Probe { low, high }
+-                    } else {
+-                        Attempt::Best(low)
+-                    };
+-                }
+-                _ if !fits && !render.earlier.is_empty() => {
+-                    render.choices = core::mem::take(&mut render.earlier);
+-                    render.best_line = None;
+-                    render.attempt = render.refit();
+-                }
+-                _ => {
+                     let finished = self.render.take().unwrap();
+-                    if !finished.wrap_newline {
+-                        self.break_cursor = finished.choices[index] + 1;
++                    if step.action != REFIT_EMIT || !finished.wrap_newline {
++                        self.break_cursor = finished.choices[winner] + 1;
+                     }
+                     self.regular_buf = finished.choices;
+                     self.emergency_buf = finished.earlier;
+                     return Poll::Ready(Some(line));
+                 }
+-            }
+-        }
+-    }
+-}
+-
+-enum Attempt {
+-    Last,
+-    Probe { low: usize, high: usize },
+-    Best(usize),
++                REFIT_RETRY => {}
++                REFIT_SAVE => render.best_line = Some((index, line)),
++                REFIT_SWITCH => {
++                    render.choices = core::mem::take(&mut render.earlier);
++                    render.best_line = None;
++                }
++                REFIT_INVALID => panic!("invalid refit window"),
++                _ => panic!("unknown refit action"),
++            }
++            render.attempt = Attempt {
++                low: step.low,
++                high: step.high,
++                index: usize::try_from(step.index).expect("refit index"),
++            };
++        }
++    }
++}
++
++// Store the chosen index across yields so resuming paint never asks K
++// to issue the same probe twice. high=0 denotes the initial last choice.
++struct Attempt {
++    low: u64,
++    high: u64,
++    index: usize,
++}
++
++impl Attempt {
++    fn last(count: usize) -> Self {
++        Self { low: 0, high: 0, index: count - 1 }
++    }
+ }
+
+ struct Render {
+@@ -1183,23 +1187,41 @@
+     earlier: Vec<usize>,
+     attempt: Attempt,
+     paint: Option<paint::PaintJob>,
+-    /// Cached winning line from `Attempt::Probe` so `Attempt::Best` emits
+-    /// without re-shaping.
++    /// Owned line at a positive lower bound of the search interval.
+     best_line: Option<(usize, Line)>,
+ }
+
++#[cfg(debug_assertions)]
+ impl Render {
+-    fn refit(&self) -> Attempt {
+-        if self.choices.len() == 1 {
+-            Attempt::Best(0)
+-        } else {
+-            Attempt::Probe {
+-                low: 0,
+-                high: self.choices.len(),
+-            }
+-        }
+-    }
+-}
++    // The K decision reconstructs the painted index from these bounds.
++    // Check the actual owner and index before starting or resuming paint.
++    fn check_refit(&self) {
++        let Attempt { low, high, index } = self.attempt;
++        assert!(index < self.choices.len() && high <= self.choices.len() as u64);
++        let expected = match high {
++            0 => {
++                assert_eq!(low, 0);
++                self.choices.len() - 1
++            }
++            1 => {
++                assert_eq!(low, 0);
++                0
++            }
++            _ => {
++                assert!(low < high - 1);
++                (low + (high - low) / 2) as usize
++            }
++        };
++        assert_eq!(index, expected);
++        assert_eq!(
++            self.best_line.as_ref().map(|(i, _)| *i as u64),
++            (low != 0).then_some(low),
++        );
++    }
++}
++
++#[cfg(test)]
++include!("refit_tests.rs.in");
+
+ #[cfg(test)]
+ mod scheduling_tests;

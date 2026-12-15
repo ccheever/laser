@@ -1,0 +1,173 @@
+// @ref LLP 0038#checkpoint-selection-during-classification — save
+// exceptions only. A late mixed class discards the whole plan. The
+// original class and scalar columns have their normal meanings.
+struct Restarts {
+    depth: u32,
+    stack: [u8; 63],
+    // No flags beyond the first overflowing window are needed.
+    end: usize,
+    first: (usize, u64),
+    hidden: Vec<(usize, u64)>,
+}
+
+impl Restarts {
+    fn new() -> Self {
+        Self {
+            depth: 0,
+            stack: [0; 63],
+            end: usize::MAX,
+            first: (0, 0),
+            hidden: Vec::new(),
+        }
+    }
+
+    #[inline]
+    fn hide(&mut self, index: usize, bytes: usize) {
+        let block = index / 64;
+        let bit = 1u64 << (index % 64);
+        if self.first.1 == 0 || self.first.0 == block {
+            self.first = (block, self.first.1 | bit);
+            return;
+        }
+        if let Some((key, mask)) = self.hidden.last_mut() {
+            if *key == block {
+                *mask |= bit;
+                return;
+            }
+        } else {
+            // Scalar count cannot exceed byte count. Reserve once to
+            // avoid an unbounded copy during a later poll.
+            self.hidden.reserve_exact(bytes.div_ceil(64) - 1);
+        }
+        self.hidden.push((block, bit));
+    }
+
+    fn class(&mut self, tag: u8, i: usize, bytes: usize, mixed: bool) -> C {
+        if tag == (128 | L as u8) {
+            if !mixed {
+                self.hide(i, bytes);
+            }
+            L
+        } else {
+            CLASSES[tag as usize]
+        }
+    }
+
+    fn scan(
+        &mut self,
+        w: &mut Window,
+        text: &str,
+        work: &mut Work,
+        original: &mut Vec<C>,
+        chars: &mut Vec<char>,
+    ) -> bool {
+        if w.ascii {
+            let mut codes = [0u8; 256];
+            let s = laser_line::left_letters(
+                w.bytes(text),
+                &TABLE[4352..4480],
+                self.depth,
+                &mut self.stack,
+                &mut codes,
+            )
+            .expect("ASCII restart storage");
+            assert!(s.depth <= 64 && s.mixed <= 1);
+            w.accept(text, work, s.bytes as usize, s.count as usize, false);
+            self.depth = s.depth;
+            let base = original.len();
+            original.extend(
+                codes[..w.limit]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &v)| self.class(v, base + i, text.len(), s.mixed != 0)),
+            );
+            return s.mixed == 0;
+        }
+        let mut rows = [0; 256];
+        let s = laser_line::left_points(
+            w.bytes(text),
+            TABLE,
+            w.limit as u32,
+            self.depth,
+            &mut self.stack,
+            &mut rows,
+        )
+        .expect("Unicode restart storage");
+        assert!(s.depth <= 64 && s.mixed <= 1);
+        let n = s.count as usize;
+        w.accept(text, work, s.bytes as usize, n, false);
+        self.depth = s.depth;
+        for &word in &rows[..n] {
+            original.push(self.class(word as u8, original.len(), text.len(), s.mixed != 0));
+            chars.push(char::from_u32(word >> 8).expect("scalar"));
+        }
+        s.mixed == 0
+    }
+
+    // The second pass still pays for each scalar at its old boundary.
+    // Its windows can start at different indices from those of scan.
+    async fn expand(
+        &self,
+        original: &[C],
+        chars: &[char],
+        ascii: bool,
+        work: &mut Work,
+    ) -> Vec<Checkpoint> {
+        let n = original.len();
+        let mut out = Vec::with_capacity(n);
+        let mut pending = self.hidden.iter().copied();
+        let mut current = self.first;
+        let mut at = 0;
+        let mut byte = 0;
+        let mut w = Window::new(ascii);
+        while at < n {
+            w.reserve(n - at, work).await;
+            let count = w.limit.min(n - at);
+            if !ascii {
+                assert!(!work.due_chunk(count - w.paid));
+            }
+            let end = at + count;
+            let visible_end = end.min(self.end);
+            if current.1 == 0 && ascii && at < visible_end {
+                for &c in &original[at..visible_end] {
+                    at += 1;
+                    if c == L {
+                        out.push(Checkpoint {
+                            byte: at,
+                            base: 0,
+                            strong: L,
+                            level: 0,
+                            resolved: L,
+                        });
+                    }
+                }
+            }
+            while at < visible_end {
+                let block = at / 64;
+                let mask = if current.0 == block { current.1 } else { 0 };
+                let take = (64 - at % 64).min(visible_end - at);
+                for &c in &original[at..at + take] {
+                    byte += if ascii { 1 } else { chars[at].len_utf8() };
+                    if c == L && (mask & (1u64 << (at % 64))) == 0 {
+                        out.push(Checkpoint {
+                            byte,
+                            base: 0,
+                            strong: L,
+                            level: 0,
+                            resolved: L,
+                        });
+                    }
+                    at += 1;
+                }
+                if mask != 0 && (at % 64 == 0 || at == n || at == self.end) {
+                    current = pending.next().unwrap_or_default();
+                }
+            }
+            // Overflow is permanent. Pay for the rest of each window
+            // as before, without looking up classes or byte widths.
+            at = end;
+        }
+        assert!(current.1 == 0 && pending.len() == 0);
+        out
+    }
+}

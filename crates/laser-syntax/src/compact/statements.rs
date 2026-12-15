@@ -1,0 +1,387 @@
+use super::{
+    Result,
+    expressions::{close, expr, find, name, parts},
+};
+
+// FixedArray has a length argument, unlike the unary container types.
+// Keep this local to bindings. Elaboration validates the scalar and length.
+fn binding_type(ty: &[&str]) -> bool {
+    match ty {
+        ["FixedArray", "[", elem, ",", len, "]"] => {
+            name(elem) && (name(len) || len.bytes().all(|c| c.is_ascii_digit()))
+        }
+        _ => super::expressions::named_type(ty),
+    }
+}
+
+pub(super) struct Emitter<'a> {
+    out: &'a mut String,
+    tag: String,
+    pub(super) extra_blocks: usize,
+    remaining: usize,
+}
+impl<'a> Emitter<'a> {
+    pub(super) fn new(out: &'a mut String, line: usize, outer_guards: usize) -> Self {
+        Self {
+            out,
+            tag: format!("__k{line}_"),
+            extra_blocks: 0,
+            // A flat input must not create an arbitrarily deep Beam block.
+            remaining: 32 - outer_guards,
+        }
+    }
+    fn push(&mut self, s: &str) {
+        self.out.push_str(s);
+        self.out.push('\n')
+    }
+
+    pub(super) fn match_header(&mut self, t: &[&str]) -> Result<bool> {
+        let ["match", value @ .., ":"] = t else {
+            return Err("expected match value: followed by indented arms".into());
+        };
+        if value.is_empty() {
+            return Err("expected a sum value after match".into());
+        }
+        let value = self.value(value)?;
+        self.push(&format!("match {value} {{"));
+        Ok(true)
+    }
+
+    pub(super) fn arm(&mut self, t: &[&str]) -> Result<bool> {
+        let [ty, ".", variant, ":", body @ ..] = t else {
+            return Err("handle each variant explicitly with Type.Variant:".into());
+        };
+        if !name(ty) || !name(variant) {
+            return Err("expected Type.Variant:".into());
+        }
+        self.push(&format!("{ty}.{variant} => {{"));
+        self.block_body(body)
+    }
+
+    pub(super) fn statement(&mut self, t: &[&str], has_else: bool) -> Result<bool> {
+        if !matches!(t[0], "if" | "else" | "while" | "for") {
+            self.simple(t)?;
+            return Ok(false);
+        }
+        let colon = find(t, &[":"]).ok_or("expected ':' after header")?;
+        let head = &t[..colon];
+        match head {
+            ["else"] => self.push("else {"),
+            ["if", cond @ ..] => {
+                let cond = ungroup(cond)?;
+                if !has_else {
+                    let body = &t[colon + 1..];
+                    if find(cond, &["or"]).is_some() {
+                        // A small, unconditional exit leaves the false edge
+                        // available to the next test and the following code.
+                        if matches!(body, ["return"] | ["return", _] | ["continue"] | ["break"]) {
+                            if let Some(terms) = guarded_terms(cond, "or", self.remaining)? {
+                                for term in terms {
+                                    self.guard(term, false)?;
+                                    self.simple(body)?;
+                                    self.push("}");
+                                }
+                                return Ok(false);
+                            }
+                        }
+                    } else if let Some(terms) = guarded_terms(cond, "and", self.remaining)? {
+                        self.extra_blocks = terms.len() - 1;
+                        self.remaining -= self.extra_blocks;
+                        for part in terms {
+                            self.guard(part, false)?;
+                        }
+                        return self.block_body(body);
+                    }
+                }
+                self.guard(cond, false)?;
+            }
+            ["while", cond @ ..] => {
+                // Beam can lift reads ahead of a while. Put dynamic reads in
+                // the loop body, including the right side of a short circuit.
+                if has_reads(cond) {
+                    self.push("while true {");
+                    for part in parts(cond, "and") {
+                        if find(part, &["or"]).is_some() && find(cond, &["and"]).is_some() {
+                            return Err(
+                                "group mixed and/or expressions in indexed while conditions".into(),
+                            );
+                        }
+                        let value = self.value(part)?;
+                        self.push(&format!("if !({value}) {{ break }}"));
+                    }
+                } else {
+                    self.push(&format!("while {} {{", expr(cond)?));
+                }
+            }
+            ["for", id, "in", range @ ..] if name(id) => {
+                let i = find(range, &[".."]).ok_or("expected lo..<hi")?;
+                if range.get(i + 1) != Some(&"<") {
+                    return Err("expected exclusive upper bound '..<'".into());
+                }
+                self.push(&format!(
+                    "for {id} in {} .. {} {{",
+                    expr(&range[..i])?,
+                    expr(&range[i + 2..])?
+                ));
+            }
+            _ => return Err("unsupported block header".into()),
+        }
+        self.block_body(&t[colon + 1..])
+    }
+
+    fn block_body(&mut self, body: &[&str]) -> Result<bool> {
+        if body.is_empty() {
+            return Ok(true);
+        }
+        self.simple(body)?;
+        for _ in 0..=self.extra_blocks {
+            self.push("}");
+        }
+        Ok(false)
+    }
+
+    // @ref LLP 0034.007#short-circuit-guards — keep the original test on
+    // the branch containing the guarded load. Do not replay an operand.
+    fn guard(&mut self, term: &[&str], negate: bool) -> Result<()> {
+        let test = self.value(term)?;
+        if negate {
+            self.push(&format!("if !({test}) {{"));
+        } else {
+            self.push(&format!("if {test} {{"));
+        }
+        Ok(())
+    }
+
+    fn value(&mut self, t: &[&str]) -> Result<String> {
+        let t = ungroup(t)?;
+        // Only split an expression when a later operand could issue a load
+        // before its guard. Ordinary scalar tests stay visible to the verifier.
+        for op in ["or", "and"] {
+            if let Some(i) = find(t, &[op]) {
+                if has_reads(&t[i + 1..])
+                    || (has_reads(&t[..i]) && t[..i].iter().any(|x| matches!(*x, "and" | "or")))
+                {
+                    let id = format!("{}cond{}", self.tag, self.out.len());
+                    if let Some(terms) = guarded_terms(t, op, self.remaining)? {
+                        let guards = terms.len() - 1;
+                        let is_or = op == "or";
+                        self.remaining -= guards;
+                        self.push(&format!("var {id}: bool = {is_or}"));
+                        for term in &terms[..guards] {
+                            self.guard(term, is_or)?;
+                        }
+                        let last = self.value(terms[guards])?;
+                        self.push(&format!("{id} = {last}"));
+                        for _ in 0..guards {
+                            self.push("}");
+                        }
+                        self.remaining += guards;
+                        return Ok(id);
+                    }
+                    // Other chains retain the bounded-depth sequential lowering.
+                    let first = self.value(&t[..i])?;
+                    self.push(&format!("var {id}: bool = {first}"));
+                    for part in parts(&t[i + 1..], op) {
+                        let neg = if op == "or" { "!" } else { "" };
+                        self.push(&format!("if {neg}{id} {{"));
+                        let next = self.value(part)?;
+                        self.push(&format!("{id} = {next}\n}}"));
+                    }
+                    return Ok(id);
+                }
+                return expr(t);
+            }
+        }
+        if t.first() == Some(&"not") && t.get(1) == Some(&"(") && close(&t[1..])? + 2 == t.len() {
+            return Ok(format!("!({})", self.value(&t[2..t.len() - 1])?));
+        }
+        expr(t)
+    }
+
+    fn simple(&mut self, t: &[&str]) -> Result<()> {
+        let line = match t {
+            ["return"] => "return".into(),
+            ["return", rhs @ ..] => format!("return {}", self.value(rhs)?),
+            ["invariant", rhs @ ..] => format!("invariant {}", expr(rhs)?),
+            ["break"] | ["continue"] => t[0].into(),
+            [s, ".", op @ ("clear" | "pop"), "(", ")"] if name(s) => format!("{s}.{op}()"),
+            [s, ".", "update", "(", .., ")"] if name(s) => expr(t)?,
+            [s, ".", op @ ("copy" | "swap" | "fill"), "(", args @ .., ")"] if name(s) => {
+                return self.operation(s, op, args);
+            }
+            _ => {
+                let Some(i) = find(t, &["=", "+=", "-="]) else {
+                    return Err("use an explicit return, binding or assignment".into());
+                };
+                let op = t[i];
+                let rhs = self.value(&t[i + 1..])?;
+                match &t[..i] {
+                    // @ref LLP 0034.010.001#one-statement-one-field — capture
+                    // each operand once. No call can intervene between the
+                    // checked read and write of the current element.
+                    [s, "[", idx, "]", ".", field] if name(s) && name(field) => {
+                        let atom = |t: &str| name(t) || (!t.is_empty() && t.bytes().all(|b| b.is_ascii_digit()));
+                        let simple = match &t[i + 1..] {
+                            [v] => atom(v),
+                            [v, ".", f] => name(v) && name(f),
+                            _ => false,
+                        };
+                        if op != "=" || !atom(idx) || !simple {
+                            return Err("use a simple index and bind the new field value before assignment".into());
+                        }
+                        let p = self.tag.clone();
+                        self.push(&format!("let {p}index = {idx}"));
+                        self.push(&format!("var {p}item = {s}.at({p}index)"));
+                        self.push(&format!("{p}item.{field} = {rhs}"));
+                        format!("{s}.set({p}index, {p}item)")
+                    }
+                    [s, "[", idx @ .., "]"] if name(s) => {
+                        let index = expr(idx)?;
+                        if op == "=" {
+                            format!("{s}.set({index}, {rhs})")
+                        } else {
+                            let key = format!("{}index", self.tag);
+                            self.push(&format!("let {key} = {index}"));
+                            format!("{s}.set({key}, {s}.at({key}) {} ({rhs}))", &op[..1])
+                        }
+                    }
+                    [kw @ ("let" | "var"), id] if name(id) && op == "=" => {
+                        format!("{kw} {id} = {rhs}")
+                    }
+                    [kw @ ("let" | "var"), id, ":", ty @ ..]
+                        if name(id) && binding_type(ty) && op == "=" =>
+                    {
+                        format!("{kw} {id}: {} = {rhs}", ty.concat())
+                    }
+                    [id, ".", field] if name(id) && name(field) => {
+                        format!("{id}.{field} {op} {rhs}")
+                    }
+                    [id] if name(id) => format!("{id} {op} {rhs}"),
+                    _ => return Err("invalid assignment target".into()),
+                }
+            }
+        };
+        self.push(&line);
+        Ok(())
+    }
+
+    fn operation(&mut self, s: &str, op: &str, args: &[&str]) -> Result<()> {
+        let fields = parts(args, ",");
+        let n = if op == "swap" { 2 } else { 3 };
+        if fields.len() != n {
+            return Err(format!("{op} takes {n} arguments"));
+        }
+        let p = self.tag.clone();
+        // Capture operands before any write so aliases and repeated indices
+        // have the same meaning in both copy directions.
+        for (key, arg) in ["a", "b", "c"].iter().zip(&fields) {
+            self.push(&format!("let {p}{key} = {}", expr(arg)?));
+        }
+        match op {
+            "swap" => self.push(&format!(
+                "let {p}v = {s}.at({p}a)
+{s}.set({p}a, {s}.at({p}b))
+{s}.set({p}b, {p}v)"
+            )),
+            "fill" => self.push(&format!(
+                "for {p}i in {p}a .. {p}b {{
+{s}.set({p}i, {p}c)
+}}"
+            )),
+            "copy" => {
+                // Preserve the existing bounds proof for adjacent shifts.
+                // The original checked operands above still evaluate even
+                // for an empty range. Only scalar identifiers are reused.
+                match fields.as_slice() {
+                    [[a], [x, "+", "1"], [b, "-", y]] if a == x && a == y && name(a) && name(b) => {
+                        self.push(&format!(
+                            "var {p}i = {a}
+while {p}i < {b} {{
+{s}.set({p}i, {s}.at({p}i + 1))
+{p}i = {p}i + 1
+}}"
+                        ))
+                    }
+                    [[b, "+", "1"], [x], [a, "-", y]] if b == x && b == y && name(a) && name(b) => {
+                        self.push(&format!(
+                            "var {p}i = {a}
+while {p}i > {b} {{
+invariant {p}i <= {a}
+{s}.set({p}i, {s}.at({p}i - 1))
+{p}i = {p}i - 1
+}}"
+                        ))
+                    }
+                    _ => self.push(&format!(
+                        "if {p}a <= {p}b {{
+for {p}i in 0 .. {p}c {{
+{s}.set({p}a + {p}i, {s}.at({p}b + {p}i))
+}}
+}} else {{
+var {p}r = {p}c
+while {p}r > 0 {{
+{p}r = {p}r - 1
+{s}.set({p}a + {p}r, {s}.at({p}b + {p}r))
+}}
+}}"
+                    )),
+                }
+            }
+            _ => unreachable!(),
+        }
+        Ok(())
+    }
+}
+fn ungroup<'a>(mut t: &'a [&'a str]) -> Result<&'a [&'a str]> {
+    while t.first() == Some(&"(") && close(t)? + 1 == t.len() {
+        t = &t[1..t.len() - 1];
+    }
+    Ok(t)
+}
+
+// Flatten only the same connective. In particular, keep a parenthesized
+// disjunction intact when it is a single operand of an "and".
+fn guarded_terms<'a>(
+    t: &'a [&'a str],
+    op: &str,
+    remaining: usize,
+) -> Result<Option<Vec<&'a [&'a str]>>> {
+    fn collect<'a>(t: &'a [&'a str], op: &str, terms: &mut Vec<&'a [&'a str]>) -> Result<()> {
+        let t = ungroup(t)?;
+        if (op == "and" && find(t, &["or"]).is_some()) || find(t, &[op]).is_none() {
+            terms.push(t);
+        } else {
+            for term in parts(t, op) {
+                collect(term, op, terms)?;
+            }
+        }
+        Ok(())
+    }
+    let indexed = |tokens: &[&str]| {
+        tokens.contains(&"[") || tokens.windows(3).any(|w| w == [".", "at", "("])
+    };
+    if remaining == 0 || !indexed(t) || find(t, &[op]).is_none() {
+        return Ok(None);
+    }
+    let mut terms = Vec::new();
+    collect(t, op, &mut terms)?;
+    if terms.len() > remaining + 1 {
+        return Ok(None);
+    }
+    // Only change lowering if an earlier scalar test can guard a later
+    // indexed access. Keep unrelated owner calls and read pairs untouched.
+    let mut scalar = false;
+    for term in &terms {
+        if scalar && indexed(term) {
+            return Ok(Some(terms));
+        }
+        scalar |= !has_reads(term);
+    }
+    Ok(None)
+}
+
+fn has_reads(t: &[&str]) -> bool {
+    t.contains(&"[")
+        || t.windows(2)
+            .any(|w| name(w[0]) && !matches!(w[0], "not" | "and" | "or") && w[1] == "(")
+}

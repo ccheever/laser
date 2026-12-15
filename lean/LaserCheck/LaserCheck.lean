@@ -2,6 +2,7 @@
 import LaserCheck.Syntax
 import LaserCheck.Farkas
 import LaserCheck.Semantics
+import LaserCheck.OpaqueAfter
 import LaserCheck.Checker
 import LaserCheck.Soundness
 import LaserCheck.ExprSoundness

@@ -1,0 +1,383 @@
+// @ref LLP 0038#language-runs — compare the actual dictionary conversation,
+// including the poll of every call. Matching final breaks alone can miss one.
+mod dictionary_tests {
+    use super::*;
+    use crate::items::ItemKind;
+    use crate::work::{Work, finish};
+    use exact_layout::{
+        DeterministicShaper, FontId, FontMetrics, FontStyle, ShapeRequest, ShapedRun,
+        ShaperCapabilities,
+    };
+    use std::{cell::Cell, rc::Rc};
+
+    #[derive(Default)]
+    pub(super) struct Dictionary {
+        all_boundaries: bool,
+        poll: Rc<Cell<usize>>,
+        pub(super) calls: Vec<(usize, String, Lang)>,
+    }
+
+    impl Shaper for Dictionary {
+        fn shape(&mut self, _: &ShapeRequest<'_>) -> ShapedRun {
+            unreachable!()
+        }
+        fn metrics(&mut self, _: FontId) -> FontMetrics {
+            unreachable!()
+        }
+        fn fallback(
+            &mut self,
+            _: &str,
+            _: &FontStyle,
+            _: Lang,
+        ) -> Vec<(core::ops::Range<usize>, FontId)> {
+            unreachable!()
+        }
+        fn capabilities(&self) -> ShaperCapabilities {
+            DeterministicShaper::default().capabilities()
+        }
+        fn word_boundaries(&mut self, text: &str, lang: Lang) -> Option<Segmentation> {
+            self.calls.push((self.poll.get(), text.into(), lang));
+            if !self.all_boundaries && lang == Lang(7) {
+                return None;
+            }
+            let boundaries = if !self.all_boundaries && lang == Lang(8) {
+                vec![]
+            } else {
+                text.char_indices()
+                    .map(|(b, _)| b)
+                    .chain([text.len()])
+                    .collect()
+            };
+            Some(Segmentation {
+                boundaries,
+                provider: format!("lang-{}", lang.0),
+                version: format!("call-{}", self.calls.len()),
+            })
+        }
+    }
+
+    fn input(parts: &[(&str, usize)]) -> Flow {
+        let mut flow = Flow::default();
+        for &(s, style) in parts {
+            for ch in s.chars() {
+                let b = flow.text.len();
+                flow.push_raw(ch, b..b + ch.len_utf8(), style, ItemKind::Text);
+            }
+        }
+        flow.finish_indices();
+        flow
+    }
+
+    fn styles() -> Vec<TextStyle> {
+        [0, 0, u32::MAX, 7, 8]
+            .map(|id| TextStyle {
+                lang: Lang(id),
+                ..Default::default()
+            })
+            .into()
+    }
+
+    #[test]
+    fn dictionary_unicode() {
+        let mut total = 0;
+        let mut sa = 0;
+        for ch in (0..0x110000).filter_map(char::from_u32) {
+            let mut bytes = [b'x'; 6];
+            let end = 1 + ch.encode_utf8(&mut bytes[1..]).len();
+            let wants = line_break_class(ch) == SA;
+            for text in [&bytes[1..end], &bytes[..=end]] {
+                let got = laser_line::dictionary_step(text, SA_CLEAR, 0, 0, 1).unwrap();
+                assert_eq!(
+                    got,
+                    if wants {
+                        ASK_DICTIONARY
+                    } else {
+                        SKIP_DICTIONARY
+                    },
+                    "{ch:?}"
+                );
+            }
+            sa += usize::from(wants);
+            total += 1;
+        }
+        assert_eq!(total, 1_112_064);
+        println!("dictionary SA {sa} of {total} isolated and surrounded");
+    }
+
+    #[test]
+    fn dictionary_languages() {
+        let mut d = Dictionary::default();
+        let flow = input(&[
+            ("é", 0),
+            ("ก", 1),
+            ("a", 0),
+            ("ข", 2),
+            ("ค", 3),
+            ("ง", 4),
+            ("Ω", 0),
+            ("\u{11700}", 2),
+        ]);
+        let (hints, records) = finish(language_runs(
+            &flow,
+            &styles(),
+            &mut d,
+            &mut Work::default(),
+        ));
+        assert_eq!(
+            d.calls,
+            [
+                (0, "éกa".into(), Lang(0)),
+                (0, "ข".into(), Lang(u32::MAX)),
+                (0, "ค".into(), Lang(7)),
+                (0, "ง".into(), Lang(8)),
+                (0, "\u{11700}".into(), Lang(u32::MAX)),
+            ]
+        );
+        assert_eq!(hints, [0, 2, 5, 6, 6, 9, 17, 21]);
+        assert_eq!(records.len(), 4);
+        assert_eq!(records[2].provider, "lang-8");
+        assert!(records[2].boundaries.is_empty());
+        assert_eq!(records[3].version, "call-5");
+        assert_eq!(records[3].boundaries, [17, 21]);
+    }
+
+    #[test]
+    fn dictionary_language_bits() {
+        for bit in 0..32 {
+            // Adjacent languages differing only in the chosen bit must give
+            // separate requests, even when both yield a hint at the join.
+            for a in [0u32, u32::MAX] {
+                let b = a ^ (1u32 << bit);
+                let languages = [a, b].map(|id| TextStyle {
+                    lang: Lang(id),
+                    ..Default::default()
+                });
+                let flow = input(&[("ก", 0), ("ข", 1)]);
+                let mut d = Dictionary {
+                    all_boundaries: true,
+                    ..Default::default()
+                };
+                let (hints, records) = finish(language_runs(
+                    &flow,
+                    &languages,
+                    &mut d,
+                    &mut Work::default(),
+                ));
+                assert_eq!(
+                    d.calls,
+                    [(0, "ก".into(), Lang(a)), (0, "ข".into(), Lang(b))],
+                    "language bit {bit} IDs {a} and {b}"
+                );
+                assert_eq!(records.len(), 2);
+                assert_eq!(hints, [0, 3, 3, 6]);
+                for next in [a, b] {
+                    for eof in [0, 1] {
+                        for seen in [SA_CLEAR, SA_PENDING] {
+                            for s in ["漢", "漢ก"] {
+                                let step =
+                                    laser_line::dictionary_step(s.as_bytes(), seen, a, next, eof)
+                                        .unwrap();
+                                let need = seen == SA_PENDING || s.ends_with('ก');
+                                let action = match (eof == 0 && a == next, need) {
+                                    (true, false) => SA_CLEAR,
+                                    (true, true) => SA_PENDING,
+                                    (false, false) => SKIP_DICTIONARY,
+                                    (false, true) => ASK_DICTIONARY,
+                                };
+                                assert_eq!(step, action);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn dictionary_maximum_loan() {
+        // Fill the complete 256-cell window with four-byte characters.
+        for last in ["🙂", "\u{11700}"] {
+            let s = "🙂".repeat(255) + last;
+            assert_eq!(s.len(), 1024);
+            let action = laser_line::dictionary_step(s.as_bytes(), SA_CLEAR, 1, 1, 1).unwrap();
+            assert_eq!(
+                action,
+                if last == "🙂" {
+                    SKIP_DICTIONARY
+                } else {
+                    ASK_DICTIONARY
+                }
+            );
+            let flow = input(&[(&s, 0)]);
+            let mut d = Dictionary::default();
+            let mut expected = Dictionary::default();
+            assert_eq!(
+                finish(language_runs(
+                    &flow,
+                    &styles()[..1],
+                    &mut d,
+                    &mut Work::default()
+                )),
+                finish(prior_language_runs(
+                    &flow,
+                    &styles()[..1],
+                    &mut expected,
+                    &mut Work::default()
+                ))
+            );
+            assert_eq!(d.calls, expected.calls);
+        }
+    }
+
+    #[test]
+    fn dictionary_collapsed_and_projected() {
+        use crate::items::Items;
+        use exact_layout::{LayoutUnit, NodeKey, VerticalAlign};
+        let mut items = Items::default();
+        let mut s = styles();
+        s[1].white_space = WhiteSpace::PreWrap;
+        items.push_text("ก \n  ", 0, 0);
+        items.push(ItemKind::EmptyInline { decorated: true }, 7..7, 2);
+        items.push_text("ข\tค", 7, 1);
+        for place in [true, false] {
+            let i = if place { 14 } else { 15 };
+            items.push(
+                ItemKind::AtomicInline {
+                    node: NodeKey {
+                        index: i as u32,
+                        generation: 1,
+                    },
+                    width: LayoutUnit::ZERO,
+                    height: LayoutUnit::ZERO,
+                    baseline: LayoutUnit::ZERO,
+                    vertical_align: VerticalAlign::Baseline,
+                    out_of_flow: place,
+                },
+                i..i + 1,
+                2,
+            );
+        }
+        items.push_text("\u{ad}ง\u{11700}", 16, 2);
+        let f = whitespace::phase_one(&items, &s);
+        let visible = finish(project_break_input(&f, &s, true, &mut Work::default())).visible;
+        assert!(f.has_paint_positions);
+        assert_eq!(visible.cells.len() + 2, f.cells.len());
+        assert!(visible.text.contains('\u{fffc}'));
+        for flow in [&f, &visible] {
+            let cells: Vec<_> = flow.cells.iter().map(|c| (c.byte(), c.ch())).collect();
+            assert_eq!(flow.text.char_indices().collect::<Vec<_>>(), cells);
+            let mut d = Dictionary::default();
+            let mut old = Dictionary::default();
+            assert_eq!(
+                finish(language_runs(flow, &s, &mut d, &mut Work::default())),
+                finish(prior_language_runs(
+                    flow,
+                    &s,
+                    &mut old,
+                    &mut Work::default()
+                ))
+            );
+            assert_eq!(d.calls, old.calls);
+            assert!(!d.calls.is_empty());
+        }
+    }
+
+    #[test]
+    fn dictionary_schedules() {
+        use core::{
+            future::Future,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        let styles = styles();
+        let mut cancellations = 0;
+        let mut schedules = 0;
+        let plain = "अa".repeat(128);
+        let long = "ก".repeat(514);
+        let cases = [
+            (input(&[]), true),
+            (input(&[("abc", 0), ("xyz", 1)]), false),
+            (input(&[(&plain, 0), ("ก", 0), (&plain, 0)]), true),
+            (
+                input(&[
+                    ("ก", 0),
+                    (&plain, 1),
+                    ("a", 0),
+                    ("ข", 2),
+                    (&long, 3),
+                    ("ค", 4),
+                    ("δ", 1),
+                    (&long, 2),
+                    (&plain, 2),
+                ]),
+                false,
+            ),
+        ];
+        for (flow, single) in cases {
+            let styles = if single { &styles[..1] } else { &styles[..] };
+            let mut d = Dictionary::default();
+            let old = finish(prior_language_runs(
+                &flow,
+                styles,
+                &mut d,
+                &mut Work::default(),
+            ));
+            let mut sync = Dictionary::default();
+            assert_eq!(
+                finish(language_runs(
+                    &flow,
+                    styles,
+                    &mut sync,
+                    &mut Work::default()
+                )),
+                old
+            );
+            assert_eq!(d.calls, sync.calls);
+            let run = |prior: bool, seed: usize, stop: usize| {
+                let arena = exact_layout::FragmentArena::default();
+                let mut w = Work::scheduled(arena.clone());
+                for _ in 0..seed {
+                    assert!(!w.due());
+                }
+                let mut d = Dictionary::default();
+                let poll = d.poll.clone();
+                let result = {
+                    let mut f = pin!(async {
+                        if prior {
+                            prior_language_runs(&flow, styles, &mut d, &mut w).await
+                        } else {
+                            language_runs(&flow, styles, &mut d, &mut w).await
+                        }
+                    });
+                    let mut cx = Context::from_waker(Waker::noop());
+                    loop {
+                        if poll.get() == stop {
+                            break None;
+                        }
+                        poll.set(poll.get() + 1);
+                        if let Poll::Ready(v) = f.as_mut().poll(&mut cx) {
+                            break Some(v);
+                        }
+                    }
+                };
+                let remaining = (1..=256).find(|_| w.due()).unwrap();
+                assert!(arena.release_queue().is_empty());
+                (result, poll.get(), remaining, d.calls)
+            };
+            for seed in 0..256 {
+                let expected = run(true, seed, usize::MAX);
+                assert_eq!(run(false, seed, usize::MAX), expected, "seed {seed}");
+                schedules += 1;
+                for stop in 0..expected.1 {
+                    assert_eq!(
+                        run(false, seed, stop),
+                        run(true, seed, stop),
+                        "seed {seed}, stop {stop}"
+                    );
+                    cancellations += 1;
+                }
+            }
+        }
+        println!("{schedules} dictionary schedules with {cancellations} cancellations");
+    }
+}

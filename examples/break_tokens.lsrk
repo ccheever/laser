@@ -1,0 +1,289 @@
+// Exact3 fragment break tokens. Only IDs leave the owner. Slots and words
+// are recycled internally, but a retired ID never names another value.
+// @ref LLP 0035#break-token-ownership — reserve before publishing either index.
+const NONE: u32=4294967295
+
+record Bucket:
+	by_id: u32
+	by_value: u32
+
+record Token:
+	refs: u64
+	first: u64
+	id: u32
+	hash: u32
+	length: u32
+	head: u32
+	tail: u32
+	next_id: u32
+	next_value: u32
+
+record Word:
+	bits: u64
+	next: u32
+
+record Free:
+	token: u32
+	word: u32
+	spare: u32
+
+// Match the low 32 bits of the Exact3 byte-vector hash on little endian.
+// The digest only selects candidates. Equality always checks the full value.
+fn mix(h, word: u64) -> u64:
+	facets no_gc
+	certify no_alloc
+	return (((h<<5)|(h>>59))^word)*%0x517cc1b727220a95
+
+fn digest(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var h=mix(h: 0, word: as_u64(data.len))
+	let n=data.len/8
+	for i in 0..<n:
+		let word=data.read_u64_le(i*8)
+		h=mix(h:, word:)
+	for i in n*8..<data.len:
+		h=mix(h:, word: as_u64(data[i]))
+	let x=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	let y=(x^(x>>27))*%0x94d049bb133111eb
+	return as_u32(y^(y>>31))
+
+fn pack(data: Slice[u8], start: u32) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if data.len-start>=8: return data.read_u64_le(start)
+	var bits: u64=0
+	for i in start..<data.len:
+		bits=bits|(as_u64(data[i])<<((i-start)*8))
+	return bits
+
+fn unpack(edit outbuf: Slice[u8], start, end: u32, bits: u64) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for j in 0..<8:
+		if start+j>=end: break
+		outbuf[start+j]=as_u8(bits>>(j*8))
+	return true
+
+fn by_id(buckets: Arena[Bucket], tokens: Arena[Token], size, id: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if size==0: return NONE
+	let bucket=buckets.at(id%size)
+	var p=bucket.by_id
+	while p!=NONE:
+		let item=tokens.at(p)
+		if item.id==id: return p
+		p=item.next_id
+	return NONE
+
+fn same(words: Arena[Word], item: Token, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if item.length!=data.len: return false
+	if item.first!=pack(data:, start: 0): return false
+	var p=item.head
+	var pos: u32=8
+	while p!=NONE:
+		let w=words.at(p)
+		if w.bits!=pack(data:, start: pos): return false
+		pos+=8
+		p=w.next
+	return true
+
+fn link(edit buckets: Arena[Bucket], edit tokens: Arena[Token], size, slot: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	var item=tokens.at(slot)
+	let a=item.id%size
+	let b=item.hash%size
+	var ids=buckets.at(a)
+	item.next_id=ids.by_id
+	ids.by_id=slot
+	buckets[a]=ids
+	// Reload after writing. Both indexes can share the same bucket.
+	var values=buckets.at(b)
+	item.next_value=values.by_value
+	values.by_value=slot
+	buckets[b]=values
+	tokens[slot]=item
+	return true
+
+fn grow(edit buckets: Arena[Bucket], edit tokens: Arena[Token], target: u32) -> bool:
+	facets no_gc, fuel
+	let empty=Bucket(by_id: NONE, by_value: NONE)
+	// Failed growth can leave a spare suffix outside the published size.
+	while buckets.len<target:
+		if not buckets.push(empty): return false
+	for i in 0..<target:
+		buckets[i]=empty
+	let count=tokens.len
+	for i in 0..<count:
+		let item=tokens.at(i)
+		if item.refs!=0:
+			let linked=link(edit buckets:, edit tokens:, size: target, slot: i)
+	return true
+
+fn reserve(edit words: Arena[Word], edit free: Free, count: u32) -> bool:
+	facets no_gc, fuel
+	while free.spare<count:
+		let p=words.len
+		if not words.push(Word(bits: 0, next: free.word)): return false
+		free.word=p
+		free.spare=free.spare+1
+	return true
+
+fn unlink(edit buckets: Arena[Bucket], edit tokens: Arena[Token], size, slot: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let item=tokens.at(slot)
+	let a=item.id%size
+	let b=item.hash%size
+	var ids=buckets.at(a)
+	if ids.by_id==slot:
+		ids.by_id=item.next_id
+		buckets[a]=ids
+	else:
+		var p=ids.by_id
+		while p!=NONE:
+			var prev=tokens.at(p)
+			if prev.next_id==slot:
+				prev.next_id=item.next_id
+				tokens[p]=prev
+				break
+			p=prev.next_id
+	var values=buckets.at(b)
+	if values.by_value==slot:
+		values.by_value=item.next_value
+		buckets[b]=values
+	else:
+		var q=values.by_value
+		while q!=NONE:
+			var prior=tokens.at(q)
+			if prior.next_value==slot:
+				prior.next_value=item.next_value
+				tokens[q]=prior
+				break
+			q=prior.next_value
+	return true
+
+owner BreakTokens:
+	buckets: Arena[Bucket]=arena_new(0)
+	tokens: Arena[Token]=arena_new(0)
+	words: Arena[Word]=arena_new(0)
+	free: Free=Free(token: 4294967295, word: 4294967295, spare: 0)
+	size: u32=0
+	next: u32=0
+	live: u32=0
+
+	fn count() -> u32:
+		facets no_gc
+		certify no_alloc
+		return live
+
+	fn intern(data: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let hash=digest(data:)
+		if size!=0:
+			let bucket=buckets.at(hash%size)
+			var p=bucket.by_value
+			while p!=NONE:
+				var prior=tokens.at(p)
+				if prior.hash==hash and same(words:, item: prior, data:):
+					if prior.refs==18446744073709551615: return NONE
+					prior.refs=prior.refs+1
+					tokens[p]=prior
+					return prior.id
+				p=prior.next_value
+		if next==NONE: return NONE
+		if live>=size and size<1073741824:
+			var target=size*2
+			if target==0: target=16
+			if not grow(edit buckets:, edit tokens:, target:): return NONE
+			size=target
+		var extra: u32=0
+		if data.len!=0: extra=(data.len-1)/8
+		if not reserve(edit words:, edit free:, count: extra): return NONE
+		var item=Token(refs: 1, first: pack(data:, start: 0), id: next, hash:, length: data.len, head: NONE, tail: NONE, next_id: NONE, next_value: NONE)
+		var slot=free.token
+		if slot==NONE:
+			slot=tokens.len
+			if not tokens.push(item): return NONE
+		else:
+			let old=tokens.at(slot)
+			free.token=old.next_id
+		// No operation below can refuse. Prepend words from the end.
+		for i in 0..<extra:
+			let at=free.word
+			let spare=words.at(at)
+			free.word=spare.next
+			free.spare=free.spare-1
+			if i==0: item.tail=at
+			let bits=pack(data:, start: (extra-i)*8)
+			words[at]=Word(bits:, next: item.head)
+			item.head=at
+		tokens[slot]=item
+		let linked=link(edit buckets:, edit tokens:, size:, slot:)
+		next+=1
+		live+=1
+		return item.id
+
+	fn length(id: u32) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		let slot=by_id(buckets:, tokens:, size:, id:)
+		if slot==NONE: return NONE
+		let item=tokens.at(slot)
+		return item.length
+
+	fn copy_bytes(id: u32, edit outbuf: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		let slot=by_id(buckets:, tokens:, size:, id:)
+		if slot==NONE: return false
+		let item=tokens.at(slot)
+		if item.length>outbuf.len: return false
+		let first_ok=unpack(edit outbuf:, start: 0, end: item.length, bits: item.first)
+		var p=item.head
+		var start: u32=8
+		while p!=NONE:
+			let w=words.at(p)
+			let wrote=unpack(edit outbuf:, start:, end: item.length, bits: w.bits)
+			p=w.next
+			start+=8
+		return true
+
+	fn retain(id: u32) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		let slot=by_id(buckets:, tokens:, size:, id:)
+		if slot==NONE: return false
+		var item=tokens.at(slot)
+		if item.refs==18446744073709551615: return false
+		item.refs=item.refs+1
+		tokens[slot]=item
+		return true
+
+	// 0 unknown, 1 still live, 2 retired. Splice the payload back in one step.
+	fn release(id: u32) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		let slot=by_id(buckets:, tokens:, size:, id:)
+		if slot==NONE: return 0
+		var item=tokens.at(slot)
+		item.refs=item.refs-1
+		if item.refs!=0:
+			tokens[slot]=item
+			return 1
+		let removed=unlink(edit buckets:, edit tokens:, size:, slot:)
+		if item.tail!=NONE:
+			var last=words.at(item.tail)
+			last.next=free.word
+			words[item.tail]=last
+			free.word=item.head
+			free.spare=free.spare+(item.length-1)/8
+		item.next_id=free.token
+		tokens[slot]=item
+		free.token=slot
+		live-=1
+		return 2

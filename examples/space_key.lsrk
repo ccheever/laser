@@ -1,0 +1,131 @@
+// @ref LLP 0035#constraint-space-keys — use the nine words of LayoutGraph.
+// The caller encodes valid Exact3 values with absent payloads zeroed.
+// A key is a value. Its two IDs carry no new holds until interning succeeds.
+record Space:
+	flags_exclusion: u64
+	token_clearance: u64
+	available: u64
+	fixed: u64
+	basis: u64
+	margin: u64
+	origin: u64
+	fragment: u64
+	env: u64
+
+record Needs:
+	inline_percent: u64
+	inline_calc: u64
+	block_percent: u64
+	block_calc: u64
+	available_block: u64
+	clearance: u64
+	hints: u32
+
+record Key:
+	value: Space
+	hash: u64
+
+const LOW: u64=0xffffffff
+const HIGH: u64=0xffffffff00000000
+
+const INLINE_BASIS: u64=0x400
+const BLOCK_BASIS: u64=0x800
+const INLINE_SIZE: u64=0xc
+const BLOCK_SIZE: u64=0x30
+const ORIGIN: u64=0x40000
+const FRAGMENTAINER: u64=0x100000
+const IGNORE_INLINE: u64=0x1000
+const EXCLUSION: u64=1
+const CLEARANCE: u64=0x80000
+const DEFINITE: u64=2
+const BREAK_TOKEN: u64=2
+const FIXED_INLINE: u64=0xc0
+const FIXED_BLOCK: u64=0x300
+const RARE_FIELDS: u64=ORIGIN|CLEARANCE|FRAGMENTAINER|EXCLUSION|BREAK_TOKEN
+const HASH_SHARED: u64=0xfff0
+const HASH_RARE: u64=0x80000
+
+@export_abi
+pub fn normalize(space: Space, needs: Needs) -> Space:
+	facets no_gc
+	certify no_alloc, no_trap
+	var key=space
+	var flags=space.flags_exclusion
+	let horizontal=((flags>>22)&7)==0
+	let plain=horizontal and (flags&FRAGMENTAINER)==0
+	let fixed=(flags&FIXED_INLINE)!=0
+	let pixels=(needs.hints&2)!=0 and (flags&IGNORE_INLINE)==0
+	let independent=(needs.hints&1)!=0 and (fixed or pixels) and plain
+	if independent or (needs.inline_percent==0 and needs.inline_calc==0):
+		flags=flags&~INLINE_BASIS
+		key.basis=key.basis&HIGH
+	if needs.block_percent==0 and needs.block_calc==0:
+		flags=flags&~BLOCK_BASIS
+		key.basis=key.basis&LOW
+	if pixels and plain and not fixed and (flags&EXCLUSION)==0 and (flags&INLINE_SIZE)==(DEFINITE<<2):
+		flags=flags&~INLINE_SIZE
+		key.available=key.available&HIGH
+	if needs.available_block==0:
+		flags=flags&~BLOCK_SIZE
+		key.available=key.available&LOW
+	if (flags&(CLEARANCE|EXCLUSION))==0 and needs.clearance==0:
+		flags=flags&~ORIGIN
+		key.origin=0
+	key.flags_exclusion=flags
+	return key
+
+fn mix(h, word: u64) -> u64:
+	facets no_gc
+	return (((h<<5)|(h>>59))^word)*%0x517cc1b727220a95
+
+// For each optional value the pinned Rust Hash writes its discriminant
+// before the payload. Zero and absent are different keys.
+fn optional(h, present, word: u64) -> u64:
+	facets no_gc
+	let tag=mix(h:, word: present)
+	if present==0: return tag
+	return mix(h: tag, word:)
+
+fn rare_hash(h: u64, v: Space) -> u64:
+	facets no_gc
+	let f=v.flags_exclusion
+	var z=mix(h:, word: v.margin&LOW)
+	z=mix(h: z, word: v.margin>>32)
+	z=mix(h: z, word: (f>>18)&1)
+	if (f&ORIGIN)!=0:
+		z=mix(h: z, word: v.origin&LOW)
+		z=mix(h: z, word: v.origin>>32)
+	z=optional(h: z, present: (f>>19)&1, word: v.token_clearance>>32)
+	z=optional(h: z, present: f&1, word: f>>32)
+	z=mix(h: z, word: (f>>20)&1)
+	if (f&FRAGMENTAINER)!=0:
+		z=mix(h: z, word: v.fragment&LOW)
+		z=mix(h: z, word: v.fragment>>32)
+	return optional(h: z, present: (f>>1)&1, word: v.token_clearance&LOW)
+
+fn fingerprint(v: Space) -> u64:
+	facets no_gc
+	let f=v.flags_exclusion
+	let rare=v.margin!=0 or (f&RARE_FIELDS)!=0
+	// Storage numbers max/min/definite as 0/1/2. Hash reverses them.
+	let a=DEFINITE-%((f>>2)&3)
+	let b=DEFINITE-%((f>>4)&3)
+	// Match Exact3's overlap between writing mode 4 and the RTL bit.
+	// The interner compares all nine words even when fingerprints agree.
+	var tag=a|(b<<2)|((f>>2)&HASH_SHARED)|(((f>>22)&7)<<16)|(((f>>21)&1)<<18)
+	if rare: tag=tag|HASH_RARE
+	let flags=tag^((v.env<<20)|(v.env>>44))
+	var h=mix(h: flags*%0x517cc1b727220a95, word: v.available)
+	if (f&(FIXED_INLINE|FIXED_BLOCK))!=0: h=mix(h:, word: v.fixed)
+	if (f&(INLINE_BASIS|BLOCK_BASIS))!=0: h=mix(h:, word: v.basis)
+	if rare: h=rare_hash(h:, v:)
+	let x=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	let y=(x^(x>>27))*%0x94d049bb133111eb
+	return y^(y>>31)
+
+@export_abi
+pub fn space_key(space: Space, needs: Needs) -> Key:
+	facets no_gc
+	certify no_alloc, no_trap
+	let value=normalize(space:, needs:)
+	return Key(value:, hash: fingerprint(v: value))

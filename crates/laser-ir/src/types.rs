@@ -30,7 +30,7 @@ pub enum Privilege {
 
 /// Ownership discipline separating copyable values, affine RAII containers (`Arena`/`Pool`/`Own`),
 /// and strictly linear protocol tokens (`FrameBuffer`/`HostArenaLease`) (`LLP 0011` Phase 2.0).
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum OwnershipKind {
     /// Freely copyable POD values, scalars, `Span`, `Handle[T]`, `Shared*`.
     Copy,
@@ -129,6 +129,8 @@ pub enum Ty {
     RootSlot(RecordId),
     /// Portable 128-bit SIMD vector (`u8x16`).
     V128U8,
+    /// Portable 256-bit SIMD vector (`u8x32`, `LLP 0030.000` Step 15.1 — internal value type).
+    V256U8,
     /// Inline fixed-size scalar array `FixedArray[T, N]` (`LLP 0016 §1.5`, zero heap alloc).
     FixedArray { elem: ScalarTy, len: u32 },
     /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
@@ -251,8 +253,21 @@ pub struct FieldLayout {
     pub align: u32,
 }
 
+impl FieldLayout {
+    pub(crate) fn pending(name: &str, ty: Ty) -> Self {
+        Self {
+            name: name.to_owned(),
+            ty,
+            offset: 0,
+            size: 0,
+            align: 1,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct RecordDef {
+    pub ownership: OwnershipKind,
     pub id: RecordId,
     pub name: String,
     pub is_pub: bool,
@@ -273,11 +288,25 @@ pub struct VariantDef {
 
 #[derive(Clone, Debug)]
 pub struct SumDef {
+    pub ownership: OwnershipKind,
+    pub size: u32,
+    pub align: u32,
     pub id: SumId,
     pub name: String,
     pub is_pub: bool,
     pub variants: Vec<VariantDef>,
     pub span: Span,
+}
+
+impl SumDef {
+    /// @ref LLP 0035.001#closed-outcomes — a tag alone must describe
+    /// every value. Only dense, declaration-ordered tags use this ABI.
+    pub fn is_fieldless(&self) -> bool {
+        !self.variants.is_empty()
+            && self.variants.iter().enumerate().all(|(i, v)| {
+                v.fields.is_empty() && v.tag as usize == i
+            })
+    }
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Default)]
@@ -296,8 +325,12 @@ pub struct CertifySet {
     pub no_alloc: bool,
     pub bounds_eliminated: bool,
     pub no_trap: bool,
-    pub no_indirect: bool,
-    pub bit_exact: bool,
+}
+
+impl CertifySet {
+    pub fn is_empty(&self) -> bool {
+        !self.no_alloc && !self.bounds_eliminated && !self.no_trap
+    }
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -348,9 +381,14 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
             .get(rid.0 as usize)
             .map(|r| (r.size, r.align))
             .unwrap_or((8, 8)),
+        // 64-bit native descriptor sizes (used for param-passing heuristics; _Static_assert is
+        // suppressed on aggregates with target-dependent sizes so 32-bit/wasm32 stay sound!).
+        Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => (48 + 1024, 16),
+        Ty::Pool(_) => (64 + 2048, 8),
         Ty::Handle(_) => (8, 4), // (idx: u32, gen: u32)
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),
+        Ty::V256U8 => (32, 16),
         Ty::FixedArray { elem, len } => {
             let (sz, al) = elem.size_align();
             (sz.saturating_mul(len.max(1)), al)

@@ -1,0 +1,293 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -499,125 +499,8 @@
+         }
+     }
+     let n = chars.len();
+-    // A table as long as the paragraph takes its room once and is filled or copied a
+-    // bounded part a charge (`work::filled`, `work::copied`), so no poll grows with it.
+-    let mut types = crate::work::copied(work, &original).await;
+-    let mut mate = crate::work::filled(work, None, n).await;
+-    let mut inner: Vec<usize> = vec![];
+-    let mut fsi = crate::work::filled(work, None, n).await;
+-    let mut first = None;
+-    for (i, &c) in original.iter().enumerate() {
+-        charge!(work);
+-        if isolate(c) {
+-            inner.push(i)
+-        } else if c == PDI {
+-            if let Some(j) = inner.pop() {
+-                mate[j] = Some(i)
+-            }
+-        } else if matches!(c, L | R | AL) {
+-            let slot = inner.last().map_or(&mut first, |&j| &mut fsi[j]);
+-            slot.get_or_insert(c);
+-        }
+-    }
+-    let base = requested.unwrap_or(u8::from(matches!(first, Some(R | AL))));
+-    assert!(base <= 1);
+-    let mut levels = crate::work::filled(work, base, n).await;
+-    let mut stack = vec![Status {
+-        level: base,
+-        override_dir: None,
+-        isolate: false,
+-    }];
+-    let (mut overflow_iso, mut overflow_embed, mut valid_iso) = (0, 0, 0);
+-    let mut checkpoints = Vec::with_capacity(if emit_checkpoints { n } else { 0 });
+-    let mut brackets = vec![];
+-    let mut bracket_overflow = false;
+-    let mut byte = 0;
+-    for (i, &c) in original.iter().enumerate() {
+-        charge!(work);
+-        let top = *stack.last().unwrap();
+-        levels[i] = top.level;
+-        match c {
+-            RLE | RLO | RLI | LRE | LRO | LRI | FSI => {
+-                let iso = isolate(c);
+-                if iso {
+-                    types[i] = top.override_dir.unwrap_or(c)
+-                }
+-                let rtl =
+-                    matches!(c, RLE | RLO | RLI) || (c == FSI && matches!(fsi[i], Some(R | AL)));
+-                let next = if rtl {
+-                    (top.level + 1) | 1
+-                } else {
+-                    (top.level + 2) & !1
+-                };
+-                if next <= 125 && overflow_iso == 0 && overflow_embed == 0 {
+-                    stack.push(Status {
+-                        level: next,
+-                        isolate: iso,
+-                        override_dir: match c {
+-                            RLO => Some(R),
+-                            LRO => Some(L),
+-                            _ => None,
+-                        },
+-                    });
+-                    if iso {
+-                        valid_iso += 1
+-                    }
+-                } else if iso {
+-                    overflow_iso += 1
+-                } else if overflow_iso == 0 {
+-                    overflow_embed += 1
+-                }
+-            }
+-            PDI => {
+-                if overflow_iso > 0 {
+-                    overflow_iso -= 1
+-                } else if valid_iso > 0 {
+-                    overflow_embed = 0;
+-                    while !stack.pop().unwrap().isolate {}
+-                    valid_iso -= 1
+-                }
+-                let top = *stack.last().unwrap();
+-                levels[i] = top.level;
+-                types[i] = top.override_dir.unwrap_or(c);
+-            }
+-            PDF => {
+-                if overflow_iso == 0 {
+-                    if overflow_embed > 0 {
+-                        overflow_embed -= 1
+-                    } else if stack.len() > 1 && !top.isolate {
+-                        stack.pop();
+-                    }
+-                }
+-            }
+-            B => levels[i] = base,
+-            BN => (),
+-            _ => types[i] = top.override_dir.unwrap_or(c),
+-        }
+-        if emit_checkpoints
+-            && !bracket_overflow
+-            && stack.len() == 1
+-            && overflow_iso == 0
+-            && overflow_embed == 0
+-        {
+-            byte += chars[i].len_utf8();
+-            if let Some((paired, kind)) = bidi_bracket(chars[i]) {
+-                match kind {
+-                    BidiBracketType::Open if brackets.len() == 63 => bracket_overflow = true,
+-                    BidiBracketType::Open => brackets.push(canonical(paired)),
+-                    BidiBracketType::Close => {
+-                        if let Some(j) = brackets.iter().rposition(|&v| v == canonical(chars[i])) {
+-                            brackets.truncate(j)
+-                        }
+-                    }
+-                }
+-            }
+-            if brackets.is_empty() && matches!(c, L | R | AL) {
+-                checkpoints.push((i, byte));
+-            }
+-        } else if emit_checkpoints {
+-            byte += chars[i].len_utf8();
+-        }
+-    }
++    let embedding::Resolved { base, mut types, levels, mate, checkpoints } =
++        embedding::apply(&chars,&original,requested,emit_checkpoints,work).await;
+     let mut active = Vec::with_capacity(n);
+     for (i, &c) in original.iter().enumerate() {
+         charge!(work);
+@@ -661,7 +544,7 @@
+             let r = runs[run].clone();
+             crate::work::extend(work, &mut seq, &active[r.clone()]).await;
+             let last = active[r.end - 1];
+-            if let Some(next) = mate[last] {
++            if let Some(next) = mate.get(last) {
+                 let j = run_at[next];
+                 if !visited[j] {
+                     run = j;
+@@ -730,6 +613,142 @@
+         checkpoints,
+     }
+ }
++// @ref LLP 0038#explicit-embedding-levels — keep the full-width
++// implementation as a fallback and the differential oracle.
++mod embedding {
++    include!("embedding.rs.in");
++
++    pub(super) async fn reference(
++        chars: &[char],
++        original: &[C],
++        requested: Option<u8>,
++        emit_checkpoints: bool,
++        work: &mut crate::work::Work,
++    ) -> Resolved {
++        let n = chars.len();
++        // A table as long as the paragraph takes its room once and is filled or copied a
++        // bounded part a charge (`work::filled`, `work::copied`), so no poll grows with it.
++        let mut types = crate::work::copied(work, original).await;
++        let mut mate = crate::work::filled(work, None, n).await;
++        let mut inner: Vec<usize> = vec![];
++        let mut fsi = crate::work::filled(work, None, n).await;
++        let mut first = None;
++        for (i, &c) in original.iter().enumerate() {
++            charge!(work);
++            if isolate(c) {
++                inner.push(i)
++            } else if c == PDI {
++                if let Some(j) = inner.pop() {
++                    mate[j] = Some(i)
++                }
++            } else if matches!(c, L | R | AL) {
++                let slot = inner.last().map_or(&mut first, |&j| &mut fsi[j]);
++                slot.get_or_insert(c);
++            }
++        }
++        let base = requested.unwrap_or(u8::from(matches!(first, Some(R | AL))));
++        assert!(base <= 1);
++        let mut levels = crate::work::filled(work, base, n).await;
++        let mut stack = vec![Status {
++            level: base,
++            override_dir: None,
++            isolate: false,
++        }];
++        let (mut overflow_iso, mut overflow_embed, mut valid_iso) = (0usize, 0usize, 0usize);
++        let mut checkpoints = Vec::with_capacity(if emit_checkpoints { n } else { 0 });
++        let mut brackets = vec![];
++        let mut bracket_overflow = false;
++        let mut byte = 0;
++        for (i, &c) in original.iter().enumerate() {
++            charge!(work);
++            let top = *stack.last().unwrap();
++            levels[i] = top.level;
++            match c {
++                RLE | RLO | RLI | LRE | LRO | LRI | FSI => {
++                    let iso = isolate(c);
++                    if iso {
++                        types[i] = top.override_dir.unwrap_or(c)
++                    }
++                    let rtl =
++                        matches!(c, RLE | RLO | RLI) || (c == FSI && matches!(fsi[i], Some(R | AL)));
++                    let next = if rtl {
++                        (top.level + 1) | 1
++                    } else {
++                        (top.level + 2) & !1
++                    };
++                    if next <= 125 && overflow_iso == 0 && overflow_embed == 0 {
++                        stack.push(Status {
++                            level: next,
++                            isolate: iso,
++                            override_dir: match c {
++                                RLO => Some(R),
++                                LRO => Some(L),
++                                _ => None,
++                            },
++                        });
++                        if iso {
++                            valid_iso += 1
++                        }
++                    } else if iso {
++                        overflow_iso += 1
++                    } else if overflow_iso == 0 {
++                        overflow_embed += 1
++                    }
++                }
++                PDI => {
++                    if overflow_iso > 0 {
++                        overflow_iso -= 1
++                    } else if valid_iso > 0 {
++                        overflow_embed = 0;
++                        while !stack.pop().unwrap().isolate {}
++                        valid_iso -= 1
++                    }
++                    let top = *stack.last().unwrap();
++                    levels[i] = top.level;
++                    types[i] = top.override_dir.unwrap_or(c);
++                }
++                PDF => {
++                    if overflow_iso == 0 {
++                        if overflow_embed > 0 {
++                            overflow_embed -= 1
++                        } else if stack.len() > 1 && !top.isolate {
++                            stack.pop();
++                        }
++                    }
++                }
++                B => levels[i] = base,
++                BN => (),
++                _ => types[i] = top.override_dir.unwrap_or(c),
++            }
++            if emit_checkpoints
++                && !bracket_overflow
++                && stack.len() == 1
++                && overflow_iso == 0
++                && overflow_embed == 0
++            {
++                byte += chars[i].len_utf8();
++                if let Some((paired, kind)) = bidi_bracket(chars[i]) {
++                    match kind {
++                        BidiBracketType::Open if brackets.len() == 63 => bracket_overflow = true,
++                        BidiBracketType::Open => brackets.push(canonical(paired)),
++                        BidiBracketType::Close => {
++                            if let Some(j) = brackets.iter().rposition(|&v| v == canonical(chars[i])) {
++                                brackets.truncate(j)
++                            }
++                        }
++                    }
++                }
++                if brackets.is_empty() && matches!(c, L | R | AL) {
++                    checkpoints.push((i, byte));
++                }
++            } else if emit_checkpoints {
++                byte += chars[i].len_utf8();
++            }
++        }
++        Resolved { base, types, levels, mate: Links::Wide(mate), checkpoints }
++    }
++}
++
+ fn canonical(c: char) -> char {
+     match c {
+         '\u{2329}' => '〈',
+--- a/text/engine/src/work.rs
++++ b/text/engine/src/work.rs
+@@ -78,7 +78,7 @@
+
+ /// The elements one charge fills or copies of a table as long as a paragraph: such a
+ /// table takes its room once and is filled or copied a bounded part a poll.
+-const PART: usize = 256;
++pub(crate) const PART: usize = 256;
+
+ /// `len` copies of `value`.
+ pub(crate) async fn filled<T: Copy>(work: &mut Work, value: T, len: usize) -> Vec<T> {

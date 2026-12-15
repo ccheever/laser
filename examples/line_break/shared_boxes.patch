@@ -1,0 +1,362 @@
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -36,6 +36,7 @@
+     line_height: f64,
+     align: VerticalAlign,
+     attachment: Attachment,
++    path_depth: u8,
+     measured: bool,
+     fits_line: bool,
+ }
+@@ -67,12 +68,14 @@
+     Visual(bidi::LineWalk),
+     Observe,
+     ObserveBox {
++        depth: u8,
+         child: u32,
+         cell: usize,
+         index: usize,
+     },
+     Attach,
+     Emit,
++    Publishing,
+     EmitBox {
+         cell: usize,
+         member: u32,
+@@ -608,14 +611,14 @@
+                 if let Some(cell) = self.order.get(self.visual_cursor) {
+                     self.visual_cursor += 1;
+                     if let Some(index) = p.itemization.context(cell) {
+-                        self.phase = Phase::ObserveBox { child: u32::MAX, cell, index };
++                        self.phase = Phase::ObserveBox { child: u32::MAX, cell, index, depth: 0 };
+                     }
+                 } else {
+                     self.visual_cursor = 0;
+                     self.phase = Phase::Attach;
+                 }
+             }
+-            Phase::ObserveBox { cell, index, child } => {
++            Phase::ObserveBox { cell, index, child, depth } => {
+                 // @ref LLP 0038#observing-inline-boxes — resume with the last
+                 // child's line key. A panic poisons the cursor. Drop the job.
+                 let first = core::mem::replace(index, usize::MAX);
+@@ -636,6 +639,9 @@
+                     self.piece_steps += part.count - 1;
+                 }
+                 let slot = &mut self.slots[*cell - self.start];
++                // @ref LLP 0038#shared-box-runs — a replay restores
++                // depth with the cursor. Only a complete path can batch.
++                *depth = depth.saturating_add(u8::try_from(part.count).unwrap_or(u8::MAX));
+                 slot.member.get_or_insert(part.first);
+                 if part.opening.is_some() {
+                     slot.opening_box = part.opening;
+@@ -644,6 +650,7 @@
+                     *child = part.last;
+                     *index = parent;
+                 } else {
++                    slot.path_depth = *depth;
+                     self.phase = Phase::Observe;
+                 }
+             }
+@@ -662,6 +669,7 @@
+                     self.phase = Phase::Emit;
+                 }
+             }
++            Phase::Publishing => panic!("interrupted cell publication"),
+             Phase::Emit => {
+                 if self.visual_cursor < self.order.len() {
+                     self.start_emit(p, remaining);
+@@ -670,128 +678,13 @@
+                     self.phase = Phase::EmitPieces;
+                 }
+             }
+-            Phase::EmitBox {
+-                cell,
+-                member,
+-                baseline,
+-                ref mut interval,
+-                inline,
+-                content,
+-                visual,
+-                up,
+-                piece_level,
+-                range_end,
+-            } => {
+-                // @ref LLP 0038#line-local-box-paths — each visited ancestor costs
+-                // one step. The first step was charged by the caller.
+-                let c = p.flow.cells[*cell];
+-                let trimmed = !(self.first..self.ink_end).contains(cell);
+-                let i = *cell - self.start;
+-                debug_assert!(self.ends.is_none());
+-                // An unwind can leave adjacency ahead of published rows.
+-                // Only successful publication installs a resumable cursor.
+-                let start = core::mem::replace(member, u32::MAX);
+-                assert_ne!(start, u32::MAX, "interrupted box path");
+-                let path = self.pieces.path(
+-                    start,
+-                    *cell,
+-                    *visual,
+-                    self.slots[i].opening_box,
+-                    self.order.level(i).is_some_and(|level| level % 2 != 0),
+-                    !trimmed && !(c.is_bidi_control() || c.is_forced_break()),
+-                    *interval,
+-                    *remaining + 1,
+-                );
+-                *remaining -= path.count - 1;
++            Phase::EmitBox { .. } => {
++                let visited = self.visit_boxes(p, *remaining + 1, false);
++                *remaining -= visited - 1;
+                 #[cfg(test)]
+                 {
+-                    self.steps += path.count - 1;
+-                    self.piece_steps += path.count - 1;
+-                }
+-                // No yield or interval read during publication. Each row
+-                // has a distinct piece and borrows end before mutation.
+-                *interval = path.outer;
+-                for j in 0..path.count {
+-                    let key = path.key(j);
+-                    let index = self.pieces.index(key);
+-                    let bx = &p.itemization.boxes[index];
+-                    let empty = up.is_none() && c.is_empty_inline();
+-                    let leaf = *up.get_or_insert(if c.is_forced_break() {
+-                        // A preserved newline is a zero-width rectangle of its own.
+-                        Some(Leaf::Tab(index))
+-                    } else if trimmed {
+-                        None
+-                    } else if c.is_atomic() {
+-                        Some(Leaf::Atomic(p.flow.atomic(*cell).unwrap().node))
+-                    } else if c.is_tab() {
+-                        Some(Leaf::Tab(index))
+-                    } else if c.is_bidi_control() || c.is_empty_inline() {
+-                        None
+-                    } else {
+-                        Some(Leaf::Text(index))
+-                    });
+-                    let sets = path.sets_baseline(j);
+-                    #[cfg(test)]
+-                    let sets = sets || self.lookup_every_cell;
+-                    let piece_baseline = sets.then(|| {
+-                        #[cfg(test)]
+-                        {
+-                            self.alignment_lookups += 1;
+-                        }
+-                        self.alignment.as_ref().map_or(*baseline, |a| {
+-                            unit(self.ascent + a.box_offset(index), Rounding::Trunc)
+-                        })
+-                    });
+-                    path.place(&mut self.pieces, j, piece_baseline);
+-                    if bx.culled && !empty {
+-                        let style = p.flow.style(*cell);
+-                        let level = *piece_level;
+-                        let item = self.slots[*cell - self.start].text_item;
+-                        let discretionary = c.is_soft_hyphen()
+-                            && matches!(leaf, Some(Leaf::Text(_)))
+-                            && p.settings.applies(PlaceRule::DiscretionaryPiece);
+-                        if discretionary && self.hyphen_end == Some(p.flow.byte(*cell + 1)) {
+-                            let level = self.order.level(*cell - self.start);
+-                            let rtl = level.is_some_and(|level| level % 2 != 0);
+-                            let position = content[usize::from(rtl)];
+-                            let mut parts = [(leaf, [position; 2]), (Some(Leaf::Hyphen), *content)];
+-                            if rtl {
+-                                parts.reverse();
+-                            }
+-                            for (leaf, interval) in parts {
+-                                self.pieces.leaf(
+-                                    key, leaf, item, level, interval, *visual, *baseline, style,
+-                                );
+-                            }
+-                        } else {
+-                            // An untaken soft hyphen has a zero-width position in
+-                            // its text fragment, including at a change of level.
+-                            let spaced = discretionary
+-                                && self.b.kind == BreakKind::Soft
+-                                && hyphen::hidden_piece(p, *cell, self.start, self.end);
+-                            let leaf = if spaced { None } else { leaf };
+-                            let level = if discretionary {
+-                                self.order.level(*cell - self.start)
+-                            } else {
+-                                level
+-                            };
+-                            self.pieces.leaf(
+-                                key, leaf, item, level, *content, *visual, *baseline, style,
+-                            );
+-                        }
+-                    }
+-                    // Each owned fragment is also a rectangle of each culled
+-                    // box around it. An empty box has one rectangle of its own.
+-                    if empty || !bx.culled {
+-                        *up = Some(Some(path.descendant(&self.pieces, j)));
+-                    }
+-                }
+-                if path.next == u32::MAX {
+-                    let (cell, baseline, inline, range_end) =
+-                        (*cell, *baseline, *inline, *range_end);
+-                    self.emit_glyphs(p, cell, baseline, inline, range_end);
+-                } else {
+-                    *member = path.next;
++                    self.steps += visited - 1;
++                    self.piece_steps += visited - 1;
+                 }
+             }
+             Phase::EmitPieces => {
+@@ -839,6 +732,133 @@
+         Poll::Ready(false)
+     }
+
++    // @ref LLP 0038#shared-box-runs — both paths publish the same
++    // fragments. The caller charges for exactly the ancestors visited.
++    fn visit_boxes(&mut self, p: PreparedRef<'_>, budget: usize, complete: bool) -> usize {
++        let Phase::EmitBox {
++            cell,
++            member,
++            baseline,
++            interval,
++            inline,
++            content,
++            visual,
++            up,
++            piece_level,
++            range_end,
++        } = &mut self.phase else {
++            unreachable!("box phase required")
++        };
++        let c = p.flow.cells[*cell];
++        let trimmed = !(self.first..self.ink_end).contains(cell);
++        let i = *cell - self.start;
++        debug_assert!(self.ends.is_none());
++        // An unwind can leave adjacency ahead of published rows.
++        // Only successful publication installs a resumable cursor.
++        let start = core::mem::replace(member, u32::MAX);
++        assert_ne!(start, u32::MAX, "interrupted box path");
++        let path = self.pieces.path(
++            start,
++            *cell,
++            *visual,
++            self.slots[i].opening_box,
++            self.order.level(i).is_some_and(|level| level % 2 != 0),
++            !trimmed && !(c.is_bidi_control() || c.is_forced_break()),
++            *interval,
++            budget,
++        );
++        // No yield or interval read during publication. Each row
++        // has a distinct piece and borrows end before mutation.
++        *interval = path.outer;
++        for j in 0..path.count {
++            let key = path.key(j);
++            let index = self.pieces.index(key);
++            let bx = &p.itemization.boxes[index];
++            let empty = up.is_none() && c.is_empty_inline();
++            let leaf = *up.get_or_insert(if c.is_forced_break() {
++                // A preserved newline is a zero-width rectangle of its own.
++                Some(Leaf::Tab(index))
++            } else if trimmed {
++                None
++            } else if c.is_atomic() {
++                Some(Leaf::Atomic(p.flow.atomic(*cell).unwrap().node))
++            } else if c.is_tab() {
++                Some(Leaf::Tab(index))
++            } else if c.is_bidi_control() || c.is_empty_inline() {
++                None
++            } else {
++                Some(Leaf::Text(index))
++            });
++            let sets = path.sets_baseline(j);
++            #[cfg(test)]
++            let sets = sets || self.lookup_every_cell;
++            let piece_baseline = sets.then(|| {
++                #[cfg(test)]
++                {
++                    self.alignment_lookups += 1;
++                }
++                self.alignment.as_ref().map_or(*baseline, |a| {
++                    unit(self.ascent + a.box_offset(index), Rounding::Trunc)
++                })
++            });
++            path.place(&mut self.pieces, j, piece_baseline);
++            if bx.culled && !empty {
++                let style = p.flow.style(*cell);
++                let level = *piece_level;
++                let item = self.slots[*cell - self.start].text_item;
++                let discretionary = c.is_soft_hyphen()
++                    && matches!(leaf, Some(Leaf::Text(_)))
++                    && p.settings.applies(PlaceRule::DiscretionaryPiece);
++                if discretionary && self.hyphen_end == Some(p.flow.byte(*cell + 1)) {
++                    let level = self.order.level(*cell - self.start);
++                    let rtl = level.is_some_and(|level| level % 2 != 0);
++                    let position = content[usize::from(rtl)];
++                    let mut parts = [(leaf, [position; 2]), (Some(Leaf::Hyphen), *content)];
++                    if rtl {
++                        parts.reverse();
++                    }
++                    for (leaf, interval) in parts {
++                        self.pieces.leaf(
++                            key, leaf, item, level, interval, *visual, *baseline, style,
++                        );
++                    }
++                } else {
++                    // An untaken soft hyphen has a zero-width position in
++                    // its text fragment, including at a change of level.
++                    let spaced = discretionary
++                        && self.b.kind == BreakKind::Soft
++                        && hyphen::hidden_piece(p, *cell, self.start, self.end);
++                    let leaf = if spaced { None } else { leaf };
++                    let level = if discretionary {
++                        self.order.level(*cell - self.start)
++                    } else {
++                        level
++                    };
++                    self.pieces.leaf(
++                        key, leaf, item, level, *content, *visual, *baseline, style,
++                    );
++                }
++            }
++            // Each owned fragment is also a rectangle of each culled
++            // box around it. An empty box has one rectangle of its own.
++            if empty || !bx.culled {
++                *up = Some(Some(path.descendant(&self.pieces, j)));
++            }
++        }
++        if complete {
++            // A complete singleton already has K's final glyph advance.
++            assert_eq!(path.next, u32::MAX);
++            self.phase = Phase::Publishing;
++        } else if path.next == u32::MAX {
++            let (cell, baseline, inline, range_end) =
++                (*cell, *baseline, *inline, *range_end);
++            self.emit_glyphs(p, cell, baseline, inline, range_end);
++        } else {
++            *member = path.next;
++        }
++        path.count
++    }
++
+     fn start_run(&mut self, p: PreparedRef<'_>, shaper: &mut dyn Shaper) {
+         let first = p.flow.byte(self.first);
+         let last = p.flow.byte(self.ink_end);
+--- a/text/engine/src/lines/paint/tests.rs
++++ b/text/engine/src/lines/paint/tests.rs
+@@ -154,9 +154,9 @@
+                 let started = std::time::Instant::now();
+                 loop {
+                     if seed {
+-                        if let Phase::ObserveBox { cell, index, child } = job.phase {
++                        if let Phase::ObserveBox { cell, index, child, depth } = job.phase {
+                             assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+-                            job.phase = Phase::ObserveBox { cell, index, child };
++                            job.phase = Phase::ObserveBox { cell, index, child, depth };
+                         }
+                     }
+                     if job.step(p.as_ref(), &mut shaper) == Poll::Ready(true) {
+@@ -237,9 +237,9 @@
+             if duplicate_observation {
+                 // Repeat the real observation at every ancestry link.
+                 while !matches!(job.phase, Phase::Attach) {
+-                    if let Phase::ObserveBox { cell, index, child } = job.phase {
++                    if let Phase::ObserveBox { cell, index, child, depth } = job.phase {
+                         assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+-                        job.phase = Phase::ObserveBox { cell, index, child };
++                        job.phase = Phase::ObserveBox { cell, index, child, depth };
+                     }
+                     assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+                 }

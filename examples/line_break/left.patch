@@ -1,0 +1,262 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -5,5 +5,7 @@
+ use core::ops::Range;
+ use exact_layout::{Direction, UnicodeBidi};
+-use exact_text_tables::{bidi_bracket, bidi_class, BidiBracketType, BidiClass as C};
++#[cfg(test)]
++use exact_text_tables::bidi_class;
++use exact_text_tables::{bidi_bracket, BidiBracketType, BidiClass as C};
+ use C::*;
+ mod sequence;
+@@ -378,4 +380,11 @@
+     ))
+ }
++// @ref LLP 0038#left-to-right-paragraphs — the input stage returns
++// a complete paragraph or the columns needed for mixed resolution.
++mod left {
++    include!("left.rs.in");
++}
++
++#[cfg(test)]
+ const ASCII_BIDI: [C; 128] = [
+     BN, BN, BN, BN, BN, BN, BN, BN, BN, S, B, S, WS, B, BN, BN, // 0x00..=0x0F
+@@ -389,4 +398,5 @@
+ ];
+
++#[cfg(test)]
+ #[inline]
+ fn ascii_bidi_bracket(b: u8) -> Option<(u8, BidiBracketType)> {
+@@ -412,101 +422,12 @@
+     let requested = seed.map(|c| c.base).or(requested);
+     let restart = seed.map(|c| c.strong);
+-    let mut pure_ltr = requested != Some(1) && !matches!(restart, Some(R | AL));
++    let pure_ltr = requested != Some(1) && !matches!(restart, Some(R | AL));
+     let emit_checkpoints = want_checkpoints && requested.is_some();
+-    if compact_pure_ltr && !emit_checkpoints && pure_ltr {
+-        if text.is_ascii() {
+-            let bytes = text.as_bytes();
+-            let mut all_ltr = true;
+-            for chunk in bytes.chunks(256) {
+-                if work.due_chunk(chunk.len()) {
+-                    crate::work::checkpoint().await;
+-                }
+-                if !chunk
+-                    .iter()
+-                    .all(|&b| matches!(ASCII_BIDI[b as usize], L | EN | ES | ET | CS | WS | ON | S))
+-                {
+-                    all_ltr = false;
+-                    break;
+-                }
+-            }
+-            if all_ltr {
+-                return Paragraph {
+-                    base: 0,
+-                    levels: Vec::new(),
+-                    classes: Vec::new(),
+-                    original: Vec::new(),
+-                    checkpoints: Vec::new(),
+-                };
+-            }
+-        } else {
+-            let mut all_ltr = true;
+-            for ch in text.chars() {
+-                charge!(work);
+-                let c = if ch.is_ascii() {
+-                    ASCII_BIDI[ch as usize]
+-                } else {
+-                    bidi_class(ch)
+-                };
+-                if !matches!(c, L | EN | ES | ET | CS | WS | ON | S | NSM) {
+-                    all_ltr = false;
+-                    break;
+-                }
+-            }
+-            if all_ltr {
+-                return Paragraph {
+-                    base: 0,
+-                    levels: Vec::new(),
+-                    classes: Vec::new(),
+-                    original: Vec::new(),
+-                    checkpoints: Vec::new(),
+-                };
+-            }
+-        }
+-    }
+-    let mut original = Vec::with_capacity(text.len());
+-    let mut chars;
+-    if text.is_ascii() {
+-        let bytes = text.as_bytes();
+-        for chunk in bytes.chunks(256) {
+-            if work.due_chunk(chunk.len()) {
+-                crate::work::checkpoint().await;
+-            }
+-            for &b in chunk {
+-                let c = ASCII_BIDI[b as usize];
+-                if pure_ltr && !matches!(c, L | EN | ES | ET | CS | WS | ON | S) {
+-                    pure_ltr = false;
+-                }
+-                original.push(c);
+-            }
+-        }
+-        if pure_ltr {
+-            return resolve_pure_ltr_ascii_steps(bytes, original, emit_checkpoints, work).await;
+-        }
+-        chars = Vec::with_capacity(bytes.len());
+-        for chunk in bytes.chunks(256) {
+-            if work.due_chunk(chunk.len()) {
+-                crate::work::checkpoint().await;
+-            }
+-            chars.extend(chunk.iter().map(|&b| b as char));
+-        }
+-    } else {
+-        chars = Vec::with_capacity(text.len());
+-        for ch in text.chars() {
+-            charge!(work);
+-            let c = if ch.is_ascii() {
+-                ASCII_BIDI[ch as usize]
+-            } else {
+-                bidi_class(ch)
+-            };
+-            if pure_ltr && !matches!(c, L | EN | ES | ET | CS | WS | ON | S) {
+-                pure_ltr = false;
+-            }
+-            chars.push(ch);
+-            original.push(c);
+-        }
+-        if pure_ltr {
+-            return resolve_pure_ltr_steps(&chars, original, emit_checkpoints, work).await;
+-        }
+-    }
++    let (chars, original) = match left::read(
++        text, pure_ltr, emit_checkpoints, compact_pure_ltr, work,
++    ).await {
++        left::Input::Ready(p) => return p,
++        left::Input::Mixed(chars, original) => (chars, original),
++    };
+     let n = chars.len();
+     let embedding::Resolved { base, mut types, levels, mate, checkpoints } =
+@@ -771,123 +692,4 @@
+         '\u{232a}' => '〉',
+         _ => c,
+-    }
+-}
+-
+-/// Fast path for pure-ASCII LTR paragraphs without allocating `Vec<char>`.
+-async fn resolve_pure_ltr_ascii_steps(
+-    bytes: &[u8],
+-    original: Vec<C>,
+-    want_checkpoints: bool,
+-    work: &mut crate::work::Work,
+-) -> Paragraph {
+-    let n = bytes.len();
+-    let mut checkpoints = Vec::with_capacity(if want_checkpoints { n } else { 0 });
+-    if want_checkpoints {
+-        let mut brackets = Vec::new();
+-        let mut bracket_overflow = false;
+-        let mut offset = 0usize;
+-        for chunk in bytes.chunks(256) {
+-            if work.due_chunk(chunk.len()) {
+-                crate::work::checkpoint().await;
+-            }
+-            for (k, &b) in chunk.iter().enumerate() {
+-                let i = offset + k;
+-                let c = original[i];
+-                if !bracket_overflow {
+-                    if c == ON {
+-                        if let Some((paired, kind)) = ascii_bidi_bracket(b) {
+-                            match kind {
+-                                BidiBracketType::Open if brackets.len() == 63 => {
+-                                    bracket_overflow = true;
+-                                }
+-                                BidiBracketType::Open => brackets.push(paired),
+-                                BidiBracketType::Close => {
+-                                    if let Some(j) = brackets.iter().rposition(|&v| v == b) {
+-                                        brackets.truncate(j);
+-                                    }
+-                                }
+-                            }
+-                        }
+-                    }
+-                    if brackets.is_empty() && c == L {
+-                        checkpoints.push(Checkpoint {
+-                            byte: i + 1,
+-                            base: 0,
+-                            strong: L,
+-                            level: 0,
+-                            resolved: L,
+-                        });
+-                    }
+-                }
+-            }
+-            offset += chunk.len();
+-        }
+-    }
+-    let levels = crate::work::filled(work, Some(0), n).await;
+-    let classes = crate::work::filled(work, L, n).await;
+-    Paragraph {
+-        base: 0,
+-        levels,
+-        classes,
+-        original,
+-        checkpoints,
+-    }
+-}
+-
+-/// Fast path for paragraphs proved pure LTR (base 0, no RTL/explicit/NSM/BN/B classes):
+-/// every character resolves to class `L` and level `Some(0)`, matching full UAX #9 bit-for-bit.
+-async fn resolve_pure_ltr_steps(
+-    chars: &[char],
+-    original: Vec<C>,
+-    want_checkpoints: bool,
+-    work: &mut crate::work::Work,
+-) -> Paragraph {
+-    let n = chars.len();
+-    let mut checkpoints = Vec::with_capacity(if want_checkpoints { n } else { 0 });
+-    if want_checkpoints {
+-        let mut brackets = Vec::new();
+-        let mut bracket_overflow = false;
+-        let mut byte = 0usize;
+-        for (i, &c) in original.iter().enumerate() {
+-            charge!(work);
+-            byte += chars[i].len_utf8();
+-            if !bracket_overflow {
+-                if c == ON {
+-                    if let Some((paired, kind)) = bidi_bracket(chars[i]) {
+-                        match kind {
+-                            BidiBracketType::Open if brackets.len() == 63 => {
+-                                bracket_overflow = true;
+-                            }
+-                            BidiBracketType::Open => brackets.push(canonical(paired)),
+-                            BidiBracketType::Close => {
+-                                if let Some(j) =
+-                                    brackets.iter().rposition(|&v| v == canonical(chars[i]))
+-                                {
+-                                    brackets.truncate(j);
+-                                }
+-                            }
+-                        }
+-                    }
+-                }
+-                if brackets.is_empty() && c == L {
+-                    checkpoints.push(Checkpoint {
+-                        byte,
+-                        base: 0,
+-                        strong: L,
+-                        level: 0,
+-                        resolved: L,
+-                    });
+-                }
+-            }
+-        }
+-    }
+-    let levels = crate::work::filled(work, Some(0), n).await;
+-    let classes = crate::work::filled(work, L, n).await;
+-    Paragraph {
+-        base: 0,
+-        levels,
+-        classes,
+-        original,
+-        checkpoints,
+     }
+ }

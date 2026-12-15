@@ -1,0 +1,54 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -690,25 +690,17 @@
+         } else {
+             sos
+         };
+-        let classes = sequence::resolve(
++        sequence::apply(
+             &seq,
+-            &types,
++            &mut types,
+             &original,
+             &chars,
+-            levels[initial],
++            &levels,
++            &mut implicit,
+             (eos, strong),
+             work,
+         )
+         .await;
+-        for (&i, c) in seq.iter().zip(classes) {
+-            charge!(work);
+-            types[i] = c;
+-            implicit[i] += match (levels[i] & 1, c) {
+-                (0, R) | (1, L | EN | AN) => 1,
+-                (0, EN | AN) => 2,
+-                _ => 0,
+-            }
+-        }
+     }
+     let checkpoints = crate::work::collect(
+         work,
+--- a/text/engine/src/bidi/sequence.rs
++++ b/text/engine/src/bidi/sequence.rs
+@@ -169,3 +169,5 @@
+     }
+     t
+ }
++
++include!("../sequence.rs.in");
+--- a/text/engine/src/work.rs
++++ b/text/engine/src/work.rs
+@@ -20,6 +20,11 @@
+ }
+
+ impl Work {
++    // @ref LLP 0038#isolating-run-sequences — leave the yielding step to charge!.
++    pub(crate) fn sequence_room(&self) -> u32 {
++        if self.can_wait_for_shaping { u32::from(u8::MAX - self.steps) } else { 4096 }
++    }
++
+     pub(crate) fn scheduled(arena: exact_layout::FragmentArena) -> Self {
+         Self {
+             can_wait_for_shaping: true,

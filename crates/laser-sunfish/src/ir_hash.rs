@@ -5,6 +5,37 @@ use std::fmt::Write as _;
 
 use laser_ir::*;
 
+/// Hash aggregate layouts AND compositional ownership kinds so any payload/ownership edit
+/// invalidates Sunfish CAS even when byte size is unchanged (`LLP 0031.000` Step 16.2).
+pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut String) {
+    for r in &module.records {
+        if public_only && !r.is_pub && !r.export_abi {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "rec:{}:{:?}:sz={}:al={}:{:?}",
+            r.name, r.layout_kind, r.size, r.align, r.ownership
+        );
+        for f in &r.fields {
+            let _ = writeln!(out, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
+        }
+    }
+    for s in &module.sums {
+        if public_only && !s.is_pub {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "sum:{}:sz={}:al={}:{:?}",
+            s.name, s.size, s.align, s.ownership
+        );
+        for v in &s.variants {
+            let _ = writeln!(out, "  v:{}:{}:{:?}", v.tag, v.name, v.fields);
+        }
+    }
+}
+
 pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
     match st {
         IrStmt::Let { dst, value, .. } => {
@@ -178,10 +209,12 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             dst,
             slice,
             index,
+            width,
             unchecked,
             ..
         } => {
-            let _ = write!(out, "vload(l{},l{},u={unchecked},", dst.0, slice.0);
+            let tag = if *width == 32 { "v256load" } else { "vload" };
+            let _ = write!(out, "{tag}(l{},l{},u={unchecked},", dst.0, slice.0);
             hash_pure_canonical(index, out);
             out.push_str(");");
         }
@@ -213,6 +246,9 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             let _ = write!(out, "apush({dst:?},l{},", arena.0);
             hash_pure_canonical(value, out);
             out.push_str(");");
+        }
+        IrStmt::ArenaPop { dst, arena, .. } => {
+            let _ = write!(out, "apop(l{},l{});", dst.0, arena.0);
         }
         IrStmt::ArenaClear { arena, .. } => {
             let _ = write!(out, "aclear(l{});", arena.0);
@@ -487,6 +523,17 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
         PureExpr::SliceLen { slice, .. } => {
             let _ = write!(out, "len(l{})", slice.0);
         }
+        PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
+            let _ = write!(out, "ctor({:?}", e.ty());
+            if let PureExpr::SumLit { variant, .. } = e {
+                let _ = write!(out, ".{variant}");
+            }
+            for field in fields {
+                out.push(',');
+                hash_pure_canonical(field, out);
+            }
+            out.push(')');
+        }
         PureExpr::FieldGet {
             base, field_idx, ..
         } => {
@@ -507,8 +554,74 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
             hash_pure_canonical(rhs, out);
             out.push(')');
         }
-        _ => {
-            let _ = write!(out, "e({e:?})");
+        PureExpr::ByteStr(bs, _) => {
+            let _ = write!(out, "bs({bs:?})");
+        }
+        PureExpr::ContainerLen { container, .. } => {
+            let _ = write!(out, "clen(l{})", container.0);
+        }
+        PureExpr::Unary {
+            op,
+            expr,
+            ty,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "un({op:?}:{ty:?},u={unchecked},");
+            hash_pure_canonical(expr, out);
+            out.push(')');
+        }
+        PureExpr::Cast {
+            expr,
+            to,
+            sign_ext_bits,
+            ..
+        } => {
+            let _ = write!(out, "cast({to:?},sext={sign_ext_bits},");
+            hash_pure_canonical(expr, out);
+            out.push(')');
+        }
+        PureExpr::ResultVal(ty, _) => {
+            let _ = write!(out, "res({ty:?})");
+        }
+        PureExpr::WhenIs {
+            scrutinee,
+            sum,
+            variant,
+            bindings,
+            body,
+            ..
+        } => {
+            let _ = write!(out, "when(s{}.v{}:{bindings:?},", sum.0, variant);
+            hash_pure_canonical(scrutinee, out);
+            out.push(',');
+            hash_pure_canonical(body, out);
+            out.push(')');
+        }
+        PureExpr::Forall {
+            vars, guard, body, ..
+        } => {
+            let _ = write!(out, "forall({vars:?},");
+            hash_pure_canonical(guard, out);
+            out.push(',');
+            hash_pure_canonical(body, out);
+            out.push(')');
+        }
+        PureExpr::FixedZero { elem, len, .. } => {
+            let _ = write!(out, "fzero({elem:?},{len})");
+        }
+        PureExpr::Hole { expected, .. } => {
+            let _ = write!(out, "hole({expected:?})");
+        }
+        PureExpr::ErrorWrap {
+            inner,
+            expected,
+            actual,
+            ..
+        } => {
+            let _ = write!(out, "err({expected:?}!={actual:?},");
+            hash_pure_canonical(inner, out);
+            out.push(')');
         }
     }
 }

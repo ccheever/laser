@@ -1,0 +1,226 @@
+
+// @ref LLP 0038#shaped-run-cache — test adjacent pairs through
+// the first failure. The caller charges exactly that prefix.
+@export_abi
+fn cache_order(rows: SlabView[Glyph]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rows.len==0: return 0
+	let head=rows.at(0)
+	var prev=head.cluster
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		if row.cluster<=prev: return i
+		prev=row.cluster
+	return rows.len
+
+// A prior above u32::MAX means there is no preceding cluster.
+// Reverse RTL glyphs before collapsing adjacent equal offsets.
+@export_abi
+fn cache_compact(rows: SlabView[Glyph], prior: u64, rtl: bool, edit output: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if output.len<rows.len: return 0
+	var prev=prior
+	var count=0
+	for i in 0..<rows.len:
+		var index=i
+		if rtl: index=rows.len-1-i
+		if index>=rows.len: return 0
+		let row=rows.at(index)
+		if as_u64(row.cluster)!=prev:
+			if count>=output.len: return 0
+			output[count]=row.cluster
+			count+=1
+			prev=as_u64(row.cluster)
+	return count
+
+// No flag beyond the shorter column can make a cut safe.
+@export_abi
+fn cache_mask(breaks, joins: Slice[bool]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var mask=as_u64(0)
+	for i in 0..<breaks.len:
+		if i>=joins.len or i>=64: break
+		if not breaks[i] and not joins[i]:
+			mask=mask|(as_u64(1)<<as_u64(i))
+	return mask
+
+// The last true index uses the same right-biased probes as
+// slice::partition_point. Keys can include an explicit end sentinel.
+fn cache_rank(rows: SlabView[Glyph], keys: Slice[u32], indexed: bool, byte: u32) -> u32:
+	facets no_gc, fuel
+	var n=rows.len
+	if indexed: n=keys.len
+	if n==0: return 0
+	var base=0
+	for i in 0..<33:
+		let width=n
+		let start=base
+		if width==0: return 0
+		let half=width>>1
+		if half>width: return 0
+		// Reject a carry before using the index.
+		let mid=start+%half
+		if mid<start: return 0
+		var key=0
+		if indexed:
+			if mid>=keys.len: return 0
+			key=keys[mid]
+		else:
+			if mid>=rows.len: return 0
+			let row=rows.at(mid)
+			key=row.cluster
+		let take=key<=byte
+		if width==1:
+			if not take: return base
+			if start>=4294967295: return 0
+			return start+1
+		if take: base=mid
+		n=width-half
+	return 0
+
+record CacheKey:
+	start: u64
+	index: u32
+	found: bool
+
+@export_abi
+fn cache_key(rows: SlabView[Glyph], keys: Slice[u32], indexed: bool, byte: u32, first: u64) -> CacheKey:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let absent=CacheKey(start: first, index: 0, found: false)
+	let after=cache_rank(rows:, keys:, indexed:, byte:)
+	if after==0: return absent
+	let i=after-1
+	var pos=0
+	if indexed:
+		if i>=keys.len: return absent
+		pos=keys[i]
+	else:
+		if i>=rows.len: return absent
+		let row=rows.at(i)
+		pos=row.cluster
+	return CacheKey(start: as_u64(pos), index: i, found: pos==byte)
+
+record GlyphSlice:
+	valid: bool
+	first: u32
+	stop: u32
+
+// @ref LLP 0038#paired-glyph-searches — widths are independent
+// of the predicate. Advance both bases on the same schedule, even
+// for unordered public glyphs. Never assume the end keys bound them.
+fn cache_glyphs(rows: SlabView[Glyph], rtl: bool, lo, hi: u64) -> GlyphSlice:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rows.len==0: return GlyphSlice(valid: true, first: 0, stop: 0)
+	let invalid=GlyphSlice(valid: false, first: 0, stop: 0)
+	var width=rows.len
+	var left=0
+	var right=0
+	// At most 32 halvings of a u32 length and one final probe.
+	// LTR counts keys below the bound. RTL counts keys at or above
+	// it and swaps the two results when returning the slice.
+	for i in 0..<33:
+		let n=width
+		if n==0: return invalid
+		let half=n>>1
+		let a=left+%half
+		let b=right+%half
+		if a<left or a>=rows.len: return invalid
+		if b<right or b>=rows.len: return invalid
+		let x=rows.at(a)
+		let y=rows.at(b)
+		let take_left=(as_u64(x.cluster)<lo)!=rtl
+		let take_right=(as_u64(y.cluster)<hi)!=rtl
+		if n==1:
+			if take_left: left=a+1
+			if take_right: right=b+1
+			if rtl: return GlyphSlice(valid: true, first: right, stop: left)
+			return GlyphSlice(valid: true, first: left, stop: right)
+		if take_left: left=a
+		if take_right: right=b
+		if half>n: return invalid
+		width=n-half
+	return invalid
+
+record CachePlan:
+	valid: bool
+	first: u32
+	stop: u32
+	reuse: bool
+	extend_start: bool
+	extend_end: bool
+	virtual_start: bool
+	virtual_end: bool
+
+// A joining edge can require reshaping. Only search a reusable run.
+@export_abi
+fn cache_plan(rows: SlabView[Glyph], edges: CacheEdges, rtl: bool, lo, hi: u64) -> CachePlan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let plan=cache_policy(edges:)
+	// Only a reshape consumes the extension and join flags.
+	if plan.reuse:
+		let span=cache_glyphs(rows:, rtl:, lo:, hi:)
+		return CachePlan(valid: span.valid, first: span.first, stop: span.stop, reuse: true, extend_start: false, extend_end: false, virtual_start: false, virtual_end: false)
+	return CachePlan(valid: true, first: 0, stop: 0, reuse: false, extend_start: plan.extend_start, extend_end: plan.extend_end, virtual_start: plan.virtual_start, virtual_end: plan.virtual_end)
+
+// @ref LLP 0038#certifying-every-cut — only for the fresh, strictly
+// increasing, all-safe run in preparation. With n distinct integer
+// offsets inside [0,n), the offset at row i must be i.
+@export_abi
+fn cache_dense_bounds(rows: SlabView[Glyph], bytes: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if rows.len==0: return false
+	if as_u64(rows.len)!=bytes: return false
+	let first=rows.at(0)
+	let last=rows.at(rows.len-1)
+	return first.cluster==0 and last.cluster==rows.len-1
+
+// @ref LLP 0038#paired-cut-checks — follow the pinned Rust probe
+// schedule on live rows. Even a repeated key can have different bits.
+record SafeCuts:
+	left: bool
+	right: bool
+	valid: bool
+
+fn cache_bit(mask: Slice[u64], all_safe: bool, i: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if all_safe: return true
+	let word=i>>6
+	if word>=mask.len: return false
+	return ((mask[word]>>as_u64(i&63))&1)!=0
+
+@export_abi
+fn cache_cuts(rows: SlabView[Glyph], mask: Slice[u64], all_safe: bool, left, right: u32) -> SafeCuts:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if rows.len==0: return SafeCuts(left: false, right: false, valid: true)
+	let invalid=SafeCuts(left: false, right: false, valid: false)
+	var width=rows.len
+	var lo=0
+	var hi=0
+	for i in 0..<33:
+		let n=width
+		if n==0: return invalid
+		let half=n>>1
+		let a=lo+%half
+		let b=hi+%half
+		if a<lo or a>=rows.len: return invalid
+		if b<hi or b>=rows.len: return invalid
+		let x=rows.at(a)
+		let y=rows.at(b)
+		if n==1:
+			let l=x.cluster==left and cache_bit(mask:, all_safe:, i: a)
+			let r=y.cluster==right and cache_bit(mask:, all_safe:, i: b)
+			return SafeCuts(left: l, right: r, valid: true)
+		if x.cluster<=left: lo=a
+		if y.cluster<=right: hi=b
+		if half>n: return invalid
+		width=n-half
+	return invalid

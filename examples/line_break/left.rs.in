@@ -1,0 +1,201 @@
+// @ref LLP 0038#left-to-right-paragraphs — all native loans end
+// before a poll can return Pending. Keep byte cursors full width.
+use super::*;
+use crate::work::Work;
+const TABLE: &[u8] = include_bytes!("bidi-table.bin");
+pub(super) const CLASSES: [C; 23] = [
+    AL, AN, B, BN, CS, EN, ES, ET, FSI, L, LRE, LRI, LRO, NSM, ON, PDF, PDI, R, RLE, RLI, RLO, S,
+    WS,
+];
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Input {
+    Ready(Paragraph),
+    Mixed(Vec<char>, Vec<C>),
+}
+
+struct Window {
+    at: usize,
+    ascii: bool,
+    paid: usize,
+    limit: usize,
+}
+
+impl Window {
+    fn new(ascii: bool) -> Self {
+        Self {
+            at: 0,
+            ascii,
+            paid: 0,
+            limit: 0,
+        }
+    }
+
+    // ASCII charges a full chunk before any inspection. The Unicode
+    // walker pays for one scalar at a time, including a failed probe.
+    async fn reserve(&mut self, remaining: usize, work: &mut Work) {
+        self.paid = 0;
+        if self.ascii {
+            self.limit = remaining.min(256);
+            if work.due_chunk(self.limit) {
+                crate::work::checkpoint().await;
+            }
+        } else {
+            if work.sequence_room() == 0 {
+                assert!(work.due());
+                crate::work::checkpoint().await;
+                self.paid = 1;
+            }
+            self.limit = (self.paid + work.sequence_room() as usize).min(256);
+        }
+    }
+
+    fn bytes<'a>(&self, text: &'a str) -> &'a [u8] {
+        let rest = &text.as_bytes()[self.at..];
+        &rest[..rest.len().min(if self.ascii {
+            self.limit
+        } else {
+            self.limit * 4
+        })]
+    }
+
+    fn accept(&mut self, text: &str, work: &mut Work, bytes: usize, n: usize, early: bool) {
+        assert!((1..=self.limit).contains(&n));
+        assert!((n..=self.bytes(text).len()).contains(&bytes));
+        self.at += bytes;
+        assert!(text.is_char_boundary(self.at));
+        assert!(early || n == self.limit || self.at == text.len());
+        if self.ascii {
+            assert_eq!(bytes, n);
+        } else {
+            assert!(bytes <= 4 * n);
+            assert!(!work.due_chunk(n - self.paid));
+        }
+    }
+
+    fn classify(
+        &mut self,
+        text: &str,
+        work: &mut Work,
+        original: &mut Vec<C>,
+        chars: &mut Vec<char>,
+    ) -> bool {
+        if self.ascii {
+            let mut codes = [0u8; 256];
+            let status = laser_line::left_bytes(self.bytes(text), &TABLE[4352..4480], &mut codes)
+                .expect("ASCII class storage");
+            assert!(matches!(status, 1 | 2));
+            original.extend(codes[..self.limit].iter().map(|&v| CLASSES[v as usize]));
+            self.at += self.limit;
+            return status == 1;
+        }
+        let mut rows = [0; 256];
+        let step = laser_line::left_input(self.bytes(text), TABLE, self.limit as u32, &mut rows)
+            .expect("separate input rows");
+        let n = step.count as usize;
+        self.accept(text, work, step.bytes as usize, n, false);
+        for &word in &rows[..n] {
+            original.push(CLASSES[word as u8 as usize]);
+            chars.push(char::from_u32(word >> 8).expect("scalar"));
+        }
+        step.mixed == 0
+    }
+}
+
+include!("restarts.rs.in");
+
+async fn compact(text: &str, ascii: bool, work: &mut Work) -> bool {
+    let mut w = Window::new(ascii);
+    while w.at < text.len() {
+        w.reserve(text.len() - w.at, work).await;
+        if ascii {
+            if !laser_line::left_ascii(w.bytes(text)).expect("ASCII chunk") {
+                return false;
+            }
+            w.at += w.limit;
+            continue;
+        }
+        let s = laser_line::left_input(w.bytes(text), TABLE, w.limit as u32, &mut [])
+            .expect("compact probe");
+        w.accept(text, work, s.bytes as usize, s.count as usize, s.mixed != 0);
+        if s.mixed != 0 {
+            return false;
+        }
+    }
+    true
+}
+
+pub(super) async fn read(
+    text: &str,
+    mut pure: bool,
+    emit: bool,
+    brief: bool,
+    work: &mut Work,
+) -> Input {
+    let ascii = text.is_ascii();
+    if brief && !emit && pure && compact(text, ascii, work).await {
+        return Input::Ready(Paragraph {
+            base: 0,
+            levels: vec![],
+            classes: vec![],
+            original: vec![],
+            checkpoints: vec![],
+        });
+    }
+    let mut plan = Restarts::new();
+    let mut original = Vec::with_capacity(text.len());
+    let mut chars = Vec::with_capacity(if ascii { 0 } else { text.len() });
+    let mut w = Window::new(ascii);
+    while w.at < text.len() {
+        w.reserve(text.len() - w.at, work).await;
+        if pure && emit && plan.depth < 64 {
+            pure = plan.scan(&mut w, text, work, &mut original, &mut chars);
+            if plan.depth == 64 {
+                plan.end = original.len();
+            }
+        } else {
+            pure &= w.classify(text, work, &mut original, &mut chars);
+        }
+        if !pure && !plan.hidden.is_empty() {
+            // Give back the log before any later classification or
+            // reconstruction of the ASCII fallback column can yield.
+            plan.hidden = Vec::new();
+        }
+    }
+    if !pure {
+        if ascii {
+            chars.reserve_exact(text.len());
+            for chunk in text.as_bytes().chunks(256) {
+                if work.due_chunk(chunk.len()) {
+                    crate::work::checkpoint().await;
+                }
+                chars.extend(chunk.iter().map(|&b| b as char));
+            }
+        }
+        return Input::Mixed(chars, original);
+    }
+
+    let n = original.len();
+    let checkpoints = if emit {
+        plan.expand(&original, &chars, ascii, work).await
+    } else {
+        Vec::new()
+    };
+    drop(plan);
+    let levels = crate::work::filled(work, Some(0), n).await;
+    let classes = crate::work::filled(work, L, n).await;
+    Input::Ready(Paragraph {
+        base: 0,
+        levels,
+        classes,
+        original,
+        checkpoints,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("left_reference.rs.in");
+    include!("left_tests.rs.in");
+}

@@ -1,0 +1,152 @@
+--- a/layout/api/src/shaper.rs
++++ b/layout/api/src/shaper.rs
+@@ -80,14 +80,9 @@
+     }
+ }
+
+-#[derive(Clone, Copy, Debug, PartialEq)]
+-pub struct Glyph {
+-    pub id: u32,
+-    pub advance: f32,
+-    pub x_offset: f32,
+-    pub y_offset: f32,
+-    pub cluster: u32,
+-}
++// The checker, native implementation and shaper share one layout.
++pub use laser_line::Glyph;
++const _: () = assert!(core::mem::size_of::<Glyph>() == 20);
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub struct FontMetrics {
+     pub ascent: f32,
+--- a/text/engine/src/lines/paint/fast.rs
++++ b/text/engine/src/lines/paint/fast.rs
+@@ -4,6 +4,10 @@
+ #[cfg(exact_core_no_std)]
+ #[allow(unused_imports)]
+ use crate::no_std_prelude::*;
++
++mod glyphs {
++    include!("../../glyphs.rs.in");
++}
+
+ pub(in crate::lines) enum CachedRunSlices {
+     Single(usize, Range<usize>),
+@@ -130,7 +134,8 @@
+             hyphen: false,
+         };
+         match cache.line_source(style, seg, p.settings.joining, edges, caps) {
+-            LineSource::Cached(indices) => Some(indices),
++            // Use the existing general paint path for slices beyond the ABI.
++            LineSource::Cached(indices) => u32::try_from(indices.len()).ok().map(|_| indices),
+             LineSource::Shape(_) => None,
+         }
+     };
+@@ -198,36 +203,7 @@
+     let mut pen = origin;
+     for (r_idx, indices) in slices {
+         let run_glyphs = &p.runs[*r_idx].glyphs[indices.clone()];
+-        if !rtl {
+-            let mut gi = 0usize;
+-            while gi < run_glyphs.len() {
+-                let cl = run_glyphs[gi].cluster;
+-                let mut cluster_adv = f64::from(run_glyphs[gi].advance);
+-                gi += 1;
+-                while gi < run_glyphs.len() && run_glyphs[gi].cluster == cl {
+-                    cluster_adv += f64::from(run_glyphs[gi].advance);
+-                    gi += 1;
+-                }
+-                pen += cluster_adv;
+-            }
+-        } else {
+-            // RTL glyphs are stored in visual order (descending cluster); sum
+-            // clusters in logical order (ascending cluster) to match `place_width`.
+-            let mut end = run_glyphs.len();
+-            while end > 0 {
+-                let cl = run_glyphs[end - 1].cluster;
+-                let mut start = end - 1;
+-                while start > 0 && run_glyphs[start - 1].cluster == cl {
+-                    start -= 1;
+-                }
+-                let mut cluster_adv = 0.0f64;
+-                for g in &run_glyphs[start..end] {
+-                    cluster_adv += f64::from(g.advance);
+-                }
+-                pen += cluster_adv;
+-                end = start;
+-            }
+-        }
++        pen = glyphs::measure(run_glyphs, pen, rtl);
+     }
+     pen - origin
+ }
+@@ -346,6 +322,7 @@
+                 let cache = &p.runs[*r_idx];
+                 let font = cache.font;
+                 let run_glyphs = &cache.glyphs[indices.clone()];
++                let mut positions = glyphs::Positions::new(run_glyphs, pen);
+                 let seg_end_byte = cache.run.bytes.end.min(p.flow.byte(ink_end));
+                 let mut seg_cell_end = ci;
+                 while seg_cell_end < ink_end && cells[seg_cell_end].byte() < seg_end_byte {
+@@ -373,23 +350,18 @@
+                         p.flow.source_end(seg_cell_end - 1)
+                     };
+                     let source = p.flow.source_start(ci)..source_end;
+-                    let mut cluster_adv = 0.;
+-                    let mut g_inline = pen;
+                     for glyph in &run_glyphs[gi..g_end] {
+-                        let advance = f64::from(glyph.advance);
+                         glyphs.push(PlacedGlyph {
+                             glyph: glyph.clone(),
+                             source: source.clone(),
+                             font,
+-                            inline: unit(g_inline, Rounding::Trunc),
++                            inline: positions.next(),
+                             baseline,
+                         });
+-                        g_inline += advance;
+-                        cluster_adv += advance;
+-                    }
+-                    pen += cluster_adv;
++                    }
+                     gi = g_end;
+                 }
++                pen = positions.finish();
+                 ci = seg_cell_end;
+             }
+         } else {
+@@ -399,6 +371,7 @@
+                 let cache = &p.runs[*r_idx];
+                 let font = cache.font;
+                 let run_glyphs = &cache.glyphs[indices.clone()];
++                let mut positions = glyphs::Positions::new(run_glyphs, pen);
+                 let seg_start_byte = cache.run.bytes.start.max(first_byte);
+                 let mut seg_cell_start = seg_cell_end;
+                 while seg_cell_start > self.first
+@@ -420,24 +393,19 @@
+                         g_end += 1;
+                     }
+                     let source = p.flow.source_start(ci)..p.flow.source_end(cluster_end - 1);
+-                    let mut cluster_adv = 0.;
+-                    let mut g_inline = pen;
+                     for glyph in &run_glyphs[gi..g_end] {
+-                        let advance = f64::from(glyph.advance);
+                         glyphs.push(PlacedGlyph {
+                             glyph: glyph.clone(),
+                             source: source.clone(),
+                             font,
+-                            inline: unit(g_inline, Rounding::Trunc),
++                            inline: positions.next(),
+                             baseline,
+                         });
+-                        g_inline += advance;
+-                        cluster_adv += advance;
+-                    }
+-                    pen += cluster_adv;
++                    }
+                     cluster_end = ci;
+                     gi = g_end;
+                 }
++                pen = positions.finish();
+                 seg_cell_end = seg_cell_start;
+             }
+         }

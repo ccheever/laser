@@ -1,0 +1,8 @@
+// @ref LLP 0034.011#range-proof — numeric containment alone grants no access.
+// A nonempty byte range must fit in [lo, hi). Never form a wrapping end.
+@export_abi
+pub fn contains_extent(lo, hi, start, size: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if start<lo or start>=hi or size==0: return false
+	return size<=hi-start

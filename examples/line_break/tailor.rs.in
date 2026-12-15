@@ -1,0 +1,240 @@
+// @ref LLP 0038#css-break-kinds — pass scalar facts by value. The tokenizer,
+// work counter and exact checkpoint tokens stay with the caller.
+macro_rules! css_words {
+    ($($name:ident = $value:literal;)*) => {$(const $name: u32 = $value;)*};
+}
+include!("css_words.rs.in");
+
+fn css_policy(config: CssLineBreakConfig) -> u32 {
+    let spaces = match config.white_space {
+        WhiteSpace::Pre | WhiteSpace::Nowrap => NO_WRAP,
+        WhiteSpace::BreakSpaces => BREAK_SPACES,
+        WhiteSpace::Normal | WhiteSpace::PreWrap | WhiteSpace::PreLine => 0,
+    };
+    let line = match config.line_break {
+        LineBreak::Auto => 0,
+        LineBreak::Anywhere => ANYWHERE,
+        LineBreak::Normal => TAILORED,
+        LineBreak::Loose => TAILORED | LOOSE,
+        LineBreak::Strict => TAILORED | STRICT,
+    };
+    let word = match config.word_break {
+        WordBreak::Normal => 0,
+        WordBreak::KeepAll => KEEP_ALL,
+        WordBreak::BreakAll => BREAK_ALL,
+        WordBreak::BreakWord => EMERGENCY,
+    };
+    let overflow = match config.overflow_wrap {
+        OverflowWrap::Normal => 0,
+        OverflowWrap::BreakWord | OverflowWrap::Anywhere => EMERGENCY,
+    };
+    spaces | line | word | overflow
+}
+
+pub(super) fn css_class(ch: char) -> C {
+    if ch.is_ascii() {
+        ASCII_LINE_BREAK[ch as usize]
+    } else {
+        let cp = ch as usize;
+        let page = LINE_CLASSES[cp >> 8] as usize;
+        let raw = LINE_CLASSES[4352 + (page << 8) + (cp & 255)] & 63;
+        CLASSES[raw as usize - 1]
+    }
+}
+
+// @ref LLP 0038#walking-cluster-boundaries — the exact characters stay in
+// Rust. A checkpoint needs only the last two rows and K's running summary.
+fn checkpoint(entry: BreakState, rows: &[Row], summary: u32) -> BreakState {
+    let (before, last) = match rows {
+        [] => (entry.before, entry.last),
+        [only] => (entry.last, Some(only.1)),
+        [.., a, b] => (Some(a.1), Some(b.1)),
+    };
+    BreakState {
+        before,
+        last,
+        summary: summary & HISTORY,
+    }
+}
+
+const LIMIT: usize = WALK_LIMIT as usize;
+
+#[derive(Default)]
+struct Cursor {
+    consumed: usize,
+    completed: usize,
+    history: u32,
+}
+
+// Keep scratch off the suspended future. K works only as far as the
+// next possible suspension. All loans end before calling back for style.
+fn walk_batch(
+    entry: BreakState,
+    tokens: &[Row],
+    clusters: &[usize],
+    pos: &mut Cursor,
+    work: &mut crate::work::Work,
+    mut visit: impl FnMut(usize, BreakState, Option<Token>, u32),
+) {
+    // One charge was paid before entering this synchronous frame.
+    let credit = 1 + work.uninterrupted().min(LIMIT - 1);
+    let carry = usize::from(pos.history & WALK_WAITING != 0);
+    let start = checkpoint(entry, &tokens[..pos.consumed], pos.history);
+    let tail = &tokens[pos.consumed..];
+    let mut facts = [0; LIMIT + 3];
+    let mut starts = [0; LIMIT + 1];
+    for (slot, &(_, t)) in facts.iter_mut().take(credit + 3).zip(tail) {
+        *slot = describe(t);
+    }
+    let count = tail.len().min(credit + 1);
+    for (slot, &(b, _)) in starts[..count].iter_mut().zip(tail) {
+        *slot = b as u64;
+    }
+    let mut cuts = [0; LIMIT];
+    let rest = &clusters[pos.completed..];
+    let n = rest.len().min(credit);
+    for (slot, &b) in cuts[..n].iter_mut().zip(rest) {
+        *slot = b as u64;
+    }
+    let result = laser_line::walk_clusters(
+        start.before.map_or(0, describe),
+        start.last.map_or(0, describe),
+        pos.history,
+        credit as u32,
+        &starts[..count],
+        &facts,
+        &mut cuts[..n],
+    )
+    .expect("K cluster walk");
+
+    let taken = (result >> WALK_TOKENS) as u8 as usize;
+    let done = (result >> WALK_EDGES) as usize;
+    let pending = usize::from(result & WALK_WAITING != 0);
+    assert_ne!(result & WALK_VALID, 0);
+    assert!(taken <= count && done <= n && done + pending <= n);
+    let spent = taken + done + pending - carry;
+    assert!((1..=credit).contains(&spent));
+    assert!(spent == credit || done == rest.len());
+
+    // A style callback may unwind. Settle only through its own boundary.
+    let mut paid = 1;
+    for (j, &row) in cuts[..done].iter().enumerate() {
+        let advanced = (row as u32 >> WALK_TOKENS) as usize;
+        assert!(advanced <= taken);
+        let due = advanced + j + 1 - carry;
+        assert!(paid <= due && due <= spent);
+        assert!(!work.due_chunk(due - paid));
+        paid = due;
+        let i = pos.consumed + advanced;
+        let state = checkpoint(entry, &tokens[..i], row as u32);
+        let next = (row >> 32) as u32;
+        let right = (next & WALK_VALID != 0).then(|| tokens[i].1);
+        debug_assert_eq!(right, tokens.get(i).filter(|r| r.0 == rest[j]).map(|r| r.1));
+        visit(rest[j], state, right, next & (ALLOW | HISTORY));
+    }
+    assert!(!work.due_chunk(spent - paid));
+    pos.consumed += taken;
+    pos.completed += done;
+    pos.history = result & (HISTORY | WALK_WAITING);
+}
+
+async fn tailored_from(
+    text: &str,
+    at: impl Fn(usize) -> CssLineBreakConfig,
+    clusters: &[usize],
+    words: &[usize],
+    state: BreakState,
+    work: &mut crate::work::Work,
+) -> Vec<CssBreak> {
+    let tokens = tokens(
+        text,
+        |i| matches!(at(i).line_break, LineBreak::Strict | LineBreak::Normal),
+        work,
+    )
+    .await;
+    // Exact3 supplies ascending grapheme offsets including the initial zero.
+    let mut pos = Cursor {
+        history: state.summary,
+        ..Cursor::default()
+    };
+    let mut out_parts = crate::work::Parts::default();
+    let mut out_sync = if work.can_wait_for_shaping {
+        Vec::new()
+    } else {
+        Vec::with_capacity(clusters.len() / 4 + 2)
+    };
+    let clusters = clusters.strip_prefix(&[0]).unwrap_or(clusters);
+    let scheduled = work.can_wait_for_shaping;
+    while pos.completed < clusters.len() {
+        charge!(work);
+        walk_batch(
+            state,
+            &tokens,
+            clusters,
+            &mut pos,
+            work,
+            |byte, state, right, decision| {
+                let before = text[..byte].chars().next_back().unwrap();
+                let config = at(byte - before.len_utf8());
+                let after = text[byte..].chars().next();
+                let mut evidence = if decision & ALLOW != 0 { UAX } else { 0 };
+                // Both SA scalars must be non-ASCII. Only Rust holds the
+                // (potentially paragraph-sized) dictionary boundary list.
+                if !words.is_empty()
+                    && !before.is_ascii()
+                    && after.is_some_and(|c| !c.is_ascii())
+                    && words.binary_search(&byte).is_ok()
+                {
+                    evidence |= DICTIONARY;
+                }
+                let leading = if byte >= 2 {
+                    text.as_bytes()[byte - 2]
+                } else {
+                    0
+                };
+                let encode = |t: Token| t.class as u32 + 1;
+                let kind = match laser_line::edge_kind(
+                    before as u32,
+                    after.map_or(NO_SCALAR, u32::from),
+                    leading as u32,
+                    state.before.map_or(0, |t| t.ch as u32),
+                    state.last.map_or(0, encode),
+                    right.map_or(0, encode),
+                    css_policy(config),
+                    evidence,
+                    LINE_CLASSES,
+                )
+                .expect("K CSS boundary")
+                {
+                    SKIP_BREAK => return,
+                    SOFT_BREAK => BreakKind::Soft,
+                    FORCED_BREAK => BreakKind::Forced,
+                    EMERGENCY_BREAK => BreakKind::Emergency,
+                    END_BREAK => BreakKind::End,
+                    INVALID_EDGE => panic!("invalid K class table"),
+                    _ => panic!("invalid K CSS kind"),
+                };
+                let mut after_lookahead = state;
+                if let Some(t) = right {
+                    after_lookahead.push(t, decision);
+                }
+                let brk = CssBreak {
+                    byte,
+                    kind,
+                    state,
+                    after_lookahead,
+                };
+                if scheduled {
+                    out_parts.push(brk);
+                } else {
+                    out_sync.push(brk);
+                }
+            },
+        );
+    }
+    if work.can_wait_for_shaping {
+        out_parts.gather(work).await
+    } else {
+        out_sync
+    }
+}

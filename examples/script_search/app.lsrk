@@ -1,0 +1,7 @@
+from "counts.lsrk" import count
+from "policy.ts" import alternate
+
+pub fn main(data: Slice[u8], needle: u32, fold: u32) -> u32:
+	let hits=count(data:, needle:)
+	if fold==0: return hits
+	return hits+alternate(data:, needle:)

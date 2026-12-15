@@ -1,0 +1,66 @@
+
+// @ref LLP 0038#font-fallback-runs — one bit per cell. A prior
+// above 255 forbids joining the first cell to the preceding run.
+// Compare adjacent byte labels, including the preceding window.
+fn fallback_octet(word, prior: u64) -> u64:
+	facets no_gc
+	let diff=word^((word<<8)|(prior&255))
+	// Adding 127 to the low seven bits cannot carry between bytes.
+	// Every nonzero byte sets its top bit in the combined value.
+	let high=(diff|((diff&0x7f7f7f7f7f7f7f7f)+%0x7f7f7f7f7f7f7f7f))&0x8080808080808080
+	return ((high>>7)*%0x0102040810204080)>>56
+
+record FallbackChunk:
+	mask: u64
+	used: u32
+
+// A uniform prefix can be longer than the mask. Each full block
+// compares four words against 32 copies of the first byte.
+fn fallback_uniform(codes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if codes.len<64 or codes.len>4096: return 0
+	let same=as_u64(codes[0])*%0x0101010101010101
+	let blocks=codes.len/32
+	if blocks>128: return 0
+	for b in 0..<blocks:
+		let at=b*32
+		if at>codes.len or codes.len-at<32: return 0
+		let x=(codes.read_u64_le(at)^same)|(codes.read_u64_le(at+8)^same)
+		let y=(codes.read_u64_le(at+16)^same)|(codes.read_u64_le(at+24)^same)
+		if (x|y)!=0: return at
+	return blocks*32
+
+// Zero used on an empty or refused input. For nonempty valid
+// input the consumer must advance by used before reading more.
+@export_abi
+fn fallback_starts(prior: u32, codes: Slice[u8]) -> FallbackChunk:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=FallbackChunk(mask: as_u64(0), used: 0)
+	if codes.len==0 or codes.len>4096: return bad
+	if codes.len>=64:
+		let used=fallback_uniform(codes:)
+		if used>=64:
+			var head=as_u64(0)
+			if as_u32(codes[0])!=prior: head=as_u64(1)
+			return FallbackChunk(mask: head, used:)
+	var size=codes.len
+	if size>64: size=64
+	var last=as_u64(prior)
+	var mask=as_u64(0)
+	if prior>255: mask=as_u64(1)
+	let groups=size/8
+	if groups>8: return bad
+	for g in 0..<groups:
+		let i=g*8
+		if i>=64 or i>codes.len or codes.len-i<8: return bad
+		let word=codes.read_u64_le(i)
+		let bits=fallback_octet(word:, prior: last)
+		mask=mask|(bits<<as_u64(i))
+		last=word>>56
+	for j in (groups*8)..<size:
+		if j>=64 or j>=codes.len: return bad
+		let current=as_u64(codes[j])
+		if current!=last: mask=mask|(as_u64(1)<<as_u64(j))
+		last=current
+	return FallbackChunk(mask:, used: size)

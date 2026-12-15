@@ -1,0 +1,71 @@
+// @ref LLP 0038#cached-source-ranges — keep the shaped rows and output
+// vector in Rust. K borrows the full run and fills one window at a time.
+use crate::lines::PlacedGlyph;
+#[cfg(exact_core_no_std)]
+use crate::no_std_prelude::*;
+use exact_layout::{FontId, Glyph, LayoutUnit};
+use laser_line::{GlyphCursor, SourceRange};
+
+const WINDOW: usize = 64;
+
+#[inline]
+pub(super) fn measure(rows: &[Glyph], origin: f64, rtl: bool) -> f64 {
+    laser_line::logical_pen(rows, origin, rtl).expect("cached run fits the row count")
+}
+
+pub(super) struct Run<'a> {
+    pub rows: &'a [Glyph],
+    pub text: &'a [u8],
+    pub sources: &'a [SourceRange],
+    pub bytes: core::ops::Range<u32>,
+    pub rtl: bool,
+    pub font: FontId,
+    pub baseline: LayoutUnit,
+}
+
+impl Run<'_> {
+    pub(super) fn append(&self, out: &mut Vec<PlacedGlyph>, start: f64) -> f64 {
+        let mut cursor = GlyphCursor {
+            start,
+            valid: 1,
+            ..Default::default()
+        };
+        let mut positions = [0; WINDOW];
+        let mut ranges = [0; WINDOW];
+        let mut consumed = 0;
+        for chunk in self.rows.chunks(WINDOW) {
+            let n = chunk.len();
+            cursor = laser_line::glyph_positions(
+                self.rows,
+                self.text,
+                self.sources,
+                self.bytes.start,
+                self.bytes.end,
+                self.rtl,
+                &mut positions[..n],
+                &mut ranges[..n],
+                &cursor,
+            )
+            .expect("disjoint scratch and bounded input");
+            consumed += n;
+            assert_eq!(cursor.valid, 1, "defined glyph position and source");
+            assert_eq!(cursor.next as usize, consumed, "incomplete glyph window");
+            for (i, &glyph) in chunk.iter().enumerate() {
+                let span = ranges[i];
+                out.push(PlacedGlyph {
+                    glyph,
+                    source: span as u32 as usize..(span >> 32) as usize,
+                    font: self.font,
+                    inline: LayoutUnit::from_raw(positions[i]),
+                    baseline: self.baseline,
+                });
+            }
+        }
+        cursor.start
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    include!("glyph_tests.rs.in");
+}

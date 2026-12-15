@@ -1,0 +1,292 @@
+use crate::work::finish;
+use core::{
+    future::Future,
+    task::{Context, Poll, Waker},
+};
+
+#[test]
+fn scripts_pinned_scalar_inventory() {
+    let mut longest = 0;
+    let mut count = 0;
+    let mut text = String::new();
+    for ch in char::MIN..=char::MAX {
+        let mut ids = [false; 256];
+        let mut n = 0;
+        for &s in script_extensions(ch) {
+            if !specific(s) {
+                continue;
+            }
+            let k = id(s);
+            assert!(!ids[k as usize]);
+            ids[k as usize] = true;
+            assert_eq!(exact_text_tables::selected_script(k), s);
+            n += 1;
+        }
+        longest = longest.max(n);
+        count += usize::from(n > 1);
+        text.push(ch);
+        if ch as usize % 257 == 256 || ch == char::MAX {
+            let flow = Flow::from_plain_text(&text);
+            assert_eq!(
+                finish(resolve(&flow, &mut Work::default())),
+                super::super::tests::searched(&flow, false),
+                "through {ch:?}"
+            );
+            text.clear();
+        }
+    }
+    assert_eq!((longest, count), (SCR_LIMIT as usize, 455));
+}
+
+#[test]
+fn scripts_ordered_intersections() {
+    use std::collections::BTreeSet;
+    let mut inputs = BTreeSet::new();
+    for ch in char::MIN..=char::MAX {
+        let ext = script_extensions(ch);
+        if ext.len() > 1 {
+            let ids = ext
+                .iter()
+                .copied()
+                .filter(|s| specific(*s))
+                .map(id)
+                .collect::<Vec<_>>();
+            inputs.insert(ids);
+        }
+    }
+    for k in 1..=SCR_LAST as u8 {
+        inputs.insert(vec![k]);
+    }
+    inputs.insert(vec![]);
+    let mut states = vec![Vec::new()];
+    let mut seen = BTreeSet::from([Vec::new()]);
+    let mut index = 0;
+    let mut cases = 0;
+    while index < states.len() {
+        let src = states[index].clone();
+        index += 1;
+        for list in &inputs {
+            let mut active = [0; 23];
+            active[..src.len()].copy_from_slice(&src);
+            let joint = src
+                .iter()
+                .copied()
+                .filter(|s| list.is_empty() || list.contains(s))
+                .collect::<Vec<_>>();
+            let expected = if joint.is_empty() { list } else { &joint };
+            let closes = !src.is_empty() && joint.is_empty();
+            let mut rows = [match list.as_slice() {
+                [] => 0,
+                [a] => u32::from(*a),
+                _ => SCR_MULTI | list.len() as u32,
+            }];
+            let raw = rows[0];
+            let step = choose(src.len() as u32, &mut active, list, &mut rows);
+            assert_eq!(&active[..step.choices as usize], expected);
+            assert_eq!(step.ends, u32::from(closes));
+            if closes {
+                assert_eq!(rows[0], u32::from(src[0]));
+            }
+            if !list.is_empty() {
+                let mut pool = [0; 256];
+                let offset = 256 - list.len();
+                pool[offset..].copy_from_slice(list);
+                let row = if list.len() > 1 {
+                    raw | (offset as u32) << SCR_OFFSET_SHIFT
+                } else {
+                    raw
+                };
+                let mut many = [0, row | SCR_COMMIT, 0];
+                active[..src.len()].copy_from_slice(&src);
+                let shifted = choose(src.len() as u32, &mut active, &pool, &mut many);
+                assert_eq!(
+                    (shifted.choices, shifted.ends, shifted.committed),
+                    (step.choices, step.ends, 2)
+                );
+                assert_eq!(&active[..shifted.choices as usize], expected);
+                if closes {
+                    assert_eq!(many[0], (1 << SCR_END_SHIFT) | u32::from(src[0]));
+                }
+            }
+            if seen.insert(expected.clone()) {
+                states.push(expected.clone());
+            }
+            cases += 1;
+        }
+    }
+    println!(
+        "{} script states, {} input lists, {cases} transitions",
+        states.len(),
+        inputs.len()
+    );
+    assert_eq!((states.len(), inputs.len()), (387, 288));
+}
+
+#[test]
+fn scripts_retains_earlier_order_and_byte_commit() {
+    let mut active = [0; 23];
+    active[..3].copy_from_slice(&[7, 4, 1]);
+    let mut rows = [SCR_MULTI | 2, 0, 0, SCR_COMMIT | 3];
+    let step = choose(3, &mut active, &[1, 7], &mut rows);
+    assert_eq!((step.choices, step.ends, step.committed), (1, 1, 4));
+    assert_eq!((rows[0], active[0]), (3 << 8 | 7, 3));
+    for text in [
+        "a([{א}])b",
+        "あ【、aー】ア",
+        "a༺א༻{}",
+        "x᚛a᚜",
+        "।॥\u{951}k𝒜‍ ",
+    ] {
+        let f = Flow::from_plain_text(text);
+        let (v, byte) = finish(resolve(&f, &mut Work::default()));
+        assert!(text.is_char_boundary(byte));
+        assert_eq!((v, byte), super::super::tests::searched(&f, false));
+    }
+}
+
+#[test]
+fn scripts_guards_and_partial_refusal() {
+    let mut active = [1u8; 23];
+    assert_eq!(choose(24, &mut active, &[], &mut []).ends, SCR_BAD);
+    assert_eq!(choose(0, &mut active[..22], &[], &mut []).ends, SCR_BAD);
+    assert_eq!(choose(0, &mut active, &[], &mut [1; 129]).ends, SCR_BAD);
+    assert_eq!(choose(0, &mut active, &[1; 257], &mut []).ends, SCR_BAD);
+    for invalid in [
+        SCR_COMMIT,
+        177,
+        1 << 10 | 1,
+        SCR_MULTI | 1,
+        SCR_MULTI | 24,
+        SCR_MULTI | 3,
+        u32::MAX,
+    ] {
+        let mut rows = [17, 2, SCR_COMMIT | 1, invalid, 23];
+        let r = choose(0, &mut active, &[1, 3], &mut rows[..4]);
+        assert_eq!(r.ends, SCR_BAD);
+        assert_eq!(rows[0], 1 << 8 | 17);
+        assert_eq!(rows[4], 23);
+    }
+    for bad in [0, 177, 255] {
+        active[0] = bad;
+        assert_eq!(choose(1, &mut active, &[], &mut [7]).ends, SCR_BAD);
+        assert_eq!(
+            choose(0, &mut active, &[7, bad], &mut [SCR_MULTI | 2]).ends,
+            SCR_BAD
+        );
+    }
+    let mut guarded = [99; 130];
+    for (i, row) in guarded[1..129].iter_mut().enumerate() {
+        *row = 1 + (i % 2) as u32;
+    }
+    active[0] = 2;
+    assert_eq!(choose(1, &mut active, &[], &mut guarded[1..129]).ends, 128);
+    assert_eq!((guarded[0], guarded[129]), (99, 99));
+}
+
+#[test]
+fn scripts_pause_at_every_balance() {
+    let input = format!(
+        "a{{{}{}א}}{}",
+        "[".repeat(513),
+        "॥".repeat(37),
+        "a〈ש〉\u{951}क".repeat(19)
+    );
+    let flow = Flow::from_plain_text(&input);
+    let expected = super::super::tests::searched(&flow, false);
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut drops = 0;
+    for seed in 0..256 {
+        let mut stop = 0;
+        loop {
+            let mut work = Work::scheduled(Default::default());
+            assert!(!work.due_chunk(seed));
+            let mut job = core::pin::pin!(resolve(&flow, &mut work));
+            for _ in 0..stop {
+                assert!(job.as_mut().poll(&mut cx).is_pending());
+            }
+            if let Poll::Ready(actual) = job.as_mut().poll(&mut cx) {
+                assert_eq!(actual, expected);
+                break;
+            }
+            stop += 1;
+            drops += 1;
+            assert!(stop < 20);
+        }
+    }
+    println!("{drops} pending script jobs dropped");
+}
+
+#[test]
+fn scripts_pool_end_is_exclusive() {
+    let mut active = [0u8; 23];
+    let mut pool = [0u8; 256];
+    for (i, x) in pool[233..].iter_mut().enumerate() {
+        *x = 23 - i as u8;
+    }
+    let mut last = [SCR_MULTI | 23 | (233 << SCR_OFFSET_SHIFT)];
+    let good = choose(0, &mut active, &pool, &mut last);
+    assert_eq!((good.choices, good.ends, good.committed), (23, 0, 0));
+    assert_eq!(active, pool[233..]);
+    let mut past = [SCR_MULTI | 23 | (234 << SCR_OFFSET_SHIFT)];
+    assert_eq!(choose(23, &mut active, &pool, &mut past).ends, SCR_BAD);
+}
+
+#[test]
+fn scripts_closer_at_window_and_checkpoint() {
+    use Script::{Hebrew, Latin, Tibetan};
+    for pad in [0, 124, 125, 126, 253] {
+        for (suffix, expected, commits) in [
+            ("a(א)", [Latin, Latin, Hebrew, Latin], false),
+            ("a༺א༻", [Latin, Tibetan, Hebrew, Tibetan], true),
+        ] {
+            let text = format!("{}{suffix}", "a".repeat(pad));
+            let flow = Flow::from_plain_text(&text);
+            let mut reference = vec![Latin; pad];
+            reference.extend(expected);
+            let byte = text.len() - usize::from(!commits);
+            let target = (reference, byte);
+            assert_eq!(super::super::tests::searched(&flow, false), target);
+            for seed in 0..256 {
+                let mut work = Work::scheduled(Default::default());
+                assert!(!work.due_chunk(seed));
+                assert_eq!(finish(resolve(&flow, &mut work)), target);
+            }
+        }
+    }
+}
+
+#[test]
+fn scripts_numeric_rows_are_not_unicode_authentication() {
+    // The raw interface accepts duplicate numeric entries. The pinned
+    // table test checks that the Rust producer never supplies them.
+    let mut active = [0; 23];
+    let dup = choose(0, &mut active, &[2, 2], &mut [SCR_MULTI | 2]);
+    assert_eq!(dup.choices, 2);
+    assert_eq!(choose(2, &mut active, &[], &mut [2]).choices, 2);
+    for special in [Script::Inherited, Script::Common, Script::Unknown] {
+        let key = special as u32 + 1;
+        assert!(key > SCR_LAST);
+        assert_eq!(choose(0, &mut active, &[], &mut [key]).ends, SCR_BAD);
+    }
+    // The opener belongs to the unfinished run, including when the
+    // closer is the first character of the next window.
+    for text in ["a(a)א".to_string(), format!("a({})א", "a".repeat(126))] {
+        let flow = Flow::from_plain_text(&text);
+        let (v, byte) = finish(resolve(&flow, &mut Work::default()));
+        assert_eq!(byte, text.len());
+        assert_eq!(v.last(), Some(&Script::Hebrew));
+        assert!(v[..v.len() - 1].iter().all(|s| *s == Script::Latin));
+    }
+}
+
+#[test]
+#[should_panic(expected = "invalid script window")]
+fn scripts_reject_before_decoding_partial_output() {
+    let mut active = [0; 23];
+    let mut rows = [3, 1, SCR_MULTI | 2 | (255 << SCR_OFFSET_SHIFT)];
+    let step = choose(0, &mut active, &[1; 256], &mut rows);
+    assert_eq!(rows[0], (1 << SCR_END_SHIFT) | 3);
+    check_step(&step, rows.len());
+}
+
+include!("scripts_stack_tests.rs.in");

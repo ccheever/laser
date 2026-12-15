@@ -1,0 +1,197 @@
+// @ref LLP 0038#explicit-embedding-levels — compare every intermediate
+// result consumed by the following run construction, and all credits.
+use core::future::Future;
+use core::task::{Context, Poll, Waker};
+
+fn drive(f: impl Future<Output = Resolved>, cut: usize) -> Option<(Resolved, usize)> {
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut f = core::pin::pin!(f);
+    for i in 1..=cut {
+        if let Poll::Ready(v) = f.as_mut().poll(&mut cx) {
+            return Some((v, i));
+        }
+        assert!(i < 100_000);
+    }
+    None
+}
+
+fn equal(a: &Resolved, b: &Resolved) {
+    assert_eq!(a.base, b.base);
+    assert_eq!(a.types, b.types);
+    assert_eq!(a.levels, b.levels);
+    assert_eq!(a.checkpoints.pairs(), b.checkpoints.pairs());
+    for i in 0..a.types.len() {
+        assert_eq!(a.mate.get(i), b.mate.get(i), "mate at {i}")
+    }
+}
+
+fn check(text: &str, base: Option<u8>, emit: bool, seed: usize) -> Resolved {
+    let chars: Vec<_> = text.chars().collect();
+    let classes: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    let run = |k: bool, scheduled: bool| {
+        let mut work = Work::default();
+        work.can_wait_for_shaping = scheduled;
+        assert!(!work.due_chunk(seed % 256));
+        let (job, polls) = if k {
+            drive(apply(&chars, &classes, base, emit, &mut work), usize::MAX)
+        } else {
+            drive(
+                reference(&chars, &classes, base, emit, &mut work),
+                usize::MAX,
+            )
+        }
+        .unwrap();
+        (job, polls, work.sequence_room())
+    };
+    let (a, polls, room) = run(false, true);
+    let (b, actual, remaining) = run(true, true);
+    equal(&a, &b);
+    assert_eq!((polls, room), (actual, remaining));
+    assert_eq!(
+        (polls - 1) * 256 + 255 - room as usize - seed % 256,
+        2 * chars.len() + 4 * chars.len().div_ceil(PART)
+    );
+    equal(&a, &run(true, false).0);
+    a
+}
+
+#[test]
+fn embedding_sparse_controls_and_first_strong() {
+    let alphabet:Vec<_>="aבت2\u{661} $,.+\u{301}\u{ad}\t\n()[]〈\u{232a}\u{2329}〉\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}".chars().collect();
+    let mut state = 0x37c981a9u32;
+    let mut pick = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state as usize
+    };
+    let mut scalars = 0;
+    for i in 0..4096 {
+        let n = pick() % 385;
+        let text: String = (0..n).map(|_| alphabet[pick() % alphabet.len()]).collect();
+        check(&text, [Some(0), Some(1), None][i % 3], i % 2 == 0, pick());
+        scalars += n;
+    }
+    println!("4096 mixed embeddings, {scalars} scalars");
+    let f = check("\u{2068}\u{2066}a\u{2069}ת\u{2069}ت", None, true, 255);
+    assert_eq!(f.base, 1);
+    assert_eq!((f.mate.get(0), f.mate.get(1)), (Some(5), Some(3)));
+    let f = check("ב\u{2067}a\u{2068}x", None, true, 0);
+    assert_eq!((f.mate.get(1), f.mate.get(3)), (None, None));
+}
+
+#[test]
+fn embedding_stack_limits_and_utf8_checkpoints() {
+    for n in [0, 1, 61, 62, 63, 64, 65, 124, 125, 126, 127, 256, 4097] {
+        for (open, close) in [
+            ('\u{202a}', '\u{202c}'),
+            ('\u{202e}', '\u{202c}'),
+            ('\u{2068}', '\u{2069}'),
+            ('\u{2067}', '\u{2069}'),
+        ] {
+            let text = format!(
+                "ב{}a\u{202d}\u{2068}ש\u{2069}{}z",
+                open.to_string().repeat(n),
+                close.to_string().repeat(n + 2)
+            );
+            for base in [None, Some(0), Some(1)] {
+                check(&text, base, true, n);
+            }
+        }
+        let text = format!("ת{}a{}ت", "〈".repeat(n), "〉".repeat(n));
+        let got = check(&text, Some(0), true, n);
+        assert_eq!(
+            got.checkpoints.pairs().last().unwrap().1,
+            if n > 63 { "ת".len() } else { text.len() }
+        );
+        check(&text, Some(1), false, 255);
+    }
+    // Every depth through 125. Overflow isolates mask PDF and excess
+    // embeddings. PDI returns across the embedded levels in one jump.
+    let prefix = "\u{2067}\u{202a}".repeat(62);
+    let text = format!(
+        "{prefix}\u{202b}ת\u{202e}\u{2068}\u{202c}\u{2069}\u{202c}{}a",
+        "\u{2069}".repeat(62)
+    );
+    for seed in 0..256 {
+        check(&text, Some(0), true, seed);
+    }
+    let got = check(&text, Some(0), true, 0);
+    assert_eq!(got.levels[125], 125);
+    assert_eq!(got.levels.last().copied(), Some(0));
+    assert_eq!(got.checkpoints.pairs().last().unwrap().1, text.len());
+}
+
+#[test]
+fn embedding_cancel_never_publishes_private_buffers() {
+    let chars: Vec<_> = "א(\u{2068}ت\u{202e}2\u{2069})⚽"
+        .repeat(140)
+        .chars()
+        .collect();
+    let original: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    let copy = original.clone();
+    let run = |cut| {
+        let mut work = Work::default();
+        work.can_wait_for_shaping = true;
+        assert!(!work.due_chunk(255));
+        drive(apply(&chars, &original, None, true, &mut work), cut)
+    };
+    let (full, polls) = run(usize::MAX).unwrap();
+    for cut in 0..polls {
+        assert!(run(cut).is_none());
+        assert_eq!(original, copy);
+    }
+    equal(
+        &full,
+        &check(&chars.iter().collect::<String>(), None, true, 255),
+    );
+    println!("embedding cancellation {polls} cuts");
+}
+
+#[test]
+fn embedding_credits_never_cover_an_unpaid_part() {
+    let mut work = Work::default();
+    work.can_wait_for_shaping = true;
+    for offset in 0..PART {
+        for budget in 1..=256 {
+            let allowed = part_budget(&work, offset, budget);
+            assert!(allowed > 0 && allowed <= budget);
+            assert!(offset + allowed as usize <= PART);
+        }
+    }
+    // The first part charge, a prepaid transition and a later part
+    // boundary can all cause a suspension. Exercise each phase.
+    let text = "a〈א〉\u{2067}x\u{2069}".repeat(87);
+    for i in 0..256 {
+        check(&text, None, i % 2 == 0, i);
+    }
+}
+
+#[test]
+fn embedding_large_overflow_counters_still_consume_terminators() {
+    // A seeded cursor probes the decrement at 2^31 without a
+    // multi-gigabyte paragraph. The control is a PDF, then a PDI.
+    let mut words = [PDF as u64, PDI as u64];
+    let mut stack = [0u32; EMB_SPACE as usize];
+    stack[1] = 2;
+    let state = EmbedStep {
+        depth: 1,
+        spill: 1u32 << 31,
+        ..Default::default()
+    };
+    let next = laser_line::embed_levels(&[state], &mut words, &mut stack, 0, 1, true).unwrap();
+    assert_eq!((next.at, next.depth, next.spill), (1, 1, i32::MAX as u32));
+    let next = laser_line::embed_levels(
+        &[EmbedStep {
+            excess: 1u32 << 31,
+            ..next
+        }],
+        &mut words,
+        &mut stack,
+        0,
+        1,
+        true,
+    )
+    .unwrap();
+    assert_eq!((next.at, next.excess), (2, i32::MAX as u32));
+}

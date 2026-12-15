@@ -6,7 +6,7 @@
 //! @ref LLP 0018.000#11-step-40--closing-both-verifier-bug-classes--compiler-seams-structurally — exhaustive trap audit & contracts
 
 use laser_ir::*;
-use laser_syntax::{BinOp, UnaryOp};
+use laser_syntax::{BinOp, Span, UnaryOp};
 
 /// Explicit per-clause verification verdict (`LLP 0018.000 §1.1` — never silently mark unproved
 /// or unsupported clauses as `PROVED`!).
@@ -332,6 +332,10 @@ pub struct IrEffectSummary {
     pub local_calls: Vec<FnId>,
     pub imp_calls: Vec<String>,
     pub has_alloc: bool,
+    pub allocation: Option<(Span, &'static str)>,
+    pub may_release: bool,
+    pub opaque_call: bool,
+    pub import_sites: Vec<Span>,
     pub has_unchecked_trap_site: bool,
 }
 
@@ -340,9 +344,14 @@ pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffect
         local_calls: Vec::new(),
         imp_calls: Vec::new(),
         has_alloc: false,
+        allocation: None,
+        may_release: false,
+        opaque_call: false,
+        import_sites: Vec::new(),
         has_unchecked_trap_site: false,
     };
     scan_stmts_exhaustive(&f.body, module, &mut sum);
+    sum.has_alloc = sum.allocation.is_some();
     sum
 }
 
@@ -351,6 +360,39 @@ pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffect
 /// Never hardcodes `certify_ok = true` — inspects EVERY remaining `unchecked == false` trap site,
 /// allocation statement, and transitive local/imported callee effect!
 pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::LeanCheckMask) -> bool {
+    failed_claims(module, mask).is_empty()
+}
+
+// @ref LLP 0037.001#revised-trial — one verdict for the CLI, cache and
+// boolean callers. Source coordinates belong to the caller, outside the IR.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CertificationFailure {
+    Claim { id: u32, function: String, claim: &'static str },
+    Cutpoint(u32),
+    Incomplete,
+}
+
+impl CertificationFailure {
+    pub fn message(&self) -> String {
+        match self {
+            Self::Claim { function, claim, .. } => format!("{function} failed certify {claim}"),
+            Self::Cutpoint(id) => format!("function {id} failed Lean cutpoint check"),
+            Self::Incomplete => "incomplete Lean verdict".into(),
+        }
+    }
+}
+
+// Usually dense. Require the identity even on that fast path.
+fn function_position(m: &IrModule, id: FnId) -> Option<usize> {
+    let i = id.0 as usize;
+    if m.functions.get(i).is_some_and(|f| f.id == id) {
+        Some(i)
+    } else {
+        m.functions.iter().position(|f| f.id == id)
+    }
+}
+
+fn failed_claims(module: &IrModule, mask: &crate::LeanCheckMask) -> Vec<CertificationFailure> {
     let n = module.functions.len();
     let mut trans_no_trap = Vec::with_capacity(n);
     let mut trans_no_alloc = Vec::with_capacity(n);
@@ -369,7 +411,11 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
         trans_no_trap.push(cut_ok && !eff.has_unchecked_trap_site);
         trans_no_alloc.push(!eff.has_alloc);
         fn_local_bounds_ok.push(cut_ok && !has_bounds_trap);
-        local_calls.push(eff.local_calls);
+        let Some(callees) = eff.local_calls.into_iter()
+            .map(|id| function_position(module, id)).collect::<Option<Vec<_>>>() else {
+            return vec![CertificationFailure::Incomplete];
+        };
+        local_calls.push(callees);
         imp_calls.push(eff.imp_calls);
     }
 
@@ -393,8 +439,7 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
     while changed {
         changed = false;
         for i in 0..n {
-            for &cid in &local_calls[i] {
-                let ci = cid.0 as usize;
+            for &ci in &local_calls[i] {
                 if trans_no_trap[i] && !trans_no_trap[ci] {
                     trans_no_trap[i] = false;
                     changed = true;
@@ -406,19 +451,46 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
             }
         }
     }
+    let mut errors = Vec::new();
     for (i, f) in module.functions.iter().enumerate() {
         let c = f.certify;
-        if c.no_alloc && !trans_no_alloc[i] {
-            return false;
-        }
-        if c.bounds_eliminated && !fn_local_bounds_ok[i] {
-            return false;
-        }
-        if c.no_trap && !trans_no_trap[i] {
-            return false;
+        for (name, failed) in [
+            ("no_alloc", c.no_alloc && !trans_no_alloc[i]),
+            ("bounds_eliminated", c.bounds_eliminated && !fn_local_bounds_ok[i]),
+            ("no_trap", c.no_trap && !trans_no_trap[i]),
+        ] {
+            if failed {
+                errors.push(CertificationFailure::Claim {
+                    id: f.id.0, function: f.name.clone(), claim: name,
+                });
+            }
         }
     }
-    true
+    errors
+}
+
+/// Report exactly the obligations that failed on the IR being emitted.
+/// Call after apply_lean_mask_fail_closed has checked function and site identity.
+pub fn strict_failures(module: &IrModule, mask: &crate::LeanCheckMask) -> Vec<CertificationFailure> {
+    let mut errors = failed_claims(module, mask);
+    if mask.fn_masks.len() != module.functions.len() {
+        errors.push(CertificationFailure::Incomplete);
+    }
+    for fm in &mask.fn_masks {
+        if !fm.cutpoints_ok {
+            errors.push(CertificationFailure::Cutpoint(fm.fn_id));
+        }
+    }
+    errors
+}
+
+pub fn strict_certification_errors(module: &IrModule, mask: &crate::LeanCheckMask) -> Vec<String> {
+    strict_failures(module, mask).iter().map(CertificationFailure::message).collect()
+}
+
+/// Phase 19 requires every declared obligation and every function's cutpoints.
+pub fn evaluate_post_mask_certify_strict(module: &IrModule, mask: &crate::LeanCheckMask) -> bool {
+    strict_failures(module, mask).is_empty()
 }
 
 fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
@@ -479,6 +551,7 @@ fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
             | IrStmt::V128AllAscii { .. }
             | IrStmt::ArenaNew { .. }
             | IrStmt::ArenaPush { .. }
+            | IrStmt::ArenaPop { .. }
             | IrStmt::ArenaClear { .. }
             | IrStmt::ArenaFill { .. }
             | IrStmt::PoolNew { .. }
@@ -635,7 +708,6 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 }
             }
             IrStmt::FixedAsSlice { .. }
-            | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
             IrStmt::V128Or { lhs, rhs, .. } => {
@@ -643,19 +715,28 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 scan_pure_traps_exhaustive(rhs, sum);
             }
             IrStmt::V128AllAscii { val, .. } => scan_pure_traps_exhaustive(val, sum),
-            IrStmt::ArenaNew { budget_bytes, .. } => {
-                sum.has_alloc = true;
+            IrStmt::ArenaNew { budget_bytes, span, .. } => {
+                sum.allocation.get_or_insert((*span, "Arena.new"));
                 scan_pure_traps_exhaustive(budget_bytes, sum);
             }
-            IrStmt::ArenaPush { value, .. } => scan_pure_traps_exhaustive(value, sum),
+            IrStmt::ArenaPush { value, span, .. } => {
+                // @ref LLP 0018.000#summary — laser_arena_push can grow even borrowed
+                // storage. A failed malloc or realloc also counts as an allocation attempt.
+                sum.allocation.get_or_insert((*span, "Arena.push"));
+                sum.may_release = true; // realloc may release the old backing.
+                scan_pure_traps_exhaustive(value, sum);
+            }
             IrStmt::ArenaClear { .. } => {}
-            IrStmt::ArenaFill { count, value, .. } => {
-                sum.has_alloc = true;
+            IrStmt::ArenaPop { .. } => sum.may_release = true,
+            IrStmt::DropLocal { .. } => sum.may_release = true,
+            IrStmt::ArenaFill { count, value, span, .. } => {
+                sum.allocation.get_or_insert((*span, "Arena.fill"));
+                sum.may_release = true; // laser_arena_fill_grow frees the old backing.
                 scan_pure_traps_exhaustive(count, sum);
                 scan_pure_traps_exhaustive(value, sum);
             }
-            IrStmt::PoolNew { cap, .. } => {
-                sum.has_alloc = true;
+            IrStmt::PoolNew { cap, span, .. } => {
+                sum.allocation.get_or_insert((*span, "Pool.new"));
                 scan_pure_traps_exhaustive(cap, sum);
             }
             IrStmt::PoolInsert { value, .. } => scan_pure_traps_exhaustive(value, sum),
@@ -695,38 +776,62 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 callee,
                 args,
                 requires_unchecked,
+                on_err_drops,
                 ..
             } => {
+                sum.may_release |= !on_err_drops.is_empty();
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
                 if !sum.local_calls.contains(callee) {
                     sum.local_calls.push(*callee);
                 }
-                let cf = module.func(*callee);
-                if !cf.requires.is_empty() && !*requires_unchecked {
+                if function_position(module, *callee)
+                    .is_none_or(|i| !module.functions[i].requires.is_empty()) && !*requires_unchecked
+                {
                     sum.has_unchecked_trap_site = true;
                 }
             }
             IrStmt::BuiltinCall {
                 name,
+                span,
                 args,
                 requires_unchecked,
+                on_err_drops,
                 ..
             } => {
+                sum.may_release |= !on_err_drops.is_empty();
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
                 if let Some(target) = name.strip_prefix("__modcall_") {
                     sum.imp_calls.push(target.to_string());
+                    sum.import_sites.push(*span);
                     if let Some(im) = module.imported_fns.iter().find(|im| im.name == target) {
                         if !im.requires.is_empty() && !*requires_unchecked {
                             sum.has_unchecked_trap_site = true;
                         }
                     }
+                } else if lookup_pure_builtin(name).is_none() {
+                    // @ref LLP 0034.001#representation — an opaque provider
+                    // has no checked upper bound on resource effects.
+                    sum.opaque_call = true;
+                    sum.may_release = true;
+                    sum.allocation.get_or_insert((*span, "unknown provider"));
                 }
             }
-            IrStmt::Tailcall { args, .. } => {
+            IrStmt::Tailcall { callee_id, args, span, .. } => {
+                if let Some(id) = callee_id {
+                    if !sum.local_calls.contains(id) {
+                        sum.local_calls.push(*id);
+                    }
+                    sum.has_unchecked_trap_site |= function_position(module, *id)
+                        .is_none_or(|i| !module.functions[i].requires.is_empty());
+                } else {
+                    sum.opaque_call = true;
+                    sum.may_release = true;
+                    sum.allocation.get_or_insert((*span, "unknown provider"));
+                }
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }

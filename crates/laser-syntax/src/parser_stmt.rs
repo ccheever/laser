@@ -786,6 +786,11 @@ fn parse_byte_literal(text: &str) -> Option<u8> {
             _ => None,
         };
     }
+    if bytes.len() == 4 && bytes[0] == b'\\' && bytes[1] == b'x' {
+        let hi = hex_nibble(bytes[2])?;
+        let lo = hex_nibble(bytes[3])?;
+        return Some((hi << 4) | lo);
+    }
     None
 }
 

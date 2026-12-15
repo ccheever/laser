@@ -1,0 +1,93 @@
+
+// @ref LLP 0038#single-line-whitespace — UTF-8 supplied by a Rust str.
+// Only these two leading bytes can start a bidi control or U+200B.
+// The scans classify only lead bytes. The writer still copies every
+// byte of a control, including any continuation bytes in a space run.
+const NORMAL_ZWSP: u32=1
+const NORMAL_BIDI: u32=2
+
+fn normal_special(text: Slice[u8], i, b: u32) -> u32:
+	facets no_gc
+	if b!=0xd8 and b!=0xe2: return 0
+	let s=decode(text:, i:)
+	if s.code==0x200b: return NORMAL_ZWSP
+	if white_text_tag(cp: s.code)==WS_BIDI: return NORMAL_BIDI
+	return 0
+
+// State 0 precedes the first visible character, 1 follows visible
+// content and 2 follows a space. Bidi controls preserve all three.
+@export_abi
+fn normal_clean(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var state=0
+	for i in 0..<text.len:
+		let b=as_u32(text[i])
+		if b>=128 and b<192: continue
+		if b==32:
+			if state!=1: return false
+			state=2
+			continue
+		if b==9 or b==10 or b==13: return false
+		let tag=normal_special(text:, i:, b:)
+		if tag==NORMAL_BIDI: continue
+		state=1
+	return state!=2
+
+fn normal_space(b: u32) -> bool:
+	facets no_gc
+	return b==32 or b==9 or b==10 or b==13
+
+record NormalRun:
+	end: u32
+	space: bool
+
+// Look ahead once per run. The caller will copy the controls between
+// here and end verbatim, after emitting the optional separator.
+fn normal_run(text: Slice[u8], start: u32, seen, zwsp: bool) -> NormalRun:
+	facets no_gc, fuel
+	var line=false
+	for i in start..<text.len:
+		let b=as_u32(text[i])
+		if b>=128 and b<192: continue
+		if normal_space(b:):
+			if b==10 or b==13: line=true
+			continue
+		let tag=normal_special(text:, i:, b:)
+		if tag==NORMAL_BIDI: continue
+		return NormalRun(end: i, space: seen and (not line or (not zwsp and tag!=NORMAL_ZWSP)))
+	return NormalRun(end: text.len, space: false)
+
+record NormalResult:
+	count: u32
+	ok: bool
+
+@export_abi
+fn normal_write(text: Slice[u8], edit output: Slice[u8]) -> NormalResult:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=NormalResult(count: 0, ok: false)
+	if output.len<text.len: return bad
+	var until=0
+	var n=0
+	var seen=false
+	var zwsp=false
+	for i in 0..<text.len:
+		let b=as_u32(text[i])
+		var byte=b
+		if i<until:
+			if b<128: continue
+		else if normal_space(b:):
+			let run=normal_run(text:, start: i, seen:, zwsp:)
+			until=run.end
+			if not run.space: continue
+			byte=32
+		else if b<128 or b>=192:
+			let tag=normal_special(text:, i:, b:)
+			if tag!=NORMAL_BIDI:
+				seen=true
+				zwsp=tag==NORMAL_ZWSP
+		if n>=output.len: return bad
+		output[n]=as_u8(byte)
+		n+=1
+	return NormalResult(count: n, ok: true)

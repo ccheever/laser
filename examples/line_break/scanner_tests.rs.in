@@ -1,0 +1,334 @@
+// @ref LLP 0038#scanning-a-line — independent lists as in LineJob.
+// Include the rejected candidate's charge, but never include it in a
+// mask. Compare selected widths by bits, not by the layout allowance.
+#[test]
+fn scan_masks_credits_and_rounding() {
+    let mut cases = 0;
+    for n in [0, 1, 2, 7, 31, 32, 33, 64, 257] {
+        for seed in 0..8_u32 {
+            let mut rows = Vec::new();
+            let mut prefix = vec![0.];
+            for i in 0..n {
+                let kind = if i + 1 == n {
+                    if seed & 1 == 0 { FIT_END } else { FIT_FORCED }
+                } else if seed == 0 || (i + seed) % 3 == 0 {
+                    FIT_EMERGENCY
+                } else {
+                    FIT_SOFT
+                };
+                let mut word = ((i + 1) << 4) | kind;
+                if (i + seed) % 5 == 0 {
+                    word |= SCAN_JOIN_BLOCKED;
+                }
+                if i % 2 == 1 {
+                    word |= SCAN_MIN_SOFT;
+                }
+                rows.push((u64::from(i + 1) << 32) | u64::from(word));
+                let add = if seed == 5 && i % 3 == 1 { -2.75 } else { 0.1 };
+                prefix.push(prefix.last().unwrap() + add);
+            }
+            for filter in [SCAN_LAYOUT, SCAN_MIN, SCAN_MAX] {
+                for whole in [false, true] {
+                    for prior in [false, true] {
+                        for credit in [
+                            None,
+                            Some(0),
+                            Some(1),
+                            Some(2),
+                            Some(7),
+                            Some(31),
+                            Some(32),
+                            Some(u32::MAX),
+                        ] {
+                            if n > 32 && credit.is_some() {
+                                continue;
+                            }
+                            let mode = filter
+                                | if whole { SCAN_WHOLE } else { 0 }
+                                | if prior { SCAN_PREVIOUS } else { 0 }
+                                | if credit.is_some() { SCAN_PAID } else { 0 };
+                            let start = if n > 2 { seed % 3 } else { 0 };
+                            let leading = start + (seed & 1);
+                            let origin = if seed == 6 { 9007199254740992. } else { -0.625 };
+                            let boundary = prefix[n as usize / 2] - FIT_ALLOWANCE;
+                            for width in
+                                [-1., boundary.next_down(), boundary, boundary.next_up(), 1e6]
+                            {
+                                let mut regular = Vec::new();
+                                let mut emergency = Vec::new();
+                                let mut consumed = 0;
+                                let mut spent = 0;
+                                let mut stop = false;
+                                let mut query = false;
+                                for (i, &row) in rows.iter().enumerate() {
+                                    let b = point(row);
+                                    let kind = match (filter, b.kind) {
+                                        (SCAN_MAX, BreakKind::Soft | BreakKind::Emergency) => {
+                                            consumed += 1;
+                                            continue;
+                                        }
+                                        (SCAN_MIN, BreakKind::Emergency) if row & 4 == 0 => {
+                                            consumed += 1;
+                                            continue;
+                                        }
+                                        (SCAN_MIN, BreakKind::Emergency) => BreakKind::Soft,
+                                        _ => b.kind,
+                                    };
+                                    if credit == Some(spent) {
+                                        break;
+                                    }
+                                    consumed += 1;
+                                    spent += 1;
+                                    if b.byte <= leading
+                                        && matches!(kind, BreakKind::Soft | BreakKind::Emergency)
+                                    {
+                                        continue;
+                                    }
+                                    if whole && row & 8 != 0 {
+                                        continue;
+                                    }
+                                    let j = (i + 1).max(start as usize);
+                                    let used =
+                                        (origin + (prefix[j] - prefix[start as usize])) - origin;
+                                    let ok = fits(used, width);
+                                    if !ok
+                                        && (prior || !regular.is_empty() || !emergency.is_empty())
+                                    {
+                                        stop = true;
+                                        break;
+                                    }
+                                    if kind == BreakKind::Emergency {
+                                        emergency.push((i, used));
+                                    } else {
+                                        regular.push((i, used));
+                                    }
+                                    if !ok || matches!(kind, BreakKind::End | BreakKind::Forced) {
+                                        stop = true;
+                                        query = !ok && kind == BreakKind::Forced;
+                                        break;
+                                    }
+                                }
+                                let result = laser_line::scan_line(
+                                    mode,
+                                    credit.unwrap_or(0),
+                                    leading,
+                                    start,
+                                    origin,
+                                    width,
+                                    &rows,
+                                    &prefix,
+                                )
+                                .unwrap();
+                                assert_eq!((result.spent, result.next), (spent, consumed));
+                                let mask = |choices: &[(usize, f64)]| {
+                                    if credit.is_none() {
+                                        0
+                                    } else {
+                                        choices.iter().fold(0, |m, (i, _)| m | 1u32 << i)
+                                    }
+                                };
+                                assert_eq!(result.regular, mask(&regular));
+                                assert_eq!(result.emergency, mask(&emergency));
+                                let earlier = matches!((regular.first(),emergency.first()),(Some((i,_)),Some((j,_))) if j<i);
+                                let mut flags = SCAN_OK;
+                                if stop {
+                                    flags |= SCAN_DONE;
+                                }
+                                if query {
+                                    flags |= SCAN_NEWLINE_QUERY;
+                                }
+                                if !regular.is_empty() {
+                                    flags |= SCAN_REGULAR;
+                                }
+                                if earlier {
+                                    flags |= SCAN_EARLIER;
+                                }
+                                assert_eq!(result.flags, flags);
+                                let choices = if regular.is_empty() {
+                                    emergency
+                                } else {
+                                    regular
+                                };
+                                let &(index, used) = choices.last().unwrap_or(&(0, 0.));
+                                assert_eq!(result.count as usize, choices.len());
+                                assert_eq!(result.selected as usize, index);
+                                assert_eq!(result.used.to_bits(), used.to_bits());
+                                cases += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(cases, 24480);
+}
+
+#[test]
+fn scan_shape_and_stop_boundaries() {
+    let check = |mode, start, rows: &[u64]| {
+        laser_line::scan_line(mode, 7, 0, start, 0., 0., rows, &[0., 1.]).unwrap()
+    };
+    for (mode, start) in [(3, 0), (32, 0), (0, 2)] {
+        assert_eq!(check(mode, start, &[]).flags, 0);
+    }
+    assert_eq!(check(SCAN_PAID, 0, &[0; 33]).flags, 0);
+    let invalid = (3_u64 << 32) | (2 << 4);
+    let first = (1_u64 << 32) | (1 << 4) | u64::from(FIT_SOFT);
+    assert_eq!(check(0, 0, &[invalid]).flags, 0);
+    let result = check(0, 0, &[first, invalid]);
+    assert_eq!((result.next, result.count), (1, 1));
+    assert_ne!(result.flags & SCAN_DONE, 0);
+    let last = point((u64::from(u32::MAX) << 32) | u64::from(FIT_END));
+    assert_eq!(last, BreakPoint::new(u32::MAX as usize, BreakKind::End));
+}
+
+// Compare real prepared rows with the original operations on the same
+// paragraph. The synthetic list oracle deliberately skips preparation.
+#[test]
+fn scan_prepared_rows_and_clamps() {
+    let limit = SCAN_LAST_CELL as usize;
+    assert_eq!(BreakEncoding::new(false, limit), BreakEncoding::General);
+    assert_eq!(BreakEncoding::new(true, limit), BreakEncoding::Packed);
+    assert_eq!(BreakEncoding::new(true, limit + 1), BreakEncoding::Wide);
+    let mut seen = 0;
+    for text in [
+        "   a b    c  \n    d  ".to_string(),
+        "  \n \n   ".to_string(),
+        "العربية   ไทย  文字  ".repeat(6),
+        "word  ".repeat(225),
+    ] {
+        for white_space in [
+            WhiteSpace::Normal,
+            WhiteSpace::PreLine,
+            WhiteSpace::PreWrap,
+            WhiteSpace::BreakSpaces,
+        ] {
+            let styles = [TextStyle {
+                white_space,
+                overflow_wrap: OverflowWrap::Anywhere,
+                ..Default::default()
+            }];
+            let items = Items::plain(&text);
+            let make = |editable| {
+                let mut shaper = DeterministicShaper { em: 12.125 };
+                if editable {
+                    Prepared::new_editable(&items, &styles, Settings::default(), &mut shaper)
+                } else {
+                    Prepared::new(&items, &styles, Settings::default(), &mut shaper)
+                }
+                .unwrap()
+            };
+            let normal = make(false);
+            let editable = make(true);
+            assert_eq!(normal.breaks.rows, editable.breaks.rows);
+            assert_eq!(normal.breaks.encoding, editable.breaks.encoding);
+            assert!(normal.breaks.packed());
+            let p = normal.as_ref();
+            for (i, b) in p.breaks.iter().enumerate() {
+                let row = p.breaks.rows[i];
+                let end = p.flow.index(b.byte());
+                assert_eq!(p.flow.byte(end), b.byte());
+                assert_eq!((row as u32 >> 4) as usize, p.trim_end_at(end));
+                assert_eq!(
+                    row as u32 & SCAN_JOIN_BLOCKED == 0,
+                    p.allowed_with(&b, Joining::WholeRun)
+                );
+                assert!(p.allowed_with(&b, Joining::VirtualJoiner));
+                if b.kind == BreakKind::Emergency {
+                    let min = p.filter_break(b, BreakFilter::MinContent);
+                    assert_eq!(row as u32 & SCAN_MIN_SOFT != 0, min.is_some());
+                }
+                assert!(!p.after_hanging_space_with(end, p.settings));
+                assert!(!closing_edge_overflows_before_atomic(p, end, 1., 0.));
+                // The widest start trim for this break is reached just
+                // before it. Optional breaks at or before leading are skipped.
+                for start in [0, end.saturating_sub(1)] {
+                    if matches!(b.kind, BreakKind::Soft | BreakKind::Emergency)
+                        && end <= p.leading(start)
+                    {
+                        continue;
+                    }
+                    let old = p.trim_end_at(end).max(p.trim_start_at(start)).min(end);
+                    let new = (row as u32 >> 4) as usize;
+                    assert_eq!(new.max(p.trim_start_at(start)), old);
+                }
+                let wide = scan_row(
+                    b,
+                    BreakEncoding::Wide,
+                    &p.flow,
+                    &p.styles,
+                    &p.trim_end,
+                    &p.runs,
+                    false,
+                    &[],
+                );
+                assert_eq!(point(wide), b);
+                assert_eq!(wide as u32 & !3, 0);
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 1024);
+}
+
+// A fitted emergency at the end of a full batch must stop an overflow
+// at the beginning of the next. A later regular choice supersedes it.
+#[test]
+fn scan_resume_across_masks() {
+    let mut rows = Vec::new();
+    let mut prefix = vec![0.];
+    for i in 1..=97_u32 {
+        let kind = match i {
+            65 | 95 => FIT_SOFT,
+            97 => FIT_END,
+            _ => FIT_EMERGENCY,
+        };
+        rows.push((u64::from(i) << 32) | u64::from((i << 4) | kind));
+        prefix.push(i as f64);
+    }
+    for width in [32., 64., 65., 71., 95., 100.] {
+        for credit in [1, 7, 31, 32, 255] {
+            let mut regular = Vec::new();
+            let mut emergency = Vec::new();
+            let mut base = 0;
+            let mut spent = 0;
+            loop {
+                let mode = SCAN_PAID | if base > 0 { SCAN_PREVIOUS } else { 0 };
+                let batch = laser_line::scan_line(
+                    mode,
+                    credit,
+                    0,
+                    0,
+                    0.,
+                    width,
+                    &rows[base..(base + 32).min(rows.len())],
+                    &prefix,
+                )
+                .unwrap();
+                assert!(batch.next > 0 && batch.spent <= credit);
+                save_choices(batch.regular, base, rows.len(), &mut regular);
+                save_choices(batch.emergency, base, rows.len(), &mut emergency);
+                base += batch.next as usize;
+                spent += batch.spent;
+                if batch.flags & SCAN_DONE != 0 {
+                    break;
+                }
+            }
+            let last = (width as usize).min(rows.len());
+            assert_eq!(spent as usize, (last + 1).min(rows.len()));
+            assert_eq!(
+                regular,
+                (0..last)
+                    .filter(|i| matches!(*i, 64 | 94 | 96))
+                    .collect::<Vec<_>>()
+            );
+            assert_eq!(
+                emergency,
+                (0..last)
+                    .filter(|i| !matches!(*i, 64 | 94 | 96))
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+}

@@ -126,12 +126,18 @@ pub fn prove_farkas(hyps: &[LinIneq], goal: &LinIneq) -> Option<FarkasCert> {
             }
         }
     }
+    let mut bound_searches = 16;
     let rel3 = &rel[..rel.len().min(64)];
     for a in 0..rel3.len() {
         let i = rel3[a];
         for b in a..rel3.len() {
             let j = rel3[b];
             let ij = add_ineq(&hyps[i], &hyps[j]);
+            if bound_searches > 0 && i != j && goal.coeffs.len() == 2 {
+                if let Some(cert) = close_with_bound(hyps, goal, &ij, &mut bound_searches, i, j) {
+                    return Some(cert);
+                }
+            }
             for &k in &rel3[b..] {
                 let ijk = add_ineq(&ij, &hyps[k]);
                 if ijk.coeffs == goal.coeffs && ijk.rhs <= goal.rhs {
@@ -166,5 +172,73 @@ fn add_ineq(a: &LinIneq, b: &LinIneq) -> LinIneq {
     LinIneq {
         coeffs,
         rhs: a.rhs.saturating_add(b.rhs),
+    }
+}
+
+// @ref LLP 0035.003#bounded-search — a pair can leave one variable
+// outside the goal. Its unary bound cannot be in the one-hop slice.
+// Reuse only original hypotheses, and replay every proposed certificate.
+fn close_with_bound(
+    hyps: &[LinIneq],
+    goal: &LinIneq,
+    pair: &LinIneq,
+    remaining: &mut usize,
+    i: usize,
+    j: usize,
+) -> Option<FarkasCert> {
+    if pair.coeffs.len() != goal.coeffs.len() + 1
+        || !goal
+            .coeffs
+            .iter()
+            .all(|(v, c)| pair.coeffs.get(v) == Some(c))
+    {
+        return None;
+    }
+    *remaining -= 1;
+    let (&v, &c) = pair
+        .coeffs
+        .iter()
+        .find(|(v, _)| !goal.coeffs.contains_key(v))?;
+    let needed = c.checked_neg()?;
+    let (k, bound) = hyps
+        .iter()
+        .take(256)
+        .enumerate()
+        .filter(|(_, h)| h.coeffs.len() == 1 && h.coeffs.get(&v) == Some(&needed))
+        .min_by_key(|(_, h)| h.rhs)?;
+    if pair.rhs.checked_add(bound.rhs)? > goal.rhs {
+        return None;
+    }
+    let cert = FarkasCert {
+        hyps: hyps.to_vec(),
+        goal: goal.clone(),
+        multipliers: vec![(i, 1), (j, 1), (k, 1)],
+    };
+    verify_farkas_cert(&cert).then_some(cert)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn close_a_two_variable_goal_with_a_nonlocal_bound() {
+        // a + remaining <= limit, n < remaining, limit <= max.
+        let max = i128::from(u64::MAX);
+        let goal = LinIneq::from_terms([(0, 1), (1, 1)], max);
+        let balance = LinIneq::from_terms([(0, 1), (2, 1), (3, -1)], 0);
+        let fits = LinIneq::from_terms([(1, 1), (2, -1)], -1);
+        let cap = |c, rhs| LinIneq::from_terms([(3, c)], rhs);
+        for (a, b) in [(balance.clone(), fits.clone()), (fits, balance)] {
+            let inputs = [a, b, cap(1, max + 2), cap(-1, 0), cap(1, max)];
+            for n in 2..=4 {
+                assert!(prove_farkas(&inputs[..n], &goal).is_none());
+            }
+            let cert = prove_farkas(&inputs, &goal).unwrap();
+            assert!(verify_farkas_cert(&cert));
+            assert!(cert.multipliers.contains(&(4, 1)));
+            let mut bad = cert;
+            bad.hyps[4].rhs = max + 2;
+            assert!(!verify_farkas_cert(&bad));
+        }
     }
 }

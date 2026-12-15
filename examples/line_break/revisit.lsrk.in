@@ -1,0 +1,36 @@
+
+// @ref LLP 0038#revisiting-inline-boxes — once a member has content,
+// only its end and the outermost opening can change on an ordinary cell.
+// Before attachment, last holds the opening cell, or MAX for a member
+// without content. Its visual end lives in ends. Discard on count zero.
+record Revisit:
+	count: u32
+	last: u32
+	opening: u32
+
+@export_abi
+fn revisit_boxes(nodes: SlabView[LineBox], edit ends: Slice[u64], start: u32, cell: u64, budget: u32, ink: bool) -> Revisit:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=Revisit(count: 0, last: BOX_ROOT, opening: BOX_ROOT)
+	let absent: u64=0xffffffffffffffff
+	if nodes.len!=ends.len or cell==absent: return bad
+	var key=start
+	var count: u32=0
+	var last=BOX_ROOT
+	var opening=BOX_ROOT
+	for i in 0..<budget:
+		if key>=nodes.len: return bad
+		let row=nodes.at(key)
+		if row.last==absent: break
+		let parent=row.parent
+		if parent!=BOX_ROOT:
+			if parent>=nodes.len: return bad
+			if nodes.at(parent).index>=row.index: return bad
+		if ink: ends[key]=cell
+		if row.culled==0 and row.last==cell: opening=key
+		last=key
+		count=i+1
+		key=parent
+		if key==BOX_ROOT: break
+	return Revisit(count:, last:, opening:)

@@ -1,0 +1,98 @@
+--- a/text/engine/src/itemize.rs
++++ b/text/engine/src/itemize.rs
+@@ -183,6 +183,9 @@
+     }
+     edges
+ }
++mod inline_edges {
++    include!("edges.rs.in");
++}
+ mod shaping {
+     include!("shaping.rs.in");
+ }
+@@ -207,84 +210,7 @@
+     work: &mut crate::work::Work,
+ ) -> Result<Itemization, exact_layout::LayoutRefusal> {
+     let (scripts, committed_through) = script_scan::codes(flow, work).await;
+-    let edges = edges(flow, work).await;
+-    let mut splits = Vec::with_capacity(edges.len());
+-    for edge in &edges {
+-        charge!(work);
+-        if edge.split {
+-            splits.push(edge.byte);
+-        }
+-    }
+-    let mut boxes = crate::work::Parts::<InlineBox>::default();
+-    let mut contexts = if flow.edges.is_empty() {
+-        Vec::new()
+-    } else {
+-        Vec::with_capacity(flow.cells.len())
+-    };
+-    let mut active = None;
+-    for edge in &flow.edges {
+-        charge!(work);
+-        let at = flow.index(edge.bytes.start);
+-        crate::work::grow(work, &mut contexts, active, at).await;
+-        match edge.kind {
+-            ItemKind::InlineBoxStart {
+-                node,
+-                direction,
+-                continuation,
+-                vertical_align,
+-                padding_start,
+-                border_start,
+-                margin_start,
+-                paint_only,
+-                ..
+-            } => {
+-                let key = boxes.len();
+-                boxes.push(InlineBox {
+-                    culled: paint_only,
+-                    parent: active,
+-                    node,
+-                    align: vertical_align,
+-                    style: edge.style,
+-                    direction,
+-                    cells: at..flow.cells.len(),
+-                    boundaries: [!continuation, false],
+-                    edges: [
+-                        InlineEdge {
+-                            decoration: padding_start + border_start,
+-                            margin: margin_start,
+-                        },
+-                        InlineEdge::default(),
+-                    ],
+-                });
+-                active = Some(key)
+-            }
+-            ItemKind::InlineBoxEnd {
+-                padding_end,
+-                border_end,
+-                margin_end,
+-                ..
+-            } => {
+-                if let Some(i) = active {
+-                    let bx = boxes.get_mut(i);
+-                    bx.cells.end = at;
+-                    bx.boundaries[1] = true;
+-                    bx.edges[1] = InlineEdge {
+-                        decoration: padding_end + border_end,
+-                        margin: margin_end,
+-                    };
+-                    active = bx.parent;
+-                }
+-            }
+-            _ => (),
+-        }
+-    }
+-    if !flow.edges.is_empty() {
+-        crate::work::grow(work, &mut contexts, active, flow.cells.len()).await;
+-    }
+-    let boxes = boxes.gather(work).await;
+-    if boxes.is_empty() {
+-        contexts = Vec::new();
+-    }
++    let (edges,splits,boxes,contexts) = inline_edges::project(flow,work).await;
+     let mut runs = crate::work::Parts::default();
+     // @ref LLP 0038#shaping-run-boundaries — K supplies maximal
+     // spans before script and font fallback split them further.

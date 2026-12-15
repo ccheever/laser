@@ -1,0 +1,182 @@
+
+// @ref LLP 0038#cached-glyphs — the same declaration generates the
+// host's 20-byte Glyph. Never borrow bytes from a Rust-only layout.
+record Glyph:
+	id: u32
+	advance: f32
+	x_offset: f32
+	y_offset: f32
+	cluster: u32
+
+fn advance_group(rows: SlabView[Glyph], first, end: u32) -> f64:
+	facets no_gc, fuel
+	requires end<=rows.len
+	var sum: f64=0.0
+	for i in first..<end:
+		let g=rows.at(i)
+		sum=sum+f32_to_f64(g.advance)
+	return sum
+
+// Visit clusters in logical order, glyphs within one cluster in stored
+// order. Round only after returning to the caller with the complete pen.
+@export_abi
+fn logical_pen(rows: SlabView[Glyph], origin: f64, rtl: bool) -> f64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var pen=origin
+	if rtl:
+		var end=rows.len
+		while end>0:
+			invariant end<=rows.len
+			var first=end-1
+			let last=rows.at(first)
+			while first>0:
+				invariant first<end
+				invariant end<=rows.len
+				let prev=rows.at(first-1)
+				if prev.cluster!=last.cluster: break
+				first=first-1
+			pen=pen+advance_group(rows:, first:, end:)
+			end=first
+		return pen
+	var key: u32=0
+	var group: f64=0.0
+	for i in 0..<rows.len:
+		let g=rows.at(i)
+		let a=f32_to_f64(g.advance)
+		if i==0 or key!=g.cluster:
+			if i!=0: pen=pen+group
+			key=g.cluster
+			group=a
+		else:
+			group=group+a
+	if rows.len!=0: pen=pen+group
+	return pen
+
+// @ref LLP 0038#cached-source-ranges — source endpoints are independent.
+// A collapsed space can cover several original bytes. A run need not
+// begin at the first cluster the shaper emitted.
+record SourceRange:
+	start: u32
+	end: u32
+
+record Mapping:
+	span: u64
+	boundary: u32
+	valid: u32
+
+fn advance_cells(text: Slice[u8], base, first, end: u32) -> u32:
+	facets no_gc, fuel
+	requires end<=text.len
+	requires base<=first
+	var n=base
+	for i in first..<end:
+		invariant n<=i
+		if (as_u32(text[i])&192)!=128: n=n+1
+	return n
+
+// In an explicit map, boundary is a scalar index. Advance over each
+// cluster once in visual order. The host supplies validated UTF-8.
+fn mapped_range(text: Slice[u8], sources: SlabView[SourceRange], lo, hi, key, upper, boundary: u32, initial, rtl: bool) -> Mapping:
+	facets no_gc, fuel
+	let bad=Mapping(span: 0, boundary: 0, valid: 0)
+	if key<lo or key>=upper or upper>hi or hi>text.len: return bad
+	var first: u32=0
+	var after: u32=0
+	if hi-lo==sources.len:
+		first=key-lo
+		after=upper-lo
+	else:
+		if rtl:
+			let count=advance_cells(text:, base: 0, first: key, end: upper)
+			after=boundary
+			if initial: after=sources.len
+			if count>after: return bad
+			first=after-count
+		else:
+			first=boundary
+			if initial: first=advance_cells(text:, base: 0, first: lo, end: key)
+			if first>key: return bad
+			after=advance_cells(text:, base: first, first: key, end: upper)
+	if first>=after or after>sources.len: return bad
+	let left=sources.at(first)
+	let right=sources.at(after-1)
+	var next=after
+	if rtl: next=first
+	return Mapping(span: as_u64(left.start)|(as_u64(right.end)<<32), boundary: next, valid: 1)
+
+// stop is the exclusive row end of the current cluster, even across
+// windows. Keep the separate running pen and cluster sum for rounding.
+record GlyphCursor:
+	start: f64
+	sum: f64
+	inside: f64
+	span: u64
+	next: u32
+	stop: u32
+	boundary: u32
+	valid: u32
+
+// The caller supplies validated UTF-8 and ordered keys at character
+// boundaries. Only a cursor returned for the same unchanged run may
+// resume it. A guard can reject an impossible start but cannot prove
+// the provenance of arbitrary public record fields.
+@export_abi
+fn glyph_positions(rows: SlabView[Glyph], text: Slice[u8], sources: SlabView[SourceRange], lo, hi: u32, rtl: bool, edit positions: Slice[i32], edit ranges: Slice[u64], cursor: GlyphCursor) -> GlyphCursor:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let invalid=GlyphCursor(start: 0.0, sum: 0.0, inside: 0.0, span: 0, next: 0, stop: 0, boundary: 0, valid: 0)
+	let offset=cursor.next
+	if offset>rows.len: return invalid
+	if cursor.valid!=1 or offset>cursor.stop or cursor.stop>rows.len: return invalid
+	if lo>hi or hi>text.len or positions.len!=ranges.len: return invalid
+	if positions.len>rows.len-offset: return invalid
+	if offset==0:
+		if cursor.stop!=0 or cursor.boundary!=0: return invalid
+		if sources.len!=0:
+			let cells=advance_cells(text:, base: 0, first: lo, end: hi)
+			if cells!=sources.len: return invalid
+	var ix=offset
+	var start=cursor.start
+	var sum=cursor.sum
+	var inside=cursor.inside
+	var span=cursor.span
+	var stop=cursor.stop
+	var boundary=cursor.boundary
+	for i in 0..<positions.len:
+		if ix>=rows.len: return invalid
+		let g=rows.at(ix)
+		if ix==stop:
+			if ix!=0: start=start+sum
+			inside=start
+			sum=0.0
+			let key=g.cluster
+			var upper=hi
+			if rtl and ix!=0:
+				let prev=rows.at(ix-1)
+				upper=prev.cluster
+			stop=ix+1
+			while stop<rows.len:
+				let other=rows.at(stop)
+				if other.cluster!=key:
+					if not rtl: upper=other.cluster
+					break
+				stop=stop+1
+			if key<lo or key>=upper or upper>hi: return invalid
+			if sources.len==0:
+				span=as_u64(key)|(as_u64(upper)<<32)
+			else:
+				let m=mapped_range(text:, sources:, lo:, hi:, key:, upper:, boundary:, initial: ix==0, rtl:)
+				if m.valid!=1: return invalid
+				span=m.span
+				boundary=m.boundary
+		if inside!=inside: return invalid
+		positions[i]=raw_trunc(raw: inside*64.0)
+		ranges[i]=span
+		let advance=f32_to_f64(g.advance)
+		inside=inside+advance
+		sum=sum+advance
+		ix=ix+1
+	let next=ix
+	if next==rows.len and positions.len!=0: start=start+sum
+	return GlyphCursor(start:, sum:, inside:, span:, next:, stop:, boundary:, valid: 1)

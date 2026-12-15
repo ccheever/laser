@@ -1,0 +1,21 @@
+// @ref LLP 0038#whitespace-and-text-cells — zero mode means a
+// missing style. Keep Normal and Nowrap distinct across a run.
+paragraph_words! {
+    WS_NORMAL = 1;
+    WS_NOWRAP = 2;
+    WS_LINE = 3;
+    WS_KEEP = 4;
+    WS_BREAK = 1;
+    WS_TAB = 2;
+    WS_SOFT = 3;
+    WS_EMPTY = 4;
+    WS_PAINT = 5;
+    WS_BIDI = 6;
+    WS_ATOM = 7;
+    WS_PLACE = 8;
+    WS_DROP = 2147483647;
+    WS_BATCH = 128;
+    WS_NEW_ITEM = 0;
+    WS_IN_TEXT = 1;
+    WS_HEADER_PAID = 2;
+}

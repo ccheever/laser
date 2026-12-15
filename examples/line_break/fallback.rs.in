@@ -1,0 +1,18 @@
+// @ref LLP 0038#font-fallback-runs — a reply boundary starts a
+// new run even for the same font. A request boundary may join.
+#[cfg(test)]
+use super::*;
+#[cfg(test)]
+pub(super) const NEW_RUN: u32 = 256;
+
+#[cfg(test)]
+fn starts(prior: u32, codes: &[u8]) -> (u64, usize) {
+    let part = laser_line::fallback_starts(prior, codes).expect("fallback starts");
+    (part.mask, part.used as usize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("fallback_tests.rs.in");
+}

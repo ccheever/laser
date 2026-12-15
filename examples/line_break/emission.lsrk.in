@@ -1,0 +1,76 @@
+
+// @ref LLP 0038#general-glyph-emission — snap the two visual widths
+// separately. The leading spaces precede the other item only in LTR.
+record SnapEdges:
+	first: f64
+	end: f64
+	valid: u32
+
+@export_abi
+fn snap_edges(pen, available, leading_width, share, count: f64, split, rtl: bool) -> SnapEdges:
+	facets no_gc
+	certify no_alloc, no_trap
+	var leading: f64=0.0
+	if split: leading=leading_width+share*count
+	let other=available-leading
+	if leading!=leading or other!=other:
+		return SnapEdges(first: 0.0, end: 0.0, valid: 0)
+	var a=leading
+	var b=other
+	if rtl:
+		a=other
+		b=leading
+	let first=pen+i32_to_f64(unit_ceil(px: a))*0.015625
+	let end=first+i32_to_f64(unit_ceil(px: b))*0.015625
+	return SnapEdges(first:, end:, valid: 1)
+
+// A displayed discretionary hyphen owns its own source. Only preceding
+// cells can lose bytes, even when the source map is discontinuous.
+@export_abi
+fn clip_hyphen(at, hyphen, source, end: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if at<hyphen and source<end: return source
+	return end
+
+record Emission:
+	pen: f64
+	gap: f64
+	advance: f32
+	valid: u32
+
+// @ref LLP 0038#visual-cells — both paths subtract after truncating
+// the endpoint and round the saturated result once for glyph storage.
+fn corrected_advance(limit: f64, origin: i32) -> f32:
+	facets no_gc
+	let units=raw_trunc(raw: i32_to_f64(raw_trunc(raw: limit*64.0))-i32_to_f64(origin))
+	return f64_to_f32(i32_to_f64(units)*0.015625)
+
+// rows contains a nonempty prefix of ONE slot. A range edge overrides
+// expansion only on its final glyph. The pen always follows the original
+// advances. Compute the gap from the actual rounded glyph stored by Exact3.
+@export_abi
+fn emit_glyphs(rows: SlabView[Glyph], edit positions: Slice[i32], pen, expansion, edge, x: f64, snapped, finish: bool) -> Emission:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let invalid=Emission(pen: 0.0, gap: 0.0, advance: 0.0, valid: 0)
+	if rows.len==0 or rows.len!=positions.len: return invalid
+	var inside=pen
+	for i in 0..<rows.len:
+		if inside!=inside: return invalid
+		let g=rows.at(i)
+		positions[i]=raw_trunc(raw: inside*64.0)
+		inside=inside+f32_to_f64(g.advance)
+	let last=rows.len-1
+	let glyph=rows.at(last)
+	var advance=glyph.advance
+	var gap: f64=0.0
+	if finish:
+		let origin=positions[last]
+		if snapped or expansion!=0.0:
+			var end=inside+expansion
+			if snapped: end=edge
+			if end!=end: return invalid
+			advance=corrected_advance(limit: end, origin:)
+		gap=x-i32_to_f64(origin)*0.015625-f32_to_f64(advance)
+	return Emission(pen: inside, gap:, advance:, valid: 1)

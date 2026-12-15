@@ -736,7 +736,8 @@ fn defined_global_symbols(nm_tool: &str, obj_or_archive: &std::path::Path) -> Ve
         let Some(sym) = parts.next() else { continue };
         let Some(kind) = parts.next() else { continue };
         // Global defined text/rodata/data symbols (`T`, `R`, `D`, `B`, `W`).
-        if matches!(kind, "T" | "R" | "D" | "B" | "W") {
+        // Darwin nm marks defined constants in Mach-O sections with S.
+        if matches!(kind, "T" | "R" | "D" | "B" | "W") || (cfg!(target_os = "macos") && kind == "S") {
             let norm = sym.strip_prefix('_').unwrap_or(sym);
             syms.push(norm.to_string());
         }
@@ -975,7 +976,8 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
         ("a4_a2_a1", &lib_a4, &lib_a2, &lib_a1),
     ] {
         let bin = tmp.join(format!("linked_{tag}"));
-        let out = Command::new(&cc)
+        let mut link = Command::new(&cc);
+        link
             .args([
                 "-std=c11",
                 "-O2",
@@ -987,12 +989,16 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
             ])
             .arg("-I")
             .arg(&a1_gen)
-            .arg(&driver_c)
-            .arg("-Wl,--whole-archive")
-            .arg(first)
-            .arg(second)
-            .arg(third)
-            .arg("-Wl,--no-whole-archive")
+            .arg(&driver_c);
+        let archives = [first, second, third];
+        if cfg!(target_os = "macos") {
+            for archive in archives {
+                link.args(["-Xlinker", "-force_load", "-Xlinker"]).arg(archive);
+            }
+        } else {
+            link.arg("-Wl,--whole-archive").args(archives).arg("-Wl,--no-whole-archive");
+        }
+        let out = link
             .arg("-o")
             .arg(&bin)
             .output()

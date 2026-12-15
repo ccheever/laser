@@ -1,0 +1,122 @@
+// The latest issued ticket stays current even after a cancellation.
+fn accepts(ticket, latest: u32, same, visible: bool) -> bool:
+	facets fuel, no_gc
+	return same and visible and ticket==latest
+
+fn relocate(edit order: Slice[u32], a, b: u32) -> bool:
+	facets fuel, no_gc
+	if a>=order.len or b>=order.len: return false
+	let row=order[a]
+	if a<b:
+		order.copy(a, a+1, b-a)
+	if a>b:
+		order.copy(b+1, b, a-b)
+	order[b]=row
+	return true
+
+@export_abi
+pub fn step(edit h, edit order, edit titles, edit revs, edit heights, edit latest, edit jobs, edit history: Slice[u32], op, a, b, c: u32) -> u32:
+	facets fuel, no_gc
+	requires h.len==8
+	requires order.len==4096
+	requires titles.len==4096
+	requires revs.len==4096
+	requires heights.len==4096
+	requires latest.len==4096
+	requires jobs.len==32
+	requires history.len==96
+
+	if op==1 or op==2:
+		if a>=4096: return 0
+		if op==1:
+			let lease=h[1]
+			if h[0]!=0 or lease>=4294967295: return 0
+			h[1]=lease+1
+			h[0]=1
+		else:
+			if h[0]!=1: return 0
+		h[2]=a
+		if a<=4056:
+			h[3]=a+40
+		else:
+			h[3]=4096
+		return 1
+	if h[0]!=1: return 0
+	if op==9:
+		h[0]=0
+		h[2]=0
+		h[3]=0
+		h[5]=h[4]
+		jobs.fill(0, 8, 0)
+		return 1
+
+	// Keep issuing globally increasing tickets across view lifetimes.
+	if op==6:
+		if a>=4096 or b>=8: return 0
+		if a<h[2] or a>=h[3]: return 0
+		if jobs[b]!=0: return 0
+		let row=order[a]
+		let old=h[4]
+		if row>=4096 or old>=4294967295: return 0
+		let ticket=old+1
+		h[4]=ticket
+		jobs[b]=ticket
+		jobs[b+8]=row
+		jobs[b+16]=a
+		jobs[b+24]=revs[row]
+		latest[row]=ticket
+		return 1
+
+	if op==7 or op==8:
+		if a>=8 or b==0: return 0
+		let released=h[5]
+		if jobs[a]!=b or released>=h[4]: return 0
+		if released>=4294967295: return 0
+		let id=jobs[a+8]
+		let pos=jobs[a+16]
+		if id>=4096 or pos>=4096: return 0
+		jobs[a]=0
+		h[5]=released+1
+		if op==7: return 1
+		let same=order[pos]==id and revs[id]==jobs[a+24]
+		let visible=pos>=h[2] and pos<h[3]
+		if not accepts(ticket: b, latest: latest[id], same: same, visible: visible): return 2
+		heights[id]=c
+		return 1
+
+	// Undo of a rename is itself a new revision.
+	let depth=h[6]
+	if op==5:
+		if depth<1 or depth>32: return 0
+		let d=depth-1
+		let target=history[d+32]
+		let previous=history[d+64]
+		if history[d]==3:
+			if not relocate(edit order: order, a: target, b: previous): return 0
+		else:
+			if target>=4096: return 0
+			let rev=revs[target]
+			if rev>=4294967295: return 0
+			titles[target]=previous
+			revs[target]=rev+1
+			heights[target]=0
+		h[6]=d
+		return 1
+
+	if depth>=32 or a>=4096: return 0
+	if op==3:
+		if not relocate(edit order: order, a: a, b: b): return 0
+		history[depth+32]=b
+		history[depth+64]=a
+	else:
+		if op!=4: return 0
+		let version=revs[a]
+		if version>=4294967295: return 0
+		history[depth+32]=a
+		history[depth+64]=titles[a]
+		titles[a]=b
+		revs[a]=version+1
+		heights[a]=0
+	history[depth]=op
+	h[6]=depth+1
+	return 1

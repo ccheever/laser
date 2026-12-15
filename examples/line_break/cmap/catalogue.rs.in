@@ -1,0 +1,21 @@
+#[test]
+fn reset_clears_character_map_and_coverage() {
+    let mut fonts = Fonts::new();
+    let id = FontId(0);
+    assert!(fonts.covers_char(id, 'A'));
+    let original = fonts.ascii_cmap_mask(id).unwrap();
+    assert!(fonts.covers_printable_ascii(id, "Hello"));
+    fonts.faces[0].cmap = Some(None);
+    assert!(!fonts.covers_printable_ascii(id, "Hello"));
+    fonts.clear_environment_caches();
+    assert!(fonts.faces[0].cmap.is_none());
+    assert_eq!(fonts.ascii_cmap_mask(id), Some(original));
+    fonts.faces[0].cmap = Some(None);
+    assert!(!fonts.covers_char(id, 'A'));
+    assert_eq!(fonts.ascii_cmap_mask(id), None);
+    assert!(matches!(fonts.faces[0].cmap, Some(None)));
+    assert!(!fonts.covers_printable_ascii(id, "Hello"));
+    fonts.clear_environment_caches();
+    assert!(fonts.covers_char(id, 'A'));
+    assert!(fonts.covers_printable_ascii(id, "Hello"));
+}

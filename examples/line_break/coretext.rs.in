@@ -1,0 +1,105 @@
+// @ref LLP 0038#rejecting-a-split-grapheme — Apple font choices vary
+// by release. The fixed two-face replay also runs without Apple fonts.
+#![cfg(target_os = "macos")]
+use exact_layout::*;
+use exact_text::{
+    edit::{EditError, EditReceipt, ParagraphState},
+    grapheme,
+    items::Items,
+    lines::{Preparation, Prepared, Settings},
+};
+use exact_text_coretext::CoreTextShaper;
+use std::{rc::Rc, task::Poll};
+
+#[test]
+fn core_text_split_is_recoverable() {
+    const SPLIT: &str = "क\u{301}";
+    const BAD: LayoutRefusal = LayoutRefusal::Leaf(LeafFailure::InvalidReply);
+    let mut sh = CoreTextShaper::default();
+    let rows = sh.fallback_window(SPLIT, 0..SPLIT.len(), &FontStyle::default(), Lang(0));
+    assert_eq!(grapheme::boundaries(SPLIT), [0, 5]);
+    println!("Core Text replied {rows:?}");
+    let style = TextStyle::default();
+    let result = Prepared::new(
+        &Items::plain(SPLIT),
+        std::slice::from_ref(&style),
+        Settings::default(),
+        &mut CoreTextShaper::default(),
+    );
+    if rows.len() == 1 && rows[0].0 == (0..5) {
+        result.expect("a single whole grapheme is a valid fallback");
+        return;
+    }
+    assert_eq!(result.err(), Some(BAD));
+    // Replay the original paragraph as well as the two-scalar reduction.
+    let full = "\u{094d}क् क\u{301}\u{094d}क, क्‍ष කී අන්, ".repeat(128);
+    let result = Prepared::new(
+        &Items::plain(&full),
+        std::slice::from_ref(&style),
+        Settings::default(),
+        &mut CoreTextShaper::default(),
+    );
+    if let Err(reason) = result {
+        assert_eq!(reason, BAD);
+    }
+    let arena = FragmentArena::default();
+    let mut task = Preparation::new(
+        Items::plain(SPLIT),
+        Rc::new(vec![style.clone()]),
+        Settings::default(),
+        CoreTextShaper::default(),
+        None,
+        &CalcTable::default(),
+        None,
+        arena.clone(),
+    )
+    .unwrap();
+    let mut count = 0;
+    loop {
+        count += 1;
+        assert!(count < 256);
+        if let Poll::Ready(r) = task.step(&mut Budget::new(1)) {
+            assert_eq!(r.err(), Some(BAD));
+            break;
+        }
+    }
+    drop(task);
+    let mut q = arena.release_queue();
+    while q.drain(64) != 0 {}
+    let mut sh = CoreTextShaper::default();
+    let mut p = ParagraphState::new(
+        "ok".into(),
+        style.clone(),
+        Settings::default(),
+        Epoch(1),
+        &mut sh,
+        None,
+    )
+    .unwrap();
+    let prior = p.lines().to_vec();
+    let receipt = |text: &str| EditReceipt {
+        range: 0..2,
+        new_text: text.into(),
+        epoch: Epoch(2),
+    };
+    assert_eq!(
+        p.apply(receipt(SPLIT), &mut sh, None),
+        Err(EditError::Layout(BAD))
+    );
+    assert_eq!(p.epoch(), Epoch(1));
+    assert_eq!(p.text(), "ok");
+    assert_eq!(p.lines(), prior);
+    p.apply(receipt("ready"), &mut sh, None).unwrap();
+    let fresh = ParagraphState::new(
+        "ready".into(),
+        style,
+        Settings::default(),
+        Epoch(2),
+        &mut sh,
+        None,
+    )
+    .unwrap();
+    assert_eq!(p.lines(), fresh.lines());
+    assert_eq!(p.text(), fresh.text());
+    assert_eq!(p.epoch(), Epoch(2));
+}

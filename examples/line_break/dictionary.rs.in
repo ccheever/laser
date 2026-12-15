@@ -1,0 +1,115 @@
+// @ref LLP 0038#language-runs — never carry an end action into a new span.
+// The generated ABI uses positional integers. Keep them inside this call.
+enum DictionaryAction {
+    Continue(bool),
+    Finish(bool),
+}
+
+#[inline]
+fn dictionary_action(
+    text: &str,
+    pending: bool,
+    lang: Lang,
+    next: Option<Lang>,
+) -> DictionaryAction {
+    let step = laser_line::dictionary_step(
+        text.as_bytes(),
+        if pending { SA_PENDING } else { SA_CLEAR },
+        lang.0,
+        next.unwrap_or(lang).0,
+        u32::from(next.is_none()),
+    )
+    .expect("K dictionary scan");
+    let action = match step {
+        SA_CLEAR => DictionaryAction::Continue(false),
+        SA_PENDING => DictionaryAction::Continue(true),
+        SKIP_DICTIONARY => DictionaryAction::Finish(false),
+        ASK_DICTIONARY => DictionaryAction::Finish(true),
+        _ => panic!("unknown dictionary action"),
+    };
+    debug_assert_eq!(
+        matches!(action, DictionaryAction::Continue(_)),
+        next == Some(lang)
+    );
+    debug_assert!(
+        !pending
+            || matches!(
+                action,
+                DictionaryAction::Continue(true) | DictionaryAction::Finish(true)
+            )
+    );
+    action
+}
+
+// @ref LLP 0038#language-runs — an outer charge starts each language,
+// even if the dictionary is absent. A style change alone need not end it.
+async fn language_runs(
+    flow: &Flow,
+    styles: &[TextStyle],
+    shaper: &mut dyn Shaper,
+    work: &mut crate::work::Work,
+) -> (Vec<usize>, Vec<Segmentation>) {
+    let mut recorded = vec![];
+    let mut words = vec![];
+    if flow.text.is_ascii() {
+        return (words, recorded);
+    }
+    let mut start = 0;
+    let len = flow.cells.len();
+    while start < len {
+        charge!(work);
+        let lang = styles[flow.style(start)].lang;
+        let mut seen = false;
+        let mut end = start;
+        let ask = loop {
+            // Charge the first cell separately. It can suspend. The remaining
+            // cells fit before the next checkpoint, even on the first poll.
+            charge!(work);
+            let from = end;
+            let room = (len - from - 1).min(work.uninterrupted()).min(255);
+            let limit = from + 1 + room;
+            if styles.len() == 1 {
+                end = limit;
+            } else {
+                let style = flow.style(from);
+                end += 1;
+                while end < limit && flow.style(end) == style {
+                    end += 1;
+                }
+            }
+            if end > from + 1 {
+                let crossed = work.due_chunk(end - from - 1);
+                assert!(!crossed);
+            }
+            // Full-width IDs leave no sentinel for end of input. No borrowed
+            // bytes survive the call or reach the shaper.
+            let next = (end < len).then(|| styles[flow.style(end)].lang);
+            let text = &flow.text[flow.byte(from)..flow.byte(end)];
+            debug_assert!(
+                text.char_indices()
+                    .map(|(b, c)| (flow.byte(from) + b, c))
+                    .eq(flow.cells[from..end].iter().map(|c| (c.byte(), c.ch())))
+            );
+            match dictionary_action(text, seen, lang, next) {
+                DictionaryAction::Continue(pending) => {
+                    assert!(next.is_some());
+                    seen = pending;
+                }
+                DictionaryAction::Finish(ask) => break ask,
+            }
+        };
+        if ask {
+            let byte = flow.byte(start);
+            if let Some(mut seg) = shaper.word_boundaries(&flow.text[byte..flow.byte(end)], lang) {
+                for b in &mut seg.boundaries {
+                    charge!(work);
+                    *b += byte;
+                }
+                words.extend_from_slice(&seg.boundaries);
+                recorded.push(seg);
+            }
+        }
+        start = end;
+    }
+    (words, recorded)
+}

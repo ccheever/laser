@@ -1,0 +1,129 @@
+
+// @ref LLP 0038#intrinsic-run-widths — cells are in logical order.
+// RTL consumes *each glyph* from the back, including ties. Keep the
+// per-cell subtotal separate from the running pen for f64 rounding.
+record IntrinsicWidth:
+	pen: f64
+	measured: bool
+	valid: bool
+
+fn intrinsic_sum(rows: SlabView[Glyph], cells: SlabView[TextCell], first, stop: u32, rtl: bool, fit: u64, origin: f64, letter, word: i32) -> IntrinsicWidth:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let paint=IntrinsicWidth(pen: origin, measured: false, valid: true)
+	let fallback=IntrinsicWidth(pen: origin, measured: false, valid: false)
+	// A hanging run still needs the edge decision, but no glyphs.
+	if cells.len==0: return IntrinsicWidth(pen: origin, measured: true, valid: true)
+	var left=first
+	var right=stop
+	if left>right: return fallback
+	if right>rows.len: return fallback
+	var pen=origin
+	let spaced=letter!=0 or word!=0
+	for i in 0..<cells.len:
+		invariant left<=right
+		invariant right<=rows.len
+		let cell=cells.at(i)
+		var advance: f64=0.0
+		while left<right:
+			invariant left<=right
+			invariant right<=rows.len
+			var at=left
+			if rtl: at=right-1
+			let g=rows.at(at)
+			if g.cluster!=cell.byte: break
+			advance=advance+f32_to_f64(g.advance)
+			if rtl: right=right-1
+			else: left+=1
+		if spaced and (cell.ch_and_tag>>24)==0:
+			advance=advance+i32_to_f64(letter)*0.015625
+			if (cell.ch_and_tag&SCR_SCALAR)==32:
+				advance=advance+i32_to_f64(word)*0.015625
+		pen=pen+advance
+	// Unconsumed ink before the fit boundary needs actual painting.
+	if left<right:
+		var at=left
+		if rtl: at=right-1
+		let next=rows.at(at)
+		if as_u64(next.cluster)<fit: return paint
+	return IntrinsicWidth(pen:, measured: true, valid: true)
+
+@export_abi
+fn intrinsic_run(rows: SlabView[Glyph], cells: SlabView[TextCell], edges: CacheEdges, rtl: bool, lo, hi, fit: u64, origin: f64, letter, word: i32) -> IntrinsicWidth:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let paint=IntrinsicWidth(pen: origin, measured: false, valid: true)
+	let span=cache_plan(rows:, edges:, rtl:, lo:, hi:)
+	if not span.reuse: return paint
+	if not span.valid and cells.len!=0: return IntrinsicWidth(pen: origin, measured: false, valid: false)
+	return intrinsic_sum(rows:, cells:, first: span.first, stop: span.stop, rtl:, fit:, origin:, letter:, word:)
+
+// @ref LLP 0038#walking-a-borrowed-run — the caller checks strict
+// cluster order once on this immutable run. A bad hint just restarts.
+record WidthStep:
+	pen: f64
+	next: u32
+	measured: bool
+	valid: bool
+
+fn walk_lower(rows: SlabView[Glyph], from_row, key: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var at=from_row
+	while at<rows.len:
+		let g=rows.at(at)
+		if g.cluster>=key: break
+		at+=1
+	return at
+
+fn walk_safe(rows: SlabView[Glyph], mask: Slice[u64], all_safe: bool, at, key: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if at>=rows.len: return false
+	let g=rows.at(at)
+	return g.cluster==key and cache_bit(mask:, all_safe:, i: at)
+
+@export_abi
+fn intrinsic_walk(rows: SlabView[Glyph], cells: SlabView[TextCell], mask: Slice[u64], all_safe: bool, hint, lo, hi: u32, at_start, at_end: bool, fit: u64, origin: f64, letter, word: i32) -> WidthStep:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let paint=WidthStep(pen: origin, next: 0, measured: false, valid: true)
+	let retry=WidthStep(pen: origin, next: 0, measured: false, valid: false)
+	if hi<=lo: return retry
+	var base=0
+	if hint>0 and hint<=rows.len:
+		let prev=rows.at(hint-1)
+		if prev.cluster<lo: base=hint
+	let first=walk_lower(rows:, from_row: base, key: lo)
+	if not at_start and not walk_safe(rows:, mask:, all_safe:, at: first, key: lo): return paint
+	let stop=walk_lower(rows:, from_row: first, key: hi)
+	if not at_end and not walk_safe(rows:, mask:, all_safe:, at: stop, key: hi): return paint
+	let answer=intrinsic_sum(rows:, cells:, first:, stop:, rtl: false, fit:, origin:, letter:, word:)
+	return WidthStep(pen: answer.pen, next: stop, measured: answer.measured, valid: answer.valid)
+
+// @ref LLP 0038#dense-run-widths — compare each live glyph with
+// its byte offset. A matching count and endpoints alone are insufficient.
+@export_abi
+fn dense_offsets(rows: SlabView[Glyph], base: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	for i in 0..<rows.len:
+		let g=rows.at(i)
+		if g.cluster<base or g.cluster-base!=i: return false
+	return true
+
+// The caller has validated dense_offsets on this immutable direct LTR
+// run, checked its extent, capabilities and policy, and lent its mask.
+@export_abi
+fn intrinsic_dense(rows: SlabView[Glyph], cells: SlabView[TextCell], mask: Slice[u64], all_safe: bool, base, lo, hi: u32, fit: u64, origin: f64, letter, word: i32) -> IntrinsicWidth:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let retry=IntrinsicWidth(pen: origin, measured: false, valid: false)
+	let paint=IntrinsicWidth(pen: origin, measured: false, valid: true)
+	if lo<base or hi<=lo: return retry
+	let first=lo-base
+	let stop=hi-base
+	if stop>rows.len: return retry
+	if first!=0 and not cache_bit(mask:, all_safe:, i: first): return paint
+	if stop!=rows.len and not cache_bit(mask:, all_safe:, i: stop): return paint
+	return intrinsic_sum(rows:, cells:, first:, stop:, rtl: false, fit:, origin:, letter:, word:)

@@ -1,0 +1,22 @@
+// Map a full-width hash into [0, buckets) for a nonzero bucket count.
+// Use the upper half of the product of two unsigned 64-bit words.
+fn high_product(x, y: u64) -> u64:
+	unsafe asm arm64 "umulh {out}, {x}, {y}"
+	facets no_gc
+	let mask: u64=4294967295
+	let a=x&mask
+	let b=x>>32
+	let c=y&mask
+	let d=y>>32
+	let t=(b*%c)+%((a*%c)>>32)
+	let u=(a*%d)+%(t&mask)
+	return ((b*%d)+%(t>>32))+%(u>>32)
+
+@export_abi
+pub fn range_map(edit hashes: Slice[u64], buckets: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<hashes.len:
+		let x=hashes[i]
+		let bucket=high_product(x: x, y: buckets)
+		hashes[i]=bucket
+	return hashes.len

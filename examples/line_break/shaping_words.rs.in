@@ -1,0 +1,14 @@
+// @ref LLP 0038#shaping-run-boundaries — shared u32 input and carry.
+paragraph_words! {
+    SHAPE_LEVEL = 255;
+    SHAPE_INHERIT = 256;
+    SHAPE_ISOLATE = 512;
+    SHAPE_METRICS = 1024;
+    SHAPE_EDGE = 2048;
+    SHAPE_FLAGS = 3584;
+    SHAPE_ROW = 4095;
+    SHAPE_FORCE = 256;
+    SHAPE_STATE = 511;
+    SHAPE_LIMIT = 128;
+    SHAPE_INVALID = 129;
+}

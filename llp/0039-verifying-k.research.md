@@ -126,6 +126,12 @@ fn roots(edit dst: Slice[u64]) -> u32:
 
 [inferred] For each change record the baseline, intended win, controls, negative examples, actual diff, commands, costs, trust changes, evidence against, decision and next action in the existing document. A rejected trial should leave its reproducible evidence and an explanation of what would change the decision. Any retained product behavior still needs ordinary implementation review.
 
+## Results on 2026-12-13
+
+[observed] The [labels](0039.001-claim-evidence.rfc.md#standalone-trial-and-decision) distinguish emission from a checked promise. [Direct tests](0039.002-missing-results.rfc.md#decision-after-replay) caught wrong final cells and two queue changes the older tests missed. In the [isolated compiler](0039.000-portable-claims.rfc.md#isolated-trial-on-2026-12-13), enforcing declared results preserved all 36 standalone example builds and rejected seven additional cases. Two tests explicitly depend on the old behavior. The entry audit still missed mutually exclusive remainder conditions.
+
+[inferred] Keep the labels and direct regressions. Leave the production emission policy unchanged pending a compatibility decision. Keep 0039.003 on hold for an actual consumer and second initialized writer. The spare-capacity premise still rules out 0039.004 as a standalone experiment.
+
 ## Panel dispositions
 
 [observed] The two research passes by [Astra](reviews/0039-research.astra.md), [Fable](reviews/0039-research.fable.md) and [Neon](reviews/0039-research.neon.md) converged on the difference between passing emission and proving claims. All called for stronger controls, a smaller first trial and a real consumer before expanding proof machinery. Rechecking the source showed where the store value disappears. Replaying the same file in the directory build exposed the distinct enforcement paths. The normal-return theorem stays separate from completion and actual writes.

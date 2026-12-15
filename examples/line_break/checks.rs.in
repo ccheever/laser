@@ -1,0 +1,700 @@
+fn encode(c: Option<C>, initial: bool, numeric: bool, close: bool, ri: bool) -> u32 {
+    c.map_or(0, |v| v as u32 + 1)
+        | (initial as u32) << 6
+        | (numeric as u32) << 7
+        | (close as u32) << 8
+        | (ri as u32) << 9
+}
+
+fn same(state: BreakState, src: OriginalState) {
+    assert_eq!(state.last, src.last);
+    assert_eq!(state.before, src.before);
+    assert_eq!(
+        state.summary,
+        encode(
+            src.non_space,
+            src.initial_quote_after_prefix,
+            src.numeric,
+            src.numeric_close,
+            src.ri_odd
+        )
+    );
+}
+
+#[test]
+fn checkpoint_equivalence() {
+    let mut ts = Vec::new();
+    let samples: Vec<char> = "aא१1/($)%\t\r\n \u{200b}\u{2060}\u{a0}«‹“’”【】、。Aé🕺🏿각ᄒ⺅्◌क्🇵🇭👋\u{200d}\u{308}\u{00ad}\u{1FAFF}？,;゠-".chars().collect();
+    let mut seed = 112487u32;
+    let mut checks = 0;
+    let mut resumes = 0;
+    let mut start = OriginalState::default();
+    let mut state = BreakState::default();
+    for r in 0..2048 {
+        ts.clear();
+        let len = if r < 300 { r } else { 128 + (r % 9) };
+        for i in 0..len {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let ch = samples[seed as usize % samples.len()];
+            if let Some(t) = push_token(ts.last_mut(), i, ch, &|_| r % 2 == 1) {
+                ts.push(t)
+            }
+        }
+        let mut decisions = Decisions::new();
+        for (i, &(_, t)) in ts.iter().enumerate() {
+            let next = ts.get(i + 1).map(|p| p.1);
+            let third = ts.get(i + 2).map(|p| p.1);
+            let word = decisions.at(&ts, i, state);
+            assert_eq!(decisions.at(&ts, i, state), word);
+            assert_eq!(
+                word & ALLOW != 0,
+                start.allows(t, next, third),
+                "r={r}, i={i}"
+            );
+            start.push(t);
+            state.push(t, word);
+            same(state, start);
+            checks += 1;
+        }
+        resumes += usize::from(state.last.is_some());
+    }
+    println!("{checks} token decisions and histories, {resumes} nonempty end states");
+}
+
+#[test]
+fn opportunities_from_saved_states() {
+    let mut n = 0usize;
+    for prefix in [
+        0, 1, 2, 14, 15, 16, 17, 30, 31, 32, 33, 62, 63, 64, 65, 126, 127, 128, 129, 255, 256,
+    ] {
+        for suffix in [
+            "$（.2)",
+            "🇵🇭🇺🇸🇩🇪",
+            "x\r\n",
+            "«a» » 文 👩\u{200d}💻",
+            "क्\u{200d}क◌",
+            " (12,300.7)%",
+            "x\u{200b} \u{200b}",
+            "𑄃𑄧 ｢x｣",
+        ] {
+            let text = "x".repeat(prefix) + suffix + " abc";
+            let ts = crate::work::finish(tokens(&text, |_| true, &mut Default::default()));
+            let mut src = OriginalState::default();
+            let actual = opportunities(&text, BreakState::default());
+            let mut it = actual.iter();
+            for (i, &(byte, t)) in ts.iter().enumerate() {
+                if src.allows(t, ts.get(i + 1).map(|x| x.1), ts.get(i + 2).map(|x| x.1)) {
+                    let b = it.next().unwrap();
+                    assert_eq!(b.byte, byte);
+                    assert_eq!(b.forced, src.last.is_some_and(|x| mandatory(x.class)));
+                    same(b.state, src);
+                    let mut after = src;
+                    after.push(t);
+                    same(b.after_lookahead, after);
+                    let suffix = &text[byte..];
+                    let resumed = opportunities(suffix, b.state);
+                    assert_eq!(resumed[0].byte, 0);
+                    assert_eq!(resumed[0].after_lookahead, b.after_lookahead);
+                    // Compare every remaining decision, both histories and the
+                    // terminal entry. Rebase offsets at each kind of checkpoint.
+                    for (pos, checkpoint) in [
+                        (byte, b.state),
+                        (ts.get(i + 1).map_or(text.len(), |x| x.0), b.after_lookahead),
+                    ] {
+                        let want: Vec<_> = actual
+                            .iter()
+                            .filter(|x| x.byte >= pos)
+                            .map(|x| Opportunity {
+                                byte: x.byte - pos,
+                                ..*x
+                            })
+                            .collect();
+                        assert_eq!(opportunities(&text[pos..], checkpoint), want);
+                    }
+                    n += 1;
+                }
+                src.push(t);
+            }
+            let end = it.next().unwrap();
+            assert_eq!(end.byte, text.len());
+            same(end.state, src);
+            same(end.after_lookahead, src);
+            assert!(it.next().is_none());
+        }
+    }
+    println!("{n} resumptions with original lookahead");
+}
+
+#[test]
+fn line_class_interactions() {
+    let alphabet = [
+        AI, AK, AL, AP, AS, B2, BA, BB, BK, CB, CJ, CL, CM, CP, CR, EB, EM, EX, GL, H2, H3, HH, HL,
+        HY, ID, IN, IS, JL, JT, JV, LF, NL, NS, NU, OP, PO, PR, QU, RI, SA, SG, SP, SY, VF, VI, WJ,
+        XX, ZW, ZWJ,
+    ];
+    let tok = |class| Token {
+        class,
+        ch: 'a',
+        zwj_end: false,
+    };
+    let mut compared = 0;
+    // Enumerate four-class windows. Append both branches of numeric lookahead.
+    // Synthetic tokens deliberately include classes normally resolved earlier.
+    for previous in alphabet {
+        for last in alphabet {
+            let mut original = OriginalState::default();
+            original.push(tok(previous));
+            original.push(tok(last));
+            let start = BreakState {
+                before: original.before,
+                last: original.last,
+                summary: encode(
+                    original.non_space,
+                    original.initial_quote_after_prefix,
+                    original.numeric,
+                    original.numeric_close,
+                    original.ri_odd,
+                ),
+            };
+            let mut cache = Decisions::new();
+            for right in alphabet {
+                for next in alphabet {
+                    for third in [NU, AL] {
+                        let ts = [(0, tok(right)), (1, tok(next)), (2, tok(third))];
+                        cache.refill(&ts, 0, start);
+                        let word = cache.at(&ts, 0, start);
+                        assert_eq!(
+                            word & ALLOW != 0,
+                            original.allows(ts[0].1, Some(ts[1].1), Some(ts[2].1))
+                        );
+                        let mut after = original;
+                        after.push(ts[0].1);
+                        let mut actual = start;
+                        actual.push(ts[0].1, word);
+                        same(actual, after);
+                        compared += 1;
+                    }
+                }
+            }
+        }
+    }
+    println!("{compared} synthetic class windows");
+}
+#[test]
+fn strict_cj_normalization() {
+    let ch = (0..0x110000)
+        .filter_map(char::from_u32)
+        .find(|&c| line_break_class(c) == CJ)
+        .unwrap();
+    for strict in [true, false] {
+        let mut ts = Vec::new();
+        for (i, c) in ['a', ch, 'あ'].into_iter().enumerate() {
+            ts.push(push_token(None, i, c, &|_| strict).unwrap());
+        }
+        assert_eq!(ts[1].1.class, if strict { NS } else { ID });
+        let mut state = BreakState::default();
+        let mut orig = OriginalState::default();
+        let mut cache = Decisions::new();
+        for (i, &(_, t)) in ts.iter().enumerate() {
+            let word = cache.at(&ts, i, state);
+            assert_eq!(
+                word & ALLOW != 0,
+                orig.allows(t, ts.get(i + 1).map(|p| p.1), ts.get(i + 2).map(|p| p.1))
+            );
+            state.push(t, word);
+            orig.push(t);
+            same(state, orig);
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "i >= self.start")]
+fn reject_stale_window() {
+    let ts = [(
+        0,
+        Token {
+            class: AL,
+            ch: 'a',
+            zwj_end: false,
+        },
+    ); BLOCK + 1];
+    let mut cache = Decisions::new();
+    let state = BreakState::default();
+    cache.refill(&ts[BLOCK..], BLOCK, state);
+    cache.at(&ts, BLOCK - 1, state);
+}
+
+#[test]
+fn spaces_and_letters_keep_context() {
+    let al = AL as u32 + 1;
+    let sp = SP as u32 + 1;
+    let bk = BK as u32 + 1;
+    let op = OP as u32 + 1;
+    let zw = ZW as u32 + 1;
+    let quote = 1 << 6;
+    let joiner = 1 << 6;
+    // Check the exact result, including history and the decision bit. Eating
+    // a space preserves opening-quote context and clears numeric/RI flags.
+    for (last, flags, right, expected) in [
+        (bk, bk, sp, bk | ALLOW),
+        (al, al | 0x380, sp, al),
+        (sp, op | quote, sp, op | quote),
+        (sp, op, al, al),
+        (al, al, al, al),
+        (sp, al, al, al | ALLOW),
+        (sp, al | quote, al, al),
+        (sp | joiner, al, al, al),
+        (al, zw, al, al | ALLOW),
+        (al, al | quote, zw, zw),
+        (bk, bk, zw, zw | ALLOW),
+        (zw, zw, al, al | ALLOW),
+        (sp, zw, al, al | ALLOW),
+        (sp, al, zw | (1 << 8), zw | quote),
+        (sp, al, al | (1 << 8), al | quote | ALLOW),
+    ] {
+        let mut words = [0];
+        let n = laser_line::decide(0, last, flags, right, 0, &mut words).unwrap();
+        assert_eq!(n, 1);
+        assert_eq!(words[0], expected);
+    }
+}
+
+// @ref LLP 0038#repeated-tokens-and-spaces — test the full decision
+// word even for descriptor combinations the current tokenizer cannot emit.
+#[test]
+fn repeated_tokens_retain_context_and_history() {
+    let hl = HL as u32 + 1;
+    let ri = RI as u32 + 1;
+    let nu = NU as u32 + 1;
+    let id = ID as u32 + 1;
+    let h2 = H2 as u32 + 1;
+    let vf = VF as u32 + 1;
+    let sp = SP as u32 + 1;
+    let op = OP as u32 + 1;
+    let dotted = 1 << 10;
+    let joiner = 1 << 6;
+    let initial_quote = 1 << 6;
+    let numeric = 1 << 7;
+    let odd = 1 << 9;
+    for (last, flags, right, next, expected) in [
+        (hl, hl, hl, 0, hl),
+        (sp, hl, hl, 0, hl | ALLOW),
+        (sp, hl | initial_quote, hl, 0, hl),
+        (ri, ri | odd, ri, 0, ri),
+        (ri, ri, ri, 0, ri | odd | ALLOW),
+        (nu, nu | numeric, nu, 0, nu | numeric),
+        (id, id, id, 0, id | ALLOW),
+        (id | joiner, id, id | joiner, 0, id),
+        (h2 | dotted, h2, h2 | dotted, vf, h2),
+        (h2 | dotted, h2, h2 | dotted, 0, h2 | ALLOW),
+        (sp, op, id, 0, id),
+        (sp, id | initial_quote, id, 0, id),
+        (sp, id, id, 0, id | ALLOW),
+    ] {
+        let mut words = [0];
+        let count = laser_line::decide(0, last, flags, right, next, &mut words).unwrap();
+        assert_eq!(count, 1);
+        assert_eq!(words[0], expected, "{last} {flags} {right} {next}");
+    }
+}
+
+#[test]
+fn token_windows_match_source_and_checkpoint_schedule() {
+    use core::{
+        cell::RefCell,
+        future::Future,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    let run = |s: &str, scheduled: bool, old: bool, strict_mask: usize| {
+        let mut work = crate::work::Work::default();
+        work.can_wait_for_shaping = scheduled;
+        let calls = RefCell::new(Vec::new());
+        let strict = |offset| {
+            calls.borrow_mut().push(offset);
+            offset & strict_mask == 0
+        };
+        let mut cx = Context::from_waker(Waker::noop());
+        let mut checkpoints = Vec::new();
+        let output = {
+            let mut f = pin!(async {
+                if old {
+                    original_tokens(s, strict, &mut work).await
+                } else {
+                    tokens(s, strict, &mut work).await
+                }
+            });
+            loop {
+                match f.as_mut().poll(&mut cx) {
+                    Poll::Pending => checkpoints.push(calls.borrow().len()),
+                    Poll::Ready(result) => break result,
+                }
+            }
+        };
+        let until_due = scheduled.then(|| (1..=256).find(|_| work.due()).unwrap());
+        (output, calls.into_inner(), checkpoints, until_due)
+    };
+    let mut count = 0;
+    for gap in [
+        0, 1, 2, 15, 16, 30, 31, 32, 33, 62, 63, 64, 65, 253, 254, 255, 256, 257, 511,
+    ] {
+        for tail in [
+            "\u{301}\u{200d}\u{301}あぁぁ中",
+            " क्\u{200d}ष\u{200d}",
+            "\u{200b}\u{301}\u{200d}a",
+            "\r\u{200d}\n\u{301}界",
+            "ぁあぁ漢ぁ",
+            "🇯🇵\u{200d}\u{200d}🎉",
+            "ก้ข\u{e31}。\u{301}",
+            "x\u{200d}a\u{301}",
+        ] {
+            let text = "a".repeat(gap) + &tail.repeat(19);
+            for scheduled in [false, true] {
+                for strict_mask in [0, 1, 2, usize::MAX] {
+                    let expected = run(&text, scheduled, true, strict_mask);
+                    let got = run(&text, scheduled, false, strict_mask);
+                    assert_eq!(got, expected, "{gap} {scheduled} {strict_mask}");
+                    count += 1;
+                }
+            }
+        }
+    }
+    let marks = "a".to_owned() + &"\u{301}\u{200d}".repeat(513) + "b";
+    for s in ["", &marks, "\u{200d}", "\u{200b}"] {
+        assert_eq!(run(s, true, false, 1), run(s, true, true, 1));
+    }
+    println!("{count} token, callback and suspension comparisons plus four edge cases");
+}
+
+#[test]
+fn tokenization_all_scalars() {
+    for base in (0..0x110000).step_by(4096) {
+        let s: String = (base..base + 4096).filter_map(char::from_u32).collect();
+        for strict in [false, true] {
+            let a = crate::work::finish(original_tokens(&s, |_| strict, &mut Default::default()));
+            let b = crate::work::finish(tokens(&s, |_| strict, &mut Default::default()));
+            assert_eq!(a.len(), b.len(), "page {base}");
+            for (x, y) in a.iter().zip(b) {
+                assert_eq!(*x, y, "page {base}");
+            }
+        }
+    }
+}
+
+#[test]
+fn cancel_tokenization_at_every_checkpoint() {
+    use core::{
+        cell::RefCell,
+        future::Future,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    use exact_layout::FragmentArena;
+
+    // Include the first charge, partial windows, attachment-only windows and gather.
+    let run = |s: &str, seed: usize, stop: usize, old: bool| {
+        let arena = FragmentArena::default();
+        let mut work = crate::work::Work::scheduled(arena.clone());
+        for _ in 0..seed {
+            assert!(!work.due());
+        }
+        let calls = RefCell::new(Vec::new());
+        let strict = |offset| {
+            let mut trace = calls.borrow_mut();
+            let answer = trace.len() % 3 == 0;
+            trace.push((offset, answer));
+            answer
+        };
+        let mut polls = 0;
+        let mut cx = Context::from_waker(Waker::noop());
+        let output = {
+            let mut f = pin!(async {
+                if old {
+                    original_tokens(s, strict, &mut work).await
+                } else {
+                    tokens(s, strict, &mut work).await
+                }
+            });
+            loop {
+                if polls == stop {
+                    break None;
+                }
+                match f.as_mut().poll(&mut cx) {
+                    Poll::Pending => polls += 1,
+                    Poll::Ready(rows) => break Some(rows),
+                }
+            }
+        };
+        let queue = arena.release_queue();
+        assert!(queue.is_empty());
+        let until_due = (1..=256).find(|_| work.due()).unwrap();
+        (polls, calls.into_inner(), until_due, output)
+    };
+
+    // @ref LLP 0038#direct-tokens — exercise both sides of the
+    // direct/buffered transition at every possible suspension phase.
+    // Surrogates have no Rust char. The raw-class test covers SG.
+    let mut transitions = 0;
+    for class in [AI, CJ, CM, SA, XX, ZWJ] {
+        let special = (0..=0x10ffff)
+            .filter_map(char::from_u32)
+            .find(|&ch| line_break_class(ch) == class)
+            .unwrap();
+        for base in ['a', ' ', '\n', '\u{200b}'] {
+            // The final combining mark can attach after the slow window.
+            let s = format!("{base}{special}{}z\u{301}ぁ", "b".repeat(31));
+            for seed in 0..256 {
+                let expected = run(&s, seed, usize::MAX, true);
+                assert_eq!(run(&s, seed, usize::MAX, false), expected);
+                for stop in 0..=expected.0 {
+                    assert_eq!(run(&s, seed, stop, false), run(&s, seed, stop, true));
+                }
+                transitions += 1;
+            }
+        }
+    }
+    println!("{transitions} direct and buffered schedules");
+    let mut cancellations = 0;
+    for s in [
+        "ぁ".repeat(547),
+        "a".repeat(31) + "ぁ" + &"\u{301}\u{200d}".repeat(513) + "ぁぁ",
+        "a".repeat(255) + "ぁ\u{301}ぁ" + &"x".repeat(254) + "ぁ",
+        String::new(),
+    ] {
+        for seed in 0..256 {
+            let reference = run(&s, seed, usize::MAX, true);
+            assert_eq!(run(&s, seed, usize::MAX, false), reference);
+            for stop in 0..=reference.0 {
+                let expected = run(&s, seed, stop, true);
+                assert_eq!(
+                    run(&s, seed, stop, false),
+                    expected,
+                    "seed {seed} stop {stop}"
+                );
+                cancellations += 1;
+            }
+        }
+    }
+    println!("{cancellations} cancellations with stateful strictness and an empty release queue");
+}
+
+// @ref LLP 0038#direct-tokens — every unmasked class is an identity
+// for both contexts and every predecessor. Also reject stale extra bits.
+#[test]
+fn direct_classes_match_resolution() {
+    const { assert!(CLASSES.len() < u64::BITS as usize) }
+    let mut expected = 0u64;
+    for code in 1..=CLASSES.len() as u32 {
+        for prev in 0..=CLASSES.len() as u32 {
+            for context in [0, INPUT_CONTEXT] {
+                let mut w = [code | context];
+                assert_eq!(laser_line::resolve(prev, &mut w).unwrap(), 1);
+                if w[0] != code {
+                    expected |= 1u64 << code;
+                }
+            }
+        }
+    }
+    assert_eq!(laser_line::special_classes().unwrap(), expected);
+}
+
+// Use Exact3's own classification and attachment logic. Comparing to
+// resolve alone would miss a defect shared by the two K callers.
+fn expected_scan_row(previous: Option<C>, ch: char) -> u64 {
+    let action = |strict| {
+        let mut last = previous.map(|class| {
+            (
+                0,
+                Token {
+                    class,
+                    ch: 'x',
+                    zwj_end: true,
+                },
+            )
+        });
+        match push_token(last.as_mut(), 1, ch, &|_| strict) {
+            Some((_, t)) => {
+                let replaced = u64::from(t.ch != ch);
+                assert!(replaced == 0 || t.ch == 'A');
+                (t.class as u64 + 1) | (u64::from(t.zwj_end) << 6) | (replaced << 7)
+            }
+            None => u64::from(last.unwrap().1.zwj_end) << 6,
+        }
+    };
+    let strict = if line_break_class(ch) == CJ {
+        action(true)
+    } else {
+        0
+    };
+    ((ch as u64) << 16) | (strict << 8) | action(false)
+}
+
+#[test]
+fn class_scan_predecessors() {
+    for word in 0..=255u32 {
+        let mut ordinary = [word];
+        let mut strict = [word];
+        assert_eq!(
+            laser_line::resolve(ID as u32 + 1, &mut ordinary).unwrap(),
+            1
+        );
+        assert_eq!(laser_line::resolve(NS as u32 + 1, &mut strict).unwrap(), 1);
+        assert_eq!(ordinary, strict, "input byte {word}");
+    }
+    // Include both bases, mandatory breaks and missing predecessors.
+    for prior in core::iter::once(None).chain(CLASSES.into_iter().map(Some)) {
+        for base in [
+            "ぁ", "あ", " ", "\n", "\u{200b}", "\u{301}", "\u{200d}", "\u{e31}",
+        ] {
+            let text = base.to_owned() + "\u{301}\u{200d}\u{e31}ぁ";
+            let mut rows = [0u64; 5];
+            let code = prior.map_or(0, |c| c as u32 + 1);
+            assert_eq!(
+                laser_line::scan_classes(code, text.as_bytes(), LINE_CLASSES, &mut rows).unwrap(),
+                5
+            );
+            for strict in [false, true] {
+                let mut prev = prior;
+                for (ch, row) in text.chars().zip(rows) {
+                    assert_eq!(row, expected_scan_row(prev, ch), "{prior:?} {text:?}");
+                    let alt = (row >> 8) as u8;
+                    let action = if strict && alt != 0 { alt } else { row as u8 };
+                    if action & 63 != 0 {
+                        prev = Some(CLASSES[(action & 63) as usize - 1]);
+                    }
+                }
+            }
+        }
+    }
+    // Switch between direct ASCII, isolated scalars, special classes and
+    // K windows. Compare both strict settings and actual materialized tokens.
+    for strict in [false, true] {
+        for ch in [
+            '\u{fffc}', '🙂', 'あ', 'ぁ', 'ก', '\u{e49}', '\u{301}', '\u{200d}', '\u{200b}',
+        ] {
+            let mixed = format!("a{ch}x{ch}ぁx{ch}");
+            let expected =
+                crate::work::finish(original_tokens(&mixed, |_| strict, &mut Default::default()));
+            assert_eq!(
+                crate::work::finish(tokens(&mixed, |_| strict, &mut Default::default())),
+                expected
+            );
+        }
+        // Cross the 64-row boundary immediately after CJ and attach marks.
+        let text = "あ".repeat(63) + "ぁ\u{301}\u{200d}\u{e31}ぁ";
+        let expected =
+            crate::work::finish(original_tokens(&text, |_| strict, &mut Default::default()));
+        assert_eq!(
+            crate::work::finish(tokens(&text, |_| strict, &mut Default::default())),
+            expected
+        );
+    }
+}
+
+// @ref LLP 0038#classifying-the-input — test the raw export as well as
+// materialized tokens. Replacements and attachments can hide a wrong code.
+#[test]
+fn class_scan_rows() {
+    let mut count = 0;
+    for ch in (0..0x110000).filter_map(char::from_u32) {
+        let mut bytes = [0; 4];
+        let mut rows = [u64::MAX; 2];
+        let text = ch.encode_utf8(&mut bytes);
+        let n = laser_line::scan_classes(0, text.as_bytes(), LINE_CLASSES, &mut rows).unwrap();
+        let word = expected_scan_row(None, ch);
+        assert_eq!((n, rows), (1, [word, u64::MAX]), "{ch:?}");
+        count += 1;
+    }
+    assert_eq!(count, 1112064);
+}
+
+#[test]
+fn class_scan_prefix() {
+    let scan = |bytes: &[u8], table: &[u8], rows: &mut [u64]| {
+        laser_line::scan_classes(0, bytes, table, rows).unwrap()
+    };
+    let mut rows = [u64::MAX; 64];
+    assert_eq!(scan(&[], LINE_CLASSES, &mut rows), 0);
+    assert_eq!(scan(b"a", LINE_CLASSES, &mut []), 0);
+    assert_eq!(scan(&[b'a'; 257], LINE_CLASSES, &mut rows), 0);
+    assert_eq!(rows, [u64::MAX; 64]);
+    assert_eq!(
+        scan("🪶".repeat(64).as_bytes(), LINE_CLASSES, &mut rows),
+        64
+    );
+    for bad in [
+        &b"\x80"[..],
+        b"\xc0\x80",
+        b"\xc2",
+        b"\xc3x",
+        b"\xe1\x80",
+        b"\xe0\x80\x80",
+        b"\xe0\xa0z",
+        b"\xed\xa0\x80",
+        b"\xf0\x80\x80\x80",
+        b"\xf0\x90\x80",
+        b"\xf0\x90\x80z",
+        b"\xf4\x90\x80\x80",
+        b"\xf5\x80\x80\x80",
+    ] {
+        let input = [b"a", bad].concat();
+        assert_eq!(scan(&input, LINE_CLASSES, &mut rows[..1]), 1);
+        assert_eq!(scan(&input, LINE_CLASSES, &mut rows), 0);
+    }
+    for len in [0, 4351, 4352] {
+        assert_eq!(scan(b"a", &LINE_CLASSES[..len], &mut rows), 0);
+    }
+    let mut table = LINE_CLASSES.to_vec();
+    let slot = 4352 + 256 * table[0] as usize + b'a' as usize;
+    for invalid in [0, 50, 64, 128, 129, 255] {
+        table[slot] = invalid;
+        assert_eq!(scan(b"a", &table, &mut rows), 0);
+    }
+    table[0] = 255;
+    assert_eq!(scan(b"a", &table, &mut rows), 0);
+}
+
+#[test]
+fn class_scan_callback_unwind() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let tail = "ぁあぁ\u{200d}\u{301}ぁ".repeat(100);
+    for scheduled in [false, true] {
+        for (initial, prefix) in [
+            (0, 0),
+            (1, 63),
+            (191, 64),
+            (192, 65),
+            (254, 1),
+            (255, 0),
+            (255, 65),
+        ] {
+            let text = "x".repeat(prefix) + &tail;
+            for skip in [0, 1, 31, 32, 63, 64, 126, 127, 128] {
+                let run = |old: bool| {
+                    let mut w = crate::work::Work::default();
+                    w.can_wait_for_shaping = scheduled;
+                    assert!(!w.due_chunk(initial));
+                    let calls = core::cell::Cell::new(0);
+                    let stop = |at| {
+                        if calls.get() == skip {
+                            std::panic::panic_any(at);
+                        }
+                        calls.set(calls.get() + 1);
+                        at % 2 == 0
+                    };
+                    let failure = catch_unwind(AssertUnwindSafe(|| {
+                        if old {
+                            crate::work::finish(original_tokens(&text, stop, &mut w))
+                        } else {
+                            crate::work::finish(tokens(&text, stop, &mut w))
+                        }
+                    }))
+                    .unwrap_err();
+                    (*failure.downcast::<usize>().unwrap(), w.uninterrupted())
+                };
+                assert_eq!(run(false), run(true));
+            }
+        }
+    }
+}

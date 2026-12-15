@@ -1,0 +1,314 @@
+// @ref LLP 0038#width-only-painting — compare the actual contribution,
+// including rounding, even when a larger segment would hide a mistake.
+use crate::lines::*;
+use alloc::rc::Rc;
+
+struct Trace {
+    base: DeterministicShaper,
+    requests: Vec<String>,
+    invalid: bool,
+}
+
+impl Shaper for Trace {
+    fn shape(&mut self, req: &ShapeRequest<'_>) -> ShapedRun {
+        self.requests.push(format!("{req:?}"));
+        let mut reply = self.base.shape(req);
+        if self.invalid {
+            reply.glyphs[0].cluster = u32::MAX;
+        }
+        reply
+    }
+
+    fn capabilities(&self) -> ShaperCapabilities {
+        self.base.capabilities()
+    }
+
+    fn metrics(&mut self, font: FontId) -> FontMetrics {
+        self.base.metrics(font)
+    }
+
+    fn fallback(
+        &mut self,
+        text: &str,
+        style: &FontStyle,
+        lang: Lang,
+    ) -> Vec<(Range<usize>, FontId)> {
+        self.base.fallback(text, style, lang)
+    }
+
+    fn word_boundaries(&mut self, _: &str, _: Lang) -> Option<Segmentation> {
+        None
+    }
+}
+
+#[test]
+fn width_after_miss_preserves_shaping_and_cleanup() {
+    for (prefix, direction) in [
+        ("abcdefghij klmno", Direction::Ltr),
+        ("אבגדהוזחטיכל מנס", Direction::Rtl),
+    ] {
+        for queued in [false, true] {
+            let arena = FragmentArena::default();
+            let mut shaper = Trace {
+                base: DeterministicShaper { em: 1.1 },
+                requests: vec![],
+                invalid: false,
+            };
+            let style = TextStyle {
+                letter_spacing: LayoutUnit::from_raw(3),
+                word_spacing: LayoutUnit::from_raw(-1),
+                vertical_align: VerticalAlign::Super,
+                ..Default::default()
+            };
+            let mut p = Prepared::new(
+                &Items::plain(&format!("{prefix}{prefix}")),
+                &[style],
+                Settings {
+                    direction,
+                    ..Default::default()
+                },
+                &mut shaper,
+            )
+            .unwrap();
+            let runs = &mut Rc::get_mut(&mut p.core).unwrap().runs;
+            runs.releases = queued.then(|| arena.clone());
+            for run in runs.iter_mut() {
+                run.safe = shaping::SafeBits::AllUnsafe;
+            }
+            let b = BreakPoint::new(prefix.len(), BreakKind::Emergency);
+            let indent = 0.125;
+            let end = p.flow.index(b.byte());
+            assert_eq!(
+                p.try_intrinsic_segment(0, end, b, indent, shaper.capabilities()),
+                None
+            );
+            for invalid in [false, true] {
+                shaper.invalid = invalid;
+                shaper.requests.clear();
+                let (line, used) = p.paint(0, b, LayoutUnit::ZERO, indent, 0., &mut shaper);
+                assert_eq!(line.shape_failure.is_some(), invalid);
+                let requests = core::mem::take(&mut shaper.requests);
+                assert!(!requests.is_empty());
+                let cleanup = arena.release_queue().drain(1024);
+                for min in [false, true] {
+                    let want = if min && unit(used, Rounding::Ceil) == line.used {
+                        p.minimum_line_width(&line).to_f64()
+                    } else {
+                        used
+                    };
+                    shaper.requests.clear();
+                    let got = p.width_after_miss(0, b, indent, min, &mut shaper);
+                    assert_eq!(got.to_bits(), want.to_bits());
+                    assert_eq!(shaper.requests, requests);
+                    assert_eq!(arena.release_queue().drain(1024), cleanup);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn width_after_miss_keeps_justification_with_negative_spacing() {
+    let mut shaper = DeterministicShaper { em: 1. };
+    let style = TextStyle {
+        text_align: TextAlign::Justify,
+        letter_spacing: LayoutUnit::from_raw(-128),
+        ..Default::default()
+    };
+    let mut p = Prepared::new(
+        &Items::plain("a b c"),
+        &[style],
+        Settings::default(),
+        &mut shaper,
+    )
+    .unwrap();
+    let b = BreakPoint::new(4, BreakKind::Soft);
+    for run in Rc::get_mut(&mut p.core).unwrap().runs.iter_mut() {
+        run.safe = shaping::SafeBits::AllUnsafe;
+    }
+    assert_eq!(
+        p.try_intrinsic_segment(0, 4, b, 0., shaper.capabilities()),
+        None
+    );
+    let (_, full) = p.paint(0, b, LayoutUnit::ZERO, 0., 0., &mut shaper);
+    assert_eq!(full, 0.);
+    let plain = TextStyle {
+        letter_spacing: LayoutUnit::from_raw(-128),
+        ..Default::default()
+    };
+    let unadjusted = Prepared::new(
+        &Items::plain("a b c"),
+        &[plain],
+        Settings::default(),
+        &mut shaper,
+    )
+    .unwrap();
+    assert!(
+        unadjusted
+            .paint(0, b, LayoutUnit::ZERO, 0., 0., &mut shaper)
+            .1
+            < 0.
+    );
+    assert_eq!(
+        p.width_after_miss(0, b, 0., false, &mut shaper).to_bits(),
+        full.to_bits()
+    );
+}
+
+#[test]
+fn width_after_miss_matches_discretionary_and_hanging_segments() {
+    let mut total = 0;
+    let mut soft = 0;
+    let mut space = 0;
+    for text in [
+        "mi\u{ad}ddle  word tail",
+        "אב\u{ad}גד   זח ט",
+        "a\u{301}   b cd אב",
+    ] {
+        for direction in [Direction::Ltr, Direction::Rtl] {
+            for vertical_align in [
+                VerticalAlign::Baseline,
+                VerticalAlign::Top,
+                VerticalAlign::Sub,
+            ] {
+                for white_space in [
+                    WhiteSpace::Normal,
+                    WhiteSpace::PreWrap,
+                    WhiteSpace::BreakSpaces,
+                ] {
+                    for text_align in [TextAlign::Justify, TextAlign::End] {
+                        for em in [0.015625, 1.0156249, 1.0156251] {
+                            let mut shaper = DeterministicShaper { em };
+                            let style = TextStyle {
+                                text_align,
+                                white_space,
+                                vertical_align,
+                                word_spacing: LayoutUnit::from_raw(-1),
+                                ..Default::default()
+                            };
+                            let cfg = Settings {
+                                direction,
+                                ..Default::default()
+                            };
+                            let mut p =
+                                Prepared::new(&Items::plain(text), &[style], cfg, &mut shaper)
+                                    .unwrap();
+                            if !p.spaced_hyphens().is_empty() {
+                                continue;
+                            }
+                            for run in Rc::get_mut(&mut p.core).unwrap().runs.iter_mut() {
+                                run.safe = shaping::SafeBits::AllUnsafe;
+                            }
+                            for b in p.breaks.iter() {
+                                let end = p.flow.index(b.byte());
+                                if end == 0
+                                    || p.try_intrinsic_segment(
+                                        0,
+                                        end,
+                                        b,
+                                        0.125,
+                                        shaper.capabilities(),
+                                    )
+                                    .is_some()
+                                {
+                                    continue;
+                                }
+                                let ch = p.flow.cells[end - 1].ch();
+                                soft += usize::from(ch == '\u{ad}');
+                                space += usize::from(ch == ' ');
+                                total += 1;
+                                let (line, used) =
+                                    p.paint(0, b, LayoutUnit::ZERO, 0.125, 0., &mut shaper);
+                                for min in [false, true] {
+                                    let want = if min && unit(used, Rounding::Ceil) == line.used {
+                                        p.minimum_line_width(&line).to_f64()
+                                    } else {
+                                        used
+                                    };
+                                    let got = p.width_after_miss(0, b, 0.125, min, &mut shaper);
+                                    assert_eq!(
+                                        got.to_bits(),
+                                        want.to_bits(),
+                                        "{text} {direction:?} {b:?} {em}"
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("width checks on {total} segments, {soft} soft hyphens, {space} spaces");
+    assert!(soft > 0 && space > 0);
+}
+
+#[test]
+fn dense_run_survives_reentrant_paint_without_sharing_a_cursor() {
+    let trace = || Trace {
+        base: DeterministicShaper { em: 1.25 },
+        requests: vec![],
+        invalid: false,
+    };
+    let mut p = Prepared::new(
+        &Items::plain(&("a ".repeat(320) + "a")),
+        &[TextStyle::default()],
+        Settings::default(),
+        &mut trace(),
+    )
+    .unwrap();
+    let runs = &mut Rc::get_mut(&mut p.core).unwrap().runs;
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].glyphs.len(), 641);
+    let mut words = vec![u64::MAX; 11];
+    for cut in [31, 255, 511, 639] {
+        words[cut / 64] &= !(1 << (cut % 64));
+    }
+    runs[0].safe = shaping::SafeBits::Heap(words.into_boxed_slice());
+
+    struct Nested<'a> {
+        p: &'a Prepared,
+        outer: Trace,
+        inner: Trace,
+        widths: Vec<LayoutUnit>,
+    }
+    impl Shaper for Nested<'_> {
+        fn shape(&mut self, req: &ShapeRequest<'_>) -> ShapedRun {
+            self.widths.push(self.p.intrinsic(true, &mut self.inner));
+            self.outer.shape(req)
+        }
+        fn capabilities(&self) -> ShaperCapabilities {
+            self.outer.capabilities()
+        }
+        fn metrics(&mut self, font: FontId) -> FontMetrics {
+            self.outer.metrics(font)
+        }
+        fn fallback(
+            &mut self,
+            text: &str,
+            style: &FontStyle,
+            lang: Lang,
+        ) -> Vec<(Range<usize>, FontId)> {
+            self.outer.fallback(text, style, lang)
+        }
+        fn word_boundaries(&mut self, text: &str, lang: Lang) -> Option<Segmentation> {
+            self.outer.word_boundaries(text, lang)
+        }
+    }
+    let mut expected = trace();
+    let width = p.intrinsic(true, &mut expected);
+    assert_eq!(expected.requests.len(), 4);
+    let mut nested = Nested {
+        p: &p,
+        outer: trace(),
+        inner: trace(),
+        widths: vec![],
+    };
+    assert_eq!(p.intrinsic(true, &mut nested), width);
+    assert_eq!(nested.outer.requests, expected.requests);
+    assert_eq!(nested.widths, vec![width; 4]);
+    assert_eq!(nested.inner.requests.len(), 16);
+    for group in nested.inner.requests.chunks_exact(4) {
+        assert_eq!(group, expected.requests);
+    }
+}
