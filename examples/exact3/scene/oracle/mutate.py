@@ -82,7 +82,8 @@ seeds = sparse+[
     ('n>=2147483648', 'n>2147483648'),
     ('order | SCENE_BACK_GUARDED', 'order & SCENE_BACK_GUARDED'),
 ]
-for index, (old, new) in enumerate(seeds):
+def check_seed(index):
+    old,new=seeds[index]
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
     group={"presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
@@ -104,10 +105,15 @@ for index, (old, new) in enumerate(seeds):
     if module=="row_pairs" and old.startswith("if w.seed!=2 and data[row+4]"):
         source=source.replace("at==0 or (w.seed!=2 and data[at+4]!=role)", "at==0")
     assert old in source, old
-    Path('seed.lsrk').write_text(source.replace(old, new, 1))
-    result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], stdout=subprocess.PIPE,
+    work=Path(f"seed{index}")
+    work.mkdir(exist_ok=True)
+    (work/'seed.lsrk').write_text(source.replace(old, new, 1))
+    result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], cwd=work,stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
     Path(f'seed{index}.log').write_text(result.stdout)
     print(module,index,next((line.strip() for line in result.stdout.splitlines() if 'FAIL test_scene_' in line),""),flush=True)
     assert result.returncode and "arm2=``" not in result.stdout and 'fail test_scene_' in result.stdout.lower(), result.stdout
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(max_workers=2) as pool:
+    list(pool.map(check_seed,range(len(seeds))))
 print(len(seeds), 'mutations rejected')

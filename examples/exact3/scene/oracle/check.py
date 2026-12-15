@@ -38,7 +38,7 @@ def run(n, label, cmd, allow_failure=False):
     with log.open("w") as f:
         status=subprocess.run(arg,stdout=f,stderr=subprocess.STDOUT).returncode
     output=log.read_text(errors="replace")
-    clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER")
+    clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER").replace(env["TMPDIR"],"$TMPDIR").replace(env["RUST_TREE"] if "RUST_TREE" in env else str(src),"$RUST_TREE").replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     item={"stage":label,"argv":[clean(x) for x in arg],"exit":status,"log":log.name}
     results["rungs"][str(n)].append(item)
     if status:
@@ -70,7 +70,8 @@ def integration():
     cases=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",out)
     item["counts"]={k:sum(int(r[i]) for r in cases) for i,k in enumerate(("passed","failed","ignored"))}
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
-    item["diagnostics"]=[x[:500] for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
+    item["diagnostics"]=[clean(x[:500]) for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
+    item["native_cargo"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::"
     item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
     print(item["counts"])
@@ -109,7 +110,7 @@ assert item["matches"]
 print(*item["matches"],sep="\n")
 run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","production.wasm"])
 run(2,"wasm-replay",[laser,"build","replay.lsrk",*wasm_args,"-o","scene.wasm"])
-item,out=run(1,"wasm-run",["node",src/"oracle/run.js"])
+item,out=run(1,"wasm-run",["node",src/"oracle/run.js",*join.vectors])
 item["passed"]=int(re.search(r"(\d+) wasm32 tests passed",out).group(1))
 assert item["passed"]>=len(join.vectors)
 print(out.strip())
