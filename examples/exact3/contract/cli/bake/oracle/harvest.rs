@@ -102,6 +102,7 @@ fn main() {
     midi_cases();
     frames::cases();
     scope_cases();
+    resource_cases();
     bake::layout::probe_dimension();
     activity_cases();
     flow_cases();
@@ -616,6 +617,15 @@ fn scope_cases(){
                 let (s,d)=bake::scope_case(&session,19,n,op,key);
                 vector("scope",&s,&d);
             }
+        }
+    }
+}
+
+fn resource_cases(){
+    let mut session=bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
+    for op in 0..12 {
+        for flags in [0,1,2,4,8,15,16] {
+            bake::resource_case(&mut session,flags,op,"data","\0\n世界","refused");
         }
     }
 }

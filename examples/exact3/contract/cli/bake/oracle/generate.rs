@@ -110,6 +110,7 @@ pub fn run(count:usize){
         let x=next(&mut seed);
         let y=next(&mut seed);
         let j=x as usize%keys.len();
+        for (p,ids) in [(&mut midi,&mid),(&mut act,&aid),(&mut page,&pid)] {p.strings.set(ids[21].0 as usize,format!("{}\u{0}{x}",keys[j]));}
         let set=|p:&mut Plan,ids:&[StrId]|{
             let n=p.fields.len();
             p.fields[y as usize%n].name=ids[j];
@@ -183,6 +184,7 @@ pub fn run(count:usize){
         let (s,d)=bake::layout::dimension_case(&dim,&env);
         vector("dimension",&s,&d);
         bake::layout::generated_measure(z,w,i as u32);
+        bake::resource_case(&mut session,x&15,(i%12) as u8,"bad",&format!("{x}"),keys[j]);
         bake::generated_walk(&mut session,x,y);
     }
     println!("generated seed 0x5ae71dcb opcodes {}",variants.len());

@@ -91,6 +91,7 @@ def harness(bench=False):
     pre+=f'#[path="{oracle}/adapter/frame_loan.rs"] mod frame_loan; mod frames;\n'
     pre+=f'#[path="{oracle}/adapter/scope_loan.rs"] mod scope_loan;\n'
     with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_scope.rs').read_text())
+    with (staging/'mod.rs').open('a') as f: f.write((oracle/'adapter/resource_loan.rs').read_text()+(oracle/'probe_resource.rs').read_text())
     with (staging/'tree.rs').open('a') as f: f.write((oracle/'probe_tree.rs').read_text())
     with (staging/'mod.rs').open('a') as f:
         f.write('\npub fn probe_tree(p:&Plan,s:&BakedSession)->Vec<u8>{tree::probe(&TreeBuilder::new(p,&s.eval))}\n')
@@ -197,7 +198,7 @@ def main():
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"resource":["resource"],"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])

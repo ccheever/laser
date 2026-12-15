@@ -210,3 +210,10 @@ carrier region of a component and a checked u16 depth. Item, bound and
 index use the exact requested depth. The Rust probe generates active
 frame stacks and calls the original Scope implementation. All 168 new
 cases including wrong frame types and empty scopes passed.
+
+ResourcePart and mutation reads now use a closed tag dispatch. A
+borrowed value stays in the evaluation store. K supplies every new
+Value including the three-string failure record. The probe exercises
+the original scope on present and missing rows. Its 84 cases cover
+all request kinds. A scratch library test passed the four internal
+bake tests with the expanded adapter.

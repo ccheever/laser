@@ -14,3 +14,57 @@ pub fn test_cli_bake_arena_budget() -> bool:
 	var rows: Arena[u32]=arena_new(8)
 	if not rows.push(5) or not rows.push(8): return false
 	return not rows.push(13) and rows.len==2
+
+pub fn test_cli_bake_frame_boundaries() -> bool:
+	facets fuel
+	var d: FixedArray[u8,24]=fixed_new()
+	var s: FixedArray[u8,24]=fixed_new()
+	if cli_tree_frames(s: s.as_slice().take(23), edit d: d.as_mut_slice())!=-2: return false
+	if cli_tree_frames(s: s.as_slice(), edit d: d.as_mut_slice())!=0: return false
+	s[0]=3
+	if cli_tree_frames(s: s.as_slice(), edit d: d.as_mut_slice())!=-2: return false
+	s[0]=2
+	s[12]=6
+	if cli_tree_frames(s: s.as_slice(), edit d: d.as_mut_slice())!=-2: return false
+	s[12]=5
+	s[20]=2
+	if cli_tree_frames(s: s.as_slice(), edit d: d.as_mut_slice())!=-2: return false
+	s[20]=1
+	s[8]=1
+	s[16]=33
+	let wrote=pa_word(edit d: s.as_mut_slice(), p: 4, v: PA_FULL-1)
+	if cli_tree_frames(s: s.as_slice(), edit d: d.as_mut_slice())!=12: return false
+	if d.as_slice().read_u32_le(8)!=32: return false
+	s[8]=2
+	return cli_tree_frames(s: s.as_slice(), edit d: d.as_mut_slice())==-3
+
+pub fn test_cli_bake_tag_boundaries() -> bool:
+	facets fuel
+	var d: FixedArray[u8,24]=fixed_new()
+	var s: FixedArray[u8,12]=fixed_new()
+	s[0]=8
+	if cli_layout_dimension(s: s.as_slice(), edit d: d.as_mut_slice())!=20: return false
+	if cli_layout_dimension(s: s.as_slice().take(11), edit d: d.as_mut_slice())!=-2: return false
+	s[0]=9
+	if cli_layout_dimension(s: s.as_slice(), edit d: d.as_mut_slice())!=-2: return false
+	s[0]=7
+	if cli_bake_scope(s: s.as_slice(), edit d: d.as_mut_slice())!=-2: return false
+	s[0]=6
+	if cli_bake_scope(s: s.as_slice(), edit d: d.as_mut_slice())!=0: return false
+	s[8]=1
+	if cli_bake_scope(s: s.as_slice(), edit d: d.as_mut_slice())!=-2: return false
+	s[0]=11
+	if cli_bake_read(s: s.as_slice().take(5), edit d: d.as_mut_slice())!=2: return false
+	if cli_bake_read(s: s.as_slice().take(4), edit d: d.as_mut_slice())!=-2: return false
+	s[0]=12
+	return cli_bake_read(s: s.as_slice().take(5), edit d: d.as_mut_slice())==-2
+
+pub fn test_cli_bake_error_text() -> bool:
+	facets fuel
+	var d: FixedArray[u8,32]=fixed_new()
+	let s=b"\x09\x00\x00\x00\x01\x01\x00\x00\x00x\x00\x00\x00\x00\x00\x00\x00\x00"
+	for size in 0..<18:
+		if cli_bake_read(s: s.take(size), edit d: d.as_mut_slice())!=-2: return false
+	if cli_bake_read(s:, edit d: d.as_mut_slice())!=23: return false
+	if cli_bake_read(s:, edit d: d.as_mut_slice().take_mut(22))!=-1: return false
+	return cli_bake_read(s: b"\x09\x00\x00\x00\x01\x01\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00", edit d: d.as_mut_slice())==-2

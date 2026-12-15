@@ -19,3 +19,4 @@ request	let at=20+done*8	let at=20+done*4
 frames	and count>32: count=32	and count>32: count=31
 dimension	f32_to_bits(x*y/hundred)	f32_to_bits(x/hundred*y)
 scope	let position=n-1-depth	let position=depth
+resource	op==2 and failed	op==2 and not failed

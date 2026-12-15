@@ -157,3 +157,15 @@ s=s[:a]+(here/'scope.rs').read_text()+s[b:]
 a=s.index('    fn cut(')
 b=s.index('\n}',a)
 session.write_text(s[:a]+(here/'scope_read.rs').read_text()+s[b:])
+
+s=session.read_text()
+a=s.index('    fn resource(&mut self,')
+b=s.index('    fn executable(',a)
+session.write_text(s[:a]+'''
+    fn resource(&mut self,index:u32,part:ResourcePart,_pc:usize)->Result<Value,Trap>{
+        self.read_part(index as usize,part as u8)
+    }
+    fn resource_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,9)}
+    fn mutation(&mut self,index:usize,_failed:bool,_pc:usize)->Result<Value,Trap>{self.read_part(index,10)}
+    fn mutation_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,11)}
+'''+s[b:]+'\n'+(here/'resource_loan.rs').read_text()+(here/'resource.rs').read_text())
