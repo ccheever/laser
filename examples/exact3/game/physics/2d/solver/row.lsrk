@@ -72,7 +72,7 @@ fn p2_kick(b: P2BodyVel, p: GMV2, torque, sign: f32) -> P2Velocity:
 pub fn p2_bounce(pa, pb: GMV2, a, b: P2BodyVel, n, arm: GMV2, diag, rest, approach, gap: f32) -> P2Bounce:
 	let one: f32=1.0
 	let zero: f32=0.0
-	let scale=pc_det_max(a: pc_det_max(a: gm_v2_length(pa), b: gm_v2_length(pb)), b: one)
+	let scale=pc_det_max(a: pc_det_max(a: gm_v2_length(pa), b: one), b: pc_det_max(a: gm_v2_length(pb), b: one))
 	var next=scale
 	if gm_finite(scale): next=f32_from_bits(f32_to_bits(scale)+1)
 	if gap>next-scale: return P2Bounce(accepted: false, pair: p2_pair(a:, b:))

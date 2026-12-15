@@ -68,6 +68,17 @@ fn audit_regressions(){
             audit_transition(3,r,pair,false);
         }
     }
+    // If one position is unordered, the other still sets the spacing.
+    for (x,y) in [(8.,f32::NAN),(f32::NAN,8.),(f32::MAX,1.),(1.,f32::MAX)] {
+        let (mut pair,mut row)=audit_pair(0.5,-1.);
+        pair[0].p=V::new(x,0.);
+        pair[1].p=V::new(y,0.);
+        row.responded=[true,true];
+        row.approach=[-4.,-3.];
+        row.restitution=0.5;
+        row.geometric_gap=V::new(f32::EPSILON*2.,f32::EPSILON*8.);
+        audit_transition(4,row,pair,false);
+    }
     let (mut pair,mut r)=audit_pair(0.5,0.25);
     pair[0].v.y=-0.625;
     r.t=V::new(-0.5,0.);

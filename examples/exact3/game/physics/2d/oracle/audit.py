@@ -33,13 +33,14 @@ def compare(code,rows,directory,bypass=False):
         elif key in ['f32','f64']:
             yield int.from_bytes(struct.pack('<f' if key=='f32' else '<d',obj),'little')
         else:yield int(obj)
+    declarations={name:re.search('laser_p2_'+name+r'\((.*)\);',header)[1].split(',') for name in api}
     failures=0
     for i,(name,args,want) in enumerate(rows):
         inputs=iter(args)
         params,result=api[name]
         out=ctype(result)()
         fn=getattr(library,'laser_p2_'+name)
-        decl=re.search('laser_p2_'+name+r'\((.*)\);',header)[1].split(',')
+        decl=declarations[name]
         def value(k,t):
             if k.startswith('edit '):
                 n=next(inputs)

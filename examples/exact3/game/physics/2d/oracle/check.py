@@ -143,12 +143,17 @@ def main():
         raise SystemExit('Unknown check '+mode)
     if mode=='isolated':return run_stages(['contacts','schedule-tests','body-tests','trace'])
     if mode=='extra':return extras()
-    from snapshot import snapshots
-    e['base_snapshots']=snapshots()
+    if mode not in ('build','audit','replay','faults') and not os.environ.get('RUST_TREE'):
+        raise SystemExit('Set RUST_TREE to the pinned Rust checkout')
+    from snapshot import snapshots,game_snapshot
+    if mode!='audit' or Path('../../../base/snapshot').is_dir():
+        e['base_snapshots']=snapshots()
+        e['game_snapshot']=game_snapshot()
     if mode=='report':
         from results import report
         manifest=json.loads((s/'verified.json').read_text())
-        manifest['base_snapshots']=e['base_snapshots']
+        for key in ['base_snapshots','game_snapshot']:
+            assert manifest[key]==e[key], f'{key} changed after verification'
         assert manifest['laser']==e['laser'] and manifest['rust']==e['rust']
         assert manifest['rustc']==run('rustc','--version').strip()
         report(manifest,s/'stock.log',s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',
@@ -236,17 +241,21 @@ def main():
     compare(code,rows,s)
     compare(code,boundary,s)
     e['native_buffer_refusals']=boundary
+    matrix=list(map(json.loads,run(s/'private_vectors','matrix').splitlines()))
+    assert matrix
+    compare(code,matrix,s)
+    e['row_matrix']=dict(operations=dict(Counter(v[0] for v in matrix)),native_matches=len(matrix))
     e['rejected_bypasses']=compare(code,rows,s,bypass=True)
     e["three_arm"]=replay(code,rows)["passed"]
     print("Three arms passed",flush=True)
     run(laser,'build','suite.lsrk','--release','--target=wasm32','--lean','-o','suite.wasm')
     run('node',root/'oracle/wasm.mjs')
     e['wasm_passed']=len(rows)
-    (s/'differential.json').write_text(json.dumps(e,indent=2))
     e['mutations']=faults(code,rows)
     assert set(e['operations'])==set(re.findall(r'(?m)^pub fn p2_(\w+)\(',code))
     assert set(e['operations'])<={seed[2] for seed in e['mutations']['seeds']}
     print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
+    (s/'differential.json').write_text(json.dumps(e,indent=2)+'\n')
     (s/'verified.json').write_text(json.dumps(e,indent=2)+'\n')
     if mode in ('all','adapted'):
         subprocess.run([root/'oracle/sample.sh'],check=True)
