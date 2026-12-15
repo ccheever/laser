@@ -163,7 +163,7 @@ fn main() {
         let c=char::from_u32((x%0x110000) as u32).unwrap_or('Σ');
         let mut s=format!("A{c}Σ'ß").into_bytes();
         if i%3==0 {s.truncate(1+i%s.len());}
-        if i%2==1 {s[1]=(i/2) as u8;}
+        if i%2==1 && s.len()>1 {s[1]=(i/2) as u8;}
         check_utf8(&s);
         if let Ok(valid)=std::str::from_utf8(&s) {check(valid);}
         else {assert_eq!(base_case(&s,false,&mut [0;32]).unwrap(),-2,"{s:?}");}
