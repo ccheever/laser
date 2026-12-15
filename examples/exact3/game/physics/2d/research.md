@@ -311,3 +311,28 @@ planar owner spans stored body columns, derived proxy state, retained joint
 and manifold maps and atomic publication. Source hooks can now select
 requests in K. The provider's spatial callback, world loans and proxy
 buffers still live outside it.
+
+## Final mutation pass
+
+Adding row identity and the zero correction changed the mutation sites
+drawn with seed 1. Another 80 Rust vectors exercise joint rest length,
+one-point slop with a dormant second point, the first point exactly on
+the contact plane, the full load predicate and the sign of a zero bias.
+The updated set has 2,171 Rust vectors including 294 row transitions.
+All three native test arms, wasm and the generated native ABI agree.
+The independent native ABI test also checks four malformed scheduler
+descriptors, accounted for separately. A one-bin scratch input uses
+the same Rust single-island ordering, empty group list and charge.
+It detects a mutant that demands a bin per body unnecessarily.
+
+For solver/row.rs the public computational entry points and the complete
+value representation are in K. The Rust caller still owns its scratch
+array. Its mirror of Row maps IDs to borrowed body values, forwards inputs
+and writes returned fields. The shared arithmetic expression p2_rhs is in
+solver/lanes.lsrk. The 40-change sample on solver/row.lsrk refused 38.
+The two remaining edits cannot affect the value passed out of the row,
+including zero signs. See mutation-survivors.tsv. For the second argument,
+gm_v2_dot starts at positive zero, with each product rounded before the
+addition. An exact cancellation is positive zero, and the difference of
+two distinct finite binary32 numbers is at least the smallest subnormal.
+No negative-zero speed reaches the addition involving that bias.
