@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess as sp
 import sys
@@ -28,6 +29,16 @@ def check(name):
     src = root / (name + ".lsrk")
     print(name, flush=True)
     run(laser, "test", src, "--json")
+    # Explicit target selection needs one standalone file. Exercise real
+    # sibling imports above and the same bodies joined for both ABI builds.
+    if name == "json":
+        body = ""
+        for dep in ["text", "number"]:
+            source = (root / (dep + ".lsrk")).read_text()
+            body += re.sub(r"(?m)^@export_abi\npub fn test_base_.*\n(?:\t.*\n)*", "", source)
+        body += re.sub(r"(?m)^from .*\n", "", src.read_text())
+        src = d / "json.lsrk"
+        src.write_text(body)
     for target in ["native64", "wasm32"]:
         flags = ["--target=" + target, "--lean"]
         with (d / (target + ".json")).open("w") as f:

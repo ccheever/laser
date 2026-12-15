@@ -48,7 +48,7 @@ The two embedded case tables come from oracle/unicode.rs on rustc 1.97.
 
 ## Number
 
-integer and digits use signed=true for i64 and false for u64.
+integer and digits use is_signed=true for i64 and false for u64.
 float and display use single=true for f32 and false for f64.
 Pass raw bits (low word for f32). Parsers store in dst[0] only on success.
 Status 0 succeeds, 1 empty, 2 invalid, 3 positive overflow, 4 negative
