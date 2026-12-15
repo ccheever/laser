@@ -92,24 +92,25 @@ tests run again after all instrumentation has been removed.
 
 ## Mutation results and limits
 
-The sample contains 835 mutations across 15 files. There were 821
-refusals, 14 documented equivalents and no timeouts. Refusals include
+The sample contains 1,027 mutations across 18 files. There were 1,010
+refusals, 17 documented equivalents and no timeouts. Refusals include
 build failures for syntactically invalid mutations. The four named
-audit witnesses require a runtime failure. The ledger combines the
-sweep with focused reruns of survivors after adding cases. For repeated
-operators on the same line the reruns exercised each occurrence. The
-Debug sample ran again in full. Both changed decimal loop hints produced
-byte-identical focused wasm images. The table in mutation-survivors.tsv
-explains each remaining result.
+audit witnesses require a runtime failure. The ledger combines
+per-file sweeps after adding the boundary cases. The new launch
+files added two equivalent mutations. One rejects a truncated string
+through a different branch. The other rejects bytecode with no return
+one step earlier. The redirect flag in top.lsrk is only inspected
+when redirects are present, and the loader supplies none. Both changed
+decimal loop hints produced byte-identical focused wasm images.
+The table in mutation-survivors.tsv explains each remaining result.
 
 The new coverage includes empty and escaped fields, Unicode trimming,
 prefix sorting, duplicate 304 fields, freshness with must-revalidate,
 capacity, pruning and retained history, parked tokens, mixed queues,
 invalid table shapes, cancellation, dispatch, both guard paths,
 resource names, route fragments, plan reset, malformed UTF-8 and the
-maximum two-byte flags value. The focused archive at e1ca36a5e ran
-290 checks including repeated suites. No vendor dependency was counted
-as loader source.
+maximum two-byte flags value. The focused checks include repeated
+suites. No vendor dependency was counted as loader source.
 
 ## Completion of the two launch paths
 
