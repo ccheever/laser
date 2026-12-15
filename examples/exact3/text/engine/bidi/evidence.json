@@ -1,0 +1,153 @@
+{
+  "ok": true,
+  "group": "bidi",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 286,
+          "residual": 302
+        },
+        "wasm32": {
+          "approved": 286,
+          "residual": 302
+        }
+      },
+      "wasm": 47,
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test removed.lsrk --target=native64 --json",
+        "$LASER test isolate.lsrk --target=native64 --json",
+        "$LASER test direction.lsrk --target=native64 --json",
+        "$LASER test canonical.lsrk --target=native64 --json",
+        "$LASER test implicit.lsrk --target=native64 --json",
+        "$LASER test controls.lsrk --target=native64 --json",
+        "$LASER test checkpoint.lsrk --target=native64 --json",
+        "$LASER test nsm.lsrk --target=native64 --json",
+        "$LASER test arabic.lsrk --target=native64 --json",
+        "$LASER test comma.lsrk --target=native64 --json",
+        "$LASER test currency.lsrk --target=native64 --json",
+        "$LASER test depth.lsrk --target=native64 --json",
+        "$LASER test preceding.lsrk --target=native64 --json",
+        "$LASER test neutral.lsrk --target=native64 --json",
+        "$LASER test budget.lsrk --target=native64 --json",
+        "$LASER test capacity.lsrk --target=native64 --json",
+        "$LASER test forced.lsrk --target=native64 --json",
+        "$LASER test end.lsrk --target=native64 --json",
+        "$LASER test wrap.lsrk --target=native64 --json",
+        "$LASER test emergency.lsrk --target=native64 --json",
+        "$LASER test sa.lsrk --target=native64 --json",
+        "$LASER test loose.lsrk --target=native64 --json",
+        "$LASER test digit.lsrk --target=native64 --json",
+        "$LASER test uax.lsrk --target=native64 --json",
+        "$LASER test visual_reset.lsrk --target=native64 --json",
+        "$LASER test visual_order.lsrk --target=native64 --json",
+        "$LASER test visual_seek.lsrk --target=native64 --json",
+        "$LASER test visual_hyphen.lsrk --target=native64 --json",
+        "$LASER test visual_capacity.lsrk --target=native64 --json",
+        "$LASER test override.lsrk --target=native64 --json",
+        "$LASER test embedding_limit.lsrk --target=native64 --json",
+        "$LASER test isolates.lsrk --target=native64 --json",
+        "$LASER test bracket_overflow.lsrk --target=native64 --json",
+        "$LASER test checkpoint_depth.lsrk --target=native64 --json",
+        "$LASER test base.lsrk --target=native64 --json"
+      ],
+      "passed_per_arm": 47,
+      "mutations_refused": {
+        "removed": 1,
+        "isolate": 15,
+        "direction": 3,
+        "canonical": 1,
+        "implicit": 3,
+        "controls": 1,
+        "checkpoint": 1,
+        "nsm": 8,
+        "arabic": 8,
+        "comma": 2,
+        "currency": 9,
+        "depth": 2,
+        "preceding": 10,
+        "neutral": 9,
+        "budget": 1,
+        "capacity": 1,
+        "forced": 20,
+        "end": 20,
+        "wrap": 15,
+        "emergency": 11,
+        "sa": 9,
+        "loose": 7,
+        "digit": 14,
+        "uax": 15,
+        "visual_reset": 2,
+        "visual_order": 3,
+        "visual_seek": 2,
+        "visual_hyphen": 3,
+        "visual_capacity": 1,
+        "override": 1,
+        "embedding_limit": 6,
+        "isolates": 6,
+        "bracket_overflow": 2,
+        "checkpoint_depth": 8,
+        "base": 9
+      },
+      "vectors": {
+        "classes": 675,
+        "seq": 213,
+        "css": 2448,
+        "visual": 144,
+        "embedding": 44
+      },
+      "sha256": {
+        "classes": "3cc8be7f1f477df01b056185a4a87050ab38dc8f1a9f8bbecb3a7526be44791e",
+        "seq": "ae8c6a941f6c00c1a5d8713fa3fb5b17d9b3c6fee1430f351845d4cbba0b0415",
+        "css": "cda2e074a1fd915c3892f693968b0c2b25ea9b9530c653d1dc644103b8ee6aca",
+        "visual": "703b7f4a218fa69f20cfb92642f254bea05a7ce616d8ed21597621ad5c672c5e",
+        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa"
+      }
+    },
+    "3": {
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Bidi class predicates, controls, checkpoint equality, canonicalization, implicit levels",
+        "Isolating run sequence W1 to W7 and N0 to N2",
+        "CSS cluster break decisions and tailoring",
+        "VisualOrder L1 reset, X9 search and L2 reorder",
+        "X1 through X8 embedding and override stack, explicit checkpoint eligibility"
+      ]
+    }
+  }
+}

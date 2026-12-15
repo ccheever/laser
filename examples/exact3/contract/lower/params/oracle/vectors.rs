@@ -465,6 +465,66 @@ mod scaling {
         let mut cx = LowerCx {
             scale_declared: vec![],
         };
+        use forma::Kind;
+        for (kind, inputs) in [
+            (Kind::Length, vec![]),
+            (Kind::Length, vec!["", "  ", "", "4px", "4px"]),
+            (
+                Kind::Length,
+                vec![
+                    "  calc(space.md - 12px)  ",
+                    "4px",
+                    "calc(space.sm - 4px)",
+                    "2px",
+                ],
+            ),
+            (
+                Kind::Length,
+                vec![
+                    "space.md",
+                    "calc(2 * space.sm)",
+                    "calc(space.md - 4px)",
+                    "calc(unknown)",
+                ],
+            ),
+            (
+                Kind::BoxShadow,
+                vec![
+                    "0px space.sm space.md #000",
+                    "0px 8px 16px #000",
+                    "space.md #aaa",
+                ],
+            ),
+            (
+                Kind::TextShadow,
+                vec![
+                    "0px 0px calc(space.md - 10px) red",
+                    "space.sm space.md #000",
+                ],
+            ),
+        ] {
+            let values = inputs.into_iter().map(String::from).collect::<Vec<_>>();
+            let result = expanded(kind, &values);
+            let projection = column_pairs(kind, &values);
+            let table = pairs(
+                &projection
+                    .iter()
+                    .map(|(k, v)| (*k, v.as_str()))
+                    .collect::<Vec<_>>(),
+            );
+            let flat = pairs(&result.iter().map(|s| (s.as_str(), "")).collect::<Vec<_>>());
+            for px in result
+                .iter()
+                .map(String::as_str)
+                .chain(["none", "-2px", "4px"])
+            {
+                println!(
+                    "columns\t{table}\t{}\t{flat}\t{}",
+                    hex(px),
+                    hex(&place(kind, &values, px).unwrap_or_default())
+                );
+            }
+        }
         for (i, (key, n)) in sizes().enumerate() {
             println!("size\t{i}\t{}", hex(&format!("{key}={n}")));
         }
@@ -587,6 +647,93 @@ fn resolver() {
                 .chain(ids.iter().map(|s| (*s, "")))
                 .collect::<Vec<_>>(),
         );
+        for entries in [
+            vec![],
+            vec![
+                "Card.gap",
+                "b#Card.gap",
+                "Other.ink",
+                "a#Other.ink",
+                "C.x",
+                "C.x",
+                "é",
+                "Card.gap",
+            ],
+            vec![
+                "Other.ink",
+                "missing",
+                "Card.gap",
+                "a#Card.gap",
+                "Other.ink",
+                "Other.ink",
+            ],
+        ] {
+            let mut design = exact_forma::Design::default();
+            for (i, name) in entries.iter().enumerate() {
+                let at = exact_forma::At {
+                    value: name.to_string(),
+                    line: 1 + i as u32,
+                    col: 2,
+                };
+                design.params.push(exact_forma::Token {
+                    name: at.clone(),
+                    value: at,
+                    kind: None,
+                    whens: vec![],
+                    meta: vec![],
+                });
+            }
+            let lines = index.lines(&design);
+            let errors = params::entry_errors(&design, &params, &components);
+            let warnings = params::unknown(&design, &params, &components, 42);
+            let mut msg = String::new();
+            let mut rows = vec![];
+            for entry in &design.params {
+                let at = &entry.name;
+                let id = index
+                    .resolve(&at.value)
+                    .ok()
+                    .map(|p| params.iter().position(|x| std::ptr::eq(x, p)).unwrap() as u32)
+                    .unwrap_or(u32::MAX);
+                let start = msg.len() as u32;
+                let status =
+                    if let Some((_, col, e)) = errors.iter().find(|(l, _, _)| *l == at.line) {
+                        assert_eq!(*col, at.col);
+                        msg.push_str(&e.message);
+                        match e.id {
+                            "forma-param-ambiguous" => 3,
+                            "forma-param-twice" => 4,
+                            _ => unreachable!(),
+                        }
+                    } else if let Some(e) = warnings.iter().find(|e| e.span.line == at.line) {
+                        assert_eq!(
+                            e.span,
+                            contract_syntax::Span::at(
+                                at.line,
+                                at.col,
+                                at.col + at.value.len() as u32,
+                                42
+                            )
+                        );
+                        assert_eq!(e.id, "forma-param-unknown");
+                        msg.push_str(&e.message);
+                        1
+                    } else {
+                        assert!(std::ptr::eq(
+                            lines[params[id as usize].token.as_str()],
+                            entry
+                        ));
+                        0
+                    };
+                rows.extend([status, id, start, msg.len() as u32]);
+            }
+            println!(
+                "entries\t{data}\t{}\t{}\t{}",
+                pairs(&entries.iter().map(|e| (*e, "")).collect::<Vec<_>>()),
+                words(&rows),
+                hex(&msg)
+            );
+        }
         for name in [
             "Card.gap",
             "b#Card.gap",

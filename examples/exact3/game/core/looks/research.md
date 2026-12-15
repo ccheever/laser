@@ -101,3 +101,28 @@ field spans to u32 arrays and records copies in the diagnostic seed.
 The Rust retirement subprocess observes destructor unwinding, weak
 references and a seeded bulk release. The K retry loop only observes
 claim order, progress and absence of duplicate releases.
+
+## Timing and memory interpretation
+
+For pairs 1 through 7 in the first observer run, the median elapsed
+time was 1,811,464 ns in Rust and 1,882,471 ns in K. The median of
+the paired K minus Rust differences was 36,455 ns. The range of
+paired differences includes both signs. The workload includes five
+calls across the K ABI per iteration, while the optimized Rust harness
+calls the original observer module directly. Both use the same public
+Tick and checksum. The K library was built in release mode and Rust
+with -O and overflow checks. Timing excludes the builds. This small
+sample has no independent noise control and does not establish parity.
+It also excludes frame and rendering costs. Rust remains in place.
+
+## Updated join
+
+At 57ddbe47c, adding Content alone left unresolved calls. Its standalone
+build now includes Delivery, Schema and World. The group production
+build uses that order with Motion before World. Delivery includes the
+three paths in base/data.join already. Both targets approved 2,491 of
+4,712 sites, with 2,221 residual per target. To bound replay cost the
+differential uses the same looks files together with base and Motion's
+sampling implementation. The integrated Rust adapter uses the full
+production archive. No platform math library functions are called by
+the added looks sources.

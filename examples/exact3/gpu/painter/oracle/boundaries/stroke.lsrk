@@ -1,0 +1,27 @@
+pub fn test_gp_short_stroke() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	var credit: FixedArray[u64,1]=fixed_new()
+	credit[0]=20
+	src[0]=0x3f800000
+	src[3]=0x3f800000
+	src[6]=0x3f800000
+	if gp_stroke(src: src.as_slice().take(10),edit credit: credit.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if gp_stroke(src: src.as_slice().take(11),edit credit: credit.as_mut_slice(),edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	src[10]=2
+	src[14]=0x3f800000
+	if gp_stroke(src: src.as_slice(),edit credit: credit.as_mut_slice(),edit dst: dst.as_mut_slice())!=10 or credit[0]!=20: return false
+	var ps: Arena[gp_P]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var tiny: Arena[gp_P]=arena_new(1)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var left: u64=20
+	for i in 0..<3:
+		if not ps.push(gp_P(x: gp_float(i),y: gp_zero)): return false
+	let t=gp_transform(src.as_slice())
+	if gp_fail_dirs(line: ps,closed: false,t:,half: gp_half,cap: 0,join: 0,miter: gp_one,edit left:,edit pts:,edit cs:): return false
+	if gp_fail_ps(line: ps,closed: false,t:,half: gp_half,cap: 0,join: 0,miter: gp_one,edit left:,edit pts:,edit cs:): return false
+	if gp_patch(ps:,t:,edit left:,edit pts: tiny,edit cs:): return false
+	if not gp_patch(ps:,t:,edit left:,edit pts:,edit cs:): return false
+	return pts.len==3 and pts.at(0).x==gp_zero

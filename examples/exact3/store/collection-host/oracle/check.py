@@ -1,5 +1,6 @@
 import json
 import platform
+from prices import price_test
 import sys
 from queue import check_queue
 from admit import check_admission
@@ -29,24 +30,6 @@ def verify(src):
     assert v["ok"] and v["lean_certify_ok"]
     approved = v["lean_approved_sites"]
     return dict(approved=approved, residual=v["lean_total_sites"]-approved)
-
-
-def price_test(lines):
-    body = """pub fn test_ch_price() -> bool:
-	facets no_gc, fuel
-	var pairs: FixedArray[u64, 32]=fixed_new()
-	var dst: FixedArray[u64, 2]=fixed_new()
-"""
-    for line in lines:
-        tag, a, b, *pairs = line.split()
-        for i, x in enumerate(pairs):
-            body += f"\tpairs[{i}]={x}\n"
-        body += f"\tif ch_price(pairs: pairs.as_slice().take({len(pairs)}), edit dst: dst.as_mut_slice())!={tag}: return false\n"
-        body += f"\tif dst[0]!={a} or dst[1]!={b}: return false\n"
-    body += """	if ch_price(pairs: pairs.as_slice().take(1), edit dst: dst.as_mut_slice())!=2: return false
-	return ch_price(pairs: pairs.as_slice(), edit dst: dst.as_mut_slice().take_mut(1))==2
-"""
-    return Path("price.lsrk").read_text() + "\n" + body
 
 
 run(laser,"build","price.lsrk","--release","--lean","--emit-abi",d/"price","--static-lib",d/"libprice.a")
@@ -79,8 +62,8 @@ lines = raw.splitlines()
 tests = replay("prices", price_test(lines), [
     ("size>CH_CAP","size>=CH_CAP"),("4+8*n","4+7*n"),("32+6*n","32+7*n"),
     ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe", host=platform.platform(),
+evidence = dict(exact3=env["EXACT3_PIN"],
+                compiler=env.get("K_PIN") or env["LASER_PIN"], rustc=run("rustc","--version").strip(), host=platform.platform(),
                 rung1={"roots":root_proof,"packed":packed_proof,"admission":gate_proof,"worker":worker_proof,"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"roots":root_stats,"packed":packed_stats,"admission_mutations_rejected":gate_count,"worker":worker_stats,"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
                 "price_mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
                 stock={"passed":16,"ignored":1,"ignored_run_separately":1},

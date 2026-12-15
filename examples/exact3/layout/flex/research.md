@@ -515,3 +515,15 @@ row_track_independent exposes those branches. A mutation allowing
 depth 13 trapped while asking for the next unrecorded node. The gate
 counts both a wrong return and a Wasm trap as runtime rejection. It
 requires successful compilation of every explicit negative control.
+
+## Shared lengths and base snapshot 005
+
+[observed] The merge of 57ddbe47c brings a new API lengths snapshot.
+Its manifest now needs five libm sources from 005. They match base
+byte for byte. The former lengths/core_power copy is gone. The invalid
+calc index case now has the distinct LA_LENGTHS_BAD_ID result. The
+private geometry guard requires that diagnostic and the seeded fault
+changes it back to LU_NAN_INPUT. A count of 119 vendored K sources
+includes the new API jobs, observations, transactions, block intrinsic
+and empty geometry helpers. The API text group still lists base 002.
+Flex uses no Unicode case mapping.

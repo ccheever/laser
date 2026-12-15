@@ -97,3 +97,12 @@ with the updated API and text dependencies passed. The new job dispatch,
 handoff, comparison and rollback files use the API manifests. Text flow
 adds index, store, publish and views in its manifest order. The previous
 combined check is still using its own dependency snapshot.
+
+## Integration at 57ddbe47c
+
+No sibling block sources or requests had landed. Use the five shared
+math files listed at the start of vendor/layout/api/lengths/SOURCES
+for all length consumers. oracle/run.py exposes them as length_math.
+The former core_power.lsrk has been retired upstream. Join the new
+API session projection and boundary after txn. The standalone link,
+all 34 record imports and both bounded Wasm builds passed.
