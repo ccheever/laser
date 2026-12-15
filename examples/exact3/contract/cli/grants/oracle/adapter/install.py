@@ -2,7 +2,7 @@
 from pathlib import Path
 
 here=Path(__file__).resolve().parent
-modules=('keys','escape','literals','files','kept','metadata','uses','warnings')
+modules=('keys','escape','literals','files','kept','metadata','uses','warnings','schedule')
 bindings=modules
 
 

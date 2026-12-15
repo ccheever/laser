@@ -1,0 +1,43 @@
+capacity@cache:0	state.len<192	state.len<191
+start_version@cache	state[i]=1	state[i]=2
+excluded_sweep@cache	sweep>=128	sweep>128
+carried_a@cache	or carried_a or carried_b	or carried_b
+carried_b@cache	or carried_a or carried_b	or carried_a
+version_pair@cache	<<16	<<15
+mark@cache	state[64+as_u32(sweep)]=tag	state[64+as_u32(sweep)]=0
+version_change@cache	(state[i]+1)	(state[i]+2)
+wrap@cache	next==0: next=1	next==0: next=2
+reset@cache:1	state[i]=0	state[i]=65537
+velocity@time	a: c.prescribed_linear	a: c.v
+cross@time	a: c.angular.spin, b: arm	a: arm, b: c.angular.spin
+round@time	anchor.round and t>anchor.at	anchor.round and t<anchor.at
+attached@time	else if not anchor.round	else if anchor.round
+carried_spin@time	b.angular.spin=carrier.angular.spin	b.angular.spin=gm_v3_zero()
+origin@time	b.pose.t=p3_canonical_vec(origin)	b.pose.t=gm_v3_zero()
+carrier_arm@time	reach: reach+arm	reach: reach
+parent_time@time	t-parent_at	t+parent_at
+clamped@time	if flight.clamped:	if not flight.clamped:
+drift@time	h: t-flight.at	h: t+flight.at
+target@time	if b.has_target:	if not b.has_target:
+initial_error@plane	r.room=gap-error	r.room=gap+error
+speed@plane	gm_max(a: closing	gm_min(a: closing
+horizon@plane	if gap>error+state.speed*left:	if gap<error+state.speed*left:
+retry@plane	r.t=state.t*0.5	r.t=state.t*0.25
+proposed@plane:0	r.h=elapsed+r.t	r.h=elapsed-r.t
+axis@turning	n: pc_point_from(gm_v3_neg(n))	n: pc_point_from(gm_v3_zero())
+floor@turning	state.floor= -slop	state.floor=slop
+room@turning	state.room=gap-state.floor	state.room=gap+state.floor
+half@turning	r.no*0.5	r.no*0.25
+bisection@turning	r.splits==7	r.splits==6
+limit@turning	r.halves==24	r.halves==12
+chord@turning	error<=state.room+room	error>=state.room+room
+both@turning	for frame in 0..<3:	for frame in 0..<1:
+reserve@grant	2.0*rounds	1.0*rounds
+charge@grant	prescribed or rounds>rest	prescribed or rounds<rest
+axis_depth@grant	var depth=c.slop	var depth: f32=0.0
+axis_region@grant	if floor<0.0 and region:	if floor<0.0 and not region:
+axis_floor@grant	floor= -rest	floor=rest
+axis_rate@grant	t: gap/beta	t: gap*beta
+axis_retry@grant	beta: speed, region:	beta: beta, region:
+axis_travel@grant	let left=c.remain-c.elapsed	let left=c.remain+c.elapsed
+axis_rounding@grant	if dt>0.0: return P3Grant	if dt<0.0: return P3Grant

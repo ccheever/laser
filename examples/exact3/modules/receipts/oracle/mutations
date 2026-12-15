@@ -11,3 +11,5 @@ if not rc_is(s:, at: 0, word: b"1") or|if not rc_is(s:, at: 0, word: b"1") and
 if (rows&mask)==0: end|if (rows&mask)!=0: end
 if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0
 if size<0: return s.len|if size>0: return s.len
+if rc_split_digest(s:, at: schema):|if false:
+if rc_split_digest(s:, at: impl_key):|if false:

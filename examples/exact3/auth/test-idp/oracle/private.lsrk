@@ -80,13 +80,15 @@ pub fn test_id_bytes_edges() -> bool:
 
 pub fn test_id_field_bounds() -> bool:
 	var d: FixedArray[u8, 16385]=fixed_new()
-	var ix: FixedArray[u32, 16]=fixed_new()
+	var ix: Arena[u32]=arena_new(0)
 	let s=b"b&c&a"
-	if id_fields(s:, edit buf: d.as_mut_slice().take_mut(14), edit ix: ix.as_mut_slice())!=0: return false
-	if id_fields(s:, edit buf: d.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(9))!=0: return false
-	if id_fields(s:, edit buf: d.as_mut_slice().take_mut(15), edit ix: ix.as_mut_slice().take_mut(10))!=10: return false
-	if ix[1]!=2 or ix[4]!=0 or ix[7]!=1: return false
-	if id_fields(s: b"&&%61=2&a=4&", edit buf: d.as_mut_slice(), edit ix: ix.as_mut_slice())!=0: return false
+	if id_fields(s:, edit buf: d.as_mut_slice().take_mut(14), edit ix: ix)!=0 or ix.len!=0: return false
+	if id_fields(s:, edit buf: d.as_mut_slice().take_mut(15), edit ix: ix)!=10: return false
+	if ix.len!=12 or ix[1]!=2 or ix[4]!=0 or ix[7]!=1 or ix[10]!=0 or ix[11]!=0: return false
+	// A used index is refused, so stale pairs never survive.
+	if id_fields(s:, edit buf: d.as_mut_slice(), edit ix: ix)!=0: return false
+	var dup: Arena[u32]=arena_new(0)
+	if id_fields(s: b"&&%61=2&a=4&", edit buf: d.as_mut_slice(), edit ix: dup)!=0: return false
 	let n=id_decode(s: b"+%aF%2b%ZZ%F0%9f", edit outbuf: d.as_mut_slice(), at: 0)
 	if n!=11 or not d.as_slice().eq_at(0,b" \xef\xbf\xbd+%ZZ\xef\xbf\xbd"): return false
 	let m=id_decode(s: b"%2A%2a%3f%", edit outbuf: d.as_mut_slice(), at: 0)
@@ -310,15 +312,15 @@ pub fn test_id_status_precedence() -> bool:
 
 pub fn test_id_field_names() -> bool:
 	var buf: FixedArray[u8, 96]=fixed_new()
-	var ix: FixedArray[u32, 32]=fixed_new()
+	var ix: Arena[u32]=arena_new(0)
 	if id_decode(s: b"%z0%0g%GG", edit outbuf: buf.as_mut_slice(), at: 0)!=9: return false
 	if not buf.as_slice().eq_at(0,b"%z0%0g%GG"): return false
-	if id_fields(s: b"aa=ok&bb=on&ccc=off", edit buf: buf.as_mut_slice(), edit ix: ix.as_mut_slice())!=10: return false
-	if id_lookup(buf: buf.as_slice(), ix: ix.as_slice(), key: b"bb")!=5: return false
-	if id_lookup(buf: buf.as_slice(), ix: ix.as_slice(), key: b"c")!=30: return false
-	if id_is(buf: buf.as_slice(), ix: ix.as_slice(), key: b"aa", want: b"ko"): return false
-	if id_is(buf: buf.as_slice(), ix: ix.as_slice(), key: b"aa", want: b"o"): return false
-	return id_is(buf: buf.as_slice(), ix: ix.as_slice(), key: b"bb", want: b"on")
+	if id_fields(s: b"aa=ok&bb=on&ccc=off", edit buf: buf.as_mut_slice(), edit ix: ix)!=10: return false
+	if id_lookup(buf: buf.as_slice(), ix: ix, key: b"bb")!=5: return false
+	if id_lookup(buf: buf.as_slice(), ix: ix, key: b"c")!=10 or ix.len!=12: return false
+	if id_is(buf: buf.as_slice(), ix: ix, key: b"aa", want: b"ko"): return false
+	if id_is(buf: buf.as_slice(), ix: ix, key: b"aa", want: b"o"): return false
+	return id_is(buf: buf.as_slice(), ix: ix, key: b"bb", want: b"on")
 
 pub fn test_id_cli_invalid_value() -> bool:
 	var s: FixedArray[u32, 3]=fixed_new()
@@ -550,13 +552,16 @@ pub fn test_id_redirect_syntax() -> bool:
 	if id_redirect(uri: b"Z+.-9:/cb", cfg:, edit dst: d.as_mut_slice())!=10: return false
 	return d.as_slice().eq_at(0,b"z+.-9:/cb?")
 
+// Rust bounds a redirect URI only by the request size. A direct call
+// above the 16384-byte wire limit is answered too.
 pub fn test_id_redirect_maximum() -> bool:
-	var uri: FixedArray[u8, 16385]=fixed_new()
-	var dst: FixedArray[u8, 16386]=fixed_new()
+	var uri: FixedArray[u8, 20000]=fixed_new()
+	var dst: FixedArray[u8, 20001]=fixed_new()
 	let n=id_put(edit d: uri.as_mut_slice(), p: 0, s: b"notes:/")
-	for i in n..<16385:
+	for i in n..<20000:
 		uri[i]=97
-	if id_redirect(uri: uri.as_slice(), cfg: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if id_redirect(uri: uri.as_slice(), cfg: b"", edit dst: dst.as_mut_slice())!=20001 or dst[20000]!=63: return false
+	if id_redirect(uri: uri.as_slice().take(16385), cfg: b"", edit dst: dst.as_mut_slice())!=16386: return false
 	return id_redirect(uri: uri.as_slice().take(16384), cfg: b"", edit dst: dst.as_mut_slice())==16385 and dst[16384]==63
 
 pub fn test_id_saved_record_capacity() -> bool:
@@ -579,3 +584,11 @@ pub fn test_id_log_maintenance() -> bool:
 	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 1, until: 9, key: b"c", client: b"", subject: b"", uri: b"", challenge: b""): return false
 	let n=id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"\x01\x00\x00\x00\x00", method: b"GET", target: b"/fixture/log", bearer: b"", form: b"", random: b"", status: b"", body: b"", flags: 0, now: 9)
 	return n>0 and m[5]==0 and m[8]==1 and m[18]==0
+
+pub fn test_id_read_length_bound() -> bool:
+	var spans: FixedArray[u32, 10]=fixed_new()
+	let ok=b"POST / HTTP/1.1\r\nContent-Length: 16384\r\n\r\n"
+	let bad=b"POST / HTTP/1.1\r\nContent-Length: 16385\r\n\r\n"
+	if not id_headers(s: ok, end: ok.len, edit spans: spans.as_mut_slice()): return false
+	if spans[7]!=ok.len+16384: return false
+	return not id_headers(s: bad, end: bad.len, edit spans: spans.as_mut_slice())

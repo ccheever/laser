@@ -1,6 +1,6 @@
 """One independent source edit per case. Require a real test failure."""
 from pathlib import Path
-import os, subprocess, tempfile
+import json, os, subprocess, tempfile
 edits = [
     ('data.len<=1024-state.pos','data.len<1024-state.pos'),
     ('rows[4*j+1]==rows[p+1]','rows[4*j+1]!=rows[p+1]'),
@@ -85,6 +85,9 @@ source=(d/'gd.lsrk').read_text()
 private=source.split('// Preorder nodes,')[0]+''.join(p.read_text() for p in sorted(Path('tests').glob('*.lsrk')) if p.name!='slots.lsrk')
 replay=source+(d/'controls.lsrk').read_text()
 cases=[(replay,*pair) for pair in controls]+[(private,*pair) for pair in edits]
+full=(d/'private.lsrk').read_text()+(d/'controls.lsrk').read_text()
+regressions=json.loads(Path('oracle/regressions.json').read_text())
+cases.extend((full,*pair) for pair in regressions)
 for src,before,after in cases:
     assert src.count(before)==1,before
 

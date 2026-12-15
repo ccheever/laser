@@ -169,7 +169,7 @@ impl PlanFormatContract {
             (admitted >> 64) as u64,
             opt as u64,
             (opt >> 64) as u64,
-            t::COUNT as u32,
+            u32::try_from(t::COUNT).expect("table count exceeds u32"),
             &mut ids,
         )
         .unwrap();
