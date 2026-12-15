@@ -153,3 +153,12 @@ The combined ledger failed on the first group. With 9d7587d8 active,
 before reading Content. Please renew the Delivery receipt or account
 for the Update 3 to Update 4 transition in the group summary. Content
 matches the active pin and all nine paths in GROUPS.tsv.
+
+## Update 6 validation
+
+The independent 202-source production join at b6a8643bd7 plus Content
+da4d28eb0e passed native64 and wasm32 verification and release builds
+with compiler 335a4d45. Each approved 6,908 of 12,535 checks. The group
+ledger passed for 166 rows. The aggregate import probe still fails as
+described above. The Content check guards the pin and both binary
+hashes, recorded as laser_sha256 and lean_checker_sha256.

@@ -671,3 +671,14 @@ Linux host gave 6,302,921 ns median Rust and 7,493,800 ns median K with
 a common checksum of 9530260944857441600. Combined peak RSS was
 10,752 KiB. See oracle/benchmark-update6.txt. The independent build
 without RUST_TREE reproduced the K join and Wasm bytes.
+
+[Observed] The final clean archive at da4d28eb0e passed the complete
+check with compiler 335a4d45. The archive, compiler and checker hashes
+were identical before and after. Both targets approved 2,481 of 4,493
+checks. All 439 vector rows, 483 three-arm cases and three History cases
+matched. The suite caught all 167 targeted mutations, five isolated guard
+deletions and 24 ABI bypasses. The release bake and three-scope game
+both matched stock Wasm. All 55 assigned cases reached K. Cargo passed
+887 core, 127 Scene and 27 selected Scene Text cases. The unmodified
+no-content test reached only gc_history_apply_next, then failed on the
+targeted bypass. The group ledger accepted the 166 source and test paths.
