@@ -52,7 +52,8 @@ LEAF = {"LeafMetrics.fixed":"k::fixed(size)", "LeafMetrics.valid":"k::valid(*sel
 def storage(src):
     path=src/"lib.rs"
     text=path.read_text()
-    text=text.replace("pub use hashbrown::{HashMap, HashSet};",(API/"oracle/adapter/map.rs").read_text())
+    maps="\n".join((API/"oracle/adapter"/file).read_text() for file in ("map.rs","owners.rs"))
+    text=text.replace("pub use hashbrown::{HashMap, HashSet};",maps)
     assert "use hashbrown" not in text
     for function,body in [
         ("new","Self(layout_k::la_hash_seed(0).unwrap())"),
@@ -82,6 +83,10 @@ def storage(src):
                 }
             }"""
     for file,old,new in [
+        ("incremental/state.rs","owned: crate::no_std_collections::HashMap<FragmentId, usize>","owned: crate::no_std_collections::FragmentOwners"),
+        ("incremental/state.rs","*owned.entry(id).or_default() += 1;","owned.hold(id);"),
+        ("incremental/state.rs","owned.remove(&id).unwrap_or(0)","owned.take(id)"),
+        ("incremental/state.rs","owned.into_iter().collect()","owned.entries().collect()"),
         ("job.rs","patched_above: Pages<u32>","patched_above: crate::pages::HeldCounts"),
         ("receipt.rs","above: &'a Pages<u32>","above: &'a crate::pages::HeldCounts"),
         ("receipt.rs","above: &Pages<u32>","above: &crate::pages::HeldCounts"),

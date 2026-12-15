@@ -929,3 +929,11 @@ from the K slot pool. The service la_counter_change adds (20),
 subtracts (23) and pops (26). It uses the same keys as the generic
 table. No new shared records or transaction changes. The independent
 transaction replay can continue to use its current count map.
+
+### Fragment ownership comparison
+
+The core overlay now maps FragmentId to its reference count in K
+when checking the state of a job. The Rust caller supplies the IDs
+and sorts any leftover entries as before. No shared layout or
+transaction format changes. The port of incremental/state.rs stays
+with its assigned writer.

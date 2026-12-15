@@ -24,6 +24,7 @@ impl MeasureLeaf for Fixed {
 }
 
 fn main() {
+    fragment_owners();
     held_counts();
     accepted_roots();
     let host = HostBlock::measure(&Fixed, [HostAxis::Definite; 2]).unwrap();
@@ -168,5 +169,39 @@ fn held_counts() {
         while let Some(n) = table.pop() {
             println!("{n}");
         }
+    }
+}
+
+fn fragment_owners() {
+    #[cfg(bypass)]
+    let mut owners = exact_layout::no_std_collections::FragmentOwners::default();
+    #[cfg(not(bypass))]
+    let mut owners = HashMap::<FragmentId, usize>::default();
+    for pass in 0..3 {
+        for n in 0..144u32 {
+            let id = FragmentId((n ^ pass).wrapping_mul(0x9e3779b9));
+            for _ in 0..=n % 5 {
+                #[cfg(bypass)]
+                owners.hold(id);
+                #[cfg(not(bypass))]
+                {
+                    *owners.entry(id).or_default() += 1;
+                }
+            }
+        }
+        for n in (0..160u32).step_by(3) {
+            let id = FragmentId((n ^ pass).wrapping_mul(0x9e3779b9));
+            #[cfg(bypass)]
+            let value = owners.take(id);
+            #[cfg(not(bypass))]
+            let value = owners.remove(&id).unwrap_or(0);
+            println!("{id:?} {value}");
+        }
+        #[cfg(bypass)]
+        let mut missing: Vec<_> = owners.entries().collect();
+        #[cfg(not(bypass))]
+        let mut missing: Vec<_> = owners.iter().map(|(&id, &n)| (id, n)).collect();
+        missing.sort();
+        println!("{missing:?}");
     }
 }

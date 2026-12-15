@@ -55,7 +55,11 @@ as the generic table. A saturated count refuses addition without an edit.
 For arbitrary V the adapter still supplies typed storage and the arena queue.
 A drain releases handle storage and retains at most one partial dense
 chunk of the pool. The K-backed map adapter covers operations used here
-and by block layout. Generic key hashing and equality are callbacks.
+and by block layout. The [fragment ownership comparison](core/owners.lsrk)
+stores FragmentId in each token's full hash word and its usize count
+in a separate numeric loan. K counts holds, takes reported entries
+and returns remaining pairs. The state writer still sorts the remaining
+pairs for display. Other key types still call Rust for hashing and equality.
 DefaultHasher uses K. Each map token needs four bucket words. The
 last growth step can request 1,073,741,823 tokens, subject to the
 host's available memory. Hashbrown's broader API and exact bucket order
@@ -1433,9 +1437,10 @@ returning zero before entering K. Each omitted call must change the
 result or trigger a Rust panic. The normal suites use unmodified
 generated bindings. A failed group check keeps its exit code
 and any fresh counts. The combined Wasm module runs the storage
-boundary checks and replays all 1,620 rows of oracle/storage/typed.xz
-through the typed payload and counter bindings. The full gate
-regenerates these rows from unmodified Rust Pages and exercises
+boundary checks and replays all 1,914 rows of oracle/storage/typed.xz.
+The first 1,620 use typed page and counter bindings. The last 294
+use the fragment ownership map. The full gate regenerates these
+rows from unmodified Rust Pages and HashMap and exercises
 each seeded fault in a fresh Wasm build. The core run still executes after a successful joined
 build. Check both `core_passed` and the overall `passed` result. The root
 checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
@@ -1542,11 +1547,11 @@ each row and the complete batch. See [research](research.md).
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
 | oracle/*.py excluding bench.py | 1785 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2385 |
-| oracle/adapter sources | 1606 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2464 |
+| oracle/adapter sources | 1704 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 1821 |
-| core/tests.lsrk | 613 |
+| oracle/storage sources | 1855 |
+| core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The temporary

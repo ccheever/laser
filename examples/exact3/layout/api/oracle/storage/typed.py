@@ -23,6 +23,11 @@ def replay(module):
 
 
 SEEDS=[
+    ("owner first hold","counts[as_u32(status)]=1","counts[as_u32(status)]=2"),
+    ("owner increment","counts[id]=current+1","counts[id]=current+2"),
+    ("owner limit","if current>=limit: return 4","if current>limit: return 4"),
+    ("owner release","counts[id]=0","counts[id]=current"),
+    ("owner iteration","row[1]=counts[id]","row[1]=counts[id]+1"),
     ("root copy","row[0]=rows[as_u32(entry)]","row[0]=rows[0]"),
     ("root publication","if put: rows[slot]=row[0]","if put: rows[slot]=prior"),
     ("root displacement","if not put or la_pages_len(meta)==before:","if not put:"),

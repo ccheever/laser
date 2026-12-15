@@ -111,4 +111,33 @@ fn main() {
             }
         }
     }
+    // The job's ownership check drains reported IDs and sorts any missing
+    // references. Use the same exact keys and counts with the stock map.
+    let mut owners = exact_layout::no_std_collections::HashMap::<FragmentId, usize>::default();
+    let id = |n: u32| FragmentId(n.wrapping_mul(0x9e3779b9));
+    let node = |i: FragmentId| NodeKey {
+        index: i.0,
+        generation: 0,
+    };
+    for pass in 0..3 {
+        for n in 0..24 {
+            let item = id(n ^ pass);
+            for _ in 0..=n % 5 {
+                let prior = owners.get(&item).map(|&v| number(v as u32));
+                *owners.entry(item).or_default() += 1;
+                emit(&mut out, 220, node(item), zero, prior);
+            }
+        }
+        for n in (0..32).step_by(3) {
+            let item = id(n ^ pass);
+            let old = owners.remove(&item).map(|v| number(v as u32));
+            emit(&mut out, 223, node(item), zero, old);
+        }
+        let mut missing: Vec<_> = owners.iter().map(|(&item, &count)| (item, count)).collect();
+        missing.sort();
+        for (item, count) in missing {
+            emit(&mut out, 227, node(item), zero, Some(number(count as u32)));
+        }
+        emit(&mut out, 227, key(0), zero, None);
+    }
 }

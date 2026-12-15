@@ -1,0 +1,48 @@
+// The job's reference comparison needs HashMap<FragmentId, usize>.
+// A FragmentId fits in the directory's full hash word, so the slot
+// retains the exact key. Each live token owns one nonzero count.
+// The caller supplies its usize limit and grows all three loans at once.
+// Success returns the displaced count in reply[0] (zero for a miss).
+// A growth request (1) gives a capacity. A refusal (4) makes no edit.
+@export_abi
+fn la_owners_change(edit buckets: Slice[u64], edit meta: Slice[u64], edit counts: Slice[u64], fragment: u32, add: bool, limit: u64, edit reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reply.len==0 or limit==0: return 4
+	if meta.len!=0:
+		if meta.len%3!=0 or counts.len!=meta.len/3: return 4
+		if as_u64(buckets.len)!=(as_u64(counts.len)-1)*4: return 4
+	let hash=as_u64(fragment)
+	let found=la_map_probe(edit buckets:, meta:, hash:, id: 0, equal: 0)
+	reply[0]=0
+	if found==0:
+		if not add: return 0
+		let status=la_map_publish(edit buckets:, edit meta:, hash:)
+		if (status>>32)==3:
+			reply[0]=as_u64(as_u32(status))
+			return 1
+		if (status>>32)!=1: return 4
+		counts[as_u32(status)]=1
+		return 0
+	if (found>>32)!=2: return 4
+	let id=as_u32(found)
+	if id>=counts.len or not la_map_live(meta:, id:): return 4
+	if meta[id*3]!=hash: return 4
+	let current=counts[id]
+	reply[0]=current
+	if add:
+		if current>=limit: return 4
+		counts[id]=current+1
+	else:
+		if la_map_remove(edit buckets:, edit meta:, id:)==0: return 4
+		counts[id]=0
+	return 0
+
+@export_abi
+fn la_owners_next(meta, counts: Slice[u64], after: u32, edit row: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let id=la_map_next(meta:, after:)
+	if id==0: return 0
+	if row.len<2 or id>=counts.len: return 0xffffffff
+	row[0]=meta[id*3]
+	row[1]=counts[id]
+	return id

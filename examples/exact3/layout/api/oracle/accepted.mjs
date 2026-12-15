@@ -163,9 +163,87 @@ loan(4, Uint32Array, 80)
 loan(6, Uint32Array, 80, 3)
 const countMeta = loan(0, BigUint64Array, 81 + 80 * 8)
 const countPool = loan(2, BigUint64Array, 80 * 512)
+// The comparison of fragment references only exposes sorted leftovers.
+// Check the exact set after each batch, independent of hash iteration order.
+let expectedOwners = []
+let ownerRows = 0
+function ownerChange(index, add, limit, code) {
+  args[12] = 0xffffffff
+  assert.equal(instance.exports.laser_la_owners_change(base, base + 8,
+    base + 16, index, +add, limit, base + 40, base + 48), 0)
+  assert.equal(args[12], code)
+}
+function ownerNext(after) {
+  args[12] = 0xdeadbeef
+  assert.equal(instance.exports.laser_la_owners_next(base + 8, base + 16,
+    after, base + 40, base + 48), 0)
+  return args[12]
+}
+function initOwners() {
+  const buckets = loan(0, BigUint64Array, 4 * 32)
+  const index = loan(2, BigUint64Array, 3 * 33)
+  const values = loan(4, BigUint64Array, 33)
+  const limit = 0xffffffffn
+  args[1] = args[3] = args[5] = 0
+  ownerChange(0, true, limit, 1)
+  assert.equal(reply[0], 4n)
+  args[1] = buckets.length
+  args[3] = index.length
+  args[5] = values.length
+  for (const [at, len] of [[11, 0], [1, buckets.length - 1], [3, index.length - 1], [5, values.length - 1]]) {
+    const original = args[at]
+    args[at] = len
+    ownerChange(1, true, limit, 4)
+    args[at] = original
+  }
+  ownerChange(0, true, 0n, 4)
+  ownerChange(0xffffffff, true, limit, 0)
+  values[1] = limit
+  ownerChange(0xffffffff, true, limit, 4)
+  assert.equal(values[1], limit)
+  args[11] = 1
+  assert.equal(ownerNext(0), 0xffffffff)
+  args[11] = 2
+  args[5] = 1
+  assert.equal(ownerNext(0), 0xffffffff)
+  args[5] = values.length
+  ownerChange(0xffffffff, false, limit, 0)
+  assert.equal(reply[0], limit)
+  assert.equal(values[1], 0n)
+  buckets.fill(0n)
+  index.fill(0n)
+  values.fill(0n)
+}
+function ownerEvent(op, index, present, prior) {
+  if (ownerRows++ === 0) initOwners()
+  if (op !== 227) {
+    assert(op === 220 || op === 223)
+    ownerChange(index, op === 220, 0xffffffffn, 0)
+    assert.equal(reply[0], present ? BigInt(prior) : 0n)
+  } else if (present) {
+    expectedOwners.push([index, prior])
+  } else {
+    const entries = []
+    let after = 0
+    for (;;) {
+      const next = ownerNext(after)
+      if (!next) break
+      assert(next > after && next <= 32)
+      entries.push([Number(reply[0]), Number(reply[1])])
+      after = next
+    }
+    entries.sort((a, b) => a[0] - b[0])
+    assert.deepEqual(entries, expectedOwners)
+    expectedOwners = []
+  }
+}
 let previous = 0
 for (let i = 0; i < words.length; i += 10) {
   const [op, index, generation, space, solver, fragment, present, x, y, z] = words.subarray(i, i + 10)
+  if (op >= 200) {
+    ownerEvent(op, index, present, x)
+    continue
+  }
   const id = BigInt(index) | (BigInt(generation) << 32n)
   const expected = present ? [x, y, z] : null
   args[0] = (op >= 100 ? countMeta : rootMeta).byteOffset
@@ -196,4 +274,5 @@ if (process.argv[4] === '--private') {
   assert.equal(instance.exports.laser_la_private_checks(base + 48), 0)
   assert.equal(args[12], 0, 'private test index')
 }
-console.log(JSON.stringify({ ...controls, stock_rows: stock.length / 40 }))
+assert(ownerRows > 0 && expectedOwners.length === 0)
+console.log(JSON.stringify({ ...controls, stock_rows: stock.length / 40, owner_rows: ownerRows }))
