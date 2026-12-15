@@ -27,6 +27,11 @@ includes Apple link selectors, the engine observation formatter and the K
 engine worker. It uses base snapshot 006. The build checks each vendor
 source against the current dependency, including the worker driver.
 
+The transport sibling now has a partial K implementation. Its unchanged
+source is in vendor/apple/transport for the out-of-scope path reexport.
+The default mixed run keeps the pinned carrier and exchange ABI. No
+local K transport substitute exists to replace.
+
 The caller lends bounded buffers. K specifies the used prefix and the
 publication or refusal result. An insufficient loan leaves no published
 result. A trap discards unpublished work with unknown charge. Slices are
@@ -132,7 +137,7 @@ on K. Anonymous worker calls are listed separately.
 ## Size
 
 Physical lines excluding generated bindings, original Rust sources and
-vector data. The 718 local implementation lines and 3,672 unchanged K
+vector data. The 718 local implementation lines and 3,981 unchanged K
 dependency lines are separate. The scratch adapter has 972 lines and the
 unchanged engine worker driver has 668. Other oracle code has 704 Python,
 420 Rust, 295 K, 14 JavaScript and 7 shell lines. The four vector files
