@@ -675,3 +675,23 @@ ABI test, after the stock suites. Preserve the stock test modules
 and keep these extra cases separate. The transforms modules and the
 SVG provider both use the same generated cl_ffi library in the parent.
 No changes to types.lsrk are needed.
+
+## 513a16a27 follow-up
+
+### Attributes
+
+The group is ready. Start with scroll_bounds.rs using
+[flex](values/flex.lsrk) cl_values_flex_basis_bounds and
+cl_values_flex_longhands plus [literals](values/literals.lsrk)
+cl_values_numeric_literal. Tables can use the joined tag catalog.
+The controls edge remains for fields::placeholder_refusal. Carry that
+answer as a service input until controls publishes it. Keep the
+existing six paths and the frozen attribute and handler records.
+
+### Styles consumers
+
+[Declaration indexing](styles/README.md#indexing-declarations) now
+takes the current registry and a four-word cursor. Zero it per file
+and publish each selected declaration before resuming so the next
+lookup observes the new name. The registry, publication action,
+name bytes and handles retain their formats. No shared record changed.
