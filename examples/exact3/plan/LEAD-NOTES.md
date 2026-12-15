@@ -328,3 +328,15 @@ followed by pages_args per route. Keep the original plan alive through
 publication. Supply all eight diagnostic words and three UTF-8 labels
 as described in semantics/NOTES.md. Codec still owns admission and
 the terminal round trip. No shared declarations change.
+
+## Codec ownership after d45a2a5d3
+
+### builder, collection and semantics
+
+The lead now owns build/codec.rs. Use plan_codec_table_digest for a
+runtime lookup by table ID. The schema build helper plan_table_digest
+takes a JSON tape. The codec will use the common PlanHeader, PlanMask,
+PlanTable, PlanText and PlanError layouts unchanged. For a table field
+error use zero-based schema ordinals. Header fields 0 through 6 follow
+format.json, followed by ext_features, compiler_identity and pool_mask.
+The directory has table ID PLAN_NONE-1 and table_id field 0.
