@@ -391,3 +391,30 @@ identical. Hashes of the extracted files and their modes were unchanged
 across each invocation. The committed coverage.csv uses wc -l, giving
 339 lines at rung 3 and 2,804 at rung 2. PLAN adds eleven final empty
 strings when generating the aggregate.
+
+## Mutation follow-up
+
+I ran kmutate on each production file in join with the default seed
+and 40 faults per file. Each command tested a copied implementation
+joined with its dependencies and the relevant committed vectors through
+laser test. The first run reported unresolved changes in tracks.lsrk
+at 116, 117 and 127 and in publish.lsrk at 125, 166 and 196. Endpoint
+dispatch needed direct assertions even when an interpolator gave the
+same result. The packed publication birth and the absent withdrawal
+needed checks on the returned action and storage. The new cases refused
+those five faults. Returning the u32 sentinel at equality in the slot
+check is equivalent, as documented in mutation-survivors.tsv.
+
+The final scans rejected 38 restart, 40 name, 38 limit, 39 track,
+39 decision, 38 row, 39 transaction, 39 publication and 40 proof
+mutations. This is 350 of 360 with ten equivalent survivors and no
+timeouts. Counts use the replacement 40-fault passes for tracks and
+publish. I checked the scanned source and boundary inputs against the
+checkout and matched every surviving edit with the TSV. The two final
+publication assertions extend an existing case. The 58-case fixture
+rerun passed native, ASan/UBSan, Pilot, Wasm and all six fixture fault
+controls. Its serialized receipt matches the archived replay.
+
+The combined 170-source join passed on both targets with 5,946 of
+10,812 sites approved and 4,866 remaining. The group ledger generator
+accepted the current evidence and all eleven owned paths exactly once.
