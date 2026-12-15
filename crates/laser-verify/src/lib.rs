@@ -4,6 +4,7 @@
 //! @ref LLP 0011.000#5-verification-engine-spec-verify_t0-verify_t1-verify_t2--anti-reward-hacking — verify crate
 
 pub mod cert_extract;
+mod capacity;
 mod checked_module;
 pub use checked_module::CheckedModule;
 pub mod contracts;
