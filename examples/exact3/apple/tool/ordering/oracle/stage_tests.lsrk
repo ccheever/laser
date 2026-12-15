@@ -16,9 +16,16 @@ fn at_ordering_fail(edit j: Slice[u64], kind: u64) -> u32:
 pub fn test_ordering_stale() -> bool:
 	var j: FixedArray[u64,18]=fixed_new()
 	var d: FixedArray[u64,8]=fixed_new()
+	if at_ordering_resume(edit job: j.as_mut_slice(), done: d.as_slice(), cancel: true)!=99: return false
+	if j[4]!=0 or j[5]!=0: return false
 	j[0]=7
 	if at_ordering_load(edit job: j.as_mut_slice())!=4: return false
 	if at_ordering_load(edit job: j.as_mut_slice())!=99: return false
+	for i in 0..<4: d[i]=j[9+i]
+	var extra: FixedArray[u64,9]=fixed_new()
+	for i in 0..<4: extra[i]=d[i]
+	if at_ordering_resume(edit job: j.as_mut_slice().take_mut(17), done: d.as_slice(), cancel: true)!=99: return false
+	if at_ordering_resume(edit job: j.as_mut_slice(), done: extra.as_slice(), cancel: true)!=99: return false
 	if at_ordering_resume(edit job: j.as_mut_slice(), done: d.as_slice().take(7), cancel: true)!=99: return false
 	for k in 0..<4:
 		for i in 0..<4: d[i]=j[9+i]

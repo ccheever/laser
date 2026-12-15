@@ -1,4 +1,10 @@
 pub fn test_ordering_duplicates() -> bool:
+	// A constant hash preserves answers but collapses the whole index.
+	if at_ordering_hash(s: b"za",start: 1,end: 2)!=3826002220: return false
+	if at_ordering_hash(s: b"z",start: 1,end: 1)!=2166136261: return false
+	// Do not request a new window for every line when no name was consumed.
+	var state: FixedArray[u64,7]=fixed_new()
+	if at_ordering_window(data: b"# Symbols:\n0x1\t\t]a", name: b"a", prior: b"", last: true, complete: true, prior_complete: false, count: 1, edit state: state.as_mut_slice())!=0: return false
 	var spans: FixedArray[u32,8]=fixed_new()
 	for i in 0..<4:
 		spans[i*2]=i
