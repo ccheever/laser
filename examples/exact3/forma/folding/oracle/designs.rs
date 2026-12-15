@@ -128,7 +128,7 @@ fn design_cases(){
         f.warnings=contrast(&f.design,&f.tokens,1,&v);
         publication(&f,&v);
     }
-    let mut extra=f.tokens[1].clone();extra.values=vec![Value::Color(Folded::One(half("#fff")))];
+    let mut extra=f.tokens[1].clone();extra.pairs=vec!["Canvas".into()];extra.values=vec![Value::Color(Folded::One(half("#fff")))];
     f.tokens.push(extra);f.fallbacks.push(Some(["#ffffffff".into(),"#ffffffff".into()]));
     f.warnings=contrast(&f.design,&f.tokens,1,&v);
     publication(&f,&v);

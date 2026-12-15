@@ -70,3 +70,19 @@ For this group and its successors the Wasm build uses release, Lean and
 `--wasm-opt-size` for both library and replay. At -O3 the local wasm-opt
 process hit its own constraint assertion during the link. The native
 optimizer and both other test arms remain the same.
+
+## Local harness size
+
+| Handwritten component | Lines |
+|---|---:|
+| Public, pipeline and IR adapters | 180 |
+| Shared Rust packet projection | 84 |
+| Other Rust probes and generated comparisons | 341 |
+| K replay and loan probes | 110 |
+| Python preparation and bypass checks | 121 |
+| Group launcher | 14 |
+
+This count excludes data, generated bindings, reused group infrastructure
+and vendors. The K production files contain 702 lines. The generated
+design run compares traced, cached results and IR text for 2,400 inputs,
+with seed 4691. Corpus tests still use the original schema fixture.
