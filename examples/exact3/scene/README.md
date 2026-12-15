@@ -1,8 +1,8 @@
 # Scene in Laser K
 
 This is the interface plan for the pinned exact-scene package, including
-the image catalogue. Of 46 reference files, 14 have complete counterparts,
-five test files are replayed, nine are partial and 18 are untouched.
+the image catalogue. Of 46 reference files, 15 have complete counterparts,
+five test files are replayed, eight are partial and 18 are untouched.
 No file has passed integration. Check [coverage.csv](coverage.csv) for implemented
 parts. Rust remains the shipping owner for all 33 dependants. The Rust
 oracle under oracle/ is test scaffolding only.
@@ -132,7 +132,7 @@ evidence alone.
 
 The adapter redirects the reorder parser, image styles, roles, Node key,
 runtime table masks, core tier reads, sparse pixel grid, native stack
-selection, native inert queries and all three row-pair paths. In the scratch build both scene
+selection, retained navigation, native inert queries and all three row-pair paths. In the scratch build both scene
 packages use K layout, vector, native and wire generators. The adapter
 retains generated Rust type declarations, replaces generated codec
 implementations with ABI calls and converts results back to Rust types.
@@ -185,3 +185,25 @@ result replaces the first five triples and supplies a counted sequence of
 groups still resolve against the input. The image feature override is
 u32::MAX. An ordinary positive suffix appends the row's typography fields.
 Retain the schema with this index, including any nested values.
+
+## Retained navigation
+
+The ordered triples in entry_index.lsrk hold references, outlet membership,
+tops, effects, covered and modal roots, bound or selected entries, unbound
+entries and modal groups. Use one word containing 1 for an empty index.
+Word zero always names the next free word. Each six-word change contains
+a presence flag and a five-word entry. Issue the removal before the
+replacement. Use scene_index_prepare on a staging copy. It emits sorted
+unique visit requests. Return one entry per request to scene_index_finish,
+using a zero node for a deleted visit. Consume erase then insert for each
+pair of nonzero ID edits. An odd value selects the modal set. Shift right
+one bit to obtain the node. Publish the new index with the updated sets
+only after both calls succeed. Discard the staging copy on short storage.
+
+The host forwards only the requested rows. K maintains the relations,
+derives ID edits and supplies reference ranges to referring and refs.
+The sorted buffer needs linear moves on insertion and deletion. It
+preserves the original entry read counts without reproducing the cost
+of a tree insertion. The recorder compares every key, request, covered
+and modal set and the references to outlet 7 after 44 changes in the
+portable and native configurations.

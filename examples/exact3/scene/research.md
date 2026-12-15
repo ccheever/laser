@@ -293,3 +293,20 @@ expectation and the two iOS checks described above. All 20 test files
 matched the reference and all 27 vector files matched their recorded
 SHA-256 digests. The additional Kotlin layout failure on the earlier
 adapter is resolved. No test was removed.
+
+## Retained entry relations
+
+The retained index now uses a single ordered triple buffer in K. The
+first call consumes changes and records exactly which visits need a
+row lookup. The second consumes replies and emits external set changes.
+This supersedes the earlier entry_delta limitation. The Rust recorder
+compiles the original private index with a read-only key dump and an
+instrumented row lookup. Its 44 transitions include shared node IDs,
+equal stack orders, a maximum visit, unplaced rows, selected stacks,
+pending tops, changes across modal groups and the seeded stale top.
+The two builds produced different keys as expected. All key words and
+lookup orders agreed with K. Four seeded mutations changed the maximum
+visit boundary, selected modal range, top replacement and last-reference
+removal. All failed the new replay. A plain local for each quotient
+loop bound cleared two Lean cutpoint failures. Moves inside the ordered
+buffer and the adapter's staging copy remain linear in the retained size.

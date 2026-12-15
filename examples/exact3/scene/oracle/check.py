@@ -146,6 +146,7 @@ for r in rows:
         if "text" in backing: groups.add("rich")
         if "pixel_grid" in backing: groups.add("frames")
         if "read" in backing: groups.add("tabs")
+        if "entry_index" in backing: groups.add("navigation")
         results["row_vectors"][r["rust_path"]]=sorted(groups)
     assert all((src/p).is_file() for p in r["k_paths"].split())
     assert int(r["rung"])<=2

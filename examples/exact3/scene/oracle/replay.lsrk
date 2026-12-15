@@ -810,3 +810,62 @@ fn scene_replay_ui(b: Slice[u8]) -> bool:
 				if dst[k]!=b[i+k]: return false
 			i+=expected
 	return i==b.len
+
+fn scene_replay_navigation(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 193]=fixed_new()
+	var changes: FixedArray[u64, 12]=fixed_new()
+	var affected: FixedArray[u64, 16]=fixed_new()
+	var visits: FixedArray[u64, 25]=fixed_new()
+	var rows: FixedArray[u64, 40]=fixed_new()
+	var edits: FixedArray[u64, 16]=fixed_new()
+	var sets: FixedArray[u64, 2]=fixed_new()
+	var p: u32=0
+	while p<b.len:
+		let flags=b.read_u32_le(p)
+		let native=(flags&1)!=0
+		if (flags&2)!=0:
+			keys[0]=1
+			sets[0]=0
+			sets[1]=0
+		let n=b.read_u32_le(p+8)
+		p+=16
+		for i in 0..<n:
+			changes[i]=scene_wide(b:, i: p)
+			p+=8
+		let batch=changes.as_slice()
+		if not scene_index_prepare(edit keys: keys.as_mut_slice(), changes: batch.take(n), native:, keep_empty: (flags&4)!=0, edit affected: affected.as_mut_slice(), edit visits: visits.as_mut_slice()): return false
+		let count=b.read_u32_le(p)
+		p+=8
+		if visits[0]!=as_u64(1+count/5*3): return false
+		for i in 0..<count:
+			rows[i]=scene_wide(b:, i: p)
+			p+=8
+			if i%5==0 and rows[i]!=visits[1+3*(i/5)]: return false
+		let answers=rows.as_slice()
+		if not scene_index_finish(edit keys: keys.as_mut_slice(), rows: answers.take(count), native:, edit edits: edits.as_mut_slice()): return false
+		let edit_count=count/5*2
+		for i in 0..<edit_count:
+			if edits[i]!=0:
+				let s=as_u32(edits[i]&1)
+				let bit=as_u64(1)<<as_u32(edits[i]>>1)
+				if i%2==0:
+					sets[s]=sets[s] & ~bit
+				else:
+					sets[s]=sets[s]|bit
+		let length=b.read_u32_le(p)
+		p+=8
+		if keys[0]!=as_u64(length+1): return false
+		for i in 0..<length:
+			if keys[i+1]!=scene_wide(b:, i: p): return false
+			p+=8
+		if sets[0]!=scene_wide(b:, i: p) or sets[1]!=scene_wide(b:, i: p+8): return false
+		let refs=b.read_u32_le(p+16)
+		p+=24
+		let bounds=scene_referring(keys: keys.as_slice(), node: 7)
+		let first=as_u32(bounds)
+		if first+3*refs!=as_u32(bounds>>32): return false
+		for i in 0..<refs:
+			if keys[first+1+3*i]!=scene_wide(b:, i: p): return false
+			p+=8
+	return p==b.len

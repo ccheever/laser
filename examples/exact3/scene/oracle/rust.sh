@@ -34,12 +34,17 @@ elif [ "$1" = native ]; then
     ./native-vectors
     "$compiler" "${flags[@]}" --cfg test "$src/oracle/positions.rs" -o positions
     ./positions
+    "$compiler" "${flags[@]}" --cfg test --cfg exact_native "$src/oracle/navigation.rs" -o navigation-native
+    ./navigation-native
 else
     flags+=(--extern exact_scene_images="$images")
     if [ "$1" = vectors ]; then
         python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
         ./harvest
+        "$compiler" "${flags[@]}" --cfg test "$src/oracle/navigation.rs" -o navigation
+        rm -f navigation.bin
+        ./navigation
         "$compiler" "${flags[@]}" "$src/oracle/placements.rs" -o placements
         ./placements
         "$compiler" "${flags[@]}" "$src/oracle/rich.rs" -o rich

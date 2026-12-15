@@ -122,3 +122,13 @@ Path("generators.rs").write_text("".join(
 Path("native_emitter.rs").write_text(build[build.index("macro_rules! w"):build.index("/// The stored fields")]+
     build[build.index("/// A "+chr(96)+"#[repr(u32)]"):build.index("fn rust_type(")]+
     '#[path="'+str(src/'native_build.rs')+'"] mod native_build;\n')
+
+# The recorder exposes the original private ordered relation without
+# reconstructing its keys or duplicating the update algorithm.
+Path("entry_oracle.rs").write_text((src/"src/entry_index.rs").read_text().replace("//!", "//")+"""
+impl EntryIndex {
+    pub fn words(&self) -> Vec<u64> {
+        self.0.iter().flat_map(|k| [k.0,k.1,k.2]).collect()
+    }
+}
+""")

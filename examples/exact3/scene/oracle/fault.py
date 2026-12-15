@@ -10,7 +10,7 @@ from join import src,modules
 groups={
     "bytes":"keys exgl", "revision":"keys", "reorder_payload":"payload",
     "pixel_grid":"frames placements", "symbol":"styles", "walk_stub":"roles",
-    "producer":"trace", "presented_stack":"positions", "entry_index":"tabs",
+    "producer":"trace", "presented_stack":"positions", "entry_index":"tabs navigation",
     "exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts emit",
     "layout_source":"emit", "wire_source":"motion_source exgl_source shadow_source",
     "motion_source":"motion_source", "shadow_source":"shadow_source","exgl_source":"exgl_source",
