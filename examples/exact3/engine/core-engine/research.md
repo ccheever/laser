@@ -204,3 +204,25 @@ E0063. The diagnostic with regenerated external input passed 326 tests,
 six ignored. Its total includes library cases. It does not show that the
 other 19 groups run in K. The combined check returned 1 and recorded
 the two Cargo exit codes of 101. See [blockers](BLOCKERS.md).
+
+## Lifecycle admission and ordering
+
+The public Rust harness takes the lifecycle regression's contract, drives
+119 operations and checks activity records against the turn at entry.
+It compares callback selection, held completions, changed activity and
+the visible viewport after each step. The wrapped engine supplies pending
+event counts before and after. Direct engine calls can reduce that prefix
+between viewport requests. K subtracts the drained prefix from the oldest
+requests first, preserving the order of later arrivals. One fixed loan of
+68 u32 words holds the two flags, counts and sixteen queued samples.
+The spent-wake set reuses the sorted K store from paint. Storage growth,
+publisher effects, sample validation, session records and turn execution
+still need the adapter. A raw NaN width denotes a refused sample in the
+trace. This does not check general viewport conversion.
+
+The four link combinations are compared against public edits and routes.
+Retirement uses the hello fixture of initial_tests. The first probe
+records the external trace. Private checks exercise poll and release order.
+No test file is credited. The engine group check passed nine tests on all
+three native arms and Wasm, and refused nineteen changes. The paint timing
+baseline does not measure this queue.

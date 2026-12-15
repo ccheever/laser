@@ -38,8 +38,8 @@ engine/core-engine/src/journal.rs,55,src,untouched,0,,state
 engine/core-engine/src/kept_answers_tests.rs,611,test,untouched,0,,data
 engine/core-engine/src/kept_tests.rs,708,test,untouched,0,,publish
 engine/core-engine/src/kept_tests/generated.rs,318,src,untouched,0,,publish
-engine/core-engine/src/lib.rs,1374,src,untouched,0,,engine
-engine/core-engine/src/lifecycle.rs,554,src,untouched,0,,engine
+engine/core-engine/src/lib.rs,1374,src,partial,2,engine/lib.lsrk,Link selection vectors. Private mask and gate and retirement policy tests. Engine session and event execution remain Rust
+engine/core-engine/src/lifecycle.rs,554,src,partial,2,engine/lifecycle.lsrk,Activity changes and viewport order. Rust supplies sample validity and event count and publisher and session records
 engine/core-engine/src/native.rs,1440,src,untouched,0,,native
 engine/core-engine/src/native_dialog_tests.rs,75,test,untouched,0,,native
 engine/core-engine/src/native_menu_tests.rs,190,test,untouched,0,,native

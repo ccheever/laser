@@ -1,0 +1,78 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "lifecycle": {
+        "commands": [
+          "laser verify lifecycle.lsrk --lean --target=native64 --json",
+          "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+          "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+          "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+        ],
+        "native64": {
+          "approved": 223,
+          "residual": 171
+        },
+        "wasm32": {
+          "approved": 223,
+          "residual": 171
+        }
+      }
+    },
+    "2": {
+      "lifecycle": {
+        "commands": [
+          "laser test lifecycle_test.lsrk",
+          "repeat for each source mutation",
+          "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+          "node oracle/wasm_test.js lifecycle_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json",
+          "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
+        ],
+        "tests": 9,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "regions",
+          "router",
+          "tab selection",
+          "retirement detaches",
+          "poll yield",
+          "captured",
+          "nested submit",
+          "fence",
+          "admission",
+          "duplicate",
+          "suspension",
+          "limit",
+          "invalid sample",
+          "events ahead",
+          "dequeue",
+          "progress",
+          "wake owner",
+          "scheduled",
+          "commit refusal"
+        ],
+        "wasm_tests": 9,
+        "operations": 119,
+        "selections": 4,
+        "retirement": "observed public trace and private order tests"
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116
+}

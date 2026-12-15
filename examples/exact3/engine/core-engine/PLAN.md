@@ -1,6 +1,6 @@
 # Core engine ownership and parallel work
 
-The lead maintains this directory's shared files and the paint group.
+The lead maintains this directory's shared files and the paint and engine groups.
 [GROUPS.tsv](GROUPS.tsv) gives each Rust path exactly one writer at
 fa6a2bcc. The 20 groups cover 116 files and 61,400 lines using the brief's
 counting convention. A group writes inside its own named directory, including
