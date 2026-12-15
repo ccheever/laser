@@ -137,7 +137,7 @@ scaffolding are excluded from coverage.
 
 | Directory | Adapter | Harness |
 |---|---:|---:|
-| oracle | 89 | 1,859 |
+| oracle | 89 | 1,869 |
 | geometry/oracle | 439 | 2,836 |
 | flow/oracle | 918 | 743 |
 | position/oracle | 313 | 456 |
@@ -147,6 +147,7 @@ scaffolding are excluded from coverage.
 | alignment/oracle | 94 | 238 |
 | reuse/oracle | 634 | 669 |
 | frame/oracle | 636 | 551 |
+| controls/oracle | 460 | 626 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 

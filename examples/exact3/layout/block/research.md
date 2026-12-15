@@ -989,3 +989,10 @@ baseline and column exclusions, all initial clamp pass choices, a read
 at the growth threshold, an equal-sized table rebuild and duplicate
 keys. Testing the capacity response separately exercises overflow
 without requiring a 16 GiB slice.
+
+The final table passed another 40 independently seeded edits. Controls
+recorded 47,660 calls and 47,498 distinct pairs in the 192 ordinary
+cases and four probes. All 529 replay tests passed on each of three
+arms. Both Wasm builds matched every pair, with 621 Lean approvals and
+483 residual checks. All 46 named mutations and five bypasses failed
+as intended. Native integration passed 192 block and 161 parity tests.

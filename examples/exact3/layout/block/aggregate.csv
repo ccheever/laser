@@ -7,9 +7,9 @@ layout/block/examples/full_layout.rs,11,example,untouched,0,,products group. Rus
 layout/block/examples/text_only.rs,48,example,untouched,0,,products group. Rust owns the file.
 layout/block/examples/with_columns.rs,50,example,untouched,0,,products group. Rust owns the file.
 layout/block/src/bands.rs,315,src,complete,3,bands/edges.lsrk bands/project.lsrk bands/tree.lsrk bands/index.lsrk bands/wasm.lsrk,K owner and growable native arenas. Embedded fixture replayed. Block and parity suites exercise queries. Wasm uses bounded storage.
-layout/block/src/button.rs,209,src,untouched,0,,controls group. Rust owns the file.
-layout/block/src/button_scope.rs,223,src,untouched,0,,controls group. Rust owns the file.
-layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the file.
+layout/block/src/button.rs,209,src,complete,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Style conversion and refusal, fit predicate, max/min measurements, fitted offer, baseline repair and label policy."
+layout/block/src/button_scope.rs,223,src,complete,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Ancestor baseline and column restrictions, label stack, inset and clamped-label exceptions. Original read bound retained."
+layout/block/src/clamp.rs,517,src,complete,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Budgeted line search, path rollback, glyph eligibility, clamp passes and a shared base_map64 size table keyed by node index and generation."
 layout/block/src/content_alignment.rs,184,src,complete,3,alignment/alignment.lsrk alignment/scroll.lsrk alignment/wire.lsrk,"K selects a divisor and translates each child, static box, line request, baseline and overflow bound."
 layout/block/src/flow.rs,965,src,complete,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,"K owns alignment, scheduling, retries and export. Frame and layout arena lend state, accept requests and store publications."
 layout/block/src/geometry.rs,687,src,complete,3,geometry/geometry.lsrk geometry/resolution.lsrk geometry/metrics.lsrk geometry/style_input.lsrk geometry/intrinsics.lsrk geometry/empty.lsrk,"K owns metrics, dimensions, intrinsic runs and empty answers. The bridge lends the caller’s tree and publishes into its arena. K graph publication privately tested."
@@ -43,10 +43,10 @@ layout/block/tests/common/policies.rs,57,test,replayed,3,frame/factory.lsrk fram
 layout/block/tests/common/uncached.rs,102,test,replayed,3,frame/factory.lsrk frame/start.lsrk frame/walk.lsrk frame/step.lsrk frame/wire.lsrk,The uncached recursion helper runs against the same native frame through block_and_ifc. See research for the separate pinned mixed-tree failure.
 layout/block/tests/end_to_end_reuse_and_receipts.rs,596,test,replayed,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,"All cases including both ignored cases ran through K. Uncached seed 1 fails identically on the Rust pin and K, stopping that loop."
 layout/block/tests/features/block_justify.rs,336,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All three alignment cases exercise native flow and replay Rust traces.
-layout/block/tests/features/button_content.rs,409,test,untouched,0,,controls group. Rust owns the file.
+layout/block/tests/features/button_content.rs,409,test,replayed,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,Five test cases exercise the button and fitted-frame entry points in the feature binary.
 layout/block/tests/features/length_math.rs,195,test,replayed,3,geometry/resolution.lsrk geometry/metrics.lsrk geometry/oracle/values.lsrk,Both tests call K dimension resolution using layout/api lengths. The frame scheduler remains Rust.
-layout/block/tests/features/line_clamp.rs,554,test,untouched,0,,controls group. Rust owns the file.
-layout/block/tests/features/main.rs,13,test,untouched,0,,controls group. Rust owns the file.
+layout/block/tests/features/line_clamp.rs,554,test,replayed,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,Five regular cases plus the ignored million-line test run on both builds. Polls and heights agree in controls/million.json.
+layout/block/tests/features/main.rs,13,test,replayed,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Unmodified feature binary module list. Executes this group and the block justification, length, trim and grid fixtures."
 layout/block/tests/features/margin_trim.rs,97,test,replayed,3,geometry/trim.lsrk geometry/oracle/trim_check.lsrk,Both feature tests invoke K for every resolution. Cold and resumed layouts retain Rust scheduling.
 layout/block/tests/features/named_grid_lines.rs,96,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/flow_and_position.rs,1484,test,replayed,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,32 direct position cases. Two cold cases verified through the geometry metric service.
