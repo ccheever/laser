@@ -38,3 +38,12 @@ def focused(which,source,replay,test):
         src+=replay([r for r in rows if r.startswith(('partition ','admission '))],False)
         tests=Path('oracle/private.lsrk').read_text()
         test(src+tests[tests.index('pub fn test_ao_order'):tests.index('pub fn test_ao_attempt_misuse')])
+    elif which=='diagnostic':
+        src=source[:source.index('record EoClocks')]+source[source.index('pub fn base_scalar'):source.index('// A request owns')]
+        for provider in ('base/fields','base/number'):
+            for line in Path('vendor',provider+'.lsrk').read_text().splitlines():
+                if line.startswith('from '): continue
+                n=len(line)-len(line.lstrip(' '))
+                src+='\t'*(n//2)+line[n:]+'\n'
+        src+=Path('diagnostic.lsrk').read_text()
+        test(src+replay([r for r in rows if r.startswith('diagnostic ')],False)+Path('oracle/diagnostic.lsrk').read_text())

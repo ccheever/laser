@@ -23,9 +23,11 @@ def install(out,work):
     for name in ('bracket_wall','boot_clock'):
         i=s.index('fn '+name+'(')
         s=s[:i]+s[s.index('\n}',i)+2:]
-    s=replace(s,'epoch.as_secs_f64() * 1_000. - elapsed','ao_wall(epoch.as_secs_f64(), elapsed).unwrap()')
-    s=replace(s,'let seconds = libc','if !ao_local(epoch).unwrap() { return Err(unavailable()); }\n    let seconds = libc')
-    s=replace(s,'local.assume_init().tm_gmtoff as f64 / 60.','ao_zone(local.assume_init().tm_gmtoff as i64).unwrap()')
+    i=s.index('fn wall_time(')
+    s=s[:i]+Path('oracle/adapter/time.rs').read_text()+s[s.index('fn open_location('):]
+    s=replace(s,'format!("unknown location {url}: {error:?}; open exact3:///")','crate::diagnostic(5,0,url,&format!("{error:?}"))')
+    with lib.open('a') as f:
+        f.write(Path('oracle/adapter/diagnostic.rs').read_text())
     s=replace(s,'if engine.is_open() {','if ao_open(1,engine.is_open(),false).unwrap()==0 {',2)
     s=replace(s,'if launch.time.is_none() {','if ao_open(1,false,launch.time.is_some()).unwrap() & 1 != 0 {',2)
     i=s.index('pub(super) fn open_clocked(')
@@ -41,6 +43,20 @@ def install(out,work):
     s=replace(s,'live + elapsed()','ao_live(live,elapsed()).unwrap()')
     s=replace(s,'offset + at','ao_live(offset,at).unwrap()')
     s=replace(s,'launch.clock.unwrap_or(0.) + elapsed','ao_live(launch.clock.unwrap_or(0.),elapsed).unwrap()')
+    s=replace(s,'launch.clock.unwrap_or(0.)','ao_offset(launch.clock.is_some(),launch.clock.unwrap_or(f64::NAN)).unwrap()',2)
+    s=replace(s,'    )??;', '''    ).and_then(|x|x);
+    let opened=match ao_lend(false,opened.is_ok()).unwrap() {
+        0=>return Err(opened.unwrap_err()),1=>opened.unwrap(),_=>unreachable!()
+    };''')
+    i=s.index('    assert_eq!(\n        engine.live_clock(')
+    s=s[:i]+'''    let verdict=engine.live_clock(Box::new(move || ao_live(live,elapsed()).unwrap()));
+    match ao_lend(true,verdict==Verdict::Accepted).unwrap() {
+        2=>Ok((opened,Some(offset))),
+        3=>panic!("live clock refused: {verdict:?}"),
+        _=>unreachable!()
+    }
+}
+'''
     path.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/clock.rs').read_text())
     product(src)
     attempt(src)
@@ -142,7 +158,7 @@ def attempt(src):
 """+s[j:]
     s=replace(s,'Duration::from_secs(2)','Duration::from_secs(frame[2])')
     s=replace(s,'Err(error) => Err(StartRefused {','3=>Err(StartRefused {')
-    s=replace(s,'format!("{error}; embed origin.plan and rebuild")','format!("{}; embed origin.plan and rebuild",read.unwrap_err())')
+    s=replace(s,'format!("{error}; embed origin.plan and rebuild")','crate::diagnostic(6,0,&read.unwrap_err().to_string(),"")')
     s=replace(s,'        }),\n    };\n    let mut state','        }),\n        _=>unreachable!(),\n    };\n    let mut state')
     s=body(s,'exact_origin_pump','    pump(&mut *raw,ready)')
     s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("waiting").deadline();

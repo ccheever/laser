@@ -25,6 +25,7 @@ def install(src,work):
         ('if s.clock.waiting.is_empty() {\n        return s.clock_to','if ao_route(4,true,!s.clock.waiting.is_empty()).unwrap()==2 {\n        return s.clock_to'),
         ('if s.clock.waiting.is_empty() {','if ao_route(3,true,!s.clock.waiting.is_empty()).unwrap()==2 {'),
         ('if let Some(at) = self.arrival() {','if let Some(at) = self.arrival().filter(|_|ao_route(1,true,!self.clock.waiting.is_empty()).unwrap()==1) {'),
+        ('format!("unknown location {url}: {e:?}; open exact3:///")','crate::diagnostic(5,0,&url,&format!("{e:?}"))'),
         ('exact_engine_api::scroll_observation','scroll'),
         ('let posted = match arrival {','''let wake=match &arrival {
             Arrival::Wake(_)=>true,
@@ -52,10 +53,7 @@ def install(src,work):
         ('if !engine.is_open() {','if ao_session(4,0,engine.is_open()).unwrap()==0 {'),
         ('std::str::from_utf8(bytes).map_err(|e| format!("{e}; supply UTF-8"))','''let v=ao_read(bytes).unwrap();
     if v==bytes.len() as u64 {return Ok(std::str::from_utf8(bytes).unwrap())}
-    let pos=v as u32;
-    let n=v>>32;
-    if n==0 {Err(format!("incomplete utf-8 byte sequence from index {pos}; supply UTF-8"))}
-    else {Err(format!("invalid utf-8 sequence of {n} bytes from index {pos}; supply UTF-8"))}'''),
+    Err(crate::diagnostic(7,v,"",""))'''),
         ('Ok(exact_apple_session::strip_app_scheme(url))','''if !ao_scheme(url.as_bytes()).unwrap() {return Ok(std::borrow::Cow::Borrowed(url))}
     let mut size=128;
     loop {

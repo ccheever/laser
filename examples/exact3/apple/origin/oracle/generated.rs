@@ -69,6 +69,11 @@ fn main() {
                 e.valid_up_to() as u64 | (e.error_len().unwrap_or(0) as u64) << 32
             });
         assert_eq!(k::ao_read(&raw).unwrap(), word, "{index}: {raw:?}");
+        if let Err(error) = std::str::from_utf8(&raw) {
+            let expected = format!("{error}; supply UTF-8");
+            let n = k::ao_diagnostic(7, word, b"", b"", &mut dst).unwrap();
+            assert_eq!(&dst[..n as usize], expected.as_bytes(), "{index}: {raw:?}");
+        }
         let start = random() as usize % (raw.len() + 2);
         let n = random() as usize % (raw.len() + 1);
         let ok = raw

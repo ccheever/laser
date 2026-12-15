@@ -9,6 +9,19 @@ pub fn test_ao_open() -> bool:
 	return ao_open(mode: 3, opened: false, supplied: false)==6
 
 pub fn test_ao_local() -> bool:
+	if ao_offset(present: false, value: 1.0)!=0.0: return false
+	if ao_offset(present: true, value: 4.0)!=4.0: return false
+	if f64_to_bits(ao_offset(present: true, value: -0.0))!=9223372036854775808: return false
+	if ao_lend(installed: false, ok: false)!=0: return false
+	if ao_lend(installed: false, ok: true)!=1: return false
+	if ao_lend(installed: true, ok: true)!=2: return false
+	if ao_lend(installed: true, ok: false)!=3: return false
+	if ao_time(before_epoch: true, unix: true, epoch: 0, completed: false, valid: false)!=2: return false
+	if ao_time(before_epoch: false, unix: false, epoch: 0, completed: false, valid: false)!=4: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 9223372036854775808, completed: false, valid: false)!=3: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 9223372036854775807, completed: false, valid: false)!=1: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 0, completed: true, valid: false)!=3: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 0, completed: true, valid: true)!=0: return false
 	if not ao_local(9223372036854775807) or ao_local(9223372036854775808): return false
 	return ao_live(offset: 1000.0, elapsed: 4.0)==1004.0 and ao_zone(-90)==-1.5
 

@@ -97,3 +97,35 @@ fn ao_samples_wall() {
         println!("AO zone 7200 {}", w.utc_offset.to_bits());
     }
 }
+
+#[test]
+fn ao_samples_errors() {
+    for value in [
+        -1.,
+        MAX_CLOCK_MS + 1.,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        -f64::from_bits(1),
+    ] {
+        let err = boot_clock(value, 0.).unwrap_err();
+        println!(
+            "AO diagnostic 1 {} - - {}",
+            value.to_bits(),
+            crate::hex(err.as_bytes())
+        );
+    }
+    let date = UNIX_EPOCH - std::time::Duration::from_secs(1);
+    let detail = date.duration_since(UNIX_EPOCH).unwrap_err().to_string();
+    let err = wall_time(date, 0.).err().unwrap();
+    println!(
+        "AO diagnostic 2 0 {} - {}",
+        crate::hex(detail.as_bytes()),
+        crate::hex(err.as_bytes())
+    );
+    let unavailable = utc_offset(u64::MAX).unwrap_err();
+    println!(
+        "AO diagnostic 3 0 - - {}",
+        crate::hex(unavailable.as_bytes())
+    );
+}

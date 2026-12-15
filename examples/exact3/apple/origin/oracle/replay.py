@@ -3,6 +3,14 @@ def octets(hexstr):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(hexstr))+'"'
 
 def case(kind,a):
+    if kind=='diagnostic':
+        code,bits,a,b,expected=a
+        n=len(expected)//2
+        return f'''facets fuel
+\tvar dst: FixedArray[u8,{n}]=fixed_new()
+\tif ao_diagnostic(code: {code}, bits: {bits}, first: {octets(a)}, second: {octets(b)}, edit dst: dst.as_mut_slice().take_mut(0))!={n}: return false
+\tif ao_diagnostic(code: {code}, bits: {bits}, first: {octets(a)}, second: {octets(b)}, edit dst: dst.as_mut_slice())!={n}: return false
+\treturn dst.as_slice().eq_at(0,{octets(expected)})'''
     if kind=='admission':
         projected,valid,calls,failure=a
         return f'''var stage: u32=0
