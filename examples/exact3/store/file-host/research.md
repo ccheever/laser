@@ -804,3 +804,15 @@ outcomes. The two hourly runs brought the total to 1,065 passing with
 zero findings. The suite workspace preserved all 514 other store files
 and the 51 registry versions and checksums in the projected lockfile.
 The streaming adapter is a later change.
+
+## Provider refresh at aa1a78cb3
+
+The merge added four SQLite files including its compiler reproducer,
+six web D files and three web E files. All 80 sibling copies match
+byte for byte. The 18-source core root and shared schema after the
+merge also match the in-progress combined run byte for byte. None
+of the new provider files is an input to an implemented core method.
+The updated delivery guide retains one request per effect, with K
+choosing flags, interruption retries and directory cleanup order.
+Host handles remain bound to frames. The streaming reader uses the
+same outstanding operation rule with a fixed-size cursor.

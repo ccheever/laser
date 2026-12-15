@@ -45,7 +45,11 @@ records are SflRequest, SflReply and SflAction. The function prefix is
 sfl_. Core uses constants from API and web. It joins the unchanged
 vendor/faults/types.lsrk and vendor/faults/disk.lsrk for the numbered
 file model. Other consumers can list those same paths in their joins.
-For web use its PLAN order, with the same api and files providers. The
+For web use its PLAN order, with the same api and files providers.
+At aa1a78cb3 the available web groups are A through F. D adds the
+index and E includes tree and edit operations. The sqlite snapshot
+adds open, queries and transactions. Its repro directory contains
+a compiler example, outside the production join. The
 browser_debt path in lib.rs reaches store/web-host outside this inventory.
 K needs that provider too. Separate test programs may use stand-ins for
 missing callees. Exclude those from integrated evidence.
@@ -148,6 +152,10 @@ byte loan. Consumers must keep their original input for every resume.
 A pending request carries the next completion index. Command-local state
 is provisional until a terminal reply. The actual six-word completion
 stores a signed result as bits, errno, mode, size, device and inode.
+The streaming reader retains a compact frame instead of a history.
+Return just the previous effect and that effect's count and errno.
+The caller binds each result to its outstanding frame. Never give a
+completion from an earlier frame to a newly opened handle.
 
 ## Dependency order and offered interfaces
 

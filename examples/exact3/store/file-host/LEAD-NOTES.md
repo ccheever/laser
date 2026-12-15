@@ -78,6 +78,15 @@ sfl_. List vendor/files/types.lsrk, vendor/files/utf8.lsrk and
 vendor/files/files.lsrk in order. Keep file-host records in the shared
 types.lsrk. No layout changed in this crate.
 
+## Provider additions at aa1a78cb3
+
+The new web D and E files are available under vendor/web. The
+SQLite open, query and transaction modules are also available.
+Exclude the SQLite repro directory from production lists. Delivery
+now documents directory parent and child frames. Keep each handle
+bound to its outstanding frame through close. The 18-source core
+join was unchanged and all 80 vendored files match their providers.
+
 ## identity
 
 ## disk
