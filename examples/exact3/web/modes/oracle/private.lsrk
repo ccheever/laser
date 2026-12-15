@@ -294,6 +294,12 @@ pub fn test_web_modes_shape() -> bool:
 	if web_mode_read(id:61,unset:0,step:0)!=62 or web_mode_read(id:61,unset:0,step:1)!=0: return false
 	if web_modes_more(names:0,tuples:2) or web_modes_more(names:1,tuples:1) or not web_modes_more(names:1,tuples:2): return false
 	if web_modes_conflict(old:b"a",fresh:b"a") or not web_modes_conflict(old:b"a",fresh:b"b"): return false
+	if web_modes_value(css:b":",property:b"") or not web_modes_value(css:b":;",property:b""): return false
+	// A value that changes only across the wrap is constant on the
+	// inner axis. The same four values vary on the outer axis.
+	let groups=b"\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00"
+	if web_modes_axis_changes(values:groups,stride:1,radix:2): return false
+	if not web_modes_axis_changes(values:groups,stride:2,radix:2): return false
 	if web_modes_value(css:b"p",property:b"p") or web_modes_value(css:b"p:1",property:b"p"): return false
 	if web_modes_value(css:b"q:;",property:b"p") or web_modes_value(css:b"p!;",property:b"p"): return false
 	if web_modes_value(css:b"p:a;b;",property:b"p") or not web_modes_value(css:b"p:;",property:b"p"): return false
@@ -531,6 +537,11 @@ pub fn test_web_modes_frame_edges() -> bool:
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice().take(2),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice().take(1),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
+	rows[2]=3
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-6: return false
+	rows[2]=4
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
+	rows[2]=0
 	rows[1]=9
 	values[0]=9
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"\x0000000000",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-4: return false
