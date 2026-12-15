@@ -1,0 +1,5 @@
+// The sanitization group owns the checked anchor and the URL wrapper.
+@export_abi
+pub fn web_fragment_href(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if m.len!=0: return -3
+	return web_wrap_fragment_href(source: data, edit dst:)

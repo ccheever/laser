@@ -16,3 +16,15 @@ validates UTF-8 at entry, while Rust already has a String. The first pair
 took 48.7 ms in K and 2.8 ms in Rust over ten thousand scripts. Process
 peak RSS includes the harness. Results on a shared host and the difference
 in input ownership preclude a parity claim. Keep shipping Rust.
+
+## Router moves and script specialization
+
+The scratch crate adds a private test under routes and a lexical replacement
+probe inside route_instances. The shipping functions and all test files
+remain verbatim. K keeps operand origins in an arena and joins saved branch
+stacks by pc. A mismatch drops the proof. The arity bytes include the
+hidden locale, checked against Stdlib at the pin. The two-arena approach
+retains obsolete snapshots to call exit. Deeply branching code needs a
+memory trial. K uses base scalar boundaries and alphanumeric tables for
+the JS token scan and the sanitize sibling for fragment and tab sinks.
+The harness needed Option::Some to avoid an Opcode name collision.

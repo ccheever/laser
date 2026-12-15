@@ -1,0 +1,40 @@
+// Each section replaces the entire named body in the scratch copy.
+// @route_moves stores_live
+let mut input=Input::new(&[router as u32,(router>>32) as u32,allow_shrinking as u32]);
+input.code(plan,code);
+(input.bytes(ffi::web_stores_live,"stores_live")==[1]).then_some(())
+// @route_instances code_replace
+let mut input=Input::default();
+for x in [source,from,to] {input.text(x);}
+input.string(ffi::web_route_instances,"code_replace")
+// @web_keep eligible_indices
+Input::keep(plan,census).bytes(ffi::web_keep_indices,"keep_indices").into_iter()
+    .enumerate().filter_map(|(i,b)|(b!=0).then_some(i)).collect()
+// @web_keep plan_digest12
+Input{m:vec![],data:plan.encode()}.string(ffi::web_keep_digest,"keep_digest")
+// @web_keep runtime
+Input{m:indices.iter().map(|&i|i as u32).collect(),data:plan_digest12(plan).into_bytes()}
+    .string(ffi::web_web_keep_emit,"web_keep_emit")
+// @web_keep wire_runtime
+let mut args=Input::new(&[0,routed as u32,(!plan.resource_pages.is_empty()) as u32]);
+args.m.extend(indices.iter().map(|&i|i as u32));
+args.data=plan_digest12(plan).into_bytes();
+args.data.extend(runtime.as_bytes());
+let result=args.string(ffi::web_keep_wire,"keep_wire");
+args.data.truncate(12);
+args.m[0]=1;
+args.data.extend(head.as_bytes());
+*head=args.string(ffi::web_keep_wire,"keep_wire");
+result
+// @web_persist wrap_init
+let mut args=Input::new(&[reached_i as u32]);
+args.m.extend(persisted.iter().map(|(i,_)|*i as u32));
+args.data=init.into_bytes();
+args.string(ffi::web_persist_init,"persist_init")
+// @web_persist wire_commit
+Input{m:vec![has_persisted as u32],data:runtime.into_bytes()}.string(ffi::web_persist_commit,"persist_commit")
+// @tab_keys emit
+let args=Input{m:vec![authored as u32,root.is_some() as u32],data:root.unwrap_or_default().as_bytes().to_vec()};
+html.extend(args.bytes(ffi::web_tab_emit,"tab_emit"));
+// @tab_keys idempotent_inline_install
+Input::new(&[authored as u32]).string(ffi::web_tab_install,"tab_install")

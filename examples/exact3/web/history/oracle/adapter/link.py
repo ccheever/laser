@@ -1,0 +1,60 @@
+import os, re, shutil, subprocess, sys
+from pathlib import Path
+from collections import Counter
+
+def install(work, rust, run):
+    dest=work/'linked'
+    if not dest.exists():
+        shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    src=dest/'web/src'
+    original=rust/'web/src'
+    parts=re.split(r'^// @(\w+) (\w+)\n',Path('oracle/adapter/bodies.rs').read_text(),flags=re.M)
+    changed={}
+    for mod,name,body in zip(parts[1::3],parts[2::3],parts[3::3]):
+        file=mod+'.rs'
+        text=changed.get(file,(original/file).read_text())
+        start=text.index('{',text.index('fn '+name+'('))+1
+        end=text.index('\n}',start)
+        changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
+    for f,text in changed.items():
+        (src/f).write_text(text)
+    glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
+    (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
+    run('rustc','--edition=2021','--crate-type=rlib','--crate-name','history_ffi','-O','-L','native='+str(work),'-l','static=history',work/'history.rs','-o',work/'libhistory_ffi.rlib')
+    build=dest/'web/build.rs'
+    build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}", env!("HISTORY_LIB"));
+    println!("cargo:rerun-if-changed={}/libhistory_ffi.rlib", env!("HISTORY_LIB"));'''))
+    return dest
+
+def integrate(work,rust,run,phase,clean,focused=False):
+    dest=install(work,rust,run)
+    env=dict(os.environ,HISTORY_LIB=str(work),RUST_TEST_THREADS='2',
+             NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    failures=[]
+    for pkg in ['exact-static-web','exact-session-web']:
+        args=['cargo','test','--offline','--locked','--no-fail-fast','-p',pkg]
+        if focused and pkg=='exact-static-web':
+            args+=['--test','back_hint','--test','multi_window_1212','--test','mechanism_matrix','--lib']
+        phase['commands'].append(' '.join(args))
+        path=work/(pkg+'.log')
+        trace=work/(pkg+'.calls')
+        trace.write_text('')
+        with path.open('w') as f:
+            p=subprocess.run(args,cwd=dest,env=dict(env,HISTORY_CALLS=str(trace)),stdout=f,stderr=subprocess.STDOUT)
+        text=path.read_text()
+        counts=Counter()
+        for section in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',text):
+            matches=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',section)
+            if matches:
+                counts.update(dict(zip(['passed','failed','ignored'],map(int,matches[-1]))))
+        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
+        phase[pkg]=dict(exit=p.returncode,calls=calls,**counts)
+        print(pkg,phase[pkg],flush=True)
+        if p.returncode or not calls or not counts.get('passed'):
+            failures.append(pkg)
+            details='\n'.join(s for s in text.splitlines() if not (s.startswith('test ') and (' ... ok' in s or ' ... ignored' in s)) and not s.startswith('   Compiling'))
+            f=Path('oracle')/(pkg+'.log.txt')
+            f.write_text(clean(details)+'\n')
+            phase[pkg]['diagnostics']=str(f)
+    if failures: raise RuntimeError('linked tests failed: '+str(failures))

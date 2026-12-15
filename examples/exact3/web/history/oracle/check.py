@@ -28,6 +28,7 @@ def stage():
         assert p.read_bytes()==(base/version/p.name).read_bytes(),p
         print(p.name,'matches',version)
         shutil.copy(p,work/p.name)
+    for p in Path("vendor").glob("*/*.lsrk"): shutil.copy(p,work/p.name)
     phase['snapshot']=version
     shutil.copy('../types.lsrk',work)
     body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
@@ -63,7 +64,8 @@ def rust():
         print(json.dumps(dict(workload='first acceptance x 10000',units=['ns','peak RSS bytes'],pairs=rows),indent=2))
         return
     run('rustc','--edition=2021','-O','oracle/harvest.rs','-o',work/'harvest')
-    result=run(work/'harvest')
+    from tree import collect
+    result=run(work/'harvest')+collect(run)
     path=Path('oracle/vectors.tsv')
     if mode=='harvest': path.write_text(result)
     assert result==path.read_text(),'Rust drift'
@@ -100,7 +102,10 @@ def replay(body):
     print(r,flush=True)
     if mode=='replay': return
     phase['refused']=[]
-    for old,new in [('persistSave();','persistSkip();'),('m[i]==m[0]','m[i]!=m[0]')]:
+    for old,new in [('persistSave();','persistSkip();'),('m[i]==m[0]','m[i]!=m[0]'),
+                    ('top!=2','top!=1'),('id<=pc','id<pc'),('origin=2','origin=1'),
+                    ('if x==92','if x==93'),('if ch==39','if ch==38'),
+                    ('getElementById','getElementByIx'),('!r._exactTabs','r._exactTabs')]:
         assert body.count(old)==1
         path.write_text(body.replace(old,new)+'\n'+code)
         result=json.loads(run(laser,'test',path,'--json',reject=True))
@@ -110,8 +115,12 @@ def replay(body):
 try:
     source=stage()
     phase=evidence['rung2']=dict(commands=[])
-    if mode!='replay': rust()
-    if mode!='bench': replay(source)
+    if mode not in ('replay','linked','focused'): rust()
+    if mode not in ('bench','linked','focused'): replay(source)
+    if mode in ('linked','focused'):
+        from adapter.link import integrate
+        phase=evidence['rung3']=dict(commands=[])
+        integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
 except Exception as e:
     evidence['failure']=clean(str(e))
     raise

@@ -1,4 +1,9 @@
-from "text.lsrk" import base_validate, base_find
+from "ascii.lsrk" import base_ascii_eq
+from "json.lsrk" import base_quote
+from "sanitize.lsrk" import web_escape_inline_script, web_wrap_fragment_href
+from "digest.lsrk" import base_sha256
+from "radix.lsrk" import base_hex_digit
+from "text.lsrk" import base_validate, base_find, base_scalar, base_alphanumeric
 
 // The first refusal sticks until the caller discards the draft.
 fn web_history_add(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
@@ -21,3 +26,50 @@ fn web_history_number(edit dst: Slice[u8], pos: i64, x: u32) -> i64:
 		if n==0: break
 	let view=digits.as_slice()
 	return web_history_add(edit dst:, pos:, s: view.tail(i))
+
+fn web_history_quote(edit dst: Slice[u8], pos: i64, s: Slice[u8], inline_js: bool) -> i64:
+	facets no_gc, fuel
+	if pos<0: return pos
+	let view=dst.tail_mut(as_u32(pos))
+	if not inline_js:
+		let n=base_quote(s:, edit dst: view)
+		if n<0: return n
+		return pos+n
+	// The escaped output cannot be shorter than the original JSON.
+	if s.len>view.len: return -1
+	var buf: Arena[u8]=arena_new(0)
+	let maxlen=as_u64(s.len)*6+2
+	for i in 0..<view.len:
+		if as_u64(i)>=maxlen: break
+		if not buf.push(0): return -1
+	var length: i64=0
+	if true:
+		length=base_quote(s:, edit dst: buf.as_mut_slice())
+		if length<0: return length
+	let raw=buf.as_slice()
+	let n=web_escape_inline_script(raw: raw.take(as_u32(length)), edit dst: view)
+	if n<0: return n
+	return pos+n
+
+fn web_history_span(m: Slice[u32], at: u32, data: Slice[u8]) -> bool:
+	if at>=m.len or m.len-at<2: return false
+	let start=m[at]
+	if start>data.len or m[at+1]>data.len-start: return false
+	let s=data.tail(start)
+	return base_validate(s.take(m[at+1]))==as_u64(m[at+1])
+
+fn web_history_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn web_history_sha(s: Slice[u8], bytes: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	if pos<0: return pos
+	if pos+as_i64(bytes)*2>as_i64(dst.len): return -1
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:, edit dst: digest.as_mut_slice())!=32: return -3
+	for i in 0..<bytes:
+		let at=as_u32(pos)+i*2
+		let b=as_u32(digest[i])
+		dst[at]=base_hex_digit(n: b>>4, upper: false)
+		dst[at+1]=base_hex_digit(n: b&15, upper: false)
+	return pos+as_i64(bytes)*2

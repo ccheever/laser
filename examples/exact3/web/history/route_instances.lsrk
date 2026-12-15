@@ -1,0 +1,52 @@
+// Walk by scalar to keep Rust char boundaries even next to a Unicode name.
+fn web_history_ident(s: Slice[u8], at: u32) -> bool:
+	if at>=s.len: return false
+	if s[at]==95 or s[at]==36: return true
+	return base_alphanumeric(as_u32(base_scalar(s:, at:)))
+
+fn web_history_before(s: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	if at==0: return false
+	var i=at-1
+	while i>0 and (s[i]&192)==128: i-=1
+	return web_history_ident(s:, at: i)
+
+@export_abi
+pub fn web_route_instances(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len!=6: return -3
+	for i in 0..<3:
+		if not web_history_span(m:, at: i*2, data:): return -2
+	let a=data.tail(m[0])
+	let b=data.tail(m[2])
+	let c=data.tail(m[4])
+	let s=a.take(m[1])
+	let needle=b.take(m[3])
+	let replacement=c.take(m[5])
+	if needle.len==0: return -3
+	let first=web_history_ident(s: needle, at: 0)
+	let last=web_history_before(s: needle, at: needle.len)
+	var at: u32=0
+	var start: u32=0
+	var n: i64=0
+	while at<s.len:
+		let ch=s[at]
+		if ch==39 or ch==34 or ch==96:
+			at+=1
+			while at<s.len:
+				let x=s[at]
+				at+=1
+				if x==ch: break
+				if x==92 and at<s.len: at+=1
+			continue
+		if needle.len<=s.len-at and s.eq_at(at,needle):
+			let end=at+needle.len
+			if not (first and web_history_before(s:, at:)) and not (last and web_history_ident(s:, at: end)):
+				let tail=s.tail(start)
+				n=web_history_add(edit dst:, pos: n, s: tail.take(at-start))
+				n=web_history_add(edit dst:, pos: n, s: replacement)
+				start=end
+				at=end
+				continue
+		at=as_u32(base_scalar(s:, at:)>>32)
+	return web_history_add(edit dst:, pos: n, s: s.tail(start))
