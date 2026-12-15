@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/spatial.rs,543,src,untouched,0,,Pending differential
+game/render-core/src/spatial/cell.rs,208,src,untouched,0,,Pending differential
+game/render-core/src/spatial/geometry.rs,178,src,untouched,0,,Pending differential
+game/render-core/src/spatial/store.rs,147,src,untouched,0,,Pending differential
+game/render-core/tests/spatial_bound.rs,81,test,untouched,0,,Pending differential
+game/render-core/tests/spatial_transition.rs,207,test,untouched,0,,Pending differential
+game/render-core/tests/unit/cull_edits.rs,290,test,untouched,0,,Pending differential
+game/render-core/tests/unit/cull_frame.rs,180,test,untouched,0,,Pending differential
+game/render-core/tests/unit/cull_geometry.rs,192,test,untouched,0,,Pending differential
+game/render-core/tests/unit/cull_work.rs,71,test,untouched,0,,Pending differential
