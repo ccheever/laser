@@ -88,10 +88,21 @@ The diagnostics included these calls.
 The missing definitions are in vendor/num/writer.lsrk, digits.lsrk
 and text.lsrk alongside the aggregate's existing numerical modules.
 The parent manifest and parent coverage table belong to the lead.
-See NOTES.md for the requested changes. These issues are outside the
-eight assigned files.
+The affected calls came from outside the eight assigned files.
 
 Appending the three unchanged vendor modules in scratch before record
 imports fixed the aggregate build. Lean approved 9,395 of 15,986 sites.
 The existing cl_native_typed_prop_schema loop invariant in transforms
-kept its runtime check. The parent still needs the import change.
+kept its runtime check. The lead has since added those
+imports and removed the duplicate coverage rows. I reran the aggregate
+verification with 283 files on 91ed8193. It passed with 15,376 of
+24,667 sites certified. There is no open dependency request.
+
+## Independent audits
+
+The private snapshot mismatch and weak early-return controls were
+group defects and are addressed here. The earlier reviewer reported
+an Apple linker failure with release LLVM bitcode. The check now
+uses Cargo release LTO disabled, the configuration that reviewer
+verified on macOS. This lane reran Linux x86-64 only. No compiler
+or integration blocker remains for the eight assigned files.
