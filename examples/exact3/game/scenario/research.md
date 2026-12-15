@@ -376,13 +376,26 @@ explanation was removed. The test selector changed for drive, report,
 why, shrink, sweep and run/types. Those six files were reseeded. The
 other eleven selected programs were byte-identical.
 
+The first archive's `./check.sh sweep` exited 1 at the survivor check.
+The first set lists unexpected survivors and the second lists stale
+explanations.
+
+```text
+AssertionError: ({('sweep.lsrk', '64', 'or', 'and'), ('shrink.lsrk', '7', 'or', 'and'), ('sweep.lsrk', '57', 'false', 'true'), ('shrink.lsrk', '33', '>', '>='), ('sweep.lsrk', '66', 'code==9', 'true'), ('sweep.lsrk', '57', 'or', 'and')}, {('sweep.lsrk', '50', '>', '>=')})
+```
+
+After running `oracle/sweep.py` on the six affected files in the new
+archive, `oracle/seed_report.py` checked all 17 result tables against
+the source and the explanation file. It printed
+`627 seeded, 614 refused, 13 explained` and exited 0.
+
 The repeat sweep refused 461 of 467 changes in the 13 K files behind
-complete rows. Across all 17 files it refused 614 of 627. Thirteen
-equivalent survivors and their reasons are recorded in mutation-survivors.tsv.
-There were no timeouts. The 104-test control includes seven extra private
-tests in oracle/seeds. It passed optimized native, ASan/UBSan, Pilot and
-standalone Wasm. See mutation-evidence.json for the per-file counts and
-source, vector and compiler hashes.
+complete rows. Across all 17 files it refused 614 of 627.
+The 13 equivalent survivors are explained in mutation-survivors.tsv.
+There were no timeouts. The 104-test control includes seven extra
+private tests in oracle/seeds. It passed optimized native, ASan/UBSan,
+Pilot and standalone Wasm. See mutation-evidence.json for the per-file
+counts and source, vector and compiler hashes.
 
 ## Verification
 
@@ -395,7 +408,7 @@ retain the original embedded tests. Only the harvesting copy adds
 observations. The integrated copy compares test files with the reference.
 
 Ten alternating history-600k pairs have equal checksums. The final raw
-range is 8.063–8.982 ms for K and 0.580–0.715 ms for Rust. The process
-used 2,129,920 bytes peak RSS. The K timings include validation and
+range is 6.374–7.591 ms for K and 0.531–0.649 ms for Rust. The process
+used 2,146,304 bytes peak RSS. The K timings include validation and
 the ABI. This host was shared with other builds. No integrated speedup
 is claimed. See oracle/bench.txt and evidence.json.
