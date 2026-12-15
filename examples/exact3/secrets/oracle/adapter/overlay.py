@@ -1,6 +1,7 @@
 """Replace selected bodies in a scratch copy. Keep the pin's tests byte-identical."""
 from pathlib import Path
 import shutil
+import re
 
 here=Path(__file__).resolve().parent
 
@@ -17,10 +18,14 @@ def library(s):
     s=replace(s,'use std::collections::{BTreeMap, BTreeSet};','''#[allow(unused_imports,dead_code)]
 mod k {include!(env!("SECRETS_RS"));}''')
     s=region(s,'#[cfg(not(test))]\ntype RecordName','/// Ephemeral', (here/'records.rs').read_text()+'\n')
-    s=replace(s,'if exact_grants::valid_name(name) {','if k::sec_name(name.as_bytes(),false).map_err(store_error)?==0 {')
-    s=replace(s,"check_name(name)?;\n    if name.starts_with('.') {", '''let code=k::sec_name(name.as_bytes(),true).map_err(store_error)?;
-    if code==1 {return check_name(name)}
-    if code==2 {''')
+    rules=(here.parent.parent/"error.lsrk").read_text()
+    prefixes=re.findall(r'^const sec_\w+: Slice\[u8\]=b("secret .*")$',rules,re.M)
+    assert len(prefixes)==6
+    static="const PREFIXES: [&str;6]=["+",".join(prefixes)+"];\n"
+    s=region(s,'impl SecretError {','impl std::error::Error',static+(here/'error.rs').read_text()+'\n')
+    s=region(s,'/// Validate secret names','/// How long a waiting lease','')
+    wait=re.search(r'const sec_WAIT_SECONDS: u64=(\d+)',rules)[1]
+    s=replace(s,'Duration::from_secs(2);',f'Duration::from_secs({wait});')
     s=region(s,'        if Instant::now() >= deadline','\n    }\n}', '''        let expired=Instant::now() >= deadline;
         let ns=deadline.saturating_duration_since(Instant::now()).as_nanos();
         let sleep=k::sec_wait(expired,ns.try_into().unwrap_or(u64::MAX)).map_err(store_error)?;
@@ -96,6 +101,7 @@ def file(s):
     return region(s,'    if let Some(value) = value {','\n}\n\nfn open_staging_file',(here/'stage.rs').read_text())
 
 def oauth(s):
+    s=region(s,"        let mut pin = lock_store", "\n    }\n}",(here/"lease.rs").read_text())
     s=region(s,'    directory.remove(LEASE_STAGE)?;', '\n}\n\nimpl TypedBackend',(here/'attachment.rs').read_text())
     s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let [prefix,suffix]=FLIGHT_FILE;
     let Ok(entries)=parent.list_prefixed_entries(prefix,suffix) else{return};
