@@ -214,3 +214,36 @@ pub fn test_fs_descent_failure() -> bool:
 	if fs_enter(edit io:, log:, edit b:, edit names:, edit stack:, child: 42, prefix: 0): return false
 	let plan=fs_copy_plan(root: 42, path: 72)
 	return io.err==FS_FULL and io.pos==6 and stack.len==1 and not plan.immutable and plan.sync
+
+pub fn test_fs_quota_overflow() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 60]=fixed_new()
+	rows[0]=24
+	for i in 0..<3:
+		rows[12+i*6]=1
+		rows[44+i*6]=32768
+		let at=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice().take(12+i*6), edit b:)
+		if at.op!=12: return false
+		b[at.a]=as_u8(97+i)
+	rows[45]=9223372036854775807
+	rows[51]=9223372036854775807
+	rows[57]=1
+	let exact=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice(), edit b:)
+	if exact.err!=0 or exact.limit!=FS_MAX: return false
+	rows[57]=2
+	let over=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice(), edit b:)
+	return over.err==10030
+
+pub fn test_fs_leaf_keeps_primary() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var js: Arena[FsNode]=arena_new(0)
+	let b=buf.as_mut_slice()
+	let leaf=fs_text(edit io:, edit b:, s: b"bad\x00name")
+	io.err=13
+	let remaining=fs_leaf(edit io:, log: rows.as_slice(), edit b:, edit js:, obj: 0, mode: 1, dir: 10, leaf:, path: leaf, left: 3)
+	return io.err==13 and remaining==3 and io.pos==0

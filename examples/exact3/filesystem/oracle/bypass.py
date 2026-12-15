@@ -21,11 +21,13 @@ def inject(filename, old, new):
 try:
     inject("lib.rs", "let mut failure = None;", '''
         if std::env::var("SKIP_BODY").ok() == Some(self.op.to_string()) {
+            eprintln!("bypassing K");
             return Err(io::Error::other("skipped fs_api"));
         }
         let mut failure = None;''')
     inject("host.rs", "let q = run(", '''
         if std::env::var("SKIP_BODY").as_deref() == Ok("step") {
+            eprintln!("bypassing K");
             return Err(io::Error::other("skipped fs_step"));
         }
         let q = run(''')
@@ -36,10 +38,19 @@ try:
     for op in list(range(1, 21)) + ["step"]:
         log = s / f"skip-{op}.log"
         with log.open("w") as f:
-            p = subprocess.run(cargo + ["--", "--test-threads=1"], cwd=overlay,
+            private = {
+                15: "retained_completion_counts_require_the_last_successful_holder",
+                16: "replaced_lock_and_head_are_refused_before_commit",
+                17: "replaced_lock_and_head_are_refused_before_commit",
+                18: "replaced_lock_and_head_are_refused_before_commit",
+                19: "a_copy_into_its_own_source_copies_what_the_source_held",
+                "step": "resident_reader_reopens_roots_and_refuses_mutations",
+            }
+            test = ["--bin", "exact-filesystem", private[op]] if op in private else ["--test", "probes"]
+            p = subprocess.run(cargo + test + ["--", "--nocapture"], cwd=overlay,
                                env=dict(env, SKIP_BODY=str(op)), stdout=f, stderr=subprocess.STDOUT)
         output = log.read_text(errors="replace")
-        if not p.returncode or ("skipped fs_" not in output and "FAILED" not in output):
+        if not p.returncode or "bypassing K" not in output:
             raise SystemExit(f"unconfirmed bypass {op} in {log}")
         rejected.append(str(op))
         print("rejected bypass", op, flush=True)
