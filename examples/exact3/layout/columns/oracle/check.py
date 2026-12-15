@@ -25,7 +25,7 @@ e = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
          host=platform.platform(), rung1={}, rung2={}, rung3={})
 portable = ['vendor/layout/api/shared', 'vendor/layout/unit/lib',
             'vendor/layout/api/core/budget', 'vendor/layout/api/core/types',
-            'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
+            'vendor/layout/api/graph/lifetime', 'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
             'tracks', 'types', 'lib', 'intrinsic']
 modules = ['vendor/base/fields', 'vendor/base/cursor'] + portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
                       'cut', 'balance', 'positioned_flow', 'frame']
