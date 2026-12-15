@@ -20,3 +20,19 @@ slower here. This single workload does not establish shipping parity.
 The declaration pass calls the caller's ty_id service in authored order.
 The private reference module is compiled unchanged against a recorder at
 that boundary. The external Rust tests exercise the actual type interner.
+
+## Bytecode
+
+The checked tree is a postorder projection. A smaller child ID ensures
+that the explicit frame walk terminates even for an invalid cycle. A body
+owns the Plan assembler, label and patch arenas. It copies bytes only after
+finish and capacity checks. The assertion and route fixtures compare the
+entire body including final Return and absolute jump targets. Each is
+also replayed one byte short. The input string IDs for these comparisons
+come from the Rust builder. The separate evaluation cursor preserves ordered
+errors and suppresses the RHS after a failed LHS. A complete K entry job
+still needs the type and string interners, shared expression expansion and
+locale baking. The adapter exercises the crate tests in a disposable copy.
+The first run with shape and command substitution passed 205 ordinary tests,
+25 exact-core-eval tests and 3 width tests. Only shape registration ran in
+the last group, so the width ledger remained open.

@@ -1,0 +1,39 @@
+"""Exercise independent small faults against the same vector comparisons."""
+import csv, os, subprocess
+from pathlib import Path
+
+def sample(root,work,parts,prefix,tests):
+    pending=[]
+    directory=work/'mutation'
+    directory.mkdir(exist_ok=True)
+    # The ABI-only type checker dependency is tested by the Cargo width suite.
+    # The expression replay uses the exact Plan modules and foundation.
+    private=[p for p in parts if not p.startswith('vendor/')]
+    deps=[p for p in parts if p.startswith('vendor/plan/')]
+    (directory/'head').write_text(prefix+'\n'.join((root/p).read_text().expandtabs(2) for p in deps)+'\n')
+    (directory/'tail').write_text(tests)
+    for p in private:
+        (directory/p).write_text((root/p).read_text())
+    replay='if [ -n "${BASH_ENV:-}" ]; then . "$BASH_ENV"; fi; grep -hv "^from " head '+' '.join(private)+' tail > trial.lsrk && "$LASER" test trial.lsrk'
+    results={}
+    for part in private:
+        path=work/(part+'.tsv')
+        path.unlink(missing_ok=True)
+        log=work/(part+'.mutations')
+        with log.open('w') as f:
+            proc=subprocess.run(['kmutate',part,'--root','.','--run',replay,'--max','4',
+                '--seed','1243','--out',str(path)],cwd=directory,stdout=f,stderr=subprocess.STDOUT)
+        assert path.is_file(),log.read_text()[-1200:]
+        with path.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert rows and all(r['result'] in ('SURVIVED','refused') for r in rows)
+        missed=[r for r in rows if r['result']=='SURVIVED']
+        assert proc.returncode==int(bool(missed)),log.read_text()[-1200:]
+        print(part,len(rows),'sampled',missed,flush=True)
+        pending+=missed
+        results[part]=dict(sampled=len(rows),refused=len(rows)-len(missed))
+    with (root/'mutation-survivors.tsv').open() as f:
+        known=list(csv.DictReader(f,delimiter='\t'))
+    key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
+    assert {key(r) for r in pending}=={key(r) for r in known if r['reason'].strip()},pending
+    return results

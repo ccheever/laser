@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/asserts.rs,343,src,untouched,0,,Evaluation plans
-contract/lower/src/expr.rs,1352,src,partial,1,commands.lsrk,Command argument order and absence. Rust owns expression assembly.
-contract/lower/src/shape_types.rs,31,src,complete,1,shape_types.lsrk,Ordered ty_id requests including module exclusions. Interner belongs to entry.
-contract/lower/src/static_data.rs,191,src,untouched,0,,Constant assembly and caching
-contract/lower/src/stmts.rs,642,src,untouched,0,,Action bodies
-contract/lower/src/tagged_enums.rs,242,src,untouched,0,,Variants and matches
-contract/lower/tests/operand_limits.rs,141,test,untouched,0,,Three ignored full-width tests
+contract/lower/src/asserts.rs,343,src,partial,1,asserts.lsrk,Selection and reply scheduling. Rust constructs temporary lowerer and builder.
+contract/lower/src/expr.rs,1352,src,partial,1,commands.lsrk expr.lsrk,Ordered arguments and iterative checked-row assembly. Rust retains typed AST projection and special calls.
+contract/lower/src/shape_types.rs,31,src,complete,1,shape_types.lsrk,K orders ty_id requests and excludes module shapes. Entry provides interning.
+contract/lower/src/static_data.rs,191,src,partial,1,static_data.lsrk,Value walk and derive state. Builder integration pending.
+contract/lower/src/stmts.rs,642,src,partial,1,stmts.lsrk expr.lsrk,Instruction emission and operands. Rust retains AST and scope walk.
+contract/lower/src/tagged_enums.rs,242,src,partial,1,tagged_enums.lsrk expr.lsrk,Carrier coercion and variant slots. Match view integration pending.
+contract/lower/tests/operand_limits.rs,141,test,untouched,0,,Control passed all three. Need K traces per failure boundary.

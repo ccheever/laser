@@ -65,3 +65,125 @@ fn cl_expressions_shape_arrays(text: Slice[u8], shapes, modules, platforms: Slic
   for i in 0..<n:
     if result[i]!=expected.read_u32_le(i*4): return false
   return true
+
+fn cl_expressions_tree_check(rows, edges, expected: Slice[u8]) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,256]=fixed_new()
+  var children: FixedArray[u32,64]=fixed_new()
+  let n=cl_expressions_unpack(bytes: rows, edit dst: nodes.as_mut_slice())
+  let m=cl_expressions_unpack(bytes: edges, edit dst: children.as_mut_slice())
+  return cl_expressions_code_check(rows: nodes.as_slice().take(n), edges: children.as_slice().take(m), expected:)
+
+fn cl_expressions_code_check(rows, edges: Slice[u32], expected: Slice[u8]) -> bool:
+  facets fuel
+  var result: FixedArray[u8,512]=fixed_new()
+  let expr=rows.len/5-1
+  result[0]=201
+  let small=cl_expr_code(rows:, edges:, edit code: result.as_mut_slice().take_mut(expected.len-1), expr:, scope: 0, locals: 0)
+  if small!=CL_NONE or result[0]!=201: return false
+  let n=cl_expr_code(rows:, edges:, edit code: result.as_mut_slice().take_mut(expected.len), expr:, scope: 0, locals: 0)
+  if n!=expected.len: return false
+  return cl_same(a: result.as_slice().take(n), b: expected)
+
+pub fn test_cl_expressions_assert_replies() -> bool:
+  var flags: FixedArray[u32,3]=fixed_new()
+  var c: FixedArray[u32,5]=fixed_new()
+  var items: FixedArray[u32,9]=fixed_new()
+  var errors: FixedArray[u32,3]=fixed_new()
+  flags[0]=1
+  flags[1]=1
+  if cl_compile_assert_plan(has_rhs: flags.as_slice().take(0), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 0, value: 0, locale: false, format_ready: false)!=0x6ffffffff: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 0, value: 0, locale: false, format_ready: false)!=0x100000000: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 2, value: 44, locale: false, format_ready: false)!=0x100000001: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 55, locale: false, format_ready: false)!=0x200000001: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 2, value: 66, locale: false, format_ready: false)!=0x100000002: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 77, locale: true, format_ready: false)!=0x5ffffffff: return false
+  return items[0]==2 and items[1]==77 and items[2]==CL_NONE and errors[0]==44 and errors[1]==66 and c[3]==1 and c[4]==2
+
+pub fn test_cl_expressions_static_commit() -> bool:
+  var cache: FixedArray[u32,2]=fixed_new()
+  cache[0]=CL_NONE
+  cache[1]=CL_NONE
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 1, early: false, completed: CL_NONE)!=0x1ffffffff: return false
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 1, early: true, completed: 42)!=0x4ffffffff: return false
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 1, early: false, completed: 33)!=0x200000021: return false
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 1, early: true, completed: CL_NONE)!=0xffffffff: return false
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 1, early: false, completed: 42)!=0x4ffffffff: return false
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 2, early: false, completed: CL_NONE)!=0x3ffffffff: return false
+  return cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: 1, early: false, completed: CL_NONE)==0x200000021 and cache[0]==CL_NONE
+
+pub fn test_cl_expressions_budget() -> bool:
+  var b: FixedArray[u32,3]=fixed_new()
+  b[1]=4096
+  b[2]=32768
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 0)!=0: return false
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 2)!=0 or b[0]!=1 or b[1]!=1 or b[2]!=0: return false
+  b[0]=32
+  b[1]=4095
+  b[2]=32767
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 1)!=0: return false
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 2)!=0: return false
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 1)!=2: return false
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 3)!=0: return false
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 2)!=3: return false
+  if cl_expr_budget(edit counters: b.as_mut_slice(), event: 0)!=0: return false
+  return cl_expr_budget(edit counters: b.as_mut_slice(), event: 0)==1 and b[0]==32 and b[1]==4096 and b[2]==32768
+
+pub fn test_cl_expressions_operands() -> bool:
+  if cl_expr_field_operand(65535)!=65535 or cl_expr_field_operand(65536)!=CL_NONE: return false
+  if cl_expressions_arguments(65535)!=65535 or cl_expressions_arguments(65536)!=CL_NONE: return false
+  if cl_expr_members(4294967295)!=4294967295 or cl_expr_members(4294967297)!=4294967296: return false
+  return cl_expressions_write_pc(action: 4294967295, pc: 42)==0xffffffff0000002a
+
+pub fn test_cl_expressions_routes() -> bool:
+  facets fuel
+  var f: FixedArray[u32,16]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  f[2]=5
+  f[3]=1
+  f[6]=5
+  f[8]=1
+  f[9]=5
+  f[10]=4
+  f[12]=1
+  f[14]=5
+  let n=cl_compile_route_pages_plan(text: b"pagesname", fields: f.as_slice(), edit selected: ids.as_mut_slice())
+  if n!=1 or ids[0]!=3: return false
+  f[3]=0
+  if cl_compile_route_pages_plan(text: b"pagesname", fields: f.as_slice(), edit selected: ids.as_mut_slice())!=2: return false
+  if ids[0]!=0 or ids[1]!=3: return false
+  return cl_compile_route_pages_plan(text: b"pagesname", fields: f.as_slice(), edit selected: ids.as_mut_slice().take_mut(1))==CL_NONE
+
+pub fn test_cl_expressions_variant() -> bool:
+  facets fuel
+  var widths: FixedArray[u32,3]=fixed_new()
+  var slots: FixedArray[u32,4]=fixed_new()
+  widths[0]=1
+  widths[1]=2
+  widths[2]=1
+  if cl_expr_variant(widths: widths.as_slice(), active: 3, argc: 0, edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_variant(widths: widths.as_slice(), active: 1, argc: 2, edit slots: slots.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_expr_variant(widths: widths.as_slice(), active: 1, argc: 2, edit slots: slots.as_mut_slice())!=4: return false
+  if slots[0]!=CL_NONE or slots[1]!=0 or slots[2]!=1 or slots[3]!=CL_NONE: return false
+  if cl_expr_variant(widths: widths.as_slice(), active: 1, argc: 1, edit slots: slots.as_mut_slice())!=3: return false
+  if slots[2]!=CL_NONE: return false
+  if not cl_expr_coerce_id(have: 1, want: 2, same_entity: true): return false
+  if cl_expr_coerce_id(have: 1, want: 2, same_entity: false): return false
+  if cl_expr_coerce_id(have: 2, want: 2, same_entity: true): return false
+  if cl_expr_coerce_id(have: 1, want: 1, same_entity: true): return false
+  return cl_expr_format_id(argc: 1, carrier: 1)==1 and cl_expr_format_id(argc: 1, carrier: 2)==0 and cl_expr_format_id(argc: 0, carrier: 1)==CL_NONE
+
+pub fn test_cl_expressions_overrides() -> bool:
+  facets fuel
+  var indices: FixedArray[u32,4]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  indices[0]=2
+  indices[1]=CL_NONE
+  indices[2]=2
+  indices[3]=0
+  if cl_expr_overrides(indices: indices.as_slice(), edit values: slots.as_mut_slice())!=7: return false
+  if slots[0]!=3 or slots[1]!=CL_NONE or slots[2]!=0: return false
+  if cl_expressions_slot_named(slots: slots.as_slice(), mutations: indices.as_slice(), mutation: false, index: 0)!=3: return false
+  if cl_expressions_slot_named(slots: slots.as_slice(), mutations: indices.as_slice(), mutation: true, index: 0)!=2: return false
+  if cl_expressions_slot_named(slots: slots.as_slice(), mutations: indices.as_slice(), mutation: true, index: 4)!=CL_NONE: return false
+  return cl_expressions_slot_named(slots: slots.as_slice(), mutations: indices.as_slice(), mutation: false, index: 3)==CL_NONE

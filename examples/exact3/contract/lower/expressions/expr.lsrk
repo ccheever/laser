@@ -1,0 +1,211 @@
+from "types.lsrk" import ClFnBudget
+from "types.lsrk" import ClLocalScope
+
+@export_abi
+pub fn cl_expr_field_operand(index: u64) -> u32:
+  if cl_operand_result(n: index, width: 16).status!=0: return CL_NONE
+  return as_u32(index)
+
+@export_abi
+pub fn cl_expr_members(count: u64) -> u64:
+  if cl_operand_result(n: count, width: 32).status!=0: return 0x100000000
+  return count
+
+// One visit per named argument. Unresolved names and later duplicates
+// do not replace an earlier value. Output indices refer to the caller's args.
+@export_abi
+pub fn cl_expr_overrides(indices: Slice[u32], edit values: Slice[u32]) -> u64:
+  facets fuel
+  for i in 0..<values.len:
+    values[i]=CL_NONE
+  for i in 0..<indices.len:
+    let field=indices[i]
+    if field<values.len and values[field]==CL_NONE: values[field]=i
+  return as_u64(indices.len)+as_u64(values.len)
+
+// Events: 0 visit, 1 check depth before arguments, 2 enter after arguments,
+// 3 leave (including failed bodies). The outer call resets after its arguments.
+fn cl_expressions_charge(edit budget: ClFnBudget, event: u32) -> u32:
+  if event==0:
+    if budget.depth!=0:
+      if budget.steps>=32768: return 1
+      budget.steps+=1
+  else if event==1:
+    if budget.depth>32: return 2
+  else if event==2:
+    if budget.depth==0:
+      budget.expansions=0
+      budget.steps=0
+    if budget.expansions>=4096: return 3
+    budget.expansions+=1
+    budget.depth+=1
+  else if event==3 and budget.depth>0:
+    budget.depth=budget.depth-1
+  else:
+    return 5
+  return 0
+
+@export_abi
+pub fn cl_expr_budget(edit counters: Slice[u32], event: u32) -> u32:
+  if counters.len!=3 or counters[0]>33: return 5
+  var b=ClFnBudget(depth: counters[0], expansions: counters[1], steps: counters[2], ternary_types: CL_NONE)
+  let result=cl_expressions_charge(edit budget: b, event:)
+  counters[0]=b.depth
+  counters[1]=b.expansions
+  counters[2]=b.steps
+  return result
+
+fn cl_expressions_reference(state: PlanAsm, edit dst: Arena[u8], kind, id: u32) -> bool:
+  facets fuel
+  if id==CL_NONE: return false
+  if kind==0 or kind==3: return plan_asm_load_slot(state:, edit dst:, value: id)
+  if kind==1 or kind==5: return plan_asm_load_derive(state:, edit dst:, value: id)
+  if kind==2: return plan_asm_load_resource(state:, edit dst:, value: id)
+  if kind==6: return plan_asm_load_param(state:, edit dst:, value: id)
+  if kind==7: return plan_asm_load_item(state:, edit dst:, value: id)
+  if kind==8: return plan_asm_load_index(state:, edit dst:, value: id)
+  if kind==9: return plan_asm_load_bound(state:, edit dst:, value: id)
+  if kind==10: return plan_asm_load_local(state:, edit dst:, value: id)
+  return false
+
+// Numeric ordinals follow CsBinOp. A left string selects concatenation.
+// Bits 1 and 2 in flags denote number-carrier conversions at equality sites.
+fn cl_expressions_binary(state: PlanAsm, edit dst: Arena[u8], op, flags: u32) -> bool:
+  facets fuel
+  if op>10: return false
+  if op==0 and (flags&1)!=0: return plan_asm_simple(state:, edit dst:, op: 28)
+  if (op==5 or op==6) and (flags&4)!=0:
+    if not plan_asm_call(state:, edit dst:, value: 4): return false
+  var wire=op+15
+  if op>=5: wire+=1
+  return plan_asm_simple(state:, edit dst:, op: as_u8(wire))
+
+fn cl_expressions_emit(state: PlanAsm, edit dst: Arena[u8], tag, lo, hi, n: u32) -> bool:
+  facets fuel
+  if tag==7: return cl_expressions_reference(state:, edit dst:, kind: hi, id: lo)
+  if tag==8: return plan_asm_field(state:, edit dst:, value: lo)
+  if tag==10: return plan_asm_call(state:, edit dst:, value: lo)
+  if tag==12:
+    if lo==0: return plan_asm_simple(state:, edit dst:, op: 20)
+    return lo==1 and plan_asm_simple(state:, edit dst:, op: 27)
+  if tag==13: return cl_expressions_binary(state:, edit dst:, op: lo, flags: hi)
+  if tag==16 or tag==23: return true
+  if tag==17: return plan_asm_record(state:, edit dst:, value: lo)
+  if tag==26: return cl_expr_zero(state:, edit dst:, kind: lo, string_id: hi)
+  if tag==27:
+    let conversion=cl_expr_format_id(argc: n, carrier: lo)
+    if conversion==0: return true
+    return conversion==1 and plan_asm_call(state:, edit dst:, value: 4)
+  if tag>=32: return cl_expressions_stmt(state:, edit dst:, tag:, a: lo, b: hi, n:)
+  return cl_expr_constant(state:, edit dst:, tag:, lo:, hi:, n:)
+
+record ClExpressionsFrame:
+  node: u32
+  step: u32
+  base: u32
+  alt: u32
+  finish: u32
+
+fn cl_expressions_frame(node, base: u32) -> ClExpressionsFrame:
+  return ClExpressionsFrame(node:, step: 0, base:, alt: CL_NONE, finish: CL_NONE)
+
+fn cl_expressions_bind(state: PlanAsm, edit dst: Arena[u8], edit cursor: ClLocalScope) -> bool:
+  facets fuel
+  let next=cl_next_local(cursor.locals)
+  if (next>>32)==0xffffffff: return false
+  cursor.locals=as_u32(next)
+  return plan_asm_bind_local(state:, edit dst:)
+
+// The first visit that needs a branch allocates both forward labels.
+fn cl_expressions_branch(edit state: PlanAsm, edit dst: Arena[u8], edit labels: Arena[u64], edit patches: Arena[PlanCodePatch], edit frame: ClExpressionsFrame, edit cursor: ClLocalScope, tag, op: u32) -> bool:
+  facets fuel
+  let short=tag==13
+  let option=tag==15 or tag==40
+  if frame.step==1:
+    let alt=plan_asm_label(edit state:, edit labels:)
+    let finish=plan_asm_label(edit state:, edit labels:)
+    if alt.index==CL_NONE or finish.index==CL_NONE: return false
+    frame.alt=alt.index
+    frame.finish=finish.index
+    if option:
+      if not plan_asm_jump_if_none(edit state:, edit dst:, edit patches:, label: alt): return false
+      if not plan_asm_simple(state:, edit dst:, op: 32): return false
+      return cl_expressions_bind(state:, edit dst:, edit cursor:)
+    if short:
+      if not plan_asm_bind_local(state:, edit dst:): return false
+      if not plan_asm_load_local(state:, edit dst:, value: cursor.locals): return false
+      if op==12 and not plan_asm_simple(state:, edit dst:, op: 27): return false
+    if not plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label: alt): return false
+    if short: return plan_asm_drop_local(state:, edit dst:)
+    return true
+  let finish=PlanLabel(index: frame.finish)
+  if frame.step==2:
+    if option:
+      cursor.locals=frame.base
+      if not plan_asm_drop_local(state:, edit dst:): return false
+    if not plan_asm_jump(edit state:, edit dst:, edit patches:, label: finish): return false
+    if not plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.alt)): return false
+    if option: return plan_asm_simple(state:, edit dst:, op: 36)
+    if not short: return true
+    if not plan_asm_load_local(state:, edit dst:, value: cursor.locals): return false
+    if not plan_asm_drop_local(state:, edit dst:): return false
+  return plan_asm_place(state:, dst:, edit labels:, label: finish)
+
+fn cl_expressions_arity(tag, n: u32) -> bool:
+  if tag==5 or tag==10 or tag==17 or tag==25 or tag==34 or tag==35 or tag==42: return true
+  if tag==6 or tag==8 or tag==12 or tag==16 or tag==23 or tag==27 or tag==32 or tag==33: return n==1
+  if tag==13 or tag==22: return n==2
+  if tag==14 or tag==15 or tag==39 or tag==40: return n==3
+  return n==0
+
+// Five words per checked occurrence: CsExpr tag, edge start, child count,
+// payload low/high. Children precede the parent, preventing cyclic programs.
+// Only a finished body is copied. A capacity retry starts with empty arenas.
+@export_abi
+pub fn cl_expr_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, locals: u32) -> u32:
+  facets fuel
+  if rows.len%5!=0 or expr>=rows.len/5 or locals>65535: return CL_NONE
+  var state=plan_asm_new()
+  var dst: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var stack: Arena[ClExpressionsFrame]=arena_new(0)
+  var cursor=ClLocalScope(scope:, locals:)
+  if not stack.push(cl_expressions_frame(node: expr, base: locals)): return CL_NONE
+  while stack.len>0:
+    let top=stack.len-1
+    var frame=stack.at(top)
+    let at=frame.node*5
+    let tag=rows[at]
+    let first=rows[at+1]
+    let n=rows[at+2]
+    let lo=rows[at+3]
+    let hi=rows[at+4]
+    if first>edges.len or n>edges.len-first or not cl_expressions_arity(tag:, n:): return CL_NONE
+    let branch=tag==14 or tag==15 or tag==39 or tag==40 or (tag==13 and (lo==11 or lo==12))
+    if frame.step!=0:
+      if branch:
+        if not cl_expressions_branch(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, op: lo): return CL_NONE
+      else if tag==22 and frame.step==1:
+        if not cl_expressions_bind(state:, edit dst:, edit cursor:): return CL_NONE
+      else if tag==13 and frame.step==1 and (lo==5 or lo==6) and (hi&2)!=0:
+        if not plan_asm_call(state:, edit dst:, value: 4): return CL_NONE
+    if frame.step<n:
+      let child=edges[first+frame.step]
+      if child>=frame.node: return CL_NONE
+      frame.step+=1
+      stack[top]=frame
+      if not stack.push(cl_expressions_frame(node: child, base: cursor.locals)): return CL_NONE
+      continue
+    if tag==22:
+      cursor.locals=frame.base
+      if not plan_asm_drop_local(state:, edit dst:): return CL_NONE
+    else if not branch:
+      if not cl_expressions_emit(state:, edit dst:, tag:, lo:, hi:, n:): return CL_NONE
+    stack.pop()
+  if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return CL_NONE
+  let size=dst.len
+  if size>code.len: return CL_NONE
+  for i in 0..<size:
+    code[i]=dst.at(i)
+  return size

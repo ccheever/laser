@@ -73,6 +73,8 @@ def nums(s):
 def shape(text,rows,mods,platforms,enums,answer):
     return f'cl_expressions_shape_check(text: {literal(text)}, shapes: {nums(rows)}, modules: {nums(mods)}, platforms: {nums(platforms)}, enums: {enums}, expected: {nums(answer)})'
 
+def tree(rows,edges,answer):
+    return f'cl_expressions_tree_check(rows: {nums(rows)}, edges: {nums(edges)}, expected: {literal(bytes.fromhex(answer))})'
 def replay(data):
     tests=(oracle/'replay.lsrk').read_text()
     counts={}
@@ -88,8 +90,8 @@ def replay(data):
     return tests+'  return true\n',counts
 
 parts=(root/'sources.txt').read_text().splitlines()
-prefix=library()+'\n'
-body='\n'.join(joined(root/p) for p in parts)
+prefix=library(extra=['number'])+'\n'
+body='\n'.join(joined(root/p).expandtabs(2) for p in parts)
 source=import_records(prefix+body)
 shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
 (work/'expressions.lsrk').write_text(source)
@@ -102,6 +104,10 @@ if mode not in [['replay'],['mutate']]:
     assert data==stored.read_text(), 'Rust vector drift. Inspect harvest.log'
 tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
+from mutate import sample
+if mode==['mutate']:
+    sample(root,work,parts,library()+'\n',tests)
+    sys.exit(0)
 log=run('parity',laser,'test','parity.lsrk')
 print(log[-240:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())

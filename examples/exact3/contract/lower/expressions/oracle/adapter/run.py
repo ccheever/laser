@@ -39,6 +39,7 @@ def integrate(work,run):
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     lower=overlay/'contract/lower/src'
     install(lower)
+    widen(lower)
     os.environ.update(CL_EXPRESSIONS_LIB=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
         RUST_TEST_THREADS='2',CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L','dependency='+str(work),'--extern','cl_ffi='+str(work/'libcl_ffi.rlib')]))
     def suite(package,*args):
@@ -56,6 +57,7 @@ def integrate(work,run):
         return dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,reached=reached)
     results={p:suite(p) for p in ['contract-lower','exact-core-eval']}
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
+    assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
     assert results['width']['passed']==results['contract-lower']['ignored']
     return results
 
@@ -81,3 +83,59 @@ def bench(work,run,flags):
             _,status,usage=os.wait4(pid,0)
             assert status==0
             print(i,lang,int(raw),usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),sep=',',flush=True)
+
+def replace(path,left,right,new):
+    data=path.read_text()
+    start=data.index(left)
+    stop=data.index(right,start) if right else len(data)
+    path.write_text(data[:start]+new+data[stop:])
+
+def widen(lower):
+    def part(name):
+        return (here/(name+'.rs')).read_text()
+    replace(lower.parent.parent/'types/src/collections.rs','        if width > exact_plan::collection::ROW_FIELDS {','        if decl.served.is_some()',part('width'))
+    replace(lower/'error.rs','    let at = *locals;', '\nuse std::collections::HashSet;',part('local'))
+    replace(lower/'expr.rs','pub(crate) fn field_operand(',None,part('limits'))
+    replace(lower/'expr.rs','    let mut overrides: Vec<Option<&Expr>>','        match (named, base)',part('overrides'))
+    replace(lower/'stmts.rs','                *pc |= u64::from(action.0)', '\n            }',
+            '                *pc = cl_ffi::cl_expressions_write_pc(action.0,*pc as u32).unwrap();')
+    replace(lower/'stmts.rs','    crate::operand(count, span, |most| {',None,'''
+    u16::try_from(cl_ffi::cl_expressions_arguments(count as u64).unwrap()).map_err(|_| LowerError {
+        id: crate::OPERAND_LIMIT,
+        message: format!("this passes {count} arguments, past the 65535 one instruction carries: pass a record or a list instead"),
+        span,
+    })
+}
+''')
+    replace(lower/'tagged_enums.rs','    if let (Ty::Id(a, IdCarrier::Number)', '/// Emit `formatId', '''
+    let carrier=|ty:&Ty| match ty {
+        Ty::Id(_,IdCarrier::Number)=>1,
+        Ty::Id(_,IdCarrier::String)=>2,
+        _=>0,
+    };
+    let same=matches!((have,want),(Ty::Id(x,_),Ty::Id(y,_)) if x==y);
+    if cl_ffi::cl_expr_coerce_id(carrier(have),carrier(want),same).unwrap() {
+        asm.call(Stdlib::ToString);
+    }
+}
+
+''')
+    path=lower/'asserts.rs'
+    replace(path,'    let Some(routes_decl)', '    let file = checked.file;',part('routes'))
+    code=path.read_text()
+    for declarations in ['''
+    let flags:Vec<_>=asserts.iter().map(|a|u32::from(a.rhs.is_some())).collect();
+    let expression=|i:usize,side:u64| if side==1 { &asserts[i].lhs } else { asserts[i].rhs.as_ref().unwrap() };
+    let make_item=|i:usize,lhs:Code,rhs:Option<Code>|AssertItem{span:asserts[i].span,lhs,rhs};
+''','''
+    let flags=vec![0;pure_rows.len()];
+    let expression=|i:usize,_:u64| &pure_rows[i].1.value;
+    let make_item=|i:usize,code:Code,_:Option<Code>| {
+        let (row,field)=pure_rows[i];
+        RoutePagesItem{route_name:row.name.clone(),pattern:row.pattern.clone(),span:field.span,code}
+    };
+''']:
+        pos=code.index('    let scope = Scope::default();\n    let mut items')
+        end=code.index('    let plan = l.b.finish()',pos)
+        code=code[:pos]+declarations+part('eval')+code[end:]
+    path.write_text(code)

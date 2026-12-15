@@ -22,6 +22,7 @@ fn save(name: &str, args: &[Expr]) {
 }
 fn main() {
     shapes();
+    plans();
     for call in include_str!("reveal.txt").lines() {
         let source=format!("component App:\n  action go:\n    scrollIntoView({call})\n  view:\n    text \"ok\"\n");
         let file=contract_syntax::parse(&source).unwrap();
@@ -98,5 +99,53 @@ fn shapes() {
                 println!("shape\t{}\t{}\t{}\t{}\t{}\t{}",String::from_utf8(text).unwrap(),csv(&rows),csv(&mods),csv(&words),file.enums.len(),csv(&expected));
             }
         }
+    }
+}
+
+fn project_expr(e:&Expr,plan:&exact_plan::Plan,rows:&mut Vec<u32>,edges:&mut Vec<u32>)->u32 {
+    let mut kids=Vec::new();
+    let mut push=|child:&Expr|kids.push(project_expr(child,plan,rows,edges));
+    let (tag,lo,hi)=match e {
+        Expr::Number(x,_) => (0,x.to_bits() as u32,(x.to_bits()>>32) as u32),
+        Expr::Str(s,_) => (1,plan.strings.iter().position(|t|t==s).unwrap() as u32,0),
+        Expr::Bool(x,_) => (3,u32::from(*x),0),
+        Expr::None(_) => (4,0,0),
+        Expr::List(items,_) => { for x in items {push(x)} (5,0,0) }
+        Expr::Some(x,_) => {push(x); (6,0,0)}
+        Expr::Unary(op,x,_) => {push(x); (12,*op as u32,0)}
+        Expr::Binary(op,a,b,_) => {push(a);push(b); (13,*op as u32,u32::from(matches!(**a,Expr::Str(..))))}
+        Expr::Ternary(a,b,c,_) => {push(a);push(b);push(c);(14,0,0)}
+        other => panic!("unprojected {other:?}")
+    };
+    let id=rows.len()/5;
+    rows.extend([tag,edges.len() as u32,kids.len() as u32,lo,hi]);
+    edges.extend(kids);
+    id as u32
+}
+fn emit_tree(rows:&[u32], edges:&[u32], answer:&[u8]) {
+    println!("tree\t{}\t{}\t{}",csv(rows),csv(edges),answer.iter().map(|b|format!("{b:02x}")).collect::<String>());
+}
+fn plans(){
+    for input in ["42","-1","true","false","!false","1 + 2 * 3","1 - 3","4 / 2","7 % 3",
+        "2 == 3","3 != 5","2 < 4","2 <= 4","5 > 2","5 >= 3","true && false","false || true",
+        "true ? 1 : 2","false ? (true ? 3 : 4) : 5","true && (false || true)",
+        "[1, 2, 3]","\"a\" + \"b\"","some(3)","\"hello\""] {
+        let source=format!("assert {input} === {input}\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{input} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap_or_else(|e|panic!("{input} {e:?}"));
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        let mut rows=vec![]; let mut edges=vec![];
+        project_expr(&file.asserts()[0].lhs,&plan,&mut rows,&mut edges);
+        emit_tree(&rows,&edges,plan.code(items[0].lhs));
+    }
+    for pages in ["[]","[\"intro\", \"guide\"]"] {
+        let source=format!("routes nav:\n  home \"/\" render=build\n  article \"/articles/:slug\" render=build pages={pages}\ncomponent App:\n  view:\n    text(top(nav).url)\n");
+        let file=contract_syntax::parse(&source).unwrap();
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let (plan,items)=contract_lower::compile_route_pages_plan(&checked).unwrap().unwrap();
+        let mut rows=vec![]; let mut edges=vec![];
+        let field=file.routes.as_ref().unwrap().rows[1].fields.iter().find(|f|f.name=="pages").unwrap();
+        project_expr(&field.value,&plan,&mut rows,&mut edges);
+        emit_tree(&rows,&edges,plan.code(items[0].code));
     }
 }

@@ -1,0 +1,32 @@
+// Statement tags start at 32 and retain CsStmt order. Slot, resource,
+// source and mutation IDs refer to the current builder generation.
+fn cl_expressions_stmt(state: PlanAsm, edit dst: Arena[u8], tag, a, b, n: u32) -> bool:
+  facets fuel
+  if tag==32: return plan_asm_bind_local(state:, edit dst:)
+  if tag==33: return plan_asm_store_slot(state:, edit dst:, value: a)
+  if tag==34: return plan_asm_command(state:, edit dst:, name: a, n:)
+  if tag==35: return plan_asm_send(state:, edit dst:, mutation: a, source: b, n:)
+  if tag==36: return plan_asm_refresh(state:, edit dst:, value: a)
+  if tag==37 or tag==38: return plan_code_one(state:, edit dst:, op: as_u8(tag+17), kind: 7, bits: as_u64(a))
+  if tag==42:
+    for i in 0..<a:
+      if not plan_asm_drop_local(state:, edit dst:): return false
+    return true
+  return false
+
+@export_abi
+pub fn cl_expressions_slot_named(slots, mutations: Slice[u32], mutation: bool, index: u32) -> u32:
+  if mutation:
+    if index>=mutations.len: return CL_NONE
+    return mutations[index]
+  if index>=slots.len: return CL_NONE
+  return slots[index]
+
+@export_abi
+pub fn cl_expressions_write_pc(action, pc: u32) -> u64:
+  return (as_u64(action)<<32)|as_u64(pc)
+
+@export_abi
+pub fn cl_expressions_arguments(count: u64) -> u32:
+  if cl_operand_result(n: count, width: 16).status!=0: return CL_NONE
+  return as_u32(count)

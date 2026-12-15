@@ -32,5 +32,35 @@
     "tests": 21,
     "wasm_tests": 21,
     "mutations_refused": 3
+  },
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3,
+      "reached": [
+        "cl_declare_shapes",
+        "cl_expr_command_args"
+      ]
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "reached": [
+        "cl_declare_shapes"
+      ]
+    },
+    "width": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "reached": [
+        "cl_declare_shapes"
+      ]
+    }
   }
 }

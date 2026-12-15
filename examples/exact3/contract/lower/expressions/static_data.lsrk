@@ -1,0 +1,120 @@
+// The client presents one binding index from a checked generation. On a
+// miss the builder must finish a body before committing its derive ID.
+// 0 inline, 1 create, 2 load, 3 unknown, 4 stale or duplicate completion.
+@export_abi
+pub fn cl_expr_static_ref(edit cache: Slice[u32], binding: u32, early: bool, completed: u32) -> u64:
+  if binding>=cache.len: return 0x3ffffffff
+  if completed!=CL_NONE:
+    if early or cache[binding]!=CL_NONE: return 0x4ffffffff
+    cache[binding]=completed
+  if early: return 0xffffffff
+  if cache[binding]==CL_NONE: return 0x1ffffffff
+  return 0x200000000|as_u64(cache[binding])
+
+// Value rows share the literal tags of the expression projection.
+// Record payloads carry the checked type ID and declared field count.
+fn cl_expr_constant(state: PlanAsm, edit dst: Arena[u8], tag, lo, hi, n: u32) -> bool:
+  facets fuel
+  if tag==0: return plan_asm_number(state:, edit dst:, value: as_u64(lo)|(as_u64(hi)<<32))
+  if tag==1: return plan_asm_str(state:, edit dst:, value: lo)
+  if tag==3: return lo<2 and plan_asm_bool(state:, edit dst:, value: lo!=0)
+  if tag==4: return plan_asm_simple(state:, edit dst:, op: 3)
+  if tag==5: return plan_asm_list(state:, edit dst:, value: n)
+  if tag==6: return plan_asm_simple(state:, edit dst:, op: 5)
+  if tag==24: return plan_asm_simple(state:, edit dst:, op: 4)
+  if tag==25: return n==hi and plan_asm_record(state:, edit dst:, value: lo)
+  return false
+
+// Types are [kind, first child type, arity] in breadth-first order.
+// K returns an ordered stream of (operation, payload) pairs. Operation 61
+// requests ty_id *before* the children. Record 13 uses that request's ID.
+// For 2 the payload is length in the high word and offset in the low word.
+// No consumer may publish the scratch planes when the status is nonzero.
+record ClExpressionsValue:
+  value: PlanValue
+  ty: u32
+  child: u32
+
+fn cl_expressions_data_walk(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], root: PlanValue, types: Slice[u32], edit ops: Slice[u64], edit text: Slice[u8]) -> u64:
+  facets fuel
+  var stack: Arena[ClExpressionsValue]=arena_new(0)
+  if not stack.push(ClExpressionsValue(value: root, ty: 0, child: 0)): return 0x200000000
+  var pos: u32=0
+  var bytes: u32=0
+  while stack.len!=0:
+    let top=stack.len-1
+    var task=stack.at(top)
+    if task.ty>=types.len/3: return 0x500000000
+    let at=task.ty*3
+    let kind=types[at]
+    let first=types[at+1]
+    let count=types[at+2]
+    let v=task.value
+    let tag=plan_value_tag(v)
+    var op: u64=as_u64(tag)
+    var payload=v.payload
+    if tag==5 and v.payload==0:
+      op=3
+    else if tag>=5:
+      let children=plan_items_as_slice(slots:, v:)
+      if (tag==5 and kind!=1) or (tag==6 and kind!=2) or (tag==7 and kind!=3 and kind!=4): return 0x300000000|as_u64(task.ty)
+      if tag==7 and task.child==0:
+        if count!=children.len: return 0x400000000|as_u64(task.ty)
+        if ops.len-pos<2: return 0x200000000
+        ops[pos]=61
+        ops[pos+1]=as_u64(task.ty)
+        pos+=2
+      if task.child<children.len:
+        var next=first
+        if tag==7:
+          if task.child>CL_NONE-first: return 0x500000000
+          next+=task.child
+        let child=cells.at(children.start+task.child)
+        task.child+=1
+        stack[top]=task
+        if not stack.push(ClExpressionsValue(value: child, ty: next, child: 0)): return 0x200000000
+        continue
+      op=5
+      payload=0
+      if tag==6:
+        op=14
+        payload=as_u64(children.len)
+      if tag==7:
+        op=13
+        payload=as_u64(task.ty)
+    else if plan_value_is_str(v):
+      let len=plan_value_text_len(slots:, v:)
+      if len>text.len-bytes: return 0x200000000
+      op=2
+      payload=(as_u64(len)<<32)|as_u64(bytes)
+      for i in 0..<len:
+        text[bytes+i]=plan_value_text(slots:, cells:, v:, i:)
+      bytes+=len
+    if ops.len-pos<2: return 0x200000000
+    ops[pos]=op
+    ops[pos+1]=payload
+    pos+=2
+    stack.pop()
+  return as_u64(pos)
+
+@export_abi
+pub fn cl_expr_static_data(data: Slice[u8], types: Slice[u32], edit ops: Slice[u64], edit text: Slice[u8]) -> u64:
+  facets fuel
+  if types.len%3!=0 or types.len==0: return 0x500000000
+  var slots: Arena[PlanValuesSlot]=arena_new(0)
+  var cells: Arena[PlanValue]=arena_new(0)
+  var reader=plan_reader_new()
+  let root=plan_value_from_bytes(edit slots:, edit cells:, edit r: reader, data:)
+  if plan_value_tag(root)==255:
+    let error=reader.error
+    return 0x100000000|as_u64(error.tag)
+  let result=cl_expressions_data_walk(slots:, cells:, root:, types:, edit ops:, edit text:)
+  if not plan_value_release(edit slots:, cells:, v: root): return 0x500000000
+  return result
+
+@export_abi
+pub fn cl_expressions_derive_name(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(name) or dst.len<6 or name.len>dst.len-6: return CL_NONE
+  let pos=cl_put(edit dst:, pos: 0, part: b"@data_")
+  return cl_put(edit dst:, pos:, part: name)

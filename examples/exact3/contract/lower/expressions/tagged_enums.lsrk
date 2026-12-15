@@ -1,0 +1,40 @@
+// Carrier 0 is an ordinary type, 1 an Id with number carrier, 2 a string Id.
+@export_abi
+pub fn cl_expr_coerce_id(have, want: u32, same_entity: bool) -> bool:
+  return have==1 and want==2 and same_entity
+
+@export_abi
+pub fn cl_expr_format_id(argc, carrier: u32) -> u32:
+  if argc!=1: return CL_NONE
+  if carrier==1: return 1
+  return 0
+
+// The default string is already interned by the builder. For a vocabulary
+// the first member's ID occupies the same slot. Composite zeros are folded
+// by the same postorder walk as nonempty records.
+fn cl_expr_zero(state: PlanAsm, edit dst: Arena[u8], kind, string_id: u32) -> bool:
+  facets fuel
+  if kind==0 or kind==1: return plan_asm_number(state:, edit dst:, value: 0)
+  if kind==2 or kind==3 or kind==4: return plan_asm_str(state:, edit dst:, value: string_id)
+  if kind==5: return plan_asm_bool(state:, edit dst:, value: false)
+  if kind==6: return plan_asm_simple(state:, edit dst:, op: 3)
+  if kind==7 or kind==8: return plan_asm_list(state:, edit dst:, value: 0)
+  return plan_asm_simple(state:, edit dst:, op: 4)
+
+// The fields of all variants share one record in declaration order.
+// Return the active argument ordinal or absence for each inactive field.
+@export_abi
+pub fn cl_expr_variant(widths: Slice[u32], active, argc: u32, edit slots: Slice[u32]) -> u32:
+  facets fuel
+  if active>=widths.len: return CL_NONE
+  var cursor: u32=0
+  for i in 0..<widths.len:
+    var n=widths[i]
+    if i==active and argc<n: n=argc
+    if n>slots.len-cursor: return CL_NONE
+    for j in 0..<n:
+      var id=CL_NONE
+      if i==active: id=j
+      slots[cursor]=id
+      cursor+=1
+  return cursor
