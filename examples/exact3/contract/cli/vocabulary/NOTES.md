@@ -14,3 +14,8 @@ lower and syntax symbols in a shared source assembly.
 The reference main test target aborts with a stack overflow in stack_depth.
 Retain the failing invocation and rerun missing cases separately. Stock
 vocabulary tests have six failed assertions even in isolation. No rung 3.
+
+Final comparison on compiler update 6 showed identical failure lists
+and one identical stack abort. Keep this group experimental at rung 2.
+The local command ABI, per-entry offsets and K-only build are described
+in README.md. The six focused failures are detailed in BLOCKERS.md.

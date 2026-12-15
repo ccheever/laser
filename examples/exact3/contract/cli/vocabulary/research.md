@@ -163,3 +163,15 @@ Do not infer adoption parity. Keep Rust. Profile lookups, style value
 searches and the catalogue sizing retry together in a separate pass.
 No new language feature is needed for this slice. Independent reviewers
 were excluded by the brief. This research remains an unaudited draft.
+
+## Integration outcome
+
+[observed] On the final pin the full Rust and adapted builds returned
+101 with exactly the same failing case names, six failing targets
+and the same single stack overflow. All 19 dependent cases passed.
+Capturing again through the adapted binary reproduced the entire argv
+multiset. The six local assertion failures reproduce on stock. See
+[the report](REPORT.md) for denominators and [the blockers](BLOCKERS.md)
+for observed errors. The evidence keeps the failed target even after
+the supplementary case runs. Neither a matching failure list nor a
+fast command is evidence of a green integration.
