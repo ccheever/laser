@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
@@ -90,14 +90,26 @@
     {
       "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
       "exit": 1
+    },
+    {
+      "cmd": "laser build all.lsrk --release --lean --emit-abi abi --static-lib liball.a",
+      "exit": 0
+    },
+    {
+      "cmd": "python3 oracle/adapter/build.py",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p exact-governs --lib",
+      "exit": 0
     }
   ],
   "rung1": {
     "approved": 48,
     "residual": 25,
     "joined": {
-      "approved": 927,
-      "residual": 465
+      "approved": 1272,
+      "residual": 627
     }
   },
   "rung2": {
@@ -185,5 +197,7 @@
       ],
       "elapsed_ms": 3128.393
     }
-  }
+  },
+  "initial_compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "adapter_unit": 14
 }

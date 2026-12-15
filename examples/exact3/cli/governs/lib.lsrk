@@ -3,6 +3,18 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 	let op=as_u32(t[f])
 	let stage=as_u32(t[f+1])
 	if op==1 or op==2: return gv_read_record(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op>=3 and op<=8: return gv_tree(edit p:, edit t:, edit b:, f:, op:, stage:, rc:, s:)
+	if op==9: return gv_copies(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==10: return gv_owner(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==100:
+		let docs=gv_get(t:, b:, n: as_u32(t[14]), key: b"documents")
+		var i=gv_first(t:, n: docs)
+		var j: u64=0
+		while i!=0:
+			if gv_same(b:, a: t[i+2], z: t[f+2]): return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 2, val: j))
+			j+=1
+			i=gv_next(t:, n: i)
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
 	return gv_done(edit t:, f:, result: 0)
 
 // The initial call carries a JSON argument. Subsequent calls supply

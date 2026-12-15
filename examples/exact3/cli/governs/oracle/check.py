@@ -7,7 +7,7 @@ s = root/"scratch"
 rust = root/"rust"
 laser = os.environ["LASER"]
 e = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-         compiler="af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+         compiler=re.search(r"Current pin: ([a-f0-9]{40})",(Path(os.environ["KPORT"])/"COMPILER.md").read_text())[1],
          host=platform.platform(), commands=[])
 def run(*args, cwd=None, reject=False):
     cmd=list(map(str,args))
@@ -90,7 +90,7 @@ def main():
         result=run(laser,"test",test,"--json",reject=True)
         assert json.loads(result)["failed"]==1, result
         e["rung2"]["mutations"].append([old,new])
-    joined="\n".join(Path(x).read_text() for x in ["vendor/diag/"+n+".lsrk" for n in ("text","pool","parse","json","record")]+["cite.lsrk","pool.lsrk","record.lsrk","lib.lsrk"])
+    joined="\n".join(Path(x).read_text() for x in ["vendor/diag/"+n+".lsrk" for n in ("text","pool","parse","json","record")]+["cite.lsrk","pool.lsrk","record.lsrk","tree.lsrk","copied.lsrk","lib.lsrk"])
     k=s/"all.lsrk"
     k.write_text(joined)
     run(laser,"build",k,"--release","--lean","--emit-abi",s/"abi","--static-lib",s/"liball.a")

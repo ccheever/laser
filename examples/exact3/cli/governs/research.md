@@ -21,3 +21,13 @@ K allocates sibling-linked nodes in caller loans, including the lines needed
 for precise problems. Whole input lines remain live for later validation.
 This costs memory on prose-heavy documents. The serializer extends the
 vendored visitor for boolean fields. The host request path needs integration.
+
+## Host protocol
+
+The adapter ran fourteen inline tests including git fallback and unreadable
+copy files. K suspends in a node with a phase and resumes with the operation
+code and bytes. Host loans are zeroed virtual allocations. The first
+compiler update permits integer field declarations in another file. It
+does not remove the join here because DgState and DgWriter are edited
+across helpers. The TOML extension adds dotted and quoted paths but has
+incomplete scalar and syntax-error coverage.
