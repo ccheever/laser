@@ -16,7 +16,7 @@ from design import chunks
 name=sys.argv[1]
 group=Path(name)
 local=group/'oracle'
-c.work=c.target_dir/'forma-groups'/name
+c.work=c.target_dir/('forma-group-'+name)
 c.abi=c.work/'abi'
 c.abi.mkdir(exist_ok=True,parents=True)
 report=c.report
@@ -98,6 +98,7 @@ def run():
 
 if sys.argv[2:]==['harvest']:
     stock=c.work/'stock'
+    if not (stock/'forma/src').exists(): stock=c.workspace('stock')
     c.private_inputs(stock)
     own.prepare(c,stock)
     example(stock)

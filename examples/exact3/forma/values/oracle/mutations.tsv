@@ -25,3 +25,9 @@ residual	censor	if value!=value: value=0.0	if value!=value: value=1.0
 residual	parentheses	s: b"calc("	s: b"calx("
 tokens	marker	kind>=4	kind>4
 tokens	font_weight	weight>65535	weight>=65535
+typeface	size	v>0.0 and v<	v>=0.0 and v<
+typeface	weight	n>1000	n>=1000
+typeface	italic	italic=true	italic=false
+typeface	line_height	reason: b"`: a line height is not negative"	reason: b"negative"
+typeface	weight_key	b"font-weight"	b"font-width"
+typeface	named_style	valid=x.read_u32_le(at)!=0	valid=x.read_u32_le(at)==0

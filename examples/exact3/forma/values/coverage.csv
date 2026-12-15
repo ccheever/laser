@@ -5,5 +5,5 @@ forma/src/motion.rs,101,src,partial,0,motion.lsrk,"Duration, keyword, inference 
 forma/src/residual.rs,369,src,partial,0,residual.lsrk,"Algebra, fold, observations and CSS pass three-arm replay. Integration pending."
 forma/src/shadow.rs,437,src,partial,0,shadow.lsrk,"Member splitting. Rust still resolves lengths, colors and shadow forms."
 forma/src/tokens.rs,56,src,partial,0,tokens.lsrk,Rust const Token::new cannot call runtime K. See E0015 in the report.
-forma/src/typeface.rs,501,src,partial,0,family.lsrk,family_names. Rust still folds and infers type and family tokens.
+forma/src/typeface.rs,501,src,partial,0,family.lsrk typeface.lsrk,Type and family folding and inference pass three-arm replay. Integration pending.
 forma/tests/it/parity.rs,155,test,untouched,0,,values
