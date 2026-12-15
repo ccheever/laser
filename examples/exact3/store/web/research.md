@@ -873,3 +873,38 @@ a read limit shared across writes to different destinations. All
 114 traces passed on three arms and Wasm. All 21 changes were
 refused. The focused build verified 3,958 of 6,376 sites on each
 target and passed the same two Cargo suites.
+
+## Format 1 maintenance
+
+[observed] The first maintenance harness used the reserved K word
+out and failed LSR0002. The next run passed 193 of 204 traces.
+A constructed ready merge still had its initial header pending,
+and the recorder grouped freeze and merge space refusals together.
+Clearing the completed header in the fixture and recording which
+route refused corrected all eleven. All 204 traces passed on the
+three builds and Wasm. The 27 refused changes include taking a
+stale route, dropping the wrong retired file and skipping the
+file-number limit. The focused build verified 3,997 of 6,429 sites
+on each target. All 456 ordinary and 457 profiling tests passed.
+
+[observed] The first slice replay consumed an unwritten header on
+a zero-budget call, failing four of 252 cases. The original slice
+does no work in that case. Keeping the loan intact in the replay
+corrected all four. All 252 comparisons passed on the three builds
+and Wasm, rejecting 30 mutations. Forced partial writes, pending
+footers, one-block image loads, ties and overlapping deletes occur
+in these traces. The buffered bytes are compared through the
+integrated reader. These traces concentrate on budget, progress,
+winning keys and the visible cursor set.
+
+[observed] The freeze recorder observes the actual flush and write
+order for the log and manifest under short space and missing files.
+The publication recorder supplies the old slot to the real writer
+check. It compares all seven candidate descriptors, the positions
+of the other job, the counted and inherited delete streaks and the
+eight retirement slots. The reason recorder enables the reference
+observe_job method in the private harness. All 240 comparisons
+passed on the three builds and Wasm, rejecting 31 mutations.
+The combined scratch overlay verified 4,164 out of 6,644 sites
+on both targets with 2,480 residual. All 456 ordinary tests and
+457 profiling tests passed.
