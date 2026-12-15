@@ -1325,3 +1325,14 @@ and reference input remain unmodified. New oracle rows record both
 the input columns and the output of the original walk. The independent
 boundary test sets the high bits of both words and checks every table,
 including the two absent from the 63 original inputs.
+
+## Parent, metric and provider boundaries
+
+An independently constructed three-node chain has two different
+ancestors. Changing the immediate parent's node kind or placing a
+selection binding in its second slot can suppress trimming. The matrix
+also checks the empty ancestor scratch path on jobs that cannot trim,
+the written break-word rule, corner shape defaults, and a heading
+property after a nonzero first binding. It varies each Web-metric bit
+without relying on the upstream catalogue to enable that combination.
+These are protocol checks in addition to the recorded Rust rows.

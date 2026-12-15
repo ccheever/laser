@@ -292,3 +292,61 @@ def boundaries():
     if(laser_at_selection_native_hints(no,(LaserSliceU8){pair,24},body,refs,text,no,0,0,&got)||!got)return 1;
 }
 """
+
+
+def stamp_edges():
+    # Three nodes in a chain. Bindings start at 0, 1 and 3 so adding a
+    # local ordinal to the row start cannot be confused with subtracting.
+    # Substituted masks are protocol checks, separate from the Rust corpus.
+    lines = [r"""
+{
+    uint8_t nodes[99]={0}, bindings[60]={0}, code[]={2,0,0,0,0,40,2,1,0,0,0,40,2,2,0,0,0,40};
+    uint32_t sites[56]={3,26}, facts[56+75], view[16], packed[2], walk[32], job[]={2,3,0};
+    uint32_t ends[]={0,4,4,4,8,10};
+    uint8_t text[]="textnonebreak-word", provider=0, metrics[3]={0}, result[2]={91,93};
+    for(int j=0;j<3;j++){
+        sites[26+10*j]=j ? (uint32_t)(j-1) : UINT32_MAX;
+        sites[27+10*j]=UINT32_MAX;
+        nodes[33*j+13]=(uint8_t)(j==2 ? 3 : j);
+        nodes[33*j+17]=(j==0 ? 1 : 2);
+    }
+    for(int j=0;j<5;j++){
+        bindings[12*j]=1;
+        bindings[12*j+1]=87;
+        bindings[12*j+7]=6;
+    }
+    sites[48]=nodes[66]=1;
+    bindings[37]=201;
+    /* Only the current annotations count. Old marks cannot stamp a leaf. */
+    sites[53]=1;
+"""]
+    def check(value, stack=32):
+        lines.append(f"""
+    if(laser_at_selection_stamp_answers(
+        (LaserSliceU8){{nodes,99}},(LaserSliceU8){{bindings,60}},(LaserSliceU8){{code,18}},
+        (LaserSliceU8){{(const uint8_t*)ends,24}},(LaserSliceU8){{text,18}},
+        (LaserSliceU32){{sites,56}},(LaserSliceU32){{job,3}},(LaserSliceU8){{&provider,1}},
+        (LaserSliceU8){{metrics,3}},(LaserMutSliceU32){{facts,131}},(LaserMutSliceU32){{view,16}},
+        (LaserMutSliceU32){{packed,2}},(LaserMutSliceU32){{walk,{stack}}},
+        (LaserMutSliceU8){{result,1}},&id)||id!=1||result[0]!={value}||result[1]!=93)return 1;""")
+    check(1)
+    lines.append("sites[38]=nodes[33]=8;")
+    check(0)
+    lines.append("sites[38]=nodes[33]=0;bindings[25]=174;")
+    check(0)
+    lines.append("bindings[25]=87;job[2]=2;")
+    check(0,0)
+    lines.append("job[2]=0;bindings[37]=87;bindings[39]=12;bindings[47]=1;")
+    for mask in range(4):
+        lines.append(f"metrics[2]={mask};")
+        check(int(not (mask & 1)),0)
+    lines.append("bindings[37]=153;bindings[47]=0;")
+    for mask in range(4):
+        lines.append(f"metrics[2]={mask};")
+        check(int(bool(mask & 2)),0)
+    lines.append("provider=2;metrics[2]=0;bindings[48]=0;bindings[49]=30;")
+    check(1,0)
+    lines.append("bindings[49]=31;")
+    check(0,0)
+    lines.append("}")
+    return "\n".join(lines)

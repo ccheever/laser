@@ -706,3 +706,15 @@ assertion. The five linked filters passed 158 tests. All 109 bypasses
 were detected. The probe observed 5,287 calls to the new export.
 The linked projection no longer uses the Rust each_code callback.
 The remaining Rust opener and style name tables keep selection.rs partial.
+
+## Link and stamp mutation follow-up
+
+The link rerun rejected 290 of 290 edits with no timeout. This includes
+the unconditional scan at line 76 that stopped the initial whole check.
+It used the argument build's 4,666 rows and the new ordinary-plan checks.
+
+Fourteen independent provider and ancestry checks raised the stamp
+result to 417 refused of 432 changes with no timeout. Fourteen surviving
+changes have equivalence arguments in selection/mutation-survivors.tsv.
+One addition-to-subtraction change in the parent binding lookup on
+line 61 still passed. See targeted_linkgate and targeted_stamp8.

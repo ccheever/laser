@@ -93,6 +93,7 @@ def checker():
         functions.append("return 0; }")
         lines.append(f"if({key}())return 1;")
     isolated_case("pairs", unit_tests.comparison(unit_tests.boundaries()))
+    isolated_case("stamp_edges",[ruling_tests.stamp_edges()])
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))
