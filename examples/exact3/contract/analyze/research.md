@@ -170,3 +170,21 @@ Rust and 4,177,920 bytes for K. RSS includes startup and preparation.
 The first separate-process draft printed vectors before the benchmark
 branch. Moving that branch to the start of main removed the extra work.
 These small shared-host samples establish a baseline only.
+
+## Pre-audit rerun
+
+[observed] At merge e1c90be60, the compiler checkout containing the
+executable reported 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. The
+environment's K_PIN was stale. rustc --version reported 1.100.1
+(20ddd0171 2026-11-25). SILENT-FINDINGS has no entry for this crate.
+No local or vendored K file contained f32 literals. The initial rerun
+passed all 459 tests and the previous integration gates.
+
+[observed] A full git archive of 6353d105c passed the portable check on
+macOS arm64 with the lane variables unset. The archive was compared with
+the original crate directory after the run. No tracked input changed.
+The new compiler works with the system archive tool. Python wait4 now
+collects child RSS, converting KiB to bytes on Linux. A Linux machine
+was unavailable for execution here. The committed oracle/vectors is a
+plain text record of the stock Rust stream. A full check reharvests it
+and requires exact equality before trusting it for replay.
