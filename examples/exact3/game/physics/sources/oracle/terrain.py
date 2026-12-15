@@ -7,6 +7,27 @@ def install():
     body(f,'fn pending(', 'ps::ps_ground(false,false).unwrap()')
     body(f,'fn depth(', 'ps::ps_depth(false,depth).unwrap()')
     body(f,'fn persistent(', 'ps::ps_persistent(false).unwrap()')
+    for signature in ('wake','discover'):
+        body(f,'fn '+signature+'(', 'match ps::ps_empty(8,0).unwrap(){0=>Ok(()),_=>unreachable!()}')
+    for signature in ('reopened','reserve_roots','paths','name','retire'):
+        body(f,'fn '+signature+'(', 'assert_eq!(ps::ps_empty(8,0).unwrap(),0)')
+    for name,tag in [('swept',2),('retry',3),('invalid',4),('merge',10),('discontinuous',11)]:
+        body(f,'fn '+name+'(', f'ps::ps_empty({tag},0).unwrap()!=0')
+    for name,tag in [('surface_end',5),('root',12),('select',13)]:
+        body(f,'fn '+name+'(', f'match ps::ps_empty({tag},0).unwrap(){{0=>None,_=>unreachable!()}}')
+    body(f,'fn parts<', 'match ps::ps_empty(7,0).unwrap(){1=>ordinary,_=>unreachable!()}')
+    body(f,'fn map_rows(', 'Ok(ps::ps_empty(1,manifolds).unwrap())')
+    body(f,'fn scratch(', 'ps::ps_empty(0,0).unwrap()')
+    body(f,'fn logical(', '''let subs=ps::ps_empty(6,((k.low_subshape as u64)<<32)|k.high_subshape as u64).unwrap();
+        ManifoldKey{low_subshape:(subs>>32) as u32,high_subshape:subs as u32,..k}''')
+    body(f,'fn resolve<', 'match ps::ps_empty(9,1).unwrap(){1=>(ends,k),_=>unreachable!()}')
+    body(f,'fn base<', 'match ps::ps_empty(9,1).unwrap(){1=>d.body(k),_=>unreachable!()}')
+    body(f,'fn shapes<','''let ids=[k.low,k.high];
+        let low=ps::ps_ends(0).unwrap();
+        let a=self.base(d,ids[low as usize-1]).unwrap();
+        let high=ps::ps_ends(low).unwrap();
+        let b=self.base(d,ids[high as usize-1]).unwrap();
+        match ps::ps_ends(high).unwrap(){3=>self.resolve([a,b],k),_=>unreachable!()}''')
     f='contact_world.rs'
     replace(f,'use super::*;', '''use super::*;
 use exact_game_physics_sources::k as ps;

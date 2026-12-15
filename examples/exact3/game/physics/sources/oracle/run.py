@@ -55,7 +55,9 @@ def harvest():
         raw=(work/f'defaults{dim}.lsrk').read_text()
         kernel,hooks=raw.split('pub fn test_ps_hooks_',1)
         assert kernel==(root/f'extra/kernel{dim}.lsrk').read_text()
+        assert 'pub fn test_ps_hooks_'+hooks==(root/f'extra/hooks{dim}.lsrk').read_text()
     evidence['kernel_tests']=2
+    evidence['hook_tests']=2
     attempt()
     run('cargo','run','--profile','test','--offline','--locked','-p','exact-game-physics-3d','--example','attempt',cwd=game)
     private()

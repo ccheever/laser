@@ -26,7 +26,7 @@ def challenges(game,log,evidence):
     for path in paths:
         p=execute(path,'')
         assert p.returncode==0 and 'test result: ok.' in p.stdout
-    for entry in ('ps_handle','ps_tag','ps_failure','ps_open','ps_answer','ps_settle','ps_install','ps_tick','ps_register'):
+    for entry in ('ps_handle','ps_tag','ps_failure','ps_open','ps_answer','ps_settle','ps_install','ps_tick','ps_register','ps_empty','ps_ends','ps_persistent','ps_depth','ps_ground'):
         for path in reversed(paths):
             p=execute(path,entry)
             failures=re.findall(r'^test (.+?) \.\.\. FAILED',p.stdout,re.M)
