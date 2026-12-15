@@ -210,7 +210,7 @@ impl<'a> Options<'a> {
                 checks,
             } => {
                 let opts = kernel_options(self.guard_sums);
-                let (mut c, _, _) = laser_emit_c::emit_c_source_only(&module, opts);
+                let (mut c, _, _) = laser_emit_c::emit_c_source_only(&module, opts)?;
                 c.push_str(&sig.c_main());
                 let obj = out.join("program.o");
                 laser_emit_c::compile_c_to_object(

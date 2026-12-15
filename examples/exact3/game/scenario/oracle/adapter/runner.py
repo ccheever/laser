@@ -4,25 +4,14 @@ here=Path(__file__).parent
 def run_overlay(src,body):
     p=src/'run.rs'
     code=p.read_text()
+    a=code.index('        let start = scenario',code.index('    fn open<G:'))
+    code=code[:a]+(here/'origin.rs').read_text()+code[code.index('        sim.hold_confirmation();',a):]
     code=code.replace('let mut stopped = None;', 'let mut stopped = 0u32;')
     code=code.replace('if let Some(at) = stopped {','if stopped!=0 { let at=stopped;')
     start=code.index('            if matches!(status, Status::Failed')
     end=code.index('            report.push(',start)
     code=code[:start]+'''            stopped=scenario_k::sc_stop(stopped,position.try_into().unwrap(),status as u32).unwrap();
 '''+code[end:]
-    start=code.index('            let size_valid =')
-    end=code.index('                out.push(format!',start)
-    code=code[:start]+'''            let facts=spec.size.into_iter().chain([spec.scale]).chain(spec.safe_area).map(f32::to_bits).collect::<Vec<_>>();
-            let reason=scenario_k::sc_dimensions(&facts,pixels[0],pixels[1]).unwrap();
-            if reason==1 {
-'''+code[end:]
-    code=code.replace('else if pixels[0] == 0 || pixels[1] == 0','else if reason==2')
-    code=code.replace('if spec.is_none() {','''let [w,h]=spec.map_or([0.0;2],|s|s.size);
-                    let reason=scenario_k::sc_point(spec.is_some(),point[0].to_bits(),point[1].to_bits(),w.to_bits(),h.to_bits()).unwrap();
-                    if reason==1 {''')
-    code=code.replace('!point.iter().all(|value| value.is_finite())','reason==2')
-    start=code.index('else if spec.is_some_and(')
-    code=code[:start]+'else if reason==3 {'+code[code.index('}) {',start)+4:]
     start=code.index('        let result = match step {')
     end=code.index('        let collected =',start)
     code=code[:start]+'''        if let Step::Wait{condition,at_most}=step {return self.wait(condition,*at_most);}
@@ -32,7 +21,8 @@ def run_overlay(src,body):
     code=code.replace('if elapsed == at_most {','if verdict==1 {')
     code=code.replace('if advanced == 0 {','let refusal=scenario_k::sc_advance(tick_before.0,tick_after.0,self.sim.is_paused()).unwrap();\n        if refusal!=0 {')
     code=code.replace('return Err(if self.sim.is_paused() {','return Err(if refusal==1 {')
-    p.write_text(code+'\n'+(here/'steps.rs').read_text())
+    from adapter.run_policy import policy
+    p.write_text(policy(code,body)+'\n'+(here/'steps.rs').read_text())
 
     p=src/'run/types.rs'
     code=p.read_text()
@@ -79,20 +69,19 @@ def run_overlay(src,body):
 
     p=src/'run/rollback.rs'
     code=p.read_text()
-    start=code.index('        if inputs.iter().any')
-    code=code[:start]+'''        let offsets=inputs.iter().map(|i|i.after).collect::<Vec<_>>();
-        if !scenario_k::sc_rollback(ticks,&offsets).unwrap() {
-'''+code[code.index('            return Err(',start):]
+    code=body(code,'pub(super) fn rollback(',(here/'prepare.rs').read_text()+(here/'resim.rs').read_text())
     start=code.index('    let capacity = usize::try_from')
     code=code[:start]+'''    match scenario_k::sc_reserve(ticks,usize::MAX as u64,isize::MAX as u64,std::mem::size_of::<T>() as u64).unwrap() {
-        1=>return Err("rollback count does not fit this host; use a smaller rollback count".into()),
-        2=>return Err("rollback count cannot be held by this host; use a smaller rollback count".into()),
+        1=>return Err(sc_rollback_message(1,0,"","")),
+        2=>return Err(sc_rollback_message(2,0,"","")),
         _=>{}
     }
     let capacity=ticks as usize;
 '''+code[code.index('    let mut rows',start):]
-    code=code[:code.index('        let events_at =')]+code[code.index('        #[cfg(debug_assertions)]\n        let mut expected'):]
-    code=code[:code.index('        let mut left =')]+(here/'resim.rs').read_text()+code[code.index('\n    }\n}\n\nfn reserved'):]
-    p.write_text(code)
+    code=code[:code.index("    rows.try_reserve_exact")]+'''    rows.try_reserve_exact(capacity).map_err(|_|sc_rollback_message(2,0,"",""))?;
+    Ok(rows)
+}
+'''
+    p.write_text(code+(here/'rollback_message.rs').read_text())
     p=src/'run/replay.rs'
     p.write_text(body(p.read_text(),'pub(super) fn record_replay',(here/'recording.rs').read_text())+(here/'replay_message.rs').read_text())

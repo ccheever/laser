@@ -29,3 +29,15 @@ if index>=3: return false	if index>=2: return false
 co_mul(v: a,k: b.x)	co_mul(v: a,k: b.y)
 a==3 and b==3	a==3 or b==3
 return left|right	return left^right
+kind: 3,bits: high>>32	kind: 3,bits: low>>32
+at: end,src: scale	at: end,src: value
+if corner>=2: at.z	if corner==2: at.z
+prior!=digest	prior==digest
+return nx<=65536/nz	return nx<65536/nz
+count==0 or prev!=key	count==0 or prev==key
+mask=mask|8	mask=mask|4
+cmp==1 and a<b	cmp==1 and a>b
+co_at(v: lo,i:)-pad	co_at(v: lo,i:)+pad
+if a!=a or b>a: return b	if b>a: return b
+if a!=a or b<a: return b	if b<a: return b
+if m!=m or m==0.0	if m==0.0

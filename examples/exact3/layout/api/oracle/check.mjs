@@ -70,3 +70,24 @@ if (process.argv[5]) {
   }
   console.log('wasm32 matches Rust on', ops, 'operations on', tables, 'page tables')
 }
+
+if (process.argv[6]) {
+  const blob = readFileSync(process.argv[6])
+  let ops = 0
+  for (let p = 0; p < blob.length;) {
+    const n = blob.readUInt32LE(p)
+    const input = base + 32
+    const needed = input + 32 * n - memory.buffer.byteLength
+    if (needed > 0) memory.grow(Math.ceil(needed / 65536))
+    const args = new Uint32Array(memory.buffer, base, 3)
+    new Uint8Array(memory.buffer, input, 32 * n).set(blob.subarray(p + 4, p + 4 + 32 * n))
+    for (const mode of [0, 1]) {
+      args.set([input, 32 * n, 0xffffffff])
+      assert.equal(instance.exports.laser_la_map_replay(base, mode, base + 8), 0)
+      assert.equal(args[2], 0, 'map commands after ' + ops)
+    }
+    ops += n
+    p += 4 + 32 * n
+  }
+  console.log('wasm32 matches Rust on', ops, 'map and set operations')
+}

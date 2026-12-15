@@ -9,7 +9,7 @@ store/file-host/powercut/guest.rs,555,src,untouched,0,,group probes
 store/file-host/powercut/ledger.rs,368,src,untouched,0,,group probes
 store/file-host/src/debt.rs,357,src,complete,3,core/request.lsrk core/service.lsrk types.lsrk,K owns request and service logic including initialization and charge snapshots. Rust projects the handle fields.
 store/file-host/src/disk.rs,807,src,untouched,0,,group disk
-store/file-host/src/fault.rs,424,src,untouched,0,,group core
+store/file-host/src/fault.rs,424,src,partial,0,core/fault.lsrk,K seed matching and tear boundaries. Rust still owns trace storage and the test model. Full gate pending.
 store/file-host/src/held_tests.rs,439,test,untouched,0,,group disk
 store/file-host/src/lib.rs,960,src,untouched,0,,group store
 store/file-host/src/native/account_tests.rs,1343,test,untouched,0,,group identity
@@ -56,7 +56,7 @@ store/file-host/src/native/laws_tests.rs,319,test,untouched,0,,group log
 store/file-host/src/native/list_tests.rs,671,test,untouched,0,,group volume
 store/file-host/src/native/log.rs,364,src,untouched,0,,group log
 store/file-host/src/native/mod.rs,1056,src,untouched,0,,group native
-store/file-host/src/native/names.rs,594,src,untouched,0,,group core
+store/file-host/src/native/names.rs,594,src,partial,0,core/names.lsrk core/publication.lsrk,K tally draws latch and staging protocol. Other native effects remain Rust. Full gate pending.
 store/file-host/src/native/names_tests.rs,270,test,untouched,0,,group core
 store/file-host/src/native/next_tests.rs,1274,test,untouched,0,,group identity
 store/file-host/src/native/open.rs,473,src,untouched,0,,group recovery

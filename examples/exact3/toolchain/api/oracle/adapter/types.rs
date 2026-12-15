@@ -33,3 +33,19 @@ fn artifact_from_tag(out: &str) -> Result<ArtifactTarget> {
         .map(Ok)
         .unwrap_or_else(|| target_from_tag(out).map(Host))
 }
+
+// Intern only the spelling K already chose. The closed ABI has fifteen
+// names. The borrowed view must stay valid for the life of the program.
+fn table_name(op: &str, index: usize) -> &'static str {
+    use std::collections::BTreeSet;
+    use std::sync::Mutex;
+    static NAMES: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
+    let name = forward(json!({"op":op,"value":index}));
+    let mut names = NAMES.lock().unwrap();
+    if let Some(&known) = names.get(name.as_str()) {
+        return known;
+    }
+    let fresh = Box::leak(name.into_boxed_str());
+    names.insert(fresh);
+    fresh
+}

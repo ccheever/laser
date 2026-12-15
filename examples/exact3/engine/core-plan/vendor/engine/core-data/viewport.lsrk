@@ -142,6 +142,17 @@ pub fn cd_viewport_project(v, meta: Slice[u32], schema, shape: Slice[u8], ios: b
 		if not cd_field(schema:, at: p, edit field:): return 0
 		let tail=schema.tail(field.start)
 		let name=tail.take(field.size)
-		if not cd_view_field(v:, meta:, schema:, shape:, name:, field:, ios:, edit dst:, edit w:): return 0
+		if field.kind==5 and meta.len!=2:
+			if i>=meta.len/4: return 0
+			let m=meta.tail(i*4)
+			let constraints=m.take(2)
+			let start=m[2]
+			let size=m[3]
+			if start>shape.len or size>shape.len-start: return 0
+			let rest=shape.tail(start)
+			let record_shape=rest.take(size)
+			if not cd_view_field(v:, meta: constraints, schema:, shape: record_shape, name:, field:, ios:, edit dst:, edit w:): return 0
+		else:
+			if not cd_view_field(v:, meta:, schema:, shape:, name:, field:, ios:, edit dst:, edit w:): return 0
 	if field.end!=schema.len: return 0
 	return w.pos
