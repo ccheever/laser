@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -31,11 +31,19 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/joined_audio.wasm",
+      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=wasm32 --wasm-shim $PWD/oracle/wasm.c --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/joined_audio.wasm",
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked --release --message-format=json -p exact-game-audio-player -p exact-game-core -p exact-game-audio -p exact-game-host",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/generated.rs -o $S/generated -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_audio_player=$CARGO_TARGET_DIR/release/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/release/libexact_game_audio.rlib --extern exact_game_host=$CARGO_TARGET_DIR/release/libexact_game_host.rlib -Clink-arg=$S/joined_audio.o",
+      "exit": 0
+    },
+    {
+      "command": "$S/generated",
       "exit": 0
     },
     {
@@ -55,7 +63,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 --wasm-shim $PWD/oracle/wasm.c --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
       "exit": 0
     },
     {
@@ -163,10 +171,33 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
+  "base_snapshots": {
+    "vendor/audio/vendor/base/003/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/audio/vendor/base/003/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
   "audit": {
     "declarations": 135,
     "unresolved": [],
@@ -175,7 +206,7 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "830b82972ae5b24386e4f4a8d5f25194099668010aedeb495c211ec3bc63e60a",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
@@ -197,13 +228,35 @@
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "fa2f6702385b34a001a24004c695014959076386b18410344cad8d527ee7c669",
-  "audio_wasm_bytes": 230588,
+  "audio_sha256": "079e218f70b2b888bb6fcad68b1a990f27195055315fd91889bda4aa069e4566",
+  "audio_wasm_bytes": 231496,
   "cargo_artifacts": {
     "exact_game_host": "release/libexact_game_host.rlib",
-    "exact_game_core": "release/libexact_game_core.rlib",
+    "exact_game_audio_player": "release/libexact_game_audio_player.rlib",
     "exact_game_audio": "release/libexact_game_audio.rlib",
-    "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
+    "exact_game_core": "release/libexact_game_core.rlib"
+  },
+  "differential": {
+    "ga_wire": {
+      "inputs": 1000000,
+      "accepted": 431598,
+      "refused": 568402
+    },
+    "ply_post": {
+      "inputs": 1000000,
+      "accepted": 999073,
+      "refused": 927
+    },
+    "ga_bank_decode": {
+      "inputs": 1000000,
+      "accepted": 288342,
+      "refused": 711658
+    },
+    "ga_bank_decode_plain": {
+      "inputs": 1000000,
+      "accepted": 209357,
+      "refused": 790643
+    }
   },
   "reference_passed": 32,
   "vectors": 166,
@@ -220,10 +273,12 @@
     "audit_queue_saturation",
     "audit_gain_modes",
     "audit_storage_refusals",
-    "audit_skip_and_mix"
+    "audit_skip_and_mix",
+    "audit_stereo_channels",
+    "audit_pop_cursor"
   ],
   "replay_audit": {
-    "declarations": 338,
+    "declarations": 342,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -234,8 +289,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 179,
-  "wasm_passed": 179,
+  "three_arm_passed": 181,
+  "wasm_passed": 181,
   "mutations": [
     [
       "rate/1000",
@@ -360,6 +415,16 @@
     [
       "if not gd_utf8(name) or not gd_utf8(variant): return 0",
       "if not gd_utf8(name): return 0",
+      1
+    ],
+    [
+      "q.head+1)%q.capacity",
+      "q.head+2)%q.capacity",
+      1
+    ],
+    [
+      "dst[2*i]=left.at(i)\n\t\tdst[2*i+1]=right.at(i)",
+      "dst[2*i]=right.at(i)\n\t\tdst[2*i+1]=left.at(i)",
       1
     ]
   ],
@@ -597,6 +662,13 @@
         "cases": 5,
         "unobserved": []
       }
-    }
+    },
+    "result_controls": {
+      "ply_stretch": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test audit_controls -- public_stretch --exact --nocapture",
+        "exit": 101
+      }
+    },
+    "required_calls": 1473
   }
 }
