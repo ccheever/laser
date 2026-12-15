@@ -1,0 +1,83 @@
+fn lb_wire_space(x: Slice[u8]) -> LaConstraintSpace:
+	var sp=lb_empty_space(writing: LaWriting(mode: x.read_u32_le(0),direction: 0),env: 0)
+	sp.fixed_inline=LaFixed(present: x.read_u32_le(68)!=0,raw: as_i32(x.read_u32_le(72)),definite: x.read_u32_le(76)!=0)
+	sp.fixed_block=LaFixed(present: x.read_u32_le(80)!=0,raw: as_i32(x.read_u32_le(84)),definite: x.read_u32_le(88)!=0)
+	let b0=LaOptionalUnit(present: x.read_u32_le(92)!=0,raw: as_i32(x.read_u32_le(96)))
+	let b1=LaOptionalUnit(present: x.read_u32_le(100)!=0,raw: as_i32(x.read_u32_le(104)))
+	sp.percent_basis=LaBasis(first: b0,second: b1)
+	sp.ignore_own_size=LaAxes(x: x.read_u32_le(108)!=0,y: x.read_u32_le(112)!=0)
+	sp.ignore_own_bounds=LaAxes(x: x.read_u32_le(116)!=0,y: x.read_u32_le(120)!=0)
+	let a0=LaAvailable(tag: x.read_u32_le(124),raw: as_i32(x.read_u32_le(128)))
+	let a1=LaAvailable(tag: x.read_u32_le(132),raw: as_i32(x.read_u32_le(136)))
+	sp.available=LaOffer(first: a0,second: a1)
+	return sp
+
+fn lb_wire_metrics(x: Slice[u8]) -> LbMetricResult:
+	facets no_gc, fuel
+	let style=lb_wire_style(x)
+	let space=lb_wire_space(x)
+	return lb_metrics_for(s: style,sp: space,calc: x.tail(420))
+
+@export_abi
+pub fn lb_metric_call(x: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if x.len<428 or dst.len!=21: return false
+	let r=lb_wire_metrics(x)
+	let m=r.metrics
+	dst[0]=r.diagnostic
+	dst[1]=as_u32(m.padding_top)
+	dst[2]=as_u32(m.padding_right)
+	dst[3]=as_u32(m.padding_bottom)
+	dst[4]=as_u32(m.padding_left)
+	dst[5]=as_u32(m.start_x)
+	dst[6]=as_u32(m.start_y)
+	dst[7]=as_u32(m.edges_inline)
+	dst[8]=as_u32(m.edges_block)
+	dst[9]=as_u32(m.has_size_inline)
+	dst[10]=as_u32(m.has_size_block)
+	dst[11]=as_u32(m.size_inline)
+	dst[12]=as_u32(m.size_block)
+	dst[13]=as_u32(m.definite_inline)
+	dst[14]=as_u32(m.definite_block)
+	dst[15]=as_u32(m.min_inline)
+	dst[16]=as_u32(m.min_block)
+	dst[17]=as_u32(m.max_inline)
+	dst[18]=as_u32(m.max_block)
+	dst[19]=as_u32(m.grows_inline)
+	dst[20]=as_u32(m.grows_block)
+	return true
+
+@export_abi
+pub fn lb_metric_check(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<data.len:
+		if data.len-pos<516: return false
+		let n=data.read_u32_le(pos)
+		if n<428 or n>data.len-pos-88: return false
+		let row=data.tail(pos+4)
+		let r=lb_wire_metrics(row.take(n))
+		let m=r.metrics
+		if r.diagnostic!=row.read_u32_le(n): return false
+		if as_u32(m.padding_top)!=row.read_u32_le(n+4): return false
+		if as_u32(m.padding_right)!=row.read_u32_le(n+8): return false
+		if as_u32(m.padding_bottom)!=row.read_u32_le(n+12): return false
+		if as_u32(m.padding_left)!=row.read_u32_le(n+16): return false
+		if as_u32(m.start_x)!=row.read_u32_le(n+20): return false
+		if as_u32(m.start_y)!=row.read_u32_le(n+24): return false
+		if as_u32(m.edges_inline)!=row.read_u32_le(n+28): return false
+		if as_u32(m.edges_block)!=row.read_u32_le(n+32): return false
+		if as_u32(m.has_size_inline)!=row.read_u32_le(n+36): return false
+		if as_u32(m.has_size_block)!=row.read_u32_le(n+40): return false
+		if as_u32(m.size_inline)!=row.read_u32_le(n+44): return false
+		if as_u32(m.size_block)!=row.read_u32_le(n+48): return false
+		if as_u32(m.definite_inline)!=row.read_u32_le(n+52): return false
+		if as_u32(m.definite_block)!=row.read_u32_le(n+56): return false
+		if as_u32(m.min_inline)!=row.read_u32_le(n+60): return false
+		if as_u32(m.min_block)!=row.read_u32_le(n+64): return false
+		if as_u32(m.max_inline)!=row.read_u32_le(n+68): return false
+		if as_u32(m.max_block)!=row.read_u32_le(n+72): return false
+		if as_u32(m.grows_inline)!=row.read_u32_le(n+76): return false
+		if as_u32(m.grows_block)!=row.read_u32_le(n+80): return false
+		pos+=n+88
+	return true

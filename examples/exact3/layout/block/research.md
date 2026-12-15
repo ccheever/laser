@@ -206,3 +206,22 @@ on the same band-index workload give Rust 6.227 ms and K 10.191 ms.
 The median paired increase was 63.1%, range 49.7% to 80.6%. Rust control
 pairs ranged from -0.9% to +13.4%. Median process RSS was 2,768,896
 bytes for Rust and 2,736,128 for K. These supersede the initial baseline.
+
+The lead added a local length resolver in geometry/resolution.lsrk for
+the missing API resolve_length, stretch, calc and signed sides. It uses
+the API percentage and aspect ratio code and Lu arithmetic unchanged.
+A bounded iterative stack evaluates the reference's 64-node prefix trees.
+The scratch API exposes authored percentage words, aspect components and
+a borrowed calc table. No private state is inferred from Rust memory.
+The initial Wasm check matched 10,249 distinct sizing cases, including
+seed 0x9e5124. This alone does not raise coverage.
+
+The expanded sizing fixture holds 10,289 distinct calls, 10,280 successes
+and nine diagnostics. All 233 batches passed on three arms. Both Wasm
+builds also matched. Lean approved 548/688 sites. The first mutation sample
+missed a changed grow flag and a changed min comparison. Keeping rare
+automatic minima and adding all comparison forms caught both mutations.
+The final check rejects all 26. An isolated stock run supplied 192 block
+tests and the sizing driver added one test. The native joined adapter
+passed the same 436 tests with Metrics::new now delegated to K. The
+remaining frame methods on geometry.rs still execute in Rust.
