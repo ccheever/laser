@@ -71,3 +71,18 @@ for i in range(32):
     farkas([[0,w],[1,w]],[iq(0,('a',v)),iq(-1,('a',-v))])
     k=rng.randint(-1000000,1000000)
     arith(check(dict(MulConst=k),out=[-safe,safe] if i%2 else [0,1]))
+emit(split(boolean_rule,['true',split(dict(Bool='y'),['true',frame()],['false',frame()])],['false',frame()]))
+emit(split(boolean_rule,['true',split(dict(Bool='y'),['true',frame()],['false',frame()])],['false',frame(['no'])]))
+for ty,v in [
+    ('Certificate',dict(step_limit=1,claim_digest='',ir_digest='ir',obligation='x',domains=[dict(name='x',proven_integral=False,proven_finite=True)],checker_version=0,base_eqs=[],base_neqs=[],base_ineqs=rows,base_bools=[],root=split(boolean_rule,['true',dict(SafeArith=[[check()],frame()])],['false',eq]))),
+    ('CertNode',dict(Farkas=[[0,2**128-1]])),('ArithOp',dict(MulConst=-max128-1)),
+    ('LinearIneq',iq(max128,('x',-max128))),('SplitRule',dict(IntOrder=['x','y'])),
+    ('SafeArithCheck',check()),('VarDomain',domain('n')),('CertNode',dict(Farkas=[[0,2**128]])),
+    ('VarDomain',{}),('ArithOp',dict(MulConst=max128+1))]:
+    print(json.dumps(dict(wire=ty,value=v),separators=(',',':')))
+# The high limb decides both which bit to subtract and the final bound.
+arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(4*2**65,('a',2**65))])
+arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(3*2**65,('a',2**65))])
+farkas([[0,1],[1,1]],[iq(-1,('a',-2**64)),iq(0,('a',2**64))])
+farkas([[0,1]],[iq(2**90+234567)])
+arith(check(dict(MulConst=max128),lhs=[2,3]))

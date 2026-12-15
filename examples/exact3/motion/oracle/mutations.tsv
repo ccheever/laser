@@ -1,0 +1,29 @@
+velocity	window	MOTION_VELOCITY_WINDOW: f64=0.1	MOTION_VELOCITY_WINDOW: f64=0.09
+velocity	order	time<last.time	time>last.time
+velocity	ties	replace=true	replace=false
+velocity	eviction	next.head=(r.head+%1)	next.head=(r.head+%2)
+velocity	nonfinite	not motion_finite(value.w)	false
+velocity	fit	weight*dt*(p.y-my)	weight*dt*(p.x-my)
+velocity	reset	return motion_velocity_tracker_new()	return r
+word	fold	if n>=65 and n<=90: return n+32	if n>=65 and n<=90: return n
+word	number	if not motion_word_is_number(word):	if false:
+word	milliseconds	n.value*0.001	n.value*0.01
+word	time_like	word[start]==46	word[start]==47
+word	keyword	b: part): result=i	b: part): result=0
+word	call	if word[i]==40:	if word[i]==41:
+word	easing	table: MOTION_WORD_EASING_KEYWORDS	table: MOTION_PARSE_EASING_FUNCTIONS
+word	unit	at=word.len-suffix.len	at=word.len
+math	exp	r*c/(2.0-c)	r*c/(2.0+c)
+math	expm1	r-(r*e-h)	r-(r*e+h)
+math	sin	return pair.y	return pair.x
+math	cos	return pair.x	return pair.y
+math	log	return color_log(x)	return x
+math	sqrt	return f64_sqrt(x)	return x
+easing	keywords	x1: 0.25, y1: 0.1	x1: 0.25, y1: 0.2
+easing	solver	0..<8:	0..<1:
+easing	step	before and exact	before and not exact
+easing	linear	if found: return motion_result(exact)	if found: return motion_result(x)
+easing	limit	if n>MOTION_EASING_MAX_LINEAR_STOPS	if n>=MOTION_EASING_MAX_LINEAR_STOPS
+easing	order	if x<last: return 6	if x<last: return 7
+easing	css	stops[2*i]*100.0	stops[2*i]*10.0
+easing	diagnostic	at most 64 stops	at most 63 stops

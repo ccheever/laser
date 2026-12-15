@@ -1,5 +1,9 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("live[as_u32(m.event)]=1","live[as_u32(m.event)]=0","slots"),
+    ("intensity:, sharpness:","intensity: sharpness, sharpness:","abi"),
+    ("suffix: b\" exceeds the record","suffix: b\" exceeds a record","abi"),
+    ("GhCounts(admitted: 0","GhCounts(admitted: 1","abi"),
     ("GH_MAX_RECORD_BYTES: u64=65536","GH_MAX_RECORD_BYTES: u64=65537","record_overflow"),
     ("or stage.full or","or false or","latched"),
     ("r.fields!=fields","r.fields==fields","record_once"),
@@ -12,7 +16,7 @@ cases = [
     ("r.fields=fields","r.fields=0","record_once"),
     ("age*%rate/billion","age/(billion/rate)","periods"),
     ("if i>=limit:", "if i>=limit and tag!=1:", "shared_limit"),
-    ("admitted: 0, clamped: 0", "admitted: as_u32(q[0]), clamped: 0", "waiter"),
+    ("end: 0, admitted: 0, clamped: 0", "end: 0, admitted: as_u32(q[0]), clamped: 0", "waiter"),
     ("<=stamp: break", "<stamp: break", "ties"),
     ("run.start=run.end", "run.start=0", "once"),
     ("run.error=failure", "run.error=0", "tick_failure"),

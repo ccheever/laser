@@ -134,6 +134,7 @@ fn plan(p: exact_plan::Plan) {
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
 }
 fn main() {
+    overflow();
     for file in [
         "vector/tests/corpus/app.contract",
         "vector/tests/arguments/app.contract",
@@ -164,5 +165,37 @@ fn main() {
             rx: i as f32 / 4.,
             ry: 5.,
         });
+    }
+}
+
+fn overflow() {
+    // Unread tails are elided after the offending count.
+    let base = lower_plan(&contract::compile("component App\n  view\n    svg width=24 height=24\n      path d=\"M0 0 L1 1\" stroke=\"red\"\n").unwrap(),None).0.remove(0).record;
+    for k in 0..6 {
+        let mut r = base.clone();
+        match k {
+            0 => r.nodes.resize(65536, r.nodes[0].clone()),
+            1 => r.rows.resize(
+                65537,
+                Row {
+                    site: 0,
+                    what: Dynamic::Fill,
+                },
+            ),
+            2 => r.label = Some("x".repeat(65538)),
+            3 => r.nodes[0].parent = Some(65535),
+            4 => r.nodes[0].shape.as_mut().unwrap().dashes = vec![1.; 256],
+            _ => {
+                r.nodes[0].shape.as_mut().unwrap().geometry =
+                    Geometry::Path(vec![Seg::Close; 65539])
+            }
+        }
+        let mut data = record(&r);
+        data.truncate(512);
+        emit(
+            "overflow",
+            &words(&data),
+            try_encode(&r).unwrap_err().as_bytes(),
+        );
     }
 }

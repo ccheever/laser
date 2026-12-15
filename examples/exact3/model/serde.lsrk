@@ -10,7 +10,7 @@ const MODEL_UI: Slice[u8]=b"OneShot|Subscription|"
 fn model_peek(edit m: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	while m[2]<m[3]:
-		let c=m[model_ptr(m:, i: 2)]
+		let c=m[as_u32(m[2])]
 		if c!=32 and c!=9 and c!=13 and c!=10: return c
 		m[2]+=1
 	return 0
@@ -27,7 +27,7 @@ fn model_unit16(edit m: Slice[u64]) -> u64:
 	if m[3]-m[2]<4: return as_u64(model_error(edit m:, code: 48))
 	var v: u64=0
 	for i in 0..<4:
-		let n=model_digit(c: m[model_ptr(m:, i: 2)])
+		let n=model_digit(c: m[as_u32(m[2])])
 		if n>15: return as_u64(model_error(edit m:, code: 48))
 		v=v*16+n
 		m[2]+=1
@@ -38,7 +38,7 @@ fn model_escape(edit m: Slice[u64]) -> u32:
 	var v=model_unit16(edit m:)
 	if v>=55296 and v<=56319:
 		if m[3]-m[2]<6: return model_error(edit m:, code: 48)
-		let p=model_ptr(m:, i: 2)
+		let p=as_u32(m[2])
 		if m[p]!=92 or m[p+1]!=117: return model_error(edit m:, code: 48)
 		m[2]+=2
 		let lo=model_unit16(edit m:)
@@ -60,15 +60,15 @@ fn model_escape(edit m: Slice[u64]) -> u32:
 fn model_string(edit m: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	if model_expect(edit m:, c: 34)==0: return 0
-	let start=model_ptr(m:, i: 0)
+	let start=as_u32(m[0])
 	while m[2]<m[3] and m[1]==0:
-		let c=m[model_ptr(m:, i: 2)]
+		let c=m[as_u32(m[2])]
 		m[2]+=1
 		if c==34: return model_since(m:, start:)
 		if c<32: return as_u64(model_error(edit m:, code: 48))
 		if c==92:
 			if m[2]==m[3]: return as_u64(model_error(edit m:, code: 48))
-			var e=m[model_ptr(m:, i: 2)]
+			var e=m[as_u32(m[2])]
 			m[2]+=1
 			if e==117:
 				let wrote63=model_escape(edit m:)
@@ -118,10 +118,10 @@ fn model_strings(edit m: Slice[u64], head: u32) -> u32:
 fn model_strings_text(edit m: Slice[u64], head: u32) -> u32:
 	facets no_gc, fuel
 	let wrote103=model_put(edit m:, c: 91)
-	var p=model_ptr(m:, i: head)
+	var p=as_u32(m[head])
 	while p!=0:
 		let wrote106=model_quote(edit m:, s: m[p+1])
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 		if p!=0:
 			let wrote109=model_put(edit m:, c: 44)
 	return model_put(edit m:, c: 93)
@@ -159,13 +159,13 @@ fn model_kind_text(edit m: Slice[u64], k: u32) -> u32:
 fn model_unsigned(edit m: Slice[u64], width: u32) -> u64:
 	facets no_gc, fuel
 	let first=model_peek(edit m:)
-	let start=model_ptr(m:, i: 2)
+	let start=as_u32(m[2])
 	while m[2]<m[3]:
-		let c=m[model_ptr(m:, i: 2)]
+		let c=m[as_u32(m[2])]
 		if c<48 or c>57: break
 		m[2]+=1
-	if first==48 and model_ptr(m:, i: 2)-start>1: return as_u64(model_error(edit m:, code: 48))
-	return model_number(edit m:, s: model_span(a: start, b: model_ptr(m:, i: 2)), width:, bad: 48)
+	if first==48 and as_u32(m[2])-start>1: return as_u64(model_error(edit m:, code: 48))
+	return model_number(edit m:, s: model_span(a: start, b: as_u32(m[2])), width:, bad: 48)
 
 fn model_object(edit m: Slice[u64], schema: u32, fields: Slice[u8], n: u32) -> u32:
 	facets no_gc, fuel
@@ -204,7 +204,7 @@ fn model_object_text(edit m: Slice[u64], p: u32, schema: u32, fields: Slice[u8],
 			let wrote173=model_strings_text(edit m:, head: p+i)
 			continue
 		if schema==17 and i==4:
-			let wrote176=model_kind_text(edit m:, k: model_ptr(m:, i: p+i))
+			let wrote176=model_kind_text(edit m:, k: as_u32(m[p+i]))
 			continue
 		let wrote178=model_num(edit m:, v: m[p+i])
 	return model_put(edit m:, c: 125)
@@ -223,7 +223,7 @@ fn model_serde(edit m: Slice[u64], mode: u32) -> u32:
 	if mode==20: p=model_variant(edit m:, table: MODEL_RECOVERY)
 	if mode==21: p=model_variant(edit m:, table: MODEL_VERDICTS)
 	if model_peek(edit m:)!=0 or m[2]!=m[3] or m[1]!=0: return model_error(edit m:, code: 48)
-	let start=model_ptr(m:, i: 0)
+	let start=as_u32(m[0])
 	if mode==16:
 		let wrote193=model_object_text(edit m:, p:, schema: 16, fields: MODEL_FIELDS, n: 4)
 	if mode==17:

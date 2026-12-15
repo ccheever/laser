@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/conformance/src/generate.rs,165,src,partial,2,generate.lsrk,SplitMix draws only
+store/conformance/src/generate.rs,165,src,complete,3,generate.lsrk,All steps and the full key and value stream
 store/conformance/src/lib.rs,449,src,untouched,0,,Pending
 store/conformance/src/tests.rs,402,test,untouched,0,,Pending
 store/conformance/tests/answers.rs,63,test,untouched,0,,Pending
@@ -15,4 +15,4 @@ store/conformance/tests/named/mod.rs,173,test,untouched,0,,Pending
 store/conformance/tests/next/checks.rs,159,test,untouched,0,,Pending
 store/conformance/tests/next/race.rs,195,test,untouched,0,,Pending
 store/conformance/tests/sqlite.rs,173,test,untouched,0,,Pending
-store/conformance/tests/sqlite/side_values.rs,129,test,untouched,0,,Pending
+store/conformance/tests/sqlite/side_values.rs,129,test,replayed,3,generate.lsrk,Four schedules include the adapter by path

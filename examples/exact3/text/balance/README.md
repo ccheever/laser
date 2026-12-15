@@ -33,7 +33,7 @@ The script joins layout then search, generates vectors in scratch from
 the pinned tests, and updates [evidence.json](evidence.json). The stock
 and integration workspaces are separate. The latter substitutes the
 [adapter](oracle/adapter/lib.rs) and appends the original test module.
-The adapter has 116 lines. Rust oracle code has 446 lines including
+The adapter has 116 lines. Rust oracle code has 456 lines including
 recording, allocation measurement and the native comparator. The replay
 driver and scripts are also scaffolding.
 

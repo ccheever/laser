@@ -36,30 +36,30 @@ fn model_command(edit m: Slice[u64], s: u64, head: u32) -> u32:
 
 fn model_command_text(edit m: Slice[u64], c: u32) -> u32:
 	facets no_gc, fuel
-	let k=model_ptr(m:, i: c+1)
+	let k=as_u32(m[c+1])
 	let wrote35=model_name(edit m:, k:, table: MODEL_COMMANDS)
 	if k==0:
 		let wrote37=model_put(edit m:, c: 32)
-		let wrote38=model_name(edit m:, k: model_ptr(m:, i: c+3), table: MODEL_MODES)
+		let wrote38=model_name(edit m:, k: as_u32(m[c+3]), table: MODEL_MODES)
 		let wrote39=model_space(edit m:, v: m[c+2])
 		let wrote40=model_space(edit m:, v: m[c+4])
 	if k==2 or k==3:
 		if k==3:
 			let wrote43=model_space(edit m:, v: m[c+4])
 		let wrote44=model_space(edit m:, v: m[c+2])
-		let wrote45=model_completion_text(edit m:, seq: m[c+5], k: model_ptr(m:, i: c+6), v: m[c+7])
+		let wrote45=model_completion_text(edit m:, seq: m[c+5], k: as_u32(m[c+6]), v: m[c+7])
 	if k>=5 and k<=8:
 		let wrote47=model_space(edit m:, v: m[c+2])
 	if k==7:
 		let wrote49=model_put(edit m:, c: 32)
-		let wrote50=model_name(edit m:, k: model_ptr(m:, i: c+3), table: MODEL_LIFE)
+		let wrote50=model_name(edit m:, k: as_u32(m[c+3]), table: MODEL_LIFE)
 	if k==8:
 		let wrote52=model_put(edit m:, c: 32)
-		let wrote53=model_name(edit m:, k: model_ptr(m:, i: c+3), table: MODEL_OWNERS)
+		let wrote53=model_name(edit m:, k: as_u32(m[c+3]), table: MODEL_OWNERS)
 		let wrote54=model_space(edit m:, v: m[c+4])
 	if k==15:
 		let wrote56=model_put(edit m:, c: 32)
-		let wrote57=model_checkpoint_text(edit m:, d: model_ptr(m:, i: c+8))
+		let wrote57=model_checkpoint_text(edit m:, d: as_u32(m[c+8]))
 	return 0
 
 fn model_schedule(edit m: Slice[u64], s: u64) -> u32:
@@ -90,9 +90,9 @@ fn model_schedule_text(edit m: Slice[u64]) -> u32:
 	let wrote81=model_space(edit m:, v: m[39])
 	let wrote82=model_space(edit m:, v: m[38])
 	let wrote83=model_put(edit m:, c: 10)
-	var c=model_ptr(m:, i: 37)
+	var c=as_u32(m[37])
 	while c!=0:
 		let wrote86=model_command_text(edit m:, c:)
 		let wrote87=model_put(edit m:, c: 10)
-		c=model_ptr(m:, i: c)
+		c=as_u32(m[c])
 	return 0

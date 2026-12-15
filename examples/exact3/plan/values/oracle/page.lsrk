@@ -1,0 +1,9 @@
+fn plan_values_pages(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let bits=plan_reader_u32(edit r:, data:)
+		let page=plan_page_from_bits(bits)
+		if plan_page_bits(page)!=plan_reader_u32(edit r:, data:): return false
+		if plan_values_background(bits)!=(plan_reader_u8(edit r:, data:)!=0): return false
+	return not plan_sticky_failed(r)

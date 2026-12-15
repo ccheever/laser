@@ -1,0 +1,17 @@
+fn sc_replay(seed: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 112000]=fixed_new()
+	var state: FixedArray[u64, 1]=fixed_new()
+	if not sc_init(seed:, edit pool: pool.as_mut_slice(), edit state: state.as_mut_slice()): return false
+	var h: u64=0xcbf29ce484222325
+	var pos: u32=0
+	for i in 0..<400:
+		let n=sc_next(pool: pool.as_slice(), edit state: state.as_mut_slice(), step: as_u64(i), word: 8, edit dst: dst.as_mut_slice())
+		for j in 0..<n:
+			h=(h^as_u64(dst.at(j)))*%0x100000001b3
+		if i==expected.read_u32_le(pos):
+			if n!=expected.read_u32_le(pos+4) or h!=expected.read_u64_le(pos+8): return false
+			pos+=16
+			if pos==expected.len: return true
+	return false

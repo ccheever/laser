@@ -19,18 +19,30 @@ def run(*args, cwd=s, negative=False):
         raise SystemExit(f"unexpected status {p.returncode}: {cmd}")
     return p.stdout
 
+if sys.argv[1:]==['bench']:
+    paths=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+    paths+=sorted(here.glob('*.lsrk'))
+    (s/'store.lsrk').write_text('\n'.join(f.read_text() for f in paths))
+    run(laser,'build','store.lsrk','--release','--lean','--target=native64','--emit-abi','abi')
+    exec((here/'oracle/integrate.py').read_text())
 if not ref.exists():
     shutil.copytree(root/'rust',ref,symlinks=True)
 pkg = ref/'store'/crate
 example = pkg/'examples'/'vectors'
 example.mkdir(parents=True,exist_ok=True)
-shutil.copy(here/'oracle/main.rs', example/'main.rs')
+for file in (here/'oracle').glob('*.rs'):
+    shutil.copy(file,example/file.name)
 vectors = run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','vectors',cwd=ref)
 (here/'oracle/vectors.txt').write_text(vectors)
 tests=[]
 for i, line in enumerate(vectors.splitlines()):
     name,*v = line.split()
-    if name=='pick':
+    if name=='marker':
+        path,unit,staged,data,answer=v
+        outer,_,inner=path.partition('/')
+        b=''.join(f'\\x{x:02x}' for x in bytes.fromhex(data))
+        body=f'return sq_replay(name: b"{outer}", inner: b"{inner}", bytes: b"{b}", slot: {unit}, staged: {staged})=={answer}'
+    elif name=='pick':
         seed,width,answer=v
         body=f'var stream=ScStream(state: {seed})\n\treturn sc_pick(edit stream:, width: {width})=={answer}'
     elif name=='cell':
@@ -39,10 +51,13 @@ for i, line in enumerate(vectors.splitlines()):
     else:
         raise ValueError(line)
     tests.append(f'pub fn test_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{body}\n')
-code='\n'.join(f.read_text() for f in sorted(here.glob('*.lsrk')))
+files=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+files+=sorted(here.glob('*.lsrk'))
+code='\n'.join(f.read_text() for f in files)
+replay=(here/'oracle/replay.lsrk').read_text()
 (s/'store.lsrk').write_text(code)
 def test(code, negative=False):
-    (s/'tests.lsrk').write_text(code+'\n'+'\n'.join(tests))
+    (s/'tests.lsrk').write_text(code+'\n'+replay+'\n'+'\n'.join(tests))
     r=json.loads(run(laser,'test','tests.lsrk','--json',negative=negative))
     if negative:
         assert r['failed']>0
@@ -65,5 +80,6 @@ for target in targets:
     evidence['rung1'][target]=dict(approved=r['lean_approved_sites'], residual=r['lean_total_sites']-r['lean_approved_sites'])
     flags=['--emit-abi','abi'] if target=='native64' else ['-o','store.wasm']
     run(laser,'build','store.lsrk','--release','--lean','--target='+target,*flags)
+exec((here/'oracle/integrate.py').read_text())
 (here/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence)

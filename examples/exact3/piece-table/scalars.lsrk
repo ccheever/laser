@@ -1,0 +1,80 @@
+// Metadata can contain dates and floats even when a ceiling must be integral.
+// Preserve the spelling in the pool so distinct values survive a row fold.
+fn pt_digits(s: Slice[u8], start, count: u32) -> u32:
+	facets no_gc, fuel
+	if start>s.len or count>s.len-start: return ~0
+	var n: u32=0
+	for i in 0..<count:
+		let d=pt_digit(s[start+i])
+		if d>9: return ~0
+		n=n*10+d
+	return n
+
+fn pt_date(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	let date=s.len-i>=10 and s[i+4]==45 and s[i+7]==45
+	if date:
+		let year=pt_digits(s:, start: i, count: 4)
+		let month=pt_digits(s:, start: i+5, count: 2)
+		let day=pt_digits(s:, start: i+8, count: 2)
+		if year>9999 or month==0 or month>12 or day==0: return start
+		var last: u32=31
+		if month==4 or month==6 or month==9 or month==11: last=30
+		if month==2:
+			last=28
+			if year%4==0 and (year%100!=0 or year%400==0): last=29
+		if day>last: return start
+		i+=10
+		if i==s.len: return i
+		if s[i]!=84 and s[i]!=116 and (s[i]!=32 or s.len-i<6 or s[i+3]!=58): return i
+		i+=1
+	if s.len-i<5 or s[i+2]!=58: return start
+	if pt_digits(s:, start: i, count: 2)>23 or pt_digits(s:, start: i+3, count: 2)>59: return start
+	i+=5
+	if i<s.len and s[i]==58:
+		if pt_digits(s:, start: i+1, count: 2)>60: return start
+		i+=3
+		if i<s.len and s[i]==46:
+			i+=1
+			if i==s.len or pt_digit(s[i])>9: return start
+			while i<s.len and pt_digit(s[i])<10:
+				i+=1
+	if date and i<s.len:
+		if s[i]==90 or s[i]==122: return i+1
+		if s[i]==45 or s[i]==43:
+			if s.len-i<6 or s[i+3]!=58: return start
+			if pt_digits(s:, start: i+1, count: 2)>23 or pt_digits(s:, start: i+4, count: 2)>59: return start
+			i+=6
+	return i
+
+fn pt_decimal_end(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len and pt_digit(s[i])<10:
+		i+=1
+		if s.len-i>=2 and s[i]==95 and pt_digit(s[i+1])<10: i+=1
+	return i
+
+fn pt_float(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	if s[i]==43 or s[i]==45: i+=1
+	if pt_at(s:, i:, v: b"inf") or pt_at(s:, i:, v: b"nan"): return i+3
+	let first=i
+	i=pt_decimal_end(s:, start: i)
+	if i==first or (i-first>1 and s[first]==48): return start
+	var fraction=false
+	if i<s.len and s[i]==46:
+		let end=pt_decimal_end(s:, start: i+1)
+		if end==i+1: return start
+		i=end
+		fraction=true
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		let end=pt_decimal_end(s:, start: i)
+		if end==i: return start
+		return end
+	if fraction: return i
+	return start

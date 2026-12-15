@@ -40,3 +40,7 @@ The enlarged harvest matched all 1,166 Rust vectors on the three native
 arms and Wasm. The second cause input killed the surviving mutant.
 The image allocation boundary uses caller capacity as an explicit limit.
 There is no allocator failure simulation or real host measurement here.
+
+Compiler update dc92ac9b permits importing flat integer records in native
+code. The join still serves Wasm and functions passing records between
+files. There are no duplicate declarations to remove.

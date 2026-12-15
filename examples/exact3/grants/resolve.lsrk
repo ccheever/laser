@@ -41,7 +41,7 @@ fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows:
 		let h=gr_field(j:,d:,i: hashes,key: name)
 		if j[g+9]!=0:
 			if h!=0: j[h+10]=3
-			if not gr_set_covers(wr: rows,nr: rows.tail(j[g+8]),wc: j[app+9],nc: j[g+9],wt: t,nt: t):
+			if not gr_set_covers(wr: rows.tail(j[app+8]),nr: rows.tail(j[g+8]),wc: j[app+9],nc: j[g+9],wt: t,nt: t):
 				n=gr_newline(edit dst:,n:)
 				n=gr_format(edit dst:,p: n,fmt: b"package `$` grants exceed `app` authority ceiling",a: name,b: b"")
 		let bounds=gr_field(j:,d:,i: pkg,key: b"limits")
@@ -159,4 +159,24 @@ fn gr_binding(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t,principal,
 		let n=gr_specifier(g: row,t:,edit dst: buf.as_mut_slice())
 		if n<=buf.len and gr_eq(a: buf.as_slice().take(n),b: cap): return true
 	return false
+
+// A successful resolution publishes root and the attached graph together.
+// The high word is the diagnostic size on failure.
+fn gr_resolved(source,graph_data: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit doc: gr_Doc,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let root=gr_json(s: source,edit j:,edit d:,edit doc:)
+	let e=gr_parse_json(edit j:,d:,root:,edit rows:,edit t:,edit doc:,edit dst:)
+	if e!=0: return as_u64(e)<<32
+	let graph=gr_json(s: graph_data,edit j:,edit d:,edit doc:)
+	let v=gr_resolve(edit j:,d:,root:,graph:,rows:,t:,edit dst:)
+	if v!=0: return as_u64(v)<<32
+	return as_u64(root)
+
+pub fn gr_resolve_policy(source,graph_data: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var doc=gr_doc()
+	let r=gr_resolved(source:,graph_data:,edit j:,edit d:,edit rows:,edit t:,edit doc:,edit dst:)
+	if (r>>32)!=0: return r
+	if not gr_digests(j:,d:,root: as_u32(r),rows:,t:,edit dst:): return as_u64(gr_NONE)<<32
+	return r
 
