@@ -29,14 +29,16 @@ def main():
     total=0
     for i,v in enumerate(vectors()):
         op,status,code,raw,key,cfg,want,fix=v
-        if mode=='sample':
+        if mode in ('sample','focused'):
             if len(raw)>200:continue
             bucket=(op,code) if op in (6,7,11,12,13,16,23) else (op,0)
-            if len(sample[bucket])>=1:continue
+            if len(sample[bucket])>=1 and (mode=='sample' or op not in (11,12,14,23,27,29,31,33,34,35,36,44,45,49)):continue
             sample[bucket].append(i)
+        elif mode=='url':
+            if op>10:continue
         elif mode!='all' and op not in map(int,mode.split(',')):continue
         data.append((i,v))
-        if len(data)==128:
+        if len(data)==(512 if mode=='url' else 128):
             run(data,total)
             total+=len(data)
             data=[]

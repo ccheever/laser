@@ -1,26 +1,7 @@
-use crate::{Reason, Refusal};
-use alloc::{string::String, vec};
-
-fn run(op:u32,raw:&str,key:&str,config:&str)->Result<Option<String>, Refusal>{
-    let mut size=256+32*(raw.len()+key.len()+config.len());
-    loop {
-        let mut words=vec![0u32;size];
-        let result=loc_k::ffi::loc_run(&mut words,op,raw.as_bytes(),key.as_bytes(),config.as_bytes()).unwrap();
-        if words[1]!=0 {size*=2;continue}
-        let text=|h:u32|{
-            let i=h as usize;
-            String::from_utf8(words[i+1..i+1+words[i] as usize].iter().map(|&n|n as u8).collect()).unwrap()
-        };
-        if words[2]!=0 {
-            assert_eq!(words[2],9);
-            let fix=match text(words[4]).as_str(){
-                s@"a path parameter cannot be empty, `.` or `..`"=>{let _=s; "a path parameter cannot be empty, `.` or `..`"},
-                other=>panic!("unexpected segment diagnostic {other}"),
-            };
-            return Err(Refusal{reason:Reason::Type,detail:text(words[3]),fix});
-        }
-        return Ok((result!=0).then(||text(result)))
-    }
+use crate::Refusal;
+use alloc::string::String;
+fn run(op:u32,raw:&str,key:&str,config:&str)->Result<Option<String>,Refusal>{
+    crate::bridge::run(op,raw.as_bytes(),key.as_bytes(),config).map(|r|(r.1!=0).then(||r.string()))
 }
 fn one(op:u32,s:&str)->String{run(op,s,"","").unwrap().unwrap()}
 pub fn canonical(s:&str)->String{one(0,s)}

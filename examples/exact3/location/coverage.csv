@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-location/src/codec.rs,456,src,partial,1,codec.lsrk tree.lsrk declared.lsrk,K handles query and four closed codecs. No open-ended trait callbacks.
+location/src/codec.rs,456,src,complete,1,codec.lsrk tree.lsrk hooks.lsrk interface.lsrk,"Wire, web filter, opened trees, URL emission and ordered callback requests, including custom spellings."
 location/src/declared.rs,379,src,complete,1,declared.lsrk table.lsrk,"Checked construction, typed and legacy matching, fallback, static domains and canonicalization."
 location/src/entity.rs,390,src,complete,1,entity.lsrk identity.lsrk,"Policy conversions and filtered entity keys with declared routes, redirects and canonical origins."
-location/src/lib.rs,37,src,partial,1,api.lsrk,"K dispatches canonicalization, route, entity, redirect, codecs, projections and storage. Rust trait bridge pending."
-location/src/model.rs,1395,src,partial,1,model.lsrk index.lsrk values.lsrk study.lsrk,"Typed routes and destinations, projected shapes, trie and visit counters, identity and refusal display. Direct value adapter pending."
+location/src/lib.rs,37,src,complete,1,api.lsrk interface.lsrk,Both ABI dispatchers and re-exported operations. Rust layout conversion stays in the adapter.
+location/src/model.rs,1395,src,complete,1,model.lsrk index.lsrk values.lsrk study.lsrk interface.lsrk,"Shapes, trie, static pages, typed values, identity and unit variant codec. 24 exact index traces."
 location/src/projection.rs,167,src,complete,1,projection.lsrk values.lsrk,Full pane and pop traces at both widths including cold Back on 1862 fixtures.
-location/src/redirect.rs,222,src,partial,1,redirect.lsrk,Validated rules and resolution. Standalone callback surface remains.
+location/src/redirect.rs,222,src,complete,1,redirect.lsrk hooks.lsrk interface.lsrk,"Checked redirects, one-shot pattern requests, resolved tree, spelling and status."
 location/src/restore.rs,219,src,complete,1,restore.lsrk values.lsrk,Both versions. 1862 exact writer and reader fixtures. 667 corruptions.
 location/src/root_tests.rs,180,test,replayed,1,tests.lsrk oracle/fixtures.rs,Native vectors cover all root cases including 65536-byte text and unusual names.
-location/src/s1_tests.rs,476,test,partial,1,tests.lsrk cases.lsrk,Safe integers and fragment spellings. Restore and redirect cases remain.
+location/src/s1_tests.rs,476,test,replayed,1,oracle/fixtures.rs oracle/adapter/overlay.py,All five tests pass via K. Direct value construction and identity checks included in adapter runs.
 location/src/trial/cases.rs,445,src,partial,1,cases.lsrk,K tables. Oracle supplies exhaustive values.
 location/src/trial/grouped.rs,80,src,complete,1,grouped.lsrk,K read and write with candidate vectors from stock trials.
 location/src/trial/mod.rs,274,src,partial,1,tree.lsrk cases.lsrk,"Canonical, cold and restore replays. Rust still owns report rendering."

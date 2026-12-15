@@ -7,6 +7,15 @@ from three import vectors
 s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
+ ('reason',49,'b"UnknownParameter"','b"UnknownParam"'),
+ ('index',47,'a[22]=a[22]+1','a[22]=a[22]+2'),
+ ('same-identity',45,'if loc_same_identity(', 'if not loc_same_identity('),
+ ('patterns',46,'b" overlaps "','b" intersects "'),
+ ('policies',34,'if policy==0 or policy==3:', 'if policy==1 or policy==3:'),
+ ('web',12,'accepted=loc_has(a: a, xs: keep, k: k)','accepted=false'),
+ ('protocol',4,'b"%s"','b"%x"'),
+ ('search',10,'if loc_eq(a: a, s: loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: k), plus: true, mode: 2), t: name):','if false:'),
+ ('canonical',0,'b"%2e", fold: true','b"%2f", fold: true'),
  ('owners',43,'if loc_get(a: a, p: ticket, i: 1)!=0:', 'if false:'),
  ('identity',31,'if policy==2:','if policy==3:'),
  ('hex',5,'return n+55','return n+87'),
