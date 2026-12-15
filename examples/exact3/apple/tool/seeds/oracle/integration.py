@@ -49,6 +49,8 @@ def wave_runs(binaries=None):
             result.update(swift_inputs=len(rows)-start,hunks=sum(len(row[2]) for row in rows[start:]))
             results[name]=result
             start=len(rows)
+        if all(r['exit']==0 for r in results.values()):
+            assert [[n,a,edit,b] for n,b,edit,a in rows]==waves.recording(tree)['observations'], 'incomplete Swift trace'
         return results
     finally:
         try: ctl('shutdown',device)
