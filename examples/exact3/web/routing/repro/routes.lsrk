@@ -1,8 +1,8 @@
-from "routingproviders.lsrk" import web_kept_session
+from "routingproviders.lsrk" import web_mutation_emit
 
-// The kept session transform must consume the in-progress draft between
-// the scroll and arrival passes. The packet shape here is provisional.
+// The stateful path needs an activation draft before K can append modal
+// and navigation helpers. The handle layout here is provisional.
 @export_abi
-pub fn web_routing_probe_retention(plan: u32, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn web_routing_probe_activation(plan, page, census: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return web_kept_session(plan: plan, source: source, edit dst: dst)
+	return web_mutation_emit(plan: plan, page: page, census: census, edit dst: dst)
