@@ -47,3 +47,18 @@ counts cumulative Rust requests including growth, excludes C and stack
 memory, and adds unequal overhead. This is a shared-host baseline only.
 K decodes the text repeatedly and pays boundary and validation costs.
 The result favors keeping Rust in production.
+
+## Ordered diagnostic selection
+
+K validates nine-word diagnostic keys, hashes their coordinates and
+UTF-8 text, compares Unix path components and returns a stable list
+of original indices. No payload reconstruction is needed. A retained
+exemption consumes a position. A rejected ordinary key cannot become
+exempt later because its id is part of the key. Skipping it before
+the lookup therefore preserves the observable order. Fourteen
+Rust batches matched with the smallest full-size slot loans. One
+additional test covers malformed rows, invalid text, bad ranges and
+capacity refusals. The slots and output remain private on refusal.
+All eleven cap mutations failed replay. Windows path semantics have
+no evidence. Native record imports let this module and the excerpt
+module consume shared types without a source join.

@@ -90,4 +90,78 @@ fn main() {
     excerpt(3, b"", 1, 1, 2);
     excerpt(3, b"valid\n\xff", 1, 1, 2);
     excerpt(2, include_str!("unsaved.txt").as_bytes(), 4, 15, 19);
+    caps(&mut seed);
+}
+
+fn key_bytes(buf: &mut Vec<u8>, s: &[u8]) -> [u32; 2] {
+    let lo = buf.len() as u32;
+    buf.extend_from_slice(s);
+    [lo, buf.len() as u32]
+}
+
+fn cap(mut all: Vec<CompileError>) {
+    let mut buf = vec![];
+    let mut rows = vec![];
+    for (i, error) in all.iter_mut().enumerate() {
+        // end_col and pass are observable on the winner but absent from the key.
+        error.span.end_col = i as u32;
+        rows.extend(key_bytes(&mut buf, error.id.as_bytes()));
+        rows.extend(error.file.as_ref().map_or([u32::MAX; 2], |p| {
+            key_bytes(&mut buf, p.as_os_str().as_encoded_bytes())
+        }));
+        rows.extend([error.span.source_id, error.span.line, error.span.col]);
+        rows.extend(key_bytes(&mut buf, error.message.as_bytes()));
+    }
+    let got = contract::cap_diagnostics(all);
+    let indices: Vec<_> = got.iter().flat_map(|e| e.span.end_col.to_le_bytes()).collect();
+    let rows: Vec<_> = rows.into_iter().flat_map(u32::to_le_bytes).collect();
+    println!("cap\t{}\t{}\t{}", hex(&buf), hex(&rows), hex(&indices));
+}
+
+fn caps(seed: &mut u32) {
+    cap(vec![]);
+    let mut variations = vec![error(), error()];
+    for p in ["", "a", "a/", "a/.", "/a", "//a/", "./a", "././a", "a//b", "a/./b", "a/../b", "/"] {
+        let mut e = error();
+        e.file = Some(Path::new(p).into());
+        variations.push(e);
+    }
+    for i in 0..6 {
+        let mut e = error();
+        match i {
+            0 => e.span.source_id = 1,
+            1 => e.span.line = 1,
+            2 => e.span.col = 1,
+            3 => e.message = "é".into(),
+            4 => e.id = "α".into(),
+            _ => e.pass = "lower",
+        }
+        variations.push(e);
+    }
+    cap(variations);
+    for n in [19, 20, 21, 25] {
+        let mut list = Vec::new();
+        for i in 0..n {
+            let mut e = error();
+            e.span.line = i;
+            list.push(e);
+        }
+        for id in ["type-hole", "ordinary", "analyze-read-after-assign", "type-hole", "type-holes", "analyze-read-after-assign!"] {
+            let mut e = error();
+            e.id = id.into();
+            list.push(e);
+        }
+        cap(list);
+    }
+    for _ in 0..8 {
+        let mut list = Vec::new();
+        for _ in 0..32 {
+            let mut e = error();
+            e.span.line = next(seed) % 12;
+            e.span.source_id = next(seed) % 2;
+            e.id = ["type-hole", "analyze-read-after-assign", "unknown"][(next(seed) % 3) as usize].into();
+            list.push(e);
+        }
+        cap(list);
+    }
 }

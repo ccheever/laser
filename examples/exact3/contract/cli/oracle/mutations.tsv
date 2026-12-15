@@ -14,3 +14,14 @@ file	excerpt	if not has_file or line==0	if line==0
 position	excerpt	if not has_file or line==0	if not has_file
 invalid	excerpt	if phase==4: return 0	if phase==4: return -2
 end	excerpt	if here!=line or start==text.len	if here!=line
+cap	cap	DIAGNOSTICS: u32=20	DIAGNOSTICS: u32=21
+hole	cap	b"type-hole"	b"type-holx"
+assign	cap	b"analyze-read-after-assign"	b"analyze-read-after-assigx"
+duplicate	cap	if seen: continue	if not seen: continue
+path	cap	if lo!=0 and at-lo==1	if at-lo==1
+root	cap	if root_a!=root_b: return false	if root_a!=root_b: return true
+identity	cap	a.source_id!=b.source_id	a.source_id==b.source_id
+message	cap	buf.tail(b.message_start).take(n))!=0	buf.tail(b.message_start).take(n))==0
+malformed	cap	if rows.len%9!=0: return -2	if rows.len%9!=0: return -1
+slots	cap	if slots.len<count: return -1	if slots.len<count: return -2
+storage	cap	if kept>=selected.len: return -1	if kept>=selected.len: return -2

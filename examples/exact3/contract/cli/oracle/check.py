@@ -114,8 +114,13 @@ def lit(value):
 
 def replay():
     s = (oracle / 'protocol.lsrk').read_text()
+    cap = (oracle / 'cap.lsrk').read_text()
     for i, row in enumerate(csv.reader((oracle / 'vectors.tsv').open(), delimiter='\t')):
         kind, *args, want = row
+        if kind == 'cap':
+            cap += f'\npub fn test_cli_cap_{i}() -> bool:\n\tfacets no_gc, fuel\n'
+            cap += f'\treturn cli_cap_replay(buf: {lit(args[0])}, packed: {lit(args[1])}, expected: {lit(want)})\n'
+            continue
         s += f'\npub fn test_cli_{kind}_{i}() -> bool:\n\tfacets no_gc, fuel\n'
         s += '\tvar dst: FixedArray[u8, 1024]=fixed_new()\n'
         if kind == 'quote':
@@ -129,8 +134,10 @@ def replay():
             raise ValueError(kind)
         s += f'\tif {call}, edit dst: dst.as_mut_slice())!={len(want)//2}: return false\n'
         s += f'\treturn cli_expected(got: dst.as_slice(), expected: {lit(want)})\n'
-    (work / 'cases.lsrk').write_text(s)
-    run(2, 'replay', [laser, 'test', 'cases.lsrk'])
+    for module, source in [('excerpt', s), ('cap', cap)]:
+        path = module+'_test.lsrk'
+        (work / path).write_text(source)
+        run(2, 'replay_'+module, [laser, 'test', path])
 
 
 def mutate():
@@ -140,7 +147,7 @@ def mutate():
         assert body.count(old) == 1, key
         try:
             source.write_text(body.replace(old, new))
-            run(2, 'reject_'+key, [laser, 'test', 'cases.lsrk'], mutant=True)
+            run(2, 'reject_'+key, [laser, 'test', module+'_test.lsrk'], mutant=True)
         finally:
             source.write_text(body)
 
@@ -149,12 +156,13 @@ def main():
     prepare()
     run(2, 'rust', ['cargo', 'build', '--offline', '--locked', '--release', '-p', 'contract', '--lib'], rust)
     harvest()
-    run(1, 'verify', [laser, 'verify', 'excerpt.lsrk', '--lean'])
-    run(1, 'build', [laser, 'build', 'excerpt.lsrk', '--lean', '--release', '--emit-abi', 'abi', '--static-lib', 'libcli.a'])
+    for module in ('excerpt', 'cap'):
+        run(1, 'verify_'+module, [laser, 'verify', module+'.lsrk', '--lean'])
+        run(1, 'build_'+module, [laser, 'build', module+'.lsrk', '--lean', '--release', '--emit-abi', 'abi', '--static-lib', 'lib'+module+'.a'])
     if bench:
         if not failures:
             shutil.copyfile(oracle / 'bench.rs', work / 'bench.rs')
-            rustc('bench', '-L', 'native='+str(work), '-l', 'static=cli')
+            rustc('bench', '-L', 'native='+str(work), '-l', 'static=excerpt')
             if not failures:
                 print(run(2, 'bench', ['./bench']))
         return
