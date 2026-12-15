@@ -1,0 +1,37 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+  },
+  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "source_sha256": "84d67e064ecad9d3d275c75437115c2c8a065be789a6d4ff0e0d01079aef73e6",
+  "vectors_sha256": "fc158662978acf9d3db61e2cb0e90bcde625cc52d5dce62562f8af81a87c5826",
+  "rung1": {
+    "commands": [
+      "laser verify values.lsrk --lean",
+      "laser build values.lsrk --release --lean --static-lib libvalues.a --emit-abi abi"
+    ],
+    "approved": 892,
+    "residual": 627
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p contract-lower --lib values::values_capture::harvest_values -- --exact",
+      "rustc --edition=2024 -O bench.rs -L . -l static=values",
+      "./bench",
+      "laser test parity.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_values_target_0 --wasm-export laser_test_cl_values_target_12 --wasm-export laser_test_cl_values_target_24 --wasm-export laser_test_cl_values_target_36 --wasm-export laser_test_cl_values_target_48 --wasm-export laser_test_cl_values_target_60",
+      "node ./oracle/wasm.js 6",
+      "laser test fault.lsrk"
+    ],
+    "vectors": {
+      "target": 67
+    },
+    "generated_targets": 1000000,
+    "tests": 6,
+    "wasm_tests": 6,
+    "mutations_refused": 1
+  }
+}
