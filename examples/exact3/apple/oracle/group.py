@@ -26,6 +26,14 @@ def run(args,negative=False,cwd=work):
         raise RuntimeError(command)
     return p.stdout
 
+def providers():
+    files=[]
+    for name in unit.get('providers',[]):
+        copy=here/'vendor'/name
+        assert copy.read_bytes()==(root.parent/name).read_bytes(),name
+        files.append(copy.read_text())
+    return ''.join(t+'\n' for t in files)
+
 def source():
     return '\n'.join(p.read_text() for p in sorted(here.glob('*.lsrk')))+'\n'
 
@@ -72,7 +80,7 @@ def cases(vectors,code):
     return '\n'.join(tests)+'\n','\n'.join(driver)+'\n',sorted(called)
 
 def build(code):
-    (work/'unit.lsrk').write_text(code)
+    (work/'unit.lsrk').write_text(providers()+code)
     result=json.loads(run([laser,'build','unit.lsrk','--symbol-prefix','apple'+name+'_','--release','--lean',
                            '--emit-abi','./abi','--static-lib','./'+archive,'--json']))
     assert result['ok'] and result['verification_mode']=='lean4'
@@ -93,7 +101,7 @@ def challenge(code,tests):
         prefix=f'apple_seed{i}_'
         expected.append('test_'+prefix)
         parts.append((code.replace(before,after)+'\n'+'\n'.join(rows)).replace('apple_',prefix).replace('@export_abi\n',''))
-    (work/'faults.lsrk').write_text('\n'.join(parts))
+    (work/'faults.lsrk').write_text(providers()+'\n'.join(parts))
     result=json.loads(run([laser,'test','faults.lsrk','--json'],negative=True))
     assert result['fuel_exhausted']==0
     failed=[r['test'] for r in result['failures']]
@@ -114,7 +122,7 @@ def exercise():
     assert rows==path.read_text(), 'oracle drift in '+name
     report['vectors']=len(rows.splitlines())
     tests,driver,entries=cases(rows,code)
-    (work/'exercise.lsrk').write_text(code+tests)
+    (work/'exercise.lsrk').write_text(providers()+code+tests)
     result=json.loads(run([laser,'test','exercise.lsrk','--json']))
     assert result['passed']==report['vectors'] and result['ok'] and result['fuel_exhausted']==0
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -145,12 +153,13 @@ def mutate():
     stage.mkdir()
     for p in here.glob('*.lsrk'): shutil.copyfile(p,stage/p.name)
     tests,_,_=cases((here/'oracle/vectors.txt').read_text(),source())
+    (stage/'providers.inc').write_text(providers())
     (stage/'tests.inc').write_text(tests)
     shutil.copyfile(root/'oracle/wasm.js',stage/'wasm.js')
     (stage/'replay.py').write_text('''from pathlib import Path
 import subprocess,os
 src='\\\\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')) if p.name!='check.lsrk')
-Path('check.lsrk').write_text(src+'\\\\n'+Path('tests.inc').read_text())
+Path('check.lsrk').write_text(Path('providers.inc').read_text()+src+'\\\\n'+Path('tests.inc').read_text())
 subprocess.run([os.environ['LASER'],'build','check.lsrk','--target=wasm32','--release','--lean','-o','check.wasm'],check=True)
 subprocess.run(['node','wasm.js','check.wasm'],check=True)
 '''.replace('\\\\n','\\n'))
