@@ -2,3 +2,6 @@ file	line	class	was	became	reason
 number_rows.lsrk	22	3	0	1	The only path reading found has exactly one hit and that hit assigns found before the read.
 dataset_turn.lsrk	75	1	<	<=	A successful second patch contains the nonempty recovery script and cannot have length zero.
 dataset_format.lsrk	15	3	0	1	Only frac changes. num_float reads frac only for fixed precision mode 3. The dataset always requests JavaScript mode 5.
+entry.lsrk	50	1	<	<=	The previous num_unsigned write always emits at least one decimal digit, even for zero. Its result is either positive or -1.
+finish.lsrk	26	1	<	<=	Only id 63 enters the additional test. plan_bytecode_stdlib_list_stepped returns false for 63.
+paint.lsrk	59	1	<	<=	The name starts with the five bytes data- and ends in a recognized paint key. A successful write cannot end at zero.

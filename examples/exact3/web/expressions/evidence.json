@@ -95,7 +95,7 @@
       "pilot"
     ],
     "wasm": {
-      "calls": 2554,
+      "calls": 2566,
       "bytes": 164645
     },
     "generated": {
@@ -278,7 +278,7 @@
       "release_build": true
     },
     "wasm_replay": {
-      "calls": 3091,
+      "calls": 3103,
       "bytes": 636257
     },
     "paint": {
@@ -358,7 +358,9 @@
     "commands": [
       "./check.sh mutate number_rows",
       "./check.sh mutate dataset_format expr_script disposition expr_print dataset dataset_turn expr scope dataset_map page arguments group entry finish walk frames paint",
-      "./check.sh mutate expr"
+      "./check.sh mutate expr",
+      "./check.sh mutate entry finish",
+      "./check.sh mutate walk"
     ],
     "note": "The first invocation stopped on the unchanged dataset_format copy because of unused imports. After fixing the isolated build the remaining files were run separately.",
     "number_rows": {
@@ -371,6 +373,55 @@
     },
     "expr_script": {
       "refused": 30
+    },
+    "disposition": {
+      "refused": 5
+    },
+    "expr_print": {
+      "refused": 5
+    },
+    "dataset": {
+      "refused": 5
+    },
+    "dataset_turn": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "expr": {
+      "refused": 5
+    },
+    "scope": {
+      "refused": 5
+    },
+    "dataset_map": {
+      "refused": 5
+    },
+    "page": {
+      "refused": 5
+    },
+    "arguments": {
+      "refused": 5
+    },
+    "group": {
+      "refused": 5
+    },
+    "entry": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "finish": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "walk": {
+      "refused": 5
+    },
+    "frames": {
+      "refused": 5
+    },
+    "paint": {
+      "refused": 4,
+      "SURVIVED": 1
     },
     "unreviewed": []
   },

@@ -222,3 +222,27 @@ arbitrary programs. Constant plan evaluation, full layout lowering and
 snapshot publication remain open. The expression adapter does not link
 the paint consumer into the original crate. The combined comparisons
 call its bindings directly.
+
+## Audit reruns
+
+The full sweeps on the three complete files and the five samples on
+each other implementation file covered 248 mutations. Final counts
+were 242 refusals and six equivalent changes. The sampled mutations
+exposed missing checks for the pending and failed mutation fields,
+page failure flags, the first invalid literal tag, simple scheduling
+of a string and valid walks with empty tables and empty resource inputs.
+The corrected Wasm probes also check the three merger metadata words.
+The unchanged isolated dataset-format compilation initially failed on
+unused frame imports after the shared record change. Its dependency
+selection now omits the frame import. The sweep restarted with that
+file and the four affected samples were repeated after probe changes.
+The final results cover all 18 implementation files.
+
+The first harvest and full Cargo run used the standalone library from
+before packed field delivery. The private joined control build used
+the Cargo dependencies directly while the long tests were running.
+All 27 binding skips caused a failed Rust comparison, including the
+program and field collectors and the two error writers. The focused
+relink of the final standalone library recorded the same 57,523 calls
+for all 21 original cases. The adapter does not call the new packed
+delivery path. Rung 3 remains unearned.

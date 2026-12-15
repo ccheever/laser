@@ -45,6 +45,7 @@ function call(name, args, capacity, expected, helperBits, flags) {
     if (flags!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])+4),flags)
     if (helperBits!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])),helperBits)
     calls++
+    if(name==="expr_merge" && n>=0)return Array.from(new Uint32Array(k.memory.buffer,ram.readUInt32LE(inputs[8]),3))
     if(name==="dataset_collect" || name==="dataset_program")return inputs.map(addr=>ram.readUInt32LE(addr))
 }
 
@@ -129,7 +130,12 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
             compare("dataset_error",[t,BigInt(code),a[0]])
         }
     }
-    if(op==="merge") compare("expr_merge",[...a,0,t&7,(t>>3)&7,t>>6,Buffer.alloc(12)],expected.subarray(3))
+    if(op==="merge" && k.laser_web_expr_merge) {
+        const args=[...a,0,t&7,(t>>3)&7,t>>6,Buffer.alloc(12)]
+        const js=expected.subarray(3)
+        assert.deepEqual(call("expr_merge",args,js.length,js),Array.from(expected.subarray(0,3)))
+        if(js.length) call("expr_merge",args,js.length-1,-1)
+    }
     if(op==="literal") compare("expr_literal",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?-4:expected)
     if(op==="scalar") compare("dataset_text",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?(String(expected)==="omit"?-4:-5):expected)
     if(op==="script") compare("expr_script",a)
@@ -206,6 +212,13 @@ if(k.laser_web_expr_scope) {
     assert.equal(k.laser_web_expr_outer_reads(heap,1,2,1,heap+8,heap+16),0)
     assert.equal(ram.readBigInt64LE(heap+16),-1n)
     calls+=2
+}
+if(k.laser_web_expr_literal) {
+    call("expr_literal",[8,0,0n,empty],0,-3)
+    call("expr_literal",[7,0,0n,empty],0,-4)
+    call("expr_literal",[3,0,0n,invalid],0,-2)
+    call("expr_literal",[8,0,0n,invalid],0,-3)
+    for(const [a,b] of [[8,7],[7,8]])call("expr_merge",[empty,empty,empty,empty,0,a,b,0,Buffer.alloc(12)],0,-3)
 }
 if(k.laser_web_dataset_constant) {
     call("dataset_constant",[0,1,Buffer.from("{}"),empty,Buffer.alloc(8)],0,-9)
@@ -289,6 +302,9 @@ if(k.laser_web_expr_frames){
     invoke("expr_schedule",[63,[61,0,0]],-3)
     invoke("expr_schedule",[63,[60,0,4]],-3)
     invoke("expr_schedule",[0,[]],0)
+    invoke("expr_schedule",[16,[2,0,0,40,0,0]],32)
+    invoke("expr_schedule",[16,[3,0,0,40,0,0]],0)
+    invoke("expr_schedule",[1,[33,63,0]],1)
     invoke("expr_schedule",[16,[4,0,0,36,0,0,40,0,0]],32)
     invoke("expr_schedule",[1,[48,0,0,33,28,0]],27)
     invoke("expr_schedule",[50,[34,0,2,28,0,0]],5)
@@ -316,6 +332,9 @@ if(k.laser_web_expr_frames){
     call("expr_finish",[0,0,0,0,empty,empty,empty],0,-1)
     const body=Buffer.from("070000000007000000002a0000000006000000002b00000000","hex")
     const ranges=[0,5,5,10,15,5,20,5]
+    invoke("dataset_walk",[empty,[],0,0,[0],0,empty],0)
+    invoke("dataset_walk",[Buffer.of(43,0,0,0,0),[0,5],1,0,[1,1],0,Buffer.alloc(1)],3)
+    invoke("dataset_walk",[Buffer.of(7,0,0,0,0),[0,5,5,0],1,1,[2],0,Buffer.alloc(2)],0)
     for(const flag of [0,1]){
         const off=invoke("dataset_walk",[body,ranges,1,1,[2,3],flag,Buffer.alloc(4)],1+2*flag)(6)
         assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,off,4)),[1,1,1,flag])
