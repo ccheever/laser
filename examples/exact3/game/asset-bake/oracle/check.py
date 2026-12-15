@@ -105,6 +105,10 @@ def replay(line):
         return f'return ab_fact_error_case(code:{args[0]}, bits:{args[1]}, src:{raw(args[2])}, why:{raw(args[3])}, fix:{raw(args[4])})'
     if kind=="factcheck":
         return f'return ab_fact_for(kind:{args[0]}, code:{args[1]}, name:{raw(args[3])})=={args[2]} and ab_fact_bits(mask:8, code:{args[1]}, name:{raw(args[3])})=={args[4]}'
+    if kind=="admit":
+        return f'return ab_admit_case(want:{args[0]}, have:{args[1]}, whole:{args[2]}, named:{args[3]}, code:{args[4]}, path:{raw(args[5])}, key:{raw(args[6])})'
+    if kind=="nameerror":
+        return f'return ab_name_error_case(code:{args[0]}, want:{args[1]}, have:{args[2]}, id:{args[3]}, name:{raw(args[4])}, arg:{raw(args[5])}, why:{raw(args[6])}, fix:{raw(args[7])})'
     if kind=="namecheck":
         return f'return ab_name_for(want:{args[0]}, have:{args[1]}, whole:{args[2]}, skip_missing:false, skip_kind:false, skip_whole:false)=={args[3]}'
     if kind=="rectcheck":
@@ -393,7 +397,7 @@ def mutation_suite(src, helpers, experiments):
 
 def module(name):
     source=Path(name).read_text()
-    if name=="vendor/base/006/number.lsrk":
+    if name=="vendor/base/007/number.lsrk":
         source=source[:source.index("fn base_scale10(")]+source[source.index("fn base_shift("):]
     if name=="vendor/game/math/vector.lsrk":
         # Angle constructors are not used by the importer.
@@ -411,6 +415,8 @@ def module(name):
         return source[:source.index("@export_abi\npub fn ga_select(")]+source[source.index("fn ga_bundle_capacity("):]
     if name=="vendor/game/asset/catalogue.lsrk":
         return source[:source.index("@export_abi\npub fn ga_search(")]+source[source.index("fn ga_row("):source.index("fn ga_pool(")]
+    if name=="vendor/game/math/definitions.lsrk":
+        return re.sub(r'(?m)^pub fn gm_\w+_text\(edit dst: Slice\[u8\]\) -> GMText:\n[^\n]+\n', '', source)
     if name=="vendor/game/math/scalar.lsrk":
         return source[:source.index("pub fn gm_sin(")]
     if name=="vendor/game/clips/indexed/vendor/clips/motion.lsrk":
@@ -439,7 +445,7 @@ check_base()
 src = '\n'.join(module(p) for p in Path("modules").read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
-helpers = "\n"+Path("oracle/replay.lsrk").read_text()
+helpers = "\n"+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/replay_names.lsrk").read_text()
 if mode == "replay":
     rows = gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
     groups = env.get("AB_GROUPS","").split()
@@ -508,6 +514,8 @@ for group, before, after in [
         ("simulation","if row[1]==2:","if row[1]==1:"),
         ("binding","state[7]=base/5","state[7]=base/5+1"),
         ("channel","if track==1: kind=3","if track==1: kind=2"),
+        ("admit","if requests[j+3]!=0: continue","if requests[j+3]==0: continue"),
+        ("nameerror","as a picture a sprite draws","as a picture a sprite eats"),
         ("bundlefault","invalid baked catalogue: E","bad catalogue: E"),
         ("layoutfault","larger than a layer of ","larger than a page of "),
         ("dispatch","if kinds[i]==5: return 4","if kinds[i]==5: return 3"),
@@ -579,7 +587,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"admit","nameerror","bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees

@@ -442,3 +442,24 @@ bundle checks and facts. kmutate found a short-buffer return in
 ab_fact_error could change to true undetected. The helper now probes
 each of its three short loans independently. The animation debug
 meter charges the capacity that the host actually obtained.
+
+### Whole-name admission
+
+ab_admit_names scans declarations and references together, skipping
+code-only names. It borrows the sorted input index, the setting for
+each file slot and an offset tape of rectangle names. It returns
+ordered diagnostic rows including the name split and the conflicting
+rectangle. The adapter projects the original locations and passes
+candidates to the existing K suggestion search. New comparisons use
+the unmodified bake with its NearestNone seed so that the suggested
+name cannot obscure a change to the underlying fix.
+
+The 1821 case suite exposed a limit in the replay helper. The real
+skinned arm was 35955 bytes and the normalization fixture only
+allowed 2048. All arms returned false before the call. Allowing
+36000 bytes retained both length and byte comparisons. That test
+and the new declaration cases passed in a 71-case run after correcting
+argument order in the new admission probe. The working corpus has
+1887 cases. The base files used by the join are identical in snapshots
+006 and 007. The new clips-generated math definitions also contain
+shader sources. The join leaves those unused functions out.

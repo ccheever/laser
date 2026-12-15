@@ -1,0 +1,33 @@
+fn ab_admit_case(want,have: u32, whole,named: bool, code: u32, path,key: Slice[u8]) -> bool:
+	var req: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var opts: FixedArray[u32,3]=fixed_new()
+	var bounds: FixedArray[u32,3]=fixed_new()
+	var errors: FixedArray[u32,10]=fixed_new()
+	req[1]=path.len
+	req[2]=want
+	req[3]=1
+	req[5]=path.len
+	req[6]=want
+	rows[1]=key.len
+	if whole: opts[0]=1
+	if named: opts[2]=2
+	bounds[1]=5
+	bounds[2]=9
+	var n: u32=1
+	if have==0: n=0
+	let end=ab_admit_names(keys:path, requests:req.as_slice(), flags:0, paths:key, rows:rows.as_slice(), assets:order.as_slice().take(n), settings:opts.as_slice(), rects:b"boardpost", offsets:bounds.as_slice(), edit errors:errors.as_mut_slice())
+	if code==0: return end==0
+	if end!=5 or errors[0]!=1 or errors[1]!=code or errors[3]!=key.len or errors[4]!=have: return false
+	if have==0: return errors[2]==GA_NONE
+	return errors[2]==0
+
+fn ab_name_error_case(code,want,have,id: u32, name,arg,why,fix: Slice[u8]) -> bool:
+	var msg: FixedArray[u8,512]=fixed_new()
+	var hint: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if ab_name_error(code:, want:, have:, name:, arg:, edit msg:msg.as_mut_slice().tail_mut(511), edit fix:hint.as_mut_slice(), edit ends:ends.as_mut_slice())!=0: return false
+	let r=ab_name_error(code:, want:, have:, name:, arg:, edit msg:msg.as_mut_slice(), edit fix:hint.as_mut_slice(), edit ends:ends.as_mut_slice())
+	if r!=id or ends[0]!=why.len or ends[1]!=fix.len: return false
+	return msg.as_slice().eq_at(0,why) and hint.as_slice().eq_at(0,fix)

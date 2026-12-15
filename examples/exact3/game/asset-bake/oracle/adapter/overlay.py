@@ -237,7 +237,7 @@ replace('bake.rs','    let mut groups: Vec<&str> = held','    notes.sort_unstabl
 replace('bake.rs','        paths: paths.join(', '        facts,','        paths,')
 replace('bake.rs','fn facts(inputs:', 'fn write_sound(', '')
 
-# Admission. Keep the original text templates and source locations.
+# Admission. Project the slots and original source locations.
 def substitute(old,new):
     p=src/'bake.rs'
     data=p.read_text()
@@ -246,40 +246,9 @@ def substitute(old,new):
 
 replace('bake.rs','    let mut by_hash:', '    if !refused.is_empty()', (here/'admission.rs').read_text())
 substitute('usize::from(k.clamp(1, 5))','ab_bridge::ab_declaration(k as u32).unwrap() as usize')
-replace('bake.rs','            let bit = FACT_NAMES.iter()', '                None => format!("`facts', '''
-            let message=match ab_bridge::ab_fact_for(a.kind as u32,a.code,f.as_bytes()).unwrap(){''')
-substitute('None => format!("`facts','1 => format!("`facts')
-substitute('Some(b) if !fits(b) =>','2 =>')
-substitute('Some(_) => continue,\n            };\n            let fix = "ask','_ => continue,\n            };\n            let fix = "ask')
-replace('bake.rs','        match assets.get(n.text) {','                let message = format!("names `{}`,', '''
-        let have=assets.get(n.text).map(|a|a.0 as u32).unwrap_or(0);
-        let whole=set.get(n.text).and_then(|(s,_)|s.whole);
-        match ab_bridge::ab_name_for(n.kind as u32,have,whole.is_some(),seeds.has(Seed::MissingUnchecked),
-            seeds.has(Seed::KindUnchecked),seeds.has(Seed::WholeUnchecked)).unwrap(){
-            1=>{''')
-replace('bake.rs','            Some((k, _))\n                if *k != n.kind', '                let message = format!(','''
-            2=>{
-                let k=&assets[n.text].0;''')
-replace('bake.rs','            Some(_) if !seeds.has(Seed::WholeUnchecked)', '                    refused.push(fault.at(n.file, n.line));','''
-            code @ (3|4)=>{
-                if let Some(fault)=kept(n,whole,code){''')
-substitute('whole: Option<&str>) -> Option<Fault>', 'whole: Option<&str>,code:u32) -> Option<Fault>')
-substitute('match (n.kind, whole) {','match (code, whole) {')
-substitute('(Kind::Picture, Some(w)) =>','(3, Some(w)) =>')
-substitute('(Kind::Texture, None) =>','(4, None) =>')
-substitute("let (path, name) = n.text.rsplit_once('#')?;", """let pos=ab_bridge::ab_rect_split(n.text.as_bytes()).unwrap();
-    if pos==u32::MAX{return None;}
-    let (path,name)=(&n.text[..pos as usize],&n.text[pos as usize+1..]);""")
-substitute("n.text.rsplit_once('#').map_or(n.text, |(p, _)| p)",'n.text.get(..ab_bridge::ab_rect_split(n.text.as_bytes()).unwrap()as usize).unwrap_or(n.text)')
-replace('bake.rs','            let key = |t: &str|', '                let message = format!("names `{a}`', '''
-            let mut text=vec![];
-            let mut offsets=vec![0];
-            for rect in &names{text.extend(rect.as_bytes());offsets.push(text.len()as u32);}
-            let code=ab_bridge::ab_rect_name(name.as_bytes(),&text,&offsets,seeds.has(Seed::IdsUnchecked),seeds.has(Seed::RectUnchecked)).unwrap();
-            if code==0{return None;}
-            if code!=u32::MAX{
-                let a=names[code as usize-1];''')
-replace('bake.rs','            if names.contains(&name)', '            let message = match names.is_empty()', '')
+replace('bake.rs','    for a in &inputs.declared {', '    let files = assets.keys()', (here/'names.rs').read_text())
+replace('bake.rs','fn kind_name(', 'fn hash(bytes:', (here/'name_error.rs').read_text())
+replace('bake.rs','/// The refusals of a rectangle', '/// Decodes one file and makes its record', '')
 substitute('        match text(p, b).map(|t| settings::settings(&t)) {','''        let issue=|s:&Settings|ab_bridge::ab_setting_for(*kind as u32,s.pack_pcm.is_some(),s.aseprite.is_some(),s.grid.is_some(),
             !s.rects.is_empty(),s.filter.is_some(),s.whole.is_some(),s.group.as_deref().unwrap_or("start").as_bytes()).unwrap();
         match text(p, b).map(|t| settings::settings(&t)) {''')
@@ -350,8 +319,6 @@ replace('bake.rs','    let assets: BTreeMap<','        let Some((kind, _)) = ass
     for entry in index.imports.chunks_exact(2){
         let (p,b)=&inputs.files[entry[0] as usize];
         let target=&p[..entry[1] as usize];''')
-substitute('assets: &BTreeMap<&str, (Kind, &[u8])>','assets: &Slots<(Kind, &[u8])>')
-substitute('set: &BTreeMap<&str, (Settings, String)>','set: &Slots<(Settings, String)>')
 substitute('    let mut images = BTreeSet::new();','    let mut refs_pending = Vec::new();')
 substitute('                    images.insert(picture);','                    refs_pending.push(picture);')
 replace('bake.rs','    let mut notes: Vec<String> = (assets.keys())','    let mut counts=[0;3];','''
