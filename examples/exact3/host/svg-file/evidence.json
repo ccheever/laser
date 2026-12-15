@@ -83,6 +83,10 @@
     [
       "cargo test --offline --locked -p exact-svg-file --test calls",
       101
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --lib -- --exact check_scan_capacity",
+      0
     ]
   ],
   "rung1": {
@@ -112,7 +116,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 31930.131
+    "elapsed_ms": 57413.268
   },
   "wasm": 390,
   "mutations": 76,
@@ -137,5 +141,8 @@
     "size",
     "sniff",
     "tokenize"
+  ],
+  "adapter_capacity": [
+    "check_scan_capacity"
   ]
 }

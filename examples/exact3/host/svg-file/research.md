@@ -192,3 +192,39 @@ gate. The counts above are from the committed combined run. The
 positive and follow-up batches were also repeated after the final
 tree assertions, giving 390 native and Wasm passes and 92 failures
 of the intended edits.
+
+## Compiler update 3
+
+Both native and Wasm builds succeeded with RUST_TREE unset in a
+git archive of the checked-in source. The clean check verifies the
+committed vectors against fresh answers and writes its artifacts in
+scratch. The harness keeps the single source join so the same families
+can be replayed in the copies kmutate creates. Update 3 supports
+multi-file Wasm and native record arguments.
+
+The latest mutation sample rejected 396/406. The ten survivors match
+the ten equivalence explanations by file, line and both tokens. An
+initial timeout occurred on XML line 194 when the text cursor stopped.
+Running the existing single-step probe first refused that mutation.
+See oracle/km/update3/before and oracle/km/update3. No timeout is
+counted as a refusal. A separate development Wasm trace entered all
+104 locally implemented functions. Optimized code inlines some helpers
+so counting entries on that build alone underreports coverage.
+
+The updated sniff sample in oracle/bench.txt spans 151.48–184.88 ms
+for K with bindings and 32.23–54.21 ms for Rust. The benchmark child's
+peak RSS was 9,984 KiB. This getrusage observation can include initial
+process launch overhead. The earlier Linux samples read process status
+from inside the running program and are not directly comparable.
+The macOS conversion of bytes to KiB was not exercised on this host.
+
+On compiler 2f0700f0 the full archive check passed all 390 cases on
+each arm and Wasm, rejected 76 and 92 named edits, and matched the
+88 document fingerprints. Lean approved 1,430 sites with 927 residual
+checks. All 30 SVG and 205 contract-lower tests ran through the adapter.
+Both Unicode predicates matched on every scalar. The million generated
+comparisons passed, including the additional constructed sizes with
+NaNs, infinity, signed zeros and a subnormal. Ten early returns broke
+all ten adapter probes. The scan buffer test checked both sides of
+the representable length including space for a diagnostic. Hashes
+and modification times of all 26,586 archived files stayed unchanged.
