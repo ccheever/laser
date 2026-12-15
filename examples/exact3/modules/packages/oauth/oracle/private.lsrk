@@ -188,3 +188,15 @@ pub fn test_oa_form_limits() -> bool:
   if oa_pending(state: b"", verifier: b"", challenge: b"", url: b"\xff", nonce: b"", present: false, edit dst: dst.as_mut_slice())!=-2: return false
   if oa_tokens(edit state: words.as_mut_slice(), access: b"", refresh: b"", identity: b"", flags: 4, expires: 0, checked: true, edit dst: dst.as_mut_slice())!=-2: return false
   return oa_tokens(edit state: words.as_mut_slice().take_mut(2), access: b"", refresh: b"", identity: b"", flags: 0, expires: 0, checked: true, edit dst: dst.as_mut_slice().take_mut(0))==-2
+
+pub fn test_oa_port_digits() -> bool:
+  if oa_port(s: b"+9", plus: true)!=9 or oa_port(s: b"+9", plus: false)!=65536: return false
+  if oa_port(s: b"90", plus: true)!=90 or oa_port(s: b"90", plus: false)!=90: return false
+  if oa_port(s: b"1:", plus: true)!=65536 or oa_port(s: b"1/", plus: false)!=65536: return false
+  if oa_port(s: b"65535", plus: true)!=65535 or oa_port(s: b"65537", plus: true)!=65536: return false
+  return oa_port(s: b"", plus: true)==65536 and oa_port(s: b"+", plus: true)==65536
+
+pub fn test_oa_ascii_fields() -> bool:
+  if oa_skip(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", at: 0, count: 1)!=4: return false
+  if oa_eq(a: b"a", b: b"b"): return false
+  return oa_eq(a: b"AZ", b: b"az")

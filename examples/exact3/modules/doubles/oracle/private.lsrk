@@ -166,3 +166,19 @@ pub fn test_db_record_limits() -> bool:
   if db_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)!=DB_FULL: return false
   if db_begin(4294967292)!=DB_FULL: return false
   return db_size(DB_FULL)==-1
+
+pub fn test_db_hash_capacity() -> bool:
+  var s: FixedArray[u8, 40]=fixed_new()
+  var work: FixedArray[u8, 512]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  if db_hash(payload: s.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=32: return false
+  if db_hash(payload: s.as_slice(), edit work: work.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
+  if db_hash(payload: s.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(31))!=-1: return false
+  s[20]=4
+  return db_hash(payload: s.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_db_unequal_json() -> bool:
+  if db_reducer_equal(a: b"-1", b: b"1"): return false
+  if db_reducer_equal(a: b"\x22-0.0,\x22", b: b"\x220.0,\x22"): return false
+  if db_reducer_equal(a: b"1", b: b"10"): return false
+  return not db_reducer_equal(a: b"10", b: b"1")
