@@ -327,6 +327,7 @@ fn test_vector_private_template_capacity() -> bool:
 	if vector_template_full(segments: 65535,nodes: 65534): return false
 	if not vector_template_full(segments: 65536,nodes: 65534): return false
 	if not vector_template_full(segments: 1,nodes: 65535): return false
+	if vector_template(bounds: b"0 0 1 1",paths: b"",even_odd: false,edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit dest: dst.as_mut_slice().take_mut(8))!=23: return false
 	if vector_template(bounds: b"0 0 1 1",paths: b"",even_odd: false,edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit dest: dst.as_mut_slice().take_mut(27))!=23: return false
 	return vector_template(bounds: b"0 0 1 1",paths: b"",even_odd: false,edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit dest: dst.as_mut_slice())==34
 
