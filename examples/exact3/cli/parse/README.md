@@ -50,3 +50,8 @@ check. The oracle compiles both private ops bodies verbatim in
 scratch, including the normally inactive non-Unix refusal. The Rust
 test binary still uses its original platform configuration. The
 [research notes](research.md) explain table reuse and its limits.
+
+For automatic mutations use `kmutate parse/line.lsrk --root . --run './parse/check.sh sample' --max 40 --jobs 1`
+from the CLI directory and repeat for tokens, output, refusals and
+parse. Run `python3 -B parse/oracle/retest.py` with TMPDIR in scratch
+to replay the survivors against the expanded vectors.

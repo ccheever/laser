@@ -87,3 +87,22 @@ before iteration made Lean accept the bound. The examples and
 diagnostics are in the lane's friction log. Cursor helpers and the
 existing record interface were sufficient. No language change is
 proposed. The lead's restrictions preclude independent reviewers.
+
+## Mutation sample
+
+[observed] The first 12 faults per file gave 53 refusals out of 60.
+Tests now cover an out-of-range span, short row, direct unknown verb
+and a missing final file argument. After adding the typed platform
+refusal, the [larger sample](oracle/kmutate.tsv) gave 189 refusals in
+200 trials, with no timeout. The sample used the default seed 1 and
+40 changes on each of line, tokens, output, refusals and parse.
+
+[observed] Further Rust vectors cover local flags, equally near names,
+the difference between an unknown verb and a flag with leading dashes,
+short options other than -h and a help operation with an argument of
+its own. A private offset check runs before range clamping. The
+[retest](oracle/retest.tsv) reran every surviving change. Eight were
+rejected. The [other three](mutation-survivors.tsv) assign an unchanged
+cost on equality or compare a verb index to the position of a flag.
+The total is 197 rejected out of 200 sampled changes. This sample
+does not cover all available sites.

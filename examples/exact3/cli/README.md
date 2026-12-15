@@ -96,8 +96,8 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,163 lines
+The root harness, benchmarks and integration drivers have 1,281 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
-The parser adds 1,347 lines in parse/oracle/ plus 335 lines in
+The parser adds 1,360 lines in parse/oracle/ plus 335 lines in
 parse/oracle/adapter/. These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

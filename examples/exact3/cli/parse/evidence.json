@@ -20,19 +20,11 @@
       "exit": 0
     },
     {
-      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
-      "exit": 0
-    },
-    {
       "cmd": "rustc ./oracle/../parse/oracle/line.rs @flags -o line",
       "exit": 0
     },
     {
       "cmd": "$WORK/line",
-      "exit": 0
-    },
-    {
-      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
       "exit": 0
     },
     {
@@ -60,19 +52,11 @@
       "exit": 0
     },
     {
-      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
-      "exit": 0
-    },
-    {
       "cmd": "rustc ./oracle/../parse/oracle/bypass.rs @flags -L . -lstatic=manual -o skip",
       "exit": 0
     },
     {
       "cmd": "$WORK/skip",
-      "exit": 0
-    },
-    {
-      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
       "exit": 0
     },
     {
@@ -187,7 +171,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tests": {
     "ok": true,
-    "passed": 248,
+    "passed": 258,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -197,7 +181,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 14036.094
+    "elapsed_ms": 16272.81
   },
   "lean": {
     "approved": 1300,
@@ -207,7 +191,7 @@
   "wasm32": {
     "approved": 1301,
     "residual": 865,
-    "calls": 1052
+    "calls": 1093
   },
   "adapter_skips_refused": 10,
   "generated": {

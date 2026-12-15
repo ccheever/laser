@@ -27,7 +27,7 @@ cli/src/ops/fix/replace.rs,134,src,untouched,0,,fix
 cli/src/ops/fix/replace_tests.rs,164,test,untouched,0,,fix
 cli/src/ops/fmt.rs,168,src,untouched,0,,admission
 cli/src/ops/help.rs,25,src,untouched,0,,catalog
-cli/src/ops/mod.rs,44,src,partial,1,parse/line.lsrk,Last target and non-Unix message in K. Non-Unix outcome remains untested.
+cli/src/ops/mod.rs,44,src,complete,2,parse/line.lsrk parse/output.lsrk,K selects target and emits typed platform refusal. Both private bodies harvested unchanged including the non-Unix helper.
 cli/src/ops/module.rs,223,src,untouched,0,,admission
 cli/src/ops/operations.rs,77,src,untouched,0,,catalog
 cli/src/ops/release.rs,1156,src,untouched,0,,release
@@ -35,7 +35,7 @@ cli/src/ops/release/tests.rs,30,test,untouched,0,,release
 cli/src/ops/update.rs,130,src,untouched,0,,release
 cli/src/ops/verify.rs,91,src,untouched,0,,release
 cli/src/ops/version.rs,19,src,untouched,0,,catalog
-cli/src/parse.rs,749,src,partial,1,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,Parser results and ordered errors in K. Rust lends static fields and performs requested stat. Mutation checks pending.
+cli/src/parse.rs,749,src,partial,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. Adapter retains construction-time fields for some public queries after direct Rust edits. Stat is a host effect.
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
 cli/src/render.rs,51,src,untouched,0,,process
 cli/src/schema.rs,123,src,untouched,0,,catalog
@@ -43,14 +43,14 @@ cli/src/session.rs,51,src,untouched,0,,launch
 cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsrk,Closed tags and typed rows. Catalog owns input validation.
 cli/src/static_web.rs,269,src,untouched,0,,launch
 cli/src/tui.rs,45,src,untouched,0,,launch
-cli/tests/arguments.rs,233,test,untouched,0,,parse
+cli/tests/arguments.rs,233,test,untouched,0,,parse. Argument vectors exercise parsing. Installed preflight and non-UTF-8 cases still require launch and process.
 cli/tests/build_ios.rs,246,test,untouched,0,,release
 cli/tests/dev_preflight.rs,102,test,untouched,0,,launch
 cli/tests/feedback_v2.rs,886,test,untouched,0,,feedback
 cli/tests/fix.rs,362,test,untouched,0,,fix
 cli/tests/fix_scenario.rs,230,test,untouched,0,,fix
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
-cli/tests/hosts.rs,117,test,untouched,0,,parse
+cli/tests/hosts.rs,117,test,untouched,0,,parse. All three cases reach the K parser. Session dispatch and table assertions still exercise Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission
 cli/tests/output.rs,56,test,untouched,0,,process
 cli/tests/panic.rs,48,test,untouched,0,,process

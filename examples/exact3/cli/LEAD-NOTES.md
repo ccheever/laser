@@ -22,3 +22,9 @@ At the first merge there were no group notes or checks on the integration
 branch. The existing op and governs directories are independent crates.
 Three unmodified stock failures are detailed in REPORT.md. No group is
 asked to change those fixtures.
+
+At 07:54 Pacific, port/exact3 was still at 49a000de2. No other group
+sources, checks or requests for type changes had landed. Manual and
+parse link in the same archive. A failed lookup of abi/manual.rs after
+the combined build belonged to the lead and was corrected. The runtime
+adapter now installs abi/joined.rs. No group action is needed.

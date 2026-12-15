@@ -1,7 +1,7 @@
 # Exact CLI lead report
 
 The CLI port remains experimental and incomplete. The lead group owns
-the specification, help and reference rendering in K. Shipping Rust
+the manual, parser and both ops helpers in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -9,15 +9,15 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 61 | 18,733 | 36 source files, build.rs and 24 Rust test files |
+| 0 | 59 | 17,940 | 34 source files, build.rs and 24 Rust test files |
 | 1 | 0 | 0 | No build-only rows |
-| 2 | 3 | 326 | spec.rs, help.rs and reference.rs |
+| 2 | 5 | 1,119 | Four complete source files and a partial parser |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
 
 The lead froze shared.lsrk, committed PLAN.md and GROUPS.tsv, mapped
-the public API in README.md, then ported the manual group. All paths
+the public API in README.md, then ported manual and parse. All paths
 below are relative to examples/exact3/cli. The coverage.csv ledger
 counts no scaffolding or foreign source. The 44 table tests passed
 on both builds. Two directly check this group's output. Other tests
@@ -44,6 +44,16 @@ rung 0. No test file has full replay credit.
   One assigns an equal width. Three affect only unused counting storage.
   Two differ on an impossible empty JSON result. The grammar literal had
   no automatic mutation sites.
+* The two-module record test passed 13 records and 67 fields in both
+  directions. The joined build approved 1,300 sites with 865 residual.
+  The parser matched 258 cases on all three arms and 1,093 Wasm calls.
+  Its Wasm test export adds one approved site. The generated command
+  comparison matched 86,014 successes and 913,986 refusals. The parser
+  suite detected ten disabled adapter calls and 25 directed changes.
+  The automatic sample rejected 189 of 200. Expanded vectors rejected
+  eight of the remaining eleven. The last three leave the result unchanged.
+  See parse/mutation-survivors.tsv. The parser row stays partial while
+  public edits to a constructed command line are under test.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -56,7 +66,7 @@ rung 0. No test file has full replay credit.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
-The isolated adapter replaces the three implementation bodies and adds
+The isolated adapter replaces five implementations and adds
 module and build linkage. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
 
@@ -94,19 +104,20 @@ fixture or expectation was edited.
 
 ## Performance and next work
 
-On 15 paired samples of 5,200 verb renders, K took 75.11% less time
-with a prepared table and 63.18% less with projection than the current
-Rust formatter. It took 2.22 and 3.06 times as long respectively as
-a matched two-pass Rust implementation. Peak RSS was 8,978,432 and
-9,043,968 bytes for K versus 8,929,280 for matched Rust. These are
-library measurements without application ThinLTO. See research.md for
-uncertainty and oracle/bench.json for raw samples. Parity is unresolved
-for the application and failed against the tuned library control.
+On 15 pairs of 5,200 verb renders, K used 74.66% less time with a
+prepared table and 63.34% less with projection than the source Rust
+formatter. K took 2.30 and 3.29 times as long as matched two-pass Rust.
+Peak RSS was 8,978,432 and 9,011,200 bytes for K and 8,945,664 for
+matched Rust. On 760 commands, warm parser medians were 1,090,000 ns
+prepared and 1,072,541 ns with the cached projection against 1,120,875
+ns for Rust. Neither parser interval establishes parity. Peak RSS was
+9,764,864 and 9,879,552 bytes for K and 9,633,792 for Rust. See
+research.md and parse/research.md for paired intervals and controls.
+These library comparisons omit ThinLTO.
 
-Seven groups are ready for the coordinator to staff under the one-writer
-split. They are parse, admission, fix, dev, feedback, release and launch.
-Catalog requires manual and parse. Process requires the joined producers.
-Integrate those groups, replay the remaining table inputs and rerun both
-suites after resolution of the stock failures. No compiler issue blocks
-the ready groups. The lane brief excludes reviewers and remote calls.
-Astra 6.3, Fable and Neon seats stayed open.
+Admission, fix, dev, feedback, release, launch, catalog and process
+have frozen interfaces. None of those eight directories is present at
+the 07:54 Pacific merge. The coordinator's integration branch remains
+at 49a000de2. No shared-type request was pending. The lane brief
+excludes reviewers and remote calls. Astra 6.3, Fable and Neon seats
+remain open. The port is experimental. Keep Rust in place.

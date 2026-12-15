@@ -6,7 +6,9 @@
       "command": [
         "./check.sh"
       ],
-      "exit": 0
+      "exit": 0,
+      "tests": 258,
+      "faults": 25
     }
   },
   "shared": {
@@ -54,8 +56,8 @@
     ],
     "pending": [],
     "native": {
-      "approved": 1296,
-      "residual": 864,
+      "approved": 1300,
+      "residual": 865,
       "command": [
         "$LASER",
         "build",
@@ -70,8 +72,8 @@
       ]
     },
     "wasm32": {
-      "approved": 1296,
-      "residual": 864,
+      "approved": 1300,
+      "residual": 865,
       "command": [
         "$LASER",
         "build",
