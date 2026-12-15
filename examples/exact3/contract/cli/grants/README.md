@@ -21,3 +21,30 @@ malformed attributes, escapes, Unicode and unwritten keys. The seeded driver
 compares all three readers separately and checks their rejection paths. The
 same lexer cases are used to mutate tokens and keywords through the public
 lexer. The two helper modules are private to the group.
+
+## Application boundary
+
+The K entry cli_grants_check handles app eligibility, source traversal,
+directory exclusions, read cancellation and the two ordered passes over
+files. The host retains directory iterators and performs requested reads,
+metadata calls and path joins. It follows the original Unix path conventions.
+cli_grant_order sorts stored file indices by component. cli_kept_names
+selects a single initializer and runs the seam and grants parsers, preserving
+duplicates and withholding every name on refusal.
+
+The scratch dependency join selects reachable declarations from the vendored
+seam, grants, plan analysis and contract lower snapshots. It uses the common
+base text module. The K metadata reader calls the same Value reader as agent,
+including duplicate replacement. Rust marshals syntax in preorder including
+nested statement bodies and both sides of branches. K performs source lookups
+and selects a first MIDI use and distinct module requirements. K constructs
+all warning messages. Rust maps the selected span, file and diagnostic kind
+into CompileError. These host and syntax loans keep grants.rs partial.
+
+The group check builds all ten modules with Lean, compares the committed
+transcripts with Rust and runs the K replays in three configurations.
+It tests the adapters with six early returns injected in scratch. The
+application driver compares original and adapted results on real temporary
+directories. Its second generator covers package metadata, module overrides,
+imports and static grant initializers. The full integration runs account_cli,
+midi and the inline grant tests, plus the rest of the CLI and exact-agent-mcp.

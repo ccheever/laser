@@ -634,3 +634,40 @@ Two successful local modules, including an import, and an unlisted
 module extended the live comparisons to 4644 with 3853 refusals.
 The upstream adapter uses serde for Node, ModuleSchema, defaults and
 other result types. This boundary stays partial under R10.
+
+## Grant-source readers and diagnostics
+
+The lexer carries distinct Rust and TypeScript whitespace, comment and
+attribute rules. Its parenthesis stack stores control and join flags. Its
+template stack tracks braces inside substitutions. K converts scalar
+indices back to UTF-8 byte ranges for the host. A scan can produce no
+literals or withhold the result entirely. The same distinction applies
+to a missing key and one which cannot be proven absent.
+
+The initial seeded comparison exposed a Rust character opener followed
+by a final backslash. Rust rejected the unfinished escape. K initially
+treated it as a lifetime. A dedicated vector and a check for the second
+byte cover this. The first sampled key mutations stalled on empty
+search prefixes. A loop budget of one candidate per byte boundary
+keeps a failed progress mutation observable. The second sample exercises
+regex line breaks, attributes with no closing quote and the colon and
+assignment sides of TypeScript initializers containing a line comment.
+
+A separate generator varies dependency and substitute JSON, import
+spellings and raw grant initializer text. The initial comparison caught
+a swapped JSON tag for objects and arrays. After the fix, the K readers
+agreed with Rust on a million cases, including 167,571 with invalid
+bytes. Declaration order and duplicate secret names come from K in the
+published data seam and grants ports. The join selects reachable
+declarations, with the current shared base text module imported once.
+The plan-analysis device table and the lowerer's send lookup are also
+upstream K. Nothing is transcribed from the Rust checkout to build K.
+
+The host retains file and directory handles during the synchronous IO
+loop. It marshals syntax trees into preorder storage, retains original
+spans, supplies text and table loans and materializes CompileError.
+Only a K request advances the directory walk. The application driver
+compares full errors, source IDs, warning order and paths. It also
+checks unknown and missing literals, ignored directories, files nested
+at and past depth six, and abandoning diagnostics on an unreadable
+source. Grant files remain below integration until the full suite passes.

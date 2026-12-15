@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/grants.rs,402,src,untouched,0,,grants
-contract/cli/src/grants/literals.rs,1076,src,partial,2,tokens.lsrk keywords.lsrk literals.lsrk escape.lsrk keys.lsrk,"Three K readers. Adapter lends UTF-8 and row buffers. Mutation audit and integration pending."
+contract/cli/src/grants.rs,402,src,partial,1,kept.lsrk metadata.lsrk files.lsrk uses.lsrk warnings.lsrk,"K chooses file requests, uses, grants and warning messages. Rust traverses syntax to lend rows, holds directory iterators and materializes diagnostics. Application audit pending."
+contract/cli/src/grants/literals.rs,1076,src,partial,1,tokens.lsrk keywords.lsrk literals.lsrk escape.lsrk keys.lsrk,"Three K readers. Adapter lends UTF-8 and row buffers. Mutation audit and integration pending."
 contract/cli/tests/it/account_cli.rs,235,test,untouched,0,,grants

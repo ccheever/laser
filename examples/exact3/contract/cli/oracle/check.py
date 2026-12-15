@@ -373,6 +373,10 @@ def integrate(groups='render'):
         | expected('../tests/origin_collections.rs','fmt::origin_collections'))
     if 'agent' in groups.split(','):
         required |= expected('tests/it/agent_manifest.rs','agent_manifest')
+    if 'grants' in groups.split(','):
+        required |= expected('src/grants/literals.rs','grants::literals::tests')
+        required |= expected('tests/it/account_cli.rs','account_cli')
+        required |= expected('tests/it/midi.rs','midi')
     if 'paths' in groups.split(','):
         required |= expected('tests/it/sdk_root.rs','sdk_root')
     evidence['required_cases']=sorted(required)

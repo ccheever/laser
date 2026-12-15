@@ -43,7 +43,10 @@ pub fn cli_grant_keys(text: Slice[u8], lits: Slice[u32], line: Slice[u8], edit k
 		let joined=lits[p+2]!=0
 		var next: u32=0
 		var more=true
-		while more:
+		// At most one match begins at each byte boundary, including EOF.
+		let budget=s.len+1
+		for attempt in 0..<budget:
+			if not more: break
 			let found=base_find(s:, needle: family, start: next)
 			if found<0: break
 			let at=as_u32(found)

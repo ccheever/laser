@@ -32,7 +32,7 @@ def stock():
     if (work / 'test-target').exists():
         (work / 'test-target').rename(tree / 'target')
     # Restoring reference files with old mtimes can reuse an adapted build.
-    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs', 'lib.rs', 'faces.rs', 'agent_manifest.rs'):
+    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs', 'lib.rs', 'faces.rs', 'agent_manifest.rs', 'grants.rs', 'grants/literals.rs'):
         (tree / 'contract/cli/src' / module).touch()
 
 
@@ -54,19 +54,25 @@ def install():
         for module in ('resolve','manifest'):
             shutil.copyfile(artifacts/('abi/'+module+'.rs'), work/('abi/'+module+'.rs'))
         bindings += (path_adapter / 'link.rs').read_text()
-    if 'agent' in groups:
-        directory = adapters.parents[1] / 'agent/oracle/adapter'
-        agent = runpy.run_path(str(directory/'install.py'))
-        artifacts = work.parent/'cli-agent'
+    overlays = []
+    for group in ('agent', 'grants'):
+        if group not in groups:
+            continue
+        directory = adapters.parents[1] / group / 'oracle/adapter'
+        adapter = runpy.run_path(str(directory/'install.py'))
+        artifacts = work.parent/('cli-'+group)
         (work/'abi').mkdir(exist_ok=True)
-        for module in agent['modules']:
+        for module in adapter['modules']:
             libraries.append(module)
             name = 'lib'+module+'.a'
             shutil.copyfile(artifacts/name,work/name)
-        for module in agent['bindings']:
+        for module in adapter['bindings']:
             name = 'abi/'+module+'.rs'
             shutil.copyfile(artifacts/name,work/name)
         bindings += (directory/'link.rs').read_text()
+        if group=='grants':
+            bindings += (directory/'reader_link.rs').read_text()
+        overlays.append(adapter['install'])
     (work / 'link.rs').write_text(bindings)
     args = ['rustc', '--edition=2024', '--crate-name', 'cli_k', '--crate-type', 'rlib',
             '-O', str(work / 'link.rs'), '-L', 'native='+str(work),
@@ -82,8 +88,8 @@ def install():
     digest = hashlib.sha256((work / 'libcli_k.rlib').read_bytes()).hexdigest()
     if 'paths' in groups:
         paths['install'](tree,source,digest,work.parent/'cli-paths')
-    if 'agent' in groups:
-        agent['install'](tree,source,digest)
+    for overlay in overlays:
+        overlay(tree,source,digest)
     if 'render' not in groups:
         return
     for module in ('excerpt.rs', 'diff.rs'):

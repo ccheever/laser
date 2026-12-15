@@ -52,7 +52,7 @@ fn vectors(){
             "\\b", "\\v", "\\f", "\\1", "\\0", "\\x00", "\\u0000", "\\uDEAD", "\\u123g"] {
             escape_row(s,ts);
         }
-        for s in ["", "'x'", "for(x) /['/]/", "while (x) /\"/g", "if(x) /'/", "with(x) /\"/",
+        for s in ["#","#[x=\"","/x\n/","/x\u{2028}/","", "'x'", "for(x) /['/]/", "while (x) /\"/g", "if(x) /'/", "with(x) /\"/",
             "return /\"/", "typeof /'/", "case /'/", "do /'/", "else /'/", "in /'/", "of /'/", "new /'/",
             "delete /'/", "void /'/", "throw /'/", "yield /'/", "await /'/", "a++ / b", "a-- / b",
             "a+ + /", "}/x/", "a = /[\\/]x/", "r#foo", "cr#x", "br\"x\"", "fr\"x\"",
@@ -60,7 +60,8 @@ fn vectors(){
             "export/* x */ const grants:string='🕊';", "export const grants= \"a\" /*", "'\\",
             "#[foo[\"a\\\"b\"]]", "#![cfg(test)]", "fn grants(&self)->&str {\"id\"}",
             "'\\a12345678901'", "'\\a123456789012'", "'\\", "a / 3", "/*/", "/a\\", "/*!*/\"\"",
-            "§x'∀' $a", "/*\r*/ \"x\" \r \"y\"", "export const grants=q","export const grantsx=\"ok\"",
+            "§x'∀' $a", "/*\r*/ \"x\" \r \"y\"", "export const grants=q", "export const grants",
+            "export const grants: // x\rstring='ok';", "export const grants= // x\r'ok';","export const grantsx=\"ok\"",
             "export const grants = `x${{ a: 'b' }.a}c${`z`}d`", "`abc\\", "`x${", "`", "'\n'",
             "export const grants: string = `pass`;", "export const grants='a'\n+", "export const grants='a'",
             "export const grants=\"a\";\nexport const grants=\"b\";"]{
@@ -73,7 +74,7 @@ fn vectors(){
     }
     for line in ["device.midi","auth.passkey","abc",""] {
         for joined in [false,true] {
-            for s in ["", "device.midi -", "device.midi\t\tk", "device.midi k\n", "a\\tdevice.midi D.ä ",
+            for s in ["", "device.midi -", "device.midi\t\tk", "device.midi k\n", "\\tdevice.midi k", "a\\tdevice.midi D.ä ",
                 "device.midi .", "device.midi", "device.mid", "device.midi  k/", "auth.passkey a.b_c-d",
                 "device.midi key\\", "device.midi  .k", "device.midi \u{2003}", "édevice.midi k",
                 "\u{2003}device.midi éx", "xxx device.midi a device.midi b", "abc xyz", "  k"] {
@@ -132,7 +133,9 @@ fn sweep() {
     const SEED:u32=0x9aa8ede7;
     let mut r=Rng(SEED);
     let (mut lex,mut escape,mut keys,mut malformed)=(0,0,0,0);
+    let mut cases=0;
     for i in 0..1_000_000 {
+        cases+=1;
         let ts=r.choose(2)==1;
         let mut s=r.text(&["/*","*/","//x","a","#[cfg(test)]","#![cfg(test)]","#[cfg(not(test))]",
             "#[cfg_attr(test,foo)]","#[","/* a /* */","if","else","while","throw","with","for","return",
@@ -185,7 +188,7 @@ fn sweep() {
             malformed+=1;
         }
     }
-    println!("seed {SEED:08x} cases 1000000 unknown {lex} {escape} {keys} invalid {malformed}");
+    println!("seed {SEED:08x} cases {cases} unknown {lex} {escape} {keys} invalid {malformed}");
 }
 
 fn main() {

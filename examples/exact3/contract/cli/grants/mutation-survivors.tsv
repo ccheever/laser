@@ -1,1 +1,4 @@
 file	line	was	became	reason
+tokens.lsrk	95	<	<=	U+0080 maps to 128 instead of 255. Either byte is outside ASCII, so none of the ASCII-only keyword, cfg or signature predicates changes.
+keywords.lsrk	6	<	<=	An initializer still needs an equals sign after every word. A final matched word at EOF can never complete one.
+literals.lsrk	14	i==s.len	false	A final backslash advances past the loop bound either way. Both exits return the missing-terminator sentinel.

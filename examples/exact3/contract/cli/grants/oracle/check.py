@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
-                          run, rust, target, work)
+                          run, rust, rustc, target, work)
 
 readers=('tokens','keywords','literals','keys','escape')
 
@@ -45,19 +45,56 @@ def check_readers():
         unknown_escapes=int(m[4]),unknown_keys=int(m[5]),invalid_utf8=int(m[6]))
 
 
+applications=('files','metadata','uses','kept','warnings')
+
+
+def check_app():
+    for path in ('app_replay.py','apps.tsv',*(m+'_test.in' for m in applications)):
+        shutil.copyfile(oracle/path,work/path)
+    run(2,'prepare_apps',['python3',oracle/'app.py'])
+    libs=['-lstatic='+s for s in ('literals','escape','keys',*applications)]
+    rustc('app_cases','app_cases','-Lnative=.',*libs,
+          deps=('exact_plan_analysis','exact_data_seam','contract_types','contract_syntax','contract_lower','serde_json'))
+    rows=run(2,'app_answers',['./app_cases','vectors'])
+    assert rows==(oracle/'apps.tsv').read_text() and rows, 'changed Rust grant answers'
+    evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
+    run(2,'generate_app',['python3','app_replay.py'])
+    for name in applications:
+        replay(name)
+    run(2,'control_apps',['./app_cases','control'])
+    for name in ('check','source_use','kept_names'):
+        response=run(2,'bypass_'+name,['./app_cases',name],exits=(7,))
+        assert response.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text=run(2,'app_filesystem',['./app_cases'])
+    m=re.search(r'filesystem comparisons (\d+) warnings (\d+)',text)
+    assert m and int(m[1])>0 and int(m[2])>0
+    evidence['rungs']['2'][-1].update(comparisons=int(m[1]),warnings=int(m[2]))
+    text=run(2,'generated_apps',['./app_cases','generated'])
+    m=re.search(r'seed (\w+) applications (\d+) dependencies (\d+) lists (\d+) invalid (\d+) imports (\d+) kept (\d+)',text)
+    assert m and int(m[2])>=1_000_000 and all(0<int(n)<int(m[2]) for n in m.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=m[1],per_reader=int(m[2]),dependencies=int(m[3]),
+        lists=int(m[4]),invalid_utf8=int(m[5]),imports=int(m[6]),kept=int(m[7]))
+
+
 def main():
     version=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     for path in [repo.parent/'shared.lsrk', *repo.glob('*.lsrk'),
-                 *(repo.parent/'vendor/base'/(n+'.lsrk') for n in ('text','radix'))]:
+                 *(repo.parent/'vendor/base').glob('*.lsrk'), repo.parent/'paths/workspace_policy.lsrk',
+                 repo.parent/'paths/exports.lsrk',repo.parent/'agent/face_read.lsrk']:
         shutil.copyfile(path,work/path.name)
-    for name in readers:
+    run(1,'join_grants',['python3',oracle/'deps.py'])
+    run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
+                   '--message-format=json'],cwd=rust)
+    for name in readers+applications:
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
         run(1,'build_'+name,[laser,'build',name+'.lsrk','--symbol-prefix','cli_grants_',
             '--release','--lean','--emit-abi','abi','--static-lib','lib'+name+'.a'])
     check_readers()
-    for name in readers:
+    check_app()
+    for name in readers+applications:
         audit(name)
     if not sys.argv[1:]:
         result=subprocess.run(['python3','-u','oracle/check.py','--suites','grants'],cwd=repo.parent)
