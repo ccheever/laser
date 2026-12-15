@@ -15,6 +15,7 @@ pub fn test_jp_storage() -> bool:
 	if jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: few.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: exact.as_mut_slice())!=0: return false
 	if jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: few.as_mut_slice(), edit dst: exact.as_mut_slice())!=0: return false
 	if jp_var(edit dst: exact.as_mut_slice(), pos: 106, value: 0)!=4294967295: return false
+	if jp_inner(bank: b"\x01\x80\x00\x00\x00\x00\x00\x00\x00", begin: 0, end: 9, pos: 103, edit dst: exact.as_mut_slice())!=0: return false
 	if jp_inner(bank: b"", begin: 0, end: 0, pos: 105, edit dst: exact.as_mut_slice())!=0: return false
 	if jp_inner(bank: b"\x00\x01", begin: 0, end: 2, pos: 4294967295, edit dst: exact.as_mut_slice())!=0: return false
 	return true
@@ -52,6 +53,14 @@ fn jp_components(tag: Slice[u8], status: u32, script, region, variant, sd: u64) 
 @export_abi
 pub fn test_jp_components() -> bool:
 	facets no_gc, fuel
+	if not jp_components(tag: b"en-001-u-sd-001z", status: 0, script: 0, region: 0x313030, variant: 0, sd: 0x7a313030): return false
+	if not jp_components(tag: b"en-t-k0-abc-ab", status: 3, script: 0, region: 0, variant: 0, sd: 0): return false
+	if not jp_components(tag: b"en-u-sd-ustx-sd-gbsct", status: 0, script: 0, region: 0x5355, variant: 0, sd: 0x78747375): return false
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	if jp_subdivision(edit loc:, word: 0x78783130): return false
+	if jp_subdivision(edit loc:, word: 0x78783175): return false
+	var short_msg: FixedArray[u8, 20]=fixed_new()
+	if jp_locale_error(collator: false, tag: b"en", status: 2, edit dst: short_msg.as_mut_slice())!=0: return false
 	if not jp_components(tag: b"en-US-t-fr-Latn-FR", status: 0, script: 0, region: 0x5355, variant: 0, sd: 0): return false
 	if not jp_components(tag: b"en-Latn-us-u-sd-gbsct", status: 0, script: 0x6e74614c, region: 0x5355, variant: 0, sd: 0): return false
 	if not jp_components(tag: b"en-u-ca-ustx", status: 0, script: 0, region: 0, variant: 0, sd: 0): return false
