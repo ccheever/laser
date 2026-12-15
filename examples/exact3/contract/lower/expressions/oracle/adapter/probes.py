@@ -21,8 +21,8 @@ def probes(work,overlay,run):
     os.environ['CL_EXPRESSIONS_TRACE']=str(trace)
     observed=run('adapted_vectors',binary,cwd=overlay)
     assert observed==(work/'harvest.log').read_text(), 'adapted harvest differs'
-    needed={'cl_expr_command_args','cl_declare_shapes','cl_compile_assert_plan','cl_compile_route_pages_plan',
-            'cl_expr_static_ref','cl_expr_static_data','cl_expressions_derive_name','cl_expr_budget'}
+    needed={'cl_expr_code','cl_expr_command_args','cl_declare_shapes','cl_compile_assert_plan','cl_compile_route_pages_plan',
+            'cl_expr_static_binding','cl_expr_static_ref','cl_expr_static_data','cl_expressions_derive_name','cl_expr_budget'}
     called={f.name for f in trace.iterdir()}
     assert needed<=called,needed-called
     failed=[]

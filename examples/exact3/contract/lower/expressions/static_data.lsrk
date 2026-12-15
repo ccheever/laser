@@ -107,6 +107,9 @@ pub fn cl_expr_static_data(data: Slice[u8], types: Slice[u32], edit ops: Slice[u
   let root=plan_value_from_bytes(edit slots:, edit cells:, edit r: reader, data:)
   if plan_value_tag(root)==255:
     let error=reader.error
+    if ops.len<2: return 0x200000000
+    ops[0]=error.x
+    ops[1]=error.y
     return 0x100000000|as_u64(error.tag)
   let result=cl_expressions_data_walk(slots:, cells:, root:, types:, edit ops:, edit text:)
   if not plan_value_release(edit slots:, cells:, v: root): return 0x500000000
@@ -118,3 +121,46 @@ pub fn cl_expressions_derive_name(name: Slice[u8], edit dst: Slice[u8]) -> u32:
   if not cl_text(name) or dst.len<6 or name.len>dst.len-6: return CL_NONE
   let pos=cl_put(edit dst:, pos: 0, part: b"@data_")
   return cl_put(edit dst:, pos:, part: name)
+
+// Borrow the checked declaration order. All name ranges end at an exclusive
+// UTF-8 boundary. A cache is valid for one immutable generation only.
+@export_abi
+pub fn cl_expr_static_binding(text: Slice[u8], ends: Slice[u32], name: Slice[u8], edit cache: Slice[u32], initialize: bool) -> u32:
+  facets fuel
+  if ends.len!=cache.len or not cl_text(name): return CL_NONE
+  var pos: u32=0
+  var found=CL_NONE
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<pos or end>text.len: return CL_NONE
+    let key=text.tail(pos).take(end-pos)
+    if not cl_text(key): return CL_NONE
+    if cl_same(a: key, b: name):
+      if found!=CL_NONE: return CL_NONE
+      found=i
+    pos=end
+  if pos!=text.len: return CL_NONE
+  if initialize:
+    for i in 0..<ends.len:
+      cache[i]=CL_NONE
+  return found
+
+@export_abi
+pub fn cl_expressions_data_error(tag: u32, x, y: u64, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if tag==PLAN_BAD_UTF8: return cl_put(edit dst:, pos: 0, part: b"BadUtf8")
+  if tag==PLAN_NON_FINITE_VALUE: return cl_put(edit dst:, pos: 0, part: b"NonFiniteValue")
+  if tag==PLAN_VALUE_TOO_DEEP: return cl_put(edit dst:, pos: 0, part: b"ValueTooDeep")
+  var pos: u32=0
+  if tag==PLAN_TRUNCATED:
+    pos=cl_put(edit dst:, pos:, part: b"Truncated { needed: ")
+    pos=cl_decimal(edit dst:, pos:, value: as_u32(x))
+    pos=cl_put(edit dst:, pos:, part: b", available: ")
+    pos=cl_decimal(edit dst:, pos:, value: as_u32(y))
+    return cl_put(edit dst:, pos:, part: b" }")
+  if tag==PLAN_BAD_COUNT: pos=cl_put(edit dst:, pos:, part: b"BadCount(")
+  else if tag==PLAN_UNKNOWN_VALUE_TAG: pos=cl_put(edit dst:, pos:, part: b"UnknownValueTag(")
+  else if tag==PLAN_TRAILING_BYTES: pos=cl_put(edit dst:, pos:, part: b"TrailingBytes(")
+  else: return CL_NONE
+  pos=cl_decimal(edit dst:, pos:, value: as_u32(x))
+  return cl_put(edit dst:, pos:, part: b")")

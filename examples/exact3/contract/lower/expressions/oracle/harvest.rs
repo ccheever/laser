@@ -25,7 +25,13 @@ fn main() {
     plans();
     functions();
     statements();
+    private_assembly();
     static_cases();
+    for data in [vec![], vec![0,1], vec![1], vec![3,4,5], vec![255], vec![2,1,0,0,0,255],
+                 vec![6,255,255,255,255], vec![5;66], vec![0,0,0,0,0,0,0,240,127]] {
+        let error=exact_plan::Value::from_bytes(&data).unwrap_err();
+        println!("malformed\t{}\t{error:?}",hex(&data));
+    }
     for call in include_str!("reveal.txt").lines() {
         let source=format!("component App:\n  action go:\n    scrollIntoView({call})\n  view:\n    text \"ok\"\n");
         let file=contract_syntax::parse(&source).unwrap();
@@ -249,4 +255,28 @@ fn functions() {
     let p=contract_lower::lower(&checked,&analysis,None).unwrap();
     emit_tree(&[0,0,0,0,0x401c0000, 32,0,1,0,0, 7,0,0,0,10, 33,1,1,0,0, 42,2,2,0,0],
         &[0,2,1,3],p.code(p.actions[0].body));
+}
+
+// Exercise private checked-scope inputs directly against the Plan assembler.
+fn private_assembly() {
+    use exact_plan::{asm::Asm, DerivesId, Opcode, Stdlib, StrId};
+    let mut a=Asm::new();
+    a.load_derive(DerivesId(92));
+    emit_tree(&[7,0,0,92,1],&[],&a.finish());
+    let mut a=Asm::new();
+    a.number(5.).bind_local().load_local(0).drop_local();
+    emit_tree(&[0,0,0,0,0x40140000,7,0,0,0,10,22,0,2,0,0],&[0,1],&a.finish());
+    let mut a=Asm::new();
+    a.number(5.).call(Stdlib::ToString).str(StrId(12)).simple(Opcode::Eq);
+    emit_tree(&[0,0,0,0,0x40140000,1,0,0,12,0,13,0,2,5,2],&[0,1],&a.finish());
+    let mut a=Asm::new();
+    a.str(StrId(12)).number(5.).call(Stdlib::ToString).simple(Opcode::Ne);
+    emit_tree(&[1,0,0,12,0,0,0,0,0,0x40140000,13,0,2,6,4],&[0,1],&a.finish());
+    let mut a=Asm::new();
+    let end=a.label();
+    let next=a.label();
+    a.str(StrId(2)).bind_local().load_local(0).str(StrId(3)).simple(Opcode::Eq)
+        .jump_if_false(next).bool(true).jump(end).place(next).bool(false).place(end).drop_local();
+    emit_tree(&[1,0,0,2,0, 7,0,0,0,10, 1,0,0,3,0, 13,0,2,5,0, 3,0,0,1,0, 3,0,0,0,0, 18,2,4,1,0],
+        &[1,2,0,3,4,5],&a.finish());
 }

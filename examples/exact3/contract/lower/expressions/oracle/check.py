@@ -80,6 +80,8 @@ def tree(rows,edges,answer):
     return f'cl_expressions_tree_check(rows: {nums(rows)}, edges: {nums(edges)}, expected: {literal(bytes.fromhex(answer))})'
 def constant(data,rows,expected,strings):
     return f'cl_expressions_constant_check(data: {literal(bytes.fromhex(data))}, rows: {nums(rows)}, expected: {literal(bytes.fromhex(expected))}, bytes: {literal(bytes.fromhex(strings))})'
+def malformed(data,error):
+    return f'cl_expressions_diagnostic_check(data: {literal(bytes.fromhex(data))}, expected: {literal(error)})'
 def replay(data):
     tests=(oracle/'replay.lsrk').read_text()
     counts={}
@@ -119,6 +121,11 @@ print(log[-240:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert total==passed>0
 if mode==['replay']: sys.exit(0)
+if mode==['full']:
+    # One mutation replay beside the two Cargo jobs. All edits are in
+    # kmutate's own copy. Neither workload writes the other's inputs.
+    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
+
 native='build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi'
 run('native',laser,*native.split())
 from adapter.run import integrate,bench
@@ -151,7 +158,8 @@ ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
     ev['rung3']=integrate(work,run)
-    ev['rung2']['kmutate']=sample(root,work,parts,library()+'\n',tests)
+    assert mutations.wait()==0,'unaccounted mutations'
+    ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
     ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk')
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)

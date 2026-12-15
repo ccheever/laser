@@ -163,3 +163,20 @@ impl FnBudget {
 }
 '''
     path.write_text(data)
+    # Split the reference builder exactly at its interning boundary. Bodies
+    # returned from K have already been patched and terminated.
+    builder=lower.parents[2]/'plan/src/builder.rs'
+    replace(builder,'        let bytes = asm.finish();','        if let Some(code) = self.bodies.get(&bytes)', '''
+        self.expressions_body(asm.finish())
+    }
+
+    pub fn expressions_body(&mut self, bytes:Vec<u8>) -> Code {
+''')
+    path=lower/'asserts.rs'
+    path.write_text(path.read_text().replace('match l.expr_code(expr,&scope,0) {',
+        'match literal_body(&mut l,expr).map(Ok).unwrap_or_else(||l.expr_code(expr,&scope,0)) {')+part('literals'))
+
+    for path in [lower/'lib.rs',lower/'asserts.rs']:
+        path.write_text(path.read_text()
+            .replace('static_data_derives: BTreeMap<String, exact_plan::DerivesId>', 'static_data_derives: Vec<u32>')
+            .replace('static_data_derives: BTreeMap::new()', 'static_data_derives: Vec::new()'))

@@ -283,3 +283,28 @@ pub fn test_cl_expressions_record_capacity() -> bool:
   if (small>>32)!=2: return false
   let exact=cl_expr_static_data(data: empty, types: ty.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())
   return exact==4 and ops[0]==61 and ops[2]==13
+
+fn cl_expressions_diagnostic_check(data, expected: Slice[u8]) -> bool:
+  facets fuel
+  var rows: FixedArray[u32,3]=fixed_new()
+  var ops: FixedArray[u64,2]=fixed_new()
+  var buf: FixedArray[u8,128]=fixed_new()
+  let status=cl_expr_static_data(data:, types: rows.as_slice(), edit ops: ops.as_mut_slice(), edit text: buf.as_mut_slice())
+  if (status>>32)!=1: return false
+  let n=cl_expressions_data_error(tag: as_u32(status), x: ops[0], y: ops[1], edit dst: buf.as_mut_slice())
+  if n!=expected.len: return false
+  return cl_same(a: buf.as_slice().take(n), b: expected)
+
+pub fn test_cl_expressions_binding_cache() -> bool:
+  facets fuel
+  var cache: FixedArray[u32,2]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=3
+  ends[1]=5
+  let x=cl_expr_static_binding(text: b"abccd", ends: ends.as_slice(), name: b"cd", edit cache: cache.as_mut_slice(), initialize: true)
+  if x!=1 or cache[0]!=CL_NONE or cache[1]!=CL_NONE: return false
+  if cl_expr_static_ref(edit cache: cache.as_mut_slice(), binding: x, early: false, completed: 4)!=0x200000004: return false
+  let y=cl_expr_static_binding(text: b"abccd", ends: ends.as_slice(), name: b"abc", edit cache: cache.as_mut_slice(), initialize: false)
+  if y!=0 or cache[1]!=4 or cache[0]!=CL_NONE: return false
+  ends[0]=6
+  return cl_expr_static_binding(text: b"abccd", ends: ends.as_slice(), name: b"cd", edit cache: cache.as_mut_slice(), initialize: false)==CL_NONE
