@@ -47,3 +47,18 @@ domains and literal collisions. The adapter replaces the validator and
 both path maps, and dispatches the same per-item calls. Rust retains
 compilation, VM dispatch, table checking, map publication and diagnostic
 rendering. The K implementation is partial.
+
+## Assertion values
+
+Unchanged sources from engine/core-eval supply prefix value validation,
+equality, UTF-8, debug escaping and byte writing. The join selects the
+needed declarations from those files. Number rendering calls the mode 5
+formatter from num on the original binary64 bits. K uses an explicit
+stack to walk nested values, returns -1 on short stack or destination
+and -2 on malformed values. The native adapter copies Rust values into
+core-eval prefix order. The exact equality result, including incomparable
+pairs, and finiteness of nested values are checked against Rust. The
+public mismatch, NaN and condition messages come from contract::compile.
+The generated replay tests exact and one-byte-short destinations.
+Independent of this pass, the page-only adapted suite had exactly the
+same 116 named failures as stock.

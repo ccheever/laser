@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/assert_scenarios.rs,1420,src,untouched,0,,assertions
+contract/cli/src/assert_scenarios.rs,1420,src,partial,1,assert_scenarios.lsrk,Nested finiteness differential. State refinements build only
 contract/cli/src/route_pages.rs,354,src,partial,2,segment.lsrk route_pages.lsrk vendor/location,Segment and typed validation plus caps and canonical ownership. Rust retains plan dispatch and output
-contract/cli/src/vnext.rs,1254,src,untouched,0,,assertions
+contract/cli/src/vnext.rs,1254,src,partial,2,vnext.lsrk vendor/core_eval vendor/num,Constant gates and comparison and value formatting. Rust dispatches VM and handles JSON
 contract/cli/tests/it/static_data_pages.rs,991,test,untouched,0,,assertions

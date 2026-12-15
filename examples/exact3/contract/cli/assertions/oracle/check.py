@@ -8,7 +8,7 @@ work=target/'assertions'
 work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
 laser=os.environ['LASER']
-modules=['segment.lsrk','vendor/location/store.lsrk','vendor/location/url.lsrk','route_pages.lsrk']
+from join import modules, join
 bench=sys.argv[1:]==['bench']
 def pin(name,key):
     if 'KPORT' in os.environ:
@@ -50,9 +50,8 @@ def prepare():
     run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     for p in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
-    for p in ('replay.py','pages_test.lsrk','wasm.js','harvest.rs','harvest_pages.rs'):
-        shutil.copyfile(root/'oracle'/p,work/p)
-    from replay import join
+    for p in ('replay.py','pages_test.lsrk','values_test.lsrk','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/value.rs'):
+        shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/name,work/name)
@@ -68,6 +67,13 @@ def harvest():
     original='use contract_syntax::{File,RouteParamKindAst};\n'
     original+=page[page.index('pub(crate) const'):page.index('/// Evaluate and validate')]
     original+=page[page.index('fn validate_segment'):page.index('fn pages_err')]
+    vn=(cli/'src/vnext.rs').read_text()
+    scenario=(cli/'src/assert_scenarios.rs').read_text()
+    original+=vn[vn.index('pub(crate) fn format_value'):vn.index('fn eval_code')]
+    original+=scenario[scenario.index('fn value_is_finite'):scenario.index('fn check_state_invariants')]
+    suite=(cli/'tests/vnext/llp1223_002.rs').read_text()
+    for name,var in [('nan','nan_eq'),('mismatch','mismatch')]:
+        (work/(name+'.contract')).write_text(suite.split('let '+var+' = r#"',1)[1].split('"#;',1)[0])
     cases=(cli/'tests/it/static_data_pages.rs').read_text()
     bad,fmt=re.search(r'for bad in (\[.*\]) \{\s+let src = format!\(\s+(".*")',cases).groups()
     (work/'original.rs').write_text(original+'\nconst BAD: &[&str] = &'+bad+';\n')
@@ -78,7 +84,7 @@ def harvest():
     args=['--edition=2024','-O','-Cpanic=abort','harvest.rs','-L','native=.','-lstatic=assertions']
     for directory in sorted({p.parent for p in files}):
         args+=['-L','dependency='+str(directory)]
-    for name in ['contract','contract_syntax','exact_route','icu_normalizer','icu_casemap']:
+    for name in ['contract','contract_syntax','exact_route','icu_normalizer','icu_casemap','exact_plan','exact_core_eval','exact_num']:
         lib=next(p for p in files if p.name=='lib'+name+'.rlib' or p.name.startswith('lib'+name+'-'))
         args+=['--extern',name+'='+str(lib)]
     (work/'args').write_text('\n'.join(args)+'\n')
@@ -120,8 +126,9 @@ def main():
     count=run(2,'wasm_cases',['node','wasm.js'])
     if count.endswith(' wasm comparisons\n'):
         report['rungs']['2'][-1]['passed']=int(count.split()[0])
-    for name,before,after in [('segment','c==127','c==126'), ('typed','value<=9007199254740991','value<9007199254740991'), ('credit','count>CLI_MAX_STATIC_PAGES_PER_ROUTE','count>=CLI_MAX_STATIC_PAGES_PER_ROUTE'), ('claim','h[p+2]==owner','h[p+2]!=owner')]:
-        assert source.count(before)==1
+    from values_mutations import mutations
+    for name,before,after in mutations+[('segment','c==127','c==126'), ('typed','value<=9007199254740991','value<9007199254740991'), ('credit','count>CLI_MAX_STATIC_PAGES_PER_ROUTE','count>=CLI_MAX_STATIC_PAGES_PER_ROUTE'), ('claim','h[p+2]==owner','h[p+2]!=owner')]:
+        assert source.count(before)==1,before
         (work/'assertions.lsrk').write_text(source.replace(before,after))
         run(2,'mutant_'+name,['python3','replay.py'],mutant=True)
     (work/'assertions.lsrk').write_text(source)

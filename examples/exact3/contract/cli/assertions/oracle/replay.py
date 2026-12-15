@@ -5,7 +5,7 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate():
-    lines = [Path('pages_test.lsrk').read_text()]
+    lines = [Path('pages_test.lsrk').read_text(),Path('values_test.lsrk').read_text()]
     paths=['pub fn test_cli_page_claims() -> bool:', '\tfacets no_gc, fuel',
            '\tvar words: FixedArray[u32,2048]=fixed_new()',
            '\tif not cli_page_begin(edit h: words.as_mut_slice()): return false']
@@ -16,7 +16,17 @@ def generate():
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
             continue
         lines += [f'pub fn test_cli_{kind}_{i}() -> bool:', '\tfacets no_gc, fuel']
-        if kind=='segment':
+        if kind in ('format','assert'):
+            rhs=lit(args[1] if len(args)>1 else '')
+            lines.append(f'\treturn cli_check_value(lhs: {lit(args[0])},rhs: {rhs},expected: {lit(want)},format: {str(kind=="format").lower()})')
+            continue
+        if kind=='finite':
+            call=f'cli_value_is_finite(s: {lit(args[0])})'
+        elif kind=='compare':
+            call=f'cli_assert_compare(lhs: {lit(args[0])},rhs: {lit(args[1])})'
+        elif kind in ('slot','derive'):
+            call=f'cli_assert_{kind}(name: {lit(args[0])})'
+        elif kind=='segment':
             call = f'cli_validate_segment(raw: {lit(args[0])})'
         elif kind=='typed':
             call = f'cli_validate_typed_param(raw: {lit(args[1])},kind: {args[0]},variants: {lit("52656400626c756500")})'
@@ -32,9 +42,3 @@ if __name__=='__main__':
     Path('tests.lsrk').write_text(source+'\n'+generate())
     sys.exit(subprocess.call([os.environ['LASER'],'test','tests.lsrk']))
 
-def join(directory):
-    import re
-    def tabs(m):
-        return '\t'*(len(m[0])//2)
-    return '\n'.join(re.sub('^ +',tabs,(directory/name).read_text(),flags=re.M)
-        for name in ['segment.lsrk','vendor/location/store.lsrk','vendor/location/url.lsrk','route_pages.lsrk'])

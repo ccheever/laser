@@ -1,0 +1,27 @@
+fn cli_check_value(lhs, rhs, expected: Slice[u8], format: bool) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var stack: FixedArray[u32,64]=fixed_new()
+	var n: i64=0
+	if format:
+		n=cli_format_value(s: lhs,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(expected.len))
+	else:
+		n=cli_eval_asserts(lhs:,rhs:,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+	if expected.len==0: return true
+	let short=expected.len-1
+	if format:
+		return cli_format_value(s: lhs,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(short))==-1
+	return cli_eval_asserts(lhs:,rhs:,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(short))==-1
+
+pub fn test_cli_value_malformed() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	if cli_format_value(s: b"\x05\x04",edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())!=-1: return false
+	if cli_format_value(s: b"\x05",edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_eval_asserts(lhs: b"\x01\x02",rhs: b"",edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_assert_compare(lhs: b"\x04",rhs: b"\x02")!=5: return false
+	if cli_assert_derive(name: b"@data_\xff"): return false
+	if cli_value_is_finite(s: b"\x02\x01\x00\x00\x00\xff"): return false
+	return cli_check_value(lhs: b"\x04",rhs: b"\x03",expected: b"compile-time assertion failed: incomparable values `()` and `none`",format: false)

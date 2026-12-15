@@ -1,0 +1,27 @@
+const CLI_MAX_ASSERT_TURNS: u32=64
+
+// Visit every leaf, including numbers in option, list and record values.
+@export_abi
+pub fn cli_value_is_finite(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not ce_valid_value(s): return false
+	var p: u32=0
+	while p<s.len:
+		let tag=s[p]
+		if tag==0 and (s.read_u64_le(p+1)&0x7ff0000000000000)==0x7ff0000000000000: return false
+		if tag==13 or tag==14:
+			p+=5
+		else:
+			if tag==5: p+=1
+			else: p=ce_end(s:,at: p)
+	return true
+
+@export_abi
+pub fn cli_assert_refinement(s: Slice[u8], kind: u32, low, high: u64) -> u32:
+	facets no_gc, fuel
+	if not cli_value_is_finite(s): return 1
+	if kind==1 and s[0]==0:
+		let n=f64_from_bits(s.read_u64_le(1))
+		if not (n>=f64_from_bits(low) and n<=f64_from_bits(high)): return 2
+	if kind==2 and (s[0]==2 or s[0]==14) and s.read_u32_le(1)==0: return 2
+	return 0

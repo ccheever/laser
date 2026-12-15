@@ -15,24 +15,24 @@
         "command": "$LASER verify assertions.lsrk --lean",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 284,
-        "residual": 126
+        "approved": 645,
+        "residual": 363
       },
       {
         "name": "build",
         "command": "$LASER build assertions.lsrk --release --lean --emit-abi abi --static-lib libassertions.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 346,
-        "residual": 168
+        "approved": 707,
+        "residual": 405
       },
       {
         "name": "wasm",
         "command": "$LASER build assertions.lsrk --target=wasm32 --release --lean --wasm-export laser_cli_validate_segment -o assertions.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 346,
-        "residual": 168
+        "approved": 707,
+        "residual": 405
       }
     ],
     "2": [
@@ -65,8 +65,8 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 395,
-        "total": 395
+        "passed": 624,
+        "total": 624
       },
       {
         "name": "wasm_cases",
@@ -76,12 +76,66 @@
         "passed": 205
       },
       {
+        "name": "mutant_format",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 621,
+        "total": 624,
+        "refused": true
+      },
+      {
+        "name": "mutant_nan",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 622,
+        "total": 624,
+        "refused": true
+      },
+      {
+        "name": "mutant_failure",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 622,
+        "total": 624,
+        "refused": true
+      },
+      {
+        "name": "mutant_slot",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 623,
+        "total": 624,
+        "refused": true
+      },
+      {
+        "name": "mutant_derive",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 622,
+        "total": 624,
+        "refused": true
+      },
+      {
+        "name": "mutant_finite",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 616,
+        "total": 624,
+        "refused": true
+      },
+      {
         "name": "mutant_segment",
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 390,
-        "total": 395,
+        "passed": 619,
+        "total": 624,
         "refused": true
       },
       {
@@ -89,8 +143,8 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 392,
-        "total": 395,
+        "passed": 621,
+        "total": 624,
         "refused": true
       },
       {
@@ -98,8 +152,8 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 392,
-        "total": 395,
+        "passed": 621,
+        "total": 624,
         "refused": true
       },
       {
@@ -107,8 +161,8 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 393,
-        "total": 395,
+        "passed": 622,
+        "total": 624,
         "refused": true
       }
     ],
@@ -116,5 +170,5 @@
   },
   "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 413
+  "vectors": 641
 }

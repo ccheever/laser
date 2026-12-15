@@ -40,3 +40,20 @@ def install(work,rust):
         let mut slugs:''')
     pages=splice(pages,'            if let Err(msg) = validate_segment','        }\n        out.insert','claims.rs')
     write('route_pages',pages)
+    vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
+    vn=vn.replace('fn rendered(', (here/'value.rs').read_text()+'\nfn rendered(')
+    vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
+    vn=vn.replace('self.plan.str(row.name).starts_with("@data_")','cli_k::cli_assert_derive(self.plan.str(row.name).as_bytes()).unwrap()')
+    i=vn.index('        if let Some(rhs_code)')
+    j=vn.index('    if errors.is_empty()',i)
+    vn=vn[:i]+'''        let rhs_val = match item.rhs.map(|code|eval_code(&plan,code,item.span)).transpose() {
+            Ok(v) => v,
+            Err(e) => { errors.push(e); continue; }
+        };
+        let message = rendered(&lhs_val,rhs_val.as_ref(),false);
+        if !message.is_empty() {
+            errors.push(assert_err("assert-failed",message,item.span));
+        }
+    }
+''' +vn[j:]
+    write('vnext',vn)
