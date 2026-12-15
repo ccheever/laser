@@ -228,3 +228,39 @@ NaNs, infinity, signed zeros and a subnormal. Ten early returns broke
 all ten adapter probes. The scan buffer test checked both sides of
 the representable length including space for a diagnostic. Hashes
 and modification times of all 26,586 archived files stayed unchanged.
+
+## Update 5 and two reviews
+
+The first audit's survivors were at class 65 and the second viewBox.
+The later reviewer also removed the underscore case. Added seven
+stock stylesheet traces and three size traces. The old harness had
+never matched 64 distinct classes, so its replay buffer needed room
+for the larger index. The test compares work and applied credits as
+well as the selectors, declarations and winners. Supplementary native
+examples compare the resulting documents, warnings and styles.
+
+The prior width conversion panicked at a private stylesheet limit of
+2³². A new small wide_bounds test first passed on the stock implementation
+and failed on that conversion. Lending a saturated credit and returning
+only the charge preserves the larger caller balance. A second red test
+showed that keeping 192 free bytes rejected a representable length of
+u32::MAX minus 191. The new reservation saturates and K handles an
+unrepresentable error output separately. The capacity tests exercise
+the arithmetic without allocating the maximum. The standalone sizing
+entry now lends individual pairs. The seen mask stays in K and survives
+an unparseable first occurrence.
+
+The first resample after the changes to the natural and XML modules
+missed an overflow guard on numeric entities, the final bad viewBox
+token, zero-length spans and an invalid scalar subspan. The new probes
+refused these edits. In the targeted negative replay the decimal
+entity edit trapped while computing 4,294,967,360. The unchanged parser
+rejects the reference before reaching that multiplication. The final
+sample refused 398 of 406 with zero timeouts. All eight equivalent
+changes have individual explanations in mutation-survivors.tsv.
+The separate development Wasm probe entered 106 of 106 functions.
+
+The eight paired sniff batches took 47.94–86.34 ms in K with bindings
+and 9.95–21.10 ms in Rust. Peak child RSS was 10,752 KiB on Linux.
+Snapshot 006 supplies all six base files. The check verifies the
+snapshot before joining, including in the K-only build.

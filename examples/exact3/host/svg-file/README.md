@@ -7,7 +7,7 @@
 | Error { line, message }, Display, Error trait | svg_message, svg_display, status and line | K selects the first failure and its context. Rust materializes the public error. |
 | MAX_DEPTH, MAX_ELEMENTS | SVG_DEPTH, SVG_ELEMENTS | K enforces the document bounds. |
 | DEFAULT_SIZE | svg_size defaults | K owns both dimensions. |
-| Natural { width, height, view_box }, Default, read, size | svg_read and svg_size, optional f32 payloads | K reads the first matching attribute and resolves dimensions. Caller owns the returned metadata. |
+| Natural { width, height, view_box }, Default, read, size | svg_read_attr, svg_read and svg_size, optional f32 payloads | K reads the first matching attribute and resolves dimensions. Caller owns the returned metadata. |
 | sniff | svg_sniff | K borrows bytes and decides the UTF-8 prefix. |
 | natural | svg_natural | K stops at the root tag. Caller discards scratch on failure. |
 | xml::Event (Start {name, attrs, empty, line}, End {name, line}, Text), xml::Tokens {events, has_doctype, has_cdata} | svg_xml event stream and flags | K allocates ordered spans and maintains the open stack. The caller owns backing buffers. |
@@ -34,8 +34,8 @@ in scratch. The check compares their bytes and checks the SHA-256 of each
 document against oracle/documents.sha256. It replaces the SVG bodies only in
 the copy, checks the original three inline test modules are intact, then
 runs exact-svg-file and contract-lower. The nonzero mutation exit is
-required. Each named edited test must fail. Scaffolding comprises 1,733
-harness lines and 801 adapter lines, excluding generated bindings, the
+required. Each named edited test must fail. Scaffolding comprises 1,919
+harness lines and 779 adapter lines, excluding generated bindings, the
 shell entry point, vectors and the original Rust public types and tests.
 
 Run `./check.sh k-only` with RUST_TREE unset to build both the native
@@ -54,13 +54,16 @@ and sign. It also checks caller-constructed Natural values.
 
 ## Storage and request boundary
 
-Inputs and offsets must fit u32. The adapter checks conversions and
-the diagnostic allowance before allocating the scan buffer. An
-unrepresentable scan returns an error or None according to the API.
-The adapter test checks the last valid length, the first overrun and
-a length above u32::MAX without allocating those buffers. Infallible
-methods require representable loans and fail explicitly on overflow.
-The uncapped stylesheet fixture maps usize::MAX to the u32 sentinel.
+Individual input, output and working array lengths and indices must fit
+u32. A scan reserves diagnostic room up to that limit. An oversized
+scan returns an error or None according to the API. Infallible methods
+require representable loans. The harness checks size arithmetic at the
+last representable length without allocating a multi-gigabyte array.
+Standalone Natural::read borrows one pair at a time and K retains the
+seen bits, including invalid first occurrences. Test-only Sheet limits
+above u32::MAX lend at most that much credit and keep the unspent
+balance in the caller's usize. Its name table and ids must fit u32.
+
 The caller lends disjoint, zeroed
 backing arrays, keeps the source alive, and releases everything at
 the end of the call. K controls the committed lengths, allocation of
@@ -101,7 +104,7 @@ With a stem, recheck joins the corresponding test families and their
 dependencies. A single K entry returns the ordinal of the first failure
 or zero. Without a stem it runs the full three-arm replay. Raw samples
 in oracle/km record what the tests missed before follow-up. The
-latest resampling is in oracle/km/update3. Some early
+latest resampling is in oracle/km/update5. Some early
 samples used the three-arm command on the selected families. The table
 in mutation-survivors.tsv explains the equivalent edits. The regular
 check exercises the remaining edits, including timeouts, in isolated
@@ -118,3 +121,10 @@ Only the byte interfaces receive invalid UTF-8. A separate native check
 compares both shared Unicode predicates for every scalar. Ten additional
 tests run on both libraries and must all fail when the ten public adapter
 methods return early. The negative edits affect only the temporary copy.
+
+The native probes must also record successful returns from K, tagged
+by test and XML mode. The same probes on stock Rust first demonstrate
+that identical public results alone would miss a fallback. See
+AUDIT-RESPONSE.md for the required calls and added boundary vectors.
+The build compares all six vendored base files with the latest numbered
+snapshot in the checkout. This run uses snapshot 006.
