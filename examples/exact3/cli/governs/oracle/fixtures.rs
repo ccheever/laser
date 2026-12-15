@@ -438,6 +438,36 @@ pub fn harvest() {
         f.targets_or_error();
     }
     {
+        // kmutate on answer.lsrk: governing documents arriving out of order,
+        // with equal keys (a stable sort), a citation after `_`, and a
+        // malformed owners.toml and copy file in the findings.
+        let doc = |n: &str, status: &str, governs: &str| {
+            format!("# LLP {n}: D{n}\n**Type:** RFC\n**Status:** {status}\n**Governs:** {governs}\n")
+        };
+        let files = [
+            ("llp/1000-a.rfc.md", doc("1000", "Draft", "`src/a/`")),
+            ("llp/2000-a.rfc.md", doc("2000", "Draft", "`src/`")),
+            ("llp/3000-a.rfc.md", doc("3000", "Draft", "`src/a/`")),
+            ("llp/4000-a.rfc.md", doc("4000", "Draft", "`src/a/b.rs`")),
+            ("llp/5000-a.rfc.md", doc("5000", "Stub", "`src/`")),
+            ("llp/6000-a.rfc.md", doc("6000", "Stub", "`src/a/b.rs`")),
+            ("llp/7000-a.rfc.md", doc("7000", "Draft", "`src/a/c/`")),
+            ("llp/8000-a.rfc.md", doc("8000", "Draft", "`src/a/`")),
+        ];
+        let mut f = Fixture::new(&[(
+            "src/a/b.rs",
+            "_LLP 1000 xLLP 2000 9LLP 3000 LLP 4000 (LLP 5000) .LLP 6000\n",
+        ), ("src/a/c/d.rs", "")]);
+        for (name, text) in &files {
+            f.add(name, text);
+        }
+        f.add("owners.toml", "[[owner]\npath = 'src/'\n");
+        f.add("copied/a.toml", "[[copy]]\npath = 1\n");
+        for path in ["src/a/b.rs", "src/a", "src"] {
+            f.run(path);
+        }
+    }
+    {
         // kmutate on tree.lsrk: the ignore lists (op 6), walking a path that
         // is a file or absent, ls-files names with spaces, and a root inside
         // a work tree below its top, ignored or not.
