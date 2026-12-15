@@ -16,7 +16,7 @@ compile.compiler	callback	session/src/edit.rs	1442	published
 Abandoned	payload	session/src/abandoned.rs	980	published
 AbandonedStore.borrows	storage	session/src/abandoned.rs	980	published
 SpillHandle	object	session/src/abandoned.rs	980	published
-Shift	payload	session/src/authored.rs	687	open
+Shift	payload	session/src/authored.rs	687	published
 Carried.sent	map	session/src/carried.rs	634	adopted
 Carrying	callback	session/src/carried.rs	634	open
 Starts	callback	session/src/carried.rs	634	open

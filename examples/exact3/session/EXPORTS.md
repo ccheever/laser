@@ -195,3 +195,12 @@ SesSpillHandle(path, session, epoch, directory) from
 `shared/spill_handle.lsrk`. Use ses_spill_empty before open,
 ses_spill_bind after open, ses_spill_directory for checked lookup and
 ses_spill_release at DROP_DIR. A zero token never authorizes an operation.
+
+## Selection shifts
+
+Import SesShift from `types.lsrk` and SesShiftCapture(row, graph_after)
+from `shared/shift_capture.lsrk`. Pass the current row allowance and
+the two consecutive 16-byte revisions to ses_shift_capture. The file
+occupies [file, before). ses_shift_associate stores a graph revision pair
+and an optional held reference. ses_shift_revision advances a matching
+interned revision and leaves any other revision unchanged.

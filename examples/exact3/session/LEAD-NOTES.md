@@ -464,3 +464,13 @@ shared/spill_handle.lsrk. Keep SesSourcePath from shared/source_path.lsrk
 and the path loan with the resident. Use the existing ses_archive_close
 sequence. Keep the token through END and release on operation 15,
 after cleanup of both segments. The OS descriptor stays with the host.
+
+## sources
+
+For Shift in authored.rs import SesShift from types.lsrk and
+SesShiftCapture, ses_shift_capture, ses_shift_associate and
+ses_shift_revision from shared/shift_capture.lsrk. Store the bytes and
+signed delta from ses_shift_new in the same capture. Intern both graph
+revisions together and keep the held host identity through revert.
+Pass captured ranges to ses_shift_apply. Host identity assembly remains
+in NEEDS.md.
