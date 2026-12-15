@@ -72,11 +72,11 @@ references across 271 LLP documents.
 
 ## Remaining work and blockers
 
-* Geometry constructors and the natural-height walk still need the
-  frame's live constraint, style, tree and row loans. The fixture copy
-  visits the entire subtree and could exceed one step's work limit.
-  The support overlay adds a read-only accessor for the two private
-  ratio words. Rust still runs the geometry constructors and walk.
+* Geometry constructors still need live constraint and style projections.
+  The [bounded tree experiment](oracle/baselines/natural-loans/README.md)
+  passed the suites, but took about 29 times the Rust walk time and 53
+  times the item-check time. The main adapter keeps these calls in Rust.
+  The support overlay adds a read-only accessor for two private ratio words.
 * Position, lane_updates, patch, simple and frame remain open.
   These seven source files await their own ports. The two broader
   test files still use Rust for uncovered behavior. The whole crate

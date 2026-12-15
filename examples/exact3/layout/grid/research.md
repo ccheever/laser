@@ -893,3 +893,26 @@ and 4,292,608 bytes for the candidate.
 and the additional path duplicates the conversion loop. A bounded loan
 from arena storage would avoid the temporary copy and give a more
 informative next comparison.
+
+### Follow-up on the geometry adapter
+
+[observed] The [live tree experiment](oracle/baselines/natural-loans/README.md)
+uses a bounded request and reply protocol. It preserved all 3,046 adapter
+rows and 10,372 comparisons on each target including Wasm. The 44
+natural-height rows now exercise both the complete table and a sequence
+of partial tables. It rejected 48 fixed mutations plus four sampled
+changes. Native integration passed all 65 grid and 192 enabled block
+tests. The additional ignored tests gave the same outcomes as the main
+build. This experiment has separate evidence and adds no coverage rows.
+
+| Helper | Median time change | Paired ranks 4 to 12 | Median Rust control | Peak bytes, Rust / K |
+|---|---:|---:|---:|---:|
+| [Item with hints](oracle/baselines/natural-loans/natural-item.csv) | +5236.04% | +3593.93 to +5687.23% | 0.00% | 2850816 / 2867200 |
+| [Bounded walk](oracle/baselines/natural-loans/natural-walk.csv) | +2792.36% | +2713.89 to +2860.05% | −0.86% | 2834432 / 3063808 |
+
+[inferred] The live projection is possible with the current API. Replaying
+the visited prefix on each reply adds repeated work, while even the
+early hint path allocates tables and requests node facts. These two
+measurements cannot separate those effects. Keep this variant isolated.
+For the next experiment, preserve a bounded traversal stack across
+requests and ask for the hint before allocating the full node view.
