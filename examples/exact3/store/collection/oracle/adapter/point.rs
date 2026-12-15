@@ -51,6 +51,7 @@ impl Rows {
         store: &impl Store,
         c: &Collection<'_>,
         key: &[u8],
+        desc: &[u32],
         consume: bool,
     ) -> Result<(usize, Option<PrimaryRecord>), Refusal> {
         let request = self.slot(key);
@@ -64,7 +65,7 @@ impl Rows {
             if code != 0 {
                 return Err(reason(code as u64));
             }
-            let heap = crate::storage::checked_heap(&spec(c), c, key, values.pop().unwrap(), None)?;
+            let heap = crate::storage::checked_heap(desc, c, key, values.pop().unwrap(), None)?;
             self.values.push(heap.unwrap_or_default());
         }
         let heap = &mut self.values[i];
@@ -83,7 +84,7 @@ pub(crate) fn gather(
     c: &Collection<'_>,
     key: &[u8],
 ) -> Result<Option<PrimaryRecord>, Refusal> {
-    rows.fetch(store, c, key, false).map(|(_, row)| row)
+    rows.fetch(store, c, key, &spec(c), false).map(|(_, row)| row)
 }
 pub(crate) fn locate(c: &Collection<'_>, row: &Row) -> Result<Position, Refusal> {
     let spec = spec(c);
@@ -189,7 +190,10 @@ impl<'schema, 'row> Point<'schema, 'row> {
             key,
             put,
         } = self;
-        let (slot, previous) = rows.fetch(store, collection, &key, true)?;
+        // The descriptor loan is immutable across the lookup and the
+        // replacement. Both K operations can use the same projection.
+        let desc = spec(collection);
+        let (slot, previous) = rows.fetch(store, collection, &key, &desc, true)?;
         let mut old_order = vec![];
         let mut old_generation = 0;
         let mut done = 0;
@@ -220,7 +224,6 @@ impl<'schema, 'row> Point<'schema, 'row> {
         let new = put
             .as_ref()
             .map_or_else(RecordLoan::default, |(r, _)| RecordLoan::row(r));
-        let desc = spec(collection);
         let mut h = vec![
             0;
             144 + 4 * desc.len()
