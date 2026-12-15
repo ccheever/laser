@@ -88,5 +88,8 @@ A source archive containing the crate and published base snapshots ran
 `./check.sh portable` on macOS. It passed the 171 three-arm and Wasm
 tests, ten direct refusal tests, twelve module controls and 22 portable
 successful-answer checks. Live checks were marked unrun in that invocation.
-The Linux host from the review was unavailable here. The native Metal
-suite result is separate from portable verification.
+The Linux host from the review was unavailable here. In an isolated
+probe I passed an instance with no enabled backends into the original
+device-opening method. Its actual no-adapter error selected the skip
+branch and left a null suite verdict. The native Metal suite result
+is separate from portable verification.
