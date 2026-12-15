@@ -4,7 +4,7 @@ use std::{env,fs,path::Path};
 
 fn image(label: &str,p: &Plan) {
     let kinds: Vec<_> = p.nodes.iter().map(|n| n.node_type).collect();
-    println!("{}",serde_json::json!(["images",label,kinds,link::plan_uses_images(p)]));
+    println!("{}",serde_json::json!(["images",label,kinds,link::plan_uses_images(p),link::plan_uses_native_views(p),link::plan_uses_vectors(p)]));
 }
 
 fn main() {
@@ -20,6 +20,27 @@ fn main() {
         image(&path, &plan);
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    tier::cases();
+    links::cases(root);
+    font::cases();
+    for id in [65,66,67,68,69,70,71,72,73,144,145,146,191,192,193] {
+        for kind in [exact_plan::BindingKind::Prop,exact_plan::BindingKind::Style] {
+            p.bindings.to_mut()[0].kind=kind;
+            p.bindings.to_mut()[0].id=id;
+            features(&p);
+        }
+    }
+    p.bindings.to_mut().clear();
+    for n in [0,7,8,9] {
+        p.stacks.resize(n,exact_plan::StacksRow { members:Default::default() });
+        features(&p);
+    }
+    p.stacks.clear();
+    p.families.push(exact_plan::FamiliesRow { name: exact_plan::StrId(0),faces:Default::default() });
+    features(&p);
+    p.families.clear();
+    p.faces.push(exact_plan::FacesRow{source:exact_plan::StrId(0),weight:400,weight_max:700,stretch_min:0,stretch_max:100,italic:false});
+    features(&p);
     let mut row = p.nodes.iter().next().unwrap().clone();
     let mut seed = 0xc0de_u32;
     for i in 0..42 {
@@ -39,4 +60,16 @@ fn main() {
         *p.nodes.to_mut() = nodes;
         image(&format!("seed-{i}"), &p);
     }
+}
+
+mod tier;
+mod links;
+mod font;
+mod projection;
+fn features(p:&Plan) {
+    use projection::*;
+    let ans=[link::plan_uses_paragraphs(p), link::plan_uses_color_scheme(p),
+             link::plan_uses_accent_color(p),link::plan_uses_custom_fonts(p),
+             link::plan_uses_font_typography(p),link::plan_uses_android_typography(p)];
+    println!("{}",serde_json::json!(["features",kinds(p),parents(p),styles(p),p.faces.len(),p.families.len(),p.stacks.len(),ans]));
 }

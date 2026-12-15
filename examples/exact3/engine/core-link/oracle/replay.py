@@ -1,0 +1,96 @@
+import json, struct
+
+def literal(data):
+    if isinstance(data,str): data=data.encode()
+    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
+
+def flag(v): return str(v).lower()
+
+def array(lines,name,values):
+    n=max(1,len(values))
+    lines.append(f'var {name}: FixedArray[u32, {n}]=fixed_new()')
+    if values:
+        data=literal(struct.pack('<'+'I'*len(values),*values))
+        lines.extend([f'let {name}_le={data}',f'for i in 0..<{n}:',f'\t{name}[i]={name}_le.read_u32_le(i*4)'])
+    return name+'.as_slice()'+('' if values else '.take(0)')
+
+def case(row):
+    op,*args=row
+    lines=['facets fuel']
+    def check(expr,want):
+        lines.append(f'if {expr}!={flag(want)}: return false')
+    if op=='images':
+        label,a,*ans=args
+        lines.append('let kinds='+literal(a))
+        for name,want in zip(('images','native_views','vectors'),ans,strict=True):
+            check('cl_plan_uses_'+name+'(kinds)',want)
+    elif op=='features':
+        kinds,parents,bindings,n,f,s,ans=args
+        par=array(lines,'parents',parents)
+        bs=array(lines,'bindings',bindings)
+        lines.append('let kinds='+literal(kinds))
+        counts=f'faces: {n}, families: {f}, stacks: {s}'
+        for name,sub,want in zip(('paragraphs','color_scheme','accent_color','custom_fonts','font_typography','android_typography'),
+            [f'kinds:, parents: {par}',bs,bs,counts,counts+f', bindings: {bs}',counts+f', bindings: {bs}, kinds:, parents: {par}'],ans,strict=True):
+            check('cl_plan_uses_'+name+'('+sub+')',want)
+    elif op in ('font','tags'):
+        rows,pool,*ans=args
+        arr=array(lines,'rows',rows)
+        lines.append('let pool='+literal(pool))
+        if op=='tags':
+            for name,want in zip(['select','video'],ans,strict=True):
+                check('cl_plan_uses_'+name+'(rows: '+arr+', pool:)',want)
+        else:
+            expected=ans[0] or []
+            n=len(expected)
+            lines.append(f'var dst: FixedArray[u8, {max(32,n)}]=fixed_new()')
+            call=f'cl_serialize_custom_font_stacks(rows: {arr}, pool:, edit dst: dst.as_mut_slice()'
+            if n: check(call+f'.take_mut({n-1}))',4294967295)
+            check(call+')',n)
+            if n:
+                lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
+                return lines
+    elif op=='layout':
+        flags,word=args
+        args=', '.join(k+': '+flag(v) for k,v in zip(['layout','flex','grid','columns','buttons','tier2'],flags,strict=True))
+        lines.append(f'var dst: FixedArray[u8, {len(word)}]=fixed_new()')
+        check('cl_layout_link('+args+', edit dst: dst.as_mut_slice().take_mut('+str(len(word)-1)+'))',4294967295)
+        check('cl_layout_link('+args+', edit dst: dst.as_mut_slice())',len(word))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
+        return lines
+    elif op=='dev':
+        mask,tabs,accounts,want,separate,theme=args
+        lines.append(f'let result=cl_development(base: {mask}, tabs: {literal(tabs)}, accounts: {flag(accounts)})')
+        check('as_u32(result)',want)
+        check('((result&137438953472)!=0)',separate)
+        check('((result&274877906944)!=0)',theme)
+    elif op=='tier':
+        rows,pool,kinds,parents,explicit,answer=args
+        array(lines,'rows',rows)
+        par=array(lines,'parents',parents)
+        lines+=['let kinds='+literal(kinds),'let pool='+literal(pool),'var dst: FixedArray[u32, 128]=fixed_new()']
+        fields=f'edit rows: rows.as_mut_slice(), pool:, kinds:, parents: {par}'
+        end='edit sites: dst.as_mut_slice()'
+        check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {end})',len(answer))
+        for i,x in enumerate(answer): check(f'dst[{i}]',x)
+        if not explicit:
+            check(f'cl_plan_needs_tier2_text({fields}, {end})',int(bool(answer)))
+    elif op=='dictionary':
+        key,word=args
+        lines.append('var dst: FixedArray[u8, 128]=fixed_new()')
+        check(f'cl_dictionary(id: {key}, edit dst: dst.as_mut_slice())',len(word))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
+        return lines
+    else: raise ValueError(op)
+    return lines+['return true']
+
+def replay(root,only=None):
+    tests=[]
+    for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
+        groups={'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+                'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout']}
+        if only in groups and json.loads(line)[0] not in groups[only]: continue
+        body='\n\t'.join(case(json.loads(line)))
+        tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
+    assert tests
+    return '\n'.join(tests),len(tests)

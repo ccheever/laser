@@ -34,16 +34,16 @@ engine/core-link/examples/seed_style_guards.rs,11,example,untouched,0,,Rust refe
 engine/core-link/examples/seed_style_session.rs,9,example,untouched,0,,Rust reference
 engine/core-link/src/bin/exact-core-link.rs,109,src,untouched,0,,Rust reference
 engine/core-link/src/box_values.rs,125,src,untouched,0,,Rust reference
-engine/core-link/src/development.rs,26,src,untouched,0,,Rust reference
-engine/core-link/src/fonts.rs,158,src,untouched,0,,Rust reference
+engine/core-link/src/development.rs,26,src,partial,1,development.lsrk,Mask and source selector. Constant callback records and dynamic constructors remain Rust.
+engine/core-link/src/fonts.rs,158,src,complete,1,fonts.lsrk predicates.lsrk,"Custom stacks, typography, select and byte-exact JSON for validated plans. Caller lends projection and output."
 engine/core-link/src/grid.rs,187,src,untouched,0,,Rust reference
-engine/core-link/src/lib.rs,1492,src,untouched,0,,Rust reference
+engine/core-link/src/lib.rs,1492,src,partial,1,links.lsrk,"Layout driver spelling and selection. Rust retains admission, boot, style and other generation."
 engine/core-link/src/math.rs,460,src,untouched,0,,Rust reference
 engine/core-link/src/native.rs,229,src,untouched,0,,Rust reference
 engine/core-link/src/paint_values.rs,756,src,untouched,0,,Rust reference
-engine/core-link/src/predicates.rs,736,src,partial,2,predicates.lsrk,Image scan only. Other plan predicates remain Rust.
+engine/core-link/src/predicates.rs,736,src,partial,1,predicates.lsrk,"Images, vectors, native views, paragraphs, video, scheme and accent. Remaining predicates in Rust."
 engine/core-link/src/style.rs,1097,src,untouched,0,,Rust reference
-engine/core-link/src/tier2.rs,53,src,untouched,0,,Rust reference
+engine/core-link/src/tier2.rs,53,src,complete,1,tier2.lsrk predicates.lsrk,"Automatic SVG ancestry or explicit exclusion, ordered promotions and presence. Delegates to vendored core-plan K."
 engine/core-link/tests/colour_roles_admission.rs,155,test,untouched,0,,Rust reference
 engine/core-link/tests/column.rs,61,test,untouched,0,,Rust reference
 engine/core-link/tests/components.rs,423,test,untouched,0,,Rust reference

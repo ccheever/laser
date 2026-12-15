@@ -72,21 +72,10 @@ def rust_build():
     if mode=='record': fixture.write_text(data)
     if data!=fixture.read_text(): raise ValueError('reference differs from committed vectors')
 
-def literal(data):
-    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
-
-def replay():
-    tests=[]
-    for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        op,label,a,answer=json.loads(line)
-        assert op=='images'
-        body=f'return cl_plan_uses_images({literal(a)})=={str(answer).lower()}'
-        tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
-    assert tests
-    return '\n'.join(tests),len(tests)
+from replay import replay
 
 def main():
-    src=(root/'predicates.lsrk').read_text()
+    src='\n'.join((root/name).read_text() for name in (root/'join.txt').read_text().splitlines())
     if mode!='replay':
         (work/'cl.lsrk').write_text(src)
         run(1,laser,'build','cl.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcl.a')
@@ -95,9 +84,15 @@ def main():
             return
         evidence['rustc']=run(0,'rustc','--version').strip()
         assert evidence['exact3']
+        if mode=='integration':
+            from adapter.overlay import integrate
+            integrate(root,rust,work,run,evidence)
+            print(evidence['rungs']['3'])
+            return
         rust_build()
         if mode=='bench': return
-    tests,count=replay()
+    only=sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None
+    tests,count=replay(root,only)
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     run(2,laser,'test','suite.lsrk',vectors=count)
     if mode=='replay': return
