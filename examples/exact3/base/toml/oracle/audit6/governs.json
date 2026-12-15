@@ -1,0 +1,52 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "probe": "governs.lsrk",
+  "original": {
+    "reader_sha256": "1f0079a1a6742343b31fb513875e401950e8d9d9bcc032ba032fc515e38ba322",
+    "joined_sha256": "fae8859bfad7a2d5fa0fe282906ba714c434d4c02f6a88940351dc5315835762",
+    "exit_code": 1,
+    "tests": {
+      "ok": false,
+      "passed": 0,
+      "failed": 1,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [
+        {
+          "test": "test_overflow_extension",
+          "pilot": "Ok(0)",
+          "native-o3": "test_overflow_extension 0 0",
+          "native-asan-ubsan": "test_overflow_extension 0 0",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "elapsed_ms": 12762.154
+    }
+  },
+  "007": {
+    "reader_sha256": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+    "joined_sha256": "6e74a14f8b4d2698dfc805a106862bc4eece26c64feb77bb42373d5e1d830e7a",
+    "exit_code": 0,
+    "tests": {
+      "ok": true,
+      "passed": 1,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 11704.35
+    }
+  }
+}

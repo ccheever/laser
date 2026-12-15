@@ -201,6 +201,22 @@ fn boundaries() -> Vec<(String, Vec<u8>)> {
     ] {
         cases.push(x.to_string());
     }
+    // Quotes join a bare token during bad-header recovery, but can
+    // open a multiline string following a separator.
+    for doc in [
+        "[=a\"\"\"\n]\n\"\"\"",
+        "[=\"\"\"\n]\n\"\"\"",
+        "x={a='s' b=1}", "x={a='s', b=1}",
+        "x={a='s' {b=1}}", "x={a='s' [1]}",
+    ] {
+        cases.push(doc.to_string());
+    }
+    // Eight AVL levels can hold 255 keys. Zero padding makes insertion
+    // order lexicographic. Keep the auditor's unpadded 300-key case too.
+    for count in [255, 256] {
+        cases.push((0..count).map(|i| format!("k{i:03}={i}\n")).collect());
+    }
+    cases.push((0..300).map(|i| format!("k{i}={i}\n")).collect());
     cases
         .into_iter()
         .enumerate()

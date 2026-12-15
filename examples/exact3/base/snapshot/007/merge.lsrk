@@ -1,0 +1,68 @@
+// Compare caller-supplied keys. The low bit reverses the direction.
+// Bit 1 orders two's-complement keys by toggling the sign bit.
+fn base_precedes(a, b: u64, order: u32) -> bool:
+	var sign: u64=0
+	if order>=2: sign=0x8000000000000000
+	if (order&1)!=0: return (a^sign)>(b^sign)
+	return (a^sign)<(b^sign)
+
+// A zero next width terminates without doubling past u32::MAX.
+fn base_merge_step(width, n: u32) -> u32:
+	if width>=n-width: return 0
+	return width+width
+
+// Only copy a left run when the two sorted runs overlap. Taking the
+// left item on equality preserves the original order of equal keys.
+@export_abi
+pub fn base_merge(keys: Slice[u64], order: u32, edit p: Slice[u32], edit work: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=keys.len
+	if order>3 or p.len<n or work.len<n: return false
+	for i in 0..<n:
+		p[i]=i
+	var width: u32=1
+	while width!=0 and width<n:
+		var lo: u32=0
+		while width<n-lo:
+			let mid=lo+width
+			var hi=n
+			if width<n-mid: hi=mid+width
+			if base_precedes(a: keys[p[mid]], b: keys[p[mid-1]], order:):
+				for i in lo..<mid:
+					work[i]=p[i]
+				var left=lo
+				var right=mid
+				var dst=lo
+				while left<mid:
+					if right<hi and base_precedes(a: keys[p[right]], b: keys[work[left]], order:):
+						p[dst]=p[right]
+						right+=1
+					else:
+						p[dst]=work[left]
+						left+=1
+					dst+=1
+			lo=hi
+		width=base_merge_step(width:, n:)
+	return true
+
+// Match slice::binary_search_by. On the pinned Rust the last equal
+// element wins. A miss is -(insertion point + 1), outside-input
+// refusal is -4294967297. Borrow the sorted permutation from base_merge.
+@export_abi
+pub fn base_binary_search(keys: Slice[u64], p: Slice[u32], key: u64, order: u32) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if order>3 or p.len<keys.len: return -4294967297
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let index=p[mid]
+		if index>=keys.len: return -4294967297
+		if base_precedes(a: key, b: keys[index], order:):
+			hi=mid
+		else:
+			lo=mid+1
+	if lo!=0 and keys[p[lo-1]]==key: return as_i64(lo)-1
+	return -1-as_i64(lo)

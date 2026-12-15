@@ -1,6 +1,7 @@
 # Choosing a TOML reader
 
-Version 2 adds a per-table AVL index. Reserve 16 words per row and use
+[Snapshot 007](../snapshot/007/INDEX.md) publishes the version 2 reader
+with the corrected numeric extension diagnostic and a per-table AVL index. Reserve 16 words per row and use
 word 8 of containers for their length. Consumers of earlier 13-word
 snapshots must update sizing and stride together.
 
@@ -17,7 +18,10 @@ Both report the first failed conversion in Rust's sorted traversal.
 `base_toml_get` and `base_toml_position` work with either reader.
 
 Use [this reader](reader.lsrk) with [position](position.lsrk) and the
-three [vendored dependencies](vendor/base/) as siblings. Earlier snapshots
+three [vendored dependencies](vendor/base/) as siblings. All five match
+007. For messages, also stage [diagnostic.lsrk](diagnostic.lsrk) from
+this directory. The optional projection, rendering, map and encoding
+modules are here as well. Earlier snapshots
 without `base_toml_sorted` lack the sorted walk and conversion-order fix.
 See [the event contract](README.md) for sizing, failure and schema projection.
 

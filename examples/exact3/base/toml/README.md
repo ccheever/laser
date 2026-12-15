@@ -30,7 +30,10 @@ diagnostic words only. A trap invalidates all writes.
 ## Using the reader
 
 Stage reader, position, diagnostic, projection, render, map and encode beside
-the vendored fields, text and number modules from base snapshot 006.
+the vendored fields, text and number modules from [snapshot 007](../snapshot/007/INDEX.md).
+That snapshot includes the reader and position files. The other modules
+are in this directory. When migrating from 006, update the event
+stride and buffer sizing together from 13 to 16 words.
 Use [the import test](oracle/imports.lsrk) as a working example.
 Explicit targets concatenate these sources once in scratch, dropping
 the import lines. The reader alone needs fields, text and number. The map module calls
@@ -164,8 +167,8 @@ timeouts. Add `--wasm` to replay a group using the Wasm build and Node.
 
 | Execution | Inputs | Comparison |
 |---|---:|---|
-| K document replay | 1,376 | 783 fixtures, 209 boundaries, 256 template mutations, 128 fixture edits |
-| Native reader differential per mode | 2,500,992 | Fixtures and boundaries, one million generated inputs, one million numeric extension cases and 500,000 fixture edits |
+| K document replay | 1,385 | 783 fixtures, 218 boundaries, 256 template mutations, 128 fixture edits |
+| Native reader differential per mode | 2,501,001 | Fixtures and boundaries, one million generated inputs, one million numeric extension cases and 500,000 fixture edits |
 | Native on the pinned tree | 1,260 | All regular .toml files outside target and .git |
 | Typed native | 13,000,000 generated and 794 real | Field selection, values, defaults, rejection spans and text |
 | Formatting native | 1,000,000 generated plus valid corpus files | Inline, document and child output, including failure text |
@@ -175,7 +178,7 @@ timeouts. Add `--wasm` to replay a group using the Wasm build and Node.
 The input sets overlap. Both readers compare error messages and display,
 decoded keys and strings, array order, spans and packed calendar fields.
 NaNs compare by class. Other floats compare bit for bit, including signed
-zero. The native, sanitizer, Pilot and Wasm replays include 195 document
+zero. The native, sanitizer, Pilot and Wasm replays include 198 document
 batches, 20 positions, a storage and ordering contract and additional typed, formatting
 and map tests. Pass project, render, map or encode to `python3 -B oracle/recheck.py` for
 individual groups. The primary check regenerates the schema and Unicode
@@ -183,19 +186,27 @@ tables in scratch and verifies them against the K literals. K builds
 independently from the committed literals.
 
 The scratch overlay redirects DeTable::parse and translate_position.
-It copies K diagnostics and ranges, reboxes events and converts numeric
-bits to the DeValue representation. In that overlay Rust serde visitors
-reparse the numeric strings and construct the owned BTreeMap. Rust also
-formats Error Display around the K message. Four adapter tests supplement
-the packaged tests. They include both Table and Value reads of all 952
+It passes K's integer and float bits through private fields added to the
+scratch DeInteger and DeFloat types. The numeric accessors use those bits
+directly. K separately renders their text. An adapter test clears that
+text and repeats both conversions. Standalone Rust literal parsing is
+outside this document reader and keeps its original conversions.
+
+Rust serde visitors still construct owned BTreeMap and Vec values. K
+renders the diagnostic source line, gutter and caret. Rust combines that
+context with the message and any key path. Five adapter tests supplement
+the packaged tests. They include both Table and Value reads of all 957
 UTF-8 error vectors against spans, messages and display text collected
-from the unmodified crate. The standalone differential exercises K projection,
-map methods and formatting separately. Scratch switches force each of
-the two adapter entries and sixteen direct FFI entries to skip K and
-require runtime failures. The overlay repeats the full two-package test
-command with the sorted parser, diagnostic writer and position helper
-disabled individually at the FFI boundary. The crate archive omits upstream tests outside
-src. The harness includes the packaged tests and Exact3 piece-table.
+from the unmodified crate. The registry archive omits upstream tests
+outside src. The harness includes the packaged tests and Exact3 piece-table.
+
+The native comparison resolves every key of the 255-, 256- and 300-key
+documents in each reader mode, including values, spans and ordered links.
+The K replay uses the same documents with Rust answers. Seventeen native
+entry skips must cause a runtime failure. The overlay repeats the full
+two-package suite with each of two adapter hooks and five K entries
+disabled individually. These include numeric rendering and diagnostic
+context as well as the sorted parser, message and position calls.
 
 Coverage is bounded by the stated shapes and generator distributions.
 The port does not implement arbitrary serde traits, borrowed Rust visitor
@@ -206,10 +217,11 @@ Scaffolding line counts exclude manifests, lockfiles and generated data.
 
 | Role | Lines |
 |---|---:|
-| Rust fixture, generator and comparison harness | 1,583 |
+| Rust fixture, generator and comparison harness | 1,603 |
 | Rust timing and allocator probes | 136 |
-| Rust adapter | 172 |
-| Python overlay builder | 63 |
-| Python runner, descriptor generation and mutations | 653 |
-| K replay, import and contract helpers | 448 |
+| Rust adapter | 223 |
+| Python overlay builder | 94 |
+| Python runner, descriptor generation and mutations | 658 |
+| K replay, import and contract helpers | 449 |
+| K consumer regression probe | 8 |
 | Wasm driver and shell entry | 22 |
