@@ -71,3 +71,4 @@ The VM or platform supplies the actual completion.
 | http_reply.lsrk | TuiHttpReplyRow | tui_http_reply_create, tui_http_reply_find, tui_http_reply_edit | kind, status, headers, body, socket_id, upgrade, latest |
 | latest_binary_slot.lsrk | TuiLatestBinarySlotRow | tui_latest_binary_slot_create, tui_latest_binary_slot_find, tui_latest_binary_slot_edit | data, notified, budget, limit, length |
 | lazy_tokio_runtime.lsrk | TuiLazyTokioRuntimeRow | tui_lazy_tokio_runtime_create, tui_lazy_tokio_runtime_find, tui_lazy_tokio_runtime_edit | commands, join_handle, running |
+| listener_commands.lsrk | TuiListenerCommandsRow | tui_listener_commands_create, tui_listener_commands_find, tui_listener_commands_edit | kind, server_id, listener, scheme_host, policy, connections, request_limit, budget, max_buffer, shutdown, events, wake, next_request |

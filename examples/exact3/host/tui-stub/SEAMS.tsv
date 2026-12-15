@@ -21,7 +21,7 @@ SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/help
 HttpReply	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
-ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
+ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 ServeEvent	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 UpgradeConfig	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 WsOutbound	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
