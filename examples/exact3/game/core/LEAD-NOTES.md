@@ -412,3 +412,24 @@ All 54 standalone cases were present. The debug adapter log contained
 zero linked results because linking failed. Keep this assertion and
 stop before gathering evidence if either Cargo link fails. Print the
 first linker error so the combined log shows the cause.
+
+## Audit guidance from WORKAROUNDS.md
+
+### All groups with adapters
+
+Check the new R9 rule. Make an adapter skip the K call and require
+the check to fail for each substituted entry. Include that test in
+your reproducible check. A correct Rust fallback can hide a missing
+K call even if every returned value agrees. Count executed cases
+from the actual logs and regenerate receipts on the current pin.
+
+### Groups reading text or bytes
+
+Check R11 and R12, especially in Delivery, Schema, Queue, Events,
+Saves and Archives. Add a seeded grammar generator and compare at
+least a million cases per parser or decoder against the original
+Rust entry, including successes, failures and error locations.
+Print the first differing input. Preserve public refusal text and
+the accepted input domain. The lead will handle the compact block
+decoder in base. These requirements also apply to new work. They
+are additional checks beyond the focused mutation runs.
