@@ -8,7 +8,7 @@ from pathlib import Path
 import os, re, sys, tempfile
 from adapter.install import install
 from linked import libraries
-from worker_link import compile_worker
+from worker_link import compile_worker, counted_library, observer
 
 def extern(libs, names):
     result=[]
@@ -88,6 +88,8 @@ def integrated(run,tree,root):
             worker=compile_worker(run,tree,root,flags,libs)
             both=[('exact_engine_worker='+worker if str(v).startswith('exact_engine_worker=') else v)
                   for v in command]
+            counted_library(root,run)
+            both[both.index('static=fixture')]='static=observed'
             both[-1]=root/'worker_input_tests'
             run(*both)
             with tempfile.TemporaryDirectory(dir=root) as ops:
@@ -98,8 +100,9 @@ def integrated(run,tree,root):
                 finally:
                     del env['EW_CALLS']
                     env['INPUTS_CALL_LOG']=log.name
-                opcodes=sorted(int(p.name) for p in Path(ops).iterdir())
-            assert opcodes and sorted(combined.pop('tests'))==sorted(mixed[pkg]['tests'])
+                opcodes=observer().read(root,Path(ops).name)
+            assert {0,18,37,38,40}<=set(opcodes),opcodes
+            assert sorted(combined.pop('tests'))==sorted(mixed[pkg]['tests'])
             assert combined['passed']==mixed[pkg]['passed'] and combined['ignored']==mixed[pkg]['ignored']
             library=root/'libexact_apple_inputs.rlib'
             run(*args,'--crate-type=rlib','-o',library)
