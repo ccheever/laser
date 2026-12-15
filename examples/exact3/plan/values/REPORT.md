@@ -70,11 +70,11 @@ The owner cannot use the record-import graph at this pin. The freestanding
 Wasm backend still lacks growable arenas, so the Wasm claim covers the
 page and scalar build only. See BLOCKERS.md for commands and diagnostics.
 
-Historical timing blocks adoption. The paired baselines predate Update 2. In 15 pairs each, K / shipping Rust medians were
-1.63 for page, 2.60 for the value round trip and 2.38 for mismatch.
-Direct shared string operations measured 5.65 and 5.47 times Rust
-in two runs. The test adapter required median times of about 224 ms
-and 12.6 ms per 256 operations, respectively.
+The Update 2 run recorded 15 paired samples per workload. Median
+K / shipping Rust time ratios were 1.61 for page background, 2.96
+for value round trip, 2.40 for mismatch and 5.59 for direct shared
+string operations. The threaded adapter took a median 113.03 ms per
+256 operations. Its ratio was highly sensitive to scheduling.
 Its per-operation thread messages and copies make it unsuitable for
 production. See research.md and oracle/*.csv for paired timings, control
 scatter, memory estimates and exclusions. Peak memory and an equivalent
@@ -84,7 +84,6 @@ in a separate pass before considering any switch.
 Set RUST_TREE to the pin. Run ./check.sh here, then ./check.sh bench and
 ./check.sh ownerbench. See README.md, coverage.csv and evidence.json
 for interfaces, scaffolding and receipt details.
-
 
 During numeric test staging, environment setup changed the temporary
 output variable. Four generated files were created outside the lane
