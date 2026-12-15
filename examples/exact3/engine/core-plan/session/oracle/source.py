@@ -4,12 +4,13 @@ from collections import defaultdict
 
 
 def implementation():
-    fragments = Path("join.txt").read_text().splitlines()
-    base = Path("../vendor/base/004/text.lsrk").read_text()
-    chunks = [Path("../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
+    root = Path(__file__).resolve().parents[1]
+    fragments = (root / "join.txt").read_text().splitlines()
+    base = (root / "../vendor/base/004/text.lsrk").read_text()
+    chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     for path in fragments:
         if path != "owner.lsrk":
-            chunks.append("\n".join(line for line in Path(path).read_text().splitlines()
+            chunks.append("\n".join(line for line in (root / path).read_text().splitlines()
                                     if not line.startswith('from "types.lsrk" import ')))
     return "\n".join(chunks) + "\n"
 

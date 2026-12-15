@@ -8,11 +8,12 @@ record CpSessionMeta:
 	ready: bool
 	mounted: bool
 	clock: u64
-	settled: u64
+	sampling: bool
+	sample: u64
 
 fn cp_session_empty() -> CpSessionMeta:
 	facets no_gc
-	return CpSessionMeta(ready: false, mounted: false, clock: 0, settled: 0)
+	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0)
 
 fn cp_session_anchor(edit anchors: Arena[CpSessionAnchor], op: u32, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel

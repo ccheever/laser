@@ -143,8 +143,19 @@ def build(records, work, landed):
         src, abi = f"joined_{i}.lsrk", f"abi_{i}"
         (work / src).write_text(body + "\n" + text)
         execute(records, name, [LASER, "build", src, "--release", "--lean",
-                "--owner", name, "--emit-abi", abi, "--static-lib", f"{abi}/lib{name}.a"],
+                "--owner", name, "--symbol-prefix", f"cp_{name}_", "--emit-abi", abi, "--static-lib", f"{abi}/lib{name}.a"],
                 work, source=path)
+    # Force every object into a single link. Archive builds alone cannot
+    # detect duplicate symbols between two standalone native owners.
+    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] == "library"):
+        (work / "link.c").write_text("int main(void) { return 0; }\n")
+        libs = ["lib/libplan.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
+        if sys.platform == "darwin":
+            link = ["-Wl,-all_load", *libs]
+        else:
+            link = ["-Wl,--whole-archive", *libs, "-Wl,--no-whole-archive"]
+        execute(records, "link", [os.environ.get("CC", "cc"), "-ffp-contract=off", "link.c",
+                *link, "-lm", "-o", "linked"], work)
 
 
 def main():

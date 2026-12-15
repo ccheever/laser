@@ -35,3 +35,10 @@ from that offset. The row starts with the UTF-8 length in the high
 half and argument count in the low half. Packed little-endian bytes,
 zero padded to eight, precede the argument words. Drop the owner to
 release all sequences. Copy drained data before another successful drain.
+
+A sampled turn begins with op 16. Supply presence and the sampled f64
+bits. K returns a tentative time without changing the public clock.
+End it with op 17 and an acceptance flag in word 1. Word 0 receives
+the resulting public time. Nested samples and concurrent advances are
+invalid. The integrated adapter keeps the Rust graph's clock copies
+in step with the result of each K call.

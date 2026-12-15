@@ -178,3 +178,14 @@ first independent build of the landing at e1c90be60 verified the index
 helper body (284 certified, 374 residual), built the library and owner
 and tested the two consumers. Including the test entry changes the
 record probe's certified total from 180 to 181.
+
+## Native owner integration
+
+The index and session archives initially both exported laser_base_scalar
+and laser_base_validate. Separate archive builds do not diagnose this.
+The joined runner gives each owner a symbol prefix and links all members
+of the archives. The default check now installs both adapters only in a
+scratch copy. The session adapter routes launch checks, mounted selection,
+clock advance, sampling, sub-arena operations and the geometry predicate
+to K. The host holds the generated wrapper and projects accepted clock
+values into the remaining Rust graph. See session/research.md.

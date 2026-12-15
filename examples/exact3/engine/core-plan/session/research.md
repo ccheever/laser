@@ -33,3 +33,13 @@ temporary memory than transferring a Rust Vec. Rust still owns arbitrary
 Value payloads, arbitrary callback predicates, action hooks and turn
 publication. Matching by name and arity and byte storage run in K.
 The geometry vectors cover the two usage keys without a live hook.
+
+## Sampled clock
+
+A routed session from tests/routes.rs compares accepted, invalid,
+backwards, missing and refused timestamps. A failed set_route must leave
+the old time visible, including to the next call. The oracle now supplies
+484 operations and 20 traces. With the allocation test, 21/21 passed,
+24/24 source mutations failed and Lean retained 93 checks after certifying
+133. Sampling owns its tentative value across two messages. The adapter
+passes the outcome of the unported graph turn back to K.

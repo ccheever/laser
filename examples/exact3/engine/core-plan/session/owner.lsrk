@@ -1,5 +1,5 @@
 owner CpSession:
-	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, settled: 0)
+	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0)
 	anchors: Arena[CpSessionAnchor]=arena_new(0)
 	modals: Arena[u64]=arena_new(0)
 	journal: Arena[u64]=arena_new(0)

@@ -24,3 +24,9 @@ EDITS.update({
     "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
     "offset": ("pos+start+i", "pos+i"),
 })
+
+EDITS.update({
+    "sample_rollback": ("if msg[1]!=0: s.clock=s.sample", "if msg[1]==0: s.clock=s.sample"),
+    "sample_backwards": ("now>=f64_from_bits(s.clock)", "now<=f64_from_bits(s.clock)"),
+    "sample_limit": ("and now<=9007199254740991.0:\n\t\t\ts.sample", "and now<9007199254740991.0:\n\t\t\ts.sample"),
+})

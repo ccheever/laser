@@ -127,6 +127,7 @@ fn anchors(trace: &str, s: &mut Session) {
 }
 include!("queues.rs");
 fn main() {
+    sample_turns();
     let empty = contract::compile(include_str!(concat!(
         env!("RUST_TREE"),
         "/apps/hello/app.contract"
@@ -171,5 +172,40 @@ fn main() {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let d = ((seed >> 38) as i32 - (1 << 25)) as f64 / 256.;
         advance("random", &mut s, d);
+    }
+}
+
+fn sample_turns() {
+    let plan = contract::compile(include_str!(concat!(
+        env!("CP_FIXTURES"),
+        "/route.contract"
+    )))
+    .unwrap();
+    let trace = "sample";
+    let mut s = launch(trace, &plan, 10., true).unwrap();
+    let current = s.route().unwrap().1.clone();
+    for (now, good) in [
+        (Some(11.), true),
+        (Some(12.), false),
+        (Some(10.), true),
+        (None, true),
+        (Some(f64::NAN), true),
+        (Some(exact_core_plan::MAX_CLOCK + 1.), true),
+        (Some(exact_core_plan::MAX_CLOCK), true),
+    ] {
+        let value = if good { current.clone() } else { Value::Unit };
+        let ok = s.set_route(value, now).is_ok();
+        assert_eq!(ok, good);
+        record(
+            trace,
+            16,
+            "",
+            &[],
+            &[now.is_some() as u64, now.unwrap_or_default().to_bits()],
+            0,
+            &[],
+        );
+        record(trace, 17, "", &[], &[0, ok as u64], 0, &[s.now().to_bits()]);
+        record(trace, 1, "", &[], &[], 0, &[s.now().to_bits()]);
     }
 }

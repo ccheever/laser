@@ -129,3 +129,9 @@ published state and any separately committed answer. Cancellation unwinds
 the same scope. A trap discards unpublished state with charge unknown.
 Never resume a poisoned owner. No slice or mutable projection survives
 a call. Session close drains outstanding work before releasing stores.
+
+The native libraries share a graph of helpers. Build each owner with
+`--symbol-prefix cp_<Owner>_` so a final executable can link all of them.
+The combined check forces every archive member into one native link.
+The integration harness uses the same technique for its session and
+index libraries. Each owner must use its own generated bindings.

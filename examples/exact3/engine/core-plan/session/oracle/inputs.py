@@ -13,6 +13,9 @@ def fixtures(rust, work):
     deltas = re.findall(r"s\.advance\(([^)]+)\)", clock)
     assert deltas and "MAX - 1." in clock and "/apps/hello/app.contract" in clock
     (work / "deltas.rs").write_text("[" + ",".join(deltas) + "]")
+    routes = (src / "tests/routes.rs").read_text()
+    route = re.search(r'contract::compile\(("routes nav(?:\\.|[^"\\])*")\)', routes)
+    (work / "route.contract").write_text(json.loads(route[1]))
     shutil.copy("oracle/harvest.rs", work)
     shutil.copy("oracle/queues.rs", work)
 

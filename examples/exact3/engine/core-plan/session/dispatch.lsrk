@@ -7,7 +7,6 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 		if status!=0: return status
 		if msg[1]>1 or msg[2]>1 or msg[3]>0xffffffff: return 8
 		s.clock=msg[0]
-		s.settled=msg[0]
 		s.mounted=cp_session_mount(selection: as_u32(msg[3]), needs: msg[2]!=0)
 		s.ready=true
 		msg[1]=0
@@ -18,6 +17,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 		msg[0]=s.clock
 		return 0
 	if op==2:
+		if s.sampling: return 8
 		let delta=msg[0]
 		msg[0]=s.clock
 		let status=cp_session_advance(edit clock: msg, delta:)
@@ -55,5 +55,20 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 	if op==15:
 		if msg[0]!=0 or msg[1]!=0 or (s.mounted and msg[2]!=0): msg[0]=1
 		else: msg[0]=0
+		return 0
+	if op==16:
+		if s.sampling or not s.mounted: return 8
+		s.sample=s.clock
+		let now=f64_from_bits(msg[1])
+		if msg[0]!=0 and now>=f64_from_bits(s.clock) and now<=9007199254740991.0:
+			s.sample=msg[1]
+		s.sampling=true
+		msg[0]=s.sample
+		return 0
+	if op==17:
+		if not s.sampling: return 8
+		if msg[1]!=0: s.clock=s.sample
+		s.sampling=false
+		msg[0]=s.clock
 		return 0
 	return 8
