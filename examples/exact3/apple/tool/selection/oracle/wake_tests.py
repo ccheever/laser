@@ -1,10 +1,90 @@
 """Compare opt-in callbacks and every source name with the reference."""
+def typed_lines(i,r,literal):
+    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel",
+           f"\tlet text={literal(r['names'])}",f"\tlet pool={literal(r['code'])}"]
+    for k in ("typed_rows","headers","parts","sites","meta","sources","resources","slots","derives"):
+        blob=b"".join(n.to_bytes(4,"little") for n in r[k])
+        lines.extend([f"\tvar {k}_buf: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
+            f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}_buf.as_mut_slice()): return false",
+            f"\tlet {k}={k}_buf.as_slice().take({len(r[k])})"])
+    args="p: typed_rows, text:, pool:, "
+    lines.append(f"\tif at_selection_classify_account({args}headers:, parts:)!={str(r['account']).lower()}: return false")
+    if r["clocks"] is not None:
+        lines.append(f"\tif at_selection_clock_entries({args}sites:)!={r['clocks']}: return false")
+    if c:=r["collection"]:
+        for k in ("application","name","order","operations"):
+            lines.append(f"\tlet {k}={literal(c[k])}")
+        lines.append("\tvar columns: FixedArray[u32, 7]=fixed_new()")
+        for j,n in enumerate(c["columns"]):
+            lines.append(f"\tcolumns[{j}]={n}")
+        lines.append(f"\tif at_selection_origin_facts(p: typed_rows, text:, application:, name:, order:, operations:, columns: columns.as_slice())!={c['facts']}: return false")
+    for k in ("nodes","bindings","spans","text"):
+        lines.append(f"\tlet raw_{k}={literal(r[k])}")
+    lines.append("\tvar result: FixedArray[u32, 12]=fixed_new()")
+    call=("at_selection_typed_links(nodes: raw_nodes, bindings: raw_bindings, meta:, sources:, resources:, slots:, "
+          "derives:, pool:, spans: raw_spans, text: raw_text, p: typed_rows, names: text, headers:, parts:, sites:, "
+          f"origin: {str(bool(r['collection'])).lower()}, edit result: result.as_mut_slice().take_mut(")
+    lines.extend(["\tresult[0]=99","\tresult[11]=79",f"\tif {call}10))!=2 or result[0]!=99: return false",
+                  f"\tif {call}11))!=0 or result[11]!=79: return false"])
+    for j,val in enumerate(r["typed_answer"]):
+        lines.append(f"\tif result[{j}]!={val}: return false")
+    if not r["collection"]:
+        # Even a nonempty loan of write arguments is inert on an
+        # ordinary product. Append independent format and geometry calls.
+        tail = len(r["code"]) // 2
+        other = literal(r["code"]+"211d211f")
+        lines.extend(["\tvar unused: FixedArray[u32, 2]=fixed_new()",
+                      f"\tunused[0]={tail}", "\tunused[1]=4"])
+        ordinary = call.replace("pool:,", "pool: "+other+",").replace("sites:,", "sites: unused.as_slice(),")
+        lines.append(f"\tif {ordinary}11))!=0 or result[11]!=79: return false")
+        for j,val in enumerate(r["typed_answer"]):
+            lines.append(f"\tif result[{j}]!={val}: return false")
+    return "\n".join(lines+["\treturn true\n"])
+
+
+def typed_comparison(r):
+    from roster_tests import c_bytes
+    lines=["{"]
+    for k in ("names","code","nodes","bindings","spans","text"):
+        b=bytes.fromhex(r[k])
+        lines.append(f'LaserSliceU8 {k}={{(const uint8_t*){c_bytes(b)},{len(b)}}};')
+    for k in ("typed_rows","headers","parts","sites","meta","sources","resources","slots","derives"):
+        words=",".join(f"{n}u" for n in r[k]) or "0"
+        lines.extend([f"static const uint32_t {k}_buf[]={{{words}}};",
+                      f"LaserSliceU32 {k}={{{k}_buf,{len(r[k])}}};"])
+    lines.append(f"if(laser_at_selection_classify_account(typed_rows,names,code,headers,parts,&got)||got!={int(r['account'])})return 1;")
+    if r["clocks"] is not None:
+        lines.append(f"if(laser_at_selection_clock_entries(typed_rows,names,code,sites,&id)||id!={r['clocks']})return 1;")
+    if c:=r["collection"]:
+        for k in ("application","name","order","operations"):
+            b=bytes.fromhex(c[k])
+            lines.append(f'LaserSliceU8 {k}={{(const uint8_t*){c_bytes(b)},{len(b)}}};')
+        words=",".join(f"{n}u" for n in c["columns"])
+        lines.append(f"static const uint32_t columns[]={{{words}}};")
+        lines.append(f"if(laser_at_selection_origin_facts(typed_rows,names,application,name,order,operations,(LaserSliceU32){{columns,7}},&id)||id!={c['facts']})return 1;")
+    want=",".join(str(n) for n in r["typed_answer"])
+    lines.extend([f"const uint32_t answer[]={{ {want} }};", "uint32_t result[12]={99}; result[11]=79;"])
+    call=("laser_at_selection_typed_links(nodes,bindings,meta,sources,resources,slots,derives,code,spans,text,"
+          f"typed_rows,names,headers,parts,sites,{int(bool(r['collection']))},(LaserMutSliceU32){{result,")
+    lines.append("if("+call+"10},&id)||id!=2||result[0]!=99)return 1;")
+    lines.append("if("+call+"11},&id)||id||result[11]!=79||memcmp(result,answer,sizeof(answer)))return 1;")
+    if not r["collection"]:
+        tail = len(r["code"]) // 2
+        extra = c_bytes(bytes.fromhex(r["code"]+"211d211f"))
+        lines.extend([f"static const uint32_t unused[]={{{tail},4}};",
+                      f"LaserSliceU8 other={{(const uint8_t*){extra},{tail+4}}};"])
+        ordinary = call.replace(",code,", ",other,").replace(",sites,", ",(LaserSliceU32){unused,2},")
+        lines.append("if("+ordinary+"11},&id)||id||result[11]!=79||memcmp(result,answer,sizeof(answer)))return 1;")
+    return lines+["}"]
+
+
 def sizes(r):
     p=r["wake_rows"]
     n=len(p)+len(r["code"])//2
     return n,2*n+8,1+(p[20]-p[19])//4
 
 def test_lines(i,r,literal):
+    if "typed_rows" in r: return typed_lines(i,r,literal)
     work,values,cap=sizes(r)
     lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
     for k in ("names","nodes","bindings","code","spans","text"):
@@ -37,6 +117,7 @@ def test_lines(i,r,literal):
     return "\n".join(lines)
 
 def comparison(r):
+    if "typed_rows" in r: return typed_comparison(r)
     work,values,cap=sizes(r)
     def lit(v):
         return '"'+''.join('\\x'+v[j:j+2] for j in range(0,len(v),2))+'"'

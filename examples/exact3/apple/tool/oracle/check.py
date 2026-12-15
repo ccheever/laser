@@ -4,10 +4,10 @@ from pathlib import Path
 import platform
 import re
 import csv
-import hashlib
 import shutil
 import plan
 import inventory
+import compiler_guard
 from optimized import optimized
 from adapter import bypass, overlay
 from replay import SOURCES, assemble, inputs, replay
@@ -127,6 +127,7 @@ def survey():
     return results
 
 def main():
+    toolchain = compiler_guard.identity()
     mode = sys.argv[1:]
     if mode not in ([], ["build"], ["bench"], ["integrate"]):
         raise SystemExit("usage: ./check.sh [build|bench|integrate]")
@@ -136,6 +137,7 @@ def main():
     if mode == ["bench"]:
         from bench import bench
         bench()
+        compiler_guard.verify(toolchain)
         return
     rows = inputs()
     tests = replay(rows)
@@ -153,6 +155,7 @@ def main():
                                       tests.replace("pub fn test_", "@export_abi\npub fn test_"))
     portable = compile_k("portable.lsrk", "--target=wasm32", "-o", "portable.wasm")
     print(run(["node", "oracle/wasm.js", str(work / "portable.wasm"), str(len(rows))]), flush=True)
+    compiler_guard.verify(toolchain)
     if mode == ["build"]:
         return
     manifest = inventory.audit()
@@ -181,8 +184,7 @@ def main():
                 "terminating_an_exited_process_is_done_and_a_refused_signal_is_not"], "library.log")
         ])
     evidence = dict(
-        exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
-        compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+        exact3_pin=os.environ["EXACT3_PIN"], **toolchain,
         rustc=run(["rustc", "--version"]).strip(), host=platform.platform(),
         invocation=" ".join(["./check.sh", *mode]), inventory=manifest,
         rung1=dict(library=library, joined_plan=table, wasm_with_assertions=portable, plan_wasm=plan_wasm),
@@ -195,6 +197,7 @@ def main():
         rung3=dict(claimed=False, adapter_probe=probe, adapter_build="oracle/adapter/overlay.py install()",
                    results=integrated))
     report = "integration.json" if mode == ["integrate"] else "evidence.json"
+    compiler_guard.verify(toolchain)
     Path(report).write_text(json.dumps(evidence, indent=2) + "\n")
     if any(row["exit"] or not row["passed"] for row in integrated):
         raise SystemExit(1)

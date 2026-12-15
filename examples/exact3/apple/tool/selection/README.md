@@ -272,7 +272,16 @@ sticky. A nonliteral semantic tag cannot establish a section header.
 
 ## Vector sites and Tier 2 text
 
-Supply accepted root IDs from the SVG lowerer, the ancestor table and
+at_selection_svg_roots takes the node and binding bytes, derive ranges,
+code, strings, theme rows and optional region parents. For n nodes lend
+3n edge words, n+1 offsets and n words each for children, roots and
+scratch. Lend three further work slices for geometry, all the same
+length. On PLAN_NONE-1 enlarge all three and retry from the beginning.
+PLAN_NONE indicates an invalid projection or insufficient fixed loans.
+Only a successful count publishes that many root IDs, in plan order.
+K owns a private stack of inherited paint and traversal state.
+
+Supply the resulting IDs, the ancestor table and
 the parent columns of nodes and of regions, component uses and slots.
 Keep absent edges as PLAN_NONE. at_selection_vector_sites uses a private
 mark byte per node, a separate output byte per node and the core-plan
@@ -523,8 +532,8 @@ use the nine-word at_selection_wire_diagnostic convention above.
 
 Status zero publishes the same eleven values as
 at_selection_scan_required_links in AtRequiredLinks field order.
-The ordinary reader supplies its own account decision. Collection
-callers still pass declaration sites and use the collection provider.
+The ordinary reader supplies its own account decision. The origin
+reader includes write arguments after the ordinary code pairs.
 The node and binding loans expire when the query returns. Only the
 eleven integers survive a successful call.
 
@@ -556,3 +565,108 @@ all work loans after the call. K owns the reader, the order of checks,
 the sites, the normalized body and the diagnostic. A refusal may borrow
 the declaration name from the envelope and a source name from the inner
 plan. Both loans survive through formatting.
+
+## Origin registry
+
+Use at_selection_wire_origin_registry with the same work loans and
+a separate byte slice for the packed string index. Growth selector 4
+names that slice. The message loan carries either the complete refusal
+or the successful frame. The first four bytes of a success give the
+little-endian C header length. The remaining bytes after the header
+are the Swift source. Result word zero is the frame length and word
+one is the router bit. Reject short result arrays before doing any work.
+
+This entry selects a constructor directly from an admitted envelope.
+It does not check a previously selected constructor against the input.
+The normalized inner plan supplies the ordinary code units. Write-site
+arguments follow them for link and elapsed-clock selection only. The
+account check and never_wakes inspect the ordinary units alone.
+
+## Admitted plan queries
+
+at_selection_classify_account and at_selection_clock_entries take the
+core-plan bytecode projection, its name bytes and the original code.
+For classification also pass two u32 words per fetch (the start and
+length of its header range), and two per fetch part (name and value
+string IDs). Only referenced headers count. For clock entries pass
+the declaration's argument offset and length pairs separately. The
+low three bits represent wall, elapsed and wake. Callers lend these
+columns for one call. No query retains an address or changes a plan.
+
+at_selection_origin_facts takes a core-plan word projection and text
+bytes, the app ID and collection name, the original order bytes, one
+byte per write operation and seven u32 words. Their order is key ID,
+authority, served presence, served source ID, second key ID (PLAN_NONE
+if absent), field pointer count and paging presence. They are borrowed
+from one admitted collection. The low seven bits report mapped fields,
+a composite key, served order, projected order, paging, notebook write
+stamps and served presence. PLAN_NONE is an invalid loan or allocation
+failure. The adapter supplies no decoded order, account or stamp decision.
+
+at_selection_typed_links takes the original link columns and both
+string views. The core-plan projection supplies ordinary units. Lend
+write arguments as separate offset/length pairs. K includes them only
+for a collection. It looks up account sources and credentialed headers
+only if a request link is required. On success the eleven result words
+match at_selection_scan_required_links. A loan shorter than eleven
+returns 2 without writing. This entry never asks the caller for an
+account decision.
+
+The decoded entry points take their code ranges and account result
+from the plan provider. plan_units_each_unit publishes PlanCode rows in
+schema order followed by collection arguments. K copies only the
+offset and length of each range into the existing scan buffers. The
+ordinary prefix alone feeds the wake and account checks.
+
+### Mutation builds
+
+After ./check.sh build, run python3 -B oracle/matrix.py partitions
+in this directory with the same AT_WORK to verify the split builds.
+The complete sweep does this before mutating each file. The runner
+keeps the same comparison object and every vector in every trial.
+It rebuilds the changed file and all consumers. A second archive
+contains the independent exports. The preflight checks that the two
+export sets are disjoint, their union equals the intact archive and
+the unmodified pair gives the original answers. The compiler still
+sees complete K declarations for every dependency.
+
+### Style callbacks
+
+For an external visitor, start at_selection_style_visit with three
+zero cursor words and accepted=false. Status 2 requests one callback
+using the same binding, position and string ID as at_selection_style_reads.
+Pass back the callback's Boolean with the unchanged cursor. Return 0
+means exhausted and 1 means matched. Return 3 rejects a short loan
+or success before the first request. The caller supplies the callback
+and K decides whether to request another operand.
+
+After the native matrix is compiled, run python3 -B oracle/visitor_seeds.py
+to check all three changes against the full library.
+
+### Published link names and origin arguments
+
+For required_rows, at_selection_link_keys takes strictly increasing
+declaration IDs in 0 through 12. It returns a byte count and publishes
+one exclusive end per key. Concatenate without separators. Discard both
+loans on PLAN_NONE, which indicates invalid ordinal order, unknown
+ordinals or short storage. An empty list is valid and returns zero.
+
+For OriginCollection::constructor and features, pass the full result
+of at_selection_origin_recipe to at_selection_origin_arguments. Zero
+means invalid. A negative answer gives the required byte count negated.
+Neither failure edits the loan. A positive answer counts the constructor
+and zero or two NUL-separated argument fields with no trailing NUL.
+The caller owns both buffers. The Rust adapter interns the returned
+bytes to satisfy the original static reference lifetimes.
+
+### Typed code ranges
+
+at_selection_code_pairs takes a row count for each code-bearing table
+in schema order and a flat loan of offset and length pairs in row order.
+Those tables are slots, derives, args, actions, timers, sequences,
+regions, surface_args, bindings, route_guards and resource_pages.
+K reads the schema tags, builds temporary plan rows and calls the same
+plan_each_code as the decoded input path. The result counts u32 words
+in table, field, row order. PLAN_NONE means short output or malformed
+columns. The caller retains the input and output loans. The temporary
+cells, descriptors and range arena end with the call.

@@ -54,7 +54,7 @@ fn at_selection_bit(flag: bool) -> u32:
 // mutations, keyframes, component definitions, route params, redirects, guards,
 // splits and windows. Slots retain each persist bit and optional owner id.
 // Account reply is 0 before consultation, then 1 (false) or 2 (true).
-fn at_selection_link_record(nodes, bindings: Slice[u8], meta, sources, resources, slots, units, derives: Slice[u32], pool, spans, text: Slice[u8], origin: bool, account: u32) -> AtRequiredLinks:
+fn at_selection_link_record(nodes, bindings: Slice[u8], meta, sources, resources, slots, units, arguments, derives: Slice[u32], pool, spans, text: Slice[u8], origin: bool, account: u32) -> AtRequiredLinks:
 	facets no_gc, fuel
 	var list=false
 	var canvas=false
@@ -72,7 +72,9 @@ fn at_selection_link_record(nodes, bindings: Slice[u8], meta, sources, resources
 		if at_selection_string_matches(spans:, text:, id:, word: b"exactTransport", fold: false): transport=true
 		if at_selection_string_matches(spans:, text:, id:, word: b"exactSurface", fold: false): surface=true
 		if not origin or not at_selection_string_matches(spans:, text:, id:, word: b"exactTime", fold: false): request=true
-	let flags=at_selection_unit_flags(units:, derives:, pool:, spans:, text:)
+	var flags=at_selection_unit_flags(units:, derives:, pool:, spans:, text:)
+	if origin:
+		flags=flags|at_selection_unit_flags(units: arguments, derives:, pool:, spans:, text:)
 	var lists: u32=0
 	if list:
 		lists=1
@@ -96,7 +98,10 @@ fn at_selection_link_record(nodes, bindings: Slice[u8], meta, sources, resources
 pub fn at_selection_scan_required_links(nodes, bindings: Slice[u8], meta, sources, resources, slots, units, derives: Slice[u32], pool, spans, text: Slice[u8], origin: bool, account: u32, edit result: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if result.len<11: return 2
-	let r=at_selection_link_record(nodes:, bindings:, meta:, sources:, resources:, slots:, units:, derives:, pool:, spans:, text:, origin:, account:)
+	let r=at_selection_link_record(nodes:, bindings:, meta:, sources:, resources:, slots:, units:, arguments: units.take(0), derives:, pool:, spans:, text:, origin:, account:)
+	return at_required_result(r:, edit result:)
+
+fn at_required_result(r: AtRequiredLinks, edit result: Slice[u32]) -> u32:
 	if r.requests==PLAN_NONE: return 1
 	result[0]=r.requests
 	result[1]=r.transport

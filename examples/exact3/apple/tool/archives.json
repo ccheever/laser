@@ -1,0 +1,86 @@
+{
+  "linked": {
+    "source": "apple/tool/src/selection_tests.rs",
+    "source_sha256": "20a03c35e447dc22404e999347278ab634902b6914ca07889579f3c0cd7ec007",
+    "archive_sha256": "7ac93905cbc74d50caecc31d10c39a08b3ff3871efb49031b378798e55cb9853",
+    "tests": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored selection::tests::canvas_input_archive_omits_the_captured_constructors selection::tests::hello_session_archives_omit_unselected_reply_and_seek selection::tests::canvas_product_needs_registry_rows_for_list_window_and_seek",
+      "exit": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 3,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 465,
+      "failures": [
+        "test selection::tests::canvas_input_archive_omits_the_captured_constructors ... FAILED",
+        "test selection::tests::canvas_product_needs_registry_rows_for_list_window_and_seek ... FAILED",
+        "test selection::tests::hello_session_archives_omit_unselected_reply_and_seek ... FAILED"
+      ]
+    },
+    "observations": [
+      "test selection::tests::canvas_input_archive_omits_the_captured_constructors ... FAILED",
+      "test selection::tests::canvas_product_needs_registry_rows_for_list_window_and_seek ... FAILED",
+      "test selection::tests::hello_session_archives_omit_unselected_reply_and_seek ... FAILED",
+      "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 465 filtered out; finished in 231.57s"
+    ],
+    "simulator_launched": false,
+    "errors": {
+      "canvas_input_archive_omits_the_captured_constructors": {
+        "site": "apple/tool/src/selection_tests.rs:320:5",
+        "diagnostic": "error[E0308]: mismatched types\n   --> apple/inputs/captured.rs:728:13\n    |\n728 |             exact_apple_session::core_entries!($prefix, E);\n    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |             |\n    |             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`\n    |             arguments to this function are incorrect\n...\n839 | host!(both, \"exact_clock_shown_\", true, true; shown, clock(true));\n    | ----------------------------------------------------------------- in this macro invocation\n    |\n    = note: expected raw pointer `*mut SessionState<exact_core_engine::drawing::CoreDrawing<true, true, true, u32::MAX>>`\n               found raw pointer `*mut SessionState<exact_core_engine::CoreEngine<true, true, true, u32::MAX>>`\nnote: function defined here\n   --> apple/src/lib.rs:678:26\n    |\n678 | pub unsafe extern \"C\" fn exact_session_take_haptics(\n    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n    = note: this error originates in the macro `exact_apple_session::core_entries` which comes from the expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nwarning: unused import: `Engine`\n --> apple/inputs/entries.rs:9:35\n  |\n9 | use exact_engine_api::{Deadlines, Engine, Verdict};\n  |                                   ^^^^^^"
+      },
+      "canvas_product_needs_registry_rows_for_list_window_and_seek": {
+        "site": "apple/tool/src/selection_tests.rs:320:5",
+        "diagnostic": "error[E0308]: mismatched types\n   --> exact3/apple/inputs/captured.rs:728:13\n    |\n728 |             exact_apple_session::core_entries!($prefix, E);\n    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |             |\n    |             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`\n    |             arguments to this function are incorrect\n...\n839 | host!(both, \"exact_clock_shown_\", true, true; shown, clock(true));\n    | ----------------------------------------------------------------- in this macro invocation\n    |\n    = note: expected raw pointer `*mut SessionState<exact_core_engine::drawing::CoreDrawing<true, true, true, u32::MAX>>`\n               found raw pointer `*mut SessionState<exact_core_engine::CoreEngine<true, true, true, u32::MAX>>`\nnote: function defined here\n   --> exact3/apple/src/lib.rs:678:25\n    = note: this error originates in the macro `exact_apple_session::core_entries` which comes from the expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nwarning: unused import: `Engine`\n --> exact3/apple/inputs/entries.rs:9:35\n  |\n9 | use exact_engine_api::{Deadlines, Engine, Verdict};\n  |                                   ^^^^^^"
+      },
+      "hello_session_archives_omit_unselected_reply_and_seek": {
+        "site": "apple/tool/src/selection_tests.rs:339:28",
+        "diagnostic": "Cargo reported no static archive for exact-apple-session"
+      }
+    },
+    "archive_build_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "linked_sources": 235
+  },
+  "reference": {
+    "source": "apple/tool/src/selection_tests.rs",
+    "source_sha256": "20a03c35e447dc22404e999347278ab634902b6914ca07889579f3c0cd7ec007",
+    "tests": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored selection::tests::canvas_input_archive_omits_the_captured_constructors selection::tests::hello_session_archives_omit_unselected_reply_and_seek selection::tests::canvas_product_needs_registry_rows_for_list_window_and_seek",
+      "exit": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 3,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 465,
+      "failures": [
+        "test selection::tests::canvas_input_archive_omits_the_captured_constructors ... FAILED",
+        "test selection::tests::canvas_product_needs_registry_rows_for_list_window_and_seek ... FAILED",
+        "test selection::tests::hello_session_archives_omit_unselected_reply_and_seek ... FAILED"
+      ]
+    },
+    "observations": [
+      "test selection::tests::canvas_input_archive_omits_the_captured_constructors ... FAILED",
+      "test selection::tests::canvas_product_needs_registry_rows_for_list_window_and_seek ... FAILED",
+      "test selection::tests::hello_session_archives_omit_unselected_reply_and_seek ... FAILED",
+      "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 465 filtered out; finished in 228.17s"
+    ],
+    "errors": {
+      "canvas_input_archive_omits_the_captured_constructors": {
+        "site": "apple/tool/src/selection_tests.rs:320:5",
+        "diagnostic": "error[E0308]: mismatched types\n   --> apple/inputs/captured.rs:728:13\n    |\n728 |             exact_apple_session::core_entries!($prefix, E);\n    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |             |\n    |             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`\n    |             arguments to this function are incorrect\n...\n839 | host!(both, \"exact_clock_shown_\", true, true; shown, clock(true));\n    | ----------------------------------------------------------------- in this macro invocation\n    |\n    = note: expected raw pointer `*mut SessionState<exact_core_engine::drawing::CoreDrawing<true, true, true, u32::MAX>>`\n               found raw pointer `*mut SessionState<exact_core_engine::CoreEngine<true, true, true, u32::MAX>>`\nnote: function defined here\n   --> apple/src/lib.rs:678:26\n    |\n678 | pub unsafe extern \"C\" fn exact_session_take_haptics(\n    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n    = note: this error originates in the macro `exact_apple_session::core_entries` which comes from the expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nwarning: unused import: `Engine`\n --> apple/inputs/entries.rs:9:35\n  |\n9 | use exact_engine_api::{Deadlines, Engine, Verdict};\n  |                                   ^^^^^^"
+      },
+      "canvas_product_needs_registry_rows_for_list_window_and_seek": {
+        "site": "apple/tool/src/selection_tests.rs:320:5",
+        "diagnostic": "error[E0308]: mismatched types\n   --> exact3/apple/inputs/captured.rs:728:13\n    |\n728 |             exact_apple_session::core_entries!($prefix, E);\n    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |             |\n    |             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`\n    |             arguments to this function are incorrect\n...\n839 | host!(both, \"exact_clock_shown_\", true, true; shown, clock(true));\n    | ----------------------------------------------------------------- in this macro invocation\n    |\n    = note: expected raw pointer `*mut SessionState<exact_core_engine::drawing::CoreDrawing<true, true, true, u32::MAX>>`\n               found raw pointer `*mut SessionState<exact_core_engine::CoreEngine<true, true, true, u32::MAX>>`\nnote: function defined here\n   --> exact3/apple/src/lib.rs:678:25\n    = note: this error originates in the macro `exact_apple_session::core_entries` which comes from the expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nwarning: unused import: `Engine`\n --> exact3/apple/inputs/entries.rs:9:35\n  |\n9 | use exact_engine_api::{Deadlines, Engine, Verdict};\n  |                                   ^^^^^^"
+      },
+      "hello_session_archives_omit_unselected_reply_and_seek": {
+        "site": "apple/tool/src/selection_tests.rs:339:28",
+        "diagnostic": "Cargo reported no static archive for exact-apple-session"
+      }
+    }
+  },
+  "identical_diagnostics": true,
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}

@@ -14,6 +14,7 @@ from replay import replay, rows, source, tests
 root = Path.cwd().parent
 sys.path.append(str(root / "oracle"))
 from optimized import optimized
+import compiler_guard
 
 work = Path(os.environ["AT_WORK"]).resolve()
 folder = work / "selection"
@@ -33,6 +34,8 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["svg_limits"] != 6:
+        raise RuntimeError(counts)
     if counts["rosters"] != 2197 or not 0 < counts["roster_errors"] < counts["rosters"]:
         raise RuntimeError(counts)
     if counts["role_cases"] < 1_000_000 or not all(0 < n < counts["role_cases"] for n in counts["role_hits"]):
@@ -68,6 +71,7 @@ def mutations(program, data):
     return counts
 
 def main():
+    toolchain = compiler_guard.identity()
     if sys.argv[1:] not in ([], ["build"]):
         raise SystemExit("usage: ./check.sh [build]")
     folder.mkdir(parents=True, exist_ok=True)
@@ -84,6 +88,7 @@ def main():
     wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32",
                       "--wasm-ld-arg=-zstack-size=131072", "-o", "selection.wasm"])
     subprocess.run(["node", root / "oracle/wasm.js", folder / "selection.wasm", str(count)], check=True)
+    compiler_guard.verify(toolchain)
     if sys.argv[1:]:
         return
     cmd, actual = harvest(work, root)
@@ -92,7 +97,8 @@ def main():
     comparison = generated()
     faults = mutations(program, data)
     matrix = sweep()
-    evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
+    compiler_guard.verify(toolchain)
+    evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], **toolchain,
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(), host=platform.platform(),
         rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
             "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",

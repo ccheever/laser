@@ -1,0 +1,112 @@
+fn at_svg_box(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 4]=fixed_new()
+	if vector_lengths(s:, dash: false, edit dst: b.as_mut_slice())!=4: return false
+	let v=SvgBox(x: f32_from_bits(b[0]), y: f32_from_bits(b[1]), width: f32_from_bits(b[2]), height: f32_from_bits(b[3]), ok: true)
+	let m=svg_view_box_transform(v:, s: b"", width: 1.0, height: 1.0)
+	return m.ok
+
+fn at_svg_empty(s: Slice[u8], none: bool) -> bool:
+	facets no_gc, fuel
+	let pair=vector_range(s:, at: 0, whole: true)
+	let i=as_u32(pair)
+	let n=as_u32(pair>>32)-i
+	return n==0 or (none and n==4 and s.eq_at(i,b"none"))
+
+fn at_svg_prop(root: bool, node, id: u32, v: AtSvgValue, s: Slice[u8], edit shape: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if id==SVG_PROP_TestId: return true
+	if root:
+		if id==SVG_PROP_AccessibilityElementsHidden: return true
+		if v.kind!=3: return false
+		if id==SVG_PROP_ViewBox: return at_svg_box(s)
+		if id==SVG_PROP_PreserveAspectRatio: return vector_aspect(s)!=255
+		if id==SVG_PROP_AccessibilityLabel: return s.len<=65535 or at_svg_empty(s:, none: false)
+		return false
+	if v.kind!=1 and v.kind!=3: return false
+	if id==SVG_PROP_D:
+		if node==SVG_NODE_SvgPath:
+			if v.kind==1: return false
+			shape[6]=as_u32(v.bits)
+		return true
+	if id==SVG_PROP_Points:
+		if (node==SVG_NODE_SvgPolyline or node==SVG_NODE_SvgPolygon) and v.kind==3: shape[6]=as_u32(v.bits)
+		return true
+	if id<SVG_PROP_X1 or id>SVG_PROP_Y2: return false
+	if node==SVG_NODE_SvgLine:
+		let bits=at_svg_length(v:, s:)
+		if bits!=PLAN_NONE: shape[id-SVG_PROP_X1]=bits
+	return true
+
+// No shape, except a line, reads the endpoint property words. A
+// circle's radius occupies the diameter-independent width slot.
+fn at_svg_coordinates(node, id, bits: u32, edit shape: Slice[u32]) -> unit:
+	if node==SVG_NODE_SvgCircle or node==SVG_NODE_SvgEllipse:
+		if id==SVG_STYLE_Cx: shape[0]=bits
+		if id==SVG_STYLE_Cy: shape[1]=bits
+		if id==SVG_STYLE_R and node==SVG_NODE_SvgCircle: shape[2]=bits
+	if node==SVG_NODE_SvgRect:
+		if id==SVG_STYLE_X: shape[0]=bits
+		if id==SVG_STYLE_Y: shape[1]=bits
+		if id==SVG_STYLE_Width: shape[2]=bits
+		if id==SVG_STYLE_Height: shape[3]=bits
+	if node==SVG_NODE_SvgEllipse or node==SVG_NODE_SvgRect:
+		if id==SVG_STYLE_Rx: shape[4]=bits
+		if id==SVG_STYLE_Ry: shape[5]=bits
+
+fn at_svg_style(root: bool, node, id: u32, v: AtSvgValue, s: Slice[u8], edit shape: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if id>=SVG_STYLES.len or SVG_STYLES[id]!=49: return 0
+	if root:
+		if id==SVG_STYLE_OverflowX or id==SVG_STYLE_OverflowY:
+			if v.kind!=3: return 0
+			if not at_svg_eq(s:, word: b"hidden") and not at_svg_eq(s:, word: b"clip"): return 0
+		return 1
+	if id==SVG_STYLE_Opacity: return at_selection_bit(flag: v.kind==1)
+	if id==SVG_STYLE_Transform:
+		if v.kind!=3: return 0
+		var m: FixedArray[u32, 6]=fixed_new()
+		let result=vector_transform(s:, edit rows:, edit dest: m.as_mut_slice())
+		if result==SVG_FULL: return 2
+		return at_selection_bit(flag: result!=0)
+	if id!=SVG_STYLE_Width and id!=SVG_STYLE_Height and (id<SVG_STYLE_Cx or id>SVG_STYLE_Ry or id==111): return 0
+	let length=at_svg_length(v:, s:)
+	if length==PLAN_NONE: return 0
+	let _=at_svg_coordinates(node:, id:, bits: length, edit shape:)
+	return 1
+
+fn at_svg_shape_kind(node: u32) -> u32:
+	if node==SVG_NODE_SvgCircle: return 1
+	if node==SVG_NODE_SvgEllipse: return 2
+	if node==SVG_NODE_SvgRect: return 3
+	if node==SVG_NODE_SvgLine: return 4
+	if node==SVG_NODE_SvgPolyline: return 5
+	if node==SVG_NODE_SvgPolygon: return 6
+	return 0
+
+// Geometry returns 0 for refused, 1 for present, 2 to grow the work
+// slices or 3 for a legal omission. Groups are always present.
+fn at_svg_geometry(node: u32, frame: AtSvgFrame, shape: Slice[u32], spans, text: Slice[u8], edit a, edit b, edit tape: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if node==SVG_NODE_SvgGroup: return 1
+	var word=PlanBytes(offset: 0, len: 0)
+	if shape[6]!=PLAN_NONE: word=at_svg_span(spans:, value: AtSvgValue(kind: 3, bits: as_u64(shape[6])))
+	let s=text.tail(word.offset).take(word.len)
+	var length: u32=0
+	if node==SVG_NODE_SvgPath:
+		if at_svg_empty(s:, none: true): return 3
+		if tape.len<2: return 2
+		let result=vector_path_data(s:, edit rows: a, edit commands: b, edit dest: tape.tail_mut(1))
+		if as_u32(result)==23: return 2
+		if as_u32(result)!=0: return 0
+		tape[0]=1
+		length=as_u32(result>>32)+1
+	else:
+		let kind=at_svg_shape_kind(node)
+		if kind==0: return 0
+		length=vector_lower_shape(kind:, a: shape.take(6), s:, edit points: a, edit rows: b, edit dest: tape)
+		if length==SVG_FULL: return 2
+		if length==SVG_BAD: return 0
+		if length==0: return 3
+	if tape[0]==1 and tape[1]>65535: return 0
+	return at_selection_bit(flag: at_svg_budget(frame:, spans:, text:, shape: tape.take(length)))

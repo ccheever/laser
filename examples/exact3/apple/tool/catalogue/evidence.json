@@ -1,0 +1,35 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "scope": "Non-Unix module compiled directly on the build host. No non-Unix device run.",
+  "library": {
+    "command": "laser build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi abi",
+    "approved": 4,
+    "residual": 1
+  },
+  "wasm": {
+    "command": "laser build catalogue_wasm.lsrk --release --lean --target=wasm32 -o catalogue.wasm",
+    "approved": 154,
+    "residual": 1
+  },
+  "commands": [
+    "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_reference --message-format=json -- -C opt-level=3 -C debug-assertions=no",
+    "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_linked --message-format=json -- -C opt-level=3 -C debug-assertions=no -L native=$AT_WORK -l static=catalogue",
+    "laser test catalogue_test.lsrk",
+    "node ../oracle/wasm.js catalogue.wasm 9"
+  ],
+  "vectors": 8,
+  "sha256": "3677de5eef910a9e87757cf4527c1a1fcf0252426c750f326f5e7d11adcfb099",
+  "native": 9,
+  "wasm_passed": 9,
+  "linked": 8,
+  "kmutate": {
+    "remote.lsrk": {
+      "refused": 21,
+      "source_sha256": "41a30f79094d492e5ea3fe330e221c236c435065fd0da35d49a673dee6167fc4"
+    }
+  },
+  "rung3": false
+}

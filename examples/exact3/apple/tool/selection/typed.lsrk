@@ -1,0 +1,152 @@
+// Native plan callers already hold admitted tables. The p offsets
+// below match core-plan's Tables projection, including all each_code
+// ranges and the string offsets into its text loan.
+fn at_typed_name(p: Slice[u32], text: Slice[u8], id: u32) -> PlanBytes:
+	let i=p[0]+id*2
+	return PlanBytes(offset: p[i], len: p[i+1])
+
+fn at_typed_account(p: Slice[u32], text: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	let name=at_typed_name(p:, text:, id:)
+	return plan_is_account_source(name: text.tail(name.offset).take(name.len))
+
+@export_abi
+pub fn at_selection_classify_account(p: Slice[u32], text, pool: Slice[u8], headers, parts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if p[8]==p[9]: return false
+	var pos=p[8]
+	while pos<p[9]:
+		if at_typed_account(p:, text:, id: p[pos+1]): return true
+		pos+=9
+	if p[11]!=p[12]:
+		pos=p[26]
+		while pos<p[27]:
+			let body=pool.tail(p[pos]).take(p[pos+1])
+			var cursor: FixedArray[u32, 2]=fixed_new()
+			var ins: FixedArray[u64, 6]=fixed_new()
+			while cursor[0]<body.len:
+				if plan_code_iter(data: body, edit cursor: cursor.as_mut_slice(), edit dst: ins.as_mut_slice())!=1: break
+				if ins[1]==41 and at_typed_account(p:, text:, id: as_u32(ins[3])): return true
+			pos+=2
+	for i in 0..<headers.len/2:
+		for j in 0..<headers[2*i+1]:
+			let k=(headers[2*i]+j)*2
+			let name=at_typed_name(p:, text:, id: parts[k])
+			let value=at_typed_name(p:, text:, id: parts[k+1])
+			if at_credentialed_header(key: text.tail(name.offset).take(name.len), value: text.tail(value.offset).take(value.len)): return true
+	return false
+
+@export_abi
+pub fn at_selection_clock_entries(p: Slice[u32], text, pool: Slice[u8], sites: Slice[u32]) -> u32:
+	facets fuel
+	let wake=at_selection_clock(p:, text:, pool:)
+	let bodies=p.tail(p[26]).take(p[27]-p[26])
+	let elapsed=at_wire_elapsed(units: bodies, pool:) or at_wire_elapsed(units: sites, pool:)
+	var wall=false
+	var pos=p[8]
+	while pos<p[9]:
+		let name=at_typed_name(p:, text:, id: p[pos+1])
+		if eo_wall(name: text.tail(name.offset).take(name.len)):
+			wall=true
+			break
+		pos+=9
+	return eo_clocks(wall:, elapsed:, wake:)
+
+// Read an already admitted collection in the caller's core-plan layout.
+// No encoding or decoding of a second copy of the plan is required.
+fn at_typed_notebook(p: Slice[u32], text, application, name, order, operations: Slice[u8], d: PlanDeclaration) -> bool:
+	facets no_gc, fuel
+	let projected=plan_declaration_projected_order(d:, data: order)
+	if projected==PLAN_COLLECTION_NO_ORDER or (projected>>32)!=1: return false
+	if application.len!=18 or not application.eq_at(0,b"com.exact.notebook"): return false
+	if name.len!=5 or not name.eq_at(0,b"notes"): return false
+	let field=as_u32(projected)
+	if field>=(p[5]-p[4])/2: return false
+	let i=p[4]+2*field
+	let label=at_typed_name(p:, text:, id: p[i])
+	if label.len!=9 or not text.eq_at(label.offset,b"updatedAt"): return false
+	let ty=p[i+1]
+	if ty>=(p[4]-p[3])/4 or p[p[3]+4*ty]!=0: return false
+	if operations.len==0: return false
+	for j in 0..<operations.len:
+		if operations[j]>1: return false
+	var pos=p[8]
+	while pos<p[9]:
+		let source=at_typed_name(p:, text:, id: p[pos+1])
+		if eo_wall(name: text.tail(source.offset).take(source.len)): return true
+		pos+=9
+	return false
+
+@export_abi
+pub fn at_selection_origin_facts(p: Slice[u32], text, application, name, order, operations: Slice[u8], columns: Slice[u32]) -> u32:
+	facets fuel
+	if columns.len!=7: return PLAN_NONE
+	var d=plan_collection_empty()
+	d.key=columns[0]
+	d.authority=as_u8(columns[1])
+	d.order=PlanBytes(offset: 0, len: order.len)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	if columns[2]!=0:
+		d.served=0
+		let pointers=PlanRange(start: 0, len: columns[5])
+		let part=PlanServedPart(source: columns[3], second_key: columns[4], field_pointers: pointers)
+		if not parts.push(part): return PLAN_NONE
+	let notebook=at_typed_notebook(p:, text:, application:, name:, order:, operations:, d:)
+	return at_origin_bits(source: order, d:, parts:, notebook:, paged: columns[6]!=0)
+
+// Keep the ordinary units and write arguments separate. Only a
+// collection consults its write sites. Account classification is lazy
+// and reads ordinary units, even when a write made the product clocked.
+@export_abi
+pub fn at_selection_typed_links(nodes, bindings: Slice[u8], meta, sources, resources, slots, derives: Slice[u32], pool, spans, text: Slice[u8], p: Slice[u32], names: Slice[u8], headers, parts, sites: Slice[u32], origin: bool, edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len<11: return 2
+	let units=p.tail(p[26]).take(p[27]-p[26])
+	var r=at_selection_link_record(nodes:, bindings:, meta:, sources:, resources:, slots:, units:, arguments: sites, derives:, pool:, spans:, text:, origin:, account: 0)
+	if r.requests==PLAN_NONE:
+		let needs=at_selection_classify_account(p:, text: names, pool:, headers:, parts:)
+		r.requests=1+at_selection_bit(flag: needs)
+	return at_required_result(r:, edit result:)
+
+// Project typed plan rows into the very same each_code walk used after
+// decoding bytes. The caller lends one count for each table with Code
+// fields, then the Code cells in row order, each as two u32 words.
+// The schema, rather than the adapter, selects the column and row order.
+fn at_typed_code_table(id: u32, columns, counts: Slice[u32], edit cursor: Slice[u32], edit tables: Arena[PlanTable], edit cells: Arena[u64]) -> bool:
+	facets fuel
+	let fields=plan_codec_fields(id)
+	let n=fields.len
+	var codes: u32=0
+	for i in 0..<n:
+		if PLAN_CODEC_LAYOUT[fields.start+i*2]==10: codes+=1
+	var rows: u32=0
+	if codes!=0:
+		if cursor[0]>=counts.len: return false
+		rows=counts[cursor[0]]
+		cursor[0]+=1
+		if rows>(columns.len-cursor[1])/2/codes: return false
+	let first=cells.len
+	for row in 0..<rows:
+		for i in 0..<n:
+			var word: u64=0
+			if PLAN_CODEC_LAYOUT[fields.start+i*2]==10:
+				let j=cursor[1]
+				word=as_u64(columns[j])|(as_u64(columns[j+1])<<32)
+				cursor[1]+=2
+			if not cells.push(word): return false
+	let source=PlanBytes(offset: 0, len: 0)
+	return tables.push(PlanTable(first:, rows:, width: n, lent: false, source:, wire_size: 0))
+
+@export_abi
+pub fn at_selection_code_pairs(counts, columns: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if columns.len>dst.len: return PLAN_NONE
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var codes: Arena[PlanCode]=arena_new(0)
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	for id in 0..<PLAN_TABLE_COUNT:
+		if not at_typed_code_table(id:, columns:, counts:, edit cursor: cursor.as_mut_slice(), edit tables:, edit cells:): return PLAN_NONE
+	if cursor[0]!=counts.len or cursor[1]!=columns.len: return PLAN_NONE
+	if not plan_each_code(tables:, cells:, data: b"", edit dst: codes): return PLAN_NONE
+	return at_wire_unit_pairs(codes:, start: 0, edit work: dst)

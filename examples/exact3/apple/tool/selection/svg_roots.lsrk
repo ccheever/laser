@@ -1,0 +1,104 @@
+// Only the last binding of each kind and ID survives the Rust ordered
+// map. Walk backwards with separate seen bits for property and style.
+fn at_svg_node(frame_in: AtSvgFrame, nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], theme: Slice[u32], edit dynamic: u32, edit frame: AtSvgFrame, edit a, edit b, edit tape: Slice[u32]) -> u32:
+	facets fuel
+	let start=frame_in.site*33
+	let node=as_u32(nodes[start])
+	let root=node==SVG_NODE_Svg
+	if not root and (node<SVG_NODE_SvgGroup or node>SVG_NODE_SvgEllipse): return 0
+	let offset=nodes.read_u32_le(start+13)
+	var i=nodes.read_u32_le(start+17)
+	var seen: FixedArray[u8, 565]=fixed_new()
+	var shape: FixedArray[u32, 7]=fixed_new()
+	for j in 0..<7: shape[j]=PLAN_NONE
+	frame=frame_in
+	while i>0:
+		i-=1
+		let pos=(offset+i)*12
+		let style=bindings[pos]!=0
+		let id=as_u32(bindings.read_u16_le(pos+1))
+		var slot=id
+		if style:
+			if id>=256: return 0
+			slot+=309
+		else if id>=309: return 0
+		if seen[slot]!=0: continue
+		seen[slot]=1
+		let v=at_svg_value(b: pos, bindings:, derives:, pool:)
+		let name=at_svg_span(spans:, value: v)
+		let s=text.tail(name.offset).take(name.len)
+		if not style:
+			if not at_svg_prop(root:, node:, id:, v:, s:, edit shape: shape.as_mut_slice()): return 0
+		else if id==SVG_STYLE_TextColor or (id>=SVG_STYLE_Fill and id<=SVG_STYLE_FillRule):
+			if not at_svg_paint(id:, v:, s:, theme:, spans:, text:, edit frame:, edit dynamic:): return 0
+		else:
+			let status=at_svg_style(root:, node:, id:, v:, s:, edit shape: shape.as_mut_slice(), edit rows: a)
+			if status!=1: return status
+	if root: return 1
+	return at_svg_geometry(node:, frame:, shape: shape.as_slice(), spans:, text:, edit a:, edit b:, edit tape:)
+
+fn at_svg_tree(root: u32, nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], theme, offsets, children, regions: Slice[u32], edit a, edit b, edit tape: Slice[u32]) -> u32:
+	facets fuel
+	var pending: Arena[AtSvgFrame]=arena_new(0)
+	let initial=AtSvgFrame(site: root, stroke: false, positive: true, dash: PLAN_NONE, numeric: false)
+	if not pending.push(initial): return 4
+	var count: u32=0
+	var dynamic: u32=0
+	while pending.len!=0:
+		let top=pending.at(pending.len-1)
+		pending.pop()
+		let node=as_u32(nodes[33*top.site])
+		if top.site!=root and node==SVG_NODE_Svg: return 0
+		if regions[top.site]!=0: return 0
+		var frame=top
+		let status=at_svg_node(frame_in: top, nodes:, bindings:, derives:, pool:, spans:, text:, theme:, edit dynamic:, edit frame:, edit a:, edit b:, edit tape:)
+		if status==3: continue
+		if status!=1: return status
+		if top.site!=root:
+			if count>=65535: return 0
+			count+=1
+		if node==SVG_NODE_Svg or node==SVG_NODE_SvgGroup:
+			var end=offsets[top.site+1]
+			while end>offsets[top.site]:
+				end-=1
+				frame.site=children[end]
+				if not pending.push(frame): return 4
+	return 1
+
+fn at_svg_index(nodes: Slice[u8], n: u32, edit edges, edit offsets, edit children, edit roots, edit tmp: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<n:
+		edges[3*i]=nodes.read_u32_le(i*33+1)
+		edges[3*i+1]=nodes.read_u32_le(i*33+9)
+		edges[3*i+2]=as_u32(nodes[i*33])
+	return vector_plan_index(nodes: edges.take(3*n), edit offsets:, edit children:, edit roots:, edit tmp:)
+
+fn at_svg_regions(n: u32, parents: Slice[u32], edit tmp: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n: tmp[i]=0
+	for i in 0..<parents.len:
+		if parents[i]<n: tmp[parents[i]]=1
+
+// The immutable loans contain the admitted plan, region parents and
+// theme rows. The output is the prefix of accepted root sites in plan
+// order. Every other array is private work for this call.
+@export_abi
+pub fn at_selection_svg_roots(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], theme, parents: Slice[u32], edit edges, edit offsets, edit children, edit roots, edit tmp, edit a, edit b, edit tape: Slice[u32]) -> u32:
+	facets fuel
+	let n=nodes.len/33
+	if n==0: return 0
+	if edges.len/3<n or offsets.len<=n or children.len<n or roots.len<n or tmp.len<n: return PLAN_NONE
+	let count=at_svg_index(nodes:, n:, edit edges:, edit offsets:, edit children:, edit roots:, edit tmp:)
+	if count==PLAN_NONE: return PLAN_NONE
+	if count==0: return 0
+	let _=at_svg_regions(n:, parents:, edit tmp:)
+	var written: u32=0
+	for i in 0..<count:
+		let site=roots[i]
+		let status=at_svg_tree(root: site, nodes:, bindings:, derives:, pool:, spans:, text:, theme:, offsets:, children:, regions: tmp, edit a:, edit b:, edit tape:)
+		if status==4: return PLAN_NONE
+		if status==2: return PLAN_NONE-1
+		if status==1:
+			roots[written]=site
+			written+=1
+	return written

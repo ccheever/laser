@@ -7,6 +7,8 @@ reserves a name. Shipping code, host calls, application compilation and
 simulator operation stay with the Rust reference until the corresponding
 group supplies and verifies its replacement.
 
+The [catalogue interface](catalogue/README.md) covers all eight store, archive, audit and test paths.
+
 ## Running the joined check
 
 The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)
@@ -52,9 +54,10 @@ selection, gradients, foreground blur, press haptics and authored hints.
 K applies the stamp and core-plan predicates to each UIKit style and
 writes the complete ordered product-specific refusal list. K resolves theme declarations,
 Web metrics, presentation policies and foreground filters. K computes
-UIKit catalogue flags from the scene lists and kernel schema. The Rust vector
-provider still lowers SVG roots. K decodes and emits the ordinary C and Swift registry from
-bytes. The origin envelope entry still uses the Rust provider. K also decides control gates,
+UIKit catalogue flags from the scene lists and kernel schema. K selects
+SVG roots using the vector and SVG providers and publishes the
+accepted root IDs. K emits the C and Swift registries for both
+ordinary plans and origin envelopes. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
 worker error, K selects the ordered drawers, per-site refusals, single
@@ -80,7 +83,7 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 | Command | What it checks |
 | --- | --- |
 | ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs both lead groups' native and Wasm replays with Lean. |
-| ./check.sh joined | Rebuilds the native archive and shared records, reruns both lead replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
+| ./check.sh joined | Rebuilds the native archive and shared records, reruns the three lead replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
 | ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
@@ -93,13 +96,14 @@ The original Rust test in control_hooks.rs remains byte-identical in
 the scratch overlay. The second overlay also replaces the
 individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body. The origin adapter
-passes the immutable envelope to K for account and collection admission.
+passes the immutable envelope to K for account and collection admission,
+clock selection, link decisions and complete C and Swift registration.
 For typed calls the caller retains its plan and resolves static names by ID.
 
-The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,350 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,135 Rust lines, 1,485 Rust adapter
-lines and 3,034 Python lines including adapter tools. Counts cover both
+The controls and shared harness has 238 Rust lines, 69 Rust adapter
+lines and 1,743 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 3,606 Rust lines, 1,643 Rust adapter
+lines and 3,938 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

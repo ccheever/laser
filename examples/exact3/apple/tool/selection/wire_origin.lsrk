@@ -94,8 +94,8 @@ fn at_origin_refused(e: PlanCollectionError, source, data: Slice[u8], edit messa
 	result[0]=as_u64(text.len)
 	return 1
 
-fn at_origin_admitted(source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook: bool, edit message: Slice[u8], edit result: Slice[u64]) -> u32:
-	facets fuel
+fn at_origin_bits(source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook, paged: bool) -> u32:
+	facets no_gc, fuel
 	var facts: u32=0
 	if plan_declaration_has_mapped_fields(d:, parts:): facts=facts|1
 	if plan_declaration_has_composite_key(d:, parts:): facts=facts|2
@@ -103,21 +103,27 @@ fn at_origin_admitted(source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanSe
 	if plan_declaration_has_projected_order(d:, data: source): facts=facts|8
 	if notebook: facts=facts|32
 	if d.served!=PLAN_NONE: facts=facts|64
+	if paged: facts=facts|16
+	return facts
+
+fn at_origin_admitted(check: bool, source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook: bool, edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	let facts=at_origin_bits(source:, d:, parts:, notebook:, paged: false)
 	let kind=at_selection_origin_kind(facts:)
+	result[0]=as_u64(kind)
+	result[1]=as_u64(facts)
+	if not check: return 0
 	let name=source.tail(d.name.offset).take(d.name.len)
 	let n=at_selection_origin_check(facts:, kind:, name:, edit dst: message)
 	if n<0: return at_origin_need(which: 3, size: as_u64(message.len)*2+128, edit result:)
 	if n>0:
 		result[0]=as_u64(n)
 		return 1
-	result[0]=as_u64(kind)
-	result[1]=as_u64(facts)
 	return 0
 
 // Apple uses the standard projected reader with Open admission. Paging
 // and extended declarations belong to different envelope selectors.
-@export_abi
-pub fn at_selection_wire_origin(data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+fn at_wire_open_collection(registry: bool, edit packed: Slice[u8], data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
 	facets fuel
 	if result.len<2: return PLAN_INVALID
 	var body=PlanBytes(offset: 0, len: 0)
@@ -143,4 +149,19 @@ pub fn at_selection_wire_origin(data: Slice[u8], edit normalized: Slice[u8], edi
 		let check=at_origin_partition(d:, policy:, data: normalized, tables:, cells:, spans:)
 		if check.tag!=0: return at_origin_refused(e: check, source:, data: normalized, edit message:, edit result:)
 	let notebook=plan_collection_notebook_write_stamps(tables:, cells:, data: normalized, header: view.header, spans:, text: normalized, source:, d:, sites:, edit work:)
-	return at_origin_admitted(source:, d:, parts:, notebook:, edit message:, edit result:)
+	let admitted=at_origin_admitted(check: not registry, source:, d:, parts:, notebook:, edit message:, edit result:)
+	if not registry or admitted!=0: return admitted
+	let limit=source.read_u32_le(16+source.read_u32_le(12))
+	let kind=as_u32(result[0])+1
+	return at_wire_origin_product(data: normalized.take(limit), sites:, kind:, account: policy!=PLAN_NONE, edit scratch:, edit packed:, edit output: message, edit result:)
+
+@export_abi
+pub fn at_selection_wire_origin(data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	var packed: FixedArray[u8, 1]=fixed_new()
+	return at_wire_open_collection(registry: false, edit packed: packed.as_mut_slice(), data:, edit normalized:, edit scratch:, edit map:, edit message:, edit result:)
+
+@export_abi
+pub fn at_selection_wire_origin_registry(edit packed: Slice[u8], data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	return at_wire_open_collection(registry: true, edit packed:, data:, edit normalized:, edit scratch:, edit map:, edit message:, edit result:)

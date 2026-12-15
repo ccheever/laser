@@ -1,0 +1,134 @@
+// Word offsets from core-plan/bytecode's Tables projection. Keep the
+// strides of the columns that cp_never_wakes reads. Empty ranges for
+// unexamined tables need no backing words. The four timer-like ranges
+// at 15..19 and the module range contribute only their emptiness.
+fn at_wire_wake_words(tables: Arena[PlanTable], spans: Arena[PlanText], pairs: u64) -> u64:
+	facets no_gc
+	var n=64+as_u64(spans.len)*2+pairs
+	n+=as_u64(tables.at(PLAN_TABLE_DERIVES).rows)*5
+	n+=as_u64(tables.at(PLAN_TABLE_BINDINGS).rows)*5
+	n+=as_u64(tables.at(PLAN_TABLE_ACTIONS).rows)*4
+	n+=as_u64(tables.at(PLAN_TABLE_RESOURCES).rows)*9
+	n+=as_u64(tables.at(PLAN_TABLE_MUTATIONS).rows)*3
+	n+=as_u64(tables.at(PLAN_TABLE_NODES).rows)*5
+	n+=as_u64(tables.at(PLAN_TABLE_HANDLERS).rows)*2
+	n+=as_u64(tables.at(PLAN_TABLE_SOURCES).rows)*4
+	n+=as_u64(tables.at(PLAN_TABLE_FETCHES).rows)
+	return n
+
+fn at_wire_wake(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], data: Slice[u8], codes: Arena[PlanCode], extra: u32, edit p: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	p[36]=tables.at(PLAN_TABLE_VIEWS).rows
+	p[37]=tables.at(PLAN_TABLE_HATCHES).rows
+	p[0]=64
+	var at: u32=64
+	for i in 0..<spans.len:
+		let s=spans.at(i)
+		p[at]=s.offset
+		p[at+1]=s.len
+		at+=2
+	p[1]=at
+	let derives=tables.at(PLAN_TABLE_DERIVES)
+	for i in 0..<derives.rows:
+		let r=plan_derives_read(t: derives, cells:, data:, id: i)
+		p[at]=r.body.offset
+		p[at+1]=r.body.len
+		p[at+2]=r.owner
+		p[at+3]=at_selection_bit(flag: r.unsettled)
+		p[at+4]=r.ty
+		at+=5
+	p[2]=at
+	p[5]=at
+	let bindings=tables.at(PLAN_TABLE_BINDINGS)
+	for i in 0..<bindings.rows:
+		let r=plan_bindings_read(t: bindings, cells:, data:, id: i)
+		p[at]=as_u32(r.kind.wire)
+		p[at+1]=r.id
+		at+=5
+	p[6]=at
+	let actions=tables.at(PLAN_TABLE_ACTIONS)
+	for i in 0..<actions.rows:
+		let r=plan_actions_read(t: actions, cells:, data:, id: i)
+		p[at]=r.body.offset
+		p[at+1]=r.body.len
+		at+=4
+	p[7]=at
+	p[8]=at
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	for i in 0..<resources.rows:
+		let r=plan_resources_read(t: resources, cells:, data:, id: i)
+		p[at+1]=r.source.index
+		p[at+2]=at_selection_bit(flag: r.reader)
+		at+=9
+	p[9]=at
+	p[11]=at
+	let mutations=tables.at(PLAN_TABLE_MUTATIONS)
+	for i in 0..<mutations.rows:
+		let r=plan_mutations_read(t: mutations, cells:, data:, id: i)
+		p[at+1]=r.then
+		p[at+2]=as_u32(r.mode.wire)
+		at+=3
+	p[12]=at
+	let nodes=tables.at(PLAN_TABLE_NODES)
+	for i in 0..<nodes.rows:
+		let r=plan_nodes_read(t: nodes, cells:, data:, id: i)
+		p[at+3]=r.handlers.start
+		p[at+4]=r.handlers.len
+		at+=5
+	p[13]=at
+	let handlers=tables.at(PLAN_TABLE_HANDLERS)
+	for i in 0..<handlers.rows:
+		let r=plan_handlers_read(t: handlers, cells:, data:, id: i)
+		p[at+1]=as_u32(r.event.wire)
+		at+=2
+	p[15]=at
+	if tables.at(PLAN_TABLE_MODULE_EVENTS).rows!=0 or tables.at(PLAN_TABLE_TIMERS).rows!=0 or tables.at(PLAN_TABLE_TOOLS).rows!=0 or tables.at(PLAN_TABLE_SEQUENCES).rows!=0: p[15]=0
+	p[19]=at
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	for i in 0..<sources.rows:
+		let r=plan_sources_read(t: sources, cells:, data:, id: i)
+		p[at]=r.name.index
+		at+=4
+	p[20]=at
+	p[21]=at
+	if tables.at(PLAN_TABLE_MODULES).rows!=0: p[21]=0
+	p[22]=at
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	for i in 0..<fetches.rows:
+		let r=plan_fetches_read(t: fetches, cells:, data:, id: i)
+		p[at]=r.source
+		at+=1
+	p[23]=at
+	p[26]=at
+	let end=at_wire_unit_pairs(codes:, start: at, edit work: p)
+	p[27]=end-extra
+	return end
+
+fn at_wire_elapsed(units: Slice[u32], pool: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var op: FixedArray[u8, 2]=fixed_new()
+	for i in 0..<units.len/2:
+		let body=pool.tail(units[i*2]).take(units[i*2+1])
+		var cursor: FixedArray[u32, 2]=fixed_new()
+		var ins: FixedArray[u64, 6]=fixed_new()
+		while cursor[0]<body.len:
+			if plan_code_iter(data: body, edit cursor: cursor.as_mut_slice(), edit dst: ins.as_mut_slice())!=1: break
+			op[0]=as_u8(ins[1])
+			op[1]=as_u8(ins[2])
+			if eo_elapsed(ops: op.as_slice()): return true
+	return false
+
+fn at_wire_clocks(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], data: Slice[u8], pool: Slice[u8], p: Slice[u32]) -> u32:
+	facets fuel
+	let wake=at_selection_clock(p:, text: data, pool:)
+	let units=p.tail(p[26])
+	let elapsed=at_wire_elapsed(units:, pool:)
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	var wall=false
+	for i in 0..<resources.rows:
+		let r=plan_resources_read(t: resources, cells:, data:, id: i)
+		let name=spans.at(r.source.index)
+		if eo_wall(name: data.tail(name.offset).take(name.len)):
+			wall=true
+			break
+	return eo_clocks(wall:, elapsed:, wake:)

@@ -27,13 +27,17 @@ def harvest(work, root):
     selection = (app / "src/selection.rs").read_text()
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
     excerpts.append("use exact_apple_tool::selection::vector_sites;")
+    excerpts.append("fn typed_links(p:&Plan,o:Option<&exact_plan::collection::CollectionPlan>)->RequiredLinks{o.map_or_else(||required_plan_links(p),required_collection_links)}")
+    excerpts.append("fn classify_account(p:&Plan)->bool{p.needs_account_classification()}")
+    excerpts.append("fn clock_entries(o:&exact_plan::collection::CollectionPlan)->u32{ClockEntries::for_plan(o).bits() as u32}")
     shutil.copyfile("oracle/roster.rs", examples / "at_roster.in")
     start=selection.index("pub(crate) fn uses_box_transforms(")
     end=selection.index("\n}",start)+2
     masked=selection[start:end].replace("uses_box_transforms(plan:", "masked_transform(plan:").replace("Plan) -> bool", "Plan, skip:&[u32]) -> bool")
     masked=masked.replace("let vectors = vector_sites(plan);","let vectors = skip;")
     (examples/"at_transforms.in").write_text(masked+"\n"+Path("oracle/transforms.rs").read_text())
-    shutil.copyfile("oracle/tier.rs", examples / "at_tier.in")
+    excerpts.append("fn svg_roots(plan:&Plan)->Vec<u32>{exact_vector::lower::lower_plan(plan,None).0.into_iter().map(|r|r.site).collect()}")
+    (examples/"at_tier.in").write_text(Path("oracle/tier.rs").read_text()+"\n"+Path("oracle/svg.rs").read_text())
     shutil.copyfile("oracle/kinds.rs", examples / "at_kinds.in")
     shutil.copyfile("oracle/wake.rs", examples / "at_wake.in")
     shutil.copyfile("oracle/viewport.rs", examples / "at_viewport.in")
@@ -48,7 +52,10 @@ def harvest(work, root):
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
-    for name in ["fn registry(", "pub(crate) fn link_border_grid(", "fn emit_registry("]:
+    a=selection.index("    fn for_plan(",selection.index("impl OriginCollection {"))
+    b=selection.index("\n    }",a)+6
+    excerpts.append("use exact_plan::collection::{Admission,CollectionPlan};\nuse exact_engine_origin::notebook_write_stamps;\nimpl OriginCollection {\n"+selection[a:b]+"\n}")
+    for name in ["pub(crate) fn swift_origin_registry(", "pub(crate) fn origin_open(", "pub(crate) fn required_collection_links(", "fn registry(", "pub(crate) fn link_border_grid(", "fn emit_registry("]:
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
@@ -140,6 +147,7 @@ def harvest(work, root):
     (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])
     shutil.copyfile("oracle/generated_roster.rs", examples / "at_generated_roster.in")
     shutil.copyfile("oracle/generated_access.rs", examples / "at_generated_access.in")
+    shutil.copyfile("oracle/generated_svg.rs", examples / "at_generated_svg.in")
     shutil.copyfile("oracle/generated_links.rs", examples / "at_generated_links.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]

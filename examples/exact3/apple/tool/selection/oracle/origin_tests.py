@@ -1,44 +1,61 @@
 """Check constructor, feature set, link selection and registry fragments."""
 from roster_tests import c_bytes
 
-def envelope(r):
+def envelope(r,registry):
     data=bytes.fromhex(r["origin_wire"])
-    a=r["answer"]
-    msg=a.get("Err","").encode()
-    return data, msg, int("Err" in a), a.get("Ok",len(msg)), (max(1,len(data)), max(64,len(data)//4), max(64,len(data)//16), max(1,len(msg)))
+    a=r["product" if registry else "answer"]
+    router=None
+    if registry and "Ok" in a:
+        (header,swift),router=a["Ok"]
+        msg=len(header.encode()).to_bytes(4,"little")+header.encode()+swift.encode()
+    else:
+        msg=a.get("Err","").encode()
+    sizes=(max(1,len(data)), max(128,len(data)), max(64,len(data)//16), max(1,len(msg)),max(1,len(data)))
+    value=len(msg) if registry else a.get("Ok",len(msg))
+    return data, msg, int("Err" in a), value, sizes, router
 
 
 def wire_test(i,r,literal):
-    data,msg,status,value,sizes=envelope(r)
-    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel", f"\tlet data={literal(data.hex())}"]
+    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel", f"\tlet data={literal(r['origin_wire'])}",
+           "\tvar result: FixedArray[u64, 2]=fixed_new()"]
+    rows=[envelope(r,reg) for reg in (False,True)]
+    sizes=[max(a,b) for a,b in zip(rows[0][4],rows[1][4])]
     loans=[]
-    for k,t,n in zip(["normalized","scratch","map","message"],["u8","u32","u64","u8"],sizes):
+    for k,t,n in zip(["normalized","scratch","map","message","packed"],["u8","u32","u64","u8","u8"],sizes):
         lines.append(f"\tvar {k}: FixedArray[{t}, {n}]=fixed_new()")
         loans.append(f"edit {k}: {k}.as_mut_slice()")
-    lines.extend(["\tvar result: FixedArray[u64, 2]=fixed_new()",
-                  "\tlet status=at_selection_wire_origin(data:, "+", ".join(loans)+", edit result: result.as_mut_slice())",
-                  f"\tif status!={status} or result[0]!={value}: return false",
-                  f"\treturn message.as_slice().eq_at(0,{literal(msg.hex())})\n"])
-    return "\n".join(lines)
+    for reg,(_,msg,status,value,_,router) in enumerate(rows):
+        fn="origin_registry("+loans[4]+", " if reg else "origin("
+        lines.extend([f"\tlet status{reg}=at_selection_wire_{fn}data:, "+", ".join(loans[:4])+", edit result: result.as_mut_slice())",
+                      f"\tif status{reg}!={status} or result[0]!={value}: return false",
+                      f"\tif not message.as_slice().eq_at(0,{literal(msg.hex())}): return false"])
+        if router is not None: lines.append(f"\tif result[1]!={int(router)}: return false")
+    return "\n".join(lines+["\treturn true\n"])
 
 
 def wire_comparison(r):
-    data,msg,status,value,sizes=envelope(r)
+    return envelope_case(r,False)+envelope_case(r,True)
+
+
+def envelope_case(r,registry):
+    data,msg,status,value,sizes,router=envelope(r,registry)
     lines=["{",f"LaserSliceU8 bytes={{(const uint8_t*){c_bytes(data)},{len(data)}}};",
-           "uint64_t result[3]={0,0,67}, cap[4]={0};uint32_t tag;"]
+           "uint64_t result[3]={0,0,67}, cap[5]={0};uint32_t tag;"]
     args=[]
-    for j,(t,n) in enumerate(zip([8,32,64,8],sizes)):
+    for j,(t,n) in enumerate(zip([8,32,64,8,8],sizes)):
         lines.append(f"uint{t}_t buf{j}[{n+1}]={{0}}; buf{j}[{n}]=91;")
         args.append(f"(LaserMutSliceU{t}){{buf{j},cap[{j}]}}")
-    call="laser_at_selection_wire_origin(bytes,"+",".join(args)+",(LaserMutSliceU64){result,"
+    fn="origin_registry("+args[4]+"," if registry else "origin("
+    call="laser_at_selection_wire_"+fn+"bytes,"+",".join(args[:4])+",(LaserMutSliceU64){result,"
     lines.extend([f"if({call}1}},&tag)||tag!=37)return 1;",
                   "for(;;){",
                   f"if({call}2}},&tag))return 1;",
                   "if(tag!=UINT32_MAX)break;",
-                  "uint64_t limit[4]={"+",".join(map(str,sizes))+"};",
-                  "if(result[0]>3||result[1]<=cap[result[0]]||result[1]>limit[result[0]])return 1;",
+                  "uint64_t limit[5]={"+",".join(map(str,sizes))+"};",
+                  f"if(result[0]>{3+registry}||result[1]<=cap[result[0]]||result[1]>limit[result[0]])return 1;",
                   "cap[result[0]]=result[1];}",
                   f"if(tag!={status}||result[0]!={value}||result[2]!=67||memcmp(buf3,{c_bytes(msg)},{len(msg)}))return 1;"])
+    if router is not None: lines.append(f"if(result[1]!={int(router)})return 1;")
     lines.extend(f"if(buf{j}[{n}]!=91)return 1;" for j,n in enumerate(sizes))
     return lines+["}"]
 
@@ -66,6 +83,12 @@ def test_lines(i,r,literal):
         f,k=r["facts"],r["mode"]
         lines.extend([f"\tif at_selection_origin_kind(facts: {f})!={r['selected']}: return false",
                       f"\tif at_selection_origin_recipe(kind: {k})!={recipe(r)}: return false"])
+        args=b"\x00".join(x.encode() for x in [r["constructor"],*r["features"]])
+        size=len(args)
+        lines.extend([f"\tvar args: FixedArray[u8, {size+1}]=fixed_new()",
+                      f"\targs[{size}]=43",
+                      f"\tif at_selection_origin_arguments(recipe: {recipe(r)}, edit dst: args.as_mut_slice().take_mut({size}))!={size}: return false",
+                      f"\tif args[{size}]!=43 or not args.as_slice().eq_at(0,{literal(args.hex())}): return false"])
         out=(r["reason"] or "").encode()
         expr=f"at_selection_origin_check(facts: {f}, kind: {k}, name: {literal(r['name'].encode().hex())}, edit dst: dst.as_mut_slice())"
     n=len(out)
@@ -92,6 +115,14 @@ def comparison(r):
                       "if(laser_at_selection_origin_recipe(3,&id)||id!=UINT32_MAX)return 1;",
                       "if(laser_at_selection_origin_check(0,3,empty,(LaserMutSliceU8){0,0},&end)||end!=-2)return 1;"])
         fn=f"laser_at_selection_origin_check({f},{k},(LaserSliceU8){{(const uint8_t*){c_bytes(name)},{len(name)}}},"
+        args=b"\x00".join(x.encode() for x in [r["constructor"],*r["features"]])
+        size=len(args)
+        lines.extend([f"uint8_t args[{size+1}];memset(args,43,sizeof args);",
+                      f"for(uint32_t i=0;i<{size};i++)if(laser_at_selection_origin_arguments({recipe(r)},(LaserMutSliceU8){{args,i}},&end)||end!=-{size})return 1;"])
+        for invalid in (0,3,2**32-1,recipe(r)^256,recipe(r)^65536):
+            lines.append(f"if(laser_at_selection_origin_arguments({invalid}u,(LaserMutSliceU8){{args,{size}}},&end)||end!=0)return 1;")
+        lines.extend([f"for(uint32_t i=0;i<={size};i++)if(args[i]!=43)return 1;",
+                      f"if(laser_at_selection_origin_arguments({recipe(r)},(LaserMutSliceU8){{args,{size}}},&end)||end!={size}||args[{size}]!=43||memcmp(args,{c_bytes(args)},{size}))return 1;"])
         out=(r["reason"] or "").encode()
         short=-1
     n=len(out)
