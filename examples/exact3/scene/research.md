@@ -208,7 +208,7 @@ aarch64-apple-ios target. The lane cannot install it. No Rust expectation
 or platform source was changed to obtain a pass. The shell check
 propagates the integration failure after saving the results.
 
-The mutation suite includes 101 seeds. Each mutant was built
+All 101 seeded changes failed their assigned checks. Each mutant was built
 in scratch from its own production module and dependencies. For vector
 mutants the runner reuses the recorded group and replay function. It
 requires a scene test failure with sanitizer output. The dedicated
@@ -285,3 +285,11 @@ The check driver records the binary SHA-256, compiler revision and
 rustc version. Rechecking the undefined host names now produces LSR0102.
 The shared silent-findings list has no scene entry. The local scan
 continues to disallow eq_at and unknown calls throughout this join.
+
+Integration on the updated compiler passed 180 tests including the
+four selected native cases. Five were ignored and five failed. The
+five failures are the two switch assertions, the painted pixel
+expectation and the two iOS checks described above. All 20 test files
+matched the reference and all 27 vector files matched their recorded
+SHA-256 digests. The additional Kotlin layout failure on the earlier
+adapter is resolved. No test was removed.
