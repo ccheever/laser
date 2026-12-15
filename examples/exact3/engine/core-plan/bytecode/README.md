@@ -3,8 +3,9 @@
 This group implements engine/core-plan/src/code.rs and queries.rs.
 Run `RUST_TREE=/path/to/exact3 ./check.sh` with LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and the pinned Rust
-toolchain set by the port environment. Supply LASER_PIN when the
-compiler checkout and KPORT/compiler-pin are unavailable. The check
+toolchain set by the port environment. The checker reads K_PIN or
+LASER_PIN at runtime, falling back to the local compiler pin.
+It reads Cargo artifact paths from the JSON build stream. The check
 compares committed vectors with fresh Rust output, builds and verifies
 K, runs native, sanitizer, Pilot and wasm32 replay, challenges mutations,
 and runs stock and K-backed tests of exact-core-plan and exact-core-cost.
@@ -12,6 +13,19 @@ It writes evidence.json even when the pinned census fails. Run
 `./check.sh bench` for the release scan workload. `./check.sh mutant`
 runs K against committed inputs without Rust. `./check.sh followup`
 runs the private boundary supplement and writes mutation-followup.json.
+For kmutate, set CP_TYPES to the absolute path of the parent's
+types.lsrk before copying the group. Use `./check.sh sweep` to join
+and check the copied K with all committed vectors in a Lean-checked
+wasm32 build. Use `./check.sh recheck` for the exact edits in
+oracle/recheck.tsv. The default check also runs these edits.
+
+The oracle compares numeric NaN results by class. All other numbers
+including signed zeros must match bit for bit. Raw instruction bytes
+and integer operands have an independent exact comparison, including
+payloads that happen to encode NaNs. A dash in the final plan column
+means the bytecode pool is empty. Name sets use the first index of
+equal UTF-8 strings so their representation is stable when one of
+two resource rows is filtered out.
 
 ## Interface
 
@@ -79,5 +93,5 @@ replies for all commands in one body precede the next cursor request.
 The adapter aggregates Scan's test-only charge. Rust retains the
 surrounding plan, validation, schema and unrelated core-plan code.
 The Rust harness and adapter are excluded from coverage. The harness
-has 831 Rust lines and the adapter has 640, including the shared
+has 1,410 Rust lines and the adapter has 640, including the shared
 table projection only in the adapter count.

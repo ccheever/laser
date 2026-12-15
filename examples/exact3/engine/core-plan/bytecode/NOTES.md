@@ -1,28 +1,28 @@
 ## For the lead
 
-Use 1,000 lines for code.rs and 209 for queries.rs. No frozen record
-changes requested. The group manifest assumes the lead supplies CE_BAD,
-CE_SPACE, CE_WIDTH, ce_instruction, base_scalar and base_validate once.
-The selected provider fragment supplies base_compare and the subset of
-plan needed by bytecode. Its text is checked against the unchanged
-vendor files in oracle/join.py. Use join.txt in order.
+The two group paths have 1,000 and 209 lines. No schema edits needed.
+The group join now takes all plan declarations from combined.py,
+including plan_code_fit and PLAN_CODE_BAD_ROW. The standalone join
+selects those same declarations from unchanged vendor copies. The
+native library imports the three frozen Cp records from a sibling.
 
-At 404779dbb, oracle/combined.py joined ten groups without duplicate
-symbols. The index, bytecode and session library passed the release
-Lean build with 1,012 of 2,466 sites approved. The ten-group library
-failed with exactly the same diagnostics with or without bytecode.
-The missing symbols are in links/columns.lsrk and display/{common,
-promotions}.lsrk. In the parent combined.py, before the joined fragments,
-supply the following declarations once from the parent vendor tree.
+At 57ddbe47c the full join fails with `duplicate Lean function 305`.
+The join has 20 duplicate names with or without bytecode. The links
+and display manifests now supply the same providers that the parent
+added for the previous missing-name failure. In oracle/combined.py,
+remove the two blocks beginning `if "display" in landed:` and
+`if "links" in landed:` before the shared whitespace block. Keep the
+group manifests. Dropping the manifests' providers instead loses
+base_float, which links/columns.lsrk imports.
 
-1. vendor/base/004/fields.lsrk
-2. vendor/base/004/number.lsrk with the fields import removed
-3. vendor/base/004/radix.lsrk
-4. The PLAN_CODE_LAYOUT constant from vendor/plan/code/layout.lsrk
+### Coverage correction requested from the lead
 
-I tested that order on a scratch copy. The ten-group release library
-then built with 1,642 of 3,440 Lean sites approved. No other group's
-files were changed. This probe covers the library, excluding owners.
+Under WORKAROUNDS R6 remove the two copied entries for
+engine/core-plan/src/code.rs and engine/core-plan/src/queries.rs
+from the parent coverage.csv. They currently say partial and untouched
+respectively and conflict with the bytecode group's authoritative
+rows. Keep both paths only in bytecode/coverage.csv. The parent is
+outside this writer's assigned directory.
 
 ## Joining callers
 

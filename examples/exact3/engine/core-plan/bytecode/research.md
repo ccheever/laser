@@ -110,11 +110,10 @@ contains seven. The sampled and named edits overlap.
 | tables rejects exact capacity | 15 words accepted and 14 refused | seeds |
 | orders flips paginated selection | Query-key edge closes a resource cycle | seeds |
 
-The K suite compares 2,474 Rust results. There are 2,256 operations
+The previous suite compared 2,474 Rust results. There are 2,256 operations
 on 184 plan projections, 146 scan and literal cases, 60 guard calls
 and 12 guard flows. The scan generator uses seed 0x5eed, with a
-separate exceptional-number set. Empty final fields on plan lines in
-oracle/vectors.tsv denote zero-length bytecode. Repeated plan queries
+separate exceptional-number set. A dash now represents a zero-length bytecode pool in oracle/vectors.tsv. Repeated plan queries
 share an input, so test counts differ from result counts.
 
 ## Limits and shared assembly
@@ -130,14 +129,11 @@ will include costs outside this scan baseline. Views and iterators
 returned to Rust can be materialized eagerly in a result loan.
 
 The standalone graph uses the base 004 text implementation, core-eval
-wire decoder and plan alias and source fragments. The selection in
-vendor/selected.lsrk is checked against the original copies on every
-run. orders.lsrk supplies the missing exact-core dependency order.
+wire decoder and plan alias and source fragments. The standalone join selects whole declarations in oracle/join.py. The lead now supplies the same declarations in the combined library. orders.lsrk supplies the missing exact-core dependency order.
 The checked-in ten-group join at 404779dbb reported LSR0102 for
 base_read_decimal, base_padded and PLAN_CODE_LAYOUT, followed by
 LSR0107 unsupported call target errors. Omitting bytecode left the
-same errors. NOTES.md records the successful scratch build and exact
-provider list for the lead.
+same errors. Adding these providers resolved that build. See NOTES.md for the updated graph.
 
 The stock census delta against tests/census.tsv includes new app rows
 for frame and web-fixture/routes/appearance. The apple-appearance row
@@ -145,21 +141,58 @@ also adds three style findings. The ledger comparison itself belongs
 to the test group. Both candidate output files are preserved in the
 scratch run by oracle/integration.py.
 
-## Final results
+## Compiler refresh and silent-result audit
 
-[The main run](evidence.json) records 584 approved and 964 residual
-native Lean sites. Standalone verification passed. All 207 K tests
-passed across optimized native, forced checks and Pilot. Node ran
-207/207 with the wasm32 build (1,037 approved and 998 residual).
-All 26 named faults failed tests. [The supplement](mutation-followup.json)
-replayed those tests plus four private checks on all three builds
-and wasm32 (211/211, 1,096 approved and 998 residual for wasm32).
-All seven supplementary edits failed tests. The supplement ran as
-a separate invocation during the main run and is part of the default
-check for subsequent runs.
+The first release build and the refreshed run both used the compiler
+and Rust toolchain now requested. The source of the compiler pin is
+K_PIN or LASER_PIN and the Rust identity comes from rustc --version.
+The core-plan scan listed seven false alarms, with no known real
+wrong results. The standalone source checks duplicate top-level names
+before building. There is no f32 arithmetic, Slice[i64], arena or
+loop invariant in this group's implementation. The largest production
+array is 132 u32s for branch continuations. Replay uses a 1,152-word
+u64 result buffer and two 1,024-word u32 buffers, below the 64 KiB
+wasm stack. The archive imports the shared records. The standalone
+source includes them once for the verifier, wasm and three-way replay.
 
-Both final integration runs report 457 passed and one failed for
-exact-core-plan and 35 passed with 17 ignored for exact-core-cost.
-The test names and outcomes agree, as do the full census files.
-Cargo exited 101 on each tree. The group check exited 1. The census
-failure blocks rung 3. The 1,209 source lines are at rung 2.
+cp_bytecode_word used one nonliteral needle. The current compiler
+handles it, but the explicit bounded comparison makes the byte access
+and rejection of short spans visible. The alias vectors change the
+first and last bytes independently, shorten the name and extend it.
+The remaining eq_at calls use literals behind length checks.
+
+## Refresh observations
+
+The 400-edit sample in [oracle/km40.tsv](oracle/km40.tsv) used the
+following command on each of ten implementation files at 8f98b9b52.
+The unmodified copy first passed 215 tests. The K source came from
+the copy and CP_TYPES pointed at the original parent schema.
+
+```sh
+kmutate "$file" --root . --jobs 4 --timeout 90 --out "$output" \
+  --run 'source "$LANE_ROOT/lane-env.sh" && ./check.sh sweep'
+```
+
+293 edits failed the initial check and 107 survived. There were no
+timeouts. Each of the two equivalent edits has an argument in
+[mutation-survivors.tsv](mutation-survivors.tsv). The other 105 are
+covered by the expanded Rust vectors or private tests. Two rows in
+flow had multiple possible comparison sites on one line. The original
+mutated files were compared with the unchanged join to recover each
+edit. The repeat includes all plausible sites for those two rows,
+giving 107 explicit edit checks after the unmodified control.
+[oracle/recheck.tsv](oracle/recheck.tsv) gives the exact before and
+after lines. The resource name change moved two query sites by eight
+lines. The driver verifies the full original line before every edit.
+
+The first expanded wasm replay passed 461 of 464 tests. The MIDI test
+had included unrelated words in the mutation range. Its corrected
+header limits that range to zero rows. Native replay then had the
+same two remaining failures, 3191 on plan 33 and 1283 on plan 254.
+A 528-byte pool requires more than 1,024 output words. Expanding
+the loan avoids testing a retry status against a final result.
+Two resources with identical names also exposed a mismatch in the
+string ID of the one remaining after filtering. K now selects the
+first index of that name. The oracle and input bytes stayed fixed.
+All 466 extended tests then passed on wasm. The final run also
+uses the lead's updated checked plan alias reader.
