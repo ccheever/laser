@@ -7,7 +7,7 @@ seeds = [
     ('decorations','word: b"none"', 'word: b"no"'),
     ('scheme','text[text.len-1]!=58','text[text.len-1]==58'),
     ('scheme','if i==0: return false','if i==1: return false'),
-    ('scheme','c!=45','c!=44'),
+    ('scheme','c!=43 and c!=45 and c!=46','c!=43 and c!=44 and c!=46'),
     ('short','depth>0 or not atom','depth>0 or atom'),
     ('short','var space=c==32 or c==9 or c==10 or c==12','var space=c==32 or c==9 or c==10 or c==11'),
     ('atom','if atom: space=base_whitespace(c)','if not atom: space=base_whitespace(c)'),
@@ -49,7 +49,7 @@ seeds += [
     ('measure','bits:, single: false, json: false', 'bits:, single: false, json: true'),
     ('type_rows','if number[0]>65535:', 'if number[0]>=65535:'),
     ('type_rows','if not style and cl_same', 'if style and cl_same'),
-    ('type_rows','b"-apple-system-"', 'b"-Apple-system-"'),
+    ('type_rows','key: b"-apple-system-"', 'key: b"-Apple-system-"'),
     ('type_rows','if slash!=CL_NONE: n=', 'if slash==CL_NONE: n='),
     ('type_rows','if i<end: n=', 'if i>=end: n='),
     ('type_rows','if weight: return 0','if not weight: return 0'),
@@ -204,10 +204,10 @@ seeds += [
     ('decoration','part: b"underline line-through"', 'part: b"line-through underline"'),
     ('decoration','text-decoration needs a CSS component','text-decoration needs a component'),
     ('decoration','b"underline-line-through"):', 'b"underline-through"):'),
-    ('decoration','and c!=40:\n        let token=', 'and c==40:\n        let token='),
-    ('decoration','if name.len==0 or (name[0]>=65 and name[0]<=90): continue', 'if name.len==0: continue'),
+    ('decoration','and c!=40:\n        let fix=cl_values_role_fix(', 'and c==40:\n        let fix=cl_values_role_fix('),
+    ('decoration','if exact!=CL_NONE and not cl_values_system(exact):', 'if exact!=CL_NONE:'),
     ('decoration','if base_whitespace(c) or c==44 or c==40 or c==41:', 'if base_whitespace(c) or c==40 or c==41:'),
-    ('decoration','if sc_ci(a: name, b: word): return field','if sc_ci(a: name, b: word): return 0'),
+    ('decoration','candidate.len!=0 and sc_ci(a: word, b: candidate): return i','candidate.len!=0 and sc_ci(a: word, b: candidate): return CL_NONE'),
 ]
 seeds += [
     ('state_choices','if hidden==0: hidden=pending', 'if hidden==0: hidden=0'),
@@ -889,12 +889,12 @@ seeds += [
 ]
 
 seeds += [
-    ('style_values','if rows.len==2: return cl_style_family','if rows.len==3: return cl_style_family'),
-    ('style_values','table: CL_STYLE_QUADS, width: 4','table: CL_STYLE_QUADS, width: 3'),
-    ('style_values','if cl_same(a: rows, b: table.tail(i*width).take(width))','if not cl_same(a: rows, b: table.tail(i*width).take(width))'),
+    ('style_family','if rows.len==2:\n    for i in 0..<7:', 'if rows.len==3:\n    for i in 0..<7:'),
+    ('style_family','if rows.len==4:\n    for i in 0..<10:', 'if rows.len==3:\n    for i in 0..<10:'),
+    ('style_family','if CL_VALUES_PAIRS.eq_at(i*2,rows)', 'if not CL_VALUES_PAIRS.eq_at(i*2,rows)'),
     ('style_values','if kind!=0 and kind!=5: return 0','if kind!=0 or kind!=5: return 0'),
     ('style_values','if kind==5: return cl_tags_failure(p: 3, size:)','if kind==5: return cl_tags_failure(p: 1, size:)'),
-    ('style_values','if cl_style_four_sided(rows.take(size)):', 'if not cl_style_four_sided(rows.take(size)):'),
+    ('style_values','if cl_values_four_sided(rows.take(size)):', 'if not cl_values_four_sided(rows.take(size)):'),
     ('style_values','if reply==0: return cl_tags_failure(p: 2, size:)','if reply==0: return cl_tags_failure(p: 1, size:)'),
     ('style_values','if reply==2:\n      return cl_tags_failure(p: 4, size:)','if reply==1:\n      return cl_tags_failure(p: 4, size:)'),
 ]
@@ -912,4 +912,65 @@ seeds += [
     ('shorthand_bind','n=cl_bind_emit(pos: n, op: 6, start: i','n=cl_bind_emit(pos: n, op: 6, start: 0'),
     ('shorthand_bind','if font: n=cl_bind_emit(pos: n, op: 7','if not font: n=cl_bind_emit(pos: n, op: 7'),
     ('shorthand_bind','op: 7, start: 270','op: 7, start: 271'),
+]
+
+seeds += [
+    ('decoration','cl_edits_role_hint(text:, colour: false','cl_edits_role_hint(text:, colour: true'),
+    ('decoration','if found==0: return pos','if found==0: return 0'),
+    ('decoration','pos:, part: b"; ")','pos:, part: b", ")'),
+    ('border','cl_edits_role_hint(text: word, colour: true','cl_edits_role_hint(text: word, colour: false'),
+    ('border','if found==0: return 0','if found==0: return 1'),
+    ('border','hint.as_mut_slice(), offset: start','hint.as_mut_slice(), offset: 0'),
+    ('border','cl_edits_lead(attr: name, text:, word: token','cl_edits_lead(attr: word, text:, word: token'),
+]
+seeds += [
+    ('style_family','if CL_VALUES_FAMILIES.eq_at(i*4,rows)', 'if not CL_VALUES_FAMILIES.eq_at(i*4,rows)'),
+]
+seeds += [
+    ('fold','if old.len%2!=1 or next.len%2!=1 or next.len<=old.len:', 'if old.len%2!=1 or next.len%2!=1 or next.len<old.len:'),
+    ('fold','if (meta>>32)!=1: return false', 'if (meta>>32)==1: return false'),
+    ('fold','op: 1, value: as_u32(meta)', 'op: 1, value: 6'),
+    ('fold','if code!=0x200000000: return false', 'if code==0x200000000: return false'),
+    ('fold','next[0]+=1','next[0]+=2'),
+    ('fold','return next[0]==old[0]','return next[0]<=old[0]'),
+    ('fold','graph[call-1]!=kind', 'graph[call-1]==kind'),
+    ('fold','if not cl_text(names.tail(start)):', 'if cl_text(names.tail(start)):'),
+    ('fold','let size=names.len-start','let size=names.len'),
+    ('fold','return 0x100000000|as_u64(graph.read_u32_le(first))','return 0x100000000|as_u64(graph.read_u32_le(call))'),
+    ('fold','if index[0]>=as_u64(index.len/4):', 'if index[0]>as_u64(index.len/4):'),
+    ('fold','op: 1, value: call)', 'op: 1, value: 6)'),
+    ('fold','index[0]+=1\n  return 0','index[0]+=2\n  return 0'),
+]
+seeds += [
+    ('class_store','let cmp=base_compare(a: arena.tail(at+4).take(n), b: name)','let cmp=base_compare(a: name, b: name)'),
+    ('class_store','if cmp<0:\n      lo=mid+1','if cmp>0:\n      lo=mid+1'),
+    ('class_store','if (pos>>32)==0: return 0','if (pos>>32)==0: return 1'),
+    ('class_store','if omitted and index[slot+2]==0: return 0', 'if omitted and index[slot+2]==1: return 0'),
+    ('class_store','return index[slot+1]\n\n// Use the publication','return 0\n\n// Use the publication'),
+    ('class_store','if action!=1 and action!=2: return CL_NONE','if action!=0 and action!=2: return CL_NONE'),
+    ('class_store','index[2]=index[2]-prior+(action-1)','index[2]=index[2]+(action-1)'),
+    ('class_store','index[slot+2]=action-1\n    return index[slot+1]', 'index[slot+2]=prior\n    return index[slot+1]'),
+    ('class_store','if index.len-used<3 or arena.len-begin<4','if index.len-used<=3 or arena.len-begin<4'),
+    ('class_store','if end==CL_NONE: return CL_NONE\n  var p=used','if end!=CL_NONE: return CL_NONE\n  var p=used'),
+    ('class_store','index[p+3]=index[p]', 'index[p+3]=0'),
+    ('class_store','index[slot]=begin\n  index[slot+1]=handle','index[slot]=0\n  index[slot+1]=handle'),
+    ('class_store','index[slot+2]=action-1\n  index[0]=handle','index[slot+2]=0\n  index[0]=handle'),
+    ('class_store','index[2]+=action-1\n  return handle','index[2]+=0\n  return handle'),
+]
+seeds += [
+    ('computed','cl_graph_link(kind: 7,','cl_graph_link(kind: 6,'),
+    ('fold','cl_graph_link(kind: 6,','cl_graph_link(kind: 7,'),
+    ('fold','graph[first-1]!=kind','graph[first-1]==kind'),
+    ('fold','if added!=0x200000000:','if false:'),
+    ('fold','or start>names.len:', 'or start>=names.len:'),
+]
+seeds += [
+    ('class_store','if end==CL_NONE: return CL_NONE\n  var p=used','if false: return CL_NONE\n  var p=used'),
+    ('class_store','index.len<3 or index[0]>(index.len-3)/3','index.len<=3 or index[0]>(index.len-3)/3'),
+    ('class_store','if index[1]>arena.len or index[2]>index[0]', 'if index[1]>arena.len and index[2]>index[0]'),
+    ('class_store','if n>index[1]-at-4:', 'if false:'),
+    ('class_store','if handle==0 or handle>index[0] or index[5+mid*3]>1:', 'if false:'),
+    ('class_store','index[2]-prior>=index[0]', 'index[2]-prior>index[0]'),
+    ('class_store','or index[1]-at<4:', 'or index[1]-at<=4:'),
+    ('class_store','or arena.len-begin<4 or name.len', 'or arena.len-begin<=4 or name.len'),
 ]

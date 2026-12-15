@@ -1,0 +1,73 @@
+// Publish index rows, allowing an arbitrary element type at the boundary.
+// Each row starts with its length. The first one is always the original.
+const DB_MAX_REORDER: u32=2
+fn db_row(edit dst: Slice[u32], p, n, a, b: u32) -> u32:
+  facets fuel
+  let duplicate=a==b and a<n
+  if p>=dst.len or n>=dst.len-p: return DB_FULL
+  var size=n
+  if duplicate: size=size+1
+  if size>=dst.len-p: return DB_FULL
+  dst[p]=size
+  var at=p+1
+  for i in 0..<n:
+    var index=i
+    if i==a: index=b
+    if i==b: index=a
+    dst[at]=index
+    at=at+1
+    if duplicate and i==a:
+      dst[at]=index
+      at=at+1
+  return at
+
+@export_abi
+pub fn db_bounded_reorder_schedules(n, bound: u32, edit dst: Slice[u32]) -> i64:
+  facets fuel
+  var p=db_row(edit dst:, p: 0, n:, a: n, b: n)
+  if p==DB_FULL: return -1
+  if bound==0: return as_i64(p)
+  for i in 0..<n:
+    var end=n
+    if bound<n-i: end=i+bound
+    var j=i+1
+    while j<end:
+      p=db_row(edit dst:, p:, n:, a: i, b: j)
+      if p==DB_FULL: return -1
+      j=j+1
+  for i in 0..<n:
+    if i>=bound: break
+    p=db_row(edit dst:, p:, n:, a: i, b: i)
+    if p==DB_FULL: return -1
+  return as_i64(p)
+
+@export_abi
+pub fn db_stream(times: Slice[u64], since, now: u64, edit indices: Slice[u32]) -> i64:
+  facets fuel
+  var n: u32=0
+  for i in 0..<times.len:
+    if times[i]>since and times[i]<=now:
+      if n>=indices.len: return -1
+      indices[n]=i
+      n=n+1
+  return as_i64(n)
+
+// Sort the due snapshot before issuing any callbacks. A timer may schedule
+// another timer for the same instant, which belongs to the next call.
+@export_abi
+pub fn db_due(ids, times: Slice[u64], now: u64, edit dst: Slice[u32]) -> i64:
+  facets fuel
+  if ids.len!=times.len: return -2
+  var n: u32=0
+  for i in 0..<ids.len:
+    if times[i]<=now:
+      if n>=dst.len: return -1
+      var j=n
+      while j>0:
+        let last=dst[j-1]
+        if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
+        dst[j]=last
+        j=j-1
+      dst[j]=i
+      n=n+1
+  return as_i64(n)

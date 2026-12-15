@@ -50,6 +50,7 @@ def overlay(rust, work):
             '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
             'no_std, virtual_lists, config.workspace.is_some()).unwrap();\n')
     metadata(src,replace)
+    shutil.copyfile('oracle/adapter/order.rs',src/'order.rs')
     instrument(src)
     # Keep all test files and inline test modules byte-for-byte.
     for subdir in ('host/macos','cli'):

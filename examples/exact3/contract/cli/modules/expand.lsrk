@@ -100,7 +100,7 @@ fn cli_m_agent_states(edit d: Slice[u64], edit b: Slice[u8], modules, subs: u32)
 				cli_m_report(edit d:, edit b:, code: b"contract-module-state", span: cli_m_get(d:, id: m, i: 20), fmt: b"`$1` declares the agent's state `$2`, which is the agent's own: name it another way", a: package, c: state, e: CLI_M_NONE, f: CLI_M_NONE)
 			else if prior!=CLI_M_NONE and not cli_m_equal(d:, b:, x: prior, y: package):
 				cli_m_report(edit d:, edit b:, code: b"contract-module-state", span: cli_m_get(d:, id: m, i: 20), fmt: b"`$1` and `$2` both declare the agent's state `$3`", a: package, c: prior, e: state, f: CLI_M_NONE)
-			else: cli_m_insert(edit d:, b:, obj: owners, key: state, value: package)
+			else: cli_m_insert(edit d:, obj: owners, key: state, value: package)
 
 fn cli_m_expand(edit d: Slice[u64], edit b: Slice[u8], file, scopes: u32) -> unit:
 	facets fuel

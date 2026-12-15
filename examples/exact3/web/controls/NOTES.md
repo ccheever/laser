@@ -37,7 +37,7 @@ out of the top-level web source enumeration.
 
 ### Combined assembly
 
-The lead assembler accepts embed, events and controls. At 0b618a2e6
+The lead assembler accepts embed, events and controls. At 513a16a27
 the all-group join stops with duplicate NumWidth in
 edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
 Both definitions have the same ten fields. Please use a single copy

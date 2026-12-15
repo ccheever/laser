@@ -1,25 +1,25 @@
 file	line	class	was	became	result	seconds	source
 query.lsrk	19	1	op==9	true	refused	7	if op==9: return cp_sites_horizontal_ports(p:,code:,lists:a==1,edit dst:)
 query.lsrk	19	1	op==9	false	refused	7	if op==9: return cp_sites_horizontal_ports(p:,code:,lists:a==1,edit dst:)
-query.lsrk	25	1	==	!=	refused	7	if op==4:
-query.lsrk	25	1	op==4	false	refused	7	if op==4:
+query.lsrk	25	1	==	!=	refused	6	if op==4:
+query.lsrk	25	1	op==4	false	refused	6	if op==4:
 query.lsrk	28	1	op==5	true	refused	7	if op==5:
-query.lsrk	28	1	==	!=	refused	7	if op==5:
-query.lsrk	34	1	op==11	true	refused	6	if op==11:
+query.lsrk	28	1	==	!=	refused	6	if op==5:
+query.lsrk	34	1	op==11	true	refused	7	if op==11:
 query.lsrk	52	1	==	!=	refused	7	if op==17:
-query.lsrk	55	1	==	!=	refused	7	if op==18:
-query.lsrk	58	1	op==19	true	refused	7	if op==19:
+query.lsrk	55	1	==	!=	refused	6	if op==18:
+query.lsrk	58	1	op==19	true	refused	6	if op==19:
 query.lsrk	64	1	op==21	false	refused	7	if op==21:
-query.lsrk	67	1	op==22	false	refused	6	if op==22:
-query.lsrk	76	1	op==25	true	refused	7	if op==25:
+query.lsrk	67	1	op==22	false	refused	7	if op==22:
+query.lsrk	76	1	op==25	true	refused	6	if op==25:
 query.lsrk	79	1	op==26	false	refused	7	if op==26:
-query.lsrk	85	1	op==36	false	refused	6	if op==36:
+query.lsrk	85	1	op==36	false	refused	7	if op==36:
 query.lsrk	90	1	!=	==	refused	7	if binding!=CP_SITES_NONE: dst[1]=p[cp_sites_binding(p:,id:binding)+2]
-query.lsrk	92	1	op==28	true	refused	8	if op==28:
-query.lsrk	95	1	op==29	false	refused	7	if op==29:
-query.lsrk	98	1	op==30	true	refused	8	if op==30:
+query.lsrk	92	1	op==28	true	refused	7	if op==28:
+query.lsrk	95	1	op==29	false	refused	6	if op==29:
+query.lsrk	98	1	op==30	true	refused	7	if op==30:
 query.lsrk	104	1	op==32	true	refused	7	if op==32: return cp_sites_native_paragraph(p:,id:,edit dst:)
-query.lsrk	112	1	<	<=	refused	7	if dst.len<8: return 2
+query.lsrk	112	1	<	<=	refused	6	if dst.len<8: return 2
 query.lsrk	136	1	==	!=	refused	7	if kind==274 and name.len==0: return cp_sites_message(prefix:b"value.prop.start",name:,edit dst:)
 query.lsrk	137	1	kind==275 and name.len==0	false	refused	7	if kind==275 and name.len==0: return cp_sites_message(prefix:b"value.prop.end",name:,edit dst:)
 query.lsrk	140	1	kind==1	false	refused	7	if kind==1: return cp_sites_message(prefix:prefix.take(11),name:,edit dst:)

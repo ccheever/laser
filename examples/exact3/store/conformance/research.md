@@ -187,3 +187,15 @@ All 34 altered answers and all 34 bypasses were detected. The eight
 generated comparisons matched a million inputs each. The ordinary and
 ignored suites passed 29 and three tests. The memory fixture passed
 eight and file-host passed 1,007 with 117 ignored by default.
+
+## Fifth compiler update
+
+The nine paired samples in oracle/paired-91ed8193.csv give medians
+of 15.351 ms for Rust and 14.555 ms for K. The schedule checksum
+and allocation counts match those on the fourth update.
+
+The full check passed again on Linux with 91ed8193. The compiler
+and Lean checker hashes stayed fixed. Lean approved 457 sites and
+retained 278 checks per target. The remaining evidence, including
+the operation transcripts and both sets of 34 runtime witnesses,
+matched the fourth update.

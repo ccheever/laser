@@ -1,0 +1,4 @@
+file	line	change	reason
+table.lsrk	19	> to >=	At equality the key occupies all remaining bytes. The next guard sees zero bytes for the value header and returns the same -2.
+lib.lsrk	88	> to >=	At equality there is no room even for a single decimal digit. base_digits fails and the following guard returns the same -1.
+table.lsrk	59	> to >=	The preceding equality branch has already returned a positive rank, so cmp cannot be zero.

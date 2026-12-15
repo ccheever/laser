@@ -1,6 +1,7 @@
 vendor/base/text.lsrk
 types.lsrk
 export.lsrk
+wide.lsrk
 build.lsrk
 vendor/apple/types.lsrk
 vendor/apple/revision.lsrk
