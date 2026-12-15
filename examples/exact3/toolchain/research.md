@@ -2209,3 +2209,14 @@ The standalone native and Wasm checks passed, including invalid
 contracts. All six samples were refused. The unchanged joined graph
 passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
 residual. This is a published interface without production credit.
+
+### The publisher host dispatch callbacks
+
+Rank 31. The two binary sources cover 1,249 overlapping lines.
+The selected action is stored as a tag. A private operation parameter
+chooses the stream and exit status. The real non-Unix entry point
+remains untested on this Mac.
+The standalone native and Wasm checks passed, including invalid
+contracts. All six samples were refused. The unchanged joined graph
+passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
+residual. This is a published interface without production credit.

@@ -843,3 +843,14 @@ Select body 1 for the cache commit in src/update.rs. Operation 13
 of xtc_client_exchange disarms the guard. Drop it on every exit,
 including errors. An uncertain exchange can still require a commit.
 Keep the cache job alive through that decision.
+
+## Publisher entry point
+
+### publish
+
+Import XtcPublishHost, xtc_host_new and xtc_host_dispatch from
+shared/host/xtc_host.lsrk. In src/publish.rs the Unix main receives
+the result of run and lends the selected message to the chosen stream.
+In src/publish_main.rs the unsupported platform skips run and uses
+the existing xtc_publish_main diagnostic. Retain that refusal code
+and exit 3. The Windows entry point still needs a live CLI test.

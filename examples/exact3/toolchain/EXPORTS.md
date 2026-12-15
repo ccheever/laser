@@ -448,3 +448,11 @@ or cache commit (1). `xtc_committed_disarm(edit row)` cancels it.
 `xtc_committed_drop(edit row)` returns the cache slot to commit or
 zero. A second drop returns zero. Both the tag and armed bit are
 bounded by one. Run `./shared/committed/check.sh`.
+
+## shared/host/xtc_host.lsrk
+
+XtcPublishHost retains the platform, output stream and exit status.
+`xtc_host_new(platform)` accepts 1 for Unix and 0 for unsupported.
+`xtc_host_dispatch(edit row, success)` accepts a zero or one result
+and dispatches once to stdout (1), stderr (2) or the unsupported-host
+diagnostic (3). A repeat returns zero. Run `./shared/host/check.sh`.

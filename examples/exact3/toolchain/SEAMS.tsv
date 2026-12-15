@@ -29,7 +29,7 @@ Held	payload	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	adopted
 Staged	storage	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	adopted
 app_exchange::Stage	storage	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	published
 app_exchange::committed	callback	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	published
-publish::host_dispatch	callback	toolchain/src/publish.rs,toolchain/src/publish_main.rs	1249	open
+publish::host_dispatch	callback	toolchain/src/publish.rs,toolchain/src/publish_main.rs	1249	published
 Objects	map	toolchain/src/publish.rs	1234	open
 TrustBridgeArgs	payload	toolchain/src/publish.rs	1234	open
 publish::Pending	storage	toolchain/src/publish.rs	1234	open
