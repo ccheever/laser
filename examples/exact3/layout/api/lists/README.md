@@ -1,6 +1,6 @@
 # Lists and constraint spaces
 
-This group implements the three lists rows of the layout API plan. The table names the intended API. See coverage.csv for evidence.
+This group implements the three lists rows of the layout API plan. All three reached rung 3. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
 
 ### src/space.rs · lists
 

@@ -98,3 +98,19 @@ store.lsrk, chunk copy and cancellation, hash mixing, the two interner
 indexes, recent slots and the lane snapshot list. They need no external
 hashbrown or libm calls. Layout-unit arithmetic comes from the lead's
 vendor copy. No unlanded Exact3 dependency is substituted.
+
+## Final run
+
+All 90 tests agreed across optimized native, forced ASan/UBSan, Pilot and
+Wasm. The direct Wasm call also matched the 307 normalization vectors.
+The gate rejected 49 of 49 executable mutations. The unchanged Rust suites
+passed through the three-module overlay, with 112 API and 65 grid release
+tests and six debug publication tests. Relinking the generator against
+this overlay reproduced all six streams byte for byte. See [evidence.json](evidence.json)
+for both pins, commands, counts and stream digests and [REPORT.md](REPORT.md)
+for earlier failing output.
+
+The [final seven pairs](oracle/final_samples.csv) gave median K 20.52 ms,
+Rust 6.80 ms and repeated Rust 7.65 ms. Both primary processes reached
+2,656 KiB median high water. The call boundary and host contention matter.
+This workload does not measure storage or reclamation throughput.
