@@ -7,6 +7,9 @@ from join import sources
 def source(group):
     root=group.parent
     pieces=[(root/'types.lsrk').read_text()]
+    if group.name=='records':
+        from providers import index_data
+        pieces.extend([index_data(),pose_math(True,True)])
     if group.name=='assets':
         from providers import gpu_rows
         pieces.append(gpu_rows())

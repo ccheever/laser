@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets'):
+        for group in ('values','keys','spatial','assets','records'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -211,6 +211,21 @@ def integrate(run, work, rust, target, laser):
             pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
                        key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
             readback(key,pixels,len(cases))
+    if (here.parents[1]/'records/oracle/prepare.py').exists():
+        files+=['records.rs','records/seams.rs','clip.rs','counted.rs']
+        groups['records']={}
+        for key in ['records::tests','renderer::counted_membership','counted::tests','counted','lifetimes','order_pose','scopes3']:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['records'][key]=cases
+        fixture=work/'counted-pages'
+        fixture.mkdir()
+        extra=run('env','COUNTED_FIXTURE='+str(fixture),'cargo','test','--offline','--locked','-p','exact-game-render-core',
+                  '--test','suite','counted::','--','--ignored','--show-output','--test-threads=1',cwd=overlay/'game',label='counted-extra.log')
+        names=re.findall(r'test counted::(\w+) \.\.\. ok',extra)
+        assert set(names)==set(re.findall(r'test counted::(\w+) \.\.\. ignored',log))
+        assert (fixture/'counted.frame').read_bytes()!=(fixture/'seeded/counted.frame').read_bytes()
+        groups['records']['counted_ignored']=names
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

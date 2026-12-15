@@ -456,3 +456,30 @@ and the existing mirror ABI reject loans longer than u32::MAX. The
 binding reproducer is u32::try_from(src.len()) on a larger slice,
 which returns LaserError::OverflowTrap. Splitting that loan while
 keeping a single dirty publication remains open.
+
+## Records and clips
+
+Run tests/unit/counted_membership.rs and the two laws in counted.rs
+with the debug adapter. The seeded scan must exceed the comparison
+bound. rc_count_index uses six u64 words per position. A single
+allocation for 715827883 distinct positions would need 4294967298
+words, past the current u32 slice length. The Rust vector is not
+restricted to that many positions on a 64-bit host. No dense count
+owner is claimed for that range.
+
+A live row in Store::set_ordered carries an Owner, Option<PoseRange>
+and payload with lifetimes beyond a call. Reproduce by running the
+lifetimes and scopes3 tests. The K adapter owns the transition decisions
+and encoded bytes. It cannot export a borrowed Rust Owner or a KeyMap
+iterator. The maps that back clip wakeups, record lookups, user sets
+and callbacks still belong to the host. The counted draw also depends
+on the ordinary batch path and the renderer's pipeline filter. The
+actor that releases those loans must own the whole linked store.
+
+### Clip conversion friction
+
+The minimal expression f64_to_u32_sat(f32_to_f64(x)) in a u32 function
+returns LSR0102 on compiler 2f0700f0. rc_edge uses two signed conversions
+and a split at 2147483648.0. A saturating unsigned conversion would
+remove that split. Upper-bound vectors include 3000000000.0 and the
+pass edge rounded to 4294967296.0.

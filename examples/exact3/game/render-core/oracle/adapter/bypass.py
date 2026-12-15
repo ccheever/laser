@@ -37,10 +37,10 @@ def check(work,overlay,log):
     traces=[]
     # These are the original test binaries. No edits to the tests, even to
     # choose cases. Avoid a panic-expected witness for an early return.
-    for filename in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs) \((.*)\)',log):
+    for filename in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs|tests/screen_hud.rs) \((.*)\)',log):
         exe=Path(filename)
-        if not exe.name.startswith(('exact_game_render_core-','suite-')):continue
-        cwd=overlay/'game/render-core'
+        if not exe.name.startswith(('exact_game_render_core-','suite-','screen_hud-')):continue
+        cwd=overlay/'game'/('2d' if exe.name.startswith('screen_hud-') else 'render-core')
         def probe(tag,*args):
             p=subprocess.run([exe,*args,'--test-threads=1','--show-output'],cwd=cwd,
                 env=dict(os.environ,RC_CHECK_CALL=tag),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

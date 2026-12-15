@@ -77,3 +77,5 @@ spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal abs
 spatial/cell.lsrk	94	false	true	SURVIVED	rc_place_cell already proved at least 21 output words. Writing six words starting at 4 cannot fail.
 assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
 assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
+records/counted.lsrk	29	<	<=	SURVIVED	Only duplicate or end-equal keys differ. AVL insertion has one node per key and the subsequent strict end comparison excludes an end-equal candidate.
+records/counted.lsrk	64	<	<=	SURVIVED	The equality arm has already returned. Both conditions therefore choose exactly the same half.

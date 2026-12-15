@@ -473,3 +473,9 @@ store remain on the Rust side of the seam.
 shipping and specialized Rust and record the memory costs of promotion
 and layer replay. Keep the specialized Rust gap in the integrated
 profile plan.
+
+## Records and clipping
+
+[The records comparison](records/research.md) includes a distinct-key
+flat Rust baseline, the original tree, and independent probes for the
+counted-work and generational release laws.

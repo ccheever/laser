@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/clip.rs,329,src,untouched,0,,Pending differential
-game/render-core/src/counted.rs,263,src,untouched,0,,Pending differential
-game/render-core/src/records.rs,909,src,untouched,0,,Pending differential
-game/render-core/src/records/seams.rs,165,src,untouched,0,,Pending differential
+game/render-core/src/clip.rs,329,src,partial,2,records/clip.lsrk,"K holds 64 slots, checks generations and owner on update and release, resolves scissor and changes reference counts. Rust retains the per-scope map, span traversal and emit hooks"
+game/render-core/src/counted.rs,263,src,partial,2,records/counted.lsrk,"K builds and searches the count tree, checks layout and product. Host holds pipeline selection, texture validation, batch traversal and submission"
+game/render-core/src/records.rs,909,src,partial,2,records/records.lsrk records/seams.lsrk,"K encodes the row and decides placement, names, pose order, generation and scope membership. Rust holds owner maps, leases, lists, users, row allocation and callbacks"
+game/render-core/src/records/seams.rs,165,src,partial,2,records/seams.lsrk,K owns the counted list and subscription transitions. Host dispatches observers and owns the owner-change vector
 game/render-core/tests/counted.rs,318,test,untouched,0,,Pending differential
 game/render-core/tests/lifetimes.rs,382,test,untouched,0,,Pending differential
 game/render-core/tests/order_pose.rs,292,test,untouched,0,,Pending differential
