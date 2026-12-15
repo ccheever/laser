@@ -20,3 +20,6 @@ count: u32=11	count: u32=10
 n>s.len-p: return CD_NONE	n>=s.len-p: return CD_NONE
 result.depth<=CD_TYPE_DEPTH	result.depth<CD_TYPE_DEPTH
 if cd_duplicate(s:	if not cd_duplicate(s:
+row.timestamp=now	row.timestamp=nominal
+best.tag==0 or a<b	best.tag==0 and a<b
+period)<=0.0	period)<0.0

@@ -219,13 +219,14 @@ fn cd_find_field(s: Slice[u8], tree: Arena[CdJson], row: CdJson, first: u32, nam
 
 // A missing surface member uses zero(ty). Strict activity projection
 // requires the field. Explicit null only admits unit or option.
-fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, strict: bool, edit dst: Slice[u8]) -> u32:
+fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, strict: bool, offset: u32, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	var tasks: Arena[CdDecode]=arena_new(0)
 	var start: u32=0
 	if absent: start=CD_NONE
 	if not tasks.push(CdDecode(ty: root, node: start, depth: 0)): return 0
 	var w=ce_writer(4294967295)
+	w.pos=offset
 	while tasks.len>0:
 		let top=tasks.len-1
 		let task=tasks.at(top)
@@ -306,4 +307,4 @@ pub fn cd_project_surface(text: Slice[u8], types, fields: Slice[u32], names: Sli
 	var tree: Arena[CdJson]=arena_new(0)
 	if not absent:
 		if not cd_json_tree(s: text, edit tree:): return 0
-	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent:, strict:, edit dst:)
+	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent:, strict:, offset: 0, edit dst:)

@@ -2,15 +2,15 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "source_sha256": "cbaf366e4ad4b3b1739ac81bccd75c523e7efa85a9ec1d83e1db1db0d1b451ac",
+  "source_sha256": "49a1b2b7b74a8019dcb11ff8609d2b55ed138bd3a248c6940090a04231dcd42c",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
       "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
     ],
-    "approved": 928,
-    "residual": 551
+    "approved": 984,
+    "residual": 579
   },
   "rung2": {
     "commands": [
@@ -38,10 +38,13 @@
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
     ],
-    "vectors_sha256": "80ff56666721716e9c0cae2a2773692060063578525235fd107765c63ca7f75c",
-    "passed": 145,
+    "vectors_sha256": "0d87ed918bccba9349282d59e8c349bf42e09563edd52fa5625b7a1e088b5fb2",
+    "passed": 153,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -157,6 +160,21 @@
         "if cd_duplicate(s:",
         "if not cd_duplicate(s:",
         2
+      ],
+      [
+        "row.timestamp=now",
+        "row.timestamp=nominal",
+        4
+      ],
+      [
+        "best.tag==0 or a<b",
+        "best.tag==0 and a<b",
+        4
+      ],
+      [
+        "period)<=0.0",
+        "period)<0.0",
+        1
       ]
     ]
   },

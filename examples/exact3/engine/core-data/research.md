@@ -123,3 +123,17 @@ The decoder's arena remains live until wire emission finishes.
 functions in core-data and cd_failure_new in core-fetch. Unreached
 replacements are unproven by integration. The generated owner manages
 the deadline tree separately. No full Book substitution or adoption.
+
+## Live module samples
+
+[observed] Eight additional module substitutions brought the total to
+153, including three snapshots for each accepted module. All 25 edits
+were refused. PlanBuilder and Book::due supply the output bytes and
+deadlines. The first probe called inherent Data::due and panicked on
+None because that method only checks mutations. Explicit Book dispatch
+fixed the probe. CdPoll holds two indices and five u64 words. A value
+is regenerated on read from an immutable schema. The Rust public
+entries vector permits arbitrary mutation of its stored value, which
+the regenerated representation cannot expose. This also means short
+buffers leave the K sequence unchanged for retry. The measured poll
+clock excludes these projection costs.

@@ -111,3 +111,12 @@ record CdDecode:
 	ty: u32
 	node: u32
 	depth: u32
+
+record CdPoll:
+	resource: u32
+	ty: u32
+	period: u64
+	next: u64
+	seq: u64
+	marker: u64
+	timestamp: u64

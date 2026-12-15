@@ -1,6 +1,6 @@
 """Add trace taps in a disposable copy. Restore byte-identical tests before integration."""
 import re, shutil
-import page_trace
+import page_trace, modules
 from pathlib import Path
 
 def harvest(run,work,crate,reference):
@@ -12,7 +12,7 @@ def harvest(run,work,crate,reference):
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
         page_trace.taps(tap)
-        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload")]:
+        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules")]:
             with (src/source).open("a") as f:
                 f.write(Path("oracle/"+extra+".rs").read_text())
         tap("members.rs","let touched = live.visited.borrow().len();",
@@ -52,4 +52,5 @@ def harvest(run,work,crate,reference):
         args=", ".join(f"{k}: {v}" for k,v in zip(names,row.split()[1:]))
         case(op,f"return cd_{op}_case({args})")
     page_trace.generate(traces,case)
+    modules.generate(traces,case)
     return Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
