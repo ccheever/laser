@@ -466,3 +466,28 @@ Please isolate the first failing shown and resolve inputs in the
 generated parity source, compare them to the pinned Rust answers,
 repair the implementation or replay projection and rerun the full
 driver. Keep the failing examples and all 95 tests.
+
+### collections
+
+On 3b5476346, compiler 9d7587d8, all 414 three-arm tests passed.
+The aggregate then stopped the collections mutation loop at index 44.
+
+```
+44 writes return as_u64(cache[p+1])
+File "collections/./oracle/check.py", line 277, in <module>
+    assert piece.count(before)==1
+AssertionError
+```
+
+Of 50 selectors this is the only one with zero or multiple matches.
+writes.lsrk:150 now returns `as_u64(cache[found+1])`. Update the
+selector to hit that cache return, keep the replacement by next,
+and verify all 50 mutations and the Wasm run.
+
+The concurrent adapter passed 205 lower and 12 extra tests. Its
+origin doctest failed with `error[E0463]: can't find crate for
+exact_core_engine` at engine/origin/src/lib.rs:25:9, on
+`pub use exact_core_engine::RowPairConfig;`. The same Cargo target
+was in use by several overlays. Please include a full origin test
+with doctests in the replay and report any failure in isolation.
+The lead will recheck this in the next combined run.
