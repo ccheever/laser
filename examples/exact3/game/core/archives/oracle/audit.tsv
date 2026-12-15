@@ -5,12 +5,12 @@ assemble.lsrk	31	1	len>4294967295-start	false	refused	if len>4294967295-start: r
 assemble.lsrk	73	1	i==cols	true	refused	if i==cols: at=gd_len(edit dst:, at:, size: as_u64(index[2]))
 assemble.lsrk	73	1	==	!=	refused	if i==cols: at=gd_len(edit dst:, at:, size: as_u64(index[2]))
 assemble.lsrk	115	1	==	!=	refused	else if kind==1: at=gd_bytes(edit dst:, at:, src: b"\x00", text: false)
-capture.lsrk	19	1	!=	==	refused	if columns!=0: row=2
-capture.lsrk	21	1	content	true	refused	if content: supplied=1
-capture.lsrk	40	1	slots[i]==slot	true	refused	if slots[i]==slot: return i
-capture.lsrk	51	1	==	!=	refused	if count==0: return gc_archives_advance(s)
-capture.lsrk	95	1	and	or	refused	if r.index==1 and s.content==0:
-capture.lsrk	103	1	s.request!=0 or s.index+1!=s.parts	false	refused	if s.request!=0 or s.index+1!=s.parts: return false
+capture.lsrk	26	1	caps>2147483644	true	refused	if caps>2147483644: return op
+capture.lsrk	39	1	and	or	refused	if s.row>=2 and r.row==2+s.columns: r.row=0
+capture.lsrk	41	1	r.row>=2+s.columns	true	refused	if r.row>=2+s.columns: r.request=3
+capture.lsrk	55	1	==	!=	refused	if s.row>=2 and start==end:
+capture.lsrk	99	1	kind==2	false	refused	if kind==2:
+capture.lsrk	99	1	kind==2	true	refused	if kind==2:
 compaction.lsrk	6	1	size>17	true	refused	if size>17: total=size-16
 compaction.lsrk	18	1	<	<=	refused	if best==GD_NONE or live[2*i+1]<size:
 compaction.lsrk	18	1	best==GD_NONE or live[2*i+1]<size	false	refused	if best==GD_NONE or live[2*i+1]<size:
