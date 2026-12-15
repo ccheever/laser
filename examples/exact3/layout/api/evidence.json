@@ -149,18 +149,19 @@
       "observation.lsrk",
       "work.lsrk",
       "journal.lsrk",
-      "roots.lsrk"
+      "roots.lsrk",
+      "shaping.lsrk"
     ],
     "targets": {
       "native64": {
-        "approved": 6947,
-        "total": 12037,
-        "residual": 5090
+        "approved": 7031,
+        "total": 12215,
+        "residual": 5184
       },
       "wasm32": {
-        "approved": 6947,
-        "total": 12037,
-        "residual": 5090
+        "approved": 7031,
+        "total": 12215,
+        "residual": 5184
       }
     },
     "reported_coverage": {
@@ -458,8 +459,8 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2505,
-    "sha256": "8b2513437d395704b01a5eb62837c82e181605f5758e3fc26503b82e8b43b49a",
+    "symbols": 2518,
+    "sha256": "6c294cc63d56beceeca945d04032a0c9bbc859940b491d349635cf65446009ec",
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -468,9 +469,9 @@
       "laser test peers.lsrk --target=native64 --json"
     ],
     "wasm": {
-      "exports": 1687,
+      "exports": 1697,
       "imports": 0,
-      "bytes": 768983,
+      "bytes": 775351,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -479,7 +480,7 @@
       "host": 1024,
       "forward": 480,
       "batches": 24,
-      "private_session_tests": 28,
+      "private_session_tests": 33,
       "projection_pairs": 205,
       "projection_batches": 13,
       "arms": [
@@ -490,7 +491,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "3c3fc87f95f28229ce996027f8175e38383cb625",
+  "source_revision": "92ceb8b84cd67394b0cb96a904e043dd8c1205c5",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64"
