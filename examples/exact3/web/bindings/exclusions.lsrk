@@ -17,18 +17,28 @@ fn web_bindings_has(text: Slice[u8], edit rows: Arena[WebSpan], first, limit: u3
 		else: hi=mid
 	return false
 
-// Use a local arena for JSON escaping. The inline-script pass runs
-// after quoting, exactly as in resource::quote.
+// Encode one scalar at a time so an otherwise valid route name never
+// needs a six-times-larger scratch allocation. The sanitizer carries
+// the preceding dash count between complete JSON escape sequences.
 fn web_bindings_quoted(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if s.len>715827882: return -1
-	var scratch: Arena[u8]=arena_new(0)
-	let capacity=s.len*6+2
-	while scratch.len<capacity:
-		if not scratch.push(0): return -1
-	let n=base_quote(s:, edit dst: scratch.as_mut_slice())
-	if n<0: return n
-	return web_escape_inline_script(raw: scratch.as_slice().take(as_u32(n)), edit dst:)
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	var state: FixedArray[u32,2]=fixed_new()
+	var raw: FixedArray[u8,6]=fixed_new()
+	dst[0]=34
+	var n: u32=1
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let size=base_escape(edit dst: raw.as_mut_slice(), at: 0, x: as_u32(scalar))
+		let used=web_escape_inline_script_part(raw: raw.as_slice().take(as_u32(size)), last: 1, edit state: state.as_mut_slice(), edit dst: dst.tail_mut(n))
+		if used<0: return used
+		n+=as_u32(used)
+		i=as_u32(scalar>>32)
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1
 
 // marks[0] is the sticky visit_resource_inputs delta. Each following
 // word ends one result. Discard both output loans on a negative reply.
