@@ -19,7 +19,7 @@ one destination, empty and non-ASCII keys and repeated classes. The
 fixture includes class sets larger than the two-class mixed exception.
 Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] With 35 boundary cases and one facts fixture, all 273 passed
+[Observed] With 35 boundary cases and one facts fixture, the initial 273 passed
 on native-o3, ASan/UBSan, Pilot and Wasm. The linked Rust harness ran
 one million inputs per entry for dataset names, record destinations,
 site kind and index, line offset, source index, account compiler fix and
@@ -129,14 +129,23 @@ establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
 
-[Observed] On compiler 91ed8193 the 11 kmutate sweeps attempted 481
-of 1,955 possible changes. All 317 census and 20 common edits ran,
-plus 16 sampled edits for each of the other nine files. The comparison
-rejected 472 edits. The nine equivalents match the documented signatures
-including multiplicities. Twenty targeted rechecks cover old misses and
-alternate operator positions. The generated ABI control ran all 41
-entries and returned early at each one in turn. All 41 omissions failed
-the post-call count. These are call-presence tests with default arguments,
+[Observed] On 335a4d45 the 11 kmutate sweeps attempted 481 of
+1,989 possible changes. All 317 census and 20 common edits ran,
+plus 16 sampled edits for each of nine other files. The first run
+rejected 470. Ten survivors are equivalent, including a less-than
+comparison reached only after an equality return. One fault escaped:
+returning true when the private arena rejected an insertion. The
+[recheck](oracle/entry-recheck.json) uses a one-byte arena, an exact
+16-byte arena and a duplicate that must fit at capacity. All 274
+cases passed on all four targets. The unchanged set of 16 entries
+mutations went from 14 refusals to 15. The resulting 471 rejected
+changes and ten documented equivalents cover this sample. The full
+driver's original mutation failure remains in the evidence.
+
+[Observed] Twenty targeted rechecks cover old misses and alternate
+operator positions. The generated ABI control ran all 42 entries and
+returned early at each one in turn. All 42 omissions failed the
+post-call count. These are call-presence tests with default arguments,
 separate from comparisons of returned values on the real inputs.
 
 [Observed] The original 91ed8193 run was superseded during the
