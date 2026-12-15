@@ -14,7 +14,6 @@ gp_blur_offset resources.rs:115:1
 gp_blur_samples blur.rs:33:9
 gp_box_pass blur.rs:108:17
 gp_box_path builders.rs:38:13
-gp_bytes encode.rs:308:21
 gp_bytes resources.rs:175:19
 gp_cached glyph.rs:374:15
 gp_can_encode gpu.rs:971:1
@@ -37,6 +36,7 @@ gp_diminish gpu.rs:537:33
 gp_encode_exgl_v3 glyph.rs:87:15
 gp_entry destination.rs:54:7
 gp_exgl_error glyph.rs:74:21
+gp_extend encode.rs:309:13
 gp_features gpu.rs:568:19
 gp_find glyph.rs:202:9
 gp_finish gpu.rs:893:20

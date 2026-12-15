@@ -11,6 +11,7 @@ def check(s,r,target,run,test,e,laser,math_deps):
         totals[name]=e['runs'][-1]['passed']
     e['boundaries']=totals
     for index,(name,before,after) in enumerate([
+                              ('driver','used=used+data.len','used=data.len'),
                               ('driver','phase=action+1','phase=action'),
                               ('driver','slot*dim*dim/2','slot*dim*dim/4'),
                               ('path','item.depth<16','item.depth<15'),

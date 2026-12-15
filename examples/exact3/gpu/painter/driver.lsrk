@@ -221,3 +221,12 @@ pub fn gp_turn(edit phase: u32,trim,blocking,failed,fatal: bool,progress: u32) -
 pub fn gp_atlas_base(slot,dim: u32) -> u32:
 	if slot>1 or dim<2 or dim>32768: return 4294967295
 	return slot*dim*dim/2
+
+// Advance the live upload prefix only after the whole append succeeds.
+// A failed loan can be retried with a larger slab and the same cursor.
+@export_abi
+pub fn gp_extend(edit frame: Slice[u8],edit used: u32,data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if gp_bytes(edit frame:,start: used,data:)==18446744073709551615: return false
+	used=used+data.len
+	return true

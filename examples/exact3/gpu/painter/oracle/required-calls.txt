@@ -25,6 +25,7 @@ gp_decorations
 gp_destroy
 gp_diminish
 gp_encode_exgl_v3
+gp_extend
 gp_features
 gp_find
 gp_finish

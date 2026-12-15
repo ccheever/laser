@@ -106,3 +106,27 @@ pub fn test_gp_driver_loans() -> bool:
 	if gp_bytes(edit frame: frame.as_mut_slice(),start: 1,data: b"")!=1: return false
 	if gp_bytes(edit frame: frame.as_mut_slice(),start: 1,data: b"a")!=18446744073709551615: return false
 	return gp_bytes(edit frame: frame.as_mut_slice(),start: 2,data: b"")==18446744073709551615
+
+pub fn test_gp_upload_cursor() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u8,3]=fixed_new()
+	var used: u32=0
+	if not gp_extend(edit frame: frame.as_mut_slice(),edit used:,data: b"a") or used!=1: return false
+	if gp_extend(edit frame: frame.as_mut_slice(),edit used:,data: b"bad") or used!=1: return false
+	if frame[1]!=0 or frame[2]!=0: return false
+	if not gp_extend(edit frame: frame.as_mut_slice(),edit used:,data: b"bc") or used!=3: return false
+	if not gp_extend(edit frame: frame.as_mut_slice(),edit used:,data: b"") or used!=3: return false
+	return frame.as_slice().eq_at(0,b"abc")
+
+pub fn test_gp_record_and_reservation() -> bool:
+	facets no_gc, fuel
+	var record_words: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	record_words[0]=9
+	if gp_request(record_words: record_words.as_slice(),closed: false,edit dst: dst.as_mut_slice()): return false
+	record_words[0]=0
+	record_words[1]=1
+	if gp_request(record_words: record_words.as_slice(),closed: false,edit dst: dst.as_mut_slice()): return false
+	if gp_mask_room(count: 0,used: 1048560,glyphs: 0,atlas: 0,mask: 1): return false
+	if not gp_mask_room(count: 0,used: 1048560,glyphs: 0,atlas: 0,mask: 0): return false
+	return gp_mask_room(count: 0,used: 1032176,glyphs: 0,atlas: 16383,mask: 1)
