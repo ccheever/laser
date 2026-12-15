@@ -290,6 +290,8 @@ Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/pacing.
 
 Import [shared/generation.lsrk](shared/generation.lsrk) for `src/pacing.rs`. Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities. Use `GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`.
 
+Import [shared/worker_control.lsrk](shared/worker_control.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace Worker.stop and close retention. Signal control once, keep the join across timeouts and release after collection. Use `GvPacingWorker`, `gv_worker_control_find`, `gv_worker_control_store`, `gv_worker_control_stop`, `gv_worker_control_collect`.
+
 ### processor
 
 Import [shared/processor_record.lsrk](shared/processor_record.lsrk) for `tests/support/processor.rs`. Replace the checked record process table. Keep the capacity list, most capable core and counter availability per interned process. Use `GvProcessRecord`, `gv_processor_record_find`, `gv_processor_record_store`, `gv_processor_record_counters`.

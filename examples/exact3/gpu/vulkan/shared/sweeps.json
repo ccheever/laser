@@ -731,5 +731,30 @@
     "inputs_sha256": "4ac52aa81a57aa54b5a77688a840539b429666b7132866bea22a6f49cbb3984c",
     "refused": 25,
     "seeded": 25
+  },
+  "worker_control": {
+    "command": [
+      "kmutate",
+      "worker_control.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build worker_control_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs worker_control_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "034b765f51d298d2e2b55b7fe8a341a72fa3874f33478254239d12c485c24a22",
+    "refused": 32,
+    "seeded": 32
   }
 }

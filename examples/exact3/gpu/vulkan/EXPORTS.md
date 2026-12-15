@@ -180,3 +180,9 @@ Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native 
 Replace VulkanProvider callback state. Dispatch stored API, instance, physical device and device calls and reject foreign adapter identities.
 
 `GvProviderCall`, `gv_provider_find`, `gv_provider_store`, `gv_provider_accept`
+
+## [worker_control](shared/worker_control.lsrk)
+
+Replace Worker.stop and close retention. Signal control once, keep the join across timeouts and release after collection.
+
+`GvPacingWorker`, `gv_worker_control_find`, `gv_worker_control_store`, `gv_worker_control_stop`, `gv_worker_control_collect`
