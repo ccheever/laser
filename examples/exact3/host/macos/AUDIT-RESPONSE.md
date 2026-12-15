@@ -44,6 +44,15 @@ required. The M9 mutation dropping dialogs must fail the Swift result
 for plan 21. The check requires actual failed tests for these isolated
 mutations and disallows Pilot fuel exhaustion.
 
+The remaining reviewed mutations were already caught in replay. M2
+and M5 exercise dot segments and prefix offsets. M3 targeted the old
+insertion routine, which is gone. The replacement merge test selects
+both left and right handles and resolves ties. M4 is covered by the
+emitted launch names, M6 and M7 by escaped plist bytes, M8 by failed
+restore and rollback cases, and M10 by the link fixtures. The current
+check explicitly reseeds M1 and M9. It does not count the other eight
+as fresh seeded runs.
+
 ## F3. Bypasses
 
 [The fault harness](oracle/faults.py) still reruns unmodified tests with

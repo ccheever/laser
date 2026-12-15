@@ -18,5 +18,8 @@ for path in "$@"; do
     if ! kmutate "$path" --timeout 65 --max "$max" --root . --run "$runner" --out "$TMPDIR/$name.tsv"; then
         result=1
     fi
+    if [[ "$name" == prebuilt ]]; then
+        python3 -B oracle/pack_guards.py "$TMPDIR/$name.tsv" || exit 1
+    fi
 done
 exit "$result"
