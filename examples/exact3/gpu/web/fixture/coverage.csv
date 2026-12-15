@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/web/fixture/src/bin/replies.rs,15,src,untouched,0,,Interface only
+gpu/web/fixture/src/lib.rs,296,src,untouched,0,,Interface only
+gpu/web/fixture/tests/generated.rs,39,test,untouched,0,,Interface only
+gpu/web/fixture/tests/record.rs,24,test,untouched,0,,Interface only
