@@ -34,4 +34,16 @@ fn main() {
             }
         }
     }
+    for (s,row,redirects) in [
+        ("/*region.data*/*region.kernel*/*region.kernel*/",None,false),
+        ("/*region.data*/*region.kernel*/*region.kernel*/",None,true),
+        ("/*region.data*//*region.kernel*/*region.source*/*region.source*/",Some("S"),false),
+        ("/*region.data*//*region.kernel*/*region.kernel*/",None,false),
+    ] {
+        let (detail,text)=match loader_from(s,"K","D","",row,redirects) {
+            Ok(v)=>(0,v),
+            Err(e)=>(1+markers.iter().position(|m| e==format!("Region loader needs one {m} slot in order")).unwrap(),String::new())
+        };
+        println!("overlap\t{}\t{}\t\t{}\t{}\t{}\t{}\t{}",hex(s),hex("D"),hex(row.unwrap_or("")),row.is_some(),redirects,detail,hex(&text));
+    }
 }

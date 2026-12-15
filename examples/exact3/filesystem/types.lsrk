@@ -1,4 +1,18 @@
+record FsWalk:
+	hash_pos: u32
+	hashed: u64
+	top: u32
+	pos: u32
+	err: u32
+	frame: u32
+	at: u32
+	first: u32
+	last: u32
+	total: u64
+	left: u64
+
 record FsIo:
+	walk: FsWalk
 	mac: bool
 	top: u32
 	err: u32
@@ -52,13 +66,8 @@ record FsCommit:
 	immutable: bool
 	sync: bool
 
-record FsFrame:
-	dir: u32
-	prefix: u32
-	at: u32
-	end: u32
-
 record FsSession:
+	walk: FsWalk
 	held: FsLock
 	base: u32
 	again: bool

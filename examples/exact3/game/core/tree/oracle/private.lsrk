@@ -15,7 +15,14 @@ pub fn test_gc_tree_runs() -> bool:
 	let bad=gc_tree_relation(bytes: b"\x01\x00\x00\x00", edit indices: ids.as_mut_slice())
 	let wrap=gc_tree_relation(bytes: b"\x01\x00\x00\x00\xff\xff\xff\xff\x01\x00\x00\x00", edit indices: ids.as_mut_slice())
 	let tiny=gc_tree_relation(bytes: b"abc", edit indices: ids.as_mut_slice())
-	return bad.status==1 and wrap.status==1 and tiny.status==1 and ids[0]==1
+	if bad.status!=1 or wrap.status!=1 or tiny.status!=1 or ids[0]!=1: return false
+	// Reader::count refuses only a count above the bytes left: no runs in
+	// four bytes is an empty relation, and one run counted in one byte
+	// passes the count and stops at the first short read.
+	let none=gc_tree_relation(bytes: b"\x00\x00\x00\x00", edit indices: ids.as_mut_slice())
+	if none.code!=0 or none.status!=0 or none.count!=0 or none.checked!=0 or none.offset!=4: return false
+	let even=gc_tree_relation(bytes: b"\x01\x00\x00\x00x", edit indices: ids.as_mut_slice())
+	return even.code==1 and even.offset==4
 
 pub fn test_gc_tree_reserve() -> bool:
 	var store: FixedArray[u32, 108]=fixed_new()
@@ -83,13 +90,22 @@ pub fn test_gc_tree_pending() -> bool:
 	var epochs: FixedArray[u32, 1]=fixed_new()
 	let plan=gc_tree_apply_breaks(serial: 0xffffffff, pending: true, faults: 0)
 	if plan.serial!=1: return false
-	if gc_tree_epoch(edit epochs: epochs.as_mut_slice(), index: 1, serial: plan.serial): return false
-	if gc_tree_epoch(edit epochs: epochs.as_mut_slice(), index: 0, serial: 0): return false
-	if not gc_tree_epoch(edit epochs: epochs.as_mut_slice(), index: 0, serial: plan.serial): return false
-	if gc_read_pose_epoch(alive: false, index: 0, epochs: epochs.as_slice())!=0: return false
+	var two: FixedArray[u32, 2]=fixed_new()
+	if gc_tree_epoch(edit slot: two.as_mut_slice(), serial: plan.serial): return false
+	if gc_tree_epoch(edit slot: epochs.as_mut_slice(), serial: 0): return false
+	if not gc_tree_epoch(edit slot: epochs.as_mut_slice(), serial: plan.serial): return false
+	if epochs[0]!=plan.serial or two[0]!=0: return false
+	if gc_tree_epoch_at(edit epochs: epochs.as_mut_slice(), index: 1, serial: plan.serial): return false
+	if gc_tree_epoch_at(edit epochs: epochs.as_mut_slice(), index: 0, serial: 0): return false
+	if gc_read_pose_epoch(alive: false, slot: epochs.as_slice())!=0: return false
+	if gc_read_pose_epoch(alive: true, slot: epochs.as_slice())!=plan.serial: return false
+	let none=epochs.as_slice()
+	if gc_read_pose_epoch(alive: true, slot: none.take(0))!=0: return false
 	if gc_read_epochs_start_over(since: 8, started: 8): return false
-	let s=gc_tree_start_over(edit epochs: epochs.as_mut_slice(), serial: plan.serial, faults: 0)
-	if epochs[0]!=0 or s!=0: return false
+	let s=gc_tree_start_over(serial: plan.serial, faults: 0)
+	if s.clear!=1 or s.serial!=0: return false
+	let kept=gc_tree_start_over(serial: plan.serial, faults: 128)
+	if kept.clear!=0 or kept.serial!=plan.serial: return false
 	let f=gc_tree_inject(mask: 0, bit: 35)
 	if gc_tree_inject(mask: f, bit: 36)!=f or not gc_tree_fault(mask: f, bit: 35) or gc_tree_seeded_exit(f)!=2: return false
 	let early=gc_tree_propagate(since: 5, faults: 0, every: false, moved: false, links: false, poses: false, tested: false, marked: true)

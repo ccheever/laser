@@ -2,12 +2,7 @@ pub fn encode_chain(rgba_chain:&[u8], size:u32, srgb:bool, encoding:Encoding)->R
     let mut record=Vec::new();
     loop{
         let n=ab_bridge::ab_encode_chain(rgba_chain,size,srgb.into(),encoding as u32,&mut record).unwrap();
-        if n<0 {
-            let message=["picture size is not a valid model picture class","invalid RGBA mip chain length",
-                "invalid mip chain","invalid encoded mip chain"][(-n-1) as usize];
-            return Err(Fault::new("A-model-picture",message.into(),
-                "export a PNG of at most 1024 pixels on either side"));
-        }
+        if n<0 {return Err(texture_fault((2-n)as u32,0,0,&[]));}
         if n as usize==record.len(){return Ok(record)}
         record.resize(n as usize,0);
     }

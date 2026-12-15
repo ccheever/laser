@@ -10,8 +10,12 @@ ad_file_error computes the diagnostic length before any write. The probe compare
 
 The mixed host now records completed K calls. The macOS Swift coverage is conditional and the evidence identifies each target-specific test. See [the audit response](AUDIT-RESPONSE.md) for the controls.
 
+## Update 6
+
+A process-wide record of ad_open calls could come entirely from bootstrap. The new check runs each public open route separately, observes a completed K call and requires a different result when it is omitted. It also compares the actual error bytes to stock Rust for a million cases per route. The signed store and retained C loans still require the host.
+
 ## Measured baseline
 
-On macOS arm64 with Laser 91ed8193, 50 tests passed on each of four executions. The 15 paired K/Rust ratios had median 2.63 and range 0.84 to 14.10. The Rust repeat divided by the first Rust sample ranged from 0.26 to 7.84. These are extrema on a shared machine. They do not establish parity. Keep shipping Rust.
+On macOS arm64 with Laser 335a4d45, 50 tests passed in each of four executions. The 15 paired K/Rust ratios had median 2.30 and range 1.20 to 4.01. The Rust repeat divided by the first Rust sample ranged from 0.57 to 1.19. These are extrema on a shared machine. They do not establish parity. Keep shipping Rust.
 
-Peak test process RSS in MiB, including fixtures and linked code, was 181.55 stock and 181.88 mixed for delivery including Swift. The mixed integration binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB, including fixtures and linked code, was 182.19 stock and 182.38 mixed for delivery including Swift. The mixed integration binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

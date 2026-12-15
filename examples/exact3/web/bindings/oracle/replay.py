@@ -53,6 +53,14 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==20:
+            ends=array('ends',b)
+            size=len(b)+arg
+            lines.append(f'var dst: FixedArray[u32,{max(1,size)}]=fixed_new()')
+            call=f'web_bindings_versions(text: {data(a)}, ends: {ends}, navigation: {str(bool(arg)).lower()}, edit dst: dst.as_mut_slice().take_mut('
+            if size: lines.append(f'if {call}{size-1}))!= -1: return false')
+            lines.append(f'if {call}{size}))!={len(value)}: return false')
+            for j,x in enumerate(value): lines.append(f'if dst[{j}]!={x}: return false')
         if op==18:
             args=', '.join(k+': '+array(k,xs) for k,xs in zip(['ops','derives','reads','owned','regions'],a))
             lines.append(f'if web_bindings_selection(flags: {arg}, {args})!={value}: return false')
@@ -88,9 +96,15 @@ def query_cases():
             rows=array('layout',rest[0])
             lines.append('var dst: FixedArray[u8,512]=fixed_new()')
             for var,t in zip(['memo','steps','mem','heap','tmp','aux','text','schema'],['u32','u64','u32','u8','u8','u32','u8','u8']):
-                lines.append(f'var {var}: FixedArray[{t},1024]=fixed_new()')
+                size=arg if var=='steps' and arg else 16384 if arg and var!='memo' else 1024
+                lines.append(f'var {var}: FixedArray[{t},{size}]=fixed_new()')
             params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['memo','steps','mem','heap','tmp','aux','text','schema'])
             call=f'web_bindings_constant(code: {data(a)}, plan: {data(b)}, rows: {rows}, {params}, edit dst: dst.as_mut_slice()'
+            if arg:
+                for loan in sorted({arg-1,256}):
+                    expected=-1 if loan<arg else len(value)
+                    trial=call.replace('steps.as_mut_slice()',f'steps.as_mut_slice().take_mut({loan})')
+                    lines.append(f'if {trial})!={expected}: return false')
             if value: lines.append(f'if {call}.take_mut({len(value)-1}))!= -1: return false')
             lines.append(f'if {call}.take_mut({len(value)}))!={len(value)}: return false')
             if value: lines.append(f'if not dst.as_slice().eq_at(0,{data(value)}): return false')
@@ -127,7 +141,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op==18 or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

@@ -6,6 +6,7 @@ fn cs_walk_location(id: u32, rows: Slice[u32], cells: Slice[u64], expected: Slic
 
 fn cs_walk_span_replay(root: u32, rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32], expected: Slice[u8]) -> bool:
   facets fuel
+  var commit_scratch: FixedArray[u32, 64]=fixed_new()
   var work: FixedArray[u32, 256]=fixed_new()
   var requests: FixedArray[u32, 128]=fixed_new()
   var maps: FixedArray[u32, 32]=fixed_new()
@@ -16,7 +17,7 @@ fn cs_walk_span_replay(root: u32, rows: Slice[u32], edit cells: Slice[u64], edit
     if not cs_walk_location(id: requests[i], rows:, cells:, expected:, at: i*20): return false
     for j in 0..<5:
       replies[i*5+j]=i*5+j+10
-  if not cs_spans_commit(rows:, requests: requests.as_slice().take(n), replies: replies.as_slice().take(n*5), maps: maps.as_slice(), edit cells:, edit ranges:, edit edges:): return false
+  if not cs_spans_commit(rows:, requests: requests.as_slice().take(n), replies: replies.as_slice().take(n*5), maps: maps.as_slice(), edit cells:, edit ranges:, edit edges:, edit scratch: commit_scratch.as_mut_slice()): return false
   for i in 0..<n:
     let s=cs_span_request(id: requests[i], rows:, cells:)
     if s.line!=i*5+10 or s.col!=i*5+11 or s.end_col!=i*5+12 or s.source_id!=i*5+13 or s.expression!=i*5+14: return false

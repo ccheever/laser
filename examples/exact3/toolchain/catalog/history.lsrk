@@ -1,0 +1,52 @@
+from "types.lsrk" import XtcSpan
+
+// One slot per distinct commit, pointing at the latest occurrence.
+// A collision always compares the original bytes before linking rows.
+fn xtc_history_hash(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u64=2166136261
+	for i in 0..<s.len:
+		h=((h^as_u64(s[i]))*16777619)&0xffffffff
+	return as_u32(h)
+
+pub fn xtc_history_link(commits: Slice[u8],offsets: Slice[u32],edit withdrawn: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=withdrawn.len
+	if n==0: return true
+	if n>0x40000000: return false
+	var cap: u32=2
+	while cap/2<n:
+		cap=cap*2
+	var spans: Arena[XtcSpan]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	var previous: Arena[u32]=arena_new(0)
+	if not spans.fill(n,XtcSpan(start: 0,length: 0)): return false
+	if not slots.fill(cap,0) or not previous.fill(n,0): return false
+	for i in 0..<n:
+		let start=offsets[i]
+		let size=offsets[i+1]-start
+		let name=commits.tail(start).take(size)
+		spans[i]=XtcSpan(start:,length: size)
+		var pos=xtc_history_hash(name)&(cap-1)
+		while slots.at(pos)!=0:
+			let prior=slots.at(pos)-1
+			let span=spans.at(prior)
+			if span.length==size and commits.eq_at(span.start,name):
+				previous[i]=prior+1
+				break
+			pos=(pos+1)&(cap-1)
+		slots[pos]=i+1
+	// Later intervals cover a suffix of the earlier intervals.
+	var j=n
+	var covered=n
+	while j>0:
+		j-=1
+		let first=previous.at(j)
+		if first==0: continue
+		var end=j
+		if covered<end: end=covered
+		while end>first:
+			end-=1
+			withdrawn[end]=1
+		if first<covered: covered=first
+	return true

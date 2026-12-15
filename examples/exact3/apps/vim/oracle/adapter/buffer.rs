@@ -171,7 +171,10 @@ impl Buffer {
         String::from_utf8(self.bytes(false)).unwrap()
     }
     pub fn line(&self, r: usize) -> &str {
-        self.lines.get(r).map(String::as_str).unwrap_or("")
+        match k::vim_line_index(position(r), width(self.lines.len())).unwrap() {
+            u32::MAX => "",
+            i => &self.lines[i as usize],
+        }
     }
     pub fn line_char_len(&self, r: usize) -> usize {
         k::vim_chars(self.line(r).as_bytes()).unwrap() as usize

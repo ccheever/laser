@@ -22,17 +22,12 @@
                     let id=state[12] as usize;
                     if tag==0 {
                         let v=&heap[id..state[13] as usize];
-                        return match v[0] {
-                            0=>Some(Value::Number(f64::from_le_bytes(v[1..].try_into().ok()?))),
-                            1=>Some(Value::Bool(v[1]!=0)),
-                            2=>Some(Value::str(std::str::from_utf8(&v[5..]).ok()?)),
-                            _=>None,
-                        }
+                        return k::web_viewport_scalar(v).unwrap().then(||v.to_vec())
                     }
                     reply.clear();
                     match tag {
                         102=>encode(&Value::str(self.plan.str(exact_plan::StrId(id as u32))),&mut reply),
-                        107=>encode(self.derives[i].get(id)?.as_ref()?,&mut reply),
+                        107=>reply.extend_from_slice(self.derives.get(id,i)?),
                         108=>{
                             let field=(*self.fields.get(id)?)?;
                             let row=&self.plan.resources[id];
@@ -47,6 +42,19 @@
             }
         };
         Some([evaluate(0)?,evaluate(1)?,evaluate(2)?])
+    }
+    fn read(&self,code:Code)->Option<Choices>{
+        let [a,b,c]=self.read_encoded(code)?;
+        Some([decode(&a)?,decode(&b)?,decode(&c)?])
+    }
+}
+
+fn decode(v:&[u8])->Option<Value>{
+    match v[0] {
+        0=>Some(Value::Number(f64::from_le_bytes(v[1..].try_into().ok()?))),
+        1=>Some(Value::Bool(v[1]!=0)),
+        2=>Some(Value::str(std::str::from_utf8(&v[5..]).ok()?)),
+        _=>None,
     }
 }
 

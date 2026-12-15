@@ -1,20 +1,5 @@
-// Wire rows in kernel FAMILIES, shorthand PAIRS and FONT_LONGHANDS order.
-const CL_STYLE_QUADS: Slice[u8]=b"\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x2b\x2c\x2d\x2e\x58\x59\x5a\x5b\x35\x36\x37\x38\x18\x19\x1a\x1b\xc2\xc3\xc4\xc5\xcf\xd0\xd1\xd2\x31\x32\x33\x34\xe5\xe6\xe7\xe8"
-const CL_STYLE_PAIRS: Slice[u8]=b"\x1c\x1d\x21\x22\x4e\x4f\x09\x07\x06\x08\x0d\x0b\x0a\x0c"
+// Wire rows in FONT_LONGHANDS order. Box shapes come from values.
 const CL_STYLE_FONT: Slice[u8]=b"\x42\x41\xd8\x40\x45\x43\xd9\xda\xe9"
-
-fn cl_style_family(rows, table: Slice[u8], width: u32) -> bool:
-  facets no_gc, fuel
-  if width==0 or rows.len!=width: return false
-  let count=table.len/width
-  for i in 0..<count:
-    if cl_same(a: rows, b: table.tail(i*width).take(width)): return true
-  return false
-
-fn cl_style_four_sided(rows: Slice[u8]) -> bool:
-  facets no_gc, fuel
-  if rows.len==2: return cl_style_family(rows:, table: CL_STYLE_PAIRS, width: 2)
-  return cl_style_family(rows:, table: CL_STYLE_QUADS, width: 4)
 
 // The high word identifies how each output expression is obtained.
 // 0 no style, 1 original, 2 request sides, 3 component at index,
@@ -30,7 +15,7 @@ pub fn cl_style_values(name, text: Slice[u8], nodes: Slice[u32], reply: u32, edi
   let size=cl_tags_rows(name:, text:, nodes:, edit dst: rows)
   if size==CL_NONE: return CL_TAGS_BAD
   if kind==5: return cl_tags_failure(p: 3, size:)
-  if cl_style_four_sided(rows.take(size)):
+  if cl_values_four_sided(rows.take(size)):
     if reply==0: return cl_tags_failure(p: 2, size:)
     if reply==2:
       return cl_tags_failure(p: 4, size:)

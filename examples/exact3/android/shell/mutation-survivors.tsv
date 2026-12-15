@@ -11,3 +11,7 @@ planning.lsrk	24	true	false	For seed 3 every action runs in the same pass. Movin
 platform.lsrk	69	count<0	false	The fixed 20-byte destination holds every unsigned u64 and every signed i64 including the minus sign. base_digits cannot return its short-buffer error.
 platform.lsrk	69	<	<=	base_digits starts the decimal length at one, including for zero. Its length cannot equal zero.
 input.lsrk	8	<	<=	Audit m14, outside the current sample. At 2147483647.5 the changed branch rounds up to 2147483648, the original out-of-range marker.
+activity.lsrk	58	<	<=	Only equality changes the kinds clamp. Reassigning the current capacity to itself leaves the minimum unchanged.
+activity.lsrk	59	<	<=	Only equality changes the intensity clamp. Reassigning the current capacity to itself leaves the minimum unchanged.
+activity.lsrk	60	<	<=	Only equality changes the sharpness clamp. Reassigning the current capacity to itself leaves the minimum unchanged.
+storage.lsrk	111	>	>=	At 65536 the cast and the constant both return the same page size. No state changes.

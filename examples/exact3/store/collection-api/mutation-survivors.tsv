@@ -1,2 +1,4 @@
-file	line	was	became	reason
-lib.lsrk	102	s[i]>=128	true	The skipped prefix consists entirely of ASCII, each byte a complete UTF-8 scalar. Starting base_validate at byte zero accepts exactly the same suffixes as starting at the first non-ASCII byte. Empty input still returns true. Only the amount of work changes.
+file	line	was	became	reason	source
+lib.lsrk	102	s[i]>=128	true	The skipped prefix consists entirely of ASCII, each byte a complete UTF-8 scalar. Starting base_validate at byte zero accepts exactly the same suffixes as starting at the first non-ASCII byte. Empty input still returns true. Only the amount of work changes.	if s[i]>=128:
+bulk.lsrk	5	<	<=	Only the 4096-byte case changes. Both paths reserve 513 words, store length 4096 and pack each eight bytes little-endian into one of 512 complete words. No suffix exists. Both return CA_FULL without advancing on shortage.	if s.len<4096: return ca_bytes(edit h:, s:)
+storage.lsrk	68	!=	==	The sampled occurrence is args[1]!=0. It changes only the temporary CaLayout.local field. ca_layout_edit reads fields and adopt only. ca_open_layouts saves the original args[1] separately in allow_local, which governs the subsequent write. The adoption comparison on the same line is guarded by test_ca_edit_local_and_adopt_flags.	let layout=CaLayout(fields: args[2], local: args[1]!=0, adopt: args[3]!=0)

@@ -89,7 +89,7 @@ def build_rust():
 
 def compile_rust(name,*flags):
     deps=sorted({p.parent for p in libraries})
-    run(2,'rustc','--edition=2021','-Copt-level=3','-Clto=thin','-Ccodegen-units=1','-Cpanic=abort',work/(name+'.rs'),
+    run(2,'rustc','--edition=2021','-Copt-level=3','-Ccodegen-units=1','-Cpanic=abort',work/(name+'.rs'),
         '--extern','exact_plan='+str(exact_plan),
         *['-Ldependency='+str(d) for d in deps],*flags,'-o',work/name,cwd=rust)
 

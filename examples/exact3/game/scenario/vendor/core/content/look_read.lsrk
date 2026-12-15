@@ -53,6 +53,7 @@ pub fn gc_global_out_look_row(rows: Slice[u64], name, key, keys: Slice[u8], deli
 	r.probes=result.probes
 	if result.found==0: return r
 	let j=result.at*6
+	if not gc_content_row_fits(rows:, j:): return r
 	r.index=result.at
 	r.slot=as_u32(rows[j+5])
 	r.first=as_u32(rows[j+2])+as_u32(rows[j+3])

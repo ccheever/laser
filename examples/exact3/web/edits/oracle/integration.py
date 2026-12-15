@@ -10,6 +10,7 @@ import sys
 
 from join import root
 from stage import stage
+from gate import comparison
 
 web = 'exact-static-web'
 routes = 'exact-web-routes-check'
@@ -51,6 +52,8 @@ def inspect(log, label, package, extra=()):
         rows = re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;', block, re.M)
         if rows:
             counts.append(rows[-1])
+    if len(counts)!=len(re.findall(r'(?m)^ +(?:Running |Doc-tests )',text)):
+        raise RuntimeError(label+' missing test binary summary')
     if not counts:
         raise RuntimeError(label+' did not run tests\n'+text[-1800:])
     passed, failed, ignored = map(sum, zip(*(map(int, row) for row in counts)))
@@ -67,13 +70,15 @@ def inspect(log, label, package, extra=()):
         output = folder/(label+'.txt')
         bodies = re.findall(r'^---- \S+ stdout ----\n.*?(?=^---- \S+ stdout ----$|^failures:$|^test result:|\Z)', text, re.M|re.S)
         report = '\n\n'.join(s.rstrip() for s in bodies)
-        for key in ['CARGO_TARGET_DIR','RUST_TREE','LANE_ROOT','HOME']:
+        for key in ['CARGO_TARGET_DIR','RUST_TREE','HOME']:
             if os.getenv(key):
                 report = report.replace(os.environ[key], '$'+key)
         report = re.sub(r"^(thread '[^']+') \(\d+\)", r'\1', report, flags=re.M)
         output.write_text('\n'.join(line.rstrip() for line in report.splitlines()).rstrip()+'\n')
         result['output'] = str(output.relative_to(root))
-        if failed != len(names):
+        if len(targets)!=sum(int(row[1])>0 for row in counts):
+            raise RuntimeError(label+' missing failed target')
+        if failed != len(names) or len(names)!=len(set(names)):
             raise RuntimeError(label+' has unaccounted failures')
     return result
 
@@ -81,12 +86,6 @@ def inspect(log, label, package, extra=()):
 def control_args(linked):
     return [word for target in linked['targets'] for word in target.split()]+[
         '--', '--exact', *linked['failures']]
-
-
-def comparison(linked, stock):
-    a, b = linked['failures'], stock['failures']
-    return dict(only_linked=sorted(a.keys()-b.keys()), only_stock=sorted(b.keys()-a.keys()),
-                different_locations=sorted(k for k in a.keys() & b.keys() if not a[k] or a[k]!=b[k]))
 
 
 def integrate(work, tree, lib):

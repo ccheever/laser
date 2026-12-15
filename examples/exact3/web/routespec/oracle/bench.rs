@@ -50,6 +50,7 @@ fn main() {
     let mut seed = 1212u64;
     let mut bytes = [0; 64];
     let mut spans = [0; 130];
+    let mut matched = 0;
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let n = (seed >> 32) as usize % 65;
@@ -80,6 +81,7 @@ fn main() {
         } else {
             assert_eq!(k, -2, "{s:?}");
         }
+        matched += 1;
     }
-    println!("1000000 generated splits matched");
+    println!("{matched} generated splits matched");
 }

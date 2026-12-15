@@ -48,3 +48,10 @@ audit_faults = [
     ('as_u64(p)+as_u64(web_records_zero_based(col))', 'as_u64(p+web_records_zero_based(col))', 'compiler_edge'),
     ('ae-a!=pe-p', 'ae-a<pe-p', 'path'),
 ]
+
+# kmutate offers no sites in writer.lsrk. Corrupt each forwarded operand.
+wasm_faults = faults + [
+    ('let added=host_write(edit w:, edit dst:, s:)', 'let added=host_write(edit w:, edit dst:, s: b"")', 'diagnostic'),
+    ('let added=host_quote(edit w:, edit dst:, s:)', 'let added=host_quote(edit w:, edit dst:, s: b"")', 'diagnostic'),
+    ('let added=host_dec(edit w:, edit dst:, x:)', 'let added=host_dec(edit w:, edit dst:, x: 0)', 'compiler'),
+]

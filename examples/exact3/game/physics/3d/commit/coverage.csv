@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/commit.rs,353,src,partial,1,publish.lsrk remove.lsrk,"K validates and canonicalises impulses, counts support, removes stale keys, tests hot rows and changes and checks capacities and diagnostics. World writes, retained faces and publication remain in the host."
+game/physics/3d/tests/unit/publication.rs,114,test,replayed,1,publish.lsrk remove.lsrk,All three ran. The hourly response trace failed identically on stock and projection.
+game/physics/3d/tests/unit/contact_owner.rs,265,test,replayed,1,publish.lsrk remove.lsrk,The production fault test ran through the publication projection.
+game/physics/3d/tests/unit/saved_rows.rs,319,test,replayed,1,publish.lsrk remove.lsrk,All four saved-row tests ran through the publication projection.
+game/physics/3d/tests/unit/sequences.rs,109,test,replayed,1,publish.lsrk remove.lsrk,All five sequence tests ran through the publication projection.
+game/physics/3d/tests/continuation.rs,426,test,replayed,1,publish.lsrk remove.lsrk,All forty cases ran with the publication projection including ignored tests.
+game/physics/3d/tests/earlier_rows.rs,50,test,replayed,1,publish.lsrk remove.lsrk,The earlier row continuation ran against the publication projection.
+game/physics/3d/tests/durable_save.rs,102,test,untouched,0,,Cargo exercised the projection but standalone layout or fixture work still uses Rust.
+game/physics/3d/tests/save_layout.rs,6,test,untouched,0,,Cargo exercised the projection but standalone layout or fixture work still uses Rust.

@@ -154,7 +154,7 @@ pub fn test_la_jobs_progress_guards() -> bool:
 
 pub fn test_la_jobs_apply_turn() -> bool:
 	facets fuel
-	var s: FixedArray[u32, 4]=fixed_new()
+	var s: FixedArray[u64, 4]=fixed_new()
 	s[0]=65
 	if la_job_turn(edit state: s.as_mut_slice(), action: 0, reply: 0)!=1 or s[1]!=1: return false
 	var action: u32=1
@@ -232,9 +232,49 @@ pub fn test_la_jobs_limits() -> bool:
 	if not la_layout_job_cancel(edit job: j): return false
 	if la_job_start_status(active: false, serial: j.serial)!=2 or la_layout_job_start(edit job: j): return false
 	if j.serial!=0xffffffffffffffff or j.active: return false
-	if la_job_count(0)!=1 or la_job_count(0xffffffff)!=4294967296: return false
-	if la_job_count(4294967296)!=0 or la_job_count(0xffffffffffffffff)!=0: return false
 	if la_job_service_status(available: false, patched: true)!=1 or la_job_service_status(available: false, patched: false)!=2: return false
 	if la_job_service_status(available: true, patched: true)!=0 or la_job_service_status(available: true, patched: false)!=0: return false
 	if la_job_root_answer(ok: false, layout: true) or la_job_root_answer(ok: true, layout: false): return false
 	return la_job_root_answer(ok: true, layout: true)
+
+pub fn test_la_jobs_native_counts() -> bool:
+	var h: FixedArray[u64, 4]=fixed_new()
+	h[0]=4294967296
+	h[1]=2
+	if la_job_queue_slot(edit h: h.as_mut_slice(), capacity: 4294967298, push: true)!=1 or h[1]!=3: return false
+	if la_job_queue_slot(edit h: h.as_mut_slice(), capacity: 4294967298, push: false)!=4294967297 or h[0]!=4294967297 or h[1]!=2: return false
+	if la_job_queue_slot(edit h: h.as_mut_slice(), capacity: 4294967298, push: false)!=4294967298 or h[0]!=0: return false
+	if la_job_queue_slot(edit h: h.as_mut_slice(), capacity: 1, push: true)!=0: return false
+	if la_job_queue_slot(edit h: h.as_mut_slice(), capacity: 1, push: false)!=1: return false
+	if la_job_queue_slot(edit h: h.as_mut_slice(), capacity: 1, push: false)!=0: return false
+	if la_job_stack_slot(edit depth: h.as_mut_slice(), capacity: 1, push: false)!=0: return false
+	h[0]=0xffffffff
+	if la_job_stack_slot(edit depth: h.as_mut_slice(), capacity: 4294967296, push: true)!=4294967296: return false
+	if la_job_stack_slot(edit depth: h.as_mut_slice(), capacity: 4294967296, push: true)!=0: return false
+	if la_job_stack_slot(edit depth: h.as_mut_slice(), capacity: 4294967296, push: false)!=4294967296 or h[0]!=0xffffffff: return false
+	if la_job_resize(0)!=1 or la_job_resize(4294967296)!=8589934593 or la_job_resize(0x8000000000000000)!=0 or la_job_resize(0x7fffffffffffffff)!=0xffffffffffffffff: return false
+	h[0]=4294967301
+	h[1]=4294967297
+	let _=la_job_truncate(edit counts: h.as_mut_slice(), first: 4294967300, second: 4294967298)
+	if h[0]!=4294967300 or h[1]!=4294967297: return false
+	let _=la_job_truncate(edit counts: h.as_mut_slice(), first: 4294967302, second: 0)
+	if h[0]!=4294967300 or h[1]!=0: return false
+	if la_job_turn(edit state: h.as_mut_slice(), action: 0, reply: 0)!=1 or h[2]!=64: return false
+	if la_job_turn(edit state: h.as_mut_slice(), action: 3, reply: 4294967360)!=4 or h[3]!=4294967296: return false
+	return not la_job_write_held(active: true, batch: false, posting: false, requested: 4294967296, received: 0, cancellations: 2)
+
+pub fn test_la_jobs_finish_plan() -> bool:
+	facets fuel
+	for i in 0..<64:
+		let own=(i&1)!=0
+		let inherited=(i&2)!=0
+		let evict=(i&4)!=0
+		let epoch=as_u64(i&8)<<32
+		let action=la_job_finish_plan(space: 7, epoch:, actual_space: 7+(i&16), actual_epoch: epoch^(as_u64(i&32)<<32), stamped: own, inherited:, evict:)
+		if i>=16:
+			if action!=0: return false
+		else:
+			if (action&3)==0 or (action&3)==3: return false
+			if ((action&3)==2)!=(not own and inherited): return false
+			if (action>=4)!=(evict and epoch>0): return false
+	return true

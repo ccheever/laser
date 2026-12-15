@@ -1,10 +1,42 @@
 # Plan analysis
 
+## Stable Rust const calls
+
+Only delivery.rs is partial. BuildAuthority::development_linked and
+BuildAuthority::is_development are const functions in Rust. K owns
+both runtime results via pa_delivery operation 6. The default adapter
+cannot also offer those signatures in const contexts. A minimal Rust
+consumer of an external implementation shows the restriction.
+
+```rust
+unsafe extern "C" { fn pa_authority(v: u32) -> u32; }
+pub const fn development_linked() -> bool { unsafe { pa_authority(1) != 0 } }
+```
+
+With rustc 1.100.1 and `--edition=2021 --crate-type=lib --emit=metadata`
+this emits
+
+```text
+error[E0015]: cannot call non-const function `pa_authority` in constant functions
+```
+
+A separate experiment with
+`core::intrinsics::const_eval_select` emitted E0658 and
+`const_eval_select is not yet stable as a const intrinsic`.
+This restriction is on the Rust side. No change to K lowering solves it.
+
+The alternate pa_const_authority build makes the original const API
+available via direct Rust tag construction and access. oracle/const.rs
+compiles const declarations against both that build and stock Rust.
+Development admission still runs in K. Combining const compatibility
+and runtime K calls in one implementation would need stable selection
+between const evaluation and runtime execution.
+
 ## Friction
 
 These are historical observations from bringing up the port. Update 3
 supports multi-file Wasm and cross-module record arguments. The existing
-join still serves production and tests. No current blocker remains.
+join still serves production and tests. Update 4 also supports arenas on Wasm.
 
 An inline byte table indexed as `b"abc"[i]` in a private test gave
 `index a named slice`. I used `let jumps=b"abc"` and `jumps[i]`. I
@@ -73,4 +105,4 @@ analysis boundary I used plan_reader_str, plan_reader_count and a
 fixed stack of child counts in pa_value_bytes. K canonicalizes directly
 into the caller's tentative output slice. No Rust parser fills this gap.
 
-All the reported limits have local solutions. No file is blocked.
+The historical K limitations above have local solutions or compiler fixes.

@@ -21,7 +21,7 @@ ev = dict(host=platform.platform(), exact3_pin=pin('exact3-pin','EXACT3_PIN',tre
           rungs={'1':[], '2':[], '3':[]}, failed_steps=[])
 assert env.get('K_PIN',ev['compiler_pin'])==ev['compiler_pin']
 def clean(s):
-    for p,label in [(work,'WORK'),(target.parent/'cli-bake-fixtures','FIXTURES'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
+    for p,label in [(work,'WORK'),(target.parent/'cli-bake-fixtures','FIXTURES'),(root,'BAKE'),(root.parent,'CLI'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
         s=s.replace(str(p),'$'+label)
     return s
 def run(level,name,args,cwd=work,reject=False,allow=False):

@@ -37,5 +37,11 @@
   ["--frame needs", "--Frame needs"],
   ["rerun-if-changed", "rerun-if-changes"],
   ["if step==7: return 8", "if step==7: return 9"],
-  ["if b>=128 and i>=checked", "if b>=128 and i>checked"]
+  ["if b>=128 and i>=checked", "if b>=128 and i>checked"],
+  ["if x<0.0: return 0.0", "if x<=0.0: return 0.0"],
+  ["or c==12", ""],
+  ["not total and n>=13", "not total and n>13"],
+  ["total and n>=9", "total and n>9"],
+  ["i==0 or s[i-1]==10", "i==0 or s[i-1]==10 or s[i-1]==32"],
+  ["if span.n==0: end=0", "if span.n==1: end=0"]
 ]

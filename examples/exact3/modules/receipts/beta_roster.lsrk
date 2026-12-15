@@ -66,6 +66,7 @@ fn rc_verify_beta_roster(s: Slice[u8], edit dst: Slice[u8]) -> i64:
   var p: u32=1
   let start=rc_skip(s:, at: 0, count: 1)
   var at=start
+  var extras: Arena[RcIndex]=arena_new(0)
   var shipped: u32=0
   var rows: u64=0
   var supported: u64=0
@@ -76,6 +77,7 @@ fn rc_verify_beta_roster(s: Slice[u8], edit dst: Slice[u8]) -> i64:
     let i=rc_index(table: RC_NAMES, value: s.tail(key+4).take(s.read_u32_le(key)))
     if rc_is(s:, at:, word: b"P"):
       if i<13: shipped=shipped|(1<<i)
+      else if not extras.push(RcIndex(key:, mask: 0)): return -1
       at=rc_skip(s:, at: key, count: 1)
     else:
       let target=rc_skip(s:, at: key, count: 1)
@@ -98,23 +100,11 @@ fn rc_verify_beta_roster(s: Slice[u8], edit dst: Slice[u8]) -> i64:
       let pos=rc_skip(s: RC_NAMES, at: 0, count: i)
       p=rc_put(edit dst:, p:, value: b"M")
       p=rc_put(edit dst:, p:, value: RC_NAMES.tail(pos+4).take(RC_NAMES.read_u32_le(pos)))
-  // Shipped keys precede evidence. Select the least extra above the
-  // previous one so duplicates and input order do not affect the result.
-  var prev=s.len
-  while true:
-    var best=s.len
-    at=start
-    while at<s.len and rc_is(s:, at:, word: b"P"):
-      let key=rc_skip(s:, at:, count: 1)
-      let text=s.tail(key+4).take(s.read_u32_le(key))
-      if rc_index(table: RC_NAMES, value: text)==RC_FULL:
-        if prev==s.len or base_compare(a: text, b: s.tail(prev+4).take(s.read_u32_le(prev)))>0:
-          if best==s.len or base_compare(a: text, b: s.tail(best+4).take(s.read_u32_le(best)))<0: best=key
-      at=rc_skip(s:, at: key, count: 1)
-    if best==s.len: break
+  let count=rc_unique(s:, edit rows: extras)
+  for i in 0..<count:
+    let key=extras.at(i).key
     p=rc_put(edit dst:, p:, value: b"E")
-    p=rc_put(edit dst:, p:, value: s.tail(best+4).take(s.read_u32_le(best)))
-    prev=best
+    p=rc_put(edit dst:, p:, value: s.tail(key+4).take(s.read_u32_le(key)))
   if not rc_is(s:, at: 0, word: b"1"):
     p=rc_put(edit dst:, p:, value: b"F")
     p=rc_put(edit dst:, p:, value: b"hourly module evidence failed single-signer verification")

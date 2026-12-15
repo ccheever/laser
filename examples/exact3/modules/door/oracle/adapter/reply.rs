@@ -28,19 +28,11 @@ impl ModuleDoor {
             );
         }
     }
-    fn update_calls(&mut self, req: u64) -> Vec<(u64, LeaseId)> {
-        let k = &self.session;
-        if k.first(92, req) == 0 {
-            self.calls.remove(&req);
-        }
-        k.wakes()
+    fn completed_wakes(&self) -> Vec<(u64, LeaseId)> {
+        self.session
+            .wakes()
             .into_iter()
-            .map(|(_, request, id)| {
-                if let Some(call) = self.calls.get_mut(&request) {
-                    call.lease = Some(id);
-                }
-                (request, id)
-            })
+            .map(|(_, request, id)| (request, id))
             .collect()
     }
     pub fn cancel_call(
@@ -49,8 +41,8 @@ impl ModuleDoor {
         req: u64,
     ) -> Vec<(u64, LeaseId)> {
         self.lease_transaction(reg, 105, &[req]);
-        let wakes = self.update_calls(req);
-        self.sync_events(None, None);
+        let wakes = self.completed_wakes();
+        self.sync_events(None);
         wakes
     }
     pub fn retire_stale_call(&mut self, reg: &mut HostCoordinatorRegistry, req: u64) -> bool {
@@ -59,8 +51,7 @@ impl ModuleDoor {
             assert_eq!(self.session.call(130, &[]), 1);
             return false;
         }
-        self.update_calls(req);
-        self.sync_events(None, None);
+        self.sync_events(None);
         true
     }
     pub fn deliver_reply(
@@ -98,6 +89,7 @@ impl ModuleDoor {
     ) -> (Result<(), DoorError>, Vec<(u64, LeaseId)>) {
         let k = &self.session;
         self.import_fields();
+        let pending = k.first(92, request_id);
         let key = k.name("result");
         let v = value.map_or(0, |v| k.write_value(0, key, v, true));
         let mut cursor = 0;
@@ -110,7 +102,7 @@ impl ModuleDoor {
             }
             cursor = k.answer(0);
             let pred = k.load(k.answer(1));
-            let args = &self.calls[&request_id].args;
+            let args = k.arguments_at(pending);
             let input = (Wire(&pred), args, value.unwrap()).ms_bytes();
             let mut answer = [0];
             assert_eq!(
@@ -127,9 +119,8 @@ impl ModuleDoor {
             3 => Err(DoorError::LeasePending { request_id }),
             4 => {
                 let predicate = k.text(k.answer(0));
-                let p = &self.calls[&request_id];
-                let package_id = p.package_id.clone();
-                let operation = p.operation.clone();
+                let package_id = k.text(k.get(pending, 6));
+                let operation = k.text(k.get(pending, 7));
                 let reason = crate::reason(23, 0, 0, &package_id, &operation, &predicate);
                 message = Some(reason.clone());
                 Err(DoorError::ProtocolViolation {
@@ -142,8 +133,8 @@ impl ModuleDoor {
             }
             _ => Err(k.invalid(status - 100)),
         };
-        let wakes = self.update_calls(request_id);
-        self.sync_events(message, None);
+        let wakes = self.completed_wakes();
+        self.sync_events(message);
         (result, wakes)
     }
 }

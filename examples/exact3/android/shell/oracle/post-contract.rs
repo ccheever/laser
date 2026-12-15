@@ -63,6 +63,25 @@ fn main() {
             assert_eq!(stock, candidate);
         }
     }
+    // finish_batch accepts text that a fresh push would refuse. A UTF-8
+    // scalar can straddle two K page loans in the same returned command.
+    macro_rules! text_roundtrip {
+        ($m:ident) => {{
+            let q = $m::PostInbox::new();
+            let mut out = Vec::new();
+            let mut statuses = Vec::new();
+            for (i, length) in [0, 1, 65535, 65536, 65537].into_iter().enumerate() {
+                statuses.push(q.try_push(i as u64, "x".repeat(length).into_boxed_str()));
+            }
+            q.take_batch(&mut out);
+            let first = std::mem::take(&mut out);
+            let text = format!("{}🦀{}é", "a".repeat(65535), "b".repeat(65532));
+            q.finish_batch(vec![(u64::MAX, text.into_boxed_str())], false);
+            q.take_batch(&mut out);
+            (statuses, first, out)
+        }};
+    }
+    assert_eq!(text_roundtrip!(stock), text_roundtrip!(candidate));
     let expected = run!(stock);
     let actual = run!(candidate);
     std::panic::set_hook(prior);

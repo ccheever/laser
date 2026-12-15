@@ -1,0 +1,60 @@
+// Tail illumination at each of seven directions and three depth gaps.
+// Only the two points and range are borrowed. No oracle answers enter
+// the calculation. An empty law gives a tolerance and no samples.
+fn g3_cluster_extent(row: Slice[u8]) -> f32:
+	let x=f32_from_bits(row.read_u32_le(0)&0x7fffffff)
+	let y=f32_from_bits(row.read_u32_le(4)&0x7fffffff)
+	let z=f32_from_bits(row.read_u32_le(8)&0x7fffffff)
+	return x+y+z
+
+fn g3_cluster_lost(row: Slice[u8], direction, gap: u32, short: bool, e: f32) -> f32:
+	let one: f32=1.0
+	let zero: f32=0.0
+	let three: f32=3.0
+	let half: f32=0.5
+	let floor2: f32=0.0001
+	let under: f32=0.99
+	let d=one/gm_sqrt(three)
+	let x=f32_from_bits(row.read_u32_le(12))
+	let y=f32_from_bits(row.read_u32_le(16))
+	let z=f32_from_bits(row.read_u32_le(20))
+	let r=f32_from_bits(row.read_u32_le(24))
+	var s=r
+	if gap==0: s=r-e
+	if gap==1: s=r-e*half
+	var a=zero
+	var b=zero
+	var c=zero
+	if direction==0: a=one
+	if direction==1: a=-one
+	if direction==2: b=one
+	if direction==3: c=one
+	if direction==4: c=-one
+	if direction>=5:
+		a=d
+		b=d
+		c=d
+		if direction==6:
+			a=-d
+			c=-d
+	let dx=x-(x+a*s)
+	let dy=y-(y+b*s)
+	let dz=z-(z+c*s)
+	let d2=dx*dx+dy*dy+dz*dz
+	let ratio=d2/(r*r)
+	var window=g3_cluster_window(ratio)
+	if short: window=g3_cluster_max(a: one-under*ratio*ratio, b: zero)
+	return window*window/g3_cluster_max(a: d2, b: floor2)*floor2
+
+@export_abi
+pub fn g3_cluster_loss(row: Slice[u8], short: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if row.len<28 or dst.len<22: return GD_NONE
+	let r=f32_from_bits(row.read_u32_le(24))
+	let scale: f32=65536.0
+	let e=(g3_cluster_extent(row)+g3_cluster_extent(row.tail(12))+r)/scale
+	dst[0]=f32_to_bits(e)
+	if e>=r: return 0
+	for i in 0..<21:
+		dst[i+1]=f32_to_bits(g3_cluster_lost(row:, direction: i/3, gap: i%3, short:, e:))
+	return 21

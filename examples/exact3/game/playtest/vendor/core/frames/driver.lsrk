@@ -61,6 +61,25 @@ fn gc_frames_settings(s: GcSettings) -> u32:
 	if s.prove_scratch: bits+=16
 	return bits
 
+// A row id is the third word of a mark. Never turn a malformed
+// 64-bit row id into an unrelated low index.
+fn gc_frames_marks(marks: Slice[u64]) -> bool:
+	facets fuel
+	if marks.len%3!=0: return false
+	for i in 0..<marks.len/3:
+		let at=i*3
+		if marks[at]>=as_u64(GC_READ_NONE): return false
+		if marks[at]==as_u64(GC_READ_ROW) and marks[at+2]>4294967295: return false
+	return true
+
+fn gc_frames_bank(old: Slice[u64], count: u32) -> bool:
+	facets fuel
+	if count>old.len/4: return false
+	for i in 0..<count:
+		let tag=old[i*4+1]
+		if tag==as_u64(GC_READ_NONE) or tag>as_u64(GC_FRAMES_DEADLINE): return false
+	return true
+
 // Input marks are recorder triples. A row also wakes its column,
 // a life mark wakes Lives. Epoch marks carry the new generation.
 fn gc_frames_woken(s: GcFramesScopes, now, revision, reset: u64, tag: u32, a, b: u64, marks: Slice[u64]) -> bool:
@@ -88,7 +107,7 @@ fn gc_frames_begin(edit s: GcFramesScopes, old, marks: Slice[u64], now, revision
 	var outside=GC_FRAMES_WORLD
 	let count=s.entries
 	var status: u32=0
-	if count>old.len/4 or marks.len%3!=0:
+	if not gc_frames_bank(old:, count:) or not gc_frames_marks(marks:):
 		status=3
 	else:
 		for pass in 0..<2:

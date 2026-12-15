@@ -18,21 +18,14 @@
             }
             let value=match action {
                 1 => {
-                    let mut size=rows.len().max(352);
-                    loop {
-                        let mut temp=vec![0;size];
-                        let mut dst=vec![0;size];
-                        let length=cl_ffi::cl_styles_atom_json(&rows,&mut temp,&mut dst).unwrap();
-                        crate::tags::record("atom_json");
-                        assert_ne!(length,u64::MAX);
-                        if length!=u64::from(u32::MAX) {
-                            dst.truncate(length as usize);
-                            break String::from_utf8(dst).unwrap();
-                        }
-                        let next=size.saturating_mul(2).min(u32::MAX as usize);
-                        assert!(next>size);
-                        size=next;
-                    }
+                    let size=cl_ffi::cl_styles_atom_json_size(&rows).unwrap();
+                    crate::tags::record("atom_json_size");
+                    assert!(size<u64::from(u32::MAX));
+                    let mut dst=vec![0;size as usize];
+                    let length=cl_ffi::cl_styles_atom_json(&rows,&mut dst).unwrap();
+                    crate::tags::record("atom_json");
+                    assert_eq!(length,size);
+                    String::from_utf8(dst).unwrap()
                 }
                 2 => atom_paint(&paint),
                 3 => return Ok(()),

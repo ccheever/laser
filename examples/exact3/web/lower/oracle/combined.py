@@ -6,7 +6,7 @@ def combined(work):
     root=Path.cwd()
     sys.path.insert(0,str(root.parent/'oracle'))
     import join
-    evidence={'groups':['embed','sanitize','facts','lower','expressions'],'compiler_pin':os.environ['K_PIN']}
+    evidence={'groups':['embed','sanitize','facts','edits','lower','expressions'],'compiler_pin':os.environ['K_PIN']}
     try:
         os.chdir(root.parent)
         join.build(evidence['groups'],work,evidence)

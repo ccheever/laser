@@ -4,6 +4,10 @@ d=pathlib.Path(os.environ['OVERLAY'])/'markdown'
 r=pathlib.Path(os.environ['R'])/'markdown/src'
 out=pathlib.Path('oracle/adapter/forward.rs').read_text()
 out+='\n'+pathlib.Path('oracle/adapter/limits.rs').read_text()+'\n'
+wide=pathlib.Path('oracle/adapter/wide.rs').read_text()
+for n in [8,128]:
+    wide=wide.replace(f'/*{n} banks*/',','.join(['next()']*n))
+out+='\n'+wide+'\n'
 for module in ['lib','atoms','segment','style','edit','pieces','reply','selection']:
     s=(r/(module+'.rs')).read_text()
     for decl in re.findall(r'^#\[derive[^\n]+\n(?:#\[[^\n]+\n)*pub (?:struct|enum) .*?^\}',s,re.M|re.S):

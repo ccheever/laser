@@ -122,7 +122,7 @@ fn gc_looks_publication_change(log: Slice[u64], index: u32) -> GcPublishPublicat
 
 fn gc_looks_publication(edit names: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> u32:
 	let status=gc_publish_names_get(edit s: names, edit bytes: text, name:)
-	if status==1: return as_u32(names[5])
+	if status==1 and names[5]<4294967295: return as_u32(names[5])
 	return GC_LOOKS_NONE
 
 fn gc_looks_has_publication(edit names: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> bool:
@@ -173,8 +173,8 @@ pub fn gc_looks_projection_step(edit names: Slice[u64], edit text: Slice[u8], ed
 			result.status=got
 			return result
 		if got==1:
+			if names[5]>=as_u64(live): return result
 			result.slot=as_u32(names[5])
-			if result.slot>=live: return result
 			result.born=data[result.slot*stride+offset]
 			result.action=2
 		else:
@@ -194,8 +194,8 @@ pub fn gc_looks_projection_step(edit names: Slice[u64], edit text: Slice[u8], ed
 			result.status=removed
 			return result
 		if removed==1:
+			if names[5]>=as_u64(live): return result
 			let slot=as_u32(names[5])
-			if slot>=live: return result
 			result.slot=slot
 			result.action=3
 			if slot!=live-1:

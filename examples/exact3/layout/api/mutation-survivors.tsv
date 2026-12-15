@@ -23,3 +23,5 @@ core/slots.lsrk	56	<	<=	The first descriptor takes eight words. On a valid 81-wo
 core/dense.lsrk	56	>	>=	At equality the chunk boundary case already returned true. A partial last chunk remains allocated even when empty. Both expressions then return false.
 core/dense.lsrk	61	<	<=	A valid 81-word header has no page descriptors. The page count is zero so lookup ends here in either case.
 core/map.lsrk	31	<	<=	A valid header of length three has no token storage. Its high water mark is zero. The first call returns zero for every starting cursor.
+core/counters.lsrk	32	old!=0	true	On a miss the extra la_pages_remove reads the absent key again. la_pg_take returns zero before its first edit, assigning the same old value.
+core/owners.lsrk	26	(found>>32)!=2	false	la_map_probe with id zero returns a miss, a comparison token, or LA_MAP_BAD. A miss already returned. BAD has low word zero and la_map_live always rejects token zero in the next guard.
