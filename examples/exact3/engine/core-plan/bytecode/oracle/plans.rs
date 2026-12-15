@@ -688,6 +688,7 @@ fn boundaries() {
     )
     .unwrap();
     query_boundaries(&q);
+    order_boundaries(&q);
     let read = body(&mut q, &[8, 0, 0, 0, 0, 40]);
     let empty = body(&mut q, &[40]);
     let start = q.args.len() as u32;
@@ -704,6 +705,7 @@ fn boundaries() {
     });
     let page = body(&mut q, &[53, 1, 0, 0, 0, 40]);
     q.resource_pages[0].query_key_expr = page;
+    start_order_cases(&q);
     plan(&q);
 }
 // Perturb one declaration field at a time. Keep the action and its
@@ -865,4 +867,60 @@ fn query_boundaries(sample: &Plan) {
             );
         }
     }
+}
+
+fn order_result(flags: u32, answer: Result<(Vec<usize>, Vec<usize>), &'static str>) {
+    let mut words = Vec::new();
+    if let Ok((sorted, joins)) = &answer {
+        words.push(sorted.len() as u64);
+        words.extend(joins.iter().chain(sorted).map(|i| *i as u64));
+    }
+    result(5, flags, 0, answer.is_ok(), &words);
+}
+
+fn order_boundaries(sample: &Plan) {
+    for op in [8, 43, 45, 50, 53, 56, 57, 58, 59, 60] {
+        let mut p = sample.clone();
+        let read = body(&mut p, &[op, 1, 0, 0, 0, op, 1, 0, 0, 0, 40]);
+        let start = p.args.len() as u32;
+        p.args.push(ArgsRow { expr: read });
+        let range = ArgsRange { start, len: 1 };
+        if op == 8 {
+            let mut only = p.clone();
+            only.resources[0].gate = range;
+            start_order_cases(&only);
+            only.resources[0].gate = ArgsRange::default();
+            only.resources[0].args = range;
+            start_order_cases(&only);
+            only.resources[0].args = ArgsRange::default();
+            only.resources[0].each = range;
+            start_order_cases(&only);
+            for _ in 0..2 {
+                only.derives.push(DerivesRow {
+                    name: StrId(0),
+                    body: read,
+                    ty: TypesId(0),
+                    owner: None,
+                    unsettled: false,
+                });
+            }
+            plan(&only);
+            start_order_cases(&only);
+        }
+        p.resources[0].each = range;
+        p.resources[0].args = range;
+        p.resources[0].gate = range;
+        start_order_cases(&p);
+    }
+}
+
+fn start_order_cases(p: &Plan) {
+    start(&Tables::new(p), p);
+    order_result(0, code::derive_order::<false, 0>(p, false));
+    order_result(1, code::derive_order::<true, 0>(p, false));
+    order_result(3, code::derive_order::<true, 0>(p, true));
+    order_result(
+        PAGINATED | 3,
+        code::derive_order::<true, PAGINATED>(p, true),
+    );
 }
