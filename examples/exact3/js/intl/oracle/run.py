@@ -1,0 +1,99 @@
+"""Regenerate all Rust answers and check the implementation under each backend."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+root = Path.cwd()
+lane = Path(os.environ['LANE_ROOT'])
+work = lane / 'scratch/intl'
+work.mkdir(exist_ok=True)
+ref = work / 'ref'
+laser = os.environ['LASER']
+pins = Path(os.environ['KPORT'])
+evidence = dict(host=platform.platform(), rust_pin=(pins/'exact3-pin').read_text().strip(),
+                compiler_pin=(pins/'compiler-pin').read_text().strip(), entry='./check.sh')
+cargo = ['--offline','--locked','--release']
+log = evidence['setup'] = []
+
+def run(*args, mutant=False, **kw):
+    cmd = shlex.join(list(map(str,args))).replace(str(work),'$WORK').replace(laser,'$LASER')
+    log.append(cmd)
+    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
+    if bool(p.returncode) != mutant:
+        raise RuntimeError(cmd+'\n'+p.stdout+p.stderr)
+    return p.stdout
+
+def stage(path):
+    path.mkdir(exist_ok=True)
+    for item in ['Cargo.toml','Cargo.lock']:
+        shutil.copy('oracle/'+item,path)
+    for name in ['intl','intl-collator']:
+        if (path/name).exists():
+            shutil.rmtree(path/name)
+        shutil.copytree(lane/'rust/js'/name,path/name)
+
+def digest(data):
+    return hashlib.sha256(data.encode()).hexdigest()
+
+def build(src):
+    run(laser,'build',src,'--lean','--release','--target=native64','--emit-abi',work,
+        '--static-lib',work/'libintl_k.a')
+
+def proof(src, target):
+    stats = json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
+    assert stats['ok'] and stats['lean_certify_ok']
+    a = stats['lean_approved_sites']
+    return dict(approved=a,residual=stats['lean_total_sites']-a)
+
+def replay(name, code, vectors):
+    global log
+    row = evidence[name] = dict(source_sha256=digest(code))
+    log = row['rung1'] = []
+    src = work/(name+'.lsrk')
+    src.write_text(code)
+    row['native64'] = proof(src,'native64')
+    build(src)
+    log = row['rung2'] = []
+    src = work/(name+'_test.lsrk')
+    src.write_text(code+vectors)
+    tests = json.loads(run(laser,'test',src,'--json'))
+    assert tests['ok'] and tests['passed']==vectors.count('pub fn test_intl_')
+    assert set(tests['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    row.update(tests=tests['passed'],arms=tests['arms'],vectors_sha256=digest(vectors),
+               assertions=vectors.count('return false'),rejected=[])
+    print(name,tests['passed'],'tests on three arms',row['native64'],flush=True)
+    for line in Path('oracle/mutations.tsv').read_text().splitlines():
+        module,old,new = line.split('\t')
+        if module!=name: continue
+        assert old in code, old
+        path = work/(name+'_bad.lsrk')
+        path.write_text(code.replace(old,new,1)+vectors)
+        result = json.loads(run(laser,'test',path,'--json',mutant=True))
+        assert result['failed'],line
+        row['rejected'].append([old,new])
+    assert row['rejected']
+    log = row['wasm_commands'] = []
+    row['wasm32'] = proof(src,'wasm32')
+    wasm = work/(name+'.wasm')
+    run(laser,'build',src,'--lean','--release','--target=wasm32','-o',wasm)
+    n = int(run('node','oracle/wasm.js',wasm).split()[-1])
+    assert n==tests['passed']
+    row['wasm32']['passed'] = n
+    print(len(row['rejected']),'mutants rejected, Wasm passed',n,flush=True)
+
+stage(ref)
+examples = ref/'intl/examples'
+examples.mkdir()
+(examples/'vectors.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
+                                  '\n'+Path('oracle/vectors.rs').read_text())
+vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
+Path('oracle/vectors.txt').write_text(vectors)
+replay('catalogue',Path('catalogue.lsrk').read_text(),vectors)
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

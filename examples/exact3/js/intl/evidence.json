@@ -1,0 +1,58 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "setup": [
+    "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
+  ],
+  "catalogue": {
+    "source_sha256": "246de97215d668b19a68f313ace66229c7c43c49bc4d46598af8ecbdd123204f",
+    "rung1": [
+      "$LASER verify $WORK/catalogue.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libintl_k.a"
+    ],
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "rung2": [
+      "$LASER test $WORK/catalogue_test.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json"
+    ],
+    "tests": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "dd8c547b7975f52e3f7df3128fa92cdd6cfe82b3db9fb1368f9b910c00ef2e71",
+    "assertions": 27,
+    "rejected": [
+      [
+        "limit=3",
+        "limit=4"
+      ],
+      [
+        "limit=0",
+        "limit=1"
+      ],
+      [
+        "notation==0",
+        "notation<=1"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/catalogue_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/catalogue_test.lsrk --lean --release --target=wasm32 -o $WORK/catalogue.wasm",
+      "node oracle/wasm.js $WORK/catalogue.wasm"
+    ],
+    "wasm32": {
+      "approved": 27,
+      "residual": 0,
+      "passed": 1
+    }
+  }
+}

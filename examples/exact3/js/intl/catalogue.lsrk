@@ -1,0 +1,12 @@
+// Option<u8> uses 256 for None. Keep the minimum in the low half.
+@export_abi
+pub fn intl_fractions(style, notation, minimum, maximum: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if style>2 or notation>2 or minimum>256 or maximum>256: return 4294967295
+	var limit=maximum
+	if notation==0 and style<2 and maximum==256:
+		limit=0
+		if minimum!=256: limit=minimum
+		if style==0 and limit<3: limit=3
+	return minimum|(limit<<16)

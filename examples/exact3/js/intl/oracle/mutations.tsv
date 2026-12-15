@@ -1,0 +1,3 @@
+catalogue	limit=3	limit=4
+catalogue	limit=0	limit=1
+catalogue	notation==0	notation<=1

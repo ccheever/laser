@@ -1,0 +1,32 @@
+
+@export_abi
+pub fn test_intl_fractions() -> bool:
+	facets no_gc, fuel
+	if intl_fractions(style: 1, notation: 0, minimum: 256, maximum: 256)!=256: return false
+	if intl_fractions(style: 1, notation: 0, minimum: 2, maximum: 256)!=131074: return false
+	if intl_fractions(style: 1, notation: 0, minimum: 256, maximum: 1)!=65792: return false
+	if intl_fractions(style: 1, notation: 1, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 255, maximum: 256)!=16711935: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 256, maximum: 256)!=196864: return false
+	if intl_fractions(style: 2, notation: 0, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 1, notation: 0, minimum: 232, maximum: 256)!=15204584: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 249, maximum: 72)!=4718841: return false
+	if intl_fractions(style: 2, notation: 0, minimum: 206, maximum: 256)!=16777422: return false
+	if intl_fractions(style: 1, notation: 1, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 2, notation: 2, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 1, notation: 0, minimum: 256, maximum: 256)!=256: return false
+	if intl_fractions(style: 1, notation: 0, minimum: 256, maximum: 8)!=524544: return false
+	if intl_fractions(style: 1, notation: 2, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 0, notation: 2, minimum: 217, maximum: 42)!=2752729: return false
+	if intl_fractions(style: 0, notation: 1, minimum: 256, maximum: 74)!=4849920: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 30, maximum: 189)!=12386334: return false
+	if intl_fractions(style: 1, notation: 2, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 0, notation: 2, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 1, notation: 2, minimum: 107, maximum: 256)!=16777323: return false
+	if intl_fractions(style: 0, notation: 1, minimum: 173, maximum: 256)!=16777389: return false
+	if intl_fractions(style: 0, notation: 1, minimum: 256, maximum: 82)!=5374208: return false
+	if intl_fractions(style: 0, notation: 1, minimum: 256, maximum: 78)!=5112064: return false
+	if intl_fractions(style: 2, notation: 2, minimum: 256, maximum: 256)!=16777472: return false
+	if intl_fractions(style: 2, notation: 2, minimum: 256, maximum: 224)!=14680320: return false
+	if intl_fractions(style: 1, notation: 1, minimum: 57, maximum: 106)!=6946873: return false
+	return true
