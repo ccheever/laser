@@ -112,7 +112,8 @@ def checks(work):
                 projection=(src/'code/layout.lsrk').read_text()
                 data=bytes.fromhex(''.join(re.findall(r'\\x([a-f0-9]{2})',projection)))
                 record['snapshot']=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
-                if record['snapshot']!=record['evidence']['vectors']['layout']:
+                fresh = record['evidence']['vectors']['layout']
+                if any(fresh[k]!=v for k,v in record['snapshot'].items()):
                     record['failure']='layout.lsrk differs from plan_write_check_code'
             if group=='envelopes':
                 (src/group/'evidence.json').write_text(body)
