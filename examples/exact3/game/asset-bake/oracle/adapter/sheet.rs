@@ -47,7 +47,7 @@ pub fn lay(img:Image,plan:&Plan,seeds:Seeds)->Result<Laid,Fault>{
     let mut n=ab_bridge::ab_lay(&header,&mut cells,&mut source,&mut sheet).unwrap();
     if plan.border!=0 && n>0 {
         if sheet.try_reserve_exact(usize::try_from(n).unwrap_or(usize::MAX)).is_err() {
-            return Err(settings_fault(format!("is {w} by {h} pixels laid out, more than this machine can hold")));
+            return Err(layout_error(7,"",&header,&[w as u64,h as u64]));
         }
         sheet.resize(n as usize,0);
         n=ab_bridge::ab_lay(&header,&mut cells,&mut source,&mut sheet).unwrap();
@@ -58,17 +58,15 @@ pub fn lay(img:Image,plan:&Plan,seeds:Seeds)->Result<Laid,Fault>{
 }
 
 fn sheet_error<T>(result:u32,s:&Settings,header:&[u32],extent:[u64;3])->Result<T,Fault>{
-    let (w,h,cols,rows,layer)=(header[0],header[1],header[2],header[3],header[5]);
-    let [ew,eh,_]=extent;
-    match result{
-        1=>Err(settings_fault("is cut both by `rect` and by `grid` or `tiles`/`glyphs`; keep one".into())),
-        2=>Err(settings_fault(format!("has `rect \"{}\"` outside its {w} by {h} pixels, or empty",s.rects[header[9] as usize].0))),
-        3=>Err(settings_fault(format!("is {w} by {h} pixels, which `grid {cols} {rows}` does not divide"))),
-        4=>Err(Fault::new("A-layout",format!("is {ew} by {eh} pixels laid out, larger than a layer of {layer} (the manifest's `layer {layer}`)"),
-            "cut the picture smaller, or write a larger `layer` in the manifest")),
-        5=>Err(settings_fault(format!("is {ew} by {eh} pixels laid out, more than a picture may be"))),
-        _=>unreachable!(),
-    }
+    let name=s.rects.get(header[9]as usize).map_or("",|r|r.0.as_str());
+    Err(layout_error(result,name,header,&extent))
+}
+
+fn layout_error(code:u32,name:&str,h:&[u32],ext:&[u64])->Fault{
+    let (mut msg,mut fix,mut ends)=(vec![0;192+name.len()],[0;96],[0;2]);
+    assert!(ab_bridge::ab_layout_error(code,name.as_bytes(),h,ext,&mut msg,&mut fix,&mut ends).unwrap());
+    msg.truncate(ends[0]as usize);
+    Fault::new("A-layout",String::from_utf8(msg).unwrap(),std::str::from_utf8(&fix[..ends[1]as usize]).unwrap())
 }
 
 pub(crate) fn write_sheet(bytes:&[u8],s:&Settings,sampling:Sampling,layer:u32,seeds:Seeds)->Result<(Vec<u8>,[u32;2]),Fault>{
@@ -89,7 +87,7 @@ pub(crate) fn write_sheet(bytes:&[u8],s:&Settings,sampling:Sampling,layer:u32,se
     loop{
         let code=ab_bridge::ab_make_sheet(bytes,&names,crate::png::tag(seeds),&mut header,&mut cells,
             &mut extent,&mut msg,&mut idat,&mut raw,&mut pixels,&mut sheet,&mut dst).unwrap();
-        let oom=||settings_fault(format!("is {} by {} pixels laid out, more than this machine can hold",header[6],header[7]));
+        let oom=||layout_error(7,"",&header,&extent);
         match code{
             0=>return Ok((dst,[header[0],header[1]])),
             1..=5=>return sheet_error(code,s,&header,extent),
