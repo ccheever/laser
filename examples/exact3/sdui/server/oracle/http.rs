@@ -18,10 +18,12 @@ fn test(label: &str, i: usize, expr: String) {
 include!("messages.rs");
 include!("scope.rs");
 include!("hub.rs");
+include!("request.rs");
 fn main() {
     messages();
     scope::cases();
     hub_cases();
+    requests();
     for (i, (section, accept, epoch, id, seq)) in [
         (
             "finance",

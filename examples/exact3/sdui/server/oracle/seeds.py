@@ -4,7 +4,7 @@ import os, subprocess, sys, tempfile
 from focused import suites
 
 def summarize(folder):
-    files=sorted(set(suites)|{"transport","messages","scope","hub"})
+    files=sorted(set(suites)|{"transport","messages","scope","hub","request"})
     assert set(files)=={p.stem for p in Path(".").glob("*.lsrk") if p.stem!="types"}
     result=[]
     for name in files:
@@ -28,5 +28,5 @@ def sample(folder,names):
 if __name__=="__main__":
     with tempfile.TemporaryDirectory() as d:
         folder=Path(d)
-        sample(folder,sorted(set(suites)|{"transport","messages","scope","hub"}))
+        sample(folder,sorted(set(suites)|{"transport","messages","scope","hub","request"}))
         summarize(folder)

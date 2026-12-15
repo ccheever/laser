@@ -2,6 +2,14 @@
 from pathlib import Path
 import os,sys,subprocess,re,json,tempfile,hashlib
 base=Path(__file__).resolve().parent
+def support():
+    # Link the same base text module into a second static library under
+    # local names. Avoid exporting a second set of base ABI symbols.
+    text=Path("vendor/base/text.lsrk").read_text().replace("@export_abi\n","")
+    request=Path("request.lsrk").read_text()
+    shared=re.sub(r"\bbase_", "ss_http_base_", text+"\n"+request)
+    return "\n".join(Path(m+".lsrk").read_text() for m in ("transport","messages","scope","hub"))+"\n"+shared
+
 def exercise(work,record=False):
     source=(Path(os.environ["RUST_TREE"])/"sdui/server/examples/sdui_demo_server.rs").read_text()
     def cut(s,a,b):
@@ -26,6 +34,8 @@ fn action(st:&mut DemoState,name:&str)->bool{
 fn route(path:&str,method:&str,sandbox:bool)->u32{
 if sandbox {return if """+cut(source,'if path == "/artifact/pendulum"',' {\n')[3:]+""" {10}else{0}}
 """+''.join(f'if {test}{{return {i+1}}}\n' for i,test in enumerate(routes))+"0\n}\n"
+    fixture+="use std::io::{BufReader,BufRead};\n"+cut(source,"fn inject_demo_assets(","fn collect_files(")
+    fixture+=cut(source,"fn read_request(","fn request_host_name(").replace("stream: &mut TcpStream)","stream: &[u8])").replace("stream.try_clone().ok()?","stream").replace("stream: &mut TcpStream,","stream: &mut Vec<u8>,")
     root=Path(os.environ["RUST_TREE"])/"sdui/server"
     diagnostics=(root/"src/diagnostics.rs").read_text()
     fixture+="""
@@ -62,7 +72,7 @@ fn wire(diag: JsonlDiagnostic)->u32{
     saved=Path("oracle/http.txt")
     if record:saved.write_text(data)
     assert saved.read_text()==data
-    impl=Path("transport.lsrk").read_text()+"\n"+Path("messages.lsrk").read_text()+"\n"+Path("scope.lsrk").read_text()+"\n"+Path("hub.lsrk").read_text()
+    impl=support()
     src=work/"transport.lsrk"
     src.write_text(impl)
     evidence["source_sha256"]=hashlib.sha256(impl.encode()).hexdigest()
