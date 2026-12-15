@@ -89,7 +89,7 @@ normal behavior, with an extra focused run including the hints matrix.
 | ./check.sh mutations | Sample 40 faults per implementation file with seed 41 |
 | ./check.sh linked | Focused unmodified libtest cases, root-assets and per-entry K bypass trials |
 | ./check.sh full | Linked plus exact-session-verify and exact-static-web |
-| ./check.sh docs | Retry an E0463 doctest failure after nested CLI builds finish |
+| ./check.sh docs | Repeat web targets affected by a full disk and retry rustdoc after E0463 |
 | ./check.sh control | Separately reproduce the six dependent failures using stock Rust and a separate Cargo target |
 | ./check.sh evidence | Check matching pins and K digest, audit survivors and combine stage outputs |
 | ./check.sh bench | Print five alternating pairs and write baseline.json |
@@ -99,5 +99,5 @@ The two test files remain Rust. No shipping files change. The group has
 helper. Scaffolding counts for zero port lines. The Rust adapter has 933
 lines, including 182 of plan transport. The Rust oracle and probes have
 815 lines. K test helpers have 825 lines. Shell, Python and JS harnesses
-including check.sh have 940 lines. Counts exclude vectors, logs,
+including check.sh have 969 lines. Counts exclude vectors, logs,
 generated files in scratch and vendored sources.
