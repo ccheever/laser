@@ -41,7 +41,9 @@ unchanged vendored files, normalizes indentation and lifts imports.
 The local order is segment, location store and URL, route_pages, lower bytes and selector, num,
 core_eval declarations, vnext, assert_scenarios, previews, why, snapshots,
 page_errors, page_pass, assert_flow, turns, matches, payloads, links and
-leases. Stage the base 006 files and payload_rows.lsrk as siblings.
+leases and seams. Stage the base 007 files and payload_rows.lsrk as
+siblings. Use stage_shared for shared.lsrk, scenario, scenario_scope,
+diagnostics, pure_scope, pure_cache, source_table and context.
 In an aggregate join use
 one copy of each dependency declaration and keep the shared CeWriter
 helpers in the same module. All group-owned definitions use cli_, CLI_
@@ -122,16 +124,44 @@ The caller lends storage to K, can grow it on status 2 and can discard
 the candidate on error. K validates and stores the original prefix
 encoding including all number bits.
 
-A scenario has one table for slots and one for derive results. The
-first half of the slot table is the committed state, the second is
-the current write set. `cli_payload_snapshot` follows the transaction
-handles and compacts selected bytes into a fresh candidate. Only a
-successful recomputation commits it. Lend room for the used bytes
-plus one byte per slot, since several initial Unit slots can share a
-single byte before the first snapshot. `cli_derive_order` selects
-executable ownerless derives in declaration order. The VM bridge
-converts values at reads and writes. The borrowed `slot` API has one
-temporary result, replaced on each call.
+A scenario has a single payload bank for both the slot and derive
+arenas. For n total entries, handles below n address committed bytes
+and the next n hold pending writes. The shared cell lifecycle runs
+inside `cli_machine`. Each plan triple supplies name, owner and code
+IDs. The persistent loan uses four header words and three words per
+cell. Its first two words are phase and next derive. The remaining
+words supply a selection for `cli_payload_snapshot` and the committed
+handles. Lend room for the used bytes plus one byte per slot, since
+Unit slots can initially share a single byte. Selection and compaction
+run only after publish. The borrowed `slot` API has one temporary
+result, replaced on each call.
+
+| Machine operation | Effect |
+|---|---|
+| 0 | Initialize both cell arenas |
+| 1 through 6 | Dispatch slot, derive, executable, cut, parameter and store, respectively |
+| 7 | Begin an action with allowed write IDs |
+| 8 | Accept or reject VM and type results, and begin recomputation |
+| 9 and 10 | Request and complete the next executable derive |
+| 11 | Publish committed handles and the compaction selection |
+| 12 and 13 | Find ownerless slots and derives |
+| 14 | Lend a staged value to the type checker |
+
+The constant scope uses a separate memo loan per invocation. Its
+first three words are plan lease, cache lease and entry count. K
+restores the sparse index/value pairs into an arena of CliPureMemo.
+A miss requests a code lease. A failed evaluation publishes nothing.
+The adapter gives each constant slot its own fresh memo. Derive calls
+share the caller's memo.
+
+The diagnostic publisher lends each batch a fresh suffix. The six
+result words select pass, ID, message, span, file and related list.
+Scenario and assertion IDs index the public strings. Page IDs borrow
+the NUL-delimited K output of cli_pages_diagnostic. Message and span
+leases live until conversion. The context holds both path aliases in
+one overlay, with canonical lookup before authored fallback. Source
+resolution replaces a prior primary path and preserves explicit
+related paths.
 
 ## Provenance indexes
 
