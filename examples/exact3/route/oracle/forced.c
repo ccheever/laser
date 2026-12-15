@@ -29,6 +29,8 @@ int main(void) {
     TEST(json_edges);
     TEST(utf8_edges);
     TEST(invalid_root);
+    TEST(owner_counter);
+    TEST(empty_columns);
 #endif
     const uint32_t cap = 1u << 21;
     uint8_t *src = malloc(cap), *dst = malloc(cap), *want = malloc(cap);

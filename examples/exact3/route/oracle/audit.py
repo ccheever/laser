@@ -108,3 +108,9 @@ def boundaries(case, scratch):
     case(dict(op="publish", table=odd, checked=True))
     case(dict(op="names",table=dict(routes=[home,row("p",":q",0)])))
     case(dict(op="check",table=dict(routes=[home,row("p","/lit/:x",0),row("q","/lit/:y",0)])))
+    # Layout scans past closed specifications, projection uses the first.
+    visits=oracle(project)[0]
+    case(dict(project, op="layout", projected=visits, splits=[[0,100,900],[0,210,600]]))
+    case(dict(project, splits=[[2,100,900],[2,210,600]], placeholder=True))
+    case(dict(project, router=dict(r,tab="tab")))
+    case(dict(op="insert",arg=[],name="",value="empty key"))

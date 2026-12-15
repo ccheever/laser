@@ -175,3 +175,24 @@ pub fn test_route_invalid_root() -> bool:
   let q=rtParse(src: b"{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"},{\"name\":\"x\",\"pattern\":\"/x\",\"parent\":2}]}", edit h: h.as_mut_slice())
   let t=rtTable(table: q, edit h: h.as_mut_slice())
   return rtRootFor(t: t, leaf: 1, h: h.as_slice())==RT_NONE and h[5]==0
+
+pub fn test_route_owner_counter() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 160]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"chain\",\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\",\"tab\":true},{\"name\":\"a\",\"pattern\":\"/:x\",\"parent\":0,\"allowed_values\":[\"a\"]},{\"name\":\"leaf\",\"pattern\":\"/:x/b\",\"parent\":1},{\"name\":\"nf\",\"pattern\":\"\",\"notfound\":true}]},\"arg\":\"/z/b\"}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  // Three rows to match the leaf, four to reject the owner's URL.
+  return h[7]==7
+
+pub fn test_route_empty_columns() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 256]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let r=rtParse(src: b"{\"tab\":\"a\",\"tabs\":[{\"name\":\"a\",\"stack\":[]}]}", edit h: h.as_mut_slice())
+  if r==0 or h[4]>248: return false
+  // Just enough for the empty name map and row list. Absent column
+  // tops must consume no flags.
+  h[4]=248
+  let rows=rtProject(t: 0, r: r, req: 0, edit h: h.as_mut_slice())
+  return rows!=0 and h[4]==256 and h[5]==0

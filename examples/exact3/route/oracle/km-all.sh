@@ -1,7 +1,9 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$S/km"
+complete=no
 if [[ $# == 0 ]]; then
+    complete=yes
     set -- api chain codec geometry index location project router runner table values vendor/location/store vendor/location/url vendor/base/text
 fi
 for file in "$@"; do
@@ -15,3 +17,6 @@ for file in "$@"; do
     grep -E '^kmutate: .*40 seeded, [0-9]+ refused, 0 timed out,' "$S/km/$name.log"
     test "$(wc -l < "$S/km/$name.tsv")" -eq 41
 done
+if [[ "$complete" = yes ]]; then
+    python3 oracle/km-report.py
+fi
