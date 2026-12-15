@@ -568,3 +568,27 @@ pub fn test_bridge_edges() -> bool:
 	if gw_row(edit dst: b.as_mut_slice().take_mut(13), used: 4, count: 0, kind: 1, name: b"", data: b"x")!=GW_BAD or b[4]!=73: return false
 	if gw_row(edit dst: b.as_mut_slice(), used: 4, count: 0, kind: 1, name: b"\xff", data: b"")!=GW_BAD or b[4]!=73: return false
 	return gw_row(edit dst: b.as_mut_slice(), used: 4, count: GW_BAD, kind: 1, name: b"x", data: b"")==GW_BAD and b[4]==73
+
+pub fn test_runtime() -> bool:
+	let live: Slice[u8]=b"\x01\x02\x04\x05\x06\x07\x08\x00"
+	var last: u32=0
+	for i in 0..<live.len:
+		if gw_live(completed: last, failed: true, valid: true, queued: true, ticks: 1)!=10: return false
+		last=gw_live(completed: last, failed: false, valid: true, queued: true, ticks: 1)
+		if last!=as_u32(live[i]): return false
+	if gw_live(completed: 2, failed: false, valid: false, queued: false, ticks: 0)!=9: return false
+	if gw_live(completed: 2, failed: false, valid: true, queued: false, ticks: 0)!=3: return false
+	if gw_live(completed: 3, failed: false, valid: true, queued: false, ticks: 0)!=7: return false
+	if gw_live(completed: 4, failed: false, valid: true, queued: true, ticks: 0)!=6: return false
+	let effects: Slice[u8]=b"\x01\x02\x00\x01\x03\x0b\x00\x04\x06\x07\x00\x04\x05\x06\x07\x00\x08\x0a\x00\x08\x09\x0a\x00"
+	var op: u32=0
+	for j in 0..<effects.len:
+		if gw_effect(op:, completed: last, failed: true)!=12: return false
+		last=gw_effect(op:, completed: last, failed: false)
+		if last!=as_u32(effects[j]): return false
+		if last==0: op=op+1
+	if op!=6: return false
+	if gw_delivery(deferred: true, has_next: false)!=2 or gw_delivery(deferred: true, has_next: true)!=2: return false
+	if gw_delivery(deferred: false, has_next: false)!=0 or gw_delivery(deferred: false, has_next: true)!=1: return false
+	if gw_inspection(unguarded: false, healthy: false)!=1 or gw_inspection(unguarded: false, healthy: true)!=1: return false
+	return gw_inspection(unguarded: true, healthy: true)==2 and gw_inspection(unguarded: true, healthy: false)==3

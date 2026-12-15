@@ -135,3 +135,7 @@ retain batch|!=0|==0
 message batch|return 2|return 1
 room batch|65536|65535
 commit batch|return 4|return 3
+live runtime|return 10|return 8
+effect runtime|return 12|return 11
+delivery runtime|return 2|return 1
+inspection runtime|return 3|return 2
