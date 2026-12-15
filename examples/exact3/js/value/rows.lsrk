@@ -66,7 +66,11 @@ fn jv_keep(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty,
 			if found==JV_END and r.size==size and jv_same_row(data:, r:, s:, start: v.start): found=i
 	if found!=JV_END:
 		let r=rows[found]
-		if bucket<8: rows[found].live=true
+		v.bits=as_u64(found)
+		if bucket<8:
+			rows[found].live=true
+		else:
+			rows[found].ty=JV_END
 		hits+=1
 		v.off=pool.len
 		v.count=r.count
@@ -80,6 +84,7 @@ fn jv_keep(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty,
 		let at=data.len
 		if not jv_part(edit buf: data, s:, at: v.start, n: size): return false
 		if not jv_copy(edit buf: data, pool: value, at: 0, n: value.len): return false
+		v.bits=as_u64(rows.len)
 		if not rows.push(JvRow(hash:, ty:, at:, size:, count: value.len, live: true)): return false
 		v.off=pool.len
 		v.count=value.len
@@ -142,6 +147,14 @@ fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], e
 		if not dst.push(1): return false
 		return jv_error_text(edit buf: dst, s:, c:, code: e)
 	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
+	if not jv_candidates(s:, spec:, types:, fields:, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
+	let root=jv_remove(edit t:, pool:, root: 0, key: b"value")
+	if not jv_envelope(edit dst:, t:, pool:): return false
+	if root!=JV_END:
+		let settled=jv_settle(edit rows:, edit data:, ok: true)
+	return jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root:, projection: false, edit dst:)
+
+fn jv_candidates(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit hits: u32, collide: bool) -> bool:
 	let envelope=t[0]
 	var candidate=envelope.raw
 	let limit=t.len
@@ -152,8 +165,4 @@ fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], e
 			if jv_bytes(pool:, at: v.key, n: v.size, s: b"value"):
 				if not jv_prepare(s:, spec:, types:, fields:, root: candidate, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
 			candidate=v.link
-	let root=jv_remove(edit t:, pool:, root: 0, key: b"value")
-	if not jv_envelope(edit dst:, t:, pool:): return false
-	if root!=JV_END:
-		let settled=jv_settle(edit rows:, edit data:, ok: true)
-	return jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root:, projection: false, edit dst:)
+	return true

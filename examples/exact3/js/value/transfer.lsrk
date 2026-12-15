@@ -33,22 +33,8 @@ fn jv_transfer_tree(s, spec: Slice[u8], reply: bool, edit buf: Arena[u8]) -> boo
 	var pool: Arena[u8]=arena_new(0)
 	var c=JvCursor(native: false, at: 0, back: 0)
 	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
-	if e==JV_END or not buf.push(as_u8(e)): return false
-	if e!=0:
-		var line: u64=1
-		var col: u64=0
-		let at=c.at
-		for i in 0..<at:
-			col=col+1
-			if s[i]==10:
-				line=line+1
-				col=0
-		if col>=as_u64(c.back):
-			col=col-as_u64(c.back)
-		else:
-			col=0
-		if not jv_le(edit buf:, x: line, width: 8): return false
-		return jv_le(edit buf:, x: col, width: 8)
+	if not jv_location(s:, e:, c:, edit buf:): return false
+	if e!=0: return true
 	if not reply: return jv_send(t:, pool:, edit b: buf)
 	let root=jv_remove(edit t:, pool:, root: 0, key: b"value")
 	if not jv_send(t:, pool:, edit b: buf): return false
@@ -83,3 +69,22 @@ fn jv_transfer(op: u32, s, spec: Slice[u8], edit dst: Slice[u8]) -> u32:
 				if not jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root: 0, projection: op==4, edit dst: b): return JV_END
 	if b.len>dst.len: return b.len
 	return jv_flush(buf: b, edit dst:)
+
+fn jv_location(s: Slice[u8], e: u32, c: JvCursor, edit buf: Arena[u8]) -> bool:
+	if e==JV_END or not buf.push(as_u8(e)): return false
+	if e!=0:
+		var line: u64=1
+		var col: u64=0
+		let at=c.at
+		for i in 0..<at:
+			col=col+1
+			if s[i]==10:
+				line=line+1
+				col=0
+		if col>=as_u64(c.back):
+			col=col-as_u64(c.back)
+		else:
+			col=0
+		if not jv_le(edit buf:, x: line, width: 8): return false
+		return jv_le(edit buf:, x: col, width: 8)
+	return true

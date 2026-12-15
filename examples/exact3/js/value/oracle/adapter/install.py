@@ -19,9 +19,8 @@ shutil.copy('oracle/adapter/bridge.rs', here/'bridge.rs')
 with (here/'lib.rs').open('a') as lib:
     lib.write('mod bridge;\n')
 decode = (src/'decode.rs').read_text()
-begin = decode.index('{', decode.index('pub fn from_json_text('))
-end = decode.index('\n}', begin)
-(here/'decode.rs').write_text(decode[:begin+1] + '\n    crate::bridge::from_text(text, shape)' + decode[end:])
+(here/'decode.rs').write_text(Path('oracle/adapter/decode.rs').read_text() +
+                              '\n' + decode[decode.index('#[cfg(test)]\nmod tests'):])
 # Preserve the pinned Rust constants, enums, SlabColumn and RowMeta verbatim.
 slab = (src/'slab.rs').read_text()
 items = slab[slab.index('pub const SLAB_MAGIC'):slab.index('impl ColumnKind')]
@@ -44,10 +43,10 @@ lib = replace(lib, 'project_json', 'transfer::native(j, shape, true)')
 lib = (lib[:lib.index('impl PartialEq for RecordFields')] +
        lib[lib.index('impl Deref'):lib.index('impl PartialEq for Shape')] +
        Path('oracle/adapter/shapes.rs').read_text() +
-       '\nconst MAX_DEPTH: usize = 64;\n' +
        lib[lib.index('impl Shape {'):lib.index('pub(crate) fn from_lean')] +
-       'pub(crate) use transfer::decode as from_lean;\n' +
-       lib[lib.index('fn describe('):])
+       lib[lib.index('#[allow(unused)] mod k;'):])
+lib = lib.replace('Plan, TypeKind,', 'Plan,').replace('use std::rc::Rc;', '').replace(
+    'use std::collections::{HashMap, HashSet};','')
 (here/'lib.rs').write_text(lib)
 json = (src/'json.rs').read_text()
 json = replace(json, 'reply', 'crate::transfer::tree(bytes, Some(shape))')
