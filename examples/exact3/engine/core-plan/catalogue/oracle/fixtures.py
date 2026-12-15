@@ -48,6 +48,25 @@ def harvest(build, work, env):
         results.append([2,mask,dump(scene),[[3,[r[0] for r in roles]],[4,[r[2] for r in states]],[5,keys]],
                         [int(bounds[1]),int(bounds[2]),int(re.search(r'VALUED: u32 = (\d+)',rs)[1]),
                          states[0][0],states[0][1],*[r[1] for r in roles]]])
+    # Audit m16, m17 and F5 use the original build script, including its
+    # successful publication of ill-typed HEADING_LEVEL literals.
+    scene["states"] = [dict(name="x"),dict(name="valued"),dict(name="valued")]
+    scene["field_traits"]["keyboard"] = [["a\fb c", "native"]]
+    for value in [[2,3,0],[-1,6],[2],[1.5,6],[1,4294967296],"x",[1,6]]:
+        scene["tables"][0]["fields"][0][2] = value
+        scene_path.write_text(dump(scene))
+        subprocess.run([build], cwd=root/"engine/core-plan",
+            env=env|{"OUT_DIR":str(root),"CARGO_CFG_EXACT_NATIVE":"1"},
+            stdout=subprocess.DEVNULL, check=True)
+        rs = (root/"catalog.rs").read_text()
+        raw = re.search(r'HEADING_LEVEL: \[u32; 2\] = (.*);',rs)[1]
+        groups = [[5,array(rs,"KEYBOARDS")]]
+        if value!=[1,6]:
+            groups.append([18,[raw]])
+        roles = array(rs,"ROLES")
+        groups.append([3,[r[0] for r in roles]])
+        valued=int(re.search(r'VALUED: u32 = (\d+)',rs)[1])
+        results.append([2,1,dump(scene),groups,[valued]])
     return "".join("schema\t"+dump(r)+"\n" for r in results)
 
 
@@ -65,6 +84,8 @@ pub fn test_cp_catalogue_schema_{index}() -> u32:
 	if status!=0: return 100+status
 """
     n = sum(len(names) for _,names in groups)+(2 if request==2 else 0)
+    if request==2 and len(extra)==1:
+        n-=int(any(group==18 for group,_ in groups))
     code+=f"\tif m[0]!={n}: return 1\n"
     check=1
     for group,names in groups:
@@ -73,6 +94,8 @@ pub fn test_cp_catalogue_schema_{index}() -> u32:
             code+=f"\tif not cp_catalogue_test_word(m: m.as_slice(),d: d.as_slice(),group: {group},ordinal: {i},word: {literal(name.encode())}): return {check}\n"
     if request==1:
         code+=f"\tif cp_catalogue_test_data(m: m.as_slice(),group: 11,ordinal: {extra},field: 4)!=1: return 70\n"
+    elif len(extra)==1:
+        code+=f"\tif cp_catalogue_test_data(m: m.as_slice(),group: 17,ordinal: 0,field: 3)!={extra[0]}: return 70\n"
     else:
         for i,val in enumerate(extra):
             group,ordinal,field=[(16,0,3),(16,0,4),(17,0,3),(4,0,3),(4,0,4)][i] if i<5 else (3,i-5,3)
