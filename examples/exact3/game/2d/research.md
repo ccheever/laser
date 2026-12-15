@@ -693,3 +693,32 @@ gave +0.03% [−0.13%, +0.13%]. The 95% intervals use 5,000 bootstrap
 resamples of paired ratios with seed 2031. The run overlapped the
 clean check. Neither loop allocates per call. Both use forced call
 boundaries. Shipping Rust can inline.
+
+### Integrated frames on 335a4d45
+
+[observed] The [84 paired triples](oracle/frames-round3.csv) used the
+pinned game release profile, identical fixtures, three warmup triples
+and 21 recorded triples per workload. Each process ran 10,000 warm
+CPU frames. The comparison excludes setup, packet encoding and device
+submission from time. Peak RSS includes them where present. The original
+Rust executable was 2,712,864 bytes and the uninstrumented mixed one
+2,846,720 bytes. The outputs matched byte for byte, including warmups.
+Time columns are median ns per frame. Percentage columns give paired
+medians and 95% intervals with the same resampling rule as sort.
+Positive values mean slower execution.
+
+| Workload | Rust | Mixed | Rust repeat | Mixed vs Rust | Repeat vs Rust | Peak RSS KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 245.22 | 264.76 | 261.24 | +7.62% [−0.47%, +15.58%] | +3.28% [+0.47%, +9.18%] | 4,032 / 4,096 / 4,048 |
+| 16,384 particles | 966.46 | 946.77 | 910.83 | −5.82% [−13.01%, +21.39%] | −4.14% [−20.55%, +6.83%] | 4,592 / 4,640 / 4,592 |
+| Lantern 50 | 1,721.44 | 1,594.00 | 1,535.23 | −0.86% [−13.59%, +10.74%] | −1.23% [−13.14%, +3.97%] | 7,232 / 7,216 / 7,248 |
+| Lantern 80 | 1,764.36 | 1,851.64 | 1,984.58 | +4.82% [−7.14%, +32.82%] | +3.20% [−4.04%, +19.85%] | 7,280 / 7,264 / 7,296 |
+
+[decision] Keep shipping Rust. All four mixed intervals include zero.
+The repeat itself drifted by +3.28% on empty frames. Median peak RSS
+changed by −16 to +64 KiB. No other benchmark or build from this lane
+ran during timed frames. The machine was shared. The comparison still
+includes Rust storage and callbacks. The next performance pass should
+measure the time in ABI calls and record publication before changing
+the batching strategy. The data do not justify relaxing ownership or
+bounds checks.
