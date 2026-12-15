@@ -1,0 +1,15 @@
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+mkdir -p "$S/km"
+if [[ $# == 0 ]]; then
+    set -- api chain codec geometry index location project router runner table values vendor/location/store vendor/location/url vendor/base/text
+fi
+for file in "$@"; do
+    name=$(basename "$file")
+    echo "Testing $file"
+    kmutate "$file.lsrk" --root . --run 'bash oracle/km.sh' --jobs "${KM_JOBS:-2}" --timeout 45 --out "$S/km/$name.tsv" > "$S/km/$name.log" 2>&1 || {
+        tail -10 "$S/km/$name.log"
+        test -s "$S/km/$name.tsv" || exit 1
+    }
+    tail -2 "$S/km/$name.log"
+done

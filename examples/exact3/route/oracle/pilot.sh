@@ -1,9 +1,12 @@
-source "$LANE_ROOT/lane-env.sh"
-source oracle/env.sh
+source "$(dirname "$0")/env.sh"
 here="$PWD"
-cd "$LANE_ROOT/laser"
-# Refuse to mix a changed interpreter or lowering with the pinned CLI.
-git diff --exit-code "$(cat "$S/route-pin")" -- crates/laser-{ir,pilot,syntax,verify} > "$S/pilot.diff"
+tree="${LASER_TREE:-$(git rev-parse --show-toplevel)}"
+pin=$(cat "$S/route-pin")
+git -C "$tree" rev-parse --verify "$pin^{commit}" > "$S/pilot-pin"
+cmp "$S/route-pin" "$S/pilot-pin"
+mkdir -p "$S/compiler-$pin"
+cd "$S/compiler-$pin"
+git -C "$tree" archive "$pin" Cargo.toml Cargo.lock crates | tar -xf -
 export CARGO_TARGET_DIR="$S/pilot-lib"
 cargo build --locked --offline --release -p laser-pilot -p laser-verify
 d="$CARGO_TARGET_DIR/release/deps"
