@@ -49,6 +49,7 @@ def replay(rows):
     if any(r.startswith('["mentions"') for r in rows): guards+="\n"+Path(__file__).with_name("mention_checks.lsrk").read_text()
     if any(r.startswith('["condition"') for r in rows): guards+="\n"+Path(__file__).with_name("condition_checks.lsrk").read_text()
     if any(r.startswith('["lint"') for r in rows): guards+="\n"+Path(__file__).with_name("lint_checks.lsrk").read_text()
+    if any(r.startswith('["merge"') for r in rows): guards+="\n"+Path(__file__).with_name("merge_checks.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
@@ -123,6 +124,14 @@ def private(case):
             if not refusal and errors: continue
             action={'forma-package-name':3,'forma-package-block':2,None:int(line not in selected_lines)}[refusal]
             checks.append(f'if d[{i+1}]!={action}: return false')
+        if not errors:
+            coords=[x for _,_,line in names for x in (line,line)]
+            checks+=array('coords',coords)+array('bounds',[2*(i+1) for i in range(len(names))])
+            checks+=[f'if cl_theme_package_rows(band: 0,decisions: d.as_slice().tail(1),ends: bounds.as_slice().take({len(names)}),edit lines: coords.as_mut_slice().take_mut({len(coords)}))!={len(selected)}: return false']
+            for i,(_,name,line) in enumerate(names):
+                answer=next((n for t,n in selected if t==name),4294967295)
+                checks.append(f'if coords[{2*i}]!={answer}: return false')
+                if answer!=4294967295: checks.append(f'if coords[{2*i+1}]!={answer}: return false')
         return checks+['return true']
     if tag=='selected':
         ids,strict,want=data

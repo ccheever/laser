@@ -165,3 +165,11 @@ kernel declaration sink together so the same store can survive
 through scope installation. A span slot in the lint store identifies
 the original definition ordinal. The kernel still owns kind-specific
 typeface entry creation and binding.
+
+### Package handoff
+
+The merged source packet identifies a band and preserves the initial
+app token and icon names across every package. K remaps all name,
+value and when lines and suppresses whole overrides. Please lend the
+typed parsed design tables and the package API occurrence walk with
+that band order. Source IDs alone cannot supply those element bodies.
