@@ -1,0 +1,18 @@
+// Oracle only. A lane adapter may supply inputs but never a computed answer.
+macro_rules! compare {
+    ($call:ident, $before:expr, $after:expr, $status:expr) => {{
+        use std::io::Write;
+        let before = $before;
+        let expected = $after;
+        let status = $status;
+        let mut actual = before.clone();
+        let code = bridge::$call(&mut actual).unwrap();
+        assert_eq!((code, &actual), (status, &expected), "differential {} {:?}", stringify!($call), before);
+        if std::env::var_os("GV_CAPTURE").is_some() {
+            writeln!(std::fs::OpenOptions::new().create(true).append(true)
+                .open(std::env::var_os("GV_CAPTURE").unwrap()).unwrap(),
+                "[\"{}\",{:?},{:?},{}]", stringify!($call), before, expected, status).unwrap();
+        }
+        (code,actual)
+    }};
+}

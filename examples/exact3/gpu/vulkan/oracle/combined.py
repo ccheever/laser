@@ -163,6 +163,7 @@ def main():
             checks[group]="not landed"
             continue
         if not full:
+            checks[group]="joined only"
             continue
         try:
             if group=="core":
@@ -187,6 +188,8 @@ def main():
             failures.append(f"{group}: {err}")
             checks[group]=dict(error=str(err))
     combined = combine(rows)
+    if not full:
+        print(json.dumps(combined_coverage(rows,checks)))
     if failures:
         sys.exit("\n".join(failures))
     if full:
