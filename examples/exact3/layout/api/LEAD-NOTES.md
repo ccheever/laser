@@ -494,3 +494,24 @@ and consumes one record. An ancestor yield preserves the token but
 the leaf has already transferred. Process the leaf reply once.
 The caller still provides the loans, typed leaf clone and dispatch
 to the other journal kinds. Keep the Rust provider visible in coverage.
+
+## Tree count in the 9518a8f8a full run
+
+### tree
+
+At compiler 2f0700f0 the full check of 9518a8f8a failed in
+tree/oracle/limits.py after the 149 tests, 23 mutations, 112
+adapted layout tests and 67 Flex tests passed.
+
+```
+File "tree/oracle/limits.py", line 16, in <module>
+    assert result["ok"] and result["passed"]==6 and len(result["arms"])==3
+AssertionError
+```
+
+The generated limits.lsrk has seven tests including the new
+test_la_txn_restore_guard. Replaying that exact file gave 7/7
+passes on the three arms. Keep the dynamic transaction count
+and required guard from aa1a78cb3. That version's isolated limits
+check reported 10/10 on the three arms. No further edit requested.
+The earlier full run keeps its failure.
