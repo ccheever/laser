@@ -1112,3 +1112,14 @@ pub fn test_pt_codec_compact() -> bool:
 	if pt_compact64(src: raw,edit dst: dst.as_mut_slice())!=5: return false
 	if not pt_equal(a: dst.as_slice(),b: b"T\x0bQ=="): return false
 	return pt_compact64(src: b" ",edit dst: dst.as_mut_slice().tail_mut(5))==0
+
+@export_abi
+pub fn test_pt_stream_refusals() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	if pt_decode64(src: b"AA?=",edit dst: dst.as_mut_slice())!=-3: return false
+	if pt_decode64(src: b"AA/=",edit dst: dst.as_mut_slice())!=2: return false
+	let text=b"{\"ok\":false,\"refused\":\"invalid_json\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"request line is not valid UTF-8\"}"
+	let start=160-text.len
+	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start+1))!=6: return false
+	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start))!=((text.len<<8)|2): return false
+	return pt_equal(a: dst.as_slice().tail(start),b: text)
