@@ -24,7 +24,8 @@ pub fn test_ls_wake() -> bool:
 	if ls_signal(phase: 1, byte: true)!=2 or ls_signal(phase: 2, byte: true)!=0: return false
 	if ls_pair(phase: 0, tcp: false, failed: false, same: false)!=1: return false
 	if ls_pair(phase: 1, tcp: false, failed: false, same: false)!=8: return false
-	if ls_pair(phase: 6, tcp: true, failed: false, same: false)!=6: return false
+	if ls_pair(phase: 6, tcp: true, failed: false, same: false)!=10: return false
+	if ls_pair(phase: 10, tcp: true, failed: false, same: false)!=6: return false
 	var p: u32=0
 	for i in 2..<9:
 		if ls_pair(phase: p, tcp: true, failed: true, same: true)!=9: return false
@@ -255,3 +256,19 @@ pub fn test_ls_effects() -> bool:
 pub fn test_ls_wrong_map() -> bool:
 	facets fuel
 	return not ls_check_query(q: b"a=1", dup: false, want: b"\x01\x00\x00\x00a\x01\x00\x00\x002")
+
+pub fn test_ls_wake_endpoints() -> bool:
+	facets fuel
+	if ls_backend(unix: true, windows: false)!=1: return false
+	if ls_backend(unix: false, windows: true)!=2: return false
+	if ls_backend(unix: false, windows: false)!=3: return false
+	if ls_wake_arg(0)!=-1 or ls_wake_arg(1)!=1 or ls_wake_arg(2)!=0: return false
+	if not ls_peer(our_ip: 1, our_port: 2, peer_ip: 1, peer_port: 2): return false
+	if ls_peer(our_ip: 1, our_port: 2, peer_ip: 2, peer_port: 2): return false
+	if ls_peer(our_ip: 1, our_port: 2, peer_ip: 1, peer_port: 3): return false
+	if ls_poll(failed: false, interrupted: false, windows: true, listener: false, wake: true)!=2: return false
+	if ls_poll(failed: true, interrupted: false, windows: true, listener: false, wake: false)!=3: return false
+	if ls_signal(phase: 2, byte: false)!=0: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=ls_unavailable(edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: b"no readiness wait (poll or WSAPoll) on this target")==0
