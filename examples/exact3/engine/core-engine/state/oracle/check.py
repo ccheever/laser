@@ -20,6 +20,8 @@ def run(*cmd, cwd=None, fail=False):
     return p.stdout
 
 def build(name, body):
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',body,re.M)
+    assert len(declarations)==len(set(declarations)), 'duplicate declaration'
     path = tmp / (name+'.lsrk')
     path.write_text(body)
     stats = report['rungs']['1'][name] = {}
@@ -29,7 +31,8 @@ def build(name, body):
         assert v['ok'] and v['lean_certify_ok'] and v['verification_mode']=='lean4'
         n = v['lean_approved_sites']
         stats[target] = dict(approved=n,residual=v['lean_total_sites']-n,functions=v['total_fns'])
-        out = ['--emit-abi',tmp,'--static-lib',tmp/f'lib{name}.a'] if target=='native64' else ['-o',tmp/f'{name}.wasm']
+        out = ['--emit-abi',tmp,'--static-lib',tmp/f'lib{name}.a'] if target=='native64' else ['-o',tmp/f'{name}.wasm',
+            '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576']
         run(laser,'build',path,*flags,'--release',*out)
     print(name,stats)
 

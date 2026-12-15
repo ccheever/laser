@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/ce-state"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-.}/rust}"
+if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-.}}"
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 LEAN_NUM_THREADS=2 RUST_TEST_THREADS=2
 mkdir -p "$TMPDIR/bin"
 export PATH="$TMPDIR/bin:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"

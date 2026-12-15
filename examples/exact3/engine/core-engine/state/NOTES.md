@@ -41,3 +41,10 @@ declarations in scratch. It preserves the original assembly in normal mode.
 Please include these prerequisites through the owning groups' lists,
 deduplicating schema declarations shared with paint. The original
 diagnostics are in oracle/combined-errors.txt.
+
+### Audit follow-up
+
+At d45a2a5d3 the lead coverage.csv still has four placeholder rows for
+the paths in state/coverage.csv. Please remove those placeholders in
+the lead table under R6. State counts newline bytes per the lane brief
+and owns only those four rows.
