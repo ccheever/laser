@@ -595,7 +595,8 @@ fn apply_stmts_mask(
                 apply_expr_mask(handle, approved, seen)?;
                 apply_expr_mask(value, approved, seen)?;
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
