@@ -41,3 +41,4 @@ WorkerCmd	worker_cmd	TuiWorkerCmdRow
 ActiveServer	active_server	TuiActiveServerRow
 ActiveSocket	active_socket	TuiActiveSocketRow
 PendingRequest	pending_request	TuiPendingRequestRow
+ServeHandler	serve_handler	TuiServeHandlerRow
