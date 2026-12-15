@@ -618,3 +618,34 @@ both show a substantial regression against shipping Rust. The change
 in ratios between runs is insufficient evidence for a speedup.
 Integrated VM latency and peak memory still need a separate comparison.
 Keep shipping Rust.
+
+### Clean archive results on macOS arm64
+
+[observed] Exported 39fbd90df with `git archive`. The build with
+`RUST_TREE` unset, paired measurement and full check left all 49,107
+file entries unchanged. Compared path, mode, size, mtime and ctime
+for each entry, symlink targets and all Ibex bytes. The later changes
+record results, samples and documentation. The implementation and test
+inputs still match the archive. The two joins were byte-identical.
+All 104 vendored files match the upstream copies. The compiler sources
+under `crates/` match 91ed8193. Lean approved 1,102 sites on each
+target and left 578 checks in place.
+
+[observed] The [run record](evidence.json) includes the compiler and
+Rust pins, binary hash and rustc version. All 22 harvest tests passed.
+Optimized native, ASan/UBSan, Pilot and Node Wasm each passed 534 K
+tests. The gate rejected 129 directed mutations. Seven generated tests
+compared 12,224,128 results. The unchanged suites passed 170 Ibex and
+41 Android session tests, with one ignore each. Together they reached
+77 distinct required K symbols. Three supplemental comparisons reached
+the remaining seven and matched Rust. A stock run passing five tests
+without K failed the observation check. Removing any one of the 84
+symbols also failed that check.
+
+[inferred] The observations support the portions named in
+[coverage.csv](coverage.csv). They cannot establish that the remaining
+Rust VM, ledger, plan graph or verifier has a K implementation.
+Of 31 files and 19,104 lines, only wire/strings.rs is complete and
+only wire/string_tests.rs has full test replay. Twelve sources are
+partial and seventeen tests still lack full replay. Linux execution
+and whole-engine performance remain open.
