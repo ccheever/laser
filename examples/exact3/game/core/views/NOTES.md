@@ -50,3 +50,26 @@ The Tree report probe now supplies a boolean current-node flag.
 The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
 propagation. Views owns the proof order, the audit cursor and both
 finding payloads, and decides whether each visit steps a rig.
+
+### Published look providers on 3dfd1fda9d
+
+Views now imports the lead's buffer, box, equality and declaration
+providers in layer.lsrk. The native owner is separate from the flat
+join per PLAN. It uses the same visibility projection as the lead.
+For a closed word, gc_decl_prepare already compares the old claim
+with gc_look_same and stages its own candidate. Calling gc_buffer_stage
+in addition would acquire a redundant claim. Each View has a distinct
+pool. The host supplies the birth of the projected RowKey as the
+stable ID inside that namespace.
+
+The open path still needs an instance-key interner and a way to lend
+typed references from the K table to row, changes and instances.
+LookValue::as_any and Look::until remain open. A lossless scalar
+projection must come from the producer. A Look bound alone supplies
+neither bits nor an inverse. The Rc and Arc inside view_machine's
+Overlay cannot use the published Touchy comparison. Its latch is
+per object, either operand can independently fail, and the shared
+atomic step count must remain observable. Keep the existing private
+game type and that comparison on the open path. The current borrowed
+Rust index also supplies publication order, logs and restart state
+to consumers. Please expose those loans from the common Looks owner.

@@ -67,6 +67,18 @@ graph = Path("graph/native.log").read_text()
 graph_result = re.search(r"(\d+)/(\d+) passed", graph)
 assert graph_result and graph_result[1] == graph_result[2]
 assert Path("graph/wasm.log").read_text().strip() == "anchor imports passed on wasm32"
+owners = {}
+for name in ("layer",):
+    run = Path("layers",name+".tests").read_text()
+    match = re.search(r"(\d+)/(\d+) passed", run)
+    assert match and match[1] == match[2] and int(match[1]) > 0
+    count = int(match[1])
+    assert Path("layers",name+".run").read_text().strip() == f"{name} Wasm passed {count} imported tests"
+    owners[name] = dict(native_sanitized_pilot=count, wasm32=count,
+                        archive_sha256=hashlib.sha256(Path("lib"+name+".a").read_bytes()).hexdigest(),
+                        source_sha256=hashlib.sha256(Path(name+".lsrk").read_bytes()).hexdigest())
+turns = Path("turns.rust").read_bytes()
+assert turns == Path("turns.k").read_bytes() and len(turns.splitlines()) >= 1024
 rustc = subprocess.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 ")
 count, *operations = Path("generated.log").read_text().split()
@@ -112,7 +124,9 @@ data = dict(
                imports=dict(native_sanitized_pilot=int(graph_result[1]),
                             wasm32=Path("graph/wasm.log").read_text().strip(),
                             source_sha256=hashlib.sha256(Path("graph/anchors.lsrk").read_bytes()).hexdigest())),
-    rung3=dict(core=cargo("exact-game-core"), dependent=cargo("exact-game-camera"),
+    rung3=dict(owners=owners, generated_frames=len(turns.splitlines()),
+               frames_sha256=hashlib.sha256(turns).hexdigest(),
+               core=cargo("exact-game-core"), dependent=cargo("exact-game-camera"),
                cases_by_module=case_counts(),
                command="laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",
                archive_sha256=hashlib.sha256(Path("libcombined.a").read_bytes()).hexdigest(),

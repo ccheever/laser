@@ -1,7 +1,9 @@
 use exact_game_core::*;
-#[derive(Clone, Debug, PartialEq)]
-struct Token(u32);
-components! {looks:[Token],}
+#[cfg(reference)]
+#[path = "token.rs"]
+mod views_word;
+use views_word::{Token, list};
+include!("turns.rs");
 struct Scene;
 #[derive(Clone)]
 struct Counter(u32);
@@ -166,7 +168,7 @@ fn probe() {
     assert_eq!(tokens, [1, 2]);
     #[cfg(not(reference))]
     assert_ne!(kv::presented(&sim), 0);
-    sim.view(&mut v, &settings);
+    assert_eq!(sim.view(&mut v, &settings).kept, 2);
     let n = REFRAMES.get();
     sim.view(&mut v, &settings);
     assert_eq!(REFRAMES.get(), n);
@@ -241,6 +243,7 @@ mod retry {
 #[cfg(reference)]
 fn main() {
     probe();
+    generated_turns();
 }
 
 #[cfg(not(reference))]
@@ -264,6 +267,7 @@ fn decisions() {
 #[cfg(not(reference))]
 fn main() {
     let sites = include_str!(concat!(env!("TMPDIR"), "/call-sites"));
+    if std::env::args().nth(1).as_deref()==Some("turns") { return generated_turns(); }
     let mask: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     kv::start(mask);
     let result = std::panic::catch_unwind(|| {
