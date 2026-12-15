@@ -53,7 +53,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 * The range workload gave medians of 40.03 ms for Rust and 87.70 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 1,842 references with zero errors or unchecked items.
+  and 1,889 references with zero errors or unchecked items.
 
 ## Open integration gate
 
