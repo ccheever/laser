@@ -388,3 +388,7 @@ the Rust control 1,217,167 ns. The median paired K difference was
 +21.85%, with the middle half from +21.09% to +22.83%. The Rust control
 difference was −0.0034%. Host allocator counts and bytes stayed zero in
 both arms. This measurement excludes allocations internal to C.
+
+The first Update 5 rollout replaced the configured Lean checker after
+the compiler was installed. The root runner now records both digests
+and rejects changes to either executable between startup and exit.

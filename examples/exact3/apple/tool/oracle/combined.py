@@ -195,7 +195,11 @@ def main():
     # A coordinated compiler update can replace the executable while
     # a mutation sweep is still running. Do not accept a mixed run.
     compiler = hashlib.sha256(Path(LASER).read_bytes()).hexdigest()
-    results = {"compiler_sha256": compiler, "base": snapshots, "compiler_pin": os.environ["K_PIN"], "exact3_pin": os.environ["EXACT3_PIN"]}
+    checker = Path(os.environ["LASER_LEAN_CHECK"])
+    proof_hash = hashlib.sha256(checker.read_bytes()).hexdigest()
+    results = {"compiler_sha256": compiler, "checker_sha256": proof_hash,
+               "base": snapshots, "compiler_pin": os.environ["K_PIN"],
+               "exact3_pin": os.environ["EXACT3_PIN"]}
     failures = []
     try:
         results["records"] = records.verify(WORK / "records")
@@ -243,6 +247,8 @@ def main():
             failures.append("linked")
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
+    if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():
+        failures.append("Lean checker changed during check")
     results.update(checks=checks, failures=failures)
     if mode != ["build"]:
         aggregate(rows)
