@@ -13,3 +13,6 @@ effective=pending	effective=raw
 ack or refuse: n	ack and not refuse: n
 seen.len<want.len	seen.len>want.len
 generation+offset	generation-offset
+b: current.take(length))<0	b: current.take(length))>0
+table[4+3*as_u32(found)]=ticket	table[4+3*as_u32(found)]=0
+name.len>bytes.len-at: return -1	name.len>bytes.len-at: return -2

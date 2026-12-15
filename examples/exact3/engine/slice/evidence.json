@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
-  "sha256": "00a0db1e2645b79ef7355e382fe07c7e8b988c694df9976b546f5be13c7c151d",
+  "sha256": "8bc1797ba32f5064c2e536d564a4bde5131013391495bb0412bb42f9c3140c28",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $LANE_ROOT/scratch/slice/slice.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/slice --static-lib $LANE_ROOT/scratch/slice/libslice.a"
     ],
     "native64": {
-      "approved": 336,
-      "residual": 232
+      "approved": 379,
+      "residual": 271
     },
     "wasm32": {
-      "approved": 336,
-      "residual": 232
+      "approved": 379,
+      "residual": 271
     }
   },
   "rung2": {
@@ -37,10 +37,13 @@
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json"
     ],
     "vectors": 271,
-    "private": 2,
+    "private": 3,
     "vectors_sha256": "17ebce0afcd4aa329ae9e3ceadca1cc4b26193fe5bab01b63e159e8752165586",
     "arms": [
       "native-o3",
@@ -107,6 +110,18 @@
       [
         "generation+offset",
         "generation-offset"
+      ],
+      [
+        "b: current.take(length))<0",
+        "b: current.take(length))>0"
+      ],
+      [
+        "table[4+3*as_u32(found)]=ticket",
+        "table[4+3*as_u32(found)]=0"
+      ],
+      [
+        "name.len>bytes.len-at: return -1",
+        "name.len>bytes.len-at: return -2"
       ]
     ]
   },
@@ -115,14 +130,16 @@
       "$LASER build $LANE_ROOT/scratch/slice/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/slice/suite.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/slice/suite.wasm"
     ],
-    "passed": 273
+    "passed": 274
   },
   "integration": {
     "commands": [
       "cargo test --offline --locked -p exact-engine-slice --no-fail-fast",
-      "cargo test --offline --locked -p exact-engine-worker --no-fail-fast"
+      "cargo test --offline --locked -p exact-engine-worker --no-fail-fast",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice"
     ],
     "exact-engine-slice": 5,
-    "exact-engine-worker": 41
+    "exact-engine-worker": 41,
+    "overlay_vectors": 271
   }
 }

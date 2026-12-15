@@ -13,16 +13,17 @@ capabilities, turns and publications. Only an ordinary return publishes a report
 
 Run `./check.sh` and `./check.sh bench` from here. Cargo needs the pinned
 dependencies in scratch/cargo. The oracle contains 168 Rust
-lines and the benchmark 44. The adapter uses 273 Rust lines and 79
+lines and the benchmark 44. The adapter uses 320 Rust lines and 106
 Python lines. It assembles the unmodified Rust types, Engine calls and
 remaining comparisons around the K policies. It bypasses the original
 Outcome and Report implementations and TOML decoder completely.
 
 K owns field IDs, token encoding, refusal on malformed containers, step
 admission, conditional requests, verdict counts, observed versus pending
-revision decisions, site extent, relative turns and report text. The
+revision decisions, site extent, relative turns, the label table and report text. K checks
+UTF-8 names, rebinds tickets and resolves the first label by byte order. The
 adapter maps tokens to Step fields and Rust enums. The Rust driver still
-retains capability and file maps, the snapshot, event posting, observation
+retains the opaque capability bank and file map, the snapshot, event posting, observation
 collection and several comparisons. Caller-owned buffers grow on -1.
 A parse refusal returns -2 and discards uncommitted records. No Rust test
 is changed. See research.md for unsupported input forms.

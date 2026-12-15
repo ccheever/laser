@@ -23,3 +23,19 @@ pub fn test_slice_requests() -> bool:
 	if slice_turn(index: 4, from_index: 5, edit dst: t.as_mut_slice()): return false
 	var r: FixedArray[u32, 2]=fixed_new()
 	return slice_event(tag: 1, node: 3, offset: 2, shown: true, mounted: true, generation: 6, edit result: r.as_mut_slice())==0 and r[1]==8
+
+pub fn test_slice_bind_retry() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u64, 8]=fixed_new()
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if slice_bind(edit table: table.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"z", ticket: 7)!=0: return false
+	if slice_bind(edit table: table.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"xyz", ticket: 7)!=-1: return false
+	if table[0]!=1 or table[1]!=1: return false
+	if slice_bind(edit table: table.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"a", ticket: 7)!=1: return false
+	if slice_cancel(table: table.as_slice(), bytes: bytes.as_slice(), ticket: 7, edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return false
+	if slice_bind(edit table: table.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"a", ticket: 8)!=1: return false
+	if slice_label(table: table.as_slice(), bytes: bytes.as_slice(), name: b"a")!=1: return false
+	if slice_cancel(table: table.as_slice(), bytes: bytes.as_slice(), ticket: 8, edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return false
+	if slice_cancel(table: table.as_slice(), bytes: bytes.as_slice(), ticket: 7, edit dst: dst.as_mut_slice())!=1 or dst[0]!=122: return false
+	return slice_cancel(table: table.as_slice(), bytes: bytes.as_slice(), ticket: 42, edit dst: dst.as_mut_slice())==2 and dst[0]==52 and dst[1]==50

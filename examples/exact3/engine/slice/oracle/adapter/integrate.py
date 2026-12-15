@@ -58,12 +58,32 @@ def overlay(src):
             }""")
     cut("            holds: step.holds","            fails: step.fails", """
             holds:k::slice_holds(step.holds,step.awaits_engine.as_bytes(),context.1.as_bytes()).unwrap(),""")
+    src+='\nmod labels {include!(env!("SLICE_LABELS"));}\n'
+    src=src.replace("let mut labels: BTreeMap<String, E::Capability> = BTreeMap::new();","let mut labels=labels::Labels::<E::Capability>::new();")
+    cut("        let label = |t: &u64|","        let mut cancelled:", "        let label=|t:&u64|labels.cancelled(*t);")
+    src=src.replace("labels.insert(asked.label.clone(), w.capability);","labels.bind(&asked.label,ticket,w.capability);")
+    cut("                let node = match &input", "                    input: Box::new(input),", """
+                let (tag,node)=match &input {
+                    Event::Press{node}=>(0,*node), Event::Text{node,..}=>(1,*node),
+                    Event::Back=>(2,0),_=>(3,0)
+                };
+                let item=snapshot.item(node);
+                let mut result=[0;2];
+                match k::slice_event(tag,node,offset,true,item.is_some(),
+                    item.map_or(0,|v|v.node.generation),&mut result).unwrap(){
+                    0=>(),4=>return Err("take the node's revision first".into()),
+                    _=>return Err("aim Press or Text".into())
+                }
+                Ok(Event::Shown {
+                    revision: snapshot.header.revision,
+                    generation: result[1],""")
     return src
 
 def integrate(cargo,workspace,lane,crate,dest,report):
     orig=lane/"rust"/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"slice.rs")
+    os.environ["SLICE_LABELS"]=str(Path("oracle/adapter/labels.rs").resolve())
     os.environ["SLICE_INPUT"]=str(Path("oracle/adapter/input.rs").resolve())
     try:
         (target/"src/lib.rs").write_text(overlay((orig/"src/lib.rs").read_text()))
@@ -74,6 +94,13 @@ def integrate(cargo,workspace,lane,crate,dest,report):
             if p.returncode: raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))
             print(pkg,report[pkg],flush=True)
+        module=Path(crate).name
+        replay=cargo("run","-q","-p","exact-"+crate.replace("/","-"),"--example","lane_"+module)
+        expected=Path("oracle/vectors.txt").read_text()
+        if replay.stdout!=expected:
+            (dest/"overlay-vectors.txt").write_text(replay.stdout)
+            raise RuntimeError("adapter trace diverged from the unmodified oracle")
+        report["overlay_vectors"]=expected.count("pub fn test_")
     finally:
         shutil.copyfile(orig/"src/lib.rs",target/"src/lib.rs")
         (target/"build.rs").unlink(missing_ok=True)

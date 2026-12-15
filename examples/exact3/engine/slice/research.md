@@ -24,3 +24,13 @@ nondecimal numbers and exact serde error prose), nonprinting Unicode
 in Rust Debug, and exceptional host traces outside the dependent suite.
 The byte stream has a depth limit of 64. Native record imports do not
 eliminate the join over a private mutable cursor and the vendor modules.
+
+[observed] labels.lsrk owns the binding table and byte pool within
+growable loans. A handle bank adapts opaque Engine capabilities. The
+first rebinding mutation survived all 274 tests. It assigned zero to
+the new ticket after removing the old association. Checking the first
+name for the new ticket caught it on the next run. All 18 mutations
+are now refused. All 271 generated answers also agree on the overlay.
+The ABI still cannot own the associated Engine types or call a generic
+Engine. Porting more of the driver requires a closed interface for each
+observation and a lifetime contract for the snapshot and capabilities.
