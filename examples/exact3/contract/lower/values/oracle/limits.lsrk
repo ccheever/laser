@@ -257,6 +257,9 @@ pub fn test_cl_values_literal_limits() -> bool:
   if cl_values_numeric_literal(kinds: b"\x03\x04", bits: 0, edit number: number.as_mut_slice()): return false
   if cl_values_flex_component(kind: 4, text: b"auto", index: 2, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x200000002: return false
   if not cl_same(a: dst.as_slice().take(2), b: b"0%"): return false
+  if cl_values_flex_component(kind: 6, text: b"", index: 1, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x100000000: return false
+  if number[0]!=f64_to_bits(1.0): return false
+  if cl_values_flex_component(kind: 4, text: b"", index: 0, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
   if cl_values_literal_text(kind: 4, text: b"", bits: f64_to_bits(25.0), edit dst: dst.as_mut_slice())!=2 or not cl_same(a: dst.as_slice().take(2), b: b"25"): return false
   if cl_values_literal_text(kind: 1, text: b"x", bits: 0, edit dst: dst.as_mut_slice())!=3 or not cl_same(a: dst.as_slice().take(3), b: b"\x22x\x22"): return false
   if cl_values_literal_text(kind: 2, text: b"", bits: 0, edit dst: dst.as_mut_slice())!=5 or not cl_same(a: dst.as_slice().take(5), b: b"false"): return false

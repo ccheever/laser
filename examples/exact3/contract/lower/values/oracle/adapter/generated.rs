@@ -131,7 +131,18 @@ fn cross_check() {
             reference::constant_text(&template),
             super::constant_text(&template)
         );
-        same!(reference::flex_longhands(&v), super::flex_longhands(&v));
+        let bits = |n: f64| {
+            if n.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                n.to_bits()
+            }
+        };
+        let factors = |(x, y, basis): (f64, f64, String)| (bits(x), bits(y), basis);
+        same!(
+            reference::flex_longhands(&v).map(factors),
+            super::flex_longhands(&v).map(factors)
+        );
         same!(reference::flex_bounds(&v), super::flex_bounds(&v));
         same!(
             reference::flex_basis_bounds(&s),
