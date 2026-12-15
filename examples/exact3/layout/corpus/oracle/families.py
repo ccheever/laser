@@ -91,7 +91,7 @@ def reject_sweeps(group,plan):
     code=production(group)
     rows=[json.loads(line) for line in lzma.decompress(
         Path(group,'oracle/cases.jsonl.xz').read_bytes()).splitlines()]
-    tests=matrix_tests(group,plan,[r for r in rows if r[0]!='tree'])
+    tests=matrix_tests(group,plan,[r for r in rows if r[0] in {name for _,sub in plan.values() for name,_,_ in sub}])
     faults=matrix_faults(group,plan)
     changed=[]
     for key,(before,after) in faults.items():

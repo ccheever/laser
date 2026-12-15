@@ -253,3 +253,25 @@ variable n and shadowed a column count used in the label. Comparing
 the whole ordered list caught that change. The repeated negative trials
 now verify an omission from each parameter stream and each tree builder
 against an unchanged copy of the reference function.
+
+## Compiler 9d7587d8
+
+On the first full rerun, the eight-group joined library including inline
+had 4,869 approved checks of 6,894 on each target. The remaining 2,025
+sites retain guards. Comparing native approvals at the same site totals
+to the previous compiler gave one fewer for inline, two fewer in styles,
+three fewer in generator, two fewer in captures and two fewer in computed.
+The engine and ledger counts stayed constant. The measurement owner
+still had 9 of 21 approved. The larger capture Wasm test total includes
+new suffix checks. These numbers distinguish Lean approvals from the
+backend count of emitted checks, which is a separate statistic. The
+new limits on equal-at-offset probes are tested on short suffixes. The
+port keeps the checked indexing and arithmetic paths. Regenerating
+every corpus observation left the stock and integrated diagnostics
+unchanged.
+
+[Grid controls](grid/research.md) also use signed division in the
+rectangle-only alignment seed. End placement leaves the vertical value
+alone, so tests initialize it with a nonzero value. The template ABI now
+names the temporary coordinate array lc_params to avoid shadowing a
+track, row label or node in the original Rust scope.

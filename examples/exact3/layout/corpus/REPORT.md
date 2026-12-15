@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken eleven groups in dependency order. Five remain open.
+The lead has taken twelve groups in dependency order. Four remain open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,28 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 36 | 8,181 |
+| 0 | 28 | 6,397 |
 | 1 | 0 | 0 |
-| 2 | 66 | 21,761 |
+| 2 | 74 | 23,545 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 48 partial (17,636 lines), 1 replayed (287 lines), 36 untouched (8,181 lines).
+Coverage by status includes 17 complete (3,838 lines), 56 partial (19,420 lines), 1 replayed (287 lines), 28 untouched (6,397 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Grid
+
+K published 382 grid trees and calculated rectangle-only alignment for
+448 rounding cases. The harness ran 490 tests on each build and Wasm,
+compared 4,538 ordered entries, ran 15 active Rust tests and rejected
+all 34 bypasses. See [grid research](grid/research.md) for which templates
+remain in Rust.
 
 ### Columns
 

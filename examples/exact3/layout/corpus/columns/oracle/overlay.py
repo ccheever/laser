@@ -25,7 +25,7 @@ def custom(m,s,record,native):
     if m=='column_intrinsic' and not record:
         # The exceptional choices consume two prebuilt nodes. Preserve the
         # original one-time construction across every row in that sweep.
-        at=s.index('for row in ',s.index('let image = Node'))
+        at=s.index('for lc_params in ',s.index('let image = Node'))
         start=s.index('([',s.index('let (name, child, prop, width)',at))
         end=s.index(').into_iter().nth(',start)
         s=s[:at]+'let choices='+s[start+1:end]+';\n'+s[at:start]+'(choices.clone()'+s[end:]

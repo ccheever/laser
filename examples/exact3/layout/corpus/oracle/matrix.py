@@ -37,7 +37,7 @@ def transform(group,source,plans,record=False,bypass=False):
             if ty=='-':
                 value=f'lc_slot{j}'
                 observe.append(value+' as i32')
-                change.append(f'let {pat}=({seq}).into_iter().nth(row[{width}] as usize).unwrap();')
+                change.append(f'let {pat}=({seq}).into_iter().nth(lc_params[{width}] as usize).unwrap();')
                 width+=1
             else:
                 value='_'
@@ -46,7 +46,7 @@ def transform(group,source,plans,record=False,bypass=False):
                 for var,t in zip(names,ty.split(',')):
                     observe.append(var.strip()+' as i32')
                     cast='!=0' if t=='bool' else ' as '+t
-                    change.append(f'let {var.strip()}=row[{width}]{cast};')
+                    change.append(f'let {var.strip()}=lc_params[{width}]{cast};')
                     width+=1
             if record:
                 lines[i]=f'for ({value},{pat}) in ({seq}).into_iter().enumerate() {{'
@@ -60,7 +60,7 @@ def transform(group,source,plans,record=False,bypass=False):
             lines[last]+=f'\nprintln!("{{}}",serde_json::json!(["{name}",lc_index,[{",".join(observe)}]]));lc_index+=1;'
         else:
             guard='if crate::skip("'+name+'") {return None;}'  if bypass else ''
-            lines[start-1]=f'''for row in (0u32..).map_while(|index|{{
+            lines[start-1]=f'''for lc_params in (0u32..).map_while(|index|{{
                 {guard}
                 let mut row=[0i32;{width}];
                 crate::lc::lc_{group}_{name}(index,&mut row).unwrap().then_some(row)
