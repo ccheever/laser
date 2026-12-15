@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/spatial_math.rs,116,src,untouched,0,,Rust
+game/physics/3d/src/spatial_math.rs,116,src,partial,2,rotation/friction.lsrk,K solves friction. Rust still handles quaternion basis and tensors.
 game/physics/3d/src/tumble.rs,251,src,untouched,0,,Rust
 game/physics/3d/tests/architecture/free.rs,256,test,untouched,0,,Rust
 game/physics/3d/tests/tumble.rs,160,test,untouched,0,,Rust

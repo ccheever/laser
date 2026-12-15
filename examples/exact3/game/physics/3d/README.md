@@ -53,3 +53,5 @@ is a 2×2 friction solve over a repeated mix of coupled and singular inputs.
 Compare optimized implementations with identical output checks, alternate
 order, report raw nanoseconds and memory per pair. These are baselines
 on a shared host. No production performance decision follows.
+
+Initial scaffolding has 43 oracle Rust lines, 35 benchmark lines and zero adapter lines.

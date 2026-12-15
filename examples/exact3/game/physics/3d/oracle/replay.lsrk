@@ -1,0 +1,6 @@
+fn p3_rf(v: Slice[u8], at: u32) -> f32:
+	return f32_from_bits(v.read_u32_le(at))
+
+fn p3_replay_friction(v: Slice[u8]) -> bool:
+	let r=p3_friction(k00: p3_rf(v:, at: 0), k01: p3_rf(v:, at: 4), k11: p3_rf(v:, at: 8), rhs0: p3_rf(v:, at: 12), rhs1: p3_rf(v:, at: 16))
+	return r==v.read_u64_le(20)
