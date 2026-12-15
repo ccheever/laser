@@ -15,7 +15,7 @@ cases = {
         "to_call_failure": ("ja_kind", "CallFailure{kind:CallFailureKind::UnknownSource,message:String::new()}"),
         "access": ("ja_access", "Forbidden"),
         "global_access": ("ja_global_access", "Forbidden"),
-        "decode_arg_list": ("ja_plan_decode", "Ok(Vec::new())"),
+        "decode_arg_list": ("ja_plan_columns", "Ok(Vec::new())"),
         "new": ("configure", 'Err(RuntimeFault::BadArguments{detail:"skip".into()})'),
         "answer": ("step", "Reply::Called(Ok(Vec::new()))"),
         "records": ("records", "&[]"),
@@ -29,7 +29,7 @@ cases = {
     "jc": {
         "default": ("jc_default_options", "Self{sensitivity:CollatorSensitivity::Base,numeric:true}"),
         "from_postcard": ("jc_open", 'Err("skip".into())'),
-        "compare": ("jc_compare", "Ok(Ordering::Equal)"),
+        "compare": ("jc_attempt", "Ok(Ordering::Equal)"),
         "cache_len": ("jc_length", "0"),
         "formatter_builds": ("jc_builds", "0"),
     },
@@ -43,8 +43,53 @@ binding = work/"audit_bindings.rs"
 pattern = r"(?m)^([ \t]*pub fn (?:r#)?(\w+)\([^\n]*?->[^\n{]*\{)"
 def mark(match):
     return match[1] + ' print!("@@K:' + match[2] + '@@");'
-binding.write_text(re.sub(pattern, mark, Path(os.environ["K_ABI"]).read_text()))
-env = dict(os.environ, K_ABI=str(binding), SKIP_ENTRY="")
+# Keep the real call and change only its answer, after it has returned.
+# A caller that discards K's answer must fail this negative control.
+changes = {
+    "ja": {
+        "ja_defaults": [("default","field==0","value ^= 1")],
+        "ja_retires": [("retires_vm","true","value = !value")],
+        "ja_render": [("prefix","op==0","dst[0]=b'!'"),
+                      ("fmt","op==1","dst[0]=b'!'"),
+                      ("message","op==2","dst[0]=b'!'")],
+        "ja_kind": [("to_call_failure","true","value=0")],
+        "ja_access": [("access","true","value=4")],
+        "ja_global_access": [("global_access","true","value=4")],
+        "ja_node_count": [("node_count","true","value=0")],
+        "ja_plan_columns": [("decode_arg_list","true","bits[1]=0")],
+        "config": [("new","true","arg_words[0] ^= 1")],
+        "read": [("answer","true","arg_fields[0] ^= 1")],
+        "records": [("records","true","value=0")],
+        "replacements": [("replacements","true","value ^= 1")],
+        "live": [("live_vm_count","true","value ^= 1")],
+    },
+    "jp": {
+        "jp_build": [("pack_base","!coll","dst[0] ^= 1"),
+                     ("pack_collator","coll","dst[0] ^= 1")],
+    },
+    "jc": {
+        "jc_default_options": [("default","true","value=0")],
+        "jc_open": [("from_postcard","true","value=1")],
+        "jc_attempt": [("compare","true","value=3")],
+        "jc_length": [("cache_len","true","value=0")],
+        "jc_builds": [("formatter_builds","true","value=0")],
+    },
+}[short]
+affected={method for options in changes.values() for method,_,_ in options}
+assert set(cases)<=affected
+source=Path(os.environ["K_ABI"]).read_text()
+for symbol,options in changes.items():
+    # Generated wrapper bodies end at a brace with the signature's indentation.
+    fn=re.compile(r"(?ms)^(?P<indent>[ \t]*)pub fn (?:r#)?"+symbol+r"\([^\n{]*\{(?P<body>.*?)^(?P=indent)\}")
+    found=fn.search(source)
+    assert found,symbol
+    patch="let mut value = (|| {" + found["body"] + "})()?;\n"
+    for method,condition,edit in options:
+        patch+=f'if std::env::var("ALTER_RESULT").as_deref()==Ok("{method}") && ({condition}) {{ {edit}; }}\n'
+    start,end=found.span("body")
+    source=source[:start]+patch+"Ok(value)\n"+source[end:]
+binding.write_text(re.sub(pattern, mark, source))
+env = dict(os.environ, K_ABI=str(binding), SKIP_ENTRY="", ALTER_RESULT="")
 original = {}
 try:
     for method, (_, wrong) in cases.items():
@@ -70,6 +115,15 @@ try:
         assert skipped!=reference_trace and fewer[symbol]<hits[symbol],(method,skipped,hits,fewer)
         e["bypasses"][method]=dict(symbol=symbol,remaining=fewer[symbol],sha256=sha(skipped.encode()))
     print(name,len(cases),"adapter bypasses rejected",flush=True)
+    env["SKIP_ENTRY"]=""
+    e["changed_results"]={}
+    for symbol,options in changes.items():
+        for method,_,_ in options:
+            env["ALTER_RESULT"]=method
+            changed,observed=split_trace(run(work/"cargo-integration/release/examples/audit_entry",cwd=dest,env=env))
+            assert observed[symbol] and changed!=reference_trace,("ignored K result",method,symbol,changed)
+            e["changed_results"][method]=dict(symbol=symbol,sha256=sha(changed.encode()))
+    print(name,len(e["changed_results"]),"K result changes observed",flush=True)
 finally:
     for path,source in original.items():
         path.write_text(source)

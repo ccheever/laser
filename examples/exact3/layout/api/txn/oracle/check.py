@@ -4,8 +4,9 @@ from pathlib import Path
 
 here = Path.cwd()
 sys.path.insert(0, str(here.parent / "oracle"))
-from run import API, LASER, RUST, SOURCES, build, run, rust, verify
+from run import API, LASER, RUST, SOURCES, build, run, rust, verify, join
 from groups import names
+sys.path.insert(0,str(here/"oracle"))
 sys.path.insert(0,str(here/"oracle"/"adapter"))
 from integrate import integrate, binding
 os.chdir(here)
@@ -52,7 +53,13 @@ def test(code,stem):
     print(result)
     return result
 
-paths=[API/f for f in SOURCES]
+# Use the lead's layout-unit product on every host, including LLVM 22.
+os.chdir(API)
+core=join()
+from snapshots import verify_inputs
+base=verify_inputs(API)
+os.chdir(here)
+paths=[]
 for g in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs"):
     for f in (API/g/"SOURCES").read_text().split():
         path=API/g/f
@@ -63,7 +70,7 @@ paths.extend([API/"projection.lsrk",API/"boundary.lsrk"])
 src=work/"txn.lsrk"
 import style
 jobs_exports=(API/"jobs/oracle/adapter/exports.lsrk").read_text()
-code="\n".join([joined(paths),style.probes(),jobs_exports])
+code="\n".join([core,joined(paths),style.probes(),jobs_exports])
 import products
 from root_cases import root_cases
 test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publication.lsrk","oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
@@ -71,6 +78,17 @@ test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publicatio
 replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
 from audit_source import inspect_sources
 inspection=inspect_sources([*Path("SOURCES").read_text().split(),*test_sources],replay,work,API)
+source_hash=hashlib.sha256(code.encode()).hexdigest()
+replay_hash=hashlib.sha256(replay.encode()).hexdigest()
+if mode=="snapshot":
+    snapshot=json.loads(Path("evidence.json").read_text())
+    assert snapshot["laser"]==(os.environ.get("K_PIN") or os.environ["LASER_PIN"]), "compiler pin changed"
+    assert snapshot["source_sha256"]==source_hash, "joined production source changed"
+    assert snapshot["replay_sha256"]==replay_hash, "joined transaction replay changed"
+    assert snapshot["base"]==base, "base inputs changed"
+    assert snapshot["audit_source"]["joined_names"]==inspection["joined_names"]
+    print("snapshot matches compiler, production join, transaction replay and base inputs",source_hash)
+    sys.exit()
 if mode=="replay":
     test(replay,"fast")
     sys.exit()
@@ -78,7 +96,7 @@ if mode=="audit":
     run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
     sys.exit()
 if mode not in ("check","bench","build"):
-    sys.exit("usage: ./check.sh [build|bench|replay|audit]")
+    sys.exit("usage: ./check.sh [build|bench|replay|audit|snapshot]")
 if mode=="check":
     for name in ("evidence.json","pending.json","mutation.json"):
         (work/name).unlink(missing_ok=True)
@@ -93,7 +111,7 @@ if mode=="check":
     atexit.register(audit.wait)
 src.write_text(code)
 names([src])
-e={"audit_source":inspection,"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
+e={"base":base,"audit_source":inspection,"host":platform.platform(),"source_sha256":source_hash,"replay_sha256":replay_hash}
 e["rung1"]={"commands":["laser verify txn.lsrk --target={native64,wasm32} --lean --json",
     "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
     "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"]}
@@ -148,7 +166,8 @@ def reject(source,stem,old,new):
     path=work/(stem+".lsrk")
     path.write_text(source.replace(old,new))
     p=subprocess.run([LASER,"test",path,"--json"],text=True,capture_output=True)
-    assert p.returncode and json.loads(p.stdout)["failed"]>0,stem
+    report=json.loads(p.stdout)
+    assert p.returncode and report["failed"]>0 and not report.get("fuel_exhausted"),stem
     return dict(command="laser test "+path.name+" --json",original=old,mutated=new,
                 failed=json.loads(p.stdout)["failed"])
 
@@ -167,11 +186,13 @@ e["style_forms"]["percentage"]=dict(command="rustc oracle/percent.rs against exa
 print("percentage comparisons",ok+exp+number+precision,"K byte refusals",invalid)
 e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
+    reject(replay,"seed_detached","if current.present or tag==LA_TXN_INSERT:","if current.present:"),
     reject(replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
+    reject(replay,"seed_inside","(q.old!=q.fresh or q.inside)","q.old!=q.fresh"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes and async validation orchestration. The standalone validation cursor is replay-only."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes, tree restoration, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())

@@ -15,6 +15,7 @@ for file in "$@"; do
         lens.lsrk|pixels.lsrk) ;;
         *)
             while IFS= read -r part; do cat "../$part"; done < deps > "$PRELUDE"
+            sed -n '/^pub fn gc_frames_since(/,/^$/p' ../frames/scopes.lsrk >> "$PRELUDE"
             ;;
     esac
     kmutate "$file" --root "$PWD" --max "$n" --run 'bash -c "if [[ -n \$MUTATION_ENV ]]; then source \$MUTATION_ENV; fi; source oracle/mutant.sh"' --out "$TMPDIR/$file.tsv" --timeout 120 --jobs 1 || test $? = 1

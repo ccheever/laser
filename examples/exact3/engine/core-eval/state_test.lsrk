@@ -44,18 +44,18 @@ pub fn test_ce_rebase() -> bool:
 	state[0]=1
 	state[3]=1
 	state[5]=9
-	state[6]=29
+	state[6]=31
 	state[16]=161
 	src[0]=12
 	src[8]=51
 	src[20]=8
 	if not ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
-	if dst[0]!=12 or dst[16]!=51 or dst[36]!=16 or state[5]!=17 or state[6]!=45: return false
+	if dst[0]!=12 or dst[16]!=51 or dst[36]!=16 or state[5]!=17 or state[6]!=47: return false
 	if not ce_delegate(edit state: state.as_mut_slice(), token: 545, pc: 3, operand: 0): return false
 	return state[17]==1 and state[18]==0x300000221 and state[19]==1
 
 pub fn test_ce_context() -> bool:
-	var e: FixedArray[u32, 12]=fixed_new()
+	var e: FixedArray[u64, 12]=fixed_new()
 	var dst: FixedArray[u8, 128]=fixed_new()
 	e[0]=22
 	e[4]=3

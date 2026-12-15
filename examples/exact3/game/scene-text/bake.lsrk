@@ -50,6 +50,15 @@ pub fn st_emitting(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8]
 // Charge each distinct expanded shape once before building any Schema.
 // Memo zero means unseen. A wire shape occupies at least one byte.
 // The scanned-variant seed explicitly bypasses the per-record memo.
+// References and counts in a projected node must fit the ABI before
+// following a hint or using its child as an index.
+fn st_shape_valid(nodes: Slice[u64], node: u32) -> bool:
+	var j=node*6
+	if nodes[j]==7:
+		if nodes[j+1]>=as_u64(node): return false
+		j=as_u32(nodes[j+1])*6
+	return nodes[j]<=6 and nodes[j+1]<=0xffffffff and nodes[j+2]<=0xffffffff
+
 fn st_shape_frame(nodes: Slice[u64], node: u32, scan: bool) -> StShape:
 	var shape=node
 	if nodes[node*6]==7: shape=as_u32(nodes[node*6+1])
@@ -69,6 +78,7 @@ fn st_shape_frame(nodes: Slice[u64], node: u32, scan: bool) -> StShape:
 pub fn st_shape_size(nodes, members: Slice[u64], root: u32, scanned: bool, edit memo: Slice[u64], edit work: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if nodes.len%6!=0 or root>=nodes.len/6 or memo.len!=nodes.len/6 or work.len==0: return 2
+	if members.len%2!=0 or not st_shape_valid(nodes:, node: root): return 2
 	if memo[root]!=0: return 0
 	var frames: Arena[StShape]=arena_new(0)
 	if not frames.push(st_shape_frame(nodes:, node: root, scan: false)): return 3
@@ -89,8 +99,10 @@ pub fn st_shape_size(nodes, members: Slice[u64], root: u32, scanned: bool, edit 
 			var child=as_u32(nodes[j+1])
 			if tag==5 or tag==6:
 				if child>=members.len/2 or f.i>=members.len/2-child: return 2
-				child=as_u32(members[(child+f.i)*2+1])
-			if child>=f.shape: return 2
+				let raw=members[(child+f.i)*2+1]
+				if raw>=as_u64(f.shape): return 2
+				child=as_u32(raw)
+			if child>=f.shape or not st_shape_valid(nodes:, node: child): return 2
 			let scan=tag==6 and scanned
 			if memo[child]==0 or scan:
 				if not frames.push(st_shape_frame(nodes:, node: child, scan:)): return 3

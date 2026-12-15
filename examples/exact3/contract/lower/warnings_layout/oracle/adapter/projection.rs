@@ -26,7 +26,10 @@ pub(super) struct Tree {
     scope: Option<(Scope, Shapes)>,
 }
 fn word(n: usize) -> u32 {
-    n.try_into().unwrap()
+    n.try_into().expect("layout projection exceeds u32")
+}
+fn projected_len(rows: usize, text: usize) -> Option<u32> {
+    u32::try_from(rows.checked_mul(48)?.checked_add(text)?).ok()
 }
 impl Tree {
     pub(super) fn new() -> Self {
@@ -36,6 +39,12 @@ impl Tree {
     }
     fn open(&mut self, k: u32, s: &str, at: Span, x: u32, y: u32) {
         let id = self.rows.len();
+        let text = self
+            .text
+            .len()
+            .checked_add(s.len())
+            .expect("layout text overflow");
+        projected_len(id + 1, text).expect("layout projection exceeds u32");
         self.spans.push(at);
         self.rows.push([
             k,
@@ -65,10 +74,11 @@ impl Tree {
     pub(super) fn finish(mut self) -> Vec<u8> {
         assert_eq!(self.parent, 0);
         self.close();
-        let base = word(self.rows.len() * 48);
-        let mut result = Vec::new();
+        let base = projected_len(self.rows.len(), 0).unwrap();
+        let size = projected_len(self.rows.len(), self.text.len()).unwrap();
+        let mut result = Vec::with_capacity(size as usize);
         for mut row in self.rows {
-            row[3] += base;
+            row[3] = row[3].checked_add(base).unwrap();
             result.extend(row.into_iter().flat_map(u32::to_le_bytes));
         }
         result.extend(self.text);

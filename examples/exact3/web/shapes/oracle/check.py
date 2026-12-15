@@ -3,10 +3,14 @@ from pathlib import Path
 from collections import Counter
 from results import clean,report
 from seeds import mutants,bypass
+from overlay import suites,harvest,edges,boundaries
+from combined import combined
 
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+refresh=mode=='refresh'
+if refresh:mode='check'
 vectors=Path('oracle/vectors.tsv')
 src=work/'shapes.lsrk'
 log={'commands':[]}
@@ -32,7 +36,12 @@ def assemble():
     for p in [Path('../types.lsrk'), *Path('vendor/base').glob('*.lsrk')]:
         shutil.copy(p,work)
     files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name!='writer.lsrk')
-    src.write_text('\n'.join(p.read_text() for p in files))
+    unit='\n'.join(p.read_text() for p in files)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',unit)
+    assert len(names)==len(set(names)),Counter(names).most_common(2)
+    assert not re.search(r'Slice\[i64\]|\bf32\b', unit)
+    log['declarations_scanned']=len(names)
+    src.write_text(unit)
 
 def literal(b):
     return 'b"'+''.join('\\x%02x'%i for i in b)+'"'
@@ -42,13 +51,17 @@ def words(s):
 
 def replay():
     out=work/'replay.lsrk'
-    body=[src.read_text(), Path('oracle/replay.lsrk').read_text()]
+    body=[src.read_text(), Path('oracle/private.lsrk').read_text(), Path('oracle/silent.lsrk').read_text(), Path('oracle/replay.lsrk').read_text()]
     counts=Counter()
     for i,line in enumerate(vectors.read_text().splitlines()):
         op,a,e,t,w,length=line.split('\t')
         assert len(bytes.fromhex(w))==int(length)
         counts[op]+=1
         body.append(f'pub fn test_web_shapes_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_case(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {literal(bytes.fromhex(t))}, want: {literal(bytes.fromhex(w))})\n')
+    for i,line in enumerate(Path('oracle/refusals.tsv').read_text().splitlines()):
+        op,a,e,code,*raw=line.split('\t')
+        data=literal(bytes.fromhex(raw[0] if raw else ''))
+        body.append(f'pub fn test_web_shapes_refusal_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_reject(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {data}, code: {code})\n')
     out.write_text('\n'.join(body))
     result=run(laser,'test',out,'--json','--pilot-fuel','200000000')
     log['tests']=json.loads(result)
@@ -70,6 +83,21 @@ if mode=='replay':
     replay()
     sys.exit()
 log.update(host=platform.platform(),rustc=run('rustc','--version').strip(),compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'])
+if mode=='focused':
+    build()
+    joined=combined(work,run)
+    print(joined,flush=True)
+    Path('joined.json').write_text(json.dumps(joined,indent=2)+'\n')
+    linked=suites(work,False,run)
+    Path('focused.json').write_text(json.dumps(linked,indent=2)+'\n')
+    sys.exit(int(any(r['exit'] or not r.get('passed') for r in linked.values())))
+if mode=='joined':
+    print(combined(work,run))
+    sys.exit()
+if mode=='pages':
+    from pages import rerun
+    rerun(work,run)
+    sys.exit()
 if mode=='bench':
     declare()
     build()
@@ -77,22 +105,52 @@ if mode=='bench':
     shutil.copy('oracle/adapter/bridge.rs',work)
     run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=shapes','-o',work/'bench',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
     from bench import benchmark
-    benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
+    pins=dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc'])
+    benchmark(work/'bench',pins)
+    from portbench import measure
+    measure(work,run,pins)
     sys.exit()
-from overlay import suites,harvest,edges
-if mode not in ('capture','check','differential','resume'):
-    raise SystemExit('Use check, differential, replay, capture or bench')
-if mode=='resume':
+if mode in ('generate','check','dependencies'):
+    build()
+    (work/'generated.tsv').unlink(missing_ok=True)
+if mode not in ('quick','record','generate','capture' ,'check','differential','resume','regenerate','dependencies'):
+    raise SystemExit('Use check, differential, replay, capture, joined, focused or bench')
+if mode in ('quick','resume','regenerate'):
     log['oracle']=json.loads((work/'capture.json').read_text())
 else:
-    log['oracle']=suites(work,True,run)
+    log['oracle']=suites(work,True,run,generated=mode in ("check","generate","dependencies"))
     (work/'capture.json').write_text(json.dumps(log['oracle']))
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
+if mode in ('check','generate','dependencies'):
+    n,errors=map(int,(work/'generated.tsv').read_text().split())
+    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation'])
+    assert n>=1000000 and 0<errors<n
+    print(log['generated'],flush=True)
+    if mode=='generate': sys.exit()
 rows,log['observed']=harvest(work)
-data=declare()+rows+edges(work,run)
+expected=set(Path('oracle/cases.txt').read_text().splitlines())
+assert all(log['observed'][case] for case in expected), expected-log['observed'].keys()
+log['calls']=sum(log['observed'].values())
+data=declare()+rows+edges(work,run)+boundaries(work,run)
 actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
-if mode=='capture': vectors.write_text(actual)
+if refresh or mode in ('quick','capture','regenerate','record'): vectors.write_text(actual)
+if mode=='record': sys.exit()
+if mode=='quick':
+    replay()
+    sys.exit()
 assert actual==vectors.read_text()
+if mode=='dependencies':
+    # Repeat the generated comparisons and all assigned web cases after a
+    # sibling change. Keep the full-suite outcome in its own evidence file.
+    import hashlib
+    log['joined']=combined(work,run)
+    log['joined_source_sha256']=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest()
+    log['assigned']=suites(work,False,run)
+    Path('dependencies.json').write_text(json.dumps(log,indent=2)+'\n')
+    for i,count in enumerate([9,8]):
+        row=log['assigned'][str(i)]
+        assert row['exit']==0 and row['passed']==count and not row['failed']
+    sys.exit()
 build()
 replay()
 log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1
@@ -100,14 +158,27 @@ log['bypass_refused_ops']=bypass(work,run)
 log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
 assert log['bypass_refused_ops']==len(log['vectors'])
 log['differential']=True
+log['joined']=combined(work,run)
 def save():
     Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
 save()
 if mode=='check':
+    audit_log=(work/'mutations.log').open('w')
+    process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
     linked=suites(work,False,run,True)
     log['integration']=linked
     save()
     log['integration']=report(work,linked)
     save()
+    from assigned import selected
+    assigned=selected(work,log['compiler'],log['joined'])
+    code=process.wait()
+    audit_log.close()
+    if Path('audit.json').exists():
+        log['audit']=json.loads(Path('audit.json').read_text())
+        save()
+    if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
+    if assigned['passed']!=17:
+        sys.exit('Assigned case missing or unsuccessful. See focused.json.')
     if any(r['exit'] or not r.get('passed') for r in linked.values()):
         sys.exit('Integration failed. See evidence.json and oracle/failures.')

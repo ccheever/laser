@@ -82,6 +82,32 @@ fn main() {
                 );
             }
         }
+        let prefix = [
+            "",
+            ":hover ",
+            ":checked :disabled ",
+            ":other ",
+            ":focus-visible ",
+        ][num % 5];
+        let name = format!("{prefix}{text}");
+        assert_eq!(
+            k::cli_watch_plain(name.as_bytes()).unwrap() as usize,
+            view::plain_index(&name)
+        );
+        use std::os::unix::ffi::OsStrExt;
+        let raw = seed.to_le_bytes();
+        let app = std::path::Path::new(std::ffi::OsStr::from_bytes(&raw[..num % 5]));
+        let source = format!("{}{text}", ["", "/", "./", "../", "a//"][(num >> 16) % 5]);
+        let path = app.join(&source);
+        let mut paths = view::size(path.as_os_str().len()).to_le_bytes().to_vec();
+        paths.extend_from_slice(path.as_os_str().as_bytes());
+        paths.extend_from_slice(app.join("app.json").as_os_str().as_bytes());
+        verify(
+            k::cli_watch_paths(app.as_os_str().as_bytes(), source.as_bytes(), &mut dst).unwrap(),
+            &dst,
+            &paths,
+            &source,
+        );
         let Node::Element { tag, .. } = &mut doc.components[0].view[0] else {
             unreachable!()
         };
@@ -93,7 +119,15 @@ fn main() {
             &result(&v, terminal::check(&doc)),
             &text,
         );
-        let watch = result(&v, contract::watch::check(&doc));
+        let checked = contract::watch::check(&doc);
+        if let Err(errors) = &checked {
+            for error in errors {
+                let pass = ["watch", "lower", "snapshot", "watch"]
+                    [k::cli_watch_origin(&v.data, error.id.as_bytes()).unwrap() as usize];
+                assert_eq!(pass, error.pass);
+            }
+        }
+        let watch = result(&v, checked);
         verify(
             k::cli_watch_check(&v.data, &mut dst).unwrap(),
             &dst,
@@ -120,6 +154,8 @@ fn main() {
                 k::cli_picker_check_manifest(&v.data, &[], &[], &mut scratch, &mut dst).unwrap(),
                 -2
             );
+            assert_eq!(k::cli_watch_plain(&v.data).unwrap(), u32::MAX);
+            assert_eq!(k::cli_watch_paths(&raw, &v.data, &mut dst).unwrap(), -2);
             invalid += 1;
         }
         let Node::Element { tag, attrs, .. } = &mut lock.components[0].view[0] else {

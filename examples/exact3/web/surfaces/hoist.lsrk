@@ -1,0 +1,219 @@
+from "text.lsrk" import base_find, base_encode_scalar
+from "number.lsrk" import base_digits
+from "ascii.lsrk" import base_ascii_eq
+
+fn web_surfaces_end(s: Slice[u8]) -> u32:
+	facets fuel
+	var q: u8=0
+	var i: u32=1
+	while i<s.len:
+		let b=s[i]
+		if q!=0:
+			if b==q: q=0
+		else if b==34 or b==39: q=b
+		else if b==62: return i
+		i+=1
+	return s.len
+
+fn web_surfaces_space(b: u8) -> bool:
+	return b==9 or b==10 or b==12 or b==13 or b==32
+
+record WebSurfacesAttr:
+	start: u32
+	value: u32
+	end: u32
+
+fn web_surfaces_field(s, name: Slice[u8]) -> WebSurfacesAttr:
+	facets fuel
+	var i: u32=1
+	while i<s.len and not web_surfaces_space(s[i]) and s[i]!=62 and s[i]!=47: i+=1
+	while i<s.len:
+		let ws=i
+		while i<s.len and web_surfaces_space(s[i]): i+=1
+		if i==s.len or s[i]==62 or s[i]==47: break
+		let key=i
+		while i<s.len and not web_surfaces_space(s[i]) and s[i]!=61 and s[i]!=62 and s[i]!=47: i+=1
+		let hit=base_ascii_eq(a: s.tail(key).take(i-key), b: name)
+		while i<s.len and web_surfaces_space(s[i]): i+=1
+		if i==s.len or s[i]!=61: continue
+		i+=1
+		while i<s.len and web_surfaces_space(s[i]): i+=1
+		if i<s.len and (s[i]==34 or s[i]==39):
+			let q=s[i]
+			i+=1
+			let begin=i
+			while i<s.len and s[i]!=q: i+=1
+			if i<s.len:
+				if hit: return WebSurfacesAttr(start: ws, value: begin, end: i)
+				i+=1
+		else:
+			while i<s.len and not web_surfaces_space(s[i]) and s[i]!=62: i+=1
+	return WebSurfacesAttr(start: s.len, value: 0, end: 0)
+
+fn web_surfaces_entity(s: Slice[u8]) -> u32:
+	facets fuel
+	if web_surfaces_equal(a: s, b: b"quot"): return 34
+	if web_surfaces_equal(a: s, b: b"apos"): return 39
+	if web_surfaces_equal(a: s, b: b"amp"): return 38
+	if web_surfaces_equal(a: s, b: b"lt"): return 60
+	if web_surfaces_equal(a: s, b: b"gt"): return 62
+	if s.len<2 or s[0]!=35: return 0xffffffff
+	var i: u32=1
+	var radix: u32=10
+	if s[i]==120 or s[i]==88:
+		radix=16
+		i+=1
+	if i<s.len and s[i]==43: i+=1
+	if i==s.len: return 0xffffffff
+	var x: u32=0
+	while i<s.len:
+		let b=as_u32(s[i])
+		var digit: u32=16
+		if b>=48 and b<=57: digit=b-48
+		if b>=65 and b<=70: digit=b-55
+		if b>=97 and b<=102: digit=b-87
+		if digit>=radix: return 0xffffffff
+		x=x*radix+digit
+		if x>0x10ffff: return 0xffffffff
+		i+=1
+	if x>=0xd800 and x<=0xdfff: return 0xffffffff
+	return x
+
+fn web_surfaces_unescape(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let trimmed=web_surfaces_trim(raw)
+	let s=raw.tail(as_u32(trimmed>>32)).take(as_u32(trimmed))
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		if s[i]==38:
+			var j=i+1
+			while j<s.len and s[j]!=59 and s[j]!=38: j+=1
+			if j<s.len and s[j]==59:
+				let x=web_surfaces_entity(s.tail(i+1).take(j-i-1))
+				if x!=0xffffffff:
+					let end=base_encode_scalar(x:, at: n, edit dst:)
+					if end<0: return -1
+					n=as_u32(end)
+					i=j+1
+					continue
+		if n==dst.len: return -1
+		dst[n]=s[i]
+		n+=1
+		i+=1
+	return as_i64(n)
+
+fn web_surfaces_decimal(value: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	let size=base_digits(bits: as_u64(value), is_signed: false, edit dst: dst.tail_mut(n))
+	if size<0: return false
+	n+=as_u32(size)
+	return true
+
+fn web_surfaces_class(tag: Slice[u8], id: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	let field=web_surfaces_field(s: tag, name: b"class")
+	var at=field.value
+	if at==0:
+		at=tag.len-1
+		if at>0 and tag[at-1]==47: at-=1
+	if not web_surfaces_put(edit dst:, edit at: n, text: tag.take(at)): return false
+	if field.value==0:
+		if not web_surfaces_put(edit dst:, edit at: n, text: b" class=\""): return false
+	if not web_surfaces_put(edit dst:, edit at: n, text: b"x3s-"): return false
+	if not web_surfaces_decimal(value: id, edit dst:, edit n:): return false
+	if field.value==0:
+		if not web_surfaces_put(edit dst:, edit at: n, text: b"\""): return false
+	else:
+		if not web_surfaces_put(edit dst:, edit at: n, text: b" "): return false
+	return web_surfaces_put(edit dst:, edit at: n, text: tag.tail(at))
+
+record WebSurfacesRules:
+	count: u32
+	n: u32
+
+// Index just the declaration bytes in each rule, preserving first use.
+fn web_surfaces_rule(decl: Slice[u8], edit sheet: Slice[u8], edit spans: Slice[u32], edit rules: WebSurfacesRules) -> i64:
+	facets fuel
+	for j in 0..<rules.count:
+		if spans[2*j+1]==decl.len and sheet.eq_at(spans[2*j],decl): return as_i64(j)
+	let id=rules.count
+	if id>=spans.len/2: return -1
+	var n=rules.n
+	if not web_surfaces_put(edit dst: sheet, edit at: n, text: b".x3s-"): return -1
+	if not web_surfaces_decimal(value: id, edit dst: sheet, edit n:): return -1
+	if not web_surfaces_put(edit dst: sheet, edit at: n, text: b"{"): return -1
+	spans[2*id]=n
+	spans[2*id+1]=decl.len
+	if not web_surfaces_put(edit dst: sheet, edit at: n, text: decl): return -1
+	if not web_surfaces_put(edit dst: sheet, edit at: n, text: b"}"): return -1
+	rules.n=n
+	rules.count=id+1
+	return as_i64(id)
+
+fn web_surfaces_raw(s: Slice[u8]) -> u32:
+	if s.len>=7 and s.eq_at(0,b"<script"):
+		let close=base_find(s:, needle: b"</script>", start: 0)
+		if close>=0: return as_u32(close)+9
+	if s.len>=6 and s.eq_at(0,b"<style"):
+		let close=base_find(s:, needle: b"</style>", start: 0)
+		if close>=0: return as_u32(close)+8
+	return 0
+
+fn web_surfaces_tags(html: Slice[u8], edit tmp: Slice[u8], edit sheet: Slice[u8], edit spans: Slice[u32], edit rules: WebSurfacesRules, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	while i<html.len:
+		if html[i]!=60:
+			if n==dst.len: return -1
+			dst[n]=html[i]
+			n+=1
+			i+=1
+			continue
+		let rest=html.tail(i)
+		let raw=web_surfaces_raw(rest)
+		if raw!=0:
+			if not web_surfaces_put(edit dst:, edit at: n, text: rest.take(raw)): return -1
+			i+=raw
+			continue
+		let end=web_surfaces_end(rest)
+		if end==rest.len:
+			if not web_surfaces_put(edit dst:, edit at: n, text: rest): return -1
+			break
+		let tag=rest.take(end+1)
+		i+=tag.len
+		let st=web_surfaces_field(s: tag, name: b"style")
+		if tag[1]==47 or tag[1]==33 or st.value==0:
+			if not web_surfaces_put(edit dst:, edit at: n, text: tag): return -1
+			continue
+		let len=web_surfaces_unescape(raw: tag.tail(st.value).take(st.end-st.value), edit dst: tmp)
+		if len<0: return -1
+		let id=web_surfaces_rule(decl: tmp.take(as_u32(len)), edit sheet:, edit spans:, edit rules:)
+		if id<0: return -1
+		var pos: u32=0
+		if not web_surfaces_put(edit dst: tmp, edit at: pos, text: tag.take(st.start)): return -1
+		if not web_surfaces_put(edit dst: tmp, edit at: pos, text: tag.tail(st.end+1)): return -1
+		if not web_surfaces_class(tag: tmp.take(pos), id: as_u32(id), edit dst:, edit n:): return -1
+	return as_i64(n)
+
+fn web_surfaces_hoist(html: Slice[u8], edit tmp: Slice[u8], edit sheet: Slice[u8], edit spans: Slice[u32], edit tags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var rules=WebSurfacesRules(count: 0, n: 0)
+	let size=web_surfaces_tags(html:, edit tmp:, edit sheet:, edit spans:, edit rules:, edit dst: tags)
+	if size<0: return size
+	let body=tags.take(as_u32(size))
+	var n: u32=0
+	var at=base_find(s: body, needle: b"</style>", start: 0)
+	let wrap=at<0
+	if wrap: at=base_find(s: body, needle: b"</head>", start: 0)
+	if at<0 or rules.count==0:
+		if not web_surfaces_put(edit dst:, edit at: n, text: body): return -1
+		return as_i64(n)
+	if not web_surfaces_put(edit dst:, edit at: n, text: body.take(as_u32(at))): return -1
+	if wrap:
+		if not web_surfaces_put(edit dst:, edit at: n, text: b"<style>"): return -1
+	let escaped=web_escape_inline_style(raw: sheet.take(rules.n), edit dst: dst.tail_mut(n))
+	if escaped<0: return escaped
+	n+=as_u32(escaped)
+	if wrap:
+		if not web_surfaces_put(edit dst:, edit at: n, text: b"</style>"): return -1
+	if not web_surfaces_put(edit dst:, edit at: n, text: body.tail(as_u32(at))): return -1
+	return as_i64(n)

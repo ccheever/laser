@@ -1,0 +1,46 @@
+fn cl_values_test_flex(text: Slice[u8], grow, shrink: u64, expected: Slice[u8], valid, bounds, basis: bool) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var f: FixedArray[u64,2]=fixed_new()
+  let r=cl_values_flex_longhands(kind: 1, text:, bits: 0, edit factors: f.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if (r>>32)!=1 and (r>>32)!=3: return false
+  if valid!=((r>>32)==1) or as_u32(r)!=expected.len or not cl_same(a: dst.as_slice().take(expected.len), b: expected): return false
+  if valid and (f[0]!=grow or f[1]!=shrink): return false
+  if cl_values_flex_bounds(literal: valid, grow:, basis: expected)!=bounds or cl_values_flex_basis_bounds(text)!=basis: return false
+  for i in 0..<3:
+    let q=cl_values_flex_component(kind: 1, text:, index: i, edit number: f.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if not valid and q!=r: return false
+    if valid and i==2 and ((q>>32)!=2 or as_u32(q)!=expected.len): return false
+    if valid and i==0 and f[0]!=grow: return false
+    if valid and i==1 and f[0]!=shrink: return false
+  return true
+
+fn cl_values_test_glass_leaf(kind: u8, arg: u64, text: Slice[u8], bits: u64, msg: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var plan: FixedArray[u64,1]=fixed_new()
+  var args: FixedArray[u64,1]=fixed_new()
+  var kinds: FixedArray[u8,1]=fixed_new()
+  kinds[0]=kind
+  args[0]=arg
+  let r=cl_values_glass_group(kinds: kinds.as_slice(), args: args.as_slice(), text:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if msg.len==0: return r==0 and plan[0]==bits
+  return (r>>32)==1 and as_u32(r)==msg.len and cl_same(a: dst.as_slice().take(msg.len), b: msg)
+
+fn cl_values_test_glass(text: Slice[u8], bits: u64, msg: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_values_test_glass_leaf(kind: 1, arg: as_u64(text.len), text:, bits:, msg:)
+
+fn cl_values_test_number(bits: u64, whole: bool, width, msg: Slice[u8], neg: u64) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var number: FixedArray[u64,1]=fixed_new()
+  if not cl_values_numeric_literal(kinds: b"\x0a\x04", bits:, edit number: number.as_mut_slice()): return false
+  let nan=(neg&0x7fffffffffffffff)>0x7ff0000000000000
+  if nan:
+    if (number[0]&0x7fffffffffffffff)<=0x7ff0000000000000: return false
+  else if number[0]!=neg: return false
+  if cl_values_whole_i64(bits)!=whole: return false
+  let n=cl_values_split_width(kind: 4, bits:, edit dst: dst.as_mut_slice())
+  if n!=width.len or not cl_same(a: dst.as_slice().take(n), b: width): return false
+  return cl_values_test_glass_leaf(kind: 4, arg: bits, text: b"", bits: 0, msg:)

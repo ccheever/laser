@@ -1,0 +1,174 @@
+file	line	class	was	became	result	seconds	source
+number_rows.lsrk	8	1	>	>=	refused	6	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	1	<	<=	refused	4	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	1	pos<0 or pos+as_i64(text.len)>as_i64(dst.len)	false	refused	5	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	1	pos<0 or pos+as_i64(text.len)>as_i64(dst.len)	true	refused	5	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	1	or	and	refused	5	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	2	-	+	refused	0	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	2	+	-	refused	2	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	3	1	2	refused	4	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	3	1	0	refused	3	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	8	3	0	1	refused	6	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+number_rows.lsrk	10	1	<	<=	refused	0	for i in 0..<text.len:
+number_rows.lsrk	11	2	+	-	refused	4	dst[start+i]=text[i]
+number_rows.lsrk	12	2	+	-	refused	5	return pos+as_i64(text.len)
+number_rows.lsrk	16	1	diagnose	false	refused	4	if diagnose:
+number_rows.lsrk	16	1	diagnose	true	refused	4	if diagnose:
+number_rows.lsrk	17	3	0	1	refused	3	"var p=web_expressions_put(edit dst:, pos: 0, text: b""event attachment needs exactly one \"""")"
+number_rows.lsrk	20	3	0	1	refused	6	var at: u32=0
+number_rows.lsrk	21	3	0	1	refused	5	var hits: u32=0
+number_rows.lsrk	22	3	0	1	SURVIVED	4	var found: u32=0
+number_rows.lsrk	23	1	anchor.len<=src.len-at	false	refused	4	while anchor.len<=src.len-at:
+number_rows.lsrk	23	1	<=	<	refused	3	while anchor.len<=src.len-at:
+number_rows.lsrk	23	2	-	+	refused	4	while anchor.len<=src.len-at:
+number_rows.lsrk	24	1	src.eq_at(at,anchor)	true	refused	4	if src.eq_at(at,anchor):
+number_rows.lsrk	24	1	src.eq_at(at,anchor)	false	refused	1	if src.eq_at(at,anchor):
+number_rows.lsrk	26	3	1	2	refused	4	hits+=1
+number_rows.lsrk	26	3	1	0	refused	4	hits+=1
+number_rows.lsrk	29	3	1	2	refused	7	at+=1
+number_rows.lsrk	29	3	1	0	refused	16	at+=1
+number_rows.lsrk	30	1	!=	==	refused	3	if hits!=1: return -4
+number_rows.lsrk	30	1	hits!=1	true	refused	1	if hits!=1: return -4
+number_rows.lsrk	30	1	hits!=1	false	refused	3	if hits!=1: return -4
+number_rows.lsrk	30	2	-	+	refused	1	if hits!=1: return -4
+number_rows.lsrk	30	3	1	2	refused	3	if hits!=1: return -4
+number_rows.lsrk	30	3	4	5	refused	8	if hits!=1: return -4
+number_rows.lsrk	30	3	1	0	refused	5	if hits!=1: return -4
+number_rows.lsrk	30	3	4	3	refused	7	if hits!=1: return -4
+number_rows.lsrk	31	3	0	1	refused	3	var p=web_expressions_put(edit dst:, pos: 0, text: WEB_EXPRESSIONS_RETAIN)
+number_rows.lsrk	34	2	+	-	refused	6	return web_expressions_put(edit dst:, pos: p, text: src.tail(found+anchor.len))
+number_rows.lsrk	41	1	flags>7	true	refused	3	if flags>7: return -3
+number_rows.lsrk	41	1	>	>=	refused	2	if flags>7: return -3
+number_rows.lsrk	41	1	flags>7	false	refused	15	if flags>7: return -3
+number_rows.lsrk	41	2	-	+	refused	0	if flags>7: return -3
+number_rows.lsrk	41	3	7	6	refused	2	if flags>7: return -3
+number_rows.lsrk	41	3	3	4	refused	2	if flags>7: return -3
+number_rows.lsrk	41	3	3	2	refused	6	if flags>7: return -3
+number_rows.lsrk	41	3	7	8	refused	4	if flags>7: return -3
+number_rows.lsrk	42	1	!=	==	refused	3	if base_validate(src)!=as_u64(src.len): return -2
+number_rows.lsrk	42	1	base_validate(src)!=as_u64(src.len)	true	refused	2	if base_validate(src)!=as_u64(src.len): return -2
+number_rows.lsrk	42	1	base_validate(src)!=as_u64(src.len)	false	refused	9	if base_validate(src)!=as_u64(src.len): return -2
+number_rows.lsrk	42	2	-	+	refused	0	if base_validate(src)!=as_u64(src.len): return -2
+number_rows.lsrk	42	3	2	3	refused	6	if base_validate(src)!=as_u64(src.len): return -2
+number_rows.lsrk	42	3	2	1	refused	8	if base_validate(src)!=as_u64(src.len): return -2
+number_rows.lsrk	43	1	!=	==	refused	4	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	1	(flags&3)!=3	true	refused	1	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	1	(flags&3)!=3	false	refused	4	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	2	&	|	refused	3	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	3	3	4	refused	4	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	3	3	2	refused	2	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	3	0	1	refused	6	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	3	3	2	refused	1	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	43	3	3	4	refused	6	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+number_rows.lsrk	44	1	!=	==	refused	8	if (flags&4)!=0:
+number_rows.lsrk	44	1	(flags&4)!=0	false	refused	4	if (flags&4)!=0:
+number_rows.lsrk	44	1	(flags&4)!=0	true	refused	3	if (flags&4)!=0:
+number_rows.lsrk	44	2	&	|	refused	2	if (flags&4)!=0:
+number_rows.lsrk	44	3	4	5	refused	4	if (flags&4)!=0:
+number_rows.lsrk	44	3	4	3	refused	6	if (flags&4)!=0:
+number_rows.lsrk	44	3	0	1	refused	7	if (flags&4)!=0:
+dataset_format.lsrk	7	1	tag>7	false	refused	6	if tag>7: return -3
+dataset_format.lsrk	7	1	>	>=	refused	14	if tag>7: return -3
+dataset_format.lsrk	7	1	tag>7	true	refused	9	if tag>7: return -3
+dataset_format.lsrk	7	2	-	+	refused	0	if tag>7: return -3
+dataset_format.lsrk	7	3	3	4	refused	6	if tag>7: return -3
+dataset_format.lsrk	7	3	3	2	refused	7	if tag>7: return -3
+dataset_format.lsrk	7	3	7	8	refused	5	if tag>7: return -3
+dataset_format.lsrk	7	3	7	6	refused	5	if tag>7: return -3
+dataset_format.lsrk	8	1	!=	==	refused	9	if base_validate(text)!=as_u64(text.len): return -2
+dataset_format.lsrk	8	1	base_validate(text)!=as_u64(text.len)	true	refused	6	if base_validate(text)!=as_u64(text.len): return -2
+dataset_format.lsrk	8	1	base_validate(text)!=as_u64(text.len)	false	refused	7	if base_validate(text)!=as_u64(text.len): return -2
+dataset_format.lsrk	8	2	-	+	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+dataset_format.lsrk	8	3	2	3	refused	7	if base_validate(text)!=as_u64(text.len): return -2
+dataset_format.lsrk	8	3	2	1	refused	8	if base_validate(text)!=as_u64(text.len): return -2
+dataset_format.lsrk	9	1	and	or	refused	11	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	1	==	!=	refused	9	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	1	tag==6 and not wrapped	true	refused	8	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	1	not	(removed)	refused	8	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	1	tag==6 and not wrapped	false	refused	7	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	2	-	+	refused	0	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	3	6	5	refused	17	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	3	4	5	refused	5	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	3	6	7	refused	8	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	9	3	4	3	refused	14	if tag==6 and not wrapped: return -4
+dataset_format.lsrk	10	1	tag==1	false	refused	11	if tag==1:
+dataset_format.lsrk	10	1	==	!=	refused	16	if tag==1:
+dataset_format.lsrk	10	1	tag==1	true	refused	4	if tag==1:
+dataset_format.lsrk	10	3	1	0	refused	7	if tag==1:
+dataset_format.lsrk	10	3	1	2	refused	6	if tag==1:
+dataset_format.lsrk	11	1	==	!=	refused	3	"if bits==0: return web_expressions_put(edit dst:, pos: 0, text: b""false"")"
+dataset_format.lsrk	11	1	bits==0	false	refused	8	"if bits==0: return web_expressions_put(edit dst:, pos: 0, text: b""false"")"
+dataset_format.lsrk	11	1	bits==0	true	refused	8	"if bits==0: return web_expressions_put(edit dst:, pos: 0, text: b""false"")"
+dataset_format.lsrk	11	3	0	1	refused	7	"if bits==0: return web_expressions_put(edit dst:, pos: 0, text: b""false"")"
+dataset_format.lsrk	11	3	0	1	refused	4	"if bits==0: return web_expressions_put(edit dst:, pos: 0, text: b""false"")"
+dataset_format.lsrk	12	1	==	!=	refused	10	"if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b""true"")"
+dataset_format.lsrk	12	1	bits==1	false	refused	11	"if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b""true"")"
+dataset_format.lsrk	12	1	bits==1	true	refused	8	"if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b""true"")"
+dataset_format.lsrk	12	3	1	2	refused	8	"if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b""true"")"
+dataset_format.lsrk	12	3	0	1	refused	4	"if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b""true"")"
+dataset_format.lsrk	12	3	1	0	refused	7	"if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b""true"")"
+dataset_format.lsrk	13	2	-	+	refused	0	return -3
+dataset_format.lsrk	13	3	3	2	refused	3	return -3
+dataset_format.lsrk	13	3	3	4	refused	7	return -3
+dataset_format.lsrk	14	1	tag==2	false	refused	12	if tag==2:
+dataset_format.lsrk	14	1	tag==2	true	refused	7	if tag==2:
+dataset_format.lsrk	14	1	==	!=	refused	10	if tag==2:
+dataset_format.lsrk	14	3	2	1	refused	8	if tag==2:
+dataset_format.lsrk	14	3	2	3	refused	6	if tag==2:
+dataset_format.lsrk	15	3	0	1	refused	8	let n=num_float(edit dst:, pos: 0, bits:, mode: 5, frac: 0)
+dataset_format.lsrk	15	3	0	1	SURVIVED	3	let n=num_float(edit dst:, pos: 0, bits:, mode: 5, frac: 0)
+dataset_format.lsrk	15	3	5	6	refused	12	let n=num_float(edit dst:, pos: 0, bits:, mode: 5, frac: 0)
+dataset_format.lsrk	15	3	5	4	refused	9	let n=num_float(edit dst:, pos: 0, bits:, mode: 5, frac: 0)
+dataset_format.lsrk	16	1	n>as_u64(dst.len)	true	refused	11	if n>as_u64(dst.len): return -1
+dataset_format.lsrk	16	1	>	>=	refused	3	if n>as_u64(dst.len): return -1
+dataset_format.lsrk	16	1	n>as_u64(dst.len)	false	refused	6	if n>as_u64(dst.len): return -1
+dataset_format.lsrk	16	2	-	+	refused	0	if n>as_u64(dst.len): return -1
+dataset_format.lsrk	16	3	1	0	refused	6	if n>as_u64(dst.len): return -1
+dataset_format.lsrk	16	3	1	2	refused	7	if n>as_u64(dst.len): return -1
+dataset_format.lsrk	18	1	==	!=	refused	10	if tag==3:
+dataset_format.lsrk	18	1	tag==3	false	refused	16	if tag==3:
+dataset_format.lsrk	18	1	tag==3	true	refused	8	if tag==3:
+dataset_format.lsrk	18	3	3	2	refused	33	if tag==3:
+dataset_format.lsrk	18	3	3	4	refused	5	if tag==3:
+dataset_format.lsrk	19	1	<	<=	refused	3	for i in 0..<text.len:
+dataset_format.lsrk	20	1	==	!=	refused	7	if text[i]==0: return -5
+dataset_format.lsrk	20	1	text[i]==0	false	refused	9	if text[i]==0: return -5
+dataset_format.lsrk	20	1	text[i]==0	true	refused	6	if text[i]==0: return -5
+dataset_format.lsrk	20	2	-	+	refused	0	if text[i]==0: return -5
+dataset_format.lsrk	20	3	5	4	refused	34	if text[i]==0: return -5
+dataset_format.lsrk	20	3	5	6	refused	6	if text[i]==0: return -5
+dataset_format.lsrk	20	3	0	1	refused	7	if text[i]==0: return -5
+dataset_format.lsrk	21	3	0	1	refused	9	return web_expressions_put(edit dst:, pos: 0, text:)
+dataset_format.lsrk	22	2	-	+	refused	0	return -5
+dataset_format.lsrk	22	3	5	4	refused	7	return -5
+dataset_format.lsrk	22	3	5	6	refused	9	return -5
+expr_script.lsrk	7	1	not enabled	true	refused	3	if not enabled: return 0
+expr_script.lsrk	7	1	not enabled	false	refused	2	if not enabled: return 0
+expr_script.lsrk	7	1	not	(removed)	refused	3	if not enabled: return 0
+expr_script.lsrk	7	3	0	1	refused	3	if not enabled: return 0
+expr_script.lsrk	8	3	0	1	refused	4	return web_expressions_put(edit dst:, pos: 0, text: WEB_EXPRESSIONS_FINITE)
+expr_script.lsrk	15	1	script.len<n	false	refused	2	if script.len<n: return -3
+expr_script.lsrk	15	1	<	<=	refused	2	if script.len<n: return -3
+expr_script.lsrk	15	1	script.len<n	true	refused	4	if script.len<n: return -3
+expr_script.lsrk	15	2	-	+	refused	2	if script.len<n: return -3
+expr_script.lsrk	15	3	3	2	refused	2	if script.len<n: return -3
+expr_script.lsrk	15	3	3	4	refused	1	if script.len<n: return -3
+expr_script.lsrk	16	1	!=	==	refused	3	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	1	!=	==	refused	3	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	1	or	and	refused	2	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	1	base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n)	true	refused	2	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	1	base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n)	false	refused	2	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	2	-	+	refused	0	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	3	2	1	refused	4	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	16	3	2	3	refused	4	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+expr_script.lsrk	17	1	!=	==	refused	3	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	1	or	and	refused	3	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	1	base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len)	true	refused	4	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	1	!=	==	refused	8	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	1	or	and	refused	1	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	1	!=	==	refused	1	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	1	base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len)	false	refused	2	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	2	-	+	refused	0	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	3	2	1	refused	3	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	17	3	2	3	refused	3	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+expr_script.lsrk	18	3	0	1	refused	2	var p=web_expressions_put(edit dst:, pos: 0, text: script.take(n))

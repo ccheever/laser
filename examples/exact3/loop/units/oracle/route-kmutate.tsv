@@ -1,0 +1,90 @@
+file	line	class	was	became	result	seconds	source
+route.lsrk	3	1	lo_units_equal(text: path, word: b"Cargo.lock")	true	refused	1	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+route.lsrk	3	1	lo_units_equal(text: path, word: b"Cargo.lock")	false	refused	1	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+route.lsrk	3	1	true	false	refused	1	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+route.lsrk	4	1	lo_units_equal(text: path, word: b"rust-toolchain")	false	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+route.lsrk	4	1	lo_units_equal(text: path, word: b"rust-toolchain")	true	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+route.lsrk	4	1	true	false	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+route.lsrk	5	1	true	false	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+route.lsrk	5	1	lo_units_equal(text: path, word: b"rust-toolchain.toml")	true	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+route.lsrk	5	1	lo_units_equal(text: path, word: b"rust-toolchain.toml")	false	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+route.lsrk	6	1	true	false	refused	1	if lo_units_equal(text: path, word: b"package.json"): return true
+route.lsrk	6	1	lo_units_equal(text: path, word: b"package.json")	true	refused	1	if lo_units_equal(text: path, word: b"package.json"): return true
+route.lsrk	6	1	lo_units_equal(text: path, word: b"package.json")	false	refused	1	if lo_units_equal(text: path, word: b"package.json"): return true
+route.lsrk	11	1	false	true	refused	1	var any=false
+route.lsrk	12	1	<	<=	refused	0	for i in 0..<keys.len:
+route.lsrk	14	2	>>	<<	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+route.lsrk	14	3	32	33	refused	0	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+route.lsrk	14	3	32	31	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+route.lsrk	15	1	or	and	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	1	(package and i+1==keys.len) or not lo_units_workspace_control(path:)	false	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	1	==	!=	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	1	not	(removed)	refused	0	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	1	(package and i+1==keys.len) or not lo_units_workspace_control(path:)	true	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	1	and	or	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	2	+	-	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	3	1	2	refused	0	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	15	3	1	0	refused	1	if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+route.lsrk	16	1	false	true	refused	1	if not lo_units_game_path(path:): return false
+route.lsrk	16	1	not lo_units_game_path(path:)	true	refused	1	if not lo_units_game_path(path:): return false
+route.lsrk	16	1	not lo_units_game_path(path:)	false	refused	1	if not lo_units_game_path(path:): return false
+route.lsrk	16	1	not	(removed)	refused	1	if not lo_units_game_path(path:): return false
+route.lsrk	17	1	true	false	refused	1	any=true
+route.lsrk	27	1	not	(removed)	refused	1	if not gate: return 0
+route.lsrk	27	1	not gate	true	refused	1	if not gate: return 0
+route.lsrk	27	1	not gate	false	refused	1	if not gate: return 0
+route.lsrk	27	3	0	1	refused	1	if not gate: return 0
+route.lsrk	28	1	action==0	false	refused	0	if action==0:
+route.lsrk	28	1	action==0	true	refused	1	if action==0:
+route.lsrk	28	1	==	!=	refused	1	if action==0:
+route.lsrk	28	3	0	1	refused	1	if action==0:
+route.lsrk	29	1	source and lo_units_game_inputs(package:, keys:, text:)	true	refused	1	if source and lo_units_game_inputs(package:, keys:, text:): return 2
+route.lsrk	29	1	and	or	refused	0	if source and lo_units_game_inputs(package:, keys:, text:): return 2
+route.lsrk	29	1	source and lo_units_game_inputs(package:, keys:, text:)	false	refused	1	if source and lo_units_game_inputs(package:, keys:, text:): return 2
+route.lsrk	29	3	2	1	refused	1	if source and lo_units_game_inputs(package:, keys:, text:): return 2
+route.lsrk	29	3	2	3	refused	1	if source and lo_units_game_inputs(package:, keys:, text:): return 2
+route.lsrk	30	1	==	!=	refused	1	else if action==2:
+route.lsrk	30	1	action==2	false	refused	0	else if action==2:
+route.lsrk	30	1	action==2	true	refused	1	else if action==2:
+route.lsrk	30	3	2	3	refused	0	else if action==2:
+route.lsrk	30	3	2	1	refused	1	else if action==2:
+route.lsrk	31	1	preparing	false	refused	1	if preparing: return 3
+route.lsrk	31	1	preparing	true	refused	1	if preparing: return 3
+route.lsrk	31	3	3	4	refused	1	if preparing: return 3
+route.lsrk	31	3	3	2	refused	0	if preparing: return 3
+route.lsrk	32	3	4	5	refused	1	return 4
+route.lsrk	32	3	4	3	refused	1	return 4
+route.lsrk	33	1	==	!=	refused	1	else if action==3: return 4
+route.lsrk	33	1	action==3	true	refused	1	else if action==3: return 4
+route.lsrk	33	1	action==3	false	refused	1	else if action==3: return 4
+route.lsrk	33	3	3	4	refused	1	else if action==3: return 4
+route.lsrk	33	3	4	3	refused	1	else if action==3: return 4
+route.lsrk	33	3	3	2	refused	1	else if action==3: return 4
+route.lsrk	33	3	4	5	refused	1	else if action==3: return 4
+route.lsrk	34	1	and	or	refused	1	else if action==4 and preparing: return 5
+route.lsrk	34	1	action==4 and preparing	true	refused	1	else if action==4 and preparing: return 5
+route.lsrk	34	1	==	!=	refused	1	else if action==4 and preparing: return 5
+route.lsrk	34	1	action==4 and preparing	false	refused	1	else if action==4 and preparing: return 5
+route.lsrk	34	3	5	6	refused	1	else if action==4 and preparing: return 5
+route.lsrk	34	3	4	3	refused	0	else if action==4 and preparing: return 5
+route.lsrk	34	3	4	5	refused	0	else if action==4 and preparing: return 5
+route.lsrk	34	3	5	4	refused	1	else if action==4 and preparing: return 5
+route.lsrk	35	1	action==4 or action==5	false	refused	1	else if action==4 or action==5:
+route.lsrk	35	1	==	!=	refused	1	else if action==4 or action==5:
+route.lsrk	35	1	action==4 or action==5	true	refused	1	else if action==4 or action==5:
+route.lsrk	35	1	or	and	refused	2	else if action==4 or action==5:
+route.lsrk	35	1	==	!=	refused	1	else if action==4 or action==5:
+route.lsrk	35	3	5	6	refused	1	else if action==4 or action==5:
+route.lsrk	35	3	5	4	refused	1	else if action==4 or action==5:
+route.lsrk	35	3	4	5	refused	1	else if action==4 or action==5:
+route.lsrk	35	3	4	3	refused	1	else if action==4 or action==5:
+route.lsrk	36	1	exempt	false	refused	1	if exempt: return 1
+route.lsrk	36	1	exempt	true	refused	1	if exempt: return 1
+route.lsrk	36	3	1	2	refused	0	if exempt: return 1
+route.lsrk	36	3	1	0	refused	1	if exempt: return 1
+route.lsrk	37	3	0	1	refused	1	return 0
+route.lsrk	38	1	exempt	false	refused	0	if exempt: return 0
+route.lsrk	38	1	exempt	true	refused	1	if exempt: return 0
+route.lsrk	38	3	0	1	refused	0	if exempt: return 0
+route.lsrk	39	3	1	2	refused	2	return 1
+route.lsrk	39	3	1	0	refused	1	return 1

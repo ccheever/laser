@@ -224,13 +224,23 @@
         "patch/line.lsrk",
         "patch/column.lsrk",
         "patch/row.lsrk",
-        "patch/transaction.lsrk"
+        "patch/transaction.lsrk",
+        "simple/metrics.lsrk",
+        "simple/gate.lsrk",
+        "simple/child.lsrk",
+        "simple/natural.lsrk",
+        "simple/lines.lsrk",
+        "simple/cross.lsrk",
+        "simple/place.lsrk",
+        "simple/publish.lsrk",
+        "frame/state.lsrk",
+        "frame/edges.lsrk"
       ],
-      "sha256": "79b017ece5baf4523eaf10d2f711ee36e15e0a7aa6811baba3443be65d0e8bd1",
-      "symbols": 3278,
-      "approved": 11421,
-      "total": 19820,
-      "residual": 8399
+      "sha256": "34157a0508490a66ea58f8225fc15b29eb592058087b8e0039f96d5be42c63f0",
+      "symbols": 3338,
+      "approved": 12236,
+      "total": 21191,
+      "residual": 8955
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -406,13 +416,23 @@
         "patch/line.lsrk",
         "patch/column.lsrk",
         "patch/row.lsrk",
-        "patch/transaction.lsrk"
+        "patch/transaction.lsrk",
+        "simple/metrics.lsrk",
+        "simple/gate.lsrk",
+        "simple/child.lsrk",
+        "simple/natural.lsrk",
+        "simple/lines.lsrk",
+        "simple/cross.lsrk",
+        "simple/place.lsrk",
+        "simple/publish.lsrk",
+        "frame/state.lsrk",
+        "frame/edges.lsrk"
       ],
-      "sha256": "4adfc7956fb82ac59756f754d359a3a31078f4f169511cf1c1a092598b8d9678",
-      "symbols": 3247,
-      "approved": 11290,
-      "total": 19653,
-      "residual": 8363
+      "sha256": "784c4d5a4df83a026f6bce3acb3013b71182b5debf09eb0f3709837ec1aa424b",
+      "symbols": 3307,
+      "approved": 12105,
+      "total": 21024,
+      "residual": 8919
     }
   },
   "imports": {
@@ -483,6 +503,14 @@
     },
     "patch": {
       "command": "patch/check.sh",
+      "status": 0
+    },
+    "simple": {
+      "command": "simple/check.sh",
+      "status": 0
+    },
+    "frame": {
+      "command": "frame/check.sh",
       "status": 0
     }
   },

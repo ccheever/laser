@@ -70,12 +70,12 @@ test std_site ... FAILED
 
 thread 'cold_entry_browser_subset' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
 
 thread 'cold_entries_match_full_publications_in_chromium' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
 
@@ -265,22 +265,22 @@ thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' pan
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                         ^
 error: Expected ";" but found "{"
-    at $RUST_TREE/web/[eval]:110:115
+    at $CARGO_TARGET_DIR/web-edits/stock/web/[eval]:110:115
 
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                                              ^
 error: Expected ";" but found ":"
-    at $RUST_TREE/web/[eval]:110:136
+    at $CARGO_TARGET_DIR/web-edits/stock/web/[eval]:110:136
 
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                                                                             ^
 error: Expected "}" but found ";"
-    at $RUST_TREE/web/[eval]:110:167
+    at $CARGO_TARGET_DIR/web-edits/stock/web/[eval]:110:167
 
 111 |   },
         ^
 error: Unexpected }
-    at $RUST_TREE/web/[eval]:111:3
+    at $CARGO_TARGET_DIR/web-edits/stock/web/[eval]:111:3
 
 Bun v1.4.2 (macOS arm64)
 
@@ -370,21 +370,21 @@ assertion `left == right` failed
  right: "opacity:-0;"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- seeded_products_zero_ceiling stdout ----
-
-thread 'seeded_products_zero_ceiling' panicked at web/tests/products.rs:152:9:
-products.brotli = 300
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
 ---- products_documents_are_snapshots_without_script stdout ----
 
 thread 'products_documents_are_snapshots_without_script' panicked at web/tests/products.rs:152:9:
+products.brotli = 300
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_products_zero_ceiling stdout ----
+
+thread 'seeded_products_zero_ceiling' panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$LANE_ROOT/scratch/.tmph3BySz/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpUSvMig/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -400,12 +400,12 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$LANE_ROOT/scratch/.tmpP5nW1X/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmphPwIUz/resource-both-refused/app.contract"), related: [] }
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$LANE_ROOT/scratch/.tmpYJtLsn/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpfvXTjk/resource-both-refused/app.contract"), related: [] }
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
@@ -416,16 +416,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' panicked at web/tests/route_requests.rs:292:5:
-$LANE_ROOT/scratch/.tmpWbxjcc/site/control/development index.html raw: 52523 exceeds 51231
-$LANE_ROOT/scratch/.tmpWbxjcc/site/control/development index.html brotli: 15065 exceeds 14659
-$LANE_ROOT/scratch/.tmpWbxjcc/site/control/development protected/index.html raw: 52238 exceeds 50946
-$LANE_ROOT/scratch/.tmpWbxjcc/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$LANE_ROOT/scratch/.tmpWbxjcc/site/control/development routes/1.html raw: 52456 exceeds 51164
-$LANE_ROOT/scratch/.tmpWbxjcc/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$LANE_ROOT/scratch/.tmpWbxjcc/site/shared16/development index.html raw: 64060 exceeds 63509
-$LANE_ROOT/scratch/.tmpWbxjcc/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$LANE_ROOT/scratch/.tmpWbxjcc/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$LANE_ROOT/scratch/.tmpWbxjcc/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/control/development index.html raw: 52523 exceeds 51231
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/control/development index.html brotli: 15065 exceeds 14659
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/control/development protected/index.html raw: 52238 exceeds 50946
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/control/development routes/1.html raw: 52456 exceeds 51164
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/shared16/development index.html raw: 64060 exceeds 63509
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$CARGO_TARGET_DIR/web-edits/.tmprSOFv1/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- scalar_cold_counter_selects_its_fixed_helper stdout ----

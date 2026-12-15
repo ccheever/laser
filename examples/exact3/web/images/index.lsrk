@@ -1,0 +1,85 @@
+// Handles in a cache index refer to the draft's encounter order. The
+// publication owner lends the text and keeps only a fully built index.
+record WebImagesEntry:
+	start: u32
+	len: u32
+	slot: u32
+
+fn web_images_compare_name(text: Slice[u8], x, y: WebImagesEntry) -> i32:
+	return base_compare(a: text.tail(x.start).take(x.len), b: text.tail(y.start).take(y.len))
+
+fn web_images_entry_less(text: Slice[u8], x, y: WebImagesEntry) -> bool:
+	let order=web_images_compare_name(text:, x:, y:)
+	if order==0: return x.slot<y.slot
+	return order<0
+
+// A max heap gives a stable ordering by (UTF-8 key, original position)
+// without consuming one stack frame per path component.
+fn web_images_sift(text: Slice[u8], edit keys: Arena[WebImagesEntry], root, n: u32) -> bool:
+	facets fuel
+	var i=root
+	let value=keys.at(root)
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and web_images_entry_less(text:, x: keys.at(j), y: keys.at(j+1)): j+=1
+		if not web_images_entry_less(text:, x: value, y: keys.at(j)): break
+		keys[i]=keys.at(j)
+		i=j
+	keys[i]=value
+	return true
+
+fn web_images_sort_entries(text: Slice[u8], edit keys: Arena[WebImagesEntry]) -> bool:
+	let n=keys.len
+	let half=n/2
+	for i in 0..<half:
+		let built=web_images_sift(text:, edit keys:, root: half-i-1, n:)
+	for i in 1..<n:
+		let end=n-i
+		let last=keys.at(end)
+		keys[end]=keys.at(0)
+		keys[0]=last
+		let fixed=web_images_sift(text:, edit keys:, root: 0, n: end)
+	return true
+
+// Return the sorted permutation of unique names. Reject malformed or
+// duplicate input rather than overwriting a fingerprint after publication.
+@export_abi
+pub fn web_assets_index(text: Slice[u8], names: Slice[u32], edit table: Slice[u32]) -> i64:
+	if names.len%2!=0: return -3
+	let n=names.len/2
+	if n>table.len/3: return -1
+	var keys: Arena[WebImagesEntry]=arena_new(0)
+	for i in 0..<n:
+		let start=names[i*2]
+		let len=names[i*2+1]
+		if start>text.len or len>text.len-start or len==0: return -3
+		if base_validate(text.tail(start).take(len))!=as_u64(len): return -2
+		if not keys.push(WebImagesEntry(start:, len:, slot: i)): return -1
+	let done=web_images_sort_entries(text:, edit keys:)
+	for i in 0..<n:
+		let item=keys.at(i)
+		if i>0 and web_images_compare_name(text:, x: keys.at(i-1), y: item)==0: return -3
+		table[i*3]=item.start
+		table[i*3+1]=item.len
+		table[i*3+2]=item.slot+1
+	return as_i64(n)
+
+// The host materializes fingerprint payloads in the index's sorted order.
+// Return a one-based position, zero for absent and a negative refusal.
+@export_abi
+pub fn web_assets_lookup(text: Slice[u8], table: Slice[u32], name: Slice[u8]) -> i64:
+	facets fuel
+	if table.len%3!=0: return -3
+	if base_validate(name)!=as_u64(name.len): return -2
+	var lo: u32=0
+	var hi=table.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let start=table[mid*3]
+		let len=table[mid*3+1]
+		if start>text.len or len>text.len-start: return -3
+		let order=base_compare(a: text.tail(start).take(len), b: name)
+		if order==0: return as_i64(mid)+1
+		if order<0: lo=mid+1
+		else: hi=mid
+	return 0

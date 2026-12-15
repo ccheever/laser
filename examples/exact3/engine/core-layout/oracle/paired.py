@@ -26,6 +26,8 @@ for label,source in [("rust",stock),("adapter",adapted)]:
     for path in (stock/crate).rglob("*.rs"):
         rel=path.relative_to(stock)
         shutil.copyfile(source/rel,tree/rel)
+    with (src/"modal.rs").open("a") as out:
+        out.write("\npub(crate) fn interior_sample(g:&Geometry)->Option<LayoutInterior>{box_interior(g,LayoutKind::Scroll)}\n")
     with (src/"leaf.rs").open("a") as out:
         out.write('\n#[cfg(not(exact_select_control))]\n#[path="leaf/select.rs"]\nmod bench_select;\n')
         out.write("pub(crate) fn labels(d:&crate::CoreLayoutDriver,id:SlotId)->Rc<str>{d.option_labels(id,LayoutKind::Select).unwrap()}\n")
@@ -52,7 +54,7 @@ def measure(side,case):
 
 out=csv.writer(sys.stdout,lineterminator="\n")
 out.writerow(["workload","pair","calls","rust_ns","mixed_ns","control_rust_ns","rust_rss_bytes","mixed_rss_bytes","checksum"])
-for case in ["undo","grid","reserve","select","rollback","insert128","insert2048","insert8192"]:
+for case in ["undo","grid","interior","reserve","select","rollback","insert128","insert2048","insert8192"]:
     for i in range(17):
         results={s: measure(s,case) for s in (["rust","mixed"] if i%2==0 else ["mixed","rust"])}
         a,b,c=results["rust"],results["mixed"],measure("rust",case)

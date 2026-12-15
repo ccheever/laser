@@ -2,7 +2,7 @@ use crate::{decimal, k, random};
 fn check(s: &str, hz: u32, unit: u32, flags: u8, save: bool) {
     let mut body = vec![flags, unit as u8];
     body.extend(hz.to_le_bytes());
-    body.extend((s.len() as u32).to_le_bytes());
+    body.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     body.extend(s.as_bytes());
     let early = flags & 1 != 0;
     if decimal(s, false) {

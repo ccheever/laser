@@ -42,13 +42,17 @@ impl Payload {
     fn attach(&self, p: &mut packet::Packet, at: usize, parts: bool) {
         let base = p.pool.len();
         let first = p.edges.len();
+        if !packet::fits(base, self.bytes.len()) || !packet::fits(first, self.edges.len()) {
+            p.overflow = true;
+            return;
+        }
         p.pool.resize(base + self.bytes.len(), 0);
         p.edges.resize(first + self.edges.len(), 0);
         assert_eq!(
             ce_native_abi::ce_native_attach(
                 self.row[0],
-                base.try_into().unwrap(),
-                first.try_into().unwrap(),
+                base as u32,
+                first as u32,
                 parts,
                 &self.row,
                 &self.bytes,

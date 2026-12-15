@@ -1,0 +1,865 @@
+from "text.lsrk" import base_validate, base_compare
+from "number.lsrk" import base_float
+
+// Event offsets are multiples of 13. Zero is the root and the null link.
+// Internal only. Conversion follows the completed tree, after syntax checks.
+const bt_conversion: u32=15
+const bt_stride: u32=13
+const bt_full: i64=-4294967297
+
+record bt_Cursor:
+	pos: u32
+	used: u32
+	err: i64
+	late: bool
+	table_error: i64
+	width: u32
+	bits: u64
+
+// Syntax errors take precedence over decoding, which precedes conversion.
+fn bt_error(at: u32) -> i64:
+	return -1-as_i64(at)
+
+fn bt_bad(edit p: bt_Cursor, at: u32) -> bool:
+	if p.err==0: p.err=bt_error(at)
+	return false
+
+fn bt_ws(c: u8) -> bool:
+	return c==32 or c==9
+
+fn bt_line(c: u8) -> bool:
+	return c==10 or c==13
+
+fn bt_control(c: u8) -> bool:
+	return (c<32 and c!=9) or c==127
+
+fn bt_space(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len:
+		if not bt_ws(s[i]): break
+		i+=1
+	return i
+
+fn bt_atom(c: u8) -> bool:
+	if bt_ws(c) or bt_line(c) or c==34 or c==39 or c==35: return false
+	return c!=44 and c!=61 and c!=91 and c!=93 and c!=123 and c!=125 and c!=46
+
+fn bt_digit(c: u8) -> u32:
+	if c>=48 and c<=57: return as_u32(c)-48
+	if c>=65 and c<=70: return as_u32(c)-55
+	if c>=97 and c<=102: return as_u32(c)-87
+	return 16
+
+fn bt_encode(edit text: Slice[u8], at, x: u32) -> u32:
+	if x<128:
+		text[at]=as_u8(x)
+		return at+1
+	var i=at
+	if x>=65536:
+		text[i]=as_u8(240|(x>>18))
+		i+=1
+		text[i]=as_u8(128|((x>>12)&63))
+		i+=1
+	else if x>=2048:
+		text[i]=as_u8(224|(x>>12))
+		i+=1
+	if x>=2048: text[i]=as_u8(128|((x>>6)&63))
+	else: text[i]=as_u8(192|(x>>6))
+	text[i+1]=as_u8(128|(x&63))
+	return i+2
+
+fn bt_escape(c: u8) -> u32:
+	if c==98: return 8
+	if c==116: return 9
+	if c==110: return 10
+	if c==102: return 12
+	if c==114: return 13
+	if c==101: return 27
+	if c==34 or c==92: return as_u32(c)
+	return 256
+
+fn bt_decode(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, start, first, end: u32, multi: bool) -> bool:
+	facets fuel
+	var i=first
+	var dst=start
+	if multi and i<end:
+		if s[i]==10: i+=1
+		else if s[i]==13 and i+1<end and s[i+1]==10: i+=2
+	while i<end:
+		let c=s[i]
+		i+=1
+		if multi and c==13:
+			if i==end or s[i]!=10: return bt_bad(edit p:, at: i)
+		else if bt_control(c) and not (multi and c==10):
+			return bt_bad(edit p:, at: i-1)
+		if c!=92 or s[start]==39:
+			text[dst]=c
+			dst+=1
+			continue
+		if i==end: return bt_bad(edit p:, at: i)
+		let esc=s[i]
+		if multi and (bt_ws(esc) or bt_line(esc)):
+			i=bt_space(s:, start: i)
+			if i==end or not bt_line(s[i]): return bt_bad(edit p:, at: i)
+			while i<end:
+				let b=s[i]
+				if not bt_ws(b) and not bt_line(b): break
+				i+=1
+				if b==13 and (i==end or s[i]!=10): return bt_bad(edit p:, at: i)
+			continue
+		i+=1
+		if esc==120 or esc==117 or esc==85:
+			var count: u32=2
+			if esc==117: count=4
+			if esc==85: count=8
+			let n=count
+			var x: u32=0
+			for j in 0..<n:
+				if i==end: return bt_bad(edit p:, at: i)
+				let digit=bt_digit(s[i])
+				if digit>=16: return bt_bad(edit p:, at: i)
+				x=(x<<4)|digit
+				i+=1
+			if x>1114111 or (x>=55296 and x<=57343): return bt_bad(edit p:, at: i-n)
+			dst=bt_encode(edit text:, at: dst, x:)
+		else:
+			let b=bt_escape(esc)
+			if b>255: return bt_bad(edit p:, at: i-1)
+			text[dst]=as_u8(b)
+			dst+=1
+	p.width=dst-start
+	return true
+
+// Locate the entire token before decoding. A missing delimiter wins over
+// an invalid escape and a later structural error wins over both.
+fn bt_quote(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, key: bool) -> bool:
+	facets fuel
+	let start=p.pos
+	let q=s[start]
+	let multi=s.len-start>=3 and s[start+1]==q and s[start+2]==q
+	var size: u32=1
+	if multi: size=3
+	let first=start+size
+	var i=first
+	p.width=0
+	if key and multi:
+		let ignored=bt_bad(edit p:, at: start)
+	while i<s.len:
+		let c=s[i]
+		if c==10 and not multi: break
+		if c==q:
+			let run=i
+			i+=1
+			if multi:
+				while i<s.len and i-run<5:
+					if s[i]!=q: break
+					i+=1
+				if i-run<3: continue
+			p.pos=i
+			return bt_decode(s:, edit text:, edit p:, start:, first:, end: i-size, multi:)
+		i+=1
+		if q==34 and c==92 and i<s.len:
+			if s[i]==34 or s[i]==92: i+=1
+	p.pos=i
+	if multi and i-first>=3 and s[i-1]==q and s[i-2]==q and s[i-3]==q:
+		return bt_decode(s:, edit text:, edit p:, start:, first:, end: i-3, multi:)
+	if not multi and i>first and s[i-1]==q:
+		return bt_decode(s:, edit text:, edit p:, start:, first:, end: i-1, multi:)
+	return bt_bad(edit p:, at: i)
+
+fn bt_pair(s: Slice[u8], at: u32) -> u32:
+	let a=bt_digit(s[at])
+	let b=bt_digit(s[at+1])
+	if a>=10 or b>=10: return 100
+	return a*10+b
+
+// Return 10 date, 11 local time, 12 local datetime or 13 offset datetime.
+fn bt_datetime(s: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	if s.len>=10 and s[4]==45 and s[7]==45:
+		let high=bt_pair(s:, at: 0)
+		let low=bt_pair(s:, at: 2)
+		let m=bt_pair(s:, at: 5)
+		let d=bt_pair(s:, at: 8)
+		if high>=100 or low>=100 or m<1 or m>12 or d<1: return 0
+		var days: u32=31
+		if m==4 or m==6 or m==9 or m==11: days=30
+		if m==2:
+			days=28
+			if low%4==0 and (low!=0 or high%4==0): days=29
+		if d>days: return 0
+		if s.len==10: return 10
+		if s[10]!=84 and s[10]!=116 and s[10]!=32: return 0
+		i=11
+	let date=i!=0
+	if s.len-i<5 or s[i+2]!=58: return 0
+	if bt_pair(s:, at: i)>23 or bt_pair(s:, at: i+3)>59: return 0
+	i+=5
+	if i<s.len and s[i]==58:
+		if s.len-i<3 or bt_pair(s:, at: i+1)>60: return 0
+		i+=3
+		if i<s.len and s[i]==46:
+			i+=1
+			let first=i
+			while i<s.len:
+				if bt_digit(s[i])>=10: break
+				i+=1
+			if i==first: return 0
+	if i==s.len:
+		if date: return 12
+		return 11
+	if not date: return 0
+	if s.len-i==1 and (s[i]==90 or s[i]==122): return 13
+	if s.len-i!=6 or (s[i]!=43 and s[i]!=45) or s[i+3]!=58: return 0
+	if bt_pair(s:, at: i+1)>23 or bt_pair(s:, at: i+4)>59: return 0
+	return 13
+
+fn bt_invalid(edit p: bt_Cursor, at: u32) -> u32:
+	let marked=bt_bad(edit p:, at:)
+	return 0
+
+fn bt_digits(s: Slice[u8], start: u32, leading: bool) -> i64:
+	facets fuel
+	var n: u32=0
+	var i=start
+	while i<s.len:
+		if bt_digit(s[i])<10: n+=1
+		else if s[i]!=95: break
+		i+=1
+	if n==0 or (not leading and n>1 and s[start]==48): return bt_error(start)
+	return as_i64(i)
+
+fn bt_fraction(s: Slice[u8], start: u32) -> i64:
+	let whole=bt_digits(s:, start:, leading: false)
+	if whole<0: return whole
+	var i=as_u32(whole)
+	if i<s.len and s[i]==46:
+		let part=bt_digits(s:, start: i+1, leading: true)
+		if part<0: return part
+		i=as_u32(part)
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		let exponent=bt_digits(s:, start: i, leading: true)
+		if exponent<0: return exponent
+		i=as_u32(exponent)
+	if i!=s.len: return bt_error(i)
+	return 0
+
+fn bt_float(clean: Slice[u8], edit p: bt_Cursor) -> u32:
+	var bits: FixedArray[u64, 1]=fixed_new()
+	let code=base_float(s: clean, single: false, edit dst: bits.as_mut_slice())
+	if code!=0 or (bits[0]&0x7fffffffffffffff)==0x7ff0000000000000:
+		return bt_conversion
+	p.bits=bits[0]
+	return 8
+
+fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> u32:
+	facets fuel
+	if s.len==0: return bt_invalid(edit p:, at:)
+	if s.len==4 and s.eq_at(0,b"true"):
+		p.bits=1
+		return 9
+	if s.len==5 and s.eq_at(0,b"false"): return 9
+	let neg=s[0]==45
+	var first: u32=0
+	if neg or s[0]==43: first=1
+	if first==s.len: return bt_invalid(edit p:, at:)
+	let c=s[first]
+	if s.len-first==3 and (s.eq_at(first,b"inf") or s.eq_at(first,b"nan")):
+		p.bits=0x7ff0000000000000
+		if c==110: p.bits=0x7ff8000000000000
+		if neg: p.bits=p.bits|0x8000000000000000
+		return 8
+	var space=false
+	var real=false
+	for j in first..<s.len:
+		if s[j]==32: space=true
+		if s[j]==46 or s[j]==69 or s[j]==101: real=true
+	if first==1 and space: return bt_invalid(edit p:, at:)
+	if c==45 or c==43: return bt_invalid(edit p:, at: at+first)
+	if c==105 or c==73 or c==110 or c==78: return bt_invalid(edit p:, at: at+first)
+	if bt_digit(c)>=10 and c!=95 and c!=46: return bt_invalid(edit p:, at:)
+	var radix: u32=10
+	if c==48 and first+1<s.len:
+		let b=s[first+1]
+		if b==88 or b==79 or b==66 or b==68 or b==100: return bt_invalid(edit p:, at:)
+		if b==120: radix=16
+		if b==111: radix=8
+		if b==98: radix=2
+		if radix!=10:
+			if first!=0 or space: return bt_invalid(edit p:, at:)
+			real=false
+			first=2
+			for j in 2..<s.len:
+				if s[j]!=95 and bt_digit(s[j])>=radix: return bt_invalid(edit p:, at: at+j)
+	if radix==10:
+		var i=first
+		while i<s.len:
+			if bt_digit(s[i])>=10: break
+			i+=1
+		if i<s.len and (s[i]==45 or s[i]==58):
+			let tag=bt_datetime(s)
+			if tag==0: return bt_invalid(edit p:, at:)
+			return tag
+		if space: return bt_invalid(edit p:, at:)
+		if real:
+			var frompos=first
+			if c==46: frompos=0
+			let result=bt_fraction(s:, start: frompos)
+			if result<0: return bt_invalid(edit p:, at: at+as_u32(-1-result))
+		else:
+			if i<s.len and s[i]!=95: return bt_invalid(edit p:, at:)
+			if c==48 and s.len-first>1: return bt_invalid(edit p:, at: at+first)
+	var value: u64=0
+	var limit: u64=9223372036854775807
+	if neg: limit=limit+1
+	var overflow=first==s.len
+	var dst=at
+	var adjacent=radix
+	if radix==10 and not real: adjacent=16
+	if real and first!=0:
+		text[dst]=s[0]
+		dst+=1
+	for j in first..<s.len:
+		let b=s[j]
+		if b==95:
+			if j==first or j+1==s.len or bt_digit(s[j-1])>=adjacent or bt_digit(s[j+1])>=adjacent:
+				return bt_invalid(edit p:, at: at+j)
+		else if real:
+			text[dst]=b
+			dst+=1
+		else:
+			let d=bt_digit(b)
+			if d>=radix or value>((limit-as_u64(d))/as_u64(radix)): overflow=true
+			value=value*%as_u64(radix)+%as_u64(d)
+	if real: return bt_float(clean: text.tail(at).take(dst-at), edit p:)
+	if overflow: return bt_conversion
+	if neg: value=as_u64(0)-%value
+	p.bits=value
+	return 7
+
+// Quotes are token starters only at an atom boundary in toml_parser.
+fn bt_inside(c: u8) -> bool:
+	return bt_atom(c) or c==34 or c==39
+
+fn bt_scalar_end(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len:
+		if bt_ws(s[i]):
+			let j=bt_space(s:, start: i)
+			if j==s.len or not bt_atom(s[j]): break
+			i=j
+		if s[i]==46:
+			i+=1
+			continue
+		if not bt_atom(s[i]): break
+		while i<s.len:
+			if not bt_inside(s[i]): break
+			i+=1
+	return i
+
+@export_abi
+pub fn base_toml_get(events: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if parent>=events.len or events.len-parent<bt_stride: return 0
+	if events[parent]<1 or events[parent]>4: return 0
+	var node=events[parent+10]
+	// Sorted siblings can point backwards. Limit visits even on malformed tapes.
+	var left=events.len/bt_stride
+	while node>parent and node<events.len and left>0:
+		if events.len-node<bt_stride: return 0
+		let a=events[node+2]
+		if a<=text.len and key.len<=text.len-a and events[node+4]==key.len:
+			var same=true
+			for j in 0..<key.len:
+				if text[a+j]!=key[j]:
+					same=false
+					break
+			if same: return node
+		left-=1
+		node=events[node+11]
+	return 0
+
+// During parsing, links 10 and 11 are left and right child offsets
+// within a sibling tree. Slot 12 holds the tree root for a table and
+// the last element for an array. The document root has no siblings,
+// so slots 10 and 11 there serve as the two temporary list heads.
+fn bt_cmp_key(e: Slice[u32], text, key: Slice[u8], other: u32) -> i64:
+	return as_i64(base_compare(a: key, b: text.tail(e[other+2]).take(e[other+4])))
+
+// Top-down splay. Access costs O(log n) amortized. On a miss the
+// predecessor or successor becomes the root, ready for an insertion.
+fn bt_access(edit e: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if e[parent]>4: return 0
+	var node=e[parent+12]
+	if node==0: return 0
+	var lo: u32=11
+	var hi: u32=10
+	var found: u32=0
+	while true:
+		let cmp=bt_cmp_key(e:, text:, key:, other: node)
+		if cmp==0:
+			found=node
+			break
+		if cmp<0:
+			let left=e[node+10]
+			if left==0: break
+			if bt_cmp_key(e:, text:, key:, other: left)<0:
+				e[node+10]=e[left+11]
+				e[left+11]=node
+				node=left
+				if e[node+10]==0: break
+			e[hi]=node
+			hi=node+10
+			node=e[hi]
+		else:
+			let right=e[node+11]
+			if right==0: break
+			if bt_cmp_key(e:, text:, key:, other: right)>0:
+				e[node+11]=e[right+10]
+				e[right+10]=node
+				node=right
+				if e[node+11]==0: break
+			e[lo]=node
+			lo=node+11
+			node=e[lo]
+	e[lo]=e[node+10]
+	e[hi]=e[node+11]
+	e[node+10]=e[11]
+	e[node+11]=e[10]
+	e[10]=0
+	e[11]=0
+	e[parent+12]=node
+	return found
+
+fn bt_insert(edit e: Slice[u32], text: Slice[u8], parent, node: u32) -> bool:
+	if e[parent]>4: return false
+	let other=e[parent+12]
+	if other!=0:
+		let key=text.tail(e[node+2]).take(e[node+4])
+		if base_compare(a: key, b: text.tail(e[other+2]).take(e[other+4]))<0:
+			e[node+10]=e[other+10]
+			e[other+10]=0
+			e[node+11]=other
+		else:
+			e[node+11]=e[other+11]
+			e[other+11]=0
+			e[node+10]=other
+	e[parent+12]=node
+	return true
+
+fn bt_add(edit e: Slice[u32], edit p: bt_Cursor, parent, tag, start, end, size: u32) -> u32:
+	let n=p.used
+	if n>e.len or e.len-n<bt_stride: return 0
+	for i in 0..<13:
+		e[n+i]=0
+	e[n]=tag
+	e[n+1]=parent
+	e[n+2]=start
+	e[n+3]=end
+	e[n+4]=size
+	e[n+5]=start
+	e[n+6]=end
+	if n!=0 and (e[parent]==5 or e[parent]==6):
+		let tail=e[parent+12]
+		if tail!=0: e[tail+11]=n
+		e[parent+12]=n
+	p.used=n+bt_stride
+	return n
+
+fn bt_key(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor) -> bool:
+	facets fuel
+	let start=p.pos
+	if start<s.len and (s[start]==34 or s[start]==39):
+		return bt_quote(s:, edit text:, edit p:, key: true)
+	var i=start
+	while i<s.len:
+		let c=s[i]
+		if not bt_inside(c): break
+		if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122):
+			let marked=bt_bad(edit p:, at: i)
+		text[i]=c
+		i+=1
+	p.width=i-start
+	p.pos=i
+	if i==start: return bt_bad(edit p:, at: i)
+	return true
+
+// Materialize implicit table paths. Header traversal follows the most
+// recent element of an array of tables. Inline tables seal on close.
+fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cursor, scope, header: u32) -> i64:
+	facets fuel
+	var parent=scope
+	var depth: u32=0
+	var conflict: u32=0
+	while true:
+		let a=bt_space(s:, start: p.pos)
+		p.pos=a
+		if depth==81: return bt_error(a)
+		let ok=bt_key(s:, edit text:, edit p:)
+		let end=p.pos
+		let size=p.width
+		let next=bt_space(s:, start: end)
+		let more=next<s.len and s[next]==46
+		if header==0 and scope==0 and next==s.len: return bt_error(next)
+		let prior=bt_access(edit e:, text:, parent:, key: text.tail(a).take(size))
+		var tag: u32=0
+		if more:
+			tag=2
+			if header==0: tag=3
+		else if header==1: tag=1
+		else if header==2: tag=6
+		var node=prior
+		if more and conflict==1: conflict=0
+		if prior==0:
+			node=bt_add(edit e:, edit p:, parent:, tag:, start: a, end:, size:)
+			if node==0: return bt_full
+			let added=bt_insert(edit e:, text:, parent:, node:)
+		else if more:
+			let old=e[node]
+			if old==6:
+				node=e[node+12]
+				if header==0: conflict=1
+			else if old==2 or old==3:
+				if header==0: e[node]=3
+			else if old!=1 or header==0:
+				if header==2:
+					if p.table_error==0: p.table_error=bt_error(a)
+				else if conflict==0: conflict=a+2
+		else if header==1 and e[node]==2:
+			e[node]=1
+			e[node+2]=a
+			e[node+3]=end
+		else if header!=2 or e[node]!=6:
+			if header==2:
+				if p.table_error==0: p.table_error=bt_error(a)
+			else if header==0:
+				if conflict==0: conflict=1
+			else:
+				if conflict==0: conflict=1
+			// Keep an invalid second definition separate from the original.
+			node=bt_add(edit e:, edit p:, parent:, tag:, start: a, end:, size:)
+			if node==0: return bt_full
+		p.pos=next
+		if not more:
+			if conflict==1: conflict=a+2
+			if header==1 and conflict>1:
+				let marked=bt_bad(edit p:, at: conflict-2)
+			else if conflict>1: e[node+7]=conflict-1
+			if depth==80 and p.err==0: p.err=-4294967298
+			if header!=0:
+				if next>=s.len or s[next]!=93:
+					if end==a:
+						var recover=a
+						while recover<s.len:
+							if bt_line(s[recover]) or s[recover]==35: break
+							if s[recover]==34 or s[recover]==39:
+								p.pos=recover
+								let ignored=bt_quote(s:, edit text:, edit p:, key: false)
+								recover=p.pos
+							else if bt_atom(s[recover]):
+								while recover<s.len:
+									if not bt_inside(s[recover]): break
+									recover+=1
+							else: recover+=1
+						p.pos=recover
+						return as_i64(node)
+					return bt_error(end)
+				p.pos=next+1
+				if header==2:
+					if p.pos>=s.len or s[p.pos]!=93: return bt_error(p.pos)
+					p.pos=p.pos+1
+					node=bt_add(edit e:, edit p:, parent: node, tag: 1, start: 0, end: 0, size: 0)
+					if node==0: return bt_full
+			return as_i64(node)
+		p.pos=next+1
+		parent=node
+		depth+=1
+	return bt_full
+
+fn bt_trivia(s: Slice[u8], edit p: bt_Cursor) -> i64:
+	facets fuel
+	var i=p.pos
+	while i<s.len:
+		let c=s[i]
+		if c==35:
+			i+=1
+			while i<s.len:
+				if bt_line(s[i]): break
+				if bt_control(s[i]): return bt_error(i)
+				i+=1
+		else if c==13:
+			i+=1
+			if i==s.len or s[i]!=10: return bt_error(i)
+			i+=1
+		else if c==10 or bt_ws(c): i+=1
+		else: break
+	p.pos=i
+	return 0
+
+// Keep all three optional time fields distinct from a zero value.
+// The top two bits of word 8 select local, Z or explicit offset.
+fn bt_calendar(s: Slice[u8], edit e: Slice[u32], node, tag: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	if tag!=11:
+		let year=bt_pair(s:, at: 0)*100+bt_pair(s:, at: 2)
+		e[node+7]=(year<<16)|(bt_pair(s:, at: 5)<<8)|bt_pair(s:, at: 8)
+		if tag==10: return true
+		i=11
+	var time=bt_pair(s:, at: i)|(bt_pair(s:, at: i+3)<<5)
+	i+=5
+	if i<s.len and s[i]==58:
+		time=time|((1+bt_pair(s:, at: i+1))<<11)
+		i+=3
+		if i<s.len and s[i]==46:
+			i+=1
+			var scale: u32=100000000
+			var ns: u32=1
+			while i<s.len:
+				let d=bt_digit(s[i])
+				if d>=10: break
+				ns=ns+d*scale
+				scale=scale/10
+				i+=1
+			e[node+9]=ns
+	if i<s.len:
+		if s[i]==90 or s[i]==122: time=time|0x40000000
+		else:
+			let m=bt_pair(s:, at: i+1)*60+bt_pair(s:, at: i+4)
+			var offset=1440+m
+			if s[i]==45: offset=1440-m
+			time=time|0x80000000|(offset<<18)
+	e[node+8]=time
+	return true
+
+fn bt_scalar(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cursor, node: u32) -> bool:
+	facets fuel
+	let a=p.pos
+	p.bits=0
+	if a<s.len and (s[a]==34 or s[a]==39):
+		let decoded=bt_quote(s:, edit text:, edit p:, key: false)
+		e[node]=14
+		e[node+7]=p.width
+	else:
+		let end=bt_scalar_end(s:, start: a)
+		p.pos=end
+		let kind=bt_number(s: s.tail(a).take(end-a), edit text:, edit p:, at: a)
+		e[node]=kind
+		if kind==bt_conversion: p.late=true
+		e[node+8]=as_u32(p.bits)
+		e[node+9]=as_u32(p.bits>>32)
+		if kind>=10 and kind<=13:
+			let saved=bt_calendar(s: s.tail(a).take(end-a), edit e:, node:, tag: kind)
+	e[node+6]=p.pos
+	return true
+
+// Each nested container remembers its enclosing container, which can be
+// different from the event parent after a dotted inline assignment.
+fn bt_value(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cursor, target: u32) -> i64:
+	facets fuel
+	var stack: FixedArray[u32, 80]=fixed_new()
+	var depth: u32=0
+	var scope: u32=0
+	var node=target
+	var comma=false
+	var last=p.pos
+	while true:
+		if node!=0:
+			let start=p.pos
+			let conflict=e[node+7]
+			e[node+5]=start
+			if start<s.len and (s[start]==91 or s[start]==123):
+				if depth>=80: return bt_error(start)
+				stack[depth]=scope
+				depth+=1
+				scope=node
+				e[node]=4
+				if s[start]==91: e[node]=5
+				p.pos=start+1
+				comma=false
+			else:
+				if start<s.len and (s[start]==61 or s[start]==93 or (depth==0 and s[start]==125) or (depth!=0 and s[start]==44)): return bt_error(start)
+				e[node+7]=0
+				let read=bt_scalar(s:, edit e:, edit text:, edit p:, node:)
+				if conflict!=0:
+					let duplicate=bt_bad(edit p:, at: conflict-1)
+				comma=true
+			last=p.pos
+			node=0
+		if scope==0: return 0
+		let skip=bt_trivia(s:, edit p:)
+		if skip<0: return skip
+		let i=p.pos
+		if i==s.len: return bt_error(last)
+		let c=s[i]
+		let array=e[scope]==5
+		if (array and c==93) or (not array and c==125):
+			last=i+1
+			e[scope+6]=last
+			if e[scope+7]!=0:
+				let duplicate=bt_bad(edit p:, at: e[scope+7]-1)
+				e[scope+7]=0
+			p.pos=last
+			depth-=1
+			scope=stack[depth]
+			comma=true
+		else if comma:
+			if c!=44: return bt_error(i)
+			last=i+1
+			p.pos=last
+			comma=false
+		else if c==44 or c==93 or c==125: return bt_error(i)
+		else if array:
+			node=bt_add(edit e:, edit p:, parent: scope, tag: 0, start: 0, end: 0, size: 0)
+			if node==0: return bt_full
+		else:
+			if c==91 or c==123: return bt_error(i)
+			let found=bt_path(s:, edit e:, edit text:, edit p:, scope:, header: 0)
+			if found<0: return found
+			node=as_u32(found)
+			let gap=bt_trivia(s:, edit p:)
+			if gap<0: return gap
+			if p.pos==s.len:
+				var previous=e[node+3]
+				if previous==e[node+2]:
+					while previous>0 and bt_ws(s[previous-1]): previous-=1
+				return bt_error(previous)
+			if s[p.pos]==125:
+				let pos=p.pos
+				let missing=bt_bad(edit p:, at: pos)
+				node=0
+				continue
+			if s[p.pos]!=61: return bt_error(p.pos)
+			last=p.pos+1
+			p.pos=last
+			let padding=bt_trivia(s:, edit p:)
+			if padding<0: return padding
+			if p.pos==s.len: return bt_error(last)
+	return bt_full
+
+// Every parent precedes its children on the physical tape. Processing
+// a parent frees its children's tree links before they need slot 10.
+fn bt_sort(edit e: Slice[u32], used: u32) -> bool:
+	facets fuel
+	var parent: u32=0
+	while parent<used:
+		if e[parent]<=4:
+			var node=e[parent+12]
+			var link=parent+10
+			var last: u32=0
+			while node!=0:
+				let left=e[node+10]
+				if left!=0:
+					e[node+10]=e[left+11]
+					e[left+11]=node
+					node=left
+				else:
+					e[link]=node
+					last=node
+					link=node+11
+					node=e[link]
+			e[parent+12]=last
+		else if e[parent]==5 or e[parent]==6:
+			if e[parent+12]!=0: e[parent+10]=parent+bt_stride
+		parent+=bt_stride
+	return true
+
+fn bt_document_order(edit e: Slice[u32], used: u32) -> bool:
+	facets fuel
+	var n: u32=0
+	while n<used:
+		e[n+10]=0
+		e[n+11]=0
+		e[n+12]=0
+		if n!=0:
+			let parent=e[n+1]
+			let tail=e[parent+12]
+			if tail==0: e[parent+10]=n
+			else: e[tail+11]=n
+			e[parent+12]=n
+		n+=bt_stride
+	return true
+
+// Rust converts numbers during a depth-first walk of the BTreeMaps.
+fn bt_first_error(e: Slice[u32]) -> i64:
+	facets fuel
+	var node=e[10]
+	while node!=0:
+		if e[node]==bt_conversion: return bt_error(e[node+5])
+		if e[node+10]!=0:
+			node=e[node+10]
+		else:
+			while node!=0 and e[node+11]==0:
+				node=e[node+1]
+			node=e[node+11]
+	return 0
+
+fn bt_read(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], sorted: bool) -> i64:
+	facets no_gc, fuel
+	if events.len<bt_stride or text.len<s.len: return bt_full
+	let valid=as_u32(base_validate(s))
+	if valid!=s.len: return bt_error(valid)
+	var p=bt_Cursor(pos: 0, used: 0, err: 0, late: false, table_error: 0, width: 0, bits: 0)
+	let root=bt_add(edit e: events, edit p:, parent: 0, tag: 1, start: 0, end: 0, size: 0)
+	events[6]=s.len
+	if s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf"): p.pos=3
+	var scope: u32=0
+	while p.pos<s.len:
+		let skip=bt_trivia(s:, edit p:)
+		if skip<0: return skip
+		let a=p.pos
+		if a==s.len: break
+		let c=s[a]
+		if c==91:
+			if p.err==0: p.err=p.table_error
+			var header: u32=1
+			if a+1<s.len and s[a+1]==91: header=2
+			p.pos=a+header
+			let table=bt_path(s:, edit e: events, edit text:, edit p:, scope: 0, header:)
+			if table<0: return table
+			scope=as_u32(table)
+			events[scope+5]=a
+			events[scope+6]=p.pos
+			if header==2:
+				let parent=events[scope+1]
+				if parent+bt_stride==scope:
+					events[parent+5]=a
+					events[parent+6]=p.pos
+		else:
+			if c==93 or c==123 or c==125 or c==44: return bt_error(a)
+			let found=bt_path(s:, edit e: events, edit text:, edit p:, scope:, header: 0)
+			if found<0: return found
+			if p.pos>=s.len or s[p.pos]!=61: return bt_error(p.pos)
+			p.pos=bt_space(s:, start: p.pos+1)
+			let result=bt_value(s:, edit e: events, edit text:, edit p:, target: as_u32(found))
+			if result<0: return result
+		let end=bt_space(s:, start: p.pos)
+		if end<s.len and s[end]!=35 and not bt_line(s[end]): return bt_error(end)
+		p.pos=end
+	if p.err!=0: return p.err
+	if p.table_error!=0: return p.table_error
+	if sorted or p.late:
+		let ordered=bt_sort(edit e: events, used: p.used)
+		if p.late: return bt_first_error(events)
+	else:
+		let linked=bt_document_order(edit e: events, used: p.used)
+	return as_i64(p.used)
+
+@export_abi
+pub fn base_toml(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	return bt_read(s:, edit events:, edit text:, sorted: false)
+
+@export_abi
+pub fn base_toml_sorted(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	return bt_read(s:, edit events:, edit text:, sorted: true)

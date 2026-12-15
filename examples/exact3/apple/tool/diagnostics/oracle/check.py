@@ -2,6 +2,7 @@ from typed import typed_case
 from continuations import probes
 from join import joined
 import verify
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,8 @@ tree = work / "exact3"
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
 native = os.environ.copy()
+if os.environ.get("AT_SDKROOT"):
+    native["SDKROOT"] = os.environ["AT_SDKROOT"]
 def run(args, cwd=work, env=None):
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
     if result.returncode:
@@ -36,12 +39,15 @@ def workspace():
         run(["git", "init", "-q"], tree)
     src = tree / "apple/tool/src"
     (src.parent/"build.rs").unlink(missing_ok=True)
-    for name in ("failure.rs", "main.rs", "lib.rs"):
+    for name in ("failure.rs", "main.rs", "lib.rs", "selection.rs", "selection/canvas.rs"):
         shutil.copyfile(root / "apple/tool/src" / name, src/name)
     examples = src.parent / "examples"
     examples.mkdir(exist_ok=True)
     from inputs import commands
     (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
+    shutil.copyfile("oracle/qualification_control.rs",examples/"diagnostic_control.inc")
+    shutil.copyfile("oracle/path_generated.rs",examples/"diagnostic_path.inc")
+    shutil.copyfile("oracle/decode_generated.rs",examples/"diagnostic_random.inc")
     shutil.copyfile("oracle/dispatch.rs",examples/"diagnostic_dispatch.inc")
     shutil.copyfile("oracle/adapter/fields.rs", examples/"diagnostic_fields.inc")
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
@@ -60,6 +66,10 @@ def replay(rows):
         if name == "class":
             _,tag,rank = row
             body += f"\treturn at_failure_class({tag})=={rank}\n"
+        elif name == "decode":
+            _,raw,ok,want=row
+            body=f"pub fn test_at_decode_{i}() -> bool:\n\tfacets fuel\n"
+            body+=f"\treturn at_diagnostics_decode_case(raw: {binary(raw)}, ok: {str(ok).lower()}, want: {literal(want)})\n"
         elif name == "io":
             _,kind,arg,expected = row
             n = len(expected.encode())
@@ -85,6 +95,15 @@ def replay(rows):
 \tlet n=at_swift_module_cache(dir: {literal(path)}, override_path: {literal(override or "")}, present: {str(override is not None).lower()}, edit d: d.as_mut_slice())
 \treturn n=={n} and d.as_slice().eq_at(0,{literal(text)})
 """
+        elif name == "artifact_path":
+            _,root,path,expected=row
+            n=len(expected.encode())
+            body += f"""\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()
+\tvar hash: FixedArray[u8,71]=fixed_new()
+\tvar size: FixedArray[u64,1]=fixed_new()
+\tlet n=at_artifact(root: {binary(root)}, path: {binary(path)}, data: b"", edit display: d.as_mut_slice().take_mut({n}), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\treturn n=={n} and base_compare(a: d.as_slice().take(n), b: {literal(expected)})==0
+"""
         elif name == "artifact":
             _,raw,expected = row
             assert len(raw)==expected["bytes"]
@@ -109,10 +128,11 @@ def optimized(name):
     return binary
 
 def main():
-    if mode not in ([],["build"],["generated"],["bench"],["replay"]):
-        raise SystemExit("usage: ./check.sh [build|generated|bench|replay]")
+    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"],["baseline"]):
+        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline]")
     if not mode:
         verify.published()
+    compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     source = joined()
     (work/"diagnostics.lsrk").write_text(source)
     build = ["build","diagnostics.lsrk","--lean","--release","--static-lib","libdiag.a","--emit-abi","abi"]
@@ -122,6 +142,13 @@ def main():
     if mode == ["build"]:
         return
     workspace()
+    if mode in (["integration"],["baseline"]):
+        import integration as extra
+        if mode==["integration"]:
+            extra.run()
+        else:
+            extra.reference()
+        return
     command = ["cargo","run","--offline","--locked","-p","exact-apple-tool","--example","diagnostic_reference"]
     if mode in (["bench"],["generated"]):
         name = mode[0]
@@ -144,7 +171,21 @@ def main():
     if path.read_text() != raw:
         raise ValueError("Rust oracle changed")
     rows = [json.loads(line) for line in raw.splitlines()]
+    shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
+    control_cmd=command[:-1]+["qualification_control"]
+    decoded=run(control_cmd,tree,ref_env)
+    if decoded!=Path("oracle/decode.jsonl").read_text():
+        raise ValueError("Qualification references changed")
+    decoder=list(map(json.loads,decoded.splitlines()))
     tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()+probes()
+    tests+="\n"+replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()
+    import wire
+    import label_cases
+    if label_cases.harvest(tree,run)!=Path("oracle/labels.jsonl").read_text():
+        raise ValueError("Label inputs or rulings changed")
+    if wire.harvest(tree,run,decoder)!=Path("oracle/loans.jsonl").read_text():
+        raise ValueError("Typed record projections changed")
+    tests+="\n"+wire.cases(rows,literal)
     (work/"assertions.txt").write_text(tests)
     (work/"tests.lsrk").write_text(source+"\n"+tests)
     result = run([laser,"test","tests.lsrk"],env=native)
@@ -153,16 +194,12 @@ def main():
     assert passed == count == tests.count("pub fn test_") and "3-arm parity" in result
     if mode == ["replay"]:
         return
-    from adapter import overlay, bypass, commands
-    shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
-    control_cmd=command[:-1]+["qualification_control"]
-    decoder=json.loads(run(control_cmd,tree,ref_env))
-    print("Diagnostic decoder reference",decoder,flush=True)
+    from adapter import overlay, bypass, commands, labels
     unicode_cmd = ["rustc","--edition","2021","-O","oracle/unicode.rs","-o",str(work/"unicode")]
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
+    assert all(generated[key]>=1000000 for key in ("artifact_path","root","cache","wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
@@ -175,24 +212,36 @@ def main():
         refusal=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+; reduce its source",output)
         if refusal:
             result["refusal"]=refusal[0]
+    labels_result=labels.check()
+    label_replay=label_cases.replay(work,native,run)
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
-    seeds = verify.negative(source,tests,native)
+    import original as controls
+    seeds = controls.run()
+    import codec_controls
+    codec=codec_controls.check(source,replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()+"\n"+wire.typed(literal),work,native)
     survey = verify.survey()
     skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)"]
     if sys.platform!="darwin":
         skips.extend(["tool_children_inherit_a_raised_open_file_limit","a_carrier_build_starts_under_a_raised_open_file_limit"])
-    evidence = dict(skipped=skips,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+    if compiler_hash!=hashlib.sha256(Path(laser).read_bytes()).hexdigest():
+        raise RuntimeError("Laser changed during the check. Rerun under one pin.")
+    evidence = dict(skipped=skips,compiler_sha256=compiler_hash,
+                    archive_sha256=hashlib.sha256((work/"libdiag.a").read_bytes()).hexdigest(),
+                    bindings_sha256=hashlib.sha256((work/"abi/diagnostics.rs").read_bytes()).hexdigest(),
+                    compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
-                               vectors=len(rows),passed=passed,arms=["optimized","sanitizer","Pilot"],
+                               vectors=len(rows)+len(decoder)+4,passed=passed,
+                               records="cargo run --offline --locked -p exact-apple-tool --example diagnostic_loans",
+                               labels=label_replay,codec_mutations=codec,arms=["optimized","sanitizer","Pilot"],
                                unicode="rustc --edition 2021 -O oracle/unicode.rs and byte comparison",
                                generated=dict(command="./check.sh generated",matched=generated),
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
-                    decoder_control=dict(command=" ".join(control_cmd),observations=decoder),
-                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,probe=probe,
+                    decoder_control=dict(command=" ".join(control_cmd),vectors=len(decoder),refused=sum(not r[2] for r in decoder)),
+                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if any(t["status"] or not t.get("suites") for t in [control,*integration]):

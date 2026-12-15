@@ -50,3 +50,19 @@ test tabs::routes_tabs_script_cost ... FAILED
 test result: FAILED. 83 passed; 8 failed; 21 ignored; 0 measured; 0 filtered out; finished in 21.03s
 
 $SCRATCH/lead/webjoined.lsrk: K line 1751: mixed indentation. Use one tab or two spaces per level throughout the file
+
+The updated lead now includes the original lexer. Removed the tab copies.
+edits/vendor/syntax/cs_shared.lsrk: duplicate CS_NONE also defined in edits/vendor/syntax/shared.lsrk
+
+Current lead assembly with every landed group
+records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk
+
+First concurrent mutation sweep during a test edit
+kmutate: the command does not pass on the unchanged copy (exit 1 after 1 s); nothing was seeded
+[LSR1003] aliasing conflict on `m`: cannot acquire Exclusive access while Shared lock (from 328627..328642) is active (Law 1)
+
+Earlier shadow capture before fixing the Python byte length
+b'{"ok":false,"passed":133,"failed":3,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_web_edits_rule_28","pilot":"Ok(0)","native-o3":"test_web_edits_rule_28 0 0","native-asan-ubsan":"test_web_edits_rule_28 0 0","o3_success":true,"checked_success":true},{"test":"test_web_edits_rule_39","pilot":"Ok(0)","native-o3":"test_web_edits_rule_39 0 0","native-asan-ubsan":"test_web_edits_rule_39 0 0","o3_success":true,"checked_success":true},{"test":"test_web_edits_rule_50","pilot":"Ok(0)","native-o3":"test_web_edits_rule_50 0 0","native-asan-ubsan":"test_web_edits_rule_50 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":4177.232}\n'
+
+Exit 1 at the first concurrent sweep after the unchanged-copy failure
+FileNotFoundError: [Errno 2] No such file or directory: '$CARGO_TARGET_DIR/web-edits/paint_edit.tsv'

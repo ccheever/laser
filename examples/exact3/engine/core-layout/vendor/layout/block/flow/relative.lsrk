@@ -1,0 +1,17 @@
+// The relative-position solver is shared with the inline placement paths.
+// Inset occupies the four padding slots of the geometry exchange.
+@export_abi
+pub fn lb_flow_relative(data: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if data.len<432 or dst.len!=3: return false
+	let row=data.tail(4)
+	let writing=LaWriting(mode: row.read_u32_le(0),direction: data.read_u32_le(0))
+	let calc=row.tail(420)
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let inset=lb_api_edges(s: lb_wire_sides(data: row,w: 35),calc:,edit rows: rows.as_mut_slice())
+	let basis=lb_wire_space(row).percent_basis
+	let result=la_relative_offset(inset:,basis:,writing:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())
+	dst[0]=result.diagnostic
+	dst[1]=as_u32(result.point.x)
+	dst[2]=as_u32(result.point.y)
+	return true

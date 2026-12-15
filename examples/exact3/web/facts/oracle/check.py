@@ -49,7 +49,7 @@ def build():
         if path.read_bytes() != upstream.read_bytes():
             raise ValueError(f'{path} differs from {upstream}')
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    for name in ('digest','fields','number','radix'):
+    for name in ('ascii','digest','fields','number','radix'):
         shutil.copyfile('vendor/base/006/'+name+'.lsrk',work/(name+'.lsrk'))
     src = work/'webfacts.lsrk'
     src.write_text(module(Path('.')))
@@ -131,9 +131,16 @@ def tests(src):
         ('nested check','forEach(item=>','forEach(it=>'),
         ('path separator','path.push(46)','path.push(44)'),
         ('visit exclusion','excluded[j]==i','excluded[j]!=i'),
-        ('script escape','tmp.at(i+2)-112','tmp.at(i+2)-111'),
+        ('script escape','b: escaped.as_slice().take(as_u32(n))','b: quoted.as_slice().take(stop)'),
         ('optional write','(v=>v==null?v:', '(v=>v!=null?v:'),
-        ('finite helper','dst[i]=finite[i]','dst[i]=0')]
+        ('finite helper','dst[i]=finite[i]','dst[i]=0'),
+        ('hint threshold','const WEB_HINT_LONG: u32=200','const WEB_HINT_LONG: u32=201'),
+        ('hint list kind','kind==WEB_HINT_SCROLL_VIEW or kind==WEB_HINT_LIST','kind==WEB_HINT_SCROLL_VIEW'),
+        ('hint clip','b: b"clip")','b: b"clap")'),
+        ('hint projection','if (got>>32)!=0:','if (got>>32)==0:'),
+        ('hint key order','let c=web_hint_order(keys:, a: table.at(mid), b: e)','let c=web_hint_order(keys:, a: e, b: table.at(mid))'),
+        ('hint route arm','if index!=chosen: return false','if index==chosen: return false'),
+        ('hint written','if bindings[at+2]==0: continue','if bindings[at+2]==1: continue')]
     path = work/'seeded.lsrk'
     stage['refused'] = []
     for label, good, bad in faults:

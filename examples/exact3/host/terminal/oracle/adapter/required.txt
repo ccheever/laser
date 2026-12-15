@@ -4,8 +4,10 @@ term_color_reduce
 term_grid_assign
 term_grid_blit
 term_grid_cell_rect_contains
+term_grid_cell_rect_overflows
 term_grid_intern
 term_grid_intersect_axis
+term_grid_intersect_fault
 term_grid_link_valid
 term_grid_render
 term_grid_sgr
@@ -50,6 +52,7 @@ term_paint_inner
 term_paint_snap_rect
 term_paint_vertical
 term_pointer_hit_test
+term_pointer_overflows
 term_pointer_primary_scroller
 term_pointer_scroller_at
 term_raster_fit
