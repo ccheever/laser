@@ -4,7 +4,7 @@ grants/src/local.rs,190,complete,local.lsrk + text.lsrk,local_tests.lsrk + oracl
 grants/src/policy.rs,1094,untouched,,,Rust reference
 grants/src/policy_parse.rs,574,untouched,,,Rust reference
 grants/src/policy_tests.rs,517,untouched,,,Rust reference
-grants/src/presence.rs,241,untouched,,,Rust reference
+grants/src/presence.rs,241,partial,presence.lsrk,presence_tests.lsrk + oracle,Set integration tests pending
 grants/src/process.rs,232,complete,process.lsrk + paths.lsrk,process_tests.lsrk + oracle,Indexed borrowed results and message renderer
 grants/src/quoted_tests.rs,205,partial,paths_tests.lsrk,laser test,Remaining quotation and mapping integration in Rust
 grants/src/sha256.rs,206,complete,sha256.lsrk,sha_tests.lsrk + oracle,Streaming state and one-shot digest

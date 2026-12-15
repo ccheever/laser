@@ -26,3 +26,7 @@ Lean approved 258/332 cumulative sites at this step.
 Process queries keep original byte offsets. Repeated indexed access rescans
 the input. All 512 ten-line specs agreed on order, adjacent deduplication,
 first matching program, conflicts and diagnostic strings.
+
+Presence uses ordered nibbles and one policy byte. 2,048 sequences matched
+the reference including exact diagnostic text. The K line parser shares
+the single-word transition with policy JSON to preserve token boundaries.

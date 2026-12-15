@@ -109,4 +109,23 @@ fn main() {
         assert_eq!(conflict,named_twice(&spec));
     }
     println!("512 process specs matched");
+    for _ in 0..2048 {
+        let mut tokens=vec![];
+        for _ in 0..next()%7 {
+            tokens.push(["user-presence","biometry-any","device-credential","biometry-current-set","optional","apple.orWatch","apple.orCompanion","android.strongBox","apple.accessible=whenPasscodeSetThisDeviceOnly","apple.accessible=whenUnlockedThisDeviceOnly","other"][next() as usize%11]);
+        }
+        let v=ffi::gr_presence_words(tokens.join(" ").as_bytes(),&mut tmp).unwrap();
+        match reference::presence_words(&tokens){
+            Ok(None)=>assert_eq!(v,0),
+            Ok(Some(p))=>{
+                assert_eq!(v>>32,0);
+                let n=ffi::gr_line_words(v as u32,&mut req).unwrap();
+                assert_eq!(&req[..n as usize],p.line_words().as_bytes());
+                for w in reference::PLATFORM_WORDS {assert_eq!(ffi::gr_has(v as u32,w.as_bytes()).unwrap(),p.has(w));}
+                assert_eq!(ffi::gr_may_use_biometry((v as u32)&7).unwrap(),p.policy.may_use_biometry());
+            }
+            Err(e)=>assert_eq!(&tmp[..(v>>32) as usize],e.as_bytes())
+        }
+    }
+    println!("2048 presence sequences matched");
 }
