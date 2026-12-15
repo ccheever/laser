@@ -396,3 +396,13 @@ The Fable seat remains open under the provider limit.
 without changing the status convention, return initialization or
 ownership checks. The previous module call study in LLP 0044.004
 did not justify a general switch to link time optimization.
+
+#
+[observed] The [loop regression](../crates/laser-cli/tests/outcomes/loops.rs)
+now passes in Pilot, optimized and instrumented native builds
+and Wasm. It includes a counted loop inside an outer match in
+a while loop, two distinct exits to that while loop, and
+continues in both loops. A separate Beam integer switch passed
+all three test arms.
+
+[inferred] Keep the control-flow repair independently of new syntax.

@@ -87,6 +87,19 @@ impl<'a> CEmitter<'a> {
         }
     }
 
+    // @ref LLP 0043#break-in-a-match-arm — a switch intercepts C break.
+    // A source loop owns one exit, even when its body has two guarded copies.
+    fn emit_loop(&mut self, pad: &str, emit: impl FnOnce(&mut Self)) {
+        let outer_switch = std::mem::take(&mut self.inside_switch);
+        let outer_exit = self.loop_exit.take();
+        emit(self);
+        if let Some(label) = self.loop_exit {
+            let _ = writeln!(self.c, "{pad}_loop_exit_{label}: ;");
+        }
+        self.loop_exit = outer_exit;
+        self.inside_switch = outer_switch;
+    }
+
     pub(crate) fn emit_stmts(&mut self, stmts: &[IrStmt], f: &IrFunction, indent: usize) {
         let pad = "    ".repeat(indent);
         let mut drops = Vec::new();
@@ -799,16 +812,18 @@ impl<'a> CEmitter<'a> {
                     body,
                     ..
                 } => {
-                    self.counted_loop(*iv, start, end, body, f, indent);
+                    self.emit_loop(&pad, |e| e.counted_loop(*iv, start, end, body, f, indent));
                 }
                 IrStmt::While { cond, body, .. } => {
                     // Evaluate `cond` inside the loop so checked-arith / short-circuit temps
                     // re-execute cleanly on EVERY iteration (`LLP 0018.000 §1.1`).
-                    let _ = writeln!(self.c, "{pad}while (1) {{");
-                    let cond_s = self.emit_checked_expr(cond, f, indent + 1);
-                    let _ = writeln!(self.c, "{pad}    if (!({cond_s})) break;");
-                    self.emit_stmts(body, f, indent + 1);
-                    let _ = writeln!(self.c, "{pad}}}");
+                    self.emit_loop(&pad, |e| {
+                        let _ = writeln!(e.c, "{pad}while (1) {{");
+                        let cond_s = e.emit_checked_expr(cond, f, indent + 1);
+                        let _ = writeln!(e.c, "{pad}    if (!({cond_s})) break;");
+                        e.emit_stmts(body, f, indent + 1);
+                        let _ = writeln!(e.c, "{pad}}}");
+                    });
                 }
                 IrStmt::WithLock { body, .. } => {
                     let _ = writeln!(self.c, "{pad}{{");
@@ -821,6 +836,7 @@ impl<'a> CEmitter<'a> {
                     arms,
                     ..
                 } => {
+                    let outer_switch = std::mem::replace(&mut self.inside_switch, true);
                     let sc = self.emit_checked_expr(scrutinee, f, indent);
                     let stmp = self.next_tmp();
                     let sdef = self.module.sum(*sum);
@@ -857,6 +873,7 @@ impl<'a> CEmitter<'a> {
                         let _ = writeln!(self.c, "{pad}default: {{ {tr} }}");
                     }
                     let _ = writeln!(self.c, "{pad}}}");
+                    self.inside_switch = outer_switch;
                 }
                 IrStmt::SwitchInt {
                     scrutinee,
@@ -864,6 +881,7 @@ impl<'a> CEmitter<'a> {
                     default,
                     ..
                 } => {
+                    let outer_switch = std::mem::replace(&mut self.inside_switch, true);
                     let sc = self.emit_checked_expr(scrutinee, f, indent);
                     let _ = writeln!(self.c, "{pad}switch ({sc}) {{");
                     for arm in arms {
@@ -893,6 +911,7 @@ impl<'a> CEmitter<'a> {
                     let _ = writeln!(self.c, "{pad}    break;");
                     let _ = writeln!(self.c, "{pad}}}");
                     let _ = writeln!(self.c, "{pad}}}");
+                    self.inside_switch = outer_switch;
                 }
                 IrStmt::Call {
                     dst,
@@ -1271,6 +1290,11 @@ impl<'a> CEmitter<'a> {
                         self.emit_error_return(&drops, "LASER_FAIL", f, &pad);
                     }
                     drops.clear();
+                }
+                IrStmt::Break(_) if self.inside_switch => {
+                    let label = self.loop_exit.unwrap_or_else(|| self.next_tmp());
+                    self.loop_exit = Some(label);
+                    let _ = writeln!(self.c, "{pad}goto _loop_exit_{label};");
                 }
                 IrStmt::Break(_) => {
                     let _ = writeln!(self.c, "{pad}break;");
