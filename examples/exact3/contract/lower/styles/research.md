@@ -1221,3 +1221,8 @@ harness with a truncated graph, altered operation tag, zero and
 out-of-range offsets, a live empty key, an impossible slot count
 and a zero cached offset. Keep this sample separate from the
 hand-selected mutations in evidence.json.
+
+The same isolated sample for class_store refused 28 of 40 faults.
+Cases with a bare header, a single empty name in exact-size storage,
+truncated slots, a bad length, invalid handle or bit, and mismatched
+omission counts now exercise the registry at its boundaries.

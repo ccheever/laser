@@ -398,3 +398,40 @@ pub fn test_cl_styles_store_order() -> bool:
   if index[3]!=5 or index[4]!=2 or index[5]!=0: return false
   if index[6]!=10 or index[7]!=3 or index[8]!=1: return false
   return index[9]==0 and index[10]==1 and index[11]==1
+
+pub fn test_cl_styles_store_header() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,4]=fixed_new()
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(2), arena: b"")!=CL_NONE: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(3), arena: b"")!=0: return false
+  if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=1: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(5), arena: arena.as_slice())!=CL_NONE: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice().take(3))!=CL_NONE: return false
+  index[2]=2
+  if cl_styles_class_read(name: b"", omitted: true, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[2]=0
+  arena[0]=1
+  return cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())==CL_NONE
+
+pub fn test_cl_styles_store_inconsistent() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,4]=fixed_new()
+  index[0]=1
+  index[1]=4
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[4]=2
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[4]=1
+  index[5]=2
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[5]=0
+  index[2]=1
+  if cl_styles_class_store(name: b"", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if index[2]!=1 or index[5]!=0: return false
+  index[5]=1
+  index[2]=0
+  if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  return index[2]==0 and index[5]==1
