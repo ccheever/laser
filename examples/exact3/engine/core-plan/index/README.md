@@ -138,3 +138,13 @@ prefix comparison. Extent validation follows anchor retargeting. An
 overflow can therefore change the caller's anchor even when the keys
 and their measurements remain unchanged. Preserve output words 0–5
 on that status. Word 9 is valid on both duplicate and extent refusals.
+
+Splicing flattens both end buffers before checking for duplicate keys.
+Resizing checks estimate and gap first, then flattens before rebuilding.
+A duplicate splice or overflowing resize can therefore leave the keys
+unchanged and make both pops return false. Rollback restores the old
+buffer boundaries. Invalid resize inputs leave the boundaries alone.
+The native Rust adapter passes a map as position pairs, sends both
+elements of each splice move and uses the paired byte offsets to
+recover a rejected key. The adapter probe checks these methods through
+the emitted Rust bindings.

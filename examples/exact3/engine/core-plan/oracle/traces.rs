@@ -296,7 +296,8 @@ impl Trace {
             26 => {
                 let kept: Vec<_> = x[2..].iter().map(|&v| v as usize).collect();
                 let result = idx.resize(f(0), f(1), &kept);
-                return self.record(op, key, &x[2..], &x[..2], result.map(|_| vec![]));
+                let code = result.as_ref().err().map_or(0, status);
+                return self.observed(op, key, &x[2..], &x[..2], code, vec![work::entries() - before]);
             }
             28 => Ok(match idx.measurement_token(key) {
                 Some(t) => vec![1, t.epoch, t.generation, idx.is_measured(key) as u64],
@@ -704,6 +705,30 @@ pub fn traces() {
     t.inspect();
     t.splice(1, 2, &[("two", Some(1)), ("two", Some(1))]);
     t.splice(1, 2, &[("two", None)]);
+    t.inspect();
+    let mut t = Trace::new("refused_ends", 4.);
+    t.replace(&["a", "b"], None);
+    t.step(5, "tail", &[]);
+    t.step(6, "head", &[]);
+    t.do_op(1, &[]);
+    t.splice(1, 2, &[("β", None), ("tail", None)]);
+    t.do_op(7, &[]);
+    t.do_op(8, &[]);
+    t.do_op(3, &[]);
+    t.do_op(7, &[]);
+    t.do_op(8, &[]);
+    t.step(5, "tail", &[]);
+    t.step(6, "head", &[]);
+    t.do_op(26, &[bits(f64::NAN), bits(0.)]);
+    t.do_op(7, &[]);
+    t.step(5, "tail", &[]);
+    t.do_op(1, &[]);
+    t.do_op(26, &[bits(f64::MAX), bits(0.)]);
+    t.do_op(7, &[]);
+    t.do_op(8, &[]);
+    t.do_op(3, &[]);
+    t.do_op(7, &[]);
+    t.do_op(8, &[]);
     t.inspect();
     let mut t = Trace::new("parallel_previews", 3.5);
     t.replace(&["a", "b", "c", "d", "e"], None);

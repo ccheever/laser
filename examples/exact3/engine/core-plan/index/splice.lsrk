@@ -81,6 +81,11 @@ fn cp_size_index_splice_keys(edit s: CpIndexState, edit nodes: Arena[CpIndexNode
 	let size=bytes.len
 	let status=cp_index_splice_rows(edit s:, edit nodes:, edit bytes:, keys:, moves:, edit msg:)
 	if status!=0:
+		// Rust moved the buffered ends into the central rows before
+		// testing membership. Rollback still restores the original split.
+		if status==3 or status==5 or status==7:
+			s.front=0
+			s.back=0
 		let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
 	else:
 		let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)

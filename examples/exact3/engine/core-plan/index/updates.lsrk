@@ -84,7 +84,10 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	if cp_index_height_status(estimate)!=0 or cp_index_height_status(gap)!=0: return 1
 	let n=s.length
 	let mark=nodes.len
-	if s.armed: s.journal_work+=cp_index_copy_cost(s)
+	if s.armed:
+		let copied=cp_index_copy_cost(s)
+		s.journal_work+=copied
+		s.entries+=copied
 	var next=s
 	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
 	next.front=0
@@ -109,8 +112,12 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 			row.measured=0
 		if f64_from_bits(row.bits)==0.0: next.zeros+=1
 		let placed=cp_index_place(s: next, edit nodes:, at: next.base+next.head+i, value: row)
-	next.entries+=as_u64(n)*2
+	// Clone the rows, fill the leaves and check the rebuilt total.
+	next.entries+=1+as_u64(n)*2
 	if not cp_index_rebuild(edit s: next, edit nodes:):
+		s.entries=next.entries
+		s.front=0
+		s.back=0
 		while nodes.len>mark: nodes.pop()
 		return 5
 	s=next

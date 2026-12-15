@@ -624,3 +624,19 @@ drains. The previous checkpoint with only the dialog and reset additions
 matched 1,211, with six target requests and six router comparisons.
 The earlier 1,059-operation snapshot finished all 87 mutation checks
 and detected every one. These counts refer to separate builds.
+
+## Refused edits and end buffers
+
+Rust flattens the end buffers after validating the splice range or the
+resize dimensions. A repeated key or overflowing extent can leave both
+ends empty even though the ordered keys survive. The old K version left
+the ends live. The new trace checks both pop results, rollback and the
+early invalid-estimate exit. Word 9 counts the resize root read and
+whole checkpoint entries on success. A UTF-8 beta before a repeated
+tail key also checks the paired end offsets used for diagnostic text.
+
+All 1,541 operations in 22 traces plus two private tests passed under
+the three runners. Lean checked 488/1,010 sites. The native wrapper
+replayed 51 membership operations and two anchor overflow observations.
+The four targeted changes to duplicate flattening, resize flattening,
+the root read and the checkpoint charge each caused a test failure.

@@ -116,3 +116,10 @@ EDITS.update({
     "replace_reject_work": ("s.entries=next.entries\n\t\treturn 5", "s.entries=0\n\t\treturn 5"),
     "replace_anchor_prefix": ("next.entries+=s.entries-before", "next.entries+=0"),
 })
+
+EDITS.update({
+    "ends_duplicate": ("if status==3 or status==5 or status==7:", "if status==5 or status==7:"),
+    "ends_resize": ("s.entries=next.entries\n\t\ts.front=0", "s.entries=next.entries\n\t\ts.front=1"),
+    "resize_root": ("next.entries+=1+as_u64(n)*2", "next.entries+=as_u64(n)*2"),
+    "resize_whole": ("s.entries+=copied", "s.entries+=0"),
+})

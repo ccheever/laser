@@ -323,7 +323,7 @@ trace	armed_copy	4	6264c3b8	1,2,4	4294967295	0	4294967295,0,0,0,0,0,0,0,0,20
 trace	armed_copy	41	e99baa			0	80,4625196817309499392,4294967295,4621819117588971520,3,4,1,4,4625196817309499392
 trace	armed_copy	9	6f74686572	5,4294967295	1,2	0	1,2,0,0,0,0,0,0,0,42
 trace	armed_copy	41	6f74686572			0	102,4625196817309499392,1,4621819117588971520,4294967295,4,1,4,4625196817309499392
-trace	armed_copy	26			4616189618054758400,4602678819172646912	0	-
+trace	armed_copy	26			4616189618054758400,4602678819172646912	0	41
 trace	armed_copy	41	c3b8			0	124,4622663542519103488,2,4621819117588971520,1,4,1,4,4622663542519103488
 trace	armed_copy	3				0	-
 trace	armed_copy	36	61c3b8e99baa	1,3,3,6		0	6,4
@@ -902,6 +902,47 @@ trace	refused_splice	13			3	0	0,0,0,0,0,0,0,0,0,0
 trace	refused_splice	35			1	0	9218868437227405311,0
 trace	refused_splice	35			2	0	4607182418800017408,1
 trace	refused_splice	35			3	0	9218868437227405311,0
+trace	refused_ends	0			4616189618054758400	0	-
+trace	refused_ends	4	6162	1,2	4294967295	0	4294967295,0,0,0,0,0,0,0,0,9
+trace	refused_ends	5	7461696c			0	-
+trace	refused_ends	6	68656164			0	-
+trace	refused_ends	1				0	-
+trace	refused_ends	9	ceb27461696c	2,4294967295,6,4294967295	1,2	3	23
+trace	refused_ends	7				0	0
+trace	refused_ends	8				0	0
+trace	refused_ends	3				0	-
+trace	refused_ends	7				0	1
+trace	refused_ends	8				0	1
+trace	refused_ends	5	7461696c			0	-
+trace	refused_ends	6	68656164			0	-
+trace	refused_ends	26			9221120237041090560,0	1	0
+trace	refused_ends	7				0	1
+trace	refused_ends	5	7461696c			0	-
+trace	refused_ends	1				0	-
+trace	refused_ends	26			9218868437227405311,0	5	43
+trace	refused_ends	7				0	0
+trace	refused_ends	8				0	0
+trace	refused_ends	3				0	-
+trace	refused_ends	7				0	1
+trace	refused_ends	8				0	1
+trace	refused_ends	36	6162	1,2		0	2,2
+trace	refused_ends	10				0	2
+trace	refused_ends	14				0	4620693217682128896,0,0,4620693217682128896,0,1,7,4,1
+trace	refused_ends	12			0	0	1,4616189618054758400,1,1,0,1
+trace	refused_ends	13			0	0	1,0,0,0,0,0,0,0,2,4
+trace	refused_ends	12			1	0	1,4616189618054758400,1,2,0,1
+trace	refused_ends	13			1	0	1,4616189618054758400,0,0,0,0,0,0,2,5
+trace	refused_ends	12			2	0	0
+trace	refused_ends	13			2	0	1,4620693217682128896,0,0,0,0,0,0,0,1
+trace	refused_ends	12			3	0	0
+trace	refused_ends	13			3	0	0,0,0,0,0,0,0,0,0,0
+trace	refused_ends	35			1	0	4620693217682128896,0
+trace	refused_ends	35			2	0	4616189618054758400,0
+trace	refused_ends	35			3	0	4616189618054758400,0
+trace	refused_ends	35			4	0	0,18446744073709551615
+trace	refused_ends	35			5	0	4616189618054758400,0
+trace	refused_ends	35			6	0	4616189618054758400,0
+trace	refused_ends	35			7	0	0,18446744073709551615
 trace	parallel_previews	0			4615063718147915776	0	-
 trace	parallel_previews	4	6162636465	1,2,3,4,5	4294967295	0	4294967295,0,0,0,0,0,0,0,0,39
 trace	parallel_previews	38			2,4615063718147915776	0	4625619029774565376,4625619029774565376,4625619029774565376,4
@@ -1057,7 +1098,7 @@ trace	measure	35			5	0	4626885667169763328,2
 trace	measure	35			6	0	4622945017495814144,0
 trace	measure	35			7	0	0,18446744073709551615
 trace	measure	1				0	-
-trace	measure	26		1	4616189618054758400,4611686018427387904	0	-
+trace	measure	26		1	4616189618054758400,4611686018427387904	0	41
 trace	measure	36	616263	1,2,3		0	3,3
 trace	measure	10				0	3
 trace	measure	14				0	4629137466983448576,0,0,4629137466983448576,4611686018427387904,2,4,4,0

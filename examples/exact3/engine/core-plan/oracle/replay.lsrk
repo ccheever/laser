@@ -111,7 +111,7 @@ fn cp_trace(data: Slice[u8]) -> u32:
 			if not cp_trace_order(s:, nodes:, bytes:, keys: key, ends: ends.as_slice().take(count)): return step*100+82
 		let actual=OWNER_SEND()
 		if actual!=status: return step*100+90+actual
-		if (op==9 or op==4 or op==42) and status!=0:
+		if op==26 or ((op==9 or op==4 or op==42) and status!=0):
 			if op==4 and expected==7:
 				for i in 0..<6:
 					if msg[i]!=data.read_u64_le(pos): return step*100+i+1

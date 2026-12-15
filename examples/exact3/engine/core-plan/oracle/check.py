@@ -129,6 +129,8 @@ def index(data):
     output=run(2,'./anchor_probe')
     cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)
     evidence['rungs']['2'][-1]['cases']=int(cases)
+    membership,=re.findall(r"^(\d+) membership operations matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["membership"]=int(membership)
     return base, tests
 
 

@@ -108,9 +108,10 @@ impl SizeIndex {
                 let key = if ends.is_empty() {
                     key
                 } else {
-                    let i = m[8] as usize;
-                    let first = if i == 0 { 0 } else { ends[i - 1] };
-                    &key[first as usize..ends[i] as usize]
+                    let stride = if op == 9 { 2 } else { 1 };
+                    let at = m[8] as usize * stride;
+                    let first = if at == 0 { 0 } else { ends[at - stride] };
+                    &key[first as usize..ends[at] as usize]
                 };
                 Err(DuplicateKey(std::str::from_utf8(key).unwrap().to_owned()))
             }
@@ -176,6 +177,57 @@ impl SizeIndex {
         self.keys.take();
         Ok(())
     }
+    pub(crate) fn splice_keys(
+        &mut self,
+        start: usize,
+        end: usize,
+        middle: Vec<(Rc<str>, Option<usize>)>,
+    ) -> Result<(), IndexError> {
+        let mut bytes = vec![];
+        let mut moves = Vec::new();
+        for (key, old) in middle {
+            bytes.extend_from_slice(key.as_bytes());
+            let end = u32::try_from(bytes.len()).map_err(|_| IndexError::CapacityOverflow)?;
+            moves.extend([end, old.map_or(u32::MAX, |i| number(i) as u32)]);
+        }
+        let mut msg = word(start as u64);
+        msg[1] = end as u64;
+        self.send(9, &bytes, &moves, msg)?;
+        self.keys.take();
+        Ok(())
+    }
+
+    #[cfg(not(exact_core_no_std))]
+    pub(crate) fn replace_keys_indexed(
+        &mut self,
+        keys: Vec<Rc<str>>,
+        positions: std::collections::HashMap<Rc<str>, usize>,
+    ) -> Result<(), IndexError> {
+        debug_assert_eq!(positions.len(), keys.len());
+        let mut bytes = vec![];
+        let mut pairs = Vec::new();
+        for (key, position) in positions {
+            bytes.extend_from_slice(key.as_bytes());
+            let end = u32::try_from(bytes.len()).map_err(|_| IndexError::CapacityOverflow)?;
+            pairs.extend([end, number(position) as u32]);
+        }
+        self.send(42, &bytes, &pairs, word(0))?;
+        self.keys.take();
+        Ok(())
+    }
+
+    pub(crate) fn resize(
+        &mut self,
+        estimate: f64,
+        gap: f64,
+        kept: &[usize],
+    ) -> Result<(), IndexError> {
+        let mut msg = word(estimate.to_bits());
+        msg[1] = gap.to_bits();
+        let indices = kept.iter().map(|&i| number(i) as u32).collect::<Vec<_>>();
+        self.send(26, &[], &indices, msg).map(drop)
+    }
+
     pub fn push_back(&mut self, key: Rc<str>) -> Result<(), IndexError> {
         self.send(5, key.as_bytes(), &[], word(0))?;
         self.keys.take();
