@@ -54,6 +54,7 @@ pub fn gc_pages_hash(edit p: Slice[u64], h: u64, edit stack: Slice[u64], cached,
 			if at<as_u32(p[node+2]):
 				stack[top-1]=as_u64(at+1)
 				if p[node+1]==0: return gc_pages_read(p:, node:, at:, visits:)
+				if stack.len>52: stack[52]=stack[52]+1
 				stack[top+1]=p[node+7+2*at]
 				stack[top+2]=0
 				stack[top+3]=0

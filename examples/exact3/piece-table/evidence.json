@@ -30,8 +30,8 @@
         "residual": 674
       },
       "wasm_replay": {
-        "approved": 1030,
-        "total": 1706,
+        "approved": 1045,
+        "total": 1721,
         "residual": 676
       }
     },
@@ -60,14 +60,14 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 126,
-      "passed": 144,
+      "vectors": 141,
+      "passed": 159,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 144,
+      "wasm_passed": 159,
       "additional_native": [
         "5000 source counts matched",
         "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",

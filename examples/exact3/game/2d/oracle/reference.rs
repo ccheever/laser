@@ -54,6 +54,8 @@ fn main() {
     layers::predicate_cases();
     examples();
     sprite_cases();
+    projection_cases();
+    quad_cases();
     report::checks();
     generations();
     view_cases();

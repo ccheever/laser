@@ -43,3 +43,10 @@ record SeamLaunch:
 record SeamReach:
 	origin: u32
 	substitute: u32
+
+record SeamUrl:
+	colon: u32
+	host: u32
+	path: u32
+	query: u32
+	fragment: u32

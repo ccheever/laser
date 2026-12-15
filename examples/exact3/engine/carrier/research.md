@@ -2,13 +2,13 @@
 
 ## What ran
 
-The [replay](evidence.json) uses 43 Rust-generated cases and 32 K tests.
+The [replay](evidence.json) uses 54 Rust-generated cases and 35 K tests.
 It compares ask and answer bytes, failure categories, plan listings,
 source selection and framed SHA. Private tests cover the queue, recorder
 slots, stop and retry, manifest projection, sorted and FIFO path order,
 symlink cycles, process termination and Cargo output selection. All
-75 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
-2,412 sites and left 1,106 residual sites per target. Residual checks
+89 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
+2,420 sites and left 1,109 residual sites per target. Residual checks
 remain in the build.
 
 Integration links generated bindings in a private copy. The original
@@ -93,7 +93,7 @@ including worker liveness, full buffers, wrong JSON tags, Cargo
 scope filtering and short directory stacks. Discovery-time line
 numbers may precede edits. These counts describe the discovery runs.
 All 102 directed mutations of the final join failed at least one of the
-75 tests. The full runner rejects compiler failures as evidence of a kill.
+89 tests. The full runner rejects compiler failures as evidence of a kill.
 
 ## Failures and baseline
 
@@ -111,3 +111,17 @@ empty-list Adapter echoes. Median elapsed time was 2.59 ms for Rust and
 3.41 ms for the linked K adapter. Checksums matched. Combined peak RSS
 was 2,211,840 bytes in macOS time -l. Both implementations ran
 in one process, so the measurement cannot separate per-arm memory.
+
+
+## Independent rerun preparation
+
+The audited checkout uses the unchanged base/narrow.lsrk from the
+merge at 0aeed45e1. base_extent checks the wide count and the capacity
+after multiplication and addition. The replay exercises zero, u32::MAX
+and the first unrepresentable values without allocating gigabytes.
+The Rust listing vectors cover depth 64 and 65, the count limit,
+signed zeros, nonfinite numbers, invalid UTF-8 before trailing data,
+empty strings and a one-field record. K tests separate the 64 MiB count
+limit from remaining input length. They cover saturating pixel rounding,
+missing piped stdout and the precedence of missing surface, invalid
+arguments and arity even with a name count above u32.

@@ -70,6 +70,10 @@ fn plan_values_pair(walk: Arena[PlanValuesPair]) -> PlanValuesPair:
 fn plan_value_eq(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue) -> bool:
 	facets no_gc, fuel
 	var walk: Arena[PlanValuesPair]=arena_new(0)
+	return plan_values_compare_walk(slots:, cells:, a:, b:, edit walk:)
+
+fn plan_values_compare_walk(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue, edit walk: Arena[PlanValuesPair]) -> bool:
+	facets no_gc, fuel
 	var x=a
 	var y=b
 	while true:

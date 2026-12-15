@@ -1,0 +1,7 @@
+// Nested solver records into the current pass, then the outer pass
+// continues. The same sink is reachable from the provider context.
+record ColdPass:
+	records: Slice[u64]
+
+fn cold_count(c: ColdPass) -> u32:
+	return c.records.len

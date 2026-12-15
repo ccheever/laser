@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static size_t pushes, refuse;
+static size_t pushes, refuse, pieces;
 #define laser_arena_push_sized(...) (++pushes != refuse && laser_arena_push_sized(__VA_ARGS__))
 #define laser_arena_push_u8(...) (++pushes != refuse && laser_arena_push_u8(__VA_ARGS__))
 #include "observed.c"
@@ -20,8 +20,32 @@ static uint32_t word(FILE *f) {
     return n;
 }
 
+// One scan across all callback requests, even for adjacent placeholders.
+static void cursor(void) {
+    enum { count = 20000 };
+    uint8_t *pattern = malloc(3 * count);
+    assert(pattern);
+    for (size_t i = 0; i < count; i++) memcpy(pattern + 3*i, "{x}", 3);
+    uint64_t state[5] = {0, count, 0, 0, 0};
+    for (size_t i = 0; i <= count; i++) {
+        uint32_t tag = 0;
+        assert(laser_plan_texts_next((LaserSliceU8){pattern, 3 * count},
+                                     i ? 1 : UINT64_MAX, (LaserMutSliceU64){state, 5}, &tag) == 0);
+        if (i == count) {
+            assert(tag == 1 && state[1] == 0 && pieces == count);
+        } else {
+            assert(tag == 2 && state[3] == 3*i + 1 && state[4] == 1);
+            assert(state[0] == 3*i + 3 && state[1] == count-i && state[2] == 3);
+            assert(pieces == i+1);
+        }
+    }
+    assert(pushes == 0);
+    free(pattern);
+}
+
 int main(int argc, char **argv) {
     assert(argc == 2);
+    cursor();
     FILE *f = fopen(argv[1], "rb");
     assert(f);
     uint32_t maximum = 0;

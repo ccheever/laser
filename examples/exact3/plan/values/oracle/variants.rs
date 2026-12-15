@@ -72,4 +72,28 @@ fn main() {
         part(&mut buf, &d);
     }
     write("variants.bin", buf).unwrap();
+    let mut comparisons = vec![];
+    let numbers = [
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        f64::from_bits(1),
+        f64::MAX,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(0xfff8000000000001),
+        f64::from_bits(0x7ff0000000000001),
+    ];
+    for a in numbers {
+        for b in numbers {
+            let mut row = Vec::new();
+            row.extend(a.to_bits().to_le_bytes());
+            row.extend(b.to_bits().to_le_bytes());
+            row.push(u8::from(V::Number(a) == V::Number(b)));
+            part(&mut comparisons, &row);
+        }
+    }
+    write("equality.bin", comparisons).unwrap();
 }

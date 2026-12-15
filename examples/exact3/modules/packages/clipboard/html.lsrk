@@ -1,0 +1,111 @@
+fn clip_close(stack: Slice[u32], edit depth: u32, stop: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	while depth>stop:
+		depth-=1
+		let id=stack[depth]
+		let t=CLIP_TAGS.tail(id>>8)
+		if not ms_put(edit dst:, edit n:, v: b"</"): return false
+		if not ms_put(edit dst:, edit n:, v: t.take(id&255)): return false
+		if not ms_put(edit dst:, edit n:, v: b">"): return false
+	return true
+
+@export_abi
+pub fn clip_html(s: Slice[u8], edit dst: Slice[u8], edit link: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 0x900000000
+	if not clip_limit(as_u64(s.len)): return 0x100000000
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var depth: u32=0
+	var n: u32=0
+	var p: u32=0
+	while p<s.len:
+		if s[p]!=60:
+			let start=p
+			while p<s.len and s[p]!=60: p+=1
+			let raw=s.tail(start)
+			if not clip_run(s: raw.take(p-start), mode: 1, edit dst:, edit n:): return CLIP_SHORT
+			continue
+		if s.len-p>=4 and s.eq_at(p, b"<!--"):
+			p=clip_past(s:, at: p+4, needle: b"-->")
+			continue
+		if p+1<s.len and (s[p+1]==33 or s[p+1]==63):
+			p=clip_past(s:, at: p, needle: b">")
+			continue
+		let tag=clip_parse(s:, at: p)
+		if tag.after==0: break
+		p=tag.after
+		if tag.start==tag.stop:
+			if not ms_put(edit dst:, edit n:, v: b"&lt;"): return CLIP_SHORT
+			continue
+		let src=s.tail(tag.start)
+		let raw=src.take(tag.stop-tag.start)
+		if not tag.endtag and clip_tag_id(table: CLIP_DROP, name: raw)!=0:
+			p=clip_skip(s:, at: p, name: raw)
+			continue
+		let id=clip_tag_id(table: CLIP_TAGS, name: raw)
+		if id==0: continue
+		if tag.endtag:
+			var at=depth
+			while at>0:
+				at-=1
+				if stack[at]==id:
+					if not clip_close(stack: stack.as_slice(), edit depth:, stop: at, edit dst:, edit n:): return CLIP_SHORT
+					break
+			continue
+		let canonical=CLIP_TAGS.tail(id>>8)
+		let name=canonical.take(id&255)
+		if not clip_void(name):
+			if depth>=CLIP_DEPTH: continue
+			stack[depth]=id
+			depth+=1
+		if not ms_put(edit dst:, edit n:, v: b"<"): return CLIP_SHORT
+		if not ms_put(edit dst:, edit n:, v: name): return CLIP_SHORT
+		if id==1 and tag.href!=0:
+			let attr=s.tail(tag.href)
+			var used: u32=0
+			if not clip_run(s: attr.take(tag.until-tag.href), mode: 2, edit dst: link, edit n: used): return CLIP_SHORT
+			if not clip_link(s: link.take(used), edit dst:, edit n:): return CLIP_SHORT
+		if not ms_put(edit dst:, edit n:, v: b">"): return CLIP_SHORT
+	if not clip_close(stack: stack.as_slice(), edit depth:, stop: 0, edit dst:, edit n:): return CLIP_SHORT
+	return as_u64(n)
+
+// A block sets a pending separator. Explicit breaks always publish a newline.
+@export_abi
+pub fn clip_plain(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 0x900000000
+	var p: u32=0
+	var n: u32=0
+	var separate=false
+	while p<s.len:
+		let start=p
+		while p<s.len and s[p]!=60: p+=1
+		let t=s.tail(start)
+		let part=t.take(p-start)
+		if p<s.len: p+=1
+		let gt=base_find(s: part, needle: b">", start: 0)
+		var line=false
+		var first: u32=0
+		if gt>=0:
+			let end=as_u32(gt)
+			first=end+1
+			var a: u32=0
+			while a<end and part[a]==47: a+=1
+			while a<end and clip_space(part[a]): a+=1
+			var b=a
+			while b<end and not clip_space(part[b]): b+=1
+			let rest=part.tail(a)
+			let name=rest.take(b-a)
+			line=clip_void(name)
+			let id=clip_tag_id(table: CLIP_BLOCK, name:)
+			let block=CLIP_BLOCK.tail(id>>8)
+			if id!=0 and block.eq_at(0, name):
+				separate=n>0 and dst[n-1]!=10
+		if first==part.len and not line: continue
+		if separate:
+			if not ms_put(edit dst:, edit n:, v: b"\x0a"): return CLIP_SHORT
+			separate=false
+		if line:
+			if not ms_put(edit dst:, edit n:, v: b"\x0a"): return CLIP_SHORT
+		if not clip_run(s: part.tail(first), mode: 0, edit dst:, edit n:): return CLIP_SHORT
+	return as_u64(n)

@@ -2,7 +2,6 @@
 from collections import Counter
 import csv
 from pathlib import Path
-import sys
 
 
 def read(path):
@@ -10,14 +9,22 @@ def read(path):
         return list(csv.DictReader(f))
 
 
+def inventory():
+    with open('oracle/inventory.tsv', newline='') as f:
+        return list(csv.DictReader(f, delimiter='\t'))
+
+
 def aggregate(rows, groups):
     output = {r['rust_path']: r.copy() for r in rows}
     for group in groups:
         root = Path(group['group'])
-        ledger = root / 'coverage.csv'
-        if not ledger.exists():
-            continue
         expected = group['paths'].split(',')
+        for path in expected:
+            output[path].update(status='untouched', rung='0', k_paths='', notes=root.name)
+        ledger = Path('coverage.csv') if root.name == 'paint' else root / 'coverage.csv'
+        if not ledger.exists():
+            assert not root.is_dir(), ledger
+            continue
         claims = read(ledger)
         assert sorted(r['rust_path'] for r in claims) == sorted(expected), ledger
         for claim in claims:
@@ -26,7 +33,6 @@ def aggregate(rows, groups):
             assert int(row['rust_lines']) - int(claim['rust_lines']) in (0, 1), path
             assert row['kind'] == claim['kind'], path
             if not int(claim['rung']):
-                row.update(status='untouched', rung='0', k_paths='', notes=root.name)
                 continue
             paths = []
             for name in claim['k_paths'].split():
@@ -50,15 +56,6 @@ def totals(rows):
 
 if __name__ == '__main__':
     from combined import manifest
-    table = Path('coverage.csv')
-    previous = read(table)
-    current = aggregate(previous, manifest())
-    if sys.argv[1:] == ['--write']:
-        with table.open('w', newline='') as f:
-            w = csv.DictWriter(f, fieldnames=list(current[0]), lineterminator='\n')
-            w.writeheader()
-            w.writerows(current)
-    elif current != previous:
-        raise SystemExit('Run python3 -B oracle/inventory.py --write after integrating group coverage')
+    current = aggregate(inventory(), manifest())
     print(totals(current))
     print(Counter((r['rung'], r['status']) for r in current))

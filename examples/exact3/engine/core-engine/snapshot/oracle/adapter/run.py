@@ -6,11 +6,9 @@ from pathlib import Path
 from .install import install
 
 
-def integrated(rust,work,abi,parts):
-    tree=install(rust,work,abi,parts)
+def runner(rust,work,tree,report):
     logs=Path(tempfile.mkdtemp(prefix='suites-', dir=work))
     print('Cargo logs in',logs,flush=True)
-    report={'commands':[], 'suites':{}}
     def suite(name,package,*options,stock=False):
         args=['cargo','test','--offline','--locked','-p',package,*options]
         report['commands'].append(('stock ' if stock else 'adapter ')+' '.join(args))
@@ -28,9 +26,32 @@ def integrated(rust,work,abi,parts):
         report['suites'][name]=result
         if proc.returncode:
             print(data[-1800:])
-            result['error']='\n'.join(dict.fromkeys(re.findall(r'error\[.*?\n.*?\n.*?\n.*',data)))[:1600] or data[-1000:]
+            errors=re.findall(r'error\[.*?\n.*?\n.*?\n.*',data)
+            errors+=re.findall(r'(?m)^test .*? \.\.\. FAILED$|^called .*?lake build: .*$',data)
+            message='\n'.join(dict.fromkeys(errors)) or data
+            for path in [work,tree,rust]:
+                message=message.replace(str(path),'<'+path.name+'>')
+            result['error']=message[:1600]
         print(result,flush=True)
         return result
+    return suite
+
+
+def supplemental(rust,suite):
+    # Keep the failed full gate. Exercise every other integration binary
+    # and compare unavailable Lean tooling with the stock contract oracle.
+    targets=sorted(p.stem for p in (rust/'engine/core-engine/tests').glob('*.rs')
+                   if p.stem!='contract')
+    other=suite('engine_other_tests','exact-core-engine','--features','development',
+                '--no-fail-fast',*(arg for t in targets for arg in ('--test',t)))
+    if 'lake build:' in other.get('error',''):
+        suite('stock_oracle','exact-core-engine','--features','development','--test','oracle',stock=True)
+
+
+def integrated(rust,work,abi,parts):
+    tree=install(rust,work,abi,parts)
+    report={'commands':[], 'suites':{}}
+    suite=runner(rust,work,tree,report)
     engine='exact-core-engine'
     opts=['--features','development']
     suite('dependent','exact-style')
@@ -40,11 +61,6 @@ def integrated(rust,work,abi,parts):
         if 'missing field `clipboard`' in full['error']:
             stock=suite('stock_contract',engine,*opts,'--test','contract',stock=True)
             assert 'missing field `clipboard`' in stock.get('error','')
-            # Retain the failed full gate. Independently exercise every
-            # other integration binary, even when one of them fails.
-            targets=sorted(p.stem for p in (rust/'engine/core-engine/tests').glob('*.rs')
-                           if p.stem!='contract')
-            suite('engine_other_tests',engine,*opts,'--no-fail-fast',
-                  *(arg for t in targets for arg in ('--test',t)))
+            supplemental(rust,suite)
     report['passed']=all(r['exit']==0 for r in report['suites'].values())
     return report

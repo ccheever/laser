@@ -1,0 +1,60 @@
+// The first len+1 words map PCs to the minimum reaching depth. Above
+// them, each active map or filter saves its continuation and depth floor.
+fn cp_bytecode_reaches(edit w: Slice[u32], target, depth, top, base: u32) -> bool:
+	if target>=base: return false
+	if top>base:
+		if target==w[top-2]: return depth==w[top-1]
+		if w[target]!=CP_BC_NONE and w[target]!=depth: return false
+	if depth<w[target]: w[target]=depth
+	return true
+
+@export_abi
+pub fn cp_valid_guard_flow(code: Slice[u8], edit w: Slice[u32]) -> bool:
+	facets fuel
+	if w.len<=code.len: return false
+	let base=code.len+1
+	for i in 0..<base:
+		w[i]=CP_BC_NONE
+	w[0]=0
+	var top=base
+	var pc: u32=0
+	var ins=cp_bytecode_empty()
+	while pc<code.len:
+		while top>base:
+			if w[top-2]!=pc: break
+			top-=2
+		var depth=w[pc]
+		pc=cp_bytecode_step(code:, pc:, edit ins:)
+		if pc==CE_BAD: return false
+		if depth==CP_BC_NONE: continue
+		let op=ins.op
+		if op==38 and ins.operand>=as_u64(depth): return false
+		if op==37: depth+=1
+		if op==39:
+			if depth==0 or (top>base and depth<=w[top-1]): return false
+			depth-=1
+		if op==40:
+			if top!=base: return false
+			continue
+		if (op>=29 and op<=31) or op==48 or op==49:
+			let target=as_u32(ins.operand)
+			if not cp_bytecode_reaches(edit w:, target:, depth:, top:, base:): return false
+			if op==29: continue
+			if op==48 or op==49:
+				if target==pc or w.len-top<2: return false
+				depth+=2
+				w[top]=target
+				w[top+1]=depth
+				top+=2
+		if not cp_bytecode_reaches(edit w:, target: pc, depth:, top:, base:): return false
+	return w[code.len]==CP_BC_NONE
+
+@export_abi
+pub fn cp_guard_call(kind, id, op: u32, function: u64) -> bool:
+	if op!=33 or kind!=1: return false
+	let f=as_u8(function)
+	if f==22: return id==31 or id==111 or id==142 or id==75 or id==47 or id==162 or id==163
+	if f==24: return id==31 or id==75 or id==47 or id==65 or (id>=43 and id<=46) or (id>=53 and id<=56)
+	if f==16: return id==31 or id==75 or id==64
+	if f==34: return id==31 or id==47
+	return id==31 and (f==4 or f==40 or f==35 or f==23 or f==3 or f==2)

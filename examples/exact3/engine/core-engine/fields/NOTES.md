@@ -2,33 +2,34 @@
 
 ## For the lead
 
-Keep the 68 declarations in types.lsrk unchanged. No shared record
-change requested. Use join.list with oracle/combined.py. It borrows the
-lead's common schema, paint order, text and number definitions. The
-lead's tab-indented join takes unchanged snapshot 003 digest. Standalone
-checks take snapshot 004 with normalized scratch indentation. The four
-integration/ files are verbatim ranges from vendor K. The lead check
-verifies their bytes. Keep the generated test drivers outside this join.
+Keep the shared 68 declarations unchanged. Use join.list with
+oracle/combined.py. It borrows common schema, paint order, text and
+number definitions. The lead join uses snapshot 004 text and digest. The
+standalone join uses 004 digest and 005 text. As of 57ddbe47c the
+lead's dependencies.py reads join.py to include scene, Markdown,
+image, stdlib and integral definitions. The lead check includes state
+for base_m_integral and base_ceilf. The local list adds the digest,
+core-plan clock and native words once. The active Markdown table
+matches the pinned Rust generator for every scalar.
 
-The projection owner must supply the declaration result on a cache
-miss, literal section membership, the live generation directory and the
-shared tuple pool for scene comparison. ce_repeated_site returns -1 for
-a lookup request and -2 for failed storage. A handle of zero caches an
-absent result. ce_diff_node_sides accepts active table IDs in visitor
-order. Each nonzero payload handle denotes a row and its text in one
-immutable pool shared by both snapshots.
+Our group counts use wc -l per LEAD-NOTES.md. The lead inventory
+counts an additional line for each newline-terminated source.
+The lead table at 57ddbe47c includes stale partial claims for carried
+and publication_helpers. Please drop the four repeated fields entries
+from the lead table under R6. The lead owns that edit.
 
-On integration commit 95645d51d, the assembler's full graph at this
-checkout produced 130 diagnostics (117 state, 1 windows, 12 native).
-See oracle/combined.log. The first missing declarations include
-EaReplyEpoch, EaConstruction and CeWriter. The paint, fields and engine
-join alone type-checks. The stock contract includes a Links fixture
-missing clipboard. It fails before test execution. Neither condition
-warrants editing another writer's files here.
+For the combined reader, loan slot and generation, plan rows, property
+handles, layout and schema data for one committed epoch. ce_fields_slot
+returns 3 to request a fallback lookup. ce_repeated_site returns -1 for
+a lookup request and -2 for storage failure. Zero can cache absence.
+The projection group owns Sites::kind. ce_fields_keyed_patch supplies
+edits to the existing backs, nodes and by_key maps. ce_fields_side_visit
+and ce_fields_record_equal work on individual rows without a global
+intern table. The bulk API ce_diff_node_sides also accepts active table
+IDs in visitor order with handles canonical across both snapshots.
 
-Coverage uses wc -l per the group brief, one fewer than the lead's
-historical totals for each of the four newline-terminated paths.
-
-The 62-file lead join passed 187/187 K tests in all three arms and
-187/187 in Wasm. See lead.json. The standalone replay adds libm
-instrumentation and omits four schema self-tests.
+At 57ddbe47c the first entry of windows/join.list still references
+../vendor/base/002/text.lsrk after the lead moved to 004. Assembling
+without windows finds duplicate NumDecimal declarations in the
+snapshot dependency projection and snapshot/vendor/num/records.lsrk.
+See oracle/combined.log and REPORT.md for details.
