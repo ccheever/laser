@@ -753,3 +753,22 @@ one for word offsets and eight for call-name ranges. These guard
 arithmetic, bounds, field reads and forward calls. No Lean cutpoint
 failed. The unmodified lead assembly verified and built all 237 files
 including 18 from params, with 12,959 of 21,280 sites certified.
+
+### Final clean run
+
+The clone at 582400a8a ran ./check.sh in 8 minutes 9 seconds with
+both lane variables unset. All 51 targeted mutations failed their
+tests and all 146 Wasm tests passed. The required suites passed
+205 and 25. The extra CLI returned 101 and the check returned 1.
+The matched pinned control described above and this run agreed on
+all reported outcomes, including the 83 failures. Both aborted.
+Notes measured 34,015,230 instructions with the adapter against
+34,478,596 in the control. The budget is 33,762,858. The extra CLI
+traced the scale plan and reply writer, expanded word scanner and
+motion helper. This failing suite gives no additional rung credit.
+
+The final paired bench included the scale and literal modules. Its
+20,000-name medians were 3.336 ms in Rust and 2.298 ms in K. At
+100,000 declarations the one-shot display took 11.32 ms in Rust and
+43.70 ms in K with all bytes equal. The combined peak was 71,408 KiB.
+REPORT.md gives the other counts and baseline.txt the raw samples.
