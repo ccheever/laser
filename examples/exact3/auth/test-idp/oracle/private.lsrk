@@ -558,3 +558,24 @@ pub fn test_id_redirect_maximum() -> bool:
 		uri[i]=97
 	if id_redirect(uri: uri.as_slice(), cfg: b"", edit dst: dst.as_mut_slice())!=0: return false
 	return id_redirect(uri: uri.as_slice().take(16384), cfg: b"", edit dst: dst.as_mut_slice())==16385 and dst[16384]==63
+
+pub fn test_id_saved_record_capacity() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var saved: FixedArray[u8, 64]=fixed_new()
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 3, until: 0, key: b"r", client: b"c", subject: b"", uri: b"", challenge: b""): return false
+	let form=b"grant_type=refresh_token&refresh_token=r"
+	let short=id_route(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(37), cfg: b"", method: b"POST", path: b"/oauth/token", query: b"", bearer: b"", form:, random: b"", status: b"", body: b"", flags: 256, now: 0)
+	if short!=0 or m[5]!=38: return false
+	let exact=id_route(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(38), cfg: b"", method: b"POST", path: b"/oauth/token", query: b"", bearer: b"", form:, random: b"", status: b"", body: b"", flags: 256, now: 0)
+	return exact>0 and m[15]==500 and m[5]==38
+
+pub fn test_id_log_maintenance() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var saved: FixedArray[u8, 512]=fixed_new()
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 1, until: 9, key: b"c", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	let n=id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"\x01\x00\x00\x00\x00", method: b"GET", target: b"/fixture/log", bearer: b"", form: b"", random: b"", status: b"", body: b"", flags: 0, now: 9)
+	return n>0 and m[5]==0 and m[8]==1 and m[18]==0
