@@ -334,3 +334,9 @@ the complete sweep in selection/evidence.json.
   descendants and excludes them from text promotion.
   The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.
+
+## Additional selection checks on 91ed8193
+
+The conflict sweep rejected all 95 changes. The foreground blur sweep
+rejected 77 of 83. After correcting a too-small scratch loan, a separate
+retry rejected five more. The sixth preserves the one-row capacity.

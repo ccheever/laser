@@ -68,6 +68,7 @@ def checker():
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     lines.append(ruling_tests.boundaries())
+    lines.append(hint_tests.boundaries())
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))

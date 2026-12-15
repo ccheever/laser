@@ -943,3 +943,9 @@ stalled cursor. The wider reorder mask is equivalent for touch action.
 The native hint sweep rejected 50 of 54. Adjacent property and style
 rows catch two further changes. The other two preserve the result for
 every validated binding. See mutation-survivors.tsv.
+
+The foreground blur sweep rejected 77 of 83 changes. The first boundary
+fixture offered 320 words against a minimum of 325, so the original code
+correctly returned the short-buffer result. With 400 words the adjacent
+action row and the None value distinguish five of the six changes. A
+seven-word loan still admits just one six-word filter row.

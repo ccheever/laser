@@ -92,3 +92,4 @@ selection/handles.lsrk	42	2	1	Selection boundaries 1 and 2 pass the row validato
 selection/rulings.lsrk	47	2	3	The extra bit tests for a gesture. For id 83 the preceding gesture-carried branch already accepted that case.
 selection/hints.lsrk	17	id!=KH_StyleId_BackgroundImage	false	The layer reader sees one validated key. Only background image sets bit 1. The earlier continue only saves the other lookups.
 selection/hints.lsrk	19	2	3	The reader sees only id 141 here. The extra bit is set only for id 57. A valid row cannot exhaust the one-entry animation buffer.
+selection/blur.lsrk	6	6	7	ks_svg_filter checks rows.len/6. Both loans hold exactly one complete row and cl_blur reads only its tag and radius.
