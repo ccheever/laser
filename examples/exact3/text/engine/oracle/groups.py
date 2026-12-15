@@ -8,11 +8,11 @@ import os
 import re
 import shutil
 from assemble import here, scratch, assemble
-from workspace import src
 import retire
 
 
 def inventory():
+    from workspace import src
     with (here / "GROUPS.tsv").open() as f:
         rows = csv.DictReader(f, delimiter="\t")
         assert rows.fieldnames == ["group", "paths", "needs", "ready", "state"]
@@ -143,3 +143,9 @@ def check(run):
     if failures:
         raise RuntimeError(", ".join(failures))
     return dict(checks=checked, joined=joined_result)
+
+
+if __name__ == "__main__":
+    with (here / "GROUPS.tsv").open() as f:
+        order = [row["group"] for row in csv.DictReader(f, delimiter="\t")]
+    print(json.dumps(joined(order), indent=2))

@@ -28,8 +28,8 @@ def record():
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
     shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
-    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text()
-    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication();')
+    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text()
+    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases();')
     (scratch / "record.rs").write_text(code)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -115,6 +115,8 @@ def main():
     passed += test(source + index_tests,"index_cases")
     trace, counts["paragraph"] = paragraph.cases(literal)
     publication, counts["publication"] = paragraph.publication(literal)
+    views, counts["views"] = paragraph.cases(literal, views=True)
+    passed += test(paragraph.source()+views, "view_tests")
     passed += test(paragraph.source()+trace, "paragraph_tests")
     passed += test(paragraph.source()+publication, "publish_tests")
     item_owner = item_cases.store_source()
@@ -157,6 +159,9 @@ def main():
     ):
         assert item_owner.count(old)==1, key
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    for key, old, new in paragraph.view_mutations():
+        assert paragraph.source().count(old)==1, key
+        refused[key] = test(paragraph.source().replace(old, new)+views, key, True)
     small, _ = paragraph.cases(literal, short=True)
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key

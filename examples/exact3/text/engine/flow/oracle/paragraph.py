@@ -14,7 +14,7 @@ oracle = flow / "oracle"
 def source():
     paths = (here / "vendor/base/003/text.lsrk", here / "vendor/layout/shared.lsrk",
              here / "vendor/layout/text/paragraph.lsrk", here / "shared.lsrk", here / "core/work.lsrk",
-             flow / "whitespace.lsrk", flow / "paragraph.lsrk", flow / "publish.lsrk")
+             flow / "whitespace.lsrk", flow / "paragraph.lsrk", flow / "publish.lsrk", flow / "index.lsrk", flow / "views.lsrk")
     unit = "\n".join(fragment(p) for p in paths)
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 
@@ -30,8 +30,8 @@ def owner(run):
     return dict(approved=n, residual=info["lean_ir"]["total"]-n)
 
 
-def cases(literal, short=False):
-    data = (scratch / "paragraph.bin").read_bytes()
+def cases(literal, short=False, views=False):
+    data = (scratch / ("views.bin" if views else "paragraph.bin")).read_bytes()
     p = 0
     count = 0
     batches = [b""]
@@ -43,12 +43,27 @@ def cases(literal, short=False):
         p+=4+size
         count+=1
         if short and count == 135: break
-    assert (short or p==len(data)) and count>=135
+    assert (short or p==len(data)) and (count==24 if views else count>=135)
     tests = (oracle / "paragraph.lsrk").read_text()
+    if views:
+        tests = (oracle / "views.lsrk").read_text() + tests.replace("return p==data.len", "return te_flow_view_case(rows:, edges:, j:, data: data.tail(p))", 1)
     for i, batch in enumerate(batches):
         tests += (f"\npub fn test_te_paragraph_{i}() -> bool:\n\tfacets no_gc, fuel\n"
                   f"\treturn te_flow_cases({literal(batch)})\n")
     return tests, count
+
+
+def view_mutations():
+    return [
+        ("view_open", "edge.kind!=1", "edge.kind==1"),
+        ("view_item", "edges.at(next).at>right.byte", "edges.at(next).at>=right.byte"),
+        ("view_decor", "edge.paint_only!=0", "edge.paint_only==0"),
+        ("view_atomic", "return row.item", "return 0xffffffff"),
+        ("view_copy", "copy.byte=j.bytes", "copy.byte=source.byte"),
+        ("view_source", "return row.hi", "return row.lo"),
+        ("view_optional", "if row.style!=0: bits", "if row.style==0: bits"),
+        ("view_cell", "return cell.byte", "return 0"),
+    ]
 
 
 def mutations():
