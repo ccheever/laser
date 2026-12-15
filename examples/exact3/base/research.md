@@ -329,3 +329,55 @@ arithmetic directly against Rust casts at both signed boundaries and
 uses real million-digit documents in the native oracle. Allocating
 multi-gigabyte test sources on this shared host was avoided. The
 explicit nesting test accepts a full stack of 127 arrays.
+
+### Snapshot 004 verification at dc92ac9b
+
+[observed] Each native arm and Pilot replayed the Tests column. Vectors
+counts Rust-generated test groups, including the bulk batches. Bulk
+also exercises pull, whose mutations are counted in the pull row.
+Approved and residual sites are per target, summed over verification
+units including repeated dependencies. Residual checks remain live.
+The vector Wasm build still fails at line 1370 on LaserArena, with
+the same diagnostic as 003. Hosted vectors passed.
+
+| Module | Vectors | Tests | Mutants refused | Wasm tests | Approved | Residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 26 | 28 | 9 | 28 | 241 | 30 |
+| vector | 3 | 4 | 6 | 0 | 221 | 14 |
+| number | 11 | 12 | 5 | 12 | 343 | 138 |
+| order | 3 | 6 | 5 | 6 | 152 | 54 |
+| table | 3 | 4 | 5 | 4 | 79 | 15 |
+| codec | 5 | 6 | 5 | 6 | 132 | 41 |
+| json | 20 | 21 | 9 | 21 | 516 | 277 |
+| digest | 8 | 9 | 7 | 9 | 206 | 17 |
+| radix | 9 | 10 | 5 | 10 | 119 | 11 |
+| cursor | 10 | 11 | 5 | 11 | 140 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 |
+| pull | 86 | 89 | 15 | 89 | 571 | 116 |
+| ignore | 21 | 22 | 6 | 22 | 137 | 41 |
+| bulk | 115 | 115 | 0 | 115 | 344 | 131 |
+| Total | 325 | 343 | 85 | 339 | 3223 | 896 |
+
+[observed] The final native differential matched 278,160 events
+including EOF and 130,597 exact errors over 215,367 inputs, plus
+120,038 direct number cases. The compact, pretty and IgnoredAny
+comparisons reuse the document corpus. All 112 upstream Rust tests
+and 60 derive assertions passed against the pinned oracle. See
+[JSON.md](JSON.md) for the distinction between a Value and a typed
+visitor. This finite corpus cannot certify all inputs or all derives.
+
+[observed] The pull reader needs 540 bytes of caller state. The
+generated native pull.c has no allocation calls. The only undefined
+symbols in its archive from nm -u were bzero and the stack guard
+and failure routine. Ignore uses a separate caller stack. The writers
+require four tape bytes per input byte plus the destination. None
+of the new interfaces transfers ownership of the input.
+
+[observed] All 44 function signatures from 003 are preserved in the
+same files. The import consumer calls 51 functions. There are 13 rung 2
+modules and no assigned Rust files or dependent. At a4758abd the libm
+and TOML lanes have published plans only. No delivery or performance
+claim is made for them. The prior paired compare256 baseline remains
+the lane timing check. Integrated timings, parity and adoption are open.
+No independent review ran under the lane restriction. No language
+change is proposed in this snapshot.

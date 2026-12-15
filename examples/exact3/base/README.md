@@ -14,9 +14,14 @@ number. Include fields.lsrk with number, vector, cursor or json. Pull
 needs text and radix. Ignore needs radix. JSON needs pull, text, radix,
 number and fields. Imports resolve relative to the same directory.
 
+The libm and TOML directories on the integration branch at a4758abd
+contain plans and coverage tables. Their implementations and checks
+are pending and are outside this snapshot.
+
 Experimental portable K. Import public functions from sibling files, e.g.
 `from "text.lsrk" import base_compare`. The interface table omits
-the `base_` prefix except for the separate `crypto_digest` dispatcher. Lengths and indices are u32, byte totals u64. A call borrows
+the `base_` prefix except for the separate `crypto_digest` dispatcher.
+Lengths and indices are u32, byte totals u64. A call borrows
 its inputs synchronously. Callers own, publish and release result storage.
 Discard unfinished work on a trap. Rust under oracle/ supplies only tests
 and measurements. There are no assigned Exact3 source files.
@@ -143,13 +148,15 @@ Publish only on success. Decoding can leave scratch bytes on error.
 ## JSON
 
 accept validates a complete byte slice. json reads the same grammar
-and writes compact JSON in serde_json::Value order. Provide one u32
+and writes compact JSON in serde_json::Value order. json_pretty applies
+the default pretty formatter. Provide one u32
 of scratch tape per input byte. Duplicate decoded object keys keep
 the last value. quote writes a JSON string from unquoted UTF-8.
 Writers return byte length, -1 for short storage, -2 for malformed
 input. Discard scratch and unpublished output on failure. json imports
-pull, text, radix, number and fields. The default serde_json feature set and recursion
-limit apply. Error classification is acceptance or rejection only.
+pull, text, radix, number and fields. The default serde_json feature set
+and recursion limit apply. accept returns a boolean. For the exact error
+kind and byte cursor, use [pull](JSON.md#errors).
 
 ## Digest
 
