@@ -51,9 +51,9 @@ The exhaustive Unicode interval test covers a different path.
   adjacent IDs, u64 limits, nested containers and short output buffers.
   No adapter type uses a serde serialization or deserialization derive.
 * `oracle/adapter/skip.py` recompiles the scratch adapter with selectable
-  early returns. The clean adapter must reproduce the entire fixed
+  early returns. The clean adapter reproduced all 311 observations in the fixed
   engine vector file. Each selected method must log its bypass and
-  change the output or fail the test. Cargo identifies the test binary
+  change the output or fail the test. All 25 were caught. Cargo identifies the test binary
   via its JSON artifacts. This diagnostic leaves the original suites
   and the rung 3 decision unchanged.
 
@@ -80,5 +80,6 @@ The exhaustive Unicode interval test covers a different path.
 
 See [the run report](REPORT.md) for observed counts and the stock and
 adapter contract failures, [evidence](evidence.json) for commands and
-pins, and [the mutation ledger](oracle/mutations.tsv) for individual
+pins, [the complete replay](oracle/replay.json) for the final journal regression,
+and [the mutation ledger](oracle/mutations.tsv) for individual
 faults. Equivalent changes are listed in [the survivor table](mutation-survivors.tsv).
