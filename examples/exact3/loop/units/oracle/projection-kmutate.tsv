@@ -1,0 +1,92 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	8	3	2	3	refused	1	let n=keys.len/2
+projection.lsrk	8	3	2	1	refused	1	let n=keys.len/2
+projection.lsrk	9	2	+	-	refused	1	let need=3+as_u64(n)
+projection.lsrk	9	3	3	4	refused	1	let need=3+as_u64(n)
+projection.lsrk	9	3	3	2	refused	1	let need=3+as_u64(n)
+projection.lsrk	10	1	need>as_u64(cells.len)	true	refused	1	if need>as_u64(cells.len): return need
+projection.lsrk	10	1	>	>=	refused	1	if need>as_u64(cells.len): return need
+projection.lsrk	10	1	need>as_u64(cells.len)	false	refused	1	if need>as_u64(cells.len): return need
+projection.lsrk	11	3	4	3	refused	1	var named: FixedArray[u64, 4]=fixed_new()
+projection.lsrk	11	3	4	5	SURVIVED	1	var named: FixedArray[u64, 4]=fixed_new()
+projection.lsrk	12	3	0	1	refused	1	var count: u32=0
+projection.lsrk	13	3	0	1	refused	1	var checks: u64=0
+projection.lsrk	14	1	<	<=	refused	0	for i in 0..<n:
+projection.lsrk	15	3	2	3	refused	1	let key=keys[2*i]
+projection.lsrk	15	3	2	1	refused	1	let key=keys[2*i]
+projection.lsrk	16	2	>>	<<	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+projection.lsrk	16	3	32	33	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+projection.lsrk	16	3	32	31	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+projection.lsrk	17	1	!=	==	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	2	+	-	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	2	&	|	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	2	1	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	2	3	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	1	0	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	2	1	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	2	3	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	0	1	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	17	3	1	2	refused	1	let directory=(keys[2*i+1]&2)!=0
+projection.lsrk	18	1	not	(removed)	refused	1	if directory or not lo_units_equal(text: path, word: b"."):
+projection.lsrk	18	1	directory or not lo_units_equal(text: path, word: b".")	false	refused	1	if directory or not lo_units_equal(text: path, word: b"."):
+projection.lsrk	18	1	or	and	refused	1	if directory or not lo_units_equal(text: path, word: b"."):
+projection.lsrk	18	1	directory or not lo_units_equal(text: path, word: b".")	true	refused	1	if directory or not lo_units_equal(text: path, word: b"."):
+projection.lsrk	19	3	1	2	refused	1	checks+=1
+projection.lsrk	19	3	1	0	refused	1	checks+=1
+projection.lsrk	20	1	<	<=	refused	0	for j in 0..<path.len:
+projection.lsrk	21	1	path[j]==47	true	refused	1	if path[j]==47: checks+=1
+projection.lsrk	21	1	==	!=	refused	1	if path[j]==47: checks+=1
+projection.lsrk	21	1	path[j]==47	false	refused	1	if path[j]==47: checks+=1
+projection.lsrk	21	3	1	0	refused	1	if path[j]==47: checks+=1
+projection.lsrk	21	3	47	48	refused	1	if path[j]==47: checks+=1
+projection.lsrk	21	3	1	2	refused	1	if path[j]==47: checks+=1
+projection.lsrk	21	3	47	46	refused	1	if path[j]==47: checks+=1
+projection.lsrk	22	3	0	1	refused	1	var bits: u32=0
+projection.lsrk	23	1	not directory	false	refused	1	if not directory: bits=lo_units_timing_bits(value: path, exact: true)
+projection.lsrk	23	1	not directory	true	refused	1	if not directory: bits=lo_units_timing_bits(value: path, exact: true)
+projection.lsrk	23	1	not	(removed)	refused	1	if not directory: bits=lo_units_timing_bits(value: path, exact: true)
+projection.lsrk	23	1	true	false	refused	1	if not directory: bits=lo_units_timing_bits(value: path, exact: true)
+projection.lsrk	24	1	==	!=	refused	1	if bits==0:
+projection.lsrk	24	1	bits==0	true	refused	1	if bits==0:
+projection.lsrk	24	1	bits==0	false	refused	1	if bits==0:
+projection.lsrk	24	3	0	1	refused	1	if bits==0:
+projection.lsrk	25	2	+	-	refused	1	cells[3+count]=as_u64(i)
+projection.lsrk	25	3	3	2	refused	1	cells[3+count]=as_u64(i)
+projection.lsrk	25	3	3	4	refused	1	cells[3+count]=as_u64(i)
+projection.lsrk	26	3	1	0	refused	1	count+=1
+projection.lsrk	26	3	1	2	refused	1	count+=1
+projection.lsrk	28	1	<	<=	refused	0	for slot in 0..<4:
+projection.lsrk	28	3	4	3	refused	1	for slot in 0..<4:
+projection.lsrk	28	3	4	5	SURVIVED	1	for slot in 0..<4:
+projection.lsrk	29	1	bits==(1<<slot) and named[slot]==0	true	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	1	and	or	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	1	==	!=	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	1	==	!=	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	1	bits==(1<<slot) and named[slot]==0	false	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	2	<<	>>	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	3	1	0	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	3	0	1	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	29	3	1	2	refused	1	if bits==(1<<slot) and named[slot]==0:
+projection.lsrk	30	2	+	-	refused	1	named[slot]=1+as_u64(i)
+projection.lsrk	30	3	1	0	refused	1	named[slot]=1+as_u64(i)
+projection.lsrk	30	3	1	2	refused	1	named[slot]=1+as_u64(i)
+projection.lsrk	31	3	0	1	refused	1	cells[0]=checks
+projection.lsrk	32	3	1	2	refused	1	cells[1]=as_u64(count)
+projection.lsrk	32	3	1	0	refused	1	cells[1]=as_u64(count)
+projection.lsrk	33	1	<	<=	refused	0	for j in 0..<4:
+projection.lsrk	33	3	4	3	refused	1	for j in 0..<4:
+projection.lsrk	33	3	4	5	refused	1	for j in 0..<4:
+projection.lsrk	34	1	!=	==	refused	1	if named[j]!=0:
+projection.lsrk	34	1	named[j]!=0	false	refused	1	if named[j]!=0:
+projection.lsrk	34	1	named[j]!=0	true	refused	1	if named[j]!=0:
+projection.lsrk	34	3	0	1	refused	1	if named[j]!=0:
+projection.lsrk	35	2	+	-	refused	1	cells[3+count]=named[j]-1
+projection.lsrk	35	2	-	+	refused	1	cells[3+count]=named[j]-1
+projection.lsrk	35	3	3	2	refused	1	cells[3+count]=named[j]-1
+projection.lsrk	35	3	3	4	refused	1	cells[3+count]=named[j]-1
+projection.lsrk	35	3	1	0	refused	1	cells[3+count]=named[j]-1
+projection.lsrk	35	3	1	2	refused	1	cells[3+count]=named[j]-1
+projection.lsrk	36	3	1	2	refused	1	count+=1
+projection.lsrk	36	3	1	0	refused	1	count+=1
+projection.lsrk	37	3	2	1	refused	1	cells[2]=as_u64(count)
+projection.lsrk	37	3	2	3	refused	1	cells[2]=as_u64(count)

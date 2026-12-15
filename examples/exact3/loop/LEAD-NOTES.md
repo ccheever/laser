@@ -82,7 +82,10 @@ and ordered refusals. The chain walker orders the covered path
 checks. Product checks use an artifacts check-key presence flag.
 The workspace loop imports lo_process_reason from process. K also
 checks timing inputs, prices copied declarations and orders path
-errors. Table decoding, selection and publication remain in progress.
+errors. K now decodes each unit declaration with the vendored TOML
+reader, validates definitions, applies settings and pooled limits,
+classifies undeclared paths and drives selection. Rust still reads
+the files, interns the catalog and computes artifact keys.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
 
@@ -100,3 +103,13 @@ containing another imported record. Use fresh full check evidence.
 The Linux process step with e78b559e3 passed the 13 unmodified cases
 in each form, all 49 replay batches, 17 mutants and 22 bypasses. This
 step ran during the update. The Darwin assertion remains separate.
+
+## Compiler update 6
+
+The compiler and checker now use 335a4d45. A sibling can take
+Slice[LoJob] from the host. A FixedArray of an imported record still
+fails with LSR1003, so keep the word projections for shared rows.
+Lean certify no_alloc fails across imports of the vendored TOML
+modules. The combined graph therefore stages one base.lsrk made of
+vendor/base fields, number and text plus the six vendor/toml modules.
+Keep importing the original file names. The driver rewrites them.

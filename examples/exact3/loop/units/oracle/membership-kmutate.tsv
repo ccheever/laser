@@ -1,247 +1,252 @@
 file	line	class	was	became	result	seconds	source
-membership.lsrk	5	1	member.len==0 or member[0]==47	false	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	5	1	member.len==0 or member[0]==47	true	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	5	1	==	!=	refused	1	if member.len==0 or member[0]==47: return false
 membership.lsrk	5	1	or	and	refused	1	if member.len==0 or member[0]==47: return false
+membership.lsrk	5	1	member.len==0 or member[0]==47	true	refused	1	if member.len==0 or member[0]==47: return false
+membership.lsrk	5	1	false	true	refused	2	if member.len==0 or member[0]==47: return false
+membership.lsrk	5	1	member.len==0 or member[0]==47	false	refused	2	if member.len==0 or member[0]==47: return false
+membership.lsrk	5	1	==	!=	refused	2	if member.len==0 or member[0]==47: return false
 membership.lsrk	5	1	==	!=	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	5	1	false	true	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	5	3	0	1	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	5	3	47	48	refused	1	if member.len==0 or member[0]==47: return false
+membership.lsrk	5	3	0	1	refused	2	if member.len==0 or member[0]==47: return false
+membership.lsrk	5	3	47	48	refused	2	if member.len==0 or member[0]==47: return false
 membership.lsrk	5	3	47	46	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	5	3	0	1	refused	1	if member.len==0 or member[0]==47: return false
-membership.lsrk	6	1	==	!=	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	1	or	and	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	5	3	0	1	refused	2	if member.len==0 or member[0]==47: return false
 membership.lsrk	6	1	member[0]==46 and (member.len==1 or member[1]==47)	true	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	1	and	or	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	1	false	true	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	1	==	!=	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	1	and	or	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	1	false	true	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	1	or	and	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
 membership.lsrk	6	1	member[0]==46 and (member.len==1 or member[1]==47)	false	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
 membership.lsrk	6	1	==	!=	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
 membership.lsrk	6	1	==	!=	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
 membership.lsrk	6	3	46	47	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	1	2	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	46	45	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	47	46	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	1	0	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	1	0	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	1	2	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	0	1	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	6	3	47	48	refused	1	if member[0]==46 and (member.len==1 or member[1]==47): return false
-membership.lsrk	7	3	0	1	refused	1	var start: u32=0
-membership.lsrk	8	3	0	1	refused	1	var used: u32=0
+membership.lsrk	6	3	1	2	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	46	45	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	47	46	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	1	0	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	1	0	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	1	2	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	0	1	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	6	3	47	48	refused	2	if member[0]==46 and (member.len==1 or member[1]==47): return false
+membership.lsrk	7	3	0	1	refused	2	var start: u32=0
+membership.lsrk	8	3	0	1	refused	2	var used: u32=0
 membership.lsrk	9	1	<	<=	refused	0	for i in 0..<member.len:
-membership.lsrk	10	1	==	!=	refused	1	if member[i]==47 or i+1==member.len:
-membership.lsrk	10	1	member[i]==47 or i+1==member.len	true	refused	1	if member[i]==47 or i+1==member.len:
-membership.lsrk	10	1	==	!=	refused	1	if member[i]==47 or i+1==member.len:
-membership.lsrk	10	1	or	and	refused	1	if member[i]==47 or i+1==member.len:
 membership.lsrk	10	1	member[i]==47 or i+1==member.len	false	refused	1	if member[i]==47 or i+1==member.len:
+membership.lsrk	10	1	==	!=	refused	2	if member[i]==47 or i+1==member.len:
+membership.lsrk	10	1	==	!=	refused	2	if member[i]==47 or i+1==member.len:
+membership.lsrk	10	1	or	and	refused	1	if member[i]==47 or i+1==member.len:
+membership.lsrk	10	1	member[i]==47 or i+1==member.len	true	refused	1	if member[i]==47 or i+1==member.len:
 membership.lsrk	10	2	+	-	refused	1	if member[i]==47 or i+1==member.len:
 membership.lsrk	10	3	47	48	refused	1	if member[i]==47 or i+1==member.len:
 membership.lsrk	10	3	1	2	refused	1	if member[i]==47 or i+1==member.len:
 membership.lsrk	10	3	1	0	refused	1	if member[i]==47 or i+1==member.len:
-membership.lsrk	10	3	47	46	refused	1	if member[i]==47 or i+1==member.len:
+membership.lsrk	10	3	47	46	refused	2	if member[i]==47 or i+1==member.len:
 membership.lsrk	11	2	-	+	refused	1	var n=i-start
-membership.lsrk	12	1	member[i]!=47	false	refused	1	if member[i]!=47: n+=1
-membership.lsrk	12	1	member[i]!=47	true	refused	1	if member[i]!=47: n+=1
+membership.lsrk	12	1	member[i]!=47	false	refused	2	if member[i]!=47: n+=1
 membership.lsrk	12	1	!=	==	refused	1	if member[i]!=47: n+=1
-membership.lsrk	12	3	47	48	refused	1	if member[i]!=47: n+=1
+membership.lsrk	12	1	member[i]!=47	true	refused	1	if member[i]!=47: n+=1
+membership.lsrk	12	3	47	48	refused	2	if member[i]!=47: n+=1
 membership.lsrk	12	3	47	46	refused	1	if member[i]!=47: n+=1
 membership.lsrk	12	3	1	2	refused	1	if member[i]!=47: n+=1
-membership.lsrk	12	3	1	0	refused	1	if member[i]!=47: n+=1
-membership.lsrk	13	1	and	or	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	1	or	and	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	1	!=	==	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	1	n!=0 and (n!=1 or member[start]!=46)	false	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	1	!=	==	refused	1	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	12	3	1	0	refused	2	if member[i]!=47: n+=1
+membership.lsrk	13	1	and	or	refused	2	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	1	!=	==	refused	2	if n!=0 and (n!=1 or member[start]!=46):
 membership.lsrk	13	1	n!=0 and (n!=1 or member[start]!=46)	true	refused	1	if n!=0 and (n!=1 or member[start]!=46):
 membership.lsrk	13	1	!=	==	refused	1	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	1	or	and	refused	1	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	1	n!=0 and (n!=1 or member[start]!=46)	false	refused	1	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	1	!=	==	refused	1	if n!=0 and (n!=1 or member[start]!=46):
 membership.lsrk	13	3	1	0	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	3	46	45	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	3	46	47	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	13	3	1	2	refused	1	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	3	46	45	refused	2	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	3	46	47	refused	2	if n!=0 and (n!=1 or member[start]!=46):
+membership.lsrk	13	3	1	2	refused	3	if n!=0 and (n!=1 or member[start]!=46):
 membership.lsrk	13	3	0	1	refused	1	if n!=0 and (n!=1 or member[start]!=46):
-membership.lsrk	14	1	used!=0	true	refused	1	if used!=0:
 membership.lsrk	14	1	!=	==	refused	1	if used!=0:
+membership.lsrk	14	1	used!=0	true	refused	1	if used!=0:
 membership.lsrk	14	1	used!=0	false	refused	1	if used!=0:
-membership.lsrk	14	3	0	1	refused	1	if used!=0:
+membership.lsrk	14	3	0	1	refused	2	if used!=0:
 membership.lsrk	15	1	!=	==	refused	1	if used==path.len or path[used]!=47: return false
-membership.lsrk	15	1	false	true	refused	1	if used==path.len or path[used]!=47: return false
-membership.lsrk	15	1	used==path.len or path[used]!=47	true	refused	1	if used==path.len or path[used]!=47: return false
-membership.lsrk	15	1	==	!=	refused	1	if used==path.len or path[used]!=47: return false
-membership.lsrk	15	1	or	and	refused	1	if used==path.len or path[used]!=47: return false
 membership.lsrk	15	1	used==path.len or path[used]!=47	false	refused	1	if used==path.len or path[used]!=47: return false
+membership.lsrk	15	1	used==path.len or path[used]!=47	true	refused	1	if used==path.len or path[used]!=47: return false
+membership.lsrk	15	1	or	and	refused	1	if used==path.len or path[used]!=47: return false
+membership.lsrk	15	1	==	!=	refused	1	if used==path.len or path[used]!=47: return false
+membership.lsrk	15	1	false	true	refused	1	if used==path.len or path[used]!=47: return false
 membership.lsrk	15	3	47	46	refused	1	if used==path.len or path[used]!=47: return false
-membership.lsrk	15	3	47	48	refused	1	if used==path.len or path[used]!=47: return false
-membership.lsrk	16	3	1	2	refused	1	used+=1
+membership.lsrk	15	3	47	48	refused	2	if used==path.len or path[used]!=47: return false
+membership.lsrk	16	3	1	2	refused	2	used+=1
 membership.lsrk	16	3	1	0	refused	1	used+=1
-membership.lsrk	17	1	not path.eq_at(used,member.tail(start).take(n))	true	refused	1	if not path.eq_at(used,member.tail(start).take(n)): return false
-membership.lsrk	17	1	not path.eq_at(used,member.tail(start).take(n))	false	refused	1	if not path.eq_at(used,member.tail(start).take(n)): return false
-membership.lsrk	17	1	not	(removed)	refused	1	if not path.eq_at(used,member.tail(start).take(n)): return false
-membership.lsrk	17	1	false	true	refused	1	if not path.eq_at(used,member.tail(start).take(n)): return false
-membership.lsrk	19	2	+	-	refused	1	start=i+1
-membership.lsrk	19	3	1	2	refused	1	start=i+1
-membership.lsrk	19	3	1	0	refused	1	start=i+1
-membership.lsrk	20	1	==	!=	refused	1	return used==path.len
-membership.lsrk	24	1	<	<=	refused	0	for i in 0..<keys.len:
-membership.lsrk	26	2	>>	<<	refused	1	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
-membership.lsrk	26	3	32	31	refused	1	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
-membership.lsrk	26	3	32	33	refused	1	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
-membership.lsrk	27	1	false	true	refused	1	var found=false
-membership.lsrk	28	1	<	<=	refused	0	for j in 0..<members.len/2:
-membership.lsrk	28	3	2	1	refused	1	for j in 0..<members.len/2:
-membership.lsrk	28	3	2	3	refused	2	for j in 0..<members.len/2:
-membership.lsrk	29	2	+	-	refused	1	let candidate=members[j*2+1]
-membership.lsrk	29	3	2	3	refused	1	let candidate=members[j*2+1]
-membership.lsrk	29	3	2	1	refused	1	let candidate=members[j*2+1]
-membership.lsrk	29	3	1	2	refused	1	let candidate=members[j*2+1]
-membership.lsrk	29	3	1	0	refused	1	let candidate=members[j*2+1]
-membership.lsrk	30	1	and	or	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	30	1	==	!=	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	30	1	as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name)	false	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	30	1	as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name)	true	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	30	2	>>	<<	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	30	3	32	33	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	30	3	32	31	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
-membership.lsrk	31	1	true	false	refused	1	found=true
-membership.lsrk	33	1	not found	true	refused	2	if not found: return false
-membership.lsrk	33	1	not	(removed)	refused	1	if not found: return false
-membership.lsrk	33	1	false	true	refused	1	if not found: return false
-membership.lsrk	33	1	not found	false	refused	1	if not found: return false
-membership.lsrk	34	1	true	false	refused	1	return true
-membership.lsrk	38	1	<	<=	refused	0	for i in 0..<workspaces.len/2:
-membership.lsrk	38	3	2	3	refused	1	for i in 0..<workspaces.len/2:
-membership.lsrk	38	3	2	1	refused	1	for i in 0..<workspaces.len/2:
-membership.lsrk	39	3	2	1	refused	1	let key=workspaces[i*2]
-membership.lsrk	39	3	2	3	refused	1	let key=workspaces[i*2]
-membership.lsrk	40	2	>>	<<	refused	1	let directory=text.tail(as_u32(key>>32)).take(as_u32(key))
-membership.lsrk	40	3	32	33	refused	1	let directory=text.tail(as_u32(key>>32)).take(as_u32(key))
-membership.lsrk	40	3	32	31	refused	1	let directory=text.tail(as_u32(key>>32)).take(as_u32(key))
-membership.lsrk	41	2	+	-	refused	1	let region=workspaces[i*2+1]
-membership.lsrk	41	3	1	0	refused	1	let region=workspaces[i*2+1]
-membership.lsrk	41	3	2	1	refused	1	let region=workspaces[i*2+1]
-membership.lsrk	41	3	2	3	refused	1	let region=workspaces[i*2+1]
-membership.lsrk	41	3	1	2	refused	1	let region=workspaces[i*2+1]
-membership.lsrk	42	2	>>	<<	refused	1	let rows=members.tail(as_u32(region>>32)).take(as_u32(region))
-membership.lsrk	42	3	32	31	refused	1	let rows=members.tail(as_u32(region>>32)).take(as_u32(region))
-membership.lsrk	42	3	32	33	refused	1	let rows=members.tail(as_u32(region>>32)).take(as_u32(region))
-membership.lsrk	44	1	not	(removed)	refused	1	if not selected:
-membership.lsrk	44	1	not selected	true	SURVIVED	1	if not selected:
-membership.lsrk	44	1	not selected	false	refused	1	if not selected:
-membership.lsrk	45	1	<	<=	refused	0	for j in 0..<rows.len/2:
-membership.lsrk	45	3	2	3	refused	1	for j in 0..<rows.len/2:
-membership.lsrk	45	3	2	1	refused	1	for j in 0..<rows.len/2:
-membership.lsrk	46	3	2	3	refused	1	let k=rows[2*j]
-membership.lsrk	46	3	2	1	refused	1	let k=rows[2*j]
-membership.lsrk	47	2	>>	<<	refused	1	let member=text.tail(as_u32(k>>32)).take(as_u32(k))
-membership.lsrk	47	3	32	33	refused	1	let member=text.tail(as_u32(k>>32)).take(as_u32(k))
-membership.lsrk	47	3	32	31	refused	1	let member=text.tail(as_u32(k>>32)).take(as_u32(k))
-membership.lsrk	48	1	lo_units_member_path(member:, path:)	false	refused	1	if lo_units_member_path(member:, path:):
-membership.lsrk	48	1	lo_units_member_path(member:, path:)	true	refused	1	if lo_units_member_path(member:, path:):
-membership.lsrk	49	1	true	false	refused	1	selected=true
-membership.lsrk	51	1	selected	true	refused	1	if selected: return lo_units_packages(keys: packages, members: rows, text:)
-membership.lsrk	51	1	selected	false	refused	1	if selected: return lo_units_packages(keys: packages, members: rows, text:)
-membership.lsrk	52	1	false	true	refused	1	return false
-membership.lsrk	56	1	root==0	false	refused	1	if root==0: return 0
-membership.lsrk	56	1	==	!=	refused	1	if root==0: return 0
-membership.lsrk	56	1	root==0	true	refused	1	if root==0: return 0
-membership.lsrk	56	3	0	1	refused	1	if root==0: return 0
-membership.lsrk	56	3	0	1	refused	1	if root==0: return 0
-membership.lsrk	57	2	+	-	refused	1	var n=as_u64(root)+as_u64(manifest)
-membership.lsrk	58	1	root!=1	false	refused	1	if root!=1: n+=1
-membership.lsrk	58	1	!=	==	refused	1	if root!=1: n+=1
-membership.lsrk	58	1	root!=1	true	refused	1	if root!=1: n+=1
-membership.lsrk	58	3	1	0	refused	1	if root!=1: n+=1
-membership.lsrk	58	3	1	2	refused	1	if root!=1: n+=1
-membership.lsrk	58	3	1	2	refused	1	if root!=1: n+=1
-membership.lsrk	58	3	1	0	refused	1	if root!=1: n+=1
-membership.lsrk	59	1	n>0xffffffff	true	refused	1	if n>0xffffffff: return 0
-membership.lsrk	59	1	n>0xffffffff	false	refused	1	if n>0xffffffff: return 0
-membership.lsrk	59	1	>	>=	refused	1	if n>0xffffffff: return 0
-membership.lsrk	59	3	0	1	refused	1	if n>0xffffffff: return 0
-membership.lsrk	59	3	0xffffffff	0xfffffffe	refused	1	if n>0xffffffff: return 0
-membership.lsrk	59	3	0xffffffff	0x100000000	refused	1	if n>0xffffffff: return 0
-membership.lsrk	69	1	!=	==	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	1	!=	==	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	1	count!=1 or need==0 or root[0]!=47	true	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	1	or	and	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	1	or	and	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	1	==	!=	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	1	count!=1 or need==0 or root[0]!=47	false	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	0	1	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	1	0	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	47	46	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	1	2	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	0	1	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	47	48	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	69	3	0	1	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
-membership.lsrk	70	1	action==0	true	refused	1	if action==0: return 2
-membership.lsrk	70	1	action==0	false	refused	1	if action==0: return 2
-membership.lsrk	70	1	==	!=	refused	1	if action==0: return 2
-membership.lsrk	70	3	2	3	refused	1	if action==0: return 2
-membership.lsrk	70	3	2	1	refused	1	if action==0: return 2
-membership.lsrk	70	3	0	1	refused	1	if action==0: return 2
-membership.lsrk	71	1	path.len==0	false	refused	1	if path.len==0: return 0
-membership.lsrk	71	1	==	!=	refused	1	if path.len==0: return 0
-membership.lsrk	71	1	path.len==0	true	refused	1	if path.len==0: return 0
-membership.lsrk	71	3	0	1	refused	1	if path.len==0: return 0
-membership.lsrk	71	3	0	1	refused	1	if path.len==0: return 0
-membership.lsrk	72	2	-	+	refused	1	let prefix=as_u32(need)-manifest.len
-membership.lsrk	73	1	==	!=	refused	1	if action==1:
-membership.lsrk	73	1	action==1	false	refused	1	if action==1:
-membership.lsrk	73	1	action==1	true	refused	1	if action==1:
-membership.lsrk	73	3	1	2	refused	1	if action==1:
-membership.lsrk	73	3	1	0	refused	1	if action==1:
-membership.lsrk	74	1	>	>=	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	1	need>as_u64(dst.len)	true	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	1	need>as_u64(dst.len)	false	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	2	<<	>>	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	2	|	&	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	3	4	3	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	3	4	5	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	3	32	31	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	74	3	32	33	refused	1	if need>as_u64(dst.len): return (need<<32)|4
-membership.lsrk	75	1	<	<=	refused	0	for i in 0..<root.len:
-membership.lsrk	77	1	>	>=	SURVIVED	1	if root.len>1: dst[root.len]=47
-membership.lsrk	77	1	root.len>1	false	refused	1	if root.len>1: dst[root.len]=47
-membership.lsrk	77	1	root.len>1	true	SURVIVED	1	if root.len>1: dst[root.len]=47
-membership.lsrk	77	3	47	48	refused	1	if root.len>1: dst[root.len]=47
-membership.lsrk	77	3	1	0	SURVIVED	1	if root.len>1: dst[root.len]=47
-membership.lsrk	77	3	1	2	refused	1	if root.len>1: dst[root.len]=47
-membership.lsrk	77	3	47	46	refused	1	if root.len>1: dst[root.len]=47
-membership.lsrk	78	1	<	<=	refused	0	for i in 0..<manifest.len:
-membership.lsrk	79	2	+	-	refused	1	dst[prefix+i]=manifest[i]
-membership.lsrk	80	2	<<	>>	refused	1	return (need<<32)|3
-membership.lsrk	80	2	|	&	refused	1	return (need<<32)|3
-membership.lsrk	80	3	3	4	refused	1	return (need<<32)|3
-membership.lsrk	80	3	3	2	refused	1	return (need<<32)|3
-membership.lsrk	80	3	32	33	refused	1	return (need<<32)|3
-membership.lsrk	80	3	32	31	refused	1	return (need<<32)|3
-membership.lsrk	81	1	!=	==	refused	1	if action!=2: return 0
-membership.lsrk	81	1	action!=2	false	refused	1	if action!=2: return 0
-membership.lsrk	81	1	action!=2	true	refused	1	if action!=2: return 0
-membership.lsrk	81	3	2	1	refused	1	if action!=2: return 0
-membership.lsrk	81	3	2	3	refused	1	if action!=2: return 0
-membership.lsrk	81	3	0	1	refused	1	if action!=2: return 0
-membership.lsrk	82	1	as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len)	true	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
-membership.lsrk	82	1	!=	==	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
-membership.lsrk	82	1	as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len)	false	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
-membership.lsrk	82	2	+	-	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
-membership.lsrk	82	3	0	1	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
-membership.lsrk	83	1	not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path)	false	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	1	not	(removed)	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	1	or	and	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	1	not	(removed)	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	1	not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path)	true	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	1	!=	==	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	1	or	and	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	2	-	+	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	3	0	1	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	3	0	1	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	3	1	2	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	3	47	46	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	3	47	48	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	83	3	1	0	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
-membership.lsrk	84	1	lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:)	false	refused	1	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
-membership.lsrk	84	1	lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:)	true	refused	3	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
-membership.lsrk	84	3	1	2	refused	1	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
-membership.lsrk	84	3	1	0	refused	1	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
-membership.lsrk	85	3	0	1	refused	1	return 0
+membership.lsrk	17	1	n>path.len-used	false	refused	2	if n>path.len-used: return false
+membership.lsrk	17	1	n>path.len-used	true	refused	2	if n>path.len-used: return false
+membership.lsrk	17	1	false	true	refused	1	if n>path.len-used: return false
+membership.lsrk	17	1	>	>=	refused	2	if n>path.len-used: return false
+membership.lsrk	17	2	-	+	refused	1	if n>path.len-used: return false
+membership.lsrk	18	1	not path.eq_at(used,member.tail(start).take(n))	true	refused	2	if not path.eq_at(used,member.tail(start).take(n)): return false
+membership.lsrk	18	1	not	(removed)	refused	1	if not path.eq_at(used,member.tail(start).take(n)): return false
+membership.lsrk	18	1	false	true	refused	2	if not path.eq_at(used,member.tail(start).take(n)): return false
+membership.lsrk	18	1	not path.eq_at(used,member.tail(start).take(n))	false	refused	1	if not path.eq_at(used,member.tail(start).take(n)): return false
+membership.lsrk	20	2	+	-	refused	1	start=i+1
+membership.lsrk	20	3	1	2	refused	2	start=i+1
+membership.lsrk	20	3	1	0	refused	2	start=i+1
+membership.lsrk	21	1	==	!=	refused	2	return used==path.len
+membership.lsrk	25	1	<	<=	refused	0	for i in 0..<keys.len:
+membership.lsrk	27	2	>>	<<	refused	1	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+membership.lsrk	27	3	32	31	refused	1	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+membership.lsrk	27	3	32	33	refused	2	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+membership.lsrk	28	1	false	true	refused	1	var found=false
+membership.lsrk	29	1	<	<=	refused	0	for j in 0..<members.len/2:
+membership.lsrk	29	3	2	1	refused	2	for j in 0..<members.len/2:
+membership.lsrk	29	3	2	3	refused	1	for j in 0..<members.len/2:
+membership.lsrk	30	2	+	-	refused	1	let candidate=members[j*2+1]
+membership.lsrk	30	3	2	3	refused	1	let candidate=members[j*2+1]
+membership.lsrk	30	3	2	1	refused	1	let candidate=members[j*2+1]
+membership.lsrk	30	3	1	2	refused	3	let candidate=members[j*2+1]
+membership.lsrk	30	3	1	0	refused	2	let candidate=members[j*2+1]
+membership.lsrk	31	1	==	!=	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	31	1	as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name)	true	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	31	1	as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name)	false	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	31	1	and	or	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	31	2	>>	<<	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	31	3	32	33	refused	2	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	31	3	32	31	refused	1	if as_u32(candidate)==name.len and text.eq_at(as_u32(candidate>>32),name):
+membership.lsrk	32	1	true	false	refused	1	found=true
+membership.lsrk	34	1	not	(removed)	refused	2	if not found: return false
+membership.lsrk	34	1	false	true	refused	2	if not found: return false
+membership.lsrk	34	1	not found	true	refused	1	if not found: return false
+membership.lsrk	34	1	not found	false	refused	1	if not found: return false
+membership.lsrk	35	1	true	false	refused	2	return true
+membership.lsrk	39	1	<	<=	refused	0	for i in 0..<workspaces.len/2:
+membership.lsrk	39	3	2	3	refused	2	for i in 0..<workspaces.len/2:
+membership.lsrk	39	3	2	1	refused	1	for i in 0..<workspaces.len/2:
+membership.lsrk	40	3	2	1	refused	2	let key=workspaces[i*2]
+membership.lsrk	40	3	2	3	refused	1	let key=workspaces[i*2]
+membership.lsrk	41	2	>>	<<	refused	1	let directory=text.tail(as_u32(key>>32)).take(as_u32(key))
+membership.lsrk	41	3	32	33	refused	1	let directory=text.tail(as_u32(key>>32)).take(as_u32(key))
+membership.lsrk	41	3	32	31	refused	1	let directory=text.tail(as_u32(key>>32)).take(as_u32(key))
+membership.lsrk	42	2	+	-	refused	1	let region=workspaces[i*2+1]
+membership.lsrk	42	3	1	0	refused	2	let region=workspaces[i*2+1]
+membership.lsrk	42	3	2	1	refused	1	let region=workspaces[i*2+1]
+membership.lsrk	42	3	2	3	refused	1	let region=workspaces[i*2+1]
+membership.lsrk	42	3	1	2	refused	1	let region=workspaces[i*2+1]
+membership.lsrk	43	2	>>	<<	refused	1	let rows=members.tail(as_u32(region>>32)).take(as_u32(region))
+membership.lsrk	43	3	32	31	refused	2	let rows=members.tail(as_u32(region>>32)).take(as_u32(region))
+membership.lsrk	43	3	32	33	refused	2	let rows=members.tail(as_u32(region>>32)).take(as_u32(region))
+membership.lsrk	45	1	not	(removed)	refused	2	if not selected:
+membership.lsrk	45	1	not selected	true	SURVIVED	2	if not selected:
+membership.lsrk	45	1	not selected	false	refused	1	if not selected:
+membership.lsrk	46	1	<	<=	refused	0	for j in 0..<rows.len/2:
+membership.lsrk	46	3	2	3	refused	1	for j in 0..<rows.len/2:
+membership.lsrk	46	3	2	1	refused	2	for j in 0..<rows.len/2:
+membership.lsrk	47	3	2	3	refused	1	let k=rows[2*j]
+membership.lsrk	47	3	2	1	refused	2	let k=rows[2*j]
+membership.lsrk	48	2	>>	<<	refused	2	let member=text.tail(as_u32(k>>32)).take(as_u32(k))
+membership.lsrk	48	3	32	33	refused	1	let member=text.tail(as_u32(k>>32)).take(as_u32(k))
+membership.lsrk	48	3	32	31	refused	2	let member=text.tail(as_u32(k>>32)).take(as_u32(k))
+membership.lsrk	49	1	lo_units_member_path(member:, path:)	true	refused	1	if lo_units_member_path(member:, path:):
+membership.lsrk	49	1	lo_units_member_path(member:, path:)	false	refused	2	if lo_units_member_path(member:, path:):
+membership.lsrk	50	1	true	false	refused	1	selected=true
+membership.lsrk	52	1	selected	false	refused	2	if selected: return lo_units_packages(keys: packages, members: rows, text:)
+membership.lsrk	52	1	selected	true	refused	1	if selected: return lo_units_packages(keys: packages, members: rows, text:)
+membership.lsrk	53	1	false	true	refused	1	return false
+membership.lsrk	57	1	==	!=	refused	1	if root==0: return 0
+membership.lsrk	57	1	root==0	false	refused	1	if root==0: return 0
+membership.lsrk	57	1	root==0	true	refused	2	if root==0: return 0
+membership.lsrk	57	3	0	1	refused	2	if root==0: return 0
+membership.lsrk	57	3	0	1	refused	2	if root==0: return 0
+membership.lsrk	58	2	+	-	refused	1	var n=as_u64(root)+as_u64(manifest)
+membership.lsrk	59	1	root!=1	true	refused	1	if root!=1: n+=1
+membership.lsrk	59	1	!=	==	refused	1	if root!=1: n+=1
+membership.lsrk	59	1	root!=1	false	refused	1	if root!=1: n+=1
+membership.lsrk	59	3	1	0	refused	1	if root!=1: n+=1
+membership.lsrk	59	3	1	2	refused	2	if root!=1: n+=1
+membership.lsrk	59	3	1	2	refused	2	if root!=1: n+=1
+membership.lsrk	59	3	1	0	refused	2	if root!=1: n+=1
+membership.lsrk	60	1	>	>=	refused	2	if n>0xffffffff: return 0
+membership.lsrk	60	1	n>0xffffffff	true	refused	2	if n>0xffffffff: return 0
+membership.lsrk	60	1	n>0xffffffff	false	refused	1	if n>0xffffffff: return 0
+membership.lsrk	60	3	0	1	refused	1	if n>0xffffffff: return 0
+membership.lsrk	60	3	0xffffffff	0xfffffffe	refused	2	if n>0xffffffff: return 0
+membership.lsrk	60	3	0xffffffff	0x100000000	refused	1	if n>0xffffffff: return 0
+membership.lsrk	70	1	!=	==	refused	2	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	1	==	!=	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	1	or	and	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	1	or	and	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	1	!=	==	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	1	count!=1 or need==0 or root[0]!=47	false	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	1	count!=1 or need==0 or root[0]!=47	true	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	0	1	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	1	0	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	47	46	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	1	2	refused	1	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	0	1	refused	2	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	47	48	refused	2	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	70	3	0	1	refused	2	if count!=1 or need==0 or root[0]!=47: return 0
+membership.lsrk	71	1	action==0	false	refused	1	if action==0: return 2
+membership.lsrk	71	1	==	!=	refused	1	if action==0: return 2
+membership.lsrk	71	1	action==0	true	refused	1	if action==0: return 2
+membership.lsrk	71	3	2	3	refused	2	if action==0: return 2
+membership.lsrk	71	3	2	1	refused	2	if action==0: return 2
+membership.lsrk	71	3	0	1	refused	2	if action==0: return 2
+membership.lsrk	72	1	path.len==0	false	refused	2	if path.len==0: return 0
+membership.lsrk	72	1	path.len==0	true	refused	1	if path.len==0: return 0
+membership.lsrk	72	1	==	!=	refused	1	if path.len==0: return 0
+membership.lsrk	72	3	0	1	refused	1	if path.len==0: return 0
+membership.lsrk	72	3	0	1	refused	2	if path.len==0: return 0
+membership.lsrk	73	2	-	+	refused	1	let prefix=as_u32(need)-manifest.len
+membership.lsrk	74	1	==	!=	refused	1	if action==1:
+membership.lsrk	74	1	action==1	true	refused	1	if action==1:
+membership.lsrk	74	1	action==1	false	refused	1	if action==1:
+membership.lsrk	74	3	1	2	refused	1	if action==1:
+membership.lsrk	74	3	1	0	refused	1	if action==1:
+membership.lsrk	75	1	>	>=	refused	2	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	1	need>as_u64(dst.len)	false	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	1	need>as_u64(dst.len)	true	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	2	<<	>>	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	2	|	&	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	3	4	3	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	3	4	5	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	3	32	31	refused	1	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	75	3	32	33	refused	2	if need>as_u64(dst.len): return (need<<32)|4
+membership.lsrk	76	1	<	<=	refused	0	for i in 0..<root.len:
+membership.lsrk	78	1	>	>=	SURVIVED	2	if root.len>1: dst[root.len]=47
+membership.lsrk	78	1	root.len>1	false	refused	1	if root.len>1: dst[root.len]=47
+membership.lsrk	78	1	root.len>1	true	SURVIVED	2	if root.len>1: dst[root.len]=47
+membership.lsrk	78	3	47	48	refused	1	if root.len>1: dst[root.len]=47
+membership.lsrk	78	3	1	0	SURVIVED	2	if root.len>1: dst[root.len]=47
+membership.lsrk	78	3	1	2	refused	2	if root.len>1: dst[root.len]=47
+membership.lsrk	78	3	47	46	refused	1	if root.len>1: dst[root.len]=47
+membership.lsrk	79	1	<	<=	refused	0	for i in 0..<manifest.len:
+membership.lsrk	80	2	+	-	refused	1	dst[prefix+i]=manifest[i]
+membership.lsrk	81	2	|	&	refused	1	return (need<<32)|3
+membership.lsrk	81	2	<<	>>	refused	1	return (need<<32)|3
+membership.lsrk	81	3	3	4	refused	1	return (need<<32)|3
+membership.lsrk	81	3	3	2	refused	1	return (need<<32)|3
+membership.lsrk	81	3	32	33	refused	2	return (need<<32)|3
+membership.lsrk	81	3	32	31	refused	1	return (need<<32)|3
+membership.lsrk	82	1	!=	==	refused	2	if action!=2: return 0
+membership.lsrk	82	1	action!=2	true	refused	2	if action!=2: return 0
+membership.lsrk	82	1	action!=2	false	refused	2	if action!=2: return 0
+membership.lsrk	82	3	2	1	refused	1	if action!=2: return 0
+membership.lsrk	82	3	2	3	refused	1	if action!=2: return 0
+membership.lsrk	82	3	0	1	refused	2	if action!=2: return 0
+membership.lsrk	83	1	as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len)	true	refused	2	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
+membership.lsrk	83	1	!=	==	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
+membership.lsrk	83	1	as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len)	false	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
+membership.lsrk	83	2	+	-	refused	1	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
+membership.lsrk	83	3	0	1	refused	2	if as_u64(prefix)+as_u64(path.len)!=as_u64(resolved.len): return 0
+membership.lsrk	84	1	not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path)	true	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	1	not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path)	false	refused	2	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	1	not	(removed)	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	1	not	(removed)	refused	2	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	1	or	and	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	1	!=	==	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	1	or	and	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	2	-	+	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	3	0	1	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	3	0	1	refused	2	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	3	1	2	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	3	47	46	refused	1	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	3	47	48	refused	2	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	84	3	1	0	refused	2	if not resolved.eq_at(0,root) or resolved[prefix-1]!=47 or not resolved.eq_at(prefix,path): return 0
+membership.lsrk	85	1	lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:)	false	refused	2	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
+membership.lsrk	85	1	lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:)	true	refused	1	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
+membership.lsrk	85	3	1	2	refused	1	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
+membership.lsrk	85	3	1	0	refused	2	if lo_units_selected_workspace(path:, workspaces:, members:, packages:, text:): return 1
+membership.lsrk	86	3	0	1	refused	1	return 0
