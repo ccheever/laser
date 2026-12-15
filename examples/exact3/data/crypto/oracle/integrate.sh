@@ -28,3 +28,4 @@ for side in ref overlay; do
 done
 cmp "$s/ref.rows" "$s/overlay.rows"
 echo "$(wc -l <"$s/ref.rows" | tr -d ' ') public rows compared, among them a fill of 2^32+77 bytes and digests of up to as many"
+sh "$here/oracle/skipk.sh"
