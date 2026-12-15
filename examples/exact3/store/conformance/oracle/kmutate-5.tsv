@@ -1,0 +1,161 @@
+file	line	was	became	initial	recheck
+drive.lsrk	5	state.len!=4	false	SURVIVED	refused
+drive.lsrk	6	tag==0	true	refused	-
+drive.lsrk	13	tag==7	true	refused	-
+drive.lsrk	13	==	!=	refused	-
+drive.lsrk	18	state[3]!=sc_takeovers(steps:)	true	refused	-
+drive.lsrk	18	!=	==	refused	-
+drive.lsrk	18	state[3]!=sc_takeovers(steps:)	false	refused	-
+drive.lsrk	19	state[2]<steps/16	false	refused	-
+drive.lsrk	19	<	<=	refused	-
+drive.lsrk	20	scripted	true	refused	-
+drive.lsrk	27	index<7	false	SURVIVED	refused
+drive.lsrk	31	index<9	true	refused	-
+drive.lsrk	36	not changed	true	refused	-
+drive.lsrk	36	not	(removed)	refused	-
+drive.lsrk	37	after	true	refused	-
+drive.lsrk	43	>	>=	refused	-
+drive.lsrk	43	after>before	false	refused	-
+drive.lsrk	45	slices>=10	true	refused	-
+drive.lsrk	50	and	or	refused	-
+drive.lsrk	61	phase.len!=1 or index>=10	true	refused	-
+drive.lsrk	61	phase.len!=1 or index>=10	false	refused	-
+drive.lsrk	61	or	and	refused	-
+drive.lsrk	66	next<steps	true	refused	-
+drive.lsrk	71	!=	==	refused	-
+drive.lsrk	71	false	true	refused	-
+drive.lsrk	79	true	false	refused	-
+drive.lsrk	84	not sa_utf8(text)	true	refused	-
+drive.lsrk	85	text.len<=512	true	refused	-
+drive.lsrk	85	text.len<=512	false	refused	-
+drive.lsrk	88	(text[n]&192)!=128	false	refused	-
+drive.lsrk	88	!=	==	refused	-
+drive.lsrk	98	>	>=	SURVIVED	refused
+drive.lsrk	98	a>512 or b>512	true	refused	-
+drive.lsrk	101	<	<=	refused	-
+drive.lsrk	104	b<found.len	false	SURVIVED	refused
+drive.lsrk	104	b<found.len	true	refused	-
+drive.lsrk	110	as_u64(dst.len)<as_u64(operation.len)+as_u64(detail.len)+64	true	refused	-
+drive.lsrk	111	not	(removed)	refused	-
+drive.lsrk	111	not sa_utf8(operation) or not sa_utf8(detail)	true	refused	-
+drive.lsrk	111	not	(removed)	refused	-
+generate.lsrk	17	or	and	refused	-
+generate.lsrk	17	pool.len<4096 or state.len!=1	false	refused	-
+generate.lsrk	23	i==1 or i==4	false	refused	-
+generate.lsrk	24	i==3	false	refused	-
+generate.lsrk	24	i==3	true	refused	-
+generate.lsrk	27	<	<=	refused	-
+generate.lsrk	29	==	!=	refused	-
+generate.lsrk	29	==	!=	refused	-
+generate.lsrk	29	==	!=	refused	-
+generate.lsrk	29	and	or	refused	-
+generate.lsrk	30	i>=21	true	refused	-
+generate.lsrk	30	>=	>	SURVIVED	equivalent
+generate.lsrk	31	and	or	refused	-
+generate.lsrk	33	choice==1	true	refused	-
+generate.lsrk	39	true	false	refused	-
+generate.lsrk	42	==	!=	refused	-
+generate.lsrk	50	n>1024	true	refused	-
+generate.lsrk	66	<	<=	refused	-
+generate.lsrk	66	!=	==	refused	-
+generate.lsrk	71	step==0	true	refused	-
+generate.lsrk	78	i==277	false	refused	-
+generate.lsrk	81	==	!=	refused	-
+generate.lsrk	81	i==278	true	refused	-
+generate.lsrk	81	i==278	false	refused	-
+generate.lsrk	88	step==1	false	refused	-
+generate.lsrk	88	==	!=	refused	-
+generate.lsrk	100	<	<=	refused	-
+generate.lsrk	107	<=	<	refused	-
+generate.lsrk	107	tag<=2	false	refused	-
+generate.lsrk	115	sc_pick(edit stream:, width: 3)==0	false	refused	-
+generate.lsrk	115	==	!=	refused	-
+generate.lsrk	120	sc_pick(edit stream:, width: 4)==0	false	refused	-
+generate.lsrk	123	sc_pick(edit stream:, width: 32)!=0	false	refused	-
+generate.lsrk	123	!=	==	refused	-
+generate.lsrk	133	or	and	refused	-
+generate.lsrk	137	<	<=	refused	-
+generate.lsrk	139	dst[2+i]!=0	false	refused	-
+generate.lsrk	142	sc_pick(edit stream:, width: 4)==0	true	refused	-
+generate.lsrk	142	sc_pick(edit stream:, width: 4)==0	false	refused	-
+generate.lsrk	143	tag==7	false	refused	-
+reference.lsrk	6	!=	==	refused	-
+reference.lsrk	6	reg.len!=2	true	refused	-
+reference.lsrk	22	!=	==	refused	-
+reference.lsrk	22	reg.len!=2 or detail.len!=2	false	refused	-
+reference.lsrk	22	or	and	refused	-
+reference.lsrk	22	reg.len!=2 or detail.len!=2	true	refused	-
+reference.lsrk	23	false	true	SURVIVED	equivalent
+reference.lsrk	26	<	<=	refused	-
+reference.lsrk	27	packet.len-pos<4	true	refused	-
+reference.lsrk	30	k>packet.len-pos	true	refused	-
+reference.lsrk	30	k>packet.len-pos	false	refused	-
+reference.lsrk	33	<	<=	refused	-
+reference.lsrk	38	n>packet.len-pos	true	refused	-
+reference.lsrk	38	n>packet.len-pos	false	refused	-
+reference.lsrk	38	>	>=	refused	-
+reference.lsrk	41	status!=0	false	refused	-
+reference.lsrk	41	status!=0	true	refused	-
+reference.lsrk	53	or	and	refused	-
+reference.lsrk	53	==	!=	refused	-
+reference.lsrk	53	==	!=	refused	-
+reference.lsrk	53	reg.len!=2 or offsets.len!=2 or token==0 or slot==leases.len	false	refused	-
+reference.lsrk	53	or	and	refused	-
+reference.lsrk	53	!=	==	refused	-
+reference.lsrk	53	reg.len!=2 or offsets.len!=2 or token==0 or slot==leases.len	true	refused	-
+reference.lsrk	58	row.deleted	true	refused	-
+reference.lsrk	66	reg.len!=2	true	refused	-
+reference.lsrk	66	reg.len!=2	false	SURVIVED	refused
+reference.lsrk	67	false	true	SURVIVED	equivalent
+reference.lsrk	70	cursor.status!=0	true	refused	-
+reference.lsrk	70	!=	==	refused	-
+reference.lsrk	72	<	<=	SURVIVED	equivalent
+reference.lsrk	74	at==r.used	true	refused	-
+reference.lsrk	74	at==r.used	false	refused	-
+reference.lsrk	75	count>=offsets.len/3	false	refused	-
+reference.lsrk	75	count>=offsets.len/3	true	refused	-
+reference.lsrk	92	sizes.len!=2	true	refused	-
+reference.lsrk	96	true	false	refused	-
+reference.lsrk	105	first	true	refused	-
+reference.lsrk	105	first	false	refused	-
+reference.lsrk	107	cost.status==0	false	refused	-
+requests.lsrk	15	tag==2	true	refused	-
+requests.lsrk	20	tag==8	true	refused	-
+requests.lsrk	20	tag==8	false	refused	-
+requests.lsrk	27	failed	false	refused	-
+requests.lsrk	29	==	!=	refused	-
+requests.lsrk	32	==	!=	refused	-
+requests.lsrk	38	==	!=	refused	-
+requests.lsrk	38	!=	==	refused	-
+requests.lsrk	43	previous<plan.first or previous>plan.last	false	SURVIVED	refused
+requests.lsrk	44	previous==plan.last	false	refused	-
+requests.lsrk	44	previous==plan.last	true	refused	-
+requests.lsrk	52	not model	false	refused	-
+requests.lsrk	53	not actual	true	refused	-
+requests.lsrk	63	s.len!=3 or previous>=28	false	refused	-
+requests.lsrk	64	previous==14 or previous==15	true	refused	-
+requests.lsrk	76	>=	>	SURVIVED	equivalent
+requests.lsrk	76	op>=8	false	refused	-
+requests.lsrk	78	op>=23	false	refused	-
+requests.lsrk	82	next==0	false	SURVIVED	equivalent
+requests.lsrk	90	op==0 or op>7 or p.len!=4 or prefix.len<13	true	refused	-
+requests.lsrk	98	==	!=	refused	-
+requests.lsrk	125	p.len!=3	true	refused	-
+requests.lsrk	134	owed	false	refused	-
+requests.lsrk	141	next==3	false	SURVIVED	refused
+requests.lsrk	146	!=	==	refused	-
+requests.lsrk	146	!=	==	refused	-
+requests.lsrk	146	data.len!=7 or dst.len!=3	false	SURVIVED	refused
+requests.lsrk	159	cursor.len!=2	false	refused	-
+requests.lsrk	162	>	>=	SURVIVED	refused
+requests.lsrk	162	>=	>	refused	-
+requests.lsrk	162	n>=spans.len/2 or pos>keys.len	false	refused	-
+requests.lsrk	163	key.len>keys.len-pos	true	refused	-
+requests.lsrk	180	dst.len<64	true	refused	-
+requests.lsrk	192	state.len!=2 or count==0	false	refused	-
+requests.lsrk	194	state[1]==0	false	refused	-
+requests.lsrk	194	==	!=	refused	-
+requests.lsrk	201	need>as_u64(dst.len)	true	refused	-
+requests.lsrk	221	span.len!=4 or start>rows.len or rows.len-start<12	true	refused	-
+requests.lsrk	221	<	<=	SURVIVED	refused
+requests.lsrk	234	==	!=	refused	-

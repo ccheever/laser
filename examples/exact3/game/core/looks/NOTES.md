@@ -34,10 +34,11 @@ compares tokens. A producer whose equality can change under a shared
 reference must supply the comparison instead. Content must assign unique
 shape IDs under Data shape equality, independent of capacity.
 
-The R6 audit requires one coverage row per path in the port. The lead's
-aggregate at 9a723f226 also lists the eleven Looks paths. Keep only the
-group ledger as the source for these rows when building the port-wide
-table. The aggregate copy is outside this group's write scope.
+At integration revision 49a000de2, the group ledger accepts all
+eleven Looks rows with the newline convention. The replacement for
+the old spare fixture uses spare_index.lsrk and is replayed at rung 2.
+Keep the split cleanup functions and super::looks_skip qualification
+when collecting older snapshots.
 
 The native projection uses gc_looks_directory_project with a borrowed
 prior birth and u64 slot. The packed K projection uses
@@ -70,13 +71,12 @@ rollback of the token and retries. The table for mutable game values
 and the Data declaration producer remain outstanding. The lead confirmed
 that its CSV is derived, leaving this ledger authoritative for these paths.
 
-The aggregate validator at 3b5476346 stops before Looks during the
-compiler transition. With 9d7587d8 in compiler-pin, the command
-`python3 -B ../oracle/ledger.py --groups --newlines` reports
-
-    AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')
-
-The sibling receipts still use Update 3. Please account for that
-version during the Update 4 transition or rerun after they refresh.
-The 11 Looks rows pass a separate assignment, inventory, reference,
-evidence and duplicate-path check.
+The native Looks and publication logs now use gc_looks_log_probe.
+Pass [0, len) with resume false. While action is 1, use the returned
+first and end and lend the serial at index with resume true. Action 0
+returns the first retained index. Action 2 reports checked overflow
+and action 3 rejects an invalid range. For reads, bound is the reader's
+last serial. For expiry, bound is the new presentation serial. Preserve
+the same log and bound until the probe finishes. The checked reader
+entry is gc_looks_cursor. The low-level gc_looks_starts_over predicate
+assumes a cursor for which adding two is representable.

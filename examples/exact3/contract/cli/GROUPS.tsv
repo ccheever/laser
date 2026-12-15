@@ -9,7 +9,7 @@ bake	contract/cli/src/bake/mod.rs,contract/cli/src/bake/facts.rs,contract/cli/sr
 profiles	contract/cli/src/picker.rs,contract/cli/src/terminal.rs,contract/cli/src/orientationlock.rs,contract/cli/src/watch.rs,contract/cli/tests/it/orientationlock.rs,contract/cli/tests/it/control_roles.rs,contract/cli/tests/it/wakelock.rs	-	yes	open
 projection	contract/cli/src/resolved_use.rs,contract/cli/src/resolved_use/evaluator.rs,contract/cli/src/tests_json.rs,contract/cli/tests/it/tests_decl.rs	-	yes	open
 emit	contract/cli/src/rust.rs,contract/cli/src/module_rust.rs,contract/cli/src/typescript.rs,contract/cli/tests/it/typescript.rs,contract/cli/tests/it/typescript_refusals.rs,contract/cli/tests/it/rust_shapes.rs	-	yes	open
-proof	contract/cli/src/lean.rs,contract/cli/src/lean/components.rs,contract/cli/src/lean/sharing.rs,contract/cli/tests/it/shared_derives.rs	-	yes	open
+proof	contract/cli/src/lean.rs,contract/cli/src/lean/components.rs,contract/cli/src/lean/sharing.rs,contract/cli/tests/it/shared_derives.rs	-	yes	lead
 vocabulary	contract/cli/src/functions.rs,contract/cli/src/vocab.rs,contract/cli/src/vocab/card.rs,contract/cli/src/vocab/concepts.rs,contract/cli/src/vocab/frames.rs,contract/cli/src/vocab/recipes.rs,contract/cli/tests/it/vocab.rs,contract/cli/tests/it/vocab/entries.rs,contract/cli/tests/it/docs.rs	-	yes	open
 publish	contract/cli/src/publication.rs,contract/cli/src/surface.rs,contract/cli/src/reach.rs,contract/cli/tests/it/plan_surface.rs,contract/cli/tests/it/launch_identity.rs	-	yes	open
 session	contract/cli/src/cache.rs,contract/cli/src/cx.rs,contract/cli/src/session.rs,contract/cli/src/retained.rs,contract/cli/tests/incremental_session.rs	-	yes	open

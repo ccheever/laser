@@ -62,6 +62,9 @@ def replay(root):
 
 def module(root, mutated=None):
     files = (root/'order').read_text().splitlines()
+    # Sibling owners whose public functions facts calls. The joined build
+    # already holds them; the standalone check inlines them unchanged.
+    files += (root/'oracle/peers').read_text().splitlines()
     def source(name):
         base = mutated if mutated and '/' not in name else root
         return (base/name).read_text()

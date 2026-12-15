@@ -41,7 +41,7 @@ def observed():
             binary,case,symbol=line.split("\t")
             if case!="main":
                 cases[binary,case].add(symbol)
-    (src/"oracle/cases.tsv").write_text("binary\tcase\tcompleted_calls\n"+''.join(
+    Path("cases.tsv").write_text("binary\tcase\tcompleted_calls\n"+''.join(
         f'{bin}\t{case}\t{" ".join(sorted(calls))}\n' for (bin,case),calls in sorted(cases.items())))
     required=set((src/"oracle/required.txt").read_text().split())
     calls=set().union(*cases.values())
@@ -80,7 +80,7 @@ t=json.loads(read('tests.json'))
 mutants=json.loads(read('mutations.json'))
 assert t['ok'] and t['passed']>len(mutants) and set(t['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 result=dict(coverage=rungs,compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
-            host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+            host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip() if '--apple' in sys.argv or '--tables' in sys.argv else None,
             lean=dict(command="laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",approved=a,residual=b-a),
             replay=dict(command='bash oracle/replay.sh mutations',ordinary=t['passed']-len(mutants),
                         refused=len(mutants),mutations=mutants,**t),
@@ -91,7 +91,7 @@ if extra:
     result['wasm']=dict(command='bash oracle/wasm.sh',passed=int(read('wasm-count')),approved=wa,residual=wb-wa)
     assert result['wasm']['passed']==t['passed']
     assert json.loads(read('wasm-seeds.json'))==mutants
-if platform.system()=='Darwin':
+if '--apple' in sys.argv:
     result['oracle']=dict(command='cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}',
                           text=counts('record.log'),tables=counts('tables.log'),shaping=counts('scalars.log'))
     cmd='cargo test --offline --locked --no-fail-fast -p exact-text-coretext -p exact-apple-session --features exact-apple-session/tier2-text'
@@ -131,6 +131,19 @@ if platform.system()=='Darwin':
         result['plan_specific_product']=runs
         failed=failed or not product_passed or not products["completed_calls"] or not runs["passed"]
     print('Compared stock and mixed suites',same,'missing calls',audit['missing'])
-result['passed']=not failed
-(src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
-raise SystemExit(int(failed))
+    result['passed']=not failed
+    result['rust_comparison']='Apple and portable'
+    status=int(failed)
+else:
+    # A portable run cannot satisfy the Apple integration gate. Never
+    # infer a comparison from files left in a reused scratch directory.
+    compared='--tables' in sys.argv
+    result['passed']=False
+    result['status']='incomplete'
+    result['rust_comparison']='raw OpenType tables only' if compared else 'none'
+    result['oracle']=dict(command='bash oracle/tables.sh portable',tables=counts('tables.log')) if compared else 'not run'
+    result['integration']='not run (requires Apple Core Text)'
+    status=2
+Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+print('Run evidence',Path('evidence.json').resolve())
+raise SystemExit(status)

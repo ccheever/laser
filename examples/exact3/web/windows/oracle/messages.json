@@ -1,0 +1,11 @@
+[
+  "Height drag transition property \"all\" needs a single projected animatable CSS property. Use a property the web publisher prints, such as height.",
+  "Height drag target transition needs a finite choice of CSS transitions. Write a literal or select between authored transitions.",
+  "Height drag target height must be an inline number bound to state. Write height=sheetPx using numeric state on the target.",
+  "Height drag target height must be an inline number bound to state. Write height=sheetPx using numeric state on the target.",
+  "heightDragFor must name a strict ancestor with a literal id. Move the handle inside its target and write the same quoted id on both nodes.",
+  "heightDragFor must name a strict ancestor with a literal id. Move the handle inside its target and write the same quoted id on both nodes.",
+  "heightDragFor must be a literal. Write the target's quoted id on the handle.",
+  "Height drag transition property \"all\" needs a single projected animatable CSS property. Use a property the web publisher prints, such as height.",
+  "Height drag transition spring on height exceeds 8192 CSS segments. Use a slower spring."
+]

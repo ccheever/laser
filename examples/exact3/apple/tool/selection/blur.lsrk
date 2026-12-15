@@ -1,0 +1,25 @@
+// Only an empty list or a single zero-radius blur can be ignored.
+// One six-word loan suffices. A second filter, a malformed value and
+// an unresolved binding all require the foreground-capable catalogue.
+fn at_zero_filter(s: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	let count=ks_svg_filter(s:, edit rows: row.as_mut_slice())
+	let radius=cl_blur(count:, blur: row[0]==2, radius: row[1])
+	return radius==0 or radius==2147483648
+
+@export_abi
+pub fn at_selection_foreground_blur(p: Slice[u32], names, pool: Slice[u8], edit work: Slice[u32], edit values: Slice[u64]) -> u32:
+	facets fuel
+	if work.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: values.len): return 2
+	for index in 0..<(p[6]-p[5])/5:
+		let b=p[5]+index*5
+		if p[b]!=1 or p[b+1]!=KH_StyleId_Filter: continue
+		if not cp_binding_closed_values(p:, text: names, pool:, b:, edit w: work, edit dst: values): return 1
+		let n=as_u32(values[0])/2
+		for i in 0..<n:
+			if values[1+i*2]!=2: return 1
+			let at=p[0]+as_u32(values[2+i*2])*2
+			let rest=names.tail(p[at])
+			if not at_zero_filter(s: rest.take(p[at+1])): return 1
+	return 0

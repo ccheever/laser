@@ -46,8 +46,8 @@ pub fn ash_post(edit q: Slice[u64], op: u32, arg, stamp: u64, rearm: bool) -> u3
 		q[7]=q[0]
 		q[1]+=arg
 		q[6]=arg
-		if q[1]>128: return 5
 		if rearm and q[1]!=0: q[5]=q[4]
+		if q[1]>128: return 5
 		return 0
 	return 4
 

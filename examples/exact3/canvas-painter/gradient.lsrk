@@ -192,7 +192,9 @@ fn cp_radial(q: Slice[u64],p: canvas_Point) -> cp_Offset:
 			t=z/a
 			u=c/z
 	let valid=canvas_finite(t) and r+dr*t>=0.0
-	if canvas_finite(u) and r+dr*u>=0.0 and (not valid or u>t): return cp_Offset(ok: true,t: u)
+	// Rust total_cmp selects +0 over -0 when both finite roots tie.
+	let later=u>t or (u==t and f64_to_bits(u)<f64_to_bits(t))
+	if canvas_finite(u) and r+dr*u>=0.0 and (not valid or later): return cp_Offset(ok: true,t: u)
 	return cp_Offset(ok: valid,t:)
 
 fn cp_parameter(q: Slice[u64],x,y: u32) -> cp_Offset:

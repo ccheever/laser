@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+scripts/script.lsrk	12	1	==	!=	refused	3	if s[1]==43: start=2
+scripts/script.lsrk	16	1	false	true	refused	3	if d==16: return false
+scripts/script.lsrk	29	1	or	and	SURVIVED	2	if end<start or end>values.len: return false
+scripts/script.lsrk	29	1	end<start or end>values.len	true	refused	2	if end<start or end>values.len: return false
+scripts/script.lsrk	29	1	<	<=	refused	3	if end<start or end>values.len: return false
+scripts/script.lsrk	32	1	false	true	refused	4	return false
+scripts/script.lsrk	33	1	false	true	SURVIVED	4	if ends[0]>values.len: return false
+scripts/script.lsrk	37	1	not dt_script_number(s: values.take(ends[0]), edit bits: y)	false	refused	3	if not dt_script_number(s: values.take(ends[0]), edit bits: y): return false
+scripts/script.lsrk	43	1	dt_script_equal(s:, t: b"Tap")	false	refused	4	if dt_script_equal(s:, t: b"Tap"): return true
+scripts/script.lsrk	44	1	dt_script_equal(s:, t: b"Type")	true	refused	2	if dt_script_equal(s:, t: b"Type"): return true
+scripts/script.lsrk	45	1	dt_script_equal(s:, t: b"Clock")	true	refused	2	if dt_script_equal(s:, t: b"Clock"): return true
+scripts/script.lsrk	45	1	dt_script_equal(s:, t: b"Clock")	false	refused	4	if dt_script_equal(s:, t: b"Clock"): return true
+scripts/script.lsrk	47	1	true	false	refused	3	if dt_script_equal(s:, t: b"ExpectText"): return true
+scripts/script.lsrk	48	1	dt_script_equal(s:, t: b"ExpectTree")	true	refused	2	if dt_script_equal(s:, t: b"ExpectTree"): return true
+scripts/script.lsrk	49	1	dt_script_equal(s:, t: b"ExpectSound")	true	refused	5	if dt_script_equal(s:, t: b"ExpectSound"): return true
+scripts/script.lsrk	50	1	dt_script_equal(s:, t: b"ExpectWakelock")	false	refused	3	if dt_script_equal(s:, t: b"ExpectWakelock"): return true
+scripts/script.lsrk	71	1	not	(removed)	refused	1	if not live: return 0
+scripts/script.lsrk	73	1	requests>cursor	false	refused	2	if requests>cursor: return 2
+scripts/script.lsrk	73	1	requests>cursor	true	refused	3	if requests>cursor: return 2
+scripts/script.lsrk	77	1	requests<=old	true	refused	3	if requests<=old: return 0
+scripts/script.lsrk	77	1	requests<=old	false	refused	3	if requests<=old: return 0
+scripts/script.lsrk	87	1	not has_epoch and not has_zone	true	refused	2	if not has_epoch and not has_zone: return 0
+scripts/script.lsrk	90	1	not has_epoch	false	refused	2	if not has_epoch: n=1
+scripts/script.lsrk	90	1	not has_epoch	true	refused	1	if not has_epoch: n=1
+scripts/script.lsrk	91	1	not	(removed)	refused	3	if not has_zone: m=3
+scripts/script.lsrk	92	1	n>key.len or m>key.len-n	true	refused	3	if n>key.len or m>key.len-n: return 0xffffffff
+scripts/script.lsrk	96	1	<	<=	refused	1	for i in 0..<n: key[i]=epoch[i]
+scripts/script.lsrk	109	1	>	>=	refused	3	if off>mid or mid>end or end>keys.len: return 0xffffffff
+scripts/script.lsrk	113	1	!=	==	refused	2	if key[i]!=keys[off+i]: same=false
+scripts/script.lsrk	113	1	key[i]!=keys[off+i]	false	refused	4	if key[i]!=keys[off+i]: same=false

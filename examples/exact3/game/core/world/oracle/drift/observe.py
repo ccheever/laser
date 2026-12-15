@@ -28,4 +28,6 @@ for tag, (marker, name) in enumerate([
         case = case.replace(marker, 'late.step(1);\n    body_snapshot(&late, 5);\n    // A fork')
     else:
         case = case.replace(marker, marker + f'\n    body_snapshot(&{name}, {tag});')
+case = case.replace('    sim.present(&Settings::default());',
+                    '    let report = sim.present(&Settings::default());\n    published(&sim, &report);')
 Path('miri.rs').write_text(text[:a] + case + text[b:] + (here/'observe.rs').read_text())
