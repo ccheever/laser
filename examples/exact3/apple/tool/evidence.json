@@ -1,7 +1,7 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "invocation": "./check.sh",
@@ -27,6 +27,11 @@
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
       "approved": 501,
       "residual": 14
+    },
+    "plan_wasm": {
+      "command": "laser build plan_portable.lsrk --release --lean --target=wasm32 -o plan_portable.wasm",
+      "approved": 1082,
+      "residual": 59
     }
   },
   "rung2": {
@@ -35,7 +40,8 @@
       "cmp actual.jsonl oracle/vectors.jsonl",
       "node oracle/wasm.js portable.wasm 240",
       "laser test mutant.lsrk (one per explicit seed)",
-      "./oracle/mutants.sh"
+      "./oracle/mutants.sh",
+      "node oracle/wasm.js plan_portable.wasm 127"
     ],
     "vectors": 240,
     "generated": {
@@ -84,7 +90,8 @@
         "refused": 5,
         "equivalent": 0
       }
-    }
+    },
+    "plan_wasm_passed": 127
   },
   "rung3": {
     "claimed": false,
@@ -123,5 +130,6 @@
         "filtered": 0
       }
     ]
-  }
+  },
+  "extra_check": "The portable plan replay was also run separately via python3 -B oracle/check.py build on the same pin."
 }

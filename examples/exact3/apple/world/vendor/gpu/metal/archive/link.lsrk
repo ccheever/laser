@@ -1,0 +1,5 @@
+from "gm_archive.lsrk" import gm_archive_payload
+
+pub fn gm_archive_link() -> bool:
+	facets fuel
+	return gm_archive_payload(bytes: b"", key: b"")==0

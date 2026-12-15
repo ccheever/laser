@@ -8,22 +8,9 @@ fn gc_example_frame(tick, total: u64, edit dst: Slice[u8]) -> GcBlockResult:
 	var pool: FixedArray[u8, 12]=fixed_new()
 	var input: FixedArray[u8, 16]=fixed_new()
 	let ids=descriptors.as_mut_slice()
-	ids[0]=4810323121011932575
-	ids[3]=13979161094353040123
-	ids[6]=gd_fnv1a(b"Total")
 	let types=shapes.as_mut_slice()
-	var pos: u32=0
-	for j in 0..<3:
-		let at=pos+4
-		var end=at
-		if j==0: end=gc_twin_shape(edit dst: types, pos: at, column: 1, id: ids[0])
-		if j==1: end=gc_twin_shape(edit dst: types, pos: at, column: 4, id: ids[3])
-		if j==2:
-			let header=gc_twin_struct(edit dst: types, pos: at, id: ids[6], fields: 1)
-			end=gc_twin_field(edit dst: types, pos: header, field: 0, kind: 4)
-		if end==GD_NONE: return gc_lz_full()
-		let _=gd_len(edit dst: types, at: pos, size: as_u64(end-at))
-		pos=end
+	let pos=gc_example_schema(edit types:, edit ids:)
+	if pos==GD_NONE: return gc_lz_full()
 	let body=values.as_mut_slice()
 	let _=gd_len(edit dst: body, at: 0, size: 4)
 	let _=gd_len(edit dst: body, at: 8, size: 4)

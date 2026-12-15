@@ -1,0 +1,38 @@
+// The caller supplies the dependency's JSON values. Buffer overflow
+// returns the entire required length and leaves the result unpublished.
+fn dev_put(edit dst: Slice[u8],at: u64,data: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let next=at+as_u64(data.len)
+  if next<=as_u64(dst.len):
+    for i in 0..<data.len:
+      dst[as_u32(at)+i]=data[i]
+  return next
+
+fn dev_number(edit dst: Slice[u8],at,n: u64) -> u64:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,20]=fixed_new()
+  let used=base_padded(x: n,hex: false,upper: false,width: 0,at: 0,edit dst: scratch.as_mut_slice())
+  let digits=scratch.as_slice()
+  return dev_put(edit dst:,at:,data: digits.take(as_u32(used)))
+
+@export_abi
+pub fn dev_batch(seq: u64,released,cancelled,verdict,inspection: Slice[u8],keys,turns,visits: u64,edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var pos=dev_put(edit dst:,at: 0,data: b"{\x22appCalls\x22:{\x22cancelled\x22:")
+  pos=dev_put(edit dst:,at: pos,data: cancelled)
+  if inspection.len!=0:
+    pos=dev_put(edit dst:,at: pos,data: b",\x22inspection\x22:")
+    pos=dev_put(edit dst:,at: pos,data: inspection)
+  pos=dev_put(edit dst:,at: pos,data: b",\x22released\x22:")
+  pos=dev_put(edit dst:,at: pos,data: released)
+  pos=dev_put(edit dst:,at: pos,data: b",\x22verdict\x22:")
+  pos=dev_put(edit dst:,at: pos,data: verdict)
+  pos=dev_put(edit dst:,at: pos,data: b",\x22work\x22:{\x22keys\x22:")
+  pos=dev_number(edit dst:,at: pos,n: keys)
+  pos=dev_put(edit dst:,at: pos,data: b",\x22ticket_visits\x22:")
+  pos=dev_number(edit dst:,at: pos,n: visits)
+  pos=dev_put(edit dst:,at: pos,data: b",\x22turns\x22:")
+  pos=dev_number(edit dst:,at: pos,n: turns)
+  pos=dev_put(edit dst:,at: pos,data: b"}},\x22seq\x22:")
+  pos=dev_number(edit dst:,at: pos,n: seq)
+  return dev_put(edit dst:,at: pos,data: b"}")

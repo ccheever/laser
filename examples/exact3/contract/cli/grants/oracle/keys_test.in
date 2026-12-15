@@ -1,0 +1,30 @@
+from "keys.lsrk" import cli_grant_keys
+
+fn cli_verify_keys(src, spans, line: Slice[u8], want: i64, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var lits: FixedArray[u32, 64]=fixed_new()
+	for j in 0..<spans.len:
+		lits[j]=as_u32(spans[j])
+	var dst: FixedArray[u32, 64]=fixed_new()
+	let rows=lits.as_slice().take(spans.len)
+	let n=cli_grant_keys(text: src, lits: rows, line:, edit keys: dst.as_mut_slice())
+	if n!=want: return false
+	if n<0: return true
+	if n>0:
+		if cli_grant_keys(text: src, lits: rows, line:, edit keys: dst.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
+	var at: u32=0
+	let limit=as_u32(n)/2
+	for j in 0..<limit:
+		let k=j*2
+		let len=as_u32(data[at])
+		if dst[k+1]!=dst[k]+len or not src.eq_at(dst[k],data.tail(at+1).take(len)): return false
+		at+=len+1
+	return at==data.len
+
+pub fn test_cli_bad_ranges() -> bool:
+	facets no_gc, fuel
+	if not cli_verify_keys(src: b"\xff", spans: b"\x00\x01\x00\x00", line: b"", want: -3, data: b""): return false
+	if not cli_verify_keys(src: b"a", spans: b"\x00\x02\x00\x00", line: b"", want: -3, data: b""): return false
+	if not cli_verify_keys(src: b"a", spans: b"\x01\x00\x00\x00", line: b"", want: -3, data: b""): return false
+	if not cli_verify_keys(src: b"a", spans: b"", line: b"\xff", want: -3, data: b""): return false
+	return cli_verify_keys(src: b"", spans: b"a", line: b"", want: -3, data: b"")

@@ -1,0 +1,65 @@
+// Validation subtask. Input holds repeated little-endian lengths and
+// borrowed UTF-8 paths, in unit order. Each failed stat publishes one
+// little-endian path ordinal. The caller retains the ID and text tables.
+fn lo_units_trigger_done(status, error: u64, edit state: Slice[u64]) -> u32:
+	facets no_gc
+	state[0]=0
+	state[11]=status
+	state[15]=error
+	return 0
+
+fn lo_units_trigger_request(op: u32, at, size: u32, edit state: Slice[u64]) -> u32:
+	facets no_gc
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[3]=1
+	state[6]=as_u64(size)
+	state[7]=as_u64(at)
+	state[8]=as_u64(size)
+	state[11]=4
+	if op==1:
+		state[8]=0
+		state[11]=3
+	return op
+
+@export_abi
+pub fn lo_units_trigger_step(action, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if state.len<18: return 0xffffffff
+	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+	if action==0:
+		for i in 0..<18:
+			state[i]=0
+		state[14]=as_u64(input.len)
+	else:
+		let op=as_u32(state[0])
+		if op==0: return 0
+		if action!=1 or reply.len<6: return op
+		if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+		if op==1:
+			if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+		else:
+			state[13]+=1
+			if reply[2]!=0:
+				let index=as_u32(state[17])-1
+				let first=as_u32(state[12])
+				for j in 0..<4:
+					bytes[first+j]=as_u8((index>>(8*j))&255)
+				state[12]+=4
+	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+	var cursor=as_u32(state[16])
+	while cursor<input.len:
+		if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+		let size=input.read_u32_le(cursor)
+		let start=cursor+4
+		if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+		cursor=start+size
+		state[16]=as_u64(cursor)
+		state[17]+=1
+		state[14]=as_u64(input.len-cursor)
+		if size!=1 or input[start]!=46:
+			return lo_units_trigger_request(op: 6, at: start, size:, edit state:)
+	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+	return lo_units_trigger_done(status: 0, error: 0, edit state:)

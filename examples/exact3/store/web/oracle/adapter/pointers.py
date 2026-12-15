@@ -7,10 +7,6 @@ def change_levels(path,forward):
         "pointer_tag":"if k::sw_part_flagged(left,run.root.level as u32).unwrap(){TAG}else{0}",
         "part_entry":"read_row(bytes,run.root.level as u32)",
         "any_entry":"read_row(bytes,64)",
-        "push_pointer":"""let start=self.bytes.len();
-            self.bytes.resize(start+ENTRY_HEADER+key.len()+pointer.len(),0);
-            assert_ne!(k::sw_part_put(&mut self.bytes[start..],key,pointer).unwrap(),0);
-            mark(&mut self.filter,hash.unwrap_or_else(||hashed(key,wide)));""",
         "index_read_bound":"k::sw_index_read_bound(self.root.level as u32,false).unwrap()",
         "open_read_bound":"k::sw_index_read_bound(0,true).unwrap()",
         "checked":"""let n=k::sw_pointer_check(bytes).unwrap();

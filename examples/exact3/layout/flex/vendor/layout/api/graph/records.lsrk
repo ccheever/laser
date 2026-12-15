@@ -1,16 +1,64 @@
+// Dense records share a chained directory. Word zero counts live rows.
+// Each stride stores the payload, a chain link and one independent bucket.
+// Links are payload offsets (zero is null). Removal fills the hole with
+// the last live row, so enumeration and retirement skip no tombstones.
+fn la_graph_bucket(key: u64, stride, capacity: u32) -> u32:
+	let mixed=(key^(key>>33))*%0xff51afd7ed558ccd
+	return (1+as_u32((mixed^(mixed>>33))%as_u64(capacity)))*stride
+
+fn la_graph_row(table: Slice[u64], stride: u32, key: u64) -> u32:
+	facets fuel
+	if table.len<=stride: return LA_GRAPH_NONE
+	let capacity=(table.len-1)/stride
+	var p=as_u32(table[la_graph_bucket(key:, stride:, capacity:)])
+	while p!=0:
+		if table[p]==key: return p
+		p=as_u32(table[p+stride-2])
+	let count=as_u32(table[0])
+	if count==capacity: return LA_GRAPH_NONE
+	return 1+count*stride
+
+fn la_graph_link_row(edit table: Slice[u64], stride, p: u32) -> void:
+	let head=la_graph_bucket(key: table[p], stride:, capacity: (table.len-1)/stride)
+	table[p+stride-2]=table[head]
+	table[head]=as_u64(p)
+
+fn la_graph_unlink_row(edit table: Slice[u64], stride, p: u32) -> void:
+	facets fuel
+	var link=la_graph_bucket(key: table[p], stride:, capacity: (table.len-1)/stride)
+	while table[link]!=as_u64(p):
+		link=as_u32(table[link])+stride-2
+	table[link]=table[p+stride-2]
+
+fn la_graph_remove_row(edit table: Slice[u64], stride, p: u32) -> void:
+	facets fuel
+	let _=la_graph_unlink_row(edit table:, stride:, p:)
+	table[0]=table[0]-1
+	let last=1+stride*as_u32(table[0])
+	let width=stride-2
+	if last!=p:
+		let _=la_graph_unlink_row(edit table:, stride:, p: last)
+		for i in 0..<width: table[p+i]=table[last+i]
+		let _=la_graph_link_row(edit table:, stride:, p:)
+	for i in 0..<width: table[last+i]=0
+
+// Growth appends zero words. The old row offsets remain valid.
+@export_abi
+pub fn la_graph_reindex_rows(edit table: Slice[u64], stride: u32) -> bool:
+	facets fuel
+	if (stride!=5 and stride!=7) or table.len<=stride: return false
+	let capacity=(table.len-1)/stride
+	if table[0]>as_u64(capacity): return false
+	for i in 0..<capacity: table[(i+1)*stride]=0
+	let n=as_u32(table[0])
+	for i in 0..<n:
+		let _=la_graph_link_row(edit table:, stride:, p: 1+i*stride)
+	return true
+
 // Natural flags are two bits per slot. The key includes the anonymous bit.
 fn la_graph_flag_row(flags: Slice[u64], node: LaNodeKey) -> u32:
 	facets fuel
-	let count=flags.len/3
-	let key=la_graph_node(node)
-	var spare=LA_GRAPH_NONE
-	for i in 0..<count:
-		let p=i*3
-		if flags[p+2]==0:
-			spare=p
-		else:
-			if flags[p]==key: return p
-	return spare
+	return la_graph_row(table: flags, stride: 5, key: la_graph_node(node))
 
 fn la_fragment_arena_natural_flag(flags: Slice[u64], node: LaNodeKey, generation: u64, slot: u32) -> u32:
 	facets fuel
@@ -28,6 +76,9 @@ fn la_fragment_arena_set_natural_flag(edit flags: Slice[u64], node: LaNodeKey, g
 	bits=(bits&(~(known<<1)))|known
 	if value: bits=bits|(known<<1)
 	flags[p]=la_graph_node(node)
+	if flags[p+2]==0:
+		let _=la_graph_link_row(edit table: flags, stride: 5, p:)
+		flags[0]=flags[0]+1
 	flags[p+1]=generation
 	flags[p+2]=bits
 	return true
@@ -36,33 +87,21 @@ fn la_fragment_arena_clear_natural(edit flags: Slice[u64], node: LaNodeKey) -> b
 	facets fuel
 	let p=la_graph_flag_row(flags:, node:)
 	if p==LA_GRAPH_NONE or flags[p+2]==0: return false
-	flags[p+2]=0
+	let _=la_graph_remove_row(edit table: flags, stride: 5, p:)
 	return true
 
 fn la_fragment_arena_retire_natural_flag(edit flags: Slice[u64]) -> bool:
 	facets fuel
-	let count=flags.len/3
-	for i in 0..<count:
-		let p=i*3+2
-		if flags[p]!=0:
-			flags[p]=0
-			return true
-	return false
+	if flags.len==0 or flags[0]==0: return false
+	let _=la_graph_remove_row(edit table: flags, stride: 5, p: 1+(as_u32(flags[0])-1)*5)
+	return true
 
 // Columns reference immutable spans held by the session. A sequence of
 // piece IDs followed by a separator per column describes retirement order.
 // Content is last for queued retirement, first for direct displacement.
 fn la_graph_column_slot(table: Slice[u64], node: LaNodeKey) -> u32:
 	facets fuel
-	let count=table.len/5
-	var spare=LA_GRAPH_NONE
-	for i in 0..<count:
-		let p=i*5
-		if table[p+1]==0:
-			spare=p
-		else:
-			if table[p]==la_graph_node(node): return p
-	return spare
+	return la_graph_row(table:, stride: 7, key: la_graph_node(node))
 
 fn la_fragment_arena_column_record(table: Slice[u64], node: LaNodeKey) -> LaOptionalId:
 	facets fuel
@@ -111,28 +150,31 @@ fn la_fragment_arena_set_column_record(edit slots: Slice[u32], rows: Slice[u64],
 			let at=la_graph_find(slots:, id: fresh[i])
 			slots[at+3]=slots[at+3]-1
 		return false
-	table[p+1]=0
 	if handle.present:
 		table[p]=la_graph_node(node)
+		if old.len==0:
+			let _=la_graph_link_row(edit table:, stride: 7, p:)
+			table[0]=table[0]+1
 		table[p+1]=la_graph_optional(handle)
 		table[p+2]=la_graph_pair(hi: fresh.len, lo: value.content)
 		table[p+3]=la_graph_xy(x: value.column_width, y: value.block_size)
 		table[p+4]=la_graph_pair(hi: value.columns.start, lo: value.columns.count)
+	else:
+		if old.len!=0:
+			let _=la_graph_remove_row(edit table:, stride: 7, p:)
 	for i in 0..<old.len:
 		let _=la_fragment_arena_release(edit slots:, edit fifo:, id: old[i])
 	return true
 
 fn la_fragment_arena_retire_column_record(edit table: Slice[u64], edit fifo: Slice[u64], cursor: u32) -> LaOptionalId:
 	facets fuel
-	let n=table.len/5
-	for i in 0..<n:
-		let p=i*5
-		if table[p+1]!=0:
-			if not la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: cursor): break
-			let old=la_graph_id(table[p+1])
-			table[p+1]=0
-			return old
-	return LaOptionalId(present: false, id: 0)
+	let none=LaOptionalId(present: false, id: 0)
+	if table.len==0 or table[0]==0: return none
+	if not la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: cursor): return none
+	let p=1+(as_u32(table[0])-1)*7
+	let old=la_graph_id(table[p+1])
+	let _=la_graph_remove_row(edit table:, stride: 7, p:)
+	return old
 
 // Retiring a column costs a step even when it contains no pieces. Emit
 // content once after the last column. A final poll consumes the cursor.
@@ -165,6 +207,19 @@ pub fn la_graph_first_chunk(edit meta: Slice[u64], edit pool: Slice[u64], family
 	if code!=0: return code
 	return 1
 
+// Move the larger child up until the parent dominates both children.
+fn la_graph_sift(edit dst: Slice[u64], root, end: u32) -> void:
+	facets fuel
+	var p=root
+	while p<end/2:
+		var child=p*2+1
+		if child+1<end and dst[child+1]>dst[child]: child+=1
+		if dst[p]>=dst[child]: break
+		let top=dst[p]
+		dst[p]=dst[child]
+		dst[child]=top
+		p=child
+
 // Reference counts are reported in increasing ID order, even after slot
 // reuse. Sort the packed (id,count) pairs in the caller's output loan.
 @export_abi
@@ -177,13 +232,19 @@ pub fn la_fragment_arena_references(slots: Slice[u32], edit dst: Slice[u64]) -> 
 		let p=4+i*5
 		if slots[p+3]!=0:
 			let pair=la_graph_pair(hi: slots[p+2], lo: slots[p+3])
-			var j=count
-			while j>0:
-				if dst[j-1]<pair: break
-				dst[j]=dst[j-1]
-				j-=1
-			dst[j]=pair
+			dst[count]=pair
 			count+=1
+	var root=count/2
+	while root>0:
+		root-=1
+		let _=la_graph_sift(edit dst:, root:, end: count)
+	var end=count
+	while end>1:
+		end-=1
+		let top=dst[0]
+		dst[0]=dst[end]
+		dst[end]=top
+		let _=la_graph_sift(edit dst:, root: 0, end:)
 	return count
 
 // Snapshot the keys before calling a keep predicate. The caller must drop
@@ -191,11 +252,8 @@ pub fn la_fragment_arena_references(slots: Slice[u32], edit dst: Slice[u64]) -> 
 @export_abi
 pub fn la_graph_containers(table: Slice[u64], edit keys: Slice[u64]) -> u32:
 	facets fuel
-	let count=table.len/5
-	var used: u32=0
-	for i in 0..<count:
-		if table[5*i+1]!=0:
-			if used>=keys.len: return LA_GRAPH_NONE
-			keys[used]=table[5*i]
-			used+=1
-	return used
+	if table.len==0: return 0
+	let count=as_u32(table[0])
+	if count>keys.len: return LA_GRAPH_NONE
+	for i in 0..<count: keys[i]=table[1+i*7]
+	return count

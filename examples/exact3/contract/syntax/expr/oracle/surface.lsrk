@@ -25,6 +25,8 @@ fn cs_ex_surface(src, expected: Slice[u8]) -> u32:
     let a=cs_ex_next(mode:, tokens: tokens.as_slice().take(r.count*11), text: text.as_slice().take(r.bytes), arg: b"text", edit q: q.as_mut_slice(), edit msg: msg.as_mut_slice())
     status=a.status
     let op=a.value
+    if status==0 and op==6 and q[27]!=37*256: return 6
+    if status==0 and op==7 and q[27]!=35*256: return 7
     if status==0 and (op==11 or op==12) and q[27]!=38*256+6: return 5
     if status!=0 or op==0 or op==11: break
     if op==4 or op==10 or op==24 or op==28 or op==36: q[0]+=1
@@ -250,3 +252,123 @@ pub fn test_cs_ex_fragment_limit() -> bool:
   text[1]=123
   let a=cs_ex_expand(count: 2, bytes: 2, edit tokens: toks.as_mut_slice(), edit text: text.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit raw: raw.as_mut_slice(), edit stack: stk.as_mut_slice())
   return a.count==3 and toks[22]==13 and toks[30]==117
+
+pub fn test_cs_ex_event_loan() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  toks[5]=12
+  toks[11]=CS_T_EOF
+  var p=cs_p_init(2)
+  p.pos=1
+  p.cst=0
+  var x=cs_ex_new()
+  var events: FixedArray[u32, 4]=fixed_new()
+  if not cs_ex_finish(edit p:, tokens: toks.as_slice(), text: b"", edit x:, edit events: events.as_mut_slice(), mark: 11, kind: 30): return false
+  if p.cst!=1 or events[0]!=11 or events[1]!=13 or events[2]!=30 or events[3]!=0 or x.status!=0: return false
+  if cs_ex_finish(edit p:, tokens: toks.as_slice(), text: b"", edit x:, edit events: events.as_mut_slice(), mark: 11, kind: 31): return false
+  return x.status==CS_EX_FULL and p.cst==1 and events[2]==30
+
+// An ignored argument still has to enter a discard scope before
+// requesting its child. A count of final attributes cannot detect this.
+pub fn test_cs_ex_discard_request() -> bool:
+  var toks: FixedArray[u32, 44]=fixed_new()
+  toks[0]=CS_T_PUNCT
+  toks[7]=2
+  toks[11]=CS_T_IDENT
+  toks[17]=2
+  toks[18]=3
+  toks[22]=CS_T_PUNCT
+  toks[28]=3
+  toks[29]=4
+  toks[33]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[1]=1
+  let r=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"/-x)", arg: b"text", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return r.status==0 and r.value==2 and q[0]==1 and q[1]==2 and q[8]==1
+
+pub fn test_cs_ex_identifier_units() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  toks[0]=CS_T_IDENT
+  toks[1]=7
+  toks[2]=5
+  toks[3]=7
+  toks[7]=2
+  toks[11]=CS_T_EOF
+  var dst: FixedArray[u8, 3]=fixed_new()
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"pq", pos: 0, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, bits: 0, line: 7, col: 3, end_col: 4, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, bits: 0, line: 6, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=3: return false
+  return base_compare(a: dst.as_slice(), b: b"0px")==0
+
+pub fn test_cs_ex_discard_checkpoint() -> bool:
+  var p=cs_p_init(2)
+  p.names=3
+  p.expression_ranges=4
+  p.opt_seq=5
+  var x=cs_ex_new()
+  x.logs=6
+  var f=cs_ex_frame(start: 0, prec: 0)
+  if not cs_ex_discard(p:, x:, edit f:, mark: 7) or f.saved!=7: return false
+  p.names=8
+  p.expression_ranges=9
+  p.opt_seq=10
+  x.logs=11
+  if not cs_ex_restore(edit p:, edit x:, edit f:): return false
+  return f.saved==CS_NONE and p.names==3 and p.expression_ranges==4 and p.opt_seq==5 and x.logs==6
+
+fn cs_ex_test_shorthand(tag, text: Slice[u8]) -> u32:
+  var toks: FixedArray[u32, 44]=fixed_new()
+  toks[0]=CS_T_PUNCT
+  toks[7]=1
+  toks[11]=CS_T_IDENT
+  toks[17]=1
+  toks[18]=text.len-1
+  toks[22]=CS_T_PUNCT
+  toks[28]=text.len-1
+  toks[29]=text.len
+  toks[33]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  let r=cs_ex_next(mode: 12, tokens: toks.as_slice(), text:, arg: tag, edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if r.status!=0 or q[0]!=2: return CS_NONE
+  return r.value
+
+pub fn test_cs_ex_shorthand_modes() -> bool:
+  if cs_ex_test_shorthand(tag: b"scroll", text: b"(document)")!=27: return false
+  if cs_ex_test_shorthand(tag: b"input", text: b"(switch)")!=27: return false
+  if cs_ex_test_shorthand(tag: b"input", text: b"(multiple)")!=27: return false
+  if cs_ex_test_shorthand(tag: b"input", text: b"(other)")!=23: return false
+  if cs_ex_test_shorthand(tag: b"view", text: b"(document)")!=23: return false
+  return cs_ex_test_shorthand(tag: b"input", text: b"(autofocus)")==26
+
+pub fn test_cs_ex_discard_node() -> bool:
+  var toks: FixedArray[u32, 33]=fixed_new()
+  toks[0]=CS_T_PUNCT
+  toks[5]=12
+  toks[7]=2
+  toks[11]=CS_T_IDENT
+  toks[16]=14
+  toks[17]=2
+  toks[18]=7
+  toks[22]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[20]=1
+  let child=cs_ex_next(mode: 14, tokens: toks.as_slice(), text: b"/-empty", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if child.status!=0 or child.value!=29 or q[0]!=1 or q[1]!=1 or q[28]!=0: return false
+  q[0]=2
+  let done=cs_ex_next(mode: 14, tokens: toks.as_slice(), text: b"/-empty", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return done.status==0 and done.value==0 and q[28]==8 and q[29]==12 and q[30]==15
+
+pub fn test_cs_ex_style_completion() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  toks[0]=CS_T_NEWLINE
+  toks[11]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[1]=1
+  let body=cs_ex_next(mode: 20, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if body.status!=0 or body.value!=41 or q[0]!=1 or q[1]!=2: return false
+  let done=cs_ex_next(mode: 20, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return done.status==0 and done.value==45 and q[0]==1 and q[27]==54*256+10

@@ -149,17 +149,12 @@ impl Parser<'_> {
         self.read_name(4)
     }
 
-    pub(super) fn dotted_name_ahead(&self) -> Option<usize> {
-        let n = self.name_policy(4, "", "", "", "").unwrap();
-        (n != 0).then_some(n)
-    }
-
     pub(super) fn platform_attr_ahead(&self) -> bool {
         self.name_policy(5, "", "", "", "").unwrap() != 0
     }
 
     #[inline(never)]
-    fn read_key(&mut self, words: usize) -> (String, u32) {
+    fn read_platform_key(&mut self) -> (String, u32) {
         let (rows, text) = self
             .loan
             .get_or_init(|| self.token_window(0, self.tokens.len()));
@@ -167,7 +162,7 @@ impl Parser<'_> {
         let mut bytes = vec![0; 64];
         loop {
             let key = syntax_ffi::cs_p_read_key(
-                words.try_into().unwrap(),
+                0,
                 self.pos.try_into().unwrap(),
                 rows,
                 text,
@@ -188,24 +183,8 @@ impl Parser<'_> {
 
     pub(super) fn platform_attr_name(&mut self) -> (String, Span) {
         let mut span = self.peek().span;
-        let (name, end) = self.read_key(0);
+        let (name, end) = self.read_platform_key();
         span.end_col = end;
         (name, span)
-    }
-
-    pub(super) fn dotted_arg(&mut self, words: usize) -> R<Expr> {
-        let span = self.peek().span;
-        let (name, _) = self.read_key(words);
-        let value = self.expr()?;
-        // Three temporary handles refer to the caller's name, expression and span.
-        let mut cells = [0; 4];
-        let row =
-            syntax_ffi::cs_p_named_row(self.last.try_into().unwrap(), 1, 2, 3, &mut cells).unwrap();
-        assert_eq!(
-            (row.status, row.value, &cells[..3]),
-            (0, 11, &[1, 2, 3][..])
-        );
-        self.last = cells[3].try_into().unwrap();
-        Ok(Expr::NamedArg(name, Box::new(value), span))
     }
 }

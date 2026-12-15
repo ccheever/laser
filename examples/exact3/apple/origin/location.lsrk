@@ -1,0 +1,21 @@
+// The input loan is not necessarily a string. The high word of a
+// failure carries the offending sequence length or zero for truncation.
+@export_abi
+pub fn ao_read(bytes: Slice[u8]) -> u64:
+	facets fuel
+	return base_validate(bytes)
+
+// Apple session strips an application scheme only before the first
+// slash. Web locations pass through verbatim, including case.
+@export_abi
+pub fn ao_scheme(url: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<url.len:
+		if url[i]==47: return false
+		if url[i]!=58: continue
+		if i!=4 and i!=5: return true
+		let web=b"https"
+		for j in 0..<i:
+			if (url[j]|32)!=web[j]: return true
+		return false
+	return false

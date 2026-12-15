@@ -1,0 +1,52 @@
+// The installation partition frames the app id, then hashes the unframed
+// collection name. Never substitute the account hash for this key.
+@export_abi
+pub fn ao_partition(app, name: Slice[u8], upper: bool) -> u64:
+	facets fuel
+	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
+	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
+	return fh_partition_segment(account: false, first: false, start: true, length: as_u64(name.len), data: name, low:, high:, upper:)
+
+// A test selection decodes first. An archive needs the registry to
+// choose the decoder. A refused completion precludes directory access.
+// Requests 1 product, 2 read, 3 select, 4 clock, 5 links, 6 partition,
+// 7 start admitted, 8 start reading. 10..12 identify refusal families.
+@export_abi
+pub fn ao_collection(projected: bool, stage: u32, ok: bool) -> u32:
+	if stage==0:
+		if projected: return 2
+		return 1
+	if stage==1:
+		if projected: return 3
+		return 2
+	if stage==2:
+		if not ok: return 10
+		if projected: return 1
+		return 4
+	if stage==3:
+		if not ok: return 11
+		return 4
+	if stage==4:
+		if not ok: return 11
+		return 5
+	if stage==5:
+		if not ok: return 12
+		return 6
+	if stage==6:
+		if projected: return 8
+		return 7
+	return 99
+
+// PROJECTED is a Rust const. The adapter materializes this tag as a
+// const expression over the engine's typed table, including in tests.
+const AO_PROJECTED: u32=8
+
+// The first bit requests host instrumentation, the second the
+// projected decoder and the third the projected writer. Do not infer
+// the projected entry from the envelope or from the archive features.
+@export_abi
+pub fn ao_entry(projected, measured: bool) -> u32:
+	var request: u32=0
+	if measured: request=1
+	if projected: request=request|6
+	return request

@@ -53,3 +53,28 @@ pub fn gm_resources_limit(wide: bool, size: u64) -> u32:
 	let n=size/stride
 	if n>0xffffffff: return 0xffffffff
 	return as_u32(n)
+
+// Pipeline batch. Commands are prepared in order. Serial requests must
+// complete before more preparation. Parallel requests drain even after
+// a preparation failure. Word 4 holds the earliest failed command + 1,
+// word 5 requests retention of this reply's diagnostic.
+@export_abi
+pub fn gm_resources_batch(edit s: Slice[u64], event, index: u32, ok, loaded: bool, count: u64) -> u32:
+	s[5]=0
+	if event==0:
+		s[0]=count
+		if count>1 and not loaded: s[1]=1
+	else:
+		if not ok:
+			let key=as_u64(index)+1
+			if s[4]==0 or key<s[4]:
+				s[4]=key
+				s[5]=1
+		if event==1 and ok:
+			s[2]=s[2]+1
+			if s[1]!=0: return 3
+			return 2
+		if event==2: s[3]=s[3]+1
+	if s[4]==0 and s[2]<s[0]: return 1
+	if s[3]<s[2]: return 4
+	return 5

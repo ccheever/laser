@@ -1,0 +1,85 @@
+// The loan for a new entry begins after the last complete row.
+// A supplied checksum is the key's checksum from the input run.
+@export_abi
+pub fn sw_block_space(used, key, value: u32) -> u32:
+	let n=as_u64(used)+6+as_u64(key)+as_u64(value)
+	if n>=4294967295: return SW_NONE
+	return as_u32(n)
+
+@export_abi
+pub fn sw_block_add(edit dst: Slice[u8], edit filter: Slice[u8], key, value: Slice[u8], deleted, pointed: bool, hash: u32) -> bool:
+	facets no_gc, fuel
+	if filter.len!=16 or (deleted and pointed): return false
+	var n: u32=0
+	if pointed: n=sw_part_put(edit dst:, key:, pointer: value)
+	else: n=sw_encode_entry(key:, value:, deleted:, edit dst:)
+	if n==0 or n!=dst.len: return false
+	return sw_run_mark(edit filter:, hash:)
+
+// Publish the first key's length and the leaf's 16 or 20 named
+// bytes only after decoding the first entry. The final four bytes
+// of the block are reserved for the sum on entry.
+@export_abi
+pub fn sw_block_finish(edit block: Slice[u8], filter: Slice[u8], sum: u32, part: bool, edit named: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if block.len<4 or filter.len!=16 or named.len!=20: return SW_NONE
+	if not sw_build_sum(edit dst: block, sum:): return SW_NONE
+	var fields: FixedArray[u32,2]=fixed_new()
+	var level: u32=1
+	if part: level=65
+	if sw_part_entry(b: block, level:, edit f: fields.as_mut_slice())==0: return SW_NONE
+	if sa_copy(edit dst: named, pos: 0, src: filter)!=16: return SW_NONE
+	if part:
+		if sa_word(edit dst: named, pos: 16, n: sum)!=20: return SW_NONE
+		return 65536+fields[0]
+	return fields[0]
+
+// Decode a stored descriptor using the target's pointer tag.
+// Output is key start, value start, end and the pointer flag.
+@export_abi
+pub fn sw_block_range(edit f: Slice[u32], length: u32, start, tag: u64, key, value: u32) -> bool:
+	facets no_gc, fuel
+	if f.len!=4: return false
+	let at=start&(~tag)
+	if at>as_u64(length): return false
+	let mid=at+as_u64(key)
+	var end=mid
+	if value!=SW_NONE: end+=as_u64(value)
+	if end>as_u64(length): return false
+	f[0]=as_u32(at)
+	f[1]=as_u32(mid)
+	f[2]=as_u32(end)
+	f[3]=0
+	if at!=start: f[3]=1
+	return true
+
+// The caller stores the corresponding page loan at the returned
+// index. A full path rejects an extra push without losing a page.
+@export_abi
+pub fn sw_path_slot(depth: u32, pushing: bool) -> u32:
+	if pushing:
+		if depth>=32: return SW_NONE
+		return depth
+	if depth==0 or depth>32: return SW_NONE
+	return depth-1
+
+@export_abi
+pub fn sw_path_key(page: Slice[u8], at, level: u32, edit range: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if range.len!=2: return false
+	var f: FixedArray[u64,7]=fixed_new()
+	if not sw_run_entry(page:, at:, level:, edit f: f.as_mut_slice()): return false
+	let after=as_u32(f[6])
+	if not sw_run_entry(page:, at: after, level:, edit f: f.as_mut_slice()): return false
+	range[0]=as_u32(f[5])
+	range[1]=as_u32(f[6])
+	return true
+
+@export_abi
+pub fn sw_path_leaf(level: u32) -> bool:
+	return (level&63)==1
+
+@export_abi
+pub fn sw_run_data_bytes(index: u64) -> u64:
+	if index<16: return 0
+	return index-16

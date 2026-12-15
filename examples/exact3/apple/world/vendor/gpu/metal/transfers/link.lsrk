@@ -1,0 +1,4 @@
+from "gm_transfers.lsrk" import gm_transfers_budget
+pub fn gm_transfers_link() -> bool:
+	var b: FixedArray[u64, 2]=fixed_new()
+	return not gm_transfers_budget(edit b: b.as_mut_slice(), event: 3, borrowed: 0)

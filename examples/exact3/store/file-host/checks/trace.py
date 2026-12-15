@@ -23,7 +23,10 @@ if g.name=='disk':
         seen.add(audit['witnesses']['fh_light'])
         print('core witness',audit['witnesses']['fh_light'])
 for row in csv.DictReader((g/'coverage.csv').open()):
-    if row['kind']!='test':
+    # Four r4_tests files retain the src kind from the inventory,
+    # but are nested under a cfg(test) module in native/mod.rs.
+    nested='/head_sync_tests/r4_tests/' in row['rust_path']
+    if row['kind']!='test' and not nested:
         continue
     file=Path(os.environ['RUST_TREE'])/row['rust_path']
     text=file.read_text()

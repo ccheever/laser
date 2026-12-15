@@ -20,3 +20,32 @@ fn ce_kept_scan(prior: u64, opened, data, scoped, key, image: bool, count: u32, 
 		if cd_kept_declared(keep:,transient:,fetch:,each:): return 1
 	if index+1==as_u64(count): return 0
 	return 6+2*index
+
+// Temporary admission_support::uses_data until core-plan/admission
+// publishes cp_uses_data. The viewport inquiry only checks its count.
+// 0 no, 1 yes, 2 resources, 3 fetches, 4 counts, 5 number of views,
+// 6+i package for view i. Never ask for a later row after a match.
+@export_abi
+fn ce_usage(prior: u64, data, viewport, present: bool, count: u64, package: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if prior==0:
+		if not data: return 0
+		if viewport: return 4
+		return 2
+	if prior>=2 and prior<=4:
+		if present: return 1
+		if prior==4 and viewport: return 0
+		return prior+1
+	if prior==5:
+		if count==0: return 0
+		if count>18446744073709551609: return 18446744073709551615
+		return 6
+	if prior<6 or prior-6>=count or not sc_utf8(package): return 18446744073709551615
+	if package.len>=6 and package.eq_at(0,b"local/"): return 1
+	if prior-5==count: return 0
+	return prior+1
+
+@export_abi
+fn ce_usage_key(viewport: bool, edit dst: Slice[u8]) -> u32:
+	if viewport: return ce_detail_bytes(first:b"resource.exactViewport",last:b"",edit dst:)
+	return ce_detail_bytes(first:b"opcode.Send",last:b"",edit dst:)
