@@ -279,3 +279,29 @@ native/oracle/words.rs against the full stock exact-core-plan rlib with
 rustc --edition=2024 and a distinct output name scan_words produced
 the identical 113 rows. The default command remains red. No writer's
 check or coverage was edited and the native claim remains at rung 1.
+
+## Interleaved index previews
+
+The earlier batch-only preview wrote the live sums and restored
+ancestors in reverse. The new preview keeps an independent sparse
+tree for each reader. An edit follows at most 30 edges. It reserves a
+missing path before linking it and returns status 6 on refusal.
+No-op updates allocate nothing. The committed nodes stay read-only.
+The K caller must discard all preview storage before mutating its tree.
+There is no host protocol to keep an arbitrary number of preview loans
+across sends.
+
+The pinned Rust harness produced 1,102 operations over 14 traces.
+It compared 290 logical work deltas and 308 tree visit deltas. One
+trace simultaneously retained two previews, changed them in alternation
+and checked both totals and the source after every edit. A 64-byte
+arena in the private case refused a partially allocated path, kept the
+previous total and accepted a retry. The stateful replay passed 15/15
+with 410 certified sites and 430 residual checks. All six preview and
+visit mutations failed. Four additional kmutate changes in each of
+the five modified production files were refused, with no timeout.
+
+The first combined frame interpreter passed native, sanitizer and Pilot
+but verification rejected its loop cutpoint. Generating a separate
+straight-line K trace for the two live loans keeps verification and
+the original frame interpreter independent.
