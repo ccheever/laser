@@ -1058,3 +1058,12 @@ pub fn test_ast_classify_corner_and_label() -> bool:
 	if ast_row_default(style: true,written: true,conflict: false,id: 178,node: 1,value: b"none",fixed: true,unset: false): return false
 	if ast_row_default(style: true,written: true,conflict: false,id: 178,node: 1,value: b"auto",fixed: false,unset: false): return false
 	return ast_row_default(style: true,written: false,conflict: false,id: 153,node: 0,value: b"",fixed: false,unset: true)
+
+@export_abi
+pub fn test_ast_privacy_wire_limits() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	var w=AstWriter(n: 18446744073709551610)
+	if not ast_grant(edit w:,edit dst: d.as_mut_slice(),prefix: b"x",value: b""): return false
+	if ast_grant(edit w:,edit dst: d.as_mut_slice(),prefix: b"",value: b""): return false
+	return ast_grants(data: b"\x01\x01\x00\x00\x00\xff",slots: b"",clipboard: false,edit dst: d.as_mut_slice())==-1

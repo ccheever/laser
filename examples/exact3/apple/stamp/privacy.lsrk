@@ -127,7 +127,7 @@ pub fn ast_privacy(data: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]
 // Tag 1 origins and 2 packages. Return NUL-independent length-prefixed grants.
 fn ast_grant_header(edit w: AstWriter,edit dst: Slice[u8],n: u64) -> bool:
 	facets fuel
-	if n>4294967295: return false
+	if n>4294967295 or w.n>18446744073709551611-n: return false
 	if w.n+4<=as_u64(dst.len): let _=vector_store32(edit dst:,p: as_u32(w.n),v: as_u32(n))
 	w.n+=4
 	return true
