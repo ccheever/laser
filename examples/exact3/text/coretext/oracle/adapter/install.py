@@ -219,6 +219,9 @@ def observe(m):
     symbols.append(name)
     return m[1]+f'    super::completed("{name}",{len(symbols)-1});\n'
 bindings=re.sub(r'(?ms)(^pub fn (ct_\w+)\([^}]*?\n.*?^    LaserError::from_status\(st\)\?;\n)',observe,bindings)
+bindings, inserted = re.subn(r'(?m)^pub fn (ct_\w+)\([^\n]*\{\n',
+    lambda m:m[0]+f'    if super::skip("{m[1]}") {{ return Err(LaserError::ContractViolation); }}\n',bindings)
+assert inserted == len(symbols)
 assert len(symbols)==len(re.findall(r'^pub fn ct_',bindings,re.M))<=128
 (abi/'observed.rs').write_text(bindings+'\n'+read('trace.rs'))
 swap('ffi.rs','"/ct.rs"','"/observed.rs"')
