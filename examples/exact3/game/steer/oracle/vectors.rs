@@ -155,6 +155,25 @@ mod receipt {
     }
     pub fn cases(){
         let all=fixture();
+        let expected=all.iter().find(|r|r.code=="E0340").unwrap();
+        let want=encode(expected);
+        let lit=|v:&[u8]|v.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        let old=std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_|{}));
+        for payload in [Ok(()),std::panic::catch_unwind(||std::panic::panic_any(encode(expected))),
+                        Err(Box::new(expected.clone())),Err(Box::new(all.iter().find(|r|*r!=expected).unwrap().clone()))] {
+            let (kind,got)=match &payload {
+                Ok(())=>(0,Vec::new()),
+                Err(e)=>match e.downcast_ref::<Refusal>() {
+                    Some(r)=>(1,encode(r)),None=>(2,e.downcast_ref::<Vec<u8>>().unwrap().clone())
+                }
+            };
+            let status=match check_receipt(payload,expected) {
+                Ok(())=>0,Err(e) if e.contains("missing")=>1,Err(e) if e.contains("not shared")=>2,Err(_)=>3
+            };
+            println!("st_payload(kind: {kind},got: b\"{}\",want: b\"{}\")=={status}",lit(&got),lit(&want));
+        }
+        std::panic::set_hook(old);
         for r in &all{sample(r,&encode(r))}
         let r=all.iter().find(|r|r.code=="E0344").unwrap();
         sample(r,&zero_argument_bytes(&encode(r)));
