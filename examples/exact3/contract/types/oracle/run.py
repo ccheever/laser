@@ -311,6 +311,7 @@ def bench():
     import frame_check
     frame_check.harvest(src,work)
     link = ["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
+    link.extend(["--extern",external("contract_syntax")])
     compile_rust("bench",*link)
     summarize("mixed-url-admission",run("./bench"))
     summarize("frame-find-64",run("./bench","frame"))

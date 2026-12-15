@@ -55,6 +55,11 @@ def overlay(run, rust, root, work, folder="integration"):
     code=driver.read_text()
     old="sink.surfaces = capture_sites.then(BTreeMap::new);"
     assert code.count(old)==1
+    component=types/"src/component.rs"
+    edit="Arc::make_mut(&mut self.frames[0]).names[index].2 = ty;"
+    assert component.read_text().count(edit)==1
+    component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,ty);"))
+    code+="\nmod ct_ty;\n"
     driver.write_text(code.replace(old,"sink.surfaces = capture_sites.then(SurfaceArguments::default);"))
     return shadow
 

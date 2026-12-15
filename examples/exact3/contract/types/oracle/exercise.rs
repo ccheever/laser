@@ -45,6 +45,12 @@ pub fn run() {
         local.find("missing")
     );
     println!("{}", local.index_ready());
+    let mut branch = Scope::default();
+    branch.push(vec![("name".into(), Ref::Slot(0), Ty::Unit)]);
+    let clone = branch.clone();
+    println!("{:?}", branch.lookup("name"));
+    branch.retype(0, Ty::Action(Some(vec![Ty::List(Box::new(Ty::String))])));
+    println!("{:?} {:?}", branch.lookup("name"), clone.lookup("name"));
     scope.push_each_of("i", Some("j"), Ty::List(Box::new(Ty::String)));
     scope.push_some_of("opt", Ty::Option(Box::new(Ty::Number)));
     scope.push_none();

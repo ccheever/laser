@@ -505,3 +505,12 @@ generated comparisons and both suppression and substitution checks
 passed. The type payload still affects `frame.rs` and `lib.rs`.
 The three published joined results are in
 [shared-results.json](oracle/shared-results.json).
+
+### lead frame edit
+
+Use `ct_frame_retype` to change the selected entry after copying a
+branch. `ct_frame_binding` reads metadata and the current type from
+the same K frame. The stock and component group adapters both route
+their one direct assignment through that edit in the disposable
+application. Test the original and the changed branch. An unchanged
+copy still has the old type. The waiting row is `frame.rs` (50).

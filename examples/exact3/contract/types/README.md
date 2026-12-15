@@ -181,8 +181,8 @@ prefix and releases its loans. Discard the output on a trap.
 
 ### Frames
 
-Stage lead/frame.lsrk and lead/frames.lsrk beside the same schema and
-text provider. K decides storage size, row layout, lookup and insertion.
+Stage lead/frame.lsrk and lead/frames.lsrk beside shared/type_rows.lsrk,
+the same schema and text provider. K decides storage size, row layout, lookup and insertion.
 The branch lends a private u32 buffer of ct_frame_space(count) words.
 Zero means too large. Preserve the old words and supply enough room
 for count + 1 before pushing. The first five words are the CtFrame
@@ -213,6 +213,17 @@ all ones minus one for invalid input. ct_shapes_member uses a catalog
 frame whose type words point into concatenated field frames. It returns
 a u64 with position high and type ID low, using the same two sentinels
 at 64 bits. Both operations borrow their inputs.
+
+For typed byte frames, the fourth binding word is the offset of a
+little-endian length followed by one encoded [type](shared/type_rows.lsrk).
+`ct_frame_retype` edits that offset. `ct_frame_binding` accepts a
+position and two separate output loans. The four metadata words give
+the name's byte offset and length followed by reference kind and
+slot. A successful result counts initialized type words. All ones
+indicates an invalid binding and all ones minus one asks for more
+room. Release both views before changing the frame. The adapter
+invalidates a borrowed Rust projection on every successful append
+or edit. A cloned branch shares no writable projection.
 
 ### Diagnostics and surface arguments
 
@@ -394,9 +405,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2183 |
-| Rust adapter including 37 lines for constant extraction | 1598 |
-| Rust benchmarks and allocator meter | 794 |
-| Python runners | 1783 |
-| K replay helpers and private state tests | 882 |
+| Rust harvesters | 2204 |
+| Rust adapter including 37 lines for constant extraction | 1664 |
+| Rust benchmarks and allocator meter | 796 |
+| Python runners | 1797 |
+| K replay helpers and private state tests | 912 |
 | Shell entry and Node Wasm runners | 23 + 158 |

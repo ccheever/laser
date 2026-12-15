@@ -239,6 +239,21 @@ pub fn run() {
                 Ty::BoundedList(Box::new(Ty::List(Box::new(Ty::Number))), i as u32),
             ])),
         ];
+        // Read the initial binding, then edit a cloned frame. The
+        // stock public field and K projection must agree after both.
+        let name = custom.clone();
+        let entries = vec![(name.clone(), crate::Ref::Slot(i as u32), values[0].clone())];
+        let region = i % 2 == 0;
+        let stock = crate::stock_frame::Frame::new(entries.clone(), region);
+        let frame = crate::frame::Frame::new(entries, region);
+        assert_eq!(frame.find(&name), stock.find(&name), "find {i} {name:?}");
+        assert_eq!(frame.names, stock.names, "first {i} {name:?}");
+        let mut changed = frame.clone();
+        let mut expected = stock.clone();
+        changed.retype(0, values[1].clone());
+        expected.names[0].2 = values[1].clone();
+        assert_eq!(changed.names, expected.names, "edit {i} {name:?}");
+        assert_eq!(frame.names, stock.names, "shared {i} {name:?}");
         let mut state = Sink::default();
         state.surfaces = Some(Default::default());
         state.surface_arguments(i as u32, span, values.clone());

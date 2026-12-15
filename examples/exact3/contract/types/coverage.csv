@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/frame.rs,50,src,partial,3,lead/frame.lsrk,K owns frame positions and the first-name index. Rust keeps mutable Ty payloads.
+contract/types/src/frame.rs,50,src,partial,3,lead/frame.lsrk shared/type_rows.lsrk,K owns binding payloads and retyping. Awaiting joined replay and fault detection.
 contract/types/src/frames.rs,55,src,complete,3,lead/frames.lsrk lead/frame.lsrk,Four K frame constructors and record field selection. Rust retains the enclosing Scope and Shapes.
 contract/types/src/literals.rs,129,src,complete,3,lead/literals.lsrk,Style and digit checks plus scalar edit distance and currency diagnostics.
 contract/types/src/placeholder.rs,244,src,complete,3,lead/placeholder.lsrk,Explicit stacks build zeros and nested overrides. Tag declarations and Ty display remain external.
