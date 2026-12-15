@@ -672,3 +672,16 @@ Retain the failing aggregate in the run log.
 The 207-file build approved 11,040 of 18,494 sites. Native and Wasm
 styles replay passed 1,534 tests over 23,563 answers. The first 48
 resolver cases rejected all 16 independent edits to the list rules.
+
+At compiler 9d7587d8 the 208-file build approved 11,051 of 18,508
+sites. With the new style row functions the 209-file build approved
+11,161 of 18,663. The 24,684 answers passed in 1,605 native three-arm
+and 1,605 Wasm tests. The original Rust plan probe reports width 1,
+padding 2px, text color ID 75 followed by border IDs 53 through 56.
+The projected values use string "red". For the probe, build lower,
+analyze and types in one Cargo invocation to avoid mixing ThinLTO
+and non-LTO crate identities after the params check.
+
+The corrected params rerun linked and rejected 46 adapter bypasses,
+then failed three cases on all arms, resolve_0, shown_0 and shown_8.
+See [the exact failure](LEAD-NOTES.md#params) in the integration log.
