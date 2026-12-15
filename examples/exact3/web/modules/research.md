@@ -197,10 +197,14 @@ escaped strings and a newline at the error cursor. The final reader uses
 the failed field's independent stack to locate the error. It renders
 the diagnostic only on refusal. This keeps diagnostic reconstruction
 off the successful read path at the cost of scanning rejected inputs twice.
-Two further mismatches came from negative zero. A serde type error prints
+One more mismatch came from negative zero. A serde type error prints
 the decoded f64, including its decimal point. Reusing base_display over
 the decoded bits fixes that distinction without recognizing a particular
-spelling in the input.
+spelling in the input. The final difference was a duplicate key followed
+by a newline. The visitor signals the duplicate before reading the value.
+The enclosing map then skips trailing whitespace before adding the
+location. Moving the cursor accordingly makes the reported location
+line 3, column 0 in the generated document.
 
 K maps labels from committed UTS #46 runs, handles scalar expansion,
 composes common Latin pairs and emits Punycode. It also decodes existing
@@ -214,9 +218,9 @@ distribution. These cases remain red in oracle/origins.tsv.
 
 Seven alternating pairs in baseline.csv measure 2,000 owned calls to
 the enabled pagehide attachment hook per sample. Rust's median was
-2.253 ms per batch. The K adapter's was 9.529 ms. The median of the
-paired K/Rust ratios was 4.26 with a range of 3.66 to 4.42. The repeated
-Rust control had median ratio 0.97 with a range of 0.74 to 1.01. Host
+2.481 ms per batch. The K adapter's was 11.631 ms. The median of the
+paired K/Rust ratios was 4.49 with a range of 3.51 to 5.58. The repeated
+Rust control had median ratio 0.94 with a range of 0.83 to 1.30. Host
 contention makes these uncertainty bounds descriptive. They are the
 observed extrema, with no distributional confidence claim. Every K pair
 was slower. Rust requested 9,428,000 bytes and the K adapter requested
