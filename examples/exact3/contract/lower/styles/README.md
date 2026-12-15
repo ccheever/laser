@@ -819,6 +819,14 @@ the maximum u64. The adapter tracks spans and forwards color checks.
 
 ### Atom table rendering and binding
 
+Call cl_styles_atom_sizes with the names, selection plan and stored
+declarations. The high word counts kind bytes and the low word counts
+paint bytes, including every repeated local alias in plan order. The
+maximum u64 rejects invalid input or a length reaching the reserved
+maximum u32. Keep those inputs unchanged and lend both exact buffers
+to cl_styles_atom_gather. Check that the returned counts agree before
+publishing either buffer. The maximum u32 alone reports a short buffer.
+
 cl_styles_atom_json consumes one row per selected local name. Each
 row starts with the form tag, a border presence byte and eight
 little-endian binary64 bits, followed by counted gap, icon size,

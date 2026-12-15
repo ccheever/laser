@@ -173,8 +173,7 @@ pub fn cl_styles_atom_keys(index: Slice[u64], data: Slice[u8], edit dst: Slice[u
 
 // Selection plan is a prefix of the records published by atom_names.
 // The local name replaces the declaration name in both outputs.
-@export_abi
-pub fn cl_styles_atom_gather(names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit kinds: Slice[u8], edit paint: Slice[u8]) -> u64:
+fn cl_atom_select(measure: bool, names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit kinds: Slice[u8], edit paint: Slice[u8]) -> u64:
   facets no_gc, fuel
   if plan.len%4!=0 or not cl_atom_bounds(index:, capacity: data.len): return CL_TAGS_BAD
   var a: u32=0
@@ -192,14 +191,37 @@ pub fn cl_styles_atom_gather(names: Slice[u8], plan: Slice[u32], index: Slice[u6
     let first=4+packed.read_u32_le(0)
     let rest=first+4+packed.read_u32_le(first)
     var p=rest+4+packed.read_u32_le(rest)
-    a=cl_put(edit dst: kinds, pos: a, part: packed.tail(first+4).take(rest-first-4))
-    a=cl_atom_piece(text: alias, n: a, edit dst: kinds)
-    a=cl_put(edit dst: kinds, pos: a, part: packed.tail(rest+4).take(p-rest-4))
-    if a==CL_NONE: return as_u64(CL_NONE)
+    if measure:
+      // Drop both piece lengths and add the counted alias once.
+      let next=as_u64(a)+as_u64(p-first-4)+as_u64(length)
+      if next>=as_u64(CL_NONE): return CL_TAGS_BAD
+      a=as_u32(next)
+    else:
+      a=cl_put(edit dst: kinds, pos: a, part: packed.tail(first+4).take(rest-first-4))
+      a=cl_atom_piece(text: alias, n: a, edit dst: kinds)
+      a=cl_put(edit dst: kinds, pos: a, part: packed.tail(rest+4).take(p-rest-4))
+      if a==CL_NONE: return as_u64(CL_NONE)
     while p<packed.len:
       let count=5+packed.read_u32_le(p+1)
-      b=cl_atom_piece(text: alias, n: b, edit dst: paint)
-      b=cl_put(edit dst: paint, pos: b, part: packed.tail(p).take(count))
-      if b==CL_NONE: return as_u64(CL_NONE)
+      if measure:
+        let next=as_u64(b)+as_u64(length)+4+as_u64(count)
+        if next>=as_u64(CL_NONE): return CL_TAGS_BAD
+        b=as_u32(next)
+      else:
+        b=cl_atom_piece(text: alias, n: b, edit dst: paint)
+        b=cl_put(edit dst: paint, pos: b, part: packed.tail(p).take(count))
+        if b==CL_NONE: return as_u64(CL_NONE)
       p+=count
   return (as_u64(a)<<32)|as_u64(b)
+
+@export_abi
+pub fn cl_styles_atom_sizes(names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var left: FixedArray[u8,1]=fixed_new()
+  var right: FixedArray[u8,1]=fixed_new()
+  return cl_atom_select(measure: true, names:, plan:, index:, data:, edit kinds: left.as_mut_slice(), edit paint: right.as_mut_slice())
+
+@export_abi
+pub fn cl_styles_atom_gather(names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit kinds: Slice[u8], edit paint: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_atom_select(measure: false, names:, plan:, index:, data:, edit kinds:, edit paint:)

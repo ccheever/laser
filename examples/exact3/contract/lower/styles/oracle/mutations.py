@@ -1107,3 +1107,12 @@ seeds += [
     ('paint','edit dst: rows, edit state: cursor.as_mut_slice(), x: bits, n: 8','edit dst: rows, edit state: cursor.as_mut_slice(), x: 0, n: 8'),
     ('paint','state[0]=cursor[0]\n  state[1]=0','state[0]=cursor[0]\n  state[1]=3'),
 ]
+
+seeds += [
+    ('atom_registry','as_u64(a)+as_u64(p-first-4)+as_u64(length)','as_u64(a)+as_u64(p-first-3)+as_u64(length)'),
+    ('atom_registry','as_u64(a)+as_u64(p-first-4)+as_u64(length)','as_u64(p-first-4)+as_u64(length)'),
+    ('atom_registry','as_u64(a)+as_u64(p-first-4)+as_u64(length)','as_u64(a)+as_u64(p-first-4)'),
+    ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(length)+4+as_u64(count)'),
+    ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(b)+4+as_u64(count)'),
+    ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(b)+as_u64(length)+4'),
+]

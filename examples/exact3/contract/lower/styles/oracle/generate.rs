@@ -558,11 +558,18 @@ mod packed_atoms {
         piece(&mut body, b"");
         piece(&mut body, value);
         piece(&mut expected, &body);
+        let mut row = body.clone();
+        let alias = "項🎵".as_bytes();
+        piece(&mut row, alias);
         body.clear();
         piece(&mut body, value);
         piece(&mut body, role);
         piece(&mut expected, &body);
+        row.extend_from_slice(&body);
+        let mut paints = Vec::new();
         if key != 0 {
+            piece(&mut paints, alias);
+            paints.extend([0; 5]);
             expected.extend([0; 5]);
         }
         expected.push(key as u8);
@@ -575,6 +582,10 @@ mod packed_atoms {
         piece(&mut body, value);
         piece(&mut expected, &body);
 
+        piece(&mut paints, alias);
+        paints.push(key as u8);
+        piece(&mut paints, &body);
+
         let n = k::cl_styles_atom_capacity(
             name.len() as u32, value.len() as u32, role.len() as u32, value.len() as u32, &state,
         ).unwrap();
@@ -585,6 +596,27 @@ mod packed_atoms {
         ).unwrap();
         assert_eq!(result, (1 << 32) | u64::from(n));
         assert_eq!(dst, expected);
+
+        let mut index = [0; 3];
+        let mut data = vec![0; dst.len()];
+        assert_eq!(k::cl_styles_atom_insert(&dst, &mut index, &mut data).unwrap(), 3);
+        let length = alias.len() as u32;
+        let mut plan = [0, length, 0, 0, 0, length, 0, 0];
+        let sizes = k::cl_styles_atom_sizes(alias, &plan, &index, &data).unwrap();
+        let rows = row.repeat(2);
+        let paints = paints.repeat(2);
+        assert_eq!(sizes, ((rows.len() as u64) << 32) | paints.len() as u64);
+        let mut left = vec![0; rows.len()];
+        let mut right = vec![0; paints.len()];
+        let used = k::cl_styles_atom_gather(
+            alias, &plan, &index, &data, &mut left, &mut right,
+        ).unwrap();
+        assert_eq!(used, sizes);
+        assert_eq!(left, rows);
+        assert_eq!(right, paints);
+        plan[6] = 1;
+        assert_eq!(k::cl_styles_atom_sizes(alias, &plan, &index, &data).unwrap(), u64::MAX);
+
         state[1] += 1;
         assert_eq!(
             k::cl_styles_atom_capacity(

@@ -349,8 +349,11 @@ fn cl_styles_test_atom_registry(names, input, expected: Slice[u8]) -> bool:
   if size==CL_NONE: return false
   let action=cl_styles_atom_names(names:, data: keys.as_slice().take(size), scope: b"", mode: 0, syntax: true, literal: true, edit plan: plan.as_mut_slice(), edit message: paint.as_mut_slice())
   if (action>>32)!=1: return false
-  let result=cl_styles_atom_gather(names:, plan: plan.as_slice().take(4*as_u32(action)), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice(), edit paint: paint.as_mut_slice())
-  if result==CL_TAGS_BAD or result==as_u64(CL_NONE): return false
+  let picks=plan.as_slice().take(4*as_u32(action))
+  let sizes=cl_styles_atom_sizes(names:, plan: picks, index: index.as_slice(), data: data.as_slice())
+  if (sizes>>32)>as_u64(kinds.len) or as_u32(sizes)>paint.len: return false
+  let result=cl_styles_atom_gather(names:, plan: picks, index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice().take_mut(as_u32(sizes>>32)), edit paint: paint.as_mut_slice().take_mut(as_u32(sizes)))
+  if result!=sizes or result==CL_TAGS_BAD or result==as_u64(CL_NONE): return false
   let length=expected.read_u32_le(count)
   if not cl_styles_test_atom_json(input: kinds.as_slice().take(as_u32(result>>32)), expected: expected.tail(count+4).take(length)): return false
   return cl_styles_test_atom_paint(input: paint.as_slice().take(as_u32(result)), expected: expected.tail(count+8+length))
@@ -463,8 +466,9 @@ pub fn test_cl_styles_atom_registry_limits() -> bool:
   plan[2]=0
   if cl_styles_atom_gather(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice().take_mut(0), edit paint: temp.as_mut_slice())!=as_u64(CL_NONE): return false
   if cl_styles_atom_gather(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice(), edit paint: temp.as_mut_slice().take_mut(9))!=as_u64(CL_NONE): return false
+  let sizes=cl_styles_atom_sizes(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice())
   let counts=cl_styles_atom_gather(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice(), edit paint: temp.as_mut_slice().take_mut(10))
-  if as_u32(counts)!=10 or not temp.as_slice().eq_at(0,b"\x01\x00\x00\x00z\x00\x00\x00\x00\x00"): return false
+  if sizes!=counts or as_u32(counts)!=10 or not temp.as_slice().eq_at(0,b"\x01\x00\x00\x00z\x00\x00\x00\x00\x00"): return false
   index[2]=0
   return cl_styles_atom_keys(index: index.as_slice(), data: data.as_slice(), edit dst: temp.as_mut_slice())==CL_NONE
 
