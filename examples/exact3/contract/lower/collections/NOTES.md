@@ -38,17 +38,34 @@ It does not use a private copy of ClStore or change the shared schema.
   cl_origin_encode publishes authority, frame choice, order length and
   up to five order bytes. Its result is input to Plan admission.
 
-### Update 6 requests and interfaces
+### Consumers at 3dfd1fda9d
 
-Please expose the live checked generation and its Plan builder from
-entry, with handles for checked expressions, scopes, locals, types,
-fields, code, declarations, sites, paging and error spans. A returned
-length from cl_expr_code does not bind that code to a generation.
-For collections the style session also needs class expansion,
-scope-aware inference and bound theme columns with math and scale
-resolution. No change to a frozen record is required here. ClColSymbol
-is private to the algorithm in symbols.lsrk and has one declaration.
-No shared/ path is assigned for it.
+* Collection uses occurrences, classes, functions, theme, bindings and
+  typed bodies from shared/. The standalone join stages the parent
+  services in scratch. The parent aggregation already resolves these
+  declarations. The expression sibling keeps the two emitters and
+  the functions and types they transitively need. Staging its full
+  independent base prefix as well conflicts on base_Decimal.
+* For collection.rs please expose a stable checked File, Attr and Expr
+  pool with the active Scope and Ty handles. Class expansion needs the
+  inherited-row partition, conditional arm pairing and shorthand
+  expansion as callable operations. The kept/omitted ranges alone have
+  no expanded ternary values. The name service selects a declaration
+  and a shared body. Constant-template evaluation still needs the
+  function parameters and expression bodies in that same pool.
+* For window margins, provide a bound kernel style table for every
+  host and mode, a Column handle, math substitution, scale evaluation
+  and the StyleValue to Dimension resolver. The shared tuple service
+  supplies text IDs and mode fallbacks. The remaining typed diagnostic
+  arguments need a type display and authored-span provider.
+* The checked emitter consumes five-word postorder rows. Please supply
+  the scope-aware projector for calls, branches, static data, component
+  props, shared expressions and nested inference, plus builder admission
+  of completed bytes and an appendable binding range. The host currently
+  borrows a single scope and constructs a fresh arena per invocation.
+  Keep each ClOccurrence and ClTypedBody arena on the entry job across
+  callbacks once the shared job can own them. The diagnostic/binding
+  projections use scoped IDs, never addresses.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.

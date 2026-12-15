@@ -60,4 +60,5 @@ def install(lower):
                 k::cl_col_mode(&mut modes,first,matches!(length,WindowMargin::Hairline),bits).unwrap();
                 first=false;
     """).replace('if varies {', 'if modes[2]!=0 {')
-    f.write_text(s)
+    from services import services
+    f.write_text(services(lower,s))

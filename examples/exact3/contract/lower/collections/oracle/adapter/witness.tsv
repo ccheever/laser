@@ -30,3 +30,11 @@ cl_col_symbols	origin::abi_edges::served_fields
 cl_col_order_field	origin::abi_edges::served_fields
 cl_col_slot_owner	origin::abi_edges::served_fields
 cl_col_binding	origin::abi_edges::served_fields
+cl_col_body	origin::abi_edges::live_collection
+cl_col_class	origin::abi_edges::theme_and_flow
+cl_col_commit	origin::abi_edges::live_collection
+cl_col_function	origin::abi_edges::live_collection
+cl_col_modes	origin::abi_edges::theme_and_flow
+cl_col_visits	origin::abi_edges::theme_and_flow
+cl_col_publish	origin::abi_edges::live_collection
+cl_col_margin_source	origin::abi_edges::live_collection

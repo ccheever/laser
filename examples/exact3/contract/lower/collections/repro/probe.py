@@ -8,11 +8,12 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'oracle'))
-from join import library
+from join import library, stage
 
 base = here.parents[3]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     target = Path(tmp)/'request.lsrk'
+    stage(Path(tmp))
     for name in ['theme','builder','account','paging','steps','expand','format']:
         unit = (here/(name+'.lsrk')).read_text()
         symbol = re.search(r'return (\w+)\(',unit)[1]

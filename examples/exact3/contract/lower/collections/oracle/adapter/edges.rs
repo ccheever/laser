@@ -3,6 +3,58 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut modes = [0; 8];
+    assert_eq!(
+        k::cl_col_modes(
+            &[0, 1, 2, 1, 0, 2, 3, 4, 5, 1, 0, 3],
+            &[10, 11, 12],
+            &mut modes
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(modes, [10, 1, 12, 1, 11, 1, 5, 1]);
+    let mut pair = [0; 2];
+    assert_eq!(
+        k::cl_col_function(b"aaa", &[1, 2], 2, &mut [0; 16], &mut pair).unwrap(),
+        1
+    );
+    assert_eq!(pair, [1, 1]);
+    let mut order = [7; 3];
+    assert_eq!(
+        k::cl_col_visits(b"margin-topmarginmargin", &[10, 16, 22], 2, 5, &mut order).unwrap(),
+        3
+    );
+    assert_eq!(order, [1, 0, 2]);
+    assert_eq!(
+        k::cl_col_class(
+            b"aa",
+            &[1, 2, 4, 4, 0],
+            &[1, 2, 1, 2],
+            &[3, 3, 4],
+            1,
+            &mut [0; 6],
+            &mut [0; 5],
+            &mut order
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(order[0], 2);
+    let mut binding = [0; 5];
+    assert_eq!(
+        k::cl_col_publish(2, 213, 3, 7, true, &mut binding).unwrap(),
+        1
+    );
+    assert_eq!(binding, [0, 213, 3, 7, 1]);
+    let mut receipt = [0; 4];
+    let mut dst = [0; 16];
+    assert_eq!(
+        k::cl_col_body(&[7, 0, 0, 0, 10], &[], 2, 1, 9, &mut dst, &mut receipt).unwrap(),
+        4
+    );
+    assert_eq!(dst[..4], [38, 0, 0, 40]);
+    assert_eq!(k::cl_col_commit(&receipt, 2, 0, 4).unwrap(), 9);
     let mut notice = [0; 512];
     let n = k::cl_col_refusal(
         4,

@@ -276,7 +276,7 @@ impl OriginState {
 // A batch of borrowed names crosses the ABI as one byte pool. Only K
 // assigns IDs. The absent marker distinguishes an unnamed argument
 // from the valid empty name.
-fn symbols<'a>(names: impl IntoIterator<Item = Option<&'a str>>) -> Vec<u32> {
+pub(super) fn symbols<'a>(names: impl IntoIterator<Item = Option<&'a str>>) -> Vec<u32> {
     let mut text = String::new();
     let ends: Vec<_> = names
         .into_iter()
