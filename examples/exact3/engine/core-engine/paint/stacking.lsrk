@@ -9,8 +9,8 @@ fn ce_material(s: Slice[u8]) -> bool:
 			start=i+1
 	return false
 
-// Scan::literal on previously validated expression bytes. The exact widths
-// include the return opcode. A list view has no declaration in the plan.
+// The plan owns instruction widths and literal classification. A list
+// view has no declaration in the plan.
 @export_abi
 fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> bool:
 	if declaration==4294967295: return false
@@ -18,11 +18,8 @@ fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> boo
 		if id!=23 and id!=31 and id!=35 and id!=48 and id!=86 and id!=60 and id!=61: return false
 	else:
 		if id!=33 and id!=1 and id!=15 and id!=217 and id!=54 and id!=5 and id!=45: return false
-	if code.len==0 or code[code.len-1]!=40: return true
-	if code[0]==0 and code.len==10: return false
-	if code[0]==1 and code.len==3: return false
-	if code[0]==2 and code.len==6: return false
-	return true
+	var literal: FixedArray[u64,3]=fixed_new()
+	return cp_literal(code:,edit dst:literal.as_mut_slice())!=0
 
 // Flags in order: relative, sticky, z, opacity, translate, scale, tint,
 // button policy, present popover. Display is the core's discriminant.

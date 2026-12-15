@@ -115,7 +115,7 @@ def mutants():
         ('opacity binding', 'id!=48 and id!=86', 'id!=49 and id!=86'),
         ('property binding', 'id!=217 and id!=54', 'id!=218 and id!=54'),
         ('view sentinel', 'if declaration==4294967295: return false', 'if declaration==4294967294: return false'),
-        ('constant number', 'code[0]==0 and code.len==10', 'code[0]==0 and code.len==9'),
+        ('constant number', 'if ins.op==0: v=CpLiteral', 'if ins.op==3: v=CpLiteral'),
         ('relative lower bound', 'height= -2147483645', 'height= -2147483644'),
         ('item upper bound', 'height=SC_Z_MAX', 'height=SC_Z_MAX-1'),
         ('dialog', 'semantic,b:b"dialog"', 'semantic,b:b"dialogs"'),

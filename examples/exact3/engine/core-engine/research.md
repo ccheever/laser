@@ -140,8 +140,8 @@ its returned prefix and releases scratch. No raw address is retained.
 [observed] The adapter still owns Vec backing and the shared debug Rc.
 Core-plan supplies declaration and reader lookups, core supplies layout
 and properties, and scene accepts the result rows. The K projection
-uses the unchanged schema node and paint_order helpers. Local ce_material
-and ce_can_change stand in for the schema vocabulary and the core-plan
+uses the unchanged schema node and paint_order helpers. The first local ce_material
+and ce_can_change stood in for the schema vocabulary and the core-plan
 literal predicate on validated plan bytes. The local role bounds, label
 IDs and diagnostic style IDs are pin-specific. ce_stack_read has private
 tests for z clamps, authored and policy interactions, invalid UTF-8 and
@@ -511,3 +511,24 @@ loan mask has private order tests. The harness still uses Rust to
 construct the actual window, check plan admission and own the reply
 epoch, generation and scene. The evidence does not establish a
 complete constructor or a performance win.
+
+## Reading literals with the core-plan scanner
+
+[observed] The merged bytecode group now supplies cp_literal. Both
+ce_can_change and ce_literal_id use it. The latter requires the string
+tag and keeps all 32 payload bits for the one-based string lookup.
+The old local instruction widths and two copies of the string shape
+check are gone. The immutable inputs in vendor/engine are exact copies
+of core-plan/types.lsrk, bytecode/scan.lsrk and the bytecode group's
+core-eval wire and strings files. The join selects ce_instruction,
+CE_WIDTH, CE_BAD and CE_SPACE as the bytecode writer does. State
+already supplies the two sentinel words in the full join.
+
+[observed] Comparing the committed vectors took 66 tests for stacking
+and 45 for border and palette together on all three arms and Wasm.
+Mutations of number recognition, effect classification, string lookup
+and the returned tag all failed. The scanner uses three caller-owned
+u64 output words. Scanning every instruction can cost more than the
+previous constant-time shape check on long nonliteral bindings.
+No integrated speedup is claimed. Rust still lends the binding range
+and bytecode and resolves the resulting string from its plan.

@@ -12,6 +12,7 @@ import sys
 import traceback
 import records
 import carrier
+import join
 
 
 def manifest():
@@ -108,6 +109,8 @@ def assemble(groups, order):
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
                 production.append(path)
+    append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
+           join.bytecode('\n'.join(chunks)).splitlines())
     add(Path('types.lsrk'))
     for path in production:
         add(path)
