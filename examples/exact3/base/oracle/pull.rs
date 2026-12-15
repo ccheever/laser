@@ -1,5 +1,6 @@
 include!("pull_cases.rs");
 fn main() {
+    full();
     let mut g = Seed(8049);
     let mut state = [0; 8];
     let mut count = 0;
@@ -47,4 +48,45 @@ fn main() {
         run(s.as_bytes());
     }
     println!("{count} numeric vectors including three million-digit inputs");
+}
+
+fn full() {
+    let mut count = 0;
+    let mut events = 0;
+    let mut refused = 0;
+    documents(|s| {
+        let mut st = [0; 135];
+        match serde_json::from_slice::<serde_json::Value>(s) {
+            Ok(_) => {
+                for (expected, lo, hi, bits) in ranges(s) {
+                    let tag = base_pull(s, &mut st).unwrap();
+                    assert_eq!(
+                        (tag, st[3] as usize, st[4] as usize),
+                        (expected, lo, hi),
+                        "{s:?}"
+                    );
+                    if (9..=11).contains(&tag) {
+                        assert_eq!(u64::from(st[5]) | (u64::from(st[6]) << 32), bits);
+                    }
+                    events += 1;
+                }
+                assert_eq!(base_pull(s, &mut st).unwrap(), 0);
+            }
+            Err(e) => {
+                let want = json_error(s, &e);
+                let mut tag = 0;
+                for _ in 0..=s.len() {
+                    tag = base_pull(s, &mut st).unwrap();
+                    if tag == 0 || tag >= 16 {
+                        break;
+                    }
+                }
+                assert_eq!((tag, st[0] as usize), want, "{e} {s:?}");
+                assert_eq!(tag, base_pull(s, &mut st).unwrap());
+                refused += 1;
+            }
+        }
+        count += 1;
+    });
+    println!("{count} documents, {refused} exact errors, {events} events including EOF");
 }

@@ -276,3 +276,13 @@ pull.lsrk commits the 309 powers as 2,472 immutable bytes. Rust verifies
 their bits. Each numeric result uses two u32 words so a token requires
 no allocation or second decimal conversion. The first replay passed
 120,038 native numeric cases including three million-digit inputs.
+
+[observed] The pull reader uses 540 bytes of caller state. Opening
+offsets supply container type and nesting without heap storage or
+recursion. Error coordinates are the slice cursor reconstructed from
+serde_json line and byte column. The string reader delays malformed
+UTF-8 until the closing quote and preserves escape error priority.
+The initial native corpus covered 215,367 documents with 130,597
+error kind and cursor matches. It includes every distinct string,
+byte-string and numeric literal harvested from the packaged test tree.
+These are input replays against Value, not all typed Rust assertions.

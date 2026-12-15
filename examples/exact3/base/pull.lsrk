@@ -1,3 +1,5 @@
+from "text.lsrk" import base_scalar
+from "radix.lsrk" import base_hex4
 // Default serde_json, without float_roundtrip or arbitrary_precision.
 // Correctly rounded binary64 powers 10^0 .. 10^308, little-endian.
 // Regenerated and verified by the independent Rust oracle.
@@ -108,3 +110,143 @@ pub fn base_read_number(s: Slice[u8], start: u32, edit state: Slice[u32]) -> u32
 	state[5]=as_u32(bits)
 	state[6]=as_u32(bits>>32)
 	return base_jdone(edit state:, tag:, start:, end: i)
+
+// Errors are reported at the serde_json slice cursor. Invalid UTF-8
+// waits until the closing quote. Invalid escapes or control bytes win
+// first. Track decoded length so preceding escapes affect the position
+// in the same way as a scratch buffer would.
+fn base_jstring(s: Slice[u8], start, tag: u32, edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i=start+1
+	var size: u32=0
+	var invalid=s.len
+	while i<s.len:
+		let c=s[i]
+		if c==34:
+			if invalid!=s.len: return base_jfail(edit state:, code: 28, offset: i+1-(size-invalid))
+			return base_jdone(edit state:, tag:, start:, end: i+1)
+		if c<32: return base_jfail(edit state:, code: 29, offset: i+1)
+		if c!=92:
+			if c>=128 and invalid==s.len:
+				let v=base_scalar(s:, at: i)
+				if as_u32(v)==0xffffffff:
+					invalid=size
+				else:
+					let end=as_u32(v>>32)
+					size+=(end-i)
+					i=end
+					continue
+			size+=1
+			i+=1
+			continue
+		i+=1
+		if i==s.len: break
+		let esc=s[i]
+		i+=1
+		if esc!=117:
+			if esc!=34 and esc!=47 and esc!=92 and esc!=98 and esc!=102 and esc!=110 and esc!=114 and esc!=116:
+				return base_jfail(edit state:, code: 25, offset: i)
+			size+=1
+			continue
+		if s.len-i<4: break
+		let x=base_hex4(s:, at: i)
+		i+=4
+		if x==65536: return base_jfail(edit state:, code: 25, offset: i)
+		if x>=56320 and x<=57343: return base_jfail(edit state:, code: 31, offset: i)
+		if x>=55296 and x<56320:
+			if i==s.len: break
+			if s[i]!=92: return base_jfail(edit state:, code: 34, offset: i+1)
+			i+=1
+			if i==s.len: break
+			if s[i]!=117: return base_jfail(edit state:, code: 34, offset: i+1)
+			i+=1
+			if s.len-i<4: break
+			let y=base_hex4(s:, at: i)
+			i+=4
+			if y==65536: return base_jfail(edit state:, code: 25, offset: i)
+			if y<56320 or y>57343: return base_jfail(edit state:, code: 31, offset: i)
+			size+=4
+		else:
+			size+=1
+			if x>=128: size+=1
+			if x>=2048: size+=1
+	return base_jfail(edit state:, code: 18, offset: s.len)
+
+fn base_jword(s: Slice[u8], start, tag: u32, word: Slice[u8], edit state: Slice[u32]) -> u32:
+	for j in 0..<word.len:
+		if j>=s.len-start: return base_jfail(edit state:, code: 19, offset: s.len)
+		if s[start+j]!=word[j]: return base_jfail(edit state:, code: 23, offset: start+j+1)
+	return base_jdone(edit state:, tag:, start:, end: start+word.len)
+
+fn base_jspace(s: Slice[u8], start: u32) -> u32:
+	for i in start..<s.len:
+		let c=s[i]
+		if c!=32 and c!=9 and c!=10 and c!=13: return i
+	return s.len
+
+// phase 0 initial value, 1 completed value, 2 just opened, 3 after key.
+// Keep opening offsets rather than copies of the source. State is private
+// to one input until the caller resets it. See JSON.md for event codes.
+@export_abi
+pub fn base_pull(s: Slice[u8], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<135: return 36
+	if state[7]!=0: return state[7]
+	let depth=state[1]
+	let phase=state[2]
+	if depth>127 or phase>3 or state[0]>s.len: return 36
+	var i=base_jspace(s:, start: state[0])
+	if depth==0:
+		if phase==1:
+			if i!=s.len: return base_jfail(edit state:, code: 33, offset: i+1)
+			return base_jdone(edit state:, tag: 0, start: i, end: i)
+		if phase!=0: return 36
+	else:
+		let head=state[7+depth]
+		if head>=s.len: return 36
+		let object=s[head]==123
+		if phase==3:
+			if i==s.len: return base_jfail(edit state:, code: 17, offset: i)
+			if s[i]!=58: return base_jfail(edit state:, code: 20, offset: i+1)
+			i=base_jspace(s:, start: i+1)
+		else:
+			var close: u8=93
+			var end_tag: u32=2
+			var eof: u32=16
+			var comma: u32=21
+			if object:
+				close=125
+				end_tag=4
+				eof=17
+				comma=22
+			if i==s.len: return base_jfail(edit state:, code: eof, offset: i)
+			if s[i]==close:
+				state[1]=depth-1
+				state[2]=1
+				return base_jdone(edit state:, tag: end_tag, start: i, end: i+1)
+			if phase==1:
+				if s[i]!=44: return base_jfail(edit state:, code: comma, offset: i+1)
+				i=base_jspace(s:, start: i+1)
+				if i==s.len: return base_jfail(edit state:, code: 19, offset: i)
+				if s[i]==close: return base_jfail(edit state:, code: 32, offset: i+1)
+			if object:
+				if s[i]!=34: return base_jfail(edit state:, code: 30, offset: i+1)
+				state[2]=3
+				return base_jstring(s:, start: i, tag: 5, edit state:)
+	if i==s.len: return base_jfail(edit state:, code: 19, offset: i)
+	let c=s[i]
+	if c==91 or c==123:
+		if depth==127: return base_jfail(edit state:, code: 35, offset: i+1)
+		state[8+depth]=i
+		state[1]=depth+1
+		state[2]=2
+		var tag: u32=1
+		if c==123: tag=3
+		return base_jdone(edit state:, tag:, start: i, end: i+1)
+	state[2]=1
+	if c==34: return base_jstring(s:, start: i, tag: 6, edit state:)
+	if c==110: return base_jword(s:, start: i, tag: 7, word: b"null", edit state:)
+	if c==116: return base_jword(s:, start: i, tag: 8, word: b"true", edit state:)
+	if c==102: return base_jword(s:, start: i, tag: 12, word: b"false", edit state:)
+	if c==45 or base_jdigit(c): return base_read_number(s:, start: i, edit state:)
+	return base_jfail(edit state:, code: 24, offset: i+1)

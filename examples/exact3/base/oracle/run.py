@@ -112,8 +112,8 @@ def check(name):
         shutil.copy(fields, d)
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
-    if name == "json":
-        for dep in ["text", "number", "radix"]:
+    if name in ("json", "pull"):
+        for dep in (["text", "number", "radix"] if name=="json" else ["text", "radix"]):
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
             deps += re.sub(r"(?m)^from .*\n", "", path.read_text())
@@ -124,8 +124,12 @@ def check(name):
         assert result["ok"] and result["passed"] == tests.count("pub fn test_base_")
         raw = re.sub(r"(?m)^from .*\n", "", raw)
     src = d / (name + ".lsrk")
-    src.write_text(deps + raw + "\n" + tests + "\n" + vectors)
+    def join(body):
+        lines = (deps + body + "\n" + tests + "\n" + vectors).splitlines()
+        return "\n".join(l for l in lines if l.strip() and not l.lstrip().startswith("//"))+"\n"
+    src.write_text(join(raw))
     assert len(src.read_text().splitlines()) <= 1500
+    assert len(Path(name + ".lsrk").read_text().splitlines()) <= 1500
     verdict = json.loads(run(laser, "test", src, "--json"))
     assert verdict["ok"] and verdict["passed"] == count + tests.count("pub fn test_base_")
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
@@ -138,7 +142,7 @@ def check(name):
             continue
         assert old in raw, old
         mutant = d / ("mutation%d.lsrk" % len(info["rung2"]["rejected"]))
-        mutant.write_text(deps + raw.replace(old, new, 1) + "\n" + tests + "\n" + vectors)
+        mutant.write_text(join(raw.replace(old, new, 1)))
         p = command(laser, "test", mutant, "--json")
         if not p.returncode or not json.loads(p.stdout)["failed"]:
             raise RuntimeError(line + "\n" + p.stdout)
@@ -177,6 +181,10 @@ else:
     evidence = Path("evidence.json") if full else scratch / "partial.json"
     report["silent_audit"] = snapshots(modules)
     run("cargo", "build", *cargo, "--bin", "vectors")
+    metadata = json.loads(run("cargo","metadata",*cargo[:-1],"--format-version","1"))
+    package, = [p for p in metadata["packages"] if p["name"]=="serde_json"]
+    os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
+    report["serde_json"] = package["version"]
     if full:
         run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
         assert run(work / "unicode") in Path("text.lsrk").read_text()

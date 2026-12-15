@@ -29,3 +29,26 @@ fn number_vectors() {
         end();
     }
 }
+
+fn event_vectors() {
+    for (i, s) in syntax_cases().into_iter().enumerate() {
+        start(i + 100);
+        println!(
+            "\tvar st: FixedArray[u32, 135]=fixed_new()\n\tlet data: Slice[u8]={}",
+            lit(&s)
+        );
+        if let Err(e) = serde_json::from_slice::<serde_json::Value>(&s) {
+            let (tag, off) = json_error(&s, &e);
+            println!(
+                "\tvar event: u32=0\n\tlet bound=data.len+1\n\tfor i in 0..<bound:\n\t\tevent=base_pull(s: data, edit state: st.as_mut_slice())\n\t\tif event==0 or event>=16: break\n\tif event!={tag} or st[0]!={off}: return false"
+            );
+        } else {
+            for (tag, lo, hi, _) in ranges(&s) {
+                println!(
+                    "\tif base_pull(s: data, edit state: st.as_mut_slice())!={tag} or st[3]!={lo} or st[4]!={hi}: return false"
+                );
+            }
+        }
+        end();
+    }
+}

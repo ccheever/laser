@@ -63,3 +63,10 @@ pull	bits=bits|0x8000000000000000	bits=bits|0
 pull	code: 27, offset: i+1	code: 27, offset: i
 pull	scale-=1	scale-=2
 pull	bits>=0x7ff0000000000000	bits>0x7ff0000000000000
+pull	if depth==127	if depth==126
+pull	if s[i]!=44:	if s[i]==44:
+pull	state[2]=3	state[2]=1
+pull	code: 28, offset: i+1-(size-invalid)	code: 28, offset: i+1
+pull	if y<56320 or y>57343	if y<=56320 or y>57343
+pull	if c<32:	if c<10:
+pull	offset: start+j+1	offset: start+j
