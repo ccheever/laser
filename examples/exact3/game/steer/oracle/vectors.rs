@@ -3,6 +3,9 @@ include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
     tick_cases();
+    for v in [0u64,0x266073a91a09ee08,u64::MAX] {
+        println!("st_print_case(value: {v},text: b\"{v:#018x}\\x0a\")");
+    }
     receipt::cases();
     for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
         println!("st_diagnostic(slot: {slot},arity: {arity})=={code}");

@@ -144,3 +144,10 @@ fn st_tick_case(prev: u64,bytes: Slice[u8],want: u64) -> bool:
 	for i in 0..<7: row[i]=bytes.read_u32_le(i*4)
 	let demo=st_demo()
 	return demo.ticks==600 and demo.seed==0x57ee0600 and st_digest_tick(previous: prev,words: row.as_slice())==want
+
+fn st_print_case(value: u64,text: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,19]=fixed_new()
+	if st_print_digest(value:,edit dst: dst.as_mut_slice())!=text.len: return false
+	for i in 0..<19:
+		if dst[i]!=text[i]: return false
+	return true

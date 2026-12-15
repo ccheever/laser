@@ -177,3 +177,8 @@ digest''')
 (examples/'support/script.rs').write_text(fixture)
 for file in ['steer_digest.rs','steer_digest_wasm.rs']:
     (examples/file).write_text((root/'game/steer/examples'/file).read_text().replace('../tests/common/script.rs','support/script.rs'))
+p=examples/'steer_digest.rs'
+p.write_text(body(p.read_text(),'fn main(','''use std::io::Write;
+let mut bytes=[0;19];
+let n=port_ffi::st_print_digest(script::digest_600(),&mut bytes).unwrap();
+std::io::stdout().write_all(&bytes[..n as usize]).unwrap();'''))
