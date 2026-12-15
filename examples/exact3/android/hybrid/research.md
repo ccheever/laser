@@ -494,3 +494,30 @@ clean update, a forced identical update and a final empty emission.
 The projection case includes a repeated child, a cycle, an inner
 dialog and two joined fragments. The host still owns storage for the
 session and its engine, including the deferred command queue.
+
+## Scene delta
+
+The harness records argument and result bytes around the individual
+Rust operations before substituting the K writers. The mask replay
+uses requests observed at the entrance to the original mask merger,
+including duplicates. The comparison covers node order, sent-child
+suppression, generation renewal, header order, geometry, paint,
+scrolling, typography, accessibility and motion bytes. The field
+hint encoder shares the delta colour conversion. The mutation
+selection for hints now covers all 114 possible edits.
+
+The integration still needs the full side-table and incremental
+storage contract. See the upstream scene coverage rows for read,
+revision and snapshot. The adapter gathers the sorted tree from
+the Rust scene and session, and calls the existing invalidation
+walks. Delta's mask merge and byte sections run in K. The VM test
+of the canvas verifies the opaque cover and routed cover against
+the resulting bytes, including the negative controls. Its separate
+Kotlin build runs with the SDK selection in the root JVM mode.
+
+Skipping paint did not make the dark mode test fail. The test
+compares buffers whose text bytes also change. The replacement
+control decodes the wire sections in the accessibility regression,
+so it detects the missing paint bytes. The first mechanical run
+also missed revision destination checks, short headers and a
+four-byte empty child list. Dedicated buffer cases exercise them.

@@ -131,6 +131,8 @@ pub fn test_ah_delta_accessibility() -> bool:
 	if ah_delta_geometry(x:v.as_slice(),edit dst:fit.as_mut_slice())!=35: return false
 	if fit[4]!=0 or fit[30]!=1 or fit.as_slice().read_u32_le(6)!=0x7fffffff: return false
 	if fit.as_slice().read_u32_le(31)!=1000000: return false
+	v[10]=1000000
+	if ah_delta_geometry(x:v.as_slice(),edit dst:fit.as_mut_slice())!=35 or fit.as_slice().read_u32_le(31)!=1000000: return false
 	v[9]=1024+256+512
 	v[14]=1
 	v[13]=0
@@ -170,6 +172,9 @@ pub fn test_ah_delta_text_limits() -> bool:
 	if ah_delta_style(x:v.as_slice(),edit dst:b.as_mut_slice())!=23: return false
 	if b[0]!=21 or b[4]!=22 or b[8]!=188 or b[9]!=2 or b[10]!=24 or b[14]!=2 or b[15]!=63: return false
 	if b[16]!=25 or b[20]!=3 or b[21]!=255 or b[22]!=255: return false
+	v[18]=65535
+	v[21]=1
+	if ah_delta_style(x:v.as_slice(),edit dst:b.as_mut_slice())!=23 or b[21]!=255 or b[22]!=255 or b[15]!=31: return false
 	v[0]=1
 	v[4]=0
 	v[9]=0
@@ -309,6 +314,7 @@ pub fn test_ah_delta_buffers() -> bool:
 	if ah_delta_values(pairs:x.take(2),edit dst:d.as_mut_slice())!=16: return false
 	if ah_delta_values(pairs:x.take(2),edit dst:f.as_mut_slice())!=AH_DL_SHORT: return false
 	if ah_delta_values(pairs:x.take(0),edit dst:e.as_mut_slice())!=0: return false
+	if ah_delta_children(ids:x.take(0),edit dst:e.as_mut_slice())!=4: return false
 	if ah_delta_children(ids:x.take(2),edit dst:h.as_mut_slice())!=12: return false
 	if ah_delta_children(ids:x.take(2),edit dst:i.as_mut_slice())!=AH_DL_SHORT: return false
 	if ah_delta_node(id:123,mask:15,edit dst:e.as_mut_slice())!=AH_DL_SHORT: return false
@@ -336,3 +342,101 @@ pub fn test_ah_delta_field_paint() -> bool:
 	if ah_delta_paint(x:w.as_slice(),edit dst:b.as_mut_slice())!=52 or b.as_slice().read_u32_le(0)!=0xcc11aabb: return false
 	w[0]=1
 	return ah_delta_paint(x:w.as_slice(),edit dst:b.as_mut_slice())==52 and b.as_slice().read_u32_le(0)==0x01000000
+
+@export_abi
+pub fn test_ah_delta_revision_space() -> bool:
+	var w: FixedArray[u32,7]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var c: FixedArray[u32,3]=fixed_new()
+	w[3]=11
+	w[4]=12
+	w[5]=12
+	w[6]=37
+	let x=w.as_slice()
+	if ah_delta_revision(x:x.take(4),edit dst:b.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_revision(x:x.take(5),edit dst:a.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_revision(x:x,edit dst:b.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_revision(x:x,edit dst:c.as_mut_slice())!=3: return false
+	return c[0]==0 and c[1]==0 and c[2]==37
+
+@export_abi
+pub fn test_ah_delta_header_space() -> bool:
+	var w: FixedArray[u32,8]=fixed_new()
+	var a: FixedArray[u8,28]=fixed_new()
+	var b: FixedArray[u8,29]=fixed_new()
+	var c: FixedArray[u8,3]=fixed_new()
+	let x=w.as_slice()
+	if not ah_delta_writes_ids(nodes:x,dialogs:true) or ah_delta_writes_ids(nodes:x,dialogs:false): return false
+	if ah_delta_header(x:x.take(7),edit dst:b.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_header(x:x,edit dst:c.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_header(x:x,edit dst:a.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_string(s:a.as_slice(),edit dst:c.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_children(ids:x,edit dst:c.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_values(pairs:x,edit dst:c.as_mut_slice())!=AH_DL_SHORT: return false
+	return ah_delta_header(x:x,edit dst:b.as_mut_slice())==29
+
+@export_abi
+pub fn test_ah_delta_motion_removals() -> bool:
+	facets fuel
+	var x: FixedArray[u32,77]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,120]=fixed_new()
+	var short: FixedArray[u8,63]=fixed_new()
+	x[4]=2
+	x[5]=3
+	x[6]=2
+	x[8]=3
+	x[10]=22
+	x[11]=1
+	x[40]=44
+	x[41]=1
+	x[70]=2
+	x[71]=44
+	x[72]=3
+	x[73]=22
+	x[74]=2
+	x[75]=99
+	if ah_delta_motion(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:short.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_motion(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=120: return false
+	if dst[4]!=2 or dst[8]!=22 or dst[64]!=44: return false
+	x[72]=4
+	if ah_delta_motion(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=64 or dst[8]!=44: return false
+	x[41]=0
+	if ah_delta_motion(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	x[7]=1
+	x[8]=0
+	x[70]=22
+	return ah_delta_motion(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())==64 and dst[8]==22
+@export_abi
+pub fn test_ah_delta_tree_space() -> bool:
+	facets fuel
+	var x: FixedArray[u32,25]=fixed_new()
+	var small: FixedArray[u32,1]=fixed_new()
+	var pair: FixedArray[u32,2]=fixed_new()
+	var work: FixedArray[u32,3]=fixed_new()
+	x[3]=1
+	x[4]=1
+	x[5]=1
+	x[6]=77
+	x[7]=1
+	x[12]=23
+	x[20]=77
+	x[21]=77
+	x[22]=4
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:small.as_mut_slice(),edit dst:pair.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:small.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:pair.as_mut_slice())!=2 or pair[1]!=255: return false
+	x[0]=1
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:small.as_mut_slice(),edit dst:pair.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:small.as_mut_slice())!=AH_DL_SHORT: return false
+	x[20]=99
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:pair.as_mut_slice())!=0: return false
+	x[20]=77
+	x[13]=2
+	x[23]=77
+	x[24]=77
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:pair.as_mut_slice(),edit dst:work.as_mut_slice())!=AH_DL_SHORT: return false
+	if ah_delta_encode_delta(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:pair.as_mut_slice())!=2 or pair[0]!=77: return false
+	if ah_delta_extent(x:x.as_slice(),ox:0,oy:0,edit work:pair.as_mut_slice())!=0xffffffffffffffff: return false
+	return ah_delta_extent(x:x.as_slice(),ox:0,oy:0,edit work:work.as_mut_slice())==0xffffffffffffffff
