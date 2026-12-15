@@ -383,5 +383,6 @@ event kind. Supply the handler span as raw event bytes in the key
 argument. The unchanged cr_handler from core-regions selects the
 first matching entry. Zero denotes a miss, including a layout wrapper
 outside the plan table. Success gives one plus the handler index.
-The adapter borrows that handler from the original plan. It still
-queries the static, occurrence and repeated row providers in Rust.
+The adapter borrows that handler from the original plan. The native integration uses the regions K trie for static sites,
+control ids and invocation. Rust still provides the backing vector,
+occurrence contexts, repeated row data and expression evaluation.

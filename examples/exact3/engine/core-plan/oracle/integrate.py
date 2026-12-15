@@ -7,6 +7,7 @@ import re
 import shutil
 import shlex
 import subprocess
+import regions
 
 
 def overlay(rust, dest, target):
@@ -29,6 +30,7 @@ def overlay(rust, dest, target):
         (dest / module.parent / name).unlink()
     from session.oracle.adapter.overlay import install
     install(dest / "engine/core-plan")
+    regions.install(dest)
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
@@ -54,6 +56,8 @@ def adapted_session(work, dest, env, records):
     commands = []
 
     def run(rung, *cmd, cwd=build):
+        if cmd[0] == "rustc":
+            cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
         proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True)
         label = shlex.join(list(map(str, cmd)))
@@ -222,6 +226,7 @@ def integrated(work, rust, target, records):
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
+            regions.configure(env, work / "regions_abi")
         census = work / (mode + ".tsv")
         env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
         for package in ["exact-core-plan", "exact-core-cost"]:

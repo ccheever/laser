@@ -45,6 +45,24 @@ def clock_helpers(root):
     return "\n".join(selected)
 
 
+def mounted_regions():
+    """Publish the complete vendored sites implementation and its prerequisites."""
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    chunks = []
+    for path, names in [
+        ("engine/core/types", ("CoreSlotId", "core_slot_id_bits")),
+        ("plan/reader", ("plan_utf8",)),
+        ("engine/core-regions/components", ("CR_NONE",)),
+    ]:
+        source = (vendor / (path + ".lsrk")).read_text()
+        for name in names:
+            block, = re.findall(r"^(?:pub )?(?:fn|record|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block)
+    chunks.append((vendor / "engine/core-regions/mounted.lsrk").read_text())
+    return "\n".join(chunks)
+
+
 def region_handler():
     import re
     root = Path(__file__).resolve().parents[2]

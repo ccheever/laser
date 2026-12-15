@@ -891,3 +891,19 @@ calls and passed the unmodified regions (34), events (3), expressions
 The one-row fixture held 153,952 bytes. The 10,000-row fixture held
 81,682,036. The public queries now select nodes and roles in K. The
 underlying maps, occurrence contexts and evaluator still need work.
+
+## Static site provider and generation numbers
+
+The regions adapter can run independently from the session owner.
+Compile the vendored mounted.lsrk and its unchanged prerequisites
+with the cpr_ prefix. Lean approved 70 of 96 sites. Compile the
+resulting Rust source as a 2021 binding with the archive bundled
+in the rlib. This avoids gen in Rust 2024 owner bindings. The original
+regions crate forbids unsafe code, so its upstream compiler wrapper
+presents that rlib as an external crate. Apply it only to the overlay.
+The adapter in the disposable tree keeps the original argument lowering
+and narrows the argument cursor with try_from. The upstream K table
+now handles registration, lookups with generations, control ids and
+argument requests. The overlay matched 1,907/1,907 calls including
+all 80 mounted site, role and handler reads. No additional Rust path
+is claimed for an upstream dependency.

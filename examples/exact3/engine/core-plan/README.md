@@ -97,6 +97,13 @@ clears the pending table. The owner resolves resource names and
 checks settled value visibility, including retained results during
 a refresh. The graph supplies cells and complex value equality.
 
+In the scratch copy of exact-core-regions, the default check replaces
+the static site map with the upstream K trie and its adapter. The binding
+is a separate Rust 2021 library because the owner binding compiler
+reserves gen. Only the overlay uses the rustc workspace wrapper.
+The plan still lends names, event and argument spans, and expressions.
+The shared build uses the same K functions without extra ABI exports.
+
 ## Running index interface
 
 `index/owner.lsrk` exports CpSizeIndex. One host session slot creates,
@@ -154,9 +161,10 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,459 lines and the index Rust adapter has 598. The
-session oracle has 3,209 lines and its adapter has 797 lines of Rust
-and 344 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,510 lines and the index Rust adapter has 598. The
+session oracle has 3,227 lines and its adapter has 797 lines of Rust
+and 344 lines of Python. The unchanged regions fixture adds 134 lines
+of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
