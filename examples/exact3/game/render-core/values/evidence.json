@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "6c5e700077d102cafed9e353f61bd1f8d651fd76c891d56a823327e58a1ef9e0",
@@ -239,7 +239,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "c7a68fbdeb2f47559b55ef0ec988a0e2e98d9b78c9813a999ba3317545ce4bc9",
+      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -279,16 +279,16 @@
           "each_root_slot_endpoint_admits_the_old_composition",
           "each_transition_is_sent_once_and_both_generations_settle",
           "finding_a_root_with_a_zero_rotation_is_drawn_where_the_report_says",
+          "nonfinite_translation_or_scale_leaves_the_target_clear",
           "only_the_changed_owner_pays_for_a_producer_admission",
           "overwriting_an_exception_settles_both_raw_and_drawn_endpoints",
           "producers_read_each_endpoints_own_composition",
           "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
           "seeded_flushing_partial_squares_changes_the_midpoint",
-          "nonfinite_translation_or_scale_leaves_the_target_clear",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
-          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture"
+          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
         ],
         "refusal_wire": [
           "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"

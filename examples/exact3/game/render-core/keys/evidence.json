@@ -298,54 +298,53 @@
         "assembly": 1000000,
         "hashes": 1000000
       }
-    }
-  },
-  "prior_integration": {
-    "archive_sha256": "00a9cfc8de50357960fc3955e3a849edb8b7aab9254bbfd83f9f9a916b3a8d45",
-    "programs": 38,
-    "packages": {
-      "exact_game_render_core": {
-        "passed": 500,
-        "ignored": 8
+    },
+    "3": {
+      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
       },
-      "exact_game_2d": {
-        "passed": 236,
-        "ignored": 2
-      }
-    },
-    "exact_game_post_selected": 1,
-    "cases": {
-      "keys": [
-        "a_keyed_session_creates_each_module_by_its_key",
-        "a_registration_outside_the_table_is_refused_by_name",
-        "a_stale_row_is_refused_by_name",
-        "a_table_reads_back_as_written_and_refuses_disorder",
-        "keys_are_installed_before_the_first_frame",
-        "seeded_text_for_keys_is_refused",
-        "text_with_no_selection_is_refused_with_how_to_declare_it",
-        "the_pixel_clear_is_keyed_and_refused_by_name"
-      ],
-      "key_refusals": [
-        "a_late_install_changes_nothing",
-        "a_row_keyed_for_another_text_is_refused_in_every_build",
-        "a_selection_absent_from_the_table_changes_nothing",
-        "a_stale_row_changes_nothing",
-        "a_table_refuses_one_selection_with_two_keys",
-        "selections_are_recorded_only_where_a_sink_asks",
-        "text_with_no_selection_changes_nothing"
-      ],
-      "track_text": [
-        "a_constant_expression_has_one_value_in_both_halves",
-        "every_literal_in_the_track_text_is_typed",
-        "seeded_a_definition_outside_the_shared_language_is_refused",
-        "seeded_an_untyped_constant_expression_is_refused",
-        "another_crates_definition_is_valid_text",
-        "seeded_track_text_in_the_prelude_is_refused",
-        "the_track_text_is_valid_after_the_prelude"
-      ]
-    },
-    "command": "overlay.integrate and keys/oracle/baked.py on preceding compiler",
-    "baked_probe": 1,
-    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+      "exact_game_post_selected": 1,
+      "cases": {
+        "keys": [
+          "a_keyed_session_creates_each_module_by_its_key",
+          "a_registration_outside_the_table_is_refused_by_name",
+          "a_stale_row_is_refused_by_name",
+          "a_table_reads_back_as_written_and_refuses_disorder",
+          "keys_are_installed_before_the_first_frame",
+          "seeded_text_for_keys_is_refused",
+          "text_with_no_selection_is_refused_with_how_to_declare_it",
+          "the_pixel_clear_is_keyed_and_refused_by_name"
+        ],
+        "key_refusals": [
+          "a_late_install_changes_nothing",
+          "a_row_keyed_for_another_text_is_refused_in_every_build",
+          "a_selection_absent_from_the_table_changes_nothing",
+          "a_stale_row_changes_nothing",
+          "a_table_refuses_one_selection_with_two_keys",
+          "selections_are_recorded_only_where_a_sink_asks",
+          "text_with_no_selection_changes_nothing"
+        ],
+        "track_text": [
+          "a_constant_expression_has_one_value_in_both_halves",
+          "another_crates_definition_is_valid_text",
+          "every_literal_in_the_track_text_is_typed",
+          "seeded_a_definition_outside_the_shared_language_is_refused",
+          "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_track_text_in_the_prelude_is_refused",
+          "the_track_text_is_valid_after_the_prelude"
+        ],
+        "baked_probe": 1
+      },
+      "command": "./check.sh at render-core root"
+    }
   }
 }

@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -344,12 +344,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_2b9689a3396ef6e9 $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_2b9689a3396ef6e9.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_65cb586db564102a $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_65cb586db564102a.rlib",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_2b9689a3396ef6e9.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_65cb586db564102a.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log69"
     },
@@ -382,6 +382,21 @@
       "command": "cargo test --offline --locked -p exact-game-render-core --test suite fallback_contract:: -- --show-output --test-threads=1",
       "exit": 0,
       "log": "fallback.log"
+    },
+    {
+      "command": "$LASER build baked.lsrk --release --lean --emit-abi baked-abi --static-lib libbaked.a",
+      "exit": 0,
+      "log": "log76"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_65cb586db564102a $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_65cb586db564102a.rlib",
+      "exit": 0,
+      "log": "log77"
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b38bda86f54fdbc2/out/baked_warnings-b38bda86f54fdbc2 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+      "exit": 0,
+      "log": "baked.log"
     }
   ],
   "rungs": {
@@ -414,7 +429,11 @@
         "view.rs",
         "looks.rs",
         "faults.rs",
-        "refusal.rs"
+        "refusal.rs",
+        "keys.rs",
+        "keyed.rs",
+        "snippet.rs",
+        "shader.rs"
       ],
       "group_cases": {
         "values": {
@@ -444,20 +463,51 @@
             "each_root_slot_endpoint_admits_the_old_composition",
             "each_transition_is_sent_once_and_both_generations_settle",
             "finding_a_root_with_a_zero_rotation_is_drawn_where_the_report_says",
+            "nonfinite_translation_or_scale_leaves_the_target_clear",
             "only_the_changed_owner_pays_for_a_producer_admission",
             "overwriting_an_exception_settles_both_raw_and_drawn_endpoints",
             "producers_read_each_endpoints_own_composition",
             "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
             "seeded_flushing_partial_squares_changes_the_midpoint",
-            "nonfinite_translation_or_scale_leaves_the_target_clear",
+            "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
             "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
             "the_shader_keeps_the_squared_length_band_of_the_math",
-            "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
-            "seeded_mixing_raw_rotations_changes_the_midpoint_picture"
+            "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
           ],
           "refusal_wire": [
             "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"
           ]
+        },
+        "keys": {
+          "keys": [
+            "a_keyed_session_creates_each_module_by_its_key",
+            "a_registration_outside_the_table_is_refused_by_name",
+            "a_stale_row_is_refused_by_name",
+            "a_table_reads_back_as_written_and_refuses_disorder",
+            "keys_are_installed_before_the_first_frame",
+            "seeded_text_for_keys_is_refused",
+            "text_with_no_selection_is_refused_with_how_to_declare_it",
+            "the_pixel_clear_is_keyed_and_refused_by_name"
+          ],
+          "key_refusals": [
+            "a_late_install_changes_nothing",
+            "a_row_keyed_for_another_text_is_refused_in_every_build",
+            "a_selection_absent_from_the_table_changes_nothing",
+            "a_stale_row_changes_nothing",
+            "a_table_refuses_one_selection_with_two_keys",
+            "selections_are_recorded_only_where_a_sink_asks",
+            "text_with_no_selection_changes_nothing"
+          ],
+          "track_text": [
+            "a_constant_expression_has_one_value_in_both_halves",
+            "another_crates_definition_is_valid_text",
+            "every_literal_in_the_track_text_is_typed",
+            "seeded_a_definition_outside_the_shared_language_is_refused",
+            "seeded_an_untyped_constant_expression_is_refused",
+            "seeded_track_text_in_the_prelude_is_refused",
+            "the_track_text_is_valid_after_the_prelude"
+          ],
+          "baked_probe": 1
         }
       },
       "dependent": "exact-game-2d",
@@ -480,8 +530,8 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_hole_search_is_refused",
           "seeded_repeated_conversion_is_refused",
+          "seeded_repeated_hole_search_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
           "seeded_split_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
@@ -527,7 +577,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "c7a68fbdeb2f47559b55ef0ec988a0e2e98d9b78c9813a999ba3317545ce4bc9"
+      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -545,6 +595,13 @@
       "values/looks.lsrk",
       "values/refusal.lsrk",
       "values/mirrored.lsrk",
+      "keys/keys.lsrk",
+      "keys/prelude.lsrk",
+      "keys/shader.lsrk",
+      "keys/keyed.lsrk",
+      "keys/snippet.lsrk",
+      "keys/tokens.lsrk",
+      "keys/scope.lsrk",
       "storage/dirty.lsrk",
       "storage/mirror.lsrk",
       "storage/query.lsrk",
@@ -560,12 +617,12 @@
       "storage/sparse.lsrk",
       "storage/routing.lsrk"
     ],
-    "sha256": "177abd24f86afe2eedac6474ef2f67acae7758da1b768d2c2857c4293831d95d",
+    "sha256": "92bf43c236d159b0b4d338d7e65ed9f81bbf701bfe5648679073dfc3cf3aef7b",
     "native64": {
-      "verified_fns": 177,
-      "lean_approved_sites": 971,
-      "lean_total_sites": 1092,
-      "residual_sites": 121,
+      "verified_fns": 195,
+      "lean_approved_sites": 1176,
+      "lean_total_sites": 1420,
+      "residual_sites": 244,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -583,19 +640,39 @@
         "gd_remove": 13,
         "gd_replace_node": 4,
         "gd_rotate": 6,
+        "gm_compress": 1,
+        "gm_feed": 4,
+        "gm_finish": 10,
+        "gm_push": 2,
+        "gm_ror": 1,
         "gm_tan": 1,
+        "rc_assemble": 5,
         "rc_away": 2,
         "rc_axis": 1,
+        "rc_bundle_append": 3,
+        "rc_bundle_end": 3,
+        "rc_bundle_row": 3,
         "rc_camera_at": 7,
+        "rc_key_less": 18,
+        "rc_key_offset": 7,
         "rc_mirrored": 2,
+        "rc_named": 3,
+        "rc_next_token": 14,
+        "rc_scope": 17,
+        "rc_selected_words": 4,
+        "rc_shader_line": 1,
+        "rc_shader_origin": 3,
+        "rc_snippet_blend": 14,
+        "rc_snippet_pack": 9,
+        "rc_token_is": 1,
         "rc_view_build": 21
       }
     },
     "wasm32": {
-      "verified_fns": 177,
-      "lean_approved_sites": 971,
-      "lean_total_sites": 1092,
-      "residual_sites": 121,
+      "verified_fns": 195,
+      "lean_approved_sites": 1176,
+      "lean_total_sites": 1420,
+      "residual_sites": 244,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -613,23 +690,44 @@
         "gd_remove": 13,
         "gd_replace_node": 4,
         "gd_rotate": 6,
+        "gm_compress": 1,
+        "gm_feed": 4,
+        "gm_finish": 10,
+        "gm_push": 2,
+        "gm_ror": 1,
         "gm_tan": 1,
+        "rc_assemble": 5,
         "rc_away": 2,
         "rc_axis": 1,
+        "rc_bundle_append": 3,
+        "rc_bundle_end": 3,
+        "rc_bundle_row": 3,
         "rc_camera_at": 7,
+        "rc_key_less": 18,
+        "rc_key_offset": 7,
         "rc_mirrored": 2,
+        "rc_named": 3,
+        "rc_next_token": 14,
+        "rc_scope": 17,
+        "rc_selected_words": 4,
+        "rc_shader_line": 1,
+        "rc_shader_origin": 3,
+        "rc_snippet_blend": 14,
+        "rc_snippet_pack": 9,
+        "rc_token_is": 1,
         "rc_view_build": 21
       }
     },
     "group_checks": [
       "values",
+      "keys",
       "storage"
     ],
     "coverage_by_rung": {
       "0": {
-        "src": 44,
-        "test": 63,
-        "lines": 35179
+        "src": 39,
+        "test": 58,
+        "lines": 32766
       },
       "1": {
         "src": 0,
@@ -642,9 +740,9 @@
         "lines": 0
       },
       "3": {
-        "src": 9,
-        "test": 12,
-        "lines": 6237
+        "src": 14,
+        "test": 17,
+        "lines": 8650
       },
       "4": {
         "src": 0,
@@ -1875,7 +1973,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "c7a68fbdeb2f47559b55ef0ec988a0e2e98d9b78c9813a999ba3317545ce4bc9",
+      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -1915,20 +2013,133 @@
           "each_root_slot_endpoint_admits_the_old_composition",
           "each_transition_is_sent_once_and_both_generations_settle",
           "finding_a_root_with_a_zero_rotation_is_drawn_where_the_report_says",
+          "nonfinite_translation_or_scale_leaves_the_target_clear",
           "only_the_changed_owner_pays_for_a_producer_admission",
           "overwriting_an_exception_settles_both_raw_and_drawn_endpoints",
           "producers_read_each_endpoints_own_composition",
           "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
           "seeded_flushing_partial_squares_changes_the_midpoint",
-          "nonfinite_translation_or_scale_leaves_the_target_clear",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
-          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture"
+          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
         ],
         "refusal_wire": [
           "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"
         ]
+      },
+      "command": "./check.sh at render-core root"
+    }
+  },
+  "keys": {
+    "1": {
+      "native64": {
+        "verified_fns": 26,
+        "lean_total_sites": 358,
+        "lean_approved_sites": 225,
+        "residual_sites": 133
+      },
+      "wasm32": {
+        "verified_fns": 26,
+        "lean_total_sites": 358,
+        "lean_approved_sites": 225,
+        "residual_sites": 133
+      }
+    },
+    "2": {
+      "cases": {
+        "token": 189,
+        "shader": 14,
+        "lineno": 7,
+        "hash": 18,
+        "bundle": 51,
+        "encode": 7,
+        "packed": 7,
+        "scope": 44
+      },
+      "native_arms": 3,
+      "tests": 12,
+      "wasm": 12,
+      "refused": [
+        "digest",
+        "translator",
+        "stale",
+        "missing",
+        "bundle_magic",
+        "bundle_name",
+        "bundle_words",
+        "key_write",
+        "line",
+        "clock",
+        "suffix",
+        "commit",
+        "record",
+        "prepare",
+        "timed",
+        "registration",
+        "pack_mask",
+        "step",
+        "blend",
+        "token",
+        "nested",
+        "scope",
+        "shadow",
+        "prefix"
+      ],
+      "generated": {
+        "tables": 1000000,
+        "accepted": 380634,
+        "refused": 619366,
+        "tokens": 1000000,
+        "namespaces": 1000000,
+        "assembly": 1000000,
+        "hashes": 1000000
+      }
+    },
+    "3": {
+      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "keys": [
+          "a_keyed_session_creates_each_module_by_its_key",
+          "a_registration_outside_the_table_is_refused_by_name",
+          "a_stale_row_is_refused_by_name",
+          "a_table_reads_back_as_written_and_refuses_disorder",
+          "keys_are_installed_before_the_first_frame",
+          "seeded_text_for_keys_is_refused",
+          "text_with_no_selection_is_refused_with_how_to_declare_it",
+          "the_pixel_clear_is_keyed_and_refused_by_name"
+        ],
+        "key_refusals": [
+          "a_late_install_changes_nothing",
+          "a_row_keyed_for_another_text_is_refused_in_every_build",
+          "a_selection_absent_from_the_table_changes_nothing",
+          "a_stale_row_changes_nothing",
+          "a_table_refuses_one_selection_with_two_keys",
+          "selections_are_recorded_only_where_a_sink_asks",
+          "text_with_no_selection_changes_nothing"
+        ],
+        "track_text": [
+          "a_constant_expression_has_one_value_in_both_halves",
+          "another_crates_definition_is_valid_text",
+          "every_literal_in_the_track_text_is_typed",
+          "seeded_a_definition_outside_the_shared_language_is_refused",
+          "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_track_text_in_the_prelude_is_refused",
+          "the_track_text_is_valid_after_the_prelude"
+        ],
+        "baked_probe": 1
       },
       "command": "./check.sh at render-core root"
     }

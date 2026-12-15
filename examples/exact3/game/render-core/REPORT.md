@@ -35,9 +35,14 @@ The adapter supplies backing storage up to the u32 slice limit.
 The first keys overlay ran 500 render-core and 236 dependent tests,
 then the original ignored baked probe. The latter checked all eleven
 crates, inspected objects and the linked executable, and reproduced
-the golden selections. A compiler update during that work requires
-a new root check. The direct comparison already passed on the new
-pin, including a million generated inputs per shader path. See
+the golden selections. The root rerun on 2f0700f0 passed all 736 tests again,
+ten ignored, plus the selected post and baked probes. No device
+readback was skipped. Lean approved 1176/1420 sites on both targets.
+The direct comparisons include a million generated inputs per shader
+path. The joined frame median increased 28.91% against shipping Rust
+(95% interval 26.59% to 37.69%). The Rust control changed by −1.41%
+(−6.23% to 5.41%). See oracle/frame-2f0700f0.csv for paired RSS,
+checksums and times. See
 keys/research.md for coverage and comparison limits.
 
 ## Values integration
