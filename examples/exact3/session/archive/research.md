@@ -32,7 +32,7 @@ of its chain preserves non-monotonic generation order. A cap of one
 forces every ticket into the same bucket. Lookup scans collisions. This
 changes worst-case costs relative to the reference tree per ticket.
 The 132 KiB filter bank is disjoint from the header and rows. The
-default archive requires 27,200 u64 words plus foreign payloads and
+default archive requires 27,200 u64 words plus a growable block pool and
 temporary codec buffers.
 
 A completed write publishes the pair into that segment's filter. A
@@ -59,7 +59,7 @@ use the parent declarations. No other session implementation is linked.
 
 The adapter converts between Rust payload types and a positional tape,
 including lengths, discriminants and option presence. It does not import
-serde for the implementation. It holds the typed slot backing, lock,
+serde for the implementation. It holds the raw buffer backing, lock,
 directory descriptor, files and temporary loans. K decides slot reuse,
 loss, chronological precedence and which descriptor action comes next.
 The random directory name uses two OS random words directly in place of
@@ -80,7 +80,7 @@ There are 88 harvested cases. The breakdown is 41 holder keys, 12
 retirement hashes, 14 small store traces, 18 full and compact codec
 pairs and three longer store traces. The long traces insert 5,500,
 1,000 and 8,000 entries. The first ends with 1,024 RAM entries,
-11,542,905 disk bytes and 1,885 expired records. A further 15 K tests
+11,542,905 disk bytes and 1,885 expired records. A further 21 K tests
 exercise private state and refusals, including short loans, slot reuse,
 duplicate and stale requests, retry exhaustion, cancellation, short
 writes, failed removal and failed reads. The file double consumes
@@ -111,18 +111,67 @@ record, diagnostic and launcher failures. See evidence.json for output.
 All six tests in this file and the 14 dependent tests pass. The
 dependent exercises a subset of the archive bindings.
 
-The adapter holds foreign destructible values to return stable
-Option<&Abandoned> references. Payloads remain Rust-owned until the
-session resident can lend a typed pool. The adapter also borrows a
-selected line and projects the tape back into the API's owned strings
-and vectors. K owns the choice and validation of that line. The adapter
-uses growing temporary vectors for the positional tape, text and scratch.
-The K ABI needs each contiguous loan to fit u32 elements. Very large
-custom RAM sizes can exceed this or require more memory up front than
-the reference's lazy allocation. The shipping defaults fit. There is
-no claim about pathological memory pressure, scheduling or equivalence
-of OS randomness. On OS entropy failure the adapter reports a directory
+The adapter now builds a typed Rust value lazily for get_ram. It caches
+that projection until K returns the slot for replacement. No insert
+retains a Rust Abandoned. RAM lookup_why and spills read K's block
+chains directly through ses_archive_project. For a selected disk line
+K validates and decodes the wire format before Rust projects the tape
+back into owned strings and vectors. Rust lends backing buffers and
+growing codec scratch. On OS entropy failure it reports directory
 failure to K.
+
+The previous adapter allocated one typed entry slot per configured
+row up front. The retained form now accepts a u64 logical row bound,
+including the maximum, and requests at most 1,024 initial rows.
+When the caller retries with enough storage, K rebuilds the hash chains
+in insertion order before publishing the new record. The K ABI still
+limits a contiguous loan to u32 elements. In repro/wide_loan.lsrk,
+even a u64 index compiles to a slice binding with a u32 length. Thus
+a 4 GiB string cannot enter the adapter's byte loan. Aggregated row and
+pool storage must also fit their individual word loans. This is a
+real parity gap for very large data, independent of the suite failures.
+
+## Retained values
+
+The archive stores an initialized positional tape plus UTF-8 bytes.
+A block holds 64 u64 words, one of which links the next block. The
+first block also holds both lengths. Text packs eight bytes per word.
+The free list and the counter for never-issued blocks live with the
+archive. The old chain stays readable while the spill is pending.
+The first write after completion recycles it. The pool capacity is
+the high-water mark including one incoming record. A capacity refusal
+does not release a live row. Matching a Rust reference still requires
+a conversion cache on the Rust side. Its entries are invalidated only
+by an exclusive write to the corresponding slot.
+
+All 18 committed wire pairs now also retain and project the original
+positional values through K, comparing every word and byte. Additional
+tests request one word too little, copy across block boundaries, use
+multi-byte text, replace and evict repeatedly, and check a 1,025th
+row after growth. A fresh and a recycled chain use the same path.
+
+A private native stress program compares insertion order, displaced
+records and projection bytes with a Rust VecDeque. It includes the
+generated bindings directly and uses only the standard library. The
+seeded stream had 1,000,000 inserts, 406,199 replacements, 593,764
+evictions and 37 live rows. It exercised the lost-record path with
+a two-byte disk budget, keeping a pool loan of 46,592 bytes. This is
+a storage test. The differential evidence comes from the original
+module and the runtime comparison.
+
+## Update 4 audit
+
+The integration branch and compiler agree on 9d7587d8. The published
+silent findings refer to session/api and session/host/engine. No archive
+row was listed. Checking the joined source found no unknown names.
+The gate also checks for duplicate top-level names before compilation.
+Archive code has no f32 arithmetic, Slice[i64] or exported arena.
+The vendored number implementation uses typed f32 operands. The
+nonliteral eq_at calls have bounded widths. A same-length miss for
+ticket and a key buffer of four versus five bytes now exercise the
+name matcher. The actual Wasm replay checks every exported case with
+a one MiB stack, including the 857,600-byte pair of bulk test arrays.
+No production store buffer is local to a Wasm frame.
 
 ## Authoring
 
@@ -138,7 +187,7 @@ allows the largest file double and store to coexist in Wasm.
 ## Mutation review
 
 Each implementation file received a sample of 40 changes with kmutate
-during development. The six scans are separate from the 15 directed
+during development. The original six scans are separate from the 20 directed
 mutations in the full check. The table shows the last scan of each file
 before the targeted follow-up. For filters this was a repeat after
 adding the retirement hash vectors.

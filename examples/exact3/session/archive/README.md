@@ -52,7 +52,7 @@ Unix socket fixtures. The commands below run from the group directory.
 | `./check.sh build` | Check vendor identity, verify Lean and build the native K library without Rust sources. |
 | `./check.sh replay` | Replay the committed vectors and private checks on all three Laser arms. |
 | `./check.sh differential` | Rebuild, regenerate and compare vectors, run the generated codec corpus, three-arm replay, directed mutations and Wasm replay. |
-| `./check.sh` | Also run the unfiltered stock and adapter suites, then skip each binding. Write evidence.json and exit nonzero if either suite fails. |
+| `./check.sh` | Also exercise a million pool inserts and run the unfiltered stock and adapter suites, then skip each binding. Write evidence.json and exit nonzero if either suite fails. |
 | `./check.sh bench` | Print nine alternating pairs of optimized six-probe samples. Write raw results under CARGO_TARGET_DIR/archive/bench.json. |
 
 For a fresh seeded scan substitute each implementation filename for
@@ -65,9 +65,9 @@ export SES_TYPES="$(realpath ../types.lsrk)"
 kmutate ring.lsrk --root . --max 40 --run 'python3 -B oracle/seed.py' --out "$CARGO_TARGET_DIR/ring.tsv"
 ```
 
-Scaffolding outside the coverage count includes 669 lines of Rust harvest,
-generation and benchmark code, 556 lines of Rust adapter including typed
-projections, 311 Python lines and 14 JavaScript lines. The committed
+Scaffolding outside the coverage count includes 745 lines of Rust harvest,
+generation, stress and benchmark code, 556 lines of Rust adapter including typed
+projections, 319 Python lines and 14 JavaScript lines. The committed
 vectors occupy 1,116 K lines. The K file double and codec replay helper
 occupy 96 lines. Private and pool tests occupy another 400 K lines.
 The emitted bindings stay in the build directory.
