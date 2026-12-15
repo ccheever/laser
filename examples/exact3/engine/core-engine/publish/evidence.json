@@ -3,22 +3,192 @@
   "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "b7ff8d6fa6472ccc9c38faeb2b6339f203e68529542e3b9461ba3d8adedde97f",
+  "sha256": "54626ca16c80776537d52430157babfcec37665dcd6e62265ad49ba182174fad",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 6,
-        "residual": 0
+        "approved": 120,
+        "residual": 37
       },
       "wasm32": {
-        "approved": 6,
-        "residual": 0
+        "approved": 120,
+        "residual": 37
       }
     },
     "2": {
-      "tests": 105,
-      "wasm": 105,
-      "mutants": 1
+      "tests": 155,
+      "wasm": 155,
+      "mutants": 28,
+      "faults": [
+        [
+          "ack",
+          "state[4]=0",
+          "state[4]=revision",
+          "receipt_0"
+        ],
+        [
+          "new",
+          "session==0",
+          "session==1",
+          "lifetime"
+        ],
+        [
+          "generation",
+          "generation!=0",
+          "generation==0",
+          "lifetime"
+        ],
+        [
+          "based",
+          "state[4]==0",
+          "state[4]!=0",
+          "lifetime"
+        ],
+        [
+          "stamp",
+          "bits+=2",
+          "bits+=1",
+          "lifetime"
+        ],
+        [
+          "make",
+          "if identical",
+          "if not identical",
+          "lifetime"
+        ],
+        [
+          "change",
+          "if refused",
+          "if not refused",
+          "lifetime"
+        ],
+        [
+          "prepare",
+          "state[2]+1",
+          "state[2]+2",
+          "lifetime"
+        ],
+        [
+          "commit",
+          "state[2]=candidate[2]",
+          "state[2]=0",
+          "lifetime"
+        ],
+        [
+          "drain",
+          "count<64",
+          "count<=64",
+          "queue"
+        ],
+        [
+          "fold",
+          "old!=current",
+          "old==current",
+          "generation_fold"
+        ],
+        [
+          "encode",
+          "bytes+=n",
+          "bytes+=0",
+          "layout"
+        ],
+        [
+          "shown",
+          "tables&",
+          "tables|",
+          "layout"
+        ],
+        [
+          "kept",
+          "table==entry",
+          "table!=entry",
+          "layout"
+        ],
+        [
+          "compare",
+          "matches[j]=i+1",
+          "matches[j]=i",
+          "placed"
+        ],
+        [
+          "side",
+          "return not removing",
+          "return removing",
+          "placed"
+        ],
+        [
+          "item",
+          "!=ce_publish_parent",
+          "==ce_publish_parent",
+          "placed"
+        ],
+        [
+          "parents",
+          "n>parents.len",
+          "n>=parents.len",
+          "parents"
+        ],
+        [
+          "attach",
+          "whole==0",
+          "whole!=0",
+          "pairs_31"
+        ],
+        [
+          "ce_set_row_pairs",
+          "return requested",
+          "return current",
+          "dispatch"
+        ],
+        [
+          "ce_settle",
+          "return 5",
+          "return 6",
+          "dispatch"
+        ],
+        [
+          "ce_acknowledge",
+          "return 13",
+          "return 0",
+          "dispatch"
+        ],
+        [
+          "ce_refuse",
+          "effects+=8",
+          "effects+=4",
+          "dispatch"
+        ],
+        [
+          "ce_take_revision",
+          "not flight",
+          "flight",
+          "projection"
+        ],
+        [
+          "delta",
+          "native or based",
+          "native and based",
+          "projection"
+        ],
+        [
+          "walk",
+          "not compare_text",
+          "compare_text",
+          "projection"
+        ],
+        [
+          "stage",
+          "return 3",
+          "return 1",
+          "projection"
+        ],
+        [
+          "freeze",
+          "effects+=16",
+          "effects+=8",
+          "freeze"
+        ]
+      ]
     }
   },
   "commands": [
@@ -28,6 +198,8 @@
     "laser build $TMPDIR/publish.lsrk --target=wasm32 --lean --release -o $TMPDIR/publish.wasm",
     "rustc --edition=2021 -O oracle/ack.rs -o $TMPDIR/ack",
     "$TMPDIR/ack",
+    "rustc --edition=2021 -O oracle/pairs.rs -o $TMPDIR/pairs",
+    "$TMPDIR/pairs",
     "laser test $TMPDIR/tests.lsrk",
     "laser build $TMPDIR/tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/tests.wasm",
     "node ../oracle/wasm_test.js $TMPDIR/tests.wasm",

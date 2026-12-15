@@ -1,0 +1,93 @@
+// Use zero for the absence of a callback. Only selected products
+// may replace the current grant, including disabling an existing one.
+@export_abi
+fn ce_set_row_pairs(windows: bool, current, requested: u32) -> u32:
+	if windows: return requested
+	return current
+
+// Held ids use bit 32 for presence, so a held zero survives the filter.
+// Check the output capacity before writing any part of the list.
+@export_abi
+fn ce_publish_parents(windows, opened: bool, held: Slice[u64], edit parents: Slice[u32]) -> u32:
+	if not windows or not opened: return 0
+	var n: u32=0
+	for i in 0..<held.len:
+		if held[i]>=8589934592: return 4294967295
+		if held[i]>=4294967296: n+=1
+	if n>parents.len: return 4294967295
+	var pos: u32=0
+	for i in 0..<held.len:
+		if held[i]>=4294967296:
+			parents[pos]=as_u32(held[i]&as_u64(4294967295))
+			pos+=1
+	return n
+
+@export_abi
+fn ce_publish_attach(windows, configured: bool, whole: u32, removals, parents: bool) -> bool:
+	return windows and configured and whole==0 and removals and parents
+
+// Receipt admission precedes all effects. Codes are exact_model::Verdict.
+@export_abi
+fn ce_settle(session: u64, generation: u32, shown_session: u64, shown_generation: u32, opened: bool) -> u32:
+	if shown_session!=session: return 5
+	if shown_generation!=generation: return 6
+	if not opened: return 13
+	return 0
+
+@export_abi
+fn ce_acknowledge(receipt_ok, scene_ok: bool) -> u32:
+	if not receipt_ok or not scene_ok: return 13
+	return 0
+
+// Bit 0 resets the scene, 1 retains an input refusal, 2 clears
+// dialogs and 3 releases commands that belong to this exact stamp.
+@export_abi
+fn ce_refuse(receipt_ok, native, hosted, submit, captured, views, commands, matches: bool) -> u32:
+	if not receipt_ok: return 0
+	var effects: u32=1
+	if native:
+		if submit or (captured and views): effects+=2
+		if hosted: effects+=4
+	if hosted and commands and matches: effects+=8
+	return effects
+
+@export_abi
+fn ce_take_revision(opened, flight: bool) -> bool:
+	return opened and not flight
+
+// Native placement can use a prior projection even without a base.
+// Both producers require an acknowledged base for a direct delta.
+@export_abi
+fn ce_publish_delta(native, allowed, based, last: bool) -> bool:
+	return allowed and last and (native or based)
+
+@export_abi
+fn ce_publish_walk(based, scene, navigation, compare_text, prior_navigation: bool) -> bool:
+	return based and scene and not navigation and not compare_text and not prior_navigation
+
+// 0 full projection, 1 in-place update, 2 structure, 3 native update.
+@export_abi
+fn ce_publish_stage(native, changed, last, structural, stacking, direct, keeps: bool) -> u32:
+	if not changed or not last: return 0
+	if structural:
+		if stacking: return 2
+		return 0
+	if not native or direct: return 1
+	if keeps: return 3
+	return 0
+
+// Bit order follows freeze_revision: covered route, record pools,
+// image retirements, host resolution, command ownership transfer.
+@export_abi
+fn ce_publish_freeze(taken, native, hosted, routes, edits, revision, commands, resolved: bool) -> u32:
+	if not taken: return 0
+	var effects: u32=0
+	if not native:
+		if routes: effects+=1
+		if edits and revision: effects+=2
+	if hosted:
+		if revision: effects+=4
+		if commands:
+			effects+=8
+			if revision and resolved: effects+=16
+	return effects

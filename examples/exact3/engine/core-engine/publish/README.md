@@ -40,3 +40,38 @@ module and links the engine in a disposable checkout.
 
 The first receipt gate uses 48 lines of Rust oracle, 97 lines of Python
 runner and 64 lines of benchmark scaffolding. None count as K.
+
+## Candidate and row loans
+
+A successful prepare writes five words in order (session, generation,
+next revision, base, whole). An immediate apply must succeed or the
+caller must retain the old state. Commit consumes only a matching
+candidate. A late commit after refusal fails for a delta. The caller
+holds one exclusive loan from prepare through commit. The development
+stamp records even a failed publication attempt.
+
+For encoding, list table ids in publication order, including removals.
+Pass child counts first and UTF-8 byte lengths second. A successful
+layout produces root count, mask, child and text lengths followed by
+one offset per node or side row. The Rust bridge owns concrete
+exact_scene values, validates borrowed text and transfers bytes at
+the offsets K supplied. Rows remain unpublished on layout error.
+
+For folding, supply one table at a time. Event keys use the generation
+in the high word for nodes and the full visit for entries. Zero
+payload denotes removal. The returned triples contain last key,
+optional one-based payload, and optional one-based removal in the
+held table. Hold the source revisions through assembly and apply.
+The adapter currently holds the behind vector and drives Snapshot
+application. It supplies typed equality on requested pairs.
+
+The publish selectors request operations on the session, projection,
+receiver and command queues. The adapter still runs the projection
+and installation callbacks, native menu and dialogue resolution,
+counter updates, covered header reconciliation and payload cleanup.
+The Rust application retains a row collector until K grants replacement.
+
+The default check also stages the Cargo oracle in scratch. The pinned
+tree must be present only for harvesting and integration. The k
+argument uses committed observations alone. The unit argument runs
+the cross-target and mutation checks without the Cargo suites.

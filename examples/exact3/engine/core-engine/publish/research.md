@@ -47,3 +47,30 @@ had median K/Rust 2.2614 with paired 95% percentile bootstrap limits
 substantial noise. This is a regression signal. Do not adopt. The
 raw matched samples are in receipt-matched.txt. Regenerating bench
 updates baseline.txt. Recheck after integration on an isolated host.
+
+## Revision state and row selection
+
+[observed] K now prepares a five-word candidate before encoding, checks
+the identity and sequence at commit, and keeps the base and outstanding
+receipt separate. The layout pass handles the saturated table bit,
+ordered offsets and the two distinct u32 errors. A keyed fold inserts
+events into sorted rows, emitting either a payload index or the held
+generation to remove, sometimes both. A node uses its low key word,
+whereas an entry uses all 64 bits. The fold skips transient removals.
+The gate checks an output buffer one word short and the 63/64 delta
+boundary. The adapter retains Rust snapshots, typed equality, the
+row payload pool and text conversion. The sorted insertion and linear
+lookup paths are quadratic in the worst case. Keep this gap open.
+
+[observed] The projection directory was still absent after the local
+integration refresh. The adapter uses the Rust sites and session.
+Native scene producer calls remain on the native platform path.
+The lead already supplies the row collector and the scene matching
+dependency. There is no local replacement for those packages.
+The separate receipt timing rerun in baseline.txt also had a median
+ratio above one. Neither measurement covers the combined path.
+
+[inferred] No proposed language change. A stored callback must survive
+the call that configures it. PLAN.md's handles work for this interface.
+A private function parameter alone cannot retain a Rust closure.
+Keep the callback in the engine and return an explicit invocation request.

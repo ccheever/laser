@@ -65,7 +65,8 @@ def build(source):
 
 def main():
     source='\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())
-    info=build(source)
+    import pairs, mutations, deltas
+    info=build(source) if "k" not in sys.argv else {}
     vectors=P('oracle/receipts.txt')
     if 'k' not in sys.argv:
         values=harvest()
@@ -74,7 +75,8 @@ def main():
             return bench.bench(work,run)
         if 'record' in sys.argv: vectors.write_text(values)
         assert vectors.read_text()==values
-    tests=source+replays(vectors.read_text())
+        assert P('oracle/pairs.txt').read_text()==pairs.harvest(engine,work,run)
+    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+P('oracle/limits.lsrk').read_text()
     path=work/'tests.lsrk'
     path.write_text(tests)
     result=run(laser,'test',path)
@@ -86,12 +88,21 @@ def main():
     run(laser,'build',path,'--lean','--target=wasm32','--release','-o',wasm)
     assert int(run('node','../oracle/wasm_test.js',wasm))==n
     bad=work/'mutant.lsrk'
-    bad.write_text(tests.replace('state[4]=0','state[4]=revision'))
-    run(laser,'test',bad,negative=True)
+    packet,denied=mutations.generate(tests)
+    bad.write_text(packet)
+    failed=run(laser,'test',bad,negative=True)
+    assert set(re.findall(r'FAIL (test_ce_\w+): pilot=Ok\(0\)',failed))==set(denied),failed[-2000:]
     report=dict(host=platform.platform(),compiler=run(laser,'--version').strip(),
         rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'],
         sha256=hashlib.sha256(source.encode()).hexdigest(),
-        rungs={1:info,2:dict(tests=n,wasm=n,mutants=1)},commands=commands)
+        rungs={1:info,2:dict(tests=n,wasm=n,mutants=len(denied),faults=mutations.faults)},commands=commands)
     P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+    if 'unit' not in sys.argv:
+        import integrate
+        results=integrate.check(rust,work,abi)
+        report['rungs'][3]=results
+        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        assert results['equal'] and all(r['exit']==0 and r['passed'] for r in results.values() if isinstance(r,dict))
 
 if __name__=='__main__': main()
