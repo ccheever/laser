@@ -12,6 +12,7 @@ fn budget(b: &Budget) {
 }
 // The two construction-time private assertions need the original fields.
 // The instrumented copy differs only in visibility. Polls use the linked crate.
+#[allow(dead_code)]
 mod inspected { include!("../private.rs"); }
 impl std::ops::Deref for Balance {
     type Target = inspected::Balance;
