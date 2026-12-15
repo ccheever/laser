@@ -11,7 +11,7 @@ def integrate(run, section, abi, ws, work):
     os.environ.update(REGIONS_RLIB=str(binding),
                       REGIONS_BINDING=str(abi/"regions.rs"),
                       RUSTC_WORKSPACE_WRAPPER=str(Path("oracle/adapter/compiler.py").resolve()))
-    os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(abi)+" --extern=regions_k="+str(binding)
+    os.environ["CARGO_ENCODED_RUSTDOCFLAGS"]="\x1f".join(["-Ldependency="+str(abi),"--extern=regions_k="+str(binding)])
     for file in ("vectors.rs","bench.rs"):
         (ws/"engine/core-regions/examples"/file).unlink(missing_ok=True)
     apply(ws/"engine/core-regions/src")
@@ -28,7 +28,7 @@ def integrate(run, section, abi, ws, work):
     # Compare the full generated stream, not just the number of cases.
     import shutil
     examples=ws/"engine/core-regions/examples"
-    source=work/"reference/engine/core-regions/examples"
+    source=ws.parent/"reference/engine/core-regions/examples"
     shutil.copyfile(source/"vectors.rs",examples/"vectors.rs")
     shutil.copytree(source/"harvest",examples/"harvest",dirs_exist_ok=True)
     run("cargo","build","--offline","--locked","-p","exact-core-regions",
