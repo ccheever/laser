@@ -105,6 +105,6 @@ behavior. See coverage.csv for each live test still outstanding.
 
 The fourteen production K files total 1,412 lines excluding vendor.
 Scaffolding under oracle includes 1,093 Rust adapter lines, 424 other
-Rust lines, 704 Python lines, 11 JavaScript lines and 572 K fixture and
+Rust lines, 709 Python lines, 11 JavaScript lines and 572 K fixture and
 state-test lines. The shell launcher, generated bindings, vectors and
 vendored dependencies are excluded. No scaffold earns source coverage.

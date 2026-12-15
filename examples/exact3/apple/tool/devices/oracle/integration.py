@@ -97,7 +97,12 @@ def check(work, tree, rust, full, stock=None):
             result.update(zip(("passed","failed","ignored","filtered"),map(int,hits[-1])))
         if not hits or status:
             result["failures"]=[s for s in log.splitlines() if s.endswith(" ... FAILED")]
-            result["output"]=re.sub(r"(ex-ios-compile-replace-|\()\d+",r"\1PID",log[-1800:].replace(str(work),"$WORK"))
+            result["output"]=failure_tail(log,work)
         print(result,flush=True)
         results.append(result)
     return results
+
+def failure_tail(log,work):
+    tail=log[-1800:].replace(str(work),"$WORK")
+    tail=tail.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    return re.sub(r"(ex-ios-compile-replace-|\()\d+",r"\1PID",tail)

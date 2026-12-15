@@ -58,3 +58,41 @@ A complete run needs an authorized isolated simulator service and
 the owning groups' fixes for the upstream assertions. Keep the original
 tests and ceilings intact. The historical harness errors and their
 fixes are in research.md.
+
+## Integrated failures
+
+The default check leaves the following failures visible and returns a
+nonzero status. Its logs are summarized in evidence.json with separate
+records for the linked and stock builds.
+
+| Suite | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| exact-apple-tool library | 424 | 1 | 43 |
+| exact-session-ios library | 44 | 1 | 38 |
+
+In apple/tool/src/ratchets_tests.rs at line 119 the measured Swift source
+exceeds the limit by 66 lines. The same test fails on stock Rust.
+
+```text
+Swift has 23066 lines, ceiling 23000; reduce its source
+```
+
+In session/ios/src/resident_tests.rs at line 723 the replacement compile
+test expects “captured compiler input design/ink.forma:” after removing
+the file. The failure includes a private temporary path in the output.
+
+```text
+.../started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `.../started/source/design/ink.forma`: No such file or directory (os error 2)
+```
+
+An earlier run also saw “fatal: not a git repository” and “package
+collision in the lockfile: packages exact-canvas v0.1.0”. Initializing
+the scratch repository and separating the targets cleared both.
+The concurrent stock control saw “device_private.inc changed during
+rebuild; retry open ios”. The default check sequences fixture generation
+before compilation to avoid changing the monitored tree.
+
+The final stock controls each failed at the same assertion as the
+linked library with the same diagnostic. The failures reproduce on
+the pinned Rust code independently of this adapter. The group check
+exited 1. No source row is marked complete.

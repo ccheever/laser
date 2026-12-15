@@ -129,3 +129,15 @@ nonexistent location, both the standalone library build and the
 three-arm replay of 215 checks passed. The seven borrowed modules
 compared byte-for-byte with the lead's base 006 files. The frozen
 declaration file still hashes to the value in PLAN.md.
+
+## Final run
+
+The 194 vectors and 21 state checks passed on all three Laser arms
+and Wasm. Both builds of the 19 command scenarios agreed across 123
+requests. The 45 explicit mutations and all 56 sampled changes were
+refused. The linked device, pool and simulator binary checks passed
+9, 25 and 13 cases respectively. The simulator binary retained 24
+ignores. The Apple library had 424 passes, 43 ignores and one Swift
+ceiling failure. The iOS library had 44 passes, 38 ignores and one
+missing-design diagnostic failure. Both stock controls failed at the
+same lines with the same errors. The default check returned 1.
