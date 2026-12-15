@@ -1,244 +1,257 @@
 file	line	class	was	became	result	seconds	source
-pattern.lsrk	5	1	true	false	refused	8	var sound=true
-pattern.lsrk	6	1	<	<=	refused	1	for i in 0..<src.len:
-pattern.lsrk	8	1	not gaps.push(bits)	true	refused	9	if not gaps.push(bits): return DASH_FULL
-pattern.lsrk	8	1	not gaps.push(bits)	false	refused	8	if not gaps.push(bits): return DASH_FULL
-pattern.lsrk	8	1	not	(removed)	refused	10	if not gaps.push(bits): return DASH_FULL
-accept.lsrk	1	3	0	1	refused	17	const DASH_BAD: u32=0
-accept.lsrk	2	3	1	0	refused	12	const DASH_SOLID: u32=1
-accept.lsrk	2	3	1	2	refused	7	const DASH_SOLID: u32=1
-accept.lsrk	3	3	2	1	refused	16	const DASH_ACTIVE: u32=2
-accept.lsrk	3	3	2	3	refused	16	const DASH_ACTIVE: u32=2
-accept.lsrk	4	3	3	2	refused	13	const DASH_FULL: u32=3
-accept.lsrk	4	3	3	4	refused	10	const DASH_FULL: u32=3
-accept.lsrk	7	3	0x7f7fffff	0x7f800000	refused	10	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
-accept.lsrk	7	3	0x7f7fffff	0x7f7ffffe	refused	20	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
-accept.lsrk	8	1	>	>=	SURVIVED	15	if n>limit: return f64_to_f32(limit)
-accept.lsrk	8	1	n>limit	true	refused	16	if n>limit: return f64_to_f32(limit)
-accept.lsrk	8	1	n>limit	false	refused	15	if n>limit: return f64_to_f32(limit)
-accept.lsrk	9	1	n< -limit	false	refused	13	if n< -limit: return f64_to_f32(-limit)
-accept.lsrk	9	1	n< -limit	true	refused	12	if n< -limit: return f64_to_f32(-limit)
-accept.lsrk	9	1	<	<=	SURVIVED	30	if n< -limit: return f64_to_f32(-limit)
-accept.lsrk	14	1	>	>=	refused	7	return period>zero and f32_to_bits(period)<0x7f800000
-accept.lsrk	14	1	and	or	refused	9	return period>zero and f32_to_bits(period)<0x7f800000
-accept.lsrk	14	1	<	<=	refused	15	return period>zero and f32_to_bits(period)<0x7f800000
-accept.lsrk	14	3	0x7f800000	0x7f800001	refused	14	return period>zero and f32_to_bits(period)<0x7f800000
-accept.lsrk	14	3	0x7f800000	0x7f7fffff	refused	18	return period>zero and f32_to_bits(period)<0x7f800000
-accept.lsrk	17	1	false	true	refused	9	if not (n>=0.0): sound=false
-accept.lsrk	17	1	not	(removed)	refused	14	if not (n>=0.0): sound=false
-accept.lsrk	17	1	>=	>	refused	15	if not (n>=0.0): sound=false
-accept.lsrk	17	1	not (n>=0.0)	false	refused	15	if not (n>=0.0): sound=false
-accept.lsrk	17	1	not (n>=0.0)	true	refused	15	if not (n>=0.0): sound=false
-accept.lsrk	23	1	not sound or count%2!=0	true	refused	9	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	1	not sound or count%2!=0	false	refused	12	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	1	not	(removed)	refused	15	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	1	!=	==	refused	13	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	1	or	and	refused	11	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	3	0	1	refused	15	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	3	2	3	refused	13	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	23	3	2	1	refused	13	if not sound or count%2!=0: return DASH_BAD
-accept.lsrk	24	1	not	(removed)	refused	12	if not dash_active(period): return DASH_SOLID
-accept.lsrk	24	1	not dash_active(period)	false	refused	12	if not dash_active(period): return DASH_SOLID
-accept.lsrk	24	1	not dash_active(period)	true	refused	19	if not dash_active(period): return DASH_SOLID
-accept.lsrk	32	1	true	false	refused	13	var sound=true
-accept.lsrk	33	1	<	<=	refused	2	for i in 0..<src.len:
-cursor.lsrk	11	1	<=	<	refused	13	if verbs: return n<=(2147483647-14)/4
-cursor.lsrk	11	1	verbs	false	refused	11	if verbs: return n<=(2147483647-14)/4
-cursor.lsrk	11	1	verbs	true	refused	16	if verbs: return n<=(2147483647-14)/4
-cursor.lsrk	12	1	<=	<	refused	8	return n<=2147483647
-cursor.lsrk	15	1	<=	<	refused	15	return n<=2147483645
-cursor.lsrk	21	1	m.left<n	true	refused	11	if m.left<n:
-cursor.lsrk	21	1	m.left<n	false	refused	12	if m.left<n:
-cursor.lsrk	21	1	<	<=	refused	16	if m.left<n:
-cursor.lsrk	23	1	false	true	refused	15	return false
-cursor.lsrk	25	1	true	false	refused	15	return true
-cursor.lsrk	28	1	not	(removed)	refused	9	if not dash_pay(edit m:,n: 1): return false
-cursor.lsrk	28	1	not dash_pay(edit m:,n: 1)	true	refused	13	if not dash_pay(edit m:,n: 1): return false
-cursor.lsrk	28	1	not dash_pay(edit m:,n: 1)	false	refused	13	if not dash_pay(edit m:,n: 1): return false
-cursor.lsrk	28	1	false	true	refused	17	if not dash_pay(edit m:,n: 1): return false
-cursor.lsrk	30	1	true	false	refused	8	return true
-cursor.lsrk	34	1	pos==end and around	true	refused	12	if pos==end and around: pos=0
-cursor.lsrk	34	1	pos==end and around	false	refused	12	if pos==end and around: pos=0
-cursor.lsrk	34	1	==	!=	refused	16	if pos==end and around: pos=0
-cursor.lsrk	34	1	and	or	refused	7	if pos==end and around: pos=0
-cursor.lsrk	35	1	false	true	refused	15	if pos>=end: return false
-cursor.lsrk	35	1	pos>=end	false	refused	7	if pos>=end: return false
-cursor.lsrk	35	1	>=	>	refused	8	if pos>=end: return false
-cursor.lsrk	35	1	pos>=end	true	refused	12	if pos>=end: return false
-cursor.lsrk	36	1	not	(removed)	refused	15	if not dash_step(edit m:): return false
-cursor.lsrk	36	1	false	true	refused	13	if not dash_step(edit m:): return false
-cursor.lsrk	36	1	not dash_step(edit m:)	true	refused	14	if not dash_step(edit m:): return false
-cursor.lsrk	36	1	not dash_step(edit m:)	false	refused	17	if not dash_step(edit m:): return false
-cursor.lsrk	38	1	true	false	refused	15	return true
-cursor.lsrk	41	1	==	!=	refused	14	if m.remaining==0:
-cursor.lsrk	41	1	m.remaining==0	false	refused	9	if m.remaining==0:
-cursor.lsrk	41	1	m.remaining==0	true	refused	14	if m.remaining==0:
-cursor.lsrk	43	1	false	true	refused	13	return false
-cursor.lsrk	45	1	true	false	refused	14	return true
-cursor.lsrk	50	2	+	-	refused	17	let i=14+(pos-1)*4
-cursor.lsrk	52	1	q[i]<=5	true	refused	8	if q[i]<=5: tag=as_u32(q[i])
-cursor.lsrk	52	1	q[i]<=5	false	refused	14	if q[i]<=5: tag=as_u32(q[i])
-cursor.lsrk	52	1	<=	<	refused	11	if q[i]<=5: tag=as_u32(q[i])
-cursor.lsrk	53	2	+	-	refused	15	return gp_Verb(tag:,a: cp_point(q[i+1]),b: cp_point(q[i+2]),c: cp_point(q[i+3]))
-cursor.lsrk	69	1	first	false	refused	16	if first: return pieces.at(c.first)
-cursor.lsrk	69	1	first	true	refused	15	if first: return pieces.at(c.first)
-unit.lsrk	5	3	0	1	SURVIVED	18	total: u32=0
-unit.lsrk	6	3	0	1	refused	10	state: u32=0
-unit.lsrk	8	3	0	1	refused	14	words: Arena[u64]=arena_new(0)
-unit.lsrk	9	3	0	1	refused	8	ready: u32=0
-unit.lsrk	13	1	state!=0	true	refused	14	if state!=0: return 3
-unit.lsrk	13	1	state!=0	false	refused	13	if state!=0: return 3
-unit.lsrk	13	1	!=	==	refused	6	if state!=0: return 3
-unit.lsrk	15	2	+	-	refused	12	state=status+1
-unit.lsrk	15	3	1	2	refused	9	state=status+1
-unit.lsrk	15	3	1	0	refused	12	state=status+1
-unit.lsrk	20	1	state!=3	true	refused	11	if state!=3: return 3
-unit.lsrk	20	1	state!=3	false	refused	12	if state!=3: return 3
-unit.lsrk	20	1	!=	==	refused	14	if state!=3: return 3
-unit.lsrk	20	3	3	4	refused	11	if state!=3: return 3
-unit.lsrk	22	1	>	>=	timeout	90	while words.len>0:
-unit.lsrk	22	1	words.len>0	false	refused	13	while words.len>0:
-unit.lsrk	25	1	status==0	true	refused	15	if status==0:
-unit.lsrk	25	1	status==0	false	refused	15	if status==0:
-unit.lsrk	25	1	==	!=	refused	14	if status==0:
-unit.lsrk	26	3	0	1	refused	11	credit=trace[0]
-unit.lsrk	27	3	1	2	SURVIVED	22	ready=1
-unit.lsrk	31	1	==	!=	refused	15	if ready==0: return 0
-unit.lsrk	31	1	ready==0	false	refused	15	if ready==0: return 0
-unit.lsrk	31	1	ready==0	true	refused	15	if ready==0: return 0
-unit.lsrk	31	3	0	1	refused	12	if ready==0: return 0
-unit.lsrk	32	2	+	-	refused	11	return words.len+2
-unit.lsrk	32	3	2	3	refused	10	return words.len+2
-unit.lsrk	36	1	ready==0	true	refused	16	if ready==0: return false
-unit.lsrk	36	1	ready==0	false	refused	11	if ready==0: return false
-unit.lsrk	36	1	false	true	refused	11	if ready==0: return false
-unit.lsrk	36	1	==	!=	refused	7	if ready==0: return false
-unit.lsrk	36	3	0	1	refused	12	if ready==0: return false
-unit.lsrk	37	1	false	true	refused	15	if not dash_publish(words:,credit:,edit dst:): return false
-unit.lsrk	37	1	not dash_publish(words:,credit:,edit dst:)	false	refused	8	if not dash_publish(words:,credit:,edit dst:): return false
-unit.lsrk	37	1	not dash_publish(words:,credit:,edit dst:)	true	refused	10	if not dash_publish(words:,credit:,edit dst:): return false
-unit.lsrk	37	1	not	(removed)	refused	11	if not dash_publish(words:,credit:,edit dst:): return false
-unit.lsrk	38	3	0	1	refused	9	ready=0
-unit.lsrk	39	1	words.len>0	false	SURVIVED	23	while words.len>0:
-unit.lsrk	39	1	>	>=	timeout	90	while words.len>0:
-unit.lsrk	41	1	true	false	refused	15	return true
-measure.lsrk	5	1	gp_finite(squares)	true	refused	16	if gp_finite(squares): return f32_from_bits(base_sqrtf(f32_to_bits(squares)))
-measure.lsrk	27	1	p.kind==2	true	refused	18	if p.kind==2:
-measure.lsrk	27	1	p.kind==2	false	refused	15	if p.kind==2:
-measure.lsrk	37	1	>	>=	refused	14	return dash_apart(a: u,b:)>tol or dash_apart(a: v,b: c)>tol
-measure.lsrk	37	1	>	>=	refused	15	return dash_apart(a: u,b:)>tol or dash_apart(a: v,b: c)>tol
-measure.lsrk	46	1	not dash_step(edit m:)	true	refused	11	if not dash_step(edit m:): return false
-measure.lsrk	88	1	not stack.push(DashSplit(p:,low: 0,high: DASH_ONE,depth: 0))	true	refused	15	if not stack.push(DashSplit(p:,low: 0,high: DASH_ONE,depth: 0)): return false
-measure.lsrk	95	1	node.depth<8 and node.high-node.low>=1024 and dash_curvy(p: q,tol:)	true	timeout	96	if node.depth<8 and node.high-node.low>=1024 and dash_curvy(p: q,tol:):
-measure.lsrk	95	1	and	or	refused	16	if node.depth<8 and node.high-node.low>=1024 and dash_curvy(p: q,tol:):
-measure.lsrk	96	1	not dash_split(edit stack:,node:)	true	refused	8	if not dash_split(edit stack:,node:): return false
-measure.lsrk	96	1	not	(removed)	refused	19	if not dash_split(edit stack:,node:): return false
-measure.lsrk	98	1	false	true	refused	19	if not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:): return false
-measure.lsrk	98	1	not	(removed)	refused	12	if not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:): return false
-measure.lsrk	99	1	distance>c.length	false	refused	12	if distance>c.length:
-measure.lsrk	101	1	not pieces.push(stored)	true	refused	8	if not pieces.push(stored): return false
-measure.lsrk	101	1	not	(removed)	refused	12	if not pieces.push(stored): return false
-measure.lsrk	109	1	not dash_pay(edit m:,n: 1)	true	refused	9	if not dash_pay(edit m:,n: 1): return false
-measure.lsrk	109	1	not	(removed)	refused	18	if not dash_pay(edit m:,n: 1): return false
-measure.lsrk	109	1	false	true	refused	10	if not dash_pay(edit m:,n: 1): return false
-measure.lsrk	119	1	false	true	refused	12	var live=false
-measure.lsrk	127	1	pos<count	false	refused	10	while pos<count:
-measure.lsrk	128	1	false	true	SURVIVED	21	if not dash_next(edit m:,edit pos:,end: count,around: false): return false
-measure.lsrk	128	1	not dash_next(edit m:,edit pos:,end: count,around: false)	true	refused	11	if not dash_next(edit m:,edit pos:,end: count,around: false): return false
-measure.lsrk	128	1	not dash_next(edit m:,edit pos:,end: count,around: false)	false	refused	11	if not dash_next(edit m:,edit pos:,end: count,around: false): return false
-measure.lsrk	130	1	v.tag>5	false	refused	17	if v.tag>5:
-measure.lsrk	132	1	false	true	refused	12	return false
-measure.lsrk	133	1	v.tag==0	true	refused	10	if v.tag==0:
-measure.lsrk	134	1	false	true	refused	17	if not dash_finish(edit paths:,c:,edit m:): return false
-measure.lsrk	141	1	v.tag==5	true	refused	14	if v.tag==5:
-measure.lsrk	142	1	!=	==	refused	13	if live and c.first!=c.past:
-measure.lsrk	142	1	live and c.first!=c.past	false	refused	13	if live and c.first!=c.past:
-measure.lsrk	144	1	not	(removed)	refused	8	if not dash_push(edit pieces:,edit chords:,edit c:,p: close,kept:,tol:,edit m:): return false
-measure.lsrk	144	1	not dash_push(edit pieces:,edit chords:,edit c:,p: close,kept:,tol:,edit m:)	true	refused	13	if not dash_push(edit pieces:,edit chords:,edit c:,p: close,kept:,tol:,edit m:): return false
-measure.lsrk	146	1	not dash_finish(edit paths:,c:,edit m:)	true	refused	16	if not dash_finish(edit paths:,c:,edit m:): return false
-measure.lsrk	162	1	not dash_push(edit pieces:,edit chords:,edit c:,p:,kept:,tol:,edit m:)	false	refused	14	if not dash_push(edit pieces:,edit chords:,edit c:,p:,kept:,tol:,edit m:): return false
-measure.lsrk	163	1	c.past>old	false	refused	16	if c.past>old: kept=p.d
-measure.lsrk	175	1	first.kind!=1 or last.kind!=1	false	refused	14	if first.kind!=1 or last.kind!=1: return true
-measure.lsrk	175	1	!=	==	refused	17	if first.kind!=1 or last.kind!=1: return true
-measure.lsrk	179	1	false	true	refused	17	if not dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b: seam),kept: a,tol: gp_half,edit m:): return false
-measure.lsrk	179	1	not	(removed)	refused	15	if not dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b: seam),kept: a,tol: gp_half,edit m:): return false
-walk.lsrk	14	1	p.kind==1	true	refused	11	if p.kind==1: return dash_wide(dash_mix(a: p.a,b: p.b,t:))
-walk.lsrk	14	1	p.kind==1	false	refused	15	if p.kind==1: return dash_wide(dash_mix(a: p.a,b: p.b,t:))
-walk.lsrk	19	1	==	!=	refused	9	if p.kind==2:
-walk.lsrk	41	1	p.kind==1	true	refused	11	if p.kind==1:
-walk.lsrk	70	1	>=	>	refused	14	if here.distance>=d: break
-walk.lsrk	70	1	here.distance>=d	true	refused	12	if here.distance>=d: break
-walk.lsrk	78	1	pos-1>c.start	true	refused	12	if pos-1>c.start:
-walk.lsrk	78	1	pos-1>c.start	false	refused	6	if pos-1>c.start:
-walk.lsrk	84	1	true	false	refused	15	return true
-walk.lsrk	89	1	<=	<	refused	7	while pos<=index:
-walk.lsrk	91	1	not	(removed)	refused	15	if not dash_next(edit m:,edit pos:,end:,around: false): return false
-walk.lsrk	91	1	false	true	refused	9	if not dash_next(edit m:,edit pos:,end:,around: false): return false
-walk.lsrk	93	1	pos==0	true	refused	11	if pos==0:
-walk.lsrk	96	1	true	false	refused	10	return true
-walk.lsrk	109	1	not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a))	false	refused	8	if not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a)): return false
-walk.lsrk	109	1	not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a))	true	refused	16	if not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a)): return false
-walk.lsrk	110	1	gp_valid(b) and gp_valid(c) and gp_valid(d)	false	refused	18	if gp_valid(b) and gp_valid(c) and gp_valid(d):
-walk.lsrk	111	1	not verbs.push(gp_Verb(tag: 3,a: b,b: c,c: d))	true	refused	15	if not verbs.push(gp_Verb(tag: 3,a: b,b: c,c: d)): return false
-walk.lsrk	118	1	==	!=	refused	12	if ranges.len==1:
-walk.lsrk	120	1	not pts.push(flat.at(i))	false	refused	12	if not pts.push(flat.at(i)): return false
-walk.lsrk	120	1	not pts.push(flat.at(i))	true	refused	8	if not pts.push(flat.at(i)): return false
-walk.lsrk	126	1	==	!=	refused	13	if p.kind==1:
-walk.lsrk	133	1	>	>=	SURVIVED	25	if n>0: pts[n-1]=end
-walk.lsrk	140	1	not	(removed)	refused	12	if not (start<=stop): return true
-walk.lsrk	140	1	true	false	refused	11	if not (start<=stop): return true
-walk.lsrk	140	1	<=	<	refused	8	if not (start<=stop): return true
-walk.lsrk	146	1	not dash_pay(edit m:,n: 1)	false	refused	11	if not dash_pay(edit m:,n: 1): return false
-walk.lsrk	146	1	not dash_pay(edit m:,n: 1)	true	refused	8	if not dash_pay(edit m:,n: 1): return false
-walk.lsrk	146	1	not	(removed)	refused	6	if not dash_pay(edit m:,n: 1): return false
-walk.lsrk	147	1	false	true	refused	10	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
-walk.lsrk	147	1	not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift))	true	refused	9	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
-walk.lsrk	147	1	not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift))	false	refused	8	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
-walk.lsrk	148	1	not dash_locate(chords:,c:,edit w:,d: stop,edit m:)	true	refused	11	if not dash_locate(chords:,c:,edit w:,d: stop,edit m:): return m.error==0
-walk.lsrk	149	1	i<=w.index	false	refused	7	while i<=w.index:
-walk.lsrk	151	1	i==w.index	true	refused	13	if i==w.index: end=w.t
-walk.lsrk	152	1	t0!=end	true	refused	12	if t0!=end:
-walk.lsrk	152	1	t0!=end	false	refused	7	if t0!=end:
-walk.lsrk	169	1	n>0	true	refused	15	if n>0:
-walk.lsrk	171	1	dash_apart(a: prev,b: p)<=teeny	true	refused	12	if dash_apart(a: prev,b: p)<=teeny: continue
-walk.lsrk	174	1	pts.len>n	false	refused	15	while pts.len>n:
-dash.lsrk	9	1	>	>=	SURVIVED	22	if x>period: x=dash_rem(x:,y: period)
-dash.lsrk	13	1	x>=period	true	SURVIVED	19	if x>=period: x=dash_rem(x:,y: period)
-dash.lsrk	17	1	not	(removed)	refused	13	if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): break
-dash.lsrk	19	1	!=	==	refused	9	if x>gap or (x==gap and gap!=gp_zero):
-dash.lsrk	19	1	x>gap or (x==gap and gap!=gp_zero)	true	refused	13	if x>gap or (x==gap and gap!=gp_zero):
-dash.lsrk	32	1	false	true	refused	9	if start.index%2!=0: return false
-dash.lsrk	36	1	false	true	SURVIVED	21	if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): return false
-dash.lsrk	36	1	not dash_next(edit m:,edit pos:,end: gaps.len,around: false)	false	refused	11	if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): return false
-dash.lsrk	38	1	not (end>gap)	true	refused	8	if not (end>gap): return (pos%2==1)==(end>gp_zero)
-dash.lsrk	38	1	>	>=	refused	9	if not (end>gap): return (pos%2==1)==(end>gp_zero)
-dash.lsrk	49	1	true	false	refused	12	return true
-dash.lsrk	50	1	>	>=	refused	11	if pts.len>1:
-dash.lsrk	53	1	pts.len==1	false	refused	10	if pts.len==1: flag=2
-dash.lsrk	55	1	false	true	refused	5	if not result.push(flag): return false
-dash.lsrk	59	1	pts.len>0	false	refused	12	while pts.len>0:
+pattern.lsrk	2	3	0xffffffff	0xfffffffe	refused	3	const DASH_MAX_ITEMS: u32=0xffffffff
+pattern.lsrk	2	3	0xffffffff	0x100000000	refused	0	const DASH_MAX_ITEMS: u32=0xffffffff
+pattern.lsrk	10	1	false	true	refused	4	if as_u64(gaps.len)+as_u64(src.len)>as_u64(limit): return false
+pattern.lsrk	10	1	as_u64(gaps.len)+as_u64(src.len)>as_u64(limit)	true	refused	4	if as_u64(gaps.len)+as_u64(src.len)>as_u64(limit): return false
+pattern.lsrk	10	1	>	>=	refused	4	if as_u64(gaps.len)+as_u64(src.len)>as_u64(limit): return false
+pattern.lsrk	10	1	as_u64(gaps.len)+as_u64(src.len)>as_u64(limit)	false	refused	4	if as_u64(gaps.len)+as_u64(src.len)>as_u64(limit): return false
+pattern.lsrk	10	2	+	-	refused	4	if as_u64(gaps.len)+as_u64(src.len)>as_u64(limit): return false
+pattern.lsrk	12	1	<	<=	refused	0	for i in 0..<src.len:
+pattern.lsrk	14	1	not gaps.push(bits)	true	refused	4	if not gaps.push(bits): return false
+pattern.lsrk	14	1	false	true	refused	4	if not gaps.push(bits): return false
+pattern.lsrk	14	1	not gaps.push(bits)	false	refused	4	if not gaps.push(bits): return false
+pattern.lsrk	14	1	not	(removed)	refused	4	if not gaps.push(bits): return false
+pattern.lsrk	16	1	true	false	refused	4	return true
+pattern.lsrk	20	3	0	1	refused	4	var sum: u32=0
+pattern.lsrk	21	1	true	false	refused	4	var sound=true
+pattern.lsrk	22	1	not dash_append(src:,edit gaps:,edit total: sum,edit sound:)	false	refused	4	if not dash_append(src:,edit gaps:,edit total: sum,edit sound:): return DASH_FULL
+pattern.lsrk	22	1	not dash_append(src:,edit gaps:,edit total: sum,edit sound:)	true	refused	3	if not dash_append(src:,edit gaps:,edit total: sum,edit sound:): return DASH_FULL
+pattern.lsrk	22	1	not	(removed)	refused	4	if not dash_append(src:,edit gaps:,edit total: sum,edit sound:): return DASH_FULL
+accept.lsrk	1	3	0	1	refused	4	const DASH_BAD: u32=0
+accept.lsrk	2	3	1	0	refused	4	const DASH_SOLID: u32=1
+accept.lsrk	2	3	1	2	refused	4	const DASH_SOLID: u32=1
+accept.lsrk	3	3	2	1	refused	4	const DASH_ACTIVE: u32=2
+accept.lsrk	3	3	2	3	refused	4	const DASH_ACTIVE: u32=2
+accept.lsrk	4	3	3	2	refused	4	const DASH_FULL: u32=3
+accept.lsrk	4	3	3	4	refused	4	const DASH_FULL: u32=3
+accept.lsrk	7	3	0x7f7fffff	0x7f800000	refused	4	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
+accept.lsrk	7	3	0x7f7fffff	0x7f7ffffe	refused	4	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
+accept.lsrk	8	1	>	>=	SURVIVED	8	if n>limit: return f64_to_f32(limit)
+accept.lsrk	8	1	n>limit	true	refused	4	if n>limit: return f64_to_f32(limit)
+accept.lsrk	8	1	n>limit	false	refused	5	if n>limit: return f64_to_f32(limit)
+accept.lsrk	9	1	n< -limit	false	refused	4	if n< -limit: return f64_to_f32(-limit)
+accept.lsrk	9	1	n< -limit	true	refused	4	if n< -limit: return f64_to_f32(-limit)
+accept.lsrk	9	1	<	<=	SURVIVED	8	if n< -limit: return f64_to_f32(-limit)
+accept.lsrk	14	1	>	>=	refused	5	return period>zero and f32_to_bits(period)<0x7f800000
+accept.lsrk	14	1	and	or	refused	5	return period>zero and f32_to_bits(period)<0x7f800000
+accept.lsrk	14	1	<	<=	refused	4	return period>zero and f32_to_bits(period)<0x7f800000
+accept.lsrk	14	3	0x7f800000	0x7f800001	refused	4	return period>zero and f32_to_bits(period)<0x7f800000
+accept.lsrk	14	3	0x7f800000	0x7f7fffff	refused	4	return period>zero and f32_to_bits(period)<0x7f800000
+accept.lsrk	17	1	false	true	refused	5	if not (n>=0.0): sound=false
+accept.lsrk	17	1	not	(removed)	refused	5	if not (n>=0.0): sound=false
+accept.lsrk	17	1	>=	>	refused	6	if not (n>=0.0): sound=false
+accept.lsrk	17	1	not (n>=0.0)	false	refused	5	if not (n>=0.0): sound=false
+accept.lsrk	17	1	not (n>=0.0)	true	refused	4	if not (n>=0.0): sound=false
+accept.lsrk	23	1	not sound or count%2!=0	true	refused	4	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	1	not sound or count%2!=0	false	refused	4	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	1	not	(removed)	refused	4	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	1	!=	==	refused	5	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	1	or	and	refused	4	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	3	0	1	refused	5	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	3	2	3	refused	4	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	23	3	2	1	refused	4	if not sound or count%2!=0: return DASH_BAD
+accept.lsrk	24	1	not	(removed)	refused	4	if not dash_active(period): return DASH_SOLID
+accept.lsrk	24	1	not dash_active(period)	false	refused	5	if not dash_active(period): return DASH_SOLID
+accept.lsrk	24	1	not dash_active(period)	true	refused	4	if not dash_active(period): return DASH_SOLID
+accept.lsrk	32	1	true	false	refused	5	var sound=true
+accept.lsrk	33	1	<	<=	refused	0	for i in 0..<src.len:
+cursor.lsrk	11	1	<=	<	refused	3	if verbs: return n<=(2147483647-14)/4
+cursor.lsrk	11	1	verbs	true	refused	3	if verbs: return n<=(2147483647-14)/4
+cursor.lsrk	21	1	<	<=	refused	3	if m.left<n:
+cursor.lsrk	21	1	m.left<n	false	refused	3	if m.left<n:
+cursor.lsrk	25	1	true	false	refused	3	return true
+cursor.lsrk	28	1	not dash_pay(edit m:,n: 1)	true	refused	3	if not dash_pay(edit m:,n: 1): return false
+cursor.lsrk	28	1	not	(removed)	refused	4	if not dash_pay(edit m:,n: 1): return false
+cursor.lsrk	30	1	true	false	refused	3	return true
+cursor.lsrk	34	1	pos==end and around	false	refused	4	if pos==end and around: pos=0
+cursor.lsrk	34	1	pos==end and around	true	refused	4	if pos==end and around: pos=0
+cursor.lsrk	35	1	>=	>	refused	3	if pos>=end: return false
+cursor.lsrk	35	1	pos>=end	false	refused	3	if pos>=end: return false
+cursor.lsrk	35	1	false	true	refused	4	if pos>=end: return false
+cursor.lsrk	36	1	not dash_step(edit m:)	true	refused	3	if not dash_step(edit m:): return false
+cursor.lsrk	36	1	not dash_step(edit m:)	false	refused	3	if not dash_step(edit m:): return false
+cursor.lsrk	41	1	m.remaining==0	false	refused	3	if m.remaining==0:
+cursor.lsrk	45	1	true	false	refused	4	return true
+cursor.lsrk	52	1	q[i]<=5	false	refused	4	if q[i]<=5: tag=as_u32(q[i])
+cursor.lsrk	69	1	first	true	refused	4	if first: return pieces.at(c.first)
+cursor.lsrk	80	1	or	and	refused	3	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+cursor.lsrk	80	1	<	<=	refused	3	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+cursor.lsrk	80	1	>	>=	refused	3	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+cursor.lsrk	80	1	q.len<14 or q[13]>as_u64((q.len-14)/4)	true	refused	3	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+cursor.lsrk	80	1	q.len<14 or q[13]>as_u64((q.len-14)/4)	false	refused	3	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+cursor.lsrk	82	1	as_u64(staged.len)+as_u64(n)>as_u64(limit)	false	refused	3	if as_u64(staged.len)+as_u64(n)>as_u64(limit): return false
+cursor.lsrk	82	1	false	true	refused	4	if as_u64(staged.len)+as_u64(n)>as_u64(limit): return false
+cursor.lsrk	82	1	>	>=	refused	3	if as_u64(staged.len)+as_u64(n)>as_u64(limit): return false
+cursor.lsrk	84	1	not staged.push(dash_verb(q:,pos: i+1))	true	refused	4	if not staged.push(dash_verb(q:,pos: i+1)): return false
+cursor.lsrk	84	1	not	(removed)	refused	3	if not staged.push(dash_verb(q:,pos: i+1)): return false
+cursor.lsrk	84	1	false	true	refused	4	if not staged.push(dash_verb(q:,pos: i+1)): return false
+cursor.lsrk	85	1	true	false	refused	3	return true
+cursor.lsrk	88	1	false	true	refused	3	if q.len<14: return false
+cursor.lsrk	88	1	q.len<14	true	refused	3	if q.len<14: return false
+cursor.lsrk	89	1	==	!=	refused	3	if staged.len!=0: return q[13]==as_u64(staged.len)
+cursor.lsrk	89	1	!=	==	refused	3	if staged.len!=0: return q[13]==as_u64(staged.len)
+cursor.lsrk	89	1	staged.len!=0	false	refused	3	if staged.len!=0: return q[13]==as_u64(staged.len)
+cursor.lsrk	89	1	staged.len!=0	true	refused	3	if staged.len!=0: return q[13]==as_u64(staged.len)
+cursor.lsrk	90	1	<=	<	refused	3	return q[13]<=as_u64((q.len-14)/4)
+cursor.lsrk	93	1	staged.len!=0	true	refused	4	if staged.len!=0: return staged.at(pos-1)
+cursor.lsrk	93	1	!=	==	refused	4	if staged.len!=0: return staged.at(pos-1)
+unit.lsrk	15	1	state!=0	true	refused	4	if state!=0: return false
+unit.lsrk	15	1	!=	==	refused	4	if state!=0: return false
+unit.lsrk	15	1	state!=0	false	refused	5	if state!=0: return false
+unit.lsrk	15	1	false	true	refused	4	if state!=0: return false
+unit.lsrk	16	1	dash_append(src:,edit gaps:,edit total:,edit sound:)	false	refused	4	if dash_append(src:,edit gaps:,edit total:,edit sound:): return true
+unit.lsrk	22	1	!=	==	refused	4	if state!=0: return 3
+unit.lsrk	22	1	state!=0	true	refused	4	if state!=0: return 3
+unit.lsrk	31	1	!=	==	refused	4	if state!=3: return false
+unit.lsrk	31	1	state!=3	true	refused	4	if state!=3: return false
+unit.lsrk	31	1	false	true	refused	3	if state!=3: return false
+unit.lsrk	32	1	dash_stage(q:,edit staged:)	false	refused	3	if dash_stage(q:,edit staged:): return true
+unit.lsrk	39	1	state!=3	true	refused	4	if state!=3: return 3
+unit.lsrk	41	1	>	>=	timeout	90	while words.len>0:
+unit.lsrk	41	1	words.len>0	false	refused	3	while words.len>0:
+unit.lsrk	46	1	status==0 or status==DASH_CHUNKS	true	refused	4	if status==0 or status==DASH_CHUNKS:
+unit.lsrk	46	1	or	and	refused	4	if status==0 or status==DASH_CHUNKS:
+unit.lsrk	52	1	==	!=	refused	4	if ready==0: return 0
+unit.lsrk	52	1	ready==0	true	refused	4	if ready==0: return 0
+unit.lsrk	52	1	ready==0	false	refused	4	if ready==0: return 0
+unit.lsrk	57	1	false	true	refused	5	if ready==0: return false
+unit.lsrk	57	1	ready==0	false	refused	4	if ready==0: return false
+unit.lsrk	58	1	false	true	refused	4	if not dash_publish(words:,credit:,edit dst:): return false
+unit.lsrk	58	1	not	(removed)	refused	3	if not dash_publish(words:,credit:,edit dst:): return false
+unit.lsrk	60	1	>	>=	timeout	90	while words.len>0:
+unit.lsrk	60	1	words.len>0	false	SURVIVED	7	while words.len>0:
+unit.lsrk	62	1	true	false	refused	3	return true
+unit.lsrk	68	1	ready==0 or dst.len==0	false	refused	4	if ready==0 or dst.len==0: return false
+unit.lsrk	68	1	ready==0 or dst.len==0	true	refused	4	if ready==0 or dst.len==0: return false
+unit.lsrk	68	1	==	!=	refused	4	if ready==0 or dst.len==0: return false
+unit.lsrk	68	1	==	!=	refused	4	if ready==0 or dst.len==0: return false
+unit.lsrk	68	1	or	and	refused	4	if ready==0 or dst.len==0: return false
+unit.lsrk	70	1	>	>=	refused	4	if offset>=n or as_u64(dst.len)>n-offset: return false
+unit.lsrk	70	1	or	and	refused	4	if offset>=n or as_u64(dst.len)>n-offset: return false
+unit.lsrk	70	1	>=	>	SURVIVED	7	if offset>=n or as_u64(dst.len)>n-offset: return false
+unit.lsrk	73	1	pos==0	false	refused	3	if pos==0: dst[i]=0
+unit.lsrk	74	1	pos==1	true	refused	4	else if pos==1: dst[i]=credit
+unit.lsrk	74	1	==	!=	refused	4	else if pos==1: dst[i]=credit
+unit.lsrk	76	1	offset+as_u64(dst.len)==n	true	refused	5	if offset+as_u64(dst.len)==n:
+unit.lsrk	76	1	offset+as_u64(dst.len)==n	false	refused	4	if offset+as_u64(dst.len)==n:
+unit.lsrk	80	1	true	false	refused	5	return true
+measure.lsrk	37	1	>	>=	refused	4	return dash_apart(a: u,b:)>tol or dash_apart(a: v,b: c)>tol
+measure.lsrk	40	1	false	true	refused	4	return DashMeasured(first:,past: first,start:,end: start,length: gp_zero,closed: false)
+measure.lsrk	46	1	not dash_step(edit m:)	false	refused	3	if not dash_step(edit m:): return false
+measure.lsrk	46	1	not dash_step(edit m:)	true	refused	4	if not dash_step(edit m:): return false
+measure.lsrk	49	1	>	>=	refused	4	if distance>before:
+measure.lsrk	64	1	==	!=	refused	3	if p.kind==3:
+measure.lsrk	85	1	not dash_chord(edit chords:,edit distance:,piece:,t: DASH_ONE,a: p.a,b: p.b,edit m:)	false	refused	5	if not dash_chord(edit chords:,edit distance:,piece:,t: DASH_ONE,a: p.a,b: p.b,edit m:): return false
+measure.lsrk	90	1	not dash_step(edit m:)	false	refused	4	if not dash_step(edit m:): return false
+measure.lsrk	90	1	not dash_step(edit m:)	true	refused	4	if not dash_step(edit m:): return false
+measure.lsrk	96	1	not dash_split(edit stack:,node:)	true	refused	4	if not dash_split(edit stack:,node:): return false
+measure.lsrk	98	1	false	true	refused	4	if not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:): return false
+measure.lsrk	98	1	not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:)	true	refused	4	if not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:): return false
+measure.lsrk	101	1	not pieces.push(stored)	true	refused	4	if not pieces.push(stored): return false
+measure.lsrk	101	1	not pieces.push(stored)	false	refused	4	if not pieces.push(stored): return false
+measure.lsrk	101	1	false	true	refused	4	if not pieces.push(stored): return false
+measure.lsrk	101	1	not	(removed)	refused	3	if not pieces.push(stored): return false
+measure.lsrk	108	1	not	(removed)	refused	4	if c.first==c.past or not gp_finite(c.length): return true
+measure.lsrk	108	1	c.first==c.past or not gp_finite(c.length)	true	refused	4	if c.first==c.past or not gp_finite(c.length): return true
+measure.lsrk	109	1	not dash_pay(edit m:,n: 1)	false	refused	3	if not dash_pay(edit m:,n: 1): return false
+measure.lsrk	128	1	not	(removed)	refused	4	if not dash_extent(q:,staged:):
+measure.lsrk	130	1	false	true	refused	4	return false
+measure.lsrk	133	1	false	true	refused	4	if not dash_next(edit m:,edit pos:,end: count,around: false): return false
+measure.lsrk	135	1	v.tag>5	false	refused	3	if v.tag>5:
+measure.lsrk	139	1	not	(removed)	refused	4	if not dash_finish(edit paths:,c:,edit m:): return false
+measure.lsrk	139	1	false	true	refused	4	if not dash_finish(edit paths:,c:,edit m:): return false
+measure.lsrk	146	1	v.tag==5	true	refused	4	if v.tag==5:
+measure.lsrk	147	1	!=	==	refused	4	if live and c.first!=c.past:
+measure.lsrk	147	1	live and c.first!=c.past	false	refused	4	if live and c.first!=c.past:
+measure.lsrk	147	1	and	or	refused	3	if live and c.first!=c.past:
+measure.lsrk	149	1	not dash_push(edit pieces:,edit chords:,edit c:,p: close,kept:,tol:,edit m:)	true	refused	4	if not dash_push(edit pieces:,edit chords:,edit c:,p: close,kept:,tol:,edit m:): return false
+measure.lsrk	151	1	not dash_finish(edit paths:,c:,edit m:)	true	refused	4	if not dash_finish(edit paths:,c:,edit m:): return false
+measure.lsrk	158	1	not live	true	refused	3	if not live:
+measure.lsrk	158	1	not	(removed)	refused	3	if not live:
+measure.lsrk	167	1	not dash_push(edit pieces:,edit chords:,edit c:,p:,kept:,tol:,edit m:)	false	refused	3	if not dash_push(edit pieces:,edit chords:,edit c:,p:,kept:,tol:,edit m:): return false
+measure.lsrk	167	1	false	true	refused	4	if not dash_push(edit pieces:,edit chords:,edit c:,p:,kept:,tol:,edit m:): return false
+measure.lsrk	168	1	c.past>old	true	refused	4	if c.past>old: kept=p.d
+measure.lsrk	168	1	c.past>old	false	refused	4	if c.past>old: kept=p.d
+measure.lsrk	178	1	true	false	refused	4	let first=dash_endpoint(pieces:,c: path,first: true)
+measure.lsrk	180	1	first.kind!=1 or last.kind!=1	false	refused	4	if first.kind!=1 or last.kind!=1: return true
+measure.lsrk	180	1	!=	==	refused	4	if first.kind!=1 or last.kind!=1: return true
+walk.lsrk	14	1	p.kind==1	true	refused	4	if p.kind==1: return dash_wide(dash_mix(a: p.a,b: p.b,t:))
+walk.lsrk	14	1	p.kind==1	false	refused	5	if p.kind==1: return dash_wide(dash_mix(a: p.a,b: p.b,t:))
+walk.lsrk	19	1	==	!=	refused	5	if p.kind==2:
+walk.lsrk	41	1	p.kind==1	true	refused	4	if p.kind==1:
+walk.lsrk	70	1	>=	>	refused	4	if here.distance>=d: break
+walk.lsrk	70	1	here.distance>=d	true	refused	5	if here.distance>=d: break
+walk.lsrk	78	1	pos-1>c.start	true	refused	4	if pos-1>c.start:
+walk.lsrk	78	1	pos-1>c.start	false	refused	4	if pos-1>c.start:
+walk.lsrk	84	1	true	false	refused	4	return true
+walk.lsrk	89	1	<=	<	refused	4	while pos<=index:
+walk.lsrk	91	1	not	(removed)	refused	4	if not dash_next(edit m:,edit pos:,end:,around: false): return false
+walk.lsrk	91	1	false	true	refused	5	if not dash_next(edit m:,edit pos:,end:,around: false): return false
+walk.lsrk	93	1	pos==0	true	refused	4	if pos==0:
+walk.lsrk	96	1	true	false	refused	4	return true
+walk.lsrk	109	1	not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a))	false	refused	4	if not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a)): return false
+walk.lsrk	109	1	not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a))	true	refused	5	if not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a)): return false
+walk.lsrk	110	1	gp_valid(b) and gp_valid(c) and gp_valid(d)	false	refused	5	if gp_valid(b) and gp_valid(c) and gp_valid(d):
+walk.lsrk	111	1	not verbs.push(gp_Verb(tag: 3,a: b,b: c,c: d))	true	refused	5	if not verbs.push(gp_Verb(tag: 3,a: b,b: c,c: d)): return false
+walk.lsrk	118	1	==	!=	refused	4	if ranges.len==1:
+walk.lsrk	120	1	not pts.push(flat.at(i))	false	refused	4	if not pts.push(flat.at(i)): return false
+walk.lsrk	120	1	not pts.push(flat.at(i))	true	refused	5	if not pts.push(flat.at(i)): return false
+walk.lsrk	126	1	==	!=	refused	4	if p.kind==1:
+walk.lsrk	133	1	>	>=	SURVIVED	8	if n>0: pts[n-1]=end
+walk.lsrk	140	1	not	(removed)	refused	4	if not (start<=stop): return true
+walk.lsrk	140	1	true	false	refused	4	if not (start<=stop): return true
+walk.lsrk	140	1	<=	<	refused	4	if not (start<=stop): return true
+walk.lsrk	146	1	not dash_pay(edit m:,n: 1)	false	refused	5	if not dash_pay(edit m:,n: 1): return false
+walk.lsrk	146	1	not dash_pay(edit m:,n: 1)	true	refused	5	if not dash_pay(edit m:,n: 1): return false
+walk.lsrk	146	1	not	(removed)	refused	4	if not dash_pay(edit m:,n: 1): return false
+walk.lsrk	147	1	false	true	refused	4	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
+walk.lsrk	147	1	not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift))	true	refused	4	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
+walk.lsrk	147	1	not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift))	false	refused	4	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
+walk.lsrk	148	1	not dash_locate(chords:,c:,edit w:,d: stop,edit m:)	true	refused	4	if not dash_locate(chords:,c:,edit w:,d: stop,edit m:): return m.error==0
+walk.lsrk	149	1	i<=w.index	false	refused	5	while i<=w.index:
+walk.lsrk	151	1	i==w.index	true	refused	4	if i==w.index: end=w.t
+walk.lsrk	152	1	t0!=end	true	refused	4	if t0!=end:
+walk.lsrk	152	1	t0!=end	false	refused	4	if t0!=end:
+walk.lsrk	169	1	n>0	true	refused	4	if n>0:
+walk.lsrk	171	1	dash_apart(a: prev,b: p)<=teeny	true	refused	4	if dash_apart(a: prev,b: p)<=teeny: continue
+walk.lsrk	174	1	pts.len>n	false	refused	6	while pts.len>n:
+dash.lsrk	9	1	>	>=	SURVIVED	6	if x>period: x=dash_rem(x:,y: period)
+dash.lsrk	13	1	x>=period	true	SURVIVED	7	if x>=period: x=dash_rem(x:,y: period)
+dash.lsrk	19	1	!=	==	refused	4	if x>gap or (x==gap and gap!=gp_zero):
+dash.lsrk	19	1	x>gap or (x==gap and gap!=gp_zero)	true	refused	4	if x>gap or (x==gap and gap!=gp_zero):
+dash.lsrk	32	1	false	true	refused	4	if start.index%2!=0: return false
+dash.lsrk	36	1	false	true	SURVIVED	7	if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): return false
+dash.lsrk	36	1	not dash_next(edit m:,edit pos:,end: gaps.len,around: false)	false	refused	3	if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): return false
+dash.lsrk	36	1	not	(removed)	refused	3	if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): return false
+dash.lsrk	38	1	not (end>gap)	true	refused	4	if not (end>gap): return (pos%2==1)==(end>gp_zero)
+dash.lsrk	38	1	>	>=	refused	4	if not (end>gap): return (pos%2==1)==(end>gp_zero)
+dash.lsrk	49	1	true	false	refused	4	return true
+dash.lsrk	50	1	>	>=	refused	3	if pts.len>1:
+dash.lsrk	53	1	pts.len==1	false	refused	3	if pts.len==1: flag=2
+dash.lsrk	55	1	false	true	refused	4	if not result.push(flag): return false
+dash.lsrk	59	1	pts.len>0	false	refused	4	while pts.len>0:
 dash.lsrk	59	1	>	>=	timeout	90	while pts.len>0:
-dash.lsrk	61	1	true	false	refused	10	return true
-dash.lsrk	67	1	length/f32_to_f64(period)>u32_to_f64(periods)	false	refused	12	if length/f32_to_f64(period)>u32_to_f64(periods):
-dash.lsrk	82	1	last	false	refused	9	if last:
-dash.lsrk	82	1	last	true	SURVIVED	21	if last:
-dash.lsrk	83	1	not dash_keep(edit pts:,frame:,edit result:)	true	refused	11	if not dash_keep(edit pts:,frame:,edit result:): return false
-dash.lsrk	83	1	not	(removed)	refused	8	if not dash_keep(edit pts:,frame:,edit result:): return false
-dash.lsrk	83	1	not dash_keep(edit pts:,frame:,edit result:)	false	refused	12	if not dash_keep(edit pts:,frame:,edit result:): return false
-dash.lsrk	84	1	==	!=	refused	10	last=pos%2==1 and not behind
-dash.lsrk	85	1	last	false	refused	13	if last:
-dash.lsrk	93	1	not pts.push(held.at(i))	false	refused	10	if not pts.push(held.at(i)): return false
-dash.lsrk	93	1	not pts.push(held.at(i))	true	refused	9	if not pts.push(held.at(i)): return false
-dash.lsrk	103	1	not dash_next(edit m:,edit pos:,end: paths.len,around: false)	true	refused	10	if not dash_next(edit m:,edit pos:,end: paths.len,around: false): return false
-dash.lsrk	105	1	==	!=	refused	9	let sides=rectangle and paths.len==1 and c.closed
-dash.lsrk	110	1	corner.past>corner.first	true	SURVIVED	19	if corner.past>corner.first:
-dash.lsrk	110	1	>	>=	SURVIVED	22	if corner.past>corner.first:
-dash.lsrk	117	1	!=	==	refused	11	if q.len<14 or trace.len!=4: return 3
-dash.lsrk	118	1	q[13]>as_u64((q.len-14)/4)	true	refused	8	if q[13]>as_u64((q.len-14)/4): return 3
-dash.lsrk	122	1	!=	==	refused	12	let frame=DashFrame(t:,shift:,caps: q[5]!=0)
-dash.lsrk	129	1	measured	false	refused	11	if measured:
-dash.lsrk	136	1	==	!=	refused	8	if m.error==DASH_INVALID: return DASH_INVALID
-dash.lsrk	137	1	==	!=	refused	10	if m.error==DASH_TRANSITIONS: return DASH_TRANSITIONS
-dash.lsrk	143	1	<	<=	refused	13	if dst.len<2 or words.len>dst.len-2: return false
-dash.lsrk	146	1	<	<=	refused	1	for i in 0..<words.len:
-dash.lsrk	148	1	true	false	refused	7	return true
+dash.lsrk	61	1	true	false	refused	4	return true
+dash.lsrk	67	1	length/f32_to_f64(period)>u32_to_f64(periods)	false	refused	4	if length/f32_to_f64(period)>u32_to_f64(periods):
+dash.lsrk	82	1	last	false	refused	4	if last:
+dash.lsrk	82	1	last	true	SURVIVED	6	if last:
+dash.lsrk	83	1	not dash_keep(edit pts:,frame:,edit result:)	true	refused	3	if not dash_keep(edit pts:,frame:,edit result:): return false
+dash.lsrk	83	1	not dash_keep(edit pts:,frame:,edit result:)	false	refused	3	if not dash_keep(edit pts:,frame:,edit result:): return false
+dash.lsrk	84	1	==	!=	refused	3	last=pos%2==1 and not behind
+dash.lsrk	84	1	not	(removed)	refused	3	last=pos%2==1 and not behind
+dash.lsrk	85	1	last	false	refused	3	if last:
+dash.lsrk	93	1	not pts.push(held.at(i))	false	refused	3	if not pts.push(held.at(i)): return false
+dash.lsrk	93	1	not pts.push(held.at(i))	true	refused	3	if not pts.push(held.at(i)): return false
+dash.lsrk	103	1	not dash_next(edit m:,edit pos:,end: paths.len,around: false)	true	refused	4	if not dash_next(edit m:,edit pos:,end: paths.len,around: false): return false
+dash.lsrk	105	1	==	!=	refused	3	let sides=rectangle and paths.len==1 and c.closed
+dash.lsrk	110	1	corner.past>corner.first	false	refused	4	if corner.past>corner.first:
+dash.lsrk	110	1	>	>=	SURVIVED	6	if corner.past>corner.first:
+dash.lsrk	122	1	!=	==	refused	4	if q.len<14 or trace.len!=4: return 3
+dash.lsrk	127	1	!=	==	refused	4	let frame=DashFrame(t:,shift:,caps: q[5]!=0)
+dash.lsrk	147	1	ok and dash_reply_fits(words)	false	refused	4	if ok and dash_reply_fits(words): return 0
+dash.lsrk	147	1	ok and dash_reply_fits(words)	true	refused	4	if ok and dash_reply_fits(words): return 0
+dash.lsrk	149	1	==	!=	refused	3	if m.error==DASH_INVALID: return DASH_INVALID
+dash.lsrk	150	1	==	!=	refused	4	if m.error==DASH_TRANSITIONS: return DASH_TRANSITIONS
+dash.lsrk	156	1	<	<=	refused	3	if dst.len<2 or words.len>dst.len-2: return false
+dash.lsrk	159	1	<	<=	refused	0	for i in 0..<words.len:
+dash.lsrk	161	1	true	false	refused	4	return true

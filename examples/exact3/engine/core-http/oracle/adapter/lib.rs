@@ -4,7 +4,7 @@ mod k {
     include!("bindings.rs");
 }
 mod json;
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
 use exact_core::{
     codec::WireKind,
     keyed::{KeyedCollection, KeyedEdit, KeyedReceipt, ReceiptBase, Scalar},
@@ -57,13 +57,20 @@ fn base(b: ReceiptBase) -> [u64; 6] {
         b.schema_version.into(),
     ]
 }
-fn descriptors(old: &KeyedCollection) -> Vec<u32> {
-    old.schema()
-        .desc
-        .fields
-        .iter()
-        .flat_map(|d| [d.wire_kind as u32, d.max_len])
-        .collect()
+fn filled<T: Clone>(len: usize, init: T) -> Result<Vec<T>, CoreFault> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len)?;
+    v.resize(len, init);
+    Ok(v)
+}
+fn descriptors(old: &KeyedCollection) -> Result<Vec<u32>, CoreFault> {
+    let fields = old.schema().desc.fields;
+    let mut desc = Vec::new();
+    desc.try_reserve_exact(fields.len() * 2)?;
+    for d in fields {
+        desc.extend([d.wire_kind as u32, d.max_len]);
+    }
+    Ok(desc)
 }
 fn same(a: &Scalar, b: &Scalar) -> bool {
     a.with_bytes(|x| b.with_bytes(|y| k::http_same(x, y).unwrap()))
@@ -201,7 +208,7 @@ impl<'a> StreamingJsonDecoder<'a> {
         if !k::http_schema(
             &b,
             &e,
-            &descriptors(old),
+            &descriptors(old)?,
             self.fallback_budget as u64,
             &mut limits,
         )
@@ -220,23 +227,27 @@ impl<'a> StreamingJsonDecoder<'a> {
     ) -> Result<IngestionCounters, CoreFault> {
         #[cfg(debug_assertions)]
         let (start, keys) = (old.order().counters().tree_steps, old.key_operations());
-        let desc = descriptors(old);
-        let mut seen = vec![0; self.names.len()];
+        let desc = descriptors(old)?;
+        let mut seen = filled(self.names.len(), 0)?;
         let (mut grammar, mut state, mut cost) = ([0; 6], [0; 14], [0; 7]);
         cost[0] = self.fallback_budget as u64;
         let schema = old.schema();
         let field = schema.key_field;
-        let mut fields = vec![Scalar::Null; self.names.len()];
+        let mut fields = filled(self.names.len(), Scalar::Null)?;
         let n = old.order().len() as usize;
         let old_count = width(n)?;
-        width(4 * (n + 1))?;
         let field_count = width(fields.len())?;
         let mut cursor = old.iter();
-        let mut slots = vec![0u64; n];
-        let mut hashes = vec![0; n + 1];
-        let mut nodes = vec![0; 4 * (n + 1)];
+        let mut head = [0u64];
+        let mut slots = Vec::new();
+        let mut hashes = Vec::new();
+        let mut nodes = Vec::new();
         let mut storage = Vec::new();
         let mut index = |key: &Scalar, rank: u32, cost: &mut [u64]| {
+            if hashes.is_empty() {
+                hashes = filled(n + 1, 0)?;
+                nodes = filled(4 * (n + 1), 0)?;
+            }
             key.with_bytes(|b| loop {
                 width(b.len())?;
                 let q = k::http_index(
@@ -257,10 +268,10 @@ impl<'a> StreamingJsonDecoder<'a> {
                 storage.resize(storage.capacity(), 0);
             })
         };
-        let mut links = vec![0; 4 * (n + 1)];
-        let mut runs = vec![0; 2 * n];
-        let mut work = vec![0; 2 * n + 1];
-        let mut actions = vec![0; n];
+        let mut links = Vec::new();
+        let mut runs = Vec::new();
+        let mut work = Vec::new();
+        let mut actions = Vec::new();
 
         let mut inserts = Vec::<Option<Vec<Scalar>>>::new();
         let mut positions = Vec::new();
@@ -300,11 +311,16 @@ impl<'a> StreamingJsonDecoder<'a> {
                     let mut answer = 0;
                     let mut prior = None;
                     loop {
+                        let ids: &mut [u64] = if slots.is_empty() {
+                            &mut head
+                        } else {
+                            &mut slots
+                        };
                         let op = k::http_resolve(
                             old_count,
                             answer,
                             cmd == 517,
-                            &slots,
+                            ids,
                             &mut state,
                             &mut cost,
                             &mut links,
@@ -315,7 +331,7 @@ impl<'a> StreamingJsonDecoder<'a> {
                         .unwrap();
                         answer = 0;
                         let id = |rank: u32| -> SlotId {
-                            let packed = slots[rank as usize - 1];
+                            let packed = ids[if ids.len() == 1 { 0 } else { rank as usize - 1 }];
                             SlotId {
                                 slot: (packed >> 32) as u32,
                                 generation: packed as u32,
@@ -326,14 +342,8 @@ impl<'a> StreamingJsonDecoder<'a> {
                                 let next = cursor.next();
                                 let (slot, generation) =
                                     next.map_or((0, 0), |v| (v.slot, v.generation));
-                                k::http_slot(
-                                    next.is_some(),
-                                    slot,
-                                    generation,
-                                    &mut state,
-                                    &mut slots,
-                                )
-                                .unwrap();
+                                k::http_slot(next.is_some(), slot, generation, &mut state, ids)
+                                    .unwrap();
                             }
                             31 => return Err(CoreFault::StaleBase),
                             3 => return Err(CoreFault::BudgetExceeded),
@@ -346,7 +356,20 @@ impl<'a> StreamingJsonDecoder<'a> {
                                 answer = same(key, &fields[field]) as u32
                             }
                             22 => answer = old.has_key(&fields[field]) as u32,
-                            23 => answer = index(prior.unwrap(), state[0] + 1, &mut cost)?,
+                            23 => {
+                                // K requests a queue only after charging fallback. No
+                                // earlier rank can be referenced again except this head.
+                                if slots.is_empty() {
+                                    width(4 * (n + 1))?;
+                                    slots = filled(n, 0)?;
+                                    slots[state[0] as usize] = head[0];
+                                    links = filled(4 * (n + 1), 0)?;
+                                    runs = filled(2 * n, 0)?;
+                                    work = filled(2 * n + 1, 0)?;
+                                    actions = filled(n, 0)?;
+                                }
+                                answer = index(prior.unwrap(), state[0] + 1, &mut cost)?;
+                            }
                             24 => {
                                 let slot = id(state[13]);
                                 let current = old.row(slot).ok_or(CoreFault::StaleBase)?.fields();
@@ -373,7 +396,7 @@ impl<'a> StreamingJsonDecoder<'a> {
                                                 id: slot,
                                                 fields: core::mem::replace(
                                                     &mut fields,
-                                                    vec![Scalar::Null; self.names.len()],
+                                                    filled(self.names.len(), Scalar::Null)?,
                                                 ),
                                             })?;
                                             break;
@@ -392,7 +415,7 @@ impl<'a> StreamingJsonDecoder<'a> {
                                 inserts.try_reserve(1)?;
                                 inserts.push(Some(core::mem::replace(
                                     &mut fields,
-                                    vec![Scalar::Null; self.names.len()],
+                                    filled(self.names.len(), Scalar::Null)?,
                                 )));
                                 break;
                             }

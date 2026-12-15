@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/music/src/codec.rs,386,src,partial,2,types.lsrk exm1.lsrk track.lsrk owned.lsrk,Audit pending F2 Linux Wasm link. K sizes and encodes. Rust ABI materializes return Vec
+game/music/src/codec.rs,386,src,complete,3,types.lsrk exm1.lsrk track.lsrk owned.lsrk,K sizes and encodes. Rust ABI materializes return Vec. Portable slice lengths fit u32
 game/music/src/lib.rs,19,src,complete,3,types.lsrk track.lsrk layers.lsrk,Joined declarations and exports
-game/music/src/scheduler.rs,318,src,partial,2,tick.lsrk schedule.lsrk layers.lsrk session.lsrk,Audit pending F5 eviction tie. K owns transition state and layers. Adapter supplies caller callbacks
-game/music/src/stream.rs,232,src,partial,2,stream.lsrk track.lsrk session.lsrk,Audit pending F3 and F4 queue boundaries. K ring and credits. Bounded session owns PCM. Callback ABI borrows storage
-game/music/tests/music.rs,383,test,partial,2,oracle/harvest.py oracle/replay.py music_tests.lsrk clock_tests.lsrk vendor/math/turn.lsrk,Audit pending F6 turn comparison. Four original cases including real SFX. Early K checks retained
+game/music/src/scheduler.rs,318,src,complete,3,tick.lsrk schedule.lsrk layers.lsrk session.lsrk,K owns transition state and layers. Adapter supplies caller callbacks
+game/music/src/stream.rs,232,src,complete,3,stream.lsrk track.lsrk session.lsrk,K ring and credits. Bounded session owns PCM. Callback ABI borrows Rust Vec storage
+game/music/tests/music.rs,383,test,replayed,3,oracle/harvest.py oracle/replay.py music_tests.lsrk clock_tests.lsrk vendor/math/turn.lsrk,Four original cases including real SFX. Early K checks retained

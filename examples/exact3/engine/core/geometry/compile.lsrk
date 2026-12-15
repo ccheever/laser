@@ -1,0 +1,86 @@
+// Inputs are concatenated text, its lengths and the constant index
+// of each mount. Validate the entire sequence before emitting v1.
+@export_abi
+pub fn core_vm_text(text: Slice[u8], sizes: Slice[u32], refs: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let pool=as_u64(text.len)+5*as_u64(sizes.len)
+	let count=refs.len
+	let total=20+pool+11*as_u64(count)
+	if total>4294967295: return CORE_OUT_OF_BOUNDS
+	var start: u32=0
+	for i in 0..<sizes.len:
+		let size=sizes[i]
+		if size>text.len-start: return CORE_INVALID_PLAN
+		if base_validate(text.tail(start).take(size))!=as_u64(size): return CORE_INVALID_PLAN
+		start+=size
+	if start!=text.len: return CORE_INVALID_PLAN
+	for i in 0..<count:
+		if refs[i]>4294967295: return CORE_OUT_OF_BOUNDS
+		if refs[i]>=as_u64(sizes.len): return CORE_OUT_OF_BOUNDS
+	if total>as_u64(dst.len): return CORE_ALLOCATION_REFUSED
+	let magic=core_codec_write(edit dst:, pos: 0, width: 4, bits: as_u64(CORE_PLAN_MAGIC))
+	let version=core_codec_write(edit dst:, pos: 4, width: 4, bits: 1)
+	let constants=core_codec_write(edit dst:, pos: 8, width: 4, bits: pool)
+	let nodes=core_codec_write(edit dst:, pos: 12, width: 4, bits: as_u64(count))
+	let code=core_codec_write(edit dst:, pos: 16, width: 4, bits: as_u64(count)*10)
+	var pos: u32=20
+	start=0
+	for i in 0..<sizes.len:
+		dst[pos]=1
+		let size=sizes[i]
+		let len=core_codec_write(edit dst:, pos: pos+1, width: 4, bits: as_u64(size))
+		pos+=5
+		for j in 0..<size:
+			dst[pos+j]=text[start+j]
+		pos+=size
+		start+=size
+	for i in 0..<count:
+		dst[pos+i]=1
+		let pc=pos+count+10*i
+		dst[pc]=0
+		let arg=core_codec_write(edit dst:, pos: pc+1, width: 4, bits: refs[i])
+		dst[pc+5]=1
+		let index=core_codec_write(edit dst:, pos: pc+6, width: 4, bits: as_u64(i))
+	return CORE_OK
+
+// The caller passes a validated v1 mini-plan. The version is common
+// to the entire sequence, including any leading text-only nodes.
+@export_abi
+pub fn core_vm_extend(v1: Slice[u8], kinds: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if v1.len<20 or v1.read_u32_le(4)!=1 or kinds.len!=v1.read_u32_le(12): return CORE_INVALID_PLAN
+	if dst.len<v1.len or dst.len-v1.len<4: return CORE_ALLOCATION_REFUSED
+	var tag: u64=0x3159414c
+	for i in 0..<kinds.len:
+		if not core_kind_wire(kinds[i]): return CORE_INVALID_PLAN
+		if kinds[i]>1: tag=0x3259414c
+	for i in 0..<v1.len:
+		dst[i]=v1[i]
+	dst[4]=2
+	let header=core_codec_write(edit dst:, pos: v1.len, width: 4, bits: tag)
+	return CORE_OK
+
+// Each descriptor gets a fresh output window from the builder.
+// Its length is outside the aligned codec record.
+@export_abi
+pub fn core_vm_record(kinds: Slice[u32], index, parent, version: u32, w, h: i32, style: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if index>=kinds.len or w<0 or h<0 or (version!=1 and version!=2): return CORE_INVALID_PLAN
+	let kind=kinds[index]
+	if parent!=CORE_NO_PARENT and (parent>=index or not core_kind_child(parent: kinds[parent], child: kind)): return CORE_INVALID_PLAN
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	if not core_plan_schema(edit fields:, version:): return CORE_ALLOCATION_REFUSED
+	let desc=CoreTypeDesc(tag: 0x4c59, version:, fields: CoreSpan(offset: 0, count: 5))
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	for i in 0..<5:
+		var bits=as_u64(kind)
+		var count: u32=0
+		if i==1: bits=as_u64(parent)
+		if i==2: bits=as_u64(w)
+		if i==3: bits=as_u64(h)
+		if i==4:
+			bits=0
+			count=style.len
+		if not values.push(CoreFieldValue(kind: fields.at(i).wire_kind, bits:, bytes: CoreSpan(offset: 0, count:))): return CORE_ALLOCATION_REFUSED
+	let result=core_binary_codec_encode(desc:, fields:, values:, payload: style, edit dst:)
+	return result.status

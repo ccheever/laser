@@ -25,7 +25,7 @@ retired	if s[at+4]!=0 and (flags[s.read_u32_le(at)]&2)!=0: return false	if s[at+
 isolation	b"wgpu"	b"wgpx"
 kernel	if vector_forbidden(name): return want[0]==0	if vector_forbidden(name): return want[0]==1
 presence	b"game/native-ui"	b"game/-native-ui"
-swift	if src.eq_at(i,word): return true	if word.len>0: return true
+swift	if base_compare(a: src.tail(i).take(word.len),b: word)==0: return true	if word.len>0: return true
 template	dest[pos+15]=0x40800000	dest[pos+15]=0x40000000
 template-error	invalid template path	bad template path
 shape-radius	if x>w/two: x=w/two	if x>w/two: x=w
@@ -40,3 +40,6 @@ constant-return	code[code.len-1]!=40	code[code.len-1]!=39
 child-order	nodes[3*children[a]+1]<=nodes[3*children[b]+1]	nodes[3*children[a]+1]<nodes[3*children[b]+1]
 root-type	nodes[3*i+2]==7	nodes[3*i+2]==6
 row-reuse	if slots[key]!=0: return slots[key]-1	if slots[key]!=0: return slots[key]
+v_wrap	if count>=65535:	if (count&65535)>=65535:
+v_boundary	if miter<1.0 or miter>vector_RUNTIME_MAX_MITER_LIMIT:	if miter<=1.0 or miter>vector_RUNTIME_MAX_MITER_LIMIT:
+v_drop_neg_width	if width<0.0 or width>vector_RUNTIME_MAX_STROKE_WIDTH:	if width>vector_RUNTIME_MAX_STROKE_WIDTH:

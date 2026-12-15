@@ -1,0 +1,148 @@
+// All offsets are into the supplied concatenated fields. A field is
+// allowed to be empty or contain a literal tab. It is never split again
+// on the separator of a higher level.
+fn lcc_stop(s: Slice[u8], at, end: u32, sep: u8) -> u32:
+	facets fuel
+	var i=at
+	while i<end and s[i]!=sep: i+=1
+	return i
+
+// Parse every number, even past the expected arity. An invalid trailing
+// number has priority over a length error. Only the first cap are kept.
+fn lcc_numbers(s: Slice[u8], begin, end, cap: u32, edit dst: Slice[i32], pos: u32) -> i64:
+	facets fuel
+	var i=begin
+	var n: u32=0
+	while true:
+		let negative=i<end and s[i]==45
+		if negative or (i<end and s[i]==43): i+=1
+		let start=i
+		var v: u64=0
+		while i<end and s[i]!=44:
+			if s[i]<48 or s[i]>57: return -3
+			v=v*10+as_u64(s[i]-48)
+			if v>2147483648: return -3
+			i+=1
+		if i==start or (not negative and v==2147483648): return -3
+		if n<cap:
+			if negative: dst[pos+n]=0-%as_i32(v)
+			else: dst[pos+n]=as_i32(v)
+		n+=1
+		if i==end: break
+		i+=1
+	return as_i64(n)
+
+fn lcc_bad(edit dst: Slice[i32], begin, end: u32, error: i64) -> i64:
+	dst[0]=as_i32(begin)
+	dst[1]=as_i32(end)
+	return error
+
+fn lcc_list(s: Slice[u8], begin, end, used: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if begin==end: return as_i64(used)
+	var pos=used
+	var at=begin
+	while true:
+		let stop=lcc_stop(s:, at:, end:, sep: 47)
+		if dst.len-pos<4: return -1
+		let n=lcc_numbers(s:, begin: at, end: stop, cap: 4, edit dst:, pos:)
+		if n<0: return n
+		if n!=4 or dst[pos+2]<0 or dst[pos+3]<0:
+			return lcc_bad(edit dst:, begin: at, end: stop, error: -7)
+		pos+=4
+		if stop==end: break
+		at=stop+1
+	return as_i64(pos)
+
+fn lcc_row(s: Slice[u8], begin, end, used, p: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if end-begin==1 and s[begin]==45: return as_i64(used)
+	var i=lcc_stop(s:, at: begin, end:, sep: 59)
+	let n=lcc_numbers(s:, begin:, end: i, cap: 10, edit dst:, pos: p+1)
+	if n<0: return n
+	if n<6: return -4
+	if dst[p+3]<0 or dst[p+4]<0 or dst[p+5]<0 or dst[p+6]<0: return -5
+	if n!=6 and (n!=10 or dst[p+9]<0 or dst[p+10]<0): return -6
+	var flags: u32=1
+	if n==10: flags=3
+	var pos=used
+	while i<end:
+		let start=i+1
+		i=lcc_stop(s:, at: start, end:, sep: 59)
+		var kind: u32=3
+		if i-start>=2 and s[start+1]==61:
+			if s[start]==116 and (flags&12)==0: kind=0
+			if s[start]==105 and (flags&24)==0: kind=1
+			if s[start]==99 and (flags&24)==0: kind=2
+		if kind>2: return lcc_bad(edit dst:, begin: start, end: i, error: -8)
+		let last=lcc_list(s:, begin: start+2, end: i, used: pos, edit dst:)
+		if last<0: return last
+		let count=(as_u32(last)-pos)/4
+		if kind==2 and count<2: return -9
+		let k=p+11+kind*2
+		dst[k]=as_i32(pos)
+		dst[k+1]=as_i32(count)
+		flags=flags|(4<<kind)
+		pos=as_u32(last)
+	dst[p]=as_i32(flags)
+	return as_i64(pos)
+
+@export_abi
+pub fn lc_captures_parse_frames(s: Slice[u8], ends: Slice[u32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -10
+	if dst.len==0 or ends.len>(dst.len-1)/17: return -1
+	var pos=1+17*ends.len
+	for i in 0..<pos: dst[i]=0
+	dst[0]=as_i32(ends.len)
+	var begin: u32=0
+	for j in 0..<ends.len:
+		let end=ends[j]
+		if end<begin or end>s.len: return -2
+		let result=lcc_row(s:, begin:, end:, used: pos, p: 1+j*17, edit dst:)
+		if result<0: return result
+		pos=as_u32(result)
+		begin=end
+	if begin!=s.len: return -2
+	return as_i64(pos)
+
+fn lcc_message(code: i64, browser: bool, edit pos: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if browser:
+		if code== -3: return base_append(s: b"unknown browser frame field ", edit dst:, edit state: pos)
+		if code== -4: return base_append(s: b"a browser frame has no box", edit dst:, edit state: pos)
+		if code== -5: return base_append(s: b"a browser frame field was not an array", edit dst:, edit state: pos)
+		if code== -6: return base_append(s: b"a browser frame field needs 6 integers", edit dst:, edit state: pos)
+		if code== -7: return base_append(s: b"a browser frame field needs 4 integers", edit dst:, edit state: pos)
+		if code== -8: return base_append(s: b"invalid layout unit in a browser frame", edit dst:, edit state: pos)
+		return base_append(s: b"a rectangle list was not an array", edit dst:, edit state: pos)
+	if code== -3: return base_append(s: b"invalid frame integer", edit dst:, edit state: pos)
+	if code== -4: return base_append(s: b"a frame has four coordinates and two extents", edit dst:, edit state: pos)
+	if code== -5: return base_append(s: b"invalid box size or scroll extent", edit dst:, edit state: pos)
+	if code== -6: return base_append(s: b"invalid scrollport", edit dst:, edit state: pos)
+	if code== -7: return base_append(s: b"invalid rectangle ", edit dst:, edit state: pos)
+	if code== -8: return base_append(s: b"invalid frame part ", edit dst:, edit state: pos)
+	return base_append(s: b"fragmented box needs at least two pieces", edit dst:, edit state: pos)
+
+@export_abi
+pub fn lc_captures_diagnostic(code: i64, browser: bool, seed: u64, data: Slice[u8], detail: Slice[i32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code> -3 or code< -9 or detail.len<2: return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not browser:
+		if not base_append(s: b"seed ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		var digits: FixedArray[u8, 20]=fixed_new()
+		let n=base_digits(bits: seed, is_signed: false, edit dst: digits.as_mut_slice())
+		if not base_append(s: digits.as_slice().take(as_u32(n)), edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: b": ", edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not lcc_message(code:, browser:, edit pos: pos.as_mut_slice(), edit dst:): return -1
+	var a: u32=0
+	var b: u32=0
+	if browser and code== -3: b=as_u32(detail[0])
+	if not browser and (code== -7 or code== -8):
+		a=as_u32(detail[0])
+		b=as_u32(detail[1])
+	if b<a or b>data.len: return -2
+	if b-a>dst.len-pos[0]: return -1
+	for i in 0..<b-a: dst[pos[0]+i]=data[a+i]
+	return as_i64(pos[0]+(b-a))

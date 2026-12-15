@@ -37,7 +37,7 @@
                 TokenKind::Eof => 9,
             };
             let s = token.span;
-            rows.extend([kind, s.line, s.col, s.end_col, s.source_id, u32::MAX,
+            rows.extend([kind, s.line, s.col, s.end_col, s.source_id, token.raw_idx.unwrap_or(u32::MAX),
                 at.try_into().unwrap(), text.len().try_into().unwrap(),
                 bits as u32, (bits >> 32) as u32, unit]);
         }

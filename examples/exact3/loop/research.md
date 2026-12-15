@@ -1,0 +1,211 @@
+# Loop port study
+
+## Probe requests
+
+The first slice asks how many callbacks Rust's next_counted would issue
+when granted every visit. The two production callers either count visits
+or consume replay credit. A quiet or checkout holder prevents any probe.
+The debug excess fixture charges another 100 probes per job per candidate.
+The K request is allocation free. It borrows the caller's job projections,
+retains no bytes and cannot itself start work. Rust still chooses a row.
+
+At this checkpoint the three arms matched 435 distinct snapshots across
+37 tests. The 100 to 99 mutation failed four tests on the fixed set.
+The 601 stored observations include repeated calls. A fresh 600 calls
+produced a different set because real workers complete in different orders.
+The oracle compares answers for each snapshot, never the number of races.
+The added generator initially failed to compile with E0308 on two usize
+lengths passed to a u64 draw. Explicit widening fixed both calls.
+
+Compiler update 3 lets the scheduler import LoJob from types.lsrk unchanged.
+The private projection helper stays in the scheduler. No borrowed text is
+stored and no K declaration is copied into Rust. No dependency stand-in is
+needed. The external scheduler entry is on typed job rows and string spans.
+No allocator, tree index or code from directory or layout_graph was needed.
+
+## Measurement rule
+
+Measure the full scan once candidate selection is present. Use the same
+fixed set of prepared job arrays, credit and active IDs for optimized Rust
+and native K. Compare the selected index and charge. Alternate order, keep
+paired elapsed times and a repeat of Rust as a noise control. Report heap
+allocation calls and requested bytes separately for marshalling and scans.
+Report results as a baseline only. A shared-host sample does not establish
+parity or adoption.
+
+## Whole scheduler
+
+K owns the defaults, slots, named limits, reservations, full scan and
+publisher resolution. Admission checks both directions of reader conflicts.
+A holder with duplicate names contributes once per candidate resource.
+The candidate supplies the limit. The priority comparison uses the raw
+binary64 payload so it reproduces total_cmp on negative zero and NaNs
+without performing float conversions. Overflow of the slot sum becomes
+an explicit status on the checked path. The optimized path wraps as the
+64-bit Rust release does. The assumed workload has u32-addressable arrays
+and a u64-representable visit count.
+
+A reverse search resolves the last publisher for each prerequisite in
+unit order. It retains no map or references between calls. This exchanges
+Rust's BTreeMap allocation for worst-case quadratic search when the rows
+are dense in dependencies. Repeated lookups may justify an index later.
+Missing publishers panic in Rust. K returns status 1 and a scratch prefix.
+The adapter raises the corresponding failure without publishing any edges.
+A short output gives status 2. A larger loan and the same inputs can retry.
+
+The Rust adapter retains typed caller values and lends their projection.
+It converts actual index vectors and calls visit for the attempted prefix,
+including the denied visit. On refusal it asks K again with the accepted
+credit. Evaluation against borrowed immutable data is unobservable before
+publication. Only the two count-based callers have been checked. The
+projection is private. The Rust boundary takes String and str, so the
+names are already valid UTF-8. A future raw table reader must validate
+before publishing the ranges. A malformed span is a caller invariant
+violation and aborts unpublished work.
+
+### Misses retained
+
+* A seeded swap of requested simulator slots for the pool limit survived
+  the first comparison. Both values had been equal in the direct fixture.
+  The new inputs give the two fields different values.
+* The first sweep of 308 faults refused 296 and left 12 for investigation.
+  The added cases include an eight-job debug scan, zero-cost holders,
+  missing edges at different offsets and short private output loans.
+  A direct bound on the publisher byte range also avoids comparing a
+  missing name as a full-length needle on a very large input.
+* In the first combined run Cargo reused the capture binary for the stock
+  command. It looked for a trace file where stock has none. Separate
+  target directories now isolate the three test programs and the release
+  comparison. The following lines are from that failed run.
+
+```
+called `Option::unwrap()` on a `None` value
+failures:
+    hourly::pool_tests::a_panicking_worker_or_compilation_fails_its_rows_and_frees_its_slot
+    hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool
+    hourly::schedule::checks::platform_tests::real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner
+    hourly::schedule::checks::resource_tests::a_prebuilt_cache_is_published_once_and_failure_refuses_its_readers
+    hourly::schedule::checks::resource_tests::a_ready_publisher_precedes_a_reader_of_its_write_resource
+    hourly::schedule::checks::resource_tests::an_independent_resource_starts_beside_real_compilation
+    hourly::schedule::checks::resource_tests::simulator_capacity_and_shared_readers_use_named_resources
+    hourly::schedule::checks::tests::quiet_rows_exclude_every_other_job
+    hourly::schedule::checks::warm_tests::warm_builds_precede_checks_and_a_failed_warm_build_does_not_stop_them
+
+test result: FAILED. 4 passed; 9 failed; 0 ignored; 0 measured; 497 filtered out; finished in 5.55s
+
+error: test failed, to rerun pass `-p exact-loop --lib`
+```
+
+* An early Wasm probe used --emit-abi and then an unprefixed export.
+  The diagnostics were `wasm32 builds produce a Wasm module, not native artifacts`
+  and `symbol exported via --export not found: lo_schedule_probes`.
+  Building with -o uses the normal laser_ prefixed exports.
+* The first mixed-resource benchmark selected no candidate and exited
+  with `assertion left != right failed`, both values 4294967295. Four
+  active rows covered every eligible resource. Three additional distinct
+  names give a feasible case with a nonempty answer. The timed check
+  still requires a winner and exact agreement.
+
+## Mutation follow-up
+
+With the extra probes and explicit range check, the second run reported
+`308 seeded, 303 refused, 0 timed out, 5 SURVIVED`. One deletion replaced
+the final publisher byte comparison with true. The corpus distinguished
+different-length names and repeated identical names but missed two
+different names of the same length. The new Rust case gives publishers
+blue, blue2 and lime, with a reader requesting all three in that order.
+There is a separate explicit mutation for the equality check.
+
+The [survivor register](mutation-survivors.tsv) distinguishes changes to
+private capacity and redundant strictness from changes to the chosen
+row, resource decisions, output bytes or refusal. The short-loan checks
+call the Wasm ABI directly. The public precondition must fail before any
+write on a too-small fixed result. The variable-length edge list instead
+has a recoverable capacity status, verified on a one-short loan.
+
+The [final sweep](oracle/kmutate.tsv) exited 1 with the following output.
+The four listed changes are equivalent for the reasons in the register.
+None of the original name comparison faults remains.
+
+```
+kmutate: schedule/admission.lsrk: 308 seeded, 304 refused, 0 timed out, 4 SURVIVED
+  SURVIVED schedule/admission.lsrk:115  `1` -> `2`   var limit: FixedArray[u64, 1]=fixed_new()
+  SURVIVED schedule/admission.lsrk:144  `>` -> `>=`   if left.publishes!=right.publishes: return left.publishes>right.publishes
+  SURVIVED schedule/admission.lsrk:145  `>` -> `>=`   if left.seconds_bits!=right.seconds_bits: return lo_schedule_rank(left.seconds_bits)>lo_schedule_rank(right.se
+  SURVIVED schedule/admission.lsrk:146  `<` -> `<=`   return a<b
+```
+
+## Baseline for a mixed-resource admission scan
+
+[Raw samples](oracle/bench.csv) come from `bash check.sh bench`. One
+optimized executable runs [the driver](oracle/bench.rs) with the pinned
+schedule.rs unchanged and calls the Lean-checked native release through
+the generated ABI. The input is 32 jobs, 4 active, 28 pending, 10 resource
+names and 28 visits. This tests selection and charge with no rejected
+probes. Winner and progress must agree before timing and each arm must
+produce the same checksum. There is one warm-up and 11 measured pairs of
+4,000 scans. Each pair brackets prepared and repacked K with two Rust
+runs and alternates their order.
+
+| Path | Median ns per scan | Median paired time / Rust | Range of paired ratios | Heap requests per scan | Bytes requested per scan |
+|---|---:|---:|---:|---:|---:|
+| Rust | 1,116 | 1.00 | 1.00–1.00 | 0 | 0 |
+| Rust repeat | 1,115 | 1.00 | 0.60–2.08 | unrecorded | unrecorded |
+| K with prepared input | 2,832 | 2.57 | 2.44–3.18 | 0 | 0 |
+| Rust projection and K | 4,449 | 3.99 | 3.94–6.17 | 20 | 7,050 |
+
+Ratios use each sample's own Rust denominator. Ranges show observed
+variation on a shared machine. All 11 K measurements took longer than
+their Rust controls. The prepared K time includes the ABI and a scan of
+nine-word job projections with name spans. The last row also copies
+the strings, packs rows and narrows indices. It excludes adapter logging,
+external callbacks, worker threads and the rest of the hourly run.
+The counting allocator records Rust heap requests and K certifies no
+allocation in the scan. Stack, peak RSS and retained capacity were not
+measured. There is no parity claim. Retain the Rust implementation.
+
+The record import worked on both targets. Storing Slice[u8] directly in
+a record gave LSR1001 and the callback probe gave LSR0101 and LSR0102.
+The operation only needs a count and a possible first denial. A credit
+parameter and temporary projections suffice. Reusing the prepared packet
+in dispatch is worth testing before any language change. The measurement
+does not isolate a compiler cost or support a language change on its own.
+
+A narrower follow-up to WORKAROUNDS 18 tested the bindings directly.
+A read-only `Slice[LoEntry]` failed with LSR0102. The diagnostic suggested
+`SlabView[LoEntry]` or an editable slice and both compiled. An indexed
+read from `SlabView[LoJob]` with the actual frozen import produced a Rust
+`&[LoJob]` binding and one Lean approval. This offers an alternative to
+the word array. It still needs separate storage for variable-length names.
+The tested port retains the agreed word format for all three runners.
+
+## Differential and integration results
+
+The [group evidence](evidence.json) covers the pinned code on Linux-6.8.0-149-generic-x86_64-with-glibc2.39.
+Both release targets passed Lean with 77 approved and 40 residual sites
+each. The test filters selected 13 original cases and all passed before
+instrumentation. The capture workspace passed 15 tests, including the
+boundary generator and independent re-evaluation of every saved answer.
+
+The combined 978 stored and 978 fresh observations reduced to 775
+distinct cases. There were 724 scans, 36 resource projections,
+14 publisher lists and one defaults projection. The optimized,
+sanitized and Pilot arms each passed 78 batches. Wasm matched all
+1956 observations with repetitions intact. Counts vary with worker
+interleavings. The seeded native comparison passed 1,000,000 iterations
+across six entry points. All 25 named Wasm faults compiled and then
+failed a comparison. The check validates the separately saved sweep
+against the source lines and reasons. Run kmutate to repeat that sweep.
+
+The adapter passed all 13 assigned tests with unchanged test files, the
+two adjacent replay cases and the contract test. All six early returns
+failed the contract. The original cases and their workers made 503
+selection and 44 publication calls. Only 10 of the original case
+names appear with calls. The panicking worker fixture uses an unnamed
+thread and the trace cannot associate each worker with its parent.
+The missing processor query and old browser record exercise dispatch
+without entering the scheduler. Both test rows stay at zero.
+
+The other 15 groups own 104 paths. Cargo metadata lists no dependent of
+exact-loop at this pin. The checks cover the lead group and give no
+crate-wide rung 3 evidence. Independent review remains with the coordinator.

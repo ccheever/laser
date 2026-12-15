@@ -35,6 +35,44 @@ pub enum IndexError {
     GenerationExhausted,
 }
 
+impl core::fmt::Display for IndexError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        use core::fmt::Error;
+        use native::ffi::cp_index_format_error;
+        let (code, key) = match self {
+            Self::InvalidHeight => (1, ""),
+            Self::InvalidGeometry => (2, ""),
+            Self::DuplicateKey(key) => (3, key.as_str()),
+            Self::UnknownKey(key) => (4, key.as_str()),
+            Self::ExtentOverflow => (5, ""),
+            Self::CapacityOverflow => (6, ""),
+            Self::GenerationExhausted => (7, ""),
+        };
+        let write = |dst: &mut [u8]| {
+            let count = cp_index_format_error(code, key.as_bytes(), dst).map_err(|_| Error)?;
+            usize::try_from(count).map_err(|_| Error)
+        };
+        let mut local = [0; 96];
+        let n = write(&mut local)?;
+        if n == 0 {
+            return Err(Error);
+        }
+        let mut extended;
+        let bytes = if n > local.len() {
+            extended = vec![0; n];
+            if write(&mut extended)? != n {
+                return Err(Error);
+            }
+            extended.as_slice()
+        } else {
+            &local[..n]
+        };
+        f.write_str(core::str::from_utf8(bytes).map_err(|_| Error)?)
+    }
+}
+
+impl core::error::Error for IndexError {}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MeasurementToken {
     epoch: u64,
@@ -425,15 +463,17 @@ impl SizeIndex {
     pub fn follows_end(anchor: &Anchor) -> bool {
         anchor.0[3] != 0
     }
-    fn resolve(anchor: &Anchor, f: impl FnOnce(usize) -> Option<usize>) -> u64 {
-        if Self::follows_end(anchor) {
+    fn resolve(anchor: &Anchor, viewport: f64, f: impl FnOnce(usize) -> Option<usize>) -> u64 {
+        if !native::ffi::cp_index_resolve_row(anchor.0[0], Self::follows_end(anchor), viewport)
+            .unwrap()
+        {
             return NONE;
         }
         position(anchor.0[0]).and_then(f).map_or(NONE, number)
     }
     pub fn retarget_anchor(&self, anchor: &mut Anchor, f: impl FnOnce(usize) -> Option<usize>) {
         let mut m = anchor.0;
-        m[6] = Self::resolve(anchor, f);
+        m[6] = Self::resolve(anchor, 0., f);
         anchor.0 = self.send(31, &[], &[], m).unwrap();
     }
     pub fn restore_anchor(
@@ -444,7 +484,7 @@ impl SizeIndex {
     ) -> Result<(f64, f64), IndexError> {
         let mut m = anchor.0;
         m[6] = viewport.to_bits();
-        m[7] = Self::resolve(anchor, f);
+        m[7] = Self::resolve(anchor, viewport, f);
         let answer = self.send(32, &[], &[], m)?;
         Ok((f64::from_bits(answer[0]), f64::from_bits(answer[1])))
     }
@@ -467,10 +507,23 @@ impl SizeIndex {
         m[1] = viewport.to_bits();
         m[2] = lead[0].to_bits();
         m[3] = lead[1].to_bits();
-        for (i, key) in pins.into_iter().enumerate() {
-            m[4 + i] = key.and_then(|k| self.position(k)).map_or(NONE, number);
+        m[4] = pins[0].is_some().into();
+        m[5] = pins[1].is_some().into();
+        let [first, second] = pins.map(|k| k.unwrap_or_default().as_bytes());
+        let status = self
+            .owner
+            .borrow_mut()
+            .window(0, first, second, &mut m)
+            .unwrap();
+        #[cfg(test)]
+        work::count(m[9]);
+        match status {
+            0 => (),
+            2 => return Err(IndexError::InvalidGeometry),
+            6 => return Err(IndexError::CapacityOverflow),
+            _ => panic!("malformed window request"),
         }
-        let answer = self.send(33, &[], &[], m)?;
+        let answer = m;
         Ok(Window {
             offset: f64::from_bits(answer[0]),
             visible: range(answer[1]),

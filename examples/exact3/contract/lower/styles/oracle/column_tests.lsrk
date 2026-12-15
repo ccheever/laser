@@ -51,3 +51,27 @@ pub fn test_cl_styles_decoration_limits() -> bool:
   if cl_styles_decoration(text: b"none auto", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_decoration(text: b"none", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_TAGS_BAD: return false
   return cl_styles_decoration(text: b"none", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())==4
+
+fn cl_styles_test_vertical(text, probe: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,768]=fixed_new()
+  var got=cl_styles_vertical(text:, reply: 0, edit dst: dst.as_mut_slice())
+  if (got>>32)==3:
+    if probe.len==0 or as_u32(got)!=probe.len-1: return false
+    if not cl_same(a: dst.as_slice().take(as_u32(got)), b: probe.tail(1)): return false
+    got=cl_styles_vertical(text:, reply: as_u32(probe[0]), edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_vertical_protocol() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  if cl_styles_vertical(text: b"\xff", reply: 0, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"middle", reply: 1, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"super", reply: 2, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"1%", reply: 1, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"0", reply: 3, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"0", reply: 1, edit dst: dst.as_mut_slice().take_mut(9))!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"3px", reply: 0, edit dst: dst.as_mut_slice().take_mut(2))!=CL_TAGS_BAD: return false
+  if (cl_styles_vertical(text: b"2%", reply: 0, edit dst: dst.as_mut_slice())>>32)!=1: return false
+  return cl_styles_vertical(text: b"1em", reply: 0, edit dst: dst.as_mut_slice())==cl_tags_failure(p: 3, size: 3)

@@ -5,19 +5,23 @@ mod k {
 }
 
 fn main() {
+    let mut nans = 0;
     let mut samples = 0;
     let mut differences = 0;
     let mut max_ulp = 0;
     for sign in [0, 1u64 << 63] {
         for exponent in 0..=2047 {
             for mantissa in [0, 1, (1 << 51) - 1, 1 << 51, (1 << 52) - 1] {
-                if exponent == 2047 && mantissa != 0 {
-                    continue;
-                }
                 let bits = sign | (exponent << 52) | mantissa;
                 let x = f64::from_bits(bits);
                 let reference = libm::floor(x).to_bits();
-                assert_eq!(k::lc_floor(x).unwrap().to_bits(), reference, "{bits:x}");
+                let actual = k::lc_floor(x).unwrap();
+                if f64::from_bits(reference).is_nan() {
+                    assert!(actual.is_nan() && x.floor().is_nan(), "{bits:x}");
+                    nans += 1;
+                    continue;
+                }
+                assert_eq!(actual.to_bits(), reference, "{bits:x}");
                 let platform = x.floor().to_bits();
                 if platform != reference {
                     differences += 1;
@@ -29,5 +33,5 @@ fn main() {
             }
         }
     }
-    println!("{samples} {differences} {max_ulp}");
+    println!("{samples} {nans} {differences} {max_ulp}");
 }

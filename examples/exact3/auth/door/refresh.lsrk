@@ -46,8 +46,7 @@ pub fn ad_land(joined, busy, failed: bool) -> u32:
 	if failed: return 2
 	return 0
 
-@export_abi
-pub fn ad_sort(old_turn, old_generation, turn, generation: u64) -> bool:
+fn ad_sort(old_turn, old_generation, turn, generation: u64) -> bool:
 	return turn!=old_turn or generation!=old_generation
 
 // Stable partition in arrival order. 0 drops a stale slot, 1 retains
@@ -80,7 +79,7 @@ pub fn ad_advance_refresh(parked, busy, alive, joined, available: bool, refresh_
 // [sequence, idle/issued/claimed, door high, door low, revision, turn]
 @export_abi
 pub fn ad_issue(edit flight: Slice[u64], hi, lo, revision, turn: u64) -> u64:
-	if flight.len!=6 or flight[1]!=0: return 0
+	if flight.len!=6 or flight[1]!=0 or flight[0]==18446744073709551615: return 0
 	flight[0]+=1
 	flight[1]=1
 	flight[2]=hi
@@ -145,3 +144,41 @@ pub fn ad_retry_step(event: u32, was: u8, available, accepted, retryable: bool) 
 		if retryable: return 3
 		return 4
 	return 0
+
+// The watermark and the cumulative visit count survive a drain. Reset
+// the watermark on the first enqueue, otherwise visit a parked snapshot
+// only after a turn or generation change. Cancellations and failures
+// always consume their captured snapshot, even when slots requeue.
+@export_abi
+pub fn ad_sweep(edit state: Slice[u64], event: u32, empty: bool, turn, generation, count: u64) -> u32:
+	if state.len!=4: return 0
+	if event==0:
+		if not empty: return 1
+		state[0]=turn
+		state[1]=generation
+		return 1
+	if event==1:
+		if not ad_sort(old_turn: state[0], old_generation: state[1], turn:, generation:): return 1
+		state[0]=turn
+		state[1]=generation
+		return 2
+	if event==2:
+		state[2]=count
+		return 2
+	if event==3:
+		if state[2]==0: return 1
+		if state[3]==18446744073709551615: return 4
+		state[2]-=1
+		state[3]+=1
+		return 3
+	return 0
+
+// A live worker retains its ticket until landing. Detaching invalidates
+// it even when an Arc still exists. The consumer drops exactly the slots
+// named by the mask (worker 1, parked 2, steps 4, deadline 8, landed 16).
+@export_abi
+pub fn ad_detach(edit flight: Slice[u64], alive, retiring: bool) -> u32:
+	if alive and not retiring: return 0
+	if not ad_finish(edit flight:): return 32
+	if retiring: return 31
+	return 1

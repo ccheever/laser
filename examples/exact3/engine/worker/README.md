@@ -31,15 +31,15 @@ leaves its charge unknown.
 ## Worker protocol
 
 The host serializes each call to `ew_step` with the same mutex and supplies
-three disjoint word slices. The first 32 words of the worker loan hold
-counters, flags, links and active motion. Eleven words per allocated slot
-follow. The request contains ten words and the result seven. Index zero
+three disjoint word slices. Start with the 32-word header containing
+counters, flags, links and active motion. The request contains ten words
+and the result seven. Index zero
 in a request selects the operation. See [state.lsrk](state.lsrk) for
 named offsets and [mailbox.lsrk](mailbox.lsrk) for the dispatcher.
 
 | Operation | Inputs and returned effects |
 |---|---|
-| 0 | Limit, clock and AppKit flags. A zero limit refuses startup before spawn. |
+| 0 | Limit, clock, AppKit and unchecked sequence flags. A zero limit refuses startup before spawn. |
 | 1 through 16 | Call tag plus raw observation kind, phase, session, generation, node, node generation and revision. A sample completion supplies presence and binary64 bits. |
 | 17 | Remaining reply count. Keep the lock for the batch. On completion signal once if K transferred any replies. |
 | 18 | Wait, retire, refresh, or execute the returned slot and method. |
@@ -48,12 +48,24 @@ named offsets and [mailbox.lsrk](mailbox.lsrk) for the dispatcher.
 | 23 through 28 | Drain, take revision, take both request lists, take work, take cancellations or read URL. Only a drain rearms the host wake. |
 | 29 and 30 | Stop with join and same-thread flags, then consume the panic result. Detach interrupted and queued slots in order before returning a terminal notice. Defer payload destruction until after unlock and wake. |
 
-Responses 0 through 21 use the engine API verdict table. Larger responses
-request an effect. On 34, grow the two backing loans to the requested slot
-and word counts and retry with the same clock completion. On 35 or 36,
-move the payload into the selected slot. For single calls only 35 signals. A
-synchronous call takes a physical slot with sequence zero. The watermark
-for an unread revision survives individual reads until a drain.
+Responses 0 through 21 use the engine API verdict table. On 34, K
+requests two eleven-word rows by u64 ID in result words zero and one.
+The first is the tail for admission and the head for execution or release.
+The second is reusable storage. ID zero supplies a blank row. Lend both
+after the header and retry the same request under the lock. Return the
+first row to its original nonzero ID. On 35 also store the second row at
+the ID K returns, extending backing memory on first use. Move the payload
+on 35 or 36. For single calls only 35 signals. A synchronous call takes a
+physical slot with sequence zero. The watermark for an unread revision
+survives individual reads until a drain.
+
+Status 46 rejects malformed loans or completion tags. Status 47 reports
+checked sequence overflow after admission and clock checks. The adapter
+raises the reference panic while holding the lock. The pinned release
+profile wraps the counter instead. Status 48 protects slot and publication
+counts against overflow. All slot IDs, lengths and counts crossing the
+host boundary are checked or full width. Keep state and row storage
+private and pair each completion with its outstanding request.
 
 ## Boundary and size
 
@@ -65,10 +77,10 @@ hooks. The generated FFI module alone has an unsafe allowance. The adapter
 neither polls for queue credit nor maintains a separate FIFO. State and
 slot position are K outputs. Foreign objects never cross the K ABI.
 
-The implementation has 405 K lines. The 1,468 vendor lines are unchanged
-engine API files and their base dependencies. The adapter has 591 Rust
+The implementation has 430 K lines. The 1,468 vendor lines are unchanged
+engine API files and their base dependencies. The adapter has 638 Rust
 lines plus 30 Python lines. The remaining harness, including check.sh,
-has 1,239 source lines. These counts exclude generated bindings, vectors,
+has 1,589 source lines. These counts exclude generated bindings, vectors,
 documentation and the borrowed reference declarations.
 
 ## Reproduction
@@ -77,16 +89,30 @@ Set `RUST_TREE` to the pinned Exact3 checkout. Supply `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `EXACT3_PIN`,
 `K_PIN` and the pinned Cargo toolchain as in [PORTING.md](../../PORTING.md).
 Use an offline Cargo cache containing the locked workspace dependencies.
-The check also needs Python 3, Node, Clang, wasm-ld and kmutate.
+The check also needs Python 3, Node, Clang, wasm-ld and kmutate. A
+missing wasm-ld on PATH can be supplied by the Rust sysroot. Run the
+commands sequentially because they share one scratch overlay.
 
 - `./check.sh` builds both targets, compares the saved and newly observed
   schedules, runs the original tests and checks seeded failures. It writes
-  evidence.json only after all checks pass.
+  `$CARGO_TARGET_DIR/worker-check/evidence.json` only after all checks pass.
+  The same directory holds mutations.tsv and each bypass failure log.
 - `./check.sh k` runs the K and Wasm suites without a Rust source tree.
 - `./check.sh replay` runs the shorter mutation suite, with prefixes of
   long schedules. The full check also replays every long schedule to its end.
 - `./check.sh bench` prints twelve alternating pairs for the workload below
-  and saves [the raw samples](oracle/bench.json).
+  and saves bench.json under the same build directory.
+
+Checks leave the checkout untouched. To refresh the committed artifacts
+after reviewing a successful full run and benchmark, run these commands
+from the worker directory.
+
+```bash
+build="$CARGO_TARGET_DIR/worker-check"
+cp "$build/evidence.json" evidence.json
+cp "$build/mutations.tsv" oracle/mutations.tsv
+cp "$build/bench.json" oracle/bench.json
+```
 
 The admission benchmark holds construction behind a channel while the
 host posts 65,536 presses and gets one QueueFull. Measure elapsed admission

@@ -1,0 +1,187 @@
+// Chunk and part cursors are independent. Hashing precedes gathering,
+// including when no paid work remains for moving a chunk this turn.
+const LB_LINE_CHUNK: u32=256
+const LB_LINE_PARTS: u32=256
+
+fn lb_pending_push(chunks,last: u32,edit d: Slice[u32]) -> void:
+	d[2]=LB_LINE_PARTS
+	if chunks==0:
+		d[0]=1
+		return
+	d[1]=(chunks-1)*LB_LINE_CHUNK+last
+	if last==LB_LINE_CHUNK: d[0]=LB_LINE_CHUNK
+
+fn lb_pending_part(index,glyphs,rest,ng,nr,na,limit: u32,whole: bool,edit d: Slice[u32]) -> void:
+	var left=limit
+	var next=glyphs
+	var parts=rest
+	let count=ng-next
+	if count>left:
+		next=next+left
+		left=0
+	else:
+		next=ng
+		left=left-count
+	d[0]=index
+	if whole and next==ng:
+		let remaining=nr+na+2-parts
+		if remaining>left:
+			parts=parts+left
+			left=0
+		else:
+			left=left-remaining
+			d[0]=index+1
+			next=0
+			parts=0
+	d[1]=next
+	d[2]=parts
+	d[3]=left
+
+fn lb_pending_publish(r: Slice[u8],edit d: Slice[u32]) -> void:
+	// Phases 0 first free pass, 1 paid pass, 2 gather, 3 resume
+	// gathering, 4 lookup. A zero action suspends publication.
+	let turn=lb_line_w(r:,i: 1)
+	var phase=turn
+	if phase==5: phase=1
+	let n=lb_line_w(r:,i: 2)
+	let lines=lb_line_w(r:,i: 3)
+	let moved=lb_line_w(r:,i: 4)
+	var b=LaBudget(remaining: lb_line_w(r:,i: 5),spent: lb_line_w(r:,i: 6))
+	if phase==4: d[0]=5
+	else if phase<2 and lines<n:
+		if phase==0 or (turn!=5 and la_budget_charge(edit budget: b,units: 1)):
+			d[4]=1
+			if phase==1: d[4]=5
+			d[0]=1
+			d[1]=LB_LINE_PARTS
+	else if phase<2 and n<=LB_LINE_CHUNK: d[0]=2
+	else if phase<2: d[0]=3
+	else if moved==n: d[0]=5
+	else if phase==2 and la_budget_charge(edit budget: b,units: 1):
+		d[0]=4
+		d[1]=LB_LINE_CHUNK
+		if n-moved<LB_LINE_CHUNK: d[1]=n-moved
+	d[2]=b.remaining
+	d[3]=b.spent
+
+fn lb_pending_retire(chunks,gather,lookup: u32,edit d: Slice[u32]) -> void:
+	if chunks!=0: d[0]=1
+	if gather!=0: d[1]=1
+	if lookup!=0: d[2]=1
+
+fn lb_line_read_hash(s: Slice[u32]) -> LaLinesHash:
+	if s[5]==0: return la_lines_hash_default()
+	return LaLinesHash(hash: as_u64(s[0])|(as_u64(s[1])<<32),lines: s[2],glyphs: s[3],rest: s[4])
+
+
+// Six endpoints in glyph, range and atomic order. Header parts
+// cost a credit each but need no variable payload from the host.
+fn lb_pending_window(glyphs,rest,ng,nr,na,limit: u32,whole: bool,edit d: Slice[u32]) -> void:
+	d[0]=glyphs
+	let end=lb_line_stop(pos: glyphs,n: ng,count: limit)
+	d[1]=end
+	let left=limit-(end-glyphs)
+	var stop=rest
+	if whole and end==ng: stop=lb_line_stop(pos: rest,n: nr+na+2,count: left)
+	for j in 0..<2:
+		var at=rest
+		if j==1: at=stop
+		d[2+j]=0
+		d[4+j]=0
+		if at>0:
+			d[2+j]=at-1
+			if at>nr+1: d[2+j]=nr
+		if at>nr+2: d[4+j]=at-nr-2
+
+// The API's hash stream accepts whole contiguous records. This
+// variant consumes only the requested part window of the record.
+fn lb_pending_stream(edit state: LaLinesHash,data,span: Slice[u32],whole: bool,edit left: u32) -> void:
+	facets fuel
+	var h=state.hash
+	for i in span[0]..<span[1]:
+		let k=LA_LINE_HEADER+(i-span[0])*10
+		let glyph=LaGlyph(id: data[k],advance: data[k+3],x_offset: data[k+4],y_offset: data[k+5],cluster: data[k+1])
+		let source=LaRange(start: data[k+6],end: data[k+7])
+		let pos=LaLayoutPoint(x: as_i32(data[k+8]),y: as_i32(data[k+9]))
+		h=la_line_glyph_hash(h:,g: LaLineGlyph(glyph:,face: data[k+2],source:,position: pos))
+	state.glyphs=span[1]
+	left=left-(span[1]-span[0])
+	state.hash=h
+	if not whole or state.glyphs!=data[16]: return
+	let glyphs=data[16]
+	let ranges=data[17]
+	let atomics=data[18]
+	let stop=ranges+atomics+2
+	let begin=LA_LINE_HEADER+(span[1]-span[0])*10
+	while state.rest<stop and left>0:
+		let part=state.rest
+		if part==0:
+			h=la_line_index(h:, x: glyphs)
+			for i in 0..<4: h=la_line_index(h:, x: data[i])
+			for i in 4..<9: h=la_line_word(h:, x: data[i])
+			h=la_line_byte(h:, x: data[9])
+			h=la_line_index(h:, x: ranges)
+		else:
+			if part<=ranges:
+				let k=begin+(part-1-span[2])*6
+				h=la_line_word(h:, x: data[k])
+				h=la_line_index(h:, x: data[k+1])
+				h=la_line_index(h:, x: data[k+2])
+				for j in 3..<6: h=la_line_word(h:, x: data[k+j])
+			else:
+				if part==ranges+1:
+					h=la_line_index(h:, x: data[10])
+					if data[10]!=0:
+						h=la_line_index(h:, x: data[11])
+						h=la_line_index(h:, x: data[12])
+						h=la_line_word(h:, x: data[13])
+					h=la_line_index(h:, x: 2)
+					h=la_line_word(h:, x: data[14])
+					h=la_line_word(h:, x: data[15])
+					h=la_line_index(h:, x: atomics)
+				else:
+					let k=begin+(span[3]-span[2])*6+(part-ranges-2-span[4])*8
+					h=la_line_word(h:, x: data[k])
+					h=la_line_word(h:, x: data[k+1])
+					h=la_line_index(h:, x: data[k+2])
+					h=la_line_index(h:, x: data[k+3])
+					for j in 4..<8: h=la_line_word(h:, x: data[k+j])
+		state.rest=part+1
+		left=left-1
+	state.hash=h
+	if state.rest<stop: return
+	state=LaLinesHash(hash: h, lines: state.lines+1, glyphs: 0, rest: 0)
+
+// A truncated or stale loan makes no progress.
+@export_abi
+pub fn lb_pending_hash(data: Slice[u32],whole: bool,edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if state.len<7 or data.len<LA_LINE_HEADER: return false
+	var h=lb_line_read_hash(s: state)
+	if la_lines_hash_refusal(state: h,glyphs: data[16],part: whole)!=0: return false
+	if data[17]>0xfffffffd or data[18]>0xfffffffd-data[17]: return false
+	if h.rest>data[17]+data[18]+2: return false
+	var left=state[6]
+	if left>LB_LINE_PARTS: return false
+	var span: FixedArray[u32,6]=fixed_new()
+	let _=lb_pending_window(glyphs: h.glyphs,rest: h.rest,ng: data[16],nr: data[17],na: data[18],limit: left,whole:,edit d: span.as_mut_slice())
+	let size=LA_LINE_HEADER+(span[1]-span[0])*10+(span[3]-span[2])*6+(span[5]-span[4])*8
+	if data.len!=size: return false
+	var plan: FixedArray[u32,4]=fixed_new()
+	let _=lb_pending_part(index: h.lines,glyphs: h.glyphs,rest: h.rest,ng: data[16],nr: data[17],na: data[18],limit: left,whole:,edit d: plan.as_mut_slice())
+	let _=lb_pending_stream(edit state: h,data:,span: span.as_slice(),whole:,edit left:)
+	if plan[0]!=h.lines or plan[1]!=h.glyphs or plan[2]!=h.rest or plan[3]!=left: return false
+	state[0]=as_u32(h.hash)
+	state[1]=as_u32(h.hash>>32)
+	state[2]=h.lines
+	state[3]=h.glyphs
+	state[4]=h.rest
+	state[5]=1
+	state[6]=left
+	return true
+
+@export_abi
+pub fn lb_pending_finish(state: Slice[u32]) -> u64:
+	facets no_gc
+	if state.len<7: return 0
+	return la_lines_hash_finish(lb_line_read_hash(s: state))

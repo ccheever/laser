@@ -1,0 +1,130 @@
+// Theme entries and every tuple value stay immutable until completion.
+// State words 0..8 contain the cursor, ordinal, tuples left, entry start,
+// stack count, output size, requested byte range and outstanding operation.
+// Each successful stack declaration adds (start, end, id) at word 9.
+fn cl_stack_valid(input: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  while p<input.len:
+    if input.len-p<5 or input[p]>8: return false
+    let count=input.read_u32_le(p+1)
+    p+=5
+    if count==0 or count>(input.len-p)/4: return false
+    for i in 0..<count:
+      if input.len-p<4: return false
+      let length=input.read_u32_le(p)
+      p+=4
+      if length>input.len-p or not cl_text(input.tail(p).take(length)): return false
+      p+=length
+  return true
+
+fn cl_stack_find(input, family: Slice[u8], state: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<state[4]:
+    let offset=9+i*3
+    let key=input.take(state[offset+1]).tail(state[offset])
+    if cl_same(a: key, b: family): return state[offset+2]
+  return CL_NONE
+
+// Return the family range, or all ones for no family. Type entries without
+// a family still need to distinguish valid trimmed text from a parse miss.
+fn cl_stack_part(kind: u8, value: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if kind==8: return cl_tags_trim(value)
+  if kind!=7: return CL_TAGS_BAD
+  var rows: FixedArray[u8,5]=fixed_new()
+  var fields: FixedArray[u32,4]=fixed_new()
+  let n=cl_styles_type_parts(value:, edit dst: rows.as_mut_slice(), edit info: fields.as_mut_slice())
+  if n==0 or n>5: return CL_TAGS_BAD
+  return (as_u64(fields[2])<<32)|as_u64(fields[3])
+
+fn cl_stack_emit(input: Slice[u8], state: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let entry=state[3]
+  let kind=input[entry]
+  let value=input.tail(entry+9).take(input.read_u32_le(entry+5))
+  let range=cl_stack_part(kind:, value:)
+  if range==CL_TAGS_BAD: return cl_put(edit dst:, pos: 0, part: value)
+  let start=as_u32(range>>32)
+  let end=as_u32(range)
+  let trim=cl_tags_trim(value)
+  let first=as_u32(trim>>32)
+  if kind==7 and start==end:
+    return cl_put(edit dst:, pos: 0, part: value.take(as_u32(trim)).tail(first))
+  let id=cl_stack_find(input:, family: value.take(end).tail(start), state:)
+  if id==CL_NONE: return cl_put(edit dst:, pos: 0, part: value)
+  var n=cl_put(edit dst:, pos: 0, part: value.take(start).tail(first))
+  n=cl_put(edit dst:, pos: n, part: b"#")
+  if n==CL_NONE: return CL_NONE
+  return cl_decimal(edit dst:, pos: n, value: id)
+
+fn cl_stack_reply(input: Slice[u8], reply: u32, edit state: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if reply==0:
+    if not cl_stack_valid(input): return CL_NONE
+    for i in 0..<9:
+      state[i]=0
+    return 0
+  if state[8]==1:
+    if reply==2:
+      state[8]=2
+      return 2
+    if reply==1: return 0
+    if reply<65536 or reply>131071: return CL_NONE
+    if state[4]>=(state.len-9)/3: return CL_NONE
+    let at=9+state[4]*3
+    state[at]=state[6]
+    state[at+1]=state[7]
+    state[at+2]=reply-65536
+    state[4]+=1
+    return 0
+  if state[8]==2 and reply==3: return 0
+  if state[8]==3 and reply==4:
+    state[1]+=1
+    state[3]=state[0]
+    return 0
+  return CL_NONE
+
+// Request only the first undeclared family. The cursor already points
+// past its value so a successful, empty or failed reply consumes it once.
+fn cl_stack_next(input: Slice[u8], edit state: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let kind=input[state[3]]
+  while state[2]!=0:
+    let p=state[0]
+    let length=input.read_u32_le(p)
+    let value=input.tail(p+4).take(length)
+    state[0]=p+4+length
+    state[2]-=1
+    let range=cl_stack_part(kind:, value:)
+    if range==CL_TAGS_BAD: continue
+    let start=as_u32(range>>32)
+    let end=as_u32(range)
+    if kind==7 and start==end: continue
+    let family=value.take(end).tail(start)
+    if cl_stack_find(input:, family:, state: state.take(state.len))!=CL_NONE: continue
+    state[6]=p+4+start
+    state[7]=p+4+end
+    return true
+  return false
+
+@export_abi
+pub fn cl_styles_theme_stacks(input: Slice[u8], reply: u32, edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if state.len<9: return CL_NONE
+  let result=cl_stack_reply(input:, reply:, edit state:)
+  if result!=0: return result
+  if state[3]==input.len:
+    state[8]=0
+    return 0
+  if state[3]==state[0]:
+    state[2]=input.read_u32_le(state[0]+1)
+    state[0]+=5
+  if cl_stack_next(input:, edit state:):
+    state[8]=1
+    return 1
+  let n=cl_stack_emit(input:, state: state.take(state.len), edit dst:)
+  if n==CL_NONE: return CL_NONE
+  state[5]=n
+  state[8]=3
+  return 3

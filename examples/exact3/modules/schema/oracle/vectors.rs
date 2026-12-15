@@ -62,6 +62,8 @@ fn main() {
     local_inputs();
     public_items();
     toml_cases();
+    audit_readers();
+    audit_imports();
     for paths in [vec!["/a.kt","/a/x","/b","/a/x"],vec!["/modules","/modules/scanner","/app","/app"],vec![]]{
         let answer=paths.iter().map(std::path::Path::new).collect::<BTreeSet<_>>();
         vector("inputs",paths.ms_bytes(),Ok(fields(answer.iter().map(|p|p.to_str().unwrap().to_string()))));
@@ -320,6 +322,11 @@ fn validation() {
     let mut m=sample_media_schema();
     check(&m);
     check(&two_slice_schema());
+    for n in [i64::MIN,-1,0,1,i64::MAX] {
+        let mut item=m.clone();
+        item.operations[0].result=TypeRef::Int{min:Some(n),max:Some(n)};
+        check(&item);
+    }
     m.operations[2].sync_from_owner=true;
     check(&m);
     m=sample_media_schema();
@@ -460,6 +467,7 @@ fn release_cases() {
         let _=preflight_offline(&c,&i);
         let mut boundary=i;
         boundary.cert_valid=true;
+        let _=preflight_offline(&c,&boundary);
         boundary.cert_revoked_cached=false;
         for size in [511,512,513] {
             boundary.signed_head_bytes=size;
@@ -470,6 +478,11 @@ fn release_cases() {
         view_commands:vec!["draw".into()],symbol_name:"test".into(),target_schema_digest:"0".into()};
     let surface=ArtifactSurfaceSet{artifact_kind:ArtifactKind::MainExecutable,artifact_id:"app".into(),
         entries:BTreeSet::from([entry.clone()]),surface_digest:"digest".into()};
+    let mut changed=surface.clone();
+    let mut symbol=entry.clone();
+    symbol.target_schema_digest="1".into();
+    changed.entries=BTreeSet::from([symbol]);
+    let _=check_ota_containment(&[surface.clone()],&[changed]);
     let base=Release{target:Target::Ios,surface,grants:Default::default(),
         implementations:BTreeMap::from([("local/mod".into(),"aa".into())]),swift_pins:Default::default(),protocol_routes:Default::default()};
     let check=|a:&Release,b:&Release| vector("release_check",(a,b).ms_bytes(),a.check(b).map(|_|String::new()));
@@ -489,6 +502,7 @@ fn release_cases() {
     let mut altered=entry.clone();
     altered.view_commands.clear();
     m.surface.entries.insert(altered);
+    let _=check_ota_containment(&[base.surface.clone()],&[m.surface.clone()]);
     check(&base,&m);
     m=base.clone();
     m.implementations.clear();
@@ -765,6 +779,13 @@ fn parser_cases() {
         });
         vector("parse_read",(id,s).ms_bytes(),expected)
     };
+    for input in audit_depth(){check(&input);}
+    for text in ["type Row = {\n  a: int?[],\n  b: string,\n}\nmodule:\n  value x: Row\n",
+        "type Broken = {\nuse local/a { A, B }\nmodule:\n","use local/b { Item }\nmodule:\n"] {check(text);}
+    for v in [4294967294u64,4294967295,4294967296,4294967297,8589934591,8589934592]{
+        check(&format!("module:\n  stream changes: int lossless({v})\n"));
+        check(&format!("module:\n  value x: int[{v}]\n"));
+    }
     for depth in [127,128,129] {
         check(&format!("module:\n  value item: int{}\n","[]".repeat(depth)));
         check(&format!("module:\n  value item: {}int{}\n","option<".repeat(depth),">".repeat(depth)));
@@ -1166,3 +1187,4 @@ fn malformed_cases(){
 }
 
 include!("vectors_toml.inc");
+include!("regressions.inc");

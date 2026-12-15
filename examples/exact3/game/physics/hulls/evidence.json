@@ -1,7 +1,7 @@
 {
   "package": "exact-game-physics-hulls",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -23,6 +23,8 @@
         "extrema",
         "point_limits",
         "nonfinite_order",
+        "z_axis_order",
+        "coplanar_work",
         "dimensions",
         "prism0",
         "prism1",
@@ -41,8 +43,8 @@
         "points10",
         "points11"
       ],
-      "three_arm": 24,
-      "wasm": 24,
+      "three_arm": 26,
+      "wasm": 26,
       "rejected": [
         "radius",
         "height",
@@ -57,7 +59,8 @@
         "counts",
         "seal",
         "signed-zero",
-        "square-root"
+        "square-root",
+        "z-tie"
       ],
       "sha256": "1bd0b735cb36c5563afaae5ac9efc3c76a708f88488b4407639e975a7df0d3cd"
     },
@@ -149,15 +152,34 @@
       "code": 0
     },
     {
+      "command": "./through",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "hu_build"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "hu_prism"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "hu_sealed"
+    },
+    {
       "command": "laser test suite.lsrk",
       "code": 0
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 0
     },
     {
@@ -173,115 +195,123 @@
       "code": 0
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 1
     },
     {
@@ -302,9 +332,9 @@
     }
   ],
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "unique_declarations": 89,
+  "unique_declarations": 106,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "3f2c6a51a5497fd8cc5e3bb101f8047898e94d1edec7702fb559189515c4b6bf",
+  "source_sha256": "73a53b9d1b7e36510593e7a520435ca3981f0d519b1700c40b918c767c442457",
   "math_ulp_vs_platform": {
     "sqrt": {
       "inputs": 60331,
@@ -324,7 +354,12 @@
     }
   },
   "adapter_vectors_equal": true,
-  "unique_suite_declarations": 114,
+  "adapter_controls": {
+    "hu_build": "output",
+    "hu_prism": "output",
+    "hu_sealed": "output"
+  },
+  "unique_suite_declarations": 133,
   "runtime_entries": [
     "hu_dimensions",
     "hu_prism",

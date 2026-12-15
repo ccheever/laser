@@ -6,6 +6,13 @@ def literal(s):
     return 'b"' + ''.join(f'\\x{x:02x}' for x in bytes.fromhex(s)) + '"'
 
 
+def named_args(labels, values):
+    names = labels.split()
+    if len(names) != len(values):
+        raise ValueError(f'expected {labels!r}, got {values!r}')
+    return ', '.join(f'{name}: {value}' for name, value in zip(names, values))
+
+
 def case(op, *v):
     traces = {
         'fork': 'start credit request refused foreign tick confirmed sealed',
@@ -15,7 +22,7 @@ def case(op, *v):
     }
     if op in traces:
         labels = traces[op]
-        args = ', '.join(f'{name}: {value}' for name, value in zip(labels.split(), v, strict=True))
+        args = named_args(labels, v)
         return [f'return gc_history_{op}_trace({args})']
     if op == 'identity':
         raw, code, at, a, b = v

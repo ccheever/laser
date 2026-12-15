@@ -1,0 +1,50 @@
+pub fn test_ios_idle_0() -> bool:
+	return ios_expired(idle: 3, now: 600003)==true
+pub fn test_ios_idle_1() -> bool:
+	return ios_expired(idle: 0, now: 0)==false
+pub fn test_ios_idle_2() -> bool:
+	return ios_expired(idle: 0, now: 18446744073709551615)==false
+pub fn test_ios_idle_3() -> bool:
+	return ios_expired(idle: 3, now: 2)==false
+pub fn test_ios_idle_4() -> bool:
+	return ios_expired(idle: 3, now: 3)==false
+pub fn test_ios_idle_5() -> bool:
+	return ios_expired(idle: 1, now: 600000)==false
+pub fn test_ios_idle_6() -> bool:
+	return ios_expired(idle: 1, now: 600002)==true
+pub fn test_ios_idle_7() -> bool:
+	return ios_expired(idle: 18446744073708951615, now: 18446744073709551615)==true
+pub fn test_ios_idle_8() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 0)==false
+pub fn test_ios_idle_9() -> bool:
+	return ios_expired(idle: 6135717362792399787, now: 6135717362793599361)==true
+pub fn test_ios_idle_10() -> bool:
+	return ios_expired(idle: 6159999261846632975, now: 6159999261846698926)==false
+pub fn test_ios_idle_11() -> bool:
+	return ios_expired(idle: 3875603746247255354, now: 3875603746248166062)==true
+pub fn test_ios_idle_12() -> bool:
+	return ios_expired(idle: 3767836422108598578, now: 3767836422109795735)==true
+pub fn test_ios_idle_13() -> bool:
+	return ios_expired(idle: 9039133431760704353, now: 9039133431761713059)==true
+pub fn test_ios_idle_14() -> bool:
+	return ios_expired(idle: 5626424928560793357, now: 5626424928561580072)==true
+pub fn test_ios_idle_15() -> bool:
+	return ios_expired(idle: 1142738768066916320, now: 1142738768067948960)==true
+pub fn test_ios_idle_16() -> bool:
+	return ios_expired(idle: 7542167880397392480, now: 7542167880397777441)==false
+pub fn test_ios_idle_17() -> bool:
+	return ios_expired(idle: 3978117747760607863, now: 3978117747761423589)==true
+pub fn test_ios_idle_18() -> bool:
+	return ios_expired(idle: 2501286750105987051, now: 2501286750106761154)==true
+pub fn test_ios_idle_19() -> bool:
+	return ios_expired(idle: 7540589752895052006, now: 7540589752895556018)==false
+pub fn test_ios_idle_20() -> bool:
+	return ios_expired(idle: 4448733226825742958, now: 4448733226826828875)==true
+pub fn test_ios_idle_21() -> bool:
+	return ios_expired(idle: 5717289753254385389, now: 5717289753255556167)==true
+pub fn test_ios_idle_22() -> bool:
+	return ios_expired(idle: 7956102882803112617, now: 7956102882803737852)==true
+pub fn test_ios_idle_23() -> bool:
+	return ios_expired(idle: 6625331092343227980, now: 6625331092344083940)==true
+pub fn test_ios_idle_24() -> bool:
+	return ios_expired(idle: 3265549908298747740, now: 3265549908299843221)==true

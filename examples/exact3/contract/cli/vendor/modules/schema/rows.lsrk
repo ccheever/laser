@@ -18,6 +18,11 @@ fn ms_rows(s: Slice[u8]) -> bool:
 			p=e
 			continue
 		if tag>=6 and tag<100:
+			// Tagged products start with an unsigned discriminant.
+			if tag>=50 and tag<=57:
+				let variants=b"\x0a\x03\x03\x0e\x05\x02\x04\x04"
+				if e-p<18 or s.read_u32_le(p+5)!=9 or s[p+9]!=2: return false
+				if s.read_u64_le(p+10)>=as_u64(variants[as_u32(tag)-50]): return false
 			var q=p+5
 			while q<e:
 				let stop=ms_end(s:, p: q)
@@ -34,6 +39,9 @@ fn ms_rows(s: Slice[u8]) -> bool:
 			if e-p!=6 or s[p+5]>1: return false
 		else:
 			if e-p!=13: return false
+			if tag>=100:
+				let cases=b"\x02\x07\x07\x02\x02\x03\x03\x02\x03\x03\x06\x03"
+				if tag>111 or s.read_u64_le(p+5)>=as_u64(cases[as_u32(tag)-100]): return false
 		p=e
 	return true
 
@@ -52,7 +60,9 @@ fn ms_num(s: Slice[u8], p: u32) -> u64:
 	return s.read_u64_le(p+5)
 
 fn ms_ord(s: Slice[u8], p: u32) -> u32:
-	return as_u32(ms_num(s:, p:))
+	let value=ms_num(s:, p:)
+	if value>4294967295: return MS_NONE
+	return as_u32(value)
 
 fn ms_variant(s: Slice[u8], p: u32) -> u32:
 	return ms_ord(s:, p: p+5)

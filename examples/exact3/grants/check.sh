@@ -6,6 +6,7 @@ S="$CARGO_TARGET_DIR/grants-check"
 mkdir -p "$S"
 S=$(cd "$S" && pwd -P)
 export GR_WORK="$S" PYTHONDONTWRITEBYTECODE=1 TMPDIR="$S"
+python3 oracle/base.py
 if [[ $(uname) == Darwin && -z ${SDKROOT:-} ]]; then
     sdk=$(python3 oracle/env.py sdk)
     if [[ -n $sdk ]]; then export SDKROOT="$sdk"; fi

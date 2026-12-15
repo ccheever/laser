@@ -15,5 +15,4 @@ foliage.lsrk	46	condition to false	Maximum (0.94+0.52)/1.46 is at most 1 in f32.
 foliage.lsrk	47	< to <=	Minimum elevation is -0.48 so h is strictly positive.
 foliage.lsrk	47	condition to false	Minimum elevation is -0.48 so h is strictly positive.
 foliage.lsrk	120	true to false	mg_foliage's return is discarded after filling the suffix.
-compose.lsrk	64	or to and	Each successful writer emits its planned counts by construction. A color length mismatch exits before this assertion. No external cursor is accepted.
 mesh.lsrk	155	> to >=	All primitive index counts are even. Only a wire can have an odd vertex count. Its 6*n*m indices exceed (n+1)*(m+1) for n>=2 and m>=3, so at u32::MAX vertices the other comparison already refuses.

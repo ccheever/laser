@@ -4,35 +4,74 @@
   "groups": {
     "core": {
       "exit": 0,
-      "evidence_sha256": "f307e62d3a3a6b3277e07404a49a93d61daa11cd490071d939a5272d27281356"
+      "evidence_sha256": "5b68f706827011d7fd78568d1be4e01eb5628c0cfa60c1ee81a799ba7c24cb8a"
     },
     "workers": {
       "exit": 0,
       "evidence_sha256": "67dc01081b078cd435fb3968cfbfd5052f64259e1dc17f31e98d75cf37b2db42"
     },
-    "access": "not landed",
-    "admission": "not landed",
-    "adapter": "not landed",
-    "objects": "not landed",
-    "commands": "not landed",
-    "windows": "not landed",
-    "clock": "not landed",
-    "present": "not landed",
-    "queue": "not landed",
-    "walk": "not landed",
-    "corpus": "not landed",
-    "processor": "not landed",
-    "readings": "not landed"
+    "access": {
+      "exit": 0,
+      "evidence_sha256": "fbda58fae9c438f224e857165e15e41e1a1b7ba950bb06029360aa365dfd5192"
+    },
+    "admission": {
+      "exit": 0,
+      "evidence_sha256": "ef12608e4b5fc10985e5c17fa9515d41f9521d8c49628604c060bafba5d118df"
+    },
+    "adapter": {
+      "exit": 0,
+      "evidence_sha256": "13f41b69e271105b70fc945c27fd4e0a6682ebbe953f93ba36c71ae59f43f7e6"
+    },
+    "objects": {
+      "exit": 0,
+      "evidence_sha256": "b67431f71547cc0bdb6ab8df7ef220c92be7ac6540b44d3ee770fa7913a632d0"
+    },
+    "commands": {
+      "exit": 0,
+      "evidence_sha256": "f3608cc99443e84dccd9ff01c7d66b0bee205123eba3c8b3dc38a4f2db5a39eb"
+    },
+    "windows": {
+      "exit": 0,
+      "evidence_sha256": "38780a47e44e9d57548a738f89d3a9e99212bcbc4103955296516d27d0d63a14"
+    },
+    "clock": {
+      "exit": 0,
+      "evidence_sha256": "c3ff8120548dee50de68cd47bd19f66af6109e178133ea60be4ab31a0a9c43ef"
+    },
+    "present": {
+      "exit": 0,
+      "evidence_sha256": "b591058109737a7aed932085e2e4f566d15daffb9ccb6a0c283c9b204b9d1eac"
+    },
+    "queue": {
+      "exit": 0,
+      "evidence_sha256": "391d277834b4de06170ba7daeeaefb2782773b613621afa02592148b01f56a68"
+    },
+    "walk": {
+      "exit": 0,
+      "evidence_sha256": "11664d0ed31074701c832e6471d7b97d2baa6e182a20c86fc2c58d247029d61e"
+    },
+    "corpus": {
+      "exit": 0,
+      "evidence_sha256": "e7e47d2073b9bcafb308e9c8dcf58e5a4f031d73a3cf8abd8924edc5fbd157d0"
+    },
+    "processor": {
+      "exit": 0,
+      "evidence_sha256": "3ccb19e0f58219bed3c4fbe153d3329d827014c7f8cb22937287c7229a3a5d4a"
+    },
+    "readings": {
+      "exit": 0,
+      "evidence_sha256": "ef6bad9e5b5ef3b9dd5f64a933f3a3146543f9052e08ecc16cfffd9ca5d4cf15"
+    }
   },
   "coverage": {
     "by_rung": {
       "2": {
-        "files": 12,
-        "lines": 2583
+        "files": 47,
+        "lines": 18634
       },
       "0": {
-        "files": 108,
-        "lines": 45438
+        "files": 73,
+        "lines": 29387
       }
     },
     "by_status": {
@@ -41,27 +80,36 @@
         "lines": 1323
       },
       "replayed": {
-        "files": 3,
-        "lines": 591
+        "files": 6,
+        "lines": 1431
       },
       "partial": {
-        "files": 2,
-        "lines": 669
+        "files": 34,
+        "lines": 15880
       },
       "untouched": {
-        "files": 2,
-        "lines": 1341
-      },
-      "not landed": {
-        "files": 106,
-        "lines": 44097
+        "files": 73,
+        "lines": 29387
       }
     }
   },
   "joined": {
     "order": [
       "core",
-      "workers"
+      "workers",
+      "access",
+      "admission",
+      "adapter",
+      "objects",
+      "commands",
+      "windows",
+      "clock",
+      "present",
+      "queue",
+      "walk",
+      "corpus",
+      "processor",
+      "readings"
     ],
     "sources": [
       "core/convert.lsrk",
@@ -73,13 +121,25 @@
       "workers/cache.lsrk",
       "workers/messages.lsrk",
       "workers/warm.lsrk",
-      "workers/pipelines.lsrk"
+      "workers/pipelines.lsrk",
+      "access/access.lsrk",
+      "admission/admission.lsrk",
+      "adapter/adapter.lsrk",
+      "objects/objects.lsrk",
+      "commands/commands.lsrk",
+      "windows/windows.lsrk",
+      "clock/clock.lsrk",
+      "present/present.lsrk",
+      "queue/queue.lsrk",
+      "processor/processor.lsrk",
+      "readings/readings.lsrk"
     ],
     "providers": [
       "base/006/radix",
       "device/gd_has",
       "manifest/space",
-      "manifest/hash"
+      "manifest/hash",
+      "device/types"
     ],
     "schema": {
       "records": 64,
@@ -91,9 +151,9 @@
         "pilot"
       ]
     },
-    "approved": 795,
-    "sites": 940,
-    "sha256": "f72b24debbc49b9d6bd36592fa4bb3ad35bf3089124649bbb5975a235249885d",
+    "approved": 1192,
+    "sites": 1424,
+    "sha256": "894afa1cca9498db97040a102ae210b972ca9c9e0bb9f1b5ebba13f0bc603352",
     "archive_tests": {
       "threads": 12,
       "android": {
@@ -120,6 +180,71 @@
     },
     {
       "directory": "workers",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "access",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "admission",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "adapter",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "objects",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "commands",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "windows",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "clock",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "present",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "queue",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "walk",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "corpus",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "processor",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": "readings",
       "command": "./check.sh",
       "exit": 0
     },

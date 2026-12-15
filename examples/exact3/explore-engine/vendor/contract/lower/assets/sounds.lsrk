@@ -73,3 +73,90 @@ pub fn cl_declare_sounds(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]
     dst[i*2]=base_hex_digit(n: b>>4,upper: false)
     dst[i*2+1]=base_hex_digit(n: b&15,upper: false)
   return 0
+
+// Ordered search in a packed string table. A malformed projection is never
+// a match. Callers pass only the published prefix for duplicate detection.
+@export_abi
+pub fn cl_assets_find(text: Slice[u8], ends: Slice[u32], key: Slice[u8], fold: bool) -> u32:
+  facets no_gc, fuel
+  if not cl_text(key): return CL_NONE
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>text.len: return CL_NONE
+    let s=text.take(end).tail(at)
+    if not cl_text(s): return CL_NONE
+    if fold:
+      if cl_assets_ci(a: s,b: key): return i
+    else if svg_eq(s:,t: key): return i
+    at=end
+  return CL_NONE
+
+// Root and file lookups have separate error sites. Phase 0 asks for the
+// root, 1 resolves the next source, 2 checks confinement, 3 consumes bytes.
+// Responses are 0 publish, 1..4 diagnostic, 5 canonicalize root,
+// 6 canonicalize source, 7 read, 8 skip, 9 done. Operations are synchronous.
+@export_abi
+pub fn cl_assets_sound_step(phase: u32, root,real: Slice[u8], text: Slice[u8], ends: Slice[u32], index: u32, present: bool, error,data: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if wav.len<4 or phase>3 or not cl_text(error): return CL_NONE
+  if index>=ends.len: return 9
+  var start: u32=0
+  if index>0: start=ends[index-1]
+  let end=ends[index]
+  if end<start or end>text.len: return CL_NONE
+  let name=text.take(end).tail(start)
+  if not cl_text(name): return CL_NONE
+  var n: u32=0
+  var id: u32=1
+  if phase==0:
+    if present: return 5
+    n=cl_put(edit dst:,pos: 0,part: b"a sound source is relative to its app directory; compile this source with `compile_path`")
+  else if phase==1 and error.len>0:
+    id=2
+    n=cl_put(edit dst:,pos: 0,part: b"sound asset root `")
+    n=cl_put(edit dst:,pos: n,part: root)
+    n=cl_put(edit dst:,pos: n,part: b"` is unreadable: ")
+    n=cl_put(edit dst:,pos: n,part: error)
+  else if phase==1:
+    if cl_assets_find(text:,ends: ends.take(index),key: name,fold: false)!=CL_NONE: return 8
+    let kind=cl_sounds_path(name)
+    if kind==0: return 6
+    n=cl_put(edit dst:,pos: 0,part: b"sound source `")
+    n=cl_put(edit dst:,pos: n,part: name)
+    if kind==1: n=cl_put(edit dst:,pos: n,part: b"` must be a portable relative path under the app directory")
+    else: n=cl_put(edit dst:,pos: n,part: b"` must be under the app's `assets/` directory")
+  else if error.len!=0 or phase==2:
+    if error.len==0 and cl_assets_under(real:,root:,package: false): return 7
+    id=2
+    n=cl_put(edit dst:,pos: 0,part: b"sound source `")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"` is unreadable: ")
+    if error.len==0: n=cl_put(edit dst:,pos: n,part: b"it resolves outside the app directory")
+    else: n=cl_put(edit dst:,pos: n,part: error)
+  else:
+    var reason: FixedArray[u8,128]=fixed_new()
+    let rc=cl_declare_sounds(s: data,edit wav:,edit dst: reason.as_mut_slice())
+    if rc==CL_NONE: return CL_NONE
+    let bytes=reason.as_slice()
+    if rc==0:
+      if cl_put(edit dst:,pos: 0,part: bytes.take(64))!=64: return CL_NONE
+      return 0
+    n=cl_put(edit dst:,pos: 0,part: b"sound `")
+    n=cl_put(edit dst:,pos: n,part: name)
+    if rc==CL_NONE-1:
+      id=4
+      n=cl_put(edit dst:,pos: n,part: b"` is ")
+      if n==CL_NONE: return CL_NONE
+      let secs=u32_to_f64(wav[0])/u32_to_f64(wav[1])
+      let pos=num_float(edit dst:,pos: as_u64(n),bits: f64_to_bits(secs),mode: 3,frac: 1)
+      if pos>as_u64(dst.len): return CL_NONE
+      n=cl_put(edit dst:,pos: as_u32(pos),part: b" s; a sound is a short clip, at most 10 s: play longer audio with `audio`")
+    else:
+      id=3
+      n=cl_put(edit dst:,pos: n,part: b"` ")
+      n=cl_put(edit dst:,pos: n,part: bytes.take(rc))
+      n=cl_put(edit dst:,pos: n,part: b"; a sound is a WAV of 16-bit integer or 32-bit float PCM, one or two channels, at 8\xe2\x80\x9396 kHz: convert it: `afconvert -f WAVE -d LEI16 in.m4a out.wav`, or `ffmpeg -i in.mp3 -c:a pcm_s16le out.wav`")
+  if n==CL_NONE: return n
+  wav[3]=n
+  return id

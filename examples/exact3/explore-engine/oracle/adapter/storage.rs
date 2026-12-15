@@ -5,7 +5,7 @@ use exact_model::{State, Verdict};
 pub(crate) struct Posts(pub Vec<u64>);
 impl Posts {
     pub fn new() -> Self {
-        Self(vec![0; 2])
+        Self(vec![0; 6])
     }
     pub fn len(&self) -> usize {
         self.0[0] as usize
@@ -14,17 +14,22 @@ impl Posts {
         assert!(ee_queue(&mut self.0, 0, 0, 0, 0).unwrap())
     }
     pub fn push_back(&mut self, (o, a, r): (u64, u16, bool)) {
-        self.0.resize(5 + self.len() * 3, 0);
+        if self.len() == (self.0.len() - 3) / 3 {
+            let mut next = vec![0; 3 + 6 * self.len()];
+            assert!(ee_grow_queue(&self.0, &mut next).unwrap());
+            self.0 = next;
+        }
         assert!(ee_queue(&mut self.0, 1, o, a as _, r as _).unwrap())
     }
     pub fn pop_front(&mut self) {
         assert!(ee_queue(&mut self.0, 2, 0, 0, 0).unwrap())
     }
     pub fn iter(&self) -> impl Iterator<Item = (u64, u16)> + '_ {
-        self.0[2..]
-            .chunks_exact(3)
-            .take(self.len())
-            .map(|r| (r[0], r[1] as u16))
+        let cap = (self.0.len() - 3) / 3;
+        (0..self.len()).map(move |i| {
+            let p = 3 + 3 * ((i + self.0[2] as usize) % cap);
+            (self.0[p], self.0[p + 1] as u16)
+        })
     }
 }
 

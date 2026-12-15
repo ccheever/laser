@@ -23,7 +23,9 @@
             prior = ce_bindings::ce_post_step(prior, !cfg!(exact_core_no_std), captured,
                 shown, native, submit, nested, reply).unwrap();
             match prior {
-                1 => self.sync_auth_fence(),
+                1 => {
+                    self.sync_auth_fence();
+                }
                 #[cfg(not(exact_core_no_std))]
                 2 => reply = self.refuses_raw_clock(&event),
                 3 => return self.enqueue(event, false, false),

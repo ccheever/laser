@@ -37,15 +37,7 @@ fn main() {
     if let Some(mode) = std::env::args().nth(1) {
         if mode == "rust_memory" || mode == "k_memory" {
             let (_, checksum) = sweep(mode == "k_memory");
-            let status = std::fs::read_to_string("/proc/self/status").unwrap();
-            let peak = status
-                .lines()
-                .find(|line| line.starts_with("VmHWM:"))
-                .unwrap();
-            println!(
-                "{mode},{checksum},{}",
-                peak.split_whitespace().nth(1).unwrap()
-            );
+            print!("{mode},{checksum},");
             return;
         }
         println!("rust_ns,k_ns,control_rust_ns,checksum");

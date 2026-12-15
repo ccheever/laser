@@ -59,3 +59,11 @@ fn plan_codec_fields(id: u32) -> PlanRange:
 	facets no_gc
 	let name=plan_codec_name(id)
 	return PlanRange(start: name.offset+name.len, len: as_u32(PLAN_CODEC_LAYOUT[4+12*id]))
+
+// A typed caller can construct Some(0xffffffff) even though the wire
+// assigns that value to None in a row. Its presence column starts with
+// router, locale, format and snapshot_refresh, then one byte per
+// optional field in table, row and field order. Decoded plans omit it.
+fn plan_codec_some(id, index: u32, present: Slice[u8]) -> bool:
+	facets no_gc
+	return id!=PLAN_NONE or (index<present.len and present[index]!=0)

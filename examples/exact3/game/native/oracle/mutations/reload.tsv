@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+reload.lsrk	7	1	as_u32(x)==0xffffffff or not base_whitespace(as_u32(x))	false	refused	104	if as_u32(x)==0xffffffff or not base_whitespace(as_u32(x)): break
+reload.lsrk	54	1	>=	>	SURVIVED	112	if v.len>=5 and v.eq_at(0,b"false"):
+reload.lsrk	76	1	c==34 or c==92 or c==10 or c==13 or c==9	true	refused	102	if c==34 or c==92 or c==10 or c==13 or c==9:
+reload.lsrk	117	1	op.eq_at(0,b"draw")	false	refused	101	if op.eq_at(0,b"draw"): return 6

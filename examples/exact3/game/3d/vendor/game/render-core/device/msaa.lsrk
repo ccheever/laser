@@ -1,0 +1,13 @@
+@export_abi
+pub fn rc_msaa_keep(drawing,depth,target,presented,named: bool) -> bool:
+	return drawing or depth or (target and presented) or named
+
+@export_abi
+pub fn rc_msaa_views(views: u32, acquire: bool) -> u64:
+	if acquire: return as_u64(views)+1
+	if views==0: return 0x100000000
+	return as_u64(views-1)
+
+@export_abi
+pub fn rc_msaa_release(all: bool, w,h,width,height: u32) -> bool:
+	return all or (w==width and h==height)

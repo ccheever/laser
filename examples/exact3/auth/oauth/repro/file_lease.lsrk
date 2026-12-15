@@ -1,0 +1,11 @@
+// Minimal K side of the missing integration. A real host must try to
+// acquire a file-backed OAuth lease, then return its result unchanged.
+// 3 requests try_lease. Busy (6) is observable independently of success.
+@export_abi
+pub fn file_lease(edit phase: Slice[u32],completion: u32) -> u32:
+  if phase[0]==0:
+    phase[0]=1
+    return 3
+  phase[1]=completion
+  phase[0]=0
+  return 0

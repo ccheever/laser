@@ -213,6 +213,9 @@ pub fn test_la_graph_cache_intrinsic_keys() -> bool:
 	key.writing=LaWriting(mode: 0, direction: 1)
 	if la_node_cache_intrinsic(data: data.as_slice(), solver: LA_SOLVER_BALANCE, key:).present: return false
 	key.writing=LaWriting(mode: 0, direction: 0)
+	key.definite_block=LaOptionalUnit(present: true, raw: 0)
+	if la_graph_intrinsic_start(key)!=60: return false
+	key.definite_block=LaOptionalUnit(present: false, raw: 0)
 	key.env=1
 	return not la_node_cache_intrinsic(data: data.as_slice(), solver: LA_SOLVER_BALANCE, key:).present
 
@@ -241,3 +244,33 @@ pub fn test_la_graph_drain_reject() -> bool:
 	if not la_fragment_arena_retain(edit slots: slots.as_mut_slice(), id:): return false
 	let resumed=la_release_queue_drain(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), limit: 1)
 	return resumed.spent==1 and slots[7]==1 and slots[8]==0 and fifo[0]==0
+
+pub fn test_la_graph_cache_victim() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u64, 132]=fixed_new()
+	let node=LaNodeKey(index: 0, generation: 0)
+	let key=LaFragmentKey(space: 0, epoch: 0)
+	let none=LaOptionalId(present: false, id: 0)
+	let edge=LaOptionalId(present: true, id: 7)
+	let old=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let id=la_graph_allocate(edit slots: slots.as_mut_slice())
+	if old!=0 or id!=1: return false
+	// An empty slot does not own fragment zero.
+	if not la_node_cache_drop(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice()): return false
+	if fifo[0]!=0 or slots[8]!=0: return false
+	slots[12]=LA_GRAPH_NONE
+	if la_node_cache_store_finished(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node:, solver: 0, kind: 0, id:, key:, evict: false, ex: edge, token: none): return false
+	if fifo[0]!=0: return false
+	slots[12]=1
+	data[0]=la_graph_pair(hi: 1, lo: 0)
+	slots[8]=1
+	if la_node_cache_store(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node:, solver: 0, kind: 0, id:): return false
+	if slots[12]!=1 or data[2]!=0: return false
+	slots[8]=0
+	// Only the frame edge needs room when a provisional result skips caching.
+	rows[50]=1
+	if not la_node_cache_store_finished(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node:, solver: 0, kind: 0, id:, key:, evict: false, ex: edge, token: none): return false
+	return slots[12]==1 and data[2]==0 and la_graph_front(fifo.as_slice())==la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: 7)

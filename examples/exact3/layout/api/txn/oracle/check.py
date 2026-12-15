@@ -153,6 +153,12 @@ def reject(source,stem,old,new):
                 failed=json.loads(p.stdout)["failed"])
 
 link=binding()
+run("rustc",*flags,*link.split(),here/"oracle/calc.rs","-o",work/"calc",cwd=RUST)
+insertions,infinite=map(int,run(work/"calc",capture=True).split())
+assert insertions==1048576 and 0<infinite<insertions
+e["rung2"]["calculation"]=dict(command="rustc oracle/calc.rs against exact-layout and txn_k, then calc",
+    seed="0xe7ce6e2138190001",insertions=insertions,infinite_fractions=infinite)
+print("calculation inserts",insertions,"infinite fractions",infinite)
 e["style_forms"]=style.check(code,test,link)
 run("rustc",*flags,*link.split(),here/"oracle/percent.rs","-o",work/"percent",cwd=RUST)
 ok,exp,number,precision,invalid=map(int,run(work/"percent",capture=True).split())
@@ -161,10 +167,11 @@ e["style_forms"]["percentage"]=dict(command="rustc oracle/percent.rs against exa
 print("percentage comparisons",ok+exp+number+precision,"K byte refusals",invalid)
 e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
+    reject(replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, validation, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Producer payloads, solver callbacks and live cache writes remain in Rust."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes and async validation orchestration. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())

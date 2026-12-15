@@ -1,0 +1,93 @@
+fn gs_replay_lendops(data: Slice[u8]) -> bool:
+	if gs_lend_read(index: 0, generation: 0, held: 0, current: 0, alive: true, present: true, iterating: false, injected: true)!=1: return false
+	if gs_lend_read(index: 0, generation: 0, held: 0, current: 0, alive: true, present: false, iterating: false, injected: false)!=0: return false
+	if gs_lend_read(index: 0, generation: 1, held: 0, current: 0, alive: true, present: true, iterating: false, injected: false)!=1: return false
+	let n=data.len/24
+	for i in 0..<n:
+		let p=i*24
+		let held=data.read_u32_le(p)
+		let current=data.read_u32_le(p+4)
+		let index=data.read_u32_le(p+8)
+		let generation=data.read_u32_le(p+12)
+		var live: u32=0
+		if index==4: live=1
+		let present=index!=3
+		let direct=gs_lend_read(index:, generation:, held:, current:, alive: index<5 and generation==live, present:, iterating: false, injected: false)
+		let iter=gs_lend_read(index:, generation: live, held:, current:, alive: index<5, present:, iterating: true, injected: false)
+		var row=index
+		if index<=held: row+=10
+		var read=GS_NONE
+		if direct==1: read=row
+		if direct==461: read=461
+		if read!=data.read_u32_le(p+16): return false
+		if iter!=0 and iter!=1: return false
+		var listed=GS_NONE
+		if iter==1: listed=row
+		if listed!=data.read_u32_le(p+20): return false
+	return true
+
+fn gs_replay_planops(data: Slice[u8]) -> bool:
+	var terms: FixedArray[u64, 6]=fixed_new()
+	var fallbacks: FixedArray[u64, 6]=fixed_new()
+	var filters: FixedArray[u64, 4]=fixed_new()
+	var flags: u32=0
+	var writes: u32=0
+	for i in 0..<6:
+		let state=gs_plan_add(n: i, flags:, writes:, filter: false, marked: i!=1, writable: i==5)
+		if (state&255)!=i+1: return false
+		flags=(state>>8)&255
+		writes=state>>16
+	if flags!=61 or writes!=32: return false
+	if gs_plan_add(n: 6, flags:, writes:, filter: false, marked: true, writable: false)!=0: return false
+	terms[5]=99
+	fallbacks[5]=99
+	filters[3]=99
+	let term=gs_plan_clash(terms: terms.as_slice(), fallbacks: fallbacks.as_slice(), filters: filters.as_slice(), writes:, excluded: 0)
+	if term!=1286: return false
+	let exclusion=gs_plan_clash(terms: terms.as_slice(), fallbacks: fallbacks.as_slice(), filters: filters.as_slice(), writes:, excluded: 8)
+	if exclusion!=66826: return false
+	fallbacks[5]=0
+	let filter_hit=gs_plan_clash(terms: terms.as_slice(), fallbacks: fallbacks.as_slice(), filters: filters.as_slice(), writes:, excluded: 0)
+	if filter_hit!=1290: return false
+	filters[3]=98
+	if gs_plan_clash(terms: terms.as_slice(), fallbacks: fallbacks.as_slice(), filters: filters.as_slice(), writes:, excluded: 0)!=0: return false
+	let n=data.len/8
+	for i in 0..<n:
+		let op=data.read_u32_le(i*8)
+		var count: u32=1
+		if op==3 or op==4: count=2
+		var extra: u32=0
+		if op>=1 and op<=3: extra=1
+		if op==5: extra=4
+		if op==6: extra=5
+		flags=0
+		writes=0
+		var code: u32=0
+		for j in 0..<count:
+			let dest=(op==3 and j==1) or (op==4 and j==0) or op>=5
+			terms[j]=1
+			fallbacks[j]=0
+			if dest:
+				terms[j]=2
+				fallbacks[j]=1
+			let required=not dest or op==5 or op==6
+			let step=gs_plan_add(n: j, flags:, writes:, filter: false, marked: required, writable: not dest)
+			flags=(step>>8)&255
+			writes=step>>16
+		if flags==0: code=4
+		var excluded: u32=0
+		for j in 0..<extra:
+			let step=gs_plan_add(n: j, flags: excluded, writes: 0, filter: true, marked: op==2 or op==3, writable: false)
+			if step==0:
+				code=3
+				break
+			excluded=step>>8
+			filters[j]=0
+			if op<5: filters[j]=1
+		if code==0:
+			let hit=gs_plan_clash(terms: terms.as_slice().take(count), fallbacks: fallbacks.as_slice().take(count), filters: filters.as_slice().take(extra), writes:, excluded:)
+			if hit!=0:
+				code=1
+				if hit>=65536: code=2
+		if code!=data.read_u32_le(i*8+4): return false
+	return true

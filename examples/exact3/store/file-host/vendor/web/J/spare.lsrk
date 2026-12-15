@@ -1,0 +1,77 @@
+// Four streams: flush, level, oldest and values. Each owns two
+// ordered triples, presence, number and identity. Zero is a valid
+// identity, including in the second slot.
+@export_abi
+pub fn sw_spare_take(edit slots: Slice[u64], number: u32, edit id: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if slots.len!=6 or id.len!=1: return false
+	var at: u32=0
+	if slots[0]==0 or slots[1]!=as_u64(number): at=3
+	if slots[at]==0 or slots[at+1]!=as_u64(number): return false
+	id[0]=slots[at+2]
+	for i in 0..<3:
+		if at==0: slots[i]=slots[3+i]
+		slots[3+i]=0
+	return true
+
+@export_abi
+pub fn sw_staging(slots: Slice[u64], unstaged, frozen, runs: bool) -> u32:
+	facets no_gc, fuel
+	if unstaged or slots.len!=24: return 0
+	for i in 0..<4:
+		if slots[i*6]==0:
+			if frozen or runs: return 2
+			return 1
+	return 0
+
+@export_abi
+pub fn sw_stream(frozen: bool, start, end, count: u32) -> u32:
+	if end>start and end==count: return 2
+	if frozen: return 0
+	return 1
+
+@export_abi
+pub fn sw_in_use(open: Slice[u64], number: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<open.len:
+		if open[i]==as_u64(number): return true
+	return false
+
+// Build the whole request before any staging. Plan contains next,
+// request count and up to eight slot indices. Only the first two
+// slots of the value stream name value files (indices 6 and 7).
+@export_abi
+pub fn sw_stage_plan(slots: Slice[u64], ahead: u32, one: bool, edit plan: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if slots.len!=24 or plan.len!=10: return false
+	var n: u32=0
+	for i in 0..<8:
+		if slots[i*3]==0:
+			if n>SW_NONE-ahead: return false
+			plan[2+n]=i
+			n+=1
+	if one and n>1: n=1
+	if ahead>SW_NONE-n: return false
+	plan[0]=ahead+n
+	plan[1]=n
+	return true
+
+// Full latches staging off. Every other refusal leaves both the
+// latch and all four streams unchanged. Return count installed,
+// or SW_NONE for a failed request.
+@export_abi
+pub fn sw_stage_install(edit slots: Slice[u64], plan: Slice[u32], ids: Slice[u64], status: u32, edit latch: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if slots.len!=24 or plan.len!=10 or plan[1]>8 or latch.len!=1: return SW_NONE
+	if status!=0:
+		if status==6: latch[0]=1
+		return SW_NONE
+	var n=plan[1]
+	if n>ids.len: n=ids.len
+	let first=plan[0]-plan[1]
+	for i in 0..<n:
+		let at=plan[i+2]*3
+		slots[at]=1
+		slots[at+1]=as_u64(first+i)
+		slots[at+2]=ids[i]
+	return n
