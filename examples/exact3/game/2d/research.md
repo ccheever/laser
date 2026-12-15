@@ -529,3 +529,34 @@ reads math and FX definitions. The negative arena probe now gives a
 direct restriction on exported storage. Internal Wasm storage is no
 longer a compiler blocker. The renderer identities and Rust const
 boundary remain separate issues.
+
+## Integrated frame checks after the audit fixes
+
+The [first run](oracle/frames-post.csv) and [repeat](oracle/frames-post-repeat.csv)
+use the same optimized binaries and fixture protocol as the earlier
+comparison, rebuilt with the current K and bindings. The Rust binary
+is 2,713,024 bytes and the mixed binary is 2,847,040 bytes. Each run
+used three warmups and 21 rotating triples per workload, with 10,000
+frames per process. The repository check overlapped the first run.
+I repeated the samples without another lane-local job. Both runs
+were on the shared machine. Packet hashes agree across runs. Times
+are arm medians in ns per frame. The changes use medians of paired
+ratios with 95% paired bootstrap intervals. Peak memory is median
+process high-water RSS in KiB.
+
+| Run and case | Rust | Mixed | Rust repeat | Mixed change | Repeat change | Peak KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| 1 · Empty | 289.23 | 285.33 | 320.30 | +7.82% [-19.55, +24.07] | +12.32% [-5.50, +20.70] | 4,064 / 4,144 / 4,064 |
+| 1 · 16,384 particles | 788.76 | 857.90 | 829.15 | +4.74% [-1.96, +33.61] | +12.21% [-3.63, +16.63] | 4,512 / 4,624 / 4,512 |
+| 1 · Lantern 50 | 1623.15 | 1547.86 | 1557.28 | -9.01% [-13.98, +1.78] | -3.99% [-9.51, -2.13] | 7,232 / 7,024 / 7,248 |
+| 1 · Lantern 80 | 1516.70 | 1564.16 | 1564.21 | +2.56% [-1.48, +6.26] | +2.51% [-1.84, +7.31] | 7,296 / 7,072 / 7,296 |
+| 2 · Empty | 227.51 | 235.93 | 239.19 | +0.52% [-8.13, +13.11] | +7.34% [-2.63, +10.68] | 4,080 / 4,176 / 4,064 |
+| 2 · 16,384 particles | 700.95 | 689.79 | 712.14 | -2.62% [-4.25, -0.09] | +4.96% [-7.73, +7.43] | 4,528 / 4,624 / 4,528 |
+| 2 · Lantern 50 | 1479.38 | 1551.39 | 1542.32 | +4.90% [-0.17, +8.12] | +10.50% [+2.83, +13.05] | 7,264 / 7,040 / 7,264 |
+| 2 · Lantern 80 | 1561.40 | 1534.91 | 1535.85 | -2.15% [-10.65, +1.06] | -2.39% [-7.60, -0.53] | 7,264 / 7,072 / 7,264 |
+
+Keep shipping Rust. The two full particle runs disagree on the
+direction of the median change and the mixed process uses more peak
+memory in both. Neither lantern case nor the empty case establishes
+parity. Profile the integrated producer separately before drawing an
+adoption conclusion from the isolated sort samples.

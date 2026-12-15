@@ -173,6 +173,15 @@ See oracle/frames.csv and research.md for control timings, process
 memory and uncertainty on the shared machine. Rust remains in production.
 The independent audit assessed correctness and ownership.
 
+After the audit fixes I ran the same four workloads twice with the
+new library. All frame packets matched. The 16,384-particle result
+was +4.74% [−1.96%, +33.61%] with 112 KiB additional peak RSS, then
+−2.62% [−4.25%, −0.09%] with 96 KiB additional peak RSS. The first
+run overlapped the repository check. The second used the same binaries
+without other lane-local work. Neither the empty workload nor either
+lantern workload established parity. See oracle/frames-post.csv,
+oracle/frames-post-repeat.csv and research.md. Keep shipping Rust.
+
 ## Failed attempts retained
 
 The original terminal logs remain in the lane scratch directory.
