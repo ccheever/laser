@@ -50,6 +50,8 @@ fn test_ce_image_encoding() -> bool:
 	if ce_image_reserve(pos:8,name:1,tag:65536,modified:1,value:1)!=8: return false
 	if ce_image_reserve(pos:8,name:1,tag:1,modified:65536,value:1)!=8: return false
 	if ce_image_reserve(pos:8,name:1,tag:1,modified:1,value:262145)!=8: return false
+	if ce_image_reserve(pos:524288,name:1,tag:0,modified:0,value:1)!=524288: return false
+	if ce_image_reserve(pos:524289,name:1,tag:0,modified:0,value:1)!=CD_NONE: return false
 	if ce_image_reserve(pos:524246,name:0,tag:0,modified:0,value:0)!=524288: return false
 	if ce_image_reserve(pos:524246,name:0,tag:0,modified:0,value:1)!=524246: return false
 	var dst: FixedArray[u8,16]=fixed_new()

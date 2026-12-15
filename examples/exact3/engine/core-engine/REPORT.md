@@ -8,13 +8,13 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 0b618a2e6
+## Coverage by highest rung at 513a16a27
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
 | 0 | 85 | 46,580 | No claim |
 | 1 | 0 | 0 | No rows at this highest rung |
-| 2 | 31 | 14,820 | Fifteen complete, eight partial and eight replayed |
+| 2 | 31 | 14,820 | Sixteen complete, seven partial and eight replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Lead counting convention |
@@ -1018,3 +1018,27 @@ The revised image check passed all 60 tests per native arm and Wasm,
 including both exact fits. All four targeted changes were rejected.
 See engine/oracle/loan-comparison.json. Rechecking all 1,000,369
 inputs and 101,981 encodings found no disagreement.
+
+## Fields at 513a16a27
+
+The 91ed8193 compiler is now in the branch history. The fields
+group restored its complete claim for carried.rs. The lead copy
+of core-eval/types.lsrk now matches upstream. Its new checked_wire
+field is outside the writer record selected by the lead.
+
+The state run on 083fae14e passed 321 tests per arm and Wasm,
+41 worker tests, 89 library tests with four ignored and 159 other
+engine tests with two ignored. The contract still hit E0063. The
+separate regenerated contract passed 78 cases. The group exited 1.
+
+The f77a32a63 joined check exited 1 after the known contract
+failure and a second failure at publication/structure.rs:151:5.
+The library passed 89 with one failure and four ignored. In
+structural_rows_move_whole_tables_into_empty_destinations the
+assertion reported `rebuilt the text table`. The bridge used the
+prior fields revision. The correction at 513a16a27 is in review
+against that same aggregate archive. See LEAD-NOTES.md.
+
+The image sample at 605467e0d refused 39 of 40 with no timeouts.
+The audit exited 1 on line 72 changing > to >=. Added a comparison
+that fills the 524,288-byte image exactly before another entry.

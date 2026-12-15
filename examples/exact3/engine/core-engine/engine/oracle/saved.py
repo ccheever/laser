@@ -13,7 +13,7 @@ def compare(c):
     shutil.copy('engine/oracle/image.rs', src)
     total, valid = map(int, driver(c, src, ['-O', '-L', c.abi, '-lstatic=lifecycle']).split())
     assert total > 1000000 and 0 < valid < total
-    return dict(seed='ce1a9e31', cases=total, accepted=valid, refused=total-valid, encoded=valid+20)
+    return dict(seed='ce1a9e31', cases=total, accepted=valid, refused=total-valid, encoded=valid+21)
 
 
 def tests():
@@ -49,6 +49,7 @@ def mutations():
         ('entry counter', 'as_u64(size-2)<<32', 'as_u64(size-1)<<32'),
         ('key extent', 'as_u64(pos)+42+name', 'as_u64(pos)+41+name'),
         ('entry extent', 'if value>CD_KEPT_ENTRY_BYTES:', 'if value>=CD_KEPT_ENTRY_BYTES:'),
+        ('full prefix', 'as_u64(pos)>CD_KEPT_IMAGE_BYTES', 'as_u64(pos)>=CD_KEPT_IMAGE_BYTES'),
         ('image extent', 'if end>CD_KEPT_IMAGE_BYTES:', 'if end>=CD_KEPT_IMAGE_BYTES:'),
         ('modified extent', 'or modified>65535:', 'or modified>=65535:'),
         ('wire bound', 'size>CD_KEPT_IMAGE_BYTES', 'size>=CD_KEPT_IMAGE_BYTES'),

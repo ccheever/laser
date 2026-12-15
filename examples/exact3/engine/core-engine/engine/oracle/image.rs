@@ -146,5 +146,21 @@ fn main() {
         item.entries.insert("last".into(), entry(1, Value::Bool(true)));
         assert_eq!(item.encode(), ce_image::encode(&item));
     }
+    // Two entries fill the image. A later one leaves the complete
+    // prefix intact, without treating its end as an invalid cursor.
+    let mut full = KeptImage::default();
+    for (name, len) in [("a", 262139), ("b", 262045), ("c", 1)] {
+        let row = KeptEntry {
+            key: [0; 32],
+            etag: None,
+            last_modified: None,
+            value: Value::str(&"x".repeat(len)),
+        };
+        full.entries.insert(name.into(), row);
+    }
+    let stock = full.encode();
+    assert_eq!(stock.len(), 524288);
+    assert_eq!(stock[6..8], [2, 0]);
+    assert_eq!(stock, ce_image::encode(&full));
     println!("{cases} {valid}");
 }
