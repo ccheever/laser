@@ -60,3 +60,5 @@ tier.lsrk
 ../vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk
 ../vendor/apple/stamp/gesture.lsrk
 transforms.lsrk
+../vendor/base/json.lsrk
+roster.lsrk

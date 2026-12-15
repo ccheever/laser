@@ -10,6 +10,8 @@ def selected(source, names):
 
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("vendor/base/json.lsrk"):
+        return selected(source, "base_space base_unit")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
         return selected(source, "cp_presentation_hears_pan cp_presentation_selects")
     if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):

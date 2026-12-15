@@ -437,3 +437,25 @@ reserved keys versus values, and both SVG roots and descendants. With
 9d7587d8 all 1,926 tests passed on the three native arms and Wasm. The
 70-file joined archive passed the 125 and 13 filtered tests and rejected
 all 73 bypasses. These counts are independent of ongoing mutation runs.
+
+## Drawing completion payload
+
+The shape accepted by the Apple tool is an array of two-element arrays.
+The decoder reuses the published base 006 whitespace and JSON scalar
+readers and the UTF-8 writer. The integer reader rejects leading zeroes
+and checks multiplication and addition before committing a 64-bit
+argument count. The Wasm replay deliberately models the Apple worker's
+word size. Scratch is bounded by the input and only a successful parse
+publishes the table.
+
+The unmodified serde_json decoder accepted 26 of 106 test payloads.
+The other 80 include the first integer above u64::MAX, a negative zero,
+malformed Unicode, unmatched delimiters and trailing data. Error strings
+in vectors.jsonl are Rust fixture labels. The K comparisons require the
+same acceptance decision and every byte and arity of every accepted
+tuple. They do not claim the error strings. A separate decoder probe
+observed all 106 returns and refused a deliberate bypass. The drawing
+worker call in canvas_selection still uses its original implementation.
+The three native arms and Wasm passed 2,032 tests on 9d7587d8. The
+72-source archive refused 74 bypasses and passed the same 125 tool
+and 13 macOS library tests.

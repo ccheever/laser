@@ -10,6 +10,7 @@ import wake_tests
 import kind_tests
 import tier_tests
 import transform_tests
+import roster_tests
 import subprocess
 import sys
 import tempfile
@@ -54,6 +55,9 @@ def checker():
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
+        if "roster" in r:
+            lines.extend(roster_tests.comparison(r))
+            continue
         if "transforms" in r:
             lines.extend(transform_tests.comparison(r))
             continue

@@ -30,7 +30,8 @@ refusal text and site lists. K excludes accepted SVG subtrees before
 it returns ordered Tier 2 promotion records. It checks translations,
 scale, pan listeners and gesture datasets for the box transform gate. The upstream Rust vector
 provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
-drawer manifest requests and Canvas colour refusals. The ordered row
+drawer manifest requests and Canvas colour refusals. It decodes the worker's
+JSON roster, preserving name bytes, order and counts. The ordered row
 selector and registry emitter publish the C header and Swift body. The Rust adapter projects storage and calls the K archive
 at run time. The K functions retain no storage between calls.
 
@@ -63,9 +64,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,122 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,006 Rust lines, 815 Rust adapter
-lines and 1,504 Python lines including adapter tools. Counts cover both
+lines and 1,124 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 2,043 Rust lines, 828 Rust adapter
+lines and 1,571 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

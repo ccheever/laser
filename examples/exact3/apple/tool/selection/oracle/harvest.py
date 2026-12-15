@@ -23,6 +23,7 @@ def harvest(work, root):
     selection = (app / "src/selection.rs").read_text()
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
     excerpts.append("use exact_apple_tool::selection::vector_sites;")
+    shutil.copyfile("oracle/roster.rs", examples / "at_roster.in")
     shutil.copyfile("oracle/transforms.rs", examples / "at_transforms.in")
     shutil.copyfile("oracle/tier.rs", examples / "at_tier.in")
     shutil.copyfile("oracle/kinds.rs", examples / "at_kinds.in")

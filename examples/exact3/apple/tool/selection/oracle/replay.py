@@ -10,6 +10,7 @@ import wake_tests
 import kind_tests
 import tier_tests
 import transform_tests
+import roster_tests
 import re
 import subprocess
 import tempfile
@@ -42,6 +43,8 @@ def source():
     parts.append(text[:text.index("// Exclusive field ends")])
     parts.append(selected(text, "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
+    parts.append(selected(text, "base_emit base_encode_scalar"))
+    parts.append(selected((vendor / "base/json.lsrk").read_text(), "base_space base_unit"))
     parts.extend([(vendor / "base/fields.lsrk").read_text(),
                   (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
                   (vendor / "base/radix.lsrk").read_text()])
@@ -125,6 +128,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
+        if "roster" in row:
+            parts.append(roster_tests.test_lines(i, row, byte_literal))
+            continue
         if "transforms" in row:
             parts.append(transform_tests.test_lines(i, row, byte_literal))
             continue

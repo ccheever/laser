@@ -272,3 +272,14 @@ bytes, the expression pool, string spans and text, record field counts
 and ascending vector site IDs. Provide four scratch words and one stack
 byte per pool byte. A short loan returns 2. Otherwise 1 selects the
 transform hooks and 0 omits them. No scratch contents survive a call.
+
+### Drawer roster
+
+Pass the raw stdout of the worker to at_selection_drawer_roster with
+one output name byte and three u64 words per input byte. These bounds
+allow the entire decode in one call. The return value counts tuples.
+For tuple i the three words at 3i are the start and exclusive end
+in the UTF-8 name buffer and the argument count. The order, duplicates
+and empty names are all preserved. Discard both buffers after -1 for
+a short loan or -2 for invalid input. Invalid input diagnostic wording
+is still a separate Rust responsibility.
