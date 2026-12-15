@@ -59,3 +59,36 @@ pub fn test_core_style_record_budget() -> bool:
 	var tiny: FixedArray[u8, 31]=fixed_new()
 	if core_sir_encode(ir:, rules: rows, subs: space, edit dst: tiny.as_mut_slice())!=0: return false
 	return tiny[0]==0 and ir.rules.count==1 and ir.subscriptions.count==1
+
+@export_abi
+pub fn test_core_style_writer_edges() -> bool:
+	facets no_gc, fuel
+	let wire=b"SIR1\x01\x00\x00\x00\x14\x00\x00\x00\x0a\x00\x01\x00\x00\x00\x00\x00\x01\x00\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_validate(s: wire, max_bytes: 32, max_rules: 1)!=0: return false
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if core_sir_read_rule(s: wire.tail(12), edit dst: fields.as_mut_slice())!=12: return false
+	var exact: FixedArray[u8, 12]=fixed_new()
+	var short: FixedArray[u8, 8]=fixed_new()
+	if core_sir_write_rule(src: fields.as_slice(), edit dst: exact.as_mut_slice())!=12: return false
+	if core_sir_write_rule(src: fields.as_slice(), edit dst: short.as_mut_slice())!=0: return false
+	if core_sir_write_rule(src: fields.as_slice().take(10), edit dst: exact.as_mut_slice())!=0: return false
+	fields[3]=16
+	if core_sir_write_rule(src: fields.as_slice(), edit dst: exact.as_mut_slice())!=0: return false
+	if not core_sir_write_sub(code: 65536, ordinal: 7, edit dst: short.as_mut_slice()): return false
+	return short[2]==1 and short[4]==7
+
+pub fn test_core_style_sandbox_edges() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var ir=core_style_program(rules: rows, subs:)
+	if ir.rules.count!=0 or ir.subscriptions.count!=0: return false
+	var bytes: FixedArray[u8, 16385]=fixed_new()
+	let full=bytes.as_slice()
+	if core_sir_sandboxed(s: full, edit rules: rows, edit subs:, edit ir:)!=19: return false
+	if core_sir_sandboxed(s: full.take(16384), edit rules: rows, edit subs:, edit ir:)!=15: return false
+	let too_many=b"SIR1\x41\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_sandboxed(s: too_many, edit rules: rows, edit subs:, edit ir:)!=19: return false
+	let bad=b"SIR1\x01\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_collect(s: bad, edit rules: rows, edit subs:): return false
+	return rows.len==0 and subs.len==0
