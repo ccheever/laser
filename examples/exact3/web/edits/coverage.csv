@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/paint_edit.rs,599,src,partial,1,paint_edit.lsrk,Record and update decisions plus reader edges and CSS replacement. Plan proof pending.
-web/src/paint_edit/omission.rs,235,src,partial,1,omission.lsrk,Direct provenance and literal admission plus ordered insertion. Plan proof pending.
+web/src/paint_edit.rs,599,src,partial,1,paint_edit.lsrk proof.lsrk,Reader and update decisions plus binding and code proofs and render. Rust retains publication maps and normalizes plan codec views.
+web/src/paint_edit/omission.rs,235,src,partial,1,omission.lsrk,Direct provenance and literal admission plus ordered insertion proof. Host indexes site JSON and applies normalization.
 web/src/paint_parts.rs,104,src,partial,1,paint_parts.lsrk,Rule validation and bytes. Motion and shadow parses plus plan set and census backing are external.
-web/src/paint_ranges.rs,93,src,complete,2,paint_ranges.lsrk,99 vectors and one million native comparisons. All twelve sampled mutations refused.
-web/tests/paint_edits.rs,182,test,untouched,0,,Interface only
-web/tests/paint_edits/accepted.rs,272,test,untouched,0,,Interface only
-web/tests/paint_edits/corpus.rs,1123,test,untouched,0,,Interface only
-web/tests/paint_edits/proof_plans.rs,131,test,untouched,0,,Interface only
-web/tests/paint_edits/ranges.rs,69,test,untouched,0,,Interface only
+web/src/paint_ranges.rs,93,src,complete,2,paint_ranges.lsrk,99 vectors and one million native comparisons. All twelve sampled mutations refused. Host forwards Shift to serde.
+web/tests/paint_edits.rs,182,test,replayed,0,oracle/adapter,Four integration cases through native adapter. No three-arm end-to-end replay.
+web/tests/paint_edits/accepted.rs,272,test,replayed,0,oracle/adapter,Ten cases run through native adapter. Same signed-zero failure as stock.
+web/tests/paint_edits/corpus.rs,1123,test,replayed,0,oracle/adapter,All eleven native library cases including ignored publishing corpus.
+web/tests/paint_edits/proof_plans.rs,131,test,replayed,0,oracle/adapter,Both library cases through native adapter.
+web/tests/paint_edits/ranges.rs,69,test,replayed,0,oracle/adapter,sites_after helper used by corpus and integration tests.

@@ -1,2 +1,0 @@
-// x86-64 Rust selects the right operand on equal inputs in RGB extrema.
-const COLOR_RIGHT_TIE: bool=true

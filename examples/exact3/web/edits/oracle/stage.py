@@ -16,6 +16,7 @@ def stage(tree,work,adapter=False):
         for f in (src/'adapter').glob('*.rs'):
             shutil.copyfile(f,web/f.name)
     else:
+        shutil.copyfile(src/'adapter/paint_loan.rs',web/'paint_edit/paint_loan.rs')
         shutil.copyfile(src/'capture.rs',web/'paint_edit/capture.rs')
         with (web/'paint_edit.rs').open('a') as f:
             f.write('\n#[cfg(test)] mod capture;\n')

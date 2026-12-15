@@ -22,7 +22,7 @@ def native(work,tree,lib,bench=False):
     shutil.copyfile(tree/'web/src/paint_ranges.rs',work/'paint_ranges.rs')
     # Serde serializes only the benchmark's reference comparison.
     adapter=(root/'oracle/adapter/paint_ranges.rs').read_text()
-    (work/'candidate.rs').write_text('#[derive(serde::Serialize)]\n'+adapter)
+    (work/'candidate.rs').write_text(adapter)
     name='bench' if bench else 'sweep'
     shutil.copyfile(root/f'oracle/{name}.rs',work/f'{name}.rs')
     subprocess.run([*flags,'-Cpanic=abort',name+'.rs','-o',name],cwd=work,check=True)

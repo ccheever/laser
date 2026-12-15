@@ -2,8 +2,35 @@ from ranges import literal as lit
 
 def boolean(v): return str(bool(v)).lower()
 
+def blob(data):
+    return 'b"'+''.join(f'\\x{v:02x}' for v in data)+'"'
+
 def check(row):
     kind,*args=row
+    if kind=='plan':
+        p,a,q,b,token,answer=args
+        reason={10:'binding count changed',11:'token or theme is outside the fixed paint proof',
+                12:'binding shape changed',14:'old binding is outside fixed paint literals',
+                16:'a token has a computed, nested or unsupported reader',17:'no editable paint binding changed'}
+        for name,words in [('p',p),('q',q)]:
+            packed=b''.join(x.to_bytes(4,'little') for x in words)
+            yield f'let {name}data={blob(packed)}'
+            yield f'var {name}: FixedArray[u32,{len(words)}]=fixed_new()'
+            yield f'for i in 0..<{len(words)}:'
+            yield f'  {name}[i]={name}data.read_u32_le(i*4)'
+        yield f'var mask: FixedArray[u32,{max(1,p[4])}]=fixed_new()'
+        yield f'var changes: FixedArray[u32,{p[2]}]=fixed_new()'
+        params=f'p: p.as_slice(), a: {blob(a)}, q: q.as_slice(), b: {blob(b)}'
+        yield f'let status=web_edits_compare({params}, token: {boolean(token)}, edit changes: changes.as_mut_slice(), edit mask: mask.as_mut_slice().take_mut({p[4]}))'
+        if 'Err' in answer:
+            status=next(i for i,v in reason.items() if v==answer['Err'])
+            yield f'if status!={status}: return false'
+        else:
+            yield 'if status>1: return false'
+            for i in range(p[2]):
+                yield f'if changes[{i}]!={int(i in answer["Ok"])}: return false'
+            yield f'var slots: FixedArray[u64,{4*p[2]}]=fixed_new()'
+            yield f'if web_edits_remaining({params}, changes: changes.as_slice(), edit slots: slots.as_mut_slice())!=0: return false'
     if kind=='rule':
         name,value,parsed,error,rules=args
         call=f'name: {lit(name)}, value: {lit(value)}, parsed: {boolean(parsed)}'

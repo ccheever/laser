@@ -1,0 +1,339 @@
+// The Plan owner lends two flat views. Offsets in the first 15 words
+// point into the same word store. Bytes start with the code pool.
+//   0 strings  1 code bytes  2 bindings  3 nodes  4 themes  5 slices
+//   6 axes     7 looks       8 binding rows       9 node rows
+//  10 themes  11 slices     12 look readers     13 code uses  14 end
+// Strings at 15 carry start, length and the kernel shadow parse fact.
+// Bindings carry kind, style, written, offset, length, colour admission,
+// mode name list start and count. A missing mode read has count MAX.
+const WEB_EDITS_NONE: u32=4294967295
+
+fn web_edits_string(p: Slice[u32], id: u32) -> WebSpan:
+  let i=15+3*id
+  return WebSpan(start: p[i], count: p[i+1])
+
+fn web_edits_match(a: Slice[u8], x: WebSpan, b: Slice[u8], y: WebSpan) -> bool:
+  if x.count!=y.count: return false
+  let text=a.tail(x.start)
+  return b.eq_at(y.start,text.take(x.count))
+
+fn web_edits_pool(p: Slice[u32], data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if p.len<15 or p[14]!=p.len or p[1]>data.len: return false
+  var at: u64=15+as_u64(p[0])*3
+  if at!=as_u64(p[8]): return false
+  at+=as_u64(p[2])*8
+  if at!=as_u64(p[9]): return false
+  at+=as_u64(p[3])*2
+  if at!=as_u64(p[10]): return false
+  at+=as_u64(p[4])*6
+  if at!=as_u64(p[11]): return false
+  at+=as_u64(p[5])
+  if at>as_u64(p[12]) or p[12]>p[13] or p[13]>p.len or (p.len-p[13])%2!=0: return false
+  if not web_edits_utf(data.tail(p[1])): return false
+  let strings=p[0]
+  for i in 0..<strings:
+    let word=web_edits_string(p:, id: i)
+    if word.start<p[1] or word.start>data.len or word.count>data.len-word.start: return false
+  let bindings=p[2]
+  for i in 0..<bindings:
+    let k=p[8]+8*i
+    if p[k+3]>p[1] or p[k+4]>p[1]-p[k+3]: return false
+    if p[k+7]!=WEB_EDITS_NONE:
+      if p[k+6]>p[12] or p[k+7]>(p[12]-p[k+6])/2: return false
+      let names=p[k+7]
+      for j in 0..<names:
+        let ix=p[k+6]+2*j
+        if p[ix]>data.len or p[ix+1]>data.len-p[ix]: return false
+  let nodes=p[3]
+  for i in 0..<nodes:
+    let k=p[9]+2*i
+    if p[k]>bindings or p[k+1]>bindings-p[k]: return false
+  let themes=p[4]
+  for i in 0..<themes:
+    let k=p[10]+6*i
+    if p[k]>=strings or p[k+1]>=strings or p[k+2]>=strings: return false
+    if p[k+4]>p[5] or p[k+5]>p[5]-p[k+4]: return false
+  let slices=p[5]
+  for i in 0..<slices:
+    if p[p[11]+i]>=strings: return false
+  return true
+
+fn web_edits_same_strings(p: Slice[u32], a: Slice[u8], q: Slice[u32], b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if p[0]!=q[0]: return false
+  let n=p[0]
+  for i in 0..<n:
+    if not web_edits_match(a:, x: web_edits_string(p:, id: i), b:, y: web_edits_string(p: q, id: i)): return false
+  return true
+
+// PLAN_CODE_LAYOUT comes from the plan bytecode owner. Compare every
+// non-string operand as bytes to preserve signed zero and NaN payloads.
+fn web_edits_same_code(p: Slice[u32], a: Slice[u8], x: u32, q: Slice[u32], b: Slice[u8], y, n: u32, same: bool) -> bool:
+  facets no_gc, fuel
+  if x>p[1] or y>q[1] or n>p[1]-x or n>q[1]-y: return false
+  if same:
+    let tail=a.tail(x)
+    return b.eq_at(y,tail.take(n))
+  var i: u32=0
+  while i<n:
+    let op=a[x+i]
+    let k=as_u32(op)*14
+    if op!=b[y+i] or k>=PLAN_CODE_LAYOUT.len: return false
+    i+=1
+    let count=as_u32(PLAN_CODE_LAYOUT[k])
+    for j in 0..<count:
+      let kind=PLAN_CODE_LAYOUT[k+2+j*4]
+      var size: u32=4
+      if kind==1 or kind==6: size=1
+      if kind==2: size=2
+      if kind==4: size=8
+      if size>n-i: return false
+      if kind==5:
+        let l=a.read_u32_le(x+i)
+        let r=b.read_u32_le(y+i)
+        if l>=p[0] or r>=q[0]: return false
+        if not web_edits_match(a:, x: web_edits_string(p:, id: l), b:, y: web_edits_string(p: q, id: r)): return false
+      else:
+        let rest=a.tail(x+i)
+        if not b.eq_at(y+i,rest.take(size)): return false
+      i+=size
+  return true
+
+fn web_edits_shape(p: Slice[u32], i: u32, q: Slice[u32], j: u32) -> bool:
+  return p[i]==q[j] and p[i+1]==q[j+1] and p[i+2]==q[j+2]
+
+fn web_edits_body(p: Slice[u32], a: Slice[u8], i: u32, q: Slice[u32], b: Slice[u8], j: u32, same: bool) -> bool:
+  return p[i+4]==q[j+4] and web_edits_same_code(p:, a:, x: p[i+3], q:, b:, y: q[j+3], n: p[i+4], same:)
+
+// 0 is not a literal, 1 is a number and 2 is a pool string.
+@export_abi
+pub fn web_edits_value(code: Slice[u8], offset, size: u32, edit payload: Slice[u64]) -> u32:
+  if payload.len==0 or offset>code.len or size>code.len-offset or size<2: return 0
+  if code[offset+size-1]!=40: return 0
+  if size==10 and code[offset]==0:
+    payload[0]=as_u64(code.read_u32_le(offset+1))|(as_u64(code.read_u32_le(offset+5))<<32)
+    return 1
+  if size==6 and code[offset]==2:
+    payload[0]=as_u64(code.read_u32_le(offset+1))
+    return 2
+  return 0
+
+fn web_edits_plain(p: Slice[u32], data: Slice[u8], index, kind: u32) -> bool:
+  if index>=p[0]: return false
+  if kind==3: return p[17+index*3]!=0
+  if kind!=0: return false
+  let s=web_edits_string(p:, id: index)
+  let tail=data.tail(s.start)
+  return web_edits_plain_color(tail.take(s.count))
+
+fn web_edits_literal_binding(p: Slice[u32], data: Slice[u8], i: u32) -> bool:
+  let id=p[i+1]
+  if not web_paint_eligible(kind: p[i], id:, written: p[i+2]!=0): return false
+  var payload: FixedArray[u64,1]=fixed_new()
+  let tag=web_edits_value(code: data, offset: p[i+3], size: p[i+4], edit payload: payload.as_mut_slice())
+  if id==48:
+    let x=f64_from_bits(payload[0])
+    return tag==1 and x>=0.0 and x<=1.0
+  if tag!=2: return false
+  var kind: u32=0
+  if id==57: kind=3
+  return web_edits_plain(p:, data:, index: as_u32(payload[0]), kind:)
+
+fn web_edits_tokens(p: Slice[u32], a: Slice[u8], q: Slice[u32], b: Slice[u8], edit mask: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if p[4]!=q[4] or p[5]!=q[5] or p[6]!=0 or q[6]!=0: return false
+  var found=false
+  let n=p[4]
+  for t in 0..<n:
+    let i=p[10]+6*t
+    let j=q[10]+6*t
+    let x=web_edits_string(p:, id: p[i+2])
+    let y=web_edits_string(p: q, id: q[j+2])
+    if web_edits_match(a:, x:, b:, y:): continue
+    let kind=p[i+3]
+    if not web_edits_plain(p:, data: a, index: p[i+2], kind:): return false
+    if not web_edits_plain(p: q, data: b, index: q[j+2], kind:): return false
+    let role=web_edits_string(p:, id: p[i+1])
+    let next=web_edits_string(p: q, id: q[j+1])
+    if role.count!=0 or next.count!=0: return false
+    let count=p[i+5]
+    for s in 0..<count:
+      let at=p[i+4]+s
+      if not web_edits_match(a:, x:, b: a, y: web_edits_string(p:, id: p[p[11]+at])): return false
+      if not web_edits_match(a: b, x: y, b:, y: web_edits_string(p: q, id: q[q[11]+at])): return false
+    mask[t]=1
+    found=true
+  return found
+
+fn web_edits_reader(p: Slice[u32], a: Slice[u8], i: u32, mask: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if p[i]!=1: return 0
+  if p[i+5]==2: return 2
+  let n=p[4]
+  var relevant=false
+  var payload: FixedArray[u64,1]=fixed_new()
+  let tag=web_edits_value(code: a, offset: p[i+3], size: p[i+4], edit payload: payload.as_mut_slice())
+  for t in 0..<n:
+    if mask[t]==0: continue
+    let k=p[10]+6*t
+    if (p[k+3]==0 and p[i+5]==0) or (p[k+3]==3 and p[i+1]!=57): continue
+    relevant=true
+    if tag!=2 or payload[0]>=as_u64(p[0]): return 2
+    let text=web_edits_string(p:, id: as_u32(payload[0]))
+    let rest=a.tail(text.start)
+    let trim=web_edits_trim(rest.take(text.count))
+    let word=WebSpan(start: text.start+trim.start, count: trim.count)
+    if web_edits_match(a:, x: word, b: a, y: web_edits_string(p:, id: p[k])):
+      if web_paint_eligible(kind: p[i], id: p[i+1], written: p[i+2]!=0): return 1
+      return 2
+  if not relevant: return 0
+  let reads=p[i+7]
+  if reads==WEB_EDITS_NONE: return 2
+  for r in 0..<reads:
+    let ix=p[i+6]+2*r
+    let name=WebSpan(start: p[ix], count: p[ix+1])
+    for t in 0..<n:
+      if mask[t]==0: continue
+      let k=p[10]+6*t
+      if web_edits_match(a:, x: name, b: a, y: web_edits_string(p:, id: p[k])): return 2
+  return 0
+
+@export_abi
+pub fn web_edits_compare(p: Slice[u32], a: Slice[u8], q: Slice[u32], b: Slice[u8], token: bool, edit changes: Slice[u32], edit mask: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b): return 99
+  if p[2]!=q[2]: return 10
+  if changes.len!=p[2] or mask.len!=p[4]: return 99
+  for t in 0..<mask.len:
+    mask[t]=0
+  if token and not web_edits_tokens(p:, a:, q:, b:, edit mask:): return 11
+  let same=web_edits_same_strings(p:, a:, q:, b:)
+  var count: u32=0
+  for k in 0..<changes.len:
+    let i=p[8]+8*k
+    let j=q[8]+8*k
+    changes[k]=0
+    if not web_edits_shape(p:, i:, q:, j:): return 12
+    if not web_edits_body(p:, a:, i:, q:, b:, j:, same:):
+      if token: return 13
+      if not web_edits_literal_binding(p:, data: a, i:): return 14
+      if not web_edits_literal_binding(p: q, data: b, i: j): return 15
+      changes[k]=1
+    if token:
+      let role=web_edits_reader(p:, a:, i:, mask:)
+      if role==2: return 16
+      changes[k]=role
+    count+=changes[k]
+  if count==0: return 17
+  if same: return 1
+  return 0
+
+// The public Plan codec owns its wire and structure images. The adapter
+// projects only fields selected by the normalization mask. Theme values
+// excluded by structure() need an additional comparison.
+@export_abi
+pub fn web_edits_tables(old, candidate, values, next: Slice[u8]) -> bool:
+  return web_edits_eq(a: values, b: next) and web_edits_eq(a: old, b: candidate)
+
+fn web_edits_code_key(at, n: u32) -> u64:
+  return (as_u64(at)<<32)|as_u64(n)
+
+// A body can have more references than there are changed bindings.
+// Discount one occurrence per binding and compare the others in place.
+@export_abi
+pub fn web_edits_remaining(p: Slice[u32], a: Slice[u8], q: Slice[u32], b: Slice[u8], changes: Slice[u32], edit slots: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b): return 99
+  let start=p[12]
+  let stop=p[13]
+  for i in start..<stop:
+    if p[i]<changes.len and changes[p[i]]!=0: return 19
+  for i in 0..<slots.len:
+    slots[i]=0
+  let n=p[2]
+  for i in 0..<n:
+    let ix=p[8]+i*8
+    let key=web_edits_code_key(at: p[ix+3], n: p[ix+4])
+    let prior=base_map64(edit slots:, key:, op: 0, value: 0)
+    let result=base_map64(edit slots:, key:, op: 1, value: as_u32(prior)+1)
+    if (result>>32)>2: return 99
+  let same=web_edits_same_strings(p:, a:, q:, b:)
+  let uses=(p.len-stop)/2
+  for i in 0..<uses:
+    let ix=stop+2*i
+    let at=p[ix]
+    let size=p[ix+1]
+    let key=web_edits_code_key(at:, n: size)
+    let count=as_u32(base_map64(edit slots:, key:, op: 0, value: 0))
+    if count>0:
+      let _=base_map64(edit slots:, key:, op: 1, value: count-1)
+    else if not web_edits_same_code(p:, a:, x: at, q:, b:, y: at, n: size, same:):
+      return 20
+  return 0
+
+// Sort the combined string keys. Each equal run with members on only
+// one side contributes a single string to the other plan's universe.
+fn web_edits_sort_words(words: Slice[u32], data: Slice[u8], edit order: Slice[u32], edit tmp: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let n=order.len
+  for i in 0..<n:
+    let start=words[i*2]
+    if start>data.len or words[i*2+1]>data.len-start: return false
+    order[i]=i
+  var width: u32=1
+  while width<n:
+    var start: u32=0
+    while start<n:
+      var mid=n
+      if width<n-start: mid=start+width
+      var end=n
+      if width<n-mid: end=mid+width
+      var l=start
+      var r=mid
+      var pos=start
+      while pos<end:
+        var left=r>=end
+        if l<mid and r<end:
+          let x=2*order[l]
+          let y=2*order[r]
+          let a=data.tail(words[x])
+          let b=data.tail(words[y])
+          left=base_compare(a: a.take(words[x+1]), b: b.take(words[y+1]))<=0
+        if left:
+          tmp[pos]=order[l]
+          l+=1
+        else:
+          tmp[pos]=order[r]
+          r+=1
+        pos+=1
+      start=end
+    for i in 0..<n:
+      order[i]=tmp[i]
+    width+=width
+  return true
+
+@export_abi
+pub fn web_edits_union(data: Slice[u8], words: Slice[u32], split: u32, edit order: Slice[u32], edit tmp: Slice[u32]) -> i64:
+  facets no_gc, fuel
+  if not web_edits_utf(data): return -2
+  if words.len%2!=0 or order.len!=words.len/2 or tmp.len<order.len or split>order.len: return -3
+  if not web_edits_sort_words(words:, data:, edit order:, edit tmp:): return -3
+  var i: u32=0
+  var n: u32=0
+  while i<order.len:
+    let id=order[i]
+    let at=id*2
+    let text=data.tail(words[at])
+    let word=text.take(words[at+1])
+    var both=false
+    i+=1
+    while i<order.len:
+      let j=order[i]
+      if words[j*2+1]!=word.len or not data.eq_at(words[j*2],word): break
+      if (id<split)!=(j<split): both=true
+      i+=1
+    if not both:
+      tmp[n]=id
+      n+=1
+  return as_i64(n)
