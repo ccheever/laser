@@ -167,3 +167,59 @@ fn record_case(calls: &[(u8, Vec<f64>)], detached: bool) {
     }
     emit("context", &data, &ctx.take_lists().concat());
 }
+
+fn detached_paths() {
+    for (op,a) in [
+        (41,vec![1.,2.]),
+        (42,vec![3.,4.]),
+        (43,vec![3.,4.,6.,5.]),
+        (44,vec![1.,2.,3.,4.,5.,6.]),
+        (45,vec![]),
+        (90,vec![5.,0.,-4.,9.]),
+        (95,vec![0.,0.,10.,10.,0.,0.,std::f64::consts::TAU,0.]),
+        (95,vec![0.,0.,1.,-1.,0.,0.,1.,1.]),
+        (96,vec![10.,0.,10.,10.,5.]),
+        (96,vec![10.,0.,10.,10.,-5.]),
+        (97,vec![0.,0.,10.,20.,2.,3.]),
+        (97,vec![0.,0.,10.,20.]),
+        (97,vec![0.,0.,10.,20.,-2.,3.]),
+        (98,vec![1.,2.,3.,4.,5.,6.]),
+        (98,vec![0.;6]),
+        (98,vec![f64::NAN;6]),
+    ] {
+        for pre in [false,true] {
+            let ctx=Context2d::new();
+            let p=exact_canvas::Path2d::new();
+            if pre {p.move_to(0.,0.)}
+            let mut data=vec![op,pre as u8];
+            data.extend(doubles(&a));
+            let mut err=Ok(());
+            match op {
+                41=>p.move_to(a[0],a[1]),
+                42=>p.line_to(a[0],a[1]),
+                43=>p.quadratic_curve_to(a[0],a[1],a[2],a[3]),
+                44=>p.bezier_curve_to(a[0],a[1],a[2],a[3],a[4],a[5]),
+                45=>p.close_path(),
+                90=>p.rect(a[0],a[1],a[2],a[3]),
+                95=>err=p.ellipse_with_anticlockwise(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]!=0.),
+                96=>err=p.arc_to(a[0],a[1],a[2],a[3],a[4]),
+                97=>err=p.round_rect_with_radii(a[0],a[1],a[2],a[3],&a[4..].chunks(2).map(|v|Radius{x:v[0],y:v[1]}).collect::<Vec<_>>()),
+                98=>err=p.add_path_with_transformation(&exact_canvas::Path2d::new_with_path_string("M1 2L3 4Q1 2 3 4Z"),&Matrix::new(a[0],a[1],a[2],a[3],a[4],a[5])),
+                _=>unreachable!()
+            }
+            let mut answer=vec![match err {
+                Ok(())=>0,
+                Err(e)=>match e.name {
+                    "TypeError"=>1,
+                    "RangeError" if a.len()==4=>2,
+                    "RangeError"=>3,
+                    "IndexSizeError"=>4,
+                    _=>unreachable!()
+                }
+            }];
+            ctx.stroke_with_path(&p);
+            answer.extend(ctx.take_lists().concat());
+            emit("detached",&data,&answer);
+        }
+    }
+}

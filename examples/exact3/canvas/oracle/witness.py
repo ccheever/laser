@@ -30,7 +30,9 @@ families = {
     'images': 'pending release subscription zero-image',
     'font': 'units family bold font-size',
     'angle': 'sweep-angles',
-    'curve': 'tangent collinear corner mirror',
+    'detached': 'path-append path-radius',
+    'trig': 'limb',
+    'curve': 'radius-sign tangent collinear corner mirror',
     'svg': 'reflect arc-end svg-number',
     'array': 'array-empty array-width array-height',
     'draw': 'draw-target draw-negative',
@@ -41,7 +43,7 @@ families = {
     'convert': 'to-p3 to-srgb',
     'spacing': 'spacing-ex font-dedupe',
     'attribute': 'text-word',
-    'raw': 'raw-finite',
+    'raw': 'raw-finite measure-letter',
     'write': 'append iterator',
 }
 family = {name: k for k, names in families.items() for name in names.split()}
@@ -62,6 +64,9 @@ def subset(k, kind, extras=()):
         end = starts[i + 1].start() if i + 1 < len(starts) else len(prefix)
         assert m[1] not in definitions, m[1]
         definitions[m[1]] = prefix[m.start():end]
+    private = 'test_canvas_private_' + kind
+    if private in definitions:
+        extras = list(extras) + [private]
     needed = set()
     stack = roots + list(extras)
     while stack:

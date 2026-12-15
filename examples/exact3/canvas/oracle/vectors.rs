@@ -35,6 +35,7 @@ fn main() {
     text_settings();
     image_traces();
     record_cases();
+    detached_paths();
     outlines();
     values();
     pixels();

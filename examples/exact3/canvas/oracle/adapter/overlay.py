@@ -59,6 +59,26 @@ s=s[:end]+"\n"+Path(__file__).with_name("geom.rs").read_text()+s[s.index("#[cfg(
 p.write_text(s)
 p=p.with_name("path2d.rs")
 s=p.read_text()
+s=s.replace("use crate::geom::{self, Matrix, Radius, Seg};","use crate::geom::{Matrix, Radius};").replace("use crate::outline::Outline;","")
+replace("#[derive(Debug, Clone, Default)]", "/// "+chr(96)+"Path2D"+chr(96)+".", "")
+replace("macro_rules! finite", "impl Path2d {", "")
+replace("        let segments = self.d().segs.clone();","    /// "+chr(96)+"fill(path)", """
+        let data=self.d();
+        let segments: Vec<_>=crate::list::records(&data.bytes).unwrap().into_iter().map(|r|match r.op {
+            Op::MoveTo => PathSeg::Move(r.at(0), r.at(1)),
+            Op::LineTo => PathSeg::Line(r.at(0), r.at(1)),
+            Op::QuadTo => PathSeg::Quad(r.at(0), r.at(1), r.at(2), r.at(3)),
+            Op::CubicTo => PathSeg::Cubic(r.at(0), r.at(1), r.at(2), r.at(3), r.at(4), r.at(5)),
+            Op::ClosePath => PathSeg::Close,
+            _=>unreachable!()
+        }).collect();
+        drop(data);
+        #[cfg(test)]
+        {self.d().copied_segments+=segments.len();}
+        segments
+    }
+}
+""" + Path(__file__).with_name("path.rs").read_text())
 replace("struct Scan<","#[cfg(test)]",Path(__file__).with_name("svg.rs").read_text())
 p.write_text(s)
 p=p.with_name("context")/"image.rs"

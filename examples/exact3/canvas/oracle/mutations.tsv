@@ -78,3 +78,7 @@ raw-finite	i<values.len and canvas_finite(values[i])	i<values.len
 measure-letter	letter_px+letter_em*size	letter_px+letter_em
 font-dedupe	if same: return 0	if same: return -1
 iterator	canvas_record_word(raw:,index:)	canvas_record_word(raw:,index: 0)
+path-append	if not canvas_finite(m[j]): return (as_u64(1)<<32)|as_u64(pos)	if not canvas_finite(m[j]): return as_u64(pos)
+path-radius	if a[4]<0.0: return (as_u64(4)<<32)|as_u64(at)	if a[4]<0.0: return as_u64(at)
+limb	0x3d0739f7	0x3d0739f6
+radius-sign	side/sum<=scale	side/sum<scale

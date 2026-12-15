@@ -536,3 +536,51 @@ fn test_canvas_private_trig() -> bool:
 	let r=canvas_reduce(2.356194490192345)
 	let expected=svg_sum(a: 2.356194490192345-1.5707963267948966,b: -6.123233995736766e-17)
 	return r.q==1 and r.x.h==expected.h and r.x.l==expected.l
+
+fn canvas_replay_detached(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var target: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var outline: FixedArray[u32,12]=fixed_new()
+	var cursor: FixedArray[f64,4]=fixed_new()
+	var a: FixedArray[f64,12]=fixed_new()
+	let op=as_u32(s[0])
+	var at=canvas_writer_new(edit dst: target.as_mut_slice())
+	if s[1]!=0:
+		at=as_u32(canvas_path_step(edit dst: target.as_mut_slice(),pos: at,op: 41,a: a.as_slice().take(2),edit cursor: cursor.as_mut_slice(),edit outline: outline.as_mut_slice()))
+	let count=(s.len-2)/8
+	for i in 0..<count:
+		a[i]=canvas_at(s:,at: 2+i*8)
+	var result: u64=0
+	if op==98:
+		var other: FixedArray[u32,12]=fixed_new()
+		var temp: FixedArray[f64,4]=fixed_new()
+		var src: FixedArray[u8,512]=fixed_new()
+		let n=canvas_path_string(s: b"M1 2L3 4Q1 2 3 4Z",edit dst: src.as_mut_slice(),edit outline: other.as_mut_slice(),edit cursor: temp.as_mut_slice())
+		result=canvas_path_append(edit dst: target.as_mut_slice(),pos: at,m: a.as_slice().take(count),source: src.as_slice().take(n),added: other.as_slice(),edit cursor: cursor.as_mut_slice(),edit outline: outline.as_mut_slice())
+	else:
+		result=canvas_path_step(edit dst: target.as_mut_slice(),pos: at,op:,a: a.as_slice().take(count),edit cursor: cursor.as_mut_slice(),edit outline: outline.as_mut_slice())
+	if as_u32(result)==0 or (result>>32)!=as_u64(want[0]): return false
+	let _=canvas_matrix_operands(m: canvas_identity(),edit dst: a.as_mut_slice())
+	let n=canvas_detached_paint(segments: target.as_slice().take(as_u32(result)),outline: outline.as_slice(),m: a.as_slice().take(6),op: 86,args: a.as_slice().take(0),dashed: false,paints: true,edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n),b: want.tail(1))==0
+
+@export_abi
+fn test_canvas_private_raw_capacity() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[f64,11]=fixed_new()
+	var out: FixedArray[f64,12]=fixed_new()
+	var words: FixedArray[u8,3]=fixed_new()
+	if canvas_metrics(raw: raw.as_slice().take(10),align: 0,baseline: 3,rtl: false,edit dst: out.as_mut_slice()): return false
+	if canvas_metrics(raw: raw.as_slice(),align: 0,baseline: 3,rtl: false,edit dst: out.as_mut_slice().take_mut(11)): return false
+	if canvas_measure(s: b"x",size: 10.0,letter: 0.0,word: 0.0,edit raw: raw.as_mut_slice().take_mut(10)): return false
+	if canvas_raw_metrics(values: out.as_slice(),edit raw: raw.as_mut_slice().take_mut(10)): return false
+	if not canvas_measure(s: b"a b",size: 10.0,letter: 1.0,word: 2.0,edit raw: raw.as_mut_slice()): return false
+	if raw[0]!=20.0 or raw[3]!=7.0: return false
+	if not canvas_prepare_text(s: b"a\x09b",edit dst: words.as_mut_slice()): return false
+	if words[0]!=97 or words[1]!=32 or words[2]!=98: return false
+	if canvas_prepare_text(s: b"aaaa",edit dst: words.as_mut_slice()): return false
+	if canvas_prepare_text(s: b"\xff",edit dst: words.as_mut_slice()): return false
+	if canvas_measure_begin(s: b"x",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: out.as_mut_slice().take_mut(1),edit raw: raw.as_mut_slice())!=0: return false
+	if canvas_measure_begin(s: b"x",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: out.as_mut_slice(),edit raw: raw.as_mut_slice().take_mut(10))!=0: return false
+	return canvas_measure_begin(s: b"\xff",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: out.as_mut_slice(),edit raw: raw.as_mut_slice())==0
