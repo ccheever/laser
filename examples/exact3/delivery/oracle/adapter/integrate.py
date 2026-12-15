@@ -3,6 +3,22 @@ from pathlib import Path
 from overlay import install
 
 
+def workspace_wrapper(work):
+    # Cargo cannot see the extra --extern injected by a wrapper. It does
+    # fingerprint the path of RUSTC_WORKSPACE_WRAPPER. Give each binding
+    # and projection a distinct identity even if the build cache is shared.
+    import hashlib,shutil
+    key=hashlib.sha256((work/"libdelivery_k.rlib").read_bytes())
+    for name in ("trust","delivery"):
+        for path in sorted((work/"overlay"/name/"src").rglob("*.rs")):
+            key.update(path.read_bytes())
+    source=Path(__file__).with_name("wrapper.py")
+    key.update(source.read_bytes())
+    wrapper=work/("wrapper_"+key.hexdigest()+".py")
+    shutil.copy(source,wrapper)
+    return str(wrapper)
+
+
 def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
@@ -59,7 +75,7 @@ def tests(run,work,rust,modules):
                         "check_asset_path","marker","directory_entry","check_plan_format_contract","receipt_length"),counts,strict=True))
     accepted=dict(zip(list(generated)[1:-1],accepted,strict=True))
     print("generated",generated,accepted,flush=True)
-    env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+    env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=env,cwd=dst)
@@ -68,7 +84,7 @@ def tests(run,work,rust,modules):
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
     counts=compare(work,rust,baseline,result)
     return dict(tests_by_file=counts,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
-                fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
+                fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 generated=generated,accepted=accepted,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 
 
@@ -85,7 +101,7 @@ def build_journeys(run,work,rust,release=False):
         env=dict(os.environ)
         if release: env.update(CARGO_PROFILE_RELEASE_STRIP="none")
         if mode=="hybrid":
-            env.update(RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+            env.update(RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
                        DELIVERY_LIB=str(work))
         log=run("cargo","build",*(["--release"] if release else []),"--offline","--locked","-p","exact-delivery","--example","journey",
                 "--message-format=json",env=env,cwd=dst)
