@@ -45,6 +45,20 @@
       "layout/grid/src/named_lines.rs",
       "layout/grid/src/style.rs"
     ],
+    "partial": {
+      "layout/grid/src/geometry.rs": [
+        "logical_edges",
+        "logical_sides",
+        "physical_size",
+        "logical_size",
+        "physical_offset",
+        "union",
+        "border_box",
+        "item_alignment",
+        "ItemGeometry.baseline",
+        "ItemGeometry.offset"
+      ]
+    },
     "exact-layout-grid": {
       "passed": 65,
       "failed": 0,
@@ -74,11 +88,12 @@
   },
   "joined": {
     "sources": [
-      "geometry/style.lsrk"
+      "geometry/style.lsrk",
+      "geometry/axes.lsrk"
     ],
-    "approved": 433,
-    "residual": 203,
-    "sha256": "5c3dcfd3ee1f23cca15d7c9d644f5f311f023837878db2a2315e7f67eb6a357e"
+    "approved": 462,
+    "residual": 218,
+    "sha256": "c182b43efbd4dfeff68d327334704e2d6c5d3e32c6bfd5261af1844c7464406f"
   },
   "groups": {
     "geometry": 0
