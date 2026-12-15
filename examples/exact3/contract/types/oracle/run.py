@@ -284,7 +284,7 @@ def integrated_bench(joined=False):
         print("Compiler",pin,run("rustc","--version",cwd=rust).strip())
         assembly.join(ctx)
         shadow,library=combined.stage(ctx)
-        link+=["--extern",f"algebra_ffi={library}"]
+        link=combined.extern(library)
     else:
         from integrate import overlay
         shadow=overlay(run,rust,root,work)
