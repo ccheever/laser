@@ -70,3 +70,5 @@ evolution.write_text(evolution.read_text().replace(", Scalar,",",").replace(
     "use std::collections::BTreeMap;", "#[cfg(test)]\nuse crate::Scalar;"))
 origin=p/"origin.rs"
 origin.write_text(origin.read_text().replace("use sha2::{Digest, Sha256};\n",""))
+lib=p/'lib.rs'
+lib.write_text(lib.read_text().split('fn require(')[0]+(here/'lib.rs').read_text())

@@ -86,3 +86,6 @@ pub fn test_ca_debug_table_boundary() -> bool:
 	let n=ca_debug_scalar(s: b"\xd5\x98", edit dst: dst.as_mut_slice())
 	let bytes=dst.as_slice()
 	return n==4 and bytes.eq_at(0,b"\x22\xd5\x98\x22")
+
+pub fn test_ca_require_status() -> bool:
+	return ca_require(condition: true, code: CA_PAGE)==0 and ca_require(condition: false, code: CA_PAGE)==CA_PAGE

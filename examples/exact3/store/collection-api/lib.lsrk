@@ -102,3 +102,8 @@ fn ca_utf8(s: Slice[u8]) -> bool:
 			let rest=s.tail(i)
 			return base_validate(rest)==as_u64(rest.len)
 	return true
+
+@export_abi
+fn ca_require(condition: bool, code: u32) -> u32:
+	if condition: return 0
+	return code
