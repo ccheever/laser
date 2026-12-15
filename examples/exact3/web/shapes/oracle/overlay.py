@@ -200,6 +200,38 @@ def edges(work,run):
     code=(rust/'component_factories.rs').read_text()
     body=code[code.index('match printer {'):code.index(';\n    Ok(Some(expr))')]
     (work/'style.rs').write_text(body)
+    i=code.index('if scope.component_def.is_none()')
+    j=code.index('    let ops =',i)
+    gate=code[i:j].replace('StyleId::from_bit(u32::from(b.id))','style').replace('crate::bindings::styles::numeric(b)','numeric')
+    (work/'gate.rs').write_text('{'+gate+'Ok(Some(()))}')
+    i=code.index('let reads_numeric_prop =')
+    j=code.index('    let value = lower(',i)
+    (work/'reads.rs').write_text('{'+code[i:j]+'Ok(Some(()))}')
+    i=code.index('let has_props = def.props.len')
+    j=code.index('    let carrier_region',i)
+    k=code.index('def_scope.instances =')
+    l=code.index(';',k)
+    flags=code[i:j]+code[k:l].split(' = ',1)[1]
+    (work/'flags.rs').write_text('{'+flags.replace('scope.instances ||','let instances=scope.instances ||')+';(has_props,has_actions,has_slot,instances)}')
+    i=code.index('fn def_has_slot(')
+    (work/'has.rs').write_text(code[i:code.index('\n}',i)+2])
+    i=code.index('if has_props {',code.index('let mut call_args'))
+    j=code.index('                if scope.flat {',i)
+    schedule=code[i:j]
+    from patch import section
+    schedule=section(schedule,'let mut args =','for (i, arg_id)',lambda _:'')
+    schedule=section(schedule,'let expr: Code','if has_actions {',lambda _:"log.push('P');}}\n")
+    schedule=section(schedule,'let mut actions','if let Some(uf)',lambda _:'')
+    schedule=section(schedule,'actions.push(','if has_slot {',lambda _:"log.push('A');}}}\n")
+    schedule=section(schedule,'let slot_expr = match','Some(slot_arm)',lambda _:'match uf.and_then(|f|f.slot_arm) {')
+    schedule=schedule[:schedule.index('let slot_body =')]+"log.push('S');if scope.flat{log.push('E');}},None=>()}}"
+    (work/'schedule.rs').write_text('{'+schedule+'}')
+    i=code.index('for (ci, arg_id)')
+    curry=code[i:code.index('let expr: Code',i)]+"log.push('C');} "
+    i=code.index('if let Some((_caller_def')
+    curry+=code[i:code.index('let mut passed',i)].replace('plan.component_action_prop(ua.target)','forwarded')+"}else{log.push('T');}"
+    (work/'ordered.rs').write_text('{'+curry+'}')
+    shutil.copy('oracle/def-cases.rs',work)
     slot=code[code.index('if has_slot {\n        let slot_expr'):code.index('\n}',code.index('let slot_expr'))]
     (work/'slot.rs').write_text('{'+slot+'}')
     curry=code[code.index('let remaining ='):code.index('let mut curried_vals')]

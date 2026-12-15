@@ -104,9 +104,9 @@ if mode=='bench':
 if mode in ('generate','check'):
     build()
     (work/'generated.tsv').unlink(missing_ok=True)
-if mode not in ('generate','capture' ,'check','differential','resume','regenerate'):
+if mode not in ('quick','record','generate','capture' ,'check','differential','resume','regenerate'):
     raise SystemExit('Use check, differential, replay, capture, joined, focused or bench')
-if mode in ('resume','regenerate'):
+if mode in ('quick','resume','regenerate'):
     log['oracle']=json.loads((work/'capture.json').read_text())
 else:
     log['oracle']=suites(work,True,run,generated=mode in ("check","generate"))
@@ -124,7 +124,11 @@ assert all(log['observed'][case] for case in expected), expected-log['observed']
 log['calls']=sum(log['observed'].values())
 data=declare()+rows+edges(work,run)+boundaries(work,run)
 actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
-if mode in ('capture','regenerate'): vectors.write_text(actual)
+if mode in ('quick','capture','regenerate','record'): vectors.write_text(actual)
+if mode=='record': sys.exit()
+if mode=='quick':
+    replay()
+    sys.exit()
 assert actual==vectors.read_text()
 build()
 replay()

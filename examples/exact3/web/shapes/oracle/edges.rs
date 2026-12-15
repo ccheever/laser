@@ -138,7 +138,9 @@ enum Printer {
 fn style(printer: Printer, prop: &str, value: &str) -> String {
     include!("style.rs")
 }
+mod layout { include!("def-cases.rs"); }
 fn main() {
+    layout::run();
     for n in 0..4 {
         for total in 0..5 {
             curried(total, n);
