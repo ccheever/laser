@@ -376,3 +376,16 @@ The original solver still runs the enclosing passes and the sleep
 and held-support paths. The projection composes the scalar and
 packed row adapters, renaming the packed copies of two Row methods
 that would otherwise conflict.
+
+## Publication
+
+The receipt layout has three four-word impulse columns, followed by the
+constraint width, point count, manifold count and both support counts.
+Only the active prefix is finite-checked. A negative zero accepted on
+input becomes a positive zero, while a stored negative zero still
+distinguishes a hot write. The removal list uses physics/core's stable
+merge on six-word keys. A duplicate is consumed before copying the next
+distinct key down over earlier entries. The ordered scan needs a single
+cursor over the live rows. The observer extracts these operations from
+the pinned finalize function. The adapter retains the World, its map
+readers, sorted insert hints, staging arrays and the ground callback.

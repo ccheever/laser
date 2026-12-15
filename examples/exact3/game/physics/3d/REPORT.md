@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 17 | 7,956 |
+| 1, partial source | 18 | 8,309 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed test files | 18 | 5,865 |
-| 0, remaining and unclaimed | 64 | 17,937 |
+| 0, remaining and unclaimed | 63 | 17,584 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain, search, drift and solver are partial. Two groups remain open. No additional group directory was present at
+packs are partial. Terrain, search, drift and solver are partial. Commit is partial. One group remains open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -288,3 +288,21 @@ The fixture now sets the budget using the pinned storage constants.
 The first development run caught 26 of 27 edits. To test equality
 at the counting budget I added 16 cases. All 272 passed Wasm and
 the three arms with unchanged production verification totals.
+
+All 272 native schedules matched. The five bypasses changed 272, 254,
+212, 126 and 126 vectors. The counting-budget edit and the six group
+edits were caught in the repeat development run. The projected solver
+passed 28 unit tests, five cost laws, six retained-allocation tests
+and four hulls tests with one ignored. The debug run including ignored
+fixtures failed a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input
+with 10,882,264 bytes against a 10,485,760 byte bar. This is a release
+fixture. The twelve-group build approved 3,856 and retained 1,551 checks
+on each target.
+
+## Publication
+
+All 508 cases passed WebAssembly and the three arms. Both targets
+approved 26 sites with 37 residual checks. The initial harness used
+the reserved word out (LSR0002). The first native adapter borrowed
+the solver while its removal list was live (E0502). The projection
+passes only the two diagnostic increments now.

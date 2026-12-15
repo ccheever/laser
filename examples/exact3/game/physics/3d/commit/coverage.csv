@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/commit.rs,353,src,partial,1,publish.lsrk remove.lsrk,"K validates and canonicalises impulses, counts support, removes stale keys, tests hot rows and changes and checks capacities and diagnostics. World writes, retained faces and publication remain in the host."
+game/physics/3d/tests/unit/publication.rs,114,test,untouched,0,,Rust
+game/physics/3d/tests/unit/contact_owner.rs,265,test,untouched,0,,Rust
+game/physics/3d/tests/unit/saved_rows.rs,319,test,untouched,0,,Rust
+game/physics/3d/tests/unit/sequences.rs,109,test,untouched,0,,Rust
+game/physics/3d/tests/continuation.rs,426,test,untouched,0,,Rust
+game/physics/3d/tests/earlier_rows.rs,50,test,untouched,0,,Rust
+game/physics/3d/tests/durable_save.rs,102,test,untouched,0,,Rust
+game/physics/3d/tests/save_layout.rs,6,test,untouched,0,,Rust

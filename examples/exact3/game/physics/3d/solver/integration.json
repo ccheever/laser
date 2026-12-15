@@ -1,0 +1,111 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "adapter": {
+    "solver/oracle/adapter/bridge.rs": "0459000618ce0da1fec67bfda94a390d5d5de81d9b94fbc4903447a9fa5149bb",
+    "packs/oracle/adapter/check.rs": "16bf5e4f7c3a0df303c8abbfef9a46f133bebd0b4c382f5ac18442468e4ce759",
+    "packs/oracle/adapter/pack.rs": "c4e8fe0a77026e35e80e02a633ce93df3217d3778498c6279d5b21ab14922513",
+    "rows/oracle/adapter/row.rs": "89a882100a641ea1206278580d6e0889a3ac5b64fe41a9f4627f11878476d8e3"
+  },
+  "bindings": "f51f8b96121f5da33d89319fe9d6f105950781f01a08b157eda15e625fd05982",
+  "source": "125464cba9db098b0be5aa038934b103516b027438ac3a4cd809b8a1091647c8",
+  "object": "d23ac0c8c1b706df11b79a9350aea3a3899222acb7c539108365ef4e35872c7b",
+  "results": {
+    "unit": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--include-ignored",
+            "--test-threads=1",
+            "solver::lanes::tests::",
+            "relaxation_tests::",
+            "work_laws::"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        28,
+        0,
+        0
+      ],
+      "tests_sha256": "0edcd8aaffaec5e2b7ba97a319693b579216329eaaf00400539f0d3d0c1c3323",
+      "rotation": [],
+      "failures": []
+    },
+    "cost": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "cost_laws",
+            "--test",
+            "retained_allocation",
+            "--",
+            "--include-ignored",
+            "--test-threads=1"
+          ],
+          "exit": 101
+        }
+      ],
+      "exit": 101,
+      "totals": [
+        11,
+        1,
+        0
+      ],
+      "tests_sha256": "f0aa7dbb5e887e438d25898b00ef02392800be0f7df9493f5629fe2a77920c36",
+      "rotation": [],
+      "failures": [
+        [
+          "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+          "scattered spread=1 rebuild=false: 10882264 B above the live map\n\nthread 'heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input' panicked at physics/3d/tests/../../core/tests/shared/heap.rs:278:5:\n10882264\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      ]
+    },
+    "hulls": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-hulls",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        4,
+        0,
+        1
+      ],
+      "tests_sha256": "064d516747623e9b94c490b7d5b9fba51a90147390b76df76dae45f0b113ff8e",
+      "rotation": [],
+      "failures": []
+    }
+  }
+}
