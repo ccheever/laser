@@ -38,3 +38,20 @@ pub fn test_ce_inspect_source() -> bool:
 	if ce_check_contract_revision(present:false,current:b"",expected:b""): return false
 	if ce_check_contract_revision(present:true,current:b"a",expected:b"b"): return false
 	return ce_check_contract_revision(present:true,current:b"a",expected:b"a")
+
+@export_abi
+pub fn test_ce_inspect_decl_unrelated() -> bool:
+	var a: FixedArray[u8,80]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	let raw=b"{\"slots\":{\"x\":{\"file\":\"a\",\"other\":\"bad\"}}}"
+	if ce_declared(json:raw,kind:0,name:b"x",edit file:a.as_mut_slice(),edit place:pos.as_mut_slice())!=1: return false
+	return a[0]==97
+
+@export_abi
+pub fn test_ce_inspect_keys_width() -> bool:
+	var a: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var id: FixedArray[u64,1]=fixed_new()
+	if ce_inspect_keys(address:b":5:x12:z",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())!=1: return false
+	if ends[0]!=5 or not a.as_slice().eq_at(0,b"x12:z"): return false
+	return ce_inspect_keys(address:b":1:y:1:z",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())==-1

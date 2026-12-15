@@ -20,7 +20,7 @@ def tests():
         elif kind=="image": text+=image(args,i)
         else:
             raise ValueError(kind)
-    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()
+    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()+Path('oracle/publication.lsrk').read_text()
 
 def image(args,i):
     data,plan,hexdata,items,size,violations,opaque=args

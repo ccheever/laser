@@ -90,9 +90,10 @@ def main():
         integration.harvest(rust,work,run,stage,mode=='record')
     probe=work/'replay.lsrk'
     probe.write_text(body+replay.tests()+replay.captured())
-    log=run(laser,'test',probe)
-    n,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==total and n
+    report=json.loads(run(laser,'test',probe,'--json'))
+    assert report['ok'] and len(report['entries'])==1 and report['entries'][0]['status']=='complete'
+    n=report['passed']
+    assert n==len(report['entries'][0]['tests']) and n
     stage.update(passed=n,arms=['native -O3','ASan/UBSan forced checks','Pilot'])
     wasm=work/'replay.wasm'
     run(laser,'build',probe,'--lean','--release','--target=wasm32','-o',wasm)
@@ -105,10 +106,12 @@ def main():
         ('line=st[5]','line=st[6]'),('if tag==115:', 'if tag==117:'),
         ('if turns[mid]<index:', 'if turns[mid]<=index:'),
         ('if kind==2: return 4','if kind==2: return 5'),
-        ('if test and not native:', 'if test and native:')]:
+        ('if test and not native:', 'if test and native:'),
+        ('if completed==3 and not opened:', 'if completed==3 and opened:')]:
         assert body.count(old)==1
         test=replay.tests()
         suite='lifecycle'
+        if old.startswith('if completed'): suite='design'
         if old.startswith('tail'): suite='place'
         if old in ('cols>=2','seeds&60','events=513'): suite='image'
         if old.startswith('line'): suite='decl'

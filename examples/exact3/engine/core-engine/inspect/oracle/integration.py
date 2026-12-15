@@ -51,6 +51,9 @@ def harvest(rust,work,run,stage,record):
         del os.environ['INSPECT_INPUTS']
         write(path,code)
 
+    from bypass import controls
+    controls(tree,work,run,stage)
+
 def integrated(rust,work,stage):
     tree=work/'tree'
     engine=['exact-core-engine','--features','development']
@@ -61,5 +64,7 @@ def integrated(rust,work,stage):
         for target in sorted((rust/pkg/'tests').glob('*.rs')):
             if target.stem!='contract': args+=['--test',target.stem]
         suite(tree,work,stage,'other_targets',args)
-    suite(tree,work,stage,'dependent',['exact-session-verify'])
+    suite(tree,work,stage,'dependent',['exact-engine-origin-development'])
+    suite(tree,work,stage,'exact_state',['exact-session-verify','--test','exact_state'])
+
     stage['passed']=all(not r['exit'] and r['passed'] for r in stage.values())

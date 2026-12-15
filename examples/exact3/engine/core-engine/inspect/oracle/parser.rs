@@ -101,6 +101,16 @@ fn main(){
             (line<<32)|col as u64
         }).unwrap_or(0);
         assert_eq!(ce_source_place(&json,start as u32).unwrap(),expected,"start {start} {:?}",json);
+        let prefix=[".","/","./","/a/","a/../","dir/./s","α//"][(x%7) as usize];
+        let path=format!("{prefix}/a/./{x}/file");
+        let directory=["","/","./","/a","a/..","dir/s","α"][(x%7) as usize];
+        let expected=std::path::Path::new(&path).strip_prefix(directory)
+            .map(|p|p.to_str().unwrap()).unwrap_or(&path);
+        let pos=ce_inspect_relative(directory.as_bytes(),path.as_bytes()).unwrap();
+        assert_eq!(&path[pos as usize..],expected,"relative {path} {directory}");
+        let other=path.replace("//","/").replace("/./","/");
+        let at=ce_inspect_intern(other.as_bytes(),&[other.len() as u32],path.as_bytes()).unwrap();
+        assert_eq!(at,(std::path::Path::new(&path)!=std::path::Path::new(&other)) as i64,"intern {path}");
         count+=1;
     }
     println!("{count}")

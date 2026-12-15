@@ -1,3 +1,4 @@
+from .publication import publication
 from .runtime import runtime
 from pathlib import Path as P
 import os
@@ -33,7 +34,7 @@ def install(rust,tree,abi):
     code=(rust/path).read_text().replace('use std::collections::BTreeMap;','')
     write(tree/path,replace(code,'canonical',P('oracle/adapter/canonical.rs').read_text()))
     path=pkg/'src/development/mod.rs'
-    write(tree/path,runtime(development(patch((rust/path).read_text())),replace))
+    write(tree/path,publication(runtime(development(patch((rust/path).read_text())),replace),replace))
 
 def development(src):
     src=src.replace('type Declarations = BTreeMap<(Declaration, String), Place>;','type Declarations = String;')

@@ -59,6 +59,10 @@ pub fn test_ce_inspect_tree() -> bool:
 	if stack[0]!=5 or stack[1]!=4294967296 or stack[2]!=4294967297 or stack[3]!=4294967296: return false
 	if not ce_mounted(sites:children.as_slice(),site:5) or ce_mounted(sites:children.as_slice(),site:1): return false
 	if ce_plain_mounts(1) or not ce_plain_mounts(0): return false
+	if ce_scene(readable:true,site:true,declaration:0,view:9,held:4294967296,number:4294967296,parent:4294967296,ancestry:true,edit reply:stack.as_mut_slice())!=1: return false
+	if ce_scene(readable:true,site:true,declaration:0,view:9,held:4294967297,number:0,parent:0,ancestry:true,edit reply:stack.as_mut_slice())!=2: return false
+	if ce_scene(readable:true,site:true,declaration:0,view:9,held:0,number:4294967297,parent:0,ancestry:true,edit reply:stack.as_mut_slice())!=2: return false
+	if ce_scene(readable:true,site:true,declaration:0,view:9,held:0,number:0,parent:4294967297,ancestry:true,edit reply:stack.as_mut_slice())!=2: return false
 	if ce_scene(readable:true,site:true,declaration:0,view:9,held:4,number:8,parent:3,ancestry:true,edit reply:stack.as_mut_slice())!=1: return false
 	if stack[0]!=4 or stack[1]!=4 or stack[2]!=2: return false
 	if ce_scene(readable:true,site:true,declaration:9,view:9,held:0,number:8,parent:3,ancestry:true,edit reply:stack.as_mut_slice())!=0 or stack[1]!=3: return false
