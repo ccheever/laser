@@ -186,9 +186,48 @@ cache transfer or the web crate as shipped. Leave adoption open.
 
 ## Cross-group check
 
-[observed] The lead assembler joined the current controls sources and
-embed. Lean approved 832 sites and retained 1,318 checks on each target.
-The joined wasm artifact ran 5,135 control and 189 embed calls. Assembly
-with every landed group fails before compilation on different modules
-with basename json.lsrk. The failure is identical without controls. The
-lead handoff records the paths. No shared files changed.
+[observed] The first controls and embed build passed with 832 sites
+approved and 1,318 residual checks. At 74a884c05 the lead fixed the
+ambiguous json.lsrk import and events became available. The joined
+embed, events and controls build has 1,705 approvals and 1,585 checks
+on each target. The wasm run passed 5,135 controls and 189 embed calls.
+Four event lowerings also fed eight listener checks, including a press
+retained as a text reader through route membership. This checks the
+handoff of the lowered row. The event table does not supply plan walks
+or the root evaluation scope. Regions now offers inclusion given parent
+and baked arm tables. Active still lists active.rs as untouched and
+there is no K publisher supplying those tables, scope and source handles
+for one plan generation. The full assembly stops at duplicate dg_boundary
+in records. Omitting controls produces the same error.
+
+## Integration and stopping point
+
+[observed] The final adapter passed all 90 assigned cases (41,006 K
+returns) and ten private admission cases (853 returns). The four copied
+fixtures have the separate evidence above. The 32 required entry points
+each trip the gate when their returns are removed from the trace. A fresh
+isolated replay after merging passed all 3,439 tests per arm and the wasm
+checks. Evidence combines checks run at successive commits. In particular,
+the complete web command ran before the report and cold changes.
+
+[observed] That whole-crate run returned from K 1,366,048 times across
+88 libtest targets. It passed 1,038 cases with 46 failures and 250
+ignored. Running those 46 names against the stock pin reproduced all
+46 at the same assertion sites. Shared failure locations do not prove
+the two builds agree everywhere. Both ran offline. The errors include
+server startup, missing publication records, source and byte limits
+and fixture assumptions. The earlier routes dependent passed 85 with
+six failures and 21 ignored. With the final library, two additional
+failures came from missing report directories on both sides. Creating
+the checkout-relative target directory restored the result to 85, six
+and 21 with 33,405 K returns. See evidence.json and oracle/failures
+for names, filters, case counts and outputs. No baseline was changed.
+
+[observed] Three runs of npm run check exhausted the global 60 second
+budget at the LLP reference step. All four parts passed separately
+after the merge, including 22 budget tests and 1,978 references. The
+remaining source gaps require an owner for initial evaluation, active
+reads, provenance and the plan and report lifetimes at the publisher
+boundary. Full web assembly and both Cargo gates remain blocked. Keep
+the port at rung 2 and keep shipping Rust. No new language feature
+would supply those missing application owners.

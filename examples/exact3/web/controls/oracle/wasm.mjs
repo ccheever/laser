@@ -108,4 +108,27 @@ for(const name of tests) {
     assert.equal(ram[start],1,name);
     calls++;
 }
-console.log(JSON.stringify({calls,bytes:binary.length,private:tests.length}));
+const result = {calls,bytes:binary.length,private:tests.length};
+if (process.argv.includes('--events')) {
+    // EventKind press, change and input. A route may lower input to press.
+    // The saved route-input bit gives that press a reader only on text.
+    let lowered = 0;
+    for (const [kind,route] of [[0,0],[0,1],[1,0],[37,0]]) {
+        ram.writeUInt32LE(0,start);
+        assert.equal(k.laser_web_events_lower(kind,0,start),0);
+        const row=ram.readUInt32LE(start);
+        assert.equal(row&1,1);
+        lowered++;
+        const carried=(row>>>8)&255;
+        const bits=Number(carried===1) | (Number(carried===2)<<1) | (route<<2);
+        for (const text of [0,1]) {
+            reset();
+            const event=slice(Buffer.from([bits]));
+            const expected=kind===37 || kind===1 || Boolean(route && text);
+            assert.equal(run('listened',text,event),expected?1n:0n);
+        }
+    }
+    result.event_lowerings=lowered;
+    result.listener_checks=calls-result.calls;
+}
+console.log(JSON.stringify(result));

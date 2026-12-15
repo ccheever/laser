@@ -11,10 +11,10 @@ def test(work,all_groups=False):
         with open('GROUPS.tsv') as stream:
             groups=[row['group'] for row in csv.DictReader(stream,delimiter='\t') if Path(row['group']).is_dir()]
         assert 'controls' in groups
-        if not all_groups:groups=['embed','controls']
+        if not all_groups:groups=['embed','events','controls']
         data=dict(groups=groups)
         build(groups,work,data)
-        data['controls']=json.loads(subprocess.check_output(['node','oracle/wasm.mjs',work/'joined/webjoined.wasm'],cwd=base))
+        data['controls']=json.loads(subprocess.check_output(['node','oracle/wasm.mjs',work/'joined/webjoined.wasm','--events'],cwd=base))
         return data
     finally:
         os.chdir(base)

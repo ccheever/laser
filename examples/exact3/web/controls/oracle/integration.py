@@ -144,9 +144,18 @@ def cargo(label,package,flags,adapter=True,single=False):
         calls=work/(label+'.calls')
         calls.write_text('')
         settings['CONTROL_CALLS']=str(calls)
+    cwd=tree
+    if not adapter:
+        cwd=rust
+        if package=='exact-web-routes-check':
+            cwd=work/'stock-routes'
+            shutil.copytree(rust,cwd,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('target','.git'))
+    if package=='exact-web-routes-check':
+        # The history and URL tests write reports relative to the checkout.
+        (cwd/'target').mkdir(exist_ok=True)
     log=work/(label+'.log')
     print(label,flush=True)
     with log.open('w') as stream:
-        p=subprocess.run(args+flags,cwd=tree if adapter else rust,stdout=stream,stderr=subprocess.STDOUT,env=settings)
+        p=subprocess.run(args+flags,cwd=cwd,stdout=stream,stderr=subprocess.STDOUT,env=settings)
     (work/(label+'.exit')).write_text(str(p.returncode))
     return p.returncode

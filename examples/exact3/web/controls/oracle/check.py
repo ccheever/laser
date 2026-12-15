@@ -172,8 +172,10 @@ def linked():
     if stage['assigned']['exit']==0:
         stage['suppressed_traces_refused']=results.verify_calls(stage['assigned'])
     if stage['exact-static-web'].get('failures'):
+        stage['commands'].append('stock '+command+'exact-static-web <stock_comparison.flags>')
         stage['stock_comparison']=compare_stock(stage['exact-static-web']['failures'])
     if stage['exact-web-routes-check'].get('failures'):
+        stage['commands'].append('stock '+command+'exact-web-routes-check <stock_dependent.flags>')
         stage['stock_dependent']=stock_dependent('exact-web-routes-check')
     return ok
 

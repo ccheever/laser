@@ -35,9 +35,9 @@ from a green control-only run.
 
 ### Combined assembly
 
-The lead assembler reports conflicting json.lsrk vendors. The SHA-256
-prefix for vendor/base/006/json.lsrk and records/vendor/base/json.lsrk
-is 9e301fafa6b636eecd. The one for records/vendor/op/json.lsrk is
-e0a7282419602bde03. Please disambiguate the op module by its resolved
-path when enumerating the basename for base consumers. No shared type
-change is required.
+The merge of 74a884c05 resolved the earlier json.lsrk ambiguity. The
+lead assembler now succeeds for embed, events and controls. It stops on
+the full set even with controls removed. For records, please include
+just one copy of dg_boundary when joining records/linked/private.lsrk
+and records/vendor/diag/record.lsrk. The control group needs neither
+definition directly. No shared type change is required.

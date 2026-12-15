@@ -38,7 +38,7 @@ Use `./check.sh k` for the isolated library, Lean, Rust reader and cold
 probes, the three K test builds, a reader mutation and wasm replay.
 `./check.sh differential` also recompiles the unmodified Rust suites and
 the harvesting wrappers, checks the committed vectors, generates text
-and JSON inputs, samples mutations and checks the join with embed.
+and JSON inputs, samples mutations and checks the join with embed and events.
 `./check.sh` includes the integrated suites and writes evidence even if
 a Cargo suite fails. It uses the host's offline runner for fixtures.
 `./check.sh bench` writes paired reader and activation samples. Use
@@ -108,13 +108,16 @@ are recorded separately. The group remains experimental.
 
 The 1,567 production K lines exclude vendor files. Under oracle, adapter/
 contains 562 Rust and 34 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining top-level
-Rust, Python, JavaScript, shell and private K tests are harness code. No
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,276 top-level
+Rust, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
 
 To repeat the combined build separately, set TMPDIR to a fresh scratch
 directory and run `python3 -B oracle/joined.py` from here. The default
-checks embed plus controls. Append `all` for every currently landed web
-group. The latter also depends on resolution of the conflicting JSON
-vendors in the lead assembler.
+checks embed, events and controls. Four lowered event rows also exercise
+eight listener outcomes across ordinary and text fields. Append `all`
+for every currently landed web group. The latter currently stops on a
+duplicate private records declaration. The dependent suite writes two
+JSON reports to target/ under the checkout. The runner prepares that
+directory in each disposable copy.

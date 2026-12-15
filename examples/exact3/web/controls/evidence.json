@@ -235,11 +235,28 @@
     "embed_join": {
       "groups": [
         "embed",
+        "events",
         "controls"
       ],
       "sources": [
         "embed/route_embed.lsrk",
         "embed/windows.lsrk",
+        "events/arguments.lsrk",
+        "events/bytes.lsrk",
+        "events/commands.lsrk",
+        "events/destructive.lsrk",
+        "events/edits.lsrk",
+        "events/encoding.lsrk",
+        "events/events.lsrk",
+        "events/focus.lsrk",
+        "events/policy.lsrk",
+        "events/press_haptic.lsrk",
+        "events/press_rows.lsrk",
+        "events/runtime.lsrk",
+        "events/scheme.lsrk",
+        "events/selection.lsrk",
+        "events/shortcuts.lsrk",
+        "events/tooltip.lsrk",
         "controls/a_boundary.lsrk",
         "controls/admission.lsrk",
         "controls/bootstrap.lsrk",
@@ -265,31 +282,39 @@
         "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-        "webjoined.lsrk": "2682a075128152bccc0da30b0c3d6628b6fb568a185ec7434532edb54b24a950"
+        "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
+        "webjoined.lsrk": "6a0c4c46d45828e9ff947842275c5684cb13625b7a099b48b32e7f818c3d3d27"
       },
       "native64": {
-        "approved": 832,
-        "residual": 1318
+        "approved": 1705,
+        "residual": 1585
       },
       "wasm32": {
-        "approved": 832,
-        "residual": 1318
+        "approved": 1705,
+        "residual": 1585
+      },
+      "public_functions": {
+        "embed": 10,
+        "events": 73,
+        "controls": 41
       },
       "embed": {
         "calls": 189,
-        "bytes": 264476
+        "bytes": 381469
       },
       "controls": {
         "calls": 5135,
-        "bytes": 264476,
-        "private": 0
+        "bytes": 381469,
+        "private": 0,
+        "event_lowerings": 4,
+        "listener_checks": 8
       }
     },
     "web_join": {
       "status": "blocked",
       "command": "python3 -B oracle/joined.py all",
-      "reason": "ValueError: conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk'), PosixPath('controls/vendor/base/006/json.lsrk')]",
-      "without_controls": "Without controls: conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk')]"
+      "reason": "ValueError: records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk",
+      "without_controls": "Without controls: records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
     },
     "assigned": {
       "passed": 90,
@@ -406,7 +431,10 @@
     "commands": [
       "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
-      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1"
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1",
+      "stock cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1 <missing_target_stock.flags>",
+      "stock cargo test --offline --locked --no-fail-fast -p exact-static-web <stock_comparison.flags>",
+      "with target/ cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1"
     ],
     "scope": "Full run before the report and cold additions. Final library checked separately on the assigned and private suites and dependent.",
     "full_joined_sha256": "5389cf5357049f229934b77a81c062783f73dd240f9a66551fb07dbba23fc1f2",
@@ -617,7 +645,7 @@
       },
       "output": "oracle/failures/exact-web-routes-check.txt"
     },
-    "final_dependent": {
+    "missing_target_dependent": {
       "passed": 83,
       "failed": 8,
       "ignored": 21,
@@ -670,6 +698,274 @@
         ]
       },
       "output": "oracle/failures/dependent.txt"
+    },
+    "missing_target_stock": {
+      "passed": 0,
+      "failed": 8,
+      "ignored": 0,
+      "targets": 1,
+      "exit": 101,
+      "failures": {
+        "routes": [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::declared_split_byte_record",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "reference_server_refuses_the_seeded_root_fallback",
+          "routes_history_blocking",
+          "routes_publication_awaits_named_lowering",
+          "seeded_url_lowering_compares_every_engine_url_row",
+          "tabs::routes_tabs_script_cost"
+        ]
+      },
+      "output": "oracle/failures/stock-first.txt",
+      "same_assertion_site": 8,
+      "other_sites": {},
+      "flags": [
+        "--test=routes",
+        "--",
+        "--exact",
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "reference_server_refuses_the_seeded_root_fallback",
+        "routes_history_blocking",
+        "routes_publication_awaits_named_lowering",
+        "seeded_url_lowering_compares_every_engine_url_row",
+        "tabs::routes_tabs_script_cost"
+      ]
+    },
+    "stock_comparison": {
+      "passed": 0,
+      "failed": 46,
+      "ignored": 0,
+      "targets": 24,
+      "exit": 101,
+      "failures": {
+        "authored_data": [
+          "snapshot_constant_data_preserves_delivery"
+        ],
+        "browser_fixture": [
+          "counter_closure_ratchet",
+          "seeded_active_browser_steps",
+          "seeded_client_hangup_keeps_the_next_request_alive",
+          "seeded_idle_client_does_not_block_server_shutdown",
+          "seeded_text_geometry"
+        ],
+        "cold-entries": [
+          "cold_entries_match_full_publications_in_chromium",
+          "cold_entry_browser_subset"
+        ],
+        "delivery": [
+          "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite"
+        ],
+        "delivery-cold-scroll": [
+          "cold_scroll_publications"
+        ],
+        "dimensions": [
+          "plain_lengths_match_the_complete_prior_publications",
+          "regressions::unwritten_child_lengths_keep_their_publications"
+        ],
+        "draft": [
+          "draft_is_emitted_before_publication"
+        ],
+        "duo_lab_publication": [
+          "a_literal_popover_fits_its_byte_ceiling"
+        ],
+        "events": [
+          "events_unchanged_pages_keep_all_main_artifacts"
+        ],
+        "feed": [
+          "feed_closure_and_handwritten_bytes",
+          "seeded_feed_hostless_forced_refresh"
+        ],
+        "form": [
+          "standalone_form_and_static_items_keep_their_script_bounds"
+        ],
+        "list_decl": [
+          "control_publication_matches_main_bytes",
+          "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+          "static_long_list_emits_declarations_and_zero_script"
+        ],
+        "llp1184_regressions": [
+          "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors"
+        ],
+        "mode_pins": [
+          "changing_modes_refuse_incompatible_binding_shapes_by_name",
+          "inherited_rows_awaiting_live_pin_projection_are_named",
+          "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+          "repairs::total_pin_publications",
+          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+          "static_mode_pins_fold_to_the_engines_css_without_release_script",
+          "window::window_mode_script_bytes"
+        ],
+        "omitted": [
+          "release_publications_keep_every_byte",
+          "release_recorder_changes_only_selected_rows"
+        ],
+        "paint_edits": [
+          "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation"
+        ],
+        "products": [
+          "products_documents_are_snapshots_without_script",
+          "seeded_products_zero_ceiling"
+        ],
+        "refusals": [
+          "refused_reply_and_failure_settle_their_work",
+          "refused_turns_hostless_product",
+          "release_refuses_navigation_with_a_windowed_row_without_a_site",
+          "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+          "seeded_short_resource_recovery_leaves_the_reply_pending"
+        ],
+        "root-static": [
+          "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+        ],
+        "route_requests": [
+          "publish_route_requests"
+        ],
+        "scope_publications": [
+          "cold_and_prunes_only_route_invariant_guards",
+          "scalar_cold_counter_selects_its_fixed_helper"
+        ],
+        "token_edits": [
+          "resident_publications_select_optional_paint_helpers"
+        ],
+        "turn-correctness": [
+          "covered_members_fixture_publishes"
+        ],
+        "viewport": [
+          "viewport_bytes_and_seeded_growth"
+        ]
+      },
+      "output": "oracle/failures/stock-failures.txt",
+      "flags": [
+        "--test=authored_data",
+        "--test=browser_fixture",
+        "--test=cold-entries",
+        "--test=delivery",
+        "--test=delivery-cold-scroll",
+        "--test=dimensions",
+        "--test=draft",
+        "--test=duo_lab_publication",
+        "--test=events",
+        "--test=feed",
+        "--test=form",
+        "--test=list_decl",
+        "--test=llp1184_regressions",
+        "--test=mode_pins",
+        "--test=omitted",
+        "--test=paint_edits",
+        "--test=products",
+        "--test=refusals",
+        "--test=root-static",
+        "--test=route_requests",
+        "--test=scope_publications",
+        "--test=token_edits",
+        "--test=turn-correctness",
+        "--test=viewport",
+        "--",
+        "--exact",
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_client_hangup_keeps_the_next_request_alive",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_idle_client_does_not_block_server_shutdown",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "not_reproduced": {},
+      "same_assertion_site": 46,
+      "other_sites": {}
+    },
+    "final_dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "targets": 1,
+      "exit": 101,
+      "calls": 33405,
+      "entries": {
+        "web_control_admit": 357,
+        "web_control_bootstrap": 241,
+        "web_control_cut": 84,
+        "web_control_decision": 1071,
+        "web_control_diagnostic": 12,
+        "web_control_editable": 336,
+        "web_control_flags": 250,
+        "web_control_fragment": 99,
+        "web_control_fresh": 279,
+        "web_control_hand": 278,
+        "web_control_history": 5,
+        "web_control_initial": 357,
+        "web_control_json": 373,
+        "web_control_kind": 12636,
+        "web_control_listened": 308,
+        "web_control_literal": 1298,
+        "web_control_location": 299,
+        "web_control_maps": 9644,
+        "web_control_needs": 357,
+        "web_control_notes": 112,
+        "web_control_ordinary": 626,
+        "web_control_ordinary_rows": 1687,
+        "web_control_reader_join": 60,
+        "web_control_readonly": 299,
+        "web_control_reference": 1014,
+        "web_control_row_flags": 241,
+        "web_control_text": 87,
+        "web_control_text_rows": 175,
+        "web_control_unconditional": 308,
+        "web_control_writer": 512
+      },
+      "suites": {},
+      "failures": {
+        "routes": [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::declared_split_byte_record",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "reference_server_refuses_the_seeded_root_fallback",
+          "routes_publication_awaits_named_lowering",
+          "tabs::routes_tabs_script_cost"
+        ]
+      },
+      "output": "oracle/failures/routes-final.txt"
     }
   }
 }
