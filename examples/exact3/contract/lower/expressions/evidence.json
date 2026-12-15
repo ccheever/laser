@@ -6,15 +6,15 @@
   },
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
-  "source_sha256": "16ef8be1772301c18c10df054a7adef019610dc98cd8aefed9028de9455093d2",
-  "vectors_sha256": "a6fcf14622f6855dd0bca973300b439d4d5be4300ee9c9d58eb0905921c2ce90",
+  "source_sha256": "6e9e9ab59965c09e4a0ef82cd7aadb25c8c3f7c7224851453e7d51eff061fc8c",
+  "vectors_sha256": "5933a333ae62c4ad8725182e64be4f1316c7e15b14505bc38cf21b2364b9c886",
   "rung1": {
     "commands": [
       "laser build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi",
       "laser verify expressions.lsrk --lean"
     ],
-    "approved": 366,
-    "residual": 177
+    "approved": 412,
+    "residual": 208
   },
   "rung2": {
     "commands": [
@@ -22,14 +22,15 @@
       "rustc -O harvest.rs && ./harvest",
       "laser test parity.lsrk",
       "laser test fault.lsrk",
-      "laser build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_expressions_invalid_command --wasm-export laser_test_cl_expressions_command_0 --wasm-export laser_test_cl_expressions_command_8 --wasm-export laser_test_cl_expressions_command_16 --wasm-export laser_test_cl_expressions_command_24 --wasm-export laser_test_cl_expressions_command_32 --wasm-export laser_test_cl_expressions_command_40 --wasm-export laser_test_cl_expressions_command_48 --wasm-export laser_test_cl_expressions_command_56 --wasm-export laser_test_cl_expressions_command_64 --wasm-export laser_test_cl_expressions_command_72 --wasm-export laser_test_cl_expressions_command_80 --wasm-export laser_test_cl_expressions_command_88 --wasm-export laser_test_cl_expressions_command_96 --wasm-export laser_test_cl_expressions_command_104 --wasm-export laser_test_cl_expressions_command_112 --wasm-export laser_test_cl_expressions_command_120 --wasm-export laser_test_cl_expressions_command_128 --wasm-export laser_test_cl_expressions_command_136",
-      "node oracle/wasm.js 19"
+      "laser build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_expressions_invalid_command --wasm-export laser_test_cl_expressions_shape_0 --wasm-export laser_test_cl_expressions_shape_8 --wasm-export laser_test_cl_expressions_command_0 --wasm-export laser_test_cl_expressions_command_8 --wasm-export laser_test_cl_expressions_command_16 --wasm-export laser_test_cl_expressions_command_24 --wasm-export laser_test_cl_expressions_command_32 --wasm-export laser_test_cl_expressions_command_40 --wasm-export laser_test_cl_expressions_command_48 --wasm-export laser_test_cl_expressions_command_56 --wasm-export laser_test_cl_expressions_command_64 --wasm-export laser_test_cl_expressions_command_72 --wasm-export laser_test_cl_expressions_command_80 --wasm-export laser_test_cl_expressions_command_88 --wasm-export laser_test_cl_expressions_command_96 --wasm-export laser_test_cl_expressions_command_104 --wasm-export laser_test_cl_expressions_command_112 --wasm-export laser_test_cl_expressions_command_120 --wasm-export laser_test_cl_expressions_command_128 --wasm-export laser_test_cl_expressions_command_136",
+      "node oracle/wasm.js 21"
     ],
     "vectors": {
+      "shape": 12,
       "command": 144
     },
-    "tests": 19,
-    "wasm_tests": 19,
-    "mutations_refused": 1
+    "tests": 21,
+    "wasm_tests": 21,
+    "mutations_refused": 3
   }
 }

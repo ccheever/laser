@@ -21,6 +21,7 @@ fn save(name: &str, args: &[Expr]) {
     println!("command\t{name}\t{}\t{}", keys.join(","), answer.join(","));
 }
 fn main() {
+    shapes();
     for call in include_str!("reveal.txt").lines() {
         let source=format!("component App:\n  action go:\n    scrollIntoView({call})\n  view:\n    text \"ok\"\n");
         let file=contract_syntax::parse(&source).unwrap();
@@ -53,6 +54,49 @@ fn main() {
                 if k=="-" {v} else {Expr::NamedArg(k.into(),Box::new(v),s)}
             }).collect();
             save(name,&args);
+        }
+    }
+}
+
+// Capture the private reference's ty_id calls at its module boundary.
+use contract_types::Ty;
+use contract_syntax::{ModuleDecl, ModuleKind, PlatformWords, ShapeDecl, EnumDecl};
+use contract_lower::LowerError;
+struct Lowerer<'a>(&'a mut Vec<Ty>);
+impl Lowerer<'_> {
+    fn ty_id(&mut self, ty:&Ty)->Result<(),LowerError> {
+        self.0.push(ty.clone());
+        Ok(())
+    }
+}
+mod shapes { include!("shape_types.rs"); }
+mod projection { include!("projection.rs"); }
+fn csv(v:&[u32])->String {v.iter().map(u32::to_string).collect::<Vec<_>>().join(",")}
+fn shapes() {
+    let s=Span::default();
+    for event in [false,true] {
+        for options in [false,true] {
+            for n in 0..=2 {
+                let mut file=contract_syntax::parse("type R = { x: number }\ncomponent App\n  view\n    text \"ok\"\n").unwrap();
+                let fields=file.shapes[0].fields.clone();
+                file.shapes=["A","M__options","M__apple","M__android","N__apple","M__","M_apple","M__appleX","Z"]
+                    .iter().map(|&name|ShapeDecl{name:name.into(),fields:vec![],span:s}).collect();
+                file.enums=["M__options","Result"].iter().map(|&name|EnumDecl{name:name.into(),variants:vec![],span:s}).collect();
+                file.modules=vec![ModuleDecl{name:"M".into(),declared:"M".into(),package:String::new(),
+                    extension:String::new(),kind:if event {ModuleKind::Event} else {ModuleKind::Source},
+                    options:if options {fields} else {vec![]},words:["apple","android"].iter().take(n).map(|&p|
+                        PlatformWords{platform:p.into(),package:String::new(),words:vec![]}).collect(),
+                    answers:None,args:vec![],raised:String::new(),hold:0,budget:0,handler:None,live:false,
+                    request:String::new(),sync:None,data_only:false,imported:false,view_only:false,
+                    substitute:String::new(),span:s}];
+                let mut trace=vec![];
+                Lowerer(&mut trace).declare_shapes(&file).unwrap();
+                let all:Vec<_>=file.shapes.iter().map(|a|Ty::Record(a.name.clone()))
+                    .chain(file.enums.iter().map(|a|Ty::TaggedEnum(a.name.clone()))).collect();
+                let expected:Vec<_>=trace.iter().map(|t|all.iter().position(|x|x==t).unwrap() as u32).collect();
+                let (text,rows,mods,words)=projection::project(&file);
+                println!("shape\t{}\t{}\t{}\t{}\t{}\t{}",String::from_utf8(text).unwrap(),csv(&rows),csv(&mods),csv(&words),file.enums.len(),csv(&expected));
+            }
         }
     }
 }

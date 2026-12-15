@@ -36,3 +36,32 @@ pub fn test_cl_expressions_invalid_command() -> bool:
   if cl_expr_command_args(name: b"", text: b"", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_expr_command_args(name: b"", text: b"\xff", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return dst[0]==777
+
+fn cl_expressions_unpack(bytes: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  let n=bytes.len/4
+  for i in 0..<n:
+    dst[i]=bytes.read_u32_le(4*i)
+  return n
+
+fn cl_expressions_shape_check(text, shapes, modules, platforms: Slice[u8], enums: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  var a: FixedArray[u32,64]=fixed_new()
+  var b: FixedArray[u32,64]=fixed_new()
+  var c: FixedArray[u32,64]=fixed_new()
+  let x=cl_expressions_unpack(bytes: shapes, edit dst: a.as_mut_slice())
+  let y=cl_expressions_unpack(bytes: modules, edit dst: b.as_mut_slice())
+  let z=cl_expressions_unpack(bytes: platforms, edit dst: c.as_mut_slice())
+  return cl_expressions_shape_arrays(text:, shapes: a.as_slice().take(x), modules: b.as_slice().take(y), platforms: c.as_slice().take(z), enums:, expected:)
+
+fn cl_expressions_shape_arrays(text: Slice[u8], shapes, modules, platforms: Slice[u32], enums: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  var result: FixedArray[u32,64]=fixed_new()
+  let n=expected.len/4
+  for capacity in 0..<n:
+    if cl_declare_shapes(text:, shapes:, modules:, platforms:, enums:, edit requests: result.as_mut_slice().take_mut(capacity))!=CL_NONE: return false
+  let got=cl_declare_shapes(text:, shapes:, modules:, platforms:, enums:, edit requests: result.as_mut_slice().take_mut(n))
+  if got!=n: return false
+  for i in 0..<n:
+    if result[i]!=expected.read_u32_le(i*4): return false
+  return true

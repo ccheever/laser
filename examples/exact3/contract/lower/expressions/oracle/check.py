@@ -6,6 +6,7 @@ oracle=Path(__file__).resolve().parent
 root=oracle.parent
 sys.path.insert(0,str(root.parent/'oracle'))
 from join import joined,library,import_records
+sys.path.pop(0)
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_expressions'
 work.mkdir(parents=True,exist_ok=True)
@@ -46,6 +47,8 @@ def rust():
         flags+=['-L','dependency='+str(d)]
     for k in ['contract_lower','contract_syntax','contract_types','contract_analyze','exact_plan']:
         flags+=['--extern',k+'='+str(libs[k])]
+    shutil.copy(tree/'contract/lower/src/shape_types.rs',work/'shape_types.rs')
+    (work/'projection.rs').write_text((oracle/'adapter/shape_types.rs').read_text().split('impl Lowerer')[0])
     shutil.copy(oracle/'harvest.rs',work/'harvest.rs')
     run('compile',*flags,'harvest.rs')
     return run('harvest','./harvest'),command,flags
@@ -64,6 +67,11 @@ def command(name,keys,expected):
         text+=k
     answer=[0xffffffff if item=='-' else int(item) for item in expected.split(',') if item]
     return f'cl_expressions_check_cmd(name: {literal(name)}, text: {literal(text)}, rows: {words(rows)}, expected: {words(answer)})'
+
+def nums(s):
+    return words([int(x) for x in s.split(',') if x])
+def shape(text,rows,mods,platforms,enums,answer):
+    return f'cl_expressions_shape_check(text: {literal(text)}, shapes: {nums(rows)}, modules: {nums(mods)}, platforms: {nums(platforms)}, enums: {enums}, expected: {nums(answer)})'
 
 def replay(data):
     tests=(oracle/'replay.lsrk').read_text()
@@ -101,6 +109,10 @@ assert total==passed>0
 if mode==['replay']: sys.exit(0)
 native='build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi'
 run('native',laser,*native.split())
+from adapter.run import integrate,bench
+if mode==['bench']:
+    bench(work,run,flags)
+    sys.exit(0)
 verify=run('verify',laser,'verify','expressions.lsrk','--lean')
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 suite=(prefix+body+'\n'+tests).replace('pub fn test_cl_expressions_', '@export_abi\npub fn test_cl_expressions_')
@@ -110,7 +122,7 @@ for name in re.findall(r'pub fn (test_cl_expressions_\w+)\(',suite):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
-faults=[('b"title text url files "', 'b"url text title files "')]
+faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
 for i,(old,new) in enumerate(faults):
     assert body.count(old)==1
     (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
@@ -125,6 +137,8 @@ ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env
         rung1=dict(commands=['laser '+native,'laser verify expressions.lsrk --lean'],approved=approved,residual=sites-approved),
         rung2=dict(commands=[command_line,'rustc -O harvest.rs && ./harvest','laser test parity.lsrk','laser test fault.lsrk','laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],vectors=counts,tests=passed,wasm_tests=total,mutations_refused=len(faults)))
 print(ev['rung1'],counts,flush=True)
+if mode==['full']:
+    ev['rung3']=integrate(work,run)
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
 (root/'evidence.json').write_text(report)

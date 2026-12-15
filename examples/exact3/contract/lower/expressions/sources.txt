@@ -1,1 +1,2 @@
 commands.lsrk
+shape_types.lsrk

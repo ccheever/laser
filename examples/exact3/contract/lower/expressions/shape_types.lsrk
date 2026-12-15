@@ -1,0 +1,59 @@
+// File projection: (start,length) per shape, then each module has
+// (event, options, name start/length, first platform, platform count).
+// Platform ranges index pairs. Enum names are never tested.
+fn cl_expressions_ranges(text: Slice[u8], rows: Slice[u32]) -> bool:
+  facets fuel
+  if rows.len%2!=0: return false
+  let n=rows.len/2
+  for i in 0..<n:
+    let off=rows[i*2]
+    let size=rows[i*2+1]
+    if off>text.len or size>text.len-off: return false
+    if not cl_text(text.tail(off).take(size)): return false
+  return true
+
+fn cl_expressions_module_call(name, text: Slice[u8], modules, platforms: Slice[u32]) -> bool:
+  facets fuel
+  let n=modules.len/6
+  for i in 0..<n:
+    let j=i*6
+    let size=modules[j+3]
+    let first=modules[j+4]
+    let count=modules[j+5]
+    if modules[j]!=0 or (modules[j+1]==0 and count==0): continue
+    if size>name.len or name.len-size<2: continue
+    if not name.eq_at(0,text.tail(modules[j+2]).take(size)) or not name.eq_at(size,b"__"): continue
+    let suffix=name.tail(size+2)
+    if cl_same(a: suffix, b: b"options"): return true
+    for k in 0..<count:
+      let p=(first+k)*2
+      if cl_same(a: suffix, b: text.tail(platforms[p]).take(platforms[p+1])): return true
+  return false
+
+// Return ordered ty_id requests. The builder consumes through the first
+// failure only. Index i>=shape_count means TaggedEnum(i-shape_count).
+@export_abi
+pub fn cl_declare_shapes(text: Slice[u8], shapes, modules, platforms: Slice[u32], enums: u32, edit requests: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_expressions_ranges(text:, rows: shapes) or not cl_expressions_ranges(text:, rows: platforms): return CL_NONE
+  if modules.len%6!=0: return CL_NONE
+  let n=modules.len/6
+  let words=platforms.len/2
+  for i in 0..<n:
+    let m=i*6
+    if modules[m]>1 or modules[m+1]>1: return CL_NONE
+    if not cl_expressions_ranges(text:, rows: modules.tail(m+2).take(2)): return CL_NONE
+    if modules[m+4]>words or modules[m+5]>words-modules[m+4]: return CL_NONE
+  let size=shapes.len/2
+  if enums>=CL_NONE-size: return CL_NONE
+  var cursor: u32=0
+  for i in 0..<size:
+    let name=text.tail(shapes[2*i]).take(shapes[2*i+1])
+    if not cl_expressions_module_call(name:, text:, modules:, platforms:):
+      if cursor>=requests.len: return CL_NONE
+      requests[cursor]=i
+      cursor+=1
+  if enums>requests.len-cursor: return CL_NONE
+  for i in 0..<enums:
+    requests[cursor+i]=size+i
+  return cursor+enums
