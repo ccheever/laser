@@ -1480,3 +1480,40 @@ removing the key when the outstanding handle count exceeds the loan.
 The extended check passed all 25 calls both with forced checks and
 under normal release settings. It also distinguishes a zero triple
 from absence and checks the recovered value on replacement.
+
+### Held counts and adapter testing on 335a4d45
+
+The patched_above field at job.rs:552 is a Pages<u32> with only
+increment, decrement, presence, node iteration and retirement as
+clients. The generic adapter previously needed a handle, free-list
+word and Option<u32> for each issued slot. Keep the count in the
+low 32 bits of the slot under its presence bit. The K table performs
+the complete transition. On the final decrement it closes the slot.
+The Rust caller lends the same directory and pool as other tables.
+The transaction group's isolated count table remains independent.
+
+The three-arm core check passed 33 tests. The new test exercises
+both storage requests, missing keys, repeated increments, the final
+decrement, overflow refusal and a pop of the preserved maximum.
+The live adapter build with lengths approved 1,208 of 1,769 sites on
+each target, retaining 561 checks. The focused two-module Wasm runs
+with forced checks and with release settings both passed the 25 root
+and 10 counter calls. Two fills and drains of 513 sparse keys each
+gave identical presence, iteration and retirement output against
+stock Rust. The adapter audit refused all 29 skipped calls including
+the two root bindings and la_counter_change. These comparisons cover
+concrete uses. They leave the open-ended public collections partial.
+
+### Host baseline on 335a4d45
+
+Ran `./check.sh bench` at ac0d54aa0e. The [15 rotating triplets](oracle/host-update6-samples.csv)
+each made 1,048,576 calls per arm. Median times were 6,317,295 ns
+for stock Rust, 4,556,150 ns for K and 6,319,879 ns for repeated
+Rust. Paired K differences at ranks 3, 8 and 13 were -45.70%,
+-28.51% and -16.84%. The repeated Rust differences were -4.72%,
+-0.79% and +23.42%. The input occupied 40,960 bytes. The host
+allocator counted zero bytes in every timed arm and the checksum
+was identical in all rounds. All 1,024 Wasm host rows and one full
+batch matched Rust. This measures the host batch alone. The shared
+host had a one-minute load average of 125.69. The variation in the
+Rust control cautions against generalizing the timing.
