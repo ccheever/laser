@@ -140,6 +140,22 @@ fn main() {
                     next() as u8
                 };
             }
+            let mut diagnostic = [0; 80];
+            let missing = i % 31 == 0 && n != 0;
+            let data = if missing { &[][..] } else { &b[..] };
+            let expected = if missing {
+                "missing UTF-8 bytes; supply a string".to_string()
+            } else {
+                std::str::from_utf8(data)
+                    .err()
+                    .map_or_else(String::new, |e| e.to_string())
+            };
+            let size = aim_read(missing, data, &mut diagnostic).unwrap() as usize;
+            assert_eq!(
+                &diagnostic[..size],
+                expected.as_bytes(),
+                "missing={missing} {data:?}"
+            );
             let offset = if i % 8 == 0 {
                 u32::MAX
             } else {
@@ -160,6 +176,6 @@ fn main() {
                 "{b:?} {offset} {len}"
             );
         }
-        println!("{count} {count}");
+        println!("{count} {count} {count}");
     }
 }

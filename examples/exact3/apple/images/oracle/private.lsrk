@@ -237,3 +237,26 @@ pub fn test_aim_error_routing() -> bool:
 	if not aim_expect_error(kind: 10,expected: b"image size source is outside its UTF-8 arena; report the shown source"): return false
 	if not aim_expect_error(kind: 11,expected: b"invalid image scroll; report a finite offset and valid range from the current session"): return false
 	return aim_expect_error(kind: 12,expected: b"native queue requires a native input")
+
+fn aim_read_matches(missing: bool, s, expect: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=aim_read(missing:,data: s,edit dst: buf.as_mut_slice())
+	return n==expect.len and buf.as_slice().eq_at(0,expect)
+
+pub fn test_aim_read() -> bool:
+	if not aim_read_matches(missing: true,s: b"",expect: b"missing UTF-8 bytes; supply a string"): return false
+	if not aim_read_matches(missing: false,s: b"",expect: b""): return false
+	if not aim_read_matches(missing: false,s: b"cat\xc3\xa9",expect: b""): return false
+	if not aim_read_matches(missing: false,s: b"\xff",expect: b"invalid utf-8 sequence of 1 bytes from index 0"): return false
+	if not aim_read_matches(missing: false,s: b"a\xf0\x90z",expect: b"invalid utf-8 sequence of 2 bytes from index 1"): return false
+	if not aim_read_matches(missing: false,s: b"1234567890\xe2",expect: b"incomplete utf-8 byte sequence from index 10"): return false
+	var b: FixedArray[u8,10]=fixed_new()
+	if aim_decimal(edit dst: b.as_mut_slice(),pos: 0,n: 4294967295)!=10: return false
+	return b.as_slice().eq_at(0,b"4294967295")
+
+pub fn test_aim_identity() -> bool:
+	for i in 0..<16:
+		let v=aim_identity(have: (i&1)!=0,stamp: (i&2)!=0,current: 4,session: as_u64(i&4),prepared: 8,generation: as_u64(i&8))
+		if v!=(i==15): return false
+		if aim_live(found: (i&2)!=0,expected: 1,actual: i&1)!=((i&3)==3): return false
+	return true

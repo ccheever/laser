@@ -91,22 +91,42 @@ def native_reference(tree,commands):
     print('Upstream native without reports failed:',codes,flush=True)
     return dict(status='failed',exit=p.returncode,diagnostics=codes,output='oracle/native-errors.txt')
 
-def bypass(run,work,site,tree):
-    """A nonexecuting scroll adapter must fail the real test, not just a link."""
+def bypass(run,work,site,tree,commands):
+    """Build one negative binary. Disable only the selected operation per invocation."""
     _,flags,libs=artifacts(run,tree,False)
-    original=(site/'src/lib.rs').read_text()
-    changed=re.sub(r'let action=k::aim_scroll_step\([^;]+;', 'let action=0;', original)
-    assert changed!=original
-    path=site/'src/skipped.rs'
-    path.write_text(changed)
+    folder=work/'negative_tree'
+    path=stage(tree,folder)
+    shutil.copytree(site,path,dirs_exist_ok=True)
+    checks=[
+        ('export','export.rs','let mut dst =','Err("skipped".into())',
+         'export::tests::seeded_missing_and_duplicate_native_export_anchors_are_refused'),
+        ('read','src/admission.rs','let mut diagnostic =','Err("skipped".into())',
+         'scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post'),
+        ('shown','src/lib.rs','if !k::aim_post(admission::same(self.shown,shown),SKIP_TARGET','false',
+         'scroll_tests::companion_press_precedes_later_engine_inputs_even_at_capacity'),
+        ('scroll','src/lib.rs','let action=k::aim_scroll_step(','false',
+         'scroll_tests::image_scrollend_batch_keeps_surviving_targets_only'),
+        ('size','src/scene_bridge.rs','let op = k::aim_batch(','Verdict::Idle',
+         'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number')]
+    for key,file,anchor,answer,_ in checks:
+        src=path/file
+        text=src.read_text()
+        assert text.count(anchor)==1,anchor
+        stop='if std::env::var_os("SKIP_'+key+'").is_some(){return '+answer+';}\n'
+        src.write_text(text.replace(anchor,stop+anchor))
     os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/images')
     exe=work/'negative'
     run(*flags,'--test','--crate-name','exact_apple_images','-L',work,'-lstatic=images','-lstatic=store',
-        *extern(libs,deps+' '+devdeps),path,'-o',exe)
-    test='scroll_tests::image_scrollend_batch_keeps_surviving_targets_only'
-    p=subprocess.run([exe,'--exact',test],capture_output=True,text=True,cwd=tree/'apple/images')
-    assert p.returncode and test+' ... FAILED' in p.stdout,(p.stdout,p.stderr)
-    return test
+        *extern(libs,deps+' '+devdeps),path/'src/lib.rs','-o',exe)
+    refused={}
+    for key,_,_,_,test in checks:
+        flag='SKIP_'+key
+        commands.append(flag+'=1 $BUILD/negative --exact '+test)
+        p=subprocess.run([exe,'--exact',test],capture_output=True,text=True,cwd=tree/'apple/images',
+                         env={**os.environ,flag:'1'})
+        assert p.returncode and test+' ... FAILED' in p.stdout,(p.stdout,p.stderr)
+        refused[key]=test
+    return refused
 
 def ignored(tree,work,commands):
     """Compare both opt-in failures verbatim after dropping variable paths and thread IDs."""

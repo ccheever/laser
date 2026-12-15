@@ -23,7 +23,7 @@ def run(*args, cwd=None):
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if p.returncode:
         print(p.stdout[-2000:],p.stderr[-12000:])
-        p.check_returncode()
+        raise RuntimeError(f'{label} exited {p.returncode}')
     return p.stdout.strip()
 
 def literal(x):
@@ -104,8 +104,7 @@ def integrate():
     counts={}
     for native in [False,True]:
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
-    counts['skipped_scroll_refused']=integration.bypass(run,work,site,tree)
-    commands[stage].append('$BUILD/negative --exact '+counts['skipped_scroll_refused'])
+    counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
     counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
     import native_probe
@@ -156,7 +155,7 @@ if mode=='harvest':
     saved.write_text(vectors)
     sys.exit()
 assert vectors==saved.read_text()
-results={'archived_mutations':audit.verify()}
+results={}
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
 data=runtime.harvest(run,work,tree)
 samples=Path('oracle/runtime.tsv')
@@ -164,12 +163,20 @@ if mode=='runtime':
     samples.write_text(data)
     sys.exit()
 assert samples.read_text()==data
+results['native_scene']=runtime.native_scene(run,work,tree,data)
+if mode=='compare':
+    print(results,run(exe,'fuzz'))
+    sys.exit()
 results.update(replay())
 results['runtime']=len(data.splitlines())
-results['refused']=[seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
+results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
 results['exports']=len(vectors.splitlines())
-results['generated'],results['source_spans']=map(int,run(exe,'fuzz').split())
-assert min(results['generated'],results['source_spans'])>=1000000
+results['generated'],results['source_spans'],results['entry_text']=map(int,run(exe,'fuzz').split())
+assert min(results['generated'],results['source_spans'],results['entry_text'])>=1000000
+results['archived_mutations']=audit.verify()
+if mode=='audit':
+    commands[stage].append('./oracle/mutate.sh')
+    results['new_mutations']=audit.verify(Path(env['TMPDIR']))
 stage='3'
 mixed=integrate()
 evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),

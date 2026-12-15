@@ -134,8 +134,7 @@ impl CoreImageScene {
                 6 => {
                     let r = publication.as_mut().unwrap();
                     if let Some(held) = self.producer.inner.acknowledged_tables() {
-                        r.replaces =
-                            super::pairs::collect(held, r, &parents);
+                        r.replaces = super::pairs::collect(held, r, &parents);
                     }
                     return Ok(publication);
                 }
@@ -272,7 +271,8 @@ impl CoreImageScene {
     ) -> Verdict {
         let held = self.producer.snapshot();
         let target = scene::Target::new(t.revision, t.node, t.generation);
-        let live = held.resolve(&target).is_ok() && e.node_generation(t.node) == Some(t.generation);
+        let live = held.resolve(&target).is_ok()
+            && super::admission::live(e.node_generation(t.node), t.generation);
         let inner = k::aim_inner(&self.state, held.header.revision, t.revision).unwrap();
         #[cfg(exact_native)]
         let (native, submit) = (

@@ -21,6 +21,8 @@ def calls(site,lib,out):
         return true;
     }
 ''')
+    for handle in ['s','session']:
+        text=text.replace(handle+'.shown==Some(shown)','admission::same('+handle+'.shown,shown)')
     path.write_text(messages(text))
     lib=lib.replace('if !raw.is_null() {\n        s.shown', 'if k::aim_capture(!raw.is_null(),s.shown.is_some()).unwrap()==2 {\n        s.shown')
     lib=messages(lib)

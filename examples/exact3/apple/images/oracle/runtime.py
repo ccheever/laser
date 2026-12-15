@@ -2,6 +2,22 @@ from pathlib import Path
 import os
 import integration as it
 
+def native_scene(run,work,tree,expected):
+    site=it.stage(tree,work/'native_observer')
+    with (site/'src/scene_bridge.rs').open('a') as f:
+        f.write('\n'+Path('oracle/runtime.rs').read_text())
+    _,flags,libs=it.artifacts(run,tree,True)
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/images')
+    os.environ['OUT_DIR']=str(work/'stock_out')
+    run(*flags,'--test','--cfg','feature="reports"',*it.extern(libs,it.deps+' '+it.devdeps),
+        site/'src/lib.rs','-o',work/'observe_native')
+    log=run(work/'observe_native','aim_oracle','--nocapture','--test-threads=1',cwd=tree/'apple/images')
+    os.environ.pop('RUSTFLAGS',None)
+    rows=[line.split('AIM ',1)[1] for line in log.splitlines() if 'AIM ' in line]
+    want=[line for line in expected.splitlines() if line.split()[0] in ('map','project','target','flight','take','ack')]
+    assert rows and rows==want,(set(rows)-set(want),set(want)-set(rows))
+    return len(rows)
+
 def harvest(run,work,tree):
     (work/'stock_tree').mkdir()
     site=it.stage(tree,work/'stock_tree')
@@ -32,7 +48,8 @@ def cases():
                 lines+= [f'if aim_map(code: {i},role: false)!={k} or aim_map(code: {i},role: true)!={r}: return false']
             if tag=='project':
                 i,image,lazy,access,k,bits,r,state,value=args
-                lines+=[f'if aim_project(kind: {i},flags: 3,image: {image},lazy: {lazy})!={(int(bits)<<32)+int(k)}: return false',
+                lines+=[f'if aim_map(code: {i},role: true)!={r}: return false',
+                        f'if aim_project(kind: {i},flags: 3,image: {image},lazy: {lazy})!={(int(bits)<<32)+int(k)}: return false',
                         f'if aim_accessible(accessible: {access},state: 7,value: 8)!={(int(value)<<32)+int(state)}: return false']
             if tag=='target':
                 rev,h,inert,g,actual,flags,result=args

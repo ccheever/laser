@@ -100,3 +100,66 @@ change of −9.8% (range −40.9% to +81.0%). Median integrated process
 peak RSS was 42,631,168 bytes in Rust and 42,041,344 bytes through the
 mixed adapter. The control spread overwhelms the apparent difference.
 No performance substitution is justified.
+
+## Dependency and ownership limits
+
+[observed] The [build order](order) joins unchanged Apple types and
+revision requests, Apple input policies, engine API types and model,
+scene types and row matching, and base snapshot 006 text. The check
+compares the vendored bytes to this checkout. Scene producer code is
+also vendored for reference. Its trace over numeric table identifiers
+does not provide the image producer's typed walk or snapshot interface.
+The available engine and Apple K modules cover only parts of their
+Rust APIs. The joined owner needs private records, arena arguments and
+a generated ABI, so a public numeric record import alone cannot replace
+the joins.
+
+[observed] Local implementations and dependencies still needed
+
+| Need | Implementation and limits |
+|---|---|
+| Rust lines, replacen and BTreeSet | export.lsrk normalizes once and compares previous names by range. |
+| Apple captured text reader | admission.lsrk uses base_validate, renders the error and compares session and generation. Rust supplies the private stamp comparison and validates the str loan at the boundary. |
+| VecDeque and BTreeMap | storage.lsrk and owner.lsrk use a ring of slot numbers and a sorted arena of dimensions. Rust holds the external event objects. |
+| Image size and image API | session.lsrk and scene_bridge.lsrk implement range, batch and applied size decisions. Rust constructs ImageSize and invokes the engine. No separate engine/api/images K API was present. |
+| Image scene projection | scene_bridge.lsrk implements the local enum mapping, finite-field check, accessibility, image flags, tint and identity rules. The adapter moves typed rows across the two generated Rust scene variants. The tested variants avoid serde_json entirely on this path. No full scene/images K producer was present. |
+| Image list pairing | The unmodified K scene matcher consumes the adapter's contiguous packet. The adapter extracts the rows and materializes Replace values. |
+| Apple entry and session plumbing | entries.lsrk and session.lsrk select outcomes and next operations. Real Rust constructors, private stamps, native payload types, carrier selection, callbacks, loader and consumer operations remain. The original code retained by the assembly scripts is also Rust. |
+
+[inferred] A scoped foreign call or a typed request and completion ABI
+would reduce repeated scalar unpacking. A direct foreign function declaration
+fails at the first line. The lane blocker file records the compiler output
+and the explicit state machine used instead. Grouped edit parameters also
+required separate annotations. No language change is proposed in this trial.
+The lane excludes reviewers. Astra 6.3, Fable and Neon have no review here.
+
+## Failure boundaries
+
+[observed] [Original native diagnostics](oracle/native-errors.txt) show
+six take calls passing None to a bool and one conflicting borrow inside
+navigation logging. The unmodified reports configuration excludes those
+modules. A separate [compatibility probe](oracle/native_probe.py) in
+temporary copies accepts None as false and reads the revision before
+the conflicting borrow. Neither the Rust tree nor the original assertions
+change. With the ignored timer enabled, both copies pass six of seven
+fixtures and fail the input-order assertion at line 191. Independent
+invocations of each of the twelve combinations in that loop pass ten.
+Only deliberately reordered Text fails at 8 and 64 rows.
+[Recorded output](oracle/compatibility.txt) normalizes paths, thread
+numbers and elapsed time. These cases get no rung credit.
+
+[observed] Running the two ignored default cases explicitly produces
+[the same failures](oracle/ignored-errors.txt) in each arm. Replacing one
+half of the companion and core pair can run an obsolete press or publish
+a revision. The tests call for an additional companion construction
+identity. Changing only K would diverge from the reference. The scroll
+file also includes a core-only control that exercises no image decisions.
+
+[inferred] The native ABI is still experimental. Only the exercised
+layouts and feature selections were compared. The side-table conversion
+has no exhaustive oracle for every generated field and feature. In
+particular exact_vectors and alternate typography were not run. The
+portable indices cannot represent a single span beyond u32. Allocation
+failure at a typed Rust boundary can still abort. The captured engine,
+subscriber and callback lifetimes remain Rust responsibilities. These
+limitations rule out a whole-crate replacement.
