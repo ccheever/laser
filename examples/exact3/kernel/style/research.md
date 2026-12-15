@@ -1311,3 +1311,12 @@ all four targets. The source retains the original KsStyleProps layout.
 including both kinds of presence. Composite values still borrow the
 original owner. A full port of generated storage also needs to own
 the typed values behind those references.
+
+[observed] The first seed-1 sweeps accepted 23 of 40 value edits and
+two of 40 tree edits. Added the missing property limits, malformed
+color and table state tests, nonempty graph copy, exact root capacity
+and index range checks. Reran the edits with private copies of the
+changed functions and their clients in one K test module. Each copy
+used the same provider declarations. For ambiguous repeated operators
+on one line every location was tried. All 25 changes are now refused.
+The value retest also exercises both role colors and display-p3.
