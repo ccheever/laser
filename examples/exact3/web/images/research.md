@@ -21,7 +21,7 @@ million are native only. The Wasm runner checks all committed headers.
 
 The five alternating pairs in [baseline.json](baseline.json) each processed
 2,170,000 headers in the same order with matching checksums. Median elapsed
-time was 112.6 ms for Rust and 425.6 ms for K including its generated ABI.
+time was 91.9 ms for Rust and 367.2 ms for K including its generated ABI.
 K was slower in every pair. Median peak child RSS was 10,752 KiB on both
 sides. This includes process startup, and the shared machine was busy.
 There is no isolated allocator or stack measurement and no integrated
@@ -56,15 +56,49 @@ overflow, bounded allocation, branch joins and action argument selection.
 The synchronous Rust original has no cancel operation. Cancellation tests
 only establish K's private protocol. The driver owns one commit per job.
 
-The adapter uses the unchanged upstream plan K bytecode and unsettled
-modules with their types, reader, entry and layout tables. An independent
-join with base text keeps the plan reader's no-allocation proof local.
+## Completing the collector
+
+The integration adapter borrows the parent plan and transports its
+instruction stream, scope facts, arities and binding tables. For each
+initial and placeholder value, it now passes the original wire bytes
+to plan/resource.lsrk. The K reader validates the complete value before
+an explicit visit stack emits depth-first field links and string rows.
+A refused value contributes no strings. An empty field still needs its
+path row. The original Rust flattening routine lives in oracle/value.rs
+and runs only on the reference side. The graph solver trusts the other
+rows of the admitted plan. Its field path limit of 64 matches the pinned
+MAX_VALUE_DEPTH.
+
+The separate plan module joins unchanged plan reader, writer, value
+and instruction sources with base text. The first attempt lacked
+plan_writer_rollback. Including the writer closed that dependency.
+Linking both libraries in the wrong order exposed duplicate base symbols
+including laser_base_char_case. Pulling imageplan first keeps one copy.
 The production group needs no plan library when handed decoded facts.
-The host retains the Plan, filesystem paths, typed resource values,
-lowered expressions, publication maps and outer incremental digest.
-In particular, Rust still flattens resource values and packages handler and
-scope tables in oracle/adapter/plan.rs. The graph solver works over those
-trusted rows. Windows identity conversion has only synthetic coverage.
+
+K orders names by bytes and original slot, removes duplicates and
+returns first occurrences in source order. It builds a separate sorted
+permutation for the session cache and binary searches that index on
+reuse. A Rust control uses BTreeMap to check both orders and each
+lookup. The adapter retains the K tables and projects fingerprint
+payloads in the requested order. Publication still owns output file,
+dimension and URL maps and its incremental digest. The filesystem
+executes resolve, metadata, read and link requests. K decides whether
+to reuse an installed file and owns the link diagnostics. Windows
+identity conversion has only synthetic coverage.
+
+## New compiler audit
+
+The compiler and Rust pins are recorded in [evidence.json](evidence.json).
+Three variable-needle comparisons now use explicit bounds and
+base_compare. Equal-length unequal paths and hashes, the app directory
+boundary and duplicate keys exercise these sites. The remaining eq_at
+needles are literals. Production uses no Slice[i64] or f32 arithmetic.
+The largest fixed local is 256 bytes. The harness checks duplicate
+declarations, verifies each imported base module against snapshot 006
+and compares vendored plan files byte for byte with the upstream K.
+Both release builds and both three-arm replays also passed with
+RUST_TREE unset.
 
 ## Evidence limits and friction
 
@@ -103,28 +137,50 @@ lists entries by calling thread so the counts can be checked.
 
 ## Differential results
 
-Three stock Rust harvest tests and 29 K tests passed. The 1,375 vectors
-consist of 1,085 headers, 268 fixture rows, six ordered walks and 16 cache
-histories. All three K test arms passed with no fuel exhaustion. Native
-generation returned 176,288 dimension pairs, 823,689 absent results and
-23 panic sentinels. Wasm replayed all 1,085 headers. The native and Wasm
-module builds each reported 1,215 approved sites and 675 residual checks
-across their dependency graph. The native upstream plan helper library
-reported 232 and 93 respectively. Builds also passed with RUST_TREE unset.
+Three stock Rust harvest tests and 41 K tests passed. The 1,435 vectors
+consist of 1,085 headers, 268 fixture rows, six ordered walks, 16 cache
+histories and 60 plan values. Optimized native, ASan/UBSan and Pilot
+passed all 33 image tests and eight resource tests without exhausting
+fuel. Native generation returned 176,288 dimension pairs, 823,689 absent
+results and 23 panic sentinels. Wasm replayed all 1,085 headers. The
+native and Wasm image builds each reported 1,287 approved sites and
+706 residual checks across their dependency graph. Each plan build
+reported 509 and 183 respectively.
 
-All 36 named faults were rejected. Of 320 sampled mutations, 311 were
-refused including two on recheck. The nine equivalents are documented.
-The K plan adapter resolved the earlier link failure with an independent
-build-script path. The final focused run recorded 394 calls from nine of
-11 unit cases and 408 from all five root cases. The root publication
-assertions ran on native only, so that replayed row stays at rung 1.
+The additional seeded native run compared a million examples per
+family. For literals 493,769 succeeded and 506,231 were refused. For
+plan values 672,922 decoded and 327,078 were refused. It also checked
+one million path sets, quoted strings and name collections each,
+including 3,431,020 positive cache lookups and one million misses.
+The generators use Rust's pinned header, path and URL bodies, serde_json
+on the stock side and the plan crate built by Cargo. The name collection
+reference models first-seen and sorted order separately. These comparisons
+do not establish equivalence for all source programs.
+
+All 44 named faults were rejected. The sampled sweep exposed missing
+start validation, the exact u32 completion bound, lookup at the pool end
+and resource field/offset limits. Added tests distinguish those changes.
+The [failed cache link](oracle/failures/cache-link) exposed an omitted
+is_empty projection. The generated binding trace also needed its
+image_log helper qualified at the crate root. Both were fixed before
+rerunning the focused and full suites.
+
+The final focused run recorded 394 calls from nine of 11 unit cases and
+408 from all five root cases. The root publication assertions ran on
+native only, so that replayed row stays at rung 1. The adapter check
+also builds three independent probes for rarely called bindings. It
+runs an individual case for each of 36 bindings with an injected early
+return. The guard checks calls logged after successful K completion
+against the case's normal trace. A default answer that happens to pass
+the Rust assertion still fails the guard. These three probes and the
+bypass trials do not count as original Rust test cases.
 
 ## Small compiler reproducer
 
 The Lean gate refused two nested-loop shapes. Both were rewritten in K.
 There is no active compiler exception. The original source is the duplicate
-check in web/src/assets.rs collect. Save the following independently
-reproduced reduction as cutpoint.lsrk. The loop bound can even stay zero.
+check in web/src/assets.rs collect. The [standalone reduction](repro/cutpoint.lsrk)
+reproduced the diagnostic. The loop bound can even stay zero.
 
 ~~~text
 @export_abi
@@ -153,8 +209,8 @@ The compiler returned the following diagnostic.
 Lean certify gate failed on `cutpoint` (3 residual site(s)): cutpoint.web_assets_collect (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 9.
 ~~~
 
-I extracted web_images_seen so the collector still owns the scan and
-the diagnostic disappears without changing the order of the sources.
+The first fix extracted web_images_seen. The final collector uses a
+sorted permutation and a first-occurrence pass in K.
 
 ## Unmodified dependent
 
