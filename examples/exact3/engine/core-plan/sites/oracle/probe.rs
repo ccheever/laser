@@ -48,7 +48,9 @@ pub fn harvest(p: &Plan) {
             children[id.0 as usize] += 1;
         }
     }
-    let f = facts::Facts::new(p, None, &children, None, true);
+    let mut promoted = None;
+    let mut ltr = None;
+    let mut f = facts::Facts::new(p, None, &children, None, true);
     let mut q = Vec::new();
     record(&mut q, 1, 0, 0, 0, &[panels::native_bar(p)]);
     record(&mut q, 2, 0, 0, 0, &[panels::tabs(p)]);
@@ -148,6 +150,122 @@ pub fn harvest(p: &Plan) {
         for (w, s) in [(43, "dl"), (44, "dd")] {
             scalar(26, w, 0, tags::conditional_scope(p, &n, s) as u32);
         }
+        scalar(24, 0, 0, sites::foreground_text(p, NodesId(id)) as u32);
+        for j in n.bindings.iter() {
+            if crate::plain_text_style(p, &n, &p.binding(j)) == Some(true) {
+                let at = f.data[3] as usize + 15 * j.0 as usize;
+                f.data[at + 14] = 1;
+            }
+        }
+        // The real style link receives only the placeholder writer selected
+        // by with_styles. Encode the expression span as the callback reply.
+        let linked = sites::Site::with_styles(
+            p,
+            NodesId(id),
+            Some(|_, b, _| {
+                Some(crate::Declaration::PlaceholderColour([
+                    b.expr.offset,
+                    b.expr.len,
+                ]))
+            }),
+            None,
+        );
+        let placeholder = linked.placeholder_colour.map_or(none, |pair| {
+            n.bindings
+                .iter()
+                .filter(|j| {
+                    let b = p.binding(*j);
+                    b.kind == exact_plan::BindingKind::Style
+                        && b.id == crate::vocab::StyleId::PlaceholderColor as u16
+                        && [b.expr.offset, b.expr.len] == pair
+                })
+                .last()
+                .unwrap()
+                .0
+        });
+        scalar(25, 0, 0, placeholder);
+        let lower = |entry| match entry {
+            Some(crate::support::Lower::Node(kind)) => kind as u32,
+            Some(_) => 254,
+            None => 255,
+        };
+        let key = crate::ordinal("node", crate::catalog::NODES, n.node_type.into());
+        let flags = lower(crate::support::lookup(&key)) | (lower(crate::lists::lookup(&key)) << 8);
+        scalar(
+            29,
+            flags,
+            0,
+            sites::selected_layout_kind::<false, 0>(p, &n).map_or(none, |kind| kind as u32),
+        );
+        const ROWS: u32 = crate::IMAGES | crate::CONTROLS;
+        scalar(
+            29,
+            flags | 65536,
+            ROWS,
+            sites::selected_layout_kind::<true, ROWS>(p, &n).map_or(none, |kind| kind as u32),
+        );
+        for port in [false, true] {
+            let units = sites::observed_height(p, &n, port).map_or(0, |h| (h * 64.) as u32);
+            scalar(30, port as u32, 0, units);
+        }
+        scalar(
+            31,
+            0,
+            0,
+            sites::observed_right(p, NodesId(id), &mut ltr) as u32,
+        );
+        scalar(
+            32,
+            0,
+            0,
+            sites::native_paragraph(p, NodesId(id), &mut promoted) as u32,
+        );
+        let at = f.data[1] as usize + 10 * i;
+        f.data[at + 9] = promoted.as_ref().unwrap().contains(&id) as u32;
+        // Observe the original private tag iterator one binding at a time.
+        // A regional callback with no accepting link gives a complete
+        // decision independent of sibling direction and margin writers.
+        let mut start = 0;
+        for j in n.bindings.iter() {
+            let mut one = n;
+            one.bindings.start = j.0;
+            one.bindings.len = 1;
+            let Some(b) = tags::observed_tag(p, &one) else {
+                continue;
+            };
+            let fixed = crate::direct(p.code(b.expr), exact_plan::Opcode::Str);
+            record(&mut q, 27, id, start, 0, &[j.0]);
+            record(&mut q, 36, id, start, 0, &[j.0, fixed.unwrap_or(none)]);
+            start = j.0 + 1;
+            let mut reports = Vec::new();
+            let regional = tags::inspect(p, &one, None, &mut |_| true, &mut |s, count| {
+                assert_eq!(count, 1);
+                reports.push(s);
+            });
+            let mut emit = |s: &str| {
+                let diagnostic = format!("value.prop.semanticTag.{s}");
+                let refused = reports.iter().any(|r| r == &diagnostic);
+                // Only description words ask for the region callback.
+                let desc = regional && matches!(s, "dl" | "dd");
+                let reply = 4 * u32::from(desc) + 8 * u32::from(refused);
+                record(
+                    &mut q,
+                    28,
+                    id,
+                    word(s),
+                    14 + u32::from(fixed.is_some()),
+                    &[reply],
+                );
+            };
+            if let Some(x) = fixed {
+                emit(p.str(exact_plan::StrId(x)));
+            } else if !crate::closed_words(p, &b, &mut emit) {
+                assert!(reports.iter().any(|s| s == "value.prop.semanticTag"));
+                record(&mut q, 28, id, none, 0, &[16]);
+            }
+        }
+        record(&mut q, 27, id, start, 0, &[none]);
+        record(&mut q, 36, id, start, 0, &[none, none]);
         let mut ancestors = vec![0];
         ancestors.extend(
             sites::ancestor_nodes(p, Some(NodesId(id)), None)
@@ -319,5 +437,60 @@ fn sites_boundary_vectors() {
         );
         builder.route("test", "/test", None, i % 2 == 0, false);
         harvest(&builder.finish().unwrap());
+    }
+    use exact_plan::{TypeKind, Value};
+    // A real slot test drives the nonliteral td branch in inspect.
+    let mut b = PlanBuilder::new(0, 0);
+    let boolean = b.primitive(TypeKind::Bool);
+    let initial = b.constant(&Value::Bool(true));
+    let slot = b.slot("choice", boolean, initial);
+    let mut code = Asm::new();
+    let no = code.label();
+    let end = code.label();
+    code.load_slot(slot)
+        .jump_if_false(no)
+        .str(b.str("td"))
+        .jump(end)
+        .place(no)
+        .str(b.str("button"))
+        .place(end);
+    let tag = BindingsRow {
+        kind: BindingKind::Prop,
+        id: 33,
+        expr: b.code(code),
+        written: true,
+    };
+    let root = b.node(0, None, None, 0, &[tag], &[], None);
+    let text = b.node(1, Some(root), None, 0, &[], &[], None);
+    b.node(1, Some(text), None, 0, &[], &[], None);
+    let wrap = BindingsRow {
+        kind: BindingKind::Style,
+        id: 87,
+        expr: initial,
+        written: true,
+    };
+    b.node(1, Some(root), None, 1, &[wrap], &[], None);
+    let placeholder = BindingsRow {
+        kind: BindingKind::Style,
+        id: 205,
+        expr: b.constant(&Value::str("red")),
+        written: true,
+    };
+    b.node(5, Some(root), None, 2, &[placeholder], &[], None);
+    b.route("test", "/test", None, true, false);
+    harvest(&b.finish().unwrap());
+    for height in [0.5, 1.0, 1.5, 2.0] {
+        let mut b = PlanBuilder::new(0, 0);
+        let mut code = Asm::new();
+        code.number(height);
+        let size = BindingsRow {
+            kind: BindingKind::Style,
+            id: 1,
+            expr: b.code(code),
+            written: true,
+        };
+        b.node(0, None, None, 0, &[size], &[], None);
+        b.route("test", "/test", None, true, false);
+        harvest(&b.finish().unwrap());
     }
 }

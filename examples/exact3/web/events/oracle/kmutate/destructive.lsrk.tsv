@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+destructive.lsrk	5	1	<	<=	refused	0	for i in 0..<bindings.len:
+destructive.lsrk	6	1	==	!=	refused	1	if bindings[i]==65611 or bindings[i]==281: return false
+destructive.lsrk	6	1	bindings[i]==65611 or bindings[i]==281	false	refused	0	if bindings[i]==65611 or bindings[i]==281: return false
+destructive.lsrk	6	1	or	and	refused	1	if bindings[i]==65611 or bindings[i]==281: return false
+destructive.lsrk	6	1	==	!=	refused	1	if bindings[i]==65611 or bindings[i]==281: return false
+destructive.lsrk	6	1	false	true	refused	1	if bindings[i]==65611 or bindings[i]==281: return false
+destructive.lsrk	6	1	bindings[i]==65611 or bindings[i]==281	true	refused	1	if bindings[i]==65611 or bindings[i]==281: return false
+destructive.lsrk	7	1	true	false	refused	1	return true
+destructive.lsrk	11	1	==	!=	refused	1	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+destructive.lsrk	11	1	or	and	refused	1	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+destructive.lsrk	11	1	==	!=	refused	0	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+destructive.lsrk	11	1	and	or	refused	1	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+destructive.lsrk	11	1	and	or	refused	2	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+destructive.lsrk	15	1	==	!=	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	==	!=	refused	0	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	and	or	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	and	or	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	and	or	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	and	or	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	==	!=	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	and	or	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	15	1	==	!=	refused	1	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+destructive.lsrk	20	1	==	!=	refused	1	if included==0: return 2
+destructive.lsrk	20	1	included==0	false	refused	1	if included==0: return 2
+destructive.lsrk	20	1	included==0	true	refused	1	if included==0: return 2
+destructive.lsrk	21	1	and	or	refused	3	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+destructive.lsrk	21	1	==	!=	refused	1	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+destructive.lsrk	21	1	!=	==	refused	1	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+destructive.lsrk	21	1	ink!=0 or (neutral!=0 and constant_false==0)	true	refused	1	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+destructive.lsrk	21	1	!=	==	refused	1	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+destructive.lsrk	21	1	or	and	refused	1	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+destructive.lsrk	27	1	!=	==	refused	1	if base_validate(scheme)!=as_u64(scheme.len): return -2
+destructive.lsrk	27	1	base_validate(scheme)!=as_u64(scheme.len)	false	refused	1	if base_validate(scheme)!=as_u64(scheme.len): return -2
+destructive.lsrk	27	1	base_validate(scheme)!=as_u64(scheme.len)	true	refused	1	if base_validate(scheme)!=as_u64(scheme.len): return -2
+destructive.lsrk	28	1	present>1	false	refused	1	if present>1: return -3
+destructive.lsrk	28	1	>	>=	refused	1	if present>1: return -3
+destructive.lsrk	28	1	present>1	true	refused	1	if present>1: return -3
+destructive.lsrk	31	1	present==1	false	refused	1	if present==1:
+destructive.lsrk	31	1	==	!=	refused	1	if present==1:
+destructive.lsrk	31	1	present==1	true	refused	1	if present==1:

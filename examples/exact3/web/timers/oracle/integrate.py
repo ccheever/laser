@@ -7,6 +7,7 @@ from integration import totals, diagnostics
 
 def integrate(work,run,stage,clean,short=False):
     tree=prepare(work,'linked')
+    (tree/"target").mkdir(exist_ok=True)  # Report files written by routes fixtures.
     src=tree/'web/src'
     orig=Path(os.environ['RUST_TREE'])/'web/src'
     adapter=Path('oracle/adapter')

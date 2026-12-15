@@ -1,0 +1,58 @@
+// Captures are leading parameters. An action with no capture
+// still occupies an entry if any other action needs the table.
+@export_abi
+pub fn ct_calls_captures(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==2:
+		if p[1]!=1 or p[2]>=p.len-3: return 0
+		return as_u64(p[3+p[2]])<<32
+	var any=false
+	var at: u32=2
+	var pos: u32=0
+	for i in 0..<p[1]:
+		let end=at+1+2*p[at]
+		at+=1
+		var count: u32=0
+		while at<end:
+			let name=a.tail(p[at]).take(p[at+1])
+			if name.len<9 or not name.eq_at(0,b"@capture:"): break
+			at+=2
+			count+=1
+		at=end
+		if p[0]==0: return as_u64(count)<<32
+		if count!=0: any=true
+		pos=ct_ca_selector(n: pos,k: count,edit dst:)
+	if any: return ct_ag_result(code: 1,n: pos)
+	return 0
+
+fn ct_ca_list_tag(t: u32) -> bool:
+	return t==8 or t==9
+
+// Both type spines have a final leaf, even at unknown.
+@export_abi
+pub fn ct_calls_conflict(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var i: u32=1
+	while i<p[0]:
+		let x=p[i]
+		let y=p[i+p[0]-1]
+		i+=1
+		if x==7 and y==7: continue
+		if ct_ca_list_tag(t: x) and ct_ca_list_tag(t: y): continue
+		if (x==3 and y==5) or (x==5 and y==3): return 0x100000000
+		if (x==3 or x==5) and (y==0 or y==4): return 0x100000000
+		if (y==3 or y==5) and (x==0 or x==4): return 0x100000000
+		break
+	return 0
+
+@export_abi
+pub fn ct_calls_token(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]!=1 or p[1]!=1 or a.len<6 or not a.eq_at(0,b"exact-"): return 0
+	var at: u32=4
+	while at<p.len:
+		let n=p[at+1]
+		let key=b.tail(p[at]).take(n)
+		if ct_ag_eq(a:,b: key): return 0
+		if n>5 and n<a.len and a[n]==45 and a.eq_at(0,key): return 0
+		at+=2
+	var code: u32=1
+	if p[2]==p[3]: code=2
+	return ct_ag_msg(code:,fmt: b"unknown name `$a`: `-$a` reads as a minus and a name; if it is a platform token, it is a string: write `\"-$a\"`",a:,b:,c:,d:,edit dst:)

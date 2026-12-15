@@ -1,0 +1,22 @@
+# JavaScript API audit response
+
+## F0. Detect ignored K answers
+
+The reviewer’s seed A replaced the decoder. The old call-count check rejected it. Seed B retained calls and discarded the answers. That passed the old check.
+
+The shared driver in `oracle/bypass.py` now performs two independent experiments on a scratch build of the integrated example. It first bypasses one adapter entry at a time. Then it executes the real K call and changes one returned value or output field before the adapter consumes it. The unmodified Rust trace must agree with the unmodified adapter. Each changed answer must change the public trace, with a successful process exit and the corresponding K symbol observed. A missing call, ignored answer, compilation failure or crash fails the check. The changes include retirement, fault kind, all three rendering operations, argument sizing, decoded payloads and the record read back from K. See `bypasses` and `changed_results` in the evidence.
+
+I also reapplied the reviewer’s decoder substitution in a scratch integration. The bypass failed at decode_arg_list. Retaining the call while substituting the Rust retirement or fault-kind answer passed the early-return controls but failed the new check at retires_vm and to_call_failure respectively.
+
+## F3. Constants, ownership and argument lengths
+
+* The staged adapter removes the original Rust rule and scrub tables. `oracle/constants.rs` reads names and policy bytes from the built K library to supply only the public constants. The Rust vector generator independently checks every name, all policy columns and both actor contexts. The K-only build never reads Rust source.
+* Runtime rule selection calls `ja_access`. The bridge still exposes `GlobalRule::access` as a runtime function. Stable Rust cannot call the K ABI in a const expression. The execution mode row remains partial for this signature gap.
+* The caller supplies the generic factory and engine. The adapter runs their requested effects, holds typed shape handles and materializes console strings and the borrowed record slice. The K session stores the configuration, module, signature descriptors, byte log, counters and retirement state. The original seeded tests, Ibex and the two native session traces exercise effect order and publication. The changed-result checks perturb both a factory configuration word and a published record.
+* Argument sizing now counts nodes in K. The shared decoder writes separate tag and payload slices, each one element per node. The adapter no longer multiplies the input length by two or limits that product to a signed 32-bit value. The million-case comparison checks the counter, both tape decoders and the split output against the Rust result. `oracle/plan_cases.lsrk` tests exact and short columns. The generated ABI still requires each individual slice length to fit u32.
+
+## F4 and F7. Shared base and surviving faults
+
+Refreshed number.lsrk from base 006. The check verifies all base copies against the published snapshot. The main K replay now tests operation 4 with ample output space (a8), a nested tag 8 with a full following count (p1) and a valid record instead of a list at the root (p4). All three changes are in `oracle/mutations.tsv`. The original operation-4 test was in the separate ABI suite. That suite also checks operation 5 now.
+
+All commands are relative to the crate. Run `./check.sh build` without RUST_TREE, then `./check.sh` and `./check.sh bench` with the pinned tree. The README lists the per-file mutation commands. The Rust tests and shipping crate are unchanged.

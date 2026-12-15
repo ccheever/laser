@@ -26,8 +26,10 @@ vendor/color/common.lsrk
 vendor/color/syntax.lsrk
 vendor/color/parse.lsrk
 vendor/plan/layout.lsrk
+vendor/motion/linked.lsrk
 bytes.lsrk
 paint_ranges.lsrk
+shadow.lsrk
 paint_parts.lsrk
 paint_edit.lsrk
 proof.lsrk

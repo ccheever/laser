@@ -1,0 +1,56 @@
+const FORMA_SYNTHETIC: u32=1073741824
+
+fn forma_profile_read(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<8: return false
+	let end=s.len-7
+	for i in 0..<end:
+		if forma_vword(s: s.tail(i).take(8),word: b"color(--"): return true
+	return false
+
+@export_abi
+pub fn forma_session_profile(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return true
+	let n=forma_count(s:,field: 12)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 12,i:)
+		if forma_profile_read(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))): return true
+		let m=forma_count(s:,field: row+28)
+		for j in 0..<m:
+			let w=forma_entry(s:,field: row+28,i: j)
+			if forma_profile_read(s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w))): return true
+	return false
+
+// One byte per candidate. Initial calls enable all expressions.
+// Checker failures disable non-strict expressions by diagnostic line.
+@export_abi
+pub fn forma_session_synthetic(s: Slice[u8],initial: bool,edit keep: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 72)
+	if keep.len<n: return FORMA_SHORT
+	if initial:
+		for i in 0..<n:
+			keep[i]=1
+	else:
+		let errors=forma_count(s:,field: 76)
+		if errors==0: return forma_write(edit dst:,pos: 0,v: 0)
+		for j in 0..<errors:
+			let line=forma_entry(s:,field: 76,i: j)
+			if line<FORMA_SYNTHETIC or line-FORMA_SYNTHETIC>=n: return forma_write(edit dst:,pos: 0,v: 0)
+			let i=line-FORMA_SYNTHETIC
+			let expr=forma_entry(s:,field: 72,i:)
+			if s.read_u32_le(expr+4)!=0: return forma_write(edit dst:,pos: 0,v: 0)
+			keep[i]=0
+	var p=forma_write(edit dst:,pos: 0,v: 1)
+	for i in 0..<n:
+		if keep[i]==0: continue
+		p=forma_write(edit dst:,pos: p,v: FORMA_SYNTHETIC+i)
+		let start=p
+		p=forma_write(edit dst:,pos: p,v: 0)
+		p=forma_add(edit dst:,pos: p,s: b"~")
+		p=forma_check_count(edit dst:,pos: p,n: as_u64(i))
+		p=forma_diag_close(edit dst:,size: start,pos: p)
+		let expr=forma_entry(s:,field: 72,i:)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(expr)+4).take(forma_count(s:,field: expr)))
+	return p

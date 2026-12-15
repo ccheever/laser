@@ -1,5 +1,33 @@
 # Independent audit response for spatial
 
+## Second review on compiler 9d7587d8
+
+| Finding | Change and check |
+|---|---|
+| S-1 | The geometry driver compared 300,000 placements and 100,000 query and grid inputs on Darwin arm64 with zero sign differences. The K slab test explicitly selects arm64, x86-64 and Wasm tie rules. A new walk test checks negative zero at the padded exit. Linux x86-64 integration remains unconfirmed on this machine. |
+| S-2 | The entire primary suite runs again with every K entry disabled. A case counts only when the same test first passed normally and then failed with its binding marker. Of 188 passes, 108 spatial and 27 steering cases met that test. The 53 other cases, 13 secondary runs and two ignored tests are excluded. The existing default-return graph control remains. |
+| S-3 | The live adapters now use K key equality to group nearest requests and decide when a dispatched job must read another cell. Cell table and membership traces check placement, recycling, spare capacity and exact costs. Rust owns the loans, callbacks and index counter accumulation. The latter is part of the partial index and query work. |
+| S-4 | The graph tests run 256 generation replacements and erasures with eight edge words, assert both neighbor counts and return to one live grid link after each erase. The row, link, hit and edge buffers are fixed. This measures reuse under that workload. It does not establish process-wide leak freedom. |
+| S-5 | The new seed 3 sample includes the implementation modules and the four selected base functions. The repository check and platform limits are recorded in the lane report. The earlier samples are retained in research.md. |
+| S-6 | Both direct containment and the retained-envelope update now reject B2. B5 fails at room equality in the K front suite. B7 fails on the first 2⁶³ stretch case. The original checks for B3, B4 and B6 remain. |
+
+### Boundary and storage controls
+
+The face test covers all six planes at equality and one binary32 step
+inside and outside. The graph test keeps an existing envelope when the
+replacement shares its lower y face. Recomputing the margin would link a
+distant neighbor. The mutation must fail both checks. The separate
+storage tests inject a refused query at the callee and zero far-distance
+credit. Their callers must return storage error 9 without publishing a
+request. Disabling either propagation guard fails its named test.
+
+The check compares both vendored base files with the newest numbered
+snapshot, currently 006. The Wasm build includes a recorded Rust query
+batch using dynamic arenas. Its output words and publication count are
+checked by Node and by all three native test paths. The standalone
+survey digest still takes recorded input. The earlier allocation and
+Pilot fuel diagnostics are historical.
+
 ## F1. Slab ties and the sign of zero
 
 The reviewer used a box from (−1, −1, −1) to (1, 1, 1), origin and
@@ -81,7 +109,7 @@ these sources.
   reports numeric errors. Full engine fault messages and the public
   delivery lifecycle remain partial.
 
-## Final verification
+## Earlier verification on compiler update 3
 
 The clean archive at `c0d97dae4` passed both the full and Rust-free
 builds on Darwin arm64. SHA-256 manifests of the source directory agreed
