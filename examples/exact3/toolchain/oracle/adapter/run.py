@@ -18,6 +18,7 @@ with (base/'src/lib.rs').open('a') as f:
     f.write('\n#[allow(dead_code, unused_imports)]\nmod xtc;\n')
 (base/'build.rs').write_text('''fn main() {
     let dir = std::env::var("XTC_LIB").unwrap();
+    println!("cargo:rerun-if-env-changed=XTC_LIB");
     println!("cargo:rustc-link-search=native={dir}");
     println!("cargo:rustc-link-lib=static=xtc");
     println!("cargo:rerun-if-changed={dir}/libxtc.a");
@@ -33,9 +34,9 @@ sys.path.insert(0,str(here.parent.parent/'signing/oracle'))
 from signing_overlay import install_signing
 install_signing(base,replace)
 from audit import instrument,audit
-required=instrument(work/'xtc.rs',base/'src')
+required,fingerprint=instrument(work/'xtc.rs',base/'src')
 from skip import probe
-controls=probe(work,base/'src/xtc.rs',required)
+controls=probe(work,base/'src/xtc.rs',required,fingerprint)
 env=os.environ.copy()
 env['XTC_LIB']=str(work)
 env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -77,7 +78,7 @@ for crate in ['exact-toolchain',dependent]:
                  ignored=sum(int(t[2]) for t in tests),calls=len(hits),
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
-    summary.update(audit(symbols,required))
+    summary.update(audit(symbols,required,fingerprint))
     if crate=='exact-toolchain':
         from collections import Counter
         summary['binding_controls']=controls

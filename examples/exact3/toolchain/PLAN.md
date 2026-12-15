@@ -2,8 +2,8 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 46 Rust files (25,967 physical lines
 at fa6a2bcc). One writer owns each named subdirectory, its own order file,
-oracle, coverage rows and reports. The lead owns payload/, storage/, the aggregate
-files here, oracle/, vendor/ and the integration build. Leave api/ to
+oracle, coverage rows and reports. The lead owns the directories marked
+lead, the aggregate files here, oracle/, vendor/ and the integration build. Leave api/ to
 exact-toolchain-api. Merge group coverage by Rust path only after rerunning
 the checks. No credit for an interface, a vendor copy or an overlay.
 
@@ -148,3 +148,12 @@ this graph in a disposable copy of the Rust workspace. An absent group
 is pending. A landed implementation without a build recipe or check
 is a reported integration failure. Group evidence remains with its
 writer. The lead records the aggregate result separately.
+
+
+Signing lists role_support in its order. It begins a separate private
+module, trust_role. Resolve the public digest and origin imports to
+that module when it is in the graph. Otherwise use the standalone
+base and trust files. This keeps one native export per name and gives
+the private trust queue access to the original parser and writers.
+The Ed25519 verifier remains a sibling module. The signing and joined
+evidence pin both modules by digest.

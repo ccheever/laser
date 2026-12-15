@@ -752,3 +752,49 @@ xtc_release_read_reason and xtc_roots_text. The CLI exercised five calls
 in two bindings, passed 166 tests and failed the pinned diagnostic
 fixture. The full run returned 1. It started before the archive claim
 at bb7a9e77e. Its combined ledger reflects the map at its start.
+
+## Checkpoint authentication
+
+The standalone reference includes four private Rust bodies extracted
+from the pinned crate. It verifies the exact public parser result
+against the root domain, channel, version, digest, freshness policy
+and ordered targets keys. The adapter marshals labels and public keys.
+K owns the comparisons and failure order. The unchanged trust queue
+suppresses repeated pairs, keeps the first matching key and interleaves
+the queues. Its empty answers slice selects the K Ed25519 verifier.
+This is experimental verification of public inputs only. Signing still
+uses Rust. A root accepted here can still fail the later floor checks.
+
+The 277 fixed cases include 19 threshold and 42 authenticated
+checkpoint comparisons. Twelve of those checkpoints passed and 30
+were refused. The three native arms and Wasm passed, including the
+private suite. Six multi-signature cases first exceeded five million
+Pilot steps. With the compiler's updated 50 million step option, all
+278 tests passed. The three million generated comparisons include
+a million role checks. One thousand accepted a valid signature,
+one thousand changed a signature and one thousand raised the required
+threshold. The rest varied unknown IDs. This distribution stresses
+dispatch more than elliptic curve arithmetic.
+
+The first six samples of the private UTF-8 bridge survived. Adding
+private range probes and a split SHA-256 comparison caught the new
+sample. All 18 sampled changes failed on the three files. Two targeted
+edits to the signature framing first trapped on malformed or short
+data. The Wasm dispatcher now begins with a valid long role before
+checking malformed loans. Both edits produced a wrong answer on
+that input. The targeted check requires an assertion, never a trap.
+All 52 targeted changes failed. For 31 it also checks the precise
+observed input by digest or the private test. The signing build approved
+1,000 sites and retained 660. The joint build approved 4,490 and
+retained 2,196 after resolving duplicate native digest and URL exports.
+
+An experimental second overlay sharing Cargo outputs with the first
+ran the old test binary. The audit missed both new bindings, and the
+binary's dependency file still named the earlier workspace. Discard
+that result. In a fresh target directory all 96 toolchain tests passed
+with 64,904 K calls. The two bindings ran 1,576 and 827 times. The
+audit saw 68 of 71, missing the same admission and two error paths.
+It caught all 71 single omissions and a complete bypass. The new
+adapter additionally tags completed calls with a digest of the native
+archive and overlay sources and rejects a stale log. The independent
+test of the tag rejected missing, wrong and unknown entries.

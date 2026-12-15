@@ -95,7 +95,10 @@ crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
-and [signing](signing/README.md) for the checkpoint byte layout.
+and [signing](signing/README.md) for checkpoint loans, root checks and
+role thresholds. Every completed call records a fingerprint of the
+linked archive and overlay sources. A stale executable from another
+workspace fails the audit even when the set of symbols matches.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -111,7 +114,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,935 | 372 |
+| oracle | 1,946 | 389 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
-| signing/oracle | 610 | 89 |
+| signing/oracle | 1,003 | 155 |
