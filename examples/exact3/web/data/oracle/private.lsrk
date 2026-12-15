@@ -432,3 +432,36 @@ pub fn test_web_data_refusal_object() -> bool:
 	let duplicate=b"{\x22id\x22:\x22x\x22,\x22id\x22:\x22y\x22}"
 	if web_data_refusal(line: duplicate, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
 	return web_data_refusal(line: b"{}", edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())==2
+
+pub fn test_web_data_conforms() -> bool:
+	var rows: FixedArray[u32,10]=fixed_new()
+	var members: FixedArray[u32,3]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[4]=1
+	rows[5]=1
+	rows[6]=PLAN_NONE
+	let one=b"\x06\x01\x00\x00\x00\x01\x01"
+	let two=b"\x06\x02\x00\x00\x00\x01\x00\x01\x01"
+	if web_data_conforms(data: one, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=1: return false
+	if web_data_conforms(data: two, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=0: return false
+	rows[4]=2
+	if web_data_conforms(data: two, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=1: return false
+	if web_data_conforms(data: one, root: 1, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=0: return false
+	if web_data_conforms(data: one, root: 2, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=3: return false
+	if web_data_conforms(data: b"\xff", root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=2: return false
+	rows[0]=6
+	rows[1]=PLAN_NONE
+	rows[3]=1
+	members[0]=1
+	members[2]=1
+	let record_value=b"\x07\x01\x00\x00\x00\x01\x01"
+	if web_data_conforms(data: record_value, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"x")!=1: return false
+	return web_data_conforms(data: record_value, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"") == 3
+
+pub fn test_web_data_answer_target() -> bool:
+	if web_data_answer_target(resource: false, index: 0, known: b"\x01"): return false
+	if web_data_answer_target(resource: true, index: 0, known: b"\x00"): return false
+	if web_data_answer_target(resource: true, index: 1, known: b"\x01"): return false
+	if web_data_answer_target(resource: true, index: 4294967296, known: b"\x01"): return false
+	return web_data_answer_target(resource: true, index: 0, known: b"\x01")

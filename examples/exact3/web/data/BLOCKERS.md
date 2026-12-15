@@ -138,3 +138,10 @@ diagnostic identifying the unsupported elif would have saved a retry.
   digest and ordinary refusal object. Rust retains Plan::encode,
   Plan::decode, serde compatibility forms and JSON error rendering,
   packed toolchain discovery and the final diagnostic record.
+* app_data_rust_plan.rs needs a K Contract bake runner that schedules
+  requests against a settling plan. Lines 110–143 and 369–414 cover
+  80 of 414 lines (19%). See repro/bake.lsrk. Type checking of canonical
+  wire values now uses the plan group's K implementation. Rust keeps
+  the live value pool, in-memory values beyond wire limits, diagnostic
+  formatting and the host callback. The plan view also needs the active
+  group's resource input spans.
