@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 explore-engine/src/check.rs,708,src,partial,2,check.lsrk,K owns fixture oracle and comparison decisions. Rust forwards model and formats and stores reports.
 explore-engine/src/fixture.rs,148,src,partial,2,fixture.lsrk,"K owns mount requests, control source, root and error checks, and width. Rust providers splice typed AST nodes, construct plans and open the backend."
 explore-engine/src/host.rs,287,src,partial,2,host.lsrk subject.lsrk,"K owns shown controls, delivery requests, timer identity, replies and slots. Rust owns the engine snapshot and typed effects."
-explore-engine/src/lib.rs,585,src,partial,2,subject.lsrk,"Admission, drive requests, cancellation, queue, slots and projection. Rust retains typed witnesses, capability objects and call dispatch."
+explore-engine/src/lib.rs,585,src,partial,2,subject.lsrk,"K owns admission, waiting and posted FIFOs, ticket indices, sessions, settlement, cancellation and release matching. Rust retains typed witnesses, capabilities and dispatch."
 explore-engine/src/prepared.rs,174,src,partial,2,prepared.lsrk data.lsrk bfs.lsrk,"Policy, compiler sequence, pinned TOML and stream catalogue, fixture bytes and BFS. K parses schedule rows. Rust supplies the Contract compiler, plan handles and output allocation."
 explore-engine/src/tests.rs,1421,test,untouched,0,,Mixed. Subject cases use K but child_device_facts also probes the compiler and engine directly.
 explore-engine/src/tests/suspended_controls.rs,1020,test,replayed,0,fixture.lsrk prepared.lsrk subject.lsrk host.lsrk check.lsrk,Four visibility and cancellation cases drive subject and comparison calls.

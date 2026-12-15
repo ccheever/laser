@@ -230,3 +230,37 @@ pub fn test_ee_delivery_order() -> bool:
 	if ee_req(done: 5, v: 0, timer: true, held: true)!=6 or ee_req(done: 6, v: 0, timer: true, held: true)!=7: return false
 	if ee_req(done: 7, v: 1, timer: true, held: true)!=8 or ee_req(done: 7, v: 7, timer: true, held: true)!=0: return false
 	return ee_req(done: 8, v: 0, timer: true, held: true)==0 and ee_req(done: 9, v: 0, timer: true, held: true)==255
+
+pub fn test_ee_pending() -> bool:
+	var q: FixedArray[u32, 7]=fixed_new()
+	if ee_pending(edit q: q.as_mut_slice().take_mut(4), op: 0)!=0: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 2)!=0: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 1)!=1 or ee_pending(edit q: q.as_mut_slice(), op: 1)!=2: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 1)!=0 or q[4]!=2: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 2)!=1: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 1)!=1: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 2)!=2 or ee_pending(edit q: q.as_mut_slice(), op: 2)!=1: return false
+	if q[4]!=0 or q[1]!=0 or ee_pending(edit q: q.as_mut_slice(), op: 2)!=0: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 1)!=1 or ee_pending(edit q: q.as_mut_slice(), op: 3)!=0: return false
+	if ee_pending(edit q: q.as_mut_slice(), op: 0)!=1: return false
+	return q[0]==0 and q[1]==0 and q[2]==0 and q[3]==0 and q[4]==0
+
+pub fn test_ee_bindings() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u64, 5]=fixed_new()
+	var s: FixedArray[u64, 3]=fixed_new()
+	if ee_bind(edit rows: r.as_mut_slice().take_mut(0), edit sessions: s.as_mut_slice(), ticket: 5, session: 100)!=0: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: s.as_mut_slice(), ticket: 5, session: 100)!=1: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: s.as_mut_slice().take_mut(1), ticket: 2, session: 101)!=0: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: s.as_mut_slice(), ticket: 2, session: 101)!=2: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: s.as_mut_slice(), ticket: 7, session: 102)!=0: return false
+	if ee_capability(rows: r.as_slice(), ticket: 5)!=1 or ee_capability(rows: r.as_slice(), ticket: 2)!=2: return false
+	if ee_capability(rows: r.as_slice(), ticket: 3)!=0 or ee_capability(rows: r.as_slice(), ticket: 7)!=0: return false
+	if ee_end(edit rows: r.as_mut_slice(), policy: 1) or r[0]!=2: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: s.as_mut_slice(), ticket: 5, session: 102)!=1: return false
+	if s[0]!=102 or s[1]!=101 or r[0]!=2: return false
+	if not ee_end(edit rows: r.as_mut_slice(), policy: 0) or ee_capability(rows: r.as_slice(), ticket: 5)!=0: return false
+	s[0]=1
+	s[1]=4
+	s[2]=7
+	return ee_missing(sorted: s.as_slice(), ticket: 7) and ee_missing(sorted: s.as_slice(), ticket: 1) and not ee_missing(sorted: s.as_slice(), ticket: 8) and not ee_missing(sorted: s.as_slice(), ticket: 3)

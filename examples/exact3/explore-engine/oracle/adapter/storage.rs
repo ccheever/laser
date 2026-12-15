@@ -70,3 +70,91 @@ pub(crate) fn turn(state: &mut State, writes: &[(u16, i64)], v: Verdict, revisio
         .map(|r| (r[0] as u16, r[1] as i64))
         .collect()
 }
+
+// The provider owns opaque, potentially non-Copy Rust capabilities.
+// K owns slot assignment, reuse, FIFO links, lookup and session labels.
+pub(crate) struct Pending<T> {
+    links: Vec<u32>,
+    slots: Vec<Option<T>>,
+}
+impl<T> Pending<T> {
+    pub fn new() -> Self {
+        Self {
+            links: vec![0; 5],
+            slots: vec![],
+        }
+    }
+    pub fn len(&self) -> usize {
+        self.links[4] as usize
+    }
+    pub fn clear(&mut self) {
+        assert_eq!(ee_pending(&mut self.links, 0).unwrap(), 1);
+        self.slots.clear();
+    }
+    pub fn extend(&mut self, items: impl IntoIterator<Item = T>) {
+        for item in items {
+            let mut slot = ee_pending(&mut self.links, 1).unwrap();
+            if slot == 0 {
+                self.links.resize(self.links.len() * 2, 0);
+                slot = ee_pending(&mut self.links, 1).unwrap();
+            }
+            let index = slot.checked_sub(1).unwrap() as usize;
+            if index == self.slots.len() {
+                self.slots.push(None)
+            }
+            assert!(self.slots[index].replace(item).is_none());
+        }
+    }
+    pub fn pop_front(&mut self) -> Option<T> {
+        let index = ee_pending(&mut self.links, 2).unwrap().checked_sub(1)?;
+        self.slots[index as usize].take()
+    }
+}
+
+pub(crate) struct Bindings<T> {
+    directory: Vec<u64>,
+    sessions: Vec<u64>,
+    slots: Vec<T>,
+}
+impl<T> Bindings<T> {
+    pub fn new() -> Self {
+        Self {
+            directory: vec![0],
+            sessions: vec![],
+            slots: vec![],
+        }
+    }
+    pub fn end(&mut self, policy: crate::HostPolicy) {
+        if ee_end(&mut self.directory, policy as _).unwrap() {
+            self.slots.clear();
+        }
+    }
+    pub fn get(&self, key: &u64) -> Option<(u64, &T)> {
+        let i = ee_capability(&self.directory, *key)
+            .unwrap()
+            .checked_sub(1)? as usize;
+        Some((self.sessions[i], &self.slots[i]))
+    }
+    #[cfg(test)]
+    pub fn contains_key(&self, key: &u64) -> bool {
+        self.get(key).is_some()
+    }
+    #[cfg(test)]
+    pub fn is_empty(&self) -> bool {
+        self.directory[0] == 0
+    }
+    pub fn insert(&mut self, key: u64, (session, work): (u64, T)) {
+        let n = self.slots.len() + 1;
+        self.directory.resize(1 + 2 * n, 0);
+        self.sessions.resize(n, 0);
+        let i = ee_bind(&mut self.directory, &mut self.sessions, key, session)
+            .unwrap()
+            .checked_sub(1)
+            .unwrap() as usize;
+        if i == self.slots.len() {
+            self.slots.push(work)
+        } else {
+            self.slots[i] = work
+        }
+    }
+}
