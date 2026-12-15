@@ -1372,3 +1372,10 @@ All 458 named outcomes match stock, including the census failure.
 The repeat retained the exact end-edit counts and allocation costs.
 At op 95 the joined eleven-group link passed all ten steps. The
 plan frame readers introduce no duplicate declarations.
+
+The op 93 cost suite matched all 31 outcomes, including six ignored
+cases. First-revision storage was 153,880 bytes at one row and
+81,681,964 at ten thousand. The stock run in the same comparison
+measured 149,600 and 81,677,684 bytes. The reused debug target had
+debug symbols enabled and the isolated stock profile omitted them.
+Both had debug assertions enabled.

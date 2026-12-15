@@ -54,7 +54,7 @@ comparison and clock faults ran before the pin change.
 | Session portable subset | Node passed | 226 launch and modal cases |
 | Native session adapter | 6,275/6,275 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 95 on base 006 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
 Lean certified 662/1,323 sites on the index trace, 3,115/4,526 on the
 session trace and 6,070/11,849 on the joined helpers. Focused replay evidence is separate from the
@@ -319,7 +319,7 @@ and 12 router positions. Both targets passed 227/227. The separate
 native comparison matched all 1,000,004 ordered batches and detected
 all five targeted mutations. The expanded lists graph joined in ten
 stages. The new repository gate passed, including 22/22 tests and
-2,028 references in 299 LLP documents.
+2,089 references in 310 LLP documents.
 The mounted checks passed routes 5/5, state 2/2, regions 34/34
 and five targeted cases. The cost phases passed four and ignored
 one, retaining 153,880 and 81,681,964 bytes. The new ticket
@@ -547,3 +547,18 @@ census at tests/census.rs:344. The two output files were identical
 with SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
 The million-row test passed with 47,140 and 67,392 bytes on the
 two end edits. This resolves the extra full-suite failure at op 86.
+
+The op 93 dependent run matched all exact-core-cost outcomes,
+25 passed and six ignored. The retained first revision measured
+153,880 bytes for one row and 81,681,964 for ten thousand. The
+root npm gate passed in 32.01 seconds with 22/22 budget tests,
+issue format and 2,089 references in 310 documents over 47,024 files.
+
+The first op 96 replay raised "pinned session vectors changed"
+because the new journal trace went to stderr and the stock replay
+combines that stream with stdout. The trace now requires the mounted
+CP_TRACE_NUMBERS flag. The expected rows are unchanged. During an
+overlapping AppKit build a scratch-only URL probe using saved direct
+rustc flags hit E0460 for exact_core and contract_syntax. It passed
+after Cargo restored the portable dependency set. The normal check
+asks Cargo for dependencies separately before each rustc invocation.
