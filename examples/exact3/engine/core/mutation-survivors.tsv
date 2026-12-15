@@ -7,3 +7,5 @@ lead/window2d.lsrk	29	<=	<	At lo equal to sticky and hi greater than sticky, sti
 lead/window2d.lsrk	34	<=	<	At lo equal to sticky the earlier i test covers smaller offsets. For i at least sticky, lo plus the difference i minus sticky equals i.
 lead/window2d.lsrk	41	<=	<	When lo equals sticky and x reaches this test it is at least sticky. Adding sticky to x minus lo returns x.
 storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false without mutation, and the result is discarded. For every nonempty stack both conditions pop once. See docs/k-page-directory.md.
+lead/column.lsrk	21	>=	>	At equality the following strict slot limit prevents even one iteration and returns CORE_NO_SLOT.
+lead/column.lsrk	21	start>=CORE_SLOT_LIMIT	false	Every out-of-range start fails the loop guard before any directory access and falls through to the same sentinel.
