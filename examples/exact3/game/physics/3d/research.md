@@ -433,3 +433,22 @@ removed, agrees with the stock run. See commit/integration.json.
 The two default save failures persist independently of this seed.
 The release allocation control also shows why the extra debug failure
 should be reported with its build profile. See solver/allocation.json.
+
+## Shared body ownership on update 6
+
+A numeric row preserves entity generation, the working axes tag and
+binary64 momentum without exposing the frozen private sum or declaring
+another provider's pose. The direct three-arm module test and wasm32
+both accept a borrowed arena. The public functions edit an existing
+row by checked slot or append a new id. Flattening the release library
+exposes every public function to Wasm. Hide the arena operations only
+at that boundary. The original sibling modules keep their visibility.
+
+The initial kmutate pass refused 76 of 79 edits in shared/body.lsrk.
+Calling with 32 columns, mode 3 and slot equal to length distinguished
+all three widened preconditions. The typed export returns status 4 on
+each unmodified call. Returning an out-of-bounds status after entering
+the function also fails the test. The conversion pass initially refused
+11 of 24 edits. Reading the shared row before translating back and
+checking the translated flags against motion snapshots rejected eleven
+more. Two equivalent changes are explained in bodies/mutation-survivors.tsv.

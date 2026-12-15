@@ -76,3 +76,14 @@ default_slot@columns	if present: return 1	if present: return 0
 default_gravity@columns	fields[4]	fields[0]
 all_present@columns	columns:, gravity:	columns: 31, gravity:
 body_target@columns	active: r.active	active: 0
+active_flag@columns	if flag: return 1	if false: return 1
+forced_flag@columns	if flag: return 1	if true: return 1
+flag_code@columns	if flag: return 1	if flag: return 2
+erased_flag@columns	if flag: return 1	if flag: return 0
+missing_flag@columns:0	return 0	return 1
+invert_state_held@columns	r.state_held!=0	r.state_held==0
+shift_state_held@columns	r.state_held!=0	r.state_held!=1
+invert_endpoint_moves@columns	r.endpoint_moves!=0	r.endpoint_moves==0
+shift_endpoint_moves@columns	r.endpoint_moves!=0	r.endpoint_moves!=1
+invert_wake@columns	r.wake!=0	r.wake==0
+shift_wake@columns	r.wake!=0	r.wake!=1

@@ -130,3 +130,24 @@ pub fn p3_replay() -> u32:
 	if not test_body_absent(): return 2
 	if not test_body_masks(): return 3
 	return 0
+
+// The wasm runner calls each export outside its precondition. A widened
+// guard must be distinguishable from a successful call.
+@export_abi
+pub fn p3_guard_columns(columns: u32) -> u32:
+	let row=p3_body_create(loan: body_loan(19), columns:, gravity: 1.0)
+	return row.motion
+
+@export_abi
+pub fn p3_guard_mode(mode: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	return p3_body_find(rows:, id: 7, mode:)
+
+@export_abi
+pub fn p3_guard_slot(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	if not p3_body_store(edit rows:, row: body_loan(7)): return 0
+	if p3_body_edit(edit rows:, slot:, row: body_loan(7)): return 1
+	return 2

@@ -5,6 +5,14 @@
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
       "command": "$LASER test check_body.lsrk --json",
       "exit": 0
     },
@@ -23,13 +31,17 @@
     {
       "command": "node $CRATE/oracle/wasm.mjs",
       "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs",
+      "exit": 0
     }
   ],
   "modules": {
     "body": {
       "files": {
         "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
-        "shared/check_body.lsrk": "b6280e95c71ee93a8aec0d963a6e5990bdd32703052da4f872169fa7c4535656"
+        "shared/check_body.lsrk": "104a4dbe18c14f5eb38774549b97514d3f7cb2673af3ff17a59d3da6e02cf027"
       },
       "tests": 3,
       "arms": [
@@ -38,13 +50,18 @@
         "pilot"
       ],
       "native64": {
-        "approved": 10,
+        "approved": 13,
         "residual": 0
       },
       "wasm32": {
-        "approved": 10,
+        "approved": 13,
         "residual": 0
-      }
+      },
+      "refused_preconditions": [
+        "columns",
+        "mode",
+        "slot"
+      ]
     }
   }
 }

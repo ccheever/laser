@@ -59,11 +59,11 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 115 | 45 | 1158 |
-| Mesh | 559 | 148 | 252 | 80 | 300 |
+| Root and rotation | 506 | 160 | 115 | 58 | 1325 |
+| Mesh | 559 | 148 | 252 | 80 | 301 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 625 | 413 | 511 | 0 | 130 |
-| Bodies | 310 | 189 | 193 | 0 | 47 |
+| Bodies | 343 | 219 | 222 | 0 | 52 |
 | Broad | 225 | 138 | 161 | 0 | 80 |
 | Terrain | 367 | 180 | 315 | 0 | 67 |
 | Search | 245 | 123 | 139 | 0 | 70 |
@@ -73,6 +73,7 @@ test inputs and copies of the original test files.
 | Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 68 | 81 | 70 | 0 | 41 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
+| Shared modules | 0 | 0 | 153 | 0 | 0 |
 
 Run `./GROUP/check.sh integrated` for each of convex, mesh, geometry,
 bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to run
@@ -148,3 +149,20 @@ from the pinned game tree and the solver projection in
 `$P3_BUILD/integrated/game`. In the projection use the same RUSTFLAGS
 and RUSTDOCFLAGS as oracle/projected.py. The ordinary solver group
 also exercises the ignored case under the debug allocator.
+
+## Cross-file checks on compiler update 6
+
+SEAMS.tsv ranks the original partial rows. A seam marked adopted has
+a checked consumer. A file can still wait on several other seams.
+EXPORTS.md records the public module signatures and NEEDS.md tracks
+foreign owners. Run `./shared/check.sh` for the native and wasm32
+module tests including invalid calls. `./check.sh build-joined` checks
+both the direct imports and the release join.
+
+The targeted fault check gives each changed function and its callers
+a separate entry in a Wasm module. Each replay starts in a fresh
+instance. The original entry must pass in the same build. A change
+outside one reachable function runs as a standalone mutation.
+The check can reuse recorded rejections only for matching K, fixture,
+replay and mutation digests. The separate kmutate records retain the
+compiler that ran them.

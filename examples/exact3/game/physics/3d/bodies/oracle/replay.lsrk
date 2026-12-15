@@ -41,7 +41,10 @@ fn p3_bt_state(d: Slice[u8], i: u32, r: P3BodyReply) -> u32:
 	return p3_bt_motion(d:, i:, r:)
 
 fn p3_bt_motion(d: Slice[u8], i: u32, r: P3BodyReply) -> u32:
-	let f=r.frame
+	let row=p3_body_snapshot(r.frame)
+	if row.state_held!=p3_bt_u(d:, i: i+42): return 20
+	if row.endpoint_moves!=p3_bt_u(d:, i: i+61) or row.wake!=p3_bt_u(d:, i: i+62): return 21
+	let f=p3_body_frame(row)
 	if not p3_bt_frame(d:, i:, p: f.pose): return 2
 	if p3_bt_u(d:, i: i+10)!=f.active: return 3
 	if f.active==1 and not p3_bt_frame(d:, i: i+11, p: f.target): return 4
