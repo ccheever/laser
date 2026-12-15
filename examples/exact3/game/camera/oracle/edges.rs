@@ -1066,4 +1066,64 @@ pub fn audit() {
             &shot(result),
         );
     }
+    // Completing a blend forwards its destination even when the lens cannot
+    // be used to construct a new camera. A held shot is also a copy.
+    println!();
+    let mut done = Blend::between(FixedRig(at_x(0.)), FixedRig(bad), 1, Curve::Linear);
+    set(5, &[5, 1, 0, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &child, 16, 3, &[1]);
+    row(
+        1,
+        &[&a[..], &shot(at_x(0.))].concat(),
+        19,
+        183,
+        &shot(done.step(&sim.world(), &at)),
+    );
+    let mut empty = at;
+    empty.safe.width = 0.;
+    answer(1, &args(empty), done.step(&sim.world(), &empty));
+
+    // No targets. This projection keeps the caller's camera and cut flag.
+    println!();
+    let mut sim2 =
+        Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let other = hero_of(&sim2.world());
+    sim2.edit(|w| {
+        w.despawn(other);
+    });
+    let prior = Shot::new(bad.camera, true, true);
+    let frame = Frame::new::<Focus>(Lens::orthographic(7.));
+    new(3, Lens::orthographic(7.));
+    let input = [&a[..], &shot(prior), &[1, 1]].concat();
+    row(3, &input, 13, 0, &[]);
+    answer(3, &input, frame.reframe_shot(&sim2.world(), &at, prior));
+
+    // The director uses the same saturating counter on a running transition.
+    println!();
+    let mut director = Director::new(
+        vec![Box::new(FixedRig(at_x(1.))), Box::new(FixedRig(at_x(11.)))],
+        mode_of,
+    )
+    .blend(u32::MAX, Curve::Step);
+    set(5, &[6, 2]);
+    set(30, &[u32::MAX, 4]);
+    for (n, choice) in [0u8, 1, 1].into_iter().enumerate() {
+        sim.edit(|w| w.require_mut::<Mode>(hero).0 = choice);
+        if n == 2 {
+            director.elapse_to(u32::MAX);
+            set(29, &[u32::MAX]);
+        }
+        let tick = view(n as u64);
+        let a = args(tick);
+        row(1, &a, 15, 0, &[]);
+        row(1, &[&a[..], &[u32::from(choice)]].concat(), 16, 3, &[0]);
+        row(1, &[&a[..], &shot(at_x(1.))].concat(), 16, 3, &[1]);
+        answer(
+            1,
+            &[&a[..], &shot(at_x(11.))].concat(),
+            director.step(&sim.world(), &tick),
+        );
+        assert_eq!(director.is_blending(), n == 1);
+    }
 }
