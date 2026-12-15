@@ -1568,3 +1568,11 @@ archive approved 1,020/1,933 sites. The adapted control passed
 the presence byte and the stamp through cache, exchange and
 restore. Rust still encodes each arbitrary typed payload.
 The automatic cell sweep refused 12/12 edits with zero timeouts.
+
+[observed] The 18:58 runtime check at cacfac6bc passed 887 Core
+tests with 19 ignored, all 16 Drift tests and 56 lead and 69
+Delivery omission controls. At 19:18 the Reads audit moved
+read.rs to partial. The [group ledger](oracle/ledger.py) now
+counts 24 complete, 51 partial, 79 replayed and 12 untouched
+files. The 166 paths cover 55,081 assigned lines or 54,915
+newlines. Both views keep the same rung distribution.

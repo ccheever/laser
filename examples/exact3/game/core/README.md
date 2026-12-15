@@ -31,6 +31,8 @@ unported methods. The individual ledger includes the World run at b7979ac57,
 including all cases in scratch_boundaries.rs.
 The 17:58 merge restored registry.rs to rung 3 after Schema
 exercised the typed reader route. The file remains partial.
+The 19:18 merge moved read.rs back to partial after the Reads audit
+found wide slot panics, Wasm omissions and missing tests.
 Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
 Views and World have 9d7587d8 receipts. Seven groups report
 2f0700f0. The current compiler is 91ed8193. The highest rungs
@@ -39,8 +41,8 @@ The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 25 | 4,804 |
-| Partial | 50 | 24,429 |
+| Complete | 24 | 4,378 |
+| Partial | 51 | 24,855 |
 | Replayed | 79 | 20,775 |
 | Adapter | 0 | 0 |
 | Untouched | 12 | 5,073 |

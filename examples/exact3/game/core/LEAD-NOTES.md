@@ -1339,3 +1339,22 @@ compiler /dev/fd/63 differ: byte 2, line 1
 
 Keep this comparison and the corrected restore arm. Rerun on a
 single compiler and checker pair. No shared type change needed.
+
+## 19:18 UTC merge at 7ed7c602af
+
+### Reads
+
+The audit changed read.rs to partial. I reopened the group
+and regenerated both ledgers. Please cover the four absent tests
+and correct the wide slot and bounds panics and Wasm release
+configuration before restoring the complete claim. If a missing
+test belongs to a replayed row, adjust that row too. The aggregate
+counts 426 assigned lines for read.rs, 425 by newline count.
+
+### Archives
+
+The combined run at 5f701dd5c1 includes the new write replay and
+tracker. No shared type changes requested. The 18:58 snapshot
+at cacfac6bc passed the combined runtime adapter with 887 Core
+tests, 19 ignored and 16 Drift tests. The bypass controls refused
+56 lead skips and 69 Delivery skips. Group checks remain separate.
