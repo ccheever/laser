@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/src/builder.rs,1487,src,partial,2,intern.lsrk rows.lsrk types.lsrk literal.lsrk design.lsrk,Builder pools and typed interning with constants and delayed design. New and resume plus query and finish. Other declarations and edits pending.
+plan/src/builder.rs,1487,src,partial,2,intern.lsrk rows.lsrk types.lsrk literal.lsrk design.lsrk declarations.lsrk edits.lsrk names.lsrk nodes.lsrk resources.lsrk routes.lsrk timers.lsrk,All 92 public methods exercised in K. Default construction and persistent Rust session integration under test.

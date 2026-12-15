@@ -111,6 +111,19 @@ test('rows',source((oracle/'rows.lsrk').read_text()),[
     ('_maximum','value: as_u64(maximum)','value: 0')])
 test('steps',replay+'\n'.join(samples(folder,literal)))
 test('finish',source((oracle/'finish.lsrk').read_text()))
+run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'scenario.rs',
+    '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,'-o','scenario')
+run('./scenario')
+sample=work/'scenario.bin'
+scenario=source('const PLAN_SCENARIO: Slice[u8]='+literal(sample.read_bytes())+'\n'+
+                (oracle/'scenario.lsrk').read_text())
+evidence['scenario']=dict(bytes=sample.stat().st_size,sha256=sha(sample))
+(work/'scenario.lsrk').write_text(scenario)
+run(laser,'verify','scenario.lsrk','--target=native64','--lean','--json',rung=1)
+test('scenario',scenario,[
+    ('_order','let at=looks.len-1-i','let at=i'),
+    ('_initial','initial.len!=0 and args.len==0','initial.len!=0 and args.len>0'),
+    ('_gate','if keyed:\n','if not keyed:\n')])
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

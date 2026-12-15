@@ -717,3 +717,12 @@ at 67,109,045 bytes. The first adapter lost the name of the table
 on refusal. Its assertion printed only "n > 0". The adapter now
 returns the offending table ID plus one in the high word on this
 failure. The rerun checks the panic payload in separate processes.
+
+The combined builder scenario covers declarations and edits from
+font faces to component slots. Its 2,406-byte pre-validation image
+agreed on all arms. Changes to stable look ordering, the empty initial
+argument list and the second timer gate failed the comparison. The
+first version's final loop was beyond the Lean tracker's local limit.
+Moving image projection and comparison into a separate helper passed
+with 848 of 1,224 sites approved and 376 residual checks. The production
+candidate never had this loop.

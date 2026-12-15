@@ -40,3 +40,20 @@ double on relocation. The type index checks all six key fields on
 collision. A change from record to string unlinks the previous key
 before linking the new key. Lookup chooses the smallest matching ID
 even if a more recent link appears at the front of the chain.
+
+The combined scenario applies an ordered sequence to a new builder.
+Its Rust and K versions use the same inputs and compare the entire
+candidate before validation. Some cross-references deliberately point
+at incompatible declarations. The tests of publication use separate
+inputs. The harness covers all 92 public methods, including reading
+the candidate before publication and resuming it.
+
+The declaration helpers accept optional IDs as PLAN_NONE and distinguish
+optional codes with explicit presence flags. Input text spans refer to
+the accompanying data slice. Locale and fetch header spans alternate
+keys and values. The range of arm IDs returned by region is contiguous.
+Handler argument and look binding ranges select the input arenas and
+are rebased on append. set_looks preserves order among equal states.
+
+The differential harness has 871 lines of Rust, Python and K and a
+five-line launcher. Generated ABI bindings are scratch outputs.
