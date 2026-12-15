@@ -142,6 +142,12 @@ def combined():
     assert (graph["approved"],graph["sites"])==(approved,total)
     assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
     graph["replay"]="node oracle/wasm.js graph.wasm"
+    roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
+    assert roots+refusals+controls==115 and roots and refusals and controls==2
+    assert (roots,refusals,controls)==(44,69,2)
+    assert (115,)==numbers("actions.log",r"(\d+) native statement traces matched")
+    graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
+                          rows=roots,refusals=refusals,requests=controls,native=115,trace_sha256=digest("actions.bin"))
     tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
     assert tests==total_tests and tests>=10
     mutations=get("assembly.negative.log").splitlines()

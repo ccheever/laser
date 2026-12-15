@@ -768,7 +768,7 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,453 lines in check.sh and
+Scaffolding measured with wc -l comprises 2,691 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
 check and oracle add 4,929 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
@@ -809,6 +809,13 @@ bounded sample uses the following command.
 kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
   --run 'python3 -B oracle/audit.py cursor'
 ```
+
+The graph exports cs_p_action_line. The [ABI guide](cursor/README.md)
+describes the fresh statement generation. The combined check replays
+the Rust statement capture against Wasm, then checks the native
+binding against every published field, cell, byte, event and log
+entry from that run. Conditional and match samples verify dispatch
+only in this particular comparison.
 
 The full lex corpus remains in the normal check. This audit uses the
 focused cases to keep repeated mutations practical.

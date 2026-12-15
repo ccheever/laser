@@ -868,3 +868,22 @@ ledger reports 29 complete files with 9,647 lines. Of these, six
 files were newly reported complete by walk and expr. Their landed
 reports and the independent reruns have distinct scopes in
 lead-evidence.json.
+
+## Calls and native statement comparison
+
+The ten-test joined suite now includes callback and dotted arguments,
+all three resource verbs, source aliases, lowered and plain names,
+invalid argument separators and missing source components. All ten
+new mutations plus the earlier narrowed selector were rejected.
+This gives 23 unique seeded faults across the two sweeps.
+
+The native and Wasm builds of the 105-source graph exposing
+cs_p_action_line approved 6,465 of 10,295 sites, with 3,830 residual.
+The Wasm harness read 115 Rust results from the frozen replay archive.
+It matched the name, variant, span, final cursor and restored depth of
+44 statements, the text, code, span and cursor of 69 refusals, and
+two child requests. Each refusal was repeated with one byte too few
+and left the state untouched. Native replay through the generated
+bindings reproduced all 115 traces, including the initialized row,
+cell, range, kind, edge, byte and side table prefixes. The two
+control cases only check the head and reserved depth in this test.

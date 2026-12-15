@@ -430,3 +430,28 @@ records are separate. The argument list occupies stack words below
 the expression child and becomes an ordered list only on success.
 The native parser still provides these statement children in its
 isolated check. The full graph uses the K producers.
+
+## Statement ABI
+
+cs_p_action_line parses one statement into a fresh generation.
+Lend validated lexer rows and optionally an expanded template tail.
+Use the view alias table. The state needs 24 words. Initialize
+words 0 through 6 with position, original count including EOF,
+expression depth, previous tree height, optional binder counter,
+occurrence count and strict equality stop flag. Set 7 to one to
+record CST events or zero to disable them. Word 8 is the incoming
+statement depth.
+
+Status zero returns a Stmt row. Status 201 requests an if, match or
+collection write child, returns its tag and reserves its depth for
+cs_p_stmt_end. Status 202 returns an expression diagnostic code.
+Statement diagnostics return the original code and token. On 100
+discard all scratch and repeat with more space. The state remains
+unchanged. Never publish a root on a failed or incomplete call.
+
+Words 0 through 6 hold the updated cursor, 7 the event count or
+CS_NONE, 8 the current statement depth, 9 the expression log length,
+10 through 13 the refusal span, 14 the message size and 15 the
+expression work. Words 16 through 20 give row, cell, range, edge and
+byte counts. Words 21 through 23 give map record count, name count
+and head tag. Keep the two effect logs separate through publication.
