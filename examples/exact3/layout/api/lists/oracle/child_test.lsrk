@@ -569,3 +569,24 @@ pub fn test_la_lists_child_limits_four() -> bool:
 	if full.status!=7 or full.events!=4 or a[list.directory]!=1: return false
 	let exact=la_child_list_replace(edit a: a.as_mut_slice(), list:, arena: 1, index: 1, item: la_child_empty(), edit events: events.as_mut_slice().take_mut(2))
 	return exact.status==0 and exact.events==2 and events[0]==4294967296 and events[1]==8589934597
+
+pub fn test_la_lists_child_limits_index() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 180]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	var list=la_child_list_default()
+	for n in 0..<34:
+		state[0]=as_u64(list.directory)
+		state[1]=as_u64(n)
+		dst[0]=19
+		dst[1]=41
+		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), start: n, op: 8, edit dst: dst.as_mut_slice())!=0: return false
+		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), start: 0xffffffff, op: 8, edit dst: dst.as_mut_slice())!=0: return false
+		if dst[0]!=19 or dst[1]!=41: return false
+		if n!=0:
+			if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), start: n-1, op: 8, edit dst: dst.as_mut_slice())!=1: return false
+			if dst[0]!=as_u64(n-1) or dst[1]!=as_u64(n+1): return false
+		let item=LaPlacedChild(offset: LaLayoutPoint(x: as_i32(n), y: as_i32(n+2)), fragment: 7)
+		if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false
+	return true

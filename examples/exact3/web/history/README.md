@@ -91,12 +91,14 @@ WebAssembly. Bun runs the routed-turn fixture generator.
   and `./check.sh linked` run the two full suites independently.
   `./check.sh focused` restricts the web suite to its library and four test
   targets. Both linked modes also request the ignored routed-turn batch.
+  `python3 -B oracle/compare.py` checks the two full runs for changes to
+  the failing test set and the normalized failure text.
 * `./check.sh bench` alternates seven optimized pairs of 10,000 first
   acceptance insertions. The measurements include process peak RSS.
 
-The oracle includes 929 lines of Rust outside the adapter. The adapter
-has 1,106 lines of Rust and 109 lines of Python for installing it in the
+The oracle includes 932 lines of Rust outside the adapter. The adapter
+has 1,141 lines of Rust and 109 lines of Python for installing it in the
 scratch copy and driving Cargo. The other Python and JavaScript drivers
-total 638 lines. All are excluded from the ported line count. See
+total 661 lines. All are excluded from the ported line count. See
 [REPORT.md](REPORT.md) and [BLOCKERS.md](BLOCKERS.md) before claiming
 integration.

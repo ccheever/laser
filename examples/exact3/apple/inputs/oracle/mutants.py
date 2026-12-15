@@ -6,7 +6,7 @@ import re,tempfile
 import schedule,arm,edge
 
 def replay(name,root,laser,run):
-    if name in ['fixture.lsrk','debug.lsrk']:
+    if name in ['fixture.lsrk','debug.lsrk','location.lsrk']:
         import fixture
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             return fixture.replay(Path(tmp),laser,run,mutating=True)
@@ -57,7 +57,7 @@ def assess(path,name):
 
 def seeds(root,run):
     names=[n for n in Path('order').read_text().splitlines() if not n.startswith('vendor/')]
-    names+=['fixture.lsrk','debug.lsrk']
+    names+=['fixture.lsrk','debug.lsrk','location.lsrk']
     def sample(name):
         path=root/(name+'.tsv')
         limit=[] if name in ('worker_commands.lsrk','worker_haptics.lsrk') else ['--max','4']

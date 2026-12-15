@@ -30,3 +30,10 @@ The Rust tests and helpers remain the oracle. This includes saves::blocking,
 plan, compiled, reply, trace and trace_with_plan, saves_product::Scenario
 (all fields), PROGRAMS, NEW_CASES, CASES, product, candidates, app, source
 and refusal. The runner owns reference scheduling and observations.
+
+Run `./check.sh` with RUST_TREE set to the pin, the compiler environment
+and both cache directories set. `./check.sh bench` runs the paired closure
+workload. The compatibility bridge uses the generated safe bindings. All
+slice lengths and indices are u32. The caller discards the draft on any
+negative status and retries only capacity (-1). Invalid UTF-8 is -2,
+invalid choices are -3 and domain errors have their own codes.

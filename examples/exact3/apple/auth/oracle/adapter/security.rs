@@ -8,7 +8,7 @@ fn attributes(
     extra: &[(CFTypeRef, CFTypeRef)],
 ) -> Owned {
     let mut tags = [0; 8];
-    let n = crate::ffi::aa_security(kind, &mut tags).unwrap() as usize;
+    let n = usize::try_from(crate::ffi::aa_security(kind, &mut tags).unwrap()).unwrap();
     // A skipped or corrupt binding must never issue an unscoped query.
     assert!(n > 0 && n <= tags.len());
     let mut pairs = Vec::with_capacity(n + extra.len());

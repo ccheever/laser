@@ -1084,3 +1084,53 @@ settled anchor and both Credit steps matched the prior log. The
 [release supplement](oracle/release-check.json) records the repeated
 command. The broader ignored file-host suite and the isolated hourly
 seed sweep remain historical results.
+
+### Concurrent trace output
+
+The first archive passed all 668 enabled instances, then stopped with
+`ValueError: too many values to unpack (expected 3)` in skip.verify.
+The real_file_acceptance child process and the interrupted writer
+shared stderr. One trace line had two K_CALL prefixes and the next
+had none. The Rust stderr lock only coordinated writers in one process.
+
+The debug binding now formats each record into a 512-byte stack buffer
+and submits it in a single write within the POSIX pipe atomicity bound.
+The parser remains strict. A separate test compiled the same record
+function and collected 500 lines from each of four processes on one
+pipe. All 2,000 lines matched the four expected records and counts.
+
+## Clean archive on compiler update 5
+
+The shared compiler changed after the first archive run. The clean
+repetition on 2ad7b7242 started and finished at compiler 91ed8193,
+Rust reference fa6a2bcc and rustc 1.100.1. All 45,420 file hashes
+matched before and after on macOS arm64. The subsequent merge of
+port/exact3 left the crate and base snapshot 006 unchanged. The check
+uses the installed compiler and Lean checker from the environment.
+
+Lean approved 3,665 main sites on each target with 3,080 residual
+checks, an increase of eight approvals. The portable buffers had 170
+approvals and 219 residual checks per target. The native span owner
+had 34 approvals and 18 residual checks. The write owner had 129
+approvals and 98 residual checks.
+
+The clean run matched 5,700 vectors and 20,000,000 generated inputs.
+Optimized native, ASan/UBSan and Pilot agreed on 189 main tests,
+six portable buffer tests and seven owner tests. Wasm passed 188 main
+exports, six buffer and seven arena cases. The additional native case
+comes from the vendor self-test. The gate rejected all 620 main, 11
+owner and 19 buffer mutations. The separate automatic mutation samples
+above were collected on update 4.
+
+The 668 enabled Rust instances passed, with 64 ignored instances.
+The runner detected all 364 early returns, all 11 typed substitutions
+and all 27 internal entry traps. The two ignored release failures
+matched in a further reference and adapter rerun on update 5.
+The earlier full ignored results are retained with their original pins.
+
+The isolated Wasm product in repro/product.lsrk now links. Node checked
+46 input pairs against exact BigInt multiplication with zero on overflow.
+The periods were zero, one, two, three, 7,919, 2^32, 2^63 and the largest
+u64. Inputs included the last fitting index and its successor where
+representable. The existing implementation using 32-bit halves still
+passes. It required no change.

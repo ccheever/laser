@@ -20,7 +20,7 @@ mod box_cases { include!("box_cases.rs"); }
 mod choice_input { include!("choice_input.rs"); }
 mod state_choice_cases { include!("state_choice_cases.rs"); }
 mod choices { include!("choices.rs"); }
-mod computed { include!("computed.rs"); }
+mod computed { include!("computed.rs"); include!("reference_roots.rs"); }
 mod computed_cases { include!("computed_cases.rs"); }
 mod branches { include!("branches.rs"); }
 mod templates { include!("templates.rs"); }
