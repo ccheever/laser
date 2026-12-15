@@ -123,7 +123,16 @@ with (group / 'coverage.csv').open() as stream:
     ledger=list(csv.DictReader(stream))
 assert len(ledger)==len({r['rust_path'] for r in ledger})==13
 assert sum(int(r['rust_lines']) for r in ledger)==3101
+paths={r['rust_path'] for r in ledger}
+other_ledgers=[group.parent/'coverage.csv', *group.parent.glob('*/coverage.csv')]
+for other in other_ledgers:
+    if other.is_file() and other.resolve()!=group/'coverage.csv':
+        with other.open() as stream:
+            overlap=paths & {row['rust_path'] for row in csv.DictReader(stream)}
+        assert not overlap,(other,overlap)
 for row in ledger:
+    rust=Path(os.environ['RUST_TREE'])/row['rust_path']
+    assert len(rust.read_bytes().split(b'\n'))==int(row['rust_lines']),rust
     for source in row['k_paths'].split():
         assert (group/source).is_file()
 receipt['rung3']['constants']=Path('page_constants.rs').read_text().splitlines()

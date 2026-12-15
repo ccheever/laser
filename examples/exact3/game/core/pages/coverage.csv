@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/paged.rs,555,src,partial,1,registration.lsrk map.lsrk rows.lsrk policy.lsrk canonical.lsrk changes.lsrk retain.lsrk turns.lsrk schema.lsrk typed.lsrk blocks.lsrk,Audit F1 F3 F4 F5 pending. K owns retained row blocks and typed edit requests. Rust lends opaque cells and user effects. Full core gate blocked
-game/core/src/paged/stream.rs,59,src,partial,2,stream.lsrk policy.lsrk,F5 pending. K requests comparison or guard effects and controls seek fallback writes and poison
-game/core/src/paged_index.rs,478,src,partial,1,pool.lsrk index.lsrk cursor.lsrk walk.lsrk,Audit F2 F4 F5 pending. Rust copies the whole key buffer. Adapter lends typed key cells and answers ordering requests
+game/core/src/paged.rs,555,src,partial,2,registration.lsrk map.lsrk rows.lsrk policy.lsrk canonical.lsrk changes.lsrk retain.lsrk turns.lsrk schema.lsrk typed.lsrk blocks.lsrk,K owns retained row blocks and typed edit requests. Rust binds typed cells and loans and delivers user codecs and callbacks plus unsupported diagnostic text.
+game/core/src/paged/stream.rs,59,src,complete,2,stream.lsrk policy.lsrk,K requests comparison or guard effects and controls seek fallback writes and poison
+game/core/src/paged_index.rs,478,src,partial,2,pool.lsrk index.lsrk cursor.lsrk walk.lsrk,K owns directory pages and ticket recycling. Rust backs generic tickets with shared typed chunks and answers Ord requests. Raw pool limits remain.
 game/core/tests/paged.rs,409,test,replayed,2,map.lsrk policy.lsrk oracle/store.lsrk,Linked common prefix comparison and map cases
 game/core/tests/paged/registration.rs,54,test,replayed,2,registration.lsrk,All four declarations and missing validation
 game/core/tests/paged_bulk.rs,102,test,replayed,2,index.lsrk cursor.lsrk,Original insert replace pop and work cases

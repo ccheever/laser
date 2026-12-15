@@ -9,7 +9,7 @@ for side in stock linked; do
     while IFS= read -r flag; do libs+=("$flag"); done < <(python3 "$g/oracle/deps.py" "$metadata")
     core=$(python3 - "$metadata" <<'PY'
 import json, sys
-paths=[f for r in map(json.loads,open(sys.argv[1])) if r.get('target',{}).get('name')=='exact_game_core' for f in r['filenames'] if f.endswith('.rlib')]
+paths=[f for r in map(json.loads,open(sys.argv[1])) if r.get('target',{}).get('name')=='exact_game_core' for f in r.get('filenames',[]) if f.endswith('.rlib')]
 assert len(paths)==1,paths
 print(paths[0])
 PY
