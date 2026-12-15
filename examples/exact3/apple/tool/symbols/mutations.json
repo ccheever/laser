@@ -1,0 +1,66 @@
+{
+  "identity": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "k_sha256": "81b20c42fc89d709e2ec551050f237e64a15b0e58f1daae8ef27519251b37b19"
+  },
+  "command": "./check.sh mutate",
+  "files": {
+    "names.lsrk": {
+      "seeded": 12,
+      "refused": 12,
+      "equivalent_lines": []
+    },
+    "io.lsrk": {
+      "seeded": 12,
+      "refused": 11,
+      "equivalent_lines": [
+        24
+      ]
+    },
+    "v0.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent_lines": []
+    },
+    "ledger.lsrk": {
+      "seeded": 12,
+      "refused": 12,
+      "equivalent_lines": []
+    },
+    "map.lsrk": {
+      "seeded": 12,
+      "refused": 11,
+      "equivalent_lines": [
+        187
+      ]
+    },
+    "escape.lsrk": {
+      "seeded": 0,
+      "refused": 0,
+      "equivalent_lines": []
+    },
+    "live.lsrk": {
+      "seeded": 12,
+      "refused": 12,
+      "equivalent_lines": []
+    },
+    "forbidden.lsrk": {
+      "seeded": 12,
+      "refused": 12,
+      "equivalent_lines": []
+    },
+    "render.lsrk": {
+      "seeded": 12,
+      "refused": 12,
+      "equivalent_lines": []
+    },
+    "files.lsrk": {
+      "seeded": 12,
+      "refused": 12,
+      "equivalent_lines": []
+    }
+  },
+  "seeded": 136,
+  "refused": 134
+}
