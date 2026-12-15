@@ -77,7 +77,10 @@ fn platform_name()->&'static str {
     if cfg!(target_os="android"){return "android";}
     #[cfg(all(not(target_arch="wasm32"),not(exact_core_no_std)))]
     {std::env::consts::OS}
-    #[cfg(any(target_arch="wasm32",exact_core_no_std))]
+    // On wasm the original match falls through to Page::field.
+    #[cfg(target_arch="wasm32")]
+    {"web"}
+    #[cfg(all(not(target_arch="wasm32"),exact_core_no_std))]
     {""}
 }
 pub fn reads_window(plan: &Plan, row: &ResourcesRow, change: Option<(Page, Page)>) -> bool {

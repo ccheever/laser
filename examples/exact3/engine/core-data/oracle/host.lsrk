@@ -34,6 +34,9 @@ pub fn test_cd_host_invalid_shapes() -> bool:
 	let platform=b"\x01\x00\x00\x00\x02\x08\x00\x00\x00platform\x00\x00\x00\x00"
 	if cd_project_page(schema: platform, platform: b"ios", window: b"", bits: 0, edit dst: output.as_mut_slice())!=13: return false
 	if not output.as_slice().eq_at(10,b"ios"): return false
+	if cd_project_page(schema: platform, platform: b"", window: b"", bits: 0, edit dst: output.as_mut_slice())!=0: return false
+	if cd_project_page(schema: platform, platform: b"web", window: b"", bits: 0, edit dst: output.as_mut_slice())!=13: return false
+	if not output.as_slice().eq_at(10,b"web"): return false
 	let unknown=b"\x01\x00\x00\x00\x02\x01\x00\x00\x00?\x00\x00\x00\x00"
 	if cd_project_page(schema: unknown, platform: b"", window: b"", bits: 0, edit dst: output.as_mut_slice())!=0: return false
 	if cd_project_time(schema: b"\x00\x00\x00\x00x", locale: b"", format: b"", resolved: b"", zone: b"", epoch: 0, offset: 0, seed: 0, edit dst: output.as_mut_slice())!=0: return false
