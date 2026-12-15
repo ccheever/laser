@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/activation_cache.rs,576,src,partial,1,activation_cache.lsrk,Activation and route indexes. Rust owns input interning and delta capture and application
-web/src/region_tx.rs,1493,src,partial,1,spans.lsrk,Boot marker extraction only
-web/src/tx_lazy.rs,841,src,partial,1,spans.lsrk,IIFE selection and navigation initializer only
+web/src/region_tx.rs,1493,src,partial,1,spans.lsrk region_tx.lsrk,Script selection and route patch assembly. Rust owns plan walks and template closure
+web/src/tx_lazy.rs,841,src,partial,1,spans.lsrk tx_lazy.lsrk scripts.lsrk,Analysis and grouping and payloads. Rust owns timer proofs and files
 web/src/tx_opt.rs,1487,src,partial,1,spans.lsrk tx_opt.lsrk,Scope key and runtime pruning and eligibility. Plan traversal and navigation still Rust
 web/src/tx_opt_tests.rs,633,test,untouched,0,,Rust owns all behavior
 web/src/tx_patch.rs,248,src,partial,1,tx_patch.lsrk spans.lsrk,Ordered rewrites with refusal codes. Rust still formats diagnostics

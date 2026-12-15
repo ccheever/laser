@@ -64,6 +64,8 @@ def replay():
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
     tests=list(patch.tests())
     stage['patch_vectors']=len(tests)
+    tests.append(Path('oracle/ownership.lsrk').read_text())
+    checks='\n'.join(tests).count('pub fn test_web_')
     for i,row in enumerate(rows):
         raw,*answers=row.split('\t')
         lit=''.join('\\x%02x'%x for x in bytes.fromhex(raw))
@@ -75,7 +77,7 @@ def replay():
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
     result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
     print(result)
-    assert result['ok'] and result['passed']==len(rows)+stage['patch_vectors']
+    assert result['ok'] and result['passed']==len(rows)+checks
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(tests=result['passed'],arms=result['arms'],span_vectors=sum(r.count('\t') for r in rows))
 

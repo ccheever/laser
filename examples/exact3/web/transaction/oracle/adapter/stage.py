@@ -6,3 +6,84 @@ root = Path(os.environ['RUST_TREE']).resolve()
 tree = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'transaction-workspace'
 if not (tree/'Cargo.toml').exists():
     shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'),dirs_exist_ok=True)
+
+import re, subprocess, sys
+adapter=Path(__file__).resolve().parent
+work=Path(os.environ['TMPDIR']).resolve()
+def install():
+    subprocess.run(['rustc','--edition=2021','--crate-name=transaction_k','--crate-type=rlib',work/'transaction.rs',
+                    '-O','-L',work,'-lstatic=transaction','-o',work/'libtransaction_k.rlib'],check=True)
+    files={}
+    parts=re.split(r'^// (\w+) (\w+)\n',(adapter/'entries.rs').read_text(),flags=re.M)
+    for module,name,body in zip(parts[1::3],parts[2::3],parts[3::3]):
+        if module not in files:files[module]=(root/'web/src'/(module+'.rs')).read_text()
+        s=files[module]
+        m=re.search(r'(?m)^( *)(?:pub\(crate\) )?fn '+name+r'\(',s)
+        assert m,name
+        i=s.index('{',m.end())
+        j=s.index('\n'+m[1]+'}',i)
+        files[module]=s[:i+1]+'\n'+body.rstrip()+s[j:]
+    files['tx_patch']+='\n'+(adapter/'bridge.rs').read_text()
+    files['tx_lazy']+='\n'+(adapter/'lazy.rs').read_text()
+    files['tx_opt']+="""
+fn tx_modes(plan:&Plan)->Vec<u8>{
+    plan.mutations.iter().map(|m| u8::from(m.mode!=exact_plan::MutationMode::Newest)).collect()
+}
+"""
+    region=files['region_tx']
+    a=region.index('        let preinstalled_css =')
+    b=region.index('        let mut boot_module',a)
+    region=region[:a]+(adapter/'emit.rs').read_text()+region[b:]
+    a=region.index('    let total_w:')
+    b=region.index('\n}',a)
+    region=region[:a]+"""    transaction_k::web_transaction_worth_splitting(
+        &weights.into_iter().map(|n|n as u64).collect::<Vec<_>>(),
+        &codes.into_iter().map(|n|n as u64).collect::<Vec<_>>()).unwrap()"""+region[b:]
+    region=region.replace('if activation.contains(TX_BOOT_MARK)', 'if transaction_k::web_transaction_record(true,activation.as_bytes()).unwrap()')
+    region=region.replace('if lit.len() >= 512','if transaction_k::web_transaction_fold(lit.len() as u64,0,false).unwrap()')
+    files['region_tx']=region.replace('if dep_bytes > 0 && lit.len() + 32 < dep_bytes','if transaction_k::web_transaction_fold(lit.len() as u64,dep_bytes as u64,true).unwrap()')
+    cache=files["activation_cache"]
+    cache=cache.replace("entries: HashMap<ActivationInput, ActivationOutput>", "entries: TxCacheBridge")
+    cache=cache.replace("c.borrow().entries.get(&key).cloned()", "c.borrow_mut().entries.lookup(&key)")
+    cache=cache.replace("c.borrow_mut().hits += 1;", "let mut b=c.borrow_mut(); b.hits=b.entries.state[1] as usize;")
+    cache=cache.replace("cache.misses += 1;", "").replace("cache.entries.insert(key, output);",
+        "cache.entries.publish(&key,output); #[cfg(test)] {cache.misses=cache.entries.state[2] as usize;}")
+    cache=cache.replace("by_arms: HashMap<(bool, Option<BTreeMap<u32, usize>>), TxRouteFacts>,",
+        "arms:Vec<Option<BTreeMap<u32,usize>>>, facts:Vec<TxRouteFacts>, rows:Vec<u32>, state:[u32;1],")
+    a=cache.index("        let key = (tx_split, arms.cloned());")
+    b=cache.index("    }\n}",a)
+    files["activation_cache"]=cache[:a]+(adapter/"route.rs").read_text()+cache[b:]+"\n"+(adapter/"cache.rs").read_text()
+    for module,source in files.items():
+        p=tree/'web/src'/(module+'.rs')
+        if p.read_text()!=source:p.write_text(source)
+    return dict(os.environ,TX_LIB=str(work),RUSTC_WRAPPER=str(adapter/'wrapper.py'),
+                CARGO_PROFILE_TEST_DEBUG="0",RUST_TEST_THREADS="2",
+                RUSTDOCFLAGS=f"-L dependency={work} --extern transaction_k={work}/libtransaction_k.rlib")
+
+def suite(label,opts,env):
+    cmd=['cargo','test','--offline','--locked','--no-fail-fast']+opts
+    path=work/(label+'.log')
+    with path.open('w') as log:
+        proc=subprocess.run(cmd,env=env,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
+    msg=path.read_text()
+    matches=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",msg)
+    result=dict(command=' '.join(cmd),code=proc.returncode,suites=len(matches),
+                passed=sum(int(x[0]) for x in matches),failed=sum(int(x[1]) for x in matches),
+                ignored=sum(int(x[2]) for x in matches))
+    if proc.returncode:
+        result['failures']=re.findall(r'^test (\S+) \.\.\. FAILED$',msg,re.M)
+        result['output']=msg[-1200:].replace(str(tree),'$WORKSPACE').replace(str(work),'$TMPDIR')
+    print(label,result,flush=True)
+    return result
+
+def integrated(fast=False):
+    env=install()
+    web=['-p','exact-static-web']
+    opts=['--lib','--test','tx_split_adoption']
+    if fast: opts+=['--','tx_','activation_cache','region_tx']
+    results=[suite('transaction',web+opts,env)]
+    if not fast:
+        results.append(suite('dependent',['-p','exact-session-web'],env))
+    return results
+if __name__=='__main__':
+    sys.exit(any(row['code'] for row in integrated('fast' in sys.argv)))

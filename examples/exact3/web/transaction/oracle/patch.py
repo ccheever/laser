@@ -7,6 +7,10 @@ def inputs(src):
     literals=[json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"',re.sub(r'\\\n\s*','',body))]
     invalid=re.search(r'let invalid = "(.*?)"',raw)[1]
     yield invalid,0,0,'','','',''
+    lazy=(src/'tx_lazy.rs').read_text().split('fn seeded_tx_wire_cold_patch')[1]
+    dom=re.search(r'let dom = "(.*?)";',lazy)[1]
+    args=re.findall(r'"([^"]*)"',lazy.split('wire_cold_patch(')[1].split('\n        )')[0])
+    yield dom,1,0,*args
     stable='let cursor=parent.firstElementChild,focus;'
     yield stable*2,0,1,'','','',''
     for case in range(8):
