@@ -98,7 +98,7 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
-    if n<3232 or total-n>1229:
+    if n<3241 or total-n>1229:
         save()
         raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
@@ -114,6 +114,8 @@ two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
+from provider import consumer
+two['shared_analysis']=consumer(root, d, laser, cases, literal, run)
 extra_tests=private()
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)
