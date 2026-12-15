@@ -96,4 +96,5 @@ fn main() {
         publication: None,
     };
     case("timing",&format!("return host_timings(ios: false, clear: false, present: true)=={} and host_timings(ios: false, clear: true, present: true)=={}",record.steps[0].elapsed_ms().is_some(),record.without_timings().steps[0].elapsed_ms().is_some()));
+    events::builds(record);
 }

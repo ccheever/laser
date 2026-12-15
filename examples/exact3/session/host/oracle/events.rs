@@ -301,3 +301,80 @@ fn files() {
         &format!("{row}\n"),
     );
 }
+
+mod wire {
+    include!(concat!(
+        env!("LANE_ROOT"),
+        "/laser/examples/exact3/session/host/oracle/adapter/record.rs"
+    ));
+}
+pub fn builds(mut record: BuildRecord) {
+    for (i, text) in [
+        r#"{"name":"a\n\uD83E\uDDF0","started_at_ms":18446744073709551615}"#,
+        r#"{"ignored":{"tags":[1,","]},"started_at_ms": 42 , "name" : "é"}"#,
+        r#"{"name":"ok","started_at_ms":0}"#,
+        r#"{"name":"x","name":"y","started_at_ms":1}"#,
+        r#"{"started_at_ms":1.5,"name":"x"}"#,
+        r#"{"name":"x"}"#,
+        "[]",
+        "bad",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut body=format!("var dst: FixedArray[u8, 256]=fixed_new()\nvar clock: FixedArray[u64, 1]=fixed_new()\nlet n=host_stage_read(s: {}, edit name: dst.as_mut_slice(), edit started: clock.as_mut_slice())\n",b(text));
+        match serde_json::from_str::<stage::Stage>(text){
+            Ok(v)=>body+=&format!("let s=dst.as_slice()\nreturn n=={} and clock[0]=={} and base_compare(a: s.take({}), b: {})==0",v.name.len(),v.started_at_ms,v.name.len(),b(v.name)),
+            Err(_)=>body+="return n==-2",
+        }
+        case(&format!("stage_read_{i}"), &body);
+    }
+    let changed = BuildInput::changed("app.contract", "a\nb", "a\nc").unwrap();
+    for i in 0..5 {
+        match i {
+            1 => {
+                record.previous_key = Some("prev".into());
+                record.publication = Some(BuildPublication {
+                    selection: [("a".into(), "A".into())].into(),
+                    cache_key: "abc".into(),
+                    executable_bytes: 9,
+                    bundle_bytes: 123,
+                    open_reused: Some(true),
+                    reinstalled: true,
+                    plan_replaced_in_place: Some(changed.clone()),
+                    live_plan_revision: Some(55),
+                });
+                record.steps[0].inputs.push(changed.clone());
+            }
+            2 => {
+                record.steps[0].reason = None;
+                record.steps[0].inputs.clear();
+                record.publication = None;
+            }
+            3 => {
+                record.steps[0].status = BuildStatus::Reused;
+                record.steps[0].inputs.push(BuildInput {
+                    file: "z".into(),
+                    range: None,
+                })
+            }
+            4 => record.steps.clear(),
+            _ => (),
+        }
+        for clear in [false, true] {
+            let want = if clear {
+                record.without_timings()
+            } else {
+                record.clone()
+            };
+            output(
+                &format!("build_{i}_{clear}"),
+                &format!(
+                    "host_build_text(src: {}, single: false, clear: {clear}",
+                    b(wire::pack(&record))
+                ),
+                &want.to_string(),
+            );
+        }
+    }
+}

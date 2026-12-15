@@ -18,14 +18,24 @@ byte boundary. The shipping Rust input is already validated.
 lease, reclaims an expired claim, attempts contention and releases a stale
 claim before its replacement. The clock and PID are not replayed as
 constants. The stage writer uses the captured name with a fixed time.
-The timing comparison uses serde_json with fixed clock values. Read-side
+The timing comparison uses serde_json with fixed clock values. Lease
 deserialization, the complete error vocabulary, cross-process contention,
 native lifecycle callbacks and the full journal and registry are outside
 the evidence. The inline build test checks timing display and JSON in
-the overlay, with Rust still formatting the record. The generated
+the overlay, with K formatting the record and Rust retaining serde. The generated
 bindings reuse unmodified diag SHA-256 and engine API verdicts. No
 existing location or style API kernel supplies the host wire model.
 
 [observed] K took more time in all nine splice pairs. The scratch adapter
 uses a single K call for each splice, and the benchmark records whole
 process peak RSS, not allocator bytes. No replacement conclusion follows.
+
+[observed] The display oracle includes the exact inline test record, a
+publication with ordered selections and a replaced plan, empty inputs,
+a reused step and zero steps. The stage reader handles escapes, ignored
+fields, either key order and the full unsigned millisecond domain.
+It returns a single invalid-record status in place of serde's detailed
+line and column diagnostics. The second run of the Rust vector generator
+through the overlay produced identical text for all 132 vectors. Several
+requests are still tested only as private transitions, including failed
+unlink and immutable output on a refused revision change.

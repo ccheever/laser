@@ -6,13 +6,26 @@ from pathlib import Path
 def replace(src,name,body,after=""):
     start=src.index("fn "+name,src.index(after))
     pos=src.index("{",start)+1
-    indent=src[src.rfind("\n",0,start)+1:start].split("pub")[0].rstrip(" ")
     depth=len(src[src.rfind("\n",0,start)+1:start].split("pub")[0])
     end=src.index("\n"+" "*depth+"}",pos)
     return src[:pos]+"\n"+body+src[end:]
 
 
 def build(s):
+    s=replace(s,"fmt(","let mut bytes=vec![];wire::input(&mut bytes,self); render(f,&bytes,true)","impl Display for BuildInput")
+    s=replace(s,"fmt(","render(f,&wire::pack(self),false)","impl Display for BuildRecord")
+    s+="""
+    mod wire {include!(env!("HOST_RECORD"));}
+    fn render(f:&mut Formatter<'_>,src:&[u8],single:bool)->fmt::Result {
+        let mut dst=vec![0;256];
+        loop{
+            let n=crate::k::host_build_text(src,single,false,&mut dst).unwrap();
+            if n==-1{dst.resize(dst.len()*2,0);continue}
+            assert!(n>=0);
+            return f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap());
+        }
+    }
+    """
     s=replace(s,"splice_range","""
         let v=crate::k::host_splice(before.as_bytes(),after.as_bytes()).unwrap();
         (v>>32) as usize..(v as u32) as usize""")
@@ -75,6 +88,7 @@ def selection(s):
 
 
 def lib(s):
+    s=s.replace("    const LIMIT: usize = 16 * 1024 * 1024;", "")
     s=s.replace('#![forbid(unsafe_code)]','mod k { include!(env!("LANE_ABI")); }')
     s=replace(s,"same_request","""
         k::host_same_request(before.target.as_bytes(),before.method.as_bytes(),before.url.as_bytes(),
@@ -141,6 +155,14 @@ def lease(s):
 
 
 def stage(s):
+    s=replace(s,"read(","""
+        let src=fs::read(path(dir)).map_err(|e|e.to_string())?;
+        let mut name=vec![0;src.len()];
+        let mut clock=[0];
+        let n=crate::k::host_stage_read(&src,&mut name,&mut clock).unwrap();
+        if n<0{return Err("invalid stage JSON".into())}
+        name.truncate(n as usize);
+        Ok(Stage{name:String::from_utf8(name).unwrap(),started_at_ms:clock[0]})""")
     s=s.replace('dir.with_file_name(format!("{name}.open-stage.json"))','''let mut dst=vec![0;name.len()+32];
     let n=crate::k::host_stage_path(name.as_bytes(),false,&mut dst).unwrap();
     dir.with_file_name(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
@@ -167,6 +189,7 @@ def edit_timing(s):
 
 
 def integrate(cargo,workspace,lane,crate,dest,report):
+    os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
     orig=lane/"rust"/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"host.rs")
@@ -183,6 +206,13 @@ def integrate(cargo,workspace,lane,crate,dest,report):
                 raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))
             print(pkg,report[pkg],flush=True)
+        module=Path(crate).name
+        replay=cargo("run","-q","-p","exact-"+crate.replace("/","-"),"--example","lane_"+module)
+        expected=Path("oracle/vectors.txt").read_text()
+        if replay.stdout!=expected:
+            (dest/"overlay-vectors.txt").write_text(replay.stdout)
+            raise RuntimeError("adapter trace diverged from the unmodified oracle")
+        report["overlay_vectors"]=expected.count("pub fn test_")
     finally:
         for f in files:
             path=Path("src")/(f.__name__+".rs")
