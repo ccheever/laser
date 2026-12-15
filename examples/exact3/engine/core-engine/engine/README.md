@@ -203,12 +203,56 @@ and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
 Session presence, the data flag, account key and empty ordinary image
 can settle the initial request without reading the plan.
 
+For action 3, call ce_image_room with the original byte count and
+discard on CD_NONE. The returned number of u32 words backs a private
+index. Lend the image and account bytes, account presence and the
+admitted plan's type, field, resource and name tables to ce_image_decode.
+Each resource row contains counted name offset, type ID, flags and
+each length. Flags encode keep, transient, fetch and secret in bits
+0 through 3. Fold every fetch header value with ce_image_header.
+
+Discard the candidate on CD_NONE. Otherwise the returned count selects
+nine-word rows in wire order. Each row gives name offset and length,
+the offset of a 32-byte key, then three offset and length pairs for
+ETag, last modified and the validated plan value. Zero-length validators
+are absent. Copy the typed entries before releasing the bytes and index.
+For each admitted value use plan_values_decode_abi with exact set
+and both credits at u64::MAX. Rebuild the Rust session's typed values
+from the postorder events. Reuse a held object on a repeated identity
+within this value. Release the identity table before the next value.
+The session still holds a sorted Rust map.
+
+A dirty take uses ce_image_begin to size the header. The
+high word locates the count and the low word gives the header length.
+Zero means the account cannot be represented, returning an empty
+result. Write the header with cd_kept_begin. Visit the map in key
+order. Send the typed value over the plan postorder transport to
+ce_image_value. It returns CD_NONE on failure or the canonical size.
+A short output loan stays untouched. Resize and repeat if needed.
+Give ce_image_reserve the four wide field lengths and written
+length. On no growth skip the entry. Otherwise grow the buffer and
+call cd_kept_append with the original count offset. The Rust bridge
+lends the plan transport bytes and provides the output storage.
+
 ## Product links and refusal text
 
-ce_product_selection returns two bits. The low bit requests the host
-column. Otherwise retain the explicit style column. The second bit
+Pass the ordinal of the schema's host Column to ce_product_selection.
+Values 0 through 5 mean Web, Ios, Mac, Neutral, Material and Terminal.
+Other values return SC_NONE. The low bit requests the host column
+for styling. Otherwise retain the explicit style column. The second bit
 requests checked route links. Keep routing absent when it is clear.
-The column index for measurement always uses the host.
+The remaining bits give the measurement column from sc_column_index.
+It always uses the host, including when styling uses a different column.
+
+ce_configure borrows four bytes in order for native button sizing,
+rooted launch, back guards and portable symbols. Each byte must be
+zero or one. Pass operations 0 to 4 for sizing, setting rooted,
+opening rooted, selecting back guards and choosing portable symbols.
+For a build without canvas, use a zero placeholder for the last byte.
+On SC_NONE leave the engine unchanged. Otherwise publish these bytes
+before following the request. Zero completes the call, one forwards
+the sizing preference to the live session and two opens the supplied
+URL. A refused open keeps the newly set rooted bit.
 
 ce_engine_detail writes UTF-8 bytes without a terminator. Call with
 empty storage to size the output. A short loan is unchanged. SC_NONE

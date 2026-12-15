@@ -5,14 +5,13 @@ assembles the providers once and the parent ledger reads these five
 rows directly. This group vendors the unchanged snapshot 006 text
 file. Its isolated join uses base_compare, base_scalar, base_validate,
 base_flags, BASE_FLAGS, BASE_PAGES and base_whitespace. The parent
-still selects its own older base/004 text tail at 3b5476346. When
-refreshing it, include the flag tables and base_flags for whitespace.
+now includes the 006 flags and page tables for whitespace too.
 
 Field results pack tag in bits 0..7 and index in 8..31. All ones means
 absent. cp_paint_field_supports_open_scalar takes a tag. The linked
 smoke test exercises cp_literal and cp_links_in_forest.
 
-Regenerate the bindings for the 57 exports. The K table writers now
+The parent regenerates bindings for the same 57 exports. The K table writers now
 take separate u32 index slices. Each starts zeroed with 2 + 4*N words
 for N entries. Grow geometrically, keeping the old words. The session
 lends one directory each for text, payloads, registered bindings and

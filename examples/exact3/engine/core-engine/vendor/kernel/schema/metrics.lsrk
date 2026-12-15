@@ -1,0 +1,137 @@
+const SC_BUTTON_WIDTH: f32=64.0
+const SC_BUTTON_HEIGHT: f32=34.0
+const SC_INSET_CURRENT_RGBA: u32=0xeeeeeeff
+const SC_INSET_DEFAULT_SHADOWED_RGBA: u32=0x9a9a9aff
+
+fn sc_num(p: u32) -> f64:
+	if p==0: return f64_from_bits(0x7ff8000000000000)
+	let d=base_read_decimal(s:SC_ROM.tail(p+5).take(sc_len(p)),single:false)
+	if d.status!=0: return f64_from_bits(0x7ff8000000000000)
+	return f64_from_bits(d.bits)
+
+fn sc_metric_kind(p: u32) -> u32:
+	let k=sc_child(p:,i:1)
+	if sc_is(p:k,s:b"style"): return 0
+	if sc_is(p:k,s:b"style length"): return 4
+	if sc_is(p:k,s:b"length"): return 5
+	if sc_is(p:k,s:b"number"): return 2
+	return SC_NONE
+
+@export_abi
+fn sc_named(s: Slice[u8]) -> u32:
+	if s.len<7 or not s.eq_at(0,b"-exact-") or not sc_utf8(s): return SC_NONE
+	let rows=sc_group(b"metrics")
+	let id=sc_locate(rows:,key:s.tail(7),col:0)
+	if (sc_metric_kind(sc_child(p:rows,i:id))&3)!=0: return SC_NONE
+	return id
+
+fn sc_cell(p,column: u32) -> u32:
+	if sc_len(p)==3:
+		if column==3: return sc_child(p:,i:2)
+		return 0
+	if column==1 or column==2: return sc_child(p:,i:column+1)
+	if column==3: return sc_child(p:,i:5)
+	if column==4 and sc_len(p)==7: return sc_child(p:,i:6)
+	return sc_child(p:,i:4)
+
+
+fn sc_value(p,column: u32) -> ScMetric:
+	let v=sc_cell(p:,column:)
+	if v==0: return ScMetric(tag:1,number:0.0,text:0)
+	if sc_kind(v)!=34: return ScMetric(tag:0,number:sc_num(v),text:0)
+	if sc_metric_kind(p)!=5 or sc_is(p:v,s:b"unset"): return ScMetric(tag:1,number:0.0,text:v)
+	let s=SC_ROM.tail(v+5).take(sc_len(v))
+	let tag=2+sc_flag(on:sc_suffix(s:,end:b"rem"),mask:1)
+	let d=base_read_decimal(s:s.take(s.len-tag),single:false)
+	return ScMetric(tag:,number:f64_from_bits(d.bits),text:0)
+
+// Low byte is the value tag, next the kind with length at bit 2.
+// The high half gives the CSS text's byte length.
+@export_abi
+fn sc_metric(id,column: u32, edit number: Slice[f64], edit dst: Slice[u8]) -> u32:
+	let p=sc_row(key:b"metrics",i:id)
+	if p==0 or column>=6 or number.len==0: return SC_NONE
+	let m=sc_value(p:,column:)
+	var size: u32=0
+	if m.tag==1:
+		if m.text==0: size=sc_copy(edit dst:,pos:0,s:b"unset")
+		else: size=sc_output(p:m.text,edit dst:)
+	if size>=65536: return SC_SHORT
+	number[0]=m.number
+	return m.tag|(sc_metric_kind(p)<<8)|(size<<16)
+
+@export_abi
+fn sc_length_in(id,column: u32, em,rem: f32, edit dst: Slice[f32]) -> bool:
+	let p=sc_row(key:b"metrics",i:id)
+	if p==0 or column>=6 or dst.len==0: return false
+	let m=sc_value(p:,column:)
+	if m.tag==1: return false
+	var v=f64_to_f32(m.number)
+	if m.tag==2: v=v*em
+	if m.tag==3: v=v*rem
+	dst[0]=v
+	return true
+
+@export_abi
+fn sc_number_in(id,column: u32, edit dst: Slice[f32]) -> bool:
+	let p=sc_row(key:b"metrics",i:id)
+	if p==0 or column>=6 or dst.len==0: return false
+	let m=sc_value(p:,column:)
+	if m.tag!=0: return false
+	dst[0]=f64_to_f32(m.number)
+	return true
+
+fn sc_column_index(column: u32) -> u32:
+	if column>3: return 0
+	return column
+
+@export_abi
+fn sc_text_style_weight(id,column: u32) -> u32:
+	let p=sc_row(key:b"textStyles",i:id)
+	if p==0: return 400
+	return sc_nat(sc_child(p:sc_child(p:,i:4),i:sc_column_index(column)))
+
+fn sc_ramp_at(p,i: u32) -> f32:
+	return f64_to_f32(sc_num(sc_child(p:,i:)))
+
+@export_abi
+fn sc_ramp(sizes: Slice[f32], root: f32) -> f32:
+	let bodies=sc_group(b"textStyleBodies")
+	let last=sc_len(bodies)-1
+	if sizes.len<=last: return f32_from_bits(0x7fc00000)
+	let low=sc_ramp_at(p:bodies,i:0)
+	let high=sc_ramp_at(p:bodies,i:last)
+	if root<=low: return sizes[0]*root/low
+	if root>=high: return sizes[last]*root/high
+	var before=low
+	let count=last+1
+	for i in 1..<count:
+		let after=sc_ramp_at(p:bodies,i:)
+		if root<=after or i==last:
+			let t=(root-before)/(after-before)
+			return sizes[i-1]+(sizes[i]-sizes[i-1])*t
+		before=after
+	return root
+
+@export_abi
+fn sc_text_style_size(id: u32, root: f32) -> f32:
+	let p=sc_row(key:b"textStyles",i:id)
+	if p==0: return root
+	let sizes=sc_child(p:,i:5)
+	var values: FixedArray[f32,13]=fixed_new()
+	for i in 0..<13:
+		values[i]=sc_ramp_at(p:sizes,i:)
+	return sc_ramp(sizes:values.as_slice(),root:)
+
+fn sc_role_of(id: u32) -> u32:
+	return sc_row(key:b"colors",i:id)
+
+@export_abi
+fn test_sc_metrics() -> bool:
+	if not test_sc_rows() or not test_sc_nodes(): return false
+	var mask: FixedArray[u64,4]=fixed_new()
+	if not sc_set(edit words:mask.as_mut_slice(),id:0,on:true): return false
+	if not sc_has(words:mask.as_slice(),id:0) or sc_next(words:mask.as_slice(),start:0)!=0 or sc_next(words:mask.as_slice(),start:1)!=SC_NONE: return false
+	let id=sc_locate(rows:sc_group(b"metrics"),key:b"list-row-inset",col:0)
+	var length: FixedArray[f32,1]=fixed_new()
+	return sc_length_in(id:,column:1,em:17.0,rem:17.0,edit dst:length.as_mut_slice()) and sc_text_style_size(id:0,root:17.0)>0.0

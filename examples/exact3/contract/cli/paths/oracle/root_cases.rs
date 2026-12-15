@@ -80,7 +80,7 @@ mod host {
 }
 
 fn fixed() -> Vec<Case> {
-    let mut cases = Vec::new();
+    let mut cases = include!("sdk_inputs.rs");
     for raw in [
         &b"/checkout"[..],
         b"",

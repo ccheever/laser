@@ -11,15 +11,15 @@ The joining rules are in [the group plan](../PLAN.md).
 | expr_helpers::Helper, ALL, measure_value, source, function_helper | Helper ordinal, lower_helper_count, lower_helper_source, function_helper | Module constants hold immutable JS. Returned buffers belong to the script draft |
 | Helper::require, needed, Helpers::with, has, union, definitions | Helpers, lower_require, lower_needed, lower_with, lower_has, lower_union, lower_definitions | Facts stores a mask per plan. Lower computes deltas and emits selected bytes in ordinal order |
 | concat_fits, checked_concat | concat_fits, checked_concat | Lower writes into private scratch before the script owner accepts a length |
-| lowering::Expr, slots, helpers, arithmetic, finite_by_construction, js, js_at | Expr, lower_slots, lower_helpers, lower_arithmetic, lower_finite, lower_js, lower_js_at | The body owns expression nodes and argument edges. A borrowed proposed-slot set selects the slot spelling |
+| lowering::Expr, slots, helpers, arithmetic, finite_by_construction, js, js_at | Expr, lower_dependencies, graph flag bits, lower_js, lower_js_at | The body owns expression nodes and argument edges. A borrowed proposed-slot set selects the slot spelling |
 | Stage, dependencies, emit | Stage, lower_dependencies, lower_emit | The body owns branch lists and writes until the caller commits its draft |
 | Body, lower, parameters | Body, lower, lower_parameters | Lower owns stacks, locals, checks, temporaries and joins per attempt. Plans and parameters are borrowed |
-| extended, refusals | lower_extended, lower_refusals | Lower collects reasons separately from the rejected draft |
+| extended, refusals | lower_extended, lower_refusal | Lower collects reasons separately from the rejected draft |
 | expr_analysis::capture_thunk, indexed, reused | lower_capture_thunk, lower_indexed, lower_reused | Facts owns the indexed cache. Scans retain no input |
-| Navigation, navigation_hints, hint_values, constant, id_text | LowerNavigation, lower_navigation_hints, lower_hint_values, lower_constant, lower_id_text | Analysis borrows expression results and returns hint deltas and scope flags |
-| expr_alternatives::Evidence, choice, matches, concat, field, call, attach, item_alternatives | LowerEvidence, lower_choice, lower_matches, lower_concat, lower_field, lower_call, lower_attach, lower_item_alternatives | One expansion owns a path, remaining leaves and intermediate choices |
-| expr_finite::concat_choices, Template::slot, join | lower_concat_choices, LowerTemplate, lower_template_slot, lower_template_join | Finite expressions own shapes and ordered interpolation slots |
-| DeriveFacts::compute, lazy_derive_entry, unfold_lazy_entry, finite_lower | LowerDeriveFacts, lower_derive_facts, lower_lazy_derive, lower_unfold, lower_finite_lower | Facts owns published derive flags. Each visit owns its cache and path |
+| Navigation, navigation_hints, hint_values, constant, id_text | lower_navigation_hints, lower_hint_values, lower_constant, lower_id_text | Analysis borrows expression results and returns hint deltas and scope flags |
+| expr_alternatives::Evidence, choice, matches, concat, field, call, attach, item_alternatives | packed evidence, lower_choice, lower_matches, lower_concat, lower_field, lower_lift, lower_attach_entry, lower_item_js | One expansion owns a path, remaining leaves and intermediate choices |
+| expr_finite::concat_choices, Template::slot, join | lower_lift, lower_finite_lower, shape and slots, lower_template_slot, lower_template_join | Finite expressions own shapes and ordered interpolation slots |
+| DeriveFacts::compute, lazy_derive_entry, unfold_lazy_entry, finite_lower | derive flags, lower_derive_facts, lower_lazy_derive, owner-supplied unfold, lower_finite_lower | Facts owns published derive flags. Each visit owns its cache and path |
 | witness::canonical_artifact_bytes, canonical_artifact_digest | canonical_artifact_bytes, canonical_artifact_digest | Publication lends sorted files. The writer owns framing, hash state and result |
 | BodyWitness, LoweringWitness, build_witness_for_files, build_witness, validate_witness | BodyWitness, LoweringWitness, build_witness_for_files, build_witness, validate_witness | Lower produces ordered body and unknown lists. Publication retains the accepted witness. Validation discards its reconstruction |
 
@@ -28,8 +28,42 @@ the Exact3 checkout. Use `./check.sh bench` for alternating paired samples
 of classifying the whole standard call roster. Compare elapsed nanoseconds
 per pass and allocation requirements. Timing has no bearing on the rungs.
 
-At the first checkpoint the roster harness has 40 lines of Rust,
-112 lines of Python and 16 of Node. No adapter is counted as K.
+The default check builds and verifies native and Wasm libraries, compares
+the Rust vectors, runs the three-arm replay and seeded faults, and runs
+the Cargo suites with the generated ABI. It then runs stock controls
+and the finite fixture comparison and sampled mutation audit. Integration failures give a nonzero
+exit. All Rust trees used for private tests or adapter edits are scratch
+copies. The Rust pin, compiler pin and pinned toolchain come from
+EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN in the environment. Set LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR as for the parent
+group. No local Rust checkout is needed for the K-only paths.
+
+| Command | Scope |
+|---|---|
+| `./check.sh k` | Lean builds and test replay with committed vectors |
+| `./check.sh joined` | Lead join, native and Wasm Lean builds and Wasm runtime checks |
+| `./check.sh seeds` | K replay and hand-selected faults |
+| `./check.sh mutations` | Sample each production source with kmutate |
+| `./check.sh stock` | Unmodified routes control |
+| `./check.sh finite` | Compare complete Rust and K-adapted finite-values HTML and verify the mapped input vectors |
+| `./check.sh stock web` | Selected publication digest and size controls |
+| `./check.sh harvest` | Regenerate vectors from the pinned Rust reference |
+
+The coverage table counts only production behavior. The call and helper
+modules own the entire corresponding computation. Five modules have
+partial implementations. The adapter replaces call classification and
+all helper operations, file hashing and framing, capture and lexical
+reuse, and the choice evidence calculation. The Rust interface retains
+enum and iterator definitions, plan storage and immutable string caches.
+The remaining expression and witness graphs run in standalone replay.
+The complete publication and its test control logic are still Rust.
+
+A separate adapter for the finite-values test retains the expression
+reader and style map. It replaces the Rust visitor with the K finite
+tree renderer. It rejects unsupported lazy or preselected values. Every
+mapped input goes to K, including static styles that later disappear.
+Each conditional must occur in the stock publication. The check also
+compares the whole HTML and replays every distinct input in laser test.
 
 ## Tables and failure
 
@@ -62,3 +96,62 @@ returns the tuple count. A count of 65 discards the entire expansion.
 `web_lower_derive_facts` accepts opcode and argument pairs indexed by
 offset, with owner and refusal flags. Bit zero in its result denotes a
 constant. Bit one denotes possible refusal.
+
+### Calling the graph writers
+
+`web_lower_decode` projects raw code into the quadruples above. It
+consumes the original string byte lengths, without copying any literals.
+Concatenate the root and derive projections in a caller-owned window.
+`web_lower_js_at` accepts one expression root and a set of proposed slots.
+`web_lower_dependencies` marks a caller's slot bitmap, returns the union
+of required helper bits and ignores analysis-only temporary children.
+Use the stage head for dependencies of the whole stage list. `web_lower_emit`
+emits the ordered statements. Its temp name spans use the same text
+buffer as literals. Writes use the original slot names.
+
+`web_lower_hint_values` returns a sorted, deduplicated delta of address
+spans, including both arms of a choice. `web_lower_finite_lower` consumes
+postorder mapped values and condition JS. Each row has key, direction,
+yes, no, starting offset and byte length. A key of zero means a leaf.
+The dimension mode correlates repeated keys. The numeric CSS writer
+accepts an ordered slot span table. The owner resolves CSS property
+names and permission to use the viewport for a percentage.
+
+`web_lower_witness_js` formats a body value or the action's writes.
+For witness assembly, pass the derive candidates first, then the actions.
+Each candidate has three offset and length pairs for the name, raw code
+and printed result. Use 0xffffffff for the printed offset of a refusal.
+The index output starts with two spans for digest and recipe followed
+by accepted and rejected counts. The successful rows have three spans
+each for the label, digest and JS. The final spans name rejected bodies.
+See [witness cases](oracle/witness_cases.lsrk) for an example. The caller
+owns both output buffers. Compare only accepted rows when validating
+a witness that permits unknown bodies.
+
+### Plan witness driver
+
+`web_lower_plan_witness` owns decoding, admission, action input synthesis,
+rendering and witness assembly. It takes the final artifact and recipe,
+a common byte store, the string span table, and candidates in derive
+then action order. Each candidate carries name offset and length, raw
+code offset and length and parameter count. The scalar slot flags
+and routed bit come from the plan view. Supply four u64 words per
+instruction, one reusable graph buffer, and u32 scratch for the string
+lengths and eight words per candidate. The private byte store must
+hold the input plus generated JS. A capacity failure discards the
+draft. An unreadable body becomes an unknown entry. The supported
+expression subset is the one in `lowering.lsrk`. Folded calls and
+arbitrary parameter expressions still need the expression owner.
+
+`./check.sh joined` also checks embed, sanitize, facts, lower and expressions in the shared build. The parent and standalone joiners normalize
+indentation while leaving the upstream sources unchanged.
+
+
+## Scaffolding
+
+Outside the adapter, oracle has 302 lines of Rust, 771 of Python, 16
+of Node and 571 of K tests and fixtures. The adapter adds 152 lines of
+Rust and 12 lines of Python. The Python integration driver includes
+the source substitution snippets for capture, reuse and choice evidence.
+Counts exclude generated bindings, data, recorded logs and dependencies.
+None of this code counts toward Rust source coverage.

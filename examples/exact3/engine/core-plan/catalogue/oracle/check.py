@@ -52,8 +52,8 @@ def harvest(bench=False,compare=False,rounds=0):
     env["OUT_DIR"], = [i["out_dir"] for i in items if "out_dir" in i and "exact-core-plan" in i["package_id"]]
     src = (root/"oracle/harvest.rs").read_text().replace('"src/',f'"{tree}/engine/core-plan/src/')
     src = src.replace('"tests/',f'"{tree}/engine/core-plan/tests/')
+    serde=next(f for f in libs if f.stem.split("-")[0]=="libserde_json")
     if compare or rounds:
-        serde=next(f for f in libs if f.stem.split("-")[0]=="libserde_json")
         probe=src.replace("fn main() {","fn harvest_vectors() {")+"\n"+(root/"oracle/generated.rs").read_text()
         (work/"generated.rs").write_text(probe)
         run(2,"rustc","--edition=2021","-Copt-level=3",*args,"--extern",f"serde_json={serde}",
@@ -71,14 +71,25 @@ def harvest(bench=False,compare=False,rounds=0):
     from flags import flags
     data=run(2,"./harvest")
     evidence["platform_comparison"]=(work/"platform.txt").read_text()
-    return data+flags(tree,work,items,evidence,run if compare else None)
+    flags_data=flags(tree,work,items,evidence,run if compare else None,args,env)
+    if compare:
+        from adapter.probe import probe as adapter_probe
+        adapter_probe(work,tree,run,args,data,evidence)
+    run(2,"rustc","--edition=2021",*args,"--extern",f"serde_json={serde}",
+        root/"oracle/errors.rs","-o","errors",env=env)
+    return data+flags_data+run(2,"./errors")
 
 from join import join
 
 from replay import tests
 
 def main(mode):
-    if mode not in ("all","replay","build","harvest","bench","differential","integrated","mutations"):
+    import provenance
+    evidence.update(provenance.compiler(laser))
+    evidence["snapshots"]=provenance.snapshots()
+    if mode not in ("build","bench","harvest","regenerate"):
+        provenance.linker()
+    if mode not in ("all","replay","build","harvest","bench","differential","integrated","mutations","regenerate"):
         raise SystemExit("unknown check mode")
     vectors=root/"oracle/vectors.tsv"
     if mode=="harvest":
@@ -96,6 +107,12 @@ def main(mode):
     (work/"catalogue.lsrk").write_text(src)
     run(1,laser,"build","catalogue.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libcatalogue.a")
     if mode=="build": return
+    if mode=="regenerate":
+        import cache,matrix
+        image=cache.regenerate(matrix.emit(work,run),run)
+        (work/"schema.lsrk").write_text(image)
+        print("Regenerated schema.lsrk in CARGO_TARGET_DIR/cp_catalogue")
+        return
     if mode=="bench": return harvest(True)
     data=vectors.read_text()
     if mode!="replay":
@@ -103,9 +120,6 @@ def main(mode):
         evidence["rustc"]=run(None,"rustc","--version").strip()
         assert evidence["rustc"].split()[1]=="1.100.1"
         evidence["exact3"]=os.environ.get("EXACT3_PIN") or run(None,"git","rev-parse","HEAD",cwd=tree).strip()
-        pin=Path(os.environ.get("KPORT","."))/"compiler-pin"
-        evidence["compiler"]=pin.read_text().strip() if pin.exists() else os.environ.get("LASER_PIN") or run(None,"git","rev-parse","HEAD",cwd=Path(laser).resolve().parent).strip()
-        evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
         assert harvest(compare=True)==data, "reference vectors changed"
     evidence["vectors"]=len(data.splitlines())
     evidence["vectors_sha256"]=hashlib.sha256(data.encode()).hexdigest()
@@ -126,7 +140,7 @@ def main(mode):
             ok=integrated(work,tree,run,evidence)
         if mode in ("all","differential"):
             evidence["mutations"]=seeded.result()
-    if evidence["compiler_sha256"] != hashlib.sha256(Path(laser).read_bytes()).hexdigest():
+    if evidence["compiler_sha256"] != provenance.compiler(laser)["compiler_sha256"]:
         raise RuntimeError("compiler changed during this run")
     if not ok: raise SystemExit("Rust integration failed, see evidence.json")
 

@@ -10,7 +10,7 @@ const scalars=new Set(["pin","retained","enabled","floating","varies","final","m
 function check(row,short=false) {
     const [name,...args]=row.split("\t")
     let expected=args.pop()
-    const scalar=scalars.has(name.slice("web_modes_".length))||name==="web_mode_read"
+    const scalar=scalars.has(name.slice("web_modes_".length))||name==="web_mode_read"||name==="kh_tuples"
     const result=heap+96
     let desc=heap
     let offset=heap+128
@@ -32,7 +32,7 @@ function check(row,short=false) {
     ram.writeBigUInt64LE(0n,result)
     assert.equal(k["laser_"+name](...inputs,result),0,name)
     ram=Buffer.from(k.memory.buffer)
-    const n=scalar?ram.readUInt32LE(result):Number(ram.readBigInt64LE(result))
+    const n=name==="kh_tuples"?Number(ram.readBigUInt64LE(result)):scalar?ram.readUInt32LE(result):Number(ram.readBigInt64LE(result))
     assert.equal(n,short?-1:(answer?.length??Number(expected.slice(1))),name)
     if(answer&&!short)assert.deepEqual(ram.subarray(pos,pos+n),answer,name)
     assert.equal(ram[offset],0xa5,name)

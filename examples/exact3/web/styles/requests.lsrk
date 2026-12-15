@@ -1,0 +1,119 @@
+// The property of a printed row is in the main registry. These additional
+// single-row Contract spellings can also be requested by other modules.
+// -3 corresponds to the original missing-name expect.
+@export_abi
+pub fn web_styles_css_name(id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if (web_styles_disposition(id)&255)==0: return web_styles_name(id:, property: true, edit dst:)
+	if id==92: return web_styles_put(edit dst:, pos: 0, s: b"wrap-flow")
+	if id==93: return web_styles_put(edit dst:, pos: 0, s: b"shape-outside")
+	if id==148: return web_styles_put(edit dst:, pos: 0, s: b"animation-timeline")
+	if id==149: return web_styles_put(edit dst:, pos: 0, s: b"animation-range")
+	if id==150: return web_styles_put(edit dst:, pos: 0, s: b"timeline-scope")
+	if id==151: return web_styles_put(edit dst:, pos: 0, s: b"text-shadow")
+	if id==152: return web_styles_put(edit dst:, pos: 0, s: b"mask-image")
+	if id==176: return web_styles_put(edit dst:, pos: 0, s: b"position-area")
+	if id==205: return web_styles_put(edit dst:, pos: 0, s: b"::placeholder color")
+	if id==206: return web_styles_put(edit dst:, pos: 0, s: b"position-try-fallbacks")
+	if id==217: return web_styles_put(edit dst:, pos: 0, s: b"font-variation-settings")
+	if id==219: return web_styles_put(edit dst:, pos: 0, s: b"zoom")
+	if id==220 or id==221: return web_styles_put(edit dst:, pos: 0, s: b"vertical-align")
+	if id==233: return web_styles_put(edit dst:, pos: 0, s: b"font-feature-settings")
+	if id==236: return web_styles_put(edit dst:, pos: 0, s: b"scroll-timeline-name")
+	if id==238: return web_styles_put(edit dst:, pos: 0, s: b"view-timeline-name")
+	if id==240: return web_styles_put(edit dst:, pos: 0, s: b"view-timeline-inset")
+	return -3
+
+// Row tags 1..11 are number, keyword, corner, color, dimension,
+// comparison, line, clip, shadow, transition and other typed CSS.
+// Requests 12..14 borrow the relative value, rotate axis and stack.
+// The value writer consumes the completion. 255 refuses the projection.
+@export_abi
+pub fn web_styles_request(id, printer, tag: u32, present, relative: bool) -> u32:
+	if id>=256 or printer>10: return 255
+	if not present: return 0
+	if relative: return 12
+	if tag==1:
+		if printer==8: return 14
+		if printer==7 and id==62: return 13
+		if printer==2 or printer==3 or printer==6 or printer==9 or printer==10: return 1
+	if tag==2 and printer<=2: return 2
+	if tag==4 and printer==1: return 4
+	if (tag==5 or tag==6) and printer==4: return tag
+	if tag==7 and printer==5: return 7
+	if printer==7 and (tag==3 or (tag>=8 and tag<=11)): return tag
+	return 255
+
+@export_abi
+pub fn web_styles_drag(id: u32) -> bool:
+	return id==76
+
+// A look is checked even if it has no bindings. For ordinary bindings
+// the low byte selects a paint state, number input or surface request.
+@export_abi
+pub fn web_styles_paint_request(look: bool, state, kind, id: u32, dataset: bool) -> u32:
+	if look:
+		if state!=1 and state!=2: return 255
+		return state
+	if kind!=1:
+		if dataset: return 6
+		return 0
+	if id==146: return 5
+	let part=web_styles_part(id)
+	if part==0: return 0
+	return part+2
+
+@export_abi
+pub fn web_styles_paint_error(state: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state==1: return web_styles_put(edit dst:, pos: 0, s: b"a literal :hover style")
+	if state==2: return web_styles_put(edit dst:, pos: 0, s: b"a literal :focus-visible style")
+	if state==3: return web_styles_put(edit dst:, pos: 0, s: b"a literal :active style")
+	if state==4: return web_styles_put(edit dst:, pos: 0, s: b"a literal ::placeholder style")
+	return web_styles_put(edit dst:, pos: 0, s: b"a supported control state")
+
+@export_abi
+pub fn web_styles_owner(kind, site, id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>2: return -3
+	var n: i64=0
+	if kind==0: n=web_styles_put(edit dst:, pos: 0, s: b"style ")
+	if kind==1: n=web_styles_put(edit dst:, pos: 0, s: b"node:")
+	if kind==2: n=web_styles_put(edit dst:, pos: 0, s: b"binding:")
+	n=web_styles_unsigned(v: site, pos: n, edit dst:)
+	if kind!=0: return n
+	n=web_styles_byte(edit dst:, pos: n, c: 58)
+	return web_styles_label(id:, property: false, pos: n, edit dst:)
+
+// Completions are [destination, end offset] pairs into text. Keep the
+// last gap of each kind, then fold those two only after all other rows.
+@export_abi
+pub fn web_styles_finish(rows: Slice[u32], text: Slice[u8], dynamic: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%2!=0: return -3
+	var start: u32=0
+	var a: u32=0
+	var b: u32=0
+	var c: u32=0
+	var d: u32=0
+	var n: i64=0
+	for i in 0..<rows.len/2:
+		let dest=rows[i*2]
+		let end=rows[i*2+1]
+		if end<start or end>text.len or dest<2 or dest>5: return -3
+		let part=text.tail(start).take(end-start)
+		if base_validate(part)!=as_u64(part.len): return -2
+		if dest==4:
+			a=start
+			b=end-start
+		else if dest==5:
+			c=start
+			d=end-start
+		else if (dest==3)==dynamic:
+			n=web_styles_put(edit dst:, pos: n, s: part)
+		start=end
+	if start!=text.len: return -3
+	if dynamic or n<0: return n
+	let tail=web_styles_gaps(row: text.tail(a).take(b), column: text.tail(c).take(d), edit dst: dst.tail_mut(as_u32(n)))
+	if tail<0: return tail
+	return n+tail

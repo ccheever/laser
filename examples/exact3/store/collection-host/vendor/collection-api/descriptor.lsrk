@@ -7,7 +7,11 @@ fn ca_check(h: Slice[u64], f, v: u32) -> u32:
 
 fn ca_val_equal(h: Slice[u64], a, b: u32) -> bool:
 	if h[a]!=h[b]: return false
-	if h[a]>=5: return ca_cmp(h:, a: as_u32(h[a+1]), b: as_u32(h[b+1]))==0
+	if h[a]>=5:
+		let x=as_u32(h[a+1])
+		let y=as_u32(h[b+1])
+		return h[x]==h[y] and ca_cmp(h:, a: x, b: y)==0
+	if h[a]==3 and ((h[a+1]&0x7fffffffffffffff)>0x7ff0000000000000 or (h[b+1]&0x7fffffffffffffff)>0x7ff0000000000000): return false
 	if h[a]==3 and (h[a+1]<<1)==0 and (h[b+1]<<1)==0: return true
 	return h[a+1]==h[b+1]
 

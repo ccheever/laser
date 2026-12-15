@@ -13,16 +13,19 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from integrate import integrate, requests
+from bypass import controls
 
 root = Path.cwd()
 oracle = root / "oracle"
 env = os.environ
 work = Path(env["CARGO_TARGET_DIR"]).resolve() / "origin_development"
 work.mkdir(parents=True, exist_ok=True)
-if sys.argv[1:] == ["replay"]:
+if sys.argv[1:] in (["replay"], ["mutant"]):
     # kmutate may run two copies concurrently.
     scratch = tempfile.TemporaryDirectory(dir=work)
     work = Path(scratch.name)
+# Keep the caller's short socket directory separate from build artifacts.
+env.setdefault("EOD_SESSION_TMP", tempfile.gettempdir())
 env.update(TMPDIR=str(work), EOD_ABI=str(work), CARGO_NET_OFFLINE="true",
            CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0")
 tree = work / "tree"
@@ -86,22 +89,56 @@ def build():
     evidence["rungs"][1] = results
 
 
+def part(item):
+    path, _, function = item.partition(":")
+    text = (root / path).read_text()
+    if function:
+        # Import just the default, without API's unrelated codec dependencies.
+        text, = [b for b in text.split("\n\n") if b.startswith("fn " + function + "(")]
+    return text
+
+
 def source():
-    return "\n".join((root / p).read_text() for p in (root / "order").read_text().split())
+    return "\n".join(map(part, (root / "order").read_text().split()))
 
 
 def discover():
     result = {}
-    for path in sorted(root.glob("*.lsrk")):
-        output = work / (path.stem + ".tsv")
-        cmd = ["kmutate", path.name, "--root", ".", "--max", "1000", "--jobs", "2",
-               "--run", "./check.sh replay", "--out", output]
-        print(run(*cmd, cwd=root))
+
+    def key(row):
+        return tuple(row[k] for k in ("file", "line", "was", "became"))
+    with (root / "mutation-survivors.tsv").open() as f:
+        reasons = {key(r): r["reason"] for r in csv.DictReader(f, delimiter="\t")}
+    assert all(reasons.values())
+    survivors = []
+    for item in (root / "order").read_text().split():
+        path, _, function = item.partition(":")
+        if path.endswith("types.lsrk"):
+            assert not re.search(r"^(?:pub )?fn ", part(item), re.M)
+            continue
+        directory = root
+        if function:
+            # Seed only the imported code. Hand edits cover the f32 literals.
+            directory = work / "import"
+            if directory.exists():
+                shutil.rmtree(directory)
+            shutil.copytree(root, directory)
+            (directory / path).write_text(part(item) + "\n")
+        output = work / (Path(path).stem + ".tsv")
+        output.unlink(missing_ok=True)
+        cmd = ["kmutate", path, "--root", ".", "--max", "1000", "--jobs", "2",
+               "--run", "./check.sh mutant", "--out", output]
+        status, log = run(*cmd, cwd=directory, capture_status=True)
+        print(log, flush=True)
         with output.open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
-        assert rows and all(row["result"] == "refused" for row in rows), output
-        result[path.name] = dict(command=" ".join(map(str, cmd[:-1])) + " $WORK/" + output.name,
-                                 refused=len(rows))
+        assert (rows or function) and all(row["result"] in ("refused", "SURVIVED") for row in rows), output
+        same = [key(r) for r in rows if r["result"] == "SURVIVED"]
+        assert status == int(bool(same)) and f"{len(rows)} possible faults" in log
+        survivors.extend(same)
+        result[item] = dict(command=" ".join(map(str, cmd[:-1])) + " $WORK/" + output.name,
+                            refused=len(rows)-len(same), survived=same)
+    assert sorted(survivors) == sorted(reasons), survivors
     return result
 
 
@@ -198,8 +235,13 @@ def replay(data):
 
 def check_vectors():
     expected = (oracle / "vectors.tsv").read_text()
-    src = source() + "\n" + (oracle / "protocol.lsrk").read_text() + "\n" + replay(expected)
+    src = source() + "\n" + (oracle / "origin.lsrk").read_text() + "\n" + (oracle / "protocol.lsrk").read_text() + "\n" + replay(expected)
     (work / "replay.lsrk").write_text(src)
+    if mode == ["mutant"]:
+        prepare_wasm()
+        run(laser, "build", "replay.lsrk", "--target=wasm32", "--dev", "--lean", "-o", "mutant.wasm")
+        assert int(run("node", oracle / "wasm.js", "mutant.wasm")) == src.count("fn test_eod_")
+        return
     args = ["--target=native64", "--json"]
     v = json.loads(run(laser, "test", "replay.lsrk", *args))
     assert v["ok"] and v["passed"] == src.count("fn test_eod_") and len(v["arms"]) == 3
@@ -223,7 +265,7 @@ def check_vectors():
                                 tests=v["passed"], arms=v["arms"], wasm=wasm, failed_tests_by_mutation=mutations)
 
 
-if mode == ["replay"]:
+if mode in (["replay"], ["mutant"]):
     check_vectors()
 elif mode == ["discover"]:
     print(discover())
@@ -251,13 +293,13 @@ elif mode in ([], ["record"]):
                         vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
         (work / "differential.json").write_text(json.dumps(evidence, indent=2) + "\n")
         results = integrate(work, tree, crate, oracle, source(), cargo, data, run)
-        passed = all(results[k]["status"] == 0 for k in ("crate", "dependent", "stock"))
+        results["controls"] = controls(work, tree, run, cargo, source(), data, oracle)
+        passed = results["same_session_results"] and all(results[k]["status"] == 0 for k in ("crate", "dependent", "stock"))
         if passed:
             evidence["rungs"][3] = results
         else:
             evidence["integration_attempt"] = results
         (root / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
-        subprocess.run([sys.executable, oracle / "bypass.py"], check=True)
         if not passed:
             sys.exit("Rust tests failed. See evidence.json and the stock, crate and dependent logs.")
 else:

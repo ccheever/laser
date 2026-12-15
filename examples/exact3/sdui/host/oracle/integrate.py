@@ -1,4 +1,5 @@
 import os,re,json
+from artifacts import artifacts,executable
 
 def integrate(run,root,work):
     # Isolate private row and storage cases so its writer failure branches can be
@@ -42,10 +43,8 @@ def integrate(run,root,work):
     extra(run,root,work,skipped)
 
 def binaries(log,package):
-    for line in log.splitlines():
-        if not line.startswith('{"reason"'): continue
-        row=json.loads(line)
-        if row.get('reason')!='compiler-artifact' or not row['profile']['test']: continue
+    for row in artifacts(log):
+        if not row['profile']['test']: continue
         if package+'@' in row['package_id'] and row.get('executable'):
             yield row['executable']
 
@@ -84,8 +83,7 @@ def extra(run,root,work,skipped):
         shutil.copyfile(root/'oracle/routes.rs',dst/'sdui/host/examples/sh_routes.rs')
         row,msg=run('routes','cargo','build','--offline','--locked',*flags,'--message-format=json',
                     '-p','exact-sdui-host','--example','sh_routes',cwd=dst)
-        exe=next(r['executable'] for r in map(json.loads,(s for s in msg.splitlines() if s.startswith('{')))
-                 if r.get('executable') and r['target']['name']=='sh_routes')
+        exe=executable(msg,'sh_routes')
         path=work/'routes.calls'
         path.write_text('')
         row,text=run('routes','env','SH_TRACE='+str(path),exe)

@@ -51,6 +51,12 @@ def scene_inputs(app, examples):
     first = selection.index("#[derive(Clone, Copy)]\nenum Registry")
     last = selection.index("\n}",first)+2
     kinds = selection[a:b]+"\nimpl OriginCollection {\n"+selection[start:end]+"\n}\n"+selection[first:last]
+    if "at_origin_recipe(self)" in kinds:
+        # The linked constructor needs the same helper in this separate
+        # registry fixture as it does in the collection fixture.
+        start=selection.index("fn at_origin_recipe(")
+        end=selection.index("\n}",start)+2
+        kinds+="\n"+selection[start:end]
     (examples / "at_registry_types.in").write_text(kinds+"\n")
     import re
     registry = (app / "src/registry_selection_tests.rs").read_text()
@@ -182,6 +188,12 @@ def scene_inputs(app, examples):
     inputs+=tier[a:b]+"    ruling_record(&plan);\n"
     inputs+=scale+"        ruling_record(&plan);\n    }\n"
     inputs+="".join(tier_inputs).replace("tier_record(&","ruling_record(&").replace(",None);",");")
+    # These six original cases also supply the expanded provider
+    # columns for the diagnostics group's earlier label projection.
+    labels=(app/"src/lib_tests.rs").read_text()
+    a=labels.index("    for style in [",labels.index("fn plain_label_styles_agree"))
+    b=labels.index("            let per_app =",a)
+    inputs+=labels[a:b]+'            let _=accepted;\n            ruling_record(&plan);\n        }\n    }\n'
     (examples/"at_ruling_inputs.in").write_text("{\n"+inputs+"}\n")
 
 def draw_inputs(app, examples, probe=False):

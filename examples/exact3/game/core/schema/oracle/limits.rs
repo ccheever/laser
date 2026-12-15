@@ -27,7 +27,84 @@ type Opt65 = Option<Opt64>;
 struct Deep64 {
     v: Opt64,
 }
-components! { saved: [TwoStr, BigRow, Deep64] }
+#[derive(Clone, Data)]
+struct Ledger {
+    entries: PagedMap<u32, u32>,
+}
+
+#[derive(Clone, Copy)]
+struct Limit(u32);
+impl data::SavedField for Limit {
+    const INLINE: bool = true;
+}
+impl Data for Limit {
+    fn shape() -> data::Shape {
+        u32::shape()
+    }
+    fn encode(&self, out: &mut Writer) {
+        self.0.encode(out);
+    }
+    fn decode(r: &mut data::Reader) -> Result<Self, DecodeError> {
+        let at = r.position();
+        let value = u32::decode(r)?;
+        if value > 1000 {
+            return Err(DecodeError::Invalid {
+                at,
+                what: "a limit of at most 1000",
+            });
+        }
+        Ok(Self(value & !1))
+    }
+}
+#[derive(Clone, Copy, Data)]
+struct Holder {
+    v: Limit,
+}
+
+// Looking up a saved column constructs its kind for the shape. Only
+// nonempty runs may construct the second kind for the scratch store.
+fn kind_calls() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let column = ColumnEntry {
+        kind: |rows| {
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            (list().columns[0].kind)(rows)
+        },
+        ..list().columns[0]
+    };
+    let tracked = Box::leak(Box::new(List {
+        columns: Box::leak(Box::new([column])),
+        ..*list()
+    }));
+    let reg = Registration::new().list(tracked);
+    for (n, input) in [(0, &[][..]), (0, &[1][..]), (1, &[][..])] {
+        CALLS.store(0, Ordering::Relaxed);
+        let result = reg.read_rows(TwoStr::ID, n, input, &mut Writer::new());
+        println!("kinds {n} {result:?} {}", CALLS.load(Ordering::Relaxed));
+    }
+}
+
+fn custom_rows(reg: &Registration) {
+    for (id, count, input) in [
+        (Ledger::ID, 1, vec![2u32, 1, 10, 2, 20]),
+        (Ledger::ID, 1, vec![2, 2, 20, 1, 10]),
+        (Ledger::ID, 1, vec![2, 5, 1, 5, 2]),
+        (Holder::ID, 1, vec![1001]),
+        (Holder::ID, 1, vec![7]),
+        (Holder::ID, 1, vec![6]),
+        (Holder::ID, 1, vec![1000]),
+        (Holder::ID, 2, vec![7, 1001]),
+        (Holder::ID, 2, vec![1001, 7, 6]),
+    ] {
+        let bytes: Vec<_> = input.iter().flat_map(|x| x.to_le_bytes()).collect();
+        let mut dst = Writer::new();
+        dst.raw(&[99]);
+        let result = reg.read_rows(id, count, &bytes, &mut dst).unwrap();
+        println!("custom {input:?} {result:?} {:?}", dst.as_bytes());
+    }
+}
+components! { saved: [TwoStr, BigRow, Deep64, Ledger, Holder] }
 
 #[cfg(schema_compare)]
 fn compare(
@@ -94,6 +171,9 @@ impl engine::DerivedCapability for Cache {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--runs") {
+        return generated_rows(&Registration::new().list(list()));
+    }
     let mut cache = Cache(0);
     assert_eq!(cache.checkpoint_cost(), Cost::Bytes(0));
     let checkpoint = cache.checkpoint();
@@ -103,6 +183,8 @@ fn main() {
     assert_eq!(cache.0, 2);
     println!("cache {}", cache.0);
     let reg = Registration::new().list(list());
+    kind_calls();
+    custom_rows(&reg);
     #[cfg(schema_compare)]
     let mut ok = true;
     for (id, n, src) in [
@@ -159,4 +241,52 @@ fn main() {
     }
     #[cfg(schema_compare)]
     assert!(ok);
+}
+
+// Drive the public interface in both binaries. Compare the complete result,
+// including the prefix already present in the caller's writer on refusal.
+fn generated_rows(reg: &Registration) {
+    use std::io::Write;
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+    let mut state = 0x375d4e31u32;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state
+    };
+    let mut input = Vec::new();
+    for i in 0..1_000_000 {
+        input.clear();
+        let ledger = i % 16 == 0;
+        let n = if i % 509 == 1 {
+            63 + next() % 4
+        } else {
+            next() % 4
+        };
+        for _ in 0..n {
+            if ledger {
+                let pairs = next() % 5;
+                input.extend(pairs.to_le_bytes());
+                for _ in 0..pairs {
+                    input.extend((next() % 5).to_le_bytes());
+                    input.extend(next().to_le_bytes());
+                }
+            } else {
+                input.extend((next() % 1250).to_le_bytes());
+            }
+        }
+        match next() % 9 {
+            0 => input.truncate(next() as usize % (input.len() + 1)),
+            1 => input.push(next() as u8),
+            2 if !input.is_empty() => input[0] = next() as u8,
+            _ => {}
+        }
+        let id = if ledger { Ledger::ID } else { Holder::ID };
+        let mut dst = Writer::new();
+        dst.raw(&[99]);
+        let result = reg.read_rows(id, n, &input, &mut dst).unwrap();
+        writeln!(out, "{result:?} {:?} {id} {n} {input:?}", dst.as_bytes()).unwrap();
+    }
+    out.flush().unwrap();
 }

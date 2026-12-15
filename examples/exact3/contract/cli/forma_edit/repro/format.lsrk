@@ -1,0 +1,3 @@
+from "joined.lsrk" import cs_format
+
+const CLI_FE_FORMAT_INPUT: Slice[u8]=b"style S\n  color=\x22red\x22\n"

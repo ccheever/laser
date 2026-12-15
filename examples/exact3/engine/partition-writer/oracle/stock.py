@@ -17,22 +17,6 @@ def reset():
 
 stock_cmd='cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2'
 
-def copy_capture(previous):
-    """The Rust-only capture is independent of the installed K compiler."""
-    old=P(previous)
-    assert old.resolve()!=base.resolve()
-    text=(old/'stock.log').read_text()
-    assert 'test result: ok. 230 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' in text
-    assert (old/'tree/Cargo.lock').read_bytes()==(tree/'Cargo.lock').read_bytes()
-    for f in (tree/'engine/partition-writer').rglob('*.rs'):
-        if f.name.endswith('tests.rs') or f.parent.name=='tests':
-            assert f.read_bytes()==(old/'tree'/f.relative_to(tree)).read_bytes()
-    capture.mkdir(exist_ok=True)
-    for group in P('oracle').glob('*.jsonl'):
-        shutil.copyfile(old/'capture'/group.stem,capture/group.stem)
-    shutil.copyfile(old/'stock.log',base/'stock.log')
-    return stock_cmd
-
 def observe():
     reset()
     if capture.exists():shutil.rmtree(capture)
@@ -49,10 +33,10 @@ def observe():
         path.write_text(code+'\n'+P(f'oracle/{harness}.rs').read_text())
     from instrument import instrument
     instrument(crate/'src')
-    os.environ['PW_CAPTURE']=str(capture)
+    env=dict(os.environ,PW_CAPTURE=str(capture))
     cmd=stock_cmd
     with (base/'stock.log').open('w') as log:
-        subprocess.run(cmd.split(),cwd=overlay,check=True,stdout=log,stderr=subprocess.STDOUT)
+        subprocess.run(cmd.split(),cwd=overlay,env=env,check=True,stdout=log,stderr=subprocess.STDOUT)
     return cmd
 
 def vectors(group):

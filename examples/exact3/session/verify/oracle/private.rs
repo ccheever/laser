@@ -1,5 +1,15 @@
-mod http;
+mod lib_cases;
+mod walk_cases;
+mod url_cases;
+mod served_cases;
+mod fact_cases;
+mod admit;
+mod author;
 mod calls;
+mod http;
+mod ordering;
+mod outcomes;
+mod property_cases;
 use crate::{child::Journal, replay as original, walk::Input};
 use serde_json::json;
 #[allow(dead_code, unused_imports)]
@@ -118,6 +128,16 @@ fn replay() {
 pub fn run() {
     match std::env::args().nth(1).unwrap().as_str() {
         "replay" => replay(),
+        "call_ordering" => ordering::run(),
+        "results" => outcomes::run(),
+        "properties" => property_cases::run(),
+        "lib" => lib_cases::run(),
+        "walk" => walk_cases::run(),
+        "urls" => url_cases::run(),
+        "served" => served_cases::run(),
+        "facts" => fact_cases::run(),
+        "authored" => author::run(),
+        "failure_replay" => admit::run(),
         "requests" => http::run(),
         "call_failures" => calls::run(),
         "bench" => bench(),
@@ -127,6 +147,16 @@ pub fn run() {
 
 fn bench() {
     calls::bench();
+    lib_cases::bench();
+    walk_cases::bench();
+    url_cases::bench();
+    served_cases::bench();
+    fact_cases::bench();
+    property_cases::bench();
+    outcomes::bench();
+    ordering::bench();
+    author::bench();
+    admit::bench();
     http::bench();
     use std::{hint::black_box, time::Instant};
     let items: Vec<String> = [

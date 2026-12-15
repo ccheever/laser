@@ -1034,3 +1034,103 @@ early return at each exported binding failed all 364 selected witnesses.
 There were 333 witnesses from existing suites and 31 supplementary ones.
 No exported binding went unobserved. See [evidence.json](evidence.json)
 for the exact commands, pins, comparison counts by input group and ABI witnesses.
+
+## Independent audit follow-up on 9d7587d8
+
+The review confirmed the ownership inventory and found a gap between
+using the ABI and using its answer. Calling Cover::decode after
+substituting a generation of 23 for 7 now has to produce a Cover with
+generation 23. Similar checks change the loaded state, operation ID
+and other results. The direct ABI tests still run separately.
+
+I tried the reviewer's two Rust-body substitutions in a scratch copy.
+The paired test failed with `col_cover_read, result discarded`. Keeping
+the cover adapter intact and substituting only the origin decoder gave
+`col_origin_decode, result discarded`. Omitting the first call failed
+with `col_cover_read, binding bypassed`. These experiments used the same
+Rust method tests and the same binding edits as the ordinary check.
+
+The original binding traces also missed calls between K functions.
+An additional copy of the emitted C records these calls during the
+original suites. Its trap control identified 27 pinned witnesses.
+It depends on the C entry signatures emitted by this compiler and
+asserts a single match for each signature. The normal adapter pass
+continues to use the compiler's original library. See
+[the audit response](AUDIT-RESPONSE.md) for the four paired paths,
+one CLI invocation and the scope of the successful-result changes.
+
+The second mutation sample used seed 2. The first batches returned
+unresolved faults. A closed search bound stalled on an unused array
+slot in buffers and in tickets. The buffer run timed out. The ticket
+rerun rejected the changed bound on a two-word index, so I stopped
+the two stalled native test arms from the earlier copy. A fresh run
+from the archive rejected all 40 faults across those two files with
+no timeouts. The [second register](oracle/sample-audit.tsv) uses the
+completed ticket run. The 580 draws share some descriptions with
+the earlier sample. The two samples together have 1,582 distinct
+file, line, class and substitution descriptions. Multiple tokens on
+one line can share a description.
+
+One damaged job case uses a 65,536-byte prefix. The length starts
+with 00 01. If a failed point read resumes at offset zero, the second
+byte becomes a search tag. The test requires untouched search slots
+as well as rejection. Generating a byte literal keeps the large input
+out of the Wasm stack. The fixture requires no Rust source.
+
+In a separate release comparison using the new archive, the stock
+and adapted acceptance binaries both returned 101 on the two known
+ignored window schedules. The failure location, both values of the
+settled anchor and both Credit steps matched the prior log. The
+[release supplement](oracle/release-check.json) records the repeated
+command. The broader ignored file-host suite and the isolated hourly
+seed sweep remain historical results.
+
+### Concurrent trace output
+
+The first archive passed all 668 enabled instances, then stopped with
+`ValueError: too many values to unpack (expected 3)` in skip.verify.
+The real_file_acceptance child process and the interrupted writer
+shared stderr. One trace line had two K_CALL prefixes and the next
+had none. The Rust stderr lock only coordinated writers in one process.
+
+The debug binding now formats each record into a 512-byte stack buffer
+and submits it in a single write within the POSIX pipe atomicity bound.
+The parser remains strict. A separate test compiled the same record
+function and collected 500 lines from each of four processes on one
+pipe. All 2,000 lines matched the four expected records and counts.
+
+## Clean archive on compiler update 5
+
+The shared compiler changed after the first archive run. The clean
+repetition on 2ad7b7242 started and finished at compiler 91ed8193,
+Rust reference fa6a2bcc and rustc 1.100.1. All 45,420 file hashes
+matched before and after on macOS arm64. The subsequent merge of
+port/exact3 left the crate and base snapshot 006 unchanged. The check
+uses the installed compiler and Lean checker from the environment.
+
+Lean approved 3,665 main sites on each target with 3,080 residual
+checks, an increase of eight approvals. The portable buffers had 170
+approvals and 219 residual checks per target. The native span owner
+had 34 approvals and 18 residual checks. The write owner had 129
+approvals and 98 residual checks.
+
+The clean run matched 5,700 vectors and 20,000,000 generated inputs.
+Optimized native, ASan/UBSan and Pilot agreed on 189 main tests,
+six portable buffer tests and seven owner tests. Wasm passed 188 main
+exports, six buffer and seven arena cases. The additional native case
+comes from the vendor self-test. The gate rejected all 620 main, 11
+owner and 19 buffer mutations. The separate automatic mutation samples
+above were collected on update 4.
+
+The 668 enabled Rust instances passed, with 64 ignored instances.
+The runner detected all 364 early returns, all 11 typed substitutions
+and all 27 internal entry traps. The two ignored release failures
+matched in a further reference and adapter rerun on update 5.
+The earlier full ignored results are retained with their original pins.
+
+The isolated Wasm product in repro/product.lsrk now links. Node checked
+46 input pairs against exact BigInt multiplication with zero on overflow.
+The periods were zero, one, two, three, 7,919, 2^32, 2^63 and the largest
+u64. Inputs included the last fitting index and its successor where
+representable. The existing implementation using 32-bit halves still
+passes. It required no change.

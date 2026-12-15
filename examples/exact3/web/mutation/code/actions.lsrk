@@ -1,0 +1,33 @@
+// Decode the whole action before testing for mixed writes. The first
+// malformed instruction takes precedence over an earlier Send + Store.
+@export_abi
+pub fn web_mutation_actions(code: Slice[u8], ends, slots, exports: Slice[u32], edit ops: Slice[u8], edit first: Slice[u32], edit second: Slice[u32], edit error: Slice[u8]) -> i64:
+	facets fuel
+	var cols: FixedArray[u64, 6]=fixed_new()
+	var start: u32=0
+	var prior: u8=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>code.len: return -3
+		let data=code.tail(start).take(end-start)
+		var pc: u32=0
+		var count: u32=0
+		while pc<data.len:
+			if plan_code_decode(data:, pos: pc, edit dst: cols.as_mut_slice())!=0:
+				var n=web_mutation_put(edit dst: error, pos: 0, text: b"DecodeError { pc: ")
+				n=web_mutation_decimal(edit dst: error, pos: n, index: pc)
+				n=web_mutation_put(edit dst: error, pos: n, text: b" }")
+				if n<0: return n
+				return -100-n
+			if count>=ops.len or count>=first.len or count>=second.len: return -1
+			ops[count]=as_u8(cols[1])
+			first[count]=as_u32(cols[2])
+			second[count]=as_u32(cols[3])
+			count+=1
+			pc=as_u32(cols[0])
+		let flags=web_mutation_sends(before: prior, ops: ops.take(count), first: first.take(count), second: second.take(count), slots:, app_sources: exports)
+		if flags<0: return flags
+		prior=as_u8(flags)
+		start=end
+	if start!=code.len: return -3
+	return as_i64(prior)

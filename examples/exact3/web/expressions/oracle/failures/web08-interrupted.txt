@@ -1,0 +1,42 @@
+warning: unused import: `opcode`
+ --> web/src/expr_print.rs:1:54
+  |
+1 | use super::{entry, function, function_helper, known, opcode, Checked, Disposition, Entry, Helper};
+  |                                                      ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `js_binary_operator`
+ --> web/src/expr_print.rs:5:5
+  |
+5 |     js_binary_operator, js_number_literal, stdlib_list_stepped, stdlib_returns_option, Instruction,
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 3.13s
+     Running tests/llp1184_web_p1.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/248264169f2082a7/out/llp1184_web_p1-248264169f2082a7)
+
+running 7 tests
+test p1_app_data_esm_purity_keyed_wiring_hash_retry_and_rollback_seq ... ok
+test p1_markdown_links_use_admit_url_scheme_and_block_scheme_relative_backslashes ... ok
+test p1_modal_routes_and_list_window_reuse_remove_null_attributes ... ok
+test p0_inline_script_and_style_sinks_escape_html_breakout ... ok
+test p1_sdui_security_boundaries_and_csp_publish_rewrites ... ok
+test p1_tx_lazy_pins_route_open_without_corrupting_stamp ... ok
+test p1_motion_dynamic_style_sanitizes_css_injection ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s
+
+     Running tests/mechanism_matrix.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/add4c499ed786c92/out/mechanism_matrix-add4c499ed786c92)
+
+running 10 tests
+test an_inert_key_or_holder_does_not_count_as_a_declaration ... ok
+test repaired_scalar_visit_handlers_match_the_copied_runner ... ok
+test seeded_an_empty_publication_names_its_case ... ok
+test seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok
+test seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok
+test seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok
+test seeded_short_repeat_after_the_url_encoder_is_refused ... ok
+test seeded_short_repeat_in_a_deferred_view_is_refused ... ok
+test seeded_short_repeat_in_a_holder_document_is_refused ... ok
+test every_mechanism_and_pair_publishes has been running for over 60 seconds

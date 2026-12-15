@@ -49,7 +49,12 @@ impl LayoutJob {
             match op {
                 1 => self.tree.undo_insert(key.unwrap(),insert.take().unwrap(),walk),
                 2 => self.state.bookmarks.remove(&self.state.arena,&key.unwrap()),
-                3 => {let (p,e)=parent.unwrap(); self.restore_epoch_if_live(p,e);}
+                3 => {
+                    let (p,e)=parent.unwrap();
+                    // A successful reattachment has already resolved its former parent.
+                    if tag==4 {self.tree.set_epoch(p,e);}
+                    else {self.restore_epoch_if_live(p,e);}
+                }
                 4 => {self.state.caches.remove(&key.unwrap());}
                 5 => {self.state.leaf_memos.remove(&key.unwrap());}
                 6 => self.state.arena.clear_natural(&key.unwrap()),
@@ -133,7 +138,7 @@ impl LayoutJob {
     }
 
     fn txn_evict(&mut self,key:NodeKey) {
-        let mut program=txn_k::la_txn_evict_program().unwrap();
+        let mut program=txn_k::la_txn_evict_program(self.state.patched_live.contains_key(&key)).unwrap();
         while program!=0 {
             match program&255 {
                 4 => {self.state.caches.remove(&key);}

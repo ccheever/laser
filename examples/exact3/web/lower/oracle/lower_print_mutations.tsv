@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lower_print.lsrk	8	1	n<0	false	refused	24	if n<0: return -1
+lower_print.lsrk	30	1	ch==60	false	refused	34	if ch==60:
+lower_print.lsrk	58	1	p<0 or p>=as_i64(dst.len)	true	refused	28	if p<0 or p>=as_i64(dst.len): return -1
+lower_print.lsrk	83	1	data==62	false	refused	40	if data==62: return web_lower_put(edit dst:, pos:, s: b"$escapeHtml(")
+lower_print.lsrk	92	1	not web_lower_print_push(edit stack:, index: root, phase: 0)	true	refused	33	if not web_lower_print_push(edit stack:, index: root, phase: 0): return -1
+lower_print.lsrk	132	1	not web_lower_print_push(edit stack:, index:, phase: 1)	false	refused	23	if not web_lower_print_push(edit stack:, index:, phase: 1): return -1
+lower_print.lsrk	160	1	==	!=	refused	28	else if graph[a*8]==4 and graph[a*8+1]==27 and graph[a*8+2]==as_u64(c):
+lower_print.lsrk	167	1	and	or	refused	17	else if tag==5 and data==23: pos=web_lower_put(edit dst:, pos:, s: b".trim()")

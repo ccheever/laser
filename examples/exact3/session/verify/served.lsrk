@@ -1,0 +1,181 @@
+const VFY_SEED_NAME: Slice[u8]=b"EXACT_VERIFY_SEED"
+
+// Decisions for the resident session. Action 1 asks for an isolated
+// process. Only debug builds expose the internal verification faults.
+@export_abi
+pub fn vfy_serve(op: u32,a,b: bool,x: Slice[u8],n,m: u64) -> u64:
+  if op==0:
+    if a and not b: return 1
+    return 2
+  if op==1:
+    if not a or vfy_same(a: x,b: b"key"): return 1
+    if vfy_same(a: x,b: b"exact-state"): return 2
+    if vfy_same(a: x,b: b"path"): return 3
+    return 4
+  if op==2:
+    if vfy_same(a: x,b: b"1") or vfy_same(a: x,b: b"true"): return 1
+    return 2
+  if op==3:
+    if vfy_same(a: x,b: b"restores-panic"): return 1
+    if not a: return 0
+    if vfy_same(a: x,b: b"request-skips-presentation"): return 2
+    if vfy_same(a: x,b: b"call-skips-later-cancelled"): return 3
+    if vfy_same(a: x,b: b"request-stops-at-first-failure"): return 4
+    if vfy_same(a: x,b: b"request-wrong-failure-word"): return 5
+    if vfy_same(a: x,b: b"result-redirects-duplicate"): return 6
+    if vfy_same(a: x,b: b"termination-omits-render"): return 7
+    if vfy_same(a: x,b: b"termination-drops-warning"): return 8
+    if vfy_same(a: x,b: b"scene-skips-unread"): return 9
+    if vfy_same(a: x,b: b"timer-skips-deadline"): return 10
+    if vfy_same(a: x,b: b"url-uses-live"): return 11
+    return 0
+  if op==4:
+    if a: return n
+    return m
+  if op==5:
+    if a: return 1
+    if b: return 2
+    return 3
+  if op==6:
+    if vfy_same(a: x,b: b"false"): return 1
+    if vfy_same(a: x,b: b"unknown"): return 2
+    return 3
+  if op==7:
+    if not a and b: return 1
+    return 2
+  if op==8:
+    if n==0: return 1
+    if n==1: return 2
+    return 0
+  if op==9:
+    if a: return 1
+    return 2
+  return 0
+
+// API Serialize exposes the private fields as events. K owns the JSON
+// tree construction. Frames are root, array, object-key, object-value.
+// A close moves the top value to the insertion point in its parent.
+@export_abi
+pub fn vfy_wire(edit frames: Slice[u32],tag: u32) -> u32:
+  if frames.len<2: return 0
+  var i=frames[0]+1
+  if i>=frames.len: return 0
+  if tag==1 or tag==2:
+    if i+1>=frames.len or frames[i]==2: return 0
+    frames[i+1]=tag
+    frames[0]=i
+    return tag
+  if tag==3:
+    if i==1 or frames[i]==3: return 0
+    i-=1
+    frames[0]=i-1
+  else:
+    if tag!=4 and tag!=5: return 0
+  if frames[i]==0: return 3
+  if frames[i]==1: return 4
+  if frames[i]==2:
+    if tag!=4: return 0
+    frames[i]=3
+    return 5
+  frames[i]=2
+  return 6
+
+@export_abi
+pub fn vfy_serve_text(op: u32,job: Slice[u64],x,y,z,u: Slice[u8],n,m: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"Read the rule for ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"exact")
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"explain")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"unknown --merge mode `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"`; use key, exact-state, or path")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"EXACT_VERIFY_STRICT_LOWERING")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"Nothing ran.")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"version")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"--json")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"Report this defect")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"verify failed: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"claims")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"properties")
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: b"verdict")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"fact")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"detail")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"counterexample")
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"inputs")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"checkpoint")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" -> checkpoint ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" does not hold: ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"The app is not verified, hostless.")
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"obligation")
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"open obligation")
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: b"verification coverage is incomplete (")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" unknown)")
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"The app is not verified until all open obligations are decided.")
+    return p
+  return 0

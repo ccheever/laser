@@ -50,11 +50,13 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 13,084 lines of oracle code include the Rust observers, K replay driver,
+Its 15,857 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
-vectors and test dependencies are excluded from that count. Only the registered
-column selector participates in the runtime staging bridge. See [the receipt](evidence.json).
+vectors and test dependencies are excluded from that count. The current runtime
+bridge uses K for column lookup, both ordinal checks and the
+pending pose break queue. Rust still stores arbitrary typed rows.
+See [the receipt](evidence.json) for the last full run.
 
 ## Scratch ownership
 
@@ -481,8 +483,12 @@ and uses the Saves reader to locate and decompress its own output.
 It rebuilds the 25 sparse phases and the 150 live rows in one wide
 page. The two hashes cover the reloaded game and the next step.
 This is a closed game with the pinned script and an unchanged Wind
-resource. Rust still executes presentation and updates the derived
-distance cache. The K step only
+resource. The [distance replay](oracle/drift/reach.lsrk) keeps a separate
+Reach column for each root. An edit changes only Body. Moving
+rows update Reach on the next step. A load rebuilds every row.
+Narrow declares no looks, though its [first publication](oracle/drift/published.lsrk)
+still advances the serial and publishes all 150 spawn breaks.
+This comparison uses the Looks transaction and World allocator. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
 
@@ -551,17 +557,22 @@ Store or support simultaneous structural edits.
 
 ## Last complete group receipt
 
-The [checked-in receipt](evidence.json) covers the 11:33 snapshot.
-The production source and adapter files match b4e08f0b1. Both
-targets approved 697 of 1,264 sites. The check recorded 7,116 events
-per arm, 121 native three-arm tests and 347 rejected edits. The core
-suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
-adapter also matched six resource and four capability probes.
+The [checked-in receipt](evidence.json) covers the 14:43 snapshot
+at b7979ac57 on compiler 9d7587d8. Both targets approved 804 of
+1,474 sites and retained 670 checks. The group run compared 26,077
+events per arm across 169 three-arm tests and rejected 585 edits.
+All 41 adapter bypasses failed their controls. The 35 scratch
+boundary observations include three frames. The staged comparison
+covers six hashes and both 524-byte saves.
+The core suite passed 887 cases with 19 ignored. Drift passed 16.
+The replaced adapter also matched six resource probes, four
+capability probes and one comparison of retained resources.
 
-The later wide map, retained differences, Drift checkpoint, direct
-and guarded Transform edits, dense pose, reader and panic fixtures have separate
-focused results. Their new scopes stay out of coverage.csv until
-another complete group run confirms them.
+Later additions include two Drift save forms, the distance
+cache and first presentation, required Transform diagnostics,
+ordinary Twins traversal and the ignored scratch input. Their
+focused results stay out of coverage.csv until the next complete
+group run at a revision containing them.
 
 ## Dense checkpoint replay
 
@@ -743,3 +754,213 @@ A new generation or an unchanged value has no previous look.
 Both K traversals replay the published rows. The caller lends
 buffers for retained and published rows to keep the Wasm stack
 within 64 KiB. Generic settings and drawing stay with the host.
+
+## Whole-column page refusals
+
+Call [gc_page_reason](page_reason.lsrk) with the conflicting live
+write guard. A single row owns a borrow and a whole column owns a
+query. Lend the component name, the writer and reader locations,
+and a separate destination. Allow 87 bytes plus the three input
+lengths for a row or 86 plus those lengths for a query. The return
+value is the number of bytes written. A stale ticket, a read guard
+or insufficient space returns zero before the first write.
+
+The [observer](oracle/guards/observe.py) keeps the Anchor assertion
+and records its full message. A second case holds a mutable query
+through the read. The recorder replaces its temporary file path
+with miri.rs and keeps the original line and column numbers in
+the instrumented source. The [comparison](oracle/page_reason/replay.lsrk)
+checks both refusals and releases each guard before trying the
+same ticket again. The Rust host catches the unwind.
+
+## Tick unwind in Twins
+
+A failed write leaves a poisoned watch on the affected game.
+[gc_twin_read and gc_twin_reason](dense/digest.lsrk) use that watch
+to refuse a hash and name the tick. The diagnostic occupies 180
+bytes. A shorter loan or a clean read returns zero without writing.
+The [observer](oracle/interrupt/observe.py) keeps the Rust comparisons
+of both refusal strings and the hash of the checkpoint taken before
+the panic. The [replay](oracle/interrupt/replay.lsrk) runs with
+both ordinary and dense writes, checks the entire message and
+still opens the separate checkpoint. Rust catches the actual panic.
+
+## The Twins order control
+
+The [recorder](oracle/permuted/observe.py) keeps the original
+first_order_dependence call. It observes both writes to Count
+and Heat together with Step, then the new translation and all
+four rotation words of each Transform. Each fold includes both
+queries in visit order. The full layout visits 848 Count rows
+and 989 Transform rows per tick. The small layout visits 9 and 11.
+
+The [replay](oracle/permuted/replay.lsrk) uses the Store query
+comparison on matching slots. It runs the whole four-tick script
+in ordinary order and then in the seeded order. Both games start
+from the same layout. The ordered observations must differ while
+the per-tick simulation hashes must agree. Rust checks the two
+saves directly. The three-arm test runs the small shape. Native
+and Wasm also run the original five seeds on the 1,600-slot input.
+
+## Transactions with fixed-width game columns
+
+Use [gc_fixed_open](fixed_rows.lsrk) with one World and one
+zeroed companion buffer. Keep the two loans exclusive together.
+For capacity C and S physical slots, the companion needs
+C × (1 + 6 × S) u32 words. Each live row starts with its
+generation. Each slot has a width and two payload words.
+A second bank holds pending cells indexed by batch ordinal.
+Transform still has its own ten words in the World. The companion
+stores inline values only. Clearing a pending width releases a cell.
+
+Keep the [saved column triples](columns.lsrk) and physical width
+directory stable for the transaction. Width 1 selects a boolean,
+4 a u32 and 8 a u64. Use zero for unhandled slots. A valid Transform
+id uses the existing Transform reader. gc_fixed_stage checks the
+writer before the ordinal and the duplicate before the bytes.
+Status 7 is an invalid boolean. Status 8 means unsupported layout
+or insufficient companion space. The [formatter](fixed_rows.lsrk)
+writes the DecodeError message or ordinal panic into 64 bytes.
+A column refusal carries the id. Use gc_staging_cancel to drop
+the pending batch. The next open clears its presence words.
+
+Publish through gc_fixed_commit. Each new row replaces the previous
+generation and every slot, even one left absent. Read the resulting
+low and high words with gc_fixed_get. The return value is the
+width. Zero leaves the destination alone. The fixture uses slots
+5, 6 and 7 for Wind, Weight and Stable. Slots, names and writer
+bits come from the Rust registration. [The recorder](oracle/fixed_rows/record.rs)
+exercises cancellation, out-of-order writes, duplicate refusal,
+slot reuse and publication beside Transform. The [generated check](oracle/fixed_rows/generated.rs)
+compares all three scalar types to the unmodified crate. Rust still
+owns the generic live adapter and arbitrary game codecs.
+
+### Recursive scratch loans
+
+A recursive request leaves the original loan intact. The native
+adapter passes the displayed type name to gc_scratch_busy. The
+formatter needs 57 bytes plus the name and writes nothing on a
+short loan. These names are literal. The mismatch list above uses
+Rust Debug escapes. Release Wasm retains the E0460 refusal channel.
+[The observer](oracle/diagnostics/recursive.rs) catches a second
+request for each of three types, continues using the original
+buffer and checks that the next loan sees both writes. The
+[adapter control](../oracle/adapter/bypass.rs) compares each panic
+with the byte string obtained from the unmodified crate.
+
+### Pending pose breaks
+
+[The queue](pending_breaks.lsrk) is shared by ordinary spawns,
+staging commits, parent changes and teleports. Its first u64
+counts active requests. Each subsequent word stores the index
+below the generation. Request the backing length from
+gc_pending_break_words before a batch. Preserve its prefix on
+growth. Zero indicates an invalid header or unrepresentable
+length. A failed push leaves every word unchanged.
+
+gc_pending_break_take consumes the prefix without deallocating
+storage. Hold the loan exclusively while reading the returned
+number of requests through gc_pending_break_entity. The new
+queue is empty even if the caller stops reading early. Tree still
+filters dead generations and determines unique roots. The host
+keeps the typed Entity conversion and provides backing storage.
+[The replay](oracle/pending_breaks/replay.lsrk) compares every
+queued handle with the bounded World owner and checks the six
+flat-world presentations from the original Rust game.
+
+### Missing capabilities
+
+Both search modes finish with action zero after an unsuccessful
+comparison walk. Pass the original type path to
+gc_world_capability_missing. The output requires 70 bytes plus
+the type name. A short loan returns zero and remains untouched.
+The [recorded reasons](oracle/capabilities/capability_reasons.txt)
+come from the original World using the same Rust module name
+as the adapter. The K replay compares every refusal as it occurs,
+after checking the access mode and sequence of as_any calls.
+
+## Owned strings in staging
+
+[gc_strings_open](text_rows.lsrk) uses the fixed-width companion
+plus one final u32 for the byte cursor. Keep this companion and
+the byte heap with their World across transactions. Supply a
+separate scratch loan large enough for the live bytes at open.
+The opening pass copies live strings in entity and column order,
+skipping retired generations. It updates offsets only after the
+copy and the batch reservation succeed. This recovers space from
+canceled batches and despawned rows on the next successful open.
+
+Use tag 9 in the width directory for a String. A present cell
+holds its tag, offset and byte count. The tag distinguishes an
+empty value from an absent column. gc_strings_stage accepts
+fixed-width rows and Transform in the same batch. For a String it
+reads a little-endian u32 length, validates that exact UTF-8 span
+and checks for a suffix. Only then does it copy the payload and
+publish the pending tag. The input can go away immediately.
+
+Status 9 means an invalid declared length. Status 10 means invalid
+UTF-8. gc_strings_reason writes the full message into a 64-byte
+loan. Status 11 is a storage request internal to K. Preserve the
+heap prefix up to the returned cursor, provide space after it for
+the declared bytes and retry the same row. The original slot stays
+free on refusal. gc_fixed_commit and gc_staging_cancel have the
+same contracts as above. gc_strings_get copies the live UTF-8 and
+returns its size, or GD_NONE for an absent value or short loan.
+
+The [recorder](oracle/text_rows/record.rs) stages Note and Score
+in the same batch. The [generated comparison](oracle/text_rows/generated.rs)
+calls the original Staging API on each input, including random
+Unicode, invalid sequences, duplicates and suffixes. The
+[compaction test](oracle/text_rows/limits.lsrk) retains two rows
+while canceling and then replacing the one between them. The
+runtime adapter still calls Rust for arbitrary typed rows.
+
+## Batch ordinal errors
+
+[gc_staging_bounds](ordinals.lsrk) checks a handle request
+directly. For a row, resolve the saved game column first.
+An engine or unknown column still returns Unstaged::Column even
+for an invalid ordinal. The adapter passes the count from the
+original reservation. A valid ordinal returns zero and leaves
+the text loan untouched. A refusal needs a 72-byte buffer.
+GD_NONE signals insufficient space.
+
+The [Rust observer](oracle/ordinals/observe.rs) catches each
+panic and retries in the same batch. The handle error owns a
+String containing the batch length and ordinal. The row error
+uses a static str. The bridge retains one copy of that fixed K
+message for the lifetime of the program. Both paths preserve
+the panic payload type. The host still performs the unwind.
+
+## Retained String resources
+
+[The String specialization](string_resources.lsrk) uses the same
+generation, capture, restore and guard functions as the Counter
+pool. Dedicate one pool, byte heap and set of guard tickets to each
+resource. Keep the loans alive while any version is held. Each
+three-word pool row stores a reference count, generation and packed
+span. The high 32 bits of the span give the start in the byte heap.
+The low 32 bits give the UTF-8 byte length. An empty String has a
+live version and a zero length. Absence has no version.
+
+Pass ticket zero to gc_string_resource_put for insertion. A write
+through a guard uses its current nonzero ticket. The function
+validates UTF-8 and gathers the retained bytes in row order before
+changing a reference count. A shared current version stays pinned
+for other owners. An exclusive current version gives up its bytes.
+The new value goes after the retained prefix. A new version needs
+a vacant pool row for publication. The first write through a guard
+detaches a shared version. A later write uses the same slot and
+revision. No caller keeps a raw pointer into the compacted heap.
+
+Size the scratch loan for the retained prefix. A short heap, scratch
+loan or version pool refuses the change and leaves the original
+owners in place. Grow the backing while preserving its contents and
+retry. The encoder writes a presence byte followed, when set, by a
+four-byte little-endian length and the payload. Zero means no bytes
+were written. A cache miss needs this much scratch for the digest.
+The [observer](oracle/string_resources/record.rs) keeps two independent
+checkpoints and compares every encoding and digest after replacement,
+write and restore. The [native sample](oracle/string_resources/sample.rs)
+compares both accepted and refused UTF-8 inputs to the Rust codec.
+This specialization is separate from the generic runtime bridge.

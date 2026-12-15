@@ -50,18 +50,22 @@ fn ca_layout_fields(edit h: Slice[u64], c: u32) -> u32:
 
 fn ca_apart_rows(edit h: Slice[u64], c, records: u32) -> u32:
 	let n=as_u32(h[records])
-	if n>CA_NONE/2: return ca_fail(edit h:, code: CA_FULL)
-	let keys=ca_vec(edit h:, n: n*2)
+	// Access can be called on a collection before schema validation.
+	let fields=as_u32(h[c+4])
+	var width: u32=1
+	for i in 0..<as_u32(h[fields]):
+		if h[as_u32(h[fields+1+i])+3]!=0: width+=1
+	if n>CA_NONE/width: return ca_fail(edit h:, code: CA_FULL)
+	let keys=ca_vec(edit h:, n: n*width)
 	if keys==0: return 0
 	h[keys]=0
 	for i in 0..<n:
 		let record=as_u32(h[records+1+i])
 		let more=ca_apart_keys(edit h:, c:, record:)
 		if more==0: return 0
-		if h[more]>as_u64(CA_MAX_APART): return ca_fail(edit h:, code: CA_PROJECTION)
 		let added=ca_push(edit h:, list: keys, item: record)
-		if h[more]!=0:
-			let field=ca_push(edit h:, list: keys, item: as_u32(h[more+1]))
+		for j in 0..<as_u32(h[more]):
+			let field=ca_push(edit h:, list: keys, item: as_u32(h[more+1+j]))
 	return keys
 
 fn ca_rows_complete(h: Slice[u64], keys, values, failure: u32) -> u32:

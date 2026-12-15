@@ -77,8 +77,11 @@ fn gr_unquote(s: Slice[u8],edit cursor: u32,edit dst: Slice[u8],edit size: u32) 
 			cursor+=1
 			if c==117:
 				var cp=gr_quad(s:,p: cursor)
-				if cp==gr_NONE: return 3
+				if s.len-cursor<4:
+					cursor=s.len
+					return 1
 				cursor+=4
+				if cp==gr_NONE: return 3
 				if cp>=56320 and cp<=57343: return 4
 				if cp>=55296 and cp<=56319:
 					if cursor==s.len: return 1
@@ -88,8 +91,11 @@ fn gr_unquote(s: Slice[u8],edit cursor: u32,edit dst: Slice[u8],edit size: u32) 
 					cursor+=1
 					if s[cursor-1]!=117: return 5
 					let trail=gr_quad(s:,p: cursor)
-					if trail==gr_NONE: return 3
+					if s.len-cursor<4:
+						cursor=s.len
+						return 1
 					cursor+=4
+					if trail==gr_NONE: return 3
 					if trail<56320 or trail>57343: return 4
 					cp=65536+(cp-55296)*1024+(trail-56320)
 				size=gr_utf8_put(edit dst:,p: size,cp:)

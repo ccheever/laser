@@ -1,0 +1,61 @@
+fn web_mutation_quote(edit dst: Slice[u8], pos: i64, value: Slice[u8], edit scratch: Slice[u8], braces: bool) -> i64:
+	if pos<0: return pos
+	let n=base_quote(s: value, edit dst: scratch)
+	if n<0: return n
+	if not braces:
+		let size=web_escape_inline_script(raw: scratch.take(as_u32(n)), edit dst: dst.tail_mut(as_u32(pos)))
+		if size<0: return size
+		return pos+size
+	// Insert the braces inside the JSON quotes, outside any escapes.
+	let first=web_mutation_put(edit dst:, pos:, text: b"\"{")
+	if first<0: return first
+	let size=web_escape_inline_script(raw: scratch.tail(1).take(as_u32(n)-2), edit dst: dst.tail_mut(as_u32(first)))
+	if size<0: return size
+	return web_mutation_put(edit dst:, pos: first+size, text: b"}\"")
+
+fn web_mutation_decimal(edit dst: Slice[u8], pos: i64, index: u32) -> i64:
+	var digits: FixedArray[u8, 10]=fixed_new()
+	var at: u32=10
+	var x=index
+	while at>0:
+		at-=1
+		digits[at]=as_u8(x%10+48)
+		x=x/10
+		if x==0: break
+	return web_mutation_put(edit dst:, pos:, text: digits.as_slice().tail(at))
+
+fn web_mutation_arg(edit dst: Slice[u8], pos: i64, index: u32) -> i64:
+	let p=web_mutation_decimal(edit dst:, pos:, index:)
+	return web_mutation_put(edit dst:, pos: p, text: b"]")
+
+// Parameter names are a single UTF-8 store with exclusive end offsets.
+// The source owner supplies a carried request only on the carried path.
+@export_abi
+pub fn web_mutation_request(method, url, names: Slice[u8], ends: Slice[u32], body: u8, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if body>1: return -3
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"args=>({method:")
+	n=web_mutation_quote(edit dst:, pos: n, value: method, edit scratch:, braces: false)
+	n=web_mutation_put(edit dst:, pos: n, text: b",url:")
+	n=web_mutation_quote(edit dst:, pos: n, value: url, edit scratch:, braces: false)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -3
+		n=web_mutation_put(edit dst:, pos: n, text: b".replaceAll(")
+		n=web_mutation_quote(edit dst:, pos: n, value: names.tail(start).take(end-start), edit scratch:, braces: true)
+		n=web_mutation_put(edit dst:, pos: n, text: b",encode(args[")
+		n=web_mutation_arg(edit dst:, pos: n, index: i)
+		n=web_mutation_put(edit dst:, pos: n, text: b"))")
+		start=end
+	if start!=names.len: return -3
+	if body==0: return web_mutation_put(edit dst:, pos: n, text: b",body:'',headers:[['Accept','application/json']]})")
+	n=web_mutation_put(edit dst:, pos: n, text: b",body:JSON.stringify({")
+	start=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if i!=0: n=web_mutation_put(edit dst:, pos: n, text: b",")
+		n=web_mutation_quote(edit dst:, pos: n, value: names.tail(start).take(end-start), edit scratch:, braces: false)
+		n=web_mutation_put(edit dst:, pos: n, text: b":args[")
+		n=web_mutation_arg(edit dst:, pos: n, index: i)
+		start=end
+	return web_mutation_put(edit dst:, pos: n, text: b"}),headers:[['Accept','application/json'],['Content-Type','application/json']]})")

@@ -1,0 +1,194 @@
+use super::*;
+fn put(w:&mut Vec<u32>,b:Aabb){
+    for p in [b.min,b.max]{w.extend([p.x,p.y,p.z].map(f32::to_bits));}
+}
+fn trace(limit:Option<usize>,stale:bool,ops:&[(u32,u32,Aabb)]){
+    let mut t=Tree::default();
+    t.stale=stale;
+    t.pair_bound=limit;
+    let mut w=vec![limit.is_some() as u32,limit.unwrap_or(0) as u32,stale as u32,ops.len() as u32];
+    for &(op,id,b) in ops{
+        w.extend([op,id]);put(&mut w,b);
+        let at=w.len();
+        w.push(0);
+        match op{
+            0=>t.update(id,b),
+            1=>t.remove(id),
+            2=>t.query(b,|j|w.push(j)),
+            3=>t.overlapping(|a,b|w.extend([a,b])),
+            _=>unreachable!()
+        }
+        w[at]=(w.len()-at-1) as u32;
+        describe(&t,&mut w);
+    }
+    print!("tree ");
+    for value in w{for b in value.to_le_bytes(){print!("{b:02x}");}}
+    println!();
+}
+fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
+    let p=V::new(x,y,z);
+    Aabb{min:p-V::splat(r),max:p+V::splat(r)}
+}
+pub(super) fn run(){
+    let all=area(0.,0.,0.,256.);
+    let a=area(0.,0.,0.,1.);
+    let b=area(3.,0.,0.,1.);
+    let see=(2,0,all);
+    let list=(3,0,all);
+    trace(None,false,&[see,list,(1,u32::MAX,a),(0,0,a),see,list,(0,0,a),(0,0,b),see,list,(1,0,a),(1,0,a),see,list]);
+    for n in [1,2,3,4,8,9,12,16,20,24]{
+        let mut events=vec![];
+        for i in 0..n{events.push((0,i,a));}
+        events.extend([list,list,see,(0,0,b),list,see,(1,n-1,b),list,(0,n-1,a),list]);
+        let expected=(n*(n-1)/2) as usize;
+        for limit in [None,Some(0),Some(expected.saturating_sub(1)),Some(expected),Some(usize::MAX)]{
+            trace(limit,false,&events);
+        }
+    }
+    for stale in [false,true]{
+        let mut events=vec![(0,23,b),(0,0,a),(0,1,b),(0,2,b),(0,3,a),list];
+        events.extend([(0,1,a),(0,2,a),list,(1,2,a),(1,0,b),(1,3,b),list,(0,0,b),see,list]);
+        trace(None,stale,&events);
+    }
+    // A containment boundary on each axis and the next outward value.
+    for axis in [V::X,V::Y,V::Z]{
+        let edge=V::splat(1.05);
+        let step=axis*(1.05_f32.next_up()-1.05);
+        let wide=Aabb{min:-edge,max:edge};
+        let bump=Aabb{min:-edge-step,max:edge};
+        let more=Aabb{min:-edge,max:edge+step};
+        for x in [bump,more]{
+            trace(None,false,&[(0,7,a),(0,7,wide),(2,0,x),(0,7,x),see,list]);
+        }
+    }
+    for seed in 1..=26u32{
+        let mut state=seed;
+        let mut draw=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);state>>8};
+        let mut events=vec![];
+        for i in 0..24{
+            let x=match seed%4{0=>i as f32,1=> -(i as f32),2=>(i%3) as f32,_=>(draw()%32) as f32-16.};
+            events.push((0,i,area(x,(draw()%5) as f32,0.,1.)));
+        }
+        events.extend([see,list]);
+        for i in 0..36{
+            let op=match i%9{2|7=>1,4|6=>3,8=>2,_=>0};
+            let id=draw()%24;
+            let mut coord=||((draw()%41) as f32-20.)*0.25;
+            let bound=area(coord(),coord(),coord(),(draw()%6) as f32*0.5);
+            events.push((op,id,bound));
+        }
+        events.extend([see,list]);
+        trace(if seed%3==0{Some((seed%7) as usize)}else{None},false,&events);
+    }
+    predictions();
+}
+use exact_game_core::{Game,Identity,Registration,Sim,Input};
+struct Scene;
+impl Game for Scene{
+    type Args=();
+    fn registration()->Registration{register(Registration::new())}
+    fn setup(w:&mut World,_:&()){initialize(w,None);}
+    fn tick(_: &mut World,_:&Input,_:&()){}
+}
+fn emit(name:&str,data:Vec<u32>){
+    print!("{name} ");
+    for word in data{for byte in word.to_le_bytes(){print!("{byte:02x}");}}
+    println!();
+}
+fn v(words:&mut Vec<u32>,p:V){words.extend([p.x,p.y,p.z].map(f32::to_bits));}
+fn q(words:&mut Vec<u32>,r:Quat){words.extend([r.x,r.y,r.z,r.w].map(f32::to_bits));}
+fn pose(words:&mut Vec<u32>,p:Pose){v(words,p.translation);q(words,p.rotation);v(words,p.scale);}
+fn mass(words:&mut Vec<u32>,m:MassProps3D){
+    words.extend(m.local_centre.map(f32::to_bits));words.push(m.inv_mass.to_bits());
+    words.extend(m.inv_inertia.map(f32::to_bits));
+}
+fn predictions(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        for i in 0..132{
+            let h=[0.125f32,0.01,1.,4.][(i/3)%4];
+            let g=V::new(0.25,-9.,0.5);
+            let x=(i as f32-64.)/16.;
+            let mut b=Body::default();
+            b.pose=Pose{translation:V::new(-0.,x,1.),rotation:Quat::from_axis_angle(V::Z,x),scale:V::ONE};
+            b.rigid.motion_kind=(i%3) as u8;
+            b.rigid.gravity_scale=x;
+            b.mass.inv_mass=0.5;
+            b.mass.inv_inertia=if i%2==0{[1.,2.,3.,0.25,0.,0.]}else{[1.,1.,1.,0.,0.,0.]};
+            b.mass.local_centre=[0.125,0.25,-0.75];
+            b.saved.linear=[x,-1.,0.25];
+            b.saved.angular=[0.5,x,-0.125];
+            b.saved.flags=((i/3)%2) as u16;
+            if i%4==0{b.force.force=[-1.,0.5,x];b.force.torque=[x,0.5,-1.];}
+            if i==11 || i==131{b.saved.linear[1]=f32::MAX;}
+            if i==35{b.force.force[0]=f32::MAX;}
+            let mut t=KinematicTarget::default();
+            if i%3==1{
+                t.active=1;
+                t.pose=b.pose;
+                t.pose.translation=V::new(-x,0.5,x+1.);
+                t.pose.rotation=Quat::from_axis_angle(V::Y,0.25*x);
+            }
+            let e=w.spawn((Transform(b.pose),));
+            set(w,e,b.rigid);set(w,e,b.saved);set(w,e,b.mass);set(w,e,b.force);w.insert(e,t);
+            b.id=EntityKey::from_entity(e);
+            let mut row=vec![9,1,0,h.to_bits()];
+            v(&mut row,g);pose(&mut row,b.pose);pose(&mut row,t.pose);
+            let r=b.rigid;
+            row.extend([t.active,r.motion_kind as _,r.ccd_mode as _,u16::from_le_bytes(r.reserved) as _]);
+            row.extend([r.gravity_scale,r.linear_damping,r.angular_damping].map(f32::to_bits));
+            mass(&mut row,b.mass);
+            for y in [b.force.force,b.force.torque,b.saved.linear,b.saved.angular]{row.extend(y.map(f32::to_bits));}
+            row.extend([b.saved.flags as u32,b.saved.quiet_ticks as u32,b.id.index,b.id.generation]);
+            let mut body=Body::read(w,e,h).unwrap();
+            body.wake=i%5==0 || i==131;
+            body.endpoint_moves=i%2==0;
+            body.radius=if i==83 || i==128{f32::MAX}else{x.abs()+0.25};
+            let c=PhysicsConfig{dt:h,slop:0.03125,..PhysicsConfig::default()};
+            let present=i%7!=0;
+            let (tag,radius,half,shape)=if i%4<2{
+                let half=V::new(0.25,0.5,0.75);
+                (2,0f32,half,Shape::Box{half})
+            }else{(1,0.25,V::Y*0.5,Shape::Capsule{radius:0.25,half_height:0.5})};
+            let collider=Collider{offset:V::new(1.,-0.5,x),on:(i%4) as _,touches:2,..Collider::new(shape)};
+            row.extend([body.wake as _,body.endpoint_moves as _,body.radius.to_bits(),c.slop.to_bits(),present as _,tag,radius.to_bits()]);
+            v(&mut row,half);v(&mut row,collider.offset);
+            let parts=Geometry::from_shape(collider,None,None,b.rigid.motion_kind).unwrap();
+            let placed=parts.placed(&body);
+            let inputs=inputs::Inputs{mass:Some(b.mass),shape:None,pose:Some(b.pose),relative:Pose::default()};
+            let proxy=Proxy{id:b.id,body,parts,placed,inputs,collider:present.then_some(collider),
+                material:Material::default(),rolling:0.,core_reach:0.,bound:area(0.,0.,0.,1.)};
+            let other=Proxy{collider:Some(Collider{on:2,touches:(i%5) as _,..collider}),..proxy.clone()};
+            row.extend([collider.on,collider.touches,2,(i%5) as _,proxy.allows(&other) as _]);
+            put(&mut row,proxy.resting_bound(c.slop));
+            put(&mut row,proxy.endpoint_bound(t.pose,c.slop));
+            match proxy.predict(c,g){
+                Ok(bounds)=>{row.push(0);put(&mut row,bounds);}
+                Err(StepError::Invalid("nonfinite scalar"))=>row.push(1),
+                Err(e)=>panic!("{e:?}"),
+            }
+            emit("predict",row.clone());
+            row[0]=10;
+            // Give each candidate its own entity. In one third of the
+            // rows it is another part of the same body.
+            let mut neighbor=other.clone();
+            neighbor.id.index=b.id.index+1;
+            if i%3!=0{neighbor.body.id=neighbor.id;}
+            if i%5==1{neighbor.bound=area(8.,1.,0.,0.5);}
+            let mut index=Derived::default();
+            index.settings=Some((c,Gravity3D::default()));
+            index.target_only=vec![b.id.index+2,b.id.index+3];
+            if i%4!=0{index.target_only.insert(0,b.id.index);}
+            index.slots.resize(neighbor.id.index as usize+1,None);
+            index.slots[neighbor.id.index as usize]=Some(neighbor.clone());
+            row.push((i%3==0) as u32);
+            put(&mut row,proxy.bound);put(&mut row,neighbor.bound);
+            row.push(index.candidate(&proxy,neighbor.id.index,proxy.bound).is_some() as u32);
+            row.push(index.target_only.len() as u32);row.extend(&index.target_only);
+            row.push(index.held(&body) as u32);
+            put(&mut row,index.cold_bound(&proxy));
+            emit("candidate",row);
+        }
+    });
+}

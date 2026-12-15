@@ -206,6 +206,11 @@ fn panic_text(f: impl FnOnce() + std::panic::UnwindSafe) -> String {
     *err.downcast::<String>().unwrap()
 }
 fn main() {
+    let mut node = [0; 16];
+    for (low, expected) in [(0, 16), (1, 16), (2, 0)] {
+        assert_eq!(k::base_toml_new(&mut node, b"", 0, 0, 0, 9, low, 0, &mut []).unwrap(), expected);
+    }
+    assert_eq!(node[8], 1);
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let missing = [

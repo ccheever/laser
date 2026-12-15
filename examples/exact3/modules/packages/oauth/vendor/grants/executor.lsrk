@@ -1,0 +1,63 @@
+// The optional browser executor uses two requests for the same input.
+// State is phase, input length, wildcard flag, output capacity. The caller
+// retains the input across requests and reacquires memory before the copy.
+// Phases 1 and 2 request size and bytes. 3 publishes, 4 refuses.
+pub fn gr_origin_request(target: Slice[u8],wild: bool,edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]!=0 or not gr_utf8(target): return false
+	state[0]=1
+	state[1]=target.len
+	state[2]=0
+	if wild: state[2]=1
+	state[3]=0
+	return true
+
+pub fn gr_origin_size(edit state: Slice[u32],reported: u32) -> bool:
+	facets no_gc
+	if state.len!=4 or state[0]!=1: return false
+	if reported==0 or reported>2147483647:
+		state[0]=4
+		return false
+	state[3]=reported
+	state[0]=2
+	return true
+
+fn gr_reply_error(code: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==1: return as_u64(gr_put(edit dst:,p: 0,s: b"invalid URL port"))<<32
+	if code==2: return as_u64(gr_put(edit dst:,p: 0,s: b"host contains an empty DNS label"))<<32
+	return as_u64(gr_put(edit dst:,p: 0,s: b"invalid URL origin"))<<32
+
+pub fn gr_origin_complete(edit state: Slice[u32],reply: Slice[u8],copied: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]!=2: return gr_reply_error(code: 0,edit dst:)
+	state[0]=4
+	if copied!=state[3] or copied>reply.len: return gr_reply_error(code: 0,edit dst:)
+	let text=reply.take(copied)
+	if not gr_utf8(text): return gr_reply_error(code: 0,edit dst:)
+	let i=gr_find(s: text,c: 0)
+	if i==copied: return gr_reply_error(code: 0,edit dst:)
+	let tail=text.tail(i+1)
+	let k=gr_find(s: tail,c: 0)
+	let host=tail.take(k)
+	if (k==0 or host[0]!=91) and gr_empty_label(host): return gr_reply_error(code: 2,edit dst:)
+	if k==tail.len: return gr_reply_error(code: 0,edit dst:)
+	let raw=tail.tail(k+1)
+	let end=gr_find(s: raw,c: 0)
+	var p: u32=0
+	if end!=0 and raw[0]==43: p=1
+	if p==end: return gr_reply_error(code: 1,edit dst:)
+	var port: u32=0
+	while p<end:
+		if not gr_digit(raw[p]): return gr_reply_error(code: 1,edit dst:)
+		port=port*10+as_u32(raw[p])-48
+		if port>65535: return gr_reply_error(code: 1,edit dst:)
+		p+=1
+	let n=gr_format(edit dst:,p: 0,fmt: b"$://%:",a: text.take(i),b: host)
+	if n>dst.len: return as_u64(gr_NONE)<<32
+	for j in 0..<n:
+		dst[j]=gr_lower(dst[j])
+	let len=gr_number(edit dst:,p: n,v: as_u64(port),radix: 10)
+	if len==gr_NONE: return as_u64(gr_NONE)<<32
+	state[0]=3
+	return as_u64(len)

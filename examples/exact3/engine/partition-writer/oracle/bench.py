@@ -16,15 +16,18 @@ def bench():
     for i in range(9):
         pair={}
         for arm in (['rust','k'] if i%2==0 else ['k','rust']):
-            rss=base/'rss'
-            time=['/usr/bin/time','-o',str(rss)]
+            time=[shutil.which('time')]
             time+=['-l'] if sys.platform=='darwin' else ['-f','%M']
-            output=subprocess.check_output([*time,exe,arm],text=True)
-            ns,checksum=map(int,output.split())
-            memory=rss.read_text()
-            kb=int(next(s.split()[0] for s in memory.splitlines() if 'maximum resident' in s))//1024 if sys.platform=='darwin' else int(memory)
+            result=subprocess.run([*time,exe,arm],text=True,capture_output=True,check=True)
+            ns,checksum=map(int,result.stdout.split())
+            memory=result.stderr
+            if sys.platform=='darwin':
+                kb=int(next(s.split()[0] for s in memory.splitlines()
+                            if 'maximum resident' in s))//1024
+            else:
+                kb=int(memory)
             pair[arm]=dict(ns=ns,rss_kib=kb,checksum=checksum)
         assert pair['rust']['checksum']==pair['k']['checksum']
         print(pair,flush=True)
         pairs.append(pair)
-    P('samples.json').write_text(json.dumps(pairs,indent=2)+'\n')
+    (base/'samples.json').write_text(json.dumps(pairs,indent=2)+'\n')
