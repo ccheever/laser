@@ -429,3 +429,34 @@ check repro/rows.lsrk: FAILED (0.60 ms, 2 diags, 0/0 checks deleted)
   [LSR1001] Error line 1:1 (0..19): record `GnReportRow` field `key` stores a second-class view type (violates Law 1/2)
     hint: Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.
 ```
+
+## Update 6 failure logs
+
+The pointer sample found a missing assertion for confined mode.
+
+```text
+kmutate: pointer.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+  SURVIVED pointer.lsrk:24  `==` -> `!=`   if request==1: return 2
+```
+
+The strengthened test requires the exact request after a refused lock.
+Reapplying the fault gave FAIL test_gn_grab_protocol, 119/120 passed.
+Unchanged pointer code passed 120/120. The full updated replay passed
+2,458/2,458. The runner repeats the good and faulty pair separately.
+
+The repository gate again exceeded its shared time budget. Here is the
+output of npm run check with the absolute Node path shortened.
+
+```text
+budgets: spawnSync node ETIMEDOUT
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+5 check(s) failed in 61.02s.
+```
+
+Individual repeats passed all four prescribed checks. Caps inspected
+seven categories, the cases passed 22/22, issue format passed and
+ref-check reported 328 LLP documents and 2,169 references in 49,128
+files with no errors and no unchecked references.

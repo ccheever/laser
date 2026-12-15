@@ -379,3 +379,23 @@ host handle. BLOCKERS.md identifies the affected ranges and the
 smallest rejected forms. The byte-array and index workarounds remain
 appropriate for the joined ABI. A simple Arena can be lent to a K
 sibling but its generated Rust file has no callable owner binding.
+
+The generated differential now includes a million inputs per text
+operation for the script, reload string, bool, u64 and f32, quoting,
+operation tags, catalogue lookup, manifest pins and editor flags.
+The operation tags use a table drawn from the Rust dispatch. This
+does not exercise a million full reload sessions. The existing five
+million envelope, command, logical name, file name and reload hex
+comparisons and ten PNG cases also ran. The K replay after the last
+test change passed on all three arms, 2,458 of 2,458.
+
+The five implementation files supporting the completed-file candidates
+received 194 additional kmutate trials. All 34 Wharf trials and 40
+each for the bundle, launch and gates were refused. For the pointer
+module 39 of 40 were refused. A failed lock could take the wrong
+branch in the mutant without the old assertion detecting the request.
+The new assertion requires the confined request. With that change the
+original passes 120 of 120 and the same mutant passes 119, failing
+test_gn_grab_protocol. The initial sample files are kept unchanged.
+Some samples preceded the switch to Update 6. The check also seeds
+its own faults on the compiler it runs with.
