@@ -495,3 +495,14 @@ The binding cursor matched all 85 declarations and list-view sentinels.
 It performed the same 111 binding reads as stock, avoiding 156 lookups
 previously used to prepare the descriptor array. The expanded stacking
 suite passed 73 tests on the three native arms.
+
+## Engine at 2fec2439f
+
+The independent engine check exited zero with 237 approvals and
+189 residuals on each target. All 29 tests passed on three arms and
+Wasm. All 118 targeted mutations failed value tests. The oracle
+matched 519 public observations, including 212 read traces, and
+the four focused probes matched 256 journal, 338 clock, 640 post
+and 634 measurement observations. The current engine/evidence.json
+comes from this run. The K source, test driver, fixtures and probe
+adapters matched the run copy byte for byte.
