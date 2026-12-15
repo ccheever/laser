@@ -55,11 +55,12 @@ order cursor asks Rust for individual immutable keys and directory
 bounds. K chooses every probe and returns physical spans and prefixes.
 K also chooses chunk ids, compares owner keys and plans edits, splits,
 joins and rekeys. The Rust adapter moves opaque owners and borrows
-adjacent entries. K updates sparse pose pages, converts isolated holes
+adjacent entries selected by K. K updates sparse pose pages, converts isolated holes
 to runs and manages first-fit allocation in a borrowed word array.
 K also selects both generation destinations, reads pending endpoints
-and sequences settlement. Rust still owns the page directory, keyed
-lookups and callback transport. Passing
+and sequences settlement. K owns page lookup, held ranges and scoped owner
+buckets using the unchanged game-data AVL. Rust still provides
+physical owner vectors, callback transport and outer routing. Passing
 a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
@@ -99,7 +100,7 @@ the performance gaps, scope of the measurements and proposal.
 | Python overlay | 156 |
 | Four Rust benchmarks | 412 |
 | Shell, Python driver, profiling script and Wasm runner | 381 |
-| Native import and join drivers | 255 |
+| Import, join, provider and mutation drivers | 268 |
 | Storage oracle, adapters and scripts | See [storage](storage/README.md) |
 
 The 303 schedule implementation lines and frozen 699-line schema are separate
