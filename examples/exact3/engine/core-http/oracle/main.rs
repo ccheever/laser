@@ -4,7 +4,14 @@ use exact_core_http::Tokens;
 fn hex(b: &[u8]) -> String {
     b.iter().map(|v| format!("{v:02x}")).collect()
 }
+#[path = "adapter/width.rs"]
+mod size;
 fn main() {
+    assert_eq!(size::width(u32::MAX as usize), Ok(u32::MAX));
+    assert_eq!(
+        size::width(u32::MAX as usize + 1),
+        Err(CoreFault::IntegerOverflow)
+    );
     tokens();
     numbers();
     skip_cases();
