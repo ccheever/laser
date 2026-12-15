@@ -8,12 +8,12 @@ pub record AppleFrameRow:
 
 // A frame occupies a contiguous run of rows. The producer stages the
 // next command run in its own arena. A failed row must own no commands.
-pub fn frame_begin(rows: Arena[AppleFrameRow], scene: u64, whole, only: bool) -> AppleFrame:
+pub fn apple_shared_frame_begin(rows: Arena[AppleFrameRow], scene: u64, whole, only: bool) -> AppleFrame:
 	var flag: u8=0
 	if only and not whole: flag=1
 	return AppleFrame(scene:, first: rows.len, count: 0, drawing_only: flag)
 
-pub fn frame_append(edit frame: AppleFrame, edit rows: Arena[AppleFrameRow], commands: Arena[AppleDrawCommand], meta: AppleRowInfo, first, error: u32) -> bool:
+pub fn apple_shared_frame_append(edit frame: AppleFrame, edit rows: Arena[AppleFrameRow], commands: Arena[AppleDrawCommand], meta: AppleRowInfo, first, error: u32) -> bool:
 	if frame.first>rows.len or frame.count!=rows.len-frame.first: return false
 	if first>commands.len: return false
 	let count=commands.len-first
@@ -22,7 +22,7 @@ pub fn frame_append(edit frame: AppleFrame, edit rows: Arena[AppleFrameRow], com
 	frame.count+=1
 	return true
 
-pub fn frame_find(frame: AppleFrame, rows: Arena[AppleFrameRow], node, generation: u32) -> u32:
+pub fn apple_shared_frame_find(frame: AppleFrame, rows: Arena[AppleFrameRow], node, generation: u32) -> u32:
 	facets fuel
 	if frame.first>rows.len or frame.count>rows.len-frame.first: return rows.len
 	for i in 0..<frame.count:
@@ -30,7 +30,7 @@ pub fn frame_find(frame: AppleFrame, rows: Arena[AppleFrameRow], node, generatio
 		if item.meta.node==node and item.meta.generation==generation: return frame.first+i
 	return rows.len
 
-pub fn frame_settle(edit owner: AppleDrawing, token: u64) -> bool:
+pub fn apple_shared_frame_settle(edit owner: AppleDrawing, token: u64) -> bool:
 	if token==0 or owner.pending_ack!=token: return false
 	owner.pending_ack=0
 	return true

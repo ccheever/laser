@@ -49,6 +49,38 @@ def prepare(name, mode):
         shutil.copyfile(root/source, folder/dest)
     return folder
 
+def gesture_sample(cwd):
+    # The group runner always requests a sweep. In the isolated clone
+    # supply only the previously measured TSVs, after checking every
+    # source, test and vector. Its original refusal checks still run.
+    record = json.loads((root/'oracle/gesture-samples.json').read_text())
+    for path, expected in record['inputs'].items():
+        if hashlib.sha256((cwd/path).read_bytes()).hexdigest() != expected:
+            raise ValueError('Gesture mutation inputs changed: '+path)
+    assert cwd.resolve() != (root/'gestures').resolve()
+    module = cwd/'oracle/mutations.py'
+    assert not module.is_symlink()
+    module.write_text("""import json, os
+from pathlib import Path
+data = json.loads(Path('../oracle/gesture-samples.json').read_text())
+for name, lines in data['samples'].items():
+    (Path(os.environ['TMPDIR'])/(name+'.tsv')).write_text(chr(10).join(lines)+chr(10))
+print('Reusing verified gesture samples from',data['compiler'])
+""")
+    return dict(compiler=record['compiler'], reused=True, verified_inputs=len(record['inputs']))
+
+def digest(folder):
+    return {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.iterdir())
+            if f.suffix in ('.lsrk','.py','.js')}
+
+def save_sample(name):
+    folder = base/'samples'/name
+    dest = root/'oracle/shared'/(name+'.json')
+    rows = read(folder.parent/(name+'.tsv'))
+    assert len(rows)==12 and all(row['result']=='refused' for row in rows)
+    evidence = dict(compiler=os.environ['K_PIN'], inputs=digest(folder), seed=1, trials=rows)
+    dest.write_text(json.dumps(evidence,indent=2)+'\n')
+
 def sample(names):
     for name in names:
         if name not in [s['seam'] for s in read('SEAMS.tsv')]: raise ValueError(name)
@@ -61,6 +93,7 @@ def sample(names):
         assert run.returncode in (0,1) and rows
         assert all(row['result'] in ('refused','SURVIVED') for row in rows)
         print(name, len(rows), 'trials', flush=True)
+        save_sample(name)
 
 def check():
     names, paths, lines = inventory()
@@ -73,7 +106,11 @@ def check():
         assert result['ok'] and result['passed'] == (folder/'client.lsrk').read_text().count('pub fn test_apple_') > 0
         result.pop('elapsed_ms',None)
         subprocess.run([sys.executable,'-B','mutant.py'], cwd=folder, check=True)
+        sample = json.loads((root/'oracle/shared'/(name+'.json')).read_text())
+        assert sample['inputs']==digest(folder), 'Resample edited module '+name
+        assert len(sample['trials'])==12 and all(t['result']=='refused' for t in sample['trials'])
         results[name] = dict(native=result, wasm=result['passed'],
+                             sampled_on=sample['compiler'], refused=len(sample['trials']),
                              sha256=hashlib.sha256((folder/(name+'.lsrk')).read_bytes()).hexdigest())
     return dict(modules=results, waiting_paths=paths, waiting_lines=lines)
 

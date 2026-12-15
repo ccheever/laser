@@ -3,7 +3,7 @@ from "types.lsrk" import AppleLabel, AppleMetrics
 // One of Labels' 128 buckets. The host hash selects a bucket only.
 // paragraph is an interned, equality-preserving key, never the hash.
 // offer is 0 definite, 1 min-content, 2 max-content. Width is f32 bits.
-pub fn label_find(rows: Arena[AppleLabel], data: Arena[u8], text: Slice[u8], paragraph, offer, width: u32) -> u32:
+pub fn apple_shared_label_find(rows: Arena[AppleLabel], data: Arena[u8], text: Slice[u8], paragraph, offer, width: u32) -> u32:
 	facets fuel
 	for i in 0..<rows.len:
 		let row=rows.at(i)
@@ -19,7 +19,7 @@ pub fn label_find(rows: Arena[AppleLabel], data: Arena[u8], text: Slice[u8], par
 
 // Newest first, hits do not reorder. Each slot retains at most 256 bytes.
 // Reserve all three arenas before rotating rows or overwriting a result.
-pub fn label_insert(edit rows: Arena[AppleLabel], edit data: Arena[u8], edit answers: Arena[AppleMetrics], text: Slice[u8], paragraph, offer, width: u32, answer: AppleMetrics) -> bool:
+pub fn apple_shared_label_insert(edit rows: Arena[AppleLabel], edit data: Arena[u8], edit answers: Arena[AppleMetrics], text: Slice[u8], paragraph, offer, width: u32, answer: AppleMetrics) -> bool:
 	facets fuel
 	if text.len>256 or offer>2: return false
 	if (answer.width&2139095040)==2139095040: return false

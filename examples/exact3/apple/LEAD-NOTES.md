@@ -97,8 +97,8 @@ Coverage stays partial until the caller and its Rust comparison use it.
 
 ### Session, window, calls, text and canvas
 
-Import AppleSession and session_open, session_find, session_turn and
-session_take from sessions.lsrk. Replace the separate SessionState
+Import AppleSession and apple_shared_session_open, apple_shared_session_find, apple_shared_session_turn and
+apple_shared_session_take from sessions.lsrk. Replace the separate SessionState
 identity, turn-retention mode and optional owner slots with one row.
 Use a fresh generation on reuse. Detach once before dropping the loader,
 window, modules and drawing resources. A failed boot can retain an
@@ -106,26 +106,26 @@ error with no engine. Keeping turns survives a read and finish pair.
 
 ### Lead, session, snapshot, gestures, text, canvas, calls and window
 
-Import AppleRequest and AppleCompletion. Use hook_begin and hook_finish
+Import AppleRequest and AppleCompletion. Use apple_shared_hook_begin and apple_shared_hook_finish
 from hooks.lsrk for the pending callback and its completion. Choose
-hook_settings, hook_clipboard, hook_haptic, hook_reorder_visit,
-hook_measure, hook_styled_measure, hook_draw_reply, hook_receive,
-hook_cancel, hook_wake or hook_release for the host operation. These
+apple_shared_hook_settings, apple_shared_hook_clipboard, apple_shared_hook_haptic, apple_shared_hook_reorder_visit,
+apple_shared_hook_measure, apple_shared_hook_styled_measure, apple_shared_hook_draw_reply, apple_shared_hook_receive,
+apple_shared_hook_cancel, apple_shared_hook_wake or apple_shared_hook_release for the host operation. These
 replace stored C function pointers in K. The shim maps handles to the
 host operations. It must copy borrowed bytes during the call. Visit
 remains operation 310. A failed reply consumes a matching request.
 
 ### Lead, session, snapshot, window and canvas
 
-Import AppleRevision and AppleHeld with revision_lend, revision_find,
-revision_live, revision_drop and held_install from revisions.lsrk.
+Import AppleRevision and AppleHeld with apple_shared_revision_lend, apple_shared_revision_find,
+apple_shared_revision_live, apple_shared_revision_drop and apple_shared_held_install from revisions.lsrk.
 Use the arena for outstanding revision loans and the Held ready bits
 for both lazy orders. Drop only the exact issued tuple. Several loans
 can name the same revision. The scene owner still lends the typed data.
 
 ### Window, session, canvas and calls
 
-Import AppleWake and wake_open, wake_hold, wake_signal and wake_drop
+Import AppleWake and apple_shared_wake_open, apple_shared_wake_hold, apple_shared_wake_signal and apple_shared_wake_drop
 from wakes.lsrk. Replace the retained wake and release decision in
 WakeBox and worker Wake. Serialize edits with the owning queue. Keep
 one hold per in-flight wake. Save the handle before dropping and call
@@ -133,7 +133,7 @@ release only for operation 701. The K row does not synchronize threads.
 
 ### Text, session, canvas and window
 
-Import AppleLabel and AppleMetrics with label_find and label_insert
+Import AppleLabel and AppleMetrics with apple_shared_label_find and apple_shared_label_insert
 from labels.lsrk. Each hash bucket owns three K arenas for labels,
 bytes and answers. Replace the eight-entry VecDeque with these arenas.
 Pass a canonical paragraph equality key, never the bucket hash. Only
@@ -142,8 +142,8 @@ Hits leave order unchanged. Finite results evict the oldest at eight.
 
 ### Window and session
 
-Import AppleWindowIo and AppleSpan with window_intent, window_span
-and window_nav from windows.lsrk. Use one K byte arena for the URL
+Import AppleWindowIo and AppleSpan with apple_shared_window_intent, apple_shared_window_span
+and apple_shared_window_nav from windows.lsrk. Use one K byte arena for the URL
 and target and a separate one for exported navigation. The three u32
 fields are byte lengths. Replace the two retained strings and Vec.
 A failed replacement leaves every previously published byte intact.
@@ -151,8 +151,8 @@ A failed replacement leaves every previously published byte intact.
 ### Canvas, session and window
 
 Import AppleFrame, AppleRowInfo, AppleDrawCommand and AppleDrawing
-from types.lsrk. Import AppleFrameRow, frame_begin, frame_append,
-frame_find and frame_settle from frames.lsrk. Replace Frame.rows and
+from types.lsrk. Import AppleFrameRow, apple_shared_frame_begin, apple_shared_frame_append,
+apple_shared_frame_find and apple_shared_frame_settle from frames.lsrk. Replace Frame.rows and
 each command Vec with the K row arena and a single command arena.
 Stage a command run before appending the row. Pass its starting index.
 Error rows have no commands. Keep the paired acknowledgements with
@@ -161,7 +161,7 @@ the engine and clear the pending token once on settlement.
 ### Gestures, snapshot and session
 
 Import AppleReorderRow and AppleSpan from types.lsrk. Import AppleVisited,
-reorder_collect, reorder_find, reorder_id and reorder_clear from
+apple_shared_reorder_collect, apple_shared_reorder_find, apple_shared_reorder_id and apple_shared_reorder_clear from
 reorder.lsrk. Replace the visitor's Vec of row and string pairs with
 the two K arenas. Validate the complete UTF-8 loan before collection.
 The id_len field splits the ID from its optional group. It does not
@@ -172,7 +172,7 @@ change the visitor ABI, the gesture operation range or the frozen row.
 ### Calls and session
 
 Import AppleCall and ApplePending from types.lsrk. Import AppleLiveCall,
-call_start, call_find, call_propose, call_commit and call_take from
+apple_shared_call_start, apple_shared_call_find, apple_shared_call_propose, apple_shared_call_commit and apple_shared_call_take from
 calls.lsrk. Replace Pending.live, next and the stream sequence with
 the K ticket arena. Ask the engine to accept the proposed sequence
 before committing it. A nested completion cannot publish. Detach
@@ -181,8 +181,8 @@ owns the actual capability and the shape owner supplies the shape ID.
 
 ### Session and drive
 
-Import AppleExchange and the AppleCarried row, exchange_put,
-exchange_find and exchange_cancel from exchanges.lsrk. Replace the
+Import AppleExchange and the AppleCarried row, apple_shared_exchange_put,
+apple_shared_exchange_find and apple_shared_exchange_cancel from exchanges.lsrk. Replace the
 carried BTreeMap with a label arena and a sorted row arena. The old
 handle is returned for release on replacement. Cancellation finds
 the first name in byte order for a ticket. Neither lookup consumes

@@ -2,7 +2,7 @@
 import csv, json, os, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
-import records
+import records, seams
 
 root=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -107,6 +107,8 @@ def run_group(name):
         cwd=project(name)
         # A copied report from another machine is never evidence of this run.
         if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
+        if name=='gestures' and not group_build:
+            state['mutation_source']=seams.gesture_sample(cwd)
         if name=='gestures' and sys.platform=='darwin':
             # ld64.lld cannot parse the installed SDK's arm64e.x1 targets.
             env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
@@ -202,6 +204,11 @@ def main():
     except Exception as error:
         failed.append('imports')
         print(error,file=sys.stderr)
+    try:
+        report['shared']=seams.check()
+    except Exception as error:
+        print('Shared Apple interfaces:',repr(error),file=sys.stderr)
+        failed.append('shared')
     try: link()
     except Exception as error:
         failed.append('link')

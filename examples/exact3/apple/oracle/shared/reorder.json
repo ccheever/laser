@@ -1,0 +1,133 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "client.lsrk": "1c32def52d764435403c4cedb6672a17baed98ab3270f9e0170383fb97264ec2",
+    "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
+    "reorder.lsrk": "c62fe8fbac8b36371234804e8a5d80a6cd2219c80844259d5c3c7a8a2037df41",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
+  },
+  "seed": 1,
+  "trials": [
+    {
+      "file": "reorder.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<text.len:"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not data.push(text[i])",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not data.push(text[i]):"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return false"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if rows.push(value): return true"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for j in start..<data.len: data.pop()"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "n>=item.text.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n>=item.text.len: return item.text"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "(data.at(item.text.start+n)&192)==128",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (data.at(item.text.start+n)&192)==128: return item.text"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if (data.at(item.text.start+n)&192)==128: return item.text"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<rows.len:"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "value.row.node==node and value.row.role==role",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if value.row.node==node and value.row.role==role: return i"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<rows.len: rows.pop()"
+    },
+    {
+      "file": "reorder.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return rows.len==0 and data.len==0"
+    }
+  ]
+}

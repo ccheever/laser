@@ -1,34 +1,34 @@
 from "types.lsrk" import AppleSession
-from "sessions.lsrk" import session_open, session_find, session_turn, session_take
+from "sessions.lsrk" import apple_shared_session_open, apple_shared_session_find, apple_shared_session_turn, apple_shared_session_take
 
-fn entry(id: u64) -> AppleSession:
+fn apple_fixture_session(id: u64) -> AppleSession:
 	return AppleSession(identity: id, generation: 17, engine: 0, retention: 0, settler: 3, error: 42, output: 9, clock: 0, window: 8, drawing: 2, modules: 6)
 
 @export_abi
 pub fn test_apple_sessions() -> bool:
 	facets fuel
 	var rows: Arena[AppleSession]=arena_new(0)
-	var detached=entry(0)
-	if session_open(edit rows:, item: detached): return false
+	var detached=apple_fixture_session(0)
+	if apple_shared_session_open(edit rows:, item: detached): return false
 	detached.identity=1
 	detached.retention=3
-	if session_open(edit rows:, item: detached): return false
+	if apple_shared_session_open(edit rows:, item: detached): return false
 	detached.retention=2
-	if not session_open(edit rows:, item: detached): return false
-	if not session_open(edit rows:, item: entry(2)): return false
+	if not apple_shared_session_open(edit rows:, item: detached): return false
+	if not apple_shared_session_open(edit rows:, item: apple_fixture_session(2)): return false
 	detached.generation=18
-	if session_open(edit rows:, item: detached): return false
-	if session_find(rows:, identity: 2, generation: 17)!=1: return false
-	if session_turn(edit rows:, identity: 1, generation: 18, action: 1): return false
-	if session_turn(edit rows:, identity: 2, generation: 17, action: 0): return false
-	if session_turn(edit rows:, identity: 2, generation: 17, action: 4): return false
-	if not session_turn(edit rows:, identity: 2, generation: 17, action: 2) or rows.at(1).retention!=1: return false
-	if not session_turn(edit rows:, identity: 2, generation: 17, action: 3) or rows.at(1).retention!=0: return false
-	if not session_turn(edit rows:, identity: 2, generation: 17, action: 1) or rows.at(1).retention!=2: return false
-	if not session_turn(edit rows:, identity: 2, generation: 17, action: 2) or rows.at(1).retention!=2: return false
-	if not session_turn(edit rows:, identity: 2, generation: 17, action: 3) or rows.at(1).retention!=2: return false
-	if session_take(edit rows:, identity: 1, generation: 18, edit detached:) or detached.generation!=18: return false
-	if not session_take(edit rows:, identity: 1, generation: 17, edit detached:): return false
+	if apple_shared_session_open(edit rows:, item: detached): return false
+	if apple_shared_session_find(rows:, identity: 2, generation: 17)!=1: return false
+	if apple_shared_session_turn(edit rows:, identity: 1, generation: 18, action: 1): return false
+	if apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 0): return false
+	if apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 4): return false
+	if not apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 2) or rows.at(1).retention!=1: return false
+	if not apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 3) or rows.at(1).retention!=0: return false
+	if not apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 1) or rows.at(1).retention!=2: return false
+	if not apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 2) or rows.at(1).retention!=2: return false
+	if not apple_shared_session_turn(edit rows:, identity: 2, generation: 17, action: 3) or rows.at(1).retention!=2: return false
+	if apple_shared_session_take(edit rows:, identity: 1, generation: 18, edit detached:) or detached.generation!=18: return false
+	if not apple_shared_session_take(edit rows:, identity: 1, generation: 17, edit detached:): return false
 	if rows.len!=1 or rows.at(0).identity!=2 or detached.identity!=1 or detached.error!=42: return false
-	if not session_take(edit rows:, identity: 2, generation: 17, edit detached:): return false
+	if not apple_shared_session_take(edit rows:, identity: 2, generation: 17, edit detached:): return false
 	return rows.len==0 and detached.identity==2 and detached.modules==6
