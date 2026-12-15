@@ -1133,3 +1133,7 @@ There are 35,593 Rust answers including 643 decoration, 1,312
 border, 1,960 style projection and 11 direct family answers.
 The capture continues to call Rust four_sided for class projection.
 The class adapter requests that decision from values in K.
+The standalone shared role snapshot passed 2,314 native cases and
+2,314 in Wasm. Its portable build approved 41,773 of 45,451 sites.
+This snapshot includes the 11 Rust family vectors. The following
+one keeps the explicit family order regression in addition.
