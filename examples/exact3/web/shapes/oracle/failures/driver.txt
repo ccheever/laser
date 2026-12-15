@@ -24,3 +24,7 @@ During the switch to 91ed8193 and its new checker the aborted check logged
 Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check, base_exact (function 7) failed Lean cutpoint check, base_decimal_slow (function 8) failed Lean cutpoint check, base
 Lean certify gate failed on `webjoined` (6744 residual site(s)): base_m_f_sin_cos failed certify no_trap, base_scale10 (function 90) failed Lean cutpoint check, base_exact (function 95) failed Lean cutpoint check, base_decimal_slo
 The interrupted mutation pass stopped after four results.
+
+After merging 513a16a27, the vendor identity check stopped the join.
+oracle/markdown.py, source(), assert text==(root/(name+'.lsrk')).read_text(), AssertionError
+Updated both Markdown sources byte for byte and added stream to the join.
