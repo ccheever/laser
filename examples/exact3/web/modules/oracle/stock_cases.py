@@ -4,8 +4,22 @@ import json, os, re, shlex, subprocess, sys
 from integration import diagnostics, sections, stock_tree, totals
 
 def failures(text):
-    return sorted((s.split()[1], t) for s in sections(text)
-                  for t in re.findall(r'^test (.+) \.\.\. FAILED$', s, re.M))
+    # A child process may print between libtest's test name and status.
+    result=[]
+    for section in sections(text):
+        blocks=re.findall(r'^failures:\n((?:    \S+\n)+)\ntest result: FAILED\.',section,re.M)
+        if blocks:
+            result.extend((section.split()[1],name) for name in blocks[-1].split())
+    assert len(result)==totals(text).get('failed',0)
+    return sorted(result)
+
+def compare(report,text,cases):
+    observed=failures(text)
+    report.update(counts=totals(text),requested=len(cases),
+                  missing_failures=sorted(set(cases)-set(observed)),
+                  extra_failures=sorted(set(observed)-set(cases)))
+    Path('oracle/stock-cases.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(report['counts'],len(report['missing_failures']),len(report['extra_failures']))
 
 def main():
     work=Path(os.environ['CARGO_TARGET_DIR'])/'web_modules'
@@ -29,12 +43,9 @@ def main():
         status=subprocess.run(cmd,env=env,stdout=out,stderr=subprocess.STDOUT).returncode
     text=log.read_text()
     report=dict(rust_pin=env['EXACT3_PIN'],command=shlex.join(cmd).replace(str(work),'$TMPDIR'),
-                exit=status,counts=totals(text),requested=len(cases),
-                missing_failures=sorted(set(cases)-set(failures(text))),
-                extra_failures=sorted(set(failures(text))-set(cases)))
+                exit=status)
     if status: report['diagnostics']=diagnostics(text,'stock-cases',work,root)
-    Path('oracle/stock-cases.json').write_text(json.dumps(report,indent=2)+'\n')
-    print(report['counts'],len(report['missing_failures']),len(report['extra_failures']))
+    compare(report,text,cases)
     sys.exit(status)
 
 if __name__=='__main__': main()

@@ -158,7 +158,7 @@ with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,759
+Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,770
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
 The 2,586 production K lines include the scripts and scalar tables.
