@@ -80,3 +80,8 @@ EDITS.update({
     "arm_copy_refusal": ("while log.len>0: log.pop()", "while log.len>1: log.pop()"),
     "arm_copy_cleanup": ("let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0", "let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 1"),
 })
+
+EDITS.update({
+    "collision": ("if bytes.at(first+i)!=key[i]: return false", "if false: return false"),
+    "collision_anchor": ("if bytes.at(row.first+i)!=bytes.at(prior.first+i):", "if false:"),
+})

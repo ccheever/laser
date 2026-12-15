@@ -385,3 +385,17 @@ The seven new mutations and the two adjusted seeds all failed replay.
 The previous commit mutation named an outdated source prefix and was
 retargeted to the inserted journal accounting field. Cross-owner host
 loans, cumulative visits and allocation parity remain open.
+
+### Same-length key collisions
+
+The next kmutate sample removed the byte comparison after checking
+hash and length. The original traces accepted that change. A seeded
+search produced 300f3c06c656 and 2957ab39b58d, both 12 bytes with
+FNV-1a hash 947226146. The new trace exercises both positions, distinct
+measurements, removal, prepend, duplicate refusal and a missing anchor
+whose key collides with a survivor. Capturing at offset zero originally
+returned no row and left the anchor mutation alive. Offset two selects
+row zero, which the Rust harness now asserts. The lookup and retarget
+mutants both fail, each with 17/18 passing tests. The unmutated run
+passed 18/18, covering 1,223 operations across 17 traces plus one
+private test. There were 465 certified sites and 466 residual checks.

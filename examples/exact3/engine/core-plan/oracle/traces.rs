@@ -441,6 +441,23 @@ pub fn traces() {
     fork.copy_armed("雪");
     fork.do_op(2, &[]);
     fork.copy_committed("雪");
+    // Equal lengths and the same 32-bit FNV-1a hash, 947226146.
+    let left = "300f3c06c656";
+    let right = "2957ab39b58d";
+    let mut keys = Trace::new("hash_collision", 7.);
+    keys.replace(&[left, "other", right], None);
+    keys.step(11, left, &[]);
+    keys.step(11, right, &[]);
+    keys.measure(0, 4.);
+    keys.measure(2, 12.);
+    let a = keys.do_op(30, &[bits(2.), bits(5.), 0]);
+    assert_eq!(a[0], 0);
+    keys.replace(&["other", right], Some(&a));
+    keys.step(11, left, &[]);
+    keys.step(11, right, &[]);
+    keys.step(6, left, &[]);
+    keys.step(5, right, &[]);
+    keys.inspect();
     let errors = Trace::new("errors", 0.);
     for err in [
         IndexError::InvalidHeight,
