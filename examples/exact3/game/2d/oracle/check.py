@@ -127,7 +127,10 @@ def harvest():
     if mode=='bench': return run('./reference')
     from delivery import delivery
     extra=delivery(run,work,crate,flags)
-    evidence['delivery']={'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
+    run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
+    count=int(run('./floats'))
+    assert count==19456
+    evidence['delivery']={'floats':count,'sentences':38,'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
     lib=(crate/'src/lib.rs').read_text()
     i=lib.index('pub enum LayerDepthSeed')
     (work/'depth.rs').write_text(lib[i:lib.index('}',i)+1])

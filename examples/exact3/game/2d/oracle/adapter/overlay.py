@@ -13,7 +13,8 @@ def patch(src,constants):
     from . import kinds
     kinds.patch(src)
     path=src/'refusal.rs'
-    path.write_text(path.read_text().replace('raise($code, vec!', 'deliver(stringify!($name), vec!')+(here/'refusal.rs').read_text())
+    from . import refusal
+    path.write_text(refusal.patch(path.read_text()))
     bands,rest=constants.split('// quad')
     rest,metrics=rest.split('// metrics')
     (src/'metrics.rs').write_text(metrics)

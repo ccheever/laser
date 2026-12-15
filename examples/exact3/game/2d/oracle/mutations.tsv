@@ -257,3 +257,4 @@ project	box_words[4]=z	box_words[4]=y
 pixel	pair[1]=factor	pair[1]=0xffffffff
 spark	x*turn.cosine-y*turn.sine	x*turn.cosine+y*turn.sine
 shape	if blend!=0 or depth: return 1	if blend==0 or depth: return 1
+message	if seed: return 0	if seed: return count
