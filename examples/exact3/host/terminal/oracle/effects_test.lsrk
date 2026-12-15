@@ -203,7 +203,14 @@ pub fn test_term_ibex_retire() -> bool:
 
 pub fn test_term_armed() -> bool:
 	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	st[0]=6
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: true)!=0: return false
 	var old: FixedArray[TermShown,2]=fixed_new()
+	if term_host_armed(old: old.as_slice(),node: 0)!=0: return false
+	old[0]=TermShown(node: 0,used: 1,frame: 20)
+	old[1]=TermShown(node: 2,used: 1,frame: 21)
+	if term_host_armed(old: old.as_slice(),node: 2)!=2: return false
 	old[1]=TermShown(node: 1,used: 1,frame: 10)
 	old[0]=TermShown(node: 3,used: 1,frame: 11)
 	if term_host_armed(old: old.as_slice(),node: 3)!=1: return false

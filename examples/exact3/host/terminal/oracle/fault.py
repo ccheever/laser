@@ -11,4 +11,8 @@ code="\n".join(f.read_text() for f in files)
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     path=Path(d)/"fault.lsrk"
     path.write_text(subset(code,Path("oracle/vectors.txt").read_text(),sys.argv[1]))
-    sys.exit(subprocess.call([os.environ["LASER"],"test",path]))
+    status=subprocess.call([os.environ["LASER"],"test",path])
+    if not status and sys.argv[1]=="host":
+        from native_fault import host_answer
+        status=int(not host_answer(code,d))
+    sys.exit(status)
