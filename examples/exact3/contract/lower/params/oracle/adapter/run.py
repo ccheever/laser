@@ -4,7 +4,7 @@ import collections, json, os, re, shutil, subprocess
 work=Path.cwd()
 tree=Path(os.environ['RUST_TREE']).resolve()
 adapter=Path(__file__).resolve().parent
-overlay=work/'overlay'
+overlay=work/'adapter-tree'
 if overlay.exists():
     shutil.rmtree(overlay)
 shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))

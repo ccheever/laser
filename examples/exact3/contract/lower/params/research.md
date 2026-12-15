@@ -120,8 +120,8 @@ entry at most once per process per instrumentation site. Child processes
 can also emit records. It is not a count of expressions lowered.
 
 The 534 committed records cover 24 vector families. The 84 K tests
-include private admission, capacity and retry checks. A malformed
-token table used to report the right refusal after writing output.
+include private admission, capacity and retry checks. A mutation that removed malformed table admission could report the
+right refusal after writing output.
 The strengthened test also checks the output byte. A token selection
 mutation now fails even when the returned count was unchanged.
 The entry tests include an invalid declaration table and zero design
@@ -166,7 +166,7 @@ definitions in its standalone join.
 
 ## Measurement
 
-The latest baseline.txt records nine optimized pairs of 20,000 calls
+The base 004 measurement recorded nine optimized pairs of 20,000 calls
 on Apple Silicon. Median elapsed times were 4,146,500 ns for Rust and
 4,540,125 ns for K. Each measured batch returned checksum 58,760,000.
 The combined process peaked at 2,128 KiB. The machine was shared and
@@ -219,7 +219,7 @@ instructions with K, 356,036 more than the Rust control. Both exceed
 the 33,762,858 ceiling. The extra cost is about 1.05% of the observed
 control, with no attribution between the adapter and K.
 
-The final adapter reached 27 distinct traced entries in contract-lower,
+The base 004 adapter reached 27 distinct traced entries in contract-lower,
 including indexed queries and column expansion. The required evaluator
 suite reached three. Accordingly only the identity and token projection
 in params.rs and fallback_warning in var_tokens.rs receive rung 3 on
@@ -238,3 +238,30 @@ The lock failure in preflight occurred in the test's own try_lock at
 regressions.rs line 837. Repeating the full target on the same overlay
 with two threads passed all 77 tests. This retry is separate from the
 failed broad run.
+
+## Base 005 integration
+
+At 3ef372b28 the common text module changed. The earlier assembly's
+missing inputs have landed, along with repeated Plan paths in the lead
+manifest. The updated aggregate refused at
+`assert len(set(map(Path.resolve,paths)))==len(paths)`. NOTES.md records
+the exact nine repeats and the scratch result. The new group manifest
+contains only its own 13 modules. Standalone builds load the six byte-
+identical num dependencies in vendor.txt first. The aggregate already
+receives them before params from vendor and assets.
+
+The syntax store now checks payloads and its walk group has Binds.is_empty.
+The reusable mutable visitor and checked component expansion are still
+missing. The styles keyframe group handles name and role replacement,
+while the constant folder remains Rust. The check, color and folding
+groups in Forma still list fold_tokens.rs, params.rs, fold.rs and ir.rs
+as untouched. The kernel calc and shadow coverage rows are unchanged.
+
+
+The same nine-pair benchmark on base 005 is in baseline.txt. Its median
+Rust and K times are 4,345,875 and 3,287,042 ns per 20,000 names.
+Peak RSS was 2,128 KiB. The median ordering reversed across runs,
+another reason to avoid drawing a speed conclusion. All checksums agree.
+The supplemental CLI and explore-engine controls ran on the base 004
+adapter. The final standalone verification, reference replay and main
+adapter rebuild use base 005 in a separate scratch tree.

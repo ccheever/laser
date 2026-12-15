@@ -8,7 +8,7 @@ for the five source rows and README.md for the interface and ownership.
 ## Checks
 
 * The production module builds with the pinned compiler and Lean.
-  Of 1,777 sites 1,072 were certified. The 705 residual checks remain.
+  Of 1,805 sites 1,088 were certified. The 717 residual checks remain.
 * All 534 reference vectors agree across 84 tests on native optimized,
   ASan/UBSan and Pilot. All 84 pass in Wasm. Its joined test module has
   1,753 certified and 788 residual sites. The 37 behavior mutations
@@ -20,9 +20,12 @@ for the five source rows and README.md for the interface and ownership.
   reached component identities, token construction and fallback warnings.
 * The unchanged lead aggregation failed on 13 locations outside params.
   In scratch, including the ten dependency files listed in NOTES.md
-  produced a verified 76-file static library. The shared files are unchanged.
+  produced a verified 76-file static library. After the base 005
+  merge the lead assembly hit a duplicate-path assertion. Deduplicating
+  the inputs in scratch yielded a verified 118-file release library.
+  The shared files are unchanged.
 * The optimized naming benchmark has nine pairs. Median times per
-  20,000 calls were 4.147 ms Rust and 4.540 ms K. Peak process RSS
+  20,000 calls were 4.346 ms Rust and 3.287 ms K. Peak process RSS
   was 2,128 KiB for the two arms together. See baseline.txt.
 
 ## Remaining work by file
@@ -64,10 +67,10 @@ integration and reference failures below remain open.
   More intermediate output and the exact minimal example are in
   research.md and the lane BLOCKERS.md.
 * The Notes instruction check failed at 34,174,854 and 34,341,581 in
-  earlier attempts. The latest adapter measured 34,220,438 versus
+  earlier attempts. The base 004 adapter measured 34,220,438 versus
   33,864,402 for the pinned Rust control. Both exceed 33,762,858.
 
-## CLI control and adapter
+## CLI control and base 004 adapter
 
 `./check.sh` exited 1 after the extra CLI's Cargo exit 101. The two
 required lower and evaluator suites passed. The broad command was
