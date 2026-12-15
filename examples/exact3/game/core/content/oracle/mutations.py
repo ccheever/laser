@@ -139,3 +139,8 @@ faults.extend([
     (['gc_content_read_request'],'read.count>bytes.len-read.first','read.count>=bytes.len-read.first',431),
     (['gc_content_read_request'],'if provider==3: return 2','if provider==3: return 1',431),
 ])
+faults.extend([
+    (['gc_content_part_pack'],'x: checksum','x: description',432),
+    (['gc_content_part_unpack'],'r.count>entries.len/4','r.count>=entries.len/4',432),
+    (['gc_look_rows_work'],'if decode:','if not decode:',432),
+])

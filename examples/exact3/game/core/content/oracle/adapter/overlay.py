@@ -54,6 +54,9 @@ def sub(file,a,b,expected=1):
     p.write_text(s.replace(a,b))
 
 sub('look_rows.rs',", Option<Fragment>);",");")
+sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
+sub('look_rows.rs','    #[data(owned)]\n','',3)
+sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T::NAME.as_bytes()).unwrap();')
 sub('content.rs','Hasher, OrderedMap','OrderedMap')
 sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
 sub('content.rs','RefCell::new(OrderedMap::new())','RefCell::new(Source::default())')
