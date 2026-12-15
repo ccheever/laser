@@ -70,3 +70,26 @@ pub fn ee_measure(text: Slice[u8], size: f32) -> f32:
 		if (text[i]&192)!=128: count+=1
 	let scalars=f64_to_f32(u32_to_f64(count))
 	return scalars*size
+
+// A failed stage discards the unpublished syntax tree or plan. Request
+// codes 1..4 select parse/check/analyze/lower. The host only holds the
+// provider's opaque objects between these requests.
+@export_abi
+pub fn ee_prepare(app, completed: u32, failed: bool) -> u32:
+	if app>=10 or completed>4: return 255
+	if failed: return 128+completed
+	if completed==4: return 0
+	return completed+1
+
+@export_abi
+pub fn ee_harness(has_root, element: bool) -> u32:
+	if not has_root: return 1
+	if not element: return 2
+	return 0
+
+@export_abi
+pub fn ee_subject(app: u32, lifecycle: bool) -> u32:
+	var flags: u32=0
+	if app==5: flags=1
+	if lifecycle: flags+=2
+	return flags
