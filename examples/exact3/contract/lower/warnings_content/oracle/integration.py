@@ -32,7 +32,7 @@ def cargo(run,tree,work,harvest):
     stats=counts(log)
     if not harvest:
         calls=Counter(trace.read_text().splitlines())
-        assert calls['op6'] and calls['cl_warnings_sound_fits'],calls
+        assert calls['op6'] and calls['cl_warnings_sound_fits'] and calls['cl_warnings_count_plan'],calls
         stats['calls']=dict(sorted(calls.items()))
     print(stats,flush=True)
     return stats

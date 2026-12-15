@@ -13,7 +13,7 @@ Nothing survives a trap. The dispatcher owns cross-pass order and the cap.
 | contrast::split_light_dark | cl_warnings_split_light_dark | trimmed ranges and nesting depth |
 | contrast::same_light_dark | cl_warnings_same_light_dark | parsed RGBA comparison |
 | contrast::dark_accent_fill | cl_warnings_dark_accent_fill | arm walk and contrast |
-| counts::count_plural | cl_warnings_counts | typed hole flags, chosen arms, noun suggestions and ordered unique spans |
+| counts::count_plural | cl_warnings_count_plan, cl_warnings_counts | scope lifetimes and type requests, literal tests, chosen arms, noun suggestions and ordered unique spans |
 | miswiring::names_may_match | cl_warnings_names_may_match | literal chunks and holes |
 | miswiring::swipe | cl_warnings_swipe | descendant ids and ordered actions |
 | miswiring::navigation_keys | cl_warnings_navigation_keys | route walk and key matching |
@@ -53,12 +53,15 @@ adapter keeps the original typed objects for borrowed Rust references.
 The nodes.rs callback resolves conflicts between reused sites. That is
 a separate producer in the elements group.
 
-**Partial dependency.** The counts visitor consumes typed interpolations.
-The temporary projection in oracle/adapter/counts.inc still builds lexical
-scopes and asks contract-types for the type of an expression. K owns the
-branch rules, plural recognition, singular suggestions, source ordering,
-duplicate removal and messages. The count row remains partial until the
-type driver can replace this projection.
+**Count dependency.** K walks the syntax, stores lexical frames in an
+arena and requests a type only for a relevant unresolved hole. K checks
+binary64 literals directly, deduplicates by the enclosing template and
+orders messages by the source position of the hole. The syntax bridge
+in oracle/adapter/counts.inc preserves the original occurrences. The
+temporary [driver](oracle/adapter/count_driver.inc) still converts K
+requests to contract-types Scope operations, component_scope and infer.
+That dependency keeps the count row partial. The [minimal case](repro/count-scope.lsrk)
+tests one identifier with a missing, numeric or nonnumeric reply.
 
 ## Checks
 
@@ -74,18 +77,24 @@ from the corpus. Within a call, repeats and order matter.
 
 | Command | Purpose |
 |---|---|
-| `./check.sh` | Reharvest, compare with both committed TSV files, run the checks below and the two Cargo suites, write evidence.json |
+| `./check.sh` | Reharvest, compare with committed visitor and path vectors, run the checks below and the two Cargo suites, write evidence.json |
 | `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
 | `./check.sh mutate` | Sample one kmutate fault per production file with seed 813, compare reachable visitors to committed answers |
 | `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
+
+Run `python3 -B oracle/count_bench.py` after the full check for the
+count comparison, including projection and type requests. A separate
+process checks malformed rows, capacity and 16,384 live frames. Timings use
+the same columns as the matcher. On macOS it also measures peak RSS in
+separate invocations of each arm with identical prepared inputs.
 
 The implementation uses base snapshot 006. The remaining vendored
 dependencies are listed in sources.txt. The lead joins one copy of each
 dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
-The adapter directory contains 620 lines. Other harness sources directly
-in oracle contain 1,296 lines, including the installer, constructed
+The adapter directory contains 640 lines. Other harness sources directly
+in oracle contain 1,685 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.

@@ -1,6 +1,6 @@
 """Compare the original private helpers and the native, checked, Pilot and Wasm builds."""
 from pathlib import Path
-import library, integration, generated, mutations, bypass
+import library, integration, generated, mutations, bypass, count_check
 import os, sys, json, platform, re, shutil, subprocess, hashlib
 
 oracle = Path(__file__).resolve().parent
@@ -150,6 +150,7 @@ def main():
     print(f"{len(refused)} visitor faults and {len(probes)} skipped calls rejected",flush=True)
     if mode not in ("check","record"): return
     random=generated.compare(run,tree,work,source,laser,oracle)
+    scoped=count_check.compare(run,tree,work,oracle)
     print("Testing the K adapter",flush=True)
     integrated=integration.cargo(run,tree,work,False)
     fixtures=(oracle/"fixtures.rs").read_text().count("#[test]")
@@ -165,7 +166,8 @@ def main():
         rung1=dict(approved=approved,residual=sites-approved),
         rung2=dict(path_vectors=len(rows),visitor_vectors=len(extra),passed=total,wasm=len(exports)//2,
                    native=len(extra),path_fault_refused=True,visitor_faults_refused=refused,
-                   bypasses_refused=probes,contrast=random),
+                   bypasses_refused=probes,contrast=random,counts=scoped,
+                   scope_traces=len((oracle/"scopes.tsv").read_text().splitlines()),scope_vectors_sha256=digest(oracle/"scopes.tsv")),
         rung3=integrated,commands=commands)
     (root/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

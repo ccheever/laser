@@ -59,7 +59,7 @@ without a language change. Revisit the reverse sibling scan on wide lists.
 with three and two ignored respectively. It covered the first set of
 visitors, contrast and the style index. The generated binding requires
 a separate crate because contract-lower forbids unsafe. Counts and
-miswiring need a fresh integration run. The source join now uses the
+miswiring joined in a later integration run. The source join now uses the
 same num snapshot as styles, the K color parser and base 006 libm,
 plus kernel/style debug spelling and the schema symbol table.
 Rust supplies typed count holes. The types driver described in PLAN
@@ -72,7 +72,7 @@ still joins functions because the parent requires private helper access.
 No new language change is proposed. The largest timing uncertainty
 is the projection of a whole view for each call to keys.
 
-## Final matcher baseline
+## Matcher baseline before the scope planner
 
 [observed] At 335a4d45, the [paired samples](oracle/bench-current.txt)
 ran 344,000 comparisons per arm per pair on the 172 prepared masks. Both
@@ -128,7 +128,7 @@ Keep the projection format documented and preserve the typed caller's
 arity invariant. No language change is proposed. The lane instructions
 exclude reviewers, so Astra 6.3, Fable and Neon remain unfilled.
 
-## Differential coverage
+## Differential coverage before the scope planner
 
 [observed] 172 prepared paths and 3,719 distinct whole visitor calls
 passed 326 groups across optimized native, checked sanitizer and Pilot.
@@ -196,7 +196,7 @@ values matched Rust libm 0.2.16 bit for bit. On macOS arm64 the platform
 powf path differed for 23 channel values by at most one ULP. This is
 a channel comparison, not a claim about every possible color string.
 
-## Final integration
+## Integration before the scope planner
 
 [observed] The clean end-to-end command passed on 335a4d45 and Rust
 1.100.1 at fa6a2bcc. The original tests through K passed 205 in
@@ -209,3 +209,132 @@ credits nine paths at rung 3 and the typed subset of counts at rung 2.
 The [evidence](evidence.json) records both pins, the final compiler and
 checker hashes, corpus digests, trace, comparison results and commands.
 No source change was made in the Rust checkout.
+
+## Count visitor on compiler 335a4d45
+
+[observed] The full pre-change check at b3be32886 reproduced the previous
+evidence byte for byte. A subsequent zsh assignment to its read-only
+`status` parameter failed after the driver finished. The repeat uses
+a different shell variable.
+
+K now owns a stack of ClWcCountFrame rows, the exact points at which
+bindings become visible, and the order and identity of type requests.
+A statement let becomes visible after its initializer. The planner
+skips unused frames and asks for the component only when necessary.
+The same iterative walk controls conditional suppression in both passes.
+Template spans use four raw words for equality. The hole's first three
+words determine stable ordering. Literal one and two use their complete
+binary64 patterns. The adapter no longer classifies them or formats
+positions as hexadecimal strings. The observation hook retains the
+original type replies only while recording a reference call.
+
+[observed] The frame arena is private to counts.lsrk as specified by
+the parent plan. The expression and scope stores needed by contract-types
+belong to another driver. Its PLAN names ct_infer and
+ct_types_component_scope but the joined tree defines neither. In
+particular arbitrary calls, field selections and overloaded expressions
+need the actual declarations and shape rules. A binding-name table alone
+cannot decide if the value is numeric. The temporary Rust driver still
+constructs the Scope argument, converts parameter and binding types and
+invokes the type checker. This withholds the whole 481-line row.
+The minimal K test exercises all three outcomes for one identifier.
+
+[observed] The first short-slice test produced LSR0105 and a borrowing
+attempt produced LSR1003. Using take_mut on the editable slice fixed
+both. Four of the initial 38 groups failed (scope cases 0, 1, 4, 5).
+Trailing empty child lists could trigger a pop that was missing at the
+end of a projection. Drain all frames before the final pair. Require
+every pop in the 18 occurrence traces. All 38 focused groups then
+passed, followed by 39/39 with the minimal dependency test included.
+A scratch mutation run picked up the previous build directory and
+reported missing faults 23 through 28. The harness now supplies the
+working directory explicitly. The corrected run rejected all 28 faults.
+
+[inferred] One arena per request is a direct fit for the nested frame
+invariant. A private named record avoids parallel arrays of end offsets,
+owner offsets and tags. There is no shared declaration to duplicate.
+A same-module function parameter cannot supply the missing expression
+inference algorithm. No new language feature is proposed. The next
+experiment should share the type driver's syntax loan and measure the
+cost of projecting the tree, planning scopes and scanning it again.
+Keep the unchanged Rust path in production.
+
+## Measuring the complete count visitor
+
+[observed] The benchmark uses the uninstrumented generated ABI and the
+original counts.rs under rustc -O. It first compares complete diagnostic
+vectors on each of 2,048 prepared jobs. Each timed arm traverses them
+eight times, including allocation and dropping the diagnostics. The K arm
+includes syntax conversion, the K planner, the temporary type bridge,
+the visitor and span reconstruction. Check and parse are outside the
+clocks. The Rust repetition estimates machine noise. Separate invocations
+under Darwin time -l include the executable and all prepared jobs.
+
+[observed] Each arm produced 11,160 warnings per 16,384 jobs. In the
+[first trial](oracle/count-trial.txt) K took 180.12% longer at the
+median, ranging from 57.82% to 522.39% longer. The Rust repeat ranged
+from −42.81% to +169.68%. The [RSS measurements](oracle/count-trial-rss.txt)
+were 61,882,368 bytes for Rust and 62,423,040 for K. A
+[second trial](oracle/count-depth-trial.txt) added a separate deep
+input before timing. Its median was +204.66% (range +25.93% to
++529.75%). The [RSS results](oracle/count-depth-trial-rss.txt) include
+independent runs of each arm. For subsequent comparisons run the
+admission checks in a separate process to keep the warmup identical.
+
+[observed] On the [full build](oracle/count-current.txt) all 11 pairs
+favored Rust. The median change was +274.21% (range +181.42% to
++685.32%). Rust repeat/Rust moved +6.68% (−47.81% to +81.26%).
+[Peak process RSS](oracle/count-current-rss.txt) was 62,308,352 bytes
+for Rust and 62,177,280 for K. This small difference includes the
+entire corpus. It cannot establish an allocation advantage. Other
+builds ran concurrently on this machine. No trial establishes parity.
+
+Both ABI entries rejected all 22 malformed projections, including wrong
+binary payload sizes, unsupported replies and u32::MAX in extent,
+parent, length and occurrence fields. The deepest synthetic projection
+had 16,384 active arrow frames. The plan matched every operation on
+exact storage and refused one word less. The diagnostic also refused
+one byte less. This tests K storage and admission independently of the
+recursive syntax projector and does not establish its stack bound.
+
+## Scope verification
+
+[observed] Original capture ran 217 lower tests (12 additional fixtures)
+and 177 origin tests. From 7,078 calls the harvest retained 3,876
+distinct requests and replies. Only operation 21 changed. Its 243
+records preserve raw literal bits. The fixed set includes both zeroes,
+infinities, a NaN payload, a subnormal and both neighbors of one and
+two. The additional generator uses sixteen syntax shapes with lexical
+shadowing, let initializers, actions, option and each bindings, branches,
+templates and user or built-in references. These are constructed ASTs.
+They do not claim random coverage of every program accepted by Exact3.
+
+[observed] The generated comparison linked the unmodified counts.rs
+with the same checked job on both sides. All 1,000,000 jobs agreed on
+679,719 diagnostics, including messages, spans and order. Substituting
+the original Rust answer failed the required K call counters. The seed
+is 813. Native, sanitizer and Pilot passed 358/358 groups. Wasm passed
+356/356 exports. All 3,876 direct ABI calls agreed. Lean approved
+2,280/3,656 sites and retained 1,376 checks. The one matcher mutation,
+28 visitor faults and 26 skipped entries were detected. The two
+changed K files refused fresh kmutate samples on 335a4d45. Retain
+the other twelve results from that pin. Style and color stress
+comparisons reproduced the results above.
+
+## Integration and matcher repeat after the scope changes
+
+[observed] The full adapter run passed 205 contract-lower and 177
+exact-engine-origin tests. Three and two respectively stayed ignored.
+The trace recorded 7,565 K calls, including 186 plans and 186 count
+visits. The parent check joined 325 inputs and checked two modules
+with zero diagnostics. Its independent ledger audit still stops at
+termination.rs. The group ledger accounts for all ten assigned paths.
+
+[observed] Repeating the [prepared matcher](oracle/bench-scope.txt)
+after the changes gave 106,000 hits per 344,000 calls per arm in all
+11 pairs. The K median change was −42.17% (−58.87% to −20.24%).
+Rust repeat/Rust moved −4.27% (−30.66% to +3.63%). The
+[second invocation](oracle/bench-scope-repeat.txt) had a K median
+change of −39.28% and 2,686,976 bytes of combined peak RSS. The
+matcher result excludes projection and cannot offset the regression
+in the count workload.

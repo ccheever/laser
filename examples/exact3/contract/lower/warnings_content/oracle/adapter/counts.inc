@@ -1,178 +1,125 @@
-// Temporary contract-types projection. ct_infer and ct_types_component_scope
-// have no implementation in the pinned K workspace. Keep this dependency
-// isolated so the visitor consumes only the inferred type of each hole.
-use contract_syntax::{Stmt,Node,Expr,TemplatePart,Span};
-use contract_types::{infer,Checked,Scope,Ref,Shapes,Ty};
+// Submit syntax occurrences in preorder. The K planner chooses which
+// contract-types calls to make, including the lifetime of every frame.
 use super::Tree;
+use contract_syntax::{Expr,Node,Span,Stmt,TemplatePart,BinOp,UnOp};
+use contract_types::Checked;
 
-struct Typed<'a>{
-    tree:Tree,
-    shapes:&'a Shapes,
+#[derive(Clone,Copy)]
+enum Input<'a> {
+    None, Expr(&'a Expr), Node(&'a Node), Stmt(&'a Stmt), Index(usize)
 }
-impl Typed<'_>{
-    fn ty(&self,x:&Expr,s:&Scope)->Ty{infer(x,s,self.shapes).unwrap_or(Ty::Unknown)}
-    fn region(&self,s:&Scope,name:&str,x:&Expr)->Scope{
-        let mut inner=s.clone();
-        let ty=match self.ty(x,s){Ty::Option(t)=>*t,_=>Ty::Unknown};
-        inner.push_region(Some((name.into(),Ref::Bound(0),ty)));
-        inner
+struct Projection<'a>{
+    tree:Tree,
+    inputs:Vec<Input<'a>>,
+}
+fn position(s:Span)->[u8;16]{
+    let mut key=[0;16];
+    for (dst,n) in key.chunks_exact_mut(4).zip([s.source_id,s.line,s.col,s.end_col]){
+        dst.copy_from_slice(&n.to_be_bytes());
     }
-    fn branch(&mut self,cond:&Expr){
-        self.tree.start(51,"",cond.span());
-        self.tree.expr(cond);
+    key
+}
+impl<'a> Projection<'a>{
+    fn start(&mut self,tag:u8,data:&[u8],span:Span,input:Input<'a>){
+        self.inputs.push(input);
+        self.tree.count_row(tag,data,span);
     }
-    fn expr(&mut self,e:&Expr,s:&Scope){
-        match e {
-            Expr::Template(parts,span)=>{
-                self.tree.start(53,"",*span);
-                for p in parts {
-                    match p {
-                        TemplatePart::Text(t)=>self.tree.leaf(22,t,*span),
-                        TemplatePart::Expr(x)=>{
-                            let at=x.span();
-                            let key=format!("{:08x}{:08x}{:08x}",at.source_id,at.line,at.col);
-                            let k=if matches!(self.ty(x,s),Ty::Number){54}else{55};
-                            self.tree.start(k,&key,at);
-                            self.expr(x,s);
-                            self.tree.end();
+    fn expr(&mut self,x:&'a Expr){
+        let bits;
+        let (kind,payload):(u8,&[u8])=match x{
+            Expr::Number(n,_)=>{bits=n.to_bits().to_le_bytes();(56,&bits)}
+            Expr::Template(parts,s)=>{
+                self.start(53,&position(*s),*s,Input::Expr(x));
+                for part in parts{
+                    match part{
+                        TemplatePart::Text(t)=>self.start(22,t.as_bytes(),*s,Input::None),
+                        TemplatePart::Expr(v)=>{
+                            let mut data=[0;17];
+                            data[..16].copy_from_slice(&position(v.span()));
+                            self.start(54,&data,v.span(),Input::Expr(v));
+                            self.expr(v);
                         }
                     }
-                }
-                self.tree.end();
-            }
-            Expr::Ternary(cond,a,b,_)=>{
-                self.expr(cond,s);
-                self.branch(cond);
-                self.expr(a,s);
-                self.expr(b,s);
-                self.tree.end();
-            }
-            Expr::Let{name,value,body,..}=>{
-                self.expr(value,s);
-                let mut inner=s.clone();
-                inner.push(vec![(name.clone(),Ref::Bound(0),self.ty(value,s))]);
-                self.expr(body,&inner);
-            }
-            Expr::Match{subject,var,some,none,..}=>{
-                self.expr(subject,s);
-                self.expr(some,&self.region(s,var,subject));
-                self.expr(none,s);
-            }
-            Expr::Arrow{params,body,..}=>{
-                let mut inner=s.clone();
-                inner.push(params.iter().map(|n|(n.clone(),Ref::Bound(0),Ty::Unknown)).collect());
-                self.expr(body,&inner);
-            }
-            _=>for x in e.operands(){self.expr(x,s);}
-        }
-    }
-    fn nodes(&mut self,nodes:&[Node],s:&Scope){
-        for node in nodes{
-            match node{
-                Node::When{cond,then,otherwise,..}=>{
-                    self.expr(cond,s);
-                    self.branch(cond);
-                    self.nodes(then,s);
-                    self.nodes(otherwise,s);
                     self.tree.end();
                 }
-                Node::Each{var,index,list,body,..}=>{
-                    self.expr(list,s);
-                    let item=match self.ty(list,s){Ty::List(t)|Ty::BoundedList(t,_)=>*t,_=>Ty::Unknown};
-                    let mut inner=s.clone();
-                    inner.push_each(var,index.as_deref(),item);
-                    self.nodes(body,&inner);
-                }
-                Node::Match{subject,some,none,..}=>{
-                    self.expr(subject,s);
-                    self.nodes(&some.1,&self.region(s,&some.0,subject));
-                    let mut inner=s.clone();
-                    inner.push_region(None);
-                    self.nodes(none,&inner);
-                }
-                Node::MatchArms{..}=>{
-                    for x in node.exprs(){self.expr(x,s);}
-                    self.tree.start(52,"",node.span());
-                    for list in node.child_lists(){self.nodes(list,s);}
-                    self.tree.end();
-                }
-                Node::Let{name,value,body,..}=>{
-                    self.expr(value,s);
-                    let mut inner=s.clone();
-                    inner.push(vec![(name.clone(),Ref::Local(0),self.ty(value,s))]);
-                    self.nodes(body,&inner);
-                }
-                Node::Section{attrs,when,body,..}=>{
-                    for a in attrs{self.expr(&a.value,s);}
-                    if let Some(w)=when{self.expr(w,s);}
-                    self.nodes(body,s);
-                }
-                _=>{
-                    for x in node.exprs(){self.expr(x,s);}
-                    for list in node.child_lists(){self.nodes(list,s);}
-                }
+                self.tree.end();
+                return
             }
-        }
+            Expr::Str(..)=>(20,&[]), Expr::Bool(..)=>(29,&[]),
+            Expr::Typed(..)=>(41,&[]), Expr::Unary(UnOp::Not,..)=>(34,&[]),
+            Expr::Binary(op,..)=>(match op{
+                BinOp::Eq=>80,BinOp::Ne=>81,BinOp::Lt=>82,BinOp::Le=>83,
+                BinOp::Gt=>84,BinOp::Ge=>85,BinOp::And=>86,BinOp::Or=>87,_=>70,
+            },&[]),
+            Expr::Ternary(..)=>(51,&[]), Expr::Match{..}=>(63,&[]),
+            Expr::Let{..}=>(59,&[]), Expr::Arrow{..}=>(65,&[]), _=>(70,&[])
+        };
+        self.start(kind,payload,x.span(),Input::Expr(x));
+        for child in x.operands(){ self.expr(child); }
+        self.tree.end();
     }
-    fn stmts(&mut self,body:&[Stmt],scope:&Scope){
-        let mut s=scope.clone();
-        for st in body {
-            match st{
-                Stmt::Let{name,expr,..}=>{
-                    self.expr(expr,&s);
-                    s.push(vec![(name.clone(),Ref::Bound(0),self.ty(expr,&s))]);
-                }
-                Stmt::Assign{expr,..}=>self.expr(expr,&s),
-                Stmt::Command{args,..}|Stmt::Send{args,..}=>for x in args{self.expr(x,&s);},
+    fn nodes(&mut self,list:&'a [Node]){
+        self.start(64,&[],Span::default(),Input::None);
+        for n in list{
+            let tag=match n{
+                Node::When{..}=>51, Node::MatchArms{..}=>52, Node::Let{..}=>58,
+                Node::Each{..}=>61, Node::Match{..}=>62, _=>71,
+            };
+            self.start(tag,&[],n.span(),Input::Node(n));
+            if let Node::Section{attrs,when,..}=n{
+                for a in attrs{self.expr(&a.value);}
+                if let Some(w)=when{self.expr(w);}
+            }else{
+                for x in n.exprs(){self.expr(x);}
+            }
+            for children in n.child_lists(){self.nodes(children);}
+            self.tree.end();
+        }
+        self.tree.end();
+    }
+    fn stmts(&mut self,list:&'a [Stmt]){
+        self.start(64,&[],Span::default(),Input::None);
+        for s in list{
+            let tag=match s{
+                Stmt::If{..}=>51, Stmt::MatchArms{..}=>52, Stmt::Match{..}=>63,
+                Stmt::Let{..}=>60,_=>72
+            };
+            self.start(tag,&[],s.span(),Input::Stmt(s));
+            match s{
+                Stmt::Let{expr,..}|Stmt::Assign{expr,..}=>self.expr(expr),
+                Stmt::Command{args,..}|Stmt::Send{args,..}=>for x in args{self.expr(x);},
                 Stmt::If{cond,then,otherwise,..}=>{
-                    self.expr(cond,&s);
-                    self.branch(cond);
-                    self.stmts(then,&s);
-                    self.stmts(otherwise,&s);
-                    self.tree.end();
+                    self.expr(cond);self.stmts(then);self.stmts(otherwise);
                 }
                 Stmt::Match{subject,some,none,..}=>{
-                    self.expr(subject,&s);
-                    self.stmts(&some.1,&self.region(&s,&some.0,subject));
-                    self.stmts(none,&s);
+                    self.expr(subject);self.stmts(&some.1);self.stmts(none);
                 }
                 Stmt::MatchArms{subject,outcome,arms,..}=>{
-                    self.expr(subject,&s);
-                    if let Some(g)=outcome.as_ref().and_then(|o|o.gate.as_ref()){self.expr(g,&s);}
-                    self.tree.start(52,"",st.span());
-                    for arm in arms{self.stmts(&arm.body,&s);}
-                    self.tree.end();
+                    self.expr(subject);
+                    if let Some(g)=outcome.as_ref().and_then(|o|o.gate.as_ref()){self.expr(g);}
+                    for a in arms{self.stmts(&a.body);}
                 }
-                Stmt::Call{args,body,..}=>{
-                    for x in args{self.expr(x,&s);}
-                    self.stmts(body,&s);
-                }
+                Stmt::Call{args,body,..}=>{for x in args{self.expr(x);}self.stmts(body);}
                 Stmt::Refresh{..}|Stmt::More{..}|Stmt::Retry{..}=>{}
             }
+            self.tree.end();
         }
+        self.tree.end();
     }
-}
-impl Tree{
-    pub fn counts(c:&Checked<'_>)->Tree{
-        let mut p=Typed{tree:Self::new(),shapes:&c.types.shapes};
-        let root=&c.expanded.root;
-        let Some(ct)=c.types.components.first() else{return p.tree};
-        let scope=c.types.component_scope(root,ct);
-        for f in &c.file.fns{
-            let mut inner=Scope::default();
-            let params=p.shapes.fns.get(&f.name).map(|(a,_)|a.as_slice()).unwrap_or_default();
-            inner.push(f.params.iter().enumerate().map(|(i,a)|(a.name.clone(),Ref::Param(i as u32),params.get(i).cloned().unwrap_or(Ty::Unknown))).collect());
-            p.expr(&f.body,&inner);
+    fn new(c:&'a Checked<'_>)->Self{
+        let mut p=Self{tree:Tree::new(),inputs:vec![Input::None]};
+        if !c.types.components.is_empty(){
+            let root=&c.expanded.root;
+            for (i,f) in c.file.fns.iter().enumerate(){
+                p.start(66,&[],f.body.span(),Input::Index(i));p.expr(&f.body);p.tree.end();
+            }
+            for b in root.states.iter().chain(&root.derives){p.expr(&b.expr);}
+            for (i,a) in root.actions.iter().enumerate(){
+                p.start(67,&[],a.span,Input::Index(i));p.stmts(&a.body);p.tree.end();
+            }
+            p.nodes(&root.view);
         }
-        for b in root.states.iter().chain(&root.derives){p.expr(&b.expr,&scope);}
-        for (i,a) in root.actions.iter().enumerate(){
-            let mut inner=scope.clone();
-            inner.enter_action();
-            let params=ct.actions.get(i).map(Vec::as_slice).unwrap_or_default();
-            inner.push(a.params.iter().enumerate().map(|(j,x)|(x.name.clone(),Ref::Param(j as u32),params.get(j).cloned().unwrap_or(Ty::Unknown))).collect());
-            p.stmts(&a.body,&inner);
-        }
-        p.nodes(&root.view,&scope);
-        p.tree
+        p.tree.end();
+        p
     }
 }

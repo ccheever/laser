@@ -74,3 +74,19 @@ pub fn test_cl_wc_style_bounds() -> bool:
   if cl_warnings_style_insert(keys:b"",edit rows:d.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
   if cl_warnings_style_insert(keys:b"12345678901234567890123",edit rows:d.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
   return cl_warnings_style_insert(keys:b"123456789012345678901234",edit rows:d.as_mut_slice(),size:0,key:0)==CL_WC_BAD
+
+// Check the complete sequence, including the syntax occurrence for each
+// binding and the point where the prior scope comes back into view.
+fn cl_wc_plan_is(t,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var commands:FixedArray[u32,128]=fixed_new()
+  if want.len<2 or want.len>128: return false
+  if cl_warnings_count_plan(t:,edit dst:commands.as_mut_slice().take_mut(want.len-1))!=CL_WC_FULL: return false
+  let used=cl_warnings_count_plan(t:,edit dst:commands.as_mut_slice().take_mut(want.len))
+  if used!=want.len: return false
+  var i:u32=0
+  while i<used:
+    let p=commands[i+1]
+    if commands[i]!=as_u32(want[i]) or p>=t.len or t.read_u32_le(p+16)!=as_u32(want[i+1]): return false
+    i+=2
+  return true

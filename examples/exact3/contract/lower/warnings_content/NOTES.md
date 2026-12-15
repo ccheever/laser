@@ -3,7 +3,7 @@
 Join sources.txt in order after base 006 fields, text, radix and number.
 A synchronous projection borrows one generation. Each preorder row starts
 with five little-endian u32s and a byte. They give exclusive subtree end,
-parent byte offset, coordinate equality class, UTF-8 byte length, occurrence
+parent byte offset, coordinate equality class, payload byte length, occurrence
 handle and kind. The spelling follows immediately. The zero root also serves
 as the absent reference. The adapter retains the actual Span per occurrence.
 K checks nesting, parent, extent, sequential occurrence and text at admission.
@@ -31,13 +31,32 @@ components to the three parts checks and the expanded root for the controls
 view. The coordinate key deliberately excludes expression occurrence as
 Rust Span::eq does. Keep the occurrence separately for publication.
 
-The types driver is still required for counts. Keep the producer's
-binding and scope projection until ct_infer and ct_types_component_scope
-land. A type 51 condition row starts with the raw condition and continues
-with both typed branches. 52 denotes explicitly selected match arms.
-53 is a template, 54 a numeric interpolation and 55 another type.
-Interpolation order keys are fixed-width source, line and column hex.
-The template's coordinate key includes its end. See counts.inc.
+Counts need the contract-types driver. Once ct_infer and
+ct_types_component_scope land, replace the temporary Rust Scope
+conversion in count_driver.inc. An identifier requires its scope and
+the job's Shapes. A literal can be decided directly. K holds the frame
+stack in a private arena and validates these extra payloads.
+
+* 51 starts with the raw condition before both branches. 52 is a match
+  with explicit arms. The subject and optional gate precede the blocks.
+* 53 stores the template's source ID, line, column and end column as
+  four big-endian u32 words. 54 stores the hole's position and a reply
+  byte (0 pending, 1 number, 2 other). Its child is the expression.
+  The producer supplies no coordinate class for count decisions. K uses
+  all four template words for equality and the first three hole words
+  for stable ordering. A count literal at 56 holds eight little-endian
+  binary64 bytes, including the original NaN payload.
+* Call cl_warnings_count_plan with u32 output storage. It emits pairs
+  of operation and syntax byte offset. 1 opens the component, 2 pops,
+  3 leaves an action and 4 enters an empty region. 58, 59 and 60 enter
+  a node, expression and statement let respectively. 61 enters an each
+  body. 62 and 63 enter the some region of a node or expression/statement.
+  65 binds arrow parameters, 66 starts a function and 67 an action.
+  54 requests a hole type. The terminal pair is (0,0).
+* Apply replies at offset + 37 and run cl_warnings_counts. Missing a
+  required reply refuses publication. Discard partial output on either
+  refusal. Replay the plans in oracle/scopes.tsv by occurrence index,
+  including every pop, with exact and one-word-short output buffers.
 
 Style keys consist of line, column, end, source, instance, tag length
 and tag bytes. Each u32 offset and slot pair in rows maps one sorted

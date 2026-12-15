@@ -30,13 +30,17 @@ def install(lower,work,harvest=False):
     root=warnings/'wc'
     root.mkdir(exist_ok=True)
     shutil.copyfile(adapter/'tree.rs',root/'tree.rs')
-    shutil.copyfile(adapter/'counts.inc',root/'counts.rs')
+    driver=here/'count_capture.inc' if harvest else adapter/'count_driver.inc'
+    (root/'counts.rs').write_text((adapter/'counts.inc').read_text()+driver.read_text())
     shared,body=(adapter/'mod.rs').read_text().split('// HARVEST')
     capture,run=body.split('// ADAPTER')
     (root/'mod.rs').write_text(shared+(capture if harvest else run))
     table=(here.parent/'roles.lsrk').read_text().split('"')[1]
     with (root/'mod.rs').open('a') as f:
         f.write('pub(super) const ARIA:&str="'+table+'";\n')
+    if harvest:
+        with (root/'mod.rs').open('a') as f:
+            f.write('pub(super) use counts::observe;\n')
     if not harvest:
         ffi=lower/'wc_ffi'
         ffi.mkdir(exist_ok=True)
@@ -70,7 +74,7 @@ def install(lower,work,harvest=False):
     with (src/'warnings.rs').open('a') as f:
         f.write('\nmod wc;\n')
         if harvest:
-            shutil.copyfile(here/'fixtures.rs',warnings/'wc_fixtures.rs')
+            (warnings/'wc_fixtures.rs').write_text((here/'fixtures.rs').read_text()+(here/'count_cases.inc').read_text())
             f.write('#[cfg(test)] mod wc_fixtures;\n')
     for module in sorted({r[0] for r in entries}):
         path=warnings/(module+'.rs')
@@ -95,6 +99,10 @@ def install(lower,work,harvest=False):
             functions.append(signature+'\n    '+body+'\n}\n')
         if not harvest:
             original='use contract_syntax::{Node,Expr,Span,Attr};\nuse contract_types::Checked;\nuse crate::LowerError;\n'
+        if module=='counts' and harvest:
+            assert 'use contract_types::{infer, Checked' in original
+            original=original.replace('use contract_types::{infer, Checked',
+                'use super::wc::observe as infer;\nuse contract_types::{Checked')
         if module=='miswiring':
             if harvest:
                 original=original.replace('fn names_may_match(', 'fn original_names_may_match(')+"""

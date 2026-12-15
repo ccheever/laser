@@ -25,6 +25,12 @@ specs=[
     (20,'cl_wc_match','a[i]!=b[j]','a[i]==b[j]'),
     (21,'cl_wc_many','s[0]!=32','s[0]==32'),
     (22,'cl_wc_style_cmp','if x<y','if x>y'),
+    (23,'cl_wc_frame','kind==58 or kind==59','kind==58 or kind==58'),
+    (24,'cl_warnings_count_plan','if left==67','if left==66'),
+    (25,'cl_wc_frame','t[before+20]==60','t[before+20]==59'),
+    (26,'cl_wc_frame','if kind==62: return','if kind==63: return'),
+    (27,'cl_warnings_count_plan','p>=stack.at','p>stack.at'),
+    (28,'cl_wc_frame','if kind==65: return','if kind==66: return'),
 ]
 def build(source,rows,literal):
     driver=Path(__file__).with_name('replay.lsrk').read_text()
@@ -41,12 +47,18 @@ def build(source,rows,literal):
             changed|=more
         def rename(m):
             return 'cl_fault_'+str(op)+'_'+m[0] if m[0] in changed else m[0]
-        assert 'cl_wc_replay' in changed
+        assert ('cl_wc_plan_is' if op>=23 else 'cl_wc_replay') in changed
         for fn in sorted(changed):
             body=functions[fn].removeprefix('pub ')
             if fn==name: body=body.replace(bad,replacement)
             text+='\n'+re.sub(r'\bcl_\w+',rename,body)
         text+=f'\npub fn test_cl_wc_fault_{op}() -> bool:\n  facets no_gc, fuel\n'
+        if op>=23:
+            for pair in Path(__file__).with_name('scopes.tsv').read_text().splitlines():
+                a,b=pair.split('\t')
+                text+=f'  if not cl_fault_{op}_cl_wc_plan_is(t:{literal(a)},want:{literal(b)}): return false\n'
+            text+='  return true\n'
+            continue
         candidates=[r.split('\t')[1:] for r in rows if r.startswith(str(op)+'\t')]
         # Only positive diagnostics can witness a dropped warning. Include
         # empty outcomes too, since several mutations cause false positives.
@@ -58,7 +70,7 @@ def build(source,rows,literal):
 def verify(source,rows,literal,work,run,laser):
     text=build(source,rows,literal)
     (work/'faults.lsrk').write_text(source+'\n'+text)
-    log=run([laser,'test','faults.lsrk','--pilot-fuel','200000000'],failure=True,logfile=work/'faults.log')
+    log=run([laser,'test','faults.lsrk','--pilot-fuel','200000000'],cwd=work,failure=True,logfile=work/'faults.log')
     rejected={int(x) for x in re.findall('FAIL test_cl_wc_fault_(\\d+):',log)}
     expected={op for op,*_ in specs}
     assert rejected==expected,(expected-rejected,log[-600:])

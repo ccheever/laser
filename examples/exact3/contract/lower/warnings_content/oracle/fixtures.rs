@@ -318,3 +318,24 @@ fn expression_identity(){
         for y in ["","b","ab","bb"]{miswiring::names_may_match(&mask(x),&mask(y));}
     }
 }
+
+#[test]
+fn scoped_counts(){
+    use contract_syntax::{Expr as E,TemplatePart as P,TypeExpr,Param,FnDecl};
+    let base=contract_syntax::parse("component App:\n  view:\n    text \"x\"\n").unwrap();
+    let mut c=contract_types::check(&base,crate::tags::style).unwrap();
+    for seed in 0..128{
+        count_sample(&mut c,seed);
+        counts::count_plural(&c);
+    }
+    let mut file=base.clone();
+    file.fns.push(FnDecl{name:"title".into(),params:vec![Param{name:"n".into(),ty:None,span:span(1)}],
+        ret:TypeExpr::Named("string".into(),span(1)),
+        body:E::Template(vec![P::Expr(E::Ident("n".into(),span(7))),P::Text(" cards".into())],span(1)),span:span(1)});
+    c.file=&file;
+    c.types.shapes.fns.insert("title".into(),(vec![contract_types::Ty::Number],contract_types::Ty::String));
+    count_sample(&mut c,6);
+    counts::count_plural(&c);
+    c.types.components.clear();
+    counts::count_plural(&c);
+}

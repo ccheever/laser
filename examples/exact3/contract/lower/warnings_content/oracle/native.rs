@@ -17,6 +17,13 @@ fn main(){
         let data=decode(cols.next().unwrap());
         let want=decode(cols.next().unwrap());
         let mut dst=vec![0;want.len()];
+        if op==21{
+            let mut commands=vec![0;data.len()+2];
+            let n=api::cl_warnings_count_plan(&data,&mut commands).unwrap() as usize;
+            assert!(n>=2 && n<=commands.len() && n%2==0);
+            assert_eq!(&commands[n-2..n],&[0,0]);
+            assert_eq!(api::cl_warnings_count_plan(&data,&mut commands[..n-1]).unwrap(),u32::MAX-1);
+        }
         match op{
             22=>{
                 let mut rows=vec![];

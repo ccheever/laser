@@ -11,12 +11,16 @@ only the assigned group. Production Rust remains in place.
 | 0, 1 and 4 | 0 | 0 |
 | Total | 10 | 2,283 |
 
-**Remaining work.** counts.rs needs the K contract-types driver. Its
-planned ct_infer and ct_types_component_scope entry points are absent.
-Rust still assembles lexical scopes and supplies numeric type facts.
-K owns the selection of conditional branches, noun rules, ordering,
-deduplication and diagnostic output. Connect the driver and repeat the
-full comparison before raising this row. No other group files changed.
+**No rows were raised.** The only unfinished path, counts.rs, now
+uses a K arena to track lexical frame lifetimes. K schedules type queries,
+tests raw binary64 literals, selects branches and compares complete span
+keys. The adapter no longer formats coordinates or labels literals.
+The contract-types driver still lacks ct_infer and ct_types_component_scope.
+Rust must still materialize Scope and typed arguments and answer requests
+for expressions such as identifiers and calls. This dependency holds
+back all 481 assigned lines. See [the minimal case](repro/count-scope.lsrk)
+and the lane's BLOCKERS.md. Replace the bridge and rerun both suites
+before raising the row. No shared type change is requested.
 
 ## Reproduction
 
@@ -27,14 +31,16 @@ is read-only throughout. Cargo runs offline and locked.
 
 | Check | Observed result |
 |---|---|
-| Rust capture | 216 lower tests including 11 additional fixtures, 177 origin tests, 6,948 calls |
-| Three arms | 326/326 groups on 3,719 distinct visitor calls and 172 path vectors |
-| Wasm and ABI | 324/324 exported tests and 3,719/3,719 native visitor replies, with short-buffer retries |
-| Lean | 2,264 approved and 1,337 residual of 3,601 |
-| Mutations | 23 deliberate K faults and 25 skipped calls rejected. One kmutate sample per file, 14/14 rejected after adding cases |
+| Rust capture | 217 lower tests including 12 additional fixtures, 177 origin tests, 7,078 calls |
+| Three arms | 358/358 groups on 3,876 distinct visitor calls and 172 path vectors |
+| Wasm and ABI | 356/356 exported tests and 3,876/3,876 native visitor replies, with short-buffer retries |
+| Lean | 2,280 approved and 1,376 residual of 3,656 |
+| Mutations | 29 deliberate K faults, 26 skipped calls and a substituted Rust answer rejected. 14/14 kmutate samples rejected, including fresh runs for both changed files |
+| Counts | 1,000,000 generated jobs matched unmodified counts.rs, including 679,719 ordered diagnostics. 243 distinct count calls and 18 exact scope traces replayed |
+| Bounds | Both count entry points rejected 22 malformed projections. 16,384 frames closed in order with exact and short storage tested |
 | Color | 1,000,000 inputs matched, 128 invalid UTF-8 inputs refused, 256 channels exact against libm. Platform powf differed on 23 by at most one ULP |
 | Style stress | 5,000 inserts, 10,000 lookups and 5,000 range scans matched Rust on 955 keys |
-| K adapter | 205 lower and 177 origin tests passed. Three and two ignored as in stock Rust. 7,379 runtime K calls |
+| K adapter | 205 lower and 177 origin tests passed. Three and two ignored as in stock Rust. 7,565 runtime K calls including 186 count plans |
 | Parent join | 325 inputs, two modules checked, zero diagnostics |
 
 The Cargo suites do not exercise every helper directly. Constructed
@@ -47,6 +53,19 @@ remain open.
 
 ## Failures and limitations
 
+- The pre-change check reproduced the committed evidence. A trailing
+  shell assignment failed with `zsh: read-only variable: status`. The
+  final run captures the exit code in a writable variable.
+- LSR0105 and LSR1003 in the new tests were fixed with take_mut.
+  The first scope run passed 34/38. Explicitly close the last active
+  frame even when no further row follows. The expanded suite passed
+  39/39. An isolated mutation command ran the old fault file and
+  reported missing failures 23–28. Passing its working directory
+  explicitly reproduced all six failures in the new mutants.
+- Empty diagnostic replies use a trailing tab for the third TSV field.
+  Git flags these as whitespace. Every visitor record parses as three
+  fields and matches the fresh harvest. Other staged files pass the
+  whitespace check.
 - The parent ledger audit stopped at `AssertionError: contract/lower/src/termination.rs`.
   GROUPS.tsv says done while the term ledger says partial. The parent
   projector resolves the ten assigned rows. Its newline-split convention
@@ -71,6 +90,7 @@ remain open.
   `Gate exceeded its 60-second budget`. Running the parts separately
   passed all seven budget categories, 22/22 cap tests, issue format and
   the LLP reference check with zero errors or unchecked references.
+  The combined retry timed out on cap tests, issues and references.
 
 The admission checks enforce byte bounds, text validity and row linkage.
 They rely on the producer for well-typed variant arity. The color predicate
@@ -79,10 +99,20 @@ Allocation exhaustion was not forced during the comparisons.
 
 ## Performance
 
-The prepared sound matcher ran 344,000 comparisons per arm in each
-of 11 pairs, always yielding 106,000 hits. The median elapsed change
-was −39.11% with a range from −59.55% to −12.77%. Repeating Rust alone
-varied from −35.38% to +51.24%. Combined process peak RSS in the
-repeat run was 2,719,744 bytes. Projection and integrated lowering
-costs remain unmeasured. These results do not establish adoption parity.
-Keep the performance follow-up separate.
+See research.md for paired results, memory and limits. The count
+comparison includes the complete adapter on prepared jobs. The sound
+comparison uses prepared path patterns. Neither measures an entire
+lowering pass. Keep Rust in production.
+
+Across [11 pairs](oracle/count-current.txt) of 16,384 jobs the count
+path with K took a median 274.21% longer than optimized Rust, ranging
+from 181.42% to 685.32% longer. Rust repeat/Rust ranged from −47.81%
+to +81.26%. Independent runs peaked at 62,308,352 bytes for Rust and
+62,177,280 for K, including inputs. The machine was shared with other
+builds. These measurements show a regression and give no basis for
+adoption.
+
+For the prepared sound matcher, eleven pairs of 344,000 comparisons
+each returned 106,000 hits per arm. K took a median 42.17% less time
+(range 20.24% to 58.87% less). The repeat invocation peaked at
+2,686,976 bytes in the shared process.

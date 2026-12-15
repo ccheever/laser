@@ -29,4 +29,10 @@ def tests(rows,literal):
             op,src,out=row.split('\t')
             text+=f'  if not cl_wc_replay(op:{op},t:{literal(src)},want:{literal(out)}): return false\n'
         text+='  return true\n'
+    if any(row.startswith('21\t') for row in rows):
+        text+="\n"+(root/"repro/count-scope.lsrk").read_text()
+        for i,line in enumerate((root/'oracle/scopes.tsv').read_text().splitlines()):
+            src,want=line.split('\t')
+            text+=f'\npub fn test_cl_wc_scope_{i}() -> bool:\n  facets no_gc, fuel\n'
+            text+=f'  return cl_wc_plan_is(t:{literal(src)},want:{literal(want)})\n'
     return text

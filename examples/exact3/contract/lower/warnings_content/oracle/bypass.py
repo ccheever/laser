@@ -23,7 +23,7 @@ def verify(run,work,oracle,rows):
     probes=[]
     for op in range(1,23):
         names={12:['split_light_dark'],13:['same_light_dark'],14:['dark_accent_fill'],
-               15:['applied'],20:['names_may_match'],22:['style_find','style_insert','style_store','style_value']}.get(op,[f'op{op}'])
+               15:['applied'],20:['names_may_match'],21:['op21','count_plan'],22:['style_find','style_insert','style_store','style_value']}.get(op,[f'op{op}'])
         data=next(r for r in rows if r.startswith(str(op)+'\t') and r.split('\t')[2] not in ('','00'))
         for name in names:
             (d/'request.tsv').write_text(data+'\n')

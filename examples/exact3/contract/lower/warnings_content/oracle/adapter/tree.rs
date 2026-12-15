@@ -242,3 +242,18 @@ impl Tree{
         t
     }
 }
+
+impl Tree {
+    // The live count visitor compares the physical coordinates in K. Only
+    // oracle capture fills the equivalence-class field used by vector replay.
+    pub(super) fn count_row(&mut self,tag:u8,raw:&[u8],s:Span){
+        let at=self.pos();
+        for v in [0,self.parent,0,raw.len().try_into().unwrap(),self.sites.len().try_into().unwrap()]{
+            self.data.extend(v.to_le_bytes());
+        }
+        self.sites.push(s);
+        self.data.push(tag);
+        self.data.extend(raw);
+        self.parent=at;
+    }
+}
