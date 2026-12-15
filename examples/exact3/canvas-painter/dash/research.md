@@ -11,14 +11,14 @@ spends the caller's credit even on an ordinary refusal. The painter sees
 geometry only after a successful cut. A short read preserves the result.
 A new cut cancels an unread one. Repeated calls can reuse output capacity.
 
-The shared source snapshot is the coordinator branch at 4c2a6677. All
-30 vendored files match their originals. The join in oracle/check.py uses
-GPU painter types and path, Canvas types, codes, list and geom, painter
+The shared source snapshot is the coordinator branch at 57ddbe47c. All
+32 vendored K files match their originals. The join in oracle/check.py uses
+base/libm remainder and roots, GPU painter types and path, Canvas types, codes, list and geom, painter
 types, then dash types, cursor, accept, pattern, measure, walk and dash.
 Add unit for the native owner. The Canvas exchange test instead adds the
-painter's store, shapes, strokes and dashes. The initial local stroke
+GPU stroke code and the painter's store, shapes, strokes and dashes. The initial local stroke
 transport was replaced when cp_cut and cp_dashed landed. There are no
-outstanding dependency stand-ins or external Rust libraries.
+outstanding dependency stand-ins or shipping Rust math dependencies.
 
 GPU painter supplies vectors, finite checks, transforms and gp_flatten.
 The dash-specific chord subdivision and parameter calculation stay here.
@@ -41,8 +41,9 @@ through the painter decoder, including a run, a dot and remaining credit.
 ## Evidence and limits
 
 The Rust observer compiles scratch copies of the private modules with
-observer calls, preserving the original tests. One additional test adds
-boundary and seeded random calls. Every whole cut is checked against the
+observer calls, preserving the original tests. Three more tests add
+boundary and seeded random calls, compare three refusal cases with the
+stock crate and collect math statistics. Every whole cut is checked against the
 separately built unmodified Rust crate. The other private observations
 depend on the instrumentation. The check regenerates 143,503,336 bytes
 and requires byte equality with the compressed fixture before replay.
@@ -64,7 +65,7 @@ words, 16,500 frame bytes, 5,000 metered steps and 1,024 destination
 words for private measurements. Pilot has a five million step limit per
 test and copies slice arguments on calls. Large cases run through the
 native ABI as described in compiler workaround 13. The three arms also
-cover three private cursor and meter tests, the Canvas exchange and
+cover 14 private cases, the Canvas exchange and
 174 acceptance cases including f64 extrema and seeded random bits.
 The status-only wasm32 export passes the same 174 cases under Node.
 
@@ -86,9 +87,40 @@ expected eight steps. The interval arrival at the end brings the count to
 nine. The final set changes four acceptance rules, one published credit,
 39 geometry and metering rules and eight session rules. Every mutant
 must compile. Owner mutants must reach a failed assertion. The piece
-cursor mutant can trap on its first one-based read. Native allocator
-failure was not injected. An ordinary exhaustion is covered separately
+cursor mutant can fail before the first paid arrival. Bounded K arenas
+test allocation refusal for intervals, output headers and segment points.
+System allocator failure was not injected. An ordinary exhaustion is covered separately
 from a trap.
+
+## Audit additions
+
+The coordinator flagged three expressions in vendored GPU stroke and
+raster code. The cutter itself joins only GPU types and path. The current
+exchange test also joins the updated GPU stroke code. The updated copies
+carry the upstream rounding fixes. All f32 arithmetic literals in the
+cutter are bound before use.
+
+The observer compares every scalar square root and floating remainder
+in the dash modules with Rust libm 0.2.16 and the K base functions.
+It returns the Rust libm result to the instrumented copy. The links to
+the stock public crate and the integrated Rust painter stay separate.
+On Linux x86-64 all 4,175,708 sqrtf, 21 sqrt and 138 fmodf calls matched
+bit for bit. The platform and libm differed on zero inputs, with maximum
+distance zero ULP for each operation. Results are specific to this host.
+
+The original private push adapter ignored the measured coordinates when
+they differed from the stored ones. It now forwards both and returns K's
+growth flag. A line measured from (0, 0) to (3, 4) and stored from (2, 4)
+covers this distinction. Four extra private tests run separately against
+both the pin and adapter. They also cover missing pieces, empty lookups,
+reversed segments, cursor reuse and exhaustion. The Rust panic for a
+piece on an empty walk comes from an explicit K refusal in the adapter.
+
+The point balance just before the first cut on a two-verb line costs 13.
+With 12 points, arrival at the subpath is refused. With 13 and a 262,149
+unit line using [1, 1], the transition guard refuses before another point
+is charged. Shortening the line by one makes the guard pass. The first
+lookup then runs out of credit. Both Rust and K check these outcomes.
 
 ## Compiler and harness friction
 
@@ -104,12 +136,12 @@ checks. Geometry is tested through differential replay.
 - `native K build: paged owners have a private ABI` prevented use of the
   optional paged build. The native session uses the normal arena ABI.
 - Building the observer with a different Rust toolchain gave E0514.
-  The driver now selects the Exact3 toolchain before changing directories.
+  The driver checks rustc against rust-toolchain.toml before building.
 - Reusing generated bindings for an altered owner gave
   `undefined symbol: laser_host__ko8_DashUnit_f50f21bbf3b92d24_method1`.
   Each mutant now uses the binding emitted for its own library.
 - The full freestanding wasm32 build fails with
-  `<stdin>:1611:24: error: unknown type name 'LaserArena'`.
+  `<stdin>:1663:24: error: unknown type name 'LaserArena'`.
   A single Arena push reproduces the missing runtime. See the lane's
   BLOCKERS.md and the separate wasm_cut result in evidence.json.
 

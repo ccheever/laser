@@ -1,0 +1,3 @@
+file	line	was	became	reason
+accept.lsrk	8	>	>=	Only n equal to the widened maximum finite f32 changes branch. Converting that input or the limit back to f32 yields 0x7f7fffff.
+accept.lsrk	9	<	<=	Only n equal to the negated maximum changes branch. Both conversions yield 0xff7fffff.

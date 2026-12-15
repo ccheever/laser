@@ -13,9 +13,9 @@ used by the crate's tests.
 | Stroke path, shift, rectangle, caps, matrix, offset | cp_cut request, DashFrame and scalar flags | Host retains the authored path. K reads each verb on a paid step. |
 | Refusal::Exhausted, Transitions, Unpaired | status words | K decides the reason. A trap discards unpublished state with unknown charge. |
 | Meter, CUT_LIMIT, Held, Cursor | DashMeter, DASH_LIMIT, K arenas and dash_next | One stroke owns work, visits and transition balance, one forward cursor per walk. Each arrival costs one step. |
-| Measured::contours, push, corner, length | dash_measure, dash_push, dash_corner, DashMeasured | K holds ranges in stroke-local piece and chord arenas. Charge before storage. |
+| Measured::contours, push, corner, length | dash_measure, dash_push_as, dash_corner, DashMeasured | K holds ranges in stroke-local piece and chord arenas. Charge before storage. |
 | Piece::at, between, Chord::parameter | dash_at, dash_between, dash_parameter | Pure K values. |
-| Walk::locate, piece, segment, tidy | DashWalk, dash_locate, dash_piece, dash_segment, dash_tidy | Walk holds forward positions and shift. The cutter owns segment scratch. |
+| Walk::locate, piece, segment, tidy | DashWalk, dash_locate, dash_piece, dash_segment, dash_tidy | Walk holds forward positions. The frame carries shift. The cutter owns segment scratch. |
 | Dash::phase, corner, cuts, contour, Cuts::keep | dash_phase, dash_seam, dash_cuts, dash_contour, dash_keep | Reset phase each subpath. Share the transition budget through the last rectangle corner. |
 | Centreline runs and dots | DashUnit.size, DashUnit.read, dash_publish | K selects, joins, orders and tidies. The painter takes the published copy via cp_dashed for outline expansion. |
 
@@ -25,7 +25,13 @@ Source the lane environment and run these commands from this directory.
 For an independent checkout supply the pinned compiler in `LASER`, the
 Lean checker in `LASER_LEAN_CHECK`, the pinned tree in `RUST_TREE` and
 writable `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` paths. Scratch builds go
-beside the Cargo target. Cargo uses the locked offline registry.
+beside the Cargo target. Cargo uses the locked offline registry including
+libm 0.2.16. Set `RUSTUP_TOOLCHAIN=1.100.1`. The checker reads the
+compiler commit with Git from the directory of the resolved executable.
+Set `LASER_SOURCE` to its build checkout if the binary is elsewhere.
+For an exported Rust tree supply `EXACT3_PIN`. A Git checkout can provide
+its own commit. The drivers use Python 3.9+, Clang with sanitizers, ar
+and Node.
 
 ```sh
 export RUST_TREE="$LANE_ROOT/rust"
@@ -35,10 +41,28 @@ export RUST_TREE="$LANE_ROOT/rust"
 
 The first command after setup regenerates and checks the Rust vectors,
 verifies the K, exercises the native owner and runs the original Rust tests
-and the painter's tests through the adapter. It writes [evidence.json](evidence.json).
+and the painter's tests through the adapter. It prints the path to its
+scratch evidence.json. The [committed evidence](evidence.json) is a
+snapshot. Running the check leaves all tracked files unchanged.
 The success flag covers the native gate and the portable status query.
 The full wasm32 build has a separate recorded failure in `wasm_cut`.
 See [research.md](research.md) for Pilot coverage and compiler limits.
+
+To build the owner without any Rust source, unset `RUST_TREE` and run
+`./check.sh k-only`. The result is a native static library and its ABI.
+For a focused check against the committed vectors run `./check.sh probe`.
+Reproduce the independent fault search from this directory with the
+environment already set up. Each command tests the temporary copy.
+
+```sh
+for file in *.lsrk; do
+    kmutate "$file" --root . --run './check.sh probe' --out "$TMPDIR/$file.tsv"
+done
+```
+
+A nonzero mutation search exit can indicate a surviving change. See
+[the equivalence arguments](mutation-survivors.tsv) and the raw counts
+in [research.md](research.md).
 
 The optional benchmark alternates Rust and K over nine pairs of 128 cuts
 of a 16,384-unit line. It prints elapsed nanoseconds, peak process KiB and
@@ -71,10 +95,20 @@ generated session has exclusive ownership of the native allocation.
    release. On ordinary refusal pass the status to the painter. Drop a
    trapped session and treat the charge as unknown.
 
+The generated session accepts lengths through 2,147,483,647 words.
+`dash_fits` checks the input count before packing. This leaves room for
+536,870,908 verbs after the 14-word header. The adapter reports oversized
+patterns through Unpaired and oversized strokes through Exhausted. The
+cutter validates the full count before narrowing. An unknown verb is
+rejected on its paid arrival. A short header takes precedence over
+credit exhaustion.
+
 The Rust adapter collects lengths and encodes the whole borrowed path
 before K runs. Logical work and credit belong to K. The Rust painter owns
 recording, outline expansion and rasterization in integrated tests. The
-private test interface copies measurements and cursor snapshots. No Rust
+private test interface copies measurements and cursor snapshots. On an
+empty piece lookup it translates the K refusal back to the original
+Rust panic. On an empty chord lookup it returns None. No Rust
 body performs measurement, flattening, interval walking or cutting for K.
 
 ## Size
@@ -84,11 +118,11 @@ vectors and logs. Only the eight production K files count toward the port.
 
 | Files | Lines |
 |---|---:|
-| Production K | 689 |
-| Adapter Rust under oracle/adapter | 537 |
-| Adapter K for private tests | 165 |
-| Oracle and benchmark Rust | 582 |
-| Oracle K | 206 |
-| Python drivers | 419 |
+| Production K | 718 |
+| Adapter Rust under oracle/adapter | 596 |
+| Adapter K for private tests | 171 |
+| Oracle and benchmark Rust | 782 |
+| Oracle K | 319 |
+| Python drivers | 543 |
 | C replay and JavaScript wasm runner | 40 + 16 |
-| check.sh | 9 |
+| check.sh | 8 |
