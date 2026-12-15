@@ -7,6 +7,15 @@ def version_reference():
     body=(rust/'web/src/bindings.rs').read_text()
     tail=body.index('    let mut values: Vec<_> = values.into_iter().collect();',body.index('fn version_inputs('))
     return 'fn version_reference(values: BTreeSet<String>, router: bool) -> Result<VersionInputs, String> {\n'+body[tail:body.index('\n}',tail)+2]
+def exclusion_reference():
+    body=(rust/'web/src/bindings.rs').read_text()
+    a=body.index('    let mut excluded = BTreeMap')
+    b=body.index('    for (name, codes)',a)
+    c=body.index('        for input in &resources',b)
+    d=body.index('    Ok(deps)',c)
+    return '''fn exclusion_reference(item:&str, resources:Vec<String>, mut deps:VersionInputs, visits:Vec<(&str,Vec<String>)>)->(VersionInputs,bool){
+    let changed=std::cell::Cell::new(false);
+'''+body[a:b]+'    for (name,active) in visits {\n'+body[c:d].replace('plan.facts.visit_resource_inputs','changed')+'    (deps,changed.get())\n}\n'
 def prepare():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -16,6 +25,7 @@ def prepare():
     src=tree/'web/src'
     adapter=Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()
     oracle=version_reference()
+    oracle+='\n'+exclusion_reference()+Path('oracle/adapter/exclusions.rs').read_text()+Path('oracle/exclusions.rs').read_text()
     update(src/'bindings_versions.rs',oracle+'\n'+Path('oracle/versions.rs').read_text())
     update(src/'bindings_queries.rs','include!("bindings_versions.rs");\n'+'mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())
     update(src/'bindings_window.txt',(rust/'web/src/binding_length_tests.rs').read_text().split('r#"')[1].split('"#')[0])

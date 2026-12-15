@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,subprocess,tempfile,shutil
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
+    shutil.copyfile(os.environ.get('WEB_BINDINGS_TYPES','../types.lsrk'),Path(d,'types.lsrk'))
     shutil.copyfile('vendor/base/007/fields.lsrk',Path(d,'fields.lsrk'))
     from assembly import assemble
     from faults import with_limits

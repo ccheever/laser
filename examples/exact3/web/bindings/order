@@ -58,3 +58,5 @@ vendor/base/007/json.lsrk
 style.lsrk
 selection.lsrk
 versions.lsrk
+linked/inline.lsrk
+exclusions.lsrk

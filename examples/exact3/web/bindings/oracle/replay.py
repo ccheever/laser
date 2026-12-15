@@ -53,6 +53,19 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==21:
+            groups,marks=rest
+            ends=array('ends',b)
+            offsets=array('groups',groups)
+            lines.append(f'var marks: FixedArray[u32,{len(marks)}]=fixed_new()')
+            lines.append(f'var dst: FixedArray[u8,{max(len(value),1)}]=fixed_new()')
+            def invoke(m,n):
+                return f'web_bindings_exclusions(item: {data(arg.encode())}, text: {data(a)}, ends: {ends}, groups: {offsets}, edit marks: marks.as_mut_slice().take_mut({m}), edit dst: dst.as_mut_slice().take_mut({n}))'
+            lines.append(f'if {invoke(len(marks)-1,len(value))}!= -1: return false')
+            if value: lines.append(f'if {invoke(len(marks),len(value)-1)}!= -1: return false')
+            lines.append(f'if {invoke(len(marks),len(value))}!={len(value)}: return false')
+            lines.append(f'if not dst.as_slice().eq_at(0,{data(value)}): return false')
+            for j,x in enumerate(marks): lines.append(f'if marks[{j}]!={x}: return false')
         if op==20:
             ends=array('ends',b)
             size=len(b)+arg
@@ -141,7 +154,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op in (18,20) or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

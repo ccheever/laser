@@ -109,6 +109,18 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
         query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
             new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
     }
+    if (op===21) {
+        const args=[bytes(Buffer.from(arg)),bytes(a),words(b),words(direct)]
+        const offset=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        for(const size of value.length?[value.length-1,value.length]:[0]){
+            const marks=new Uint32Array(key.length)
+            query('bindings_exclusions',[...args,marks,bytes(size)],size<value.length?-1:value.length,'i64')
+            if(size===value.length){
+                assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,key.length)),key)
+                assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,offset+((marks.byteLength+7)&~7),size)),value)
+            }
+        }
+    }
     if (op===20) {
         const capacity=b.length+arg
         const offset=scratch+128+((a.length+7)&~7)+((b.length*4+7)&~7)
@@ -212,4 +224,5 @@ if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_visit_limits) query("bin
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_style_limits) query("bindings_style_limits",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_constant_limits) query("bindings_constant_limits",[],1)
 if (k.laser_web_bindings_version_limits) query("bindings_version_limits",[],1)
+if (k.laser_web_bindings_exclusion_limits) query("bindings_exclusion_limits",[],1)
 console.log(calls)
