@@ -268,3 +268,22 @@ ties and nonfinite axis inputs. The event sequence, holding,
 prompt, key state, LeftX bits and visit count after each of 24,576
 steps matched stock. This is supplemental Linux debug evidence.
 The committed regressions and gate stand on their own.
+
+## Round 2 gate
+
+[observed] bash check.sh finished in 12m03s on Linux x86-64 with
+fresh output directories and rustc 1.100.1. The two adapter-only files
+changed during the mutation stage before either was used. Compared
+the export to a fresh archive of fdea49478 before integration and
+again after the run. Only evidence.json changed after the run.
+The build without RUST_TREE produced identical joined K.
+See [evidence.json](evidence.json) for the actual pin and counts.
+
+[observed] Lean verified portable claims and postconditions on both
+targets. Residual runtime checks remain at 1,062 of 2,023 sites in the
+native library and 1,241 of 2,845 in the Wasm replay. The run matched
+258 tests on each native arm and Wasm, refused all 63 permanent seeds,
+and matched 100,012 scalar cases. Both original and adapter builds
+passed 88 debug, 43 release and nine conditional or additional cases
+per side. The dependent passed 46 with its timing test ignored.
+No new performance campaign or macOS result is claimed.

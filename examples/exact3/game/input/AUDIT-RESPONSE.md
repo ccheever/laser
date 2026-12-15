@@ -200,3 +200,25 @@ for f in $(cat modules); do
     kmutate "$f" --root . --run 'bash oracle/screen.sh' --out "$SCRATCH/${f##*/}.tsv"
 done
 ```
+
+## Evidence for re-audit
+
+The Linux x86-64 [gate](evidence.json) passed with fresh caches.
+The export started at 7d83d6f03. Before integration it received the
+two adapter and surface files from fdea49478. A recursive comparison
+against a separate export of that commit found identical source.
+The K-only build with RUST_TREE unset used identical joined source.
+
+- Lean verified the native64 and wasm32 claims. The native library
+  had 961 approved sites and 1,062 residual. The Wasm replay had
+  1,604 approved and 1,241 residual.
+- The recorder captured 3,046 calls in 344 histories, with 227
+  distinct traces. Those and 31 K tests passed 258/258 on all three
+  arms and 258/258 in Node. All 63 permanent mutations were refused.
+  The 100,012 quantizations agreed.
+- Stock and adapter each passed 88 debug and 43 release tests, one
+  conditional delivery case, two surface probes and six additional
+  delivery probes. The dependent passed 46 with one timing test ignored.
+
+The ledger records 7 complete source files and 7 replayed test files,
+all through rung 3. The next independent hub check is pending.
