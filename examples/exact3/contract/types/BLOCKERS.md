@@ -324,13 +324,11 @@ The production code was unchanged.
 
 ## Group integration
 
-The coordinator reserves the following groups for separate writers.
-At d45a2a5d3 none of their implementations, checks or requests is in
-the merge. This blocks the remaining 57 files and the full crate run.
-Every group can start from the frozen schema. See GROUPS.tsv for exact
-Rust paths and PLAN.md for the required K functions.
+The lead is working through the following groups in dependency
+order under the updated lane instructions. Group sizes are totals,
+including finished files. See each coverage table for progress.
 
-| Missing group | Files | Rust lines | Needed from the writer |
+| Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
 | algebra | 7 | 1,937 | Type operations, bounds, enums and list checks |
 | events | 11 | 1,781 | Payloads, event checks and handler admission |
@@ -348,7 +346,8 @@ Rust paths and PLAN.md for the required K functions.
 The driver needs syntax expansion and hygiene and the remaining Plan
 value operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
-roster. The record and frame helpers share a field index.\nNo lead source needs a local copy of a shared type.
+roster. The record and frame helpers share a field index.
+No lead source needs a local copy of a shared type.
 
 ## Adoption
 

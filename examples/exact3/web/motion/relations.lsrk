@@ -125,3 +125,36 @@ fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -
 		if not graph: return count
 	if not wm_graph(s:,base:,count:): return 0
 	return count
+
+// Resolve competitors by hit depth, explicit winner and registration ID.
+// A pending waiter's dependency can still fail before the next sample.
+fn wm_compete(edit s: Slice[u64],g: u32,x,y: f64) -> bool:
+	let n=as_u32(s[58])
+	for i in 0..<n:
+		let h=wm_program(s:,i:)
+		if h==g or s[h+37]==0 or s[h+38]!=s[g+38]: continue
+		if wm_related(s:,g: h,relation: 3,peer: s[g]): return false
+		if wm_related(s:,g:,relation: 0,peer: s[h]) or s[h+61]==s[g] or s[g+61]==s[h]: continue
+		if s[h+37]==2 and not wm_related(s:,g:,relation: 1,peer: s[h]): return false
+		if s[h+37]!=1 or s[h+1]!=7: continue
+		let dx=color_magnitude(x-wm_f(s:,i: h+39))
+		let dy=color_magnitude(y-wm_f(s:,i: h+40))
+		if wm_span(dx:,dy:)<wm_f(s:,i: h+43): continue
+		if (s[h+42]==1 and dy>dx+1.0e-9) or (s[h+42]==2 and dx>dy+1.0e-9): continue
+		if s[h+114]<s[g+114] or (s[h+114]==s[g+114] and wm_related(s:,g: h,relation: 1,peer: s[g])):
+			s[g+37]=0
+			return false
+	for i in 0..<n:
+		let h=wm_program(s:,i:)
+		if h==g or s[h+37]!=1 or s[h+38]!=s[g+38]: continue
+		if wm_related(s:,g:,relation: 0,peer: s[h]) or s[h+61]==s[g]: continue
+		if not wm_related(s:,g: h,relation: 1,peer: s[g]): s[h+37]=0
+	return true
+
+fn wm_sequence_end(edit s: Slice[u64],g: u32,now: f64) -> bool:
+	let n=as_u32(s[58])
+	for i in 0..<n:
+		let h=wm_program(s:,i:)
+		if s[h+61]==s[g] and s[h+117]!=0:
+			s[h+118]=f64_to_bits(now+wm_f(s:,i: h+117))
+	return true

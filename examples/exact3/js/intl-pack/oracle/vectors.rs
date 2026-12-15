@@ -1,6 +1,7 @@
 use exact_js_intl_pack::*;
 fn main() {
     writer();
+    payloads();
     errors();
     println!("\n@export_abi\npub fn test_jp_languages() -> bool:\n\tfacets no_gc, fuel");
     for name in [
@@ -155,5 +156,31 @@ fn errors() {
             println!("\n@export_abi\npub fn test_jp_accept_{i}() -> bool:\n\tfacets no_gc, fuel");
             println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\treturn jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())==0");
         }
+    }
+}
+
+fn payloads() {
+    for (i, len) in [0u32, 1, 112, 113, 114, 127, 128, 255]
+        .into_iter()
+        .enumerate()
+    {
+        let text = "a".repeat(len as usize);
+        let value = (0xfdu8, u64::MAX, text, Some(300u16), vec![1u8, 128u8]);
+        let encoded = postcard::to_allocvec(&value).unwrap();
+        let mut fields = vec![0, 0xfd, 1];
+        fields.extend_from_slice(&u64::MAX.to_le_bytes());
+        fields.push(3);
+        fields.extend_from_slice(&len.to_le_bytes());
+        fields.extend_from_slice(value.2.as_bytes());
+        fields.extend_from_slice(&[8, 1, 1]);
+        fields.extend_from_slice(&300u64.to_le_bytes());
+        fields.extend_from_slice(&[4, 2, 0, 0, 0, 0, 1, 0, 128]);
+        println!("\n@export_abi\npub fn test_jp_payload_{i}() -> bool:\n\tfacets no_gc, fuel");
+        let want = postcard::to_allocvec(&encoded).unwrap();
+        println!(
+            "\treturn jp_check_payload(raw: {}, want: {})",
+            lit(&fields),
+            lit(&want)
+        );
     }
 }

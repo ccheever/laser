@@ -11,8 +11,6 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-work = Path(sys.argv[1])
-mode = sys.argv[2]
 laser = os.environ['LASER']
 
 
@@ -85,6 +83,9 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='values/refusal.lsrk':
+            from providers import receipts
+            code=receipts()+code
         if unit=='storage/index.lsrk':
             from providers import index_data
             code = index_data()+code
@@ -151,7 +152,8 @@ def main():
             print('Checking',group,flush=True)
             log = work/(group+'.log')
             with log.open('w') as out:
-                p = subprocess.run(['bash','check.sh'],cwd=staged/group,stdout=out,stderr=subprocess.STDOUT)
+                p = subprocess.run(['bash','check.sh'],cwd=staged/group,stdout=out,stderr=subprocess.STDOUT,
+                                   env=dict(os.environ,RC_JOIN_CHECK='1'))
             print('\n'.join(log.read_text(errors='replace').splitlines()[-12:]))
             if p.returncode:
                 failures.append(group)
@@ -166,4 +168,6 @@ def main():
 
 
 if __name__=='__main__':
+    work = Path(sys.argv[1])
+    mode = sys.argv[2]
     main()

@@ -1,0 +1,2 @@
+file	line	mutation	reason
+manifest_impact.lsrk	24	< to <=	The equal case returns on line 23.

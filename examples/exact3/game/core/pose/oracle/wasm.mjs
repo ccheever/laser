@@ -19,3 +19,7 @@ for (const [name,stride] of [['data_vectors',17536],['roots',88],['packets',264]
   }
   console.log(name,data.length/stride)
 }
+if (process.argv[3] === 'edges') {
+  assert.equal(k.laser_test_gc_pose_edges(ret), 0)
+  assert.equal(mem.readUInt32LE(ret), 0, 'private edge mismatch')
+}

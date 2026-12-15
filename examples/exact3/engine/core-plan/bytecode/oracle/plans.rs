@@ -24,7 +24,11 @@ fn start(t: &Tables, p: &Plan) {
     print!(" ");
     hex(&t.text);
     print!(" ");
-    hex(&p.code);
+    if p.code.is_empty() {
+        print!("-");
+    } else {
+        hex(&p.code);
+    }
     println!();
 }
 fn result(op: u32, flags: u32, arg: u32, ok: bool, values: &[u64]) {
@@ -205,6 +209,11 @@ fn binding(p: &Plan, b: &BindingsRow) {
             .flat_map(|c| [c.offset as u64, c.len as u64])
             .collect::<Vec<_>>(),
     );
+    choice_outcomes(p, b);
+}
+include!("choices.rs");
+include!("branches.rs");
+fn choice_outcomes(p: &Plan, b: &BindingsRow) {
     for terminal in [false, true] {
         let values = std::cell::RefCell::new(vec![]);
         let ok = code::offset_values(p, b, terminal, |v| {
@@ -385,11 +394,20 @@ fn commands() {
     p.code.to_mut()[1] = 10;
     plan(&p);
     clipboard(&p, "alias");
+    // Equal lengths, different first or final byte. Neither is the module alias.
+    clipboard(&p, "Alias");
+    clipboard(&p, "aliat");
+    clipboard_variants(&p);
+    clipboard(&p, "alia");
+    clipboard(&p, "alias!");
     p.modules[0].live = true;
     plan(&p);
     clipboard(&p, "alias");
 }
 fn plans() {
+    choices();
+    branch_boundaries();
+    branch_decisions();
     commands();
     boundaries();
     let fixtures = std::path::Path::new(env!("RUST_TREE")).join("engine/core-plan/tests/fixtures");
@@ -497,12 +515,44 @@ fn plans() {
         &[29, 6, 0, 0, 0, 40],
         &[30, 6, 0, 0, 0, 37, 40],
         &[37, 40, 39],
+        &[37, 38, 1, 0, 39, 40],
+        &[37, 37, 38, 1, 0, 39, 39, 40],
+        &[37, 37, 38, 2, 0, 39, 39, 40],
+        &[37, 39, 40],
+        &[29, 6, 0, 0, 0, 39, 40],
+        &[31, 6, 0, 0, 0, 39, 40],
+        &[48, 7, 0, 0, 0, 37, 39, 40],
+        &[48, 6, 0, 0, 0, 37, 40],
+        &[49, 6, 0, 0, 0, 36, 40],
+        &[48, 12, 0, 0, 0, 30, 11, 0, 0, 0, 37, 36, 40],
+        &[48, 12, 0, 0, 0, 30, 11, 0, 0, 0, 36, 36, 40],
+        &[48, 12, 0, 0, 0, 49, 11, 0, 0, 0, 36, 36, 40],
     ] {
         dump("flow", bytes, &[code::valid_guard_flow(bytes) as u64]);
     }
+    for (kind, op, f) in [
+        (BindingKind::Prop, Opcode::Call, 22),
+        (BindingKind::Style, Opcode::Return, 22),
+        (BindingKind::Style, Opcode::Call, 0),
+        (BindingKind::Style, Opcode::Call, 255),
+    ] {
+        b.id = 31;
+        b.kind = kind;
+        dump(
+            "guard",
+            &[],
+            &[
+                kind as u64,
+                31,
+                op as u64,
+                f,
+                code::guard_call(&b, op, f) as u64,
+            ],
+        );
+    }
     for &(style, f) in support::GUARD_CALLS {
         b.kind = BindingKind::Style;
-        for id in [style, style + 1] {
+        for id in [style - 1, style, style + 1] {
             b.id = id;
             dump(
                 "guard",
@@ -649,6 +699,8 @@ fn boundaries() {
         &std::fs::read_to_string(fixtures.join("declared-source.contract")).unwrap(),
     )
     .unwrap();
+    query_boundaries(&q);
+    order_boundaries(&q);
     let read = body(&mut q, &[8, 0, 0, 0, 0, 40]);
     let empty = body(&mut q, &[40]);
     let start = q.args.len() as u32;
@@ -665,5 +717,222 @@ fn boundaries() {
     });
     let page = body(&mut q, &[53, 1, 0, 0, 0, 40]);
     q.resource_pages[0].query_key_expr = page;
+    start_order_cases(&q);
     plan(&q);
+}
+// Perturb one declaration field at a time. Keep the action and its
+// imported alias reachable, including at the exact schema prefix.
+fn clipboard_variants(p: &Plan) {
+    for i in 0..15 {
+        let mut q = p.clone();
+        match i {
+            0 => q.modules[0].send = false,
+            1 => q.modules[0].extension = StrId(13),
+            2 => q.modules[0].package = StrId(1),
+            3 => q.modules[0].declared = StrId(11),
+            4 => q.strings.set(14, "schema:core"),
+            5 => q.strings.set(14, "schema:core:"),
+            6 => q.strings.set(14, "schema:Core:"),
+            7 => q.sources[0].params.len = 0,
+            8 => q.sources[0].ty = TypesId(2),
+            9 => q.source_params[0].ty = TypesId(2),
+            10 => q.types[1].fields.len = 0,
+            11 => q.fields[0].name = StrId(9),
+            12 => q.fields[0].ty = TypesId(0),
+            13 => q.strings.set(0, "renamed!"),
+            _ => q.handlers.clear(),
+        }
+        let mut t = Tables::new(&q);
+        t.name("alias");
+        t.module(&q.modules[0]);
+        start(&t, &q);
+        predicate(1, api::clipboard_module(&q, &q.modules[0]));
+        predicate(2, api::clipboard_command(&q, "alias"));
+        predicate(3, api::clipboard_writer_required(&q));
+    }
+}
+
+fn wake_case(p: &Plan) {
+    start(&Tables::new(p), p);
+    predicate(27, api::never_wakes(p));
+    let ids = api::app_source_names(p)
+        .map(|s| sid(p, s))
+        .collect::<Vec<_>>();
+    result(26, 0, 0, true, &ids);
+    result(26, 0, 1, api::has_app_sources(p), &[]);
+}
+
+fn query_boundaries(sample: &Plan) {
+    let mut p = Plan::default();
+    p.types.push(TypesRow {
+        kind: TypeKind::Unit,
+        name: StrId(0),
+        elem: None,
+        fields: FieldsRange::default(),
+    });
+    p.strings.extend(
+        [
+            "ordinary",
+            "startActivity",
+            "endActivity",
+            "updateActivity",
+            "updateActivitY",
+            "exactTime",
+            "exactMIDI",
+            "exactAccount",
+            "exactViewport",
+        ]
+        .into_iter()
+        .map(String::from),
+    );
+    for i in 0..p.strings.len() {
+        let mut q = p.clone();
+        q.sources.push(SourcesRow {
+            name: StrId(i as u32),
+            ty: TypesId(0),
+            params: SourceParamsRange::default(),
+        });
+        wake_case(&q);
+        q.fetches.push(FetchesRow {
+            source: SourcesId(0),
+            method: StrId(0),
+            url: StrId(0),
+            origin: StrId(0),
+            params: FetchPartsRange::default(),
+            headers: FetchPartsRange::default(),
+            body: StrId(0),
+            document: StrId(0),
+            pointer: StrId(0),
+        });
+        wake_case(&q);
+        let mut q = p.clone();
+        action(&mut q, &[41, 0, 0, 0, 0, i as u8, 0, 0, 0, 0, 0, 40]);
+        wake_case(&q);
+        let mut q = p.clone();
+        let mut r = sample.resources[0].clone();
+        r.name = StrId(0);
+        r.source = StrId(i as u32);
+        r.args = ArgsRange::default();
+        r.each = ArgsRange::default();
+        r.gate = ArgsRange::default();
+        r.reader = false;
+        q.resources.push(r);
+        wake_case(&q);
+        q.resources[0].reader = true;
+        wake_case(&q);
+    }
+    for mode in [
+        MutationMode::Newest,
+        MutationMode::Parallel,
+        MutationMode::Queue,
+    ] {
+        let mut q = p.clone();
+        action(&mut q, &[40]);
+        q.mutations.push(MutationsRow {
+            name: StrId(0),
+            slot: SlotsId(0),
+            ty: TypesId(0),
+            refreshes: MutationRefreshesRange::default(),
+            then: None,
+            mode,
+        });
+        wake_case(&q);
+        q.mutations[0].then = Some(ActionsId(0));
+        wake_case(&q);
+    }
+    for id in [75, 76, 77, 110, 111, 112] {
+        let mut q = p.clone();
+        let expr = body(&mut q, &[1, 0, 40]);
+        q.bindings.to_mut().push(BindingsRow {
+            kind: BindingKind::Style,
+            id,
+            expr,
+            written: false,
+        });
+        wake_case(&q);
+    }
+    for names in [["z", "a"], ["a", "z"], ["x", "x"], ["é", "a"]] {
+        let mut q = sample.clone();
+        for (i, name) in names.into_iter().enumerate() {
+            q.resources[i].name = StrId(q.strings.len() as u32);
+            q.strings.push(format!("audit-{name}!"));
+        }
+        let both = body(&mut q, &[8, 0, 0, 0, 0, 8, 1, 0, 0, 0, 40]);
+        let pending = body(&mut q, &[43, 0, 0, 0, 0, 40]);
+        let current = body(&mut q, &[53, 1, 0, 0, 0, 40]);
+        for codes in [
+            vec![both],
+            vec![pending, both],
+            vec![both, current],
+            vec![both, both],
+        ] {
+            let mut t = Tables::new(&q);
+            t.codes(codes.iter().copied());
+            start(&t, &q);
+            let reads = api::surface_resource_reads(&q, codes.into_iter());
+            result(
+                28,
+                0,
+                0,
+                true,
+                &reads.iter().map(|s| sid(&q, s)).collect::<Vec<_>>(),
+            );
+        }
+    }
+}
+
+fn order_result(flags: u32, answer: Result<(Vec<usize>, Vec<usize>), &'static str>) {
+    let mut words = Vec::new();
+    if let Ok((sorted, joins)) = &answer {
+        words.push(sorted.len() as u64);
+        words.extend(joins.iter().chain(sorted).map(|i| *i as u64));
+    }
+    result(5, flags, 0, answer.is_ok(), &words);
+}
+
+fn order_boundaries(sample: &Plan) {
+    for op in [8, 43, 45, 50, 53, 56, 57, 58, 59, 60] {
+        let mut p = sample.clone();
+        let read = body(&mut p, &[op, 1, 0, 0, 0, op, 1, 0, 0, 0, 40]);
+        let start = p.args.len() as u32;
+        p.args.push(ArgsRow { expr: read });
+        let range = ArgsRange { start, len: 1 };
+        if op == 8 {
+            let mut only = p.clone();
+            only.resources[0].gate = range;
+            start_order_cases(&only);
+            only.resources[0].gate = ArgsRange::default();
+            only.resources[0].args = range;
+            start_order_cases(&only);
+            only.resources[0].args = ArgsRange::default();
+            only.resources[0].each = range;
+            start_order_cases(&only);
+            for _ in 0..2 {
+                only.derives.push(DerivesRow {
+                    name: StrId(0),
+                    body: read,
+                    ty: TypesId(0),
+                    owner: None,
+                    unsettled: false,
+                });
+            }
+            plan(&only);
+            start_order_cases(&only);
+        }
+        p.resources[0].each = range;
+        p.resources[0].args = range;
+        p.resources[0].gate = range;
+        start_order_cases(&p);
+    }
+}
+
+fn start_order_cases(p: &Plan) {
+    start(&Tables::new(p), p);
+    order_result(0, code::derive_order::<false, 0>(p, false));
+    order_result(1, code::derive_order::<true, 0>(p, false));
+    order_result(3, code::derive_order::<true, 0>(p, true));
+    order_result(
+        PAGINATED | 3,
+        code::derive_order::<true, PAGINATED>(p, true),
+    );
 }
