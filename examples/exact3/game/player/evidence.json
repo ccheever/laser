@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -32,6 +32,10 @@
     },
     {
       "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=wasm32 --wasm-shim $PWD/oracle/wasm.c --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/joined_audio.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node -e 'const fs=require('\"'\"'fs'\"'\"');\n        const m=new WebAssembly.Module(fs.readFileSync(process.argv[1]));\n        if(WebAssembly.Module.imports(m).length) throw Error('\"'\"'unexpected Wasm import'\"'\"');\n        const names=WebAssembly.Module.exports(m).map(e=>e.name).filter(n=>n.startsWith('\"'\"'laser_ply_'\"'\"')).sort();\n        if(!names.length) throw Error('\"'\"'missing player exports'\"'\"');\n        console.log(JSON.stringify(names))' $S/joined_audio.wasm",
       "exit": 0
     },
     {
@@ -179,22 +183,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "base_snapshots": {
     "vendor/audio/vendor/base/003/fields.lsrk": [
-      "003",
-      "004",
-      "005",
       "006"
     ],
     "vendor/audio/vendor/base/003/number.lsrk": [
       "006"
     ],
     "vendor/base/text.lsrk": [
-      "005",
       "006"
     ]
   },
@@ -206,7 +210,7 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "830b82972ae5b24386e4f4a8d5f25194099668010aedeb495c211ec3bc63e60a",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
@@ -229,7 +233,75 @@
     "wasm_stack_bytes": 1048576
   },
   "audio_sha256": "079e218f70b2b888bb6fcad68b1a990f27195055315fd91889bda4aa069e4566",
-  "audio_wasm_bytes": 231496,
+  "audio_wasm_exports": [
+    "laser_ply_admit",
+    "laser_ply_all",
+    "laser_ply_apply",
+    "laser_ply_bank",
+    "laser_ply_batch",
+    "laser_ply_begin",
+    "laser_ply_bridge",
+    "laser_ply_callback",
+    "laser_ply_channel",
+    "laser_ply_chunk",
+    "laser_ply_clear",
+    "laser_ply_configure",
+    "laser_ply_consume",
+    "laser_ply_control",
+    "laser_ply_decode_credit",
+    "laser_ply_decode_words",
+    "laser_ply_drain",
+    "laser_ply_empty",
+    "laser_ply_envelope",
+    "laser_ply_fast",
+    "laser_ply_float",
+    "laser_ply_gain_new",
+    "laser_ply_generation",
+    "laser_ply_held",
+    "laser_ply_interleave",
+    "laser_ply_layout",
+    "laser_ply_lead",
+    "laser_ply_ledger",
+    "laser_ply_mix",
+    "laser_ply_mix_begin",
+    "laser_ply_mix_new",
+    "laser_ply_music_gains",
+    "laser_ply_music_new",
+    "laser_ply_music_step",
+    "laser_ply_music_trim",
+    "laser_ply_node",
+    "laser_ply_packet_read",
+    "laser_ply_packet_write",
+    "laser_ply_pause",
+    "laser_ply_plan",
+    "laser_ply_player_new",
+    "laser_ply_player_push",
+    "laser_ply_pop",
+    "laser_ply_post",
+    "laser_ply_produce",
+    "laser_ply_queue",
+    "laser_ply_ramp",
+    "laser_ply_ready",
+    "laser_ply_refuse",
+    "laser_ply_render",
+    "laser_ply_request",
+    "laser_ply_reserve",
+    "laser_ply_sample_count",
+    "laser_ply_set_volume",
+    "laser_ply_silence_tail",
+    "laser_ply_slot_capacity",
+    "laser_ply_started",
+    "laser_ply_stereo",
+    "laser_ply_stopped",
+    "laser_ply_storage",
+    "laser_ply_stream",
+    "laser_ply_stretch",
+    "laser_ply_tail",
+    "laser_ply_tick",
+    "laser_ply_unmute",
+    "laser_ply_unpack",
+    "laser_ply_volume"
+  ],
   "cargo_artifacts": {
     "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_host": "release/libexact_game_host.rlib",
@@ -275,10 +347,11 @@
     "audit_storage_refusals",
     "audit_skip_and_mix",
     "audit_stereo_channels",
-    "audit_pop_cursor"
+    "audit_pop_cursor",
+    "audit_stopped_volume"
   ],
   "replay_audit": {
-    "declarations": 342,
+    "declarations": 344,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -289,8 +362,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 181,
-  "wasm_passed": 181,
+  "three_arm_passed": 182,
+  "wasm_passed": 182,
   "mutations": [
     [
       "rate/1000",
@@ -305,7 +378,7 @@
     [
       "level>1000",
       "level>=1000",
-      1
+      2
     ],
     [
       "previous+%1",
@@ -425,6 +498,11 @@
     [
       "dst[2*i]=left.at(i)\n\t\tdst[2*i+1]=right.at(i)",
       "dst[2*i]=right.at(i)\n\t\tdst[2*i+1]=left.at(i)",
+      1
+    ],
+    [
+      "if stopped: return level|32768",
+      "if stopped: return level|16384",
       1
     ]
   ],
@@ -663,12 +741,55 @@
         "unobserved": []
       }
     },
+    "supplemental": {
+      "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test audit_controls -- --test-threads=1 --nocapture",
+      "k_bodies": [
+        "ply_bridge",
+        "ply_chunk",
+        "ply_configure",
+        "ply_fast",
+        "ply_music_gains",
+        "ply_music_trim",
+        "ply_packet_read",
+        "ply_pop",
+        "ply_render",
+        "ply_reserve",
+        "ply_started",
+        "ply_stream",
+        "ply_stretch"
+      ],
+      "passed": 2
+    },
     "result_controls": {
       "ply_stretch": {
         "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test audit_controls -- public_stretch --exact --nocapture",
         "exit": 101
+      },
+      "ply_volume": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test realtime_output -- master_volume_survives_silent_interruptions_and_route_changes --exact --nocapture",
+        "exit": 101
       }
     },
-    "required_calls": 1473
+    "required_calls": 1473,
+    "exports": {
+      "total": 63,
+      "original": 50,
+      "supplemental_only": [
+        "ply_bridge",
+        "ply_chunk",
+        "ply_configure",
+        "ply_fast",
+        "ply_music_gains",
+        "ply_music_trim",
+        "ply_packet_read",
+        "ply_pop",
+        "ply_render",
+        "ply_reserve",
+        "ply_started",
+        "ply_stream",
+        "ply_stretch"
+      ],
+      "examples": []
+    }
   }
 }
