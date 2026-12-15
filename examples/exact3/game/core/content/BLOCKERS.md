@@ -66,6 +66,10 @@ not run a previously unseen maker or release its captured resources.
 
 ### src/look_read.rs — release scope integration
 
+36/112 lines (32.1%) in 31, 34–36, 38–41, 56–57, 61, 71, 73–76,
+81–92, 98 and 104–110 include host operations or scope calls whose
+release integration remains untested.
+
 The bake field, accessor and description hook now follow the release
 Wasm configuration. The release probe compares the original and
 adapted functions on a stale description, a match and an absent bake.

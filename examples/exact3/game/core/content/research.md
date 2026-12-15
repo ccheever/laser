@@ -528,3 +528,28 @@ description export. Gating it like command_value fixed the error.
 The repeat passed with the uninstrumented bindings. The gate includes
 this Cargo check when the target standard library is present. The
 check establishes type correctness, with no executable game linkage.
+
+[Observed] Nine paired samples of 20,000 content hashes gave median times of
+5.276 ms for Rust and 6.131 ms for K. Each checksum was 9530260944857441600.
+The combined benchmark process peaked at 10,752 KiB RSS. This measures
+hashing on a shared host. See oracle/benchmark-review.txt.
+
+[Observed] The final 4521d43f7 archive ran ./check.sh with no
+preexisting target or compiler cache. The checkout SHA-256 before
+and after, using the sorted path method described above, was
+2843ad3dd12f33531c35a657405757fc202320f974e7d943968feed7b095fb55.
+The clean run passed including the release Rust type check. Its
+receipt is byte-identical to evidence.json. The trace shows 51
+distinct Cargo bindings and one additional harness binding. A
+static call graph rooted at the trace and standalone tests reaches
+108/108 Content functions. Graph reachability does not establish
+branch coverage. Removing either bake witness or reversing their
+order in each named test prevented evidence generation in all six
+scratch runs. Restoring the trace reproduced the receipt.
+
+[Observed] The 186-file aggregate passed both targets without the
+Rust source tree in the environment. The separate group ledger
+stopped with `AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')`.
+A check of GROUPS.tsv, the other coverage tables, the active pins,
+K source paths, trace, hashes and the pinned Rust files passed for
+all nine Content rows.

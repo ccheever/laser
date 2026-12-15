@@ -58,6 +58,10 @@ The receipt also requires the two calls in order on each of
 `look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation`
 and `look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation`.
 Calls to other bindings cannot satisfy this check. See `rung3.bake_calls`.
+I removed each required entry and reversed their order separately
+in both tests, using a scratch copy of the trace. All six changes
+prevented receipt generation. Restoring the trace reproduced the
+original receipt byte for byte.
 
 ## F4. Due-tick boundary
 
@@ -119,3 +123,14 @@ including equivalent ones.
 M1 and M3 through M7 already failed the independent checks. The new
 tests supplement those checks. The sampled faults do not constitute an
 exhaustive search.
+
+## Final check
+
+A fresh archive of 4521d43f7 on Linux passed ./check.sh and retained
+the same checkout digest. The final replay passed all 463 cases and
+caught all 134 targeted mutations. The adapted core passed 887 tests,
+Scene passed 127 and the selected Scene Text targets passed 27.
+All 12 bypass controls were detected. Of 55 assigned tests, 54 reached
+a Content binding. The no-content checkpoint remains entirely Rust.
+See REPORT.md for the counts by rung and the separate combined ledger
+failure on Delivery's prior compiler pin.

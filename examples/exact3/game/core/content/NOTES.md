@@ -54,9 +54,9 @@ Tree now checks the overflow bit and reads the count field. The 140-source
 aggregate passed ../check.sh build on both targets with compiler 2f0700f0.
 The previous Tree/Pose build issue is resolved.
 
-## Receipt for the lead
+## Receipt at 9a723f226
 
-The current content receipt uses 2f0700f0. The independent ledger run
+The content receipt at that merge used 2f0700f0. The independent ledger run
 `python3 ../oracle/ledger.py --groups` at 9a723f226 stopped on Delivery's
 378c10b8 receipt before reaching Content. The aggregate production build
 succeeds. The content paths, source line counts, runtime trace, vector
@@ -120,3 +120,15 @@ partial for the missing whole-game release integration.
 The two new provider files bring the group join to 72 files. The
 group and the aggregate use the same declarations, with no private
 vendor copies. The receipt for 9d7587d8 covers the updated join.
+
+The 186-source aggregate passed both targets without RUST_TREE.
+Lean approved 6,389 of 11,543 sites per target. The adapted Rust
+core library also passed the release Wasm type check. Running the
+complete typed game on Wasm still requires shared buffer linkage.
+
+The combined ledger failed on the first group. With 9d7587d8 active,
+`python3 ../oracle/ledger.py --groups --newlines` reported
+`AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')`
+before reading Content. Please renew the Delivery receipt or account
+for the Update 3 to Update 4 transition in the group summary. Content
+matches the active pin and all nine paths in GROUPS.tsv.
