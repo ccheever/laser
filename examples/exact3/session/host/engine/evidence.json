@@ -3,20 +3,20 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tools": [
     "rustc --version",
-    "cat $KPORT/compiler-pin"
+    "printenv K_PIN"
   ],
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-host-engine",
-  "source_sha256": "8ea3917278be8d685134c5b2ce34f9dcc3b6be126360ff029ff97482d723fe0c",
+  "source_sha256": "a4a72c1369589c65c1f30f9db1ac98d51bd6a8d63ce3778b5b2e050fcb1ed331",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-host-engine/abi --static-lib $CARGO_TARGET_DIR/exact-session-host-engine/abi/libport.a"
     ],
-    "approved": 1024,
-    "residual": 555
+    "approved": 1027,
+    "residual": 559
   },
   "rung2": {
     "commands": [
@@ -24,6 +24,10 @@
       "$CARGO_TARGET_DIR/debug/examples/vectors_engine",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --lib -- --nocapture --test-threads=1",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --json",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --example probe_engine",
+      "$CARGO_TARGET_DIR/debug/examples/probe_engine",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example generated_engine -- -Copt-level=3 -L $CARGO_TARGET_DIR/exact-session-host-engine/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/generated_engine",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_00.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_01.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_02.lsrk --json",
@@ -58,15 +62,20 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_31.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_32.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_33.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_34.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_34.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_35.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_36.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_37.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_38.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_39.lsrk --json"
     ],
     "observed": 92,
     "oracle_cases": 14,
     "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
-    "vectors_sha256": "d9959e4979143274ed191718e59f44a9426ce6c3c47e413effe64bda89838ec8",
-    "vectors": 168,
-    "private_tests": 16,
-    "tests": 168,
+    "vectors_sha256": "f01352490f19f1afeffaafa4871f987a34fa6ca6887e6f23dbad8810adf8fb99",
+    "vectors": 174,
+    "private_tests": 22,
+    "tests": 174,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -221,7 +230,7 @@
       [
         "previous!=0 and matched",
         "previous!=0 and not matched",
-        1
+        2
       ],
       [
         "if previous==count: return SE_INVALID",
@@ -247,15 +256,50 @@
         "step: 4, revision: 0, ok: true",
         "step: 3, revision: 0, ok: true",
         1
+      ],
+      [
+        "if state.len!=5: return 90",
+        "if false: return 90",
+        1
+      ],
+      [
+        "r==SE_INVALID or bytes>4294967294",
+        "false",
+        1
+      ],
+      [
+        "rows[2]>4294967294: return SE_INVALID",
+        "false: return SE_INVALID",
+        1
+      ],
+      [
+        "return tag==21",
+        "return tag==20",
+        1
+      ],
+      [
+        "count==SE_INVALID or previous>count",
+        "false",
+        1
       ]
     ],
+    "probe_lines": 5,
+    "probe_sha256": "927b88131df97bfdeaa3ef9a33b5ff4ad642d8342154af12f672cb3cb5dd818f",
+    "generated": {
+      "cases": 1000000,
+      "designs": 489393,
+      "files": 142858
+    },
+    "generator_sha256": "2255b4ceaeee933769741c1abf576382b6266d2fd2e981e83cb86818c9948578",
     "mutation_jobs": 2
   },
   "rung3": {
     "commands": [
       "python3 -B oracle/adapter/prepare.py $CARGO_TARGET_DIR/session-reference/session/host/engine",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine",
-      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-conformance"
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-conformance",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --example probe_engine",
+      "$CARGO_TARGET_DIR/debug/examples/probe_engine"
     ],
     "exact-session-host-engine": {
       "passed": 14,
@@ -264,6 +308,130 @@
     "exact-session-host-conformance": {
       "passed": 36,
       "ignored": 0
+    },
+    "probe_lines": 5,
+    "probe_sha256": "927b88131df97bfdeaa3ef9a33b5ff4ad642d8342154af12f672cb3cb5dd818f",
+    "runtime_calls": {
+      "probe": [
+        "se_about",
+        "se_act",
+        "se_capture",
+        "se_capture_need",
+        "se_checkpoint",
+        "se_copy",
+        "se_design",
+        "se_digest",
+        "se_directory",
+        "se_disposition",
+        "se_error",
+        "se_finish",
+        "se_note",
+        "se_preimage",
+        "se_probe",
+        "se_read",
+        "se_read_error",
+        "se_reopen",
+        "se_slice",
+        "se_stage_record",
+        "se_start",
+        "se_style"
+      ],
+      "exact-session-host-engine": [
+        "se_about",
+        "se_act",
+        "se_append",
+        "se_capacity",
+        "se_capture",
+        "se_capture_need",
+        "se_checkpoint",
+        "se_clear",
+        "se_design",
+        "se_digest",
+        "se_directory",
+        "se_disposition",
+        "se_drain",
+        "se_find",
+        "se_finish",
+        "se_live",
+        "se_needs",
+        "se_note",
+        "se_present",
+        "se_read",
+        "se_reopen",
+        "se_row",
+        "se_slice",
+        "se_spawn",
+        "se_start",
+        "se_style",
+        "se_walk"
+      ],
+      "exact-session-host-conformance": [
+        "se_about",
+        "se_act",
+        "se_append",
+        "se_capacity",
+        "se_capture",
+        "se_capture_need",
+        "se_checkpoint",
+        "se_clear",
+        "se_design",
+        "se_digest",
+        "se_directory",
+        "se_disposition",
+        "se_drain",
+        "se_error",
+        "se_find",
+        "se_finish",
+        "se_live",
+        "se_needs",
+        "se_note",
+        "se_present",
+        "se_read",
+        "se_reopen",
+        "se_row",
+        "se_slice",
+        "se_spawn",
+        "se_start",
+        "se_style",
+        "se_token",
+        "se_walk"
+      ]
+    },
+    "skip_rejected": {
+      "se_about": "probe",
+      "se_act": "probe",
+      "se_append": "exact-session-host-engine",
+      "se_capacity": "exact-session-host-engine",
+      "se_capture": "probe",
+      "se_capture_need": "probe",
+      "se_checkpoint": "probe",
+      "se_clear": "exact-session-host-engine",
+      "se_copy": "probe",
+      "se_design": "probe",
+      "se_digest": "probe",
+      "se_directory": "probe",
+      "se_disposition": "probe",
+      "se_drain": "exact-session-host-engine",
+      "se_error": "probe",
+      "se_find": "exact-session-host-engine",
+      "se_finish": "probe",
+      "se_live": "exact-session-host-engine",
+      "se_needs": "exact-session-host-engine",
+      "se_note": "probe",
+      "se_preimage": "probe",
+      "se_present": "exact-session-host-engine",
+      "se_probe": "probe",
+      "se_read": "probe",
+      "se_read_error": "probe",
+      "se_reopen": "probe",
+      "se_row": "exact-session-host-engine",
+      "se_slice": "probe",
+      "se_spawn": "exact-session-host-engine",
+      "se_stage_record": "probe",
+      "se_start": "probe",
+      "se_style": "probe",
+      "se_token": "exact-session-host-conformance",
+      "se_walk": "exact-session-host-engine"
     }
   },
   "wasm32": {
@@ -271,6 +439,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
     ],
-    "passed": 168
+    "passed": 174
   }
 }
