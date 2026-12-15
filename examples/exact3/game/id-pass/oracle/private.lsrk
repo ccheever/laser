@@ -89,7 +89,7 @@ fn audit_bin_order() -> bool:
 	return idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: true)==2 and bins.at(1)==1
 
 fn audit_error_variants() -> bool:
-	if idp_result(code: 0x2ffffffff, producer_size: 2).a!=0xffffffff: return false
+	if idp_result(code: 0x2ffffffff, producer_size: 2).a!=4294967295: return false
 	var s=IdpSize(status: 1, expected: 4, packed: 0)
 	if idp_size_error(size: s, width: 1, height: 0, stride: 2, actual: 0).tag!=11: return false
 	s.status=2
@@ -99,6 +99,6 @@ fn audit_error_variants() -> bool:
 	if idp_reply_error(status: 2, format_slot: 7).tag!=10: return false
 	if idp_scene_error(code: 2, id: 0xffffff).tag!=2: return false
 	var dst: FixedArray[u8, 64]=fixed_new()
-	if idp_geometry_message(code: 8, edit dst: dst.as_mut_slice())!=b"alpha mask dimensions overflow".len: return false
-	if idp_geometry_message(code: 9, edit dst: dst.as_mut_slice())!=b"alpha mask byte length mismatch".len: return false
+	if idp_geometry_message(code: 8, edit dst: dst.as_mut_slice())!=30: return false
+	if idp_geometry_message(code: 9, edit dst: dst.as_mut_slice())!=31: return false
 	return idp_geometry_message(code: 10, edit dst: dst.as_mut_slice())==0
