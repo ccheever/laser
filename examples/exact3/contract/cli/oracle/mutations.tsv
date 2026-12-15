@@ -25,3 +25,19 @@ message	cap	buf.tail(b.message_start).take(n))!=0	buf.tail(b.message_start).take
 malformed	cap	if rows.len%9!=0: return -2	if rows.len%9!=0: return -1
 slots	cap	if slots.len<count: return -1	if slots.len<count: return -2
 storage	cap	if kept>=selected.len: return -1	if kept>=selected.len: return -2
+prefix	diff	while first<idx.a_count and first<idx.b_count:	while first<idx.a_count and first<idx.b_count and false:
+suffix	diff	while ae>first and be>first:	while ae>first and be>first and false:
+anchor	diff	if end-prefix<3: return true	if end-prefix<3 or count>0: return true
+earliest	diff	let y=prefix+(limit-1-i)	let y=i
+context	diff	if lead>3: lead=3	if lead>3: lead=2
+trailing	diff	if tail>3: tail=3	if tail>3: tail=2
+join	diff	if next.a_start-end.a_end>6	if next.a_start-end.a_end>5
+split	diff	if next.a_start-end.a_end>6	if next.a_start-end.a_end>7
+eof	diff	if s[end-1]!=10	if s[end-1]!=13
+empty	diff	if count!=0: line+=1	if count==0: line+=1
+header	diff	b"--- a/"	b"--- b/"
+delete	diff	sign: b"-"	sign: b"+"
+insert	diff	sign: b"+"	sign: b"-"
+capacity	diff	if size>as_u64(words.len): return -1	if size>=as_u64(words.len): return -1
+bytes	diff	if bytes>as_u64(dst.len): return -1	if bytes>=as_u64(dst.len): return -1
+path_utf8	diff	if base_validate(path)!=as_u64(path.len): return -2	if base_validate(path)!=as_u64(path.len): return -1
