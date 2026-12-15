@@ -36,6 +36,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib particle.rs -o particle",
+      "exit": 0
+    },
+    {
+      "command": "./particle",
+      "exit": 0
+    },
+    {
       "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
       "exit": 0
     },
@@ -60,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text",
       "exit": 0
     },
     {
@@ -101,8 +109,8 @@
           "check": "test_g3_refuse_2",
           "target": "g3_glow_words",
           "mutation": [
-            "dst[3]=0x3f800000",
-            "dst[3]=0"
+            "dst[3]=0x3f800000\n\tdst[7]=",
+            "dst[3]=0\n\tdst[7]="
           ],
           "cases": [
             "test_g3_glow_boundaries",
@@ -206,7 +214,7 @@
           ]
         }
       ],
-      "passed": 39,
+      "passed": 44,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -307,8 +315,8 @@
           "check": "test_g3_refuse_17",
           "target": "g3_glow_set",
           "mutation": [
-            "bank[1]=used-n",
-            "bank[1]=used"
+            "bank[1]=used-n\n\t\top=3",
+            "bank[1]=used\n\t\top=3"
           ],
           "cases": [
             "test_g3_glow_owners",
@@ -340,7 +348,7 @@
           ]
         }
       ],
-      "passed": 39,
+      "passed": 44,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -463,7 +471,7 @@
           ]
         }
       ],
-      "passed": 39,
+      "passed": 44,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -588,7 +596,7 @@
           ]
         }
       ],
-      "passed": 39,
+      "passed": 44,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -695,8 +703,8 @@
           "check": "test_g3_refuse_48",
           "target": "g3_effects_until",
           "mutation": [
-            "if end>maximum: maximum=end",
-            "if end<maximum: maximum=end"
+            "if end>maximum: maximum=end\n\t\t\tstatus=1",
+            "if end<maximum: maximum=end\n\t\t\tstatus=1"
           ],
           "cases": [
             "test_g3_deadlines",
@@ -716,7 +724,7 @@
           ]
         }
       ],
-      "passed": 39,
+      "passed": 44,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -872,6 +880,579 @@
             "test_g3_fx_splice_8",
             "test_g3_fx_splice_9"
           ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_particles_list",
+          "mutation": [
+            "return gd_fnv1a(b\"Emitter3D\")",
+            "return gd_fnv1a(b\"Emitter3d\")"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_particles_name",
+          "mutation": [
+            "name: b\"Emitter3D\", edit dst:",
+            "name: b\"emitter3D\", edit dst:"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_emitter_count",
+          "mutation": [
+            "if count>4096: return 4096",
+            "if count>4096: return 4095"
+          ],
+          "cases": [
+            "test_g3_particle_builders",
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_emitter_burst",
+          "mutation": [
+            "f32_to_bits(4000.0)",
+            "f32_to_bits(4001.0)"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        }
+      ],
+      "passed": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_60.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_emitter_stream",
+          "mutation": [
+            "e.fade_in=1",
+            "e.fade_in=0"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_emitter_edit",
+          "mutation": [
+            "if hi<lo or hi!=hi",
+            "if hi<lo and hi!=hi"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_emitter_edit",
+          "mutation": [
+            "e.end_b=args[6]",
+            "e.end_b=args[5]"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_emitter_edit",
+          "mutation": [
+            "if f32_from_bits(args[0])>1.0: e.tick_hz",
+            "if f32_from_bits(args[0])<1.0: e.tick_hz"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_emitter_ticks",
+          "mutation": [
+            "gm_ceil(seconds)",
+            "gm_floor(seconds)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_emitter_ticks",
+          "mutation": [
+            "if exponent<150: return mantissa>>(150-exponent)",
+            "if exponent<150: return mantissa>>(151-exponent)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_emitter_end",
+          "mutation": [
+            "e.start_tick+n+2",
+            "e.start_tick+n+1"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_emitter_end",
+          "mutation": [
+            "if life<0.05: life=0.05",
+            "if life<0.05: life=0.04"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_emitter_check",
+          "mutation": [
+            "if not g3_emitter_vec(x:, y:, z:)",
+            "if not g3_emitter_vec(x:, y:, z: y)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_emitter_check",
+          "mutation": [
+            "g3_values_nonnegative(spawn.z)",
+            "g3_values_finite(spawn.z)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        }
+      ],
+      "passed": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_70.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_emitter_check",
+          "mutation": [
+            "spawn.tag>=2 and not",
+            "spawn.tag>2 and not"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_emitter_check",
+          "mutation": [
+            "not g3_values_nonnegative(e.velocity_spread)",
+            "not g3_values_finite(e.velocity_spread)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_emitter_check",
+          "mutation": [
+            "not g3_values_finite(e.end_a)",
+            "not g3_values_finite(e.start_a)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_emitter_check",
+          "mutation": [
+            "not g3_values_nonnegative(e.stretch)",
+            "not g3_values_finite(e.stretch)"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_emitter_encode",
+          "mutation": [
+            "if dst.len<40 or spawn.tag>3",
+            "if dst.len<=40 or spawn.tag>3"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_75",
+          "target": "g3_emitter_encode",
+          "mutation": [
+            "dst[31]=e.seed",
+            "dst[31]=e.count"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_76",
+          "target": "g3_emitter_encode",
+          "mutation": [
+            "dst[3]=0x40000000",
+            "dst[3]=0x3f800000"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_77",
+          "target": "g3_emitter_encode",
+          "mutation": [
+            "dst[33]=x",
+            "dst[33]=y"
+          ],
+          "cases": [
+            "test_g3_particle_payloads",
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_78",
+          "target": "g3_particles_3d_space",
+          "mutation": [
+            "4+8*(rows+1)",
+            "4+8*(rows+2)"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_79",
+          "target": "g3_particles_drop",
+          "mutation": [
+            "pool[first+i]=pool[first+n+i]\n\tfor i in 0..<rows:",
+            "pool[first+i]=pool[first+i]\n\tfor i in 0..<rows:"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        }
+      ],
+      "passed": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_80.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_80",
+          "target": "g3_particles_3d_sync",
+          "mutation": [
+            "if bank[p+2]!=scope or bank[p+3]!=view",
+            "if bank[p+2]!=scope and bank[p+3]!=view"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_81",
+          "target": "g3_particles_3d_sync",
+          "mutation": [
+            "if pool[first+j]!=key[j]: same=false\n\t\tif same:",
+            "if pool[first+j]==key[j]: same=false\n\t\tif same:"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_82",
+          "target": "g3_particles_3d_sync",
+          "mutation": [
+            "bank[next]=bank[next]+1",
+            "bank[next]=bank[next]+2"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_83",
+          "target": "g3_particles_3d_sync",
+          "mutation": [
+            "bank[at+5]=as_u32(e.looping)",
+            "bank[at+5]=as_u32(e.fade_in) + 1"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_84",
+          "target": "g3_particles_3d_sync",
+          "mutation": [
+            "generation: 1-e.blend",
+            "generation: e.blend"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_85",
+          "target": "g3_particles_3d_forget",
+          "mutation": [
+            "bank[p+2]==1 and bank[p+3]==view: return g3_particles_drop",
+            "bank[p+2]==1 and bank[p+3]!=view: return g3_particles_drop"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_86",
+          "target": "g3_particles_3d_until",
+          "mutation": [
+            "if bank[p+5]!=0: return G3Progress",
+            "if bank[p+5]==0: return G3Progress"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_87",
+          "target": "g3_particles_3d_draw",
+          "mutation": [
+            "if not ready or not colour or not linear",
+            "if not ready or not colour or linear"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_88",
+          "target": "g3_particles_3d_draw",
+          "mutation": [
+            "offset: start+0x1000000000000000",
+            "offset: start+0x1000000000000001"
+          ],
+          "cases": [
+            "test_g3_particle_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_89",
+          "target": "g3_particles_3d_register",
+          "mutation": [
+            "if step==4: count=160",
+            "if step==4: count=156"
+          ],
+          "cases": [
+            "test_g3_particle_register"
+          ]
+        }
+      ],
+      "passed": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_90.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_90",
+          "target": "g3_particles_3d_register",
+          "mutation": [
+            "if step==10: target=27",
+            "if step==10: target=26"
+          ],
+          "cases": [
+            "test_g3_particle_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_91",
+          "target": "g3_particles_3d_symbol",
+          "mutation": [
+            "name: b\"p3d_fragment\"",
+            "name: b\"p3d_fragmenT\""
+          ],
+          "cases": [
+            "test_g3_particle_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_92",
+          "target": "g3_particles_tint",
+          "mutation": [
+            "p.read_u32_le(48+i*4)",
+            "p.read_u32_le(52+i*4)"
+          ],
+          "cases": [
+            "test_g3_particle_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_93",
+          "target": "g3_particles_3d_report",
+          "mutation": [
+            "if payload.len<160: return 1",
+            "if payload.len<=160: return 1"
+          ],
+          "cases": [
+            "test_g3_particle_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_94",
+          "target": "g3_particles_3d_report",
+          "mutation": [
+            "g3_particles_abs(p: payload, at: 80)",
+            "g3_particles_abs(p: payload, at: 88)"
+          ],
+          "cases": [
+            "test_g3_particle_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_95",
+          "target": "g3_particles_3d_report",
+          "mutation": [
+            "if ((corner>>i)&1)==0: shift=-shift",
+            "if ((corner>>i)&1)==0: shift=shift"
+          ],
+          "cases": [
+            "test_g3_particle_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_96",
+          "target": "g3_particles_3d_report",
+          "mutation": [
+            "dst[5]=g3_particles_tint(payload)",
+            "dst[5]=0"
+          ],
+          "cases": [
+            "test_g3_particle_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_97",
+          "target": "g3_glow_drawn",
+          "mutation": [
+            "curve:, full: false)",
+            "curve:, full: true)"
+          ],
+          "cases": [
+            "test_g3_glow_boundaries",
+            "test_g3_glow_samples",
+            "test_g3_glow_tracks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_particle_blend",
+          "mutation": [
+            "if tag==1: return G3ParticleBlend",
+            "if tag==0: return G3ParticleBlend"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_99",
+          "target": "g3_particle_shape",
+          "mutation": [
+            "if tag>3: return G3ParticleShape",
+            "if tag>=3: return G3ParticleShape"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
+        }
+      ],
+      "passed": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_100.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_100",
+          "target": "g3_particle_spawn",
+          "mutation": [
+            "if tag==2 or tag==3: return G3SpawnShape",
+            "if tag==2 and tag==3: return G3SpawnShape"
+          ],
+          "cases": [
+            "test_g3_particle_builders"
+          ]
         }
       ],
       "passed": 35,
@@ -885,18 +1466,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 441,
-        "residual": 275
+        "approved": 723,
+        "residual": 368
       },
       "wasm32": {
-        "approved": 441,
-        "residual": 275
+        "approved": 723,
+        "residual": 368
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 29,
+        "passed": 34,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -906,9 +1487,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 29
+        "wasm": 34
       },
-      "mutations_refused": 56
+      "mutations_refused": 101
     }
   },
   "base_snapshots": {
@@ -938,13 +1519,16 @@
       "effects/glow_shader.lsrk",
       "effects/effects.lsrk",
       "effects/deadlines.lsrk",
-      "effects/surface_shader.lsrk"
+      "effects/surface_shader.lsrk",
+      "effects/emitter.lsrk",
+      "effects/particles.lsrk",
+      "effects/placement.lsrk"
     ]
   },
   "vectors": {
     "tracks": 7,
     "clocks": 190,
-    "drawn": 17,
+    "drawn": 24,
     "displayed_phases": 48640,
     "owner_edits": 200,
     "deadlines": 36,
@@ -952,6 +1536,10 @@
     "atmospheres": 16,
     "growth": 20,
     "deadline_edits": 192,
-    "shader_combinations": 16
+    "shader_combinations": 16,
+    "builders": 64,
+    "emitters": 96,
+    "placement": 64,
+    "particle_rows": 240
   }
 }

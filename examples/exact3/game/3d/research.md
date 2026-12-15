@@ -304,3 +304,19 @@ hashes the raw child file and publishes the new receipts after the
 integration and binding checks succeed. On 9d7587d8 the joined run
 reached all nine glow cases in the applied renderer overlay and all 147
 directed edits across the four ledgers failed their comparisons.
+
+## Particle observer
+
+The Rust observer takes unchanged private source for validation, end
+ticks, sync, view removal, projection and payload production. It supplies
+single-owner change batches and substitutes numbered payload tokens.
+A separate real renderer run exercises multi-owner batches. For each
+update the observer keeps the token, key, pose ordering, particle count,
+both blend counts and the deadlines of five views. Invalid inputs use
+the category from the actual panic. Checks include rejected loop
+durations and rates before the loop fast path, very large finite spans,
+overflowing products, high tick halves, unknown owners and blend changes.
+The 40-word payload is compared byte for byte even when a field would
+cause validation to reject an upload. Placement uses two camera families.
+Only the original projection code chooses the visible corners in the
+reference. In K the unchanged render core projection handles each point.

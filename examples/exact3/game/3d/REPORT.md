@@ -8,9 +8,9 @@ integrated glow, standalone surface verification and particle work in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 104 | 29,889 | 30 sources, 67 tests and seven examples |
+| Awaiting evidence | 103 | 29,340 | 29 sources, 67 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 2 | 714 | Surface effects and the standalone cluster slack calculations |
+| 2 only | 3 | 1,263 | Surface, particles and standalone cluster slack calculations |
 | 3, integrated | 36 | 6,770 | Ten sources (2,496), 25 test files (4,235) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -300,3 +300,22 @@ passed all 12 cases in the two effect suites and their private unit
 tests, still using the stock particle implementation. The next joined
 run includes that surface adapter. Batching independent edited call
 graphs is now the default. The isolated mode remains available.
+
+## Particle differential
+
+A first directed run stopped on `AssertionError: ('dst[3]=0x3f800000', 2)`.
+The glow and particle encoders shared an assignment. Five edits now carry
+the surrounding statements to identify just one fault each. The corrected
+34-batch suite rejected 97 edits. The next run added enum transport and
+seven off-grid glow phases, passed the same 34 batches and rejected all
+101 edits. Each target reported 723 approvals and 368 residuals. The
+new cases compare 64 constructor and edit sequences, 96 emitter payloads
+and validation results, 64 placement queries and 240 scoped changes.
+
+The separate page sweep reported `40 seeded, 30 refused, 0 timed out,
+10 SURVIVED`. The expanded tests exercise the largest allowed frame,
+both short loans independently, incorrect and repeated completions,
+the empty stream, exhausted CPU state and a native-only device command.
+The first independent glow sweeps missed one phase edit, seven table
+edits and five shader edits. These totals are independent of the
+directed suite. Boundary probes and a second sweep are in progress.

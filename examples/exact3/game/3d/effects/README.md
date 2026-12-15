@@ -63,3 +63,24 @@ The renderer supplies kept WGSL snippets. K formats the payload index,
 chooses each splice and signals missing anchors and retries. The oracle
 compares 16 combinations of the three options and model presence. The
 typed render operations stay in the disposable adapter.
+
+## Particle storage and transport
+
+Emitter fields carry exact float bits. The zero-based volume tag selects
+a supplied G3SpawnShape. Builder edits accept a borrowed word slice.
+The tags 0 through 12 follow the order of the methods in the table.
+A validation result gives the first failure, a finite deadline or a loop.
+The producer validates the entire incoming batch before publishing any
+change. The encoder fills 40 words, including integer bit patterns that
+are NaNs if treated as floats.
+
+The four-word header stores rows, used key bytes and the two blend
+counts. Each live emitter uses eight words and one full owner key.
+Use g3_particles_3d_space to size the two loans before each change.
+K returns a renderer request. A missing removal still asks for record
+cleanup. A live removal also releases the typed loan at the returned
+slot by swap-removal. Insert and update bind that slot to the supplied
+payload and sort key. Forgetting a view repeats until K returns zero.
+The world and view zero have distinct scope bits. K also chooses the
+pipeline flags and batch key ranges, projects corners using the render
+core provider and writes the placement tint and depth.

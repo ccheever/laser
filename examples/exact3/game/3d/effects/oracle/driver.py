@@ -23,11 +23,12 @@ def harvest(run,work,src,flags,update):
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'owners.rs','-o','owners')
     run('./owners')
     surface(run,work,src,flags)
-    for name in ('tracks','clocks','drawn','owners','deadlines','text','air','dead','splices'):
+    particle(run,work,src,flags)
+    for name in ('tracks','clocks','drawn','owners','deadlines','text','air','dead','splices','builders','emitters','placement','particle_rows'):
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+80].hex()+'\n' for i in range(0,len(data),80)))
-        assert data==bytes.fromhex(path.read_text()), 'stock glow drift: '+name
+        assert data==bytes.fromhex(path.read_text()), 'stock effect drift: '+name
 
 def cases(info,literal):
     code=''
@@ -46,13 +47,19 @@ def cases(info,literal):
         code+=literal('G3_'+name.upper(),bytes.fromhex((base/(name+'.hex')).read_text()))
     code+=literal('G3_ANCHORS',(base/'anchors.txt').read_bytes())
     info['vectors'].update(atmospheres=16,growth=20,deadline_edits=192,shader_combinations=16)
+    for name,count,stride in [('builders',64,328),('emitters',96,332),('placement',64,108),('particle_rows',240,112)]:
+        data=bytes.fromhex((base/(name+'.hex')).read_text())
+        assert len(data)==count*stride+(16 if name=='builders' else 0)
+        code+=literal('G3_'+name.upper(),data)
+        info['vectors'][name]=count
+    code+=(base/'particle.lsrk').read_text()+'\n'
     code+=(base/'surface.lsrk').read_text()+'\n'
     return code+(base/'glow.lsrk').read_text()+'\n'+(base/'owners.lsrk').read_text()
 
 mutations=[
     ('return G3Glow(track:)','return G3Glow(track: 0)'),
     ('not g3_values_nonnegative(tracks[at+i])','not g3_values_finite(tracks[at+i])'),
-    ('dst[3]=0x3f800000','dst[3]=0'),
+    ('dst[3]=0x3f800000\n\tdst[7]=','dst[3]=0\n\tdst[7]='),
     ('dst[c+4]=tracks[at+3+c]','dst[c+4]=tracks[at+c]'),
     ('gc_sampling_f32(tracks[at+10])','gc_sampling_f32(0)'),
     ('dst[8+i]=tracks[at+6+i]','dst[8+i]=tracks[at+5+i]'),
@@ -70,7 +77,7 @@ mutations += [
     ('if bank.len-end<15','if bank.len-end<=15'),
     ('if field==1 and (flags&2)!=0','if field==1 and (flags&1)!=0'),
     ('bank[next]=bank[next]+key.len','bank[next]=bank[next]'),
-    ('bank[1]=used-n','bank[1]=used'),
+    ('bank[1]=used-n\n\t\top=3','bank[1]=used\n\t\top=3'),
     ('bank[4+slot*15]&1','bank[4+slot*15]&2'),
     ('dst[48+i*4+j]','dst[47+i*4+j]'),
     ('if dst.len<96: return false\n\tlet at=5+','if dst.len<=96: return false\n\tlet at=5+'),
@@ -124,7 +131,7 @@ mutations += [
     ('bank[1]=end-n','bank[1]=end'),
     ('if bank[at+2]==1 and bank[at+3]==view','if bank[at+2]==1 and bank[at+3]!=view'),
     ('active: animated, end: 0xffffffffffffffff','active: animated, end: 0'),
-    ('if end>maximum: maximum=end','if end<maximum: maximum=end'),
+    ('if end>maximum: maximum=end\n\t\t\tstatus=1','if end<maximum: maximum=end\n\t\t\tstatus=1'),
     ('held[16])>0.0 and f32_from_bits(held[18])','held[16])>0.0 or f32_from_bits(held[18])'),
     ('if previous!=0: n=as_u64(previous)*2','if previous!=0: n=as_u64(previous)*3'),
     ('n: as_u64(index))','n: as_u64(index)+1)'),
@@ -132,4 +139,68 @@ mutations += [
     ('stage==9 and models and (flags&4)!=0','stage==9 and models and (flags&4)==0'),
     ('part: G3_FX_TRANSLUCENCY','part: timber'),
     ('if (flags&1)!=0: at=gd_text','if (flags&1)==0: at=gd_text'),
+]
+
+def particle(run,work,src,flags):
+    t=(src/'particles.rs').read_text()
+    copy=lambda a,b:t[t.index(a):t.index(b,t.index(a))]
+    body=copy('struct LiveEmitter','impl Particles3D {')
+    body+='impl Particles3D {\n'+copy('    fn until(', '    fn draw(')+'}\n'
+    body+='fn place(posed: Posed,view:&ViewMath)->Option<Placed>{\n'
+    body+=copy('            let p = posed.payload;', '\n        });')+'\n}\n'
+    body+=t[t.index('fn encode(e:'):]
+    (work/'particle_source.rs').write_text('const PAYLOAD:usize=160;\n'+body)
+    shutil.copy(base/'particle.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'particle.rs','-o','particle')
+    run('./particle')
+
+mutations += [
+    ('return gd_fnv1a(b"Emitter3D")','return gd_fnv1a(b"Emitter3d")'),
+    ('name: b"Emitter3D", edit dst:', 'name: b"emitter3D", edit dst:'),
+    ('if count>4096: return 4096','if count>4096: return 4095'),
+    ('f32_to_bits(4000.0)','f32_to_bits(4001.0)'),
+    ('e.fade_in=1','e.fade_in=0'),
+    ('if hi<lo or hi!=hi','if hi<lo and hi!=hi'),
+    ('e.end_b=args[6]','e.end_b=args[5]'),
+    ('if f32_from_bits(args[0])>1.0: e.tick_hz','if f32_from_bits(args[0])<1.0: e.tick_hz'),
+    ('gm_ceil(seconds)','gm_floor(seconds)'),
+    ('if exponent<150: return mantissa>>(150-exponent)','if exponent<150: return mantissa>>(151-exponent)'),
+    ('e.start_tick+n+2','e.start_tick+n+1'),
+    ('if life<0.05: life=0.05','if life<0.05: life=0.04'),
+    ('if not g3_emitter_vec(x:, y:, z:)','if not g3_emitter_vec(x:, y:, z: y)'),
+    ('g3_values_nonnegative(spawn.z)','g3_values_finite(spawn.z)'),
+    ('spawn.tag>=2 and not','spawn.tag>2 and not'),
+    ('not g3_values_nonnegative(e.velocity_spread)','not g3_values_finite(e.velocity_spread)'),
+    ('not g3_values_finite(e.end_a)','not g3_values_finite(e.start_a)'),
+    ('not g3_values_nonnegative(e.stretch)','not g3_values_finite(e.stretch)'),
+    ('if dst.len<40 or spawn.tag>3','if dst.len<=40 or spawn.tag>3'),
+    ('dst[31]=e.seed','dst[31]=e.count'),
+    ('dst[3]=0x40000000','dst[3]=0x3f800000'),
+    ('dst[33]=x','dst[33]=y'),
+    ('4+8*(rows+1)','4+8*(rows+2)'),
+    ('pool[first+i]=pool[first+n+i]\n\tfor i in 0..<rows:','pool[first+i]=pool[first+i]\n\tfor i in 0..<rows:'),
+    ('if bank[p+2]!=scope or bank[p+3]!=view','if bank[p+2]!=scope and bank[p+3]!=view'),
+    ('if pool[first+j]!=key[j]: same=false\n\t\tif same:','if pool[first+j]==key[j]: same=false\n\t\tif same:'),
+    ('bank[next]=bank[next]+1','bank[next]=bank[next]+2'),
+    ('bank[at+5]=as_u32(e.looping)','bank[at+5]=as_u32(e.fade_in) + 1'),
+    ('generation: 1-e.blend','generation: e.blend'),
+    ('bank[p+2]==1 and bank[p+3]==view: return g3_particles_drop','bank[p+2]==1 and bank[p+3]!=view: return g3_particles_drop'),
+    ('if bank[p+5]!=0: return G3Progress','if bank[p+5]==0: return G3Progress'),
+    ('if not ready or not colour or not linear','if not ready or not colour or linear'),
+    ('offset: start+0x1000000000000000','offset: start+0x1000000000000001'),
+    ('if step==4: count=160','if step==4: count=156'),
+    ('if step==10: target=27','if step==10: target=26'),
+    ('name: b"p3d_fragment"','name: b"p3d_fragmenT"'),
+    ('p.read_u32_le(48+i*4)','p.read_u32_le(52+i*4)'),
+    ('if payload.len<160: return 1','if payload.len<=160: return 1'),
+    ('g3_particles_abs(p: payload, at: 80)','g3_particles_abs(p: payload, at: 88)'),
+    ('if ((corner>>i)&1)==0: shift=-shift','if ((corner>>i)&1)==0: shift=shift'),
+    ('dst[5]=g3_particles_tint(payload)','dst[5]=0'),
+]
+
+mutations += [
+    ('curve:, full: false)', 'curve:, full: true)'),
+    ('if tag==1: return G3ParticleBlend','if tag==0: return G3ParticleBlend'),
+    ('if tag>3: return G3ParticleShape','if tag>=3: return G3ParticleShape'),
+    ('if tag==2 or tag==3: return G3SpawnShape','if tag==2 and tag==3: return G3SpawnShape'),
 ]
