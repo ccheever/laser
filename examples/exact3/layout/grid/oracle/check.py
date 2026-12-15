@@ -117,6 +117,15 @@ def native_checks(abi,flags):
         run("rustc",root/"oracle"/(name+".rs"),*flags,"--extern=gd_native="+str(lib),"-o",exe,cwd=rust)
         info[name]=int(run(exe).strip())
         assert info[name]>0
+    exe=work/"stress"
+    run("rustc",root/"oracle/stress.rs",*flags,"--extern=gd_native="+str(lib),"-o",exe,cwd=rust)
+    count=int(run(exe).strip())
+    assert count==23800
+    details=dict(compiler=evidence["compiler"],rust=evidence["rust"],host=evidence["host"],
+                 source_sha256=evidence["rung1"]["source_sha256"],
+                 commands=evidence["commands"][-2:],comparisons=count)
+    Path("oracle/stress.json").write_text(json.dumps(details,indent=2)+"\n")
+    print(count, "native comparisons passed",flush=True)
     return info
 
 def targets(rows):
@@ -155,8 +164,8 @@ def integration(abi):
     return info
 
 def main():
-    if sys.argv[1:] not in ([],["bench"],["build"]):
-        raise SystemExit("Usage: ./check.sh [build|bench]")
+    if sys.argv[1:] not in ([],["bench"],["build"],["stress"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|stress]")
     abi=build()
     if sys.argv[1:]==["build"]:
         print(abi)
@@ -165,6 +174,9 @@ def main():
     if sys.argv[1:]==["bench"]:
         from bench import benchmark
         benchmark(run,flags,root,rust,abi,work)
+        return
+    if sys.argv[1:]==["stress"]:
+        print(native_checks(abi,flags))
         return
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
