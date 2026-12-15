@@ -70,7 +70,7 @@ fn main() {
     let s=sample();
     let k=|s:&[u8]|{
         let mut words=[0;4];
-        let m=ffi::cl_font_axes_read(s,&mut words).unwrap();
+        let m=ffi::cl_font_axes_read(s,s.len() as u64,false,&mut words).unwrap();
         [m,words[0],words[1],words[2],words[3]]
     };
     assert_eq!(axes(&s),k(&s));

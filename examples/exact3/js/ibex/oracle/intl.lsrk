@@ -22,3 +22,17 @@ pub fn test_ibx_option_groups() -> bool:
 	if ibx_option(8,true,b"currency")!=0 or ibx_option(8,true,b"ordinal")!=0: return false
 	if ibx_option(8,true,b"unit")!=0 or ibx_option(8,true,b"narrow")!=0: return false
 	return ibx_option(7,true,b"auto")==0 and ibx_option(7,true,b"percent")==0
+
+@export_abi
+pub fn test_ibx_locale_order() -> bool:
+	if ibx_locale(direct: true,object: true,first: true,retry: false)!=1 or ibx_locale(direct: false,object: true,first: true,retry: false)!=2: return false
+	if ibx_locale(direct: false,object: false,first: true,retry: false)!=3 or ibx_locale(direct: false,object: true,first: false,retry: false)!=3: return false
+	return ibx_locale(direct: false,object: true,first: true,retry: true)==3 and ibx_locale(direct: true,object: false,first: false,retry: true)==1
+
+@export_abi
+pub fn test_ibx_currency_edges_and_notation() -> bool:
+	facets no_gc, fuel
+	if ibx_currency(b"@ZZ") or ibx_currency(b"ZZ["): return false
+	if not ibx_currency(b"AZa") or not ibx_currency(b"zAz"): return false
+	if ibx_option(1,true,b"standard")!=1 or ibx_option(1,true,b"compact")!=2: return false
+	return ibx_option(2,true,b"standard")==0 and ibx_option(2,true,b"compact")==0

@@ -5,19 +5,35 @@ root = Path.cwd()
 name = (root/'README.md').read_text().split('@exact/')[1].split()[0]
 env = os.environ
 tree = Path(env.get('RUST_TREE', '.')).resolve()
-target = Path(env['CARGO_TARGET_DIR']).resolve()
+target = Path(env.get('CARGO_TARGET_DIR') or tempfile.mkdtemp(prefix='exact3-')).resolve()
+env['CARGO_TARGET_DIR'] = str(target)
+env.setdefault('LASER_CACHE_DIR', str(target/'laser-cache'))
+env.setdefault('CARGO_BUILD_JOBS', '2')
+env.setdefault('CARGO_PROFILE_RELEASE_LTO', 'false')
 target.mkdir(parents=True, exist_ok=True)
 mutation = sys.argv[1:]==['replay']
-if sys.argv[1:] not in ([],['bench'],['replay']):
-    sys.exit('usage: ./check.sh [bench|replay]')
-if mutation:
+standalone = sys.argv[1:]==['k-only']
+if sys.argv[1:] not in ([],['bench'],['replay'],['k-only']):
+    sys.exit('usage: ./check.sh [bench|replay|k-only]')
+if mutation or standalone:
     replay_dir=tempfile.TemporaryDirectory(dir=target)
     work=Path(replay_dir.name)
 else:
     work=target / ('oracle-' + name)
 work.mkdir(parents=True, exist_ok=True)
+def save_result(file, record):
+    # The checkout can be read-only. Only publish a successful run.
+    output = work/file
+    with tempfile.NamedTemporaryFile(mode='w', dir=work, delete=False) as out:
+        json.dump(record, out, indent=2)
+        out.write('\n')
+    os.replace(out.name, output)
+    print(f'{name} results in {output}', flush=True)
+
 env.pop('SKIP_ENTRY', None)
 env['TMPDIR'] = str(work)
+if not mutation and not standalone:
+    print('Build directory',work,flush=True)
 laser = env['LASER']
 package = 'exact-pkg-' + name
 commands = []
@@ -105,7 +121,7 @@ def scan():
     for file in sorted(root.glob('*.lsrk')):
         report = work/(file.stem+'.tsv')
         report.unlink(missing_ok=True)
-        cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh replay'
+        cmd = './check.sh replay'
         args = ['kmutate', file.name, '--root', '.', '--run', cmd,
                 '--seed', '1', '--max', '40', '--timeout', '120', '--out', str(report)]
         commands.append('cd $WORK/mutation-inputs && '+' '.join(args).replace(str(work),'$WORK'))
@@ -129,8 +145,6 @@ def scan():
     assert not exceptions, exceptions
     return result
 
-# The lane exports the compiler revision that actually runs.
-pin = env.get('K_PIN') or env['LASER_PIN']
 snapshots = root.parents[2]/'base/snapshot'
 newest=max(d for d in snapshots.iterdir() if d.name.isdigit())
 base_count=0
@@ -145,15 +159,25 @@ for p in sorted((root/'vendor').rglob('*.lsrk')):
     base_count+=1
     print(f'{path} = base {newest.name}')
 assert base_count
+lib.write_text(source)
+native = run(laser,'build',lib,'--release','--lean','--emit-abi','abi','--static-lib','libpkg.a')
+a,n=(0,0) if "no sites" in native else map(int,re.search(r'(\d+)/(\d+) CheckIr',native).groups())
+if standalone:
+    assert 'RUST_TREE' not in env and 'EXACT3_BASE' not in env
+    log=run(laser,'test',replay,'--lean')
+    assert f'{total}/{total} passed' in log, log[-500:]
+    run(laser,'build',replay,'--target=wasm32','--release','--lean','-o','replay.wasm')
+    assert int(run('node',root/'oracle/wasm.cjs'))==total
+    print(name, 'standalone native, sanitizers, Pilot and Wasm passed', total, flush=True)
+    sys.exit()
+
+pin = env.get('K_PIN') or env['LASER_PIN']
 evidence=dict(host=platform.platform(),rust=env.get('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=tree).strip(),
               laser=pin, base={'snapshot':newest.name,'verified':base_count},
               rustc=run('rustc','--version').strip(),commands=commands)
 evidence['binary_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 evidence['kernel_sha256'] = hashlib.sha256(source.encode()).hexdigest()
 assert evidence['rustc'].split()[1] == (tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
-lib.write_text(source)
-native = run(laser,'build',lib,'--release','--lean','--emit-abi','abi','--static-lib','libpkg.a')
-a,n=(0,0) if "no sites" in native else map(int,re.search(r'(\d+)/(\d+) CheckIr',native).groups())
 evidence['rung1']=dict(approved=a,residual=n-a)
 print(name,evidence['rung1'],flush=True)
 
@@ -164,7 +188,9 @@ mirror=target/('reference-'+evidence['rust'])
 if not mirror.exists():
     with tempfile.TemporaryDirectory(dir=target) as tmp:
         staged = Path(tmp)/'tree'
-        shutil.copytree(tree, staged, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
+        def skip_builds(folder, entries):
+            return {n for n in entries if n in ('.git','target') or Path(folder)/n == target}
+        shutil.copytree(tree, staged, symlinks=True, ignore=skip_builds)
         staged.rename(mirror)
 pkg=mirror/'modules/packages'/name
 original=tree/'modules/packages'/name
@@ -202,8 +228,17 @@ if sys.argv[1:]==['bench']:
     finally:
         restore()
     def measure(side):
-        elapsed,checksum,peak=map(int,run(work/side).split())
-        return dict(ns=elapsed,checksum=checksum,peak_kib=peak or None)
+        # Use the executable on PATH. Darwin reports bytes, GNU time KiB.
+        darwin = sys.platform=='darwin'
+        args=['time'] + (['-l'] if darwin else ['-f','%M']) + [str(work/side)]
+        proc=subprocess.run(args,cwd=work,env=dict(env,LC_ALL='C'),text=True,
+                            capture_output=True,check=True)
+        elapsed,checksum=map(int,proc.stdout.split())
+        if darwin:
+            peak=int(re.search(r'(\d+)\s+maximum resident set size',proc.stderr)[1])//1024
+        else:
+            peak=int(proc.stderr.strip().splitlines()[-1])
+        return dict(ns=elapsed,checksum=checksum,peak_kib=peak)
     samples=[]
     for i in range(8):
         row={s:measure(s) for s in (['rust','native'] if i%2 else ['native','rust'])}
@@ -211,7 +246,9 @@ if sys.argv[1:]==['bench']:
         if i:
             samples.append(row)
             print(name,row,flush=True)
-    (root/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),rustc=evidence['rustc'],laser=evidence['laser'],samples=samples),indent=2)+'\n')
+    save_result('baseline.json', dict(host=platform.platform(),rustc=evidence['rustc'],
+                                      laser=evidence['laser'],samples=samples,
+                                      rss='time -l' if sys.platform=='darwin' else 'time -f %M'))
     sys.exit()
 vectors=run('cargo','run','--quiet','--offline','--locked','-p',package,'--example','harvest',cwd=mirror)
 path=root/'oracle/vectors.txt'
@@ -241,7 +278,9 @@ counts={label:int(count) for label,count in (row.split() for row in generated.sp
 assert counts and min(counts.values())>=1_000_000
 log=run(laser,'test',replay,'--lean')
 print(log[-250:],flush=True)
-evidence['rung2']=dict(generated=counts,vectors=len(checks),parity=log.split(': ')[-1].split(' in ')[0])
+parity=re.search(r'\d+/\d+ passed \([^\n]*?\)',log)
+assert parity, log[-500:]
+evidence['rung2']=dict(generated=counts,vectors=len(checks),parity=parity[0])
 run(laser,'build',replay,'--target=wasm32','--release','--lean','-o','replay.wasm')
 assert f'{total}/{total} passed' in log
 count=run('node',root/'oracle/wasm.cjs')
@@ -280,7 +319,8 @@ with lock:
         clean=binding.read_text()
         pattern=rf'^pub fn ({pre}_[a-z0-9_]+)\(.*?\) -> Result<[^\n]+\{{'
         entries=re.findall(pattern,clean,re.M)
-        assert entries
+        exports=re.findall(r'@export_abi\s+pub fn ('+pre+r'_[a-z0-9_]+)\(',source)
+        assert entries and sorted(entries)==sorted(exports), (entries,exports)
         def inject(m):
             key=m.group(1)
             return m[0] + ('\nif std::env::var("SKIP_ENTRY").as_deref()==Ok("'+key+'") {'
@@ -301,9 +341,7 @@ with lock:
         restore()
 def skip_audit():
     app=work/'skip-test'
-    # The auth tests using TCP must not block on a deliberately skipped
-    # request. Exercise their entries with the separate synchronous probe.
-    args=[str(app),'--test-threads=1','--skip','loopback_']
+    args=[str(app),'--test-threads=1']
     run(*args)
     checked=[]
     for entry in entries:
@@ -317,4 +355,4 @@ def skip_audit():
     return checked
 evidence['rung2']['skip_refused']=skip_audit()
 evidence['rung2']['kmutate']=scan()
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+save_result('evidence.json', evidence)

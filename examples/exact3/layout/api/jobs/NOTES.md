@@ -8,12 +8,18 @@ For each staged cold record, run la_cold_drain_action in order. First reserve an
 
 The remaining integration needs a session owner for the typed frame and shape payload directories, bookmark storage, and retained answers. The job poll returns provider actions. The transaction driver still needs to supply the relevant tree, graph and journal loans at each resumption. The stock Rust integration uses the original providers around the replaced job bodies.
 
-The parent build at integration revision 57ddbe47c accepts the seven physical line counts and passes both targets. The jobs check also validates each count against the Rust tree when available and checks that each assigned path has exactly one coverage row. The full build includes projection.lsrk and boundary.lsrk.
+The parent build at integration revision 57ddbe47c accepts the seven physical line counts and passes both targets. The jobs check also validates each count against the Rust tree when available and checks that each assigned path has exactly one coverage row. The full build now includes all seven session sources after the producer groups.
 
-The runtime stack now keeps its depth and frame slots in K. Read the top through la_job_frame_top and remove it with la_job_frame_pop. The host holds the solver object and any mutable callback fields. A normal finish merges the provisional revision only after the answer has passed the publication checks. A cold decline puts the frame back without propagating a revision.
+The compact session reads the top through la_job_frame_top and removes it with la_job_frame_pop. The native stack lends a ten-word frame row to K and keeps full-width tokens and lengths. The host holds the solver object and any mutable callback fields. A normal finish merges the provisional revision only after the answer has passed the publication checks. A cold decline puts the frame back without propagating a revision.
 
 A shared session bridge is still needed for a Rust solver that borrows the arena through StepContext, recursively invokes ColdContext and updates the transaction journal. The indexed K frame and its typed payload must refer to the same graph, child continuation and observation sink. The provider fixture exercises the K graph separately. The original Rust transaction code supplies those loans in the integrated suites.
 
 Release requests 1 through 9 detach providers, 10 drains work, 11 through 21 select one record and 22 probes the queue. Action 23 drops the active payload. Action 24 moves a waiting payload to the active loan. Return on 25 or 26. Never retain a link slice while fulfilling an action. The last owner sets shutdown so K replenishes credit until idle.
 
 Shape posts use five cursor words for the poll count, received count, next run, comparison offset and reserved run. Pass the actual remaining-input bit after completing an input. A held comparison resumes even when the iterator is empty. On a replacement at offset zero, supply the new representative. Defer issuing tickets to the job directory until the batch reaches the caller.
+
+## Audit follow-up
+
+At 513a16a27 the lead table matches base 006. The text producer's vendor/base/text.lsrk still matches 001 and 002. Please have the text owner refresh it from the current snapshot. The jobs gate checks that the four shared byte and UTF-8 functions it uses match the current snapshot. There is no jobs-owned base fork.
+
+The K join now includes the lead's full SESSION list. test_la_jobs_restarted_session checks an outstanding ticket across cancellation, slot reuse and the 32-bit sequence boundary. The resumed entry charges the same budget. The integrated driver also uses la_job_finish_plan before cloning a provisional answer or evicting an older epoch. The borrowed cold marks and live solver callbacks remain with the Rust providers until the shared loan interface is available.

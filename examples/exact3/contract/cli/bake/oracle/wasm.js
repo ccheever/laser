@@ -50,6 +50,16 @@ for(const fn of ["midi_shape","activities_shape"]){
   wrap.writeUInt32LE(1,types+12)
   wrap.writeUInt32LE(0xffffffff,types+16)
   malformed(fn,wrap)
+  // Zero resource rows at the last possible directory location.
+  const tailTable=Buffer.concat([plan,words(0)])
+  tailTable.writeUInt32LE(plan.length,16)
+  resultCode(fn,tailTable,0)
+  malformed(fn,tailTable.subarray(0,-1))
+  const finalEmpty=Buffer.concat([plan,plan.subarray(strings,types),words(0)])
+  finalEmpty.writeUInt32LE(plan.length,4)
+  finalEmpty.writeUInt32LE(sc+1,plan.length)
+  resultCode(fn,finalEmpty,0)
+  malformed(fn,finalEmpty.subarray(0,-1))
   // An admitted final string may end at the last byte.
   const b=Buffer.concat([plan,plan.subarray(strings,types)])
   b.writeUInt32LE(plan.length,4)
@@ -162,6 +172,16 @@ function resultCode(fn,buf,expected,size=256){
   const a=slice(buf),d=slice(Buffer.alloc(size))
   assert.equal(w["laser_cli_"+fn](a,d,start),0)
   assert.equal(Number(data.getBigInt64(start,true)),expected)
+}
+if(process.argv[3]==="audit"){
+  for(const [length,cap,answer] of [
+    [4294967295n,4294967295,4294967295n],
+    [4294967295n,4294967294,-1n],
+    [4294967296n,4294967295,-3n]
+  ]){
+    assert.equal(w.laser_cli_audit_finish(length,cap,start),0)
+    assert.equal(data.getBigInt64(start,true),answer)
+  }
 }
 const allFlags=Buffer.alloc(40)
 allFlags.writeUInt32LE(31)
@@ -298,6 +318,21 @@ for(const end of [9,10,11,16,17]){
   assert.equal(data.getBigInt64(start,true),2n)
   assert.deepEqual(Buffer.from(w.memory.buffer,d+8,2),Buffer.of(0,Number(end>16)))
 }
+// A same-width source decoy cannot seed the clock. An unknown
+// instruction ends the action before its final store.
+for(const mode of ["source","opcode"]){
+  const b=Buffer.from(branch)
+  if(mode==="source"){
+    const name=b.indexOf(Buffer.from("exactTime"))
+    assert(name>=0)
+    b[name+8]=0x75
+  }else b[b.length-5]=0xff
+  pos=start+8
+  const a=slice(b),d=slice(Buffer.alloc(2,0xaa))
+  assert.equal(w.laser_cli_resources_reading_clock(a,d,start),0)
+  assert.equal(data.getBigInt64(start,true),2n)
+  assert.deepEqual(Buffer.from(w.memory.buffer,d+8,2),Buffer.of(0,0))
+}
 resultCode("tree_frames",words(0,0xffffffff,0,1,0,0),0)
 resultCode("tree_frames",words(0,0xffffffff,1,1,0,0),-3)
 const loanFrames=words(2,0,1,5,32,1)
@@ -345,4 +380,90 @@ for(const n of [65535,65536,65537]){
   deep.writeUInt32LE(1,16+20*(n-1))
   resultCode("bake_scope",deep,n<=65536?4:0)
 }
+function answer(fn,b,wanted){
+  pos=start+8
+  const a=slice(b),d=slice(Buffer.alloc(wanted.length,0xaa))
+  assert.equal(w["laser_cli_"+fn](a,d,start),0)
+  assert.equal(Number(data.getBigInt64(start,true)),wanted.length)
+  assert.deepEqual(Buffer.from(w.memory.buffer,d+8,wanted.length),wanted)
+}
+const unusedSlot=Buffer.from(surface)
+unusedSlot.writeUInt32LE(0xffffffff,7*4)
+answer("host_fact_answer",unusedSlot,Buffer.from(vectors.find(x=>x.startsWith("facts\t"+surface.toString("hex")+"\t")).split("\t")[2],"hex"))
+for(const depth of [32,33]){
+  const types=[words(depth+1)], fields=[words(depth)]
+  for(let i=0;i<depth;i++){
+    types.push(words(6,0xffffffff,i,1,2))
+    fields.push(words(1,i+1))
+  }
+  types.push(words(2,0xffffffff,0,0,0))
+  const off=surface.readUInt32LE(88), ty=Buffer.concat(types), fs=Buffer.concat(fields)
+  const b=Buffer.concat([surface.subarray(0,off),ty,fs,surface.subarray(off)])
+  b.writeUInt32LE(off,8)
+  b.writeUInt32LE(off+ty.length,12)
+  b.writeUInt32LE(off+ty.length+fs.length,88)
+  b.writeUInt32LE(0,b.readUInt32LE(16)+8)
+  const wanted=depth===33
+    ? Buffer.concat([Buffer.of(3),Buffer.from("record"+".text".repeat(33)+": shape exceeds depth 32")])
+    : Buffer.concat([Buffer.of(1),...Array(32).fill(Buffer.of(7,1,0,0,0)),Buffer.of(2,0,0,0,0)])
+  answer("host_fact_answer",b,wanted)
+}
+// Supply activity and MIDI field names on an unrelated source.
+const time=Buffer.from(vectors.find(x=>x.startsWith("facts\t")&&x.includes(Buffer.from("exactTime").toString("hex"))).split("\t")[1],"hex")
+const ty=time.readUInt32LE(8)+4+20*time.readUInt32LE(time.readUInt32LE(16)+8)
+const field=time.readUInt32LE(12)+4+8*time.readUInt32LE(ty+8)
+for(const name of ["linked","state"]){
+  const off=time.readUInt32LE(88)
+  const b=Buffer.concat([time.subarray(0,off),time.subarray(time.readUInt32LE(4),time.readUInt32LE(8)),
+                         words(name.length),Buffer.from(name),time.subarray(off)])
+  b.writeUInt32LE(b.length-time.length+off,88)
+  b.writeUInt32LE(off,4)
+  b.writeUInt32LE(b.readUInt32LE(off),field)
+  b.writeUInt32LE(b.readUInt32LE(off)+1,off)
+  b.writeUInt32LE(1,ty+12)
+  answer("host_fact_answer",b,Buffer.concat([Buffer.of(3),Buffer.from("exactTime has no field `"+name+"`")]))
+}
+const emptyRecord=Buffer.from(time)
+emptyRecord.writeUInt32LE(0,ty+12)
+answer("host_fact_answer",emptyRecord,Buffer.of(1,7,0,0,0,0))
+fact(emptyRecord,5,-1)
+for(const badLocale of [false,true]){
+  const bad=Buffer.concat([time,Buffer.of(badLocale?0:255)])
+  if(badLocale) bad[time.readUInt32LE(88)+time.readUInt32LE(time.readUInt32LE(16))*4+78]=255
+  malformed("host_fact_answer",bad)
+}
+const invalidPage=Buffer.from(vectors.find(x=>x.startsWith("page\t")).split("\t")[1],"hex")
+invalidPage.writeUInt32LE(0xffffffff,88)
+malformed("page_answer",invalidPage)
+const prop=Buffer.from(press)
+prop.writeUInt32LE(0xffffffff,192+prop.readUInt32LE(104+84)+12)
+malformed("lint_at",prop)
+const placeholder=Buffer.concat([press,words(11),Buffer.from("placeholder")])
+placeholder.writeUInt32LE(press.length-192,16+80)
+resultCode("lint_at",placeholder,0)
+// A hidden sibling does not hide the pressable. A nested replaced
+// descendant suppresses the warning even with a non-replaced parent.
+const middle=Buffer.from(press.subarray(16,104))
+middle.writeUInt32LE(3,0)
+middle.writeUInt32LE(1,4)
+middle.writeUInt32LE(1,28)
+const hidden=Buffer.concat([press.subarray(0,104),middle,press.subarray(104)])
+hidden.writeUInt32LE(3,12)
+answer("lint_at",hidden,zero)
+middle.writeUInt32LE(2,4)
+middle.writeUInt32LE(0,28)
+const child=Buffer.concat([press.subarray(0,192),middle,press.subarray(192)])
+child.writeUInt32LE(3,12)
+answer("lint_at",child,zero)
+const nested=Buffer.concat([child.subarray(0,280),middle,child.subarray(280)])
+nested.writeUInt32LE(4,12)
+nested.writeUInt32LE(4,280)
+nested.writeUInt32LE(3,284)
+for(const node of [2,10]){
+  nested.writeUInt32LE(node,292)
+  resultCode("lint_at",nested,0)
+}
+const large=Buffer.from(press)
+large.writeFloatLE(2**25,0)
+answer("lint_at",large,Buffer.from(zero.toString().replace("390×","33554432×")))
 treeOverflow()

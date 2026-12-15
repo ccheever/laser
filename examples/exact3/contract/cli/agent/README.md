@@ -37,7 +37,11 @@ separated digest body. projection.lsrk applies the platform policies
 and constructs web, Apple and Android entries. web.lsrk follows
 transitive references in the web subset. mcp.lsrk builds the five
 constant descriptors in typed fields and projects summary counts.
-Tests and integration for these entries are in progress.
+The Rust caller retains a cursor checkpoint for short-loan retries
+and maps published IDs back into the original web record. This
+boundary keeps the manifest row partial. The reference and combined
+adapters passed all three original agent_manifest cases. The full
+contract suite has failures elsewhere.
 
 ## Building the manifest
 

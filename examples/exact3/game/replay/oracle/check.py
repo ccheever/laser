@@ -106,6 +106,8 @@ def joined():
     return re.sub(r'(?m)^from "fields.lsrk" import base_Decimal, base_Width$', '', src).replace('pub record ', 'record ')
 
 def main():
+    from providers import verify
+    evidence['providers']=verify()
     if not 'build' in sys.argv:
         evidence['rustc']=run('rustc','--version').strip()
         assert evidence['rustc'].startswith('rustc 1.100.1 ')
@@ -141,7 +143,7 @@ def main():
     assert '3-arm parity test' in result and 'Native -O3 == ASan/UBSan == Pilot' in result
     suite=s/'portable.lsrk'
     suite.write_text(portable)
-    run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
+    run(laser,'build',suite,'--target=wasm32','--wasm-shim','oracle/wasm.c','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     print(wasm)
     from concurrent.futures import ThreadPoolExecutor

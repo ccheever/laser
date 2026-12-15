@@ -1,0 +1,3 @@
+// A checked Types value includes a private shared, locked field index.
+pub record CliRetainedShapes:
+	index: Arc[Mutex[ShapeFieldIndexes]]

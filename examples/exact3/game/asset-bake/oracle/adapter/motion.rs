@@ -1,5 +1,5 @@
 fn preflight(json:&Json)->Result<()>{
-    let Json::Document(_,t,text)=json else{unreachable!()};
+    let Json(t,text)=json;
     let mut state=[0;2];
     let code=ab_bridge::ab_motion_preflight(t,text,&mut state).unwrap();
     let [m,p]=state;

@@ -57,7 +57,9 @@ adapter already returns the original Rust answer and the replacement
 therefore removes no calls. The normal and substituted counts are in
 `rung2.native.rust_substitutions_refused`. The two compile entries
 share the read operation, so replacing only the public entry still
-leaves the direct private admission probe.
+leaves the direct private admission probe. With paths and observed
+both replaced, the path count fell from 40 to zero and the binding
+count from 27 to zero.
 
 ## G3. Reproducibility and load
 
@@ -104,10 +106,30 @@ nested bounded lists and an enum record. It compares error text and
 re-encodes each accepted result. This check is distinct from the
 public wait comparisons.
 
+The Rust and adapted runs agreed on the following counts and every
+individual answer. The wait workload included 19,867 changed inputs.
+The codec comparison used 200,000 inputs per source image.
+
+| Operation | Successful | Missing or refused | Differences |
+|---|---:|---:|---:|
+| Derive lookup | 580,518 | 419,482 | 0 |
+| paths | 373,604 | 626,396 | 0 |
+| observed | 295,635 | 704,365 | 0 |
+| Plan codec | 15,848 | 984,152 | 0 |
+
 ## G5. Cargo and timing
 
-See [the report](REPORT.md) for the unfiltered session and dependent
-results, the additional browser tests and the allocation measurements.
+The full check rebuilt the CLI and finished both Cargo runs. All 32
+test targets matched the stock counts and individual failing names.
+There were 446 passes, 11 failures and 73 ignored tests. The ten wait
+units, three engine CLI cases and 14 host-engine tests passed. The two
+separately invoked browser tests also passed. Cargo returned 101 and
+the full check returned 1 for the eleven existing failures. No rung 3
+credit is claimed. [The report](REPORT.md) and [evidence](evidence.json)
+retain the failure excerpts.
+
+The benchmark median for 20,000 presentation decisions was 10.872 ms
+in Rust and 16.585 ms through K. See the report for allocation counts.
 [All nine timing pairs](oracle/samples.csv) are retained. The dedicated
 iOS case requires a simulator unavailable on this Linux host. The
 Contract driver entry is still absent in the merged K sources. See

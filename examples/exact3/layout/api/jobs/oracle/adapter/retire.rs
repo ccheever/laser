@@ -7,16 +7,34 @@ use core::{
 };
 use jobs_k::ffi as k;
 
+#[derive(Default)]
+struct Directory {
+    header: [u64; 7],
+    links: Vec<u64>,
+}
+impl Directory {
+    fn apply(&mut self) {
+        self.links[self.header[5] as usize] = self.header[6];
+        self.links[0] = 0;
+    }
+    fn access(&self, slot: u64) -> bool {
+        k::la_jobs_access(slot, self.links[slot as usize]).unwrap()
+    }
+}
+
 #[must_use]
 pub struct LayoutReleases<T: LayoutTree = SimpleTree> {
-    links: RefCell<Vec<u32>>,
+    links: RefCell<Directory>,
     values: RefCell<Vec<Option<Box<LayoutJob<T>>>>>,
     active: RefCell<Option<Box<LayoutJob<T>>>>,
 }
 impl<T: LayoutTree> Default for LayoutReleases<T> {
     fn default() -> Self {
         Self {
-            links: RefCell::new(vec![0; k::la_jobs_capacity(0).unwrap() as usize]),
+            links: RefCell::new(Directory {
+                header: [0; 7],
+                links: vec![0],
+            }),
             values: Default::default(),
             active: Default::default(),
         }
@@ -25,7 +43,7 @@ impl<T: LayoutTree> Default for LayoutReleases<T> {
 pub type LayoutSession<T = SimpleTree> = LiveJob<T, LayoutReleases<T>>;
 pub struct LiveJob<T: LayoutTree, O: Borrow<LayoutReleases<T>>> {
     job: Option<Box<LayoutJob<T>>>,
-    slot: u32,
+    slot: u64,
     owned: bool,
     owner: O,
 }
@@ -54,24 +72,25 @@ impl<T: LayoutTree> LayoutReleases<T> {
     }
     fn drive(&self, budget: &mut Budget, shutdown: bool) -> bool {
         let mut active = self.active.borrow_mut();
-        let mut b = [budget.remaining, budget.spent, 0];
+        let mut b = [budget.remaining, budget.spent];
         let mut cursor = 0;
         let mut reply = false;
         loop {
-            cursor = k::la_jobs_poll_release(
-                &mut self.links.borrow_mut(),
-                &mut b,
-                shutdown,
-                cursor,
-                reply,
-            )
-            .unwrap();
+            let slot = {
+                let mut d = self.links.borrow_mut();
+                let next = d.links[d.header[0] as usize];
+                cursor =
+                    k::la_jobs_poll_release(&mut d.header, next, &mut b, shutdown, cursor, reply)
+                        .unwrap();
+                d.apply();
+                d.header[2] as usize
+            };
             [budget.remaining, budget.spent] = [b[0], b[1]];
             reply = match cursor & 255 {
                 25 => return true,
                 26 => return false,
                 24 => {
-                    *active = self.values.borrow_mut()[b[2] as usize].take();
+                    *active = self.values.borrow_mut()[slot].take();
                     false
                 }
                 23 => {
@@ -178,15 +197,16 @@ impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> LiveJob<T, O> {
             let mut links = r.links.borrow_mut();
             let mut v = r.values.borrow_mut();
             loop {
-                let slot = k::la_jobs_open(&mut links, owned).unwrap();
+                let next = links.links[links.header[3] as usize];
+                let capacity = (links.links.len() - 1) as u64;
+                let slot = k::la_jobs_open(&mut links.header, next, capacity).unwrap();
                 if slot != 0 {
+                    links.apply();
                     break slot;
                 }
-                let size =
-                    k::la_jobs_capacity(crate::job::job_count(links.len())).unwrap() as usize;
-                assert_ne!(size, 0, "release directory exhausted");
-                links.resize(size, 0);
-                v.resize_with(size, || None);
+                let size = usize::try_from(k::la_jobs_capacity(capacity).unwrap()).unwrap();
+                links.links.resize(size + 1, 0);
+                v.resize_with(size + 1, || None);
             }
         };
         Self {
@@ -199,14 +219,17 @@ impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> LiveJob<T, O> {
     fn handoff(&mut self, retire: bool) {
         if let Some(job) = self.job.take() {
             let r = self.owner.borrow();
-            let slot =
-                k::la_jobs_close(&mut r.links.borrow_mut(), self.slot, self.owned, retire).unwrap();
-            assert_ne!(slot, 0);
+            let mut d = r.links.borrow_mut();
+            let slot = self.slot;
+            let link = d.links[slot as usize];
+            assert!(k::la_jobs_close(&mut d.header, slot, link, self.owned, retire).unwrap());
+            d.apply();
+            d.links[slot as usize] = 0;
             r.values.borrow_mut()[slot as usize] = Some(job);
         }
     }
     pub fn releases(&self) -> &LayoutReleases<T> {
-        assert!(k::la_jobs_access(&self.owner.borrow().links.borrow(), self.slot).unwrap());
+        assert!(self.owner.borrow().links.borrow().access(self.slot));
         self.owner.borrow()
     }
 }
@@ -219,18 +242,26 @@ impl<T: LayoutTree> LayoutSession<T> {
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> Deref for LiveJob<T, O> {
     type Target = LayoutJob<T>;
     fn deref(&self) -> &Self::Target {
-        assert!(k::la_jobs_access(&self.owner.borrow().links.borrow(), self.slot).unwrap());
+        assert!(self.owner.borrow().links.borrow().access(self.slot));
         self.job.as_deref().unwrap()
     }
 }
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> DerefMut for LiveJob<T, O> {
     fn deref_mut(&mut self) -> &mut Self::Target {
-        assert!(k::la_jobs_access(&self.owner.borrow().links.borrow(), self.slot).unwrap());
+        assert!(self.owner.borrow().links.borrow().access(self.slot));
         self.job.as_deref_mut().unwrap()
     }
 }
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> Drop for LiveJob<T, O> {
     fn drop(&mut self) {
         self.handoff(false)
+    }
+}
+
+#[cfg(test)]
+impl<T: LayoutTree> LayoutReleases<T> {
+    pub(crate) fn jobs_storage(&self) -> (u64, usize) {
+        let d = self.links.borrow();
+        (d.header[4], d.links.len())
     }
 }

@@ -1,44 +1,44 @@
 file	line	class	was	became	result	source
-journal.lsrk	7	1	<	<=	refused	for i in 0..<owned.len:
-journal.lsrk	8	1	>	>=	refused	if owned[i]>1: return CE_BAD
-journal.lsrk	8	1	owned[i]>1	false	refused	if owned[i]>1: return CE_BAD
-journal.lsrk	9	1	owned[i]==0	false	refused	if owned[i]==0: count+=1
-journal.lsrk	9	1	owned[i]==0	true	refused	if owned[i]==0: count+=1
-journal.lsrk	9	1	==	!=	refused	if owned[i]==0: count+=1
 journal.lsrk	10	1	count>slots.len	true	refused	if count>slots.len: return CE_SPACE
 journal.lsrk	12	1	<	<=	refused	for i in 0..<owned.len:
-journal.lsrk	13	1	owned[i]==0	false	refused	if owned[i]==0:
-journal.lsrk	13	1	owned[i]==0	true	refused	if owned[i]==0:
-journal.lsrk	32	1	or	and	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
-journal.lsrk	32	1	verdict>EA_REPLY_REFUSED or not ce_state_utf8(url)	true	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
-journal.lsrk	32	1	verdict>EA_REPLY_REFUSED or not ce_state_utf8(url)	false	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
-journal.lsrk	32	1	>	>=	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
-journal.lsrk	33	1	!=	==	refused	if ingress!=0 and not ea_reading(~ingress): return 2
-journal.lsrk	33	1	and	or	refused	if ingress!=0 and not ea_reading(~ingress): return 2
-journal.lsrk	33	1	not	(removed)	refused	if ingress!=0 and not ea_reading(~ingress): return 2
-journal.lsrk	33	1	ingress!=0 and not ea_reading(~ingress)	false	refused	if ingress!=0 and not ea_reading(~ingress): return 2
-journal.lsrk	34	1	and	or	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
-journal.lsrk	34	1	==	!=	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
-journal.lsrk	34	1	observed!=0 and (ingress==0 or not ea_reading(~observed))	true	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
-journal.lsrk	34	1	observed!=0 and (ingress==0 or not ea_reading(~observed))	false	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
-journal.lsrk	35	1	or	and	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
-journal.lsrk	35	1	n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len	true	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
-journal.lsrk	35	1	<	<=	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
-journal.lsrk	35	1	n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len	false	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
-journal.lsrk	37	1	<	<=	refused	for i in 0..<url.len: saved[i]=url[i]
-journal.lsrk	59	1	!=	==	refused	if ends.len%2!=0: return CE_BAD
-journal.lsrk	59	1	ends.len%2!=0	true	refused	if ends.len%2!=0: return CE_BAD
-journal.lsrk	61	1	>	>=	refused	if count>rows.len/4: return CE_SPACE
-journal.lsrk	61	1	count>rows.len/4	true	refused	if count>rows.len/4: return CE_SPACE
-journal.lsrk	61	1	count>rows.len/4	false	refused	if count>rows.len/4: return CE_SPACE
-journal.lsrk	67	1	>	>=	SURVIVED	if split<start or split>end or end>input.len: return CE_BAD
-journal.lsrk	67	1	or	and	refused	if split<start or split>end or end>input.len: return CE_BAD
-journal.lsrk	67	1	>	>=	refused	if split<start or split>end or end>input.len: return CE_BAD
-journal.lsrk	67	1	<	<=	refused	if split<start or split>end or end>input.len: return CE_BAD
-journal.lsrk	67	1	or	and	refused	if split<start or split>end or end>input.len: return CE_BAD
-journal.lsrk	71	1	n>=CE_UNCHANGED	true	refused	if n>=CE_UNCHANGED: return n
-journal.lsrk	79	1	start!=input.len	false	refused	if start!=input.len: return CE_BAD
-journal.lsrk	79	1	start!=input.len	true	refused	if start!=input.len: return CE_BAD
+journal.lsrk	26	1	not	(removed)	refused	if not ce_valid_value(value) or not ce_state_utf8(name): return CE_BAD
+journal.lsrk	26	1	not	(removed)	refused	if not ce_valid_value(value) or not ce_state_utf8(name): return CE_BAD
+journal.lsrk	26	1	or	and	refused	if not ce_valid_value(value) or not ce_state_utf8(name): return CE_BAD
+journal.lsrk	28	1	not ce_put(edit dst: text, edit w:, s: name)	false	refused	if not ce_put(edit dst: text, edit w:, s: name): return w.err
+journal.lsrk	28	1	not ce_put(edit dst: text, edit w:, s: name)	true	refused	if not ce_put(edit dst: text, edit w:, s: name): return w.err
+journal.lsrk	32	1	false	true	refused	var comma=false
+journal.lsrk	33	1	remaining!=0 or pending.len!=0	false	refused	while remaining!=0 or pending.len!=0:
+journal.lsrk	33	1	or	and	refused	while remaining!=0 or pending.len!=0:
+journal.lsrk	42	1	value[p]==5	false	refused	while value[p]==5: p+=1
+journal.lsrk	43	1	==	!=	refused	if value[p]==13 or value[p]==14:
+journal.lsrk	43	1	==	!=	refused	if value[p]==13 or value[p]==14:
+journal.lsrk	44	1	not pending.push(remaining)	true	refused	if not pending.push(remaining): return CE_SPACE
+journal.lsrk	45	1	not	(removed)	refused	if not ce_byte(edit dst: text, edit w:, b: 91): return w.err
+journal.lsrk	45	1	not ce_byte(edit dst: text, edit w:, b: 91)	false	refused	if not ce_byte(edit dst: text, edit w:, b: 91): return w.err
+journal.lsrk	48	1	false	true	refused	comma=false
+journal.lsrk	50	1	false	true	refused	if not ce_atom(edit dst: text, edit w:, s: value, p:, js: false): return w.err
+journal.lsrk	50	1	not ce_atom(edit dst: text, edit w:, s: value, p:, js: false)	false	refused	if not ce_atom(edit dst: text, edit w:, s: value, p:, js: false): return w.err
+journal.lsrk	50	1	not ce_atom(edit dst: text, edit w:, s: value, p:, js: false)	true	refused	if not ce_atom(edit dst: text, edit w:, s: value, p:, js: false): return w.err
+journal.lsrk	50	1	not	(removed)	refused	if not ce_atom(edit dst: text, edit w:, s: value, p:, js: false): return w.err
+journal.lsrk	52	1	true	false	refused	comma=true
+journal.lsrk	62	1	or	and	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+journal.lsrk	62	1	>	>=	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+journal.lsrk	63	1	!=	==	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	63	1	ingress!=0 and not ea_reading(~ingress)	true	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	63	1	not	(removed)	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	64	1	!=	==	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+journal.lsrk	64	1	observed!=0 and (ingress==0 or not ea_reading(~observed))	false	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+journal.lsrk	89	1	ends.len%2!=0	true	refused	if ends.len%2!=0: return CE_BAD
+journal.lsrk	89	1	ends.len%2!=0	false	refused	if ends.len%2!=0: return CE_BAD
+journal.lsrk	91	1	>	>=	refused	if count>rows.len/4: return CE_SPACE
+journal.lsrk	94	1	<	<=	refused	for i in 0..<count:
+journal.lsrk	97	1	or	and	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	97	1	<	<=	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	97	1	or	and	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	97	1	split<start or split>end or end>input.len	true	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	97	1	>	>=	SURVIVED	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	101	1	n>=CE_UNCHANGED	true	refused	if n>=CE_UNCHANGED: return n
+journal.lsrk	109	1	start!=input.len	false	refused	if start!=input.len: return CE_BAD
 refusal.lsrk	27	1	==	!=	refused	if core==0 or core==1: return (as_u64(2)<<32)|as_u64(EA_DELAYED)
 refusal.lsrk	52	1	outer==3	false	refused	"if outer==3: return ce_state_text(s: b""resource.trap"", edit dst:)"
 refusal.lsrk	60	1	kind==CE_STATE_ARITY or kind==CE_STATE_ARGUMENT	false	refused	"if kind==CE_STATE_ARITY or kind==CE_STATE_ARGUMENT: return ce_state_text(s: b""action.arguments"", edit dst:)"

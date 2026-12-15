@@ -8,7 +8,8 @@ pub fn font_words(
     use MathOp::*;
     let mut words = Vec::with_capacity(5 + 5 * ops.len());
     words.extend([
-        root as u32,
+        // Bit 16 describes the target comparator. The root itself is u16.
+        root as u32 | (u32::from(cfg!(target_arch = "x86_64")) << 16),
         viewport[0].to_bits(),
         viewport[1].to_bits(),
         root_font.to_bits(),

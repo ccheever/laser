@@ -1,0 +1,33 @@
+     Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/db933ce5392e4e47/out/scope_publications-db933ce5392e4e47)
+
+running 20 tests
+test cold_and_prunes_only_route_invariant_guards ... FAILED
+test scalar_cold_counter_selects_its_fixed_helper ... FAILED
+
+failures:
+
+---- cold_and_prunes_only_route_invariant_guards stdout ----
+
+thread 'cold_and_prunes_only_route_invariant_guards' (3842941) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- scalar_cold_counter_selects_its_fixed_helper stdout ----
+
+thread 'scalar_cold_counter_selects_its_fixed_helper' (3843392) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    cold_and_prunes_only_route_invariant_guards
+    scalar_cold_counter_selects_its_fixed_helper
+
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 3.98s
+
+error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
+error: 1 target failed:
+    `-p exact-static-web --test scope_publications`

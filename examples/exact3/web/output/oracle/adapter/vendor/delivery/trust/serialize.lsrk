@@ -1,0 +1,185 @@
+// Overflow leaves an unpublished prefix. Callers publish only a nonzero
+// returned length and may retry with larger storage.
+const TRUST_FULL: u32=4294967295
+
+fn trust_copy(edit dst: Slice[u8],p: u32,src: Slice[u8],at,n: u32) -> u32:
+  facets no_gc, fuel
+  if p>dst.len or n>dst.len-p or at>src.len or n>src.len-at: return TRUST_FULL
+  for i in 0..<n:
+    dst[p+i]=src[at+i]
+  return p+n
+
+fn trust_put(edit dst: Slice[u8],p: u32,text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return trust_copy(edit dst:,p:,src: text,at: 0,n: text.len)
+
+fn trust_write_num(edit dst: Slice[u8],p: u32,name: Slice[u8],value: u64) -> u32:
+  facets no_gc, fuel
+  let pos=trust_put(edit dst:,p:,text: name)
+  var temp: FixedArray[u8,20]=fixed_new()
+  var x=value
+  var start: u32=20
+  while start>0:
+    start-=1
+    temp[start]=as_u8(x%10)+48
+    x=x/10
+    if x==0: break
+  return trust_copy(edit dst:,p: pos,src: temp.as_slice(),at: start,n: 20-start)
+
+fn trust_write_hash(edit dst: Slice[u8],p: u32,name,bin: Slice[u8],at,n: u32) -> u32:
+  facets no_gc, fuel
+  let pos=trust_put(edit dst:,p:,text: name)
+  if pos>dst.len or n>(dst.len-pos)/2 or at>bin.len or n>bin.len-at: return TRUST_FULL
+  let tail=bin.tail(at)
+  let wrote=trust_encode(bytes: tail.take(n),edit dst: dst.tail_mut(pos))
+  return pos+wrote
+
+fn trust_write_label(edit dst: Slice[u8],p: u32,name,s: Slice[u8],m: Slice[u64],slot: u32) -> u32:
+  facets no_gc, fuel
+  if m[slot]>4294967295 or m[slot+1]>4294967295: return TRUST_FULL
+  let at=as_u32(m[slot])
+  let n=as_u32(m[slot+1])
+  if at>s.len or n>s.len-at or not validate_utf8_range(bytes: s,start: at,end: at+n): return TRUST_FULL
+  let pos=trust_put(edit dst:,p:,text: name)
+  return trust_copy(edit dst:,p: pos,src: s,at:,n:)
+
+fn trust_write_common(edit dst: Slice[u8],header,seq,s: Slice[u8],m: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  var p=trust_put(edit dst:,p: 0,text: header)
+  p=trust_write_label(edit dst:,p:,name: b"\x0adomain ",s:,m:,slot: 3)
+  p=trust_write_label(edit dst:,p:,name: b"\x0achannel ",s:,m:,slot: 5)
+  p=trust_write_num(edit dst:,p:,name: seq,value: m[7])
+  p=trust_write_num(edit dst:,p:,name: b"\x0aissued_at ",value: m[8])
+  return trust_write_num(edit dst:,p:,name: b"\x0aexpires_at ",value: m[9])
+
+// Rust writers can also construct deliberately malformed fixtures,
+// including arbitrary UTF-8 key IDs and lists above the parsing caps.
+// Such rows have a little-endian u32 ID length, ID bytes, then raw key
+// or signature bytes. The bounded parser layout remains the fast path.
+fn trust_write_entries(edit dst: Slice[u8],p: u32,rows: Slice[u8],start,count: u32,signatures: bool) -> u32:
+  facets no_gc, fuel
+  var at=start
+  var pos=p
+  var width: u32=32
+  if signatures: width=64
+  for i in 0..<count:
+    if at>rows.len or rows.len-at<4: return TRUST_FULL
+    let size=rows.read_u32_le(at)
+    at+=4
+    if size>rows.len-at or not validate_utf8_range(bytes: rows,start: at,end: at+size): return TRUST_FULL
+    if signatures:
+      pos=trust_put(edit dst:,p: pos,text: b"sig ")
+    else:
+      pos=trust_put(edit dst:,p: pos,text: b"\x0a")
+    pos=trust_copy(edit dst:,p: pos,src: rows,at:,n: size)
+    at+=size
+    pos=trust_write_hash(edit dst:,p: pos,name: b" ",bin: rows,at:,n: width)
+    if pos==TRUST_FULL: return TRUST_FULL
+    at+=width
+    if signatures: pos=trust_put(edit dst:,p: pos,text: b"\x0a")
+  return pos
+
+fn trust_write_role(edit dst: Slice[u8],p: u32,t,k,bin: Slice[u8],m: Slice[u64],role: u32) -> u32:
+  facets no_gc, fuel
+  let slot=13+role*2
+  if m[slot+1]>4294967295 or m[slot]>255: return TRUST_FULL
+  var pos=trust_write_num(edit dst:,p:,name: t,value: m[slot])
+  pos=trust_write_num(edit dst:,p: pos,name: k,value: m[slot+1])
+  let count=as_u32(m[slot+1])
+  if m[30]==1:
+    if m[26+role]>4294967295: return TRUST_FULL
+    return trust_write_entries(edit dst:,p: pos,rows: bin,start: as_u32(m[26+role]),count:,signatures: false)
+  if count>8: return TRUST_FULL
+  for i in 0..<count:
+    let base=96+role*512+i*64
+    pos=trust_write_hash(edit dst:,p: pos,name: b"\x0a",bin:,at: base,n: 32)
+    pos=trust_write_hash(edit dst:,p: pos,name: b" ",bin:,at: base+32,n: 32)
+  return pos
+
+fn trust_written(p: u32) -> u32:
+  facets no_gc
+  if p==TRUST_FULL: return 0
+  return p
+
+@export_abi
+pub fn trust_serialize_root(s: Slice[u8],m: Slice[u64],bin: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if m.len<32 or (m[30]!=1 and bin.len<3168): return 0
+  var p=trust_write_common(edit dst:,header: b"exact-trust-v1:root",seq: b"\x0aversion ",s:,m:)
+  if m[10]==1:
+    p=trust_write_num(edit dst:,p:,name: b"\x0afreshness automated:",value: m[11])
+  else if m[10]==2:
+    p=trust_write_num(edit dst:,p:,name: b"\x0afreshness signed-head:",value: m[11])
+  else:
+    return 0
+  p=trust_write_num(edit dst:,p:,name: b"\x0amax_targets_validity ",value: m[12])
+  p=trust_write_role(edit dst:,p:,t: b"\x0aroot_threshold ",k: b"\x0aroot_keys ",bin:,m:,role: 0)
+  p=trust_write_role(edit dst:,p:,t: b"\x0atargets_threshold ",k: b"\x0atargets_keys ",bin:,m:,role: 1)
+  p=trust_write_role(edit dst:,p:,t: b"\x0atimestamp_threshold ",k: b"\x0atimestamp_keys ",bin:,m:,role: 2)
+  return trust_written(p:)
+
+@export_abi
+pub fn trust_serialize_targets(s: Slice[u8],m: Slice[u64],bin: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if m.len<32 or bin.len<3168: return 0
+  var p=trust_write_common(edit dst:,header: b"exact-trust-v1:targets",seq: b"\x0asequence ",s:,m:)
+  p=trust_write_label(edit dst:,p:,name: b"\x0atarget ",s:,m:,slot: 19)
+  p=trust_write_label(edit dst:,p:,name: b"\x0acommit ",s:,m:,slot: 21)
+  p=trust_write_hash(edit dst:,p:,name: b"\x0amanifest_sha256 ",bin:,at: 0,n: 32)
+  p=trust_write_num(edit dst:,p:,name: b"\x0amanifest_bytes ",value: m[23])
+  if m[24]!=0: p=trust_write_hash(edit dst:,p:,name: b"\x0acore_sha256 ",bin:,at: 32,n: 32)
+  if m[25]!=0: p=trust_write_hash(edit dst:,p:,name: b"\x0aqualification_sha256 ",bin:,at: 64,n: 32)
+  return trust_written(p:)
+
+@export_abi
+pub fn trust_serialize_timestamp(s: Slice[u8],m: Slice[u64],bin: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if m.len<32 or bin.len<3168: return 0
+  var p=trust_write_common(edit dst:,header: b"exact-trust-v1:timestamp",seq: b"\x0atimestamp_seq ",s:,m:)
+  p=trust_write_num(edit dst:,p:,name: b"\x0atargets_sequence ",value: m[23])
+  p=trust_write_hash(edit dst:,p:,name: b"\x0atargets_sha256 ",bin:,at: 0,n: 32)
+  return trust_written(p:)
+
+@export_abi
+pub fn trust_encode_envelope(payload,bin: Slice[u8],count: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if count>16 or not validate_utf8_range(bytes: payload,start: 0,end: payload.len): return 0
+  var p=trust_put(edit dst:,p: 0,text: payload)
+  p=trust_put(edit dst:,p:,text: b"\x0a---\x0a")
+  for i in 0..<count:
+    let base=1632+i*96
+    p=trust_write_hash(edit dst:,p:,name: b"sig ",bin:,at: base,n: 32)
+    p=trust_write_hash(edit dst:,p:,name: b" ",bin:,at: base+32,n: 64)
+    p=trust_put(edit dst:,p:,text: b"\x0a")
+  return trust_written(p:)
+
+@export_abi
+pub fn trust_parse(s: Slice[u8],role,limit: u32,edit meta: Slice[u64],edit bytes: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if meta.len<32 or bytes.len<3168 or role>3: return 99
+  var m: FixedArray[u64,32]=fixed_new()
+  var bin: FixedArray[u8,3168]=fixed_new()
+  var err: u32=0
+  if role==1:
+    err=trust_parse_root(s:,edit m:,edit bin:)
+  else if role==2:
+    err=trust_parse_targets(s:,edit m:,edit bin:)
+  else if role==3:
+    err=trust_parse_timestamp(s:,edit m:,edit bin:)
+  else:
+    err=trust_parse_envelope(s:,limit:,edit m:,edit bin:)
+  if err!=0: return err
+  for i in 0..<32:
+    meta[i]=m[i]
+  for i in 0..<3168:
+    bytes[i]=bin[i]
+  return 0
+
+@export_abi
+pub fn trust_encode_rows(payload,rows: Slice[u8],count: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not validate_utf8_range(bytes: payload,start: 0,end: payload.len): return 0
+  var p=trust_put(edit dst:,p: 0,text: payload)
+  p=trust_put(edit dst:,p:,text: b"\x0a---\x0a")
+  p=trust_write_entries(edit dst:,p:,rows:,start: 0,count:,signatures: true)
+  return trust_written(p:)

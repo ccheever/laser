@@ -1,0 +1,101 @@
+// Every arm reply starts with the length of its newly covered prefix.
+// A later literal or arity failure preserves that prefix. On success,
+// the remaining words select binding positions and payload providers.
+fn ct_pa_error(code,commit: u32,fmt,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if ct_ca_selector(n: 0,k: commit,edit dst:)!=4: return 0xffffffffffffffff
+	let r=ct_ag_msg(code: 0,fmt:,a: b"",b:,c:,d:,edit dst: dst.tail_mut(4))
+	if r==0xffffffffffffffff: return r
+	return ct_ag_result(code:,n: 4+as_u32(r))
+
+fn ct_pa_wrong(p: Slice[u32],a,b,key: Slice[u8],i: u32,edit dst: Slice[u8]) -> u64:
+	var n=ct_ca_selector(n: 0,k: i,edit dst:)
+	if p[0]==2:
+		n=ct_pa_quoted(pos: n,key: b,quoted: false,comma: false,edit dst:)
+		n=ct_ag_put(edit dst:,pos: n,s: b" has no variant ")
+	var pos=ct_pa_quoted(pos: n,key:,quoted: p[0]==3,comma: false,edit dst:)
+	if p[0]==3:
+		pos=ct_ag_put(edit dst:,pos:,s: b" is not a member of this enum; allowed values: ")
+	else:
+		pos=ct_ag_put(edit dst:,pos:,s: b"; declared variants: ")
+	return ct_ag_result(code: 4,n: ct_pa_choices(p:,a:,pos:,missing: false,edit dst:))
+
+fn ct_pa_lits(p: Slice[u32],a,b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p[0]==1:
+		if ct_pa_idle(p:): return ct_pa_error(code: 4,commit: 0,fmt: b"`match` on outcome `$b` expects `Ok(v)`, `Pending`, `Failed(err)`, or `Idle`",b:,c: b"",d: b"",edit dst:)
+		return ct_pa_error(code: 4,commit: 0,fmt: b"`match` on outcome `$b` expects `Ok(v)`, `Pending`, `Failed(err)`",b:,c: b"",d: b"",edit dst:)
+	if p[0]==2: return ct_pa_error(code: 4,commit: 0,fmt: b"`match` on `$b` expects variant patterns, not string literals",b:,c: b"",d: b"",edit dst:)
+	for i in 0..<p[9]:
+		let at=10+3*(p[7]+p[8]+i)
+		let key=a.tail(p[at]).take(p[at+1])
+		if p[0]==3 and ct_pa_find(p:,a:,key:,first: 0,count: p[7])==0: return ct_pa_wrong(p:,a:,b:,key:,i:,edit dst:)
+		if ct_pa_find(p:,a:,key:,first: p[7],count: p[8]+i)!=0:
+			return ct_pa_error(code: 2,commit: i,fmt: b"value `\"$b\"` is matched twice",b: key,c: b"",d: b"",edit dst:)
+	return ct_ag_result(code: 0,n: ct_ca_selector(n: 0,k: p[9],edit dst:))
+
+fn ct_pa_bind(p: Slice[u32],a: Slice[u8],source,count,commit: u32,edit dst: Slice[u8]) -> u64:
+	var n=ct_ca_selector(n: 0,k: commit,edit dst:)
+	for i in 0..<p[9]:
+		if i>=count: break
+		let at=10+3*(p[7]+p[8]+i)
+		if ct_ag_eq(a: a.tail(p[at]).take(p[at+1]),b: b"_"): continue
+		n=ct_ca_selector(n:,k: i,edit dst:)
+		n=ct_ca_selector(n:,k: source,edit dst:)
+	return ct_ag_result(code: 0,n:)
+
+fn ct_pa_arity(b,c: Slice[u8],outcome: bool,expected,bound: u32,edit dst: Slice[u8]) -> u64:
+	var n=ct_ca_selector(n: 0,k: 1,edit dst:)
+	if outcome:
+		n=ct_ag_put(edit dst:,pos: n,s: b"outcome variant `")
+	else:
+		n=ct_ag_put(edit dst:,pos: n,s: b"variant `")
+		n=ct_ag_put(edit dst:,pos: n,s: b)
+		n=ct_ag_put(edit dst:,pos: n,s: b".")
+	n=ct_ag_put(edit dst:,pos: n,s: c)
+	n=ct_ag_put(edit dst:,pos: n,s: b"` carries ")
+	n=ct_ag_decimal(n: expected,pos: n,edit dst:)
+	n=ct_ag_put(edit dst:,pos: n,s: b" payload value(s), but this arm binds ")
+	return ct_ag_result(code: 5,n: ct_ag_decimal(n: bound,pos: n,edit dst:))
+
+fn ct_pa_variant(p: Slice[u32],a,b,c: Slice[u8],source,count: u32,edit dst: Slice[u8]) -> u64:
+	if p[4]!=0: return ct_pa_bind(p:,a:,source:,count:,commit: 0,edit dst:)
+	if ct_pa_find(p:,a:,key: c,first: p[7],count: p[8])!=0:
+		return ct_pa_error(code: 2,commit: 0,fmt: b"variant `$c` is matched twice",b:,c:,d: b"",edit dst:)
+	if count!=p[9]: return ct_pa_arity(b:,c:,outcome: p[0]==1,expected: count,bound: p[9],edit dst:)
+	return ct_pa_bind(p:,a:,source:,count:,commit: 1,edit dst:)
+
+fn ct_pa_outcome(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p[4]==0 and p[6]!=0 and not ct_ag_eq(a: d,b: b"Outcome"):
+		return ct_pa_error(code: 4,commit: 0,fmt: b"arm names `$d.$c`, but the match subject is an outcome `$b`",b:,c:,d:,edit dst:)
+	if ct_ag_eq(a: c,b: b"Ok"): return ct_pa_variant(p:,a:,b:,c:,source: 1,count: 1,edit dst:)
+	if ct_ag_eq(a: c,b: b"Failed"): return ct_pa_variant(p:,a:,b:,c:,source: 2,count: 1,edit dst:)
+	if p[4]!=0: return ct_ag_result(code: 0,n: ct_ca_selector(n: 0,k: 0,edit dst:))
+	let idle=ct_pa_idle(p:)
+	if ct_ag_eq(a: c,b: b"Idle"):
+		if not idle: return ct_pa_error(code: 3,commit: 0,fmt: b"ungated resource `$b` is never `Idle`; remove `case Idle` or add a `when` gate to `$b`",b:,c:,d:,edit dst:)
+	else:
+		if not ct_ag_eq(a: c,b: b"Pending"):
+			if idle: return ct_pa_error(code: 4,commit: 0,fmt: b"unknown outcome variant `$c`; expected one of `Ok`, `Pending`, `Failed`, `Idle`",b:,c:,d:,edit dst:)
+			return ct_pa_error(code: 4,commit: 0,fmt: b"unknown outcome variant `$c`; expected one of `Ok`, `Pending`, `Failed`",b:,c:,d:,edit dst:)
+	return ct_pa_variant(p:,a:,b:,c:,source: 0,count: 0,edit dst:)
+
+@export_abi
+pub fn ct_patterns_arm(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let loose=p[4]!=0
+	if not loose and p[3]!=0: return ct_pa_error(code: 3,commit: 0,fmt: b"match arm is unreachable after wildcard `_`",b:,c:,d:,edit dst:)
+	if p[5]!=2:
+		if loose or p[0]==0: return ct_ag_result(code: 0,n: ct_ca_selector(n: 0,k: 0,edit dst:))
+		if p[5]==0: return ct_ag_result(code: 1,n: ct_ca_selector(n: 0,k: 0,edit dst:))
+		return ct_pa_lits(p:,a:,b:,edit dst:)
+	if p[0]==1: return ct_pa_outcome(p:,a:,b:,c:,d:,edit dst:)
+	if p[0]==2:
+		if not loose and p[6]!=0 and not ct_ag_eq(a: d,b: b):
+			return ct_pa_error(code: 4,commit: 0,fmt: b"arm names `$d.$c`, but the match subject is `$b`",b:,c:,d:,edit dst:)
+		let found=ct_pa_find(p:,a:,key: c,first: 0,count: p[7])
+		if found==0:
+			if loose: return ct_ag_result(code: 0,n: ct_ca_selector(n: 0,k: 0,edit dst:))
+			return ct_pa_wrong(p:,a:,b:,key: c,i: 0,edit dst:)
+		return ct_pa_variant(p:,a:,b:,c:,source: found+2,count: p[9+3*found],edit dst:)
+	if loose or p[0]==0: return ct_pa_bind(p:,a:,source: 0,count: p[9],commit: 0,edit dst:)
+	if p[0]==3:
+		return ct_pa_error(code: 4,commit: 0,fmt: b"`match` on string enum expects string literal patterns or `_`, found `$c`",b:,c:,d:,edit dst:)
+	return ct_pa_error(code: 4,commit: 0,fmt: b"`match` on `string` expects string literal patterns or `_`, found `$c`",b:,c:,d:,edit dst:)

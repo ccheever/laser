@@ -1,5 +1,108 @@
 # Provider audit response
 
+## Round 3 (audit of 3b5476346), compilers 9d7587d8 and 91ed8193
+
+Each finding is now an input the unmodified Rust answers in the
+generated vectors. The replay failures seen before a K change are named
+under each finding; for A5 the -2 refusal is the auditor's observation,
+and the arena change was made before its traces were generated.
+
+### A3 — `..` after a drive-letter segment
+
+The url crate never removes the slash that follows a two-byte segment
+`X:` or `X|` (`last_slash_can_be_removed`), at any depth and for every
+scheme, so `..` after it leaves the path as it is. The earlier K only
+kept a drive segment at the root. `id_path` now applies the url rule
+to the segment before every `..`. Traces 46 to 48 and 54 to 57 carry
+`http://127.0.0.1/C:/..`, `C|/..`, `C:/a/../..`, `notes://h/a/C:/..`,
+`notes:/C:/..`, `notes://h/C:/../cb` and the non-letter control
+`notes://h/2:/..`. Trace 54 failed until the rule covered every depth.
+The million-input differential composes drive segments (`C:`, `D|`,
+`c:`, `1:`) with dot segments, and the socket comparison sends the
+auditor's three URIs to the unmodified Rust binary and to the K binary.
+
+### A4 — empty userinfo
+
+url refuses an empty userinfo only when a path or query follows the
+`@` directly (`notes://@/cb`, `notes://@?q`); `notes://@`,
+`notes://:@`, `notes://:@/cb` and `notes://:@?q` are accepted with an
+empty authority. The K rule is that same condition. Traces 49 to 53
+carry the six spellings; trace 52 (`notes://@`) failed against the
+previous session's draft rule.
+
+### A5 — direct targets above 16384 bytes
+
+K no longer bounds a target or form by the wire limit. The decoded
+field buffer, the field index, the reserved-name scan and the host
+decode are arenas sized by the input (`id_parsed`, `id_fields`,
+`id_reserved`, `id_http_host`). A failed allocation returns -5, which
+the adapter turns into Rust's allocation-failure abort. The only
+remaining bound is a target of 1,431,655,765 bytes, where three bytes
+per input byte would no longer fit a u32 index. Traces 58 and 59 send
+a 16,446-byte and a 30,203-byte target, each with and without an
+account, so both the redirect and the account chooser are answered.
+test_id_redirect_maximum checks 16384, 16385 and 20000-byte URIs, and
+the differential sends a 17,000-byte redirect URI every 4000 inputs.
+
+### A6 — Content-Length bound
+
+test_id_read_length_bound accepts `Content-Length: 16384` with its
+span and refuses 16385. The seed `num[0]>16384` to `>16385` is a fixed
+row of oracle/mutations.tsv and is refused in every check.
+
+### Generated inputs (R11)
+
+`oracle/compare.rs` runs inside `./check.sh` against the unmodified
+crate: 1,100,000 authorize requests through `Provider::respond` and
+`id_respond` (status and whole body compared), 1,100,000 generated
+HTTP heads through the original `wire::read_request` over a byte
+cursor and `id_read` (acceptance and every span compared), and
+1,100,000 argument lists through the original CLI parser and `id_arg`
+with `id_diagnostic` (result or error text compared). It panics on the
+first difference and prints it.
+
+### Sockets and bypasses (R9)
+
+`oracle/adapter/client.py` starts the unmodified Rust `exact-auth-idp`
+and the K-backed one and sends the same seven authorize requests over
+TCP, A3 and A4 included; the replies must be equal. The check then
+builds a copy of the adapter where `id_arg`, `id_read`, `id_respond`
+or `id_write` can each be skipped, and requires the same client to
+fail for each one.
+
+### Mutations
+
+kmutate seed 17, 150 faults per file, on redirect, fields, wire and
+protocol: 8, 6, 9 and 10 survivors on the first run. Each one got a
+test or a line in mutation-survivors.tsv. oracle/kmutate.tsv keeps
+the first result and the result of the rerun after the new tests.
+
+- redirect: test_id_redirect_survivors refuses a bad second hex digit
+  in a host escape and a leading single colon in an IPv6 literal. It
+  accepts a `::` gap after the first word and keeps a quote unescaped
+  in the query of a non-special scheme. Traces 60 to 65 send the
+  same inputs to Rust. Four survivors are equivalent or need a failed
+  allocation (lines 72, 90, 269, 303).
+- fields: test_id_field_empties and trace 66 cover runs of empty
+  `&` pairs. The rest are equivalent or allocation-only.
+- wire: test_id_headers_cut cuts a head at each boundary of the
+  request line. Two Rust-backed wire cases start with a bare LF and
+  with LF CR LF. The `end-p<10` and `i<3` survivors are equivalent.
+- protocol: a status whose fourth byte is 0x80 is now refused as
+  Rust's slice panic (test_id_status_precedence). test_id_space_formula
+  pins the three loan sizes. test_id_respond_highwater keeps m[17]
+  after a shorter request. test_id_respond_scan puts a live row ahead
+  of an expired one and requires bit 12 to scan past it.
+  test_id_respond_short_header refuses a 19-word header and a 4-byte
+  configuration. Trace 67 sends POST to another path and GET and PUT to
+  /oauth/token. Rust answers every one of them. Mutating each guard by
+  hand now fails replay. The id_span pair of the length guard and the
+  two allocation checks remain in mutation-survivors.tsv.
+
+The fixed seed `n<8:` matched a line of the refreshed base `pull.lsrk`
+and stopped the check. It is now anchored as `p<end and n<8:`.
+
+
 ## I1 — Parsed host and raw prefix
 
 The unmodified Rust provider returned 302 for

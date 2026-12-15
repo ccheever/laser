@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks, calls and patterns passed rung 3.**
-The first six groups together passed the type, analyzer and lower suites. Keep shipping
+**Lead, algebra, events, routes, collections, data, checks, calls, patterns, components and facts passed rung 3.**
+The eight-group integrated retry passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 11 | 9,182 |
-| 1 | 0 | 0 |
-| 2 | 1 | 630 |
-| 3 | 55 | 16,911 |
+| 0 | 4 | 3,369 |
+| 1 | 1 | 1,440 |
+| 2 | 0 | 0 |
+| 3 | 62 | 21,914 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -26,7 +26,10 @@ the lead done. See PLAN.md for assembly and LEAD-NOTES.md for merge
 decisions. Under WORKAROUNDS R6 each file has one coverage writer.
 Root coverage.csv holds the ten lead rows. inventory.tsv retains all
 67 paths, kinds and line counts, including all paths outside the first group.
-Each group runs its own check.sh before the combined assembly.
+Each group runs its own check.sh before it is marked done.
+The root gate runs the joined and lead checks first, then reruns
+each group in dependency order in a clean copy. Only the full set
+can publish root evidence.
 
 The ten replacements are url, frame, frames, sink, surface_arguments,
 literals, shadows, strings, placeholder and records under src/. K owns
@@ -1008,3 +1011,344 @@ The closed-selection checkpoint passed 3,188 vectors across 532 tests per
 arm including Wasm. All 53 directed edits failed on differing observations.
 This is a differential checkpoint. The group check still needs the other
 three modules and the generated comparison.
+
+## Derive dependency checkpoint
+
+The combined selection and derive replay passed 4,692 observations,
+785 tests on each of optimized native, ASan/UBSan, Pilot and Wasm, and
+rejected all 80 directed mutations. The scratch subset command failed
+with `sed: bad flag in substitute command`, so it ran all edits instead.
+The earlier 4,608-vector build with these same K bodies passed 78 type
+tests and two analyzer tests with 229 approved and 629 residual sites.
+All observable selection survivors now fail on the added cases. Removing
+the early exit in an unchanged depth round adds only empty rounds.
+The first dependency sample had two workspace boundary survivors and
+one timeout. Added private scratch and result shortage checks.
+
+## Use-site checks in progress
+
+An early Wasm build rejected the reassignable remedy string with
+LSR1013. The K now uses an immutable prefix of a single diagnostic
+hint. The first 6,030-vector direct Wasm run then agreed. The 15-export
+adapter passed 1,264 observations and detected every suppression.
+Sampled derive changes exposed stale-scope, limit and propagation
+coverage gaps. The use-site samples compile their module and its
+dependencies and replay the corresponding committed operations.
+The final group check still uses the full module graph and vector file.
+
+The use-site checkpoint passed 6,228 observations, 1,044 tests per
+arm including Wasm, with 58 more directed edits rejected. Two header
+tie and leading-marker fixtures then expanded the file to 6,293
+observations. The ten implementation files have 400 sampled edits.
+396 were refused, three were equivalent and one timed out. The binding
+cases now read the derived actions in a child's view, so resolution
+actually follows their bodies. The view comparison includes both
+ordinary checks and the lenient handler pass.
+
+## Component checker integration
+
+The initial capture graph failed the Lean cutpoint check in
+`ct_cp_share` and `ct_components_captures`. Splitting known captures
+alone left both errors. Extracting the earlier-parameter search and
+the handoff loop fixed them. The full build passed with 550 approved
+sites and 1,131 residual checks, all 78 type tests, both analyzer
+tests and the original four inline cases included in those counts.
+The observer initially put a use before Rust module documentation
+(E0753) and supplied a string for an enum vector (E0277).
+Fixing both produced 7,789 matching observations in Wasm.
+
+The expanded component harness collected 8,005 observations across 31
+exports. Direct Wasm replay matched, including the probes for competing
+initializer categories and bound controls. The first seeded runs left
+uncaught edits to frame capacity, action arity, initializer precedence
+and handler branches. Keep the group at rung 2 pending each replay and
+the group gate. The Rust adapter stores types at the absolute slots K
+selects in shared frames.
+
+## Eight-group aggregate retry on update 5
+
+The clean archive of 40f8ad4b7 passed every group through calls,
+both joined builds (6,305 approved and 5,162 residual), the joined
+Wasm observations and the 40-record, 153-field schema probe. The
+reference stage then stopped at `oracle/run.py` with
+`AssertionError: ('exact_num', PosixPath('$CARGO_TARGET_DIR/release/libexact_num.rlib'))`.
+The archive was present on inspection. Repeating the same offline,
+locked release build produced one exact_num archive. Two builds
+had shared Cargo's publication directory, so a relink is a possible
+explanation. The runner now locks the build and copies each archive
+Cargo names to a private directory before releasing the lock. No
+archive search or cached result substitutes for Cargo's selection.
+This failed run produced no aggregate evidence. The nine-group
+archive was already running with the earlier harness.
+
+The 11:15 merge reported `packfile ... index unavailable` during
+the local fetch and merge. Git completed the merge and the compiler
+tree comparison passed. The components generator compared one
+million iterations and verified all 31 entry bits on every iteration.
+The suppression run detected 31 skips in 1,936 observations. Further
+scope and constraint observations brought the Wasm replay to 8,135.
+Two substitutions in the same handler guard escaped the first
+replay. A test for an annotated list constraint now distinguishes
+those two substitutions. The directed edit changing the bounded
+list tag from 9 to 10 escaped that vector set (`unexpected exit 0`).
+The next fixture borrows a bounded list from an enclosing scope,
+both directly and inside an option.
+
+## Component verification and timing
+
+All 720 sampled edits have outcomes. After the added probes, 712
+failed checks, one timed out in Wasm and seven preserve behavior
+as documented. The new bounded-list fixture killed the previously
+undetected state tag substitution. The final 8,153 vectors produced
+1,375 tests per native, sanitizer and Pilot arm. See the
+[component research](components/research.md) and
+[ten-group comparison](research.md#ten-groups-through-components).
+Keep Rust on all eight public workloads.
+
+The coverage validator now checks test versus implementation rows,
+rung, completeness and membership in the actual production manifest
+of each completed group. It rejected six independent in-memory
+edits to checks/coverage.csv, including a duplicate, a missing row,
+the wrong kind, another group's source, a lowered rung and a test
+marked complete. The unchanged inventory passed.
+
+The ten-group build with RUST_TREE set to a nonexistent directory
+passed native and Wasm on 91ed8193. Both recorded 7,115 approved
+and 6,538 residual checks. Direct replay against that Wasm build
+matched all 8,153 component observations. The standalone component
+check rejected all 255 directed changes with vector mismatches.
+
+The offline repository check at 11:35 reported ETIMEDOUT in
+budgets, caps tests, issues and LLP references. The first step
+exhausted the common time budget. The runner ended with
+`5 check(s) failed in 60.13s.` Checking each command separately
+preserves the individual results without changing the runner.
+
+Every underlying repository command passed individually on the same
+checkout. Budgets passed all seven categories, the caps tests passed
+22/22, issue format passed, and ref-check reported 310 LLP documents,
+2,120 references in 49,096 files, zero errors and zero unchecked.
+The standalone budget scan took 87 seconds and reference validation
+took 165 seconds on this shared host.
+
+After isolating the release archives, rerunning oracle/combined.py
+on the eight-group archive with only the archive fix passed native
+and Wasm, the million generated inputs, 41 suppressed lead exports
+and the contract-types, contract-analyze and contract-lower suites.
+All test identities and results matched Rust (78, 2 and 205 passed,
+respectively, with the same three ignores in lower). This targeted
+rerun does not replace the last full aggregate evidence.
+
+## Components at rung 3
+
+Compiler 91ed8193 passed 8,153 observations and
+1,375 tests on each native, sanitizer, Pilot and Wasm run. All
+255 directed faults failed a comparison. Native proof approved
+550 sites and kept 1,131 checks. One million generated
+iterations compared 31 exports. The application detected all 31
+suppressions over 1,949 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 720
+sampled mutations, 712 failed checks, 1 timed out in Wasm and
+7 were equivalent. See [evidence](components/evidence.json),
+[audit](components/oracle/mutation-audit.tsv) and [measurements](components/research.md).
+
+Two concurrent invocations of the repaired Cargo reference step each
+selected six private archives. Their SHA-256 digests agreed byte for byte.
+
+## Refinement domain
+
+Claimed facts at 3b154389b after both dependencies reached rung 3.
+The initial attempt to select the formatter requested num_ascii
+from writer.lsrk. The vendored declaration is in text.lsrk.
+The first interval verification failed LSR0010 on the combined
+shift and comparison. Both targets accepted the explicit parentheses.
+Wasm then failed interval vector 285. Multiplication of [-2, 4] by
+negative zero gave two positive zeros instead of opposite bounds.
+The minimum now preserves negative zero on ties and the maximum
+preserves positive zero. All 3,324 initial vectors matched.
+A review found two cases outside that first set. Scalar steps must
+preserve the NaN class. Negating a contradictory guard's inverted
+range must preserve its inversion. The new fixture includes both.
+
+The post-component npm check also exceeded its shared budget
+(4 checks reported failed in 60.15 seconds). The successful
+individual commands above used the same production code.
+
+The nine-group root rerun from a5df3e452 passed the data tests
+(78 types and 2 analyzer) before the shared compiler changed.
+It stopped at data/oracle/check.py line 206 with
+`assert ctx.sha(Path(ctx.laser))==report["compiler_sha256"]`
+and `AssertionError`. Discarded the partial aggregate. Merged
+b6a8643bd and started another ten-group run from fccff79f0
+on 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+
+For facts, the first capacity test tried to lend `take(3)` for
+writing and failed with LSR0105 and LSR1003. Two fixed arrays
+now test one byte short and an exact fit. A guard first returned
+numeric action 17 for a string literal (vector 3461 expected 0).
+The literal now leaves the numeric fact alone. The 5,399 cases
+passed 902 tests per native, sanitizer and Pilot arm before the
+directed mutation checker reported `AssertionError: member-name`.
+The table now includes the byte string prefix. Direct Wasm passed
+6,281 vectors and the domain and evaluator overlay passed 78+2
+tests. A test build that also included the verdict renderer
+failed with LSR1013 on `var label`. Each label now has its own
+format call.
+
+The corrected evaluator check passed 6,281 vectors, 1,049 tests
+per arm including Wasm and 78 directed faults. Domain and eval
+are at rung 2 until the complete group bypass and generator run.
+
+The first ten-group archive a8384ce8a stopped in algebra on the same
+compiler equality assertion after 78+2 tests. Its build straddled
+update 6. Keep the new archive separate.
+
+In facts, the first checker fixture failed to compile with E0271
+and E0308. The span inputs now use u32 and the graph key borrows
+str. Ingress vectors 6659 and 6661 expected four bytes but K
+returned sixteen. The sink keeps one error per ID and span. Rerunning
+the Rust reference with each reported target removed recovers all
+four selectors. Both a direct replay and the adapted executable
+matched the corrected 6,685 lines. An earlier bypass comparison
+caught a harness edit during compilation at lines 6659 and 6661.
+The first generated suite stopped at iteration 3, reporting
+`["ct_facts_narrow"]`. Every iteration now also compares a second
+bound in an ordered test. A scratch mutation subset omitted a private
+retry probe because the following helper required another module.
+Rerun survivors on the whole suite.
+
+The next probe failed to compile with `LSR0002 expected binding
+name; found out`. Renaming the local to `buffer` made the full
+control pass. Replaying the two evaluator edits refused both faulty
+programs. A continuation byte of 0x80 distinguishes the UTF-16
+counting rule. A 17-byte serialized list with a 16-byte scratch
+loan distinguishes a retry from an imprecise fallback.
+
+The first million-case pass used eleven exports. The ownership
+pass moved the ordered environment and function summary table
+to K. Both get and replace operate on a sorted image. All twelve
+exports ran in each of another million comparisons, with no
+mismatch. The revised direct Wasm replay passed 6,854 vectors.
+
+The first complete facts gate detected an accepted directed change
+in `ct_facts_merge` (`fault104_`, unexpected exit 0). Case generation
+had introduced an absent branch before the second finite input.
+Top hid the difference between join and minimum. Added disjoint
+finite pairs and both zero signs before introducing absent values.
+
+The new finite-pair comparison rejects the earlier merge fault at
+vector 6658. Its 6,857-case run passed 1,152 tests in each of
+native, sanitized native, Pilot and Wasm. All 113 directed faults
+and all twelve suppression probes changed the result. K now also
+schedules expression and view scopes from a preorder projection.
+Direct Wasm matched 6,867 vectors with that thirteenth export.
+The expanded gate is running separately.
+
+During pre-audit the generated comparison loop printed its configured
+upper bound after reaching the end. It now increments a counter after
+each successful output and export comparison and prints that count.
+The CLI program check also counts raw test declarations in the pinned
+file independently of the program splitter.
+
+The first complete pass with K scheduling syntax visited 6,867
+observations. Native, sanitized native, Pilot and Wasm passed 1,155
+tests each. All 122 directed faults failed. Each of thirteen export
+suppressions changed at least one result. The program comparison
+agreed with stock on two successes and sixteen refusals. The unchanged
+type and analyzer tests passed 78 and 2. That snapshot still indexed
+refinements and tracked local names in Rust. Both now publish into
+the K store. Handles point back to borrowed declarations.
+
+The first metadata-only preflight guessed a release/deps directory
+and failed with `E0463: can't find crate for contract_syntax`. Replaying
+Cargo's actual dependency directories from the earlier evidence
+compiled both the revised generator and the suppression harness.
+
+The sampler initially accepted eight ingress edits, ten target edits
+and six verdict edits. The added cases exercise exact and insufficient
+workspace, duplicate descriptions, dirty scratch words, all three
+argument namespaces and a diagnostic short in either half. Two
+verdict comparisons at an exact prefix length are equivalent because
+the second fragment is mandatory and nonempty. The visitor sample
+rejected all forty edits.
+
+The strengthened diagnostic probes took the K suite to 1,156 tests
+per arm. Native, sanitizer, Pilot and Wasm passed. All 122 directed
+faults were rejected. Replaying each unresolved edit against the
+expanded private cases left no unexplained survivors. Four ingress
+mutants timed out in Wasm. The audit table counts them separately.
+
+The generated suite now enumerates all 256 tags as a top-level
+value, a list item and the prefix of a maximal declared length.
+It also varies embedded NULs and repeated declarations. Those inputs
+were added to the source and the replay copy before the generator
+build. Its evidence records the two source hashes.
+
+
+The ten-group archive passed algebra and events under update 6
+and is running routes. It retains the previous group-first order.
+Two earlier archives crossed a pin change before reaching the joined
+checker. Starting with the eleven-group archive, run the joined
+build, direct Wasm and the lead and combined suites before repeating
+the individual group gates. This exposes integration failures sooner.
+No check is dropped. A pin change or an incomplete group still denies
+the entire run its evidence.
+
+The revised generator completed one million iterations with every
+export observed each time. The suppression builds detected all
+thirteen missing calls. All 18 CLI program comparisons passed in the
+isolated and joined checkers. See [the joined samples](oracle/bench-joined-facts.txt)
+and [the isolated samples](facts/oracle/bench.txt). The joined
+refinement checker took 165.97% longer and requested 251,401 bytes
+per call against 66,742 for stock Rust. Keep shipping Rust.
+
+The offline repository check on the eleven-group changes reported
+`budgets: spawnSync …/bin/node ETIMEDOUT`. The caps tests and
+issue check also reported `ETIMEDOUT` for Node. The reference
+check reported `spawnSync python3 ETIMEDOUT`. The wrapper printed
+`Gate exceeded its 60-second budget` and `5 check(s) failed in 60.40s`.
+Running the four commands individually under the same offline settings.
+
+## Facts at rung 3
+
+Compiler 335a4d45 passed 6,867 observations and
+1,156 tests on each native, sanitizer, Pilot and Wasm run. All
+122 directed faults failed a comparison. Native proof approved
+671 sites and kept 468 checks. One million generated
+iterations compared 13 exports. The application detected all 13
+suppressions over 6,867 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 480
+sampled mutations, 470 failed checks, 4 timed out in Wasm and
+6 were equivalent. See [evidence](facts/evidence.json),
+[audit](facts/oracle/mutation-audit.tsv) and [measurements](facts/research.md).
+
+## Holes and verification syntax
+
+Claimed holes after the merge and start of the eleven-group root
+gate at 631bb77b0. The two source files contain 2,466 lines. Start
+with structured diagnostics, candidate visibility and expectations.
+Check the authored and expanded views in order, then the child,
+action, assertion and preview checks. Driver stays open.
+
+All four checks from the timed-out repository gate passed
+individually. The caps suite passed 22/22. Issue format passed.
+Reference validation reported 328 LLP documents and 2,169
+references in 49,186 files with zero errors or unchecked references.
+The eleven-group archive also built both targets from a scratch
+checkout with every Rust file removed and Rust tree variables unset.
+Both targets reported 7,576 approved and 6,805 residual.
+
+The first hole projection matched 378 formatting and parsing
+observations on direct Wasm. Both accepted formatter variants
+preserve the short-header sentinel as explained in the survivor
+table. The next Rust harvest stopped with E0277, `Vec<String>:
+From<&str>`. The enum fixture now supplies the variant strings.
+
+The first four K entries passed 108 tests on each build over 624
+observations and rejected all 47 directed faults. The first span
+merge used `width*=2` and stopped at `K line 786: invalid assignment
+target`. Explicit reassignment verified on Wasm. Direct replay now
+agrees on 2,111 vectors, including 738 attributes, 300 call arguments
+and 133 expression expectations. The initial audit accepted an
+exact two-underscore name and a missing last-run clamp. Added that
+name and a five-row workspace probe. These need mutation replay.

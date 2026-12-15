@@ -1,0 +1,4 @@
+from "types.lsrk" import GsSpan
+pub fn test_array() -> bool:
+	var data: FixedArray[GsSpan, 2]=fixed_new()
+	return data[0].count==0
