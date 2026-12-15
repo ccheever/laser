@@ -32,3 +32,41 @@ Initializing the loan with a nonzero sentinel before copying the core made
 the missing high byte visible. All 44 projection mutations were then refused
 (oracle/canonical.tsv). K needs an explicit width conversion for the
 little-endian shifts. No syntax change is warranted for that conversion.
+
+## Comparing the index and scanner
+
+Use the same pairing rule for a projection followed immediately by index
+lookup (128 states, 64 unique, 128 fresh indexes per batch), and a scan of
+128 repeated cfg-test and public static pairs, 256 scans per batch. Measure
+live output capacity and inline state sizes separately. The projection and
+index comparison includes the K adapter on every call. It still excludes
+building and driving an engine, so it cannot establish parity for the walk.
+
+[observed] The matched run in [bench.json](bench.json) gave the following
+paired differences. Positive values mean K took longer. Each control
+compares two Rust times from the same triplet.
+
+| Work | Median | Interval | Control |
+|---|---:|---:|---:|
+| Projection | +47.4% | +38.8 to +60.1% | −2.3% |
+| Projection and index | +41.8% | +38.3 to +59.3% | +3.2% |
+| Source scan | +190.7% | +180.3 to +219.0% | −0.5% |
+
+[observed] Both projections kept 8192 bytes of capacity. The index itself
+occupied 40 bytes inline in Rust, 144 in the adapter. The adapter also
+reserved 9728 bytes of row storage and 32768 bytes of retained payload.
+The shipping BTreeMap's internal node allocations were not measured.
+The scanner retries with a larger loan when it finds more than eight
+declarations. That gives the scanner two passes on this input in addition
+to UTF-8 validation and per-line Unicode trimming. The Rust input is
+already a string. Try a single-pass cursor and a validated ASCII fast path
+in the optimization pass. No language change is needed to test these.
+
+[observed] K stores stable indices, rehashes in reverse insertion order and
+requests a loan of each candidate for full digest and byte equality. A
+mutation could replace a bucket head while inserting a second row and
+still pass a test that rebuilt the table immediately afterward. The revised
+test checks links before rehash and replays lookups against the original
+Rust index. A separate trial could keep a packed arena for small states
+and fall back to loans when the aggregate exceeds the portable slice range.
+That is a representation choice, with no compiler change proposed.

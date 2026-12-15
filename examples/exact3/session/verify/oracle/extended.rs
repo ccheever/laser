@@ -1,0 +1,46 @@
+mod scan;
+mod index;
+mod inventory {
+    use std::path::Path;
+    use exact_session_verify::canonical::{self, StaticClass, CLOSED_STATICS};
+    include!("adapter/inventory.rs");
+
+    pub fn run() {
+        for &(path,name,class) in CLOSED_STATICS {
+            let tag = match class {
+                StaticClass::Fixed => 1, StaticClass::CrossSessionCounter => 2,
+                StaticClass::InternTable => 3, StaticClass::Diagnostic => 4,
+            };
+            assert_eq!(vfy::vfy_static_class(path.as_bytes(),name.as_bytes()).unwrap(), tag);
+            println!("{}",serde_json::json!([path,name,tag]));
+        }
+        let root = std::env::var("RUST_TREE").unwrap();
+        let root = Path::new(&root);
+        let expected = canonical::verify_closed_statics_inventory(root);
+        assert_eq!(verify_closed_statics_inventory(root), expected);
+        eprintln!("inventory {expected:?}");
+        let temp = std::env::temp_dir().join(format!("vfy-inventory-{}",std::process::id()));
+        let src = temp.join("scene/src");
+        std::fs::create_dir_all(&src).unwrap();
+        for file in ["z.rs","nested/b.rs","x_tests.rs","tests.rs","a_tests/a.rs","q.txt","A.rs",".rs"] {
+            let path = src.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "static A: u8;\n\nstatic B: u8;\n".repeat(9)).unwrap();
+        }
+        std::fs::write(src.join("a.rs"),[255]).unwrap();
+        let want = canonical::verify_closed_statics_inventory(&temp);
+        let got = verify_closed_statics_inventory(&temp);
+        std::fs::remove_dir_all(&temp).unwrap();
+        assert!(want.is_err());
+        assert_eq!(got,want);
+    }
+}
+
+fn main() {
+    match std::env::args().nth(1).unwrap().as_str() {
+        "scan" => scan::run(),
+        "index" => index::run(),
+        "inventory" => inventory::run(),
+        _ => panic!(),
+    }
+}

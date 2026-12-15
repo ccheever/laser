@@ -46,3 +46,41 @@ for the paired projection workload. The K replay alone uses
 `python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
 uses Cargo artifact messages to link the unmodified library. All vendored
 base code comes from snapshot 006.
+
+## Canonical state
+
+K owns the provider tag, little-endian length, byte copy, digest, exact
+index, merge and collision counts, declarations, class table, path filter,
+ordering and diagnostics. The caller supplies core bytes, immutable labels,
+work count and storage. The adapter holds one owned state per accepted
+index row. K requests rows by number, checks the full digest and bytes,
+and returns the first matching index. A grow request precedes changes to
+the chain. The caller must discard the job after an unexpected trap.
+
+The source reader returns complete triples of line number and name byte
+range. A short loan yields the required count so the same immutable input
+can be retried. Invalid UTF-8 yields an unreadable-file diagnostic. The
+host enumerates directories and opens files on K requests. The exported
+Rust constant table comes from the committed K constants. The original
+runtime inventory is left intact, including its stale entry.
+
+The ABI uses u32 lengths for individual payloads and the packed path list.
+Aggregate state bytes are separate loans. Greater-than-u32 objects are
+outside the tested range. The host retains physical allocations and
+translates typed Rust results. The adapter has no serde derives. The
+canonical oracle contains 270 Rust lines and the adapter 190 before
+generated bindings and the constant table. Neither counts toward coverage.
+
+`./check.sh differential` runs through rung 2. The default command also
+creates an isolated Cargo workspace under the target directory, replaces
+the implementation, builds exact-cli, and runs both test suites with
+`--no-fail-fast`. It reports failure for any red suite. Use a scratch target
+outside the reference tree. The unmodified reference fails the inventory
+assertion and several fixture expectations. Keep those failures visible.
+
+Mutation logs live in `oracle/*.tsv`. From the crate root use
+`kmutate statics.lsrk --root . --run 'python3 oracle/check.py replay statics'`.
+Substitute index, inventory or canonical for statics, using `--max 100`
+for canonical. Each replay builds the source in the mutation copy using
+committed vectors. The full check also tests a forced digest mutation and
+compiles a second set of bindings that can skip each K entry in isolation.

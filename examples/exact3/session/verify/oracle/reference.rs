@@ -26,17 +26,10 @@ fn measure(k: bool) -> u128 {
     start.elapsed().as_nanos()
 }
 
+mod bench;
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
-        for k in [false, true] {
-            black_box(measure(k));
-        }
-        for i in 0..21 {
-            let first = measure(i % 2 == 1);
-            let second = measure(i % 2 == 0);
-            let (r,k) = if i % 2 == 0 { (first,second) } else { (second,first) };
-            println!("{r} {k} {}", measure(false));
-        }
+        bench::bench();
         return;
     }
     let mut seed = 0x1271a695u32;

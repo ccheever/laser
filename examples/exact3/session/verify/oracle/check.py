@@ -17,27 +17,8 @@ work = Path(tempfile.mkdtemp(prefix='vfy-',dir=env['TMPDIR'])).resolve()
 program = work/'verifier.lsrk'
 tests = work/'replay.lsrk'
 vector_file = Path('oracle/vectors.jsonl')
-sources = ['vendor/base/digest.lsrk','canonical.lsrk']
-
-def literal(data):
-    return 'b"' + ''.join('\\x%02x' % x for x in data) + '"'
-
-def join():
-    src = '\n'.join(Path(p).read_text().expandtabs(2) for p in sources)
-    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)
-    assert len(names)==len(set(names))
-    program.write_text(src)
-    vectors = vector_file.read_text().splitlines()
-    with tests.open('w') as stream:
-        print(src,Path('oracle/tests.lsrk').read_text(),sep='\n',file=stream)
-        for i,row in enumerate(vectors):
-            core,key,force,expected,digest = json.loads(row)
-            print('@export_abi',file=stream)
-            print(f'pub fn test_vfy_case_{i}() -> bool:',file=stream)
-            print(f'  return vfy_compare(core: {literal(core)}, present: {str(key is not None).lower()}, '
-                  f'key: {literal(key or [])}, force: {str(force).lower()}, expected: {literal(expected)}, '
-                  f'sha: {literal(digest)})',file=stream)
-    return len(vectors)
+from replay import join
+from integrate import integrated
 
 def command(*args):
     return subprocess.check_output(args,text=True).strip()
@@ -60,17 +41,47 @@ def test():
     assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
+def compare():
+    groups={'reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory'}
+    observed={}
+    for key,mode in groups.items():
+        args = [work/'reference'] if mode is None else [work/'extended',mode]
+        run=subprocess.run(args,check=True,capture_output=True)
+        file=vector_file if mode is None else Path(f'oracle/{mode}.jsonl')
+        assert run.stdout==file.read_bytes(),f'{key} vectors differ'
+        observed[key]=run.stderr.decode().strip()
+        print(key,observed[key],flush=True)
+    entries={'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
+             'inventory':['root','entry','order','static_class','inventory','visit']}
+    skipped=[]
+    for key,names in entries.items():
+        args=[work/'reference_skip'] if key=='reference' else [work/'extended_skip',key]
+        for name in names:
+            entry='vfy_'+name
+            r=subprocess.run(args,env=dict(env,VFY_SKIP=entry),capture_output=True,timeout=60)
+            assert r.returncode!=0 and b'panicked' in r.stderr,entry
+            skipped.append(entry)
+    assert set(skipped)==set(re.findall(r'@export_abi\npub fn (vfy_\w+)',program.read_text()))
+    return observed,skipped
+
 def benchmark():
-    rows = [list(map(int,row.split())) for row in command(work/'reference','bench').splitlines()]
-    delta = sorted(100*(k/r-1) for r,k,_ in rows)
-    data = dict(columns=['rust_ns','k_ns','rust_control_ns'],pairs=rows,
-                median_percent=statistics.median(delta),interval_percent=[delta[5],delta[15]],
-                control_percent=statistics.median(100*(c/r-1) for r,_,c in rows))
+    run = subprocess.run([work/'reference','bench'],text=True,capture_output=True,check=True)
+    raw={}
+    for line in run.stdout.splitlines():
+        key,*row=line.split()
+        raw.setdefault(key,[]).append(list(map(int,row)))
+    data = dict(columns=['rust_ns','k_ns','rust_control_ns'],memory=run.stderr.splitlines(),
+                compiler=env['K_PIN'],rustc=command('rustc','--version'),host=platform.platform())
+    for name,rows in raw.items():
+        delta = sorted(100*(k/r-1) for r,k,_ in rows)
+        data[name] = dict(pairs=rows,median_percent=statistics.median(delta),
+                    interval_percent=[delta[5],delta[15]],
+                    control_percent=statistics.median(100*(c/r-1) for r,_,c in rows))
     print(json.dumps(data,indent=2))
     Path('bench.json').write_text(json.dumps(data,indent=2)+'\n')
 
 def main(mode):
-    n = join()
+    n = join(program,tests,sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None)
     if mode=='replay':
         print(test())
         return
@@ -85,10 +96,17 @@ def main(mode):
     count=int(command('node','oracle/wasm.js',work/'verify.wasm'))
     assert count==results['passed']
     subprocess.run(['python3','oracle/cargo.py',work],check=True)
-    generated=subprocess.check_output([work/'reference'])
-    assert generated==vector_file.read_bytes(),'Rust vector drift'
+    observed,skipped=compare()
     print('Rust vectors',n,flush=True)
-    mutations=list(csv.DictReader(open('oracle/canonical.tsv'),delimiter='\t'))
+    mutations=[]
+    for key in n:
+        with open('oracle/'+key+'.tsv') as f:
+            entries=list(csv.DictReader(f,delimiter='\t'))
+        assert entries
+        for entry in entries:
+            source=Path(entry['file']).read_text().splitlines()
+            assert entry['source'].strip()==source[int(entry['line'])-1].strip()
+        mutations.extend(entries)
     assert mutations and all(row['result']=='refused' for row in mutations)
     old=tests.read_text()
     tests.write_text(old.replace('if force:', 'if true:',1))
@@ -107,8 +125,15 @@ def main(mode):
                   host=platform.platform(),source_sha256=hashlib.sha256(program.read_bytes()).hexdigest(),
                   rung1={'laser build --release --lean':native,'laser build --target=wasm32 --release --lean':wasm},
                   rung2={'laser test':results,'node oracle/wasm.js':count,
-                         'python3 oracle/cargo.py + reference':n,'forced_digest_mutant_refused':True,'archived_kmutate':len(mutations)},rung3=None)
+                         'python3 oracle/cargo.py + reference':n,'extended':observed,'bypasses_refused':skipped,'forced_digest_mutant_refused':True,'archived_kmutate':len(mutations)},rung3=None)
+    if mode=='check':
+        evidence['rung3']=integrated(work)
     print(evidence)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+    if mode=='check':
+        reports=evidence['rung3']
+        if len(reports)!=3 or any(r['exit'] for r in reports.values()):
+            raise SystemExit("Integration failed. See evidence.json and logs under "+str(work))
 
 main(sys.argv[1] if len(sys.argv)>1 else 'check')
