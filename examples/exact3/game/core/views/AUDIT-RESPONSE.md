@@ -32,6 +32,9 @@ successful native return. Calls directly from the probe cannot fill a
 missing site. All 30 were observed. Disabling any individual entry
 with recording off caused a behavioral failure. A missing site alone
 would fail the baseline with exit 43 and cannot pass as a refusal.
+Five further processes suppress just one of the repeated calls. Each
+extent and each visit failed separately with its sibling calls left
+active. The receipt lists all 27 entry skips and five individual skips.
 
 ### F3. NaN anchor words
 
@@ -78,6 +81,16 @@ Both calls are subject to the location and skip tests above. Live game
 values, mutable comparison and unwind, Looks application, typed frame
 storage and projection effects still need producer implementations.
 See [coverage.csv](coverage.csv) for the two partial rows.
+
+### Additional checks
+
+The updated rig sample initially accepted a shift change from `or`
+to `and` and an inverted Boolean during key unpacking. The comparison
+now varies each shift independently. The key test inspects every
+decoded Boolean for both values. The repeat refused all 40 rig faults.
+Across the nine files 435 of 439 changes were refused with no timeouts.
+The remaining four are equivalent. A7 is recorded separately from
+the sample. Views has no stale base copy in the coordinator inventory.
 
 ## Previous audit
 
