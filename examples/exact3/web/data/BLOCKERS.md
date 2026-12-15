@@ -145,3 +145,9 @@ diagnostic identifying the unsupported elif would have saved a retry.
   the live value pool, in-memory values beyond wire limits, diagnostic
   formatting and the host callback. The plan view also needs the active
   group's resource input spans.
+* app_data_esm.rs needs a K TypeScript syntax and lexical binding graph.
+  Lines 254–788 cover 535 of 1,330 lines (40%). See repro/modules.lsrk.
+  The same identifier Date can be a parameter or an ambient reference.
+  A name list cannot distinguish them. OXC still supplies parsing and
+  scope, and Rust owns the import map, local package bundling and asset
+  transfer. The file host executes I/O under K request control.

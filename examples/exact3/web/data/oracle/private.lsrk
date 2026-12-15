@@ -465,3 +465,20 @@ pub fn test_web_data_answer_target() -> bool:
 	if web_data_answer_target(resource: true, index: 1, known: b"\x01"): return false
 	if web_data_answer_target(resource: true, index: 4294967296, known: b"\x01"): return false
 	return web_data_answer_target(resource: true, index: 0, known: b"\x01")
+
+pub fn test_web_data_module_request() -> bool:
+	if web_data_module_limit()!=262145: return false
+	if web_data_import(name: b"local/a", has_extension: false, extension: b"")!=1: return false
+	if web_data_import(name: b"local", has_extension: false, extension: b"")!=5: return false
+	if web_data_import(name: b"../a.ts", has_extension: true, extension: b"ts")!=2: return false
+	if web_data_import(name: b"./a", has_extension: false, extension: b"")!=3: return false
+	if web_data_import(name: b"./a.js", has_extension: true, extension: b"js")!=4: return false
+	if web_data_import(name: b"../a.", has_extension: true, extension: b"")!=4: return false
+	if web_data_import(name: b"../\xff", has_extension: false, extension: b"")!=5: return false
+	if web_data_module_mode(local: false, required: 1)!=0: return false
+	if web_data_module_mode(local: false, required: 2)!=1: return false
+	if web_data_module_mode(local: true, required: 2)!=2: return false
+	if web_data_module_path(resolved: false, inside: true, regular: true)!=1: return false
+	if web_data_module_path(resolved: true, inside: false, regular: true)!=2: return false
+	if web_data_module_path(resolved: true, inside: true, regular: false)!=2: return false
+	return web_data_module_path(resolved: true, inside: true, regular: true)==0
