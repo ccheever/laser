@@ -47,13 +47,14 @@ fn ce_fields_source(data: Slice[u8], files: Slice[u32], file: u32, want: Slice[u
         for j,p in enumerate(paths):
             code+=f'\tif not ce_fields_source(data:,files:files.as_slice(),file:{j},want:{lit(p)}): return false\n'
         code+=f'\treturn files[0]=={len(paths)} and ce_site_sources(data:,files:files.as_slice(),file:{len(paths)})==0\n'
+    empty=next(r[1] for r in rows if r[2]=='ok' and len(r[1])==136)
     h=next(r[1] for r in rows if r[2]=='ok' and len(r)>3 and ',' in r[-1])
     code+=f'''
 @export_abi
 pub fn test_ce_fields_site_retry() -> bool:
 	let data={lit(h)}
 	var tiny: FixedArray[u32,1]=fixed_new()
-	if ce_site_read(data:,plan:b"abc",edit index:tiny.as_mut_slice().tail_mut(1))!=1: return false
+	if ce_site_read(data:{lit(empty)},plan:b"abc",edit index:tiny.as_mut_slice().tail_mut(1))!=1: return false
 	if ce_site_read(data:,plan:b"abc",edit index:tiny.as_mut_slice())!=1: return false
 	var index: FixedArray[u32,9]=fixed_new()
 	if ce_site_read(data:,plan:b"abc",edit index:index.as_mut_slice())!=0: return false
