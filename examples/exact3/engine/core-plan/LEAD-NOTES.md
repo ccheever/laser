@@ -63,3 +63,20 @@ ce_instruction once for bytecode and session. Keep the frozen schema.
 
 No change to CpTier2Promotion, CpDisplayScope or CpOffsetLink. The
 interface and coverage arrived without production K at 95645d51d.
+
+## clocks
+
+At 95645d51d the per-group check exits 1 during
+`$LASER verify clocks.lsrk --lean`. It currently joins only the
+schema and timers. The exact diagnostics are
+
+```
+[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`
+[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`
+```
+
+Please include the existing integral and UTF-8 sources from your
+vendor directory before timers in oracle/check.py. Also include the
+number writer, records, date and remainder dependencies when adding
+format. The lead join already supplies these and passed all seven
+steps. There is no shared type change.
