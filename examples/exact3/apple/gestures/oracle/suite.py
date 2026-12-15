@@ -1,4 +1,4 @@
-import os,sys,shutil,subprocess
+import os,sys,fcntl,subprocess
 from pathlib import Path
 from native import d,tree,prepare,cargo,rust
 from integrate import adapter
@@ -8,6 +8,11 @@ def update(path,code):
         path.write_text(code)
 
 def setup():
+    # All pins share one incremental Cargo workspace. Keep the lock until
+    # this check exits so no second run replaces sources during a build.
+    global suite_lock
+    suite_lock=(tree.parent/"suite.lock").open("a")
+    fcntl.flock(suite_lock,fcntl.LOCK_EX)
     prepare()
     abi=d/"motion/abi"
     source=d/"motion/facade/motion/src"
