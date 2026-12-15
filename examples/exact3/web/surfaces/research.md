@@ -350,3 +350,30 @@ all 200 publisher mutations with the full expanded test set. It refused
 with zero timeouts. Every unchanged copy passed. By file the 40 changes
 yielded 38 refusals in attach, 39 in files, 40 in hoist, 39 in publish
 and 35 in regions. This repeat confirms the individual retests.
+
+### Final full check on 335a4d45
+
+[observed] The [full check](evidence.json) passed all 408 cases on
+optimized native, ASan/UBSan, Pilot and Wasm. It refused eight adapter
+bypasses and recorded 161 failures for the combined nine edits. The
+eight million generated comparisons and one million documents across
+1,000 batches matched. Lean approved 1,163 sites and retained 1,042
+runtime checks for the group. The lead join approved 1,710 and retained
+1,346. The eight assets, three inline test sections and 149 Rust test
+files matched the pin.
+
+[observed] The full web run again reported 1,041 passes, 43 failures and
+250 ignores across 88 suites. Cargo exited 101. The check wrote evidence
+and exited 1 at the assertion requiring all suites to pass. All 43
+failed in unmodified Rust at the same locations. The 41 matching panic
+messages exclude two browser subprocess logs, seeded_active_browser_steps
+and seeded_text_geometry. The mechanism matrix passed again. All nine
+P2 cases and ten SDUI cases reported success with the same Chromium
+coverage gap. Both dependent suites passed with 40 and seven cases,
+respectively. The test gate therefore still prevents rung 3.
+
+[observed] The repository check reported `LLP references and metadata:
+spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
+All four parts passed independently, including seven budget categories,
+22 caps tests, issue format and the reference check with 328 documents,
+2,169 references, 49,098 files and no errors or unchecked references.
