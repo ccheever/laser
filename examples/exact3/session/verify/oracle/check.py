@@ -108,6 +108,11 @@ def main(mode):
         print(test())
         return
     native=build(program,False)
+    identity=dict(compiler=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=command('rustc','--version'),
+                  host=platform.platform(),source_sha256=hashlib.sha256(program.read_bytes()).hexdigest(),
+                  native_sha256=hashlib.sha256((work/'libvfy.a').read_bytes()).hexdigest())
+    (work/'build.json').write_text(json.dumps(identity))
+    print('K workspace',work,flush=True)
     if mode=='bench':
         subprocess.run(['python3','oracle/cargo.py',work],check=True)
         benchmark()
@@ -147,8 +152,7 @@ def main(mode):
     for fixture in ['clean','occluded']:
         text=fixture_source.split('let '+fixture+'_src = r#"')[1].split('"#;')[0]
         assert text==Path('oracle/fixtures',fixture+'.contract').read_text()
-    evidence=dict(compiler=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=command('rustc','--version'),
-                  host=platform.platform(),source_sha256=hashlib.sha256(program.read_bytes()).hexdigest(),
+    evidence=dict(**identity,
                   rung1={'laser build --release --lean':native,'laser build --target=wasm32 --release --lean':wasm},
                   rung2={'laser test':results,'node oracle/wasm.js':count,
                          'python3 oracle/cargo.py + reference':n,'extended':observed,'bypasses_refused':skipped,'forced_digest_mutant_refused':True,'archived_kmutate':len(mutations)},rung3=None)
@@ -161,6 +165,18 @@ def main(mode):
 
     if mode=='check':
         reports=evidence['rung3']
+        hourly=env.get('VFY_HOURLY','0')
+        assert hourly in ('0','1','debug','release')
+        if hourly!='0' and len(reports)==3:
+            extra={}
+            for profile in (['debug','release'] if hourly=='1' else [hourly]):
+                run=subprocess.run(['python3','oracle/hourly.py',work,profile],capture_output=True,text=True)
+                print(run.stderr,file=sys.stderr,flush=True)
+                extra.update(json.loads(run.stdout))
+            evidence['ignored_suites']=extra
+            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            if any(r['exit'] for r in extra.values()):
+                raise SystemExit('Ignored tests failed. See '+str(work))
         if len(reports)!=3 or any(r['exit'] for r in reports.values()):
             raise SystemExit("Integration failed. See evidence.json and logs under "+str(work))
 

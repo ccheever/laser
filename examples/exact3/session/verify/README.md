@@ -46,8 +46,10 @@ dependencies at their pinned Rust versions.
 
 Source the port environment and set `RUST_TREE` to the pinned reference
 checkout. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable scratch
-directories. Run `VFY_BENCH=1 ./check.sh` to collect differential, timing and integration
-evidence together. Use `./check.sh bench` for the paired samples alone. The K replay alone uses
+directories. Run `VFY_BENCH=1 VFY_HOURLY=1 ./check.sh` to collect differential,
+timing, integration and ignored test evidence together. The command
+returns a failure if any suite fails. Without these options it runs
+the regular differential and integration suites. Use `./check.sh bench` for the paired samples alone. The K replay alone uses
 `python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
 uses Cargo artifact messages to link the unmodified library. All vendored
 base code comes from snapshot 006.
@@ -73,8 +75,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 4178 Rust lines and 927 Python and JavaScript lines. The
-adapter contains 8473 Rust lines before generated bindings and constants.
+oracle contains 4178 Rust lines and 954 Python and JavaScript lines. The
+adapter contains 8475 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -353,7 +355,11 @@ python3 oracle/hourly.py "$work" release
 ```
 
 The regular integration command retains the suite's ignored annotations.
-The separate runs use --ignored and report their own results. The coverage
+The separate runs use --ignored and report their own results. With
+VFY_HOURLY=debug or release the check adds just that profile. Each
+standalone run also writes hourly-debug.json or hourly-release.json
+under the work directory. The compiler, Rust pin and native library
+digest must match the recorded build. The coverage
 ledger counts a test file only when its cases actually exercise K. A red
 suite remains red even when the pinned Rust reference fails identically.
 
