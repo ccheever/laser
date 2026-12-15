@@ -1,2 +1,2 @@
 pub fn ao_revision() -> *mut u8:
-	return view_revision()
+	return 0

@@ -82,7 +82,15 @@ def run_matrix(tree, work, run, overlay, report):
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',actual,re.M))
         assert expected==passed,(expected-passed,passed-expected)
         if not features:
-            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
+            probes=work/'probe_calls'
+            probes.write_text('')
+            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2',AO_OBSERVE=str(probes)))
+            bindings={line.rsplit(' ',1)[1] for line in probes.read_text().splitlines()}
+            required=set('''ao_begin ao_path ao_attempt ao_access ao_signal ao_remaining ao_retry
+                ao_message ao_directory ao_directory_result ao_diagnostic ao_bind ao_start
+                ao_partition ao_collection ao_bracket ao_boot ao_read ao_scheme ea_scroll'''.split())
+            assert required<=bindings,required-bindings
+            report['probe_bindings']=sorted(bindings)
             reference=Path('oracle/vectors.txt').read_text().splitlines()
             assert re.findall(r'AO (.+)',sample)==reference
             report['adapter_probe_vectors']=len(reference)
