@@ -81,3 +81,30 @@ Bun are needed for the full check.
   edits per file. The private type projection and unchanged upstream
   index are excluded. Results go to WORK. The ordinary check reproduces
   the formerly surviving changes using the recorded lines.
+
+## Size and evidence
+
+The 15 rows in the ledger cover 4,885 Rust lines. The two complete source
+files account for 428 lines. The two partial files account for 966.
+All 11 test files have replays. Three of them require separate vectors
+for computations that bypass hierarchy code in the integrated tests.
+
+The following counts use physical lines, including comments and blanks.
+Only the top-level implementation is Tree's production code. The adapter,
+oracle, checks and unchanged dependency snapshots earn no coverage.
+
+| Files | Lines |
+|---|---:|
+| Tree K including the private index declaration | 1,264 |
+| Vendored game/data and game/math snapshots | 1,395 |
+| Rust harness and benchmark in oracle | 415 |
+| Private K probes and vector drivers in oracle | 562 |
+| Python, Node and shell harness including check.sh | 435 |
+| Rust transport and generic store drivers in oracle/adapter | 643 |
+| Python overlay and integration runner in oracle/adapter | 208 |
+
+[Research](research.md) records the cases, mutation sample, failures
+and limits of the timing comparison. The raw sample in
+[oracle/sample.tsv](oracle/sample.tsv) predates the additional private
+probes. Two equivalent edits are listed in
+[mutation-survivors.tsv](mutation-survivors.tsv).

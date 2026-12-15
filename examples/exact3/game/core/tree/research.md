@@ -160,3 +160,72 @@ are exercised in the integrated Rust tests. They are not fully transcribed
 into standalone Pilot vectors. The case manifest verifies that both
 runners execute the same cases. It cannot certify every path that a
 particular Rust test takes through the overlay.
+
+## Mutation sweep
+
+The initial [sample](oracle/sample.tsv) took eight edits per implementation
+file with kmutate seed 1. Of 72 attempts, 42 were refused, 29 survived
+and one timed out. The first seven files used a 90 second timeout.
+The sweep finished with error.lsrk and the updated batch.lsrk at 180
+seconds. The earlier batch trial was superseded by the Pose count change.
+
+```
+validate.lsrk 56 < <= timeout 90 while lo<hi:
+```
+
+With a missing smaller id and equal bounds, mid equals hi. Reassigning
+hi to mid cannot make progress under the changed condition. The timeout
+is excluded from the refusal count. The other results include two
+[equivalent edits](mutation-survivors.tsv). One replaces true with
+itself and one falls through to a zero-iteration walk on a missing root.
+
+The remaining 27 changes are now repeated by the normal check. New
+private probes cover the dependency masks, reciprocal climbs, memo
+capacity, placement cursor progress, frame transport, fault flags,
+empty loans, invalid diagnostics and the root-only break. For the last
+case a single remaining report slot must suffice and the child's epoch
+must stay unchanged. These checks complement the 55 targeted edits.
+Each variant gets its own copy of the changed function and its
+transitive callers. A successful rejection requires a named failing
+test in the completed three-arm report. This sample leaves untested
+mutations possible, especially across the generic store boundary.
+
+## Earlier harness failures
+
+Initial standalone rustc attempts reported `error[E0463]: can't find
+crate for exact_game_core` and `environment variable CARGO_PKG_NAME
+not defined at compile time`. The driver now uses Cargo's dependency
+directories and supplies the package and manifest environment.
+An exploratory run of a combined test driver produced the following
+diagnostic.
+
+```
+laser: run.lsrk: Lean certify gate failed on `program` (1061 residual site(s)): function 419 failed Lean cutpoint check, function 449 failed Lean cutpoint check, function 450 failed Lean cutpoint check, function 451 failed Lean cutpoint check
+```
+
+The checked join for Lean is the production library on both targets.
+The test drivers are exercised by laser test. No certification of the
+test drivers is claimed.
+
+## Provenance and verification
+
+The game/data index and types match ee08d0ae8 byte for byte. The later
+comparator merge adds a separate operation that Tree does not use.
+The six game/math snapshots match 57ddbe47c. The upstream blank last
+line of game/math/types.lsrk is preserved, so an integration-branch
+diff with whitespace checks reports that line.
+
+At 57ddbe47c with the Tree edits, the production build verified on
+native64 and wasm32 with 1,559 approved and 1,165 residual sites on
+each target. The combined 118-source core join also built on each
+target, with 4,301 approved and 3,714 residual sites. Node replayed
+261 cases against the Wasm export. All 51 K tests passed under
+optimized native, sanitizers with forced checks and Pilot.
+
+The latest replay and integration ran separately to allow the expanded
+private tests to proceed during the Rust suites. The entry points were
+`./check.sh replay` and `python3 oracle/adapter/run.py` in a separate
+production build directory. The receipt writer compares the production
+source, generated bindings and static library byte for byte, checks the
+vector and test digests and requires matching case counts. The default
+`./check.sh` runs both phases in one directory.
