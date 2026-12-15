@@ -454,6 +454,75 @@ fn main() {
             bad.formatter_builds()
         );
     }
+    // Keep the marker directory intact and enlarge one length-prefixed
+    // payload at a time. Postcard references payloads by ordinal.
+    let replace = |original: &[u8], payload: Vec<u8>| {
+        let mut bytes = raw.clone();
+        let at = bytes
+            .windows(original.len())
+            .position(|v| v == original)
+            .unwrap();
+        let mut size = payload.len();
+        let mut frame = Vec::new();
+        while size >= 128 {
+            frame.push((size as u8) | 128);
+            size >>= 7;
+        }
+        frame.push(size as u8);
+        frame.extend(payload);
+        bytes.splice(at..at + original.len(), frame);
+        IntlCatalogue::from_postcard(&bytes).unwrap()
+    };
+    let mut symbols = b"\x88\x02\x01\x01\x02\x02\x03\xfe-+.".to_vec();
+    symbols.extend([b','; 251]);
+    symbols.extend_from_slice(b"latn\x03\x03\x01");
+    let mut wide = replace(
+        b"\x12\x0e\x01\x01\x02\x02\x03\x04-+.,latn\x03\x03\x01",
+        symbols,
+    );
+    let number = wide
+        .format_number(
+            "en",
+            &NumberOptions {
+                style: NumberStyle::Percent,
+                ..Default::default()
+            },
+            1e60,
+        )
+        .unwrap();
+    assert_eq!(number.len(), 5084);
+    println!(
+        "wide percent {number} {:?} {}",
+        wide.cache_len(),
+        wide.formatter_builds()
+    );
+
+    // Make the first day period 514 bytes longer. All three subsequent
+    // offsets and both enclosing lengths move by the same amount.
+    let mut names = b"\x9a\x04\x04\x00\x04\x02\x06\x02\x0a\x02".to_vec();
+    names.extend([b'A'; 514]);
+    names.extend_from_slice(b"AMPMnoonmidnight");
+    let mut wide = replace(
+        b"\x19\x18\x04\x00\x02\x00\x04\x00\x08\x00AMPMnoonmidnight",
+        names,
+    );
+    let date = wide
+        .format_datetime(
+            "en",
+            &DateTimeOptions {
+                date_style: Some(StyleLength::Medium),
+                time_style: Some(StyleLength::Short),
+                time_zone: None,
+            },
+            0,
+        )
+        .unwrap();
+    assert!(date.len() > 512);
+    println!(
+        "wide clock {date} {:?} {}",
+        wide.cache_len(),
+        wide.formatter_builds()
+    );
     // Fill the FIFO past the adapter's initial pool, then revisit both
     // ends and force compaction without promoting hits.
     let mut large = IntlCatalogue::from_postcard(&raw).unwrap();
