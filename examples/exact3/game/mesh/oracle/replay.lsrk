@@ -103,6 +103,9 @@ fn gmsh_copy(raw: Slice[u8], edit dst: Slice[u32], at, count: u32) -> u32:
 		dst[i]=raw.read_u32_le(at+4*i)
 	return at+4*count
 
+fn gmsh_vertex(raw: Slice[u8], i: u32) -> GmshVertex:
+	return GmshVertex(x: raw.read_u32_le(i), y: raw.read_u32_le(i+4), z: raw.read_u32_le(i+8), colour: raw.read_u32_le(i+12))
+
 fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32], edit geometry: Slice[u8], edit indices: Slice[u32], id, start: u32) -> u32:
 	facets no_gc, fuel
 	var desc: FixedArray[u32,12]=fixed_new()
@@ -115,10 +118,22 @@ fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p:
 	var ix: FixedArray[u32,18]=fixed_new()
 	var ranges: FixedArray[u32,6]=fixed_new()
 	var mats: FixedArray[u32,33]=fixed_new()
-	i+=12
-	for j in 0..<v:
-		verts[j]=GmshVertex(x: raw.read_u32_le(i), y: raw.read_u32_le(i+4), z: raw.read_u32_le(i+8), colour: raw.read_u32_le(i+12))
-		i+=16
+	// The largest fixture has twelve vertices. Keep the writes explicit
+	// because Lean cannot certify a loop that fills a record array here.
+	if v>12: return 0
+	if v>0: verts[0]=gmsh_vertex(raw:, i: start+12)
+	if v>1: verts[1]=gmsh_vertex(raw:, i: start+28)
+	if v>2: verts[2]=gmsh_vertex(raw:, i: start+44)
+	if v>3: verts[3]=gmsh_vertex(raw:, i: start+60)
+	if v>4: verts[4]=gmsh_vertex(raw:, i: start+76)
+	if v>5: verts[5]=gmsh_vertex(raw:, i: start+92)
+	if v>6: verts[6]=gmsh_vertex(raw:, i: start+108)
+	if v>7: verts[7]=gmsh_vertex(raw:, i: start+124)
+	if v>8: verts[8]=gmsh_vertex(raw:, i: start+140)
+	if v>9: verts[9]=gmsh_vertex(raw:, i: start+156)
+	if v>10: verts[10]=gmsh_vertex(raw:, i: start+172)
+	if v>11: verts[11]=gmsh_vertex(raw:, i: start+188)
+	i=start+12+16*v
 	i=gmsh_copy(raw:, edit dst: ix.as_mut_slice(), at: i, count: n)
 	i=gmsh_copy(raw:, edit dst: ranges.as_mut_slice(), at: i, count: 2*m)
 	i=gmsh_copy(raw:, edit dst: mats.as_mut_slice(), at: i, count: 11*m)
