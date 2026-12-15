@@ -30,3 +30,10 @@ pub fn test_gc_looks_request_endpoints() -> bool:
 	// An endpoint ignores the inactive interpolation payload.
 	let direct=GcLooksSample(action: 0, weight: 1065353216)
 	return gc_looks_sample_field(kind: GcLooksTrackField.Colour, value: 1, goal: 2, request: direct)==1
+
+pub fn test_gc_looks_phase_overflow() -> bool:
+	let huge=f32_from_bits(1621981420)
+	let inf=f32_from_bits(2139095040)
+	let a=gc_looks_sample_request(start: 8, tick: 9, bits: 0, ticks: 2, curve: 0, phase: huge, precise: false, fault: 0)
+	let b=gc_looks_sample_request(start: 8, tick: 9, bits: 0, ticks: 2, curve: 0, phase: inf, precise: true, fault: 0)
+	return a.action==3 and b.action==3
