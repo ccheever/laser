@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+import re
 
 def read(path):
     data=json.loads(Path(path).read_text())
@@ -79,11 +80,58 @@ def gates():
         print('| '+name+' | '+' | '.join(f'{n:,}' for n in numbers)+' |')
         total.update(dict(enumerate(numbers[:4])))
     assert targets['wasm32']['vectors']==total[0]
+    publication(join,targets)
     print('Across independent comparisons',list(total.values()))
     print('Shared probes on three arms',targets['shared']['passed'])
     print('Joined wasm32 tests and contract refusals',targets['wasm32']['passed'],targets['wasm32']['contracts'])
     print('Retirement snapshots, generated paths and negative controls',targets['retirement']['snapshots'],
           targets['retirement']['generated_paths'],len(targets['retirement']['rejected']))
+
+
+def publication(join,targets):
+    def rows(name):
+        with open(name) as stream:
+            return list(csv.DictReader(stream,delimiter='\t'))
+    seams=rows('SEAMS.tsv')
+    history=rows('shared/history.tsv')
+    assert len({r['seam'] for r in seams})==len(seams)==len(history)
+    assert len(set(row['module'] for row in history))==len(history)
+    lengths={}
+    for table in Path('.').glob('*/coverage.csv'):
+        with table.open() as stream:
+            lengths.update((r['rust_path'],int(r['rust_lines'])) for r in csv.DictReader(stream))
+    latest=history[-1]
+    assert latest['native_sha256']==targets['shared']['sha256']
+    assert latest['wasm_sha256']==targets['wasm32']['sha256']
+    last=0
+    for i,(seam,record) in enumerate(zip(seams,history),1):
+        assert seam['state'] in ('published','adopted')
+        paths=seam['rows waiting'].split(',')
+        assert len(paths)==len(set(paths))
+        count=sum(lengths[path] for path in paths)
+        assert count==int(seam['lines waiting']) and (i==1 or last>=count)
+        last=count
+        assert i==int(record['rank']) and int(record['groups'])==len(join['groups'])
+        assert int(record['native_tests'])>0 and int(record['wasm_tests'])>0
+        assert int(record['snapshots'])==525 and int(record['negative_controls'])==10
+        assert record['module']+'.lsrk' in targets['modules']
+    contract=Path('EXPORTS.md').read_text()
+    public=set()
+    for module in targets['modules']:
+        src=Path('shared',module)
+        assert str(src) in contract
+        for name in re.findall(r'^pub (?:record|fn) (\w+)',src.read_text(),re.M):
+            assert name not in public and ('`'+name+'`') in contract,name
+            public.add(name)
+    sweeps=rows('shared/sweeps.tsv')
+    assert {r['file'] for r in sweeps}=={'shared/'+m for m in targets['modules']}|{'handles/directory.lsrk'}
+    same=Counter(row['file'] for row in rows('shared/mutation-survivors.tsv'))
+    for row in sweeps:
+        assert hashlib.sha256(Path(row['file']).read_bytes()).hexdigest()==row['sha256']
+        assert int(row['timed_out'])==0
+        assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
+        assert int(row['survived'])==int(row['later_refused'])+same[row['file']]
+    print('Checked publication records',len(history),'stable declarations',len(public))
 
 
 if __name__=='__main__':

@@ -84,6 +84,17 @@ def wasm(work,source):
         assert record['contracts']==len(refused)
     return dict(record,sha256=digest,modules=modules,build='wasm32 --release --lean')
 
+def executed(result, source):
+    assert result['ok'] and result['passed']==source.count('pub fn test_fh_')>0
+    assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    if result.get('test_report_version')==2:
+        assert not result['entry_errors']
+        entry,=result['entries']
+        assert entry['status']=='complete' and len(entry['tests'])==result['passed']
+        assert all(t['status']=='passed' for t in entry['tests'])
+        return entry['path']
+
+
 def combined(work):
     os.environ['CARGO_TARGET_DIR']=str(work)
     os.environ.setdefault('RUST_TREE',str(work))
@@ -107,9 +118,11 @@ def combined(work):
             unsupported.append(name)
         assert len(unsupported)==proof["counterexamples"]
     result=json.loads(invoke(work,run.laser,'test','seams.lsrk','--json'))
-    assert result['ok'] and result['passed']==src.count('pub fn test_fh_')>0
-    assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    entry=executed(result,src)
+    if entry: assert Path(entry).name=='seams.lsrk'
     info=dict(shared=dict(arms=result['arms'],passed=result['passed'],sha256=digest,modules=modules))
+    if entry:
+        info['shared'].update(report_version=2,completed=Path(entry).name)
     info["fixtures"]=dict(approved=proof["lean_approved_sites"],residual=proof["lean_total_sites"]-proof["lean_approved_sites"],counterexamples=proof["counterexamples"],unsupported_cross_module_probes=unsupported)
     # Reuse only an unchanged per-module proof. The joined test arms,
     # production join, ABI controls and wasm32 replay always run.
