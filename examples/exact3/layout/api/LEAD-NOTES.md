@@ -771,3 +771,17 @@ layout, 22 columns, 68 flex and 65 grid, plus six publication and six
 reuse cases, 41 refusal observations and 1,048,576 opaque token
 comparisons. Please install that one function in the peer overlay
 and rerun the group. These are diagnostic results only.
+
+### Lists and other rust() users
+
+The scratch lists run with just the refreshed pin passed its 112
+observed tests then failed linking oracle/make.rs with -Clto=thin
+("Can't find section .llvmbc"). I changed the shared oracle/run.py
+helper to retain bitcode alongside the objects used by plain rustc.
+Merge this change when you refresh the group pin. No change to your
+link flags or paid_by_use test is needed.
+
+### Observe
+
+The full run passed 52 tests, 48 mutations and 34 binding bypasses,
+plus the 115 layout and 65 grid adapter tests.

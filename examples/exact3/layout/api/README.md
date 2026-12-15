@@ -1513,7 +1513,7 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1659 |
+| oracle/*.py excluding bench.py | 1668 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2186 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |

@@ -1376,3 +1376,21 @@ new mutations and four shared field and walk mutations were rejected.
 The full join at 2d355e838 passed 78 three-arm tests. Lean approved
 7,493 of 13,045 sites per target. The remaining 5,552 sites retain
 checks. The module had zero imports and passed 66,112 comparisons.
+
+### Linking both kinds of Rust driver
+
+After refreshing only the compiler pin in a scratch lists checkout,
+all 112 observed tests passed but linking lists/oracle/make.rs failed
+with "Can't find section .llvmbc". That driver uses -Clto=thin.
+The shared rust() helper had produced an rlib with native objects
+only. Keep those objects for plain rustc and embed bitcode for
+consumers using LTO. Cargo's release tests still use their original
+profile. The helper adds -Cembed-bitcode=yes through the target
+configuration to retain target-specific --extern flags. When the
+caller already sets the higher-priority RUSTFLAGS or its encoded
+equivalent, append to that setting instead.
+
+Both lists/oracle/make.rs with thin LTO and oracle/storage/session.rs
+without it linked against a single exact-layout rlib. Repeating with
+and without a target-specific flag passed. The pin assertions are
+unchanged and still reject stale records.
