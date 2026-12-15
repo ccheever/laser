@@ -12,3 +12,96 @@ fn rc_replay_default(v: Slice[u8]) -> bool:
 		if not rc_matches(p:, expected: row.tail(40)): return false
 		i+=164
 	return true
+
+fn rc_replay_tile(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		let ok=rc_validate_tile_rect(width: r.read_u32_le(0), height: r.read_u32_le(4), x: r.read_u32_le(8), y: r.read_u32_le(12), w: r.read_u32_le(16), h: r.read_u32_le(20))
+		if ok!=(r[24]!=0): return false
+		i+=28
+	return true
+
+fn rc_replay_screen(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		var words: FixedArray[u32,16]=fixed_new()
+		for j in 0..<16:
+			words[j]=0xffffffff
+		let status=rc_screen_matrix(width: r.read_u32_le(0), height: r.read_u32_le(4), scale_bits: r.read_u32_le(8), edit words: words.as_mut_slice())
+		if status!=r.read_u32_le(12): return false
+		for j in 0..<16:
+			if words[j]!=r.read_u32_le(16+j*4): return false
+		i+=80
+	return true
+
+fn rc_replay_chain(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		let mask=r.read_u32_le(0)
+		let id=r.read_u32_le(4)
+		let t=RcPassTarget(tag: r.read_u32_le(12), name: r.read_u32_le(16), width: r.read_u32_le(20), height: r.read_u32_le(24))
+		let d=RcPassTarget(tag: r.read_u32_le(28), name: r.read_u32_le(32), width: r.read_u32_le(36), height: r.read_u32_le(40))
+		var p=rc_schedule()
+		if (mask&1)!=0:
+			if not rc_scheduled_pass_named(edit p:, name: 5): return false
+		if (mask&2)!=0:
+			if not rc_scheduled_pass_camera(edit p:, matrix: 43): return false
+		if (mask&4)!=0:
+			if not rc_scheduled_pass_screen(edit p:): return false
+		if not rc_scheduled_pass_target(edit p:, target: t): return false
+		if (mask&8)!=0:
+			if not rc_scheduled_pass_color_only(edit p:): return false
+		if (mask&16)!=0:
+			if not rc_scheduled_pass_depth_from(edit p:, target: d): return false
+		if (mask&32)!=0:
+			if not rc_scheduled_pass_encoded_only(edit p:): return false
+		if (mask&64)!=0:
+			if not rc_scheduled_pass_tile(edit p:, rect: RcTile(x: id, y: 33, width: 7, height: 8)): return false
+		if (mask&128)!=0:
+			if not rc_scheduled_pass_clear_only(edit p:): return false
+		if (mask&256)!=0:
+			if not rc_scheduled_pass_effect(edit p:, ordinal: r.read_u32_le(8)): return false
+		if (mask&512)!=0:
+			if rc_scheduled_pass_step(edit p:, pipeline: id)!=r.read_u32_le(44): return false
+		if (mask&1024)!=0:
+			if not rc_scheduled_pass_effect(edit p:, ordinal: 17): return false
+		let index=rc_pass_camera_resolve(tag: p.camera, matrix: p.matrix, view: 41, screen: 42)
+		if index!=as_i64(r.read_u32_le(48)): return false
+		let size=rc_pass_target_extent(target: t, width: 80, height: 40)
+		if size.width!=r.read_u32_le(52) or size.height!=r.read_u32_le(56): return false
+		if rc_pass_target_color_format(tag: t.tag, encoded: 0, linear: 6)!=r.read_u32_le(60): return false
+		if not rc_matches(p:, expected: r.tail(64)): return false
+		let tag=r.read_u32_le(132)
+		let step=rc_pass_step(p.pipeline)
+		let ordinal=rc_scheduled_pass_effect_ordinal(pipeline: p.pipeline, ordinal: p.ordinal)
+		if tag==0:
+			if ordinal!=-1: return false
+		else:
+			if ordinal!=as_i64(r.read_u32_le(136)): return false
+		if tag<2:
+			if step!=-1: return false
+		else:
+			if step!=as_i64(tag)-2: return false
+		i+=188
+	return true
+
+// Invalid layouts cannot be produced by the Rust enums. Reject them without edits.
+pub fn test_rc_admission() -> bool:
+	facets no_gc, fuel
+	var p=rc_schedule()
+	let bad=RcPassTarget(tag: 4, name: 5, width: 1, height: 2)
+	if rc_scheduled_pass_target(edit p:, target: bad): return false
+	if rc_scheduled_pass_depth_from(edit p:, target: bad): return false
+	if rc_scheduled_pass_clear(edit p:, present: 2, depth: 0, red: 1, green: 2, blue: 3, alpha: 4): return false
+	if p.target!=0 or p.has_depth_from!=0 or p.clear_depth!=1 or p.red!=0: return false
+	if rc_pass_camera_resolve(tag: 3, matrix: 0, view: 0, screen: 0)!=-1: return false
+	var small: FixedArray[u32,15]=fixed_new()
+	small[0]=9
+	let status=rc_screen_matrix(width: 1, height: 1, scale_bits: 0x3f800000, edit words: small.as_mut_slice())
+	return status==1 and small[0]==9

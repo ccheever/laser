@@ -56,3 +56,33 @@ A section baseline cannot predict integrated time.
 [inferred] Keep the value operations for composition in K. Profile one
 crossing per batch in a later integrated optimization pass. No syntax
 change for the builder itself follows from a slow exported call.
+
+## Schedule
+
+[observed] The remaining builders, target and camera selectors, step
+refusals, overflow-safe tile bounds and projection now live in K.
+The joined 24 functions passed Lean at 20/20 sites. All 311 vectors
+matched in three native test arms and on Wasm. One extra admission test
+checks fabricated tags and short output storage. All 28 individual edits
+failed an output test. The private harness imports the pinned schedule.rs
+by path. Its Pass and PipelineId carriers expose the fields needed to
+reach private methods. The refusal sink records E0258 and the offending
+dimensions. The actual assertion messages for step selection determine
+the two distinct rejection codes. The screen denominator mirrors
+view.rs ORTHOGRAPHIC_DEPTH while the values group is pending.
+
+[observed] [Screen samples](oracle/schedule/projection.csv) use the same
+250,000 finite, positive inputs in each arm, 64 output bytes per call and
+no allocation. The Rust comparison imports the shipping private function.
+The second Rust arm writes bit patterns into a caller slice. K was −24.08%
+relative to shipping (bootstrap interval −24.43% to −0.25%) and −26.50%
+relative to the slice arm (−26.80% to −17.91%). Control −0.02%
+(−0.09% to +4.59%). No adoption decision follows from this short run
+or a shared host. Refusals are compared outside timing.
+
+[inferred] Static methods translate cleanly to explicit K edits. Integer
+tags and matrix indices retain the caller's borrow without copying
+matrices. Field lists in a 31-field constructor are unwieldy. Keep the
+checked constructor local. The existing shared layout importer suffices
+for native consumers. Prefer the existing record-signature proposal in
+LLP 0040.001.000 to a new language extension for this example.

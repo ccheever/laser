@@ -1,4 +1,4 @@
-from "types.lsrk" import RcScheduledPass
+from "types.lsrk" import RcScheduledPass, RcPassTarget, RcTile
 
 // Name ids 1 and 2 are reserved by the renderer for its two default passes.
 @export_abi
@@ -38,3 +38,107 @@ pub fn rc_scheduled_pass_reads(edit p: RcScheduledPass, first, count: u32) -> bo
 	p.reads=first
 	p.read_count=count
 	return true
+
+@export_abi
+pub fn rc_schedule() -> RcScheduledPass:
+	facets no_gc
+	return rc_scheduled_pass_color()
+
+@export_abi
+pub fn rc_scheduled_pass_named(edit p: RcScheduledPass, name: u32) -> bool:
+	facets no_gc
+	p.name=name
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_camera(edit p: RcScheduledPass, matrix: u32) -> bool:
+	facets no_gc
+	p.camera=1
+	p.matrix=matrix
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_screen(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.camera=2
+	p.matrix=0
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_target(edit p: RcScheduledPass, target: RcPassTarget) -> bool:
+	facets no_gc
+	if target.tag>3: return false
+	p.target=target.tag
+	p.target_name=target.name
+	p.width=target.width
+	p.height=target.height
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_color_only(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.color_only=1
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_depth_from(edit p: RcScheduledPass, target: RcPassTarget) -> bool:
+	facets no_gc
+	if target.tag>3: return false
+	p.has_depth_from=1
+	p.depth_from=target.tag
+	p.depth_name=target.name
+	p.depth_width=target.width
+	p.depth_height=target.height
+	p.clear_depth=0
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_encoded_only(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.encoded_only=1
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_tile(edit p: RcScheduledPass, rect: RcTile) -> bool:
+	facets no_gc
+	p.has_tile=1
+	p.x=rect.x
+	p.y=rect.y
+	p.tile_width=rect.width
+	p.tile_height=rect.height
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_clear_only(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.clear_only=1
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_effect(edit p: RcScheduledPass, ordinal: u32) -> bool:
+	facets no_gc
+	p.pipeline=1
+	p.ordinal=ordinal
+	return true
+
+// Reject an absent effect before validating the pipeline. Leave the previous tag intact.
+@export_abi
+pub fn rc_scheduled_pass_step(edit p: RcScheduledPass, pipeline: u32) -> u32:
+	facets no_gc
+	if p.pipeline==0: return 1
+	if pipeline>4294967293: return 2
+	p.pipeline=pipeline+2
+	return 0
+
+// A negative result represents None without excluding the last u32 ordinal.
+@export_abi
+pub fn rc_scheduled_pass_effect_ordinal(pipeline, ordinal: u32) -> i64:
+	facets no_gc
+	if pipeline==0: return -1
+	return as_i64(ordinal)
+
+@export_abi
+pub fn rc_pass_step(pipeline: u32) -> i64:
+	facets no_gc
+	if pipeline<2: return -1
+	return as_i64(pipeline-2)

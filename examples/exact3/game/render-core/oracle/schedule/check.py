@@ -31,10 +31,12 @@ def run(*cmd, cwd=work, fail=False, label=None):
     return p.stdout
 
 def harvest():
-    global libs
+    global libs,devlib
     report = run('cargo','build','--message-format=json','--offline','--locked','--release','-p','exact-game-render-core',cwd=game)
     libs = {str(Path(f).parent) for row in report.splitlines() if row.startswith('{')
             for f in json.loads(row).get('filenames',[])}
+    devlib = next(f for row in report.splitlines() if row.startswith('{')
+        for f in json.loads(row).get('filenames',[]) if 'libexact_gpu_device-' in f and f.endswith('.rlib'))
     test = (game/'render-core/tests/suite.rs').read_text()
     expr = test.split('fn scheduled_pass_builder_example() {')[1].split('let pass = ')[1].split(';')[0]
     (work/'suite_example.rs').write_text('fn suite_example() -> ScheduledPass { '+expr+' }\n')
@@ -45,16 +47,39 @@ def harvest():
         work/'reference.rs','-o',work/'reference',cwd=game)
     return run('./reference')
 
-def bench():
-    import random
-    import statistics as stats
-    run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
-    shutil.copy(oracle/'bench.rs',work)
+def internal():
+    import collections
+    shutil.copy(oracle/'private.rs',work)
+    fixtures = (game/'render-core/tests/lit_scheduled.rs').read_text()
+    source = ''.join(f'#[path="{game}/render-core/src/{m}.rs"] mod {m};\n' for m in ['schedule'])
+    for const in ['SHADOW_SIZE','SCENE_SIZE','SHADOW_MATRIX','JITTERED_MATRIX']:
+        source += re.search('const '+const+r': .*? = .*?;',fixtures,re.S).group()+'\n'
+    (work/'modules.rs').write_text(source)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
         *['-Ldependency='+p for p in sorted(libs)],'--extern',
         'exact_game_render_core='+str(target/'release/libexact_game_render_core.rlib'),
-        work/'bench.rs','-Lnative='+str(work),'-lstatic=rc','-o',work/'bench',cwd=game)
-    results = run('./bench',label='paired.csv')
+        '--extern','exact_gpu_device='+str(devlib),
+        work/'private.rs','-o',work/'private',cwd=game)
+    vectors = collections.defaultdict(list)
+    for row in run('./private').splitlines():
+        label,words = row.split(' ',1)
+        vectors[label].append(words)
+    return {key:'\n'.join(rows)+'\n' for key,rows in vectors.items()}
+
+def bench(kind):
+    import random
+    import statistics as stats
+    if not (work/'librc.a').exists():
+        run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
+    shutil.copy(oracle/'bench.rs',work)
+    shutil.copy(oracle/'geometry_bench.rs',work)
+    flags = [] if kind=='defaults' else ['--cfg','projection_bench','--extern','exact_gpu_device='+str(devlib)]
+    file = 'bench.rs' if kind=='defaults' else 'private.rs'
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
+        *['-Ldependency='+p for p in sorted(libs)],'--extern',
+        'exact_game_render_core='+str(target/'release/libexact_game_render_core.rlib'),
+        *flags,work/file,'-Lnative='+str(work),'-lstatic=rc','-o',work/'bench',cwd=game)
+    results = run('./bench',label=kind+'.csv')
     print(results)
     rows = [list(map(int,r.split(','))) for r in results.splitlines()[2:]]
     rng = random.Random(401)
@@ -67,14 +92,17 @@ def check():
     schema = (root/'types.lsrk').read_text()
     shutil.copy(root/'types.lsrk',work)
     src = schema
-    for path in ['builders.lsrk']:
+    for path in ['builders.lsrk','projection.lsrk']:
         shutil.copy(root/'schedule'/path,work)
         run(laser,'build',path,'--lean','--release','--emit-abi',path+'.abi','--static-lib',path+'.a')
         src += '\n'+re.sub('^from .*','',(work/path).read_text(),flags=re.M)
     (work/'rc.lsrk').write_text(src)
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
-    if sys.argv[2]=='bench': return bench()
+    if sys.argv[2]=='bench':
+        internal()
+        bench('defaults')
+        return bench('projection')
     fields = schema.split('pub record RcScheduledPass:\n')[1].split('\n\n')[0].splitlines()
     checks = ['fn rc_matches(p: RcScheduledPass, expected: Slice[u8]) -> bool:', '\tfacets no_gc']
     for i,line in enumerate(fields):
@@ -82,25 +110,54 @@ def check():
         value = 'p.'+name if ty=='u32' else 'as_u32(p.'+name+')'
         checks.append(f'\tif {value}!=expected.read_u32_le({4*i}): return false')
     checks.append('\treturn true\n')
-    raw = b''.join(int(v).to_bytes(4,'little') for v in data.split())
-    literal = ''.join('\\x%02x'%x for x in raw)
     tests = src+'\n'+'\n'.join(checks)+(oracle/'replay.lsrk').read_text()
-    tests += f'\npub fn test_rc_defaults() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_default(b"{literal}")\n'
+    vectors = dict(default=data,**internal())
+    for label,rows in vectors.items():
+        assert rows==(oracle/('defaults.txt' if label=='default' else label+'.txt')).read_text(),label
+        raw = b''.join(int(v).to_bytes(4,'little') for v in rows.split())
+        literal = ''.join('\\x%02x'%x for x in raw)
+        tests += f'\npub fn test_rc_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{label}(b"{literal}")\n'
     (work/'tests.lsrk').write_text(tests)
     lean = json.loads(run(laser,'verify','rc.lsrk','--lean','--json'))
     assert lean['ok'] and lean['lean_certify_ok']
     evidence['rungs'][1] = {k:lean[k] for k in ('verified_fns','lean_total_sites','lean_approved_sites')}
-    print(run(laser,'test','tests.lsrk'))
+    print(run(laser,'test','tests.lsrk'),flush=True)
     run(laser,'build','rc.lsrk','--release','--lean','--target=wasm32','-o','rc.wasm')
     run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
     evidence['wasm_tests'] = int(run('node',oracle/'wasm.js'))
     edits = [('color','alpha: 1065353216','alpha: 0'),('depth','p.name=2','p.name=1'),
              ('clear','p.clear_depth=depth','p.clear_depth=present'),('reads','p.reads=first','p.reads=count')]
+    edits += [
+        ('schedule','return rc_scheduled_pass_color()', 'return rc_scheduled_pass_depth_only()'),
+        ('named','p.name=name','p.name=1'),
+        ('matrix','p.matrix=matrix','p.matrix=1'),
+        ('screen','p.camera=2','p.camera=0'),
+        ('target','p.width=target.width','p.width=0'),
+        ('color_only','p.color_only=1','p.color_only=0'),
+        ('shared_depth','p.clear_depth=0','p.clear_depth=1'),
+        ('encoded','p.encoded_only=1','p.encoded_only=0'),
+        ('tile','p.y=rect.y','p.y=rect.x'),
+        ('clear_only','p.clear_only=1','p.clear_only=0'),
+        ('effect','p.pipeline=1','p.pipeline=2'),
+        ('step','pipeline>4294967293','pipeline>=4294967293'),
+        ('precedence','if p.pipeline==0: return 1','if p.pipeline==0: return 2'),
+        ('ordinal','return as_i64(ordinal)','return 0'),
+        ('selection','if pipeline<2: return -1','if pipeline<=2: return -1'),
+        ('resolve','return as_i64(screen)','return as_i64(view)'),
+        ('extent','if target.tag==0: return RcExtent','if target.tag==1: return RcExtent'),
+        ('format','if tag==3: return linear','if tag==2: return linear'),
+        ('bounds','w<=width-x','w<width-x'),
+        ('zero','if w==0 or h==0','if w==0 and h==0'),
+        ('finite','bits>0 and bits<0x7f800000','bits>0 and bits<0x7fffffff'),
+        ('screen_y','(-two)/h','two/h'),
+        ('depth_scale','half/RC_SCREEN_DEPTH','two/RC_SCREEN_DEPTH'),
+        ('refuse','if words.len<16: return 1','if words.len<16: return 0'),
+    ]
     for name,old,new in edits:
         assert src.count(old)==1
         (work/'mutant.lsrk').write_text(tests.replace(old,new,1))
         assert 'FAIL test_rc_' in run(laser,'test','mutant.lsrk',fail=True,label=name), name
-    evidence['rungs'][2] = dict(cases=len(data.splitlines()),arms=3,mutations=len(edits))
+    evidence['rungs'][2] = dict(cases={k:len(v.splitlines()) for k,v in vectors.items()},arms=3,mutations=len(edits))
     evidence['rungs'][3] = dict(files=0)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(evidence['rungs'])
