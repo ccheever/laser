@@ -40,6 +40,8 @@ fn got_short_loans() -> bool:
 	let pix=pixels.as_mut_slice()
 	let raw=b"EXOG\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00ab"
 	let empty=b"EXSL\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if got_shape_space(text: b"xyz", raw: empty)!=5: return false
+	if got_shape_space(text: b"xyz", raw: b"")!=35: return false
 	m[0]=77
 	if got_decode_line(raw: empty, edit dst: m.take_mut(4))!=0 or m[0]!=77: return false
 	if got_decode_bitmap(raw:, edit meta: m, edit pixels: pix.take_mut(1))!=0 or m[0]!=77: return false
@@ -113,10 +115,16 @@ fn replay_got_shape(data: Slice[u8]) -> bool:
 		let want=raw.tail(len)
 		let space=got_shape_space(text: text.take(size), raw: raw.take(len))
 		if space<5+10*want.read_u32_le(12) or space>5+10*(size+len): return false
-		let n=got_shape(text: text.take(size), raw: raw.take(len), bits: row.read_u32_le(8), color: row.read_u32_le(12), deco: row.read_u32_le(16), edit dst: dst.as_mut_slice())
+		if got_line_words(raw.take(len))!=0:
+			if space!=5+10*want.read_u32_le(12): return false
+		else if space!=5+10*size: return false
+		let output=dst.as_mut_slice()
+		let need=5+10*want.read_u32_le(12)
+		if got_shape(text: text.take(size), raw: raw.take(len), bits: row.read_u32_le(8), color: row.read_u32_le(12), deco: row.read_u32_le(16), edit dst: output.take_mut(need-1))!=0: return false
+		let n=got_shape(text: text.take(size), raw: raw.take(len), bits: row.read_u32_le(8), color: row.read_u32_le(12), deco: row.read_u32_le(16), edit dst: output.take_mut(need))
 		if n!=5+10*want.read_u32_le(12): return false
 		for j in 0..<n:
-			if dst[j]!=want.read_u32_le(4*j): return false
+			if output[j]!=want.read_u32_le(4*j): return false
 		i+=20+size+len+4*n
 	return i==data.len
 
@@ -141,6 +149,12 @@ fn got_session_probes() -> bool:
 	if got_inspect(s: s.as_slice(), field: 2)!=3 or s[1]!=0 or s[2]!=0: return false
 	if got_install(edit s: s.as_mut_slice(), request: 1, apple: true, edit slots: slots.as_mut_slice())!=1: return false
 	if slots[0]!=1 or slots[1]!=0: return false
+	var glyph: FixedArray[u32,15]=fixed_new()
+	if got_shape(text: b"\xff", raw: b"", bits: 0, color: 0, deco: 0, edit dst: glyph.as_mut_slice())!=0: return false
+	if not got_emit(edit dst: glyph.as_mut_slice(), count: 0, face: 1, color: 2, deco: 3, gid: 4, x: 5, y: 6, advance: 7, start: 8, end: 9): return false
+	for i in 0..<10:
+		if i==0 and glyph[5]!=1: return false
+		if i!=0 and glyph[5+i]!=i: return false
 	var doc: FixedArray[u32,5]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	var src: FixedArray[u8,3]=fixed_new()
