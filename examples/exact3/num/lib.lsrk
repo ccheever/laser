@@ -1,0 +1,28 @@
+// ASCII-only grammars also reject every ill-formed UTF-8 sequence.
+@export_abi
+fn num_is_css_number(word: Slice[u8]) -> bool:
+	facets no_gc
+	certify no_alloc
+	var dot=false
+	var exponent=false
+	var digit=false
+	var sign=true
+	for i in 0..<word.len:
+		let c=as_u32(word[i])
+		if c>=48 and c<=57:
+			digit=true
+		else if sign and (c==43 or c==45):
+			sign=false
+			continue
+		else if c==46 and not dot and not exponent:
+			dot=true
+			digit=false
+		else if (c==69 or c==101) and not exponent and digit:
+			exponent=true
+			digit=false
+			sign=true
+			continue
+		else:
+			return false
+		sign=false
+	return digit

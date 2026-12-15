@@ -1,0 +1,25 @@
+# exact-num port study
+
+[observed] The first slice accepted the same grammar as Rust on 10,000
+seeded strings. One K test passed all three arms. Removing uppercase E
+failed all three. One Lean site approved, none residual. The one-pass
+grammar borrows bytes and allocates nothing. It assumes no valid CSS
+number contains a non-ASCII byte. Measure parsing and printing together
+once the interface is complete.
+
+[observed] Original workspace command `cargo test --release -p exact-num
+--offline --locked` failed before compilation.
+
+```
+error: failed to get `ibex-bc` as a dependency of package `exact-js-ibex v0.1.0`
+unable to update https://github.com/expo/ibex3?branch=main#d0d501f0
+can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)
+```
+
+The isolated workspace in oracle/stock.sh keeps the package manifest,
+links the original sources and copies the workspace settings. All 17
+tests passed. No fetch needed. Initial driver builds hit
+`ar: illegal option -- D`, `requires panic strategy abort`, then
+`Unknown attribute kind (105)` reading LLVM 23 bitcode in Apple's
+LLVM 21. Compile emitted C with contraction disabled, archive via
+llvm-ar and match the Rust release profile including ThinLTO.

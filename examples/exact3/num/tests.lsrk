@@ -1,0 +1,10 @@
+pub fn test_num_css_number() -> bool:
+	if not num_is_css_number(b".5e2"): return false
+	if not num_is_css_number(b"1E+2"): return false
+	if not num_is_css_number(b"+100"): return false
+	if not num_is_css_number(b"-5"): return false
+	if num_is_css_number(b"125."): return false
+	if num_is_css_number(b"1e"): return false
+	if num_is_css_number(b" 125"): return false
+	if num_is_css_number(b"inf"): return false
+	return not num_is_css_number(b"0x10")
