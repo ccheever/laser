@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${LASER:?set LASER}" "${LASER_LEAN_CHECK:?set LASER_LEAN_CHECK}" "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR}" "${LASER_CACHE_DIR:?set LASER_CACHE_DIR}"
-export PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
+[[ -d "${HOME:-}/.bun-1.4.5/bin" ]] && export PATH="$HOME/.bun-1.4.5/bin:$PATH"
 export LASER="$(realpath "$(command -v "$LASER")")" LASER_LEAN_CHECK="$(realpath "$LASER_LEAN_CHECK")"
 mkdir -p "$CARGO_TARGET_DIR/device-audit" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
@@ -25,7 +26,8 @@ sha256sum "$LASER" "$LASER_LEAN_CHECK" >"$S/tools.sha256"
 cat $(cat sources.order) >"$S/device.lsrk"
 bash oracle/check-native.sh
 if [[ "${1:-}" == build ]]; then exit 0; fi
-printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN}" >"$S/exact-pin"
+EXACT3_PIN="${EXACT3_PIN:-$(git -C "$RUST_TREE" rev-parse HEAD)}"
+printf '%s\n' "$EXACT3_PIN" >"$S/exact-pin"
 cargo build --manifest-path "$R/Cargo.toml" --locked --offline --release --lib
 compile_oracle() {
     rustc --edition=2021 -O "oracle/$1.rs" --extern exact_gpu_device="$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib" -L "$S" -l static=gd -o "$S/$1"

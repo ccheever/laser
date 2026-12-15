@@ -50,11 +50,12 @@ impl CoreImageScene {
         self.take_with_access(e, false)
     }
     pub fn project_live(&self, e: &CoreEngine) -> Result<Option<scene::Tables>, String> {
-        let Some(t) = e.project_tables()? else {
+        let projected = e.project_tables()?;
+        if k::aim_projection(true, projected.is_some()).unwrap() == 0 {
             return Ok(None);
         };
         let (images, vectors) = e.image_and_vector_rows()?;
-        convert_tables(t, &images, &vectors, true).map(Some)
+        convert_tables(projected.unwrap(), &images, &vectors, true).map(Some)
     }
     pub fn take_with_access(
         &mut self,
@@ -115,9 +116,11 @@ impl CoreImageScene {
                     phase = 2;
                 }
                 3 => {
-                    let Some((t, i, v, p)) = e.project_companion_snapshot()? else {
+                    let projected = e.project_companion_snapshot()?;
+                    if k::aim_projection(false, projected.is_some()).unwrap() == 0 {
                         return Ok(None);
                     };
+                    let (t, i, v, p) = projected.unwrap();
                     parents = p;
                     publication = self
                         .producer
@@ -133,8 +136,9 @@ impl CoreImageScene {
                 #[cfg(feature = "reports")]
                 6 => {
                     let r = publication.as_mut().unwrap();
-                    if let Some(held) = self.producer.inner.acknowledged_tables() {
-                        r.replaces = super::pairs::collect(held, r, &parents);
+                    let held = self.producer.inner.acknowledged_tables();
+                    if k::aim_pair_source(held.is_some()).unwrap() {
+                        r.replaces = super::pairs::collect(held.unwrap(), r, &parents);
                     }
                     return Ok(publication);
                 }
@@ -297,19 +301,36 @@ impl CoreImageScene {
             32 => e.post(event),
             33 => {
                 #[cfg(exact_native)]
-                if let Event::Native { target, .. } | Event::Submit { target } = &mut event {
-                    target.revision = inner;
+                let mode = k::aim_shown_input(
+                    native,
+                    submit,
+                    matches!(event, Event::Text { .. }),
+                    matches!(
+                        event,
+                        Event::Native {
+                            kind: exact_core_scene::NativeEvent::Key,
+                            ..
+                        }
+                    ),
+                )
+                .unwrap();
+                #[cfg(exact_native)]
+                if mode & 4 != 0 {
+                    match &mut event {
+                        Event::Native { target, .. } | Event::Submit { target } => {
+                            target.revision = inner
+                        }
+                        _ => unreachable!(),
+                    }
                 }
                 #[cfg(exact_native)]
-                let input = match event {
-                    Event::Text { node, text } => ShownInput::text(node, text, secure),
-                    Event::Native {
-                        target,
-                        kind: exact_core_scene::NativeEvent::Key,
-                        value,
-                        ..
-                    } => ShownInput::key(target, value, secure),
-                    other => ShownInput::from(other),
+                let input = match (mode & 3, event) {
+                    (1, Event::Text { node, text }) => ShownInput::text(node, text, secure),
+                    (2, Event::Native { target, value, .. }) => {
+                        ShownInput::key(target, value, secure)
+                    }
+                    (0, other) => ShownInput::from(other),
+                    _ => unreachable!(),
                 };
                 #[cfg(not(exact_native))]
                 let input = ShownInput::from(event);
@@ -353,8 +374,12 @@ impl CoreImageScene {
             1 => return Ok(true),
             _ => {}
         }
-        let mut remaining = 1;
-        for row in core.items.iter().skip_while(|r| r.node.node != t.node) {
+        let mut remaining = 0;
+        for row in &core.items {
+            remaining = k::aim_scroll_cursor(remaining, row.node.node, t.node).unwrap();
+            if remaining == 0 {
+                continue;
+            }
             let n = row.node;
             let shown = held.item(n.node);
             let other = shown.map_or_else(scene::Node::default, |r| r.node);

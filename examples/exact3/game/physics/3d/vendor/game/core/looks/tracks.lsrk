@@ -78,25 +78,32 @@ pub fn gc_looks_fraction(start, tick: u64, bits, ticks, curve: u32, phase: f32, 
 	if fault==1 and gc_sampling_f32(as_u32(whole))+phase-gc_sampling_f32(bits)/scale>=gc_sampling_f32(ticks): return 1.0
 	return fraction
 
-fn gc_looks_sample(t: GcTrack, tick: u64, phase: f32, precise: bool, fault: u32) -> f32:
+record GcLooksScalarSample:
+	overflow: bool
+	value: f32
+
+fn gc_looks_sample(t: GcTrack, tick: u64, phase: f32, precise: bool, fault: u32) -> GcLooksScalarSample:
 	let tag=gc_looks_curve_tag(t.curve)
 	let request=gc_looks_sample_request(start: t.start, tick:, bits: t.phase.bits, ticks: t.ticks, curve: tag, phase:, precise:, fault:)
-	return f32_from_bits(gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: f32_to_bits(t.value), goal: f32_to_bits(t.target), request:))
+	if request.action==3: return GcLooksScalarSample(overflow: true, value: t.value)
+	let value=f32_from_bits(gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: f32_to_bits(t.value), goal: f32_to_bits(t.target), request:))
+	return GcLooksScalarSample(overflow: false, value:)
 
-fn gc_track_at(t: GcTrack, tick: u64, phase: f32) -> f32:
+fn gc_track_at(t: GcTrack, tick: u64, phase: f32) -> GcLooksScalarSample:
 	return gc_looks_sample(t:, tick:, phase:, precise: false, fault: 0)
 
-fn gc_track_at_fraction(t: GcTrack, tick: u64, fraction: f32) -> f32:
+fn gc_track_at_fraction(t: GcTrack, tick: u64, fraction: f32) -> GcLooksScalarSample:
 	return gc_looks_sample(t:, tick:, phase: fraction, precise: true, fault: 0)
 
-fn gc_track_at_seeded(t: GcTrack, tick: u64, phase: f32, fault: u32) -> f32:
+fn gc_track_at_seeded(t: GcTrack, tick: u64, phase: f32, fault: u32) -> GcLooksScalarSample:
 	return gc_looks_sample(t:, tick:, phase:, precise: false, fault:)
 
 fn gc_track_retarget_seeded(edit t: GcTrack, now: u64, phase: GcPhase, target: f32, ticks, fault: u32) -> u32:
 	let code=gc_looks_retarget_check(ticks:, finite: gc_track_value_is_finite(target), fault:)
 	if code!=0: return code
-	let value=gc_track_at(t:, tick: now, phase: gc_phase_as_f32(phase))
-	t=GcTrack(value:, target:, start: now, phase:, ticks:, curve: t.curve)
+	// GcPhase is a checked 16-bit phase and cannot overflow the sample.
+	let sample=gc_track_at(t:, tick: now, phase: gc_phase_as_f32(phase))
+	t=GcTrack(value: sample.value, target:, start: now, phase:, ticks:, curve: t.curve)
 	return 0
 
 fn gc_track_retarget(edit t: GcTrack, now: u64, phase: GcPhase, target: f32, ticks: u32) -> u32:

@@ -155,3 +155,22 @@ pub fn all() {
         );
     }
 }
+
+pub fn limits() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    for live in [false, true] {
+        for n in [0, 1, 2, u32::MAX as usize + 1, usize::MAX] {
+            let mut f = RuntimeFonts::default();
+            if live {
+                assert_eq!(f.intern("abc", 0), Some(0));
+                assert_eq!(f.intern("abc", usize::MAX), Some(0));
+                assert_eq!(f.intern("xyz", usize::MAX), None);
+            }
+            let panic = catch_unwind(AssertUnwindSafe(|| f.truncate(n))).is_err();
+            let mut data = n.to_le_bytes().to_vec();
+            data.push(live.into());
+            assert_eq!(f.names().len(), f.interned().len());
+            emit("truncate", &data, panic.into(), &[u8::try_from(f.names().len()).unwrap()]);
+        }
+    }
+}

@@ -6,11 +6,11 @@ session/ios/src/control_session_tests.rs,1150,test,untouched,0,,Rust reference
 session/ios/src/control_session_tests/outer_journal_tests.rs,273,test,untouched,0,,Rust reference
 session/ios/src/control_session_tests/secure_fields_tests.rs,460,test,untouched,0,,Rust reference
 session/ios/src/design.rs,157,src,partial,1,design.lsrk design/plan.lsrk,K extent and fold and plan publication. Rust compiler and typed Forma values.
-session/ios/src/edit.rs,567,src,partial,1,edit.lsrk,K preimage and replacement and candidate transitions. Rust compiler inputs and payload storage.
-session/ios/src/lib.rs,727,src,partial,1,lib.lsrk,K dispatch and socket and close policies. Rust holds Ios and platform operations.
+session/ios/src/edit.rs,567,src,partial,1,edit.lsrk registry/registry.lsrk,K input set and checks and preimage and candidate transitions. Rust source graph and typed payloads.
+session/ios/src/lib.rs,727,src,partial,1,lib.lsrk registry/launch.lsrk,K launch and reinstall and dispatch and socket and close decisions. Rust Ios and platform operations.
 session/ios/src/list_tests.rs,320,test,untouched,0,,Rust reference
 session/ios/src/main.rs,3,src,partial,1,main.lsrk,K command and lease JSON. Host paths and buffers and output.
-session/ios/src/pool.rs,954,src,partial,1,pool.lsrk,K ranking and boot and release and PID updates and row encoding. Rust inventory and row decoder and leases.
+session/ios/src/pool.rs,954,src,partial,1,pool.lsrk registry/registry.lsrk,K ranking and boot and release and PID updates and row codec. Rust inventory and leases and fallback errors.
 session/ios/src/pool/tests.rs,839,test,untouched,0,,Rust reference
 session/ios/src/replay.rs,625,src,partial,1,replay.lsrk,K event admission and prefixes and request matching. Rust payloads and callbacks.
 session/ios/src/resident_tests.rs,1461,test,untouched,0,,Rust reference

@@ -1,0 +1,13 @@
+// The Submission visitor skips unknown fields iteratively. A Value
+// index hits the depth limit inside a field the visitor never needs.
+pub fn test_repro_package() -> bool:
+	facets fuel
+	let prefix=b"{\"status\":\"Accepted\",\"id\":\"x\",\"extra\":"
+	var data: FixedArray[u8,320]=fixed_new()
+	for i in 0..<prefix.len: data[i]=prefix[i]
+	for i in 0..<128:
+		data[prefix.len+i]=91
+		data[prefix.len+128+i]=93
+	data[prefix.len+256]=125
+	var tape: FixedArray[u32,320]=fixed_new()
+	return not base_index(s:data.as_slice().take(prefix.len+257),edit tape:tape.as_mut_slice())

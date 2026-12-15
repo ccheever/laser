@@ -881,3 +881,28 @@ and joined results does not identify a cause. In particular the
 checker builds the rest of the file too. Profile the full graph,
 including construction of type projections and allocations for empty
 tables, before changing any representation. Keep shipping Rust.
+
+## Seven groups through checks
+
+[Joined samples](oracle/bench-joined-checks.txt) use the same file
+for shipping Rust and all seven groups on 9d7587d8. The build
+approved 5,841 sites on native and Wasm with 4,495 retained checks.
+All 19,121 direct Wasm comparisons passed. The first workload has
+32 slots and 16 actions. The last has 16 MIDI sends and 32 text
+children. Time and requested memory are per check. Intervals are
+for the median paired change across 21 batches.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 47,176.4 | 80,860.7 | +76.71% | +66.08 to +126.48% | 166,300 / 1,732 | 274,765 / 2,888 |
+| checker-collections | 19,248.7 | 37,210.3 | +93.28% | +89.73 to +96.79% | 47,613 / 635 | 111,968 / 1,208 |
+| checker-json | 16,530.6 | 44,028.6 | +179.00% | +168.78 to +194.29% | 35,986 / 557 | 137,940 / 1,816 |
+| checker-inline | 15,067.7 | 43,479.2 | +193.33% | +182.86 to +209.57% | 33,820 / 522 | 140,396 / 1,824 |
+| checker-commands | 34,144.5 | 93,156.2 | +175.31% | +171.94 to +239.07% | 101,540 / 1,200 | 338,479 / 3,182 |
+
+The largest median control shift was +1.66%. Several batches show
+large pauses. All paired intervals exclude parity. On the command
+file the combined adapter allocates 3,182 times per call against
+1,568 for [checks in isolation](checks/research.md). Measure the
+share attributable to each provider when profiling the integrated
+system. Keep Rust in use.

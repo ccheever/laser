@@ -1,8 +1,8 @@
 group	paths	needs	ready	state
 lead	android/hybrid/src/fields.rs,android/hybrid/tests/fields_1246.rs	-	yes	done
 effects	android/hybrid/src/clipboard.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/http.rs,android/hybrid/src/deadlines.rs,android/hybrid/tests/http_transport.rs,android/hybrid/tests/deadlines.rs,android/hybrid/tests/apps/capability_door.rs	-	yes	lead
-text	android/hybrid/src/measure.rs,android/hybrid/src/measure/tests.rs,android/hybrid/src/jni_measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/tests/custom_fonts.rs,android/hybrid/tests/tier2_text.rs	-	yes	open
-motion	android/hybrid/src/gestures.rs,android/hybrid/src/layout_motion.rs,android/hybrid/tests/defect_quiet_scroll_wake.rs	-	yes	open
+text	android/hybrid/src/measure.rs,android/hybrid/src/measure/tests.rs,android/hybrid/src/jni_measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/tests/custom_fonts.rs,android/hybrid/tests/tier2_text.rs	-	yes	lead
+motion	android/hybrid/src/gestures.rs,android/hybrid/src/layout_motion.rs,android/hybrid/tests/defect_quiet_scroll_wake.rs	-	yes	lead
 colours	android/hybrid/src/material.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/dynamic_colours_tests.rs,android/hybrid/tests/material.rs,android/hybrid/tests/dynamic_colours.rs	-	yes	open
 media	android/hybrid/src/video.rs,android/hybrid/src/vectors.rs,android/hybrid/src/symbols.rs,android/hybrid/src/transforms.rs,android/hybrid/tests/image_placeholder.rs,android/hybrid/tests/video.rs,android/hybrid/tests/vectors.rs,android/hybrid/tests/symbols.rs,android/hybrid/tests/transforms_href.rs	-	yes	open
 views	android/hybrid/src/native_views.rs,android/hybrid/src/native_views_tests.rs,android/hybrid/tests/native_views.rs,android/hybrid/tests/defect_control_writer_parity.rs	-	yes	open

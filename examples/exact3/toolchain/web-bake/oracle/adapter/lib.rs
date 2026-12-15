@@ -211,7 +211,7 @@ impl Batch<'_> {
         let old = self.mode;
         let mut prev = self.last.take();
         let mut action = k::wb_step(old, 0).unwrap();
-        self.mode = 3;
+        self.mode = k::wb_step(old, 6).unwrap();
         loop {
             match action {
                 1 => {
@@ -225,6 +225,7 @@ impl Batch<'_> {
                         .run(self.module, input, name, Some(&reply))?;
                 }
                 4 => {
+                    self.mode = k::wb_step(old, 7).unwrap();
                     let (src, req, answer) = self.first.take().unwrap();
                     prev.as_mut()
                         .unwrap()
@@ -239,7 +240,11 @@ impl Batch<'_> {
         Ok(reply)
     }
     pub fn finish(mut self) -> Result<(), Refusal> {
-        if k::wb_finish(self.mode).unwrap() == 4 {
+        let action = k::wb_finish(self.mode).unwrap();
+        if action == 6 {
+            panic!("first reply has its instance");
+        }
+        if action == 4 {
             let (src, req, answer) = self.first.take().unwrap();
             self.last
                 .take()

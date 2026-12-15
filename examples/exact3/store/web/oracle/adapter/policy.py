@@ -54,4 +54,10 @@ def change_policy(src,forward):
             assert!(k::sw_share_cache(self.options.index_cache_bytes as u64,self.read_checksum_bytes() as u64,self.projected_runs()[..self.runs.len()].as_flattened(),whole,&mut limits).unwrap());
             for (run,limit) in self.runs.iter().zip(limits){run.keep(limit as usize);}""",
     })
+    from adapter.maintenance import maintenance
+    text=maintenance(text,forward)
+    from adapter.seal import seal
+    text=seal(text,forward)
+    from adapter.turn import turn
+    text=turn(text,forward)
     path.write_text(text+"\n"+Path(__file__).with_name("policy.rs").read_text())
