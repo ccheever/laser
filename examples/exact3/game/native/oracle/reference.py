@@ -215,3 +215,8 @@ def text_stress(src):
         +Path('oracle/adapter/script.rs').read_text()
         +Path('oracle/adapter/reload.rs').read_text().replace('fn json_', 'pub fn json_')+'}\n'
         +Path('oracle/text_stress.rs').read_text())
+
+def group_stress(src):
+    code=span((src/'held.rs').read_text(),'    let mut counts = BTreeMap::new();','    let join =')
+    body='struct Picture<\'a> {picture:Option<&\'a [u8]>}\nfn rust_colours(bytes:&[u8])->BTreeMap<[u8;4],u64>{let drawn=Picture{picture:Some(bytes)};\n'+code+'counts}\n'
+    return Path('oracle/group_stress.rs').read_text().replace('// ADAPTER',Path('oracle/adapter/groups.rs').read_text()+body)

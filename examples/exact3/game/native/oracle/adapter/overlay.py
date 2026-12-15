@@ -272,3 +272,14 @@ def install(src):
                     self.summary.resting=c.resting;
                     self.summary.ticks=self.session.next_tick().map_or(0,|t|t.0);''')
     body('world.rs','        let left =\n            |time:', '\n    }\n}',P('oracle/adapter/batch.rs').read_text())
+    body('held.rs','use std::collections::BTreeMap;', '\n',P('oracle/adapter/groups.rs').read_text())
+    body('held.rs','    let mut counts = BTreeMap::new();','    let join =','''    let counts=palette(drawn.picture.as_deref().unwrap_or_default());''')
+    body('held.rs','    let colours = counts.iter()', '    let records =','''    let colours=counts.map(colour);''')
+    body('held.rs','    let mut parts: BTreeMap', '        let [l, t, r, b]', '''    let owners=drawn.report.seen.iter().take(limit).map(|s|format_owner(&s.owner)).collect::<Vec<_>>();
+    let (_,parts,_)=grouped(drawn.report.seen.iter().zip(&owners).map(|(s,owner)|(s.producer,owner.as_str())));
+    let seen=drawn.report.seen.iter().zip(owners).zip(parts).map(|((s,owner),part)|{''')
+    body('held.rs','    let mut counts = BTreeMap::new();','            format!(','''    let rejected=&drawn.report.rejected;
+    let (ids,_,counts)=grouped(rejected.iter().map(|r|(r.producer,r.reason)));
+    let rejections=ids.into_iter().zip(counts).map(|(id,count)|{
+            let record=&rejected[id as usize];
+            let (producer,code)=(record.producer,record.reason);''')
