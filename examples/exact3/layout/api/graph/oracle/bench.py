@@ -9,6 +9,11 @@ def benchmark():
     src=Path(__file__).with_suffix(".rs")
     for name,args in [("rust",rust()),("adapted",rust(work,"--target-dir",OUT/"cargo",env={**os.environ,"RUSTFLAGS":flags}))]:
         run("rustc",*args,f"-Ldependency={OUT}",src,"-o",OUT/name,cwd=RUST)
+        # Exercise the actual optimized ABI before timing just the workload.
+        for program,expected in [("trace","vectors"),("cases","cases"),("extra","extra")]:
+            binary=OUT/f"{name}-{program}"
+            run("rustc",*args,f"-Ldependency={OUT}",src.with_name(program+".rs"),"-o",binary,cwd=RUST)
+            assert run(binary,capture=True)==src.with_name(expected+".txt").read_text()
     print("default fragments, 8 x 8192, drain 256")
     print("pair,first,rust_ns,adapter_ns,rust_peak_kib,adapter_peak_kib,checksum")
     for i in range(8):

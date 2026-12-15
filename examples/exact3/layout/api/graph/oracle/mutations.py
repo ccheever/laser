@@ -5,6 +5,9 @@ import subprocess
 from pathlib import Path
 
 SEEDS = [
+    ("column separator","hi: 2, lo: column","hi: 1, lo: column","column_order"),
+    ("terminal poll","if piece!=0: return 0","if piece==0: return 0","column_order"),
+    ("column offset","cursor[1]=piece+1","cursor[1]=piece","column_order"),
     ("chunk continuation","index+1==count","index+1!=count","chunk"),
     ("cursor before edges","tag: LA_GRAPH_CHUNK, id: following.id","tag: LA_GRAPH_SPACE, id: following.id","chunk"),
     ("missing memo", "nat_baseline: LA_NO_LEAF_UNIT", "nat_baseline: 0", "memo"),
