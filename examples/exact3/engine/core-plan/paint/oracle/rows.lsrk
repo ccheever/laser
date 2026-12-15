@@ -189,9 +189,11 @@ pub fn test_cp_paint_retire() -> bool:
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 2, action: 0)!=1: return false
 	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh", edit id: id.as_mut_slice())!=1: return false
 	if h[1]!=0 or h[2]!=0: return false
-	for i in 0..<2:
-		if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
-		if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
+	id[0]=CP_PAINT_MISSING
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 1)!=0: return false
 	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 5, payload: b"abcdefgh\x01\x00\x00\x00\x00\x00\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
 	if id[0]!=1 or h[1]!=29 or h[2]!=2: return false
