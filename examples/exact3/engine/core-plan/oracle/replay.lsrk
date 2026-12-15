@@ -144,6 +144,10 @@ fn cp_trace(data: Slice[u8]) -> u32:
 		for i in 0..<args:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
+		if op==54:
+			if args!=1 or expected!=0 or status!=0: return step*100+84
+			s.generation=msg[0]
+			continue
 		if op==53:
 			if not cp_trace_fingerprint(s:, nodes:, bytes:, expect: data.tail(pos), n: expected): return step*100+83
 			pos+=8*expected

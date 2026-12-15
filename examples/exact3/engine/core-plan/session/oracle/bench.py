@@ -11,6 +11,7 @@ from source import implementation
 import sys
 sys.path.insert(0, str(Path("../oracle").resolve()))
 from pins import pins
+from schema import imported_owner
 
 rust = Path(os.environ["RUST_TREE"])
 laser = os.environ["LASER"]
@@ -39,7 +40,8 @@ with tempfile.TemporaryDirectory(dir=target) as directory:
     names = [("state/hooks.rs","open_modal"), ("state.rs","close_modal"), ("state.rs","open_modals")]
     methods = "\n".join(method(*spec) for spec in names)
     (work / "methods.rs").write_text("impl Session {\n" + methods + "\n}\n")
-    (work / "session.lsrk").write_text(implementation() + Path("owner.lsrk").read_text())
+    (work / "types.lsrk").write_bytes(Path("../types.lsrk").read_bytes())
+    (work / "session.lsrk").write_text(imported_owner(implementation(), Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     abi = work / "abi"
     subprocess.run([laser, "build", work / "session.lsrk", "--release", "--lean", "--owner", "CpSession",
                     "--emit-abi", abi, "--static-lib", abi / "libsession.a"], check=True)

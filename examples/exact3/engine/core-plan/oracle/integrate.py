@@ -103,6 +103,11 @@ def adapted_session(work, dest, env, records):
     item["command_drains"] = [[int(before), int(after)] for before, after in drains]
     queue = re.findall(r"^K queue (\d+) (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["queue_drains"] = [[int(mode), int(n), int(take)] for mode, n, take in queue]
+    inserts = [tuple(map(int,m)) for m in re.findall(r"^K enqueue (\d+) (\d+) (\d+)$",
+                (work / "adapted-session.log").read_text(), re.M)]
+    if not any(a==1 for a,n,t in inserts) or not any(a==0 and n>1 for a,n,t in inserts) or sum(t for a,n,t in inserts)!=1:
+        raise RuntimeError(f"unexercised typed command queue {inserts}")
+    item.update(queued_commands=sum(n for a,n,t in inserts),exceptional_batches=sum(t for a,n,t in inserts))
     want_predicate, want_queue = [], []
     for line in expected.splitlines():
         trace, op, _, args, msg, _, values = line.split("\t")
@@ -131,8 +136,27 @@ def adapted_session(work, dest, env, records):
     writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
     pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
+    pending.extend([[2,0],[0,1],[1,2],[3,3],[1,2],[0,1]])
+    pending.extend([[0,0]]*8)
     pending.extend([9-i,i] for i in range(10))
     pending.append([9,0])
+    prefixes = re.findall(r"^K prefix \[([0-9, ]+)\]$", (work / "adapted-session.log").read_text(), re.M)
+    observed = [list(map(int, words.split(","))) for words in prefixes]
+    expected_prefix = [list(map(int, row.split("\t")[6].split(","))) for row in expected.splitlines()
+                       if row.startswith("pending_prefix\t117\t")]
+    if not expected_prefix or [row for row in observed if row[0]==4] != [expected_prefix[3],expected_prefix[-2]]:
+        raise RuntimeError(f"mismatched pending prefix on retry {observed}")
+    import json
+    payloads=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
+        r"^K payload (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
+    pooled=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if line.split("\t")[1]=="118"]
+    if len(pooled)!=9 or payloads!=[(3,pooled[0]),(3,pooled[0]),(0,pooled[-1])]:
+        raise RuntimeError(f"mismatched published direct values {payloads}")
+    borrowed=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
+        r"^K borrowed (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
+    if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:])]:
+        raise RuntimeError(f"mismatched borrowed direct values {borrowed}")
+    item.update(direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))
     if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
@@ -156,6 +180,119 @@ def adapted_session(work, dest, env, records):
     if len(chunks) != 5 or chunks != wanted_chunks:
         raise RuntimeError(f"marked pending slots differ {chunks}")
     item.update(marked_chunks=len(chunks))
+    resolved = re.findall(r"^K forward (\d+) (\d+) (\d+) (\d+)$", log, re.M)
+    bindings = [tuple(row.split("\t")[6].split(",")[1:]) for row in expected.splitlines()
+                if row.startswith("forward_") and row.split("\t")[6].startswith("3,")
+                and row.split("\t")[4].split(",")[4] == "2"]
+    if len(bindings) != 2 or bindings != resolved:
+        raise RuntimeError(f"framed action targets {resolved} differ from {bindings}")
+    item.update(frame_targets=resolved)
+    turns = re.findall(r"^journal start\n(.*?)^journal finish$", log, re.M | re.S)
+    pending = [row.split("\t") for row in expected.splitlines() if row.startswith("journal_changes\t96\t")]
+    rows = [re.findall(r"^K written (\d+) 3 ([014])$", turn, re.M) for turn in turns]
+    if len(turns) != 6 or len(pending) != 3 * len(turns):
+        raise RuntimeError("missing journal change probes")
+    for i, calls in enumerate(rows):
+        wanted_slots = [row[4].split(",")[0] for row in pending[i*3:i*3+3] if row[6] == "1"]
+        if [slot for slot, code in calls if code == "1"] != wanted_slots:
+            raise RuntimeError(f"journal changes in turn {i} differ from stock")
+    # The dynamic session reserves two delivered mutation cells
+    # after the three authored roots and before the doubled count.
+    stopped = [(i, slot) for i, calls in enumerate(rows) for slot, code in calls if code == "4"]
+    if ("0", "0") not in rows[0] or ("1","0") not in rows[0] or stopped != [(i,"5") for i in [0,1,3,5]]:
+        raise RuntimeError(f"missing zero-sign change or private cell {rows}")
+    item.update(journal_choices=rows)
+    url_calls = re.findall(r'^K window url (".*") ([01])$', log, re.M)
+    requested_urls = []
+    for line in expected.splitlines():
+        if line.startswith("canonical_url\t98\t"):
+            _, _, data, _, split, status, _ = line.split("\t")
+            requested_urls.append((bytes.fromhex(data)[:int(split)].decode(), int(status == "0")))
+    observed_urls = [(json.loads(name), int(valid)) for name, valid in url_calls]
+    if (len(requested_urls) != 22 or observed_urls[-23:-1] != requested_urls
+            or observed_urls[-1:] != [("/i/7",1)]):
+        raise RuntimeError(f"window URLs differ from Rust {observed_urls}")
+    item.update(window_urls=len(observed_urls))
+    for case, indices, stage in [("resource_views", [0,1,2], 2), ("resource_page_views", [0,0,0], 3)]:
+        body = re.findall(rf"^{case} start\n(.*?)^{case} end$", log, re.M | re.S)
+        if len(body) != 1:
+            raise RuntimeError(f"missing mounted {case}")
+        answers = re.findall(r"^K answer (\d+) (\[.*?\]) (\[.*?\])$", body[0], re.M)
+        observed = [(int(live), json.loads(targets), json.loads(order)) for live, targets, order in answers]
+        wanted_answers = [(1, [(1 << 32) + i], [stage << 32]) for i in indices]
+        if observed != wanted_answers:
+            raise RuntimeError(f"{case} answer order {observed} != {wanted_answers}")
+        item[case + "_answers"] = len(observed)
+    # Map lengths onto their populated/empty cases from the original predicates.
+    for case, n, results in [("prepare_work", "prepare", 1), ("prepare_panes", "styles", 2),
+                             ("prepare_effects", "effects", 1)]:
+        def key(args):
+            if case == "prepare_work":
+                args[0] &= 1 << 18
+            return tuple(int(bool(v)) for v in args)
+        table = {key(list(map(int, row[4].split(",")))): list(map(int,row[6].split(",")))
+                 for row in (line.split("\t") for line in expected.splitlines()) if row[0] == case}
+        calls = [list(map(int, call.split())) for call in re.findall(rf"^K {n} ([0-9 ]+)$", log, re.M)]
+        if not calls:
+            raise RuntimeError(f"no mounted {case}")
+        for call in calls:
+            if table.get(key(call[:-results])) != call[-results:]:
+                raise RuntimeError(f"unexpected {case} {call}")
+        item[case] = len(calls)
+    changes = re.findall(r"^K region change (\[.*?\]) (\[.*?\]) (\[.*?\]) ([01])$",log,re.M)
+    gates = re.findall(r"^K region gate (\d+) (\w+) (\w+) (\w+) (\w+) (\w+) (\w+) (\d+)$",log,re.M)
+    renders = re.findall(r"^K region render (\w+) (\w+) (\w+) (\w+) (\d+)$",log,re.M)
+    for raw,keys,reads,hit in changes:
+        ids = set(json.loads(raw))
+        if json.loads(keys)!=sorted(ids) or bool(ids.intersection(json.loads(reads)))!=bool(int(hit)):
+            raise RuntimeError(f"region loan {raw} {keys} {reads} {hit}")
+    for selection,*flags,request in gates:
+        data,hit,local,windows,pages,questions = [flag=="true" for flag in flags]
+        mode = int(hit or local or (windows and int(selection)&65536!=0))
+        if mode and data and questions:
+            mode += 4 + 2*int(pages and int(selection)&524288!=0)
+        if int(request)!=mode:
+            raise RuntimeError(f"region callbacks {flags} {request}")
+    for *flags,answer in renders:
+        hit,outer,rows,program = [flag=="true" for flag in flags]
+        if int(answer)!=(0 if not (hit or outer) else 1 if rows and program else 2):
+            raise RuntimeError(f"region render {flags} {answer}")
+    if not renders or len(changes)!=len(gates) or sum(row[-1]!="0" for row in gates)!=len(renders):
+        raise RuntimeError(f"incomplete regions {len(changes)} {len(gates)} {len(renders)}")
+    item.update(region_changes=len(changes),region_gates=len(gates),region_render=Counter(row[-1] for row in renders))
+    agenda = re.findall(r"^K agenda (\d+) (\d+) (\[.*?\]) (\d+) (\d+)$", log, re.M)
+    active = None
+    deferred = []
+    actions = Counter()
+    for op, argument, loan, status, result in agenda:
+        ids = json.loads(loan)
+        if status != "0":
+            raise RuntimeError(f"agenda request {op} refused with {status}")
+        actions[op] += 1
+        if op == "103":
+            assert active is None
+            active = set()
+            deferred = []
+            size = int(argument)
+        elif active is None or any(i >= size for i in ids):
+            raise RuntimeError(f"invalid binding loan {op} {ids}")
+        elif op == "104":
+            active.update(ids)
+        elif op == "105":
+            first = min(active, default=(1 << 64)-1)
+            if int(result) != first:
+                raise RuntimeError(f"expected binding {first}, got {result}")
+            active.discard(first)
+        elif op == "106":
+            deferred.extend(ids)
+        elif op == "107":
+            assert not active
+            active.update(deferred)
+        elif op == "108":
+            active = None
+    if active is not None or any(actions[str(op)]==0 for op in range(103,109)):
+        raise RuntimeError(f"incomplete binding queue {actions}")
+    item.update(agenda=actions)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()
@@ -440,10 +577,49 @@ def adapted_session(work, dest, env, records):
     item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
                 canonical_routes=len(routers))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
+    action_log = re.findall(r"^K active (\d+) (\d+) (\d+) (\d+) (\d+)$",log,re.M)
+    running = None
+    opened = stored = 0
+    for op,slot,pc,present,packed in action_log:
+        if op=="113":
+            assert running is None
+            running = int(slot)
+            opened += 1
+        elif op=="114":
+            if int(present)!=int(running is not None) or (running is not None and int(packed)!=(running<<32)|int(pc)):
+                raise RuntimeError(f"incorrect action attribution {running} {pc} {present} {packed}")
+            stored+=int(present)
+        elif op=="115":
+            assert running is not None
+            running=None
+    if running is not None or opened==0 or stored==0:
+        raise RuntimeError("incomplete action history")
+    item.update(invocations=opened, tracked_stores=stored)
+    value_body = re.findall(r"^K value start\n(.*?)^K value finish$", log, re.M | re.S)
+    if len(value_body)!=1:
+        raise RuntimeError("missing value action range")
+    projected = [(int(action),int(count),int(n),bytes(json.loads(data)))
+                 for action,count,n,data in re.findall(r"^K value (\d+) (\d+) (\d+) (\[.*?\])$",value_body[0],re.M)]
+    wanted_values=[]
+    value_sites=0
+    value_commands=0
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():
-        _, op, _, _, args, _, values = line.split("\t")
+        _, op, raw, keys, args, status, values = line.split("\t")
+        if op=="112" and status=="0":
+            header=list(map(int,args.split(",")))
+            words=list(map(int,values.split(",")))
+            output=bytes.fromhex(raw)[sum(header[6:8]):]
+            if len(words)!=2+3*words[0] or len(output)!=words[1]:
+                raise RuntimeError("incomplete value stores")
+            wanted_values.append((header[0], (len(keys.split(","))-header[5])//2,words[0],output))
+            for dest in words[2::3]:
+                if dest>>63:
+                    value_commands+=1
+                else:
+                    value_sites+=1
+                    requested.append((str(dest),"1"))
         if op == "23":
             requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
         if op == "40":
@@ -454,7 +630,10 @@ def adapted_session(work, dest, env, records):
                 raise RuntimeError("incomplete scalar store sequence")
             requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(requested) != 116 or sites != requested:
+    if len(projected)!=57 or projected!=wanted_values or value_sites!=92 or value_commands!=6:
+        raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
+    item.update(value_actions=len(projected), value_stores=value_sites, value_commands=value_commands)
+    if len(requested) != 116+value_sites or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
     views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)

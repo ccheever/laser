@@ -1121,3 +1121,324 @@ nine and rejects the first invocation. The second sees the same
 two chunks. After commit the third sees no pending overrides and
 reads the committed values. The test checks all three callbacks.
 Rust still owns Value cloning, hook invocation and publication.
+
+## Framed component actions
+
+The adapter packs three frame tables once per invocation. K borrows
+them using plan_rows_lent and the original typed row readers.
+The first lookup checks for a placeholder before asking the host
+for a caller. The second selects the next action and identifies the
+argument range to prepend. K counts mismatched frames against the
+same limit. The enclosing Context, argument evaluation and collection
+of values remain in Rust. Repacking tables and allocating a temporary
+table directory per lookup are costs of the present projection.
+
+The original core-link card fixture selected beta. A variant binds
+a prefix and selected bound:beta. The generator on seed da7a55c014f8
+matched 799,319 concrete actions, 17,125 caller requests, 54,091
+skipped frames, 24,210 bindings, 31,607 depth failures and 73,648
+unknown actions. The private test covers the second property and
+truncated table spans. The numeric pack_tail seed now names the
+key expression because the plan wire reader has the same shift.
+
+Native and wasm32 passed all 294 tests, 240 traces with 6,319
+operations and 54 private tests. Lean certified 3,115 of 4,526 sites.
+
+## Written root projection
+
+The mounted adapter walks the sorted changes from the graph.
+K decides the authored cutoff before the adapter fetches the old
+value. List lengths can settle the comparison without borrowing
+contents. Equal-sized lists lend runs of up to 256 number pairs
+on the stack and use the canonical reader for other items.
+An inner aggregate can still need a variable-size byte buffer.
+The projection uses f64 equality. A change to the sign of zero
+propagates through graph readers without a journal entry.
+
+The write_slots probe starts with three authored roots and a
+private double. It submits six batches in reverse order and checks
+the order returned by the stock session. The first replay failed
+with "pinned session vectors changed" because diagnostic boundaries
+went to the combined stdout and stderr stream. Only the mounted
+trace now prints these boundaries. The original TSV is unchanged.
+
+The native and wasm32 retry passed all 296 cases over 6,338
+operations and 55 private tests. Lean certified 3,153 of 4,566 sites.
+The generator on seed da7a55c014f9 found 207,508 changed slots,
+223,756 equal values and 568,736 private cells. The old-value
+closure asserts that the index is authored on every call.
+
+The first mounted assertion expected the private derive to be
+immediately after the three authored slots and raised "missing
+zero-sign change or private cell". The trace instead identified
+slot 5. delivered::mutations adds a landing entry to a dynamic
+session, and mount reserves two cells per mutation before adding
+the derive source. The check now requires that exact cell on all
+four turns that change the bit pattern of count.
+
+## Window commands and redirects
+
+The original validation loop runs before settlement. Dropping
+commands early could turn a refusal into a successful commit.
+The mounted adapter asks K about each command twice, once for
+validation and once after guard evaluation. K calls the upstream
+core-route and location code on the same plan projection. The
+adapter reads the result and stores a Value in the command list.
+The projection and byte arena are still allocated by Rust.
+
+The direct fixtures cover 124 selector observations, 22 URLs and an
+action that emits /i/7. Canonicalization uses the actual route plan
+including redirects and query types. The larger route image has a
+separate test path with explicit lengths. The initial checker counted
+only local tests and stopped after a successful 301/301 native run.
+It now counts the imported test_loc_policy separately. The retry passed
+301/301 native and wasm32. Seed da7a55c014fa produced a million
+selectors and a million URLs. Of 375,520 accepted inputs, 178,896
+changed spelling, including 122,464 redirects.
+
+## Reply order
+
+The resource and member loops in settlement consume the same
+failure list. A live answer comes last within its class. Only
+live, non-paginated resources may use the retained list decoder.
+K now builds the callback order and uses the upstream plan page
+reader. The adapter supplies the selected loan and calls the
+existing data, delivery and question callbacks. They still own
+the resource payloads and ticket state.
+
+The stock oracle extracts the two target filters and page test
+from settlement.rs. It replaces payloads with source positions.
+The 1,024 observations cover all four-position permutations with
+and without a live tail or pagination. Seed da7a55c014fb compared
+a million batches with varying table sizes, strides and empty
+inputs. The resulting callbacks included 4,009,160 ordinary
+failures, 250,802 live deliveries, 536,558 pages and 1,601,197
+members. The mounted check also requires the three live replies
+and three pages in the original resource scenarios.
+
+## Preparing effects
+
+The saved pane predicate can inspect every saved style and read
+the live layout. A test receiver counts this query separately from
+the final decision. In particular a split skips the query and asks
+for styles even without a staged router. With no splits, no demands
+and no staged router, Rust asks about overwrites even if the saved
+maps are empty. K preserves this order.
+
+The 104 exhaustive cases come from the original expressions. The
+seed da7a55c014fc generator compares a million combinations for
+each predicate, including counts beyond 32 bits. It found 250,558
+timer requests, 374,867 book preparations, 125,093 overwrite
+queries, 828,164 style requests and 874,337 effect batches. The
+mounted check maps each call back to the original truth table.
+Rust still prepares the selected payloads and applies the styles.
+
+## Pending bindings
+
+The graph writes wakeups to a BTreeSet supplied by the caller.
+The original settlement drains the lowest id and can stage writes
+which reinsert it. A deferred id may also appear before the guard
+runs again. Two bits per id distinguish the current and deferred
+memberships. A single min-heap sorts by pass followed by id. Clearing
+the bit on removal permits another wake. Switching passes changes
+the active tag without rebuilding the heap. This also coalesces
+repeat deferrals as the original set extension does.
+
+The owner borrows the suffix of its walk arena. A one-word header
+identifies the domain. The first nonempty batch reserves the bitmap
+and all space for that batch before changing any bits. Closing pops
+through the header and leaves anchors and any suspended walk in
+place. The Rust drop guard also closes the set on early return.
+The small fixed-capacity case exercises refusal before a retry.
+
+With seed da7a55c014fd the 8,192 generated turns sampled domains
+of 1 to 1,024 bindings and variable loans up to 12 indices. Alternate
+turns closed while work could still be pending. All 3,179,046 calls
+matched, including 215,079 deferrals and 552,358 duplicate offers.
+
+## Region change selection
+
+Candidate keys arrive in ascending order. K merges the clock source
+once and returns the valid prefix. The rows and window APIs still
+require an ordered Rust set. Without retained rows, the adapter uses
+a bounded range loan for the plain reader intersection. Every
+unsuccessful nonempty page advances past at least the starting key.
+Window preparation can consume all local writes. The second probe
+therefore uses the resulting outer state.
+
+Seed da7a55c014fe matched a million Rust set and scheduling trials.
+There were 117,898 intersections on 1,731,507 pages and 3,787 ticks
+already in the candidate. The outer decision skipped 441,230,
+tried retained rows 139,400 times and chose a whole render 419,370
+times. The generator tests page widths from one to 32. The 422
+fixed cases include maximum keys and all 256 combinations of
+selection, data, reads, writes, windows, pages and questions.
+
+## Value actions
+
+A scalar projection cannot distinguish two strings or select a
+record field. The second projection asks for operands in execution
+order. It can therefore skip unreachable reads, including large
+lists in unused branches. Requests carry both the source and PC.
+The K side reruns the prefix on each reply. This can take quadratic
+work in the number of reads. The adapter bounds the count and
+keeps one immutable input snapshot across retries. The evaluator's
+heap holds 2,310 bytes including its initial six. K converts tags
+in and out of the vendored evaluator representation and reuses
+its lowering, comparisons, branch handling and construction logic.
+
+The stock property publication fixture supplies the original 8 and
+64 row source variants. The harness also exercises literal, argument
+and root reads, multiple stores, embedded zero bytes and Unicode.
+The separate seed da7a55c014ff comparison invokes exact_core_eval::run
+for one million bodies across eight shapes. It checked all store
+destinations, PCs and 10,374,421 canonical output bytes. Half a
+million cases used a parameter and a committed root together.
+
+## Active action
+
+The previous native adapter stored the current action in a Rust
+Cell and passed it back with every store. The session owner now
+holds the id plus one in a u64. This leaves zero available for
+inactive scope without sacrificing the largest action id. Both
+successful and failed evaluation paths close before returning.
+A store outside the action does not change retained positions.
+The private test covers the all-ones site and checks its presence
+bit independently of the payload.
+
+Seed da7a55c01500 compared one million calls with a current id
+and a reverse scan over the Rust write vector. There were 83,474
+begins, 83,474 ends, 333,435 lookups, 207,910 attributed writes
+and 208,320 ignored writes. The other operations clear sites.
+
+## Pending writes in submission order
+
+The sparse table stores both source positions and pending writes.
+A store site can exist before a host write to the same slot. A
+linear sweep in table order could change the first validation
+error. Op 117 instead scatters rows into their stable loan positions.
+A first pass checks capacity. The native public view still holds
+a Value per pending slot for borrowed reads. It stores no slot ids.
+K returns primitive values for settlement. The adapter supplies the
+remaining shared values by index and appends the action writes.
+
+The private case puts a site before the first direct submission
+and exercises a NaN payload, a short loan and invalid kinds. The
+new stock turn checks signed zero, a string, bool, unit and none,
+publication refusal and replacement. The 1,000,000 call comparison
+with seed da7a55c01501 included 41,793 clears, 98,827 replacements,
+317,819 new submissions and 291,406 reads with 2,217,522 values.
+
+## Constructing records
+
+The record opcode carries a plan type id. The evaluator provider's
+collection routine takes a field count. Op 112 now requests that
+count on the executed path and checks the corresponding key before
+consuming it. The reply consumes no bytes from the value stream.
+The action can build a record, read another value and then build
+a parent. A mismatched key or width above u32 fails as malformed.
+Insufficient stack depth leaves the adapter on the generic path.
+
+The projected Rust case copies a field from the committed model
+and then builds a new nested model. Five inputs include empty,
+embedded zero and multibyte text. Seed da7a55c01502 compared
+1,000,000 bodies with exact_core_eval::run, 1,500,000 constructors
+and 20,383,789 canonical bytes. The earlier eight-shape sample
+still emitted 10,374,421 bytes across a million bodies.
+
+## Owned values
+
+The PlanValue reader, writer and release path come from the plan
+provider. The first projection cut two functions at internal blank
+lines, causing LSR0105. The selector now preserves interior blanks.
+PlanBytes and PlanRange already enter the join through frame readers.
+Two more session arenas store the reference counts and value cells.
+Sparse roots retain the plan words. A new root is decoded privately.
+If the root table refuses it, the temporary handle is released. On
+replacement the old handle is released after the new root is live.
+A repeated 15-byte string exercises both generation and slot reuse.
+
+Seed da7a55c01503 checked one million changes and the corresponding
+reads, with 41,786 clears, 51,663 refused imports, 520,080 overwrites,
+386,471 insertions, 48,604 reads needing more than nine data words
+and 23,949,600 canonical bytes. The view still carries exceptional
+loans and supplies borrowed references to the public reader.
+
+## Identity of action results
+
+The direct parameter assignment in the original 100-row replacement
+case fits the canonical heap. Decoding the bytes again creates
+different records even when their contents match. The mounted list
+then considers too many keys. Each input now has an offset in the
+evaluator heap. Report its request number when an unchanged input
+is stored. Two distinct parameters with identical list bytes are
+stored in reverse order in the private test. The million-case value
+and record comparisons also check the source position.
+
+## Command storage and execution
+
+A token per command left the host queue responsible for every
+payload. The same plan pool that holds pending writes can now keep
+each finite, bounded argument list alive. The queue retains its own
+references even if a pending write to the same slot is replaced.
+A failed enqueue releases its private batch. A drain moves the
+selected references to a second queue, whose contents stay live
+until the host confirms delivery. The host can read just names and
+arities for a predicate. Its borrowed view expires on the next edit.
+
+Seed da7a55c01504 compared one million steps with a Rust vector.
+It prepended 636,278 commands and appended 638,316. Full, named
+and predicate drains selected 735,071, 170,283 and 369,239 commands.
+The reference read the complete queue after each step and checked
+107,035 exceptional loan numbers. Malformed batches, an exhausted
+arena, truncated headers and a saturated loan counter are separate
+private cases.
+
+The action interpreter uses the same lowerer as the evaluator.
+On a command it checks the string id, collects the specified suffix
+of the value stack and emits the ordered arguments as a list. A
+store and a command may occur in either order. The adapter waits
+for the whole batch to decode before publishing either kind of
+effect. The settlement code can still refuse a dialog or a URL.
+Seed da7a55c01505 ran one million bodies through Exact3 and K.
+Both issued two million commands with two million arguments and
+26,465,565 bytes. Five mounted fixtures exercise empty arguments,
+a write followed by a command, and two commands in succession.
+
+## Publishing dialog commands
+
+Op 120 now applies modal changes in the same commit that appends the
+command list. The Rust adapter no longer dispatches on the two names.
+It creates a borrowed modal view on demand, including for reload.
+This preserves empty, embedded-zero and multibyte ids. The host gives
+the first argument separately only when an exceptional loan omits
+the list and its first argument is text.
+
+The updated da7a55c01504 sequence compares one million operations
+including the modal count and a random position after each operation.
+It prepended 632,557 commands and appended 631,320. The three drain
+modes selected 785,803, 83,837 and 394,223 rows. The comparison also
+checked 86,926 exceptional loans. The mounted trace exercises show,
+close, duplicate show, restoration without re-execution and batches
+with multiple commands.
+
+## Sharing the delivery buffer
+
+Each native arena reserves 1,024 inline bytes plus its descriptor.
+Six arenas exceeded the one-row cost limit. The current owner has
+five. Delivery borrows the front of the traversal arena. A drain
+appends new words beyond the suspended work, so refusal can erase
+just those words. Three reversals move the accepted delivery to
+the front without another allocation. The old delivery can then be
+discarded. A private test interleaves a drain and its acknowledgment
+with a parent attachment, a suspended preorder and a pending agenda.
+The command and modal caches use boxed slices only when borrowed.
+
+## Pending value references
+
+A first borrow asks op 31 for the active kind, bits and position.
+A pooled result uses op 119 for its bytes. The view is invalidated
+at that position on overwrite. The mounted check compared all nine
+pooled first borrows separately from the three reads for publication.
+The two million-step pending comparisons also check the kind and
+hidden pool handle on every hit. No pool index escapes in the reply.

@@ -100,7 +100,7 @@ fn cp_session_selected(rows: Arena[u64], start: u32, key: Slice[u8], mode, arity
 	if mode==2 and as_u32(rows.at(start))!=arity: return false
 	return cp_session_match(rows:, start:, key:)
 
-fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, key: Slice[u8], mode, arity: u32, edit msg: Slice[u64]) -> u32:
+fn cp_session_drain(edit meta: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], first: u32, key: Slice[u8], mode, arity: u32, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if mode>2: return 8
 	let mark=drained.len
@@ -118,7 +118,7 @@ fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32,
 					return 6
 			count+=1
 		pos+=width
-	let published=cp_session_publish_drain(edit drained:, mark:)
+	let published=cp_session_publish_drain(edit meta:, edit drained:, mark:)
 	pos=first
 	var dst=first
 	while pos<size:
@@ -157,11 +157,35 @@ fn cp_session_read(rows: Arena[u64], first, end: u32, edit msg: Slice[u64]) -> u
 	msg[0]=index
 	return 0
 
-fn cp_session_publish_drain(edit drained: Arena[u64], mark: u32) -> u32:
+fn cp_session_reverse(edit words: Arena[u64], start, end: u32) -> bool:
 	facets no_gc, fuel
-	let result=drained.len-mark
-	for i in 0..<result:
-		let word=drained.at(mark+i)
-		drained[i]=word
+	let pairs=(end-start)/2
+	for i in 0..<pairs:
+		let left=words.at(start+i)
+		let right=words.at(end-1-i)
+		words[start+i]=right
+		words[end-1-i]=left
+	return true
+
+// The traversal arena holds [delivery | anchors | walk | agenda].
+// A pending drain has already reserved and filled the tail. Rotate
+// only the preserved suffix and new delivery, then erase the old prefix.
+fn cp_session_publish_drain(edit meta: CpSessionMeta, edit drained: Arena[u64], mark: u32) -> u32:
+	facets no_gc, fuel
+	let prior=meta.drain_end
+	let end=drained.len
+	let size=end-mark
+	if prior<mark and size!=0:
+		let a=cp_session_reverse(edit words: drained, start: prior, end: mark)
+		let b=cp_session_reverse(edit words: drained, start: mark, end:)
+		let c=cp_session_reverse(edit words: drained, start: prior, end:)
+	let result=end-prior
+	if prior!=0:
+		for i in 0..<result:
+			let word=drained.at(prior+i)
+			drained[i]=word
 	while drained.len>result: drained.pop()
-	return result
+	meta.anchor_end=meta.anchor_end-prior+size
+	if meta.agenda!=0: meta.agenda=meta.agenda-prior+size
+	meta.drain_end=size
+	return size

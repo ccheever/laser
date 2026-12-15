@@ -1,0 +1,138 @@
+// Each typed command holds [arity, list handle, exceptional loan].
+// A live list owns every child until delivery is acknowledged.
+fn cp_session_command_list(handle: u64) -> PlanValue:
+	facets no_gc
+	return PlanValue(payload: handle, meta: 0x0600000000000000)
+
+fn cp_session_release_values(queue: Arena[u64], n: u32, edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<n:
+		pos+=cp_session_width(queue.at(pos))
+		let handle=queue.at(pos-2)
+		if handle!=0:
+			if not plan_value_release(edit slots:, cells:, v: cp_session_command_list(handle)): return false
+	return true
+
+fn cp_session_release_queue(edit queue: Arena[u64], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue]) -> bool:
+	facets no_gc, fuel
+	if not cp_session_release_values(queue:, n: queue.len, edit slots:, cells:): return false
+	while queue.len>0: queue.pop()
+	return true
+
+fn cp_session_stage_queue(edit stage: Arena[u64], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], sizes: Slice[u64], edit msg: Slice[u64], first: u64) -> u32:
+	facets no_gc, fuel
+	var fields: FixedArray[u64,3]=fixed_new()
+	var pos: u32=0
+	var loan=first
+	let n=sizes.len/2
+	for i in 0..<n:
+		let size=as_u32(sizes[i*2]>>32)
+		let arity=as_u32(sizes[i*2])
+		if size>data.len-pos: return 8
+		let name=data.tail(pos).take(size)
+		if base_validate(name)!=as_u64(size): return 8
+		pos+=size
+		let length=as_u32(sizes[i*2+1])
+		let text=as_u32(sizes[i*2+1]>>32)
+		if length>data.len-pos: return 8
+		if text!=0:
+			if length!=0 or arity==0 or text-1>data.len-pos: return 8
+			pos+=text-1
+		fields[0]=as_u64(arity)
+		fields[1]=0
+		fields[2]=0
+		if length!=0:
+			if length<5 or data[pos]!=6 or data.read_u32_le(pos+1)!=arity: return 8
+			var r=plan_reader_new()
+			let list=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: data.tail(pos).take(length))
+			if plan_value_tag(list)==255:
+				if r.error.tag==PLAN_CAPACITY: return 6
+				if r.error.tag!=PLAN_NON_FINITE_VALUE: return 8
+			else:
+				if plan_value_tag(list)!=6 or plan_items_as_slice(slots:, v: list).len!=arity:
+					let discarded=plan_value_release(edit slots:, cells:, v: list)
+					return 8
+				fields[1]=list.payload
+		if fields[1]==0:
+			if loan==0xffffffffffffffff: return 6
+			loan+=1
+			fields[2]=loan
+		msg[i+1]=fields[2]
+		let at=stage.len
+		if not cp_session_insert(edit rows: stage, key: name, args: fields.as_slice(), at:):
+			if fields[1]!=0:
+				let released=plan_value_release(edit slots:, cells:, v: cp_session_command_list(fields[1]))
+			return 6
+		pos+=length
+	if pos!=data.len: return 8
+	msg[0]=loan
+	return 0
+
+// Decode the batch privately. Nothing in the visible queue moves
+// before every list, name and argument count has been accepted.
+fn cp_session_queue_values(edit s: CpSessionMeta, edit rows: Arena[u64], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], sizes: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if sizes.len%2!=0 or msg.len<=sizes.len/2 or msg[0]>1: return 8
+	if not s.pooled and rows.len!=s.modal_end: return 8
+	var at=s.modal_end
+	let commit=msg[0]!=0
+	var stage: Arena[u64]=arena_new(0)
+	var status=cp_session_stage_queue(edit stage:, edit slots:, edit cells:, data:, sizes:, edit msg:, first: s.command_loan)
+	let width=stage.len
+	if status==0 and commit:
+		status=cp_session_commit_queue(edit s:, edit rows:, data:, sizes:, width:)
+		if status==0: at=rows.len-width
+	else if status==0:
+		if width>0xffffffff-rows.len or not cp_session_gap(edit rows:, at:, width:): status=6
+	if status!=0:
+		let cleared=cp_session_release_queue(edit queue: stage, edit slots:, cells:)
+		return status
+	for i in 0..<width:
+		let word=stage.at(i)
+		rows[at+i]=word
+	s.pooled=true
+	s.command_loan=msg[0]
+	return 0
+
+// Report required words even when the caller's slice is short.
+// No private handle escapes. Name-only reads serve host predicates.
+fn cp_session_command_view(rows: Arena[u64], first, n: u32, names: bool, slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var pos=first
+	var count: u64=0
+	var total: u64=2
+	while pos<n:
+		let head=rows.at(pos)
+		let words=cp_session_words(as_u32(head>>32))
+		let start=pos+1
+		pos+=cp_session_width(head)
+		count+=1
+		let available=as_u64(msg.len)
+		if total+1+as_u64(words)<=available:
+			msg[as_u32(total)]=(head&0xffffffff00000000)|rows.at(pos-3)
+			for i in 0..<words: msg[as_u32(total)+1+i]=rows.at(start+i)
+		total+=1+as_u64(words)
+		if names: continue
+		let handle=rows.at(pos-2)
+		if handle!=0:
+			if not plan_value_to_bytes(slots:, cells:, v: cp_session_command_list(handle), edit dst: bytes): return 6
+		let size=bytes.len
+		let used=cp_session_words(size)
+		if total+2+as_u64(used)<=available:
+			let dst=as_u32(total)
+			msg[dst]=rows.at(pos-1)
+			msg[dst+1]=as_u64(size)
+			for i in 0..<used:
+				var bits: u64=0
+				for j in 0..<8:
+					if 8*i+j>=size: break
+					bits=bits|(as_u64(bytes.at(8*i+j))<<(8*j))
+				msg[dst+2+i]=bits
+		total+=2+as_u64(used)
+		while bytes.len>0: bytes.pop()
+	if total>0xffffffff: return 6
+	msg[0]=total
+	msg[1]=count
+	return 0

@@ -46,3 +46,48 @@ def schema_files(dest):
                       "\treturn cp_client(217038)==217038"]
         (dest / f"{consumer}.lsrk").write_text("\n".join(lines) + "\n")
     return dict(records=len(records), fields=sum(map(len, records.values())), consumers=2)
+
+
+def imported_owner(source, declaration=Path("types.lsrk")):
+    """Replace only the exact frozen prefix with record imports."""
+    import re
+    schema = declaration.read_text()
+    if not source.startswith(schema):
+        raise ValueError("owner must start with the unchanged core-plan schema")
+    body = source[len(schema):]
+    names = re.findall(r"^pub record (\w+):", schema, re.M)
+    used = set(re.findall(r"\bCp\w+\b", re.sub(r"//[^\n]*", "", body)))
+    names = [name for name in names if name in used]
+    return "".join(f'from "types.lsrk" import {name}\n' for name in names) + body
+
+
+def loan_files(dest):
+    """Probe nested signatures and storage loans outside the native owner."""
+    (dest / "nested.lsrk").write_text("""from "types.lsrk" import CpMeasurementToken
+
+pub record LoanProbe:
+	token: CpMeasurementToken
+	accepted: bool
+""")
+    (dest / "borrow.lsrk").write_text("""from "types.lsrk" import CpMeasurementToken
+from "nested.lsrk" import LoanProbe
+
+pub fn cp_borrow(edit rows: Arena[CpMeasurementToken], edit sample: LoanProbe) -> bool:
+	facets no_gc, fuel
+	if not rows.push(sample.token): return false
+	sample.accepted=true
+	return true
+""")
+    (dest / "loan.lsrk").write_text("""from "types.lsrk" import CpMeasurementToken
+from "nested.lsrk" import LoanProbe
+from "borrow.lsrk" import cp_borrow
+
+pub fn test_cp_loans() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpMeasurementToken]=arena_new(0)
+	var sample=LoanProbe(token: CpMeasurementToken(epoch: 0x100000001, generation: 17), accepted: false)
+	if not cp_borrow(edit rows:, edit sample:): return false
+	if not sample.accepted or rows.len!=1: return false
+	let token=rows.at(0)
+	return token.epoch==0x100000001 and token.generation==17
+""")
