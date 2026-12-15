@@ -1,0 +1,82 @@
+pub fn test_ad_clock() -> bool:
+  return not ad_clock(after_epoch: true,secs: 0) and ad_clock(after_epoch: true,secs: 1) and not ad_clock(after_epoch: false,secs: 1)
+
+fn ad_case(op,bad,previous: u32, s,blob,path,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u8,32]=fixed_new()
+  var d: FixedArray[u8,32]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  var code: u32=0
+  if op<2:
+    code=ad_open(bootstrap: op==1,bad: bad|(op*8),config: s,store: blob,embedded: path,assets: b"")
+  else:
+    code=ad_step(op:,live: false,bad:,data: s,blob:,path:,edit manifest: m.as_mut_slice(),edit digest: d.as_mut_slice())
+  if code==0: code=previous
+  let n=ad_error(code:,edit dst: dst.as_mut_slice())
+  let got=dst.as_slice()
+  return n==expected.len and got.eq_at(0,expected)
+
+const AD_HEX: Slice[u8]=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+pub fn test_ad_live() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u8,32]=fixed_new()
+  var d: FixedArray[u8,32]=fixed_new()
+  for i in 1..<16:
+    let request=ad_step(op: i,live: true,bad: 0,data: AD_HEX,blob: AD_HEX,path: b"x",edit manifest: m.as_mut_slice(),edit digest: d.as_mut_slice())
+    if i==6:
+      if request!=50 or m[0]!=1 or m[31]!=239 or d[1]!=35 or d[31]!=239: return false
+    else:
+      if request!=i+100: return false
+    if ad_finish(op: i,ok: false,ptr: true,len: true)!=0: return false
+    let ready=ad_finish(op: i,ok: true,ptr: true,len: true)
+    if i<5:
+      if ready!=2: return false
+      if ad_finish(op: i,ok: true,ptr: false,len: true)!=12: return false
+      if ad_finish(op: i,ok: true,ptr: true,len: false)!=12: return false
+    else:
+      if ready!=1: return false
+  return true
+
+pub fn test_ad_file() -> bool:
+  if ad_file(live: false,opened: true)!=11 or ad_file(live: true,opened: true)!=106: return false
+  if ad_file(live: false,opened: false)!=13 or ad_file(live: true,opened: false)!=13: return false
+  if ad_handle(present: false,needs_session: false,live: true): return false
+  if ad_handle(present: true,needs_session: true,live: false): return false
+  return ad_handle(present: true,needs_session: true,live: true) and ad_handle(present: true,needs_session: false,live: false)
+
+pub fn test_ad_open() -> bool:
+  facets no_gc, fuel
+  if del_prior(0) or not del_prior(1): return false
+  if ad_open(bootstrap: false,bad: 0,config: b"x",store: b"",embedded: b"",assets: b"")!=100: return false
+  if ad_open(bootstrap: true,bad: 0,config: b"x",store: b"x",embedded: b"y",assets: b"")!=101: return false
+  if ad_open(bootstrap: true,bad: 0,config: b"x",store: b"x",embedded: b"y",assets: b"z")!=102: return false
+  if ad_open(bootstrap: true,bad: 0,config: b"x",store: b"x",embedded: b"",assets: b"z")!=5: return false
+  for i in 0..<4:
+    if ad_open(bootstrap: true,bad: 1<<i,config: b"x",store: b"x",embedded: b"y",assets: b"z")!=1: return false
+  return true
+
+pub fn test_ad_bad_digest() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u8,32]=fixed_new()
+  var d: FixedArray[u8,32]=fixed_new()
+  var hex: FixedArray[u8,64]=fixed_new()
+  for i in 0..<64:
+    hex[i]=49
+  for i in 0..<128:
+    hex[0]=as_u8(i)
+    let valid=ad_digest(text: hex.as_slice(),edit digest: d.as_mut_slice())
+    if valid!=((i>=48 and i<=57) or (i>=97 and i<=102)): return false
+  for i in 0..<3:
+    if ad_step(op: 6,live: true,bad: 1<<i,data: AD_HEX,blob: AD_HEX,path: b"a",edit manifest: m.as_mut_slice(),edit digest: d.as_mut_slice())!=1: return false
+  return ad_step(op: 6,live: true,bad: 0,data: AD_HEX,blob: b"\xff",path: b"a",edit manifest: m.as_mut_slice(),edit digest: d.as_mut_slice())==2
+
+fn ad_message(code: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let n=ad_error(code:,edit dst: dst.as_mut_slice())
+  let got=dst.as_slice()
+  return n==expected.len and got.eq_at(0,expected)
+
+pub fn test_ad_late_errors() -> bool:
+  facets no_gc, fuel
+  return ad_message(code: 11,expected: b"delivery host failed to open") and ad_message(code: 12,expected: b"output pointers must be non-null") and ad_message(code: 13,expected: b"open staged blob ")

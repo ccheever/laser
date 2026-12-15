@@ -1,0 +1,7 @@
+# Apple delivery research
+
+Draft under LLP 0042. The unchanged dependency is the actual owner of the signed store and transaction protocol. The Apple layer issues a file-open request before checking for a live session. Reversing these checks changes the first error. Output pointers also have two distinct failure paths. A refused session operation clears available outputs. A missing pointer following success preserves its peer.
+
+The portable replay compares byte diagnostics from stock calls and private state decisions. The generated probe uses one million cases per digest and failed-session entry. The original suite covers live sessions, crash marker lifetime, recovery and Swift on macOS. The first mutation sample missed diagnostics 11 and 12. The second sample includes the two byte checks. Independent review was excluded by the lane instructions.
+
+The benchmark measures 20,000 valid lower-case digest checks including UTF-8 validation and output, with two optimized Rust runs around a K adapter run in rotating order. Require the entire observed paired ratio range below one for further adoption work. Both sides use a 32-byte output. The K entry takes a second 32-byte scratch loan. No heap allocation is required for the digest. The host integration cost and peak memory remain unmeasured. See evidence.json for raw times and dispersion. The additional ABI and validation costs merit separate profiling. No language change is proposed.

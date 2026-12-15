@@ -1,0 +1,3 @@
+if not live: return 0 => if live: return 0
+if op>4: return 1 => if op>=4: return 1
+if path.len==0: return 10 => if path.len!=0: return 10

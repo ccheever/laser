@@ -1,0 +1,287 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "status": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi . --static-lib libport.a",
+      "status": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --json --pilot-fuel 200000000",
+      "status": 0
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
+      "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-delivery",
+      "status": 0
+    },
+    {
+      "command": "$TARGET/release/build/exact-apple-delivery/7ff028c7e3ece934/out/exact_apple_delivery-7ff028c7e3ece934 --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "$TARGET/release/build/exact-apple-delivery/8c0c60a501f544ea/out/delivery_host-8c0c60a501f544ea --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O lib.rs --crate-name mixed --crate-type rlib --extern [exact_delivery] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs  --extern [exact_apple_delivery exact_delivery] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./probe vectors",
+      "status": 0
+    },
+    {
+      "command": "./probe compare",
+      "status": 0
+    },
+    {
+      "command": "./probe bench",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs  --extern [exact_apple_delivery exact_delivery] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./skip control",
+      "status": 0
+    },
+    {
+      "command": "OMIT=ad_open ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=ad_step ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=ad_handle ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=ad_file ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=ad_finish ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=ad_error ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=ad_clock ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=del_prior ./skip control",
+      "status": 101
+    },
+    {
+      "command": "rustc --edition=2021 -O delivery_host.rs --test --extern [exact_delivery exact_apple_delivery ring sha2 tempfile serde_json] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./mixed_test --test-threads=1",
+      "status": 0
+    }
+  ],
+  "sources": {
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/delivery/host.lsrk": "6d2623a34b2fb5bb987f89bcecc5f0175965f730e062ebd58ad934f3d1d17aaa",
+    "vendor/delivery/wire.lsrk": "c1130a716934d2da862d9cf1e2e5c642d7d6070e3544960a224a5f22229b39b3",
+    "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162"
+  },
+  "base": "006",
+  "vectors": 42,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": "126/228 CheckIr sites approved by Lean, 102 residual",
+  "wasm": {
+    "tests": 48,
+    "lean": "209/313"
+  },
+  "laser_test": {
+    "ok": true,
+    "passed": 48,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 2115.988
+  },
+  "stock": [
+    "apple_c_abi_handles_null_and_empty_inputs_without_ub",
+    "apple_delivery_c_abi_lifecycle_crash_marker_rollback_and_seeded_refusals",
+    "metadata_expiring_during_recovery_verification_is_refused_at_activation",
+    "seeded_swift_host_mutations_are_refused",
+    "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
+  ],
+  "generated": "digest and failed-host operations 2 through 7 each 1000000",
+  "timing": {
+    "columns": [
+      "rust_ns",
+      "k_ns",
+      "control_rust_ns"
+    ],
+    "pairs": [
+      [
+        9218916,
+        6888250,
+        1891958
+      ],
+      [
+        1203250,
+        4405250,
+        1206334
+      ],
+      [
+        1199916,
+        7042334,
+        1201583
+      ],
+      [
+        2156041,
+        4917917,
+        6196667
+      ],
+      [
+        2156333,
+        5546917,
+        2160041
+      ],
+      [
+        2155666,
+        5478459,
+        2154667
+      ],
+      [
+        1572792,
+        4318583,
+        1203666
+      ],
+      [
+        2155583,
+        4909167,
+        2157625
+      ],
+      [
+        2155959,
+        13506125,
+        2157083
+      ],
+      [
+        2156000,
+        4096000,
+        6349000
+      ],
+      [
+        1202000,
+        4114042,
+        1208500
+      ],
+      [
+        1201125,
+        4071584,
+        1198125
+      ],
+      [
+        1196375,
+        4270375,
+        6047166
+      ],
+      [
+        2161625,
+        5513417,
+        2157875
+      ],
+      [
+        1231875,
+        9042375,
+        2155542
+      ]
+    ],
+    "median_ratio": 2.745806819973652,
+    "range": [
+      0.7471865455765081,
+      7.3403348554033485
+    ]
+  },
+  "skips_refused": [
+    "ad_open",
+    "ad_step",
+    "ad_handle",
+    "ad_file",
+    "ad_finish",
+    "ad_error",
+    "ad_clock",
+    "del_prior"
+  ],
+  "integrated": [
+    "apple_c_abi_handles_null_and_empty_inputs_without_ub",
+    "apple_delivery_c_abi_lifecycle_crash_marker_rollback_and_seeded_refusals",
+    "metadata_expiring_during_recovery_verification_is_refused_at_activation",
+    "seeded_swift_host_mutations_are_refused",
+    "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
+  ],
+  "lines": {
+    "check.sh": 6,
+    "host.lsrk": 94,
+    "oracle/adapter/lib.rs": 502,
+    "oracle/check.py": 152,
+    "oracle/probe.rs": 193,
+    "oracle/tests.lsrk": 82,
+    "oracle/wasm.js": 14,
+    "vendor/base/radix.lsrk": 58,
+    "vendor/base/text.lsrk": 229,
+    "vendor/delivery/host.lsrk": 139,
+    "vendor/delivery/wire.lsrk": 51
+  }
+}

@@ -12,3 +12,11 @@ Experimental interface. Names in the C column omit exact_delivery_. The coverage
 | crash_marker_retain, crash_marker_mark, crash_marker_release | ad_handle gates separate host references. |
 | stage_blob_file, activate, activate_with_clock, apply_update, apply_update_with_clock | ad_step validates in order and requests open and staging. ad_clock accepts clock completions. |
 | error, close | ad_handle selects borrow or destruction. |
+
+## Reproduction
+
+Run `./check.sh` or `./check.sh bench` with the port environment and RUST_TREE pointing at the pinned checkout. Both include 15 paired timing samples. Use `./check.sh k` without a Rust tree. The check links the same delivery_host.rs twice. One binary uses stock Apple delivery. The other uses a new C adapter over K and the unchanged exact-delivery dependency. The Swift harness runs on macOS. There is no declared downstream Cargo package.
+
+K chooses the launch mode, input diagnostics, decoded hashes, file and session requests, clock acceptance, marker access and output disposition. Rust holds the ABI loans, physical file, clock and callback, host objects and allocated reply and error buffers. Rust assembles the file-open diagnostic from the path, K prefix and OS error. The dependency handles JSON, signature checks, durable state and its internal clock scheduling. Output and input loans are bounded by the generated u32 ABI. This experiment leaves shipping Rust in place.
+
+The adapter has 502 Rust lines. The differential probe has 193. See evidence.json for the remaining harness and vendor counts. Run `kmutate host.lsrk --root . --run './check.sh sample'` for the sampled mutations.
