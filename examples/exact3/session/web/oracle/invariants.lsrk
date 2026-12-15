@@ -81,3 +81,10 @@ pub fn test_sw_publication() -> bool:
 	if sw_undo_reason(code: 10,file: b"x",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"x is outside this publication; reopen the page"): return false
 	var span: FixedArray[u32,1]=fixed_new()
 	return sw_splice(before: b"",was: b"",written: b"",sha: b"",start: 0,edit dst: dst.as_mut_slice(),edit range: span.as_mut_slice()) == -1
+
+pub fn test_sw_exhaustion() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,12]=fixed_new()
+	words[0]=9007199254740991
+	if sw_session(edit state: words.as_mut_slice(),event: 1,id: 0,applied: 0,presented: 0)!=0: return false
+	return words[0]==9007199254740991

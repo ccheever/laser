@@ -45,5 +45,20 @@ def units(tree,work,run,output):
     filters=['build::tests::','lookup_tests::','inspection_development_bytes_and_printed_positions','mounted_frame_work_is_bounded_and_refuses_excess_reads']
     result=run(work/'web_units','--test-threads=1',*filters)
     print(result.stdout)
-    return {'compiled':{k:len(v) for k,v in tests.items()},'passed':re.findall(r'test (\S+) \.\.\. ok',result.stdout),
+    assert '6 passed' in result.stdout
+    # Elide one build and one lookup call in a second scratch overlay.
+    skip=work/'elided'
+    shutil.copytree(src,skip,dirs_exist_ok=True)
+    for file,anchor,replacement in [
+        ('build.rs','project(r, 1, &key, input, reopened)','return'),
+        ('lib.rs','let mut op = k::sw_lookup(0, 0, root.is_some()).unwrap();','return Err("elided".into()); let mut op=0u32;')]:
+        path=skip/file
+        original=path.read_text()
+        assert original.count(anchor)==1
+        path.write_text(original.replace(anchor,replacement))
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'session/web')
+    compile_file('web_skip',skip/'lib.rs','web_skip',base+' exact_session_host_engine exact_session_host_conformance tempfile',True)
+    refused=run(work/'web_skip','--test-threads=1','build::tests::seeded_wrong_input','lookup_tests::',fail=False)
+    assert refused.returncode!=0 and '3 failed' in refused.stdout,refused.stdout
+    return {'elision_failures':3,'compiled':{k:len(v) for k,v in tests.items()},'passed':re.findall(r'test (\S+) \.\.\. ok',result.stdout),
             'full_suite':False,'reason':'hardcoded /tmp paths and browser TCP listeners'}

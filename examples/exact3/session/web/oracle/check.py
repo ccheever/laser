@@ -20,6 +20,8 @@ def run(*args, cwd=root, fail=True):
     section = report.setdefault(phase, {})
     section.setdefault('commands', []).append(re.sub(r'(-L dependency=\S+ )+', '-L <cargo-artifact-dirs> ',cmd))
     child = env.copy()
+    if Path(args[0]).parent==work:
+        child['HOME']=str(work/'home')
     if sys.platform == 'darwin' and args[:2] == (laser,'test'):
         child['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
         report['native_test_linker']='Apple ld'
@@ -31,12 +33,8 @@ def run(*args, cwd=root, fail=True):
 
 def rust():
     tree = Path(env['RUST_TREE']).resolve()
-    if env.get('SW_CARGO_ARTIFACTS'):
-        report.setdefault(phase,{})['artifact_source']='reusing release paths from earlier cargo build --offline --locked --release --message-format=json -p exact-session-web'
-        output=Path(env['SW_CARGO_ARTIFACTS']).read_text()
-    else:
-        output = run('cargo','build','--offline','--locked','--release','--message-format=json',
-                '-p','exact-session-web',cwd=tree).stdout
+    output = run('cargo','build','--offline','--locked','--release','--message-format=json',
+                 '-p','exact-session-web',cwd=tree).stdout
     link, dirs = {}, set()
     for line in output.splitlines():
         row=json.loads(line)
@@ -71,8 +69,7 @@ def rust():
     src=tree/'session/web/src'
     env['CARGO_MANIFEST_DIR']=str(src.parent)
     env['RUSTUP_HOME']=env.get('RUSTUP_HOME',str(Path.home()/'.rustup'))
-    env['HOME']=str(work/'home')
-    Path(env['HOME']).mkdir(exist_ok=True)
+    (work/'home').mkdir(exist_ok=True)
     env['SW_ORACLE']=str(root/'oracle')
     for file in ('lookup.rs','stock.rs','pipe.rs','undo_cases.rs'):
         shutil.copyfile('oracle/'+file,work/file)
@@ -102,6 +99,11 @@ def test(src, tests, path):
 
 def main():
     global phase
+    base=run('python3','-B','../../base/refresh.py','vendor/base')
+    report[phase]['vendor_base']=base.stdout.splitlines()[-1].split(': ')[-1]
+    for f in Path('vendor/host').glob('*.lsrk'):
+        source=Path('../host')/('vendor/diag/sha.lsrk' if f.name=='sha.lsrk' else f.name)
+        assert source.read_bytes()==f.read_bytes(),f
     src=join('\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk'))))
     path=work/'sw.lsrk'
     path.write_text(src)
@@ -140,6 +142,12 @@ def main():
         assert rejected.returncode!=0 and json.loads(rejected.stdout)['failed']>0, name
         refused.append(name)
     report[phase]['mutations_refused']=refused
+    phase='integration_attempt'
+    from adapter.units import units
+    tree=Path(env['RUST_TREE']).resolve()
+    output=run('cargo','test','--release','--offline','--locked','--no-run','-p','exact-session-web',
+               '-p','exact-studio','--message-format=json',cwd=tree).stdout
+    report[phase].update(units(tree,work,run,output))
 
 if __name__=='__main__':
     try:
