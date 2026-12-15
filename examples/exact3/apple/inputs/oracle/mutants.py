@@ -16,6 +16,9 @@ def replay(name,root,laser,run):
     header=re.compile(r'^(?:pub )?(?:fn|const) (\w+)',re.M)
     dirty=set(header.findall(Path(name).read_text()))
     source=''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
+    if name in ('worker_commands.lsrk','worker_haptics.lsrk'):
+        # These two files form a closed subgraph except for ai_notify.
+        source=''.join(Path(n).read_text()+'\n' for n in ['worker_commands.lsrk','worker_haptics.lsrk'])
     parts=re.split(r'(?m)(?=^(?:pub )?fn )',source)
     while True:
         extra=set()

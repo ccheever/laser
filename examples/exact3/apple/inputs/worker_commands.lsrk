@@ -18,9 +18,9 @@ pub fn ai_callback(dropping, has_wake, has_drop: bool) -> u32:
 	return 0
 
 @export_abi
-pub fn ai_queue_size(closed: bool, count, extra: u32) -> u64:
-	if closed or extra==0: return as_u64(count)
-	return as_u64(count)+as_u64(extra)
+pub fn ai_queue_size(closed: bool, count, extra: u64) -> u64:
+	if closed or extra==0: return count
+	return count+extra
 
 @export_abi
 pub fn ai_take(session, receiver: bool, count: u64) -> u64:

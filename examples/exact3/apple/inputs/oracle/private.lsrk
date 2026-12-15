@@ -173,7 +173,9 @@ pub fn test_ai_completion_order() -> bool:
 pub fn test_ai_wake_forms() -> bool:
 	if ai_wake_reply(token: false, queued: true)!=1 or ai_wake_reply(token: true, queued: true)!=3: return false
 	if ai_wake_reply(token: true, queued: false)!=0: return false
-	if not ai_kept(pointer: true, count: 1) or ai_kept(pointer: true, count: 0) or ai_kept(pointer: false, count: 1): return false
+	return ai_kept(pointer: true, count: 1) and not ai_kept(pointer: true, count: 0) and not ai_kept(pointer: false, count: 1)
+
+pub fn test_ai_notify_forms() -> bool:
 	if ai_notify(ready: true, closed: true) or not ai_notify(ready: true, closed: false): return false
 	return not ai_notify(ready: false, closed: false)
 
@@ -293,3 +295,17 @@ pub fn test_ai_stale_completion() -> bool:
 	if ai_advance(edit cursor: c.as_mut_slice(), mode: 0, completed: 1, modules: false, window: false, kept: false, success: true)!=-1: return false
 	if ai_advance(edit cursor: c.as_mut_slice(), mode: 3, completed: 0, modules: false, window: false, kept: false, success: true)!=-1: return false
 	return c[0]==0
+
+pub fn test_ai_detached_fifo() -> bool:
+	if ai_batch(locked: false, closed: false, count: 0, extra: 0)!=0: return false
+	if ai_batch(locked: false, closed: false, count: 0, extra: 1)!=1: return false
+	if ai_batch(locked: true, closed: true, count: 0, extra: 1)!=0: return false
+	if ai_batch(locked: true, closed: false, count: 0, extra: 1)!=2: return false
+	if ai_batch(locked: true, closed: false, count: 1, extra: 1)!=3: return false
+	if ai_byte_loan(0)!=0 or ai_byte_loan(1)!=1: return false
+	if ai_byte_loan(4294967294)!=4294967294 or ai_byte_loan(4294967295)!=4294967295 or ai_byte_loan(4294967296)!=4294967295: return false
+	if ai_queue_size(closed: false, count: 4294967295, extra: 1)!=4294967296: return false
+	if ai_next(cursor: 0, count: 0)!=0 or ai_next(cursor: 0, count: 2)!=1: return false
+	if ai_next(cursor: 1, count: 2)!=2 or ai_next(cursor: 2, count: 2)!=0: return false
+	if ai_next(cursor: 3, count: 2)!=0 or ai_next(cursor: 4294967295, count: 4294967296)!=4294967296: return false
+	return ai_emit(batch: b"\xff", cursor: 0)==255 and ai_emit(batch: b"", cursor: 1)==-1

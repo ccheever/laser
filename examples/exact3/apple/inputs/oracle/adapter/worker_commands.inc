@@ -30,7 +30,7 @@ loop {
             self.loaded.engine.take_clipboard_writes(|s| writes.push(s.to_owned()));
             let mut meta = self.meta.0.lock().unwrap();
             let n = meta.clipboard.len() as u32;
-            let total = crate::k::ai_queue_size(meta.closed,n,writes.len() as u32).unwrap();
+            let total = crate::k::ai_queue_size(meta.closed,n as u64,writes.len() as u64).unwrap();
             if total > n as u64 {
                 wake |= n == 0;
                 meta.clipboard.append(&mut writes);
