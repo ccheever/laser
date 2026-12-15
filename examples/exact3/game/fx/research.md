@@ -371,11 +371,11 @@ keeps it popping from an empty arena. See oracle/sweeps,
 oracle/rechecked.tsv and mutation-survivors.tsv for all nine equivalent
 outputs and the original edits.
 
-## Clean archive verification on 2f0700f0
+## Clean archive verification on 9d7587d8
 
-On Linux x86-64, a git archive of 3965f9ffe passed the check with
+On Linux x86-64, a git archive of 721d518a2 passed the check with
 RUSTUP_TOOLCHAIN=1.100.1, FX_SERIAL=1 and the lane variables removed.
-All 125 files in the archived crate retained their SHA-256 hashes and
+All 130 files in the archived crate retained their SHA-256 hashes and
 modification times. The check writes evidence to the work directory.
 The standalone reading build also ran inside this archive with
 RUST_TREE unset. Both native and Wasm returned 89cfa4cc9ce34682.

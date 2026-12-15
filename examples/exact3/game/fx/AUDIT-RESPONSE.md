@@ -14,6 +14,10 @@ targets. Native and Wasm returned 89cfa4cc9ce34682. The full check
 compared the four frame results with Rust. All 40 groups passed on
 optimized native, ASan/UBSan, Pilot and freestanding Wasm. The linker
 is documented in README.md. A missing linker stops the build.
+All 129 targeted Wasm mutations returned false. The archive passed
+102 original and 102 K-backed FX tests and 27 dependent tests.
+The separate neutral-binding run failed 81 of 102 as expected.
+Every archived crate file retained its hash and modification time.
 
 ## G2. Sort edits accepted by laser test
 
@@ -181,7 +185,7 @@ The negative control now runs every FX test, including ignored tests
 and doctests. A compilation failure, a missing verdict or a passing
 emitter history test fails the control.
 
-## File mutation results
+## Historical file mutation results
 
 All 14 implementation files passed their unchanged controls. types.lsrk
 contained no eligible sites. The other 13 each received 40 seed-1 edits.
@@ -195,5 +199,5 @@ private-state probes caught seven more admission edits and five shader
 edits. The final accounting is 509 non-timeout refusals, two hangs
 and nine edits with identical outputs. mutation-survivors.tsv records
 each identical result by file, line and column, including the reverse
-shortcut whose removal can cost more comparisons. The reports in
-oracle/sweeps and oracle/rechecked.tsv preserve the two stages.
+shortcut whose removal can cost more comparisons. The original reports
+are in the history at 98c0bbea3. The current reports replace them.
