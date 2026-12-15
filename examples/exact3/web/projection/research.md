@@ -108,3 +108,9 @@ and also exercises an out-of-range parent, empty ranges, a one-past
 range, a missing arm and a missing parent. An unchanged copy had taken
 555 seconds on this host. The sampling timeout is now 1,500 seconds
 so an overloaded machine is less likely to lose a trial.
+
+The retest rejected both document faults. The five committed sampling
+tables show 8 byte, 4 route, 2 control, 2 page and 2 document faults
+rejected with no timeouts. Those 18 samples use kmutate's individual
+runs. The default command separately tests 11 witness names under a
+single set of edits. Neither set covers every possible mutation.
