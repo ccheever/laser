@@ -15,8 +15,6 @@ def summarize(label,cmd,code):
         if rows: nums.append(rows[-1])
     def scrub(s):
         s=s.replace(str(work),'$TMPDIR').replace(str(work.parent),'$CARGO_TARGET_DIR')
-        if os.environ.get('LANE_ROOT'):
-            s=s.replace(os.environ['LANE_ROOT'],'$LANE_ROOT')
         return re.sub(r'\.tmp[A-Za-z0-9]{6}/','.tmpXXXXXX/',s.replace(str(Path.home()),'$HOME'))
     result=dict(command=' '.join(cmd),code=code,suites=len(nums),
         **{k:sum(int(row[i]) for row in nums) for i,k in enumerate(['passed','failed','ignored'])})

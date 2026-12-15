@@ -1,4 +1,4 @@
-import json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -22,7 +22,10 @@ def run(*cmd, **opts):
     stage['commands'].append(desc)
     p = subprocess.run(cmd, capture_output=True, text=True, **opts)
     if p.returncode:
-        raise RuntimeError(clean(p.stdout[-1800:]+p.stderr[-1800:]))
+        details=p.stdout[-1800:]
+        if p.stdout.startswith('{'):
+            details=p.stdout[:1800]
+        raise RuntimeError(clean(details+p.stderr[-1800:]))
     return p.stdout
 
 def literal(s):
@@ -37,9 +40,9 @@ def stage_k():
     vendored=sorted(Path('vendor/base').glob('*/*.lsrk'))
     assert vendored
     for p in vendored:
-        assert p.parent.name==newest, (p,newest)
-        print('base snapshot',p.parent.name,p.name,flush=True)
-        assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
+        current=parent.parent/'base/snapshot'/newest/p.name
+        assert p.read_bytes()==current.read_bytes(), (p,'differs from',current)
+        print('base snapshot',newest,p.name,flush=True)
         shutil.copyfile(p,work/p.name)
     code = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     lines=code.splitlines()
@@ -51,6 +54,11 @@ def stage_k():
         fixed_arrays=code.count('FixedArray['))
     src = work/'websplit.lsrk'
     src.write_text(code)
+    # Hash what we actually hand to the compiler, independently of cache logs.
+    stage['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
+    stage['implementation_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                                    for p in sorted(Path('.').glob('*.lsrk'))}
+    print('staged K sha256',stage['source_sha256'],flush=True)
     return src
 
 def harvest():
