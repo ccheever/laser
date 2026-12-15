@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+identity.lsrk	9	1	<	<=	refused	68	while lo<hi:
+identity.lsrk	11	1	cp<identity_NONPRINT.read_u32_le(8*mid)	true	refused	7	if cp<identity_NONPRINT.read_u32_le(8*mid): hi=mid
+identity.lsrk	13	1	<	<=	refused	7	if cp<identity_NONPRINT.read_u32_le(8*mid+4): return true
+identity.lsrk	41	1	>	>=	refused	8	if r.bad or n>src.len-r.pos:
+identity.lsrk	47	1	!=	==	refused	8	if base_validate(part)!=as_u64(n):
+identity.lsrk	66	1	false	true	refused	8	var r=HostReader(pos: 0, bad: false)
+identity.lsrk	74	1	i!=0	false	refused	8	if i!=0:
+identity.lsrk	86	1	host_byte(src:, edit r:)!=0	true	refused	7	if host_byte(src:, edit r:)!=0:
+identity.lsrk	86	1	host_byte(src:, edit r:)!=0	false	refused	7	if host_byte(src:, edit r:)!=0:
+identity.lsrk	93	1	host_byte(src:, edit r:)!=0	true	refused	7	if host_byte(src:, edit r:)!=0:
+identity.lsrk	101	1	>=	>	SURVIVED	7	if r.bad or r.pos>=src.len: return -2
+identity.lsrk	114	1	base_validate(src)!=as_u64(src.len)	true	refused	9	if base_validate(src)!=as_u64(src.len): return -2
+identity.lsrk	122	1	quoted	false	refused	9	if quoted:
+identity.lsrk	122	1	quoted	true	refused	7	if quoted:
+identity.lsrk	124	1	false	true	refused	7	if not escaped and c==34: quoted=false
+identity.lsrk	125	1	not	(removed)	refused	8	escaped=not escaped and c==92
+identity.lsrk	127	1	>	>=	refused	7	let empty=i>0 and src[i-1]==91 and c==93
+identity.lsrk	128	1	c==125 or c==41 or c==93	true	refused	6	if c==125 or c==41 or c==93:
+identity.lsrk	129	1	depth==0	false	refused	8	if depth==0: return -2
+identity.lsrk	131	1	not	(removed)	refused	8	if not empty:
+identity.lsrk	131	1	not empty	false	refused	6	if not empty:
+identity.lsrk	134	1	c!=32 or (not skip and (i+1==src.len or src[i+1]!=125))	false	refused	8	if c!=32 or (not skip and (i+1==src.len or src[i+1]!=125)):
+identity.lsrk	134	1	not	(removed)	refused	8	if c!=32 or (not skip and (i+1==src.len or src[i+1]!=125)):
+identity.lsrk	134	1	c!=32 or (not skip and (i+1==src.len or src[i+1]!=125))	true	refused	7	if c!=32 or (not skip and (i+1==src.len or src[i+1]!=125)):
+identity.lsrk	136	1	==	!=	refused	9	if c==34: quoted=true
+identity.lsrk	136	1	c==34	false	refused	8	if c==34: quoted=true
+identity.lsrk	137	1	==	!=	refused	9	let opening=c==123 or c==40 or c==91
+identity.lsrk	137	1	==	!=	refused	6	let opening=c==123 or c==40 or c==91
+identity.lsrk	140	1	or	and	refused	8	if skip and (i+1==src.len or src[i+1]!=93):
+identity.lsrk	140	1	==	!=	refused	7	if skip and (i+1==src.len or src[i+1]!=93):
+identity.lsrk	140	1	skip and (i+1==src.len or src[i+1]!=93)	false	refused	8	if skip and (i+1==src.len or src[i+1]!=93):
+identity.lsrk	142	1	w.failed	false	SURVIVED	7	if w.failed: return -1
+identity.lsrk	148	1	==	!=	refused	8	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+identity.lsrk	148	1	==	!=	refused	8	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+identity.lsrk	148	1	or	and	refused	7	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+identity.lsrk	151	1	cp==10	true	refused	6	if cp==10: code=110
+identity.lsrk	160	1	and	or	refused	8	while shift>0 and (cp>>shift)==0:
+identity.lsrk	162	1	true	false	refused	7	while true:
+identity.lsrk	162	1	true	false	refused	8	while true:
+identity.lsrk	164	1	shift==0	false	refused	7	if shift==0: break

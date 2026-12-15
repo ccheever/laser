@@ -11,3 +11,5 @@ launch.lsrk	154	<	<=	test_host_design_errors
 launch.lsrk	159	base_pull(s:, edit state: st.as_mut_slice())==3	true	equivalent
 launch.lsrk	163	event>=16	false	test_host_design_errors
 selection.lsrk	8	tag==0	false	test_host_identity_target
+identity.lsrk	101	>=	>	test_host_debug_truncation
+identity.lsrk	142	w.failed	false	test_host_debug_truncation
