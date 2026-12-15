@@ -4,8 +4,7 @@ from pathlib import Path
 import os,shutil,sys,tempfile
 sys.path.insert(0,str(Path(__file__).parent/"adapter"))
 from overlay import install
-lane=Path(os.environ["LANE_ROOT"])
-rust=lane/"rust"
+rust=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust")
 
 
 def lines(files):
@@ -22,7 +21,7 @@ for ext in ("rs","py"):
 for ext in ("lsrk","rs","py","js"):
     print("oracle",ext,lines(Path("oracle").glob("*."+ext)))
 print("shell",lines([Path("check.sh")]))
-with tempfile.TemporaryDirectory(dir=lane/"scratch") as directory:
+with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as directory:
     dst=Path(directory)
     shutil.copytree(rust/"delivery/tests",dst/"delivery/tests")
     install(rust,dst)
