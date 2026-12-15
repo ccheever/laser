@@ -1,18 +1,47 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer. The 13 groups cover
-142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky and atlas have
-evidence on every row. Atlas was reserved at 11:32. Producer was reserved at 11:51. No open groups remain.
-Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:02.
+The 13 groups cover 142 files and 37,373 physical Rust lines. All 41
+source files and all eight examples have integrated K counterparts.
+Of 93 test files, 90 are replayed, one is partial and two are blocked.
+Each Rust path has exactly one writer and one coverage row.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 15 | 3,367 | 15 test files (3,367) |
+| 0, blocked | 2 | 155 | The registration test and its shared helper |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 5 | 1,407 | 2 sources (1,146), 1 test file (218), 2 examples (43) |
-| 3, integrated | 122 | 32,599 | 39 sources (12,254), 77 test files (20,203), 6 examples (142). Includes the partial animation_states test file. |
+| 2 only | 0 | 0 | No rows only at this rung |
+| 3, integrated | 140 | 37,218 | 41 sources (13,400), 91 test files (23,633), 8 examples (185). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Current result
+
+The first complete production join passed at 13:24 on compiler
+335a4d45. It ran 359 replay batches on optimized native, checked native,
+Pilot and Wasm. It rejected 1,494 directed changes and 438 native
+early returns. Both targets recorded 4,834 Lean approvals and 3,760
+residual checks. The [joined receipt](evidence.json) records each
+command and the hashes of the twelve child receipts. The later
+cluster equality and extra animation and model harness cases are
+being checked separately. They change no production K or adapter.
+
+The unmodified release programs passed 232 3D and five sky tests
+with 31 ignores. Terrain and foliage passed four each. The producer
+selection passed 70 cases, two also selected by other groups. The
+seven extra clients matched 14 frames, 6,520 glossy pairs, 288 energy
+totals, the setup digest and 3,844 loss values. The full development
+run used the same native archive and passed 354 cases with 44 ignored
+and one registration failure. These selections overlap. Their counts
+must not be summed.
+
+[Two blockers](BLOCKERS.md) remain. The registration check requires
+Bun 1.4.5 and the available runtime is 1.4.2. The lane forbids installs.
+No evidence rung is claimed for tests/suite.rs or its registration
+helper. The ignored paused-owner test in tests/animation_states.rs
+fails at line 299 in both the unchanged reference and the overlay.
+Twelve other cases from that file passed. This row is partial.
+
+The sections below retain earlier runs, exact failures and fixes.
+The coverage table and current result supersede interim totals.
 
 ## Carried-light frames and socket shader
 

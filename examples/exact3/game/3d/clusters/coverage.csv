@@ -11,7 +11,7 @@ game/3d/tests/cluster_pixels.rs,222,test,replayed,3,projection.lsrk grid.lsrk,Al
 game/3d/tests/cluster_rank.rs,104,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/cluster_reference.rs,159,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/cluster_revision.rs,143,test,replayed,3,lamps.lsrk grid.lsrk,Seven development cases. Six reached the grid and the refusal reached lamp admission.
-game/3d/tests/cluster_slack.rs,218,test,replayed,2,projection.lsrk grid.lsrk,One integrated live grid case. Two stand-alone calculations compared on 185 lights and 3844 samples.
+game/3d/tests/cluster_slack.rs,218,test,replayed,3,projection.lsrk grid.lsrk loss.lsrk,"One original case exercises the live grid. The two numerical cases also ran against the native K loss function on 185 lights and 3,844 samples."
 game/3d/tests/cluster_slices.rs,139,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/clusters.rs,236,test,replayed,3,projection.lsrk grid.lsrk,All 10 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/grid_scene/buffers.rs,61,test,replayed,3,projection.lsrk grid.lsrk,Helper exercised by the development cluster suite. 3524 frames and 403 selections checked.
