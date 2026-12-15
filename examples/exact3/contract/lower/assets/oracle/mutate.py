@@ -12,7 +12,7 @@ for x in inputs:
     shutil.copy(src/x,root/x)
 # kmutate copies the given directory into a temporary directory.
 os.environ['TMPDIR']=str(work)
-command='if test -f "$LANE_ROOT/lane-env.sh"; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(inputs)+' tests > fault.lsrk && "$LASER" test fault.lsrk'
+command='if test -n "$ASSET_SHELL_ENV"; then . "$ASSET_SHELL_ENV"; fi; cat prefix '+' '.join(inputs)+' tests > fault.lsrk && "$LASER" test fault.lsrk'
 def rows(path):
     with path.open() as f:
         return list(csv.DictReader(f,delimiter='\t'))

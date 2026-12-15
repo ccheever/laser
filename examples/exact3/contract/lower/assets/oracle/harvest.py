@@ -8,12 +8,15 @@ def harvest(lower,work,oracle,target,run,tree):
     cmd=['cargo','build','--offline','--locked','--message-format=json','-p','contract-lower']
     crates=['contract_lower','exact_kernel_style','contract_syntax','exact_plan','exact_svg_file','sha2','exact_forma','serde_json','exact_num']
     libs={}
+    libdirs=set()
     for entry in run(*cmd,cwd=tree,log='oracle_build').splitlines():
         if not entry.startswith('{'): continue
         row=json.loads(entry)
         if row['reason']=='compiler-artifact':
             name=row['target']['name']
             for file in row['filenames']:
+                if file.endswith(('.rlib','.dylib','.so')):
+                    libdirs.add(Path(file).parent)
                 if file.endswith('.rlib'): libs[name]=Path(file)
         if row['reason']=='build-script-executed' and (Path(row['out_dir'])/'vocab.rs').exists():
             vocab=Path(row['out_dir'])/'vocab.rs'
@@ -24,7 +27,7 @@ def harvest(lower,work,oracle,target,run,tree):
     aliases=re.findall(r'^"([^"]+)" => Some\("',schema.read_text().split('pub fn symbol_role(')[1].split('_ => None')[0],re.M)
     assert len(aliases)==228
     (work/'roles.txt').write_text('\n'.join(aliases))
-    deps=['-Ldependency='+str(p) for p in sorted(target.glob('debug/build/*/*/out'))]+['-Ldependency='+str(target/'debug/deps')]
+    deps=['-Ldependency='+str(p) for p in sorted(libdirs)]
     for c in crates: deps.extend(['--extern',f'{c}={libs[c]}'])
     shutil.copy(oracle/'harvest.rs',work)
     for name in ['images','color_profile']:
