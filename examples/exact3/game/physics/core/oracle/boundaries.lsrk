@@ -107,6 +107,7 @@ pub fn test_extra_tier_sweep_paths() -> bool:
 	return pc_interval(a:, b:, n: x, sigma: 0.0, start: 1.0, lo: 2.0, hi: 3.0)==1.0
 
 pub fn test_extra_profile() -> bool:
+	if not pc_profile_private(): return false
 	var d: FixedArray[u64, 115]=fixed_new()
 	return not pc_profile_contact(edit data: d.as_mut_slice(), points: 5, supporting: 1)
 
@@ -278,3 +279,24 @@ pub fn test_extra_schema() -> bool:
 	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row.take(1), y: row): return false
 	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row, y: row.take(1)): return false
 	return pc_row_equal(row: PC_ROW_SOLVERDIAGNOSTICS, x: row, y: row)
+
+fn pc_profile_private() -> bool:
+	var d: FixedArray[u64, 144]=fixed_new()
+	var text: FixedArray[u8, 24]=fixed_new()
+	let tick=PcTime(lo: 13, hi: 0)
+	var bad=pc_profile_new(edit data: d.as_mut_slice().take_mut(114))
+	if bad.stages!=0xffffffff: return false
+	if pc_profile_record(edit profile: bad, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"x", sub: 0, iter: 0, ns: tick, work: 1): return false
+	var p=pc_profile_new(edit data: d.as_mut_slice())
+	let req=pc_profile_request(p:, op: 1, name_bytes: 1)
+	let both=pc_profile_request(p:, op: 2, name_bytes: 0)
+	if req.words!=123 or req.bytes!=1 or not req.sample: return false
+	if both.words!=131 or both.bytes!=12 or not both.sample: return false
+	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 5, b: 1, count: 0, ns: tick): return false
+	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 1, b: 5, count: 0, ns: tick): return false
+	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 1, b: 1, count: 5, ns: tick): return false
+	if not pc_profile_narrow(edit data: d.as_mut_slice().take_mut(115), a: 1, b: 1, count: 1, ns: tick): return false
+	if not pc_profile_relax(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: tick, refresh: tick, sub: 0, refreshed: 4, relaxed: 4, solve: true): return false
+	if pc_check_pile(profile: p, data: d.as_slice(), text: text.as_slice(), manifolds: 0, points: 0, coordinates: 4)!=3: return false
+	if not pc_profile_record(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"z", sub: 1, iter: 0, ns: tick, work: 1): return false
+	return d[131]==12 and d[132]==1
