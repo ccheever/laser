@@ -283,3 +283,25 @@ in the UTF-8 name buffer and the argument count. The order, duplicates
 and empty names are all preserved. Discard both buffers after -1 for
 a short loan or -2 for invalid input. Invalid input diagnostic wording
 is still a separate Rust responsibility.
+
+### Canvas admission
+
+at_selection_canvas_selection takes node and binding tables, derive
+words, surface pairs of name ID and argument count, code, string spans,
+text and the resident flag. Lend one scratch ID per node, a colour
+buffer of 256 bytes plus twice the plan text length, a u32 row buffer
+and message bytes. A row loan of 5 + 12 times the node count + 3 times
+the number of referenced bindings covers the largest output.
+
+Start with completion zero. Only -3 requests the worker roster. Resume
+with 1 and the contiguous decoded names, exclusive u32 ends and u64
+arities, or 2 and the error in names with empty columns. On -1 check
+the columns and grow the ID or row loan. On -2 grow the colour loan.
+A nonnegative result gives the message bytes required. Retry when it
+exceeds capacity. Keep the same completion for every retry.
+
+Once complete, the first two row words are the entry count and undrawn
+bit. Each triple contains a tag, key and exclusive byte end. Consume
+in order. Tag 1 selects a plan name ID. Tag 2 appends a refusal for the
+site. Tag 3 supplies the optional single refusal. Tag 4 writes a GPU
+diagnostic for the site. The last two carry no extra newline.

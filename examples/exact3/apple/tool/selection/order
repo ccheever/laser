@@ -62,3 +62,11 @@ tier.lsrk
 transforms.lsrk
 ../vendor/base/json.lsrk
 roster.lsrk
+../vendor/kernel/style/vendor/num/writer.lsrk
+../vendor/kernel/style/vendor/num/text.lsrk
+../vendor/kernel/style/debug_data.lsrk
+../vendor/kernel/style/position_try.lsrk
+../vendor/kernel/style/debug.lsrk
+../vendor/engine/carrier/vendor/style_api/json.lsrk
+../vendor/engine/carrier/drawing.lsrk
+drawers.lsrk

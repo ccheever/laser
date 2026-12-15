@@ -10,6 +10,16 @@ def selected(source, names):
 
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("vendor/kernel/style/vendor/num/writer.lsrk"):
+        return selected(source, "num_byte num_bytes num_char")
+    if name.endswith("vendor/kernel/style/vendor/num/text.lsrk"):
+        return selected(source, "num_ascii num_unsigned")
+    if name.endswith("vendor/kernel/style/position_try.lsrk"):
+        return selected(source, "ks_append")
+    if name.endswith("vendor/engine/carrier/vendor/style_api/json.lsrk"):
+        return selected(source, "STYLE_BAD")
+    if name.endswith("vendor/engine/carrier/drawing.lsrk"):
+        return selected(source, "ec_roster")
     if name.endswith("vendor/base/json.lsrk"):
         return selected(source, "base_space base_unit")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
@@ -19,7 +29,7 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
         return selected(source, "cl_trim cl_active cl_layers")
     if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
-        return selected(source, "KH_PropId_Dataset")
+        return selected(source, "KH_PropId_Dataset KH_StyleId_Rotate KH_StyleId_LayoutTransition")
     if name.endswith("vendor/apple/stamp/gesture.lsrk"):
         return selected(source, "ast_dataset")
     if name.endswith("vendor/kernel/schema/common.lsrk"):

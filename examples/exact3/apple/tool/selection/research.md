@@ -459,3 +459,34 @@ worker call in canvas_selection still uses its original implementation.
 The three native arms and Wasm passed 2,032 tests on 9d7587d8. The
 72-source archive refused 74 bypasses and passed the same 125 tool
 and 13 macOS library tests.
+
+## Canvas selection with a recorded worker
+
+The oracle takes canvas_selection from the pinned source, replacing
+only the worker roster closure and the stderr sink. The comparisons
+check whether that closure was needed. They compare the ordered drawer
+names, undrawn bit, each (site, refusal), the optional single refusal
+and each stderr line. The K probe consumes the same host results. The
+Rust adapter for these fixtures is independent of the live worker.
+
+The native checker initially rejected a selected empty name. The plan
+had two IDs for the same bytes. The reference had mapped the output
+to the first global string, which lay outside the surface table. The
+checker now resolves the returned name against the actual surfaces.
+The style spelling from the schema is layout_transition. A C short
+column check initially used length and failed to compile. The generated
+slice field is len. All checks were repeated with that correction.
+
+After separating the admission loop from result publication, the first
+78-file comparison passed. The final 80-file archive uses ec_roster
+from engine/carrier for last declaration wins, and kernel/style for
+Rust Debug escaping including combining marks. The new files are exact
+upstream copies. K supplies the scene catalogue's GPU fallback text.
+A later upstream scene provider can replace this literal.
+
+On compiler 9d7587d8 the native arms and Wasm each passed 2,126 checks.
+Forty-one of 94 Canvas requests needed a roster. Twenty-three returned
+drawers, 19 had undrawn surfaces, 72 returned refusals and six emitted
+GPU warnings. The probe observed 207 Canvas selection calls including
+retries. The joined check rejected all 75 bypasses, passed 125 Apple
+tool tests with 6 ignored and 13 macOS tests with 1 ignored.

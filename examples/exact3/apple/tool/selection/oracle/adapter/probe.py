@@ -14,10 +14,12 @@ def verify():
     examples = overlay.tool / "examples"
     import sys
     sys.path.insert(0, str(parent))
-    from fixtures import scene_inputs
+    from fixtures import scene_inputs, draw_inputs
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
         scene_inputs(overlay.tool, scratch)
+        draw_inputs(overlay.tool, scratch, probe=True)
+        (scratch / "at_draw.in").write_bytes((parent / "draw.rs").read_bytes())
         (scratch / "at_links.in").write_bytes((parent / "links.rs").read_bytes())
         (scratch / "at_registry.in").write_bytes((parent / "registry.rs").read_bytes())
         (scratch / "at_access_cases.in").write_bytes((parent / "access.rs").read_bytes())
@@ -38,7 +40,7 @@ def verify():
         roster = (parent / "roster.rs").read_text()
         roster = roster.replace("let rows = out.ok()", "let rows = drawer_roster(bytes)")
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_drawer_roster"]
+        names = ["selection_drawer_roster", "selection_canvas_selection"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":

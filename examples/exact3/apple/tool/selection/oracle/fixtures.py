@@ -1,5 +1,7 @@
 """Borrow private Rust decisions and the original image and native fixtures."""
 
+from pathlib import Path
+
 def scene_inputs(app, examples):
     tests = (app / "src/image_hit_selection_tests.rs").read_text()
     start = tests.index("    for (name, body, expected)")
@@ -161,3 +163,24 @@ def scene_inputs(app, examples):
     b=tier.index("        assert!(style_refusals",a)
     scale=tier[a:b].replace("styles, selects, policies","styles, _selects, _policies")
     (examples/"at_transform_inputs.in").write_text("{\n"+scale+"        transform_record(&plan);\n    }\n}\n")
+
+def draw_inputs(app, examples, probe=False):
+    # Only the host roster closure and stderr sink are replaced. The
+    # private selection body and its scene table come from pinned Rust.
+    raw=(app/"src/selection/canvas.rs").read_text()
+    start=raw.index("pub(crate) struct CanvasSelection")
+    data=raw[start:raw.index("\n}",start)+2]+"\n"
+    if probe:
+        data+=(Path(__file__).parent/"adapter/draw.rs").read_text()
+    else:
+        i=raw.index("    let mut names =",raw.index("fn canvas_selection("))
+        j=raw.index("    let roster =",i)
+        k=raw.index("    let drawers = match roster",j)
+        body=raw[i:j]+'''    *asked=true;
+    let roster:Result<Vec<(String,usize)>>=reply.map(|v|v.into_iter().map(|(name,n)|(name.into(),n)).collect()).map_err(|e|e.into());
+''' + raw[k:raw.index("\n}",k)+2]
+        body=body.replace('eprintln!("UIKit plan node {site}, GPU surface ', 'warnings.push((site,format!("UIKit plan node {site}, GPU surface ').replace('{diagnostic}");','{diagnostic}")));')
+        data+='''fn draw_answer(plan:&Plan,resident:bool,reply:std::result::Result<Vec<(&str,usize)>,&str>,
+          asked:&mut bool,warnings:&mut Vec<(usize,String)>)->Result<CanvasSelection> {
+''' + body
+    (examples/"at_draw_body.in").write_text(data+"\n")

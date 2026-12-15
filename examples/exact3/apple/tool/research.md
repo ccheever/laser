@@ -305,3 +305,14 @@ test fixed it. The rerun before and after rebuilding carrier passed
 44 with one diagnostic failure and 38 ignored. The 128 macOS passes,
 77 ignores and both date-picker passes were also reproduced.
 Integration evidence retains the unsuccessful attempts separately.
+
+## Canvas roster and selection
+
+The selection study records 106 raw worker payloads and 94 selection
+requests. The roster decoder uses base 006. The selector uses the
+carrier's K roster search and the kernel style Debug string writer.
+The GPU fallback wording is a pinned scene table literal pending an
+upstream K query. The probe substitutes recorded results only at the
+worker boundary. Parser error text and live worker operation remain
+outside these counts. See selection/research.md for the comparison
+method, the empty-name ID correction and the two build failures.

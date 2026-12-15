@@ -26,26 +26,28 @@ and the six border inputs ran through K in the joined archive.
 
 ## Checks
 
-Compiler 9d7587d8 passed the 72-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 80-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The full
 selection sweep is running. The previous full selection sweep refers to
 2f0700f0. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
 the compiler changed. No mixed run contributes to these totals.
 The first new full run stopped at the generated helper with E0425
 and E0422 for KindRefusal. The helper now includes the harvested type. The generated comparison
-then passed alongside 1,623 vectors and five private checks. The 72-source
+then passed alongside 1,623 vectors and five private checks. The 80-source
 results add 106 vector and promotion cases, 192 box transform cases and
 106 drawer rosters. K matched all 26 accepted results and 80 rejections.
-The comparison excludes the text of the parser errors.
+The comparison excludes the text of the parser errors. A further 94
+Canvas inputs exercised the roster request and the typed result. Of these,
+41 requested the worker and six emitted GPU warnings.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 72-file joined archive had 2,281
-  approved and 1,169 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 80-file joined archive had 2,408
+  approved and 1,281 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 2,027 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1,117 with 1,048 residual in the
-  library and 42,751 with 4,268 residual in the Wasm tests. All 74 adapter
+* Selection passed 2,121 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 1,244 with 1,160 residual in the
+  library and 45,351 with 4,767 residual in the Wasm tests. All 75 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -118,7 +120,7 @@ the complete sweep in selection/evidence.json.
 * Both pan inputs reach K. Product style refusal belongs to selection.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
-* Malformed roster diagnostics, worker setup and composite selection remain. The scene
+* Malformed roster diagnostics, the live worker and final Canvas result conversion remain. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   SVG lowering still supplies accepted roots from Rust. K computes their
   descendants and excludes them from text promotion.
