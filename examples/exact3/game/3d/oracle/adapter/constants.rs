@@ -74,6 +74,15 @@ fn main() {
         println!("bounce {} {name}", k::g3_bounce_list(i).unwrap());
     }
     for i in 0..=1 {
+        let mut buf = [0u8; 64];
+        let n = k::g3_cloud_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        println!("cloud {} {name}", k::g3_cloud_list(i).unwrap());
+    }
+    let mut cloud_source=[0;8192];
+    let n=k::g3_cloud_source(false,&mut cloud_source).unwrap() as usize;
+    std::fs::write("cloud_source.wgsl",&cloud_source[..n]).unwrap();
+    for i in 0..=1 {
         let mut buf = [0u8; 48];
         let n = k::g3_glow_name(i, &mut buf).unwrap() as usize;
         let name = std::str::from_utf8(&buf[..n]).unwrap();

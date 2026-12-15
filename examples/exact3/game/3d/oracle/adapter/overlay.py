@@ -188,7 +188,7 @@ path = "lib.rs"
     admission(src,lamp_list.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_lamp_list('))
     local.append('lamps.rs')
     from sky.oracle.adapter.overlay import install as sky_install
-    local.extend(sky_install(src,registry,entries))
+    local.extend(sky_install(src,registry,entries,work))
     from effects.oracle.adapter.overlay import install as effects_install
     local.extend(effects_install(src,registry,entries))
     from geometry.oracle.adapter.overlay import install as geometry_install

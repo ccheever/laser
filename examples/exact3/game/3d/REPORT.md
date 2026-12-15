@@ -2,16 +2,16 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility, models, animation, sockets and maps have
+Values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky have
 evidence on every row. Atlas and producer are still open.
 Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:02.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 27 | 8,721 | 8 sources (3,201), 18 test files (5,485), 1 example (35) |
+| Awaiting evidence | 22 | 6,946 | 5 sources (2,386), 16 test files (4,525), 1 example (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 9 | 1,482 | 2 sources (868), 4 test files (561), 3 examples (53) |
-| 3, integrated | 106 | 27,170 | 31 source (9,331), 71 test files (17,742), 4 examples (97). Includes the partial animation_states test file. |
+| 2 only | 14 | 3,257 | 5 sources (1,683), 6 test files (1,521), 3 examples (53) |
+| 3, integrated | 106 | 27,170 | 31 sources (9,331), 71 test files (17,742), 4 examples (97). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1197,3 +1197,20 @@ library refused 341 early returns. Release results remained 232
 3D and five sky passes with 31 ignored. The map trace included 19
 passes. Seven map test paths move to rung 3. The reporting and
 browser entry points and the direct sampling fixtures came later.
+
+## Sky lighting
+
+The standalone gate passed all 11 batches and rejected 99 directed
+changes. Each target had 313 Lean approvals and 328 residual checks.
+The native early-return check rejected all 371 replacements. The
+isolated overlay ran two original bounce tests, three preset tests,
+three cinematic cases and five IBL and surface cases. Each test
+recorded a K entry. Full-join coverage follows the aggregate receipt.
+
+The first cloud gate missed mutation 35 at the 1e-5 axis threshold.
+The initial vector lay on the fallback axis, so either branch gave
+the same result. A perpendicular threshold vector now distinguishes
+them. The next setup found two identical baked returns. Scoping the
+target fixed that ambiguity. Another setup rejected an edit to a
+constant outside the function graph. The fault now changes the copied
+slice by one byte and the observer still compares the entire source.

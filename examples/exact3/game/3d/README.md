@@ -93,14 +93,14 @@ padding, pointers or TypeId values cross the boundary.
 | Override (default, apply, Data), FINISHES | g3_override_*, g3_finish, G3_FINISHES | Copy-on-apply fields, immutable names and overrides, game data codec |
 | Solid (new, base, emissive) | g3_solid_* | Scope owns the shape, material and override look |
 | Sun (new, colour, shadows), Fill (new, colour), Fog | g3_sun_*, g3_fill_*, G3Fog | World look values |
-| Environment (day, golden_hour, overcast, twilight, night) | g3_environment_* | World owns the sky and fog |
+| Environment (day, golden_hour, overcast, twilight, night) | g3_environment_day, g3_lighting_preset | World owns the sky and fog |
 | Shadows (new, default, cascades, size, distance, quality, filter_radius) | g3_shadows_*, g3_shadow_quality_default | Producer configuration |
 | list | g3_list | Core registration of Solid, Sun, Fill, Environment, ModelLook |
 | Vertex (new, colour), Shape (cuboid, plane, sphere, cylinder, capsule, cone, ring, torus) | g3_vertex_*, g3_shape_* | Geometry builder owns vertex and index storage until transfer |
 | Shape (beveled_cuboid, wedge, gable_roof, arch, extrude_polygon, lathe, heightfield, try_heightfield_bounds, grass_tuft, boulder, canopy, ribbon), MAX_HEIGHTFIELD_VERTICES | g3_shape_*, G3_MAX_HEIGHTFIELD_VERTICES | Geometry builder owns checked procedural meshes |
 | Lighting (day, golden_hour, overcast, twilight, night, shadows, present, present_with_atmosphere) | g3_lighting_* | Preset value, publishes global looks in order |
 | Atmosphere, effects_list, SurfacePattern, SurfaceEffect, GrowTrack (new, end_tick) | G3Atmosphere, g3_effects_list, G3SurfacePattern, G3SurfaceEffect, g3_grow_track_* | Effects own atmosphere slot, animation flags and deadlines |
-| CloudShadow (packed), SceneLighting, cloud_shadow_list, CLOUD_SHADOW_WGSL | g3_cloud_shadow_packed, G3SceneLighting, g3_cloud_shadow_list, G3_CLOUD_SHADOW_WGSL | Cloud hook owns world row and shader |
+| CloudShadow (packed), SceneLighting, cloud_shadow_list, CLOUD_SHADOW_WGSL | g3_cloud_shadow_packed, G3SceneLighting, g3_cloud_list, G3_CLOUD_SHADOW_WGSL | Cloud hook owns world row and shader |
 | BouncePatch, DiffuseBounce, bounce_list | G3BouncePatch, G3DiffuseBounce, g3_bounce_list | Bounce hook owns four patches and one payload |
 | EnvironmentMap (from_bytes) | g3_environment_map_from_bytes | IBL owns admitted pixels and coefficients |
 | Glow (new), glow_list, glow_words, glow_drawn | g3_glow_new, g3_glow_list, g3_glow_words, g3_glow_drawn | Glow owner retains per-scope tracks and encodes their endpoints |
@@ -145,7 +145,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
 | `./animation/check.sh` | Replay clock intervals, slot revisions, weights, palette ranges and crowd work |
 | `./sockets/check.sh` | Compare host admission, paired poses, joint transforms, placement and vertex expansion |
-| `./sky/check.sh` | Check diffuse patch bytes, list identity, owner changes and shader assembly |
+| `./sky/check.sh` | Check diffuse bounce, cloud motion, EIBL files, presets and shader assembly |
 | `./maps/check.sh` | Compare material shaders, registration, draw commands and projected bounds |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
@@ -162,7 +162,7 @@ FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
 sun modules, the cluster cases, glow, surfaces, particles, geometry,
-visibility, model assets, animation, sockets and material maps. It
+visibility, model assets, animation, sockets, material maps and sky lighting. It
 feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
@@ -194,10 +194,10 @@ Models currently adds 884.
 Animation currently adds 846.
 Sockets currently adds 398.
 Maps currently adds 385.
-Sky currently adds 78.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps and sky oracles outside the adapters contain 7,823
-Rust, 2,763 Python, 4,758 K and 14 JavaScript lines. The adapters contain
-5,885 Rust and 1,391 Python lines including templates and observers.
+Sky currently adds 525.
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps and sky oracles outside the adapters contain 7,950
+Rust, 2,865 Python, 4,902 K and 14 JavaScript lines. The adapters contain
+6,085 Rust and 1,409 Python lines including templates and observers.
 The eleven shell drivers have 87 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

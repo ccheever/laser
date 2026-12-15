@@ -54,7 +54,9 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
-    if entry.starts_with("g3_bounce_") || entry.starts_with("g3_cloud_") {
+    if entry.starts_with("g3_bounce_") || entry.starts_with("g3_cloud_") || entry=="g3_shadow_receiver_wgsl" || entry.starts_with("g3_ibl_") || entry.starts_with("g3_lighting_")
+        || entry=="g3_environment_map_from_bytes" || entry.starts_with("g3_model_draw_")
+        || entry.starts_with("g3_effects_") || entry.starts_with("g3_shape_") {
         if let Some(path) = std::env::var_os("G3_SKY_ENTRIES") {
             std::fs::OpenOptions::new()
                 .create(true)

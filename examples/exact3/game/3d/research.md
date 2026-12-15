@@ -480,3 +480,21 @@ view projection and the provider's matrix multiplication. The pose
 case preserves the math provider's quaternion order. The 48 box
 comparisons cover reflected scale, shear, orthographic projection,
 perspective, placeholder extent and geometry behind the camera.
+
+## Lighting state and publication
+
+A cloud or bounce change can replace a global owner. Removal only
+clears a matching owner. A view with no global change leaves the
+previous payload intact. A cloud axis at the normalisation threshold
+takes the fallback direction, so the threshold test needs a vector
+orthogonal to that fallback. Cloud shader text and the slot insertion
+are checked separately from the 48-byte payload.
+
+The EIBL reader checks its 128-byte header before reading the image.
+A width divisible by 32 gives an exact three-quarter height. The
+largest legal image fits in a 32-bit byte count. K retains a borrowed
+image span and writes the 27 irradiance coefficients into caller
+storage only after validation. The slot request pairs binding 13 for
+the lighting payload with binding 15 for the texture. The preset row
+keeps exposure separate from the sun, fill, environment and optional
+atmosphere submissions. All five rows compare the raw words with Rust.

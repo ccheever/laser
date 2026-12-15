@@ -1,0 +1,91 @@
+from "types.lsrk" import G3CloudShadow, G3Request
+
+@export_abi
+pub fn g3_cloud_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::cloud_shadow")
+	if slot==1: return gd_fnv1a(b"CloudShadow")
+	return 0
+
+@export_abi
+pub fn g3_cloud_name(slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::cloud_shadow", edit dst:)
+	if slot==1: return g3_values_name(name: b"CloudShadow", edit dst:)
+	return 0
+
+@export_abi
+pub fn g3_cloud_default() -> G3CloudShadow:
+	return G3CloudShadow(origin_x: 0, origin_z: 0, axis_x: 0x3f800000, axis_z: 0, coverage: 0, scale: 0x3c03126f, speed: 0, min_transmittance: 0x3f800000, storm_split: 0, cloud_base_m: 0x42f00000, tick_hz: 0x42700000)
+
+fn g3_cloud_clamp(v: u32) -> u32:
+	if f32_from_bits(v)<0.0: return 0
+	if f32_from_bits(v)>1.0: return 0x3f800000
+	return v
+
+fn g3_cloud_floor(v: u32, low: f32) -> u32:
+	if f32_from_bits(v)>=low: return v
+	return f32_to_bits(low)
+
+@export_abi
+pub fn g3_cloud_shadow_packed(c: G3CloudShadow, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32,32]=fixed_new()
+	row[0]=c.origin_x
+	row[1]=c.origin_z
+	let x=f32_from_bits(c.axis_x)
+	let z=f32_from_bits(c.axis_z)
+	let size=f32_sqrt(x*x+z*z)
+	if size>0.00001:
+		row[2]=f32_to_bits(x/size)
+		row[3]=f32_to_bits(z/size)
+	else:
+		row[2]=0x3f800000
+	row[4]=g3_cloud_clamp(c.coverage)
+	row[5]=g3_cloud_floor(v: c.scale, low: 0.00001)
+	row[6]=c.speed
+	row[7]=g3_cloud_clamp(c.min_transmittance)
+	row[8]=g3_cloud_clamp(c.storm_split)
+	row[9]=g3_cloud_floor(v: c.cloud_base_m, low: 10.0)
+	row[10]=g3_cloud_floor(v: c.tick_hz, low: 1.0)
+	return g3_bytes(slots: row.as_slice(), edit dst:)
+
+@export_abi
+pub fn g3_cloud_sync(view, present, same: bool) -> u32:
+	return g3_bounce_sync(view:, present:, same:)
+
+@export_abi
+pub fn g3_cloud_until(held: bool, c: G3CloudShadow) -> u64:
+	if held and f32_from_bits(c.speed&0x7fffffff)>0.0001 and (f32_from_bits(c.coverage)>0.0001 or f32_from_bits(c.storm_split)>0.0001): return 0xffffffffffffffff
+	return 0
+
+@export_abi
+pub fn g3_cloud_register(light: bool, slot: u32) -> G3Request:
+	var q=g3_bounce_register(light:, slot:)
+	q.op=17
+	q.serial=3
+	return q
+
+const G3_CLOUD_SHADOW_WGSL: Slice[u8]=b"\nfn exact_cloud_hash(p: vec2f) -> f32 {\n    let q = fract(p * vec2f(123.34, 456.21));\n    let d = dot(q, q + vec2f(45.32));\n    return fract(d * (q.x + q.y));\n}\n\nfn exact_cloud_noise(p: vec2f) -> f32 {\n    let i = floor(p);\n    let f = fract(p);\n    let u = f * f * (vec2f(3.0) - 2.0 * f);\n    let a = exact_cloud_hash(i);\n    let b = exact_cloud_hash(i + vec2f(1.0, 0.0));\n    let c = exact_cloud_hash(i + vec2f(0.0, 1.0));\n    let d = exact_cloud_hash(i + vec2f(1.0, 1.0));\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\n\nfn exact_cloud_fbm(p: vec2f) -> f32 {\n    var v = 0.0;\n    var a = 0.52;\n    var q = p;\n    let rot = mat2x2f(vec2f(0.8, 0.6), vec2f(-0.6, 0.8));\n    for (var i = 0; i < 3; i++) {\n        v += a * exact_cloud_noise(q);\n        q = rot * q * 2.07 + vec2f(17.3, 9.1);\n        a *= 0.5;\n    }\n    return v;\n}\n\nfn exact_cloud_transmittance(\n    world_pos: vec3f,\n    toward_sun: vec3f,\n    time_s: f32,\n    p0: vec4f,\n    p1: vec4f,\n    p2: vec4f,\n) -> f32 {\n    let coverage = clamp(p1.x, 0.0, 1.0);\n    let split = clamp(p2.x, 0.0, 1.0);\n    if (coverage <= 1e-4 && split <= 1e-4) {\n        return 1.0;\n    }\n    let axis_raw = p0.zw;\n    let axis = normalize(axis_raw + vec2f(select(0.0, 1.0, dot(axis_raw, axis_raw) < 1e-6), 0.0));\n    let cloud_base = max(p2.y, 10.0);\n    let dy = max(cloud_base - world_pos.y, 0.0);\n    let proj = min(dy / max(toward_sun.y, 0.28), 140.0);\n    let cloud_xz = world_pos.xz + toward_sun.xz * proj;\n    let scale = max(p1.y, 1e-5);\n    let drift = axis * (p1.z * time_s * scale);\n    let n = exact_cloud_fbm(cloud_xz * scale + drift);\n    // Anchor the storm-front split directly around origin_xz in world space so low sun angles\n    // never push the shadow front off-screen, modulated organically by cloud drift noise.\n    let front_d = dot(world_pos.xz - p0.xy, axis);\n    let front_mask = smoothstep(-14.0, 28.0, front_d + (n - 0.5) * 26.0) * split;\n    let lo = 1.0 - coverage;\n    let cumulus = smoothstep(lo, lo + 0.34, n) * coverage;\n    let occ = clamp(max(front_mask, cumulus * 0.72), 0.0, 1.0);\n    return mix(1.0, clamp(p1.w, 0.0, 1.0), occ);\n}\n"
+
+const G3_CLOUD_HEADER: Slice[u8]=b"\nconst LIT_CLOUD_SHADOW: u32 = "
+
+const G3_CLOUD_BODY: Slice[u8]=b"u;\nfn lit_cloud_shadow(world_pos: vec3f, toward_sun: vec3f) -> f32 {\n    let cs = lit_payloads[LIT_CLOUD_SHADOW].v;\n    let tick_hz = max(cs[2].z, 1.0);\n    let time_s = (f32(exact_globals.time.x) + f32(exact_globals.time.z) / 256.0) / tick_hz;\n    return exact_cloud_transmittance(world_pos, toward_sun, time_s, cs[0], cs[1], cs[2]);\n}\n"
+
+@export_abi
+pub fn g3_cloud_source(baked: bool, edit dst: Slice[u8]) -> u32:
+	if baked: return 0
+	return gd_copy(edit dst:, at: 0, src: G3_CLOUD_SHADOW_WGSL)
+
+@export_abi
+pub fn g3_cloud_text(src: Slice[u8], slot: u32, edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+	facets fuel
+	let anchor=b"fn lit_shade(in: LitOut, front: bool, sun: f32) -> vec4f {"
+	if gd_find(src:, pat: anchor)==GD_NONE: return GD_NONE
+	var digits: FixedArray[u8,16]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(slot))
+	var pos=gd_copy(edit dst: work, at: 0, src:)
+	pos=gd_copy(edit dst: work, at: pos, src: G3_CLOUD_SHADOW_WGSL)
+	pos=gd_copy(edit dst: work, at: pos, src: G3_CLOUD_HEADER)
+	pos=gd_copy(edit dst: work, at: pos, src: digits.as_slice().take(n))
+	pos=gd_copy(edit dst: work, at: pos, src: G3_CLOUD_BODY)
+	if pos==GD_NONE: return GD_NONE
+	return gd_replace(edit dst:, src: work.take(pos), pat: anchor, to: b"fn lit_shade(in: LitOut, front: bool, sun_in: f32) -> vec4f {\n    let sun = sun_in * lit_cloud_shadow(in.world, lit_payloads[LIT_LIGHTS].v[0].xyz);")
