@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -439,7 +439,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "13",
+            "seconds": "5",
             "source": "if c<128: return as_u8(c)"
           }
         ],
@@ -461,7 +461,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "15",
+            "seconds": "5",
             "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
           }
         ],
@@ -483,7 +483,7 @@
             "was": "i==s.len",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "14",
+            "seconds": "6",
             "source": "if i==s.len: break"
           }
         ],
@@ -505,7 +505,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "18",
+            "seconds": "10",
             "source": "while i>0 and s[i]>=128 and s[i]<192:"
           },
           {
@@ -515,7 +515,7 @@
             "was": "not more",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "17",
+            "seconds": "10",
             "source": "if not more: break"
           },
           {
@@ -525,7 +525,7 @@
             "was": "prefix==0",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "26",
+            "seconds": "10",
             "source": "if prefix==0:"
           },
           {
@@ -535,7 +535,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "25",
+            "seconds": "9",
             "source": "more=false"
           }
         ],
@@ -579,7 +579,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "16",
+            "seconds": "11",
             "source": "if end<0: return 0"
           }
         ],
@@ -623,7 +623,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "25",
+            "seconds": "17",
             "source": "if p>dst.len or s.len>dst.len-p: return CLI_MSG_FULL"
           },
           {
@@ -633,7 +633,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "23",
+            "seconds": "17",
             "source": "return cli_message_size(cli_midi_message(call:, key:, base:, ts:, granted: true, has: false, edit dst:))"
           }
         ],
