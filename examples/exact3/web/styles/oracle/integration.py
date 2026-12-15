@@ -49,7 +49,7 @@ def install_styles():
         *(P('oracle/adapter',name+'.rs').read_text() for name in ('escape','styles','requests'))])
 
 def suite(work,stage,tree,label,package,args):
-    env=dict(os.environ,STYLE_LIB=str(work),EXACT_STYLES_CASES=str(work/'cases.json'),
+    env=dict(os.environ,TMPDIR=str(work),STYLE_LIB=str(work),EXACT_STYLES_CASES=str(work/'cases.json'),
              NODE_OPTIONS='--require="'+str(P('../oracle/tempdir.cjs').resolve())+'"',
              CARGO_NET_OFFLINE='true')
     batches=[args]
