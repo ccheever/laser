@@ -22,7 +22,8 @@ pub fn ao_lossy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
 	var n: u32=0
-	while i<s.len:
+	for turn in 0..<s.len:
+		if i>=s.len: break
 		let unit_info=base_scalar(s:,at: i)
 		let next=as_u32(unit_info>>32)
 		if as_u32(unit_info)==0xffffffff:
