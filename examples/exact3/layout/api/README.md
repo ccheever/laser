@@ -1324,7 +1324,9 @@ EXACT3_BASE, a fresh temporary build directory, a local cache and two
 Cargo jobs. Cargo uses the preloaded registry in offline mode. The root sets LASER_WASM_CC to oracle/wasm-cc.sh. This passes
 -mbulk-memory to the selected Clang so an overlapping copy in the jobs
 group lowers to memory.copy. The joined Wasm needs bulk memory and the
-check rejects any runtime imports. Run from this directory.
+check rejects any runtime imports. Before replay, Node instantiates
+the linked module and checks both halves of lu_product on boundary
+values and 65,536 seeded operand pairs. Run from this directory.
 
 ```bash
 ./check.sh
@@ -1418,8 +1420,11 @@ The adapter uses extra tags for single-step calls. oracle/replay.py groups
 consecutive affine rows losslessly for laser test. The native and Wasm
 runners additionally check the untouched output tail.
 
-oracle/run.py gives the join order. Lean counts for core include vendored
-unit. Counts for layout also include the transport. Each executable mutation
+oracle/run.py gives the join order. Its source function substitutes
+[core/product.lsrk](core/product.lsrk) for lu_product in the unit
+snapshot. This avoids an LLVM 22 call to __multi3 on Wasm. A digest
+check prevents the substitution from silently replacing a newer
+implementation. Lean counts for core include the joined unit code. Counts for layout also include the transport. Each executable mutation
 must produce a different answer, trigger its expected trap or fail a private K test. The final
 stage substitutes method bodies only in the scratch workspace. The original
 tests and examples stay Rust. Five const functions become runtime calls in
@@ -1445,15 +1450,16 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1610 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1862 |
+| oracle/*.py excluding bench.py | 1624 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1892 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1596 |
-| core/tests.lsrk | 573 |
+| core/tests.lsrk | 588 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
-The 368 vendored unit lines belong to layout/unit. The 74 table
+The 368 vendored unit lines belong to layout/unit. The temporary
+product implementation belongs to the lead and carries no extra Rust credit. The 74 table
 lines come from base snapshot 006. The adapter supplies the typed
 payloads, generic hash and equality callbacks, storage backing,
 transport and request dispatch. The suite also exercises Rust owners

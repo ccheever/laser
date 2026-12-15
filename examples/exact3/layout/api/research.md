@@ -1176,3 +1176,43 @@ cold projection and the outstanding Rust rows separate from this
 result.
 Each of 18 substitutions to index limits, ownership, movement and
 width led to at least one failing three-arm case.
+
+### LLVM 22 and the high product
+
+On compiler 2f0700f0 the coordinator's macOS arm64 clang 22.1.8
+failed at aa1a78cb3 with 12 undefined references to __multi3. A clean
+join at that revision passed on Linux x86_64 with Ubuntu clang 18.1.3.
+Both builds report 6,822 of 11,857 approved sites on native. The local
+Wasm count matches. All 57 three-arm tests passed. At 01e465eb9 the
+same fresh check passed 72 tests and approved 7,290 of 12,679 sites
+per target.
+
+Use the actual emitted C and clang 18's unoptimized bitcode as input
+to LLVM 22.1.6's default O3 pipeline and WebAssembly target machine.
+The linker then reports exactly 12 missing symbols. Six, three and
+two groups in manifest order still give 12. Core and the unit file
+alone each give three. The object relocations identify lu_product,
+lu_mul_div and lu_snap_wide once each, la_decimal_mul twice and
+la_decimal_divide seven times. Inlining accounts for the repeats.
+The upper half by itself in ../../feedback/layout-api/multi3.lsrk
+still produces mul nuw i128 and a right shift by 64. This is separate
+from the checked multiplication helper.
+
+Summing the two masked cross products before the carry also folded to
+i128. Instead use x = 65536h + l. Compute floor(lo*x / 2^32) by first
+shifting lo*l right 16, adding lo*h and shifting right 16 again.
+The first discarded fraction is less than one unit of the intermediate
+integer sum, so it cannot change the high word. The sum is below 2^48.
+The low product and both high cross terms stay unchanged. Replace only
+the original function in the root join. The layout/unit file stays
+identical to its published revision.
+
+Both new carry mutations failed one private test each. The unchanged
+control passed 32 of 32 tests on optimized native, sanitized native
+and Pilot. The Wasm probe compares both words against BigInt, including
+the maximum possible operands. A loaded module must have zero imports.
+
+In a controlled rebuild of aa1a78cb3 with just this function replaced,
+the LLVM 22 object had zero i128 products and only __stack_pointer
+undefined before linking. Its 735,239-byte linked module had zero
+imports and passed all 66,112 product comparisons.
