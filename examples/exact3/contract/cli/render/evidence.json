@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -17,8 +17,8 @@
         "cwd": "$WORK",
         "command": "$LASER build excerpt.lsrk --lean --release --emit-abi abi --static-lib libexcerpt.a",
         "exit": 0,
-        "approved": 248,
-        "residual": 208
+        "approved": 246,
+        "residual": 210
       },
       {
         "name": "verify_cap",
@@ -49,16 +49,16 @@
         "cwd": "$WORK",
         "command": "$LASER build diff.lsrk --lean --release --emit-abi abi --static-lib libdiff.a",
         "exit": 0,
-        "approved": 282,
-        "residual": 280
+        "approved": 280,
+        "residual": 282
       },
       {
         "name": "wasm_build",
         "cwd": "$WORK",
         "command": "$LASER build render.lsrk --lean --release --target=wasm32 --wasm-export laser_cli_quoted --wasm-export laser_cli_excerpt --wasm-export laser_cli_cap_diagnostics --wasm-export laser_cli_unified -o render.wasm",
         "exit": 0,
-        "approved": 376,
-        "residual": 357
+        "approved": 374,
+        "residual": 359
       }
     ],
     "2": [
@@ -177,20 +177,20 @@
         "vectors": 178
       },
       {
-        "name": "reject_bom",
-        "cwd": "$WORK/fault_bom",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 56,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_tab",
         "cwd": "$WORK/fault_tab",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 59,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_bom",
+        "cwd": "$WORK/fault_bom",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 56,
         "tests": 81,
         "refused": true
       },
@@ -285,20 +285,20 @@
         "refused": true
       },
       {
-        "name": "reject_file",
-        "cwd": "$WORK/fault_file",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 77,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_position",
         "cwd": "$WORK/fault_position",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_file",
+        "cwd": "$WORK/fault_file",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 77,
         "tests": 81,
         "refused": true
       },
@@ -600,15 +600,6 @@
         "refused": true
       },
       {
-        "name": "reject_phase",
-        "cwd": "$WORK/fault_phase",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_path_utf8",
         "cwd": "$WORK/fault_path_utf8",
         "command": "$LASER test diff_test.lsrk",
@@ -618,8 +609,8 @@
         "refused": true
       },
       {
-        "name": "reject_quoted_utf8",
-        "cwd": "$WORK/fault_quoted_utf8",
+        "name": "reject_phase",
+        "cwd": "$WORK/fault_phase",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -636,8 +627,17 @@
         "refused": true
       },
       {
-        "name": "reject_file_absent",
-        "cwd": "$WORK/fault_file_absent",
+        "name": "reject_quoted_utf8",
+        "cwd": "$WORK/fault_quoted_utf8",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 80,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_id_utf8",
+        "cwd": "$WORK/fault_id_utf8",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -645,8 +645,8 @@
         "refused": true
       },
       {
-        "name": "reject_id_utf8",
-        "cwd": "$WORK/fault_id_utf8",
+        "name": "reject_file_absent",
+        "cwd": "$WORK/fault_file_absent",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -672,21 +672,21 @@
         "refused": true
       },
       {
-        "name": "reject_id_bytes",
-        "cwd": "$WORK/fault_id_bytes",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 17,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_exact_window",
         "cwd": "$WORK/fault_exact_window",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
         "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_id_bytes",
+        "cwd": "$WORK/fault_id_bytes",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
@@ -771,7 +771,7 @@
             "was": "or",
             "became": "and",
             "result": "SURVIVED",
-            "seconds": "8",
+            "seconds": "5",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -781,7 +781,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "5",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -791,7 +791,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if first>count: first=count"
           },
           {
@@ -801,7 +801,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -811,7 +811,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if count-start>140: stop=start+140"
           }
         ]

@@ -6,6 +6,7 @@ import struct
 import shutil
 import subprocess
 import json
+import mechanical
 
 ROOT = Path(__file__).resolve().parents[2]
 NAV = ROOT / "navigation"
@@ -41,8 +42,16 @@ def harvest():
     cmd = ["cargo","test","--offline","--locked","-p","exact-android",*c.FEATURES,"--lib",
            "--test","predictive_back","--test","regressions_1241","--test","tab_bar","--no-fail-fast"]
     env = dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",AH_NAV_LOG=str(path))
+    c.LOG.append(" ".join(cmd))
     counts = integration.suite(tree,cmd,env,WORK/"capture.log")
-    return path.read_text(),counts
+    tabs=["cargo","test","--offline","--locked","-p","exact-android",*c.FEATURES,
+          "--features","back-to-first-tab","--test","predictive_back","back_at_a_secondary_root"]
+    c.LOG.append(" ".join(tabs))
+    tab_result=integration.suite(tree,tabs,env,WORK/"tabs.log")
+    portable=["cargo","test","--offline","--locked","-p","exact-android","--lib","nav_extra_boundaries"]
+    c.LOG.append(" ".join(portable))
+    second=integration.suite(tree,portable,dict(env,RUSTFLAGS=""),WORK/"portable.log")
+    return path.read_text(),dict(native=counts, portable=second, tab_root=tab_result)
 
 
 def graph():
@@ -64,21 +73,116 @@ def replay(text):
     (WORK/"replay.lsrk").write_text(program)
     out=c.run([c.LASER,"test","replay.lsrk"],WORK)
     print(out,flush=True)
-    return program
+    passed,total=map(int,c.re.search(r"(\d+)/(\d+) passed",out).groups())
+    assert total == passed > 0 and "Native -O3 == ASan/UBSan == Pilot" in out
+    return program,passed
+
+
+def build():
+    results = {}
+    for target, args in [
+        ("native", ["--static-lib","libnav.a","--emit-abi","abi"]),
+        ("wasm32", ["--target=wasm32","-o","entries.wasm"]),
+    ]:
+        out = c.run([c.LASER,"build","hybrid.lsrk","--release","--lean",*args],WORK)
+        print(out,flush=True)
+        passed,total=map(int,c.re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        results[target] = dict(approved=passed,residual=total-passed)
+    return results
+
+
+def compare(mode):
+    tree = c.workspace()
+    sample = (ORACLE/"marshal.rs").read_text() + (ORACLE/"stress.rs").read_text()
+    # Compile the actual adapter conversion in the timed example.
+    adapter = (ORACLE/"adapter/entries_delta.rs").read_text()
+    unpack = adapter[adapter.index("fn unpack"):adapter.index("impl EntryDeltaRow")]
+    decode = adapter[adapter.index("pub fn decode_entries_tail"):adapter.index("pub fn predictive_back_enabled")]
+    sample += "\nmod owned {use super::{k, EntryDeltaRow};\n" + unpack + decode + "}\n"
+    (tree/"android/hybrid/examples/entr.rs").write_text(sample)
+    env=dict(os.environ,RUSTFLAGS="--cfg exact_native",AH_ABI=str(WORK/"abi"),CARGO_PROFILE_DEV_DEBUG="0")
+    result=c.run(["cargo","rustc","--offline","--locked","--message-format=json",
+                  "--config","profile.dev.package.exact-android.opt-level=3",
+                  "-p","exact-android","--example","entr","--","-L",str(WORK),"-l","static=nav"],tree,env=env)
+    binary,=[r["executable"] for r in map(json.loads,result.splitlines())
+             if r.get("executable") and r["target"]["name"]=="entr"]
+    output=c.run([binary,mode],WORK)
+    print(output,flush=True)
+    return output
+
+
+FAULTS = [
+    ("!=AH_ENTRIES_TAIL_MAGIC","==AH_ENTRIES_TAIL_MAGIC"),
+    ("n>(data.len-8)/36","n>=(data.len-8)/36"),
+    ("0x001bffff","0x001fffff"),
+    ("flags=flags|4","flags=flags|2"),
+    ("if size>as_u64(dst.len)","if size>=as_u64(dst.len)"),
+    ("if found!=rows.len or","if found==rows.len or"),
+    ("a.column!=b.column","a.column==b.column"),
+    ("if scene_back_guarded(stack)","if not scene_back_guarded(stack)"),
+    ("if has_top and top==raw[at]","if has_top and top!=raw[at]"),
+    ("if top.back_guarded==0","if top.back_guarded!=0"),
+    ("if effects[i]==1","if effects[i]==2"),
+    ("if order[i]!=i+1", "if false"),
+    ("if row.column<8","if row.column<0"),
+    ("if old==0: continue","if old!=0: continue"),
+]
+
+
+def mutations(program):
+    refused=[]
+    for a,b in FAULTS:
+        assert program.count(a)==1,a
+        (WORK/"fault.lsrk").write_text(program.replace(a,b))
+        p=subprocess.run([c.LASER,"test","fault.lsrk"],cwd=WORK,text=True,
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (WORK/f"nav_fault_{len(refused)}.log").write_text(p.stdout)
+        if p.returncode==0 or "FAIL test_ah_nav_" not in p.stdout:
+            raise RuntimeError(f"unconfirmed {a} -> {b}: {p.stdout[:400]}")
+        refused.append([a,b])
+        print("navigation refused",a,flush=True)
+    return refused
 
 
 def main():
     mode = sys.argv[1] if len(sys.argv)>1 else "check"
-    graph()
+    sources = graph()
     path = ORACLE / "vectors.txt"
     if mode == "replay":
         replay(path.read_text())
         return
+    if mode == "faults":
+        mutations(replay(path.read_text())[0])
+        return
+    lean=build()
+    if mode=="build":
+        return
+    if mode=="bench":
+        compare("bench")
+        return
+    assert mode in ("check","audit")
     data,counts=harvest()
     if data != path.read_text():
         raise SystemExit("inspect navigation/trace.txt for changed Rust vectors")
-    replay(data)
-    print(len(data.splitlines()),counts)
+    program,tests=replay(data)
+    wasm=int(c.run(["node",str(ORACLE/"wasm.js"),str(WORK/"entries.wasm"),str(path)],WORK))
+    assert wasm==len(data.splitlines())
+    native, decisions = (row.split() for row in compare("stress").splitlines())
+    assert native[0]=="decode" and int(native[1])>=1_000_000 and int(native[2])+int(native[3])==int(native[1])
+    assert decisions[0]=="transitions" and int(decisions[1])>=100_000
+    assert all(0 < int(n) < int(decisions[1]) for n in decisions[2:])
+    refused=mutations(program)
+    c.LOG.append("$LASER test fault.lsrk for each navigation fault")
+    trials=mechanical.check(ROOT,WORK,mode=="audit")
+    info=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+              rustc=c.run(["rustc","--version"]).strip(),host=c.platform.platform(),inputs=sources,
+              reference=counts,rung1=lean,arms=3,tests=tests,vectors=len(data.splitlines()),wasm=wasm,
+              native=dict(cases=int(native[1]),accepted=int(native[2]),rejected=int(native[3])),
+              transitions=dict(cases=int(decisions[1]),enabled=int(decisions[2]),incoming=int(decisions[3])),
+              faults=refused,commands=c.LOG,
+              mechanical=dict(results=trials,reproduce="./check.sh audit"))
+    (NAV/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+    print("Navigation checks passed",flush=True)
 
 
 if __name__=="__main__":

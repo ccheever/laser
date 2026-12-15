@@ -1,0 +1,359 @@
+pub fn test_at_specimen() -> bool:
+  return at_specimen(index: 0,ok: true)==33 and at_specimen(index: 1,ok: true)==801 and at_specimen(index: 2,ok: true)==34 and at_specimen(index: 3,ok: true)==290 and at_specimen(index: 4,ok: true)==0 and at_specimen(index: 0,ok: false)==0
+
+fn at_case(prefix,decl,body: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var header: FixedArray[u8,2048]=fixed_new()
+  var swift: FixedArray[u8,2048]=fixed_new()
+  if at_binding(prefix:,aliases: false,edit dst: header.as_mut_slice())!=as_u64(decl.len): return false
+  if at_binding(prefix:,aliases: true,edit dst: swift.as_mut_slice())!=as_u64(body.len): return false
+  let a=header.as_slice()
+  let b=swift.as_slice()
+  return a.eq_at(0,decl) and b.eq_at(0,body)
+
+pub fn test_at_capacity() -> bool:
+  facets no_gc, fuel
+  var tiny: FixedArray[u8,3]=fixed_new()
+  let n=at_expand(pattern: b"@ab",prefix: b"X",start: 0,edit dst: tiny.as_mut_slice())
+  if n!=3 or tiny[0]!=88 or tiny[1]!=97 or tiny[2]!=98: return false
+  let m=at_expand(pattern: b"a@",prefix: b"XY",start: 1,edit dst: tiny.as_mut_slice())
+  if m!=4 or tiny[1]!=97 or tiny[2]!=88: return false
+  return at_expand(pattern: b"abcd",prefix: b"",start: 0,edit dst: tiny.as_mut_slice())==4 and tiny[2]==99
+
+fn at_trace(selected,archive,force,fetches: bool, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: u32=0
+  for i in 0..<want.len:
+    if at_build(state:,ok: false,selected:,archive:,force:,fetches:)!=10: return false
+    state=at_build(state:,ok: true,selected:,archive:,force:,fetches:)
+    if state!=as_u32(want[i]): return false
+  return state==0
+
+pub fn test_at_actions() -> bool:
+  facets no_gc, fuel
+  if not at_trace(selected: true,archive: false,force: false,fetches: false,want: b"\x00"): return false
+  if not at_trace(selected: false,archive: true,force: false,fetches: false,want: b"\x01\x04\x05\x07\x08\x00"): return false
+  if not at_trace(selected: false,archive: false,force: true,fetches: false,want: b"\x01\x04\x05\x07\x08\x09\x00"): return false
+  return at_trace(selected: true,archive: false,force: false,fetches: true,want: b"\x02\x03\x04\x05\x06\x07\x08\x09\x00")
+
+pub fn test_at_args_0_0() -> bool:
+  if at_arg(i: 0,selected: false,development: false)!=0: return false
+  if at_arg(i: 1,selected: false,development: false)!=1: return false
+  if at_arg(i: 2,selected: false,development: false)!=2: return false
+  if at_arg(i: 3,selected: false,development: false)!=3: return false
+  if at_arg(i: 4,selected: false,development: false)!=4: return false
+  if at_arg(i: 5,selected: false,development: false)!=5: return false
+  if at_arg(i: 6,selected: false,development: false)!=6: return false
+  if at_arg(i: 7,selected: false,development: false)!=7: return false
+  if at_arg(i: 8,selected: false,development: false)!=8: return false
+  if at_arg(i: 9,selected: false,development: false)!=9: return false
+  if at_arg(i: 10,selected: false,development: false)!=10: return false
+  if at_arg(i: 11,selected: false,development: false)!=11: return false
+  if at_arg(i: 12,selected: false,development: false)!=101: return false
+  if at_arg(i: 13,selected: false,development: false)!=13: return false
+  if at_arg(i: 14,selected: false,development: false)!=102: return false
+  if at_arg(i: 15,selected: false,development: false)!=15: return false
+  if at_arg(i: 16,selected: false,development: false)!=104: return false
+  if at_arg(i: 17,selected: false,development: false)!=17: return false
+  if at_arg(i: 18,selected: false,development: false)!=105: return false
+  if at_arg(i: 19,selected: false,development: false)!=19: return false
+  if at_arg(i: 20,selected: false,development: false)!=20: return false
+  if at_arg(i: 21,selected: false,development: false)!=110: return false
+  if at_arg(i: 22,selected: false,development: false)!=99: return false
+  if at_arg(i: 23,selected: false,development: false)!=99: return false
+  if at_arg(i: 24,selected: false,development: false)!=99: return false
+  if at_arg(i: 25,selected: false,development: false)!=25: return false
+  if at_arg(i: 26,selected: false,development: false)!=26: return false
+  if at_arg(i: 27,selected: false,development: false)!=27: return false
+  if at_arg(i: 28,selected: false,development: false)!=28: return false
+  if at_arg(i: 29,selected: false,development: false)!=29: return false
+  return true
+
+pub fn test_at_args_0_1() -> bool:
+  if at_arg(i: 0,selected: false,development: true)!=0: return false
+  if at_arg(i: 1,selected: false,development: true)!=1: return false
+  if at_arg(i: 2,selected: false,development: true)!=2: return false
+  if at_arg(i: 3,selected: false,development: true)!=3: return false
+  if at_arg(i: 4,selected: false,development: true)!=4: return false
+  if at_arg(i: 5,selected: false,development: true)!=5: return false
+  if at_arg(i: 6,selected: false,development: true)!=6: return false
+  if at_arg(i: 7,selected: false,development: true)!=7: return false
+  if at_arg(i: 8,selected: false,development: true)!=8: return false
+  if at_arg(i: 9,selected: false,development: true)!=9: return false
+  if at_arg(i: 10,selected: false,development: true)!=10: return false
+  if at_arg(i: 11,selected: false,development: true)!=11: return false
+  if at_arg(i: 12,selected: false,development: true)!=101: return false
+  if at_arg(i: 13,selected: false,development: true)!=13: return false
+  if at_arg(i: 14,selected: false,development: true)!=102: return false
+  if at_arg(i: 15,selected: false,development: true)!=15: return false
+  if at_arg(i: 16,selected: false,development: true)!=104: return false
+  if at_arg(i: 17,selected: false,development: true)!=17: return false
+  if at_arg(i: 18,selected: false,development: true)!=105: return false
+  if at_arg(i: 19,selected: false,development: true)!=19: return false
+  if at_arg(i: 20,selected: false,development: true)!=20: return false
+  if at_arg(i: 21,selected: false,development: true)!=110: return false
+  if at_arg(i: 22,selected: false,development: true)!=22: return false
+  if at_arg(i: 23,selected: false,development: true)!=23: return false
+  if at_arg(i: 24,selected: false,development: true)!=99: return false
+  if at_arg(i: 25,selected: false,development: true)!=25: return false
+  if at_arg(i: 26,selected: false,development: true)!=26: return false
+  if at_arg(i: 27,selected: false,development: true)!=27: return false
+  if at_arg(i: 28,selected: false,development: true)!=28: return false
+  if at_arg(i: 29,selected: false,development: true)!=29: return false
+  return true
+
+pub fn test_at_args_1_0() -> bool:
+  if at_arg(i: 0,selected: true,development: false)!=0: return false
+  if at_arg(i: 1,selected: true,development: false)!=1: return false
+  if at_arg(i: 2,selected: true,development: false)!=2: return false
+  if at_arg(i: 3,selected: true,development: false)!=3: return false
+  if at_arg(i: 4,selected: true,development: false)!=4: return false
+  if at_arg(i: 5,selected: true,development: false)!=5: return false
+  if at_arg(i: 6,selected: true,development: false)!=6: return false
+  if at_arg(i: 7,selected: true,development: false)!=7: return false
+  if at_arg(i: 8,selected: true,development: false)!=8: return false
+  if at_arg(i: 9,selected: true,development: false)!=9: return false
+  if at_arg(i: 10,selected: true,development: false)!=10: return false
+  if at_arg(i: 11,selected: true,development: false)!=11: return false
+  if at_arg(i: 12,selected: true,development: false)!=101: return false
+  if at_arg(i: 13,selected: true,development: false)!=13: return false
+  if at_arg(i: 14,selected: true,development: false)!=102: return false
+  if at_arg(i: 15,selected: true,development: false)!=15: return false
+  if at_arg(i: 16,selected: true,development: false)!=103: return false
+  if at_arg(i: 17,selected: true,development: false)!=17: return false
+  if at_arg(i: 18,selected: true,development: false)!=105: return false
+  if at_arg(i: 19,selected: true,development: false)!=19: return false
+  if at_arg(i: 20,selected: true,development: false)!=20: return false
+  if at_arg(i: 21,selected: true,development: false)!=110: return false
+  if at_arg(i: 22,selected: true,development: false)!=99: return false
+  if at_arg(i: 23,selected: true,development: false)!=99: return false
+  if at_arg(i: 24,selected: true,development: false)!=24: return false
+  if at_arg(i: 25,selected: true,development: false)!=25: return false
+  if at_arg(i: 26,selected: true,development: false)!=26: return false
+  if at_arg(i: 27,selected: true,development: false)!=27: return false
+  if at_arg(i: 28,selected: true,development: false)!=28: return false
+  if at_arg(i: 29,selected: true,development: false)!=29: return false
+  return true
+
+pub fn test_at_args_1_1() -> bool:
+  if at_arg(i: 0,selected: true,development: true)!=0: return false
+  if at_arg(i: 1,selected: true,development: true)!=1: return false
+  if at_arg(i: 2,selected: true,development: true)!=2: return false
+  if at_arg(i: 3,selected: true,development: true)!=3: return false
+  if at_arg(i: 4,selected: true,development: true)!=4: return false
+  if at_arg(i: 5,selected: true,development: true)!=5: return false
+  if at_arg(i: 6,selected: true,development: true)!=6: return false
+  if at_arg(i: 7,selected: true,development: true)!=7: return false
+  if at_arg(i: 8,selected: true,development: true)!=8: return false
+  if at_arg(i: 9,selected: true,development: true)!=9: return false
+  if at_arg(i: 10,selected: true,development: true)!=10: return false
+  if at_arg(i: 11,selected: true,development: true)!=11: return false
+  if at_arg(i: 12,selected: true,development: true)!=101: return false
+  if at_arg(i: 13,selected: true,development: true)!=13: return false
+  if at_arg(i: 14,selected: true,development: true)!=102: return false
+  if at_arg(i: 15,selected: true,development: true)!=15: return false
+  if at_arg(i: 16,selected: true,development: true)!=103: return false
+  if at_arg(i: 17,selected: true,development: true)!=17: return false
+  if at_arg(i: 18,selected: true,development: true)!=105: return false
+  if at_arg(i: 19,selected: true,development: true)!=19: return false
+  if at_arg(i: 20,selected: true,development: true)!=20: return false
+  if at_arg(i: 21,selected: true,development: true)!=110: return false
+  if at_arg(i: 22,selected: true,development: true)!=22: return false
+  if at_arg(i: 23,selected: true,development: true)!=23: return false
+  if at_arg(i: 24,selected: true,development: true)!=24: return false
+  if at_arg(i: 25,selected: true,development: true)!=25: return false
+  if at_arg(i: 26,selected: true,development: true)!=26: return false
+  if at_arg(i: 27,selected: true,development: true)!=27: return false
+  if at_arg(i: 28,selected: true,development: true)!=28: return false
+  if at_arg(i: 29,selected: true,development: true)!=29: return false
+  return true
+
+fn at_text(id: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  if at_word(id:,edit dst: buf.as_mut_slice())!=as_u64(expected.len): return false
+  let got=buf.as_slice()
+  return got.eq_at(0,expected)
+
+pub fn test_at_arguments_and_paths() -> bool:
+  facets no_gc, fuel
+  if not at_text(id: 0,expected: b"swiftc"): return false
+  if not at_text(id: 1,expected: b"-Osize"): return false
+  if not at_text(id: 2,expected: b"-whole-module-optimization"): return false
+  if not at_text(id: 3,expected: b"-swift-version"): return false
+  if not at_text(id: 4,expected: b"5"): return false
+  if not at_text(id: 5,expected: b"-parse-as-library"): return false
+  if not at_text(id: 6,expected: b"-emit-library"): return false
+  if not at_text(id: 7,expected: b"-static"): return false
+  if not at_text(id: 8,expected: b"-emit-module"): return false
+  if not at_text(id: 9,expected: b"-module-name"): return false
+  if not at_text(id: 10,expected: b"ExactTransport"): return false
+  if not at_text(id: 11,expected: b"-sdk"): return false
+  if not at_text(id: 12,expected: b""): return false
+  if not at_text(id: 13,expected: b"-target"): return false
+  if not at_text(id: 14,expected: b""): return false
+  if not at_text(id: 15,expected: b"-import-objc-header"): return false
+  if not at_text(id: 16,expected: b""): return false
+  if not at_text(id: 17,expected: b"-I"): return false
+  if not at_text(id: 18,expected: b""): return false
+  if not at_text(id: 19,expected: b"-I"): return false
+  if not at_text(id: 20,expected: b"apple/include"): return false
+  if not at_text(id: 21,expected: b""): return false
+  if not at_text(id: 22,expected: b"-D"): return false
+  if not at_text(id: 23,expected: b"DEVELOPMENT"): return false
+  if not at_text(id: 24,expected: b"CarrierSelection.swift"): return false
+  if not at_text(id: 25,expected: b"apple/transport/Carrier.swift"): return false
+  if not at_text(id: 26,expected: b"-emit-module-path"): return false
+  if not at_text(id: 27,expected: b"ExactTransport.swiftmodule"): return false
+  if not at_text(id: 28,expected: b"-o"): return false
+  if not at_text(id: 29,expected: b"libExactTransport.a"): return false
+  if not at_text(id: 30,expected: b"Carrier.h"): return false
+  if not at_text(id: 31,expected: b"apple/transport/Carrier.h"): return false
+  if not at_text(id: 32,expected: b"apple/transport/TransportHost.swift"): return false
+  if not at_text(id: 33,expected: b"hello"): return false
+  if not at_text(id: 34,expected: b"notes"): return false
+  if not at_text(id: 35,expected: b""): return false
+  return true
+
+pub fn test_at_registry() -> bool:
+  return at_link(0)==1 and at_link(1)==2 and at_link(2)==3 and at_link(3)==0 and at_ceiling()==1048576
+
+pub fn test_at_reply() -> bool:
+  if at_reply(failure: false,kind: 0)!=1 or at_reply(failure: true,kind: 0)!=2: return false
+  if at_reply(failure: true,kind: 1)!=3 or at_reply(failure: true,kind: 2)!=4: return false
+  if at_reply(failure: true,kind: 3)!=5 or at_reply(failure: true,kind: 4294967295)!=5: return false
+  if at_change(response: false,header: true,len: 1) or at_change(response: true,header: false,len: 0): return false
+  return at_change(response: true,header: true,len: 0) and at_change(response: true,header: false,len: 1)
+
+pub fn test_at_poll() -> bool:
+  if at_poll(done: 0,more: false)!=1 or at_poll(done: 1,more: false)!=2: return false
+  if at_poll(done: 2,more: true)!=3 or at_poll(done: 3,more: true)!=3: return false
+  if at_poll(done: 2,more: false)!=4 or at_poll(done: 3,more: false)!=4: return false
+  if at_poll(done: 4,more: true)!=5 or at_poll(done: 5,more: true)!=5: return false
+  return at_poll(done: 4,more: false)==0 and at_poll(done: 5,more: false)==0
+
+pub fn test_at_launch() -> bool:
+  facets no_gc, fuel
+  if not at_launch(b"GET") or not at_launch(b"POST") or at_launch(b"get") or at_launch(b"PUT") or at_launch(b"GETS") or at_launch(b"POST "): return false
+  if at_location(plan: false,url: true,data: b"") or at_location(plan: true,url: false,data: b""): return false
+  if at_location(plan: true,url: true,data: b"\xff") or not at_location(plan: true,url: true,data: b""): return false
+  var a: FixedArray[u8,5]=fixed_new()
+  if at_pair(name: b"x",value: b"abc",edit dst: a.as_mut_slice())!=6 or a[0]!=0: return false
+  if at_pair(name: b"x",value: b"ab",edit dst: a.as_mut_slice())!=5: return false
+  let got=a.as_slice()
+  return got.eq_at(0,b"x\x00ab\x00")
+
+pub fn test_at_kept() -> bool:
+  facets no_gc, fuel
+  if at_kept(url: b"",image: false)!=1 or at_kept(url: b"",image: true)!=5: return false
+  if at_kept(url: b"a",image: false)!=2 or at_kept(url: b"a",image: true)!=6: return false
+  if at_kept(url: b"\xff",image: false)!=0: return false
+  return not at_free(present: true,n: 0) and at_free(present: true,n: 1) and not at_free(present: false,n: 1)
+
+pub fn test_at_lossy() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,9]=fixed_new()
+  if at_lossy(s: b"\xffA\xc2\xa2\xe2\x80",edit dst: d.as_mut_slice())!=9: return false
+  let got=d.as_slice()
+  return got.eq_at(0,b"\xef\xbf\xbdA\xc2\xa2\xef\xbf\xbd")
+
+pub fn test_at_short() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,1]=fixed_new()
+  if at_lossy(s: b"\xff",edit dst: d.as_mut_slice())!=3 or d[0]!=0: return false
+  if at_lossy(s: b"ab",edit dst: d.as_mut_slice())!=2 or d[0]!=97: return false
+  return at_lossy(s: b"",edit dst: d.as_mut_slice())==0
+
+pub fn test_at_bridge() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  let n=at_debug(body: b"[]",capability: b"{}",headers: b"[]",method: b"null",target: b"1",url: b"2",forced: true,edit dst: d.as_mut_slice())
+  let expected=b"{\x22body\x22:[],\x22capability\x22:{},\x22forced\x22:true,\x22headers\x22:[],\x22method\x22:null,\x22target\x22:1,\x22url\x22:2}"
+  let bytes=d.as_slice()
+  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+
+pub fn test_at_state() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  let n=at_state(texts: b"{}",turns: b"[1]",url: b"null",edit dst: d.as_mut_slice())
+  let expected=b"{\x22texts\x22:{},\x22turns\x22:[1],\x22url\x22:null}"
+  let bytes=d.as_slice()
+  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+
+fn at_id(i: u32,s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u8,5]=fixed_new()
+  if at_probe(index: i,edit dst: b.as_mut_slice())!=as_u64(s.len): return false
+  let loan=b.as_slice()
+  return loan.eq_at(0,s)
+
+pub fn test_at_nodes() -> bool:
+  facets no_gc, fuel
+  if not at_id(i: 0,s: b"list") or not at_id(i: 1,s: b"row-1"): return false
+  if not at_id(i: 2,s: b"row-2") or not at_id(i: 3,s: b"title"): return false
+  return at_id(i: 4,s: b"save") and at_id(i: 5,s: b"error") and at_id(i: 6,s: b"")
+
+pub fn test_at_bridge_bounds() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,2]=fixed_new()
+  if at_copy(edit dst: d.as_mut_slice(),pos: 1,value: b"ab")!=3 or d[1]!=0: return false
+  if at_copy(edit dst: d.as_mut_slice(),pos: 1,value: b"b")!=2 or d[1]!=98: return false
+  var debug_buf: FixedArray[u8,128]=fixed_new()
+  let n=at_debug(body: b"[]",capability: b"{}",headers: b"[]",method: b"null",target: b"1",url: b"2",forced: false,edit dst: debug_buf.as_mut_slice())
+  let expected=b"{\x22body\x22:[],\x22capability\x22:{},\x22forced\x22:false,\x22headers\x22:[],\x22method\x22:null,\x22target\x22:1,\x22url\x22:2}"
+  let bytes=debug_buf.as_slice()
+  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+
+fn at_named(tag: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,32]=fixed_new()
+  if at_verdict(tag:,edit dst: d.as_mut_slice())!=as_u64(expected.len): return false
+  let got=d.as_slice()
+  return got.eq_at(0,expected)
+
+pub fn test_at_names() -> bool:
+  facets no_gc, fuel
+  if not at_named(tag: 0,expected: b"Accepted"): return false
+  if not at_named(tag: 1,expected: b"Queued"): return false
+  if not at_named(tag: 2,expected: b"Idle"): return false
+  if not at_named(tag: 3,expected: b"Delayed"): return false
+  if not at_named(tag: 4,expected: b"Dropped"): return false
+  if not at_named(tag: 5,expected: b"WrongSession"): return false
+  if not at_named(tag: 6,expected: b"StaleGeneration"): return false
+  if not at_named(tag: 7,expected: b"Suspended"): return false
+  if not at_named(tag: 8,expected: b"OwnerGone"): return false
+  if not at_named(tag: 9,expected: b"OwnerPaused"): return false
+  if not at_named(tag: 10,expected: b"OwnerInactive"): return false
+  if not at_named(tag: 11,expected: b"UnknownCapability"): return false
+  if not at_named(tag: 12,expected: b"Consumed"): return false
+  if not at_named(tag: 13,expected: b"OutOfOrder"): return false
+  if not at_named(tag: 14,expected: b"Cancelled"): return false
+  if not at_named(tag: 15,expected: b"CommitRefused"): return false
+  if not at_named(tag: 16,expected: b"AppRefused"): return false
+  if not at_named(tag: 17,expected: b"Ended"): return false
+  if not at_named(tag: 18,expected: b"NotEnded"): return false
+  if not at_named(tag: 19,expected: b"InvalidOwner"): return false
+  if not at_named(tag: 20,expected: b"QueueFull"): return false
+  if not at_named(tag: 21,expected: b"ReplyRefused"): return false
+  return at_named(tag: 22,expected: b"")
+
+pub fn test_at_transfer() -> bool:
+  facets no_gc, fuel
+  for d in 0..<11:
+    var want: u32=0
+    if d<5: want=d+1
+    if at_transfer(op: 0,done: d,ok: true)!=want: return false
+    if d==3: want=5
+    if at_transfer(op: 0,done: d,ok: false)!=want: return false
+    want=0
+    if d==0: want=6
+    if d==6: want=7
+    if at_transfer(op: 1,done: d,ok: false)!=want: return false
+    if d==6: want=8
+    if at_transfer(op: 1,done: d,ok: true)!=want: return false
+    if at_transfer(op: 2,done: d,ok: false)!=0: return false
+    want=0
+    if d==0: want=9
+    if at_transfer(op: 2,done: d,ok: true)!=want: return false
+    if at_transfer(op: 3,done: d,ok: true)!=0: return false
+  return true

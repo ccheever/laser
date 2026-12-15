@@ -1,8 +1,7 @@
 # exact-session in Laser K
 
 This is an experimental, incremental port. The table defines the target
-interface. Only [coverage](checks/coverage.csv) and the evidence under
-each group count as implemented. Rust still runs the resident and the
+interface. The per-group coverage tables and their evidence track implementation. Rust still runs the resident and the
 unported groups. See [PLAN](PLAN.md) for lifetimes, effects and failure.
 
 ## Public interface
@@ -57,27 +56,45 @@ short parent path supporting Unix sockets. Scratch copies live in
 session_oracle and session_measure under the target directory. The
 runner replaces those copies. No source changes go into RUST_TREE.
 
-The default check validates [GROUPS.tsv](GROUPS.tsv), regenerates the
+The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
+frozen descriptors across a module boundary and builds the landed
+groups in dependency order on both targets. See [joined.json](joined.json).
+It links the generated Rust interface for checks and sources against
+one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
 the two Cargo suites against both the stock and adapted workspace.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
-Each writer owns a single coverage table. This lead reports the
-[checks group](checks/coverage.csv) only. No credit accrues from
+Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv)
+and [sources](sources/coverage.csv). No credit accrues from
 passing a Rust test that uses another group's original implementation.
 
+* `python3 oracle/test_combined.py` exercises nested imports and the
+  rejection of two different definitions of a transitive provider.
+  It uses LASER and CARGO_TARGET_DIR from the build environment.
 * `./check.sh replay` compares the frozen vectors on the three test arms.
 * `./check.sh k-only` also verifies with Lean and runs wasm32 under Node.
   Neither replay option needs Rust sources.
 * `./check.sh bench` prints raw paired samples and records peak RSS
-  and timings in [checks/bench.json](checks/bench.json).
+  and timings in [checks/bench.json](checks/bench.json) and
+  [sources/bench.json](sources/bench.json).
 
-The [checks interface](checks/README.md) specifies the byte packets,
-loans, status conventions and release protocol. The group has 680 lines
-of local K. Scaffolding consists of 932 lines of Rust harnesses including
-67 for the benchmark and 46 for the shared typed projection, 472 lines
-of Rust adapter fragments, 469 lines of Python in the group and 74 in
-the lead index, 197 lines of K replay helpers and 15 lines of Node.
-These counts exclude generated code, vendored code and the vectors.
+The [checks interface](checks/README.md) describes the assertion packets
+and fault tables. The [sources interface](sources/README.md) describes
+the snapshot index, storage retries and selection movement.
+
+## Physical lines
+
+The group K column counts implementations. The lead K file contains the
+frozen declarations. The other columns are scaffolding and earn no port
+credit. Generated files, vectors, vendored code and shell drivers are
+excluded.
+
+| Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
+|---|---:|---:|---:|---:|---:|---:|
+| lead | 308 | 0 | 0 | 426 | 0 | 0 |
+| checks | 680 | 932 | 472 | 490 | 197 | 15 |
+| sources | 441 | 773 | 466 | 378 | 222 | 0 |
+
 See [research](research.md) for the ownership limits and failed tests.

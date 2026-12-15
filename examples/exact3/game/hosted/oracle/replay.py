@@ -35,6 +35,7 @@ def probes(rows):
                 add('var scratch: FixedArray[u8, 128]=fixed_new()')
                 add('if hw_declare(edit rows: rows.as_mut_slice(), used: 0, keys: b"b", start: 0, id: 0, formed: true)!=12: return false')
                 add('if hw_declare(edit rows: rows.as_mut_slice(), used: 12, keys: b"ba", start: 1, id: 1, formed: true)!=24: return false')
+                add('if hw_index(edit rows: rows.as_mut_slice(), keys: b"ba")!=24: return false')
                 add(f'let ok=hw_snapshot(edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: b"ba", src: {literal(b)}, edit stack: scratch.as_mut_slice(), edit key: key.as_mut_slice())')
                 if expected=='bad':
                     add('return not ok')

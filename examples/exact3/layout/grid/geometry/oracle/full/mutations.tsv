@@ -1,0 +1,16 @@
+16	if padding.diagnostic!=0: return gd_geo_error	if padding.diagnostic==0: return gd_geo_error
+17	offer:, sizes:)	offer: 0, sizes:)
+19	if axis==1: edges=pair.second	if axis==0: edges=pair.second
+20	if la_writing_mode_is_vertical(mode):\n\t\taxis=0	if not la_writing_mode_is_vertical(mode):\n\t\taxis=0
+23	if kind.intrinsic:	if not kind.intrinsic:
+23	if not margin_status.ok: return margin_status	if margin_status.ok: return margin_status
+23	draft.ratio_edges_block=gd_ratio_edges	draft.ratio_edges_inline=gd_ratio_edges
+24	geom.ignore_own_size)>>to_axis	geom.ignore_own_size)>>(1-to_axis)
+25	measure:, inline_size: inline.size	measure:, inline_size: block.size
+25	if not margins.ok: return margins	if margins.ok: return margins
+25	if bb.low.value.present:	if not bb.low.value.present:
+26	if visit==node_count:	if visit+1==node_count:
+26	(visit<<8)|(children-1-i)	(visit<<8)|i
+26	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&768)!=0:	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&256)!=0:
+27	if space.fixed_block.present: return gd_some	if not space.fixed_block.present: return gd_some
+27	clamp_edges: pair.second	clamp_edges: pair.first

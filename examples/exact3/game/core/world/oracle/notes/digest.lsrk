@@ -1,0 +1,25 @@
+// Notes is an ordinary saved resource containing a map. Its resource
+// hash covers the presence byte and the encoded entries in key order.
+fn gc_notes_digest(rows: Slice[u32], notes: Slice[u8], tick, seed: u64) -> u64:
+	var generations: u64=0
+	var alive: u64=0
+	for i in 0..<2:
+		let index=gc_twin_word(v: gd_hasher(), word: as_u64(i))
+		generations=generations+%gc_twin_scalar(index:, value: rows[9*i])
+		if rows[9*i+1]!=0: alive=alive+%gc_twin_finish(index)
+	var pool=gc_twin_word(v: gd_hasher(), word: 2)
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.generations"), total: generations))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.alive"), total: alive))
+	var s=gc_twin_word(v: gd_hasher(), word: tick)
+	s=gc_twin_word(v: s, word: 60)
+	s=gc_twin_word(v: s, word: seed)
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"llp1183_020.Notes"))
+	s=gc_twin_word(v: s, word: gc_twin_finish(gd_hash_bytes(v: gd_hasher(), data: notes, rounds: 1)))
+	let pending=gc_twin_word(v: gd_hasher(), word: 8)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_column(v: s, id: gd_fnv1a(b"llp1183_020.Tag"), total: alive)
+	return gc_twin_finish(s)

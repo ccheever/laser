@@ -56,28 +56,28 @@
     "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin alignment 16",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "rustc --version",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/829f99f14a20a619",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/75c4aa75d9526f59",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib a_repeated_translation_exceeds_one_visit_per_record -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib a_repeated_translation_exceeds_one_visit_per_record -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test scroll_containers posted_gutters_leave_the_border_box_and_resize_the_scrollport -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test scroll_containers posted_gutters_leave_the_border_box_and_resize_the_scrollport -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_repeated_translation_exceeds_one_visit_per_record -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_repeated_translation_exceeds_one_visit_per_record -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test scroll_containers posted_gutters_leave_the_border_box_and_resize_the_scrollport -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/829f99f14a20a619/liblb_native.rlib -L dependency=$TMPDIR/owner/829f99f14a20a619\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test scroll_containers posted_gutters_leave_the_border_box_and_resize_the_scrollport -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_repeated_translation_exceeds_one_visit_per_record -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_repeated_translation_exceeds_one_visit_per_record -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test scroll_containers posted_gutters_leave_the_border_box_and_resize_the_scrollport -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test scroll_containers posted_gutters_leave_the_border_box_and_resize_the_scrollport -- --nocapture --test-threads=1)"
   ],
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "lean": {
-      "approved": 10930,
-      "total": 18533
+      "approved": 11375,
+      "total": 19784
     },
     "production": {
       "alignment": [
@@ -127,6 +127,13 @@
         "position/position.lsrk",
         "position/wire.lsrk"
       ],
+      "reuse": [
+        "reuse/resume.lsrk",
+        "reuse/simple.lsrk",
+        "reuse/patch.lsrk",
+        "reuse/wire.lsrk",
+        "reuse/absolute.lsrk"
+      ],
       "shaping": [
         "shaping/cache.lsrk",
         "shaping/shaper.lsrk",
@@ -134,7 +141,7 @@
         "shaping/index.lsrk"
       ]
     },
-    "sha256": "799d41edae9e8bfc05256de8db74bd61edf6d4a781b196b1bed98bb9ae16066f"
+    "sha256": "c3999656515cb1ba40be8f635f3eabb615a70f713e807e84e6d515efe848afd0"
   },
   "rung2": {
     "by_case": {
@@ -320,7 +327,7 @@
       "approved": 497,
       "matched": 5166,
       "residual": 203,
-      "size": 42011
+      "size": 41943
     },
     "mutations": {
       "activation": {
@@ -458,7 +465,7 @@
       "approved": 497,
       "matched": 5166,
       "residual": 203,
-      "size": 41536
+      "size": 41562
     },
     "sha256": "7e8d3b2f8565cdc4863d364a69099771d0289804ec5c35b38d3363887cd53e07",
     "three_arms": {
@@ -480,7 +487,7 @@
         "next_bottom": 7008
       },
       "crossings": {
-        "align": 396723,
+        "align": 385845,
         "lb_new_metrics": 202814,
         "lb_scroll": 3464
       },
@@ -504,7 +511,7 @@
         "lb_new_metrics": 12
       },
       "a_blocks_intrinsic_contribution_includes_a_nested_contexts_preferred_width": {
-        "align": 64,
+        "align": 32,
         "lb_new_metrics": 14,
         "lb_scroll": 2
       },
@@ -538,21 +545,21 @@
         "lb_scroll": 2
       },
       "a_flex_item_keeps_its_parent_for_intrinsic_sizing_on_later_edits": {
-        "align": 20,
+        "align": 16,
         "lb_new_metrics": 8,
         "lb_scroll": 2
       },
       "a_float_across_a_boundary_is_cut_again": {
-        "align": 23,
+        "align": 19,
         "lb_new_metrics": 26
       },
       "a_forwarded_static_rectangle_bounds_the_offer_in_every_containing_block": {
-        "align": 32,
+        "align": 30,
         "lb_new_metrics": 14,
         "lb_scroll": 8
       },
       "a_grown_ratio_height_is_not_proved_definite": {
-        "align": 12,
+        "align": 8,
         "lb_new_metrics": 4
       },
       "a_gutter_leaves_the_ratio_transfer_of_every_solver_unchanged": {
@@ -561,7 +568,7 @@
         "lb_scroll": 12
       },
       "a_measured_block_never_overlaps_a_float": {
-        "align": 36,
+        "align": 30,
         "lb_new_metrics": 24
       },
       "a_non_stretched_wrapping_item_fits_its_resolved_main_size": {
@@ -570,16 +577,16 @@
         "lb_scroll": 18
       },
       "a_paragraph_across_a_boundary_is_cut_again": {
-        "align": 18,
+        "align": 14,
         "lb_new_metrics": 10,
         "lb_scroll": 3
       },
       "a_parent_ends_at_a_cleared_empty_block_whose_margin_clearance_overrides": {
-        "align": 22,
+        "align": 10,
         "lb_new_metrics": 8
       },
       "a_parent_ends_at_a_last_cleared_empty_block_after_a_line_beside_a_float": {
-        "align": 22,
+        "align": 14,
         "lb_new_metrics": 9
       },
       "a_positioned_box_before_block_start_cannot_extend_inline_scroll": {
@@ -588,12 +595,11 @@
         "lb_scroll": 4
       },
       "a_positioned_flex_child_contains_its_absolute_boxes": {
-        "align": 2,
         "lb_new_metrics": 1,
         "lb_scroll": 1
       },
       "a_raised_span_raises_its_text_once": {
-        "align": 14,
+        "align": 6,
         "lb_new_metrics": 2
       },
       "a_ratio_derived_inline_size_keeps_its_automatic_content_minimum": {
@@ -602,7 +608,7 @@
         "lb_scroll": 8
       },
       "a_ratio_height_is_a_percentage_basis_inside_a_flex_column": {
-        "align": 10,
+        "align": 8,
         "lb_new_metrics": 4,
         "lb_scroll": 1
       },
@@ -611,7 +617,7 @@
         "lb_new_metrics": 3
       },
       "a_relatively_positioned_inline_leaf_moves_after_line_layout": {
-        "align": 24,
+        "align": 18,
         "lb_new_metrics": 6
       },
       "a_right_to_left_scroller_starts_at_its_right_padding_edge": {
@@ -619,12 +625,12 @@
         "lb_new_metrics": 12
       },
       "a_saturated_maximum_still_wraps_columns": {
-        "align": 18,
+        "align": 14,
         "lb_new_metrics": 6,
         "lb_scroll": 3
       },
       "a_scroll_items_automatic_minimum_is_zero_and_clip_keeps_content_minimum": {
-        "align": 99,
+        "align": 93,
         "lb_new_metrics": 39,
         "lb_scroll": 4
       },
@@ -646,7 +652,7 @@
         "lb_new_metrics": 8
       },
       "a_text_style_edit_keeps_an_inline_leaf_atomic_until_it_is_reposted": {
-        "align": 32,
+        "align": 16,
         "lb_new_metrics": 6
       },
       "a_zero_height_box_after_a_margin_has_one_piece": {
@@ -654,23 +660,22 @@
         "lb_scroll": 2
       },
       "a_zero_width_paragraph_beside_a_float_finishes_with_shapes_on_and_off": {
-        "align": 24,
+        "align": 18,
         "lb_new_metrics": 10
       },
       "absolute_inset_reaches_the_containing_block_across_static_wrappers": {
-        "align": 132,
+        "align": 108,
         "lb_new_metrics": 36
       },
       "absolute_stretch_and_centered_auto_margins": {
-        "align": 9,
+        "align": 7,
         "lb_new_metrics": 3
       },
       "adjoining_sibling_margins": {
-        "align": 24,
+        "align": 18,
         "lb_new_metrics": 9
       },
       "align_content_keeps_a_childs_margin_inside": {
-        "align": 12,
         "lb_new_metrics": 6
       },
       "alignment_opens_no_start_side_and_farther_positioned_boxes_stay_unreachable": {
@@ -679,12 +684,12 @@
         "lb_scroll": 2
       },
       "an_absolute_wrapping_column_measures_all_columns_under_its_block_cap": {
-        "align": 21,
+        "align": 9,
         "lb_new_metrics": 3,
         "lb_scroll": 6
       },
       "an_ancestor_edited_in_place_publishes_what_a_fresh_layout_does": {
-        "align": 44928,
+        "align": 40320,
         "lb_new_metrics": 15232,
         "lb_scroll": 384
       },
@@ -698,19 +703,19 @@
         "lb_new_metrics": 1
       },
       "an_exact_ratio_quotient_is_not_truncated_a_unit_short": {
-        "align": 8,
+        "align": 4,
         "lb_new_metrics": 2
       },
       "an_inline_box_uses_the_same_relative_percentage_basis_as_a_block": {
-        "align": 14,
+        "align": 10,
         "lb_new_metrics": 4
       },
       "an_overlong_line_starts_at_the_logical_start_edge": {
-        "align": 44,
+        "align": 36,
         "lb_new_metrics": 16
       },
       "an_rtl_grid_parent_records_the_static_corner": {
-        "align": 7,
+        "align": 3,
         "lb_new_metrics": 1
       },
       "an_unreachable_in_flow_box_extends_neither_axis": {
@@ -719,7 +724,7 @@
         "lb_scroll": 12
       },
       "an_unread_block_minimum_reuses_the_layout": {
-        "align": 4,
+        "align": 2,
         "lb_new_metrics": 1
       },
       "asynchronous_line_reshape_matches_host_pipeline": {
@@ -727,11 +732,11 @@
         "lb_new_metrics": 1
       },
       "block_children_take_auto_margins_and_the_container_direction": {
-        "align": 70,
+        "align": 34,
         "lb_new_metrics": 17
       },
       "block_content_alignment_visits_each_record_once": {
-        "align": 342,
+        "align": 308,
         "lb_new_metrics": 78
       },
       "block_flow_lays_out_column_content_unbroken_and_refuses_a_bounded_offer": {
@@ -739,65 +744,65 @@
         "lb_new_metrics": 3
       },
       "block_flow_without_inline_refuses_a_paragraph_by_name": {
-        "align": 40,
+        "align": 16,
         "lb_new_metrics": 14
       },
       "block_flow_without_places_refuses_a_positioned_box_before_text_by_name": {
-        "align": 85,
+        "align": 39,
         "lb_new_metrics": 19
       },
       "block_justify::a_frame_without_alignment_refuses_an_aligned_child": {
-        "align": 30,
+        "align": 24,
         "lb_new_metrics": 14
       },
       "block_justify::aligned_children_work_is_bounded_by_the_children_changed": {
-        "align": 1824,
+        "align": 1800,
         "lb_new_metrics": 1332
       },
       "block_justify::edited_aligned_layouts_equal_fresh_layouts": {
-        "align": 3236,
+        "align": 2962,
         "lb_new_metrics": 1921
       },
       "block_overflow_keeps_zero_area_flow_only_for_scrolling_padding": {
-        "align": 60,
+        "align": 52,
         "lb_new_metrics": 24
       },
       "block_ratio_contribution_grows_to_min_content_once": {
-        "align": 30,
+        "align": 26,
         "lb_new_metrics": 14
       },
       "block_resume_and_simple_patch_match_fresh_and_bound_work": {
-        "align": 1478,
+        "align": 172,
         "lb_new_metrics": 414
       },
       "button_content::fitted::edited_fitted_buttons_equal_fresh_layouts": {
-        "align": 2944,
+        "align": 2310,
         "lb_new_metrics": 1136,
         "lb_scroll": 161
       },
       "button_content::fitted::fitted_button_questions_are_bounded": {
-        "align": 780,
+        "align": 716,
         "lb_new_metrics": 352
       },
       "button_content::painted_button_counts_each_translation_once_per_layout": {
-        "align": 430,
+        "align": 388,
         "lb_new_metrics": 80
       },
       "button_content::painted_button_incremental_layout_equals_fresh": {
-        "align": 2136,
+        "align": 1596,
         "lb_new_metrics": 456
       },
       "cancellation_during_shaping_keeps_publication": {
-        "align": 10,
+        "align": 8,
         "lb_new_metrics": 4
       },
       "capped_column_work_is_bounded_in_cold_and_restarted_layouts": {
-        "align": 216,
+        "align": 192,
         "lb_new_metrics": 92,
         "lb_scroll": 16
       },
       "clearance_floor_uses_only_the_existing_block_questions": {
-        "align": 864,
+        "align": 816,
         "lb_new_metrics": 1860
       },
       "clipped_line_overflow_stays_inside_the_grid_item": {
@@ -805,30 +810,30 @@
         "lb_new_metrics": 2
       },
       "clipping_limits_overflow_sent_to_the_parent": {
-        "align": 34,
+        "align": 26,
         "lb_new_metrics": 12
       },
       "column_baseline_work_is_bounded_in_cold_and_restarted_layouts": {
-        "align": 216,
+        "align": 192,
         "lb_new_metrics": 92,
         "lb_scroll": 16
       },
       "column_flex_cross_size_fits_descendant_text": {
-        "align": 22,
+        "align": 20,
         "lb_new_metrics": 9,
         "lb_scroll": 5
       },
       "content_alignment::work_seed::a_repeated_translation_exceeds_one_visit_per_record": {
-        "align": 530,
+        "align": 522,
         "lb_new_metrics": 148
       },
       "contents_descendants_enter_the_surrounding_formatting_context": {
-        "align": 23,
+        "align": 21,
         "lb_new_metrics": 10,
         "lb_scroll": 1
       },
       "contents_descent_and_ascent_each_spend_a_charge": {
-        "align": 10,
+        "align": 6,
         "lb_new_metrics": 2
       },
       "contents_text_enters_the_parent_paragraph": {
@@ -846,15 +851,15 @@
         "lb_scroll": 4
       },
       "default_deny_excludes_inline_boxes_floats_positioned_and_atomics_from_cache": {
-        "align": 62,
+        "align": 50,
         "lb_new_metrics": 22
       },
       "display_contents_children_join_the_parent_flow": {
-        "align": 19,
+        "align": 9,
         "lb_new_metrics": 4
       },
       "edited_columns_equal_fresh_columns": {
-        "align": 9402,
+        "align": 9158,
         "lb_new_metrics": 5259,
         "lb_scroll": 680
       },
@@ -866,15 +871,15 @@
         "lb_scroll": 4
       },
       "endings::a_paragraph_posts_all_its_missing_runs_together": {
-        "align": 16,
+        "align": 8,
         "lb_new_metrics": 4
       },
       "endings::a_tab_posts_its_space_measurement_with_the_paragraph": {
-        "align": 4,
+        "align": 2,
         "lb_new_metrics": 1
       },
       "endings::lines_of_several_chunks_are_published_as_one_list": {
-        "align": 6,
+        "align": 4,
         "lb_new_metrics": 2,
         "lb_scroll": 1
       },
@@ -884,11 +889,11 @@
         "lb_scroll": 3
       },
       "every_generated_inline_edit_equals_a_fresh_layout": {
-        "align": 2180,
+        "align": 1012,
         "lb_new_metrics": 428
       },
       "explicit_stretch_precedes_a_positioned_leafs_natural_ratio": {
-        "align": 20,
+        "align": 12,
         "lb_new_metrics": 4,
         "lb_scroll": 4
       },
@@ -897,7 +902,7 @@
         "lb_new_metrics": 592
       },
       "fixed_block_size_keeps_visible_line_overflow": {
-        "align": 26,
+        "align": 18,
         "lb_new_metrics": 8
       },
       "fixed_track_cap_preserves_a_definite_item_contribution": {
@@ -905,7 +910,7 @@
         "lb_new_metrics": 2
       },
       "fixed_width_resize_firewall_reuses_sidebar_across_viewports": {
-        "align": 16,
+        "align": 4,
         "lb_new_metrics": 14,
         "lb_scroll": 4
       },
@@ -925,11 +930,11 @@
         "lb_scroll": 4
       },
       "float_clear_and_bfc_expansion_match_across_budgets": {
-        "align": 70,
+        "align": 62,
         "lb_new_metrics": 64
       },
       "float_offset_retry_after_negative_margin_matches_fresh": {
-        "align": 45,
+        "align": 31,
         "lb_new_metrics": 26
       },
       "float_run_intrinsic_max_content_matches_chrome_across_all_child_classes": {
@@ -937,7 +942,7 @@
         "lb_new_metrics": 60
       },
       "flow::work_seed::band_probes_are_linear_in_floats_and_measured_blocks": {
-        "align": 308,
+        "align": 300,
         "lb_new_metrics": 436
       },
       "generated_edits_equal_fresh_layouts": {
@@ -950,7 +955,7 @@
         "lb_new_metrics": 20
       },
       "grid_ratio_column_review_bounds_the_work_of_each_turn": {
-        "align": 2704,
+        "align": 2632,
         "lb_new_metrics": 1316
       },
       "grid_rows_update_an_auto_ratio_items_inline_contribution": {
@@ -958,7 +963,7 @@
         "lb_new_metrics": 25
       },
       "grid_static_alignment_uses_grid_area_only_for_its_own_positioned_boxes": {
-        "align": 52,
+        "align": 36,
         "lb_new_metrics": 16
       },
       "grid_uses_the_nearest_positioned_flex_padding_box": {
@@ -972,24 +977,24 @@
         "lb_scroll": 2
       },
       "immutable_store_visits_are_linear_across_nested_layout_questions": {
-        "align": 1356,
+        "align": 1344,
         "lb_new_metrics": 675
       },
       "inline_edges_atomic_baseline_and_async_advances": {
-        "align": 9,
+        "align": 7,
         "lb_new_metrics": 3
       },
       "inline_pieces_commit_together_and_reflow_in_line_order": {
-        "align": 27,
+        "align": 17,
         "lb_new_metrics": 7
       },
       "intrinsic_flex_item_bounds_use_the_existing_item_visits": {
-        "align": 888,
+        "align": 876,
         "lb_new_metrics": 436,
         "lb_scroll": 4
       },
       "intrinsic_grid_width_includes_a_stretched_ratio_item": {
-        "align": 17,
+        "align": 15,
         "lb_new_metrics": 7
       },
       "intrinsic_growth_limit_work_follows_contributions": {
@@ -1005,57 +1010,57 @@
         "lb_new_metrics": 30
       },
       "invalid_shapes_produce_an_estimate_and_are_requested_again": {
-        "align": 50,
+        "align": 30,
         "lb_new_metrics": 15
       },
       "length_math::comparison_length_edits_equal_fresh_in_block_flex_and_grid": {
-        "align": 72,
+        "align": 36,
         "lb_new_metrics": 54,
         "lb_scroll": 18
       },
       "length_math::generated_comparison_edits_equal_fresh_and_cross_the_bound": {
-        "align": 238,
+        "align": 106,
         "lb_new_metrics": 185,
         "lb_scroll": 66
       },
       "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": {
-        "align": 42,
+        "align": 34,
         "lb_new_metrics": 21
       },
       "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": {
-        "align": 200006,
+        "align": 200004,
         "lb_new_metrics": 100003
       },
       "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": {
-        "align": 16,
+        "align": 12,
         "lb_new_metrics": 8
       },
       "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": {
-        "align": 996,
+        "align": 972,
         "lb_new_metrics": 484
       },
       "line_clamp::edited_clamped_layouts_equal_fresh_layouts": {
-        "align": 7188,
+        "align": 6720,
         "lb_new_metrics": 4328
       },
       "line_overflow_has_constant_work_per_published_line": {
-        "align": 24,
+        "align": 16,
         "lb_new_metrics": 8
       },
       "linked_shape_and_balance_policies_run_in_registry": {
-        "align": 12,
+        "align": 8,
         "lb_new_metrics": 4
       },
       "margin_trim::trimmed_block_edges_match_on_cold_and_resumed_layout": {
-        "align": 58,
+        "align": 50,
         "lb_new_metrics": 54
       },
       "measured_block_frame_recycle_preserves_export_all_oof": {
-        "align": 11,
+        "align": 9,
         "lb_new_metrics": 3
       },
       "missing_nested_solver_refuses_and_keeps_the_accepted_root": {
-        "align": 22,
+        "align": 16,
         "lb_new_metrics": 8
       },
       "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement": {
@@ -1063,7 +1068,7 @@
         "lb_new_metrics": 4
       },
       "nan_length_refuses_before_replacing_accepted_geometry": {
-        "align": 12,
+        "align": 8,
         "lb_new_metrics": 4
       },
       "nested_flex_resolves_its_inline_ratio_floor_before_layout": {
@@ -1072,15 +1077,15 @@
         "lb_scroll": 2
       },
       "new_bfc_scans_until_its_specified_minimum_fits": {
-        "align": 12,
+        "align": 10,
         "lb_new_metrics": 7
       },
       "next_float_edge_and_multiline_atomic_placement": {
-        "align": 9,
+        "align": 7,
         "lb_new_metrics": 4
       },
       "no_process_state_and_interleaved_sessions": {
-        "align": 372,
+        "align": 298,
         "lb_new_metrics": 153,
         "lb_scroll": 42
       },
@@ -1089,22 +1094,22 @@
         "lb_new_metrics": 4
       },
       "one_track_bounds_a_whole_row_of_overflow_columns": {
-        "align": 486,
+        "align": 432,
         "lb_new_metrics": 222,
         "lb_scroll": 6
       },
       "only_definite_block_sizes_supply_a_percentage_basis": {
-        "align": 48,
+        "align": 36,
         "lb_new_metrics": 18,
         "lb_scroll": 2
       },
       "opposing_insets_stretch_only_a_non_replaced_leaf_by_default": {
-        "align": 30,
+        "align": 18,
         "lb_new_metrics": 6,
         "lb_scroll": 6
       },
       "over_constrained_insets_follow_the_containing_block_direction": {
-        "align": 10,
+        "align": 6,
         "lb_new_metrics": 2
       },
       "overflow_seed::a_fold_into_the_discarded_rectangle_is_counted_as_scroll_work": {
@@ -1112,23 +1117,23 @@
         "lb_new_metrics": 148
       },
       "parent_edges_and_empty_chains": {
-        "align": 49,
+        "align": 41,
         "lb_new_metrics": 20
       },
       "percentage_and_calc_vertical_alignment_resolve_against_the_line_height": {
-        "align": 25,
+        "align": 15,
         "lb_new_metrics": 5
       },
       "place_seed::a_look_ahead_through_contents_elements_is_made_once_a_run": {
-        "align": 39331,
+        "align": 39317,
         "lb_new_metrics": 19655
       },
       "place_seed::placing_positioned_boxes_on_a_line_reads_each_sibling_and_atomic_once": {
-        "align": 1184,
+        "align": 1176,
         "lb_new_metrics": 584
       },
       "placement_only_inset_edit_reuses_child_fragment_and_rolls_back": {
-        "align": 16,
+        "align": 10,
         "lb_new_metrics": 4,
         "lb_scroll": 1
       },
@@ -1137,7 +1142,7 @@
         "lb_new_metrics": 24
       },
       "positioned_descendants_choose_containing_block": {
-        "align": 23,
+        "align": 21,
         "lb_new_metrics": 9
       },
       "positioned_replaced_auto_width_asks_only_for_the_layout": {
@@ -1145,11 +1150,11 @@
         "lb_new_metrics": 4
       },
       "positioned_static_margin_corner_survives_forwarding": {
-        "align": 18,
+        "align": 16,
         "lb_new_metrics": 6
       },
       "positioned_zero_area_boxes_only_contribute_their_nonempty_overflow": {
-        "align": 112,
+        "align": 102,
         "lb_new_metrics": 46,
         "lb_scroll": 20
       },
@@ -1169,24 +1174,24 @@
         "lb_scroll": 2
       },
       "ratio_only_leaf_uses_the_offer_or_transfers_a_definite_height": {
-        "align": 12,
+        "align": 6,
         "lb_new_metrics": 3,
         "lb_scroll": 1
       },
       "ratio_sizes_yield_to_content_and_transfer_limits": {
-        "align": 97,
+        "align": 53,
         "lb_new_metrics": 28
       },
       "receipt_edits_moves_removals_and_cached_return": {
-        "align": 96,
+        "align": 34,
         "lb_new_metrics": 23
       },
       "recycled_children_start_with_the_same_layout_work_as_appended_children": {
-        "align": 296,
+        "align": 276,
         "lb_new_metrics": 142
       },
       "relative_percentage_insets_use_the_containing_blocks_definite_height": {
-        "align": 92,
+        "align": 80,
         "lb_new_metrics": 40,
         "lb_scroll": 18
       },
@@ -1199,7 +1204,7 @@
         "lb_new_metrics": 10
       },
       "scroll_geometry_visits_two_rectangles_per_in_flow_box": {
-        "align": 944,
+        "align": 926,
         "lb_new_metrics": 459,
         "lb_scroll": 16
       },
@@ -1208,31 +1213,31 @@
         "lb_new_metrics": 8
       },
       "sequential_column_work_counts_passes_and_exposes_edit_reflow": {
-        "align": 328,
+        "align": 292,
         "lb_new_metrics": 152,
         "lb_scroll": 6
       },
       "single_pass_inline_intrinsics_match_under_step_budget": {
-        "align": 44,
+        "align": 40,
         "lb_new_metrics": 18,
         "lb_scroll": 4
       },
       "staggered_floats_clear_and_exterior_bfc": {
-        "align": 48,
+        "align": 40,
         "lb_new_metrics": 28
       },
       "standalone_roots_resolve_positioned_children_after_nested_use": {
-        "align": 75,
+        "align": 57,
         "lb_new_metrics": 22,
         "lb_scroll": 4
       },
       "static_position_follows_the_parent_direction": {
-        "align": 50,
+        "align": 36,
         "lb_new_metrics": 17,
         "lb_scroll": 1
       },
       "the_bidi_edit_splits_one_span_into_two_pieces_on_a_line": {
-        "align": 30,
+        "align": 14,
         "lb_new_metrics": 6
       },
       "the_ratio_does_not_prove_the_indefinite_axis_that_supplied_it": {
@@ -1240,7 +1245,7 @@
         "lb_new_metrics": 5
       },
       "the_same_block_flex_and_grid_documents_have_identical_fragments_and_charges": {
-        "align": 208,
+        "align": 164,
         "lb_new_metrics": 86,
         "lb_scroll": 12
       },
@@ -1253,7 +1258,7 @@
         "lb_new_metrics": 2
       },
       "wrapping_rows_resolve_flex_bases_again_after_min_content_sizing": {
-        "align": 200,
+        "align": 176,
         "lb_new_metrics": 88,
         "lb_scroll": 18
       }
@@ -1266,8 +1271,8 @@
         "next_bottom": 1108
       },
       "crossings": {
-        "align": 155132,
-        "lb_new_metrics": 64129,
+        "align": 119540,
+        "lb_new_metrics": 64285,
         "lb_scroll": 15203
       },
       "failed": 0,

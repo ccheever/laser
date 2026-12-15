@@ -3,10 +3,18 @@ mod k {
     include!(concat!(env!("D"), "/k/md.rs"));
 }
 use std::{borrow::Cow, collections::BTreeMap};
-fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mode: u32) -> Vec<u8> {
-    let mut bytes = initial_bytes(op, [s.len(), arg.len(), kinds.len(), faces.len()]);
+fn dispatch(
+    op: u32,
+    s: &str,
+    r: Range,
+    arg: &str,
+    kinds: &str,
+    faces: &str,
+    mode: u32,
+) -> Vec<u32> {
+    let mut words = initial_words(op, [s.len(), arg.len(), kinds.len(), faces.len()]);
     loop {
-        let mut w = vec![0; bytes as usize];
+        let mut w = vec![0; words as usize];
         let st = k::md_request(
             op,
             r.start,
@@ -29,18 +37,18 @@ fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mod
                 });
                 return w;
             }
-            1 => bytes = grow(bytes),
+            1 => words = grow(words, w[0]),
             _ => panic!("md request {op} status {st}"),
         }
     }
 }
-fn word(w: &[u8], i: usize) -> usize {
-    u32::from_le_bytes(w[4 * i..4 * i + 4].try_into().unwrap()) as usize
+fn word(w: &[u32], i: usize) -> usize {
+    w[i] as usize
 }
-fn output(w: Vec<u8>) -> String {
-    let out = w[4 * word(&w, 2)..4 * word(&w, 0)]
-        .chunks_exact(4)
-        .map(|c| u8::try_from(u32::from_le_bytes(c.try_into().unwrap())).unwrap())
+fn output(w: Vec<u32>) -> String {
+    let out = w[word(&w, 2)..word(&w, 0)]
+        .iter()
+        .map(|&c| u8::try_from(c).unwrap())
         .collect();
     String::from_utf8(out).unwrap()
 }
@@ -400,7 +408,9 @@ pub fn segments_with_fences(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, 6)
 }
 fn segs(s: &str, n: usize, op: u32) -> Vec<Segment<'_>> {
-    let result = call(op, s, Range::caret(size(n)), "");
+    // No distance between two positions in a K input can exceed u32::MAX.
+    let limit = u32::try_from(n).unwrap_or(u32::MAX);
+    let result = call(op, s, Range::caret(limit), "");
     let mut d = Read(&result);
     let mut v = vec![];
     let borrow = |d: &mut Read| {

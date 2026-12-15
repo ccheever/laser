@@ -373,6 +373,10 @@ def integrate(groups='render'):
         | expected('../tests/origin_collections.rs','fmt::origin_collections'))
     if 'agent' in groups.split(','):
         required |= expected('tests/it/agent_manifest.rs','agent_manifest')
+    if 'grants' in groups.split(','):
+        required |= expected('src/grants/literals.rs','grants::literals::tests')
+        required |= expected('tests/it/account_cli.rs','account_cli')
+        required |= expected('tests/it/midi.rs','midi')
     if 'paths' in groups.split(','):
         required |= expected('tests/it/sdk_root.rs','sdk_root')
     evidence['required_cases']=sorted(required)
@@ -383,6 +387,8 @@ def integrate(groups='render'):
             break
         if stage == 'install':
             os.environ['RUSTDOCFLAGS'] = '-L dependency='+str(work)+' --extern cli_k='+str(work / 'libcli_k.rlib')
+            if 'paths' in groups.split(','):
+                os.environ['RUSTDOCFLAGS'] += ' '+shlex.join((work/'schema.args').read_text().splitlines())
             os.environ['CLI_WORK'] = str(work)
             os.environ['RUSTC_WRAPPER'] = str(helper.parent / 'compiler.py')
         output = run(3, name, command, work / 'tree')

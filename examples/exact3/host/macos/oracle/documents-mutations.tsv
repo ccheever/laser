@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+documents.lsrk	6	1	>=	>	refused	3	if c>=65 and c<=90: c+=32
+documents.lsrk	7	1	false	true	refused	3	if c!=expected[i]: return false
+documents.lsrk	15	1	base_validate(src)!=as_u64(src.len)	true	refused	3	if base_validate(src)!=as_u64(src.len): return -2
+documents.lsrk	15	1	base_validate(src)!=as_u64(src.len)	false	refused	3	if base_validate(src)!=as_u64(src.len): return -2
+documents.lsrk	15	1	!=	==	refused	2	if base_validate(src)!=as_u64(src.len): return -2
+documents.lsrk	17	1	>=	>	SURVIVED	5	if comma>=0:
+documents.lsrk	19	1	mac_mime(s:header,expected:b"data:text/html")	false	refused	3	if mac_mime(s:header,expected:b"data:text/html"): return -1
+documents.lsrk	20	1	mac_mime(s:header,expected:b"data:text/html;charset=utf-8")	false	refused	3	if mac_mime(s:header,expected:b"data:text/html;charset=utf-8"): return -1
+documents.lsrk	24	1	src.len>=5 and src.eq_at(0,b"app:/")	false	refused	2	if src.len>=5 and src.eq_at(0,b"app:/"):
+documents.lsrk	24	1	>=	>	SURVIVED	3	if src.len>=5 and src.eq_at(0,b"app:/"):
+documents.lsrk	33	1	==	!=	refused	3	if c==47:
+documents.lsrk	35	1	and	or	refused	3	if len==0 or (len==1 and src[first]==46) or (len==2 and src.eq_at(first,b"..")): return -2
+documents.lsrk	35	1	len==0 or (len==1 and src[first]==46) or (len==2 and src.eq_at(first,b".."))	true	refused	2	if len==0 or (len==1 and src[first]==46) or (len==2 and src.eq_at(first,b"..")): return -2
+documents.lsrk	38	1	>	>=	refused	3	if leaf.len>5 and mac_suffix(s:leaf,tail:b".html"): return as_i64(start)
+documents.lsrk	38	1	leaf.len>5 and mac_suffix(s:leaf,tail:b".html")	false	refused	3	if leaf.len>5 and mac_suffix(s:leaf,tail:b".html"): return as_i64(start)
+documents.lsrk	39	1	leaf.len>4 and mac_suffix(s:leaf,tail:b".htm")	false	refused	3	if leaf.len>4 and mac_suffix(s:leaf,tail:b".htm"): return as_i64(start)
+documents.lsrk	53	1	==	!=	refused	3	if ids[i]==0xffffffff: continue
+documents.lsrk	55	1	==	!=	refused	4	if schema[j]==ids[i]:
+documents.lsrk	65	1	nodes[i]==web	false	refused	3	if nodes[i]==web: return i+1
+documents.lsrk	75	1	state.len<3	false	refused	3	if state.len<3: return 99
+documents.lsrk	77	1	==	!=	refused	3	if op==0 or op==7 or (op==3 and reply==3):
+documents.lsrk	77	1	op==0 or op==7 or (op==3 and reply==3)	true	refused	3	if op==0 or op==7 or (op==3 and reply==3):
+documents.lsrk	79	1	state[1]==0	false	refused	2	if state[1]==0: return 0
+documents.lsrk	81	1	==	!=	refused	3	if op==0: state[0]=1
+documents.lsrk	82	1	==	!=	refused	3	else if op==1:
+documents.lsrk	84	1	origin	true	refused	3	if origin: return 11
+documents.lsrk	86	1	==	!=	refused	2	else if op==2:
+documents.lsrk	87	1	reply==1	false	refused	3	if reply==1: return 12
+documents.lsrk	99	1	op==4	true	refused	3	else if op==4:
+documents.lsrk	99	1	op==4	false	refused	3	else if op==4:
+documents.lsrk	100	1	reply==2	false	refused	3	if reply==2: return 18
+documents.lsrk	100	1	reply==2	true	refused	4	if reply==2: return 18
+documents.lsrk	103	1	==	!=	refused	3	else if op==5:
+documents.lsrk	104	1	!=	==	refused	4	if reply!=1: return 19
+documents.lsrk	106	1	==	!=	refused	3	else if op==6:
+documents.lsrk	106	1	op==6	true	refused	3	else if op==6:
+documents.lsrk	116	1	not sandbox_literal or sandbox.len!=0	true	refused	4	if not sandbox_literal or sandbox.len!=0: return 15
+documents.lsrk	118	1	not	(removed)	refused	3	if not literal: return 3
+documents.lsrk	118	1	not literal	true	refused	3	if not literal: return 3
+documents.lsrk	125	1	state[0]==0	false	refused	3	if state[0]==0:

@@ -70,8 +70,9 @@ can import a sibling by basename. Keep vendor files byte-identical.
 The native join combines private group functions and dependencies
 once, leaving shared records as imports. The plan owner’s private row
 readers and types still require a source join. The combined native graph
-includes them. Run portable checks separately for consumers without
-Arena storage.
+includes them. With compiler update 4 the portable plan replay runs the
+same private readers over both borrowed and materialized storage. Keep
+the Arena inside the call and use only scalar and slice ABI parameters.
 
 ## State and publication
 

@@ -39,6 +39,6 @@ picture publication. Each of the three must pass normally and fail when
 its K path is skipped. The build script, host layer doubles and source,
 header and dependency audits are platform work with no K claim.
 
-The group has 1,167 Rust oracle lines, 457 Rust adapter lines, 408
+The group has 1,232 Rust oracle lines, 457 Rust adapter lines, 411
 Python lines including overlay edits, 133 K replay lines and 18 shell
 lines. Counts exclude vectors, generated bindings and production K.

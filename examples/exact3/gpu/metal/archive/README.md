@@ -4,7 +4,7 @@
 |---|---|---|
 | key_for | gm_archive_key | K hashes the OS build, GPU name, family mask and ordered artifact digests. |
 | envelope and payload | gm_archive_seal and gm_archive_payload | K lays out the record, checks both identity and seal and publishes the admitted span. |
-| Archive, Collection, Origin, Saved, install_archive and save_archive | gm_archive_install, gm_archive_save and gm_archive_discard | K chooses when to reuse, stage, publish, reject or discard. The host holds Metal and file handles, locks and native descriptors. |
+| Archive, Collection, Origin, Saved, install_archive and save_archive | gm_archive_io | K selects the next lock, identity check, rename or removal request. The host holds Metal and file handles, locks and native descriptors. |
 
 Coverage records the implemented subset. Use `./check.sh` for differential
 evidence and the parent check for the real Metal and painter suites.
@@ -20,4 +20,6 @@ u32 loans. It cannot represent the full Rust usize range.
 The first sweep found that corrupting magic without resealing also
 failed the checksum. Two additional records have valid checksums with
 bad magic or a one-byte overlap between key and seal.
-Scaffolding includes 240 Rust oracle lines and 102 Rust adapter lines.
+
+Scaffolding includes 241 Rust oracle lines and 102 Rust adapter lines.
+The [parent inventory](../README.md#scaffolding) also counts overlay edits.

@@ -11,6 +11,9 @@ use std::{
 extern crate self as cli_k;
 #[path = "abi/exports.rs"]
 mod exports;
+#[path = "abi/missing.rs"]
+mod missing;
+use missing::cli_missing;
 #[path = "abi/manifest.rs"]
 mod manifest;
 #[path = "abi/package.rs"]
@@ -25,6 +28,7 @@ use package::cli_package;
 use resolution::{cli_module_path, cli_relative, cli_source, cli_specifier};
 use wp::cli_lexical;
 mod cx;
+mod local_fixture;
 mod sources;
 #[path = "policy_reference.rs"]
 mod workspace_policy;
@@ -220,6 +224,17 @@ fn main() {
     ]);
     let mut count = 0;
     let mut refused = 0;
+    let local = local_fixture::fixture();
+    for spec in ["local/barcode", "local/scanner", "local/not-listed"] {
+        let want = query!(resolver_ref, 0, spec, &local, &local, 0, false, None);
+        let got = query!(resolver, 0, spec, &local, &local, 0, false, None);
+        assert_eq!(got, want, "{spec}");
+        if spec != "local/not-listed" {
+            assert!(want.0.as_ref().unwrap().3.is_ok());
+        }
+        count += 1;
+        refused += usize::from(got.0.is_err());
+    }
     for spec in [
         "",
         "/",
@@ -380,6 +395,15 @@ macro_rules! probe {
     }};
 }
 fn probe_entry(entry: &str, app: &Path) {
+    if entry == "missing_file_key" {
+        let path = app.join("unwritten.contract");
+        let want = cx::missing_file_key(&path).unwrap();
+        if resolver_fault::missing_file_key(&path) != Some(want) {
+            println!("mismatch {entry}");
+            std::process::exit(7);
+        }
+        return;
+    }
     let want = probe!(resolver_ref, entry, app);
     let got = probe!(resolver_fault, entry, app);
     if want != got {

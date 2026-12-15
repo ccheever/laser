@@ -1,6 +1,7 @@
 // Appended to a private copy of the unmodified pool module in the oracle
 // example. The copied implementation stays in the module's privacy scope.
 pub fn capture() {
+    capture_rows();
     use std::cell::RefCell;
     struct Trace(RefCell<Vec<u8>>);
     impl Simctl for Trace {
@@ -74,5 +75,24 @@ pub fn capture() {
         let accepted=pool.container(&row,Path::new(path)).is_ok();
         println!("pub fn test_ios_pool_path_{n}() -> bool:\n\tfacets fuel\n\treturn ios_container(id: b\"abc\", path: b\"{path}\")=={accepted}");
         n+=1;
+    }
+}
+
+fn capture_rows(){
+    for i in 0..16 {
+        let row=Row{
+            name:format!("{PREFIX}a\"b"),id:if i%2==0 {"".into()} else {"phone".into()},
+            app:(i&1!=0).then(||"test".into()),alternate:(i&2!=0).then(||"alt".into()),
+            container:(i&4!=0).then(||PathBuf::from("/tmp/a\nb")),idle:u64::MAX-i,
+            disposable:i&8!=0
+        };
+        let json=serde_json::to_vec(&row).unwrap();
+        let resource=row.resource();
+        println!("pub fn test_ios_row_{i}() -> bool:\n\tfacets fuel\n\tvar dst: FixedArray[u8,256]=fixed_new()");
+        println!("\tlet n=ios_row(name: b{:?}, id: b{:?}, app: b\"test\", alternate: b\"alt\", container: b\"/tmp/a\\nb\", primary: {}, secondary: {}, path: {}, idle: {}, disposable: {}, edit dst: dst.as_mut_slice())",
+            row.name,row.id,row.app.is_some(),row.alternate.is_some(),row.container.is_some(),row.idle,row.disposable);
+        println!("\tif n!={} or not dst.as_slice().eq_at(0,b\"{}\"): return false",json.len(),crate::literal(&json));
+        println!("\tif ios_resource(id: b{:?}, name: b{:?}, edit dst: dst.as_mut_slice())!={}: return false",row.id,row.name,resource.len());
+        println!("\treturn dst.as_slice().eq_at(0,b{:?})",resource);
     }
 }

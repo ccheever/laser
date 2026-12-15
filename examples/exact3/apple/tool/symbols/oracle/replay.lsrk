@@ -1,0 +1,9 @@
+fn at_symbols_replay(op: u32, s: Slice[u8], x, y: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<expected.len:
+		if not bytes.push(0): return false
+	var n: i64=-1
+	if op==1: n=at_ledger_v0(symbol: s,edit dst: bytes.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return at_symbols_eq(a: bytes.as_slice(),b: expected)

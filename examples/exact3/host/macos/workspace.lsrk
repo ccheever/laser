@@ -24,3 +24,44 @@ pub fn mac_workspace_kind(index, panes, dividers, kind: u32, ty: Slice[u8]) -> u
 	if field<=2:
 		if kind!=4 or base_compare(a: ty, b: b"password")==0: return 4
 	return 0
+
+// Match only referenced names. Each answer is the source node ordinal,
+// or u32::MAX for missing. A duplicate outranks every missing identifier
+// and is reported at its second appearance in plan order.
+@export_abi
+pub fn mac_workspace_nodes(names, nodes: Slice[u8], edit matches: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<matches.len:
+		matches[i]=0xffffffff
+	var pos: u32=0
+	var ordinal: u32=0
+	while pos<nodes.len:
+		if nodes.len-pos<4: return 0xffffffff
+		let n=nodes.read_u32_le(pos)
+		pos+=4
+		if n>nodes.len-pos: return 0xffffffff
+		let value=nodes.tail(pos).take(n)
+		if base_validate(value)!=as_u64(n): return 0xffffffff
+		var at: u32=0
+		for i in 0..<matches.len:
+			if names.len-at<4: return 0xffffffff
+			let size=names.read_u32_le(at)
+			at+=4
+			if size>names.len-at: return 0xffffffff
+			if n==size and names.eq_at(at,value):
+				if matches[i]!=0xffffffff: return i+1
+				matches[i]=ordinal
+			at+=size
+		if at!=names.len: return 0xffffffff
+		pos+=n
+		ordinal+=1
+	return 0
+
+// The first binding wins even if the selected expression is not a literal.
+// Non-property rows carry an out-of-range wire id. Offsets are one based.
+@export_abi
+pub fn mac_workspace_prop(ids: Slice[u32], wanted: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<ids.len:
+		if ids[i]==wanted: return i+1
+	return 0

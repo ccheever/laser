@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ulimit -c 0
+export CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 absolute() { python3 -c 'import sys, pathlib; print(pathlib.Path(sys.argv[1]).resolve())' "$1"; }
 if [[ $LASER == */* ]]; then export LASER="$(absolute "$LASER")"; fi
 if [[ $LASER_LEAN_CHECK == */* ]]; then export LASER_LEAN_CHECK="$(absolute "$LASER_LEAN_CHECK")"; fi
@@ -43,34 +45,42 @@ bash oracle/link.sh harvest
 python3 oracle/sample.py
 python3 oracle/replay.py
 cat "$d/value.lsrk" oracle/abi.lsrk "$d/batches.lsrk" > "$d/check.lsrk"
-pids=()
-# Let siblings drain on a failure so another check can reuse scratch.
-trap 'wait' EXIT
-for group in writer reader shapes; do
-    "$LASER" test "$d/$group.lsrk" --target=native64 --json > "$d/$group.json" &
-    pids+=("$!")
-done
-"$LASER" test "$d/check.lsrk" --target=native64 --json | tee "$d/tests.json"
-python3 oracle/mutate.py
-"$LASER" verify "$d/value.lsrk" --lean --target=native64 --json > "$d/verify.json"
 build_native
 bash oracle/link.sh value
+# Reserve two slots for Cargo once the slab and shape batches finish.
+# The ordered cache sequence can run during integration.
+trap 'wait' EXIT
+"$LASER" test "$d/trace.lsrk" --target=native64 --pilot-fuel 4000000000 --json > "$d/trace.json" &
+trace=$!
+"$LASER" test "$d/shapes.lsrk" --target=native64 --pilot-fuel 200000000 --json > "$d/shapes.json" &
+shapes=$!
+"$LASER" test "$d/check.lsrk" --target=native64 --json > "$d/tests.json" &
+tests=$!
+"$LASER" test "$d/writer.lsrk" --target=native64 --json > "$d/writer.json"
+"$LASER" test "$d/reader.lsrk" --target=native64 --json > "$d/reader.json"
+wait "$shapes"
+bash oracle/adapter/test.sh > "$d/adapter.log" 2>&1 &
+integration=$!
+wait "$tests"
+cat "$d/tests.json"
+python3 oracle/mutate.py
+"$LASER" verify "$d/value.lsrk" --lean --target=native64 --json > "$d/verify.json"
 "$d/run_value" "$d/vectors" | tee "$d/diff.log"
 bash oracle/sanitize.sh | tee "$d/san.log"
-for pid in "${pids[@]}"; do wait "$pid"; done
+wait "$trace"
+if ! wait "$integration"; then
+    tail -n 40 "$d/adapter.log" >&2
+    exit 1
+fi
 trap - EXIT
-cat "$d"/{writer,reader,shapes}.json
-bash oracle/adapter/test.sh > "$d/adapter.log" 2>&1
+cat "$d"/{writer,reader,shapes,trace,grammar}.json
 python3 oracle/refusals.py | tee "$d/refusals.log"
 python3 oracle/wasm-linker.py
 export PATH="$d/bin:$PATH"
 cat types.lsrk index.lsrk > "$d/index.lsrk"
 "$LASER" build "$d/index.lsrk" --target=wasm32 --release --lean -o "$d/index.wasm"
-node oracle/wasm.js "$d/index.wasm"
-if "$LASER" build "$d/value.lsrk" --target=wasm32 --release --lean -o "$d/value.wasm" > "$d/wasm.log" 2>&1; then
-    echo 'Full Wasm now builds. Update the Wasm driver.' >&2
-    exit 1
-fi
-grep -m1 'LaserArena' "$d/wasm.log"
+node oracle/wasm.js "$d/index.wasm" | tee "$d/index.log"
+"$LASER" build "$d/value.lsrk" --target=wasm32 --release --lean -o "$d/value.wasm" --json > "$d/wasm.json"
+node oracle/wasm-full.js "$d/value.wasm" "$d/vectors" | tee "$d/wasm-results.json"
 python3 oracle/provenance.py finish
 python3 oracle/evidence.py

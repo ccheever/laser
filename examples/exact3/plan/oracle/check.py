@@ -112,6 +112,12 @@ def build(name):
     run(1, laser, 'build', name+'.lsrk', '--target=native64', '--release', '--lean',
         '--emit-abi', name+'abi', '--static-lib', 'lib'+name+'.a', output=name+'-build.log')
 
+def storage(name, count):
+    verify(name,'wasm32')
+    run(1,laser,'build',name+'.lsrk','--target=wasm32','--release','--lean','-o',name+'.wasm')
+    log=run(2,'node',oracle/'storage.js',name+'.wasm',name)
+    assert log.strip()==f'Wasm {name} matched {count}'
+
 def driver(name, lib, rung):
     env['PLAN_BINDINGS'] = str(work/(lib+'abi')/(lib+'.rs'))
     run(rung,env['PLAN_RUSTC'],'--edition=2021','-C','opt-level=3','-C','panic=abort',
@@ -209,6 +215,8 @@ def combined():
     run(1,laser,'build','imported.lsrk','--target=native64','--release','--lean','--static-lib','libimported.a',
         '--emit-abi','importedabi',output='imported.log')
     build('all')
+    verify('all','wasm32')
+    run(1,laser,'build','all.lsrk','--target=wasm32','--release','--lean','-o','all.wasm')
     run(1,laser,'build','page_user.lsrk','--target=native64','--release','--lean','--static-lib','libpage.a','--emit-abi','pageabi')
     run(1,laser,'build','page_user.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
     results=groups.checks(work, ['envelopes'] if lead_only else None)
@@ -279,18 +287,9 @@ def main():
         count=(work/'page.bin').stat().st_size
         assert count>0 and line.strip()==f'{platform} page matched {count}'
         evidence['rungs']['2'][-1]['vectors']={'page':count}
-    probe = ['build','arena_probe.lsrk','--target=wasm32','--release','--lean','-o','arena_probe.wasm']
     join('arena_probe',['oracle/arena_probe'])
-    check = subprocess.run([laser,*probe],cwd=work,capture_output=True,text=True)
-    log = check.stdout+check.stderr
-    (work/'wasm-storage.log').write_text(log)
-    evidence['wasm_storage_probe'] = dict(command=shlex.join([laser,*probe]).replace(laser,'$LASER'),exit=check.returncode,
-                                          diagnostic=log[:500])
-    if check.returncode:
-        assert "undeclared identifier 'LaserArena'" in log, log[:500]
-        print('Wasm storage blocked:', log[:200])
-    else:
-        raise RuntimeError('Arena probe passed. Enable allocating Wasm coverage.')
+    storage('arena_probe',1)
+    evidence['wasm_storage_probe']=dict(evidence['rungs']['2'][-1])
     portable = ['types','entry','reader','oracle/types_test','oracle/entry_test','oracle/read_test']
     replay('portable_vectors',portable+['oracle/replay'],['entry','read'])
     join('read',portable)
@@ -307,9 +306,11 @@ def main():
     required={'entry'}|{f'read_{n}' for n in range(9)}|{f'sticky_{n}' for n in range(1,7)}
     assert set(generated)==required and min(generated.values())>=1_000_000
     run(2,'node',oracle/'wasm.js','read.wasm','entry.bin')
+    run(2,'node',oracle/'wasm.js','all.wasm','entry.bin')
     run(2,'node',oracle/'read.js')
     writer = ['types','reader','writer','oracle/write_test']
     replay('write_vectors',writer,['write'])
+    storage('write_vectors',evidence['rungs']['2'][-1]['passed'])
     join('write',writer)
     run(2,'python3',oracle/'mutate.py','write_vectors')
     build('write')
@@ -317,6 +318,7 @@ def main():
     assert run(2,'./table') == (src/'debug.lsrk').read_text()
     pool = ['types','reader','writer','debug','pool','oracle/pool_test']
     replay('pool_vectors',pool,['pool'])
+    storage('pool_vectors',evidence['rungs']['2'][-1]['passed'])
     join('pool',pool)
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')

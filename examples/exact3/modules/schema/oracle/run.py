@@ -25,6 +25,7 @@ report['base_snapshot']=check_snapshot()
 
 def run(*args, cwd=d, mutation=False):
     cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(scratch),'$SCHEMA_SCRATCH').replace(str(root),'$SCHEMA_ROOT')
+    cmd=cmd.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     stage['commands'].append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if mutation and p.returncode and '"failed"' in p.stdout:

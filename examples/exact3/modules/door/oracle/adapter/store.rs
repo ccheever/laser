@@ -25,6 +25,15 @@ impl Store {
         assert_ne!(id, 0);
         id
     }
+    pub fn temporary(&self, s: &str) -> u64 {
+        let id = self
+            .session
+            .borrow_mut()
+            .temporary(0, s.as_bytes())
+            .unwrap();
+        assert_ne!(id, 0);
+        id
+    }
     pub fn text(&self, id: u64) -> String {
         let mut session = self.session.borrow_mut();
         let size = session.spelling(0, id, &mut []).unwrap();
@@ -48,13 +57,22 @@ impl Store {
         self.call(4, &[t, key])
     }
     pub fn rows(&self, t: u64) -> impl Iterator<Item = u64> + '_ {
-        (0..self.count(t)).map(move |i| self.nth(t, i))
+        self.after(t, 0)
+    }
+    pub fn after(&self, tag: u64, parent: u64) -> impl Iterator<Item = u64> + '_ {
+        let mut cursor = parent;
+        std::iter::from_fn(move || {
+            cursor = self.call(7, &[tag, cursor, parent]);
+            (cursor != 0).then_some(cursor)
+        })
     }
 }
 
 impl Store {
     pub fn save(&self, b: &[u8]) -> u64 {
-        self.session.borrow_mut().save(0, b).unwrap()
+        let id = self.session.borrow_mut().save(0, b).unwrap();
+        assert_ne!(id, u64::from(u32::MAX), "K packet capacity exhausted");
+        id
     }
     pub fn load(&self, id: u64) -> Vec<u8> {
         let mut session = self.session.borrow_mut();
@@ -94,7 +112,7 @@ impl Clone for Store {
         let copy = Self::default();
         let mut src = self.session.borrow_mut();
         let mut words = [0; 9];
-        for part in 0..3 {
+        for part in 0..4 {
             for p in 0..u32::MAX {
                 let n = src.chunk(0, part, p, &mut words).unwrap();
                 if n == 0 {
