@@ -57,7 +57,7 @@ def replay(row):
     if kind=='revision':
         return f'cli_loc_revision_case(files: {literal(raw)},expected: {literal(expect)})'
     if kind=='table':
-        return f'cli_loc_table_case(bytes: {literal(raw)},plan: {literal(expect)},status: {rest[0]},ids: {literal(rest[1])})'
+        return f'cli_loc_table_case(bytes: {literal(raw)},plan: {literal(expect)},status: {rest[0]},ids: {literal("" if rest[1]=="-" else rest[1])})'
     if kind=='path':
         return f'cli_public_path({literal(raw)})=={expect}'
     return 'cli_loc_'+kind+'_case('+('plan' if kind=='digest' else 'raw')+': '+literal(raw)+', expected: b"'+expect+'")'

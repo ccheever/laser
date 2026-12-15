@@ -130,3 +130,18 @@ reference minimum was 34,678,120 and the final adapted minimum was
 35,950,228. Matching failures do not exclude a regression. This
 observation is a reason to measure the integrated path under controlled
 load. Keep shipping Rust and leave rung 3 open.
+
+## Repository check
+
+[observed] The aggregate npm run check exceeded its deadline.
+
+    caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+    issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    4 check(s) failed in 60.12s.
+
+The four checks then ran separately. Budgets passed across seven
+categories, caps tests passed 22 of 22, issue format passed, and
+ref-check passed with 328 documents, 2,171 references and zero errors
+or unchecked references in 49,143 files.

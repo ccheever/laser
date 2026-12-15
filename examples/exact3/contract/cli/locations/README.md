@@ -26,7 +26,7 @@ Rust still compiles the plan, retains graph leases, handles relocation,
 reads Plan, Forma and lowering objects, assembles the outer map and
 selection documents, populates Rust-facing containers and reports
 diagnostics. See NOTES.md. None of the scaffolding counts as ported.
-The harness including check.sh and K replay tests has 1,336 lines.
+The harness including check.sh and K replay tests has 1,340 lines.
 The scratch adapter including install.py has 943 lines. The lead's
 shared build scripts and the generated ABI are separate.
 
@@ -49,6 +49,7 @@ for a copy of the Rust tree and its isolated test target.
 | ./check.sh audit | Sample 40 digest faults and four per remaining implementation file with seed 1. |
 | ./check.sh bench | Record paired plan digest samples and Rust allocator byte requests. |
 
+Table vectors use a dash for an empty sequence of matching node IDs.
 All Cargo builds use locked offline dependencies. Staging checks the
 eight-file assignment's three test files against their pinned copies.
 The corpus check runs both libraries at the same absolute paths since

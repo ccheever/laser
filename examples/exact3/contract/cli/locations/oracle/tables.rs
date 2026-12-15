@@ -68,7 +68,11 @@ fn check(data: &[u8], plan: &[u8]) {
         "table\t{}\t{}\t{status}\t{}",
         hex(data),
         hex(plan),
-        hex(&ids)
+        if ids.is_empty() {
+            "-".to_owned()
+        } else {
+            hex(&ids)
+        }
     );
 }
 
