@@ -1,2 +1,2 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-text/balance/src/lib.rs,261,untouched,,,Interface only
+text/balance/src/lib.rs,261,partial,layout.lsrk tests.lsrk,oracle/check.sh,Fit rule only. Rust still owns search and polling.
