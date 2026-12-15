@@ -21,15 +21,22 @@ fn list(b: &mut &[u8]) -> Vec<String> {
 fn names(b: &mut &[u8]) -> BTreeSet<String> {
     list(b).into_iter().collect()
 }
+fn member(b: &mut &[u8]) -> Option<String> {
+    match b[0] {
+        0 => { byte(b); None }
+        253 => {
+            *b = &b[2..];
+            Some(String::new())
+        }
+        _ => Some(text(b)),
+    }
+}
 fn chain(b: &mut &[u8]) -> Vec<String> {
     let mut v = vec![];
-    loop {
-        let n = text(b);
-        if n.is_empty() {
-            return v;
-        }
+    while let Some(n) = member(b) {
         v.push(n)
     }
+    v
 }
 fn action(b: &mut &[u8]) -> ActionFootprint {
     let mut writes = BTreeMap::new();
@@ -112,9 +119,8 @@ pub fn check_only_writes(f: &ProgramFootprints, k: &PropertyKind, r: &[String]) 
             writes: chain(&mut b).into_iter().collect(),
         }
     } else {
-        let n = text(&mut b);
         FrameVerdict::Unknown {
-            offending_slot: (!n.is_empty()).then_some(n),
+            offending_slot: member(&mut b),
             call_chain: chain(&mut b),
             reason: text(&mut b),
         }

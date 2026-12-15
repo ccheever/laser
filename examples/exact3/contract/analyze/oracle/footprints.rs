@@ -37,7 +37,7 @@ fn action(v: &mut Vec<u8>, a: &ActionFootprint) {
         v.push(1);
         s(v, n);
         for n in c {
-            s(v, n)
+            member(v, n)
         }
         v.push(0)
     }
