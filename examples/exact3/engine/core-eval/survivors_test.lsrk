@@ -402,3 +402,44 @@ pub fn test_ce_rebase_bounds() -> bool:
 	full[0]=1
 	var tight: FixedArray[u32, 8]=fixed_new()
 	return ce_rebase(edit state: full.as_mut_slice(), src: src.as_slice(), edit dst: tight.as_mut_slice()) and tight[4]==14 and full[6]==8
+
+// str Debug writes the six short escapes; no other scalar uses them.
+pub fn test_ce_debug_short_escapes() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(32)
+	if not ce_debug_string(s: b"\x00\t\n\r\"\\a", edit dst: dst.as_mut_slice(), edit w:): return false
+	let want=b"\"\\0\\t\\n\\r\\\"\\\\a\""
+	if w.pos!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+// A request message stops when "Trap(" does not fit. Only a resource
+// question whose site carries a field index prints a nested context.
+pub fn test_ce_request_prefix_and_context() -> bool:
+	var e: FixedArray[u64, 12]=fixed_new()
+	e[4]=1
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(3)
+	if ce_request_message(e: e.as_slice(), name: b"d", text: b"", question: 0, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.err!=CE_LONG: return false
+	e[4]=2
+	e[8]=5
+	if ce_debug_context(e: e.as_slice(), request: true): return false
+	e[4]=3
+	if not ce_debug_context(e: e.as_slice(), request: true): return false
+	e[8]=4
+	return not ce_debug_context(e: e.as_slice(), request: true)
+
+// Link errors print Malformed with its closing brace; jumps have none.
+pub fn test_ce_link_error_text() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(32)
+	if not ce_link_error(result: 0x0000000100000007, edit dst: dst.as_mut_slice(), edit w:): return false
+	let want=b"Malformed { pc: 7 }"
+	if w.pos!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	w=ce_writer(32)
+	if not ce_link_error(result: 0x0000000500000007, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.pos==18 and dst[17]==55
