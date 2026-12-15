@@ -14,8 +14,7 @@ paths fixes rustc E0463 when linking the test program.
 
 [Raw baseline](oracle/baseline.csv) covers 600,000 calls per sample,
 58 bytes of string literals and zero dynamic bytes per call in both
-bodies by inspection. K took 1.82–1.92 ms including the generated
-binding, Rust 1.28–1.63 ms. These are shared-host samples. No claim
+bodies by inspection. The samples include the generated ABI binding. These are shared-host samples. No claim
 of parity or isolated algorithm cost follows.
 
 The second replay harvests input_tags through the crate's Data API.
@@ -30,9 +29,12 @@ The general Data protocol is specialized locally to the event layouts.
 The admission harness wraps the original private method in a disposable
 copy. It only records the incoming and outgoing vectors and the size of
 the decoded argument prefix. In the first trace, 967 admissions matched
-natively and in Wasm, including fault injections. Deduplication left
-586 small admissions for three-arm replay. Large frames up to the
-8,192-message case run through both target ABIs. The work bound tests
+natively and in Wasm, including fault injections. Initial replay covered
+586 distinct small frames. Sharing the nine larger literal pairs between
+test functions made it practical to run all 967 observations in order,
+including repeated idle ticks and the 8,192-message case, on all three
+arms. The native test uses separate large fixed buffers. Both target
+ABIs use host-supplied scratch. The work bound tests
 remain in the Rust suite. Admission indexes immutable packet offsets in
 borrowed scratch. K owns grouping, ordering, suppression, retention and
 publication length. Rust still holds decoded objects across the ABI.
@@ -82,3 +84,43 @@ anchors, a stale tick, repeated names and 255 through 257 distinct names.
 The digest path compares actual SipHash output using the unchanged
 game/data implementation in the lead's base. The adapter still asks the
 Rust Hasher to append bytes into the outer simulation hash.
+
+## Integrated workload protocol
+
+Second workload selected before measurement is 4,096 ticks in an empty
+game. Submit one action every tick, alternating Pressed and Released,
+query the matching edge and held state, and consume the press. Compare
+simulation hashes, alternating binary order for ten pairs. Use the
+median paired time difference and the full range. Include two Rust
+runs per pair as a check on timing noise. Count allocator calls and
+cumulative requested bytes during the same timed interval, excluding
+setup, final hashing and teardown. Each binary has the same instrumented
+allocator. This includes the cost of the allocator counters, and excludes
+stack space and any memory retained by the process allocator.
+
+## Dependencies and limitations
+
+The independent build uses unchanged codec.lsrk and shape.lsrk from
+game/data and the matching GDReader declaration from delivery. Base
+already includes text and digest. Events supplies the specialized
+field readers and writers, ordered row operations, bounded distinct-name
+tables, stable merge and generation checks. There are no new shared types.
+The native record import subset cannot carry GcInputEvent or the nested
+input state. The production join and the isolated build use the same
+source order for the common declarations.
+
+The first delivery integration needed the repository's pinned Bun.
+A later inspection found that the primary anchor list could retain an
+explicit trailing zero slot count on rewrite. The original slot reader
+and writer reduced that 21-byte vector to 17 bytes. The fixed K reader
+consumes the count and leaves the canonical end before it. The empty
+slot mutation reverses this change.
+
+The standalone development build links both policy choices to exercise
+them together. The release Rust API removes development-only exports.
+The core production manifest omits the development construction functions.
+Wasm execution covers admission vectors. The Rust suite runs natively.
+The structural decoder cannot replace arbitrary application Data code.
+The adapter still owns mutable Vec projections, typed object lifetimes
+and concrete diagnostic conversion. No replacement of shipping Rust
+is proposed.

@@ -155,6 +155,10 @@ fn logical_contacts() {
     a.primary.push(ContactAnchor(Player(1), 5, [42, -9]));
     let mut encoded = wire(&a);
     println!("ANCHOR {} true", hex(&encoded));
+    let mut extended = encoded.clone();
+    extended.extend_from_slice(&0u32.to_le_bytes());
+    let restored = Anchors::read(&mut Reader::new(&extended)).unwrap();
+    println!("TRIM {} {}", hex(&extended), hex(&wire(&restored)));
     let p = Pointer {
         position: [1, 2],
         view_size: [3, 4],

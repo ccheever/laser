@@ -49,6 +49,24 @@ def check():
     vectors=json.loads(Path('replay.json').read_text())
     for name in vectors['refused']:
         assert 'FAIL test_gc_' in Path(name+'.log').read_text()
+    private=json.loads(Path('private.json').read_text())
+    for name in private['refused']:
+        assert f'FAIL test_gc_events_mutant_{name}_' in Path('pending_mutants.log').read_text()
+    assert f"{private['tests']}/{private['tests']} passed" in Path('pending_checks.log').read_text()
+    assert len(set(private['refused']+vectors['refused']))==38
+    assert len(runs)==967
+    cases={}
+    core=Path('core.log').read_text()
+    for module in ('input','input_fixes','input_tags'):
+        original=Path(os.environ['RUST_TREE'])/'game/core/tests'/(module+'.rs')
+        methods=re.findall(r'^#\[test\]\s+fn (\w+)\(', original.read_text(), re.M)
+        assert len(methods)==original.read_text().count('#[test]')>0
+        for method in methods:
+            assert f'test {module}::{method} ... ok' in core, method
+        cases[module]=len(methods)
+    cases['development_delivery']=rust('delivery')['passed']
+    assert cases['development_delivery']==3
+    total=private['tests']+vectors['tests']
     coverage=list(csv.DictReader((root/'coverage.csv').read_text().splitlines()))
     assert len(coverage)==len(set(row['rust_path'] for row in coverage))==7
     assert sum(int(row['rust_lines']) for row in coverage)==2836
@@ -71,9 +89,14 @@ def check():
                 'cargo build --offline --locked --release -p exact-game-core',
                 'topics --include-ignored --nocapture --test-threads=1',
                 'bash oracle/harvest.sh', 'bash oracle/queries.sh $TMPDIR/harvest-target',
-                './trace', 'node oracle/wasm.mjs',
+                './trace', 'node oracle/wasm.mjs', 'bash oracle/private.sh',
+                'laser test pending_checks.lsrk --target=native64',
+                'laser test pending_mutants.lsrk --target=native64',
                 'laser test replay.lsrk --target=native64', 'laser test mutant.lsrk per edit'],
                 topics_harness=rust('topics'), query_harness=rust('queries'),harvest=rust('harvest'),
+                total_tests=total, total_mutations=38,
+                private_harness=rust('private'), private_vectors=private,
+                private_sha256=digest('pending_checks.lsrk'),
                 native_admissions=len(runs),wasm_admissions=len(runs),
                 trace_sha256=digest('trace.bin'),replay_sha256=digest('replay.lsrk'),
                 arms=['Native -O3','ASan/UBSan forced checks','Pilot'],**vectors),
@@ -83,11 +106,11 @@ def check():
                 'cargo test --offline --locked -p exact-game-input',
                 'cargo test --offline --locked -p exact-game-core --release --test development_delivery -- --include-ignored',
                 'RUSTFLAGS="... --cfg exact_game_two_contacts" cargo test --offline --locked -p exact-game-core --test suite held::'],
-                core=rust('core'), dependent='exact-game-input',dependent_tests=rust('dependent'),
+                assigned_cases=cases, core=rust('core'), dependent='exact-game-input',dependent_tests=rust('dependent'),
                 delivery=rust('delivery'),two_contacts=rust('slots'),
                 scope={r['rust_path']:r['notes'] for r in coverage if r['rung']=='3'})})
     (root/'evidence.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
-    print(f"Recorded {len(runs)} admissions, {vectors['tests']} tests and {len(vectors['refused'])} refused mutations")
+    print(f"Recorded {len(runs)} admissions, {total} tests and 38 refused mutations")
 
 
 if __name__=='__main__':
