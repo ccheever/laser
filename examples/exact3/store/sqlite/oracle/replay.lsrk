@@ -107,3 +107,43 @@ fn sq_not_directory() -> bool:
 	var s: FixedArray[u32, 6]=fixed_new()
 	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
 	return sq_kind(edit s: s.as_mut_slice(), status: 2, data: b"")==3
+
+fn sq_query_test(id: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sq_sql(id:, edit dst: buf.as_mut_slice())
+	let b=buf.as_slice()
+	return sa_compare(a: b.take(n), b: expected)==0
+
+fn sq_query_edges() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8, 255]=fixed_new()
+	if sq_sql(id: 1, edit dst: short.as_mut_slice())!=0: return false
+	if not sq_query_test(id: 28, expected: b""): return false
+	if not sq_query_test(id: 14, expected: b"SELECT count(*)=2 AND count(CASE WHEN type='table' AND\x0a        ((name='kv' AND sql=?1) OR (name='bodies' AND sql=?2)) THEN 1 END)=2 FROM sqlite_schema"): return false
+	if not sq_query_test(id: 15, expected: b"PRAGMA synchronous=FULL; PRAGMA fullfsync=ON; PRAGMA checkpoint_fullfsync=ON; PRAGMA wal_autocheckpoint=0; PRAGMA journal_size_limit=-1"): return false
+	if not sq_query_test(id: 18, expected: b"PRAGMA locking_mode=EXCLUSIVE"): return false
+	if not sq_query_test(id: 19, expected: b"PRAGMA journal_mode=DELETE"): return false
+	if not sq_query_test(id: 20, expected: b"PRAGMA journal_mode=WAL"): return false
+	if not sq_query_test(id: 21, expected: b"PRAGMA application_id"): return false
+	if not sq_query_test(id: 22, expected: b"PRAGMA user_version"): return false
+	if not sq_query_test(id: 23, expected: b"PRAGMA page_size"): return false
+	if not sq_query_test(id: 24, expected: b"PRAGMA synchronous=FULL"): return false
+	if not sq_query_test(id: 25, expected: b"PRAGMA synchronous=NORMAL"): return false
+	if not sq_query_test(id: 26, expected: b"PRAGMA application_id=1163416404"): return false
+	return sq_query_test(id: 27, expected: b"PRAGMA user_version=2")
+
+fn sq_native_edges() -> bool:
+	facets no_gc, fuel
+	if sq_checkpoint(wal: 32, limit: 33)!=0: return false
+	if sq_checkpoint(wal: 33, limit: 33)!=1: return false
+	if sq_checkpoint(wal: 34, limit: 33)!=2: return false
+	if not sq_staged(b: b"", journal: false): return false
+	var header: FixedArray[u8, 72]=fixed_new()
+	header[68]=69
+	header[69]=88
+	header[70]=83
+	header[71]=84
+	let b=header.as_slice()
+	if sq_staged(b: b.take(71), journal: false): return false
+	return sq_staged(b:, journal: false)
