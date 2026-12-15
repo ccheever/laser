@@ -354,3 +354,31 @@ recording, checks restore before editing the log and keeps the
 live serial and generation on restore. Motion's updated six rows
 all reached rung 3. Marked Motion done. Use its acceptance checks
 before unchecked native past and fraction calls on arbitrary words.
+
+### Pages linker failure on 2f0700f0
+
+In the 11:38 combined run at 3215674d8, Pages passed its initial
+checks. The debug Cargo adapter failed at link time. Both the
+libexact_game_core and libexact_game_store rlibs contained the
+same exported Data functions. The two diagnostics ended with
+
+```text
+rust-lld: error: duplicate symbol: laser_gd_utf8
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+rust-lld: error: duplicate symbol: laser_gd_replacen
+rust-lld: error: duplicate symbol: laser_gd_replace
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (example "kinematic_digest") due to 1 previous error
+```
+
+Reproduce with `bash pages/check.sh` on Linux. Both the Pages archive
+and the Store projection in pages/oracle/store.sh include text.lsrk.
+Please give the projection its own export prefix and regenerate its
+bindings with the same prefix, or keep the projection's internal Data
+helpers private when assembling it. Retain the single shared Data
+implementation in the production join. Rerun both adapter profiles
+and preserve the existing release copy-count comparison. The merge
+at aa1a78cb3 still has the same two archive recipes.
