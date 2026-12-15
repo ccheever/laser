@@ -1,0 +1,286 @@
+
+// What the scripts cannot show: bounds, malformed tables and tokens, a
+// refusal part way down, a copy that leaves the other directory as it was,
+// the pool's reset, and every decision of compose and the publication
+// states that the crate's tests do not reach.
+
+fn core_se_put(edit p: Slice[u64], edit v: Slice[u64], edit res: Slice[u64], slot: u32) -> u32:
+	facets no_gc, fuel
+	let token=core_scene_value_put(edit v:)
+	if token==0: return 99
+	res[1]=0
+	res[2]=0
+	return core_scene_set(edit p:, edit v:, edit res:, slot:, token:)
+
+fn core_se_clear(edit p: Slice[u64], edit v: Slice[u64], edit res: Slice[u64], slot: u32) -> u32:
+	facets no_gc, fuel
+	res[1]=0
+	res[2]=0
+	return core_scene_set(edit p:, edit v:, edit res:, slot:, token: 0)
+
+@export_abi
+pub fn test_core_scene_radix_edges() -> bool:
+	facets no_gc, fuel
+	// Sizes.
+	if core_scene_page_words(pages: 0)!=4 or core_scene_page_words(pages: 0x4000000)!=4+0x4000000*19 or core_scene_page_words(pages: 0x4000001)!=0: return false
+	if core_scene_value_words(tokens: 0xffffffff)!=0x100000003 or core_scene_value_words(tokens: 0x100000000)!=0: return false
+	var p: FixedArray[u64, 175]=fixed_new()
+	var v: FixedArray[u64, 12]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	if core_scene_page_stat(p: p.as_slice().take(3), word: 0)!=0 or core_scene_spare(p: p.as_slice().take(3))!=0 or core_scene_page_stat(p: p.as_slice(), word: 4)!=0: return false
+	if core_scene_value_stat(v: v.as_slice().take(3), word: 0)!=0 or core_scene_value_stat(v: v.as_slice(), word: 4)!=0: return false
+	if core_scene_value_put(edit v: v.as_mut_slice().take_mut(3))!=0 or core_scene_reap(edit v: v.as_mut_slice().take_mut(3))!=0 or core_scene_reap(edit v: v.as_mut_slice())!=0: return false
+	// A table of nine pages. Rank reads a slot's low sixteen bits.
+	if core_scene_spare(p: p.as_slice())!=9: return false
+	// Malformed calls.
+	if core_scene_set(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice().take_mut(2), slot: 0, token: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_set(edit p: p.as_mut_slice().take_mut(3), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 0, token: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_set(edit p: p.as_mut_slice(), edit v: v.as_mut_slice().take_mut(3), edit res: res.as_mut_slice(), slot: 0, token: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_set(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 0, token: 1)!=CORE_OUT_OF_BOUNDS: return false
+	res[0]=10
+	if core_scene_set(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 0, token: 0)!=CORE_OUT_OF_BOUNDS: return false
+	res[0]=0
+	// A slot past the limit gives its token back.
+	if core_se_put(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: CORE_SLOT_LIMIT)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_value_stat(v: v.as_slice(), word: CORE_SR_VDEAD)!=1 or core_scene_reap(edit v: v.as_mut_slice())!=1: return false
+	// A dead or free token is refused.
+	if core_scene_set(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 0, token: 1)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_value_put(edit v: v.as_mut_slice())!=1: return false
+	if core_scene_set(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: CORE_SLOT_LIMIT-1, token: 1)!=CORE_OK: return false
+	if res[1]!=4 or res[2]!=4 or core_scene_len(p: p.as_slice(), root: res[0])!=1: return false
+	if core_scene_get(p: p.as_slice(), root: res[0], slot: CORE_SLOT_LIMIT-1)!=1 or core_scene_get(p: p.as_slice(), root: res[0], slot: CORE_SLOT_LIMIT)!=0: return false
+	if core_scene_rank(p: p.as_slice(), root: res[0], slot: CORE_SLOT_LIMIT-1)!=0 or core_scene_rank(p: p.as_slice(), root: res[0], slot: 0xffffffff)!=0: return false
+	if core_scene_select(p: p.as_slice(), root: res[0], index: 0)!=1 or core_scene_select(p: p.as_slice(), root: res[0], index: 1)!=0: return false
+	// Removing the only row asks for no page and frees all four.
+	if core_scene_need(p: p.as_slice(), root: res[0], slot: CORE_SLOT_LIMIT-1, row: false)!=0: return false
+	if core_se_clear(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: CORE_SLOT_LIMIT-1)!=CORE_OK: return false
+	if res[0]!=0 or res[1]!=1 or res[2]!=0 or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PLIVE)!=0 or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PRECLAIMS)!=4: return false
+	if core_scene_reap(edit v: v.as_mut_slice())!=1 or core_scene_value_stat(v: v.as_slice(), word: CORE_SR_VLIVE)!=0: return false
+	// Clearing what no page holds visits the root's place and nothing more.
+	if core_scene_need(p: p.as_slice(), root: 0, slot: 7, row: false)!=0 or core_scene_need(p: p.as_slice(), root: 0, slot: 7, row: true)!=4: return false
+	if core_se_clear(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 7)!=CORE_OK or res[1]!=1 or res[0]!=0: return false
+	// Two rows under one leaf, then a clone.
+	if core_se_put(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 3)!=CORE_OK: return false
+	if core_se_put(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 5)!=CORE_OK or res[2]!=4: return false
+	let a=res[0]
+	if core_scene_retain(edit p: p.as_mut_slice(), root: a)!=CORE_OK: return false
+	if core_scene_retain(edit p: p.as_mut_slice(), root: 0)!=CORE_OK or core_scene_retain(edit p: p.as_mut_slice(), root: 10)!=CORE_OUT_OF_BOUNDS: return false
+	// Clearing an absent slot of a shared root copies the path all the same.
+	if core_scene_need(p: p.as_slice(), root: a, slot: 4, row: false)!=4: return false
+	if core_scene_need(p: p.as_slice(), root: a, slot: 4096, row: false)!=1: return false
+	if core_se_clear(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 4)!=CORE_OK: return false
+	let b=res[0]
+	if b==a or res[1]!=4 or res[2]!=4 or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PLIVE)!=8: return false
+	// Both read the same rows; the tokens are held twice.
+	if core_scene_get(p: p.as_slice(), root: a, slot: 5)!=core_scene_get(p: p.as_slice(), root: b, slot: 5): return false
+	if core_scene_value_stat(v: v.as_slice(), word: CORE_SR_VLIVE)!=2: return false
+	// A write to the copy leaves the original's rows.
+	res[0]=b
+	if core_se_clear(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 3)!=CORE_OK or res[2]!=4: return false
+	let b2=res[0]
+	if core_scene_len(p: p.as_slice(), root: a)!=2 or core_scene_len(p: p.as_slice(), root: b2)!=1 or core_scene_get(p: p.as_slice(), root: b2, slot: 3)!=0: return false
+	if core_scene_rank(p: p.as_slice(), root: a, slot: 5)!=1 or core_scene_rank(p: p.as_slice(), root: b2, slot: 5)!=0: return false
+	// The table is full: a write that needs a page is refused and leaves the rows.
+	if core_scene_spare(p: p.as_slice())!=1: return false
+	if core_scene_need(p: p.as_slice(), root: b2, slot: 0x1000, row: true)!=3: return false
+	res[0]=b2
+	if core_se_put(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 0x1000)!=CORE_ALLOCATION_REFUSED: return false
+	if res[0]!=b2 or res[1]!=3 or res[2]!=0 or core_scene_len(p: p.as_slice(), root: b2)!=1: return false
+	// The branch it took is given back, and so is the row's token.
+	if core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PLIVE)!=8 or core_scene_spare(p: p.as_slice())!=1: return false
+	if core_scene_reap(edit v: v.as_mut_slice())==0: return false
+	// Dropping both gives every page back; the pool may start again.
+	if core_scene_give_back(edit p: p.as_mut_slice(), keep: 0): return false
+	if core_scene_release(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), root: 10)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_release(edit p: p.as_mut_slice(), edit v: v.as_mut_slice().take_mut(3), root: a)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_release(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), root: 0)!=CORE_OK: return false
+	if core_scene_release(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), root: a)!=CORE_OK or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PLIVE)!=4: return false
+	if core_scene_release(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), root: b2)!=CORE_OK or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PLIVE)!=0: return false
+	var reaped: u32=0
+	while core_scene_reap(edit v: v.as_mut_slice())!=0:
+		reaped+=1
+	if reaped!=2 or core_scene_value_stat(v: v.as_slice(), word: CORE_SR_VLIVE)!=0: return false
+	if core_scene_give_back(edit p: p.as_mut_slice().take_mut(3), keep: 0): return false
+	if core_scene_give_back(edit p: p.as_mut_slice(), keep: 9): return false
+	if not core_scene_give_back(edit p: p.as_mut_slice(), keep: 8): return false
+	if core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PNEXT)!=0 or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PFREE)!=0: return false
+	// A table holding live pages past its length gives no spare.
+	p[CORE_SR_PLIVE]=10
+	if core_scene_spare(p: p.as_slice())!=0: return false
+	p[CORE_SR_PLIVE]=0
+	// Pages held outside a directory, up to a full table.
+	if core_scene_page_put(edit p: p.as_mut_slice().take_mut(3))!=0: return false
+	var held: u32=0
+	var page=core_scene_page_put(edit p: p.as_mut_slice())
+	while page!=0:
+		held+=1
+		page=core_scene_page_put(edit p: p.as_mut_slice())
+	if held!=9 or core_scene_spare(p: p.as_slice())!=0 or core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PNEXT)!=9: return false
+	for k in 1..<10:
+		if core_scene_release(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), root: as_u64(k))!=CORE_OK: return false
+	if core_scene_page_stat(p: p.as_slice(), word: CORE_SR_PLIVE)!=0: return false
+	// A full value table gives no token.
+	var w: FixedArray[u64, 5]=fixed_new()
+	if core_scene_value_put(edit v: w.as_mut_slice())!=1 or core_scene_value_put(edit v: w.as_mut_slice())!=0: return false
+	// A leaf where a branch belongs reads as no row.
+	res[0]=0
+	if core_se_put(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit res: res.as_mut_slice(), slot: 2)!=CORE_OK: return false
+	let root=res[0]
+	let at=4+as_u32(root-1)*19
+	p[at+2]=CORE_SR_LEAF
+	if core_scene_get(p: p.as_slice(), root:, slot: 2)!=0 or core_sr_holds(p: p.as_slice(), page: root, shift: 12, slot: 2): return false
+	if core_scene_select(p: p.as_slice(), root:, index: 0)!=0: return false
+	p[at+2]=0
+	if core_scene_select(p: p.as_slice(), root:, index: 0)==0: return false
+	return true
+
+@export_abi
+pub fn test_core_scene_compose_edges() -> bool:
+	facets no_gc, fuel
+	if core_scene_extended_size(bits: 0)!=0 or core_scene_extended_size(bits: 1)!=50 or core_scene_extended_size(bits: 2)!=29: return false
+	if core_scene_extended_size(bits: 4)!=12 or core_scene_extended_size(bits: 8)!=2 or core_scene_extended_size(bits: 16)!=1 or core_scene_extended_size(bits: 15)!=90: return false
+	if core_scene_record_bytes(kind: CORE_SE_NONE, size: 9, extended: 1, directed: false, promoted: true)!=0: return false
+	if core_scene_record_bytes(kind: CORE_SE_REMOVED, size: 9, extended: 0, directed: true, promoted: false)!=9: return false
+	if core_scene_record_bytes(kind: CORE_SE_CREATED, size: 9, extended: 0x81, directed: false, promoted: true)!=80: return false
+	if core_scene_record_bytes(kind: CORE_SE_UPDATED, size: 9, extended: 0x80, directed: true, promoted: false)!=22: return false
+	var pending: FixedArray[u64, 3]=fixed_new()
+	var res: FixedArray[u64, 7]=fixed_new()
+	if core_scene_compose(pending: pending.as_slice().take(2), previous: 0, previous_extended: 0, previous_bytes: 0, facts: 0, size: 0, extended: 0, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: 0, size: 0, extended: 0, edit res: res.as_mut_slice().take_mut(6))!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_compose(pending: pending.as_slice(), previous: 4, previous_extended: 0, previous_bytes: 0, facts: 0, size: 0, extended: 0, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	// A record's bytes past what the delta holds.
+	pending[CORE_SP_BYTES]=10
+	if core_scene_compose(pending: pending.as_slice(), previous: 1, previous_extended: 0, previous_bytes: 11, facts: 3, size: 0, extended: 0, edit res: res.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	// The delta's bytes overflow.
+	pending[CORE_SP_BYTES]=0xffffffffffffffec
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_NEW, size: 3, extended: 0, edit res: res.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_NEW, size: 2, extended: 0, edit res: res.as_mut_slice())!=CORE_OK or res[6]!=0xffffffffffffffff: return false
+	pending[CORE_SP_BYTES]=100
+	// An update of an update whose original had extended state stays an update.
+	if core_scene_compose(pending: pending.as_slice(), previous: CORE_SE_UPDATED, previous_extended: CORE_SE_ORIGINAL, previous_bytes: 20, facts: CORE_SC_OLD|CORE_SC_NEW|CORE_SC_SAME_EXTENDED, size: 4, extended: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=2 or res[3]!=CORE_SE_ORIGINAL or res[4]!=1 or res[5]!=17 or res[6]!=97: return false
+	// The same after a creation is no record.
+	if core_scene_compose(pending: pending.as_slice(), previous: CORE_SE_CREATED, previous_extended: CORE_SE_ORIGINAL, previous_bytes: 20, facts: CORE_SC_OLD|CORE_SC_NEW|CORE_SC_SAME_EXTENDED, size: 4, extended: 0, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0 or res[6]!=80: return false
+	// Without a previous record the base's extended state decides.
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_OLD|CORE_SC_NEW|CORE_SC_BASE_EXTENDED|CORE_SC_EXTENDED|CORE_SC_LAYOUT, size: 4, extended: 2, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=2 or res[3]!=0x82 or res[5]!=46: return false
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_OLD|CORE_SC_NEW|CORE_SC_SAME_EXTENDED, size: 4, extended: 0, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	// Unchanged, with the same extended state the base had: no record.
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_OLD|CORE_SC_NEW|CORE_SC_BASE_EXTENDED|CORE_SC_SAME_EXTENDED|CORE_SC_EXTENDED|CORE_SC_LAYOUT, size: 4, extended: 1, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	// Extended bits without layout are not written.
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_NEW|CORE_SC_EXTENDED, size: 4, extended: 1, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=1 or res[3]!=0: return false
+	// A directed row that stays loses its parent: promoted to the root list.
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_OLD|CORE_SC_NEW|CORE_SC_CHANGED|CORE_SC_BASE_DIRECTED|CORE_SC_SAME_EXTENDED, size: 4, extended: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[1]!=0 or res[2]!=1 or res[5]!=21: return false
+	// A directed row removed stays directed.
+	if core_scene_compose(pending: pending.as_slice(), previous: 0, previous_extended: 0, previous_bytes: 0, facts: CORE_SC_OLD|CORE_SC_BASE_DIRECTED, size: 0, extended: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=3 or res[1]!=1 or res[2]!=0 or res[5]!=9: return false
+	// With a previous record the old row's parent decides.
+	if core_scene_compose(pending: pending.as_slice(), previous: CORE_SE_CREATED, previous_extended: 0, previous_bytes: 17, facts: CORE_SC_OLD|CORE_SC_OLD_PARENT|CORE_SC_BASE_DIRECTED|CORE_SC_DIRECTED, size: 0, extended: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=3 or res[1]!=1 or res[6]!=92: return false
+	if core_scene_compose(pending: pending.as_slice(), previous: CORE_SE_CREATED, previous_extended: 0, previous_bytes: 17, facts: CORE_SC_NEW|CORE_SC_BASE_DIRECTED, size: 0, extended: 0, edit res: res.as_mut_slice())!=CORE_OK or res[2]!=0: return false
+	// Installing: an update counts and its slot joins the XOR; undoing it uncounts.
+	pending[CORE_SP_UPDATES]=0
+	pending[CORE_SP_SLOTS]=0
+	if core_scene_composed(edit pending: pending.as_mut_slice().take_mut(2), slot: 5, previous: 0, kind: 2, bytes: 1)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot: 5, previous: 1, kind: 2, bytes: 7)!=CORE_OK: return false
+	if pending[CORE_SP_UPDATES]!=1 or pending[CORE_SP_SLOTS]!=5 or pending[CORE_SP_BYTES]!=7: return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot: 5, previous: 2, kind: 2, bytes: 8)!=CORE_OK or pending[CORE_SP_UPDATES]!=1 or pending[CORE_SP_SLOTS]!=5: return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot: 6, previous: 0, kind: 2, bytes: 9)!=CORE_OK or pending[CORE_SP_SLOTS]!=3: return false
+	var originals: FixedArray[u64, 1]=fixed_new()
+	if core_scene_release_originals(edit pending: pending.as_mut_slice(), edit res: originals.as_mut_slice())!=2 or pending[CORE_SP_UPDATES]!=0 or pending[CORE_SP_SLOTS]!=0: return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot: 5, previous: 2, kind: 0, bytes: 0)!=CORE_INTEGER_OVERFLOW: return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot: 9, previous: 0, kind: 2, bytes: 0)!=CORE_OK: return false
+	if core_scene_release_originals(edit pending: pending.as_mut_slice(), edit res: originals.as_mut_slice())!=1 or originals[0]!=9: return false
+	if core_scene_release_originals(edit pending: pending.as_mut_slice(), edit res: originals.as_mut_slice())!=0: return false
+	if core_scene_release_originals(edit pending: pending.as_mut_slice().take_mut(2), edit res: originals.as_mut_slice())!=0: return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot: 9, previous: 0, kind: 2, bytes: 0)!=CORE_OK or core_scene_composed(edit pending: pending.as_mut_slice(), slot: 9, previous: 2, kind: 3, bytes: 0)!=CORE_OK: return false
+	if pending[CORE_SP_UPDATES]!=0 or pending[CORE_SP_SLOTS]!=0: return false
+	// Child splices resize the delta.
+	pending[CORE_SP_BYTES]=10
+	if core_scene_resize(edit pending: pending.as_mut_slice().take_mut(2), old: 0, new: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_resize(edit pending: pending.as_mut_slice(), old: 11, new: 0)!=CORE_INTEGER_OVERFLOW: return false
+	if core_scene_resize(edit pending: pending.as_mut_slice(), old: 0, new: 0xfffffffffffffff6)!=CORE_INTEGER_OVERFLOW: return false
+	if core_scene_resize(edit pending: pending.as_mut_slice(), old: 10, new: 0xffffffffffffffff)!=CORE_OK or pending[CORE_SP_BYTES]!=0xffffffffffffffff: return false
+	if core_scene_resize(edit pending: pending.as_mut_slice(), old: 5, new: 3)!=CORE_OK or pending[CORE_SP_BYTES]!=0xfffffffffffffffd: return false
+	return true
+
+@export_abi
+pub fn test_core_scene_flight_edges() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 3]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	if core_scene_has_revision(scene: s.as_slice().take(2), any: true) or not core_scene_has_revision(scene: s.as_slice(), any: true) or core_scene_has_revision(scene: s.as_slice(), any: false): return false
+	if core_scene_take(edit scene: s.as_mut_slice(), epoch: 4, any: false, edit res: res.as_mut_slice()): return false
+	if core_scene_take(edit scene: s.as_mut_slice().take_mut(2), epoch: 4, any: true, edit res: res.as_mut_slice()) or core_scene_take(edit scene: s.as_mut_slice(), epoch: 4, any: true, edit res: res.as_mut_slice().take_mut(0)): return false
+	if not core_scene_take(edit scene: s.as_mut_slice(), epoch: 4, any: true, edit res: res.as_mut_slice()) or res[0]!=0: return false
+	if core_scene_has_revision(scene: s.as_slice(), any: true) or core_scene_take(edit scene: s.as_mut_slice(), epoch: 5, any: true, edit res: res.as_mut_slice()): return false
+	if core_scene_ack(edit scene: s.as_mut_slice(), epoch: 3)!=CORE_STALE_BASE or core_scene_ack(edit scene: s.as_mut_slice().take_mut(2), epoch: 4)!=CORE_OUT_OF_BOUNDS: return false
+	if not core_scene_base(scene: s.as_slice(), edit res: res.as_mut_slice()) or res[0]!=0 or res[1]!=1 or res[2]!=4: return false
+	if core_scene_base(scene: s.as_slice().take(2), edit res: res.as_mut_slice()) or core_scene_base(scene: s.as_slice(), edit res: res.as_mut_slice().take_mut(2)): return false
+	if core_scene_ack(edit scene: s.as_mut_slice(), epoch: 4)!=CORE_OK or s[0]!=4 or s[1]!=0: return false
+	if core_scene_ack(edit scene: s.as_mut_slice(), epoch: 4)!=CORE_STALE_BASE: return false
+	// Freeze from no flight, then from the frozen epoch.
+	if core_scene_freeze(edit scene: s.as_mut_slice(), flying: true, previous: 0, epoch: 6)!=CORE_STALE_BASE: return false
+	if core_scene_freeze(edit scene: s.as_mut_slice().take_mut(2), flying: false, previous: 0, epoch: 6)!=CORE_OUT_OF_BOUNDS: return false
+	if core_scene_freeze(edit scene: s.as_mut_slice(), flying: false, previous: 9, epoch: 6)!=CORE_OK or s[1]!=1 or s[2]!=6: return false
+	if core_scene_freeze(edit scene: s.as_mut_slice(), flying: false, previous: 0, epoch: 7)!=CORE_STALE_BASE: return false
+	if core_scene_freeze(edit scene: s.as_mut_slice(), flying: true, previous: 5, epoch: 7)!=CORE_STALE_BASE: return false
+	if core_scene_freeze(edit scene: s.as_mut_slice(), flying: true, previous: 6, epoch: 7)!=CORE_OK or s[2]!=7 or s[0]!=4: return false
+	return true
+
+@export_abi
+pub fn test_core_scene_host_edges() -> bool:
+	facets no_gc
+	var h: FixedArray[u64, 9]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	if core_host_words()!=9 or core_host_word(h: h.as_slice().take(8), word: 0)!=0 or core_host_word(h: h.as_slice(), word: 9)!=0: return false
+	if core_host_recovering(h: h.as_slice().take(8)) or core_host_ready(edit h: h.as_mut_slice().take_mut(8), revision: true): return false
+	core_host_changed(edit h: h.as_mut_slice().take_mut(8), route: true)
+	core_host_force_whole(edit h: h.as_mut_slice().take_mut(8))
+	core_host_taken(edit h: h.as_mut_slice().take_mut(8), made: true, revision: 1, epoch: 1)
+	core_host_settled(edit h: h.as_mut_slice().take_mut(8), revision: 1, present: true, recovery: 0)
+	if core_host_settle(h: h.as_slice().take(8), revision: 0, present: true, edit res: res.as_mut_slice())!=16+CORE_OUT_OF_BOUNDS: return false
+	if core_host_settle(h: h.as_slice(), revision: 0, present: true, edit res: res.as_mut_slice().take_mut(0))!=16+CORE_OUT_OF_BOUNDS: return false
+	for k in 0..<9:
+		if h[k]!=0: return false
+	// Clean: nothing to publish, even with a revision waiting.
+	if core_host_ready(edit h: h.as_mut_slice(), revision: true): return false
+	// Dirty without a revision, route or recovery: not ready, and clean again.
+	core_host_changed(edit h: h.as_mut_slice(), route: false)
+	if core_host_word(h: h.as_slice(), word: 0)!=1 or core_host_ready(edit h: h.as_mut_slice(), revision: false) or h[0]!=0: return false
+	core_host_changed(edit h: h.as_mut_slice(), route: true)
+	core_host_changed(edit h: h.as_mut_slice(), route: false)
+	if h[1]!=1 or not core_host_ready(edit h: h.as_mut_slice(), revision: false): return false
+	core_host_taken(edit h: h.as_mut_slice(), made: true, revision: 7, epoch: 3)
+	if h[0]!=0 or h[1]!=0 or h[3]!=1 or h[4]!=7 or h[5]!=3: return false
+	// In flight: not ready.
+	core_host_changed(edit h: h.as_mut_slice(), route: false)
+	if core_host_ready(edit h: h.as_mut_slice(), revision: true): return false
+	if core_host_settle(h: h.as_slice(), revision: 8, present: true, edit res: res.as_mut_slice())!=16+CORE_STALE_BASE: return false
+	if core_host_settle(h: h.as_slice(), revision: 7, present: true, edit res: res.as_mut_slice())!=1 or res[0]!=3: return false
+	core_host_settled(edit h: h.as_mut_slice(), revision: 7, present: true, recovery: 0)
+	if h[8]!=7 or h[3]!=0: return false
+	// The confirmed revision again: nothing to do; revision 0 is never confirmed.
+	if core_host_settle(h: h.as_slice(), revision: 7, present: true, edit res: res.as_mut_slice())!=0: return false
+	if core_host_settle(h: h.as_slice(), revision: 7, present: false, edit res: res.as_mut_slice())!=16+CORE_STALE_BASE: return false
+	// A revision the host could not present: republish whole, recovering.
+	if not core_host_ready(edit h: h.as_mut_slice(), revision: true): return false
+	core_host_taken(edit h: h.as_mut_slice(), made: true, revision: 8, epoch: 4)
+	if core_host_settle(h: h.as_slice(), revision: 8, present: false, edit res: res.as_mut_slice())!=2 or res[0]!=4: return false
+	core_host_settled(edit h: h.as_mut_slice(), revision: 8, present: false, recovery: 5)
+	if h[8]!=0 or h[6]!=1 or h[7]!=5 or h[0]!=1 or h[3]!=0 or not core_host_recovering(h: h.as_slice()): return false
+	// Revision 0 is never taken for the confirmed one.
+	if core_host_settle(h: h.as_slice(), revision: 0, present: true, edit res: res.as_mut_slice())!=16+CORE_STALE_BASE: return false
+	if not core_host_ready(edit h: h.as_mut_slice(), revision: false): return false
+	// Taken without a revision: still recovering.
+	core_host_taken(edit h: h.as_mut_slice(), made: false, revision: 0, epoch: 0)
+	if h[6]!=1 or h[0]!=0: return false
+	core_host_taken(edit h: h.as_mut_slice(), made: true, revision: 9, epoch: 6)
+	if h[6]!=0 or h[7]!=0 or core_host_recovering(h: h.as_slice()): return false
+	// A forced whole projection recovers until taken.
+	core_host_force_whole(edit h: h.as_mut_slice())
+	if h[2]!=1 or not core_host_recovering(h: h.as_slice()): return false
+	core_host_taken(edit h: h.as_mut_slice(), made: false, revision: 0, epoch: 0)
+	if h[2]!=0: return false
+	return true

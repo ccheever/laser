@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/src/scene_delta.rs,1411,src,partial,1,../types.lsrk,"K Text identity and child splice fields. Text ownership, projections, deltas and publication remain in Rust."
-engine/core/src/scene_delta_host.rs,95,src,untouched,0,,K scene
-engine/core/src/scene_names.rs,540,src,untouched,0,,K scene
-engine/core/src/scene_names/navigation.rs,273,src,untouched,0,,K scene
-engine/core/src/scene_names/navigation/tests.rs,69,test,untouched,0,,K scene
-engine/core/tests/scene_delta.rs,768,test,untouched,0,,K scene
-engine/core/tests/cost_controls.rs,59,test,untouched,0,,K scene
+engine/core/src/scene_delta.rs,1411,src,partial,3,radix.lsrk compose.lsrk oracle/script_tests.lsrk oracle/compose_tests.lsrk oracle/edge_tests.lsrk,"K owns the persistent radix directories (pages, their allocation, sharing, copy before write and release, each directory's references to rows, rank, selection, the pool's reset), the pending delta's record decisions, bytes and update counts, and the scene's take, acknowledgement and freeze. Rust keeps the rows (TextNode, EditRecord, PendingSplices values in its pools), the projections' other directories, the wire encoder and the record iteration."
+engine/core/src/scene_delta_host.rs,95,src,complete,3,host.lsrk oracle/edge_tests.lsrk,"K owns the publication state and every decision; the adapter makes the session call a decision names (freeze, acknowledge, republish)."
+engine/core/src/scene_names.rs,540,src,untouched,0,,"Name buckets over Rust strings, host number pages (Arc runs), scroll offsets and published rows stay Rust."
+engine/core/src/scene_names/navigation.rs,273,src,untouched,0,,"Route-local identifier maps over Rust strings stay Rust."
+engine/core/src/scene_names/navigation/tests.rs,69,test,untouched,0,,"Tests untouched Rust."
+engine/core/tests/scene_delta.rs,768,test,replayed,3,oracle/adapter/scene_delta.rs,"Runs unmodified against the K adapter."
+engine/core/tests/cost_controls.rs,59,test,replayed,3,oracle/adapter/scene_delta.rs,"Runs unmodified against the K adapter (selective publication and acknowledgement counters)."

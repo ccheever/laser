@@ -1067,3 +1067,96 @@ Rust row's image as well as the K row's, so a touched row is copied
 twice. Dropping the Rust copy where only K state changed would need the
 journal's touched set to be separate from its row images. That is left
 to the optimization pass, and Rust stays the shipping path.
+
+## Scene
+
+The scene's persistent radix directory (`Tree` in `scene_delta.rs`) moves
+to K (`scene/radix.lsrk`). Its pages live in one `u64` table per family of
+directories that share pages, 19 words a page. K owns page allocation,
+reference counts, the copy of a shared page before a write, the refusal
+part way down that gives back what the write took, release, rank,
+selection, the levels-visited and pages-prepared counts, and the reset of
+an emptied pool. A second table counts each directory's references to a
+row by token, so a copied leaf holds its rows once more without touching
+Rust's handles. A row whose last reference goes waits on a dead list
+until the adapter drops its handle. The pending delta's decisions and
+counts (`Pending::compose`, `EditRecord::bytes`, the update XOR, the
+delta's bytes) and the scene's take, acknowledgement and freeze are K
+(`scene/compose.lsrk`). `HostPublication` is K (`scene/host.lsrk`). Rust
+keeps the rows in its pools, the wire encoder, the projections' other
+directories and `scene_names.rs`.
+
+[observed] Two things the sources did not make obvious:
+
+- The write's copied row count is dead. Every page on a write's path has
+  its rows counted again before the write returns, including on a
+  refusal. A seeded mutation that zeroed the copied count survived the
+  scripts and the edge tests, so the store was removed.
+- The pool's refusal hook is per chunk of 16 entries. The K replay keeps
+  the page table's length where Rust's pool keeps its pages, sixteen at a
+  time, and refuses one growth after a refusal step. Only with that model
+  do the 375 refused writes in the vectors refuse at the same level.
+  The adapter grows by doubling instead and refuses its next growth.
+
+The compose vectors come from the crate's own tests (32,949 distinct
+records over 45 decisions, with up to 24 of each kept). None of those
+tests reaches a refused or overflowing compose, nor an unchanged row whose
+base had extended state. The edge tests cover these. A mutation dropping
+`old and` from the old row's parent fact survived. The host computes that
+fact only for an old row, so the redundant conjunct was removed.
+
+### Timing baseline
+
+`scene/oracle/bench/bench.rs`, workloads fixed before measuring:
+
+- `mount`: create 2,000 text nodes in one turn, publish, then remove them all and publish.
+- `update`: 500 turns that each set 8 texts and publish.
+- `churn`: 500 turns that each remove 4 nodes and create 4, then publish.
+
+Each publication takes the revision, encodes it and acknowledges it. Each
+process runs one warm-up and then 15 rounds, and each round times each
+workload once. The two builds were alternated, four processes each, with
+`-C opt-level=3 -C panic=abort` over the stock release rlib and the
+adapter's. The digests of every encoded revision are equal. Medians in ms
+(min–max), load average 157–204:
+
+| workload | stock 1 | K 1 | stock 2 | K 2 | stock 3 | K 3 | stock 4 | K 4 |
+|---|---|---|---|---|---|---|---|---|
+| mount | 20.2 (11.1–73.4) | 18.7 (13.0–27.2) | 8.5 (4.9–18.4) | 21.0 (5.7–43.1) | 5.0 (4.8–9.0) | 12.5 (5.4–35.2) | 23.1 (8.1–30.3) | 5.7 (4.9–12.8) |
+| update | 44.0 (22.3–57.5) | 36.9 (21.7–65.3) | 10.0 (8.8–34.6) | 49.4 (11.4–81.3) | 9.9 (9.6–15.9) | 23.9 (10.6–91.1) | 39.1 (28.6–95.8) | 11.2 (10.4–23.2) |
+| churn | 42.4 (24.9–59.3) | 42.8 (26.6–66.4) | 12.1 (11.6–44.2) | 49.7 (12.3–64.9) | 11.7 (11.5–17.8) | 23.7 (10.5–69.2) | 48.2 (26.2–74.3) | 11.8 (7.9–25.5) |
+
+The comparison is inconclusive. Medians move by a factor of four between
+processes of the same build, more than any difference between builds. The
+quietest processes give a rough bound only:
+
+| workload | stock min (ms) | K min (ms) |
+|---|---|---|
+| mount | 4.8 | 4.9 |
+| update | 8.8 | 10.4 |
+| churn | 11.5 | 7.9 |
+
+[inferred] K's costs:
+
+- each directory write makes two K calls (need, then set);
+- each row takes a token;
+- the adapter drains the dead list after each write;
+- `drop_with_async` gives every page back synchronously and only then
+  yields, where Rust yielded every sixteen pages as it went. That changes
+  the budget a stepped drop spends between checkpoints, and is unmeasured.
+
+A quiet machine and a paired, interleaved run are needed before any claim.
+Rust stays the shipping path.
+
+### Checks
+
+`scene/check.sh` (`scene/evidence.json`, run 2026-12-15) passed:
+
+- 10 replay and edge tests on each of the three arms (native -O3, ASan/UBSan, Pilot), plus 10 wasm tests;
+- Lean on native64 (713 approved, 331 residual), wasm32 (713 / 331) and the production build (236 / 183);
+- all 50 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17, exact-core-plan 186 and exact-core-engine 248 tests, all passing.
+
+A first full run stopped because the compose probe allocated inside
+`order_allocation`'s refusing allocator. The probe now writes from stack
+buffers to a path the harvest patches in.

@@ -1,0 +1,50 @@
+trees	p[CORE_SR_PFREE]=p[at+1]	p[CORE_SR_PFREE]=0
+radix_edges	if p[CORE_SR_PNEXT]>=core_sr_pages(p) or p[CORE_SR_PNEXT]>=as_u64(CORE_SLOT_LIMIT): return 0	if p[CORE_SR_PNEXT]>core_sr_pages(p) or p[CORE_SR_PNEXT]>=as_u64(CORE_SLOT_LIMIT): return 0
+trees	let count=v[at]-1	let count=v[at]
+trees	if p[c+CORE_SR_REF]==0 and depth<4:	if p[c+CORE_SR_REF]==1 and depth<4:
+trees	p[CORE_SR_PRECLAIMS]=p[CORE_SR_PRECLAIMS]+1	p[CORE_SR_PRECLAIMS]=p[CORE_SR_PRECLAIMS]+0
+trees	v[CORE_SR_VLIVE]=v[CORE_SR_VLIVE]+1	v[CORE_SR_VLIVE]=v[CORE_SR_VLIVE]+0
+radix_edges	v[CORE_SR_VFREE]=token	v[CORE_SR_VFREE]=0
+radix_edges	if leaf!=(shift==0): return 0	if false: return 0
+trees	rank+=popcnt64(p[at+CORE_SR_OCC]&((as_u64(1)<<as_u64(i))-1))	rank+=popcnt64(p[at+CORE_SR_OCC]&((as_u64(1)<<as_u64(i+1))-1))
+trees	for k in 0..<i:	for k in 0..<i+1:
+trees	if left<p[c+CORE_SR_LEN]:	if left<=p[c+CORE_SR_LEN]:
+trees	rest=rest&(rest-1)	rest=rest&(rest+1)
+trees	if p[at+CORE_SR_LEN]==1 and core_sr_holds(p:, page:, shift:, slot:): return need	if p[at+CORE_SR_LEN]==2 and core_sr_holds(p:, page:, shift:, slot:): return need
+trees	if at>=p.len or shared or p[at+CORE_SR_REF]!=1:	if at>=p.len or p[at+CORE_SR_REF]!=1:
+trees	if p[core_sr_at(p:, page: cur)+CORE_SR_LEN]==1 and core_sr_holds(p:, page: cur, shift:, slot:):	if p[core_sr_at(p:, page: cur)+CORE_SR_LEN]==0 and core_sr_holds(p:, page: cur, shift:, slot:):
+trees	if cur==0 or p[core_sr_at(p:, page: cur)+CORE_SR_REF]!=1:	if cur==0:
+trees	if token!=0: occ=occ|(as_u64(1)<<as_u64(i))	if token==0: occ=occ|(as_u64(1)<<as_u64(i))
+trees	if old!=0: core_sr_drop_token(edit v:, token: old)	if false: core_sr_drop_token(edit v:, token: old)
+trees	if status!=CORE_OK and token!=0: core_sr_drop_token(edit v:, token:)	if false and token!=0: core_sr_drop_token(edit v:, token:)
+trees	if stands and status==CORE_OK: res[2]=res[2]+1	if stands: res[2]=res[2]+1
+trees	if c<p.len: len+=p[c+CORE_SR_LEN]	if c<p.len: len+=1
+trees	res[1]=res[1]+1	res[1]=res[1]+2
+trees	let shift=CORE_SR_ROOT_SHIFT-(depth-1)*4	let shift=CORE_SR_ROOT_SHIFT-depth*4
+trees	v[t]=v[t]+1	v[t]=v[t]
+radix_edges	or p[CORE_SR_PNEXT]<=keep: return false	or p[CORE_SR_PNEXT]<keep: return false
+radix_edges	return core_sr_pages(p)-p[CORE_SR_PLIVE]	return core_sr_pages(p)-p[CORE_SR_PNEXT]
+radix_edges	(v[CORE_SR_HEAD+as_u32(token-1)]&(CORE_SR_FREE|CORE_SR_DEAD))!=0	(v[CORE_SR_HEAD+as_u32(token-1)]&CORE_SR_DEAD)!=0
+radix_edges	if pages>0x4000000: return 0	if pages>=0x4000000: return 0
+trees	if leaf: return e!=0	if leaf: return true
+trees	p[at+CORE_SR_REF]=p[at+CORE_SR_REF]+1	p[at+CORE_SR_REF]=p[at+CORE_SR_REF]+0
+decisions	n+=((bits>>1)&1)*28	n+=((bits>>1)&1)*27
+decisions	if kind==CORE_SE_CREATED: n+=4	if kind==CORE_SE_CREATED: n+=5
+decisions	if directed and kind!=CORE_SE_UPDATED: n-=4	if directed: n-=4
+compose_edges	if was_update: had=(previous_extended&CORE_SE_ORIGINAL)!=0	if has_previous: had=(previous_extended&CORE_SE_ORIGINAL)!=0
+compose_edges	if has_previous: old_directed=(facts&CORE_SC_OLD_PARENT)!=0	if was_update: old_directed=(facts&CORE_SC_OLD_PARENT)!=0
+decisions	let promoted=old_directed and new and not asked	let promoted=old_directed and new
+compose_edges	(had and has_previous)): kind=CORE_SE_UPDATED	(had)): kind=CORE_SE_UPDATED
+compose_edges	(facts&CORE_SC_LAYOUT)!=0 and (facts&CORE_SC_EXTENDED)!=0: bits=extended&0xff	(facts&CORE_SC_EXTENDED)!=0: bits=extended&0xff
+compose_edges	if rest>0xffffffffffffffff-bytes: return CORE_ALLOCATION_REFUSED	if rest>=0xffffffffffffffff-bytes: return CORE_ALLOCATION_REFUSED
+decisions	pending[CORE_SP_SLOTS]=pending[CORE_SP_SLOTS]^as_u64(slot)	pending[CORE_SP_SLOTS]=pending[CORE_SP_SLOTS]|as_u64(slot)
+compose_edges	if old>held: return CORE_INTEGER_OVERFLOW	if old>=held: return CORE_INTEGER_OVERFLOW
+compose_edges	if updates==1: return 1	if updates==1: return 2
+flight_edges	if scene[CORE_SS_FLYING]!=0 or not any: return false	if not any: return false
+flight_edges	if scene[CORE_SS_FLYING]==0 or scene[CORE_SS_FLIGHT]!=epoch: return CORE_STALE_BASE	if scene[CORE_SS_FLYING]==0: return CORE_STALE_BASE
+flight_edges	if now!=flying or (now and scene[CORE_SS_FLIGHT]!=previous): return CORE_STALE_BASE	if now!=flying: return CORE_STALE_BASE
+host_edges	var due=revision or h[CORE_HP_ROUTE]!=0 or core_host_recovering(h:)	var due=revision or core_host_recovering(h:)
+host_edges	h[CORE_HP_RECOVERING]=0	h[CORE_HP_RECOVERING]=1
+host_edges	if present and revision!=0 and revision==h[CORE_HP_ACKED]: return 0	if present and revision==h[CORE_HP_ACKED]: return 0
+host_edges	h[CORE_HP_ACKED]=0	h[CORE_HP_ACKED]=h[CORE_HP_ACKED]
+host_edges	return h[CORE_HP_WHOLE]!=0 or h[CORE_HP_RECOVERING]!=0	return h[CORE_HP_RECOVERING]!=0

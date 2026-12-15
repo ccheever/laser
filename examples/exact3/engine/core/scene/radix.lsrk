@@ -1,0 +1,480 @@
+// The scene's persistent radix directories (src/scene_delta.rs `Tree`): a
+// slot's row under four levels of sixteen-way pages, each page counting the
+// rows below it, so a directory answers rank and selection as well as
+// lookup. Directories that share pages share one page table `p`, and a
+// write copies each page another directory still holds before changing it.
+//
+// The page table: four header words, then CORE_SR_PAGE words a page. Page
+// ids count from 1, and 0 is no page. A page holds its reference count, the
+// rows below it, CORE_SR_LEAF with the occupied bits for a leaf, and sixteen
+// entries: child pages in a branch, row tokens in a leaf. A free page holds
+// 0 and the next free page.
+//
+// The rows themselves are the host's. The value table `v` counts the
+// directory's references to each row token: four header words, then a
+// word a token. A live token holds its count; a token whose last reference
+// is gone waits on the dead list (CORE_SR_DEAD and the next) until the
+// host takes its row back with `core_scene_reap`, and then joins the free
+// list (CORE_SR_FREE and the next).
+
+const CORE_SR_HEAD: u32=4
+const CORE_SR_PAGE: u32=19
+const CORE_SR_REF: u32=0
+const CORE_SR_LEN: u32=1
+const CORE_SR_OCC: u32=2
+const CORE_SR_ROWS: u32=3
+const CORE_SR_LEAF: u64=0x10000
+// Header words of the page table: free list, live pages, pages ever
+// allocated, pages reclaimed.
+const CORE_SR_PFREE: u32=0
+const CORE_SR_PLIVE: u32=1
+const CORE_SR_PNEXT: u32=2
+const CORE_SR_PRECLAIMS: u32=3
+// Header words of the value table: free list, live tokens, tokens ever
+// allocated, dead list.
+const CORE_SR_VFREE: u32=0
+const CORE_SR_VLIVE: u32=1
+const CORE_SR_VNEXT: u32=2
+const CORE_SR_VDEAD: u32=3
+const CORE_SR_FREE: u64=0x8000000000000000
+const CORE_SR_DEAD: u64=0x4000000000000000
+const CORE_SR_ROOT_SHIFT: u32=12
+
+// Words of a page table for `pages` pages, or 0 past 2^26 pages.
+@export_abi
+pub fn core_scene_page_words(pages: u64) -> u64:
+	facets no_gc
+	if pages>0x4000000: return 0
+	return as_u64(CORE_SR_HEAD)+pages*as_u64(CORE_SR_PAGE)
+
+// Words of a value table for `tokens` tokens, or 0 past 2^32 tokens.
+@export_abi
+pub fn core_scene_value_words(tokens: u64) -> u64:
+	facets no_gc
+	if tokens>0xffffffff: return 0
+	return as_u64(CORE_SR_HEAD)+tokens
+
+fn core_sr_pages(p: Slice[u64]) -> u64:
+	facets no_gc
+	if p.len<CORE_SR_HEAD: return 0
+	return as_u64((p.len-CORE_SR_HEAD)/CORE_SR_PAGE)
+
+// The first word of a page, or the table's length for no page.
+fn core_sr_at(p: Slice[u64], page: u64) -> u32:
+	facets no_gc
+	if page==0 or page>core_sr_pages(p): return p.len
+	return CORE_SR_HEAD+as_u32(page-1)*CORE_SR_PAGE
+
+// One header word of the page table: 0 free list, 1 live pages, 2 pages
+// ever allocated, 3 pages reclaimed. 0 for a short table.
+@export_abi
+pub fn core_scene_page_stat(p: Slice[u64], word: u32) -> u64:
+	facets no_gc
+	if word>=CORE_SR_HEAD or p.len<CORE_SR_HEAD: return 0
+	return p[word]
+
+// One header word of the value table: 0 free list, 1 live tokens, 2 tokens
+// ever allocated, 3 dead list.
+@export_abi
+pub fn core_scene_value_stat(v: Slice[u64], word: u32) -> u64:
+	facets no_gc
+	if word>=CORE_SR_HEAD or v.len<CORE_SR_HEAD: return 0
+	return v[word]
+
+// Pages the table can still give without growing.
+@export_abi
+pub fn core_scene_spare(p: Slice[u64]) -> u64:
+	facets no_gc
+	if p.len<CORE_SR_HEAD or p[CORE_SR_PLIVE]>core_sr_pages(p): return 0
+	return core_sr_pages(p)-p[CORE_SR_PLIVE]
+
+// A page from the free list or past the last allocated, counted once
+// alive and holding one reference; 0 where the table is full or a pool's
+// slot limit of pages is allocated.
+fn core_sr_alloc(edit p: Slice[u64], leaf: bool) -> u64:
+	facets no_gc, fuel
+	var page=p[CORE_SR_PFREE]
+	if page!=0:
+		let at=core_sr_at(p:, page:)
+		if at>=p.len: return 0
+		p[CORE_SR_PFREE]=p[at+1]
+	else:
+		if p[CORE_SR_PNEXT]>=core_sr_pages(p) or p[CORE_SR_PNEXT]>=as_u64(CORE_SLOT_LIMIT): return 0
+		page=p[CORE_SR_PNEXT]+1
+		p[CORE_SR_PNEXT]=page
+	let at=core_sr_at(p:, page:)
+	p[CORE_SR_PLIVE]=p[CORE_SR_PLIVE]+1
+	p[at+CORE_SR_REF]=1
+	p[at+CORE_SR_LEN]=0
+	var occ: u64=0
+	if leaf: occ=CORE_SR_LEAF
+	p[at+CORE_SR_OCC]=occ
+	for k in 0..<16:
+		p[at+CORE_SR_ROWS+k]=0
+	return page
+
+// An empty leaf held once outside any directory, as a pool's caller may
+// hold a page; `core_scene_release` gives it back. 0 where the table is full.
+@export_abi
+pub fn core_scene_page_put(edit p: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if p.len<CORE_SR_HEAD: return 0
+	return core_sr_alloc(edit p:, leaf: true)
+
+// Drop one of a token's references; the last puts it on the dead list.
+fn core_sr_drop_token(edit v: Slice[u64], token: u64) -> unit:
+	facets no_gc
+	let at=CORE_SR_HEAD+as_u32(token-1)
+	let count=v[at]-1
+	if count!=0:
+		v[at]=count
+		return
+	v[at]=CORE_SR_DEAD|v[CORE_SR_VDEAD]
+	v[CORE_SR_VDEAD]=token
+
+// Drop one reference to a page. The last frees it and drops each child
+// page or token it holds, depth first, with the path in `stack`.
+fn core_sr_drop_page(edit p: Slice[u64], edit v: Slice[u64], page: u64) -> unit:
+	facets no_gc, fuel
+	var stack: FixedArray[u64, 5]=fixed_new()
+	var next: FixedArray[u32, 5]=fixed_new()
+	var depth: u32=0
+	var at=core_sr_at(p:, page:)
+	p[at+CORE_SR_REF]=p[at+CORE_SR_REF]-1
+	if p[at+CORE_SR_REF]!=0: return
+	stack[0]=page
+	next[0]=0
+	var live=true
+	while live:
+		at=core_sr_at(p:, page: stack[depth])
+		let k=next[depth]
+		if k<16:
+			next[depth]=k+1
+			let e=p[at+CORE_SR_ROWS+k]
+			if e!=0:
+				if (p[at+CORE_SR_OCC]&CORE_SR_LEAF)!=0:
+					core_sr_drop_token(edit v:, token: e)
+				else:
+					let c=core_sr_at(p:, page: e)
+					p[c+CORE_SR_REF]=p[c+CORE_SR_REF]-1
+					if p[c+CORE_SR_REF]==0 and depth<4:
+						depth+=1
+						stack[depth]=e
+						next[depth]=0
+		else:
+			p[at+CORE_SR_REF]=0
+			p[at+1]=p[CORE_SR_PFREE]
+			p[CORE_SR_PFREE]=stack[depth]
+			p[CORE_SR_PLIVE]=p[CORE_SR_PLIVE]-1
+			p[CORE_SR_PRECLAIMS]=p[CORE_SR_PRECLAIMS]+1
+			if depth==0:
+				live=false
+			else:
+				depth-=1
+
+fn core_sr_root_ok(p: Slice[u64], root: u64) -> bool:
+	facets no_gc
+	return root==0 or core_sr_at(p:, page: root)<p.len
+
+// A token for a new row with one reference, or 0 where the table is full.
+@export_abi
+pub fn core_scene_value_put(edit v: Slice[u64]) -> u64:
+	facets no_gc
+	if v.len<CORE_SR_HEAD: return 0
+	var token=v[CORE_SR_VFREE]
+	if token!=0:
+		v[CORE_SR_VFREE]=v[CORE_SR_HEAD+as_u32(token-1)]&~CORE_SR_FREE
+	else:
+		if v[CORE_SR_VNEXT]>=as_u64(v.len-CORE_SR_HEAD): return 0
+		token=v[CORE_SR_VNEXT]+1
+		v[CORE_SR_VNEXT]=token
+	v[CORE_SR_HEAD+as_u32(token-1)]=1
+	v[CORE_SR_VLIVE]=v[CORE_SR_VLIVE]+1
+	return token
+
+// A token whose last reference is gone, now free for reuse once the host
+// drops its row; 0 where none waits.
+@export_abi
+pub fn core_scene_reap(edit v: Slice[u64]) -> u64:
+	facets no_gc
+	if v.len<CORE_SR_HEAD: return 0
+	let token=v[CORE_SR_VDEAD]
+	if token==0: return 0
+	let at=CORE_SR_HEAD+as_u32(token-1)
+	v[CORE_SR_VDEAD]=v[at]&~CORE_SR_DEAD
+	v[at]=CORE_SR_FREE|v[CORE_SR_VFREE]
+	v[CORE_SR_VFREE]=token
+	v[CORE_SR_VLIVE]=v[CORE_SR_VLIVE]-1
+	return token
+
+// Rows under a directory's root.
+@export_abi
+pub fn core_scene_len(p: Slice[u64], root: u64) -> u32:
+	facets no_gc
+	let at=core_sr_at(p:, page: root)
+	if at>=p.len: return 0
+	return as_u32(p[at+CORE_SR_LEN])
+
+// A directory's clone holds its root once more.
+@export_abi
+pub fn core_scene_retain(edit p: Slice[u64], root: u64) -> u32:
+	facets no_gc
+	if root==0: return CORE_OK
+	let at=core_sr_at(p:, page: root)
+	if at>=p.len: return CORE_OUT_OF_BOUNDS
+	p[at+CORE_SR_REF]=p[at+CORE_SR_REF]+1
+	return CORE_OK
+
+// A dropped directory gives back its root's reference.
+@export_abi
+pub fn core_scene_release(edit p: Slice[u64], edit v: Slice[u64], root: u64) -> u32:
+	facets no_gc, fuel
+	if root==0: return CORE_OK
+	if not core_sr_root_ok(p:, root:) or v.len<CORE_SR_HEAD: return CORE_OUT_OF_BOUNDS
+	core_sr_drop_page(edit p:, edit v:, page: root)
+	return CORE_OK
+
+// The token of a slot's row, or 0.
+@export_abi
+pub fn core_scene_get(p: Slice[u64], root: u64, slot: u32) -> u64:
+	facets no_gc, fuel
+	if slot>=CORE_SLOT_LIMIT: return 0
+	var page=root
+	var shift=CORE_SR_ROOT_SHIFT
+	while page!=0:
+		let at=core_sr_at(p:, page:)
+		if at>=p.len: return 0
+		let e=p[at+CORE_SR_ROWS+((slot>>shift)&15)]
+		let leaf=(p[at+CORE_SR_OCC]&CORE_SR_LEAF)!=0
+		if leaf!=(shift==0): return 0
+		if leaf: return e
+		page=e
+		shift-=4
+	return 0
+
+// Rows at slots below `slot`.
+@export_abi
+pub fn core_scene_rank(p: Slice[u64], root: u64, slot: u32) -> u32:
+	facets no_gc, fuel
+	var rank: u32=0
+	var page=root
+	var shift=CORE_SR_ROOT_SHIFT
+	var more=true
+	while more and page!=0:
+		let at=core_sr_at(p:, page:)
+		if at>=p.len: return rank
+		let i=(slot>>shift)&15
+		if (p[at+CORE_SR_OCC]&CORE_SR_LEAF)!=0:
+			rank+=popcnt64(p[at+CORE_SR_OCC]&((as_u64(1)<<as_u64(i))-1))
+			more=false
+		else:
+			for k in 0..<i:
+				let c=core_sr_at(p:, page: p[at+CORE_SR_ROWS+k])
+				if c<p.len: rank+=as_u32(p[c+CORE_SR_LEN])
+			page=p[at+CORE_SR_ROWS+i]
+			if shift==0:
+				more=false
+			else:
+				shift-=4
+	return rank
+
+// The token of the row at `index` in slot order, or 0.
+@export_abi
+pub fn core_scene_select(p: Slice[u64], root: u64, index: u32) -> u64:
+	facets no_gc, fuel
+	var at=core_sr_at(p:, page: root)
+	if at>=p.len: return 0
+	var left=as_u64(index)
+	for level in 0..<3:
+		if (p[at+CORE_SR_OCC]&CORE_SR_LEAF)!=0: return 0
+		var found=p.len
+		var k: u32=0
+		while found==p.len and k<16:
+			let c=core_sr_at(p:, page: p[at+CORE_SR_ROWS+k])
+			if c<p.len:
+				if left<p[c+CORE_SR_LEN]:
+					found=c
+				else:
+					left-=p[c+CORE_SR_LEN]
+			k+=1
+		if found==p.len: return 0
+		at=found
+	let occ=p[at+CORE_SR_OCC]
+	if (occ&CORE_SR_LEAF)==0: return 0
+	var rest=occ&0xffff
+	while left>0:
+		if rest==0: return 0
+		rest=rest&(rest-1)
+		left-=1
+	if rest==0: return 0
+	return p[at+CORE_SR_ROWS+ctz64(rest)]
+
+// Whether the page at `page`, `shift` from its leaves, holds the slot's row.
+fn core_sr_holds(p: Slice[u64], page: u64, shift: u32, slot: u32) -> bool:
+	facets no_gc, fuel
+	var at=core_sr_at(p:, page:)
+	var s=shift
+	while at<p.len:
+		let e=p[at+CORE_SR_ROWS+((slot>>s)&15)]
+		let leaf=(p[at+CORE_SR_OCC]&CORE_SR_LEAF)!=0
+		if leaf!=(s==0): return false
+		if leaf: return e!=0
+		at=core_sr_at(p:, page: e)
+		s-=4
+	return false
+
+// The pages a write of the slot asks for: one at each level from the
+// first page another directory shares (or the first missing page) to the
+// leaf, or none where a removal empties the place first.
+@export_abi
+pub fn core_scene_need(p: Slice[u64], root: u64, slot: u32, row: bool) -> u32:
+	facets no_gc, fuel
+	if slot>=CORE_SLOT_LIMIT: return 0
+	var need: u32=0
+	var shared=false
+	var page=root
+	var shift=CORE_SR_ROOT_SHIFT
+	var level: u32=0
+	while level<4:
+		let at=core_sr_at(p:, page:)
+		if not row:
+			if at>=p.len: return need
+			if p[at+CORE_SR_LEN]==1 and core_sr_holds(p:, page:, shift:, slot:): return need
+		if at>=p.len or shared or p[at+CORE_SR_REF]!=1:
+			need+=1
+			shared=true
+		if at<p.len:
+			page=p[at+CORE_SR_ROWS+((slot>>shift)&15)]
+		else:
+			page=0
+		if shift>0: shift-=4
+		level+=1
+	return need
+
+// Set or clear a slot's row (Tree::write). res[0] holds the root and
+// takes the new one; res[1] and res[2] count the levels visited and the
+// pages prepared. `token` is 0 to clear, or a token whose reference the
+// directory takes, given back on any refusal. A page another directory
+// holds is copied before it changes; a removal empties a place whose only
+// row it is with no copy. Where the table has no page left the write is
+// refused with the directory holding the same rows as before.
+@export_abi
+pub fn core_scene_set(edit p: Slice[u64], edit v: Slice[u64], edit res: Slice[u64], slot: u32, token: u64) -> u32:
+	facets no_gc, fuel
+	if res.len<3 or p.len<CORE_SR_HEAD or v.len<CORE_SR_HEAD: return CORE_OUT_OF_BOUNDS
+	if token!=0 and (token>v[CORE_SR_VNEXT] or v[CORE_SR_HEAD+as_u32(token-1)]==0 or (v[CORE_SR_HEAD+as_u32(token-1)]&(CORE_SR_FREE|CORE_SR_DEAD))!=0): return CORE_OUT_OF_BOUNDS
+	if slot>=CORE_SLOT_LIMIT or not core_sr_root_ok(p:, root: res[0]):
+		if token!=0: core_sr_drop_token(edit v:, token:)
+		return CORE_OUT_OF_BOUNDS
+	// path[d] is the page prepared at level d; the link to it is the root
+	// at level 0 and the parent's entry below.
+	var path: FixedArray[u64, 4]=fixed_new()
+	var depth: u32=0
+	var status=CORE_OK
+	var walking=true
+	while walking:
+		res[1]=res[1]+1
+		let shift=CORE_SR_ROOT_SHIFT-depth*4
+		var cur=res[0]
+		if depth>0:
+			cur=p[core_sr_at(p:, page: path[depth-1])+CORE_SR_ROWS+((slot>>(shift+4))&15)]
+		var stop=false
+		if token==0:
+			if cur==0:
+				stop=true
+			else:
+				if p[core_sr_at(p:, page: cur)+CORE_SR_LEN]==1 and core_sr_holds(p:, page: cur, shift:, slot:):
+					core_sr_set_link(edit p:, edit res:, path: path.as_slice(), depth:, slot:, page: 0)
+					core_sr_drop_page(edit p:, edit v:, page: cur)
+					stop=true
+		if stop:
+			walking=false
+		else:
+			var own=cur
+			if cur==0 or p[core_sr_at(p:, page: cur)+CORE_SR_REF]!=1:
+				own=core_sr_alloc(edit p:, leaf: shift==0)
+				if own==0:
+					status=CORE_ALLOCATION_REFUSED
+					walking=false
+				else:
+					if cur!=0:
+						core_sr_copy(edit p:, edit v:, from: cur, to: own)
+						let c=core_sr_at(p:, page: cur)
+						p[c+CORE_SR_REF]=p[c+CORE_SR_REF]-1
+					core_sr_set_link(edit p:, edit res:, path: path.as_slice(), depth:, slot:, page: own)
+			if status==CORE_OK:
+				path[depth]=own
+				let at=core_sr_at(p:, page: own)
+				let i=(slot>>shift)&15
+				if shift==0:
+					let old=p[at+CORE_SR_ROWS+i]
+					p[at+CORE_SR_ROWS+i]=token
+					var occ=p[at+CORE_SR_OCC]&~(as_u64(1)<<as_u64(i))
+					if token!=0: occ=occ|(as_u64(1)<<as_u64(i))
+					p[at+CORE_SR_OCC]=occ
+					p[at+CORE_SR_LEN]=as_u64(popcnt64(occ&0xffff))
+					if old!=0: core_sr_drop_token(edit v:, token: old)
+					depth+=1
+					walking=false
+				else:
+					depth+=1
+	if status!=CORE_OK and token!=0: core_sr_drop_token(edit v:, token:)
+	// Each prepared level, deepest first, counts its rows again, gives up
+	// its page where it holds none, and counts as prepared where it stands.
+	while depth>0:
+		depth-=1
+		let page=path[depth]
+		let at=core_sr_at(p:, page:)
+		if (p[at+CORE_SR_OCC]&CORE_SR_LEAF)==0:
+			var len: u64=0
+			for k in 0..<16:
+				let c=core_sr_at(p:, page: p[at+CORE_SR_ROWS+k])
+				if c<p.len: len+=p[c+CORE_SR_LEN]
+			p[at+CORE_SR_LEN]=len
+		var stands=true
+		if p[at+CORE_SR_LEN]==0:
+			core_sr_set_link(edit p:, edit res:, path: path.as_slice(), depth:, slot:, page: 0)
+			core_sr_drop_page(edit p:, edit v:, page:)
+			stands=false
+		if stands and status==CORE_OK: res[2]=res[2]+1
+	return status
+
+// Point the link at level `depth` (the root, or the parent's entry) at `page`.
+fn core_sr_set_link(edit p: Slice[u64], edit res: Slice[u64], path: Slice[u64], depth, slot: u32, page: u64) -> unit:
+	facets no_gc
+	if depth==0:
+		res[0]=page
+		return
+	let shift=CORE_SR_ROOT_SHIFT-(depth-1)*4
+	p[core_sr_at(p:, page: path[depth-1])+CORE_SR_ROWS+((slot>>shift)&15)]=page
+
+// Copy a shared page into a new one, which holds each child page or token
+// once more. Its row count is left for the write, which counts every page
+// on its path again.
+fn core_sr_copy(edit p: Slice[u64], edit v: Slice[u64], from, to: u64) -> unit:
+	facets no_gc, fuel
+	let a=core_sr_at(p:, page: from)
+	let b=core_sr_at(p:, page: to)
+	p[b+CORE_SR_OCC]=p[a+CORE_SR_OCC]
+	let leaf=(p[a+CORE_SR_OCC]&CORE_SR_LEAF)!=0
+	for k in 0..<16:
+		let e=p[a+CORE_SR_ROWS+k]
+		p[b+CORE_SR_ROWS+k]=e
+		if e!=0:
+			if leaf:
+				let t=CORE_SR_HEAD+as_u32(e-1)
+				v[t]=v[t]+1
+			else:
+				let c=core_sr_at(p:, page: e)
+				p[c+CORE_SR_REF]=p[c+CORE_SR_REF]+1
+
+// Give back what a bulk turn grew an emptied table to: where no page is
+// alive and more than `keep` were ever allocated, the table starts again
+// empty and the caller may shrink it. True where it did.
+@export_abi
+pub fn core_scene_give_back(edit p: Slice[u64], keep: u64) -> bool:
+	facets no_gc
+	if p.len<CORE_SR_HEAD or p[CORE_SR_PLIVE]!=0 or p[CORE_SR_PNEXT]<=keep: return false
+	p[CORE_SR_PFREE]=0
+	p[CORE_SR_PNEXT]=0
+	return true

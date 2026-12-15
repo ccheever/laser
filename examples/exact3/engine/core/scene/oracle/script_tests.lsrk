@@ -1,0 +1,211 @@
+
+// Replay of the probe's directory scripts (oracle/probe.rs). Each record is
+// sixteen words: the step (1 set, 2 clone, 3 an empty directory like it, 4
+// drop, 5 refuse the pool's next page, 6 give back), the directory, its
+// arguments, then what Rust gave: status, levels visited, pages prepared,
+// pages allocated, pages live, pages reclaimed, rows live, rows reclaimed,
+// two hashes of every directory and the directories held. The replay keeps
+// the page table's length where Rust's pool keeps its pages, sixteen at a
+// time, and refuses to grow it once after a refusal step, as the pool does.
+
+const CORE_SH_PAGES: u32=200
+const CORE_SH_TOKENS: u32=256
+const CORE_SH_TREES: u32=4
+
+fn core_sh_mix(edit h: Slice[u64], v: u64) -> unit:
+	facets no_gc
+	let lo=v&0xffffffff
+	let hi=v>>32
+	h[0]=(h[0]*1000003+lo)%2147483647
+	h[1]=(h[1]*999983+lo)%2147483629
+	h[0]=(h[0]*1000003+hi)%2147483647
+	h[1]=(h[1]*999983+hi)%2147483629
+
+fn core_sh_value(vals: Slice[u64], token: u64) -> u64:
+	facets no_gc
+	if token==0 or token>as_u64(vals.len): return 0
+	return vals[as_u32(token-1)]
+
+// The probe's hash of every directory after a step.
+fn core_sh_hash(p: Slice[u64], vals: Slice[u64], roots: Slice[u64], held: Slice[u64], step: u64, edit h: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	h[0]=0
+	h[1]=0
+	for k in 0..<CORE_SH_TREES:
+		if held[k]==0:
+			core_sh_mix(edit h:, v: 0)
+		else:
+			let root=roots[k]
+			core_sh_mix(edit h:, v: as_u64(k)+1)
+			let len=core_scene_len(p:, root:)
+			core_sh_mix(edit h:, v: as_u64(len))
+			var last: u32=0
+			if len>0: last=len-1
+			var picks: FixedArray[u32, 6]=fixed_new()
+			picks[0]=0
+			picks[1]=len/2
+			picks[2]=last
+			picks[3]=len
+			picks[4]=as_u32((step*7+as_u64(k))%as_u64(len+1))
+			picks[5]=as_u32((step*13+3*as_u64(k))%as_u64(len+1))
+			for n in 0..<6:
+				let v=core_sh_value(vals:, token: core_scene_select(p:, root:, index: picks[n]))
+				core_sh_mix(edit h:, v:)
+				core_sh_mix(edit h:, v: as_u64(core_scene_rank(p:, root:, slot: as_u32(v>>16))))
+			for j in 0..<4:
+				let s=as_u32((((step*4+as_u64(j))*2654435761)+as_u64(k))%65536)
+				core_sh_mix(edit h:, v: core_sh_value(vals:, token: core_scene_get(p:, root:, slot: s)))
+				core_sh_mix(edit h:, v: as_u64(core_scene_rank(p:, root:, slot: s)))
+				var holds: u64=0
+				if core_sr_holds(p:, page: root, shift: CORE_SR_ROOT_SHIFT, slot: s): holds=1
+				core_sh_mix(edit h:, v: holds)
+
+// Drop a directory's root and take back each row whose last reference went.
+fn core_sh_release(edit p: Slice[u64], edit v: Slice[u64], edit vals: Slice[u64], root: u64, edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if core_scene_release(edit p:, edit v:, root:)!=CORE_OK: return false
+	core_sh_reap(edit v:, edit vals:, edit w:)
+	return true
+
+// w[0] counts the rows taken back.
+fn core_sh_reap(edit v: Slice[u64], edit vals: Slice[u64], edit w: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	var token=core_scene_reap(edit v:)
+	while token!=0:
+		vals[as_u32(token-1)]=0
+		w[0]=w[0]+1
+		token=core_scene_reap(edit v:)
+
+// Words: 0 rows taken back, 1 pages the table holds, 2 refusal pending,
+// 3 step, 4 and 5 the hash.
+fn core_sh_step(edit p: Slice[u64], edit v: Slice[u64], edit vals: Slice[u64], edit roots: Slice[u64], edit held: Slice[u64], edit w: Slice[u64], data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let op=data.read_u64_le(at)
+	let t=as_u32(data.read_u64_le(at+8))
+	let a=data.read_u64_le(at+16)
+	if t>=CORE_SH_TREES: return false
+	if op==1:
+		let slot=as_u32(a)
+		let value=data.read_u64_le(at+24)
+		let need=core_scene_need(p: p.take(core_sh_words(w[1])), root: roots[t], slot:, row: value!=0)
+		let next=core_scene_page_stat(p:, word: CORE_SR_PNEXT)
+		let free=next-core_scene_page_stat(p:, word: CORE_SR_PLIVE)
+		var after=next
+		if as_u64(need)>free: after=next+as_u64(need)-free
+		if after>w[1]:
+			if w[2]!=0:
+				w[2]=0
+			else:
+				w[1]=((after+15)/16)*16
+				if w[1]>as_u64(CORE_SH_PAGES): return false
+		var token: u64=0
+		if value!=0 and slot<CORE_SLOT_LIMIT:
+			token=core_scene_value_put(edit v:)
+			if token==0: return false
+			vals[as_u32(token-1)]=value
+		var res: FixedArray[u64, 3]=fixed_new()
+		res[0]=roots[t]
+		let status=core_scene_set(edit p: p.take_mut(core_sh_words(w[1])), edit v:, edit res: res.as_mut_slice(), slot:, token:)
+		roots[t]=res[0]
+		if as_u64(status)!=data.read_u64_le(at+32) or res[1]!=data.read_u64_le(at+40) or res[2]!=data.read_u64_le(at+48): return false
+	if op==2:
+		if a>=as_u64(CORE_SH_TREES): return false
+		let k=as_u32(a)
+		if core_scene_retain(edit p:, root: roots[t])!=CORE_OK: return false
+		let root=roots[t]
+		if held[k]!=0:
+			if not core_sh_release(edit p:, edit v:, edit vals:, root: roots[k], edit w:): return false
+		roots[k]=root
+		held[k]=1
+	if op==3:
+		if a>=as_u64(CORE_SH_TREES): return false
+		let k=as_u32(a)
+		if held[k]!=0:
+			if not core_sh_release(edit p:, edit v:, edit vals:, root: roots[k], edit w:): return false
+		roots[k]=0
+		held[k]=1
+	if op==4:
+		if not core_sh_release(edit p:, edit v:, edit vals:, root: roots[t], edit w:): return false
+		roots[t]=0
+		held[t]=0
+	if op==5: w[2]=1
+	if op==6:
+		if core_scene_give_back(edit p:, keep: a):
+			w[1]=0
+			w[2]=0
+	core_sh_reap(edit v:, edit vals:, edit w:)
+	if core_scene_page_stat(p:, word: CORE_SR_PNEXT)!=data.read_u64_le(at+56): return false
+	if core_scene_page_stat(p:, word: CORE_SR_PLIVE)!=data.read_u64_le(at+64): return false
+	if core_scene_page_stat(p:, word: CORE_SR_PRECLAIMS)!=data.read_u64_le(at+72): return false
+	if core_scene_value_stat(v:, word: CORE_SR_VLIVE)!=data.read_u64_le(at+80): return false
+	if w[0]!=data.read_u64_le(at+88): return false
+	var trees: u64=0
+	for k in 0..<CORE_SH_TREES:
+		trees+=held[k]
+	if trees!=data.read_u64_le(at+112): return false
+	core_sh_hash(p:, vals:, roots:, held:, step: w[3], edit h: w.tail_mut(4))
+	if w[4]!=data.read_u64_le(at+96) or w[5]!=data.read_u64_le(at+104): return false
+	w[3]=w[3]+1
+	return true
+
+fn core_sh_words(pages: u64) -> u32:
+	facets no_gc
+	return as_u32(core_scene_page_words(pages:))
+
+// 0, or the script and byte offset of the first record K disagrees on.
+fn core_scene_replay(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p: FixedArray[u64, 3804]=fixed_new()
+	var v: FixedArray[u64, 260]=fixed_new()
+	var vals: FixedArray[u64, 256]=fixed_new()
+	var roots: FixedArray[u64, 4]=fixed_new()
+	var held: FixedArray[u64, 4]=fixed_new()
+	var w: FixedArray[u64, 6]=fixed_new()
+	if data.len<8: return 1
+	let scripts=data.read_u64_le(0)
+	var pos: u32=8
+	var script: u64=0
+	while script<scripts:
+		for k in 0..<p.len:
+			p[k]=0
+		for k in 0..<v.len:
+			v[k]=0
+		for k in 0..<vals.len:
+			vals[k]=0
+		for k in 0..<CORE_SH_TREES:
+			roots[k]=0
+			held[k]=0
+		held[0]=1
+		for k in 0..<6:
+			w[k]=0
+		var done=false
+		while not done:
+			if pos+128>data.len: return 3
+			if data.read_u64_le(pos)==99:
+				done=true
+			else:
+				if not core_sh_step(edit p: p.as_mut_slice(), edit v: v.as_mut_slice(), edit vals: vals.as_mut_slice(), edit roots: roots.as_mut_slice(), edit held: held.as_mut_slice(), edit w: w.as_mut_slice(), data:, at: pos): return (script<<40)|as_u64(pos)|(1<<32)
+			pos=pos+128
+		script=script+1
+	if pos!=data.len: return 2
+	return 0
+
+fn core_scene_trees(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_scene_replay(data)==0
+
+fn core_scene_trees_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_scene_replay(data)==0
+
+fn core_scene_trees_c(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_scene_replay(data)==0
+
+fn core_scene_trees_d(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_scene_replay(data)==0
+
+fn core_scene_trees_e(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_scene_replay(data)==0

@@ -1,0 +1,40 @@
+
+// Replay of the compose records the crate's own tests produced
+// (oracle/compose_probe.rs): K's compose is told what Rust's was, must
+// reach the same record and counts, and installs them where Rust's
+// directory took the record.
+fn core_scene_compose_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var pending: FixedArray[u64, 3]=fixed_new()
+	pending[CORE_SP_BYTES]=data.read_u64_le(at+48)
+	pending[CORE_SP_UPDATES]=data.read_u64_le(at+56)
+	pending[CORE_SP_SLOTS]=data.read_u64_le(at+64)
+	let previous=as_u32(data.read_u64_le(at))
+	let slot=as_u32(data.read_u64_le(at+72))
+	let rust=as_u32(data.read_u64_le(at+80))
+	var res: FixedArray[u64, 7]=fixed_new()
+	let status=core_scene_compose(pending: pending.as_slice(), previous:, previous_extended: data.read_u64_le(at+8), previous_bytes: data.read_u64_le(at+16), facts: data.read_u64_le(at+24), size: data.read_u64_le(at+32), extended: data.read_u64_le(at+40), edit res: res.as_mut_slice())
+	if status!=CORE_OK: return status==rust
+	if rust!=CORE_OK:
+		// The directory refused the record: nothing installs.
+		return rust==CORE_ALLOCATION_REFUSED and data.read_u64_le(at+136)==pending[CORE_SP_BYTES]
+	let kind=as_u32(res[0])
+	if res[0]!=data.read_u64_le(at+88): return false
+	if kind!=CORE_SE_NONE:
+		for k in 1..<6:
+			if res[k]!=data.read_u64_le(at+88+k*8): return false
+	if core_scene_composed(edit pending: pending.as_mut_slice(), slot:, previous:, kind:, bytes: res[6])!=CORE_OK: return false
+	return pending[CORE_SP_BYTES]==data.read_u64_le(at+136) and pending[CORE_SP_UPDATES]==data.read_u64_le(at+144) and pending[CORE_SP_SLOTS]==data.read_u64_le(at+152)
+
+fn core_scene_compose_replay(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if data.len<8: return 1
+	let n=data.read_u64_le(0)
+	if as_u64(data.len)!=8+n*192: return 2
+	for i in 0..<as_u32(n):
+		if not core_scene_compose_case(data:, at: 8+i*192): return as_u64(i)+16
+	return 0
+
+fn core_scene_decisions(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_scene_compose_replay(data)==0

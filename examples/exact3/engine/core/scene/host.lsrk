@@ -1,0 +1,111 @@
+// The host's revision numbers tied to the epochs it presents
+// (src/scene_delta_host.rs `HostPublication`). K holds the state and makes
+// every decision; the host performs the two session calls a decision names
+// (freeze the reader, acknowledge or republish an epoch) between them.
+//
+// State, nine words: dirty, a route change waits, a whole projection is
+// forced, 1 where a revision is in flight, its revision and epoch, 1 where
+// a whole republication is recovering, its epoch, and the last revision
+// the host confirmed.
+
+const CORE_HP_DIRTY: u32=0
+const CORE_HP_ROUTE: u32=1
+const CORE_HP_WHOLE: u32=2
+const CORE_HP_FLYING: u32=3
+const CORE_HP_REVISION: u32=4
+const CORE_HP_EPOCH: u32=5
+const CORE_HP_RECOVERING: u32=6
+const CORE_HP_RECOVERY: u32=7
+const CORE_HP_ACKED: u32=8
+const CORE_HP_WORDS: u32=9
+
+@export_abi
+pub fn core_host_words() -> u32:
+	facets no_gc
+	return CORE_HP_WORDS
+
+// One state word, or 0 past the state.
+@export_abi
+pub fn core_host_word(h: Slice[u64], word: u32) -> u64:
+	facets no_gc
+	if word>=CORE_HP_WORDS or h.len<CORE_HP_WORDS: return 0
+	return h[word]
+
+// The scene changed; a route change waits for the next publication.
+@export_abi
+pub fn core_host_changed(edit h: Slice[u64], route: bool) -> unit:
+	facets no_gc
+	if h.len<CORE_HP_WORDS: return
+	h[CORE_HP_DIRTY]=1
+	if route: h[CORE_HP_ROUTE]=1
+
+// Force the next publication to carry the whole projection.
+@export_abi
+pub fn core_host_force_whole(edit h: Slice[u64]) -> unit:
+	facets no_gc
+	if h.len<CORE_HP_WORDS: return
+	h[CORE_HP_DIRTY]=1
+	h[CORE_HP_WHOLE]=1
+
+@export_abi
+pub fn core_host_recovering(h: Slice[u64]) -> bool:
+	facets no_gc
+	if h.len<CORE_HP_WORDS: return false
+	return h[CORE_HP_WHOLE]!=0 or h[CORE_HP_RECOVERING]!=0
+
+// Whether a publication is due, given whether the session has a revision.
+@export_abi
+pub fn core_host_ready(edit h: Slice[u64], revision: bool) -> bool:
+	facets no_gc
+	if h.len<CORE_HP_WORDS: return false
+	if h[CORE_HP_FLYING]!=0 or h[CORE_HP_DIRTY]==0: return false
+	var due=revision or h[CORE_HP_ROUTE]!=0 or core_host_recovering(h:)
+	h[CORE_HP_DIRTY]=0
+	if due: h[CORE_HP_DIRTY]=1
+	return due
+
+// The publication was taken: where `made` the host's revision is in
+// flight at `epoch`, which the session froze, and recovery ends.
+@export_abi
+pub fn core_host_taken(edit h: Slice[u64], made: bool, revision, epoch: u64) -> unit:
+	facets no_gc
+	if h.len<CORE_HP_WORDS: return
+	if made:
+		h[CORE_HP_FLYING]=1
+		h[CORE_HP_REVISION]=revision
+		h[CORE_HP_EPOCH]=epoch
+		h[CORE_HP_RECOVERING]=0
+		h[CORE_HP_RECOVERY]=0
+	h[CORE_HP_DIRTY]=0
+	h[CORE_HP_ROUTE]=0
+	h[CORE_HP_WHOLE]=0
+
+// The host reports whether `revision` is presented. 0: nothing to do
+// (it was already confirmed); 1: acknowledge res[0]; 2: republish whole
+// from res[0]. CORE_STALE_BASE + 16 where the revision is not in flight.
+@export_abi
+pub fn core_host_settle(h: Slice[u64], revision: u64, present: bool, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if h.len<CORE_HP_WORDS or res.len<1: return 16+CORE_OUT_OF_BOUNDS
+	if present and revision!=0 and revision==h[CORE_HP_ACKED]: return 0
+	if h[CORE_HP_FLYING]==0 or h[CORE_HP_REVISION]!=revision: return 16+CORE_STALE_BASE
+	res[0]=h[CORE_HP_EPOCH]
+	if present: return 1
+	return 2
+
+// The session call a settle named succeeded: `recovery` is the epoch a
+// republication froze.
+@export_abi
+pub fn core_host_settled(edit h: Slice[u64], revision: u64, present: bool, recovery: u64) -> unit:
+	facets no_gc
+	if h.len<CORE_HP_WORDS: return
+	if present:
+		h[CORE_HP_ACKED]=revision
+	else:
+		h[CORE_HP_RECOVERING]=1
+		h[CORE_HP_RECOVERY]=recovery
+		h[CORE_HP_ACKED]=0
+		h[CORE_HP_DIRTY]=1
+	h[CORE_HP_FLYING]=0
+	h[CORE_HP_REVISION]=0
+	h[CORE_HP_EPOCH]=0
