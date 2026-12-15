@@ -318,3 +318,14 @@ pub fn test_web_edits_bad_ranges() -> bool:
   v[1]=0
   v[2]=4
   return web_edits_save(css: b"abc", parts: v.as_slice().take(3), edit text: buf.as_mut_slice(), edit ranges: parts.as_mut_slice())==-3
+
+pub fn test_web_edits_render_exhaustion() -> bool:
+  // The first declaration cannot fit. Its end offset must remain
+  // unpublished and the later malformed range must not mask the refusal.
+  var rows: FixedArray[u32,20]=fixed_new()
+  var parts: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  rows[2]=1
+  parts[2]=17
+  let n=web_edits_render(css: b"x", declarations: b"", rows: rows.as_slice(), token: false, edit dst: dst.as_mut_slice().take_mut(0), edit parts: parts.as_mut_slice())
+  return n==-1 and parts[2]==17

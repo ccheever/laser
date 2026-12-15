@@ -158,3 +158,21 @@ pub fn test_web_edits_bad_loans() -> bool:
   if web_edits_clock(phase: 2, slot: 5, count: 1, changed: 1, edit key: b.as_mut_slice(), edit value: r.as_mut_slice().take_mut(1))!=12: return false
   let s=b.as_slice()
   return s.eq_at(0,b"scratch_html")
+
+pub fn test_web_edits_site_identity() -> bool:
+  // An imported file can agree with its applying site. It is still not
+  // the local contract. A missing unsigned field never means zero.
+  if web_paint_direct(applying: b"src.contract", declaration: b"app.forma", alias: b"app.forma", file: b"src.contract", lo: 0, hi: 0, start: 0, end: 0, present: 63, selected: false): return false
+  var tags: FixedArray[u32,21]=fixed_new()
+  var numbers: FixedArray[u64,21]=fixed_new()
+  var pair: FixedArray[u32,2]=fixed_new()
+  tags[2]=1
+  for i in 10..<20:
+    tags[i]=3
+  for i in 14..<18:
+    tags[i]=2
+  for i in 14..<18:
+    tags[i]=1
+    if web_edits_site(tags: tags.as_slice(), numbers: numbers.as_slice(), applying: b"app.contract", declaration: b"app.forma", alias: b"app.forma", file: b"app.contract", edit pair: pair.as_mut_slice())!=1: return false
+    tags[i]=2
+  return web_edits_site(tags: tags.as_slice(), numbers: numbers.as_slice(), applying: b"app.contract", declaration: b"app.forma", alias: b"app.forma", file: b"app.contract", edit pair: pair.as_mut_slice())==3

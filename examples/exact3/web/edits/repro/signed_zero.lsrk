@@ -1,0 +1,6 @@
+// The minus sign is outside the old number token. This returns no
+// compact shift, so Design must take the ordinary full CSS writer.
+pub fn test_web_edits_signed_zero_fallback() -> bool:
+	let a=b"component App\n  view\n    text \"Ink\" opacity=0\n"
+	let b=b"component App\n  view\n    text \"Ink\" opacity=-0\n"
+	return web_edits_check_shift(a:, b:, t: false, file: 0, start: 0, end: 0, line: 0, column: 0, delta: 0)
