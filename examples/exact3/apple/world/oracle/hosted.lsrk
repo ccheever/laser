@@ -68,3 +68,13 @@ pub fn test_aw_batch_boundaries() -> bool:
 	if aw_hz(memory: 1, thermal: 1)!=60 or aw_hz(memory: 2, thermal: 0)!=30 or aw_hz(memory: 0, thermal: 3)!=15: return false
 	let t=aw_ticks(initial: true, has: true, owed: true, steps: 3, last: 0, target: 33400000, hz: 60, single: true)
 	return t.count==1 and t.remain==2 and t.began==33400000
+
+pub fn test_aw_wire_boundaries() -> bool:
+	facets fuel
+	let early=aw_read(b"EXAW\x02")
+	if early.error!=3: return false
+	var b: FixedArray[u8, 30]=fixed_new()
+	let n=aw_write(sim: b"", queue: b"", mark: 0, away: 0, rank: 0, edit dst: b.as_mut_slice())
+	b[5]=1
+	let clipped=aw_read(b.as_slice())
+	return n==30 and clipped.error==2

@@ -56,3 +56,21 @@ record AwWire:
 	mark: u64
 	away: u64
 	origin: u8
+
+record AwScene:
+	width: u32
+	height: u32
+	generation: u32
+	serial: u32
+	live: bool
+	resize: bool
+	visible: bool
+	active: bool
+	initial: bool
+	dirty: bool
+
+record AwDraw:
+	publish: bool
+	render: bool
+	retire: u32
+	create: bool

@@ -17,3 +17,5 @@ rendered
 vendor/base/libm/integral
 hosted
 envelope
+scene
+session

@@ -54,7 +54,7 @@ def ffi(s):
     return s
 
 def apply(src):
-    for file,patch in [('lib',session),('ffi',ffi),('host',host),('rendered',rendered),('hosted',hosted)]:
+    for file,patch in [('lib',lambda s:launch(session(s))),('ffi',lambda s:guards(ffi(s))),('host',lambda s:body(host(s),'envelope',Path('oracle/adapter/envelope.inc').read_text())),('rendered',rendered),('hosted',lambda s:scene(hosted(s)))]:
         path=src/(file+'.rs')
         path.write_text(patch(path.read_text()))
 
@@ -197,4 +197,128 @@ def hosted(s):
 ''')
     s=change(s,'queue.len() >= MAX_PENDING_HAPTICS','crate::k::aw_cues(queue.len() as u64,1).unwrap()==0')
     s=body(s,'pressure','''        self.max_hz=NonZeroU32::new(crate::k::aw_hz(memory as u32,thermal as u32).unwrap()).unwrap();''')
+    return s
+
+def scene(s):
+    s=region(s,'    generation: u32,\n    pixels:','    /// The surface','''    scene: crate::k::AwScene,
+    view_points: [f64; 2],
+''')
+    s=region(s,'            generation: 1,\n','            last_record:','''            scene: crate::k::aw_scene().unwrap(),
+            view_points: [390.0,844.0],
+''')
+    for field in ['active','visible','initial_done','dirty']:
+        s=re.sub(r'(?m)^ +'+field+r': (?:bool|true|false),\n','',s,count=2)
+    s=body(s,'shaders','''        self.format=format;
+        crate::k::aw_state(&mut self.scene,11,0,0,generation).unwrap();
+        Ok(())''')
+    s=body(s,'view','''        let pixels=facts.pixels()?;
+        self.view_points=facts.points.map(f64::from);
+        crate::k::aw_state(&mut self.scene,10,pixels[0],pixels[1],0).unwrap();
+        Ok(pixels)''')
+    s=body(s,'admit','''        match input {
+            Input::Device{at,event} if crate::k::aw_admit(&self.scene,true).unwrap()=>self.queue.admit_released(at,event),
+            other=>self.queue.admit(other),
+        }''')
+    s=body(s,'state','''        let (tag,x,y)=match event {
+            Event::Hide=>(1,0,0), Event::Show=>(2,0,0),
+            Event::Interrupt=>(3,0,0), Event::Restore=>(4,0,0),
+            Event::Lose=>(5,0,0), Event::Recover=>(6,0,0),
+            Event::Detach=>(7,0,0),
+            Event::Attach(size,_)=>(8,size.width,size.height),
+            Event::Resize(size,_)=>(9,size.width,size.height),
+            Event::Rest | Event::Wake | Event::Capture=>(0,0,0),
+        };
+        let effects=crate::k::aw_state(&mut self.scene,tag,x,y,0).unwrap();
+        if effects&1!=0 {self.queue.release_devices(|_|true);self.release_held();}
+        if effects&2!=0 {self.mark_absence(at);}
+        Ok(())''')
+    s=region(s,'        let drew = !self.initial_done','        let next = if self.owes_tick()', '''        let plan=crate::k::aw_draw(&mut self.scene,u32::from(k)).unwrap();
+        let picture=if plan.render {self.encode_render_pass(out,plan)} else {None};
+        if plan.publish {self.publish_side_channels();}
+''')
+    s=region(s,'    fn encode_render_pass(', '            out.commands.push(Command::CreateTexture(','''    fn encode_render_pass(&self,out:&mut Frame,plan:crate::k::AwDraw)->Option<Handle<Texture>> {
+        let scene=self.scene;
+        if plan.retire!=0 {
+            for kind in [Kind::TextureView,Kind::Texture] {
+                out.commands.push(Command::Destroy(kind,Handle::new(plan.retire,scene.generation)));
+            }
+        }
+        let tex=Handle::new(scene.serial,scene.generation);
+        let view=Handle::new(scene.serial,scene.generation);
+        if plan.create {
+''')
+    s=region(s,'            self.tex = Some((tex, view));','        let clear =', '        }\n')
+    s=change(s,'self.pixels[0]','scene.width')
+    s=change(s,'self.pixels[1]','scene.height')
+    s=change(s,'self.dirty = true;','crate::k::aw_state(&mut self.scene,12,0,0,0).unwrap();')
+    for field in ['active','visible','dirty','initial_done']:
+        s=s.replace('self.'+field,'self.scene.'+('initial' if field=='initial_done' else field))
+    s=change(s,'std::mem::take(&mut self.away) / 1_000_000','crate::k::aw_absent_ms(std::mem::take(&mut self.away)).unwrap()')
+    s=change(s,'!self.focused && !matches!(event, AppleDeviceEvent::Step(_))','!crate::k::aw_accept_input(self.focused,matches!(event, AppleDeviceEvent::Step(_)),false,false).unwrap()')
+    s=change(s,'if *released && pressing {','if !crate::k::aw_accept_input(true,false,*released,pressing).unwrap() {')
+    s=change(s,'if *released && *down {','if !crate::k::aw_accept_input(true,false,*released,*down).unwrap() {')
+    s=region(s,'                        if !pressing {','                        let pointer =','''                        self.contact=crate::k::aw_contact_stays(*phase==PointerPhase::Down,pressing,self.contact.is_some()).unwrap().then_some(*at);
+''')
+    s=region(s,'                    let (origin, body) = Origin::read(text);','                    let message = Inbound', '''                    let projection=crate::k::aw_post(text.as_bytes(),origin_byte(self.origin) as u32).unwrap();
+                    self.origin=[Origin::Device,Origin::Wake,Origin::Tool,Origin::App][projection.rank as usize];
+                    let body=&text[projection.body as usize..];
+''')
+    s=change(s,'self.record_seq.saturating_add(1)','crate::k::aw_advance(self.record_seq).unwrap()')
+    return s
+
+def launch(s):
+    s=region(s,'    match Mount::open(', '\n}\n\nfn bind_caps',Path('oracle/adapter/run.inc').read_text())
+    s=change(s,'if ticks == 0 {','if !k::aw_step_needed(ticks).unwrap() {')
+    s=region(s,'            ending.0.ended.store(marks','\n        };','''            let mut effects=[0;3];
+            let n=k::aw_run(5,false,&mut effects).unwrap();
+            for &op in &effects[..n as usize] {
+                match op {
+                    6=>ending.0.ended.store(marks,Ordering::SeqCst),
+                    4=>(ending.1)(),
+                    _=>unreachable!(),
+                }
+            }''')
+    s=body(s,'shutdown','''        let mut actions=[0;3];
+        let n=k::aw_run(7,false,&mut actions).unwrap();
+        for &op in &actions[..n as usize] {
+            match op {
+                10=>self.unmount(),
+                8=>if let Some(handle)=self.thread.take(){let _=handle.join();},
+                _=>unreachable!(),
+            }
+        }''')
+    s=body(s,'close_detached','''        let mut actions=[0;3];
+        let n=k::aw_run(6,false,&mut actions).unwrap();
+        let mut then=Some(then);
+        for &op in &actions[..n as usize] {
+            match op {
+                10=>self.unmount(),
+                7=>{
+                    let mut thread=self.thread.take();
+                    let mut callback=then.take();
+                    let _=thread::Builder::new().name("exact-world-close".into()).spawn(move || {
+                        let mut effects=[0;3];
+                        let count=k::aw_run(8,false,&mut effects).unwrap();
+                        for &action in &effects[..count as usize] {
+                            match action {
+                                8=>if let Some(t)=thread.take(){let _=t.join();},
+                                9=>callback.take().unwrap()(),
+                                _=>unreachable!(),
+                            }
+                        }
+                    });
+                }
+                _=>unreachable!(),
+            }
+        }''')
+    return s
+
+def guards(s):
+    s=change(s,'row.surface == surface_name','crate::k::aw_mount_match(surface_name.as_bytes(),row.surface.as_bytes()).unwrap()')
+    s=change(s,'out_buf.is_null() || out_cap == 0','!crate::k::aw_take(!out_buf.is_null(),out_cap as u64).unwrap()',4)
+    s=change(s,'if !session.ready() {','if !crate::k::aw_ready(true,true,session.ready()).unwrap() {')
+    s=change(s,'    use exact_game_core::ContactSlot;','''    if !crate::k::aw_contact(slot,phase,x,y,timestamp_s).unwrap() {return false;}
+    use exact_game_core::ContactSlot;''')
+    s=change(s,'x.is_finite()\n        && y.is_finite()\n        && timestamp_s.is_finite()\n        && session.contact','session.contact')
+    s=change(s,'    if !metal_layer.is_null() {','    if crate::k::aw_window(!metal_layer.is_null(),cfg!(target_vendor="apple"),true).unwrap()!=0 {',2)
     return s

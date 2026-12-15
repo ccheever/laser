@@ -113,7 +113,9 @@ def main():
     if mode in ("integrate","check"):
         from integrate import exercise
         integration=exercise(tree,work,run)
-        if mode=="integrate": return
+        if mode=="integrate":
+            (work/"integration.json").write_text(json.dumps(integration,indent=2))
+            sys.exit(0 if all(x["ok"] for x in integration.values()) else 1)
     else: integration={}
     evidence=dict(rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],rustc=run('rustc','--version').strip(),
         host=platform.platform(),commands=commands,integration=integration,
