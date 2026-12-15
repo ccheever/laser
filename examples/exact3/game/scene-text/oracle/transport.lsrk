@@ -955,3 +955,10 @@ pub fn test_st_change_windows() -> u32:
 			for cap in 0..<as_u32(n):
 				if st_change(kind:, path: b"p", file: b"f", text: b"x", was: b"w", present: j==3, a: 1, b: 2, fields: b"\"a\":1", calls: calls.as_slice().take(j), edit dst: dst.as_mut_slice().take_mut(cap))!= -1: return 9
 	return 0
+
+pub fn test_st_fault_domain() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	if st_fault_text(input: b"q", mode: 3, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_fault_text(input: b"\xff", mode: 2, edit dst: buf.as_mut_slice())!= -2: return false
+	return st_fault_text(input: b"q", mode: 2, edit dst: buf.as_mut_slice())==21
