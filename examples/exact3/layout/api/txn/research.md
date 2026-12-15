@@ -633,3 +633,17 @@ phase mutation and an answer release mutation. The new tests vary each
 guard independently. Repeating those samples refused 6 of 6 changes
 in each of holds and revalidate. The eviction branch shifted the
 equivalent append comparison from undo line 80 to 81.
+
+[observed] The optional oracle/lookup.rs diagnostic compared 65,536
+root searches with Rust iterator position, including 39,238 matches
+and 26,298 misses, duplicate keys, maximal words and single-field
+differences. It also checked 65,536 batch lengths and positive count
+debits. All agreed. The full replay entry diagnostic reached all
+143 group functions. Entry alone says nothing about unvisited branches.
+
+[observed] On the named queue workload the nine alternating pairs in
+oracle/bench-update5.csv had medians of 2.057 ms for Rust and 4.047 ms
+through K. Both used 32,768 bytes of reserved heap backing and hashed
+to 7451887681914881024 every time. The samples overlap under concurrent
+build load. This is a storage and queue baseline only. The measurements
+do not establish integrated parity.

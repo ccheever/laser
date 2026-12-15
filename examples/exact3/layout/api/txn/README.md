@@ -111,7 +111,16 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   oracle/bench-update4.csv for the rollback audit and oracle/bench-update5.csv
   for the third audit.
 
-A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
+The optional root and patch differential uses the generated library
+from the full check. Run it in the group directory.
+
+```sh
+out="$CARGO_TARGET_DIR/txn"
+rustc --edition=2024 -Copt-level=3 --extern "txn_k=$out/libtxn_k.rlib" oracle/lookup.rs -o "$out/lookup"
+"$out/lookup"
+```
+
+A successful run of the full check writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
 checked-in file is a snapshot. The lead also collects the new file
 from its disposable group copy. Build and replay need no Rust tree.
 All generated sources, Cargo mirrors and mutation copies live under
@@ -172,7 +181,7 @@ pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
 The fifteen entries in SOURCES contain 2,035 K lines. Local scaffolding
-has 1,390 K test lines, 14 K reproducer lines, 208 Rust harness and
+has 1,390 K test lines, 14 K reproducer lines, 253 Rust harness and
 benchmark lines, 908 Rust adapter lines, 851 Python adapter lines, 641
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
