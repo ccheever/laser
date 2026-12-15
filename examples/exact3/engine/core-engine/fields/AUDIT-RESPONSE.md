@@ -35,6 +35,28 @@ every scalar for whitespace, all 256 XST kind bytes, deep delimiters
 and a large multiline document. The executable exits at the first
 difference. The fixed cases are independently replayed in Wasm.
 
+## Mutation replay
+
+The new nine-file sweep sampled 360 changes. The initial run rejected
+344. The remaining 16 changes gave 18 trials when replayed at every
+matching column. The added tests reject all six publication mutations,
+all three site mutations and all five projection mutations.
+
+* Publication checks exact and short diagnostics, reason validation,
+  removal of stale key data, and short binding storage.
+* Site checks a descending pair, a truncated lookup row and the two
+  independent upper limits on the file index.
+* Projection checks an absent session despite valid slots, a decimal
+  point without output space, short text storage and invalid pool spans.
+
+The two remaining changes are equivalent for the reasons in
+mutation-survivors.tsv. The first keyboard loop cannot start a step
+at the end of the chord. Rendering a node ID always emits at least one
+digit or reports failure. The archived TSV files and column replays
+are in oracle/mutations. The final projection assertions were rerun
+in isolation on all three arms and Wasm after the default suite had
+already run that group.
+
 ## Ownership and scope
 
 K owns decoding, formatting, comparisons, edit choices and ordering.

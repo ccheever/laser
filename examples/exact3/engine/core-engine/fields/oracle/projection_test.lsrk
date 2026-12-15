@@ -8,6 +8,7 @@ pub fn test_ce_fields_reader() -> bool:
 	id[0]=10
 	slot[0]=0x100000003
 	live[0]=0x200000003
+	if ce_fields_properties(session:false,node:10,hosts:id.as_slice(),held:live.as_slice(),live:live.as_slice(),resolved:id.as_slice(),fallback:true)!=-1: return false
 	if ce_fields_properties(session:true,node:10,hosts:id.as_slice(),held:slot.as_slice(),live:live.as_slice(),resolved:id.as_slice(),fallback:true)!=-1: return false
 	if ce_fields_properties(session:true,node:10,hosts:fields.as_slice().take(1),held:slot.as_slice(),live:live.as_slice(),resolved:id.as_slice(),fallback:true)!=0: return false
 	if ce_journal_lines(session:false,lines:id.as_slice(),edit dst:dest.as_mut_slice())!=0: return false
@@ -30,6 +31,10 @@ pub fn test_ce_fields_columns() -> bool:
 	var rows: FixedArray[u64,9]=fixed_new()
 	var shown: FixedArray[u32,9]=fixed_new()
 	var dst: FixedArray[u8,10]=fixed_new()
+	rows[2]=0x400000000
+	if ce_carried(rows:rows.as_slice().take(3),text:b"xyz",edit shown:shown.as_mut_slice(),edit dst:dst.as_mut_slice())!=-2: return false
+	rows[2]=0x100000003
+	if ce_carried(rows:rows.as_slice().take(3),text:b"xyz",edit shown:shown.as_mut_slice(),edit dst:dst.as_mut_slice())!=-2: return false
 	rows[2]=0x100000002
 	rows[3]=1
 	rows[4]=2
@@ -51,6 +56,9 @@ pub fn test_ce_fields_projection_capacity() -> bool:
 	var small: FixedArray[u8,1]=fixed_new()
 	var dot: FixedArray[u8,2]=fixed_new()
 	if ce_journal_lines(session:true,lines:lines.as_slice(),edit dst:one.as_mut_slice())!=-1: return false
+	if ce_fields_debug_float(bits:5357498594607601382,edit dst:small.as_mut_slice())!=-1: return false
+	if ce_fields_show(kind:0,bits:0,text:b"xy",edit dst:small.as_mut_slice())!=-1: return false
+	if ce_fields_show(kind:0,bits:0,text:b"xy",edit dst:dot.as_mut_slice())!=2: return false
 	if ce_fields_debug_float(bits:5357498594607601382,edit dst:dot.as_mut_slice())!=-1: return false
 	return ce_fields_debug_float(bits:4532020583610935537,edit dst:small.as_mut_slice())==-1
 
