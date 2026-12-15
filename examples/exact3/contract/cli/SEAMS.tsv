@@ -27,7 +27,7 @@ cx::contract_overlays	map	contract/cli/src/cx.rs,contract/cli/src/resolve.rs,con
 forma_contract::ContractOp	payload	contract/cli/src/forma_contract.rs,contract/cli/src/forma_param_lines.rs,contract/cli/src/forma_rows.rs	1338	published
 lean::list	callback	contract/cli/src/lean.rs	1314	published
 vnext::ProvenanceCtx	object	contract/cli/src/vnext.rs	1254	published
-vnext::injectors_of	map	contract/cli/src/vnext.rs	1254	open
+vnext::injectors_of	map	contract/cli/src/vnext.rs	1254	published
 vnext::providers_of	map	contract/cli/src/vnext.rs	1254	open
 forma_rows::AtRow	payload	contract/cli/src/forma_contract.rs,contract/cli/src/forma_rows.rs	1118	open
 WorkspacePolicy	payload	contract/cli/src/cx.rs,contract/cli/src/session.rs,contract/cli/src/workspace_policy.rs	1055	open

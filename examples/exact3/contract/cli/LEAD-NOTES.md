@@ -42,6 +42,14 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+For src/vnext.rs import `shared/injectors.lsrk`. Replace the
+injectors_of BTreeMap with `cli_link_key` and `cli_link_bind` over
+the syntax owner's interned names in declaration order. Start a
+blast-radius walk at `cli_link_first` and follow next. For injectedBy
+emit the component IDs returned by `cli_injected_by` directly,
+including repeated declarations. Keep the existing cli_link_index and
+cli_link_query for byte loans that have no interned IDs.
+
 For src/vnext.rs stage `shared/provenance.lsrk` with
 shared/source_table.lsrk, paths/workspace_policy.lsrk and
 vendor/base/text.lsrk. Replace ProvenanceCtx construction and
@@ -633,3 +641,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `provenance.lsrk` join on 335a4d45 passed 63 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `injectors.lsrk` join on 335a4d45 passed 65 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.

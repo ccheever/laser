@@ -424,3 +424,17 @@ paths/workspace_policy.lsrk and vendor/base/text.lsrk as siblings.
 | `cli_provenance_begin` | Bind an app root and source table on one lease. |
 | `cli_provenance_attach` | Resolve span.source_id if present. Always preserve line and both columns. |
 | `cli_provenance_name` | Strip the app root by path component, convert invalid UTF-8 lossily and return the byte count or -1 for a short destination. |
+
+## Injection links
+
+[injectors.lsrk](shared/injectors.lsrk) uses `CliComponentLink` (u32 key,
+component and next) and `CliLinkBucket` (u32 first, last and count).
+Intern equal spellings to the same dense ID in both maps. Keep their
+buckets and links separate.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_link_key` | Add an empty bucket for the next spelling. |
+| `cli_link_bind` | Append a component to the named bucket, preserving declaration order and duplicates. |
+| `cli_link_first` | Return the first link or the absent sentinel. |
+| `cli_injected_by` | Validate the chain and write the component prefix. Return the number of matches, -1 for a short loan or -2 for inconsistent links. |
