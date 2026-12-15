@@ -1382,3 +1382,26 @@ Every motion K source in vendor matched its provider. Reassembling
 production after the refresh produced exactly the same style.lsrk
 as the build from 1b833ef6de. The compiler digest for the new run
 is 831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe.
+
+[observed] On 3214567e the build without a Rust tree emitted a
+1,220,344-byte library and 1,227,285-byte Wasm module. Integrated
+examples linked to this archive matched 1,973 SVG, 1,718 gradient,
+3,881 environment, 1,697 row and 420 tree records. All 1,000,152
+new mask comparisons agreed with Rust, including the 262,653 with
+no nonfinite row. All four million linked comparisons passed.
+
+[observed] The position-try benchmark on this pin processed 140,000
+parse, canonical CSS and drop calls after 7,000 warmups. All seven
+answers and the checksum matched over nine paired samples. The
+medians were 29.990 ms and 2,342,912 peak resident bytes for Rust,
+19.731 ms and 2,260,992 bytes for the integrated build, and 35.129 ms
+and 2,326,528 bytes for the repeated Rust control. The median paired
+time change was -37.90%. This is one workload on a busy host. The
+difference between the two Rust series shows why the result is only
+a baseline. The [raw samples](baseline.json) preserve the order.
+
+[observed] The first two repository checks on this pin reached
+"LLP references and metadata: spawnSync python3 ETIMEDOUT" at the
+60-second deadline. The standalone reference check passed with 337
+documents, 2,288 references and 58,266 files. All 22 cap tests and
+the issue check passed in each invocation.
