@@ -112,3 +112,16 @@ K owns the decisions, lexical state, style selection, parsing, edits
 and failure selection. Rust supplies syntax projections, class and
 function providers, and materializes the selected Rust representations.
 The host remains Rust pending integrated performance evidence.
+
+## Clean run
+
+The default check passed in a git archive of 3486367096 on Apple
+arm64 with compiler 3214567e. All 121 group file hashes were unchanged.
+The replay passed 1,080 tests on each backend, 18,885 ABI vectors,
+656 semantic comparisons and 3,088 live replies. The unmodified
+contract-lower suite passed 205 tests with three existing ignores.
+Its dependent exact-core-eval passed 25. The default check rejected
+nine binding bypasses, 85 missing operation results, 86 poisoned
+results and all five targeted regressions. See evidence.json for
+counts and compiler hashes, baseline.txt for the separate optimized
+measurement and NOTES.md for the stock parent join blockers.

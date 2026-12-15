@@ -202,3 +202,27 @@ and full byte equality. Deliberate collisions could increase cost.
 For D disabled reads and P paint reads the index reserves 2D+1 u32
 slots. Occurrence offsets need D+P u32 entries plus arena headroom.
 Each live binder uses two u32 fields. All storage dies with the call.
+
+[observed] The clean replay on Apple arm64 recorded these times in
+milliseconds. Each op 7 sample includes the ordered result writes.
+Op 6 covers miss and last-hit queries with either operand wide.
+
+| Identifiers | Debug Rust free_reads | Release K free_reads | Release K styled range |
+|---:|---:|---:|---:|
+| 1,000 | 0.257 | 0.133 | 0.023–0.139 |
+| 10,000 | 0.649 | 0.283 | 0.244–0.393 |
+| 40,000 | 3.346 | 1.240 | 1.119–1.614 |
+
+[inferred] The 40,000-name case no longer exhibits the audit's
+16-second rescan. These are single observations on a shared machine
+with the wire already built and no Rust edit reconstruction. Only the
+accessory benchmark has paired optimized measurements. Neither test
+establishes an integrated win. Keep Rust and profile the full path
+separately before any adoption decision.
+
+[observed] A git archive of 3486367096 passed the full check on
+macOS arm64 without the lane, KPORT or EXACT3_BASE variables.
+All 121 group files had identical hashes before and after the run.
+The Rust-free build and the archive produced the same joined source
+digest. Linux x86-64 was unavailable. The coordinator's independent
+re-audit remains pending.
