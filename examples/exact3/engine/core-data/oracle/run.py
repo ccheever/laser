@@ -3,6 +3,7 @@ from adapter.checks import original_checks
 from harvest import harvest
 from focus import focused
 from join import join
+from native import native_env
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -26,7 +27,14 @@ def run(*args, reject=False, cwd=None):
     if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
     commands.append(cmd)
     print(cmd, flush=True)
-    p = subprocess.run(args, text=True, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
+    def invoke(env=None):
+        return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd,env=env)
+    if args[:2]==(laser,'test'):
+        with native_env() as env:
+            report['native_test_link']='xcrun clang with SDK linker' if env else 'compiler default'
+            p=invoke(env)
+    else:
+        p=invoke()
     if bool(p.returncode)!=reject:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout

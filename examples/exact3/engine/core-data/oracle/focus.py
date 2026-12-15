@@ -1,5 +1,6 @@
 """Run the committed cases that exercise a given K file, including transitive callers."""
 from pathlib import Path
+from native import native_env
 import re, os, subprocess, tempfile, sys, json
 from harvest import replay, limited
 
@@ -44,7 +45,8 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as d:
         test=Path(d)/'focus.lsrk'
         test.write_text(focused(raw+vectors,targets))
-        result=subprocess.run([os.environ['LASER'],'test',test,'--json'],text=True,stdout=subprocess.PIPE)
+        with native_env() as env:
+            result=subprocess.run([os.environ['LASER'],'test',test,'--json'],text=True,stdout=subprocess.PIPE,env=env)
         print(result.stdout[:800])
         result.check_returncode()
         verdict=json.loads(result.stdout)

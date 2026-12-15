@@ -5,6 +5,7 @@ token is repeated, test each matching occurrence independently.
 """
 import csv, json, os, re, resource, subprocess, sys, tempfile
 from pathlib import Path
+from native import native_env
 from focus import focused, join, replay, limited
 
 def limits():
@@ -12,7 +13,8 @@ def limits():
 
 def check(program, target, file):
     file.write_text(focused(program, {target}))
-    run=subprocess.run([os.environ['LASER'],'test',file,'--json'],capture_output=True,text=True,preexec_fn=limits)
+    with native_env() as env:
+        run=subprocess.run([os.environ['LASER'],'test',file,'--json'],capture_output=True,text=True,preexec_fn=limits,env=env)
     try:
         verdict=json.loads(run.stdout)
     except ValueError:
