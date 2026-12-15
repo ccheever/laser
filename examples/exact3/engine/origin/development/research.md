@@ -128,3 +128,29 @@ The other observations are an ambiguous badge, an unselectable badge and
 a wait for module-failed. The badge fixtures construct CoreEngine directly.
 The module test uses the plain app fixture. None of the assertions, app
 files, diagnostic records or expected counts were edited.
+
+### Stock control
+
+The unmodified development library and the same session tests produced
+432 passed, 11 failed and 73 ignored with Cargo exit 101. All 11 test
+names and all 12 panic locations match the linked run, including the web
+child. The [panic output](oracle/session-failures.txt) matches after removing
+thread IDs, backtrace hints and elapsed times. The experiment uses the same
+private tree and builds exact-cli and the test targets again after installing
+the adapter. The driver checks that stock recorded no development bindings
+and that the linked dependent actually reached the open and mapping calls.
+It reports a failure even when stock and K fail identically. Rung 3 requires
+a passing dependent. The session package is the only direct dependent.
+
+### Results through K
+
+[Evidence](evidence.json) records the two Lean builds with 138 approved
+and 54 residual sites each, 58 passing cases per Laser arm and 58 on
+Wasm. The replay refused all 23 targeted faults and all 154 generated
+faults. The unmodified crate suite passed five cases. Its direct origin
+case bypasses the development API by design. The linked Rust capture
+matched all 59 rows and reached 12 K exports. Eight were observed in the
+dependent, including open, inner mapping, comparison and trace transitions.
+Each of the five correct-answer bypasses still matched every row, yet
+lost the corresponding native call and was detected. After restoring
+the adapter, the same 12 calls and 59 answers were observed again.

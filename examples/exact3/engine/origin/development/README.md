@@ -52,6 +52,10 @@ a session check for the one direct dependency test. Unchanged snapshots
 under vendor total 3,638 lines, of which 883 join the executable. The
 [research notes](research.md) identify the remaining dependency calls.
 
+Both rows in [coverage.csv](coverage.csv) reach rung 2. The unmodified
+session suite fails on the pin with both implementations. See the
+[integration evidence](evidence.json) and [panic output](oracle/session-failures.txt).
+
 The following scaffolding earns no port coverage.
 
 | Scaffolding | Lines |
@@ -69,8 +73,9 @@ The driver derives the Rust request constants from the K declarations and
 uses compiler-generated FFI wrappers. It records which wrappers completed
 after native calls. As a negative control, [bypass.py](oracle/bypass.py)
 supplies the correct next request in Rust for each public entry in turn.
-The oracle must still match and the corresponding native call must disappear. The overlay replaces the entire library source and
-builds the session CLI in the same private tree. The unmodified Rust tests
+The oracle must still match and the corresponding native call must disappear.
+The overlay replaces the entire library source and builds the session CLI
+in the same private tree. The unmodified Rust tests
 still exercise real filesystem, compiler, engine, collection and style calls.
 The direct session mismatch case remains an origin test in that suite.
 Two replay inputs cover its guard independently. The only hand-written

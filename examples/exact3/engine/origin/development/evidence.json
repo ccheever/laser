@@ -76,5 +76,117 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "85a2f125de5f077c8e1911ed9add735f278220d06802dd6e60dd8c41591793a1",
-  "vectors_sha256": "d5b7421b043d9e2cf41b9857c0f089e9b2eeb0f795722033e572f55101224ffa"
+  "vectors_sha256": "d5b7421b043d9e2cf41b9857c0f089e9b2eeb0f795722033e572f55101224ffa",
+  "integration_attempt": {
+    "stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session",
+      "completed_native_calls": [],
+      "status": 101,
+      "passed": 432,
+      "failed": 11,
+      "ignored": 73,
+      "failures": [
+        "every_session_id_is_produced_by_its_fixture",
+        "notes_cli",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "prepare": [
+        "cargo build --offline --locked -p exact-cli --bins",
+        "cargo test --offline --locked -p exact-session --no-run"
+      ],
+      "EXACT_SESSION_TEST_PREBUILT": 1,
+      "RUST_TEST_THREADS": 2,
+      "browser": "chrome-headless-shell"
+    },
+    "crate": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-origin-development",
+      "completed_native_calls": [
+        "eod_admitted_links",
+        "eod_compare",
+        "eod_compiled",
+        "eod_inner",
+        "eod_open_next",
+        "eod_style_trace",
+        "eod_text",
+        "eod_trace_next",
+        "eod_viewport"
+      ],
+      "status": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session",
+      "completed_native_calls": [
+        "eod_application_style_trace",
+        "eod_compare",
+        "eod_compiled_with_application",
+        "eod_inner",
+        "eod_open_next",
+        "eod_text",
+        "eod_trace_next",
+        "eod_viewport"
+      ],
+      "status": 101,
+      "passed": 432,
+      "failed": 11,
+      "ignored": 73,
+      "failures": [
+        "every_session_id_is_produced_by_its_fixture",
+        "notes_cli",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "prepare": [
+        "cargo build --offline --locked -p exact-cli --bins",
+        "cargo test --offline --locked -p exact-session --no-run"
+      ],
+      "EXACT_SESSION_TEST_PREBUILT": 1,
+      "RUST_TEST_THREADS": 2,
+      "browser": "chrome-headless-shell"
+    },
+    "oracle": {
+      "command": "cargo run --offline --locked -p exact-engine-origin-development --example eod",
+      "completed_native_calls": [
+        "eod_admitted_links",
+        "eod_application_style_trace",
+        "eod_compare",
+        "eod_compiled",
+        "eod_compiled_selected",
+        "eod_compiled_with_application",
+        "eod_inner",
+        "eod_open_next",
+        "eod_style_trace",
+        "eod_text",
+        "eod_trace_next",
+        "eod_viewport"
+      ],
+      "matched_rows": 59
+    },
+    "same_session_failures": true,
+    "entry_bypasses_refused": [
+      "eod_compiled",
+      "eod_compiled_selected",
+      "eod_compiled_with_application",
+      "eod_style_trace",
+      "eod_application_style_trace"
+    ]
+  }
 }
