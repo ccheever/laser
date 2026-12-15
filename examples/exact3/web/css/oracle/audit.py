@@ -63,8 +63,15 @@ def replay(directory,name,work):
     binary=path.with_suffix(".wasm")
     if not binary.exists():
         path.write_text(src)
-        subprocess.run([os.environ["LASER"],"build",path,"--lean","--release","--target=wasm32",
-            "--wasm-ld-arg","-zstack-size=1048576","-o",binary],check=True,stdout=subprocess.DEVNULL)
+        build=subprocess.run([os.environ["LASER"],"build",path,"--lean","--release","--target=wasm32",
+            "--wasm-ld-arg","-zstack-size=1048576","-o",binary],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        if build.returncode:
+            # An operator edit can change the range token itself.
+            reason="expected exclusive upper bound '..<'"
+            if "..<=" in src and reason in build.stdout:
+                (work/"range-error").write_text(reason)
+                return False
+            raise RuntimeError(build.stdout[-2000:])
     result=subprocess.run(["node",ROOT/"oracle/audit.mjs",binary],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if result.returncode:
         assert "AssertionError" in result.stdout or "RuntimeError" in result.stdout,result.stdout
@@ -89,7 +96,8 @@ def audit(stage,base,tests,only=None):
     for f in sorted(P(".").glob("*.lsrk")):
         shutil.copyfile(f,folder/f.name)
     assert set(GROUPS)=={p.stem for p in P(".").glob("*.lsrk")}
-    stage["commands"].extend(["python3 -B oracle/check.py audit",
+    stage["audit_replay"]="python3 -B oracle/check.py audit"
+    stage["commands"].extend([
         "$LASER build <focused-tests.lsrk> --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o <focused-tests.wasm>",
         "node oracle/audit.mjs <focused-tests.wasm>"])
     refused=stage["refused"]=[]
@@ -115,7 +123,8 @@ def audit(stage,base,tests,only=None):
         out=work/(filename+".tsv")
         error=work/"audit-error"
         error.unlink(missing_ok=True)
-        args=["kmutate",filename,"--root",".","--max","2","--seed","1055","--timeout","1800","--out",str(out),"--run",command]
+        (work/"range-error").unlink(missing_ok=True)
+        args=["kmutate",filename,"--root",".","--max","3" if name=="resolve" else "2","--seed","1055","--timeout","1800","--out",str(out),"--run",command]
         env=dict(os.environ,CSS_AUDIT=str(P(__file__).resolve()),CSS_EDIT=name,CSS_WORK=str(work),TMPDIR=str(work))
         stage["commands"].append(shlex.join(args).replace(str(work),"$TMPDIR/audit"))
         proc=subprocess.run(args,cwd=folder,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -123,6 +132,11 @@ def audit(stage,base,tests,only=None):
         assert not error.exists() and proc.returncode in [0,1],name
         with out.open() as f: rows=list(csv.DictReader(f,delimiter="\t"))
         assert all(r["result"] in ("refused","SURVIVED") for r in rows)
+        if (work/"range-error").exists():
+            bad=[r for r in rows if "..<" in r["source"] and r["was"]=="<" and r["became"]=="<="]
+            assert len(bad)==1 and bad[0]["result"]=="refused"
+            bad[0]["result"]="syntax"
+            bad[0]["diagnostic"]=(work/"range-error").read_text()
         counts[name]=[{k:v for k,v in r.items() if k!="seconds"} for r in rows]
         (work/(name+".json")).write_text(json.dumps(dict(kmutate=rows,refused=[r for r in refused if r[0]==name])))
     return counts

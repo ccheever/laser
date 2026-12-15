@@ -109,3 +109,21 @@ compiler refusal from an executed failing assertion or Wasm trap. Each
 file receives two sampled kmutate edits when available. The property
 table has no mutable expressions, so a separate edit corrupts a property
 name. This is sampled evidence. It does not certify every condition.
+
+## Failures exposed by the audit
+
+The isolated dependency collector first missed a space-indented body
+in digest.lsrk, yielding `expected a single indent after a block opener`.
+Leading pairs of spaces now become tabs in the scratch copy. An early
+binding test used a reserved local, producing
+`[LSR0002] expected binding name; found out`. It now uses result.
+
+Seed 1055 changed the range in resolve.lsrk line 58 into
+`0..<=offsets.len`. The parser returned `expected exclusive upper bound
+'..<'`. Count this separately. A third sample on resolve gives two
+executable faults for that file. On state.lsrk the original sample
+survived twice. Changing the guard at line 73 from or to and admitted
+a malformed header or an exhausted document counter. Removing the
+disabled branch at line 173 allowed ranking on a previously profitable
+but subsequently disabled sheet. Two new private-state tests construct
+these conditions.
