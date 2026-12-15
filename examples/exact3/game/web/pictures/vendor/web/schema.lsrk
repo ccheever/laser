@@ -2,16 +2,15 @@
 @export_abi
 pub fn gw_name(table: u32, name: Slice[u8], seen: bool) -> u32:
 	facets fuel
-	if table==1 or table==3:
-		if name.len>=3 and name.eq_at(0,b"\xef\xbb\xbf"): return 1
-		if name.len>65506: return 2
+	let prefix=gw_prefix(table:, length: as_u64(name.len), bom: name.len>=3 and name.eq_at(0,b"\xef\xbb\xbf"))
+	if prefix!=0: return prefix
 	if name.len==9 and name.eq_at(0,b"__proto__"): return 3
 	var p: u32=0
 	var printable=false
 	while p<name.len:
 		let next=base_scalar(s: name, at: p)
 		let ch=as_u32(next)
-		if ch==GW_BAD or ch<32 or (ch>=127 and ch<=159): return 3
+		if ch==GW_BAD or base_control(ch): return 3
 		if not base_whitespace(ch): printable=true
 		p=as_u32(next>>32)
 	if not printable: return 3
@@ -27,9 +26,9 @@ pub fn gw_payload(parent, kind: u32, name: Slice[u8]) -> u32:
 
 // 0..11 match data::Shape's leaves. Opening events use the shape tag,
 // fields and variants use 17 and 18, closing events set bit 5.
-// Names arrive as UTF-8 Debug strings from the reflection boundary.
+// Names use the Debug spelling returned by gw_part.
 @export_abi
-pub fn gw_shape(edit dst: Slice[u8], op, arg, ordinal: u32, caps: bool, label: Slice[u8]) -> u32:
+pub fn gw_shape(edit dst: Slice[u8], op, arg, ordinal: u32, caps: bool, seq_limit, str_limit: u32, label: Slice[u8]) -> u32:
 	facets fuel
 	if op==0: return gd_copy(edit dst:, at: 0, src: b"'Bool'")
 	if op==1: return gd_copy(edit dst:, at: 0, src: b"'U8'")
@@ -68,10 +67,10 @@ pub fn gw_shape(edit dst: Slice[u8], op, arg, ordinal: u32, caps: bool, label: S
 	if op==11 or (op==44 and caps):
 		var cap=arg
 		if op==11:
-			if cap==GW_BAD: cap=4096
+			if cap==GW_BAD: cap=str_limit
 			p=gd_copy(edit dst:, at: p, src: b"{str:")
 		else:
-			if cap==GW_BAD: cap=256
+			if cap==GW_BAD: cap=seq_limit
 			p=gd_copy(edit dst:, at: p, src: b",max:")
 		p=gw_num(edit dst:, pos: p, x: as_u64(cap), hex: false)
 	return gd_copy(edit dst:, at: p, src: b"}")
@@ -100,3 +99,18 @@ pub fn gw_export(edit dst: Slice[u8], slot: u32, value: Slice[u8], number: u64) 
 	if slot==10: return gd_copy(edit dst:, at: p, src: b"};")
 	if slot>=1 and slot<=3: p=gd_copy(edit dst:, at: p, src: b"}")
 	return gd_copy(edit dst:, at: p, src: b";\n")
+
+@export_abi
+pub fn gw_limit(string_value: bool) -> u32:
+	if string_value: return 4096
+	return 256
+
+// The host TextDecoder strips an initial BOM. Report that alias before
+// checking the limit, and check both before content and duplicates.
+@export_abi
+pub fn gw_prefix(table: u32, length: u64, bom: bool) -> u32:
+	if table==1 or table==3:
+		if bom: return 1
+		if length>65506: return 2
+	if length>4294967295: return 8
+	return 0

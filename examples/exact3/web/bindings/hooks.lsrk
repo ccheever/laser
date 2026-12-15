@@ -1,0 +1,83 @@
+const WEB_BINDINGS_RUNTIME: Slice[u8]=b"const bindingCache=new Map(),regionCache=new Map();\nfunction kept(id,key,inputs,compute){const identity=id+'|'+key,old=bindingCache.get(identity);if(old&&inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i])))return old.value;const value=compute();bindingCache.set(identity,{inputs,value});return value;}\nfunction region(id,key,visible,version,compute,members){const identity=id+'|'+key,old=regionCache.get(identity);if(!visible)return old?.value||[];const inputs=version();if(old&&inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i])))return old.value;const value=compute();regionCache.set(identity,{inputs,value});return value;}\nfunction cacheRefuse(){bindingCache.clear();regionCache.clear();if(typeof deriveCache!=='undefined')deriveCache.clear();}\n"
+const WEB_BINDINGS_EQUALITY: Slice[u8]=b"const cacheEqual=(a,b)=>Object.is(a,b)||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>cacheEqual(v,b[i])));\n"
+const WEB_BINDINGS_JOURNAL: Slice[u8]=b"let cacheUndo;\nfunction cacheTrack(cache){\n  const set=cache.set.bind(cache),remove=cache.delete.bind(cache);\n  cache.set=(key,value)=>{save(key,value);return set(key,value)};\n  cache.delete=key=>{save(key);return remove(key)};\n  function save(key,value){if(cacheUndo){const old=cache.get(key);if(old!==value)cacheUndo.push([old===undefined?remove:set,key,old])}}\n  return cache\n}\nfunction cacheRefuse(){if(cacheUndo)for(const [undo,key,value]of cacheUndo.reverse())undo(key,value);cacheUndo=null}\n"
+const WEB_BINDINGS_MEMBERS: Slice[u8]=b"function scopeCovered(identity,old,version,members){if(!old||!members)return old;const inputs=version();if(inputs.length===old.memberInputs.length&&inputs.every((v,i)=>cacheEqual(v,old.memberInputs[i])))return old;const next=members(),live=new Set(next),removed=old.members.filter(key=>!live.has(key));const entry={...old,memberInputs:inputs,members:next,invalid:old.invalid||removed.length>0,scope:removed.length?scopePrune(old.scope,removed):old.scope};regionCache.set(identity,entry);return entry;}\nfunction scopePrune(scope,removed){if(!scope)return scope;const paths=new Set(),locals=new Set(),owner=k=>k.slice(k.indexOf(',')+1,-1),path=k=>k.slice(k.indexOf('|')+1);for(const k of removed)(k[0]==='p'?paths:locals).add(k.slice(2));const cache=new Set(paths);for(const k of locals)cache.add(owner(k));function within(k,set){while(!set.has(k)){const i=k.lastIndexOf('],');if(i<0)return;k=k.slice(0,i+1)+']';}return true;}function prune(old){const next=scopeNew();let changed=false;for(const key of old.locals)if(!locals.has(key)&&!within(owner(key),paths))next.locals.add(key);for(const key of old.entries)if(!within(path(path(key)),cache))next.entries.add(key);for(const [id,child]of old.children)if(!within(path(id),paths)){const kept=prune(child);next.children.set(id,kept);if(kept!==child){changed=true;if(id.startsWith('n'))next.entries.delete('b|'+id);else{const entry=regionCache.get(id);if(entry)regionCache.set(id,{...entry,scope:kept,invalid:true});}}}return changed||next.locals.size!==old.locals.size||next.entries.size!==old.entries.size||next.children.size!==old.children.size?next:old;}return prune(scope);}\n"
+const WEB_BINDINGS_SCOPES: Slice[u8]=b"const scopeNew=()=>({locals:new Set(),entries:new Set(),children:new Map()}),scopeRefs=new Map(),cacheRefs=new Map();\nfunction scopeUse(kind,identity){routeSeen.entries.add(kind+'|'+identity);}\nfunction scopeKeep(identity,scope){if(scope)routeSeen.children.set(identity,scope);}\nfunction scopeCapture(identity,compute){const parent=routeSeen,scope=scopeNew();routeSeen=scope;try{return {value:compute(),scope};}finally{routeSeen=parent;scopeKeep(identity,scope);}}\n"
+const WEB_BINDINGS_RETIRE: Slice[u8]=b"function scopeRetire(old,next){const locals=new Map(),entries=new Map(),add=(map,key,n)=>map.set(key,(map.get(key)||0)+n);function walk(a,b){if(a===b)return;for(const [field,changes]of [['locals',locals],['entries',entries]]){for(const key of a?.[field]||[])if(!b?.[field].has(key))add(changes,key,-1);for(const key of b?.[field]||[])if(!a?.[field].has(key))add(changes,key,1);}for(const [id,scope]of a?.children||[])walk(scope,b?.children.get(id));for(const [id,scope]of b?.children||[])if(!a?.children.has(id))walk(null,scope);}walk(old,next);for(const [key,n]of locals){const count=(scopeRefs.get(key)||0)+n;if(count)scopeRefs.set(key,count);else{scopeRefs.delete(key);routeLocals.delete(key);}}for(const [key,n]of entries){const count=(cacheRefs.get(key)||0)+n;if(count)cacheRefs.set(key,count);else{cacheRefs.delete(key);const cache=key[0]==='b'?bindingCache:key[0]==='r'?regionCache:deriveCache;cache.delete(key.slice(2));/*scope.entry.retired*/}}}\n"
+const WEB_BINDINGS_FAST: Slice[u8]=b"function scopeRetire(old,next){if(!old){if(!next)return;function addAll(s){for(const k of s.locals)scopeRefs.set(k,(scopeRefs.get(k)||0)+1);for(const k of s.entries)cacheRefs.set(k,(cacheRefs.get(k)||0)+1);for(const c of s.children.values())addAll(c);}addAll(next);return;}const locals=new Map(),entries=new Map();function walk(a,b){if(a===b)return;if(a){for(const k of a.locals)if(!b||!b.locals.has(k))locals.set(k,(locals.get(k)||0)-1);for(const k of a.entries)if(!b||!b.entries.has(k))entries.set(k,(entries.get(k)||0)-1);}if(b){for(const k of b.locals)if(!a||!a.locals.has(k))locals.set(k,(locals.get(k)||0)+1);for(const k of b.entries)if(!a||!a.entries.has(k))entries.set(k,(entries.get(k)||0)+1);}if(a)for(const[id,s]of a.children)walk(s,b?b.children.get(id):null);if(b)for(const[id,s]of b.children)if(!a||!a.children.has(id))walk(null,s);}walk(old,next);for(const[k,n]of locals){const c=(scopeRefs.get(k)||0)+n;if(c)scopeRefs.set(k,c);else{scopeRefs.delete(k);routeLocals.delete(k);}}for(const[k,n]of entries){const c=(cacheRefs.get(k)||0)+n;if(c)cacheRefs.set(k,c);else{cacheRefs.delete(k);(k[0]==='b'?bindingCache:k[0]==='r'?regionCache:deriveCache).delete(k.slice(2));/*scope.entry.retired*/}}}\n"
+
+fn web_bindings_instance(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"routeSeen=new Set()", text: b"routeSeen=scopeNew(),acceptedScope=null")
+	if step0!=0: return step0
+	let step1=web_bindings_once(edit buf:, anchor: b"routeSeen.add(identity)", text: b"routeSeen.locals.add(identity)")
+	if step1!=0: return step1
+	return web_bindings_once(edit buf:, anchor: b"routeLocal(slot,key).value=value;", text: b"const local=routeLocal(slot,key);if(!cacheEqual(local.value,value)){local.value=value;bindingVersions[slot]++;}")
+
+fn web_bindings_commit(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"for(const key of routeLocals.keys())if(!routeSeen.has(key))routeLocals.delete(key);", text: b"scopeRetire(acceptedScope,routeSeen);acceptedScope=routeSeen;")
+	if step0!=0: return step0
+	let step1=web_bindings_once(edit buf:, anchor: b"instances:structuredClone(routeLocals)", text: b"instances:structuredClone(routeLocals),bindingVersions:bindingVersions.slice()")
+	if step1!=0: return step1
+	return web_bindings_once(edit buf:, anchor: b"routeLocals=saved.instances;", text: b"routeLocals=saved.instances;bindingVersions=saved.bindingVersions;")
+
+fn web_bindings_viewport(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	return web_bindings_once(edit buf:, anchor: b"if(id.startsWith('n'))next.entries.delete('b|'+id);else{const entry=regionCache.get(id);if(entry)regionCache.set(id,{...entry,scope:kept,invalid:true});}", text: b"const entry=regionCache.get(id);if(entry)regionCache.set(id,{...entry,scope:kept,invalid:true});else{next.entries.delete('b|'+id);if(viewportRegions.has(id)){bindingCache.delete(id);viewportForget(id);}}")
+const WEB_BINDINGS_FLAT: Slice[u8]=b"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members(site,key):[]});"
+const WEB_BINDINGS_ROW: Slice[u8]=b"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members():[]});"
+
+fn web_bindings_scoped_runtime(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_hook(edit buf:, anchor: b"return old.value;", text: b"{scopeKeep(identity,old.scope);return old.value;}", copies: 2, scoped: true)
+	if step0!=0: return step0
+	let step1=web_bindings_hook(edit buf:, anchor: b"const value=compute();", text: b"const captured=String(id).startsWith('binding:')?{value:compute()}:scopeCapture(identity,compute),value=captured.value;", copies: 2, scoped: true)
+	if step1!=0: return step1
+	let step2=web_bindings_hook(edit buf:, anchor: b"{inputs,value}", text: b"{inputs,value,scope:captured.scope}", copies: 2, scoped: true)
+	if step2!=0: return step2
+	let step3=web_bindings_hook(edit buf:, anchor: b"if(!visible)return old?.value||[];", text: b"if(!visible){const covered=members?scopeCovered(identity,old,version,members):old;scopeKeep(identity,covered?.scope);return covered?.value||[];}", copies: 1, scoped: true)
+	if step3!=0: return step3
+	let step4=web_bindings_once(edit buf:, anchor: b"const identity=id+'|'+key,old=bindingCache.get(identity);", text: b"const identity=id+'|'+key;scopeUse('b',identity);const old=bindingCache.get(identity);")
+	if step4!=0: return step4
+	let step5=web_bindings_once(edit buf:, anchor: b"const identity=id+'|'+key,old=regionCache.get(identity);", text: b"const identity=id+'|'+key;scopeUse('r',identity);const old=regionCache.get(identity);")
+	if step5!=0: return step5
+	let step6=web_bindings_once(edit buf:, anchor: b"regionCache.set(identity,{inputs,value,scope:captured.scope});", text: b"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members():[]});")
+	if step6!=0: return step6
+	return web_bindings_once(edit buf:, anchor: b"const inputs=version();if(old&&", text: b"const inputs=version();if(old&&!old.invalid&&")
+
+fn web_bindings_reader1(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"version()", text: b"version(site,key)")
+	if step0!=0: return step0
+	return web_bindings_once(edit buf:, anchor: b"if(inputs.length===old.memberInputs.length&&inputs.every((v,i)=>cacheEqual(v,old.memberInputs[i])))return old;", text: b"if(shapeSameInputs(inputs,old.memberInputs))return old;")
+
+fn web_bindings_reader2(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"version()", text: b"version(true)")
+	if step0!=0: return step0
+	return web_bindings_once(edit buf:, anchor: b"if(inputs.length===old.memberInputs.length&&inputs.every((v,i)=>cacheEqual(v,old.memberInputs[i])))return old;", text: b"if(inputs.every((v,i)=>cacheEqual(v,old.memberInputs[old.memberInputs.length-inputs.length+i]))){cacheMembership(old,inputs);return old;}")
+
+fn web_bindings_reader3(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"version()", text: b"version(site,key,true)")
+	if step0!=0: return step0
+	return web_bindings_once(edit buf:, anchor: b"if(inputs.length===old.memberInputs.length&&inputs.every((v,i)=>cacheEqual(v,old.memberInputs[i])))return old;", text: b"if(shapeSameInputs(inputs,old.memberInputs.slice(old.memberInputs.length-inputs.length))){cacheMembership(old,inputs);return old;}")
+
+fn web_bindings_flat(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"scopeCovered(identity,old,version,members)", text: b"scopeCovered(identity,old,version,members,site,key)")
+	if step0!=0: return step0
+	return web_bindings_once(edit buf:, anchor: b"members()", text: b"members(site,key)")
+
+fn web_bindings_data(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	return web_bindings_once(edit buf:, anchor: b"for(const [name,value] of Object.entries(row.attrs))if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);", text: b"for(const [name,value] of Object.entries(row.attrs)){if(value===null){if(node.hasAttribute(name))node.removeAttribute(name);continue;}if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);}")
+
+fn web_bindings_journal(edit buf: Arena[u8]) -> u32:
+	facets fuel
+	let step0=web_bindings_once(edit buf:, anchor: b"const bindingCache=new Map(),regionCache=new Map();", text: b"const bindingCache=cacheTrack(new Map()),regionCache=cacheTrack(new Map());")
+	if step0!=0: return step0
+	return web_bindings_once(edit buf:, anchor: b"function cacheRefuse(){bindingCache.clear();regionCache.clear();if(typeof deriveCache!=='undefined')deriveCache.clear();}", text: b"")
+const WEB_BINDINGS_TRACKED: Slice[u8]=b"const bindingCache=cacheTrack(new Map()),regionCache=cacheTrack(new Map());"
+const WEB_BINDINGS_NORMAL: Slice[u8]=b"const bindingCache=new Map(),regionCache=new Map();"

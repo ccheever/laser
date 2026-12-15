@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+expr_helpers.lsrk	13	1	f==1	true	refused	4	if f==1: return 7
+expr_helpers.lsrk	13	1	==	!=	refused	4	if f==1: return 7
+expr_helpers.lsrk	15	1	f==62	false	refused	3	if f==62: return 9
+expr_helpers.lsrk	15	1	==	!=	refused	4	if f==62: return 9
+expr_helpers.lsrk	40	1	>	>=	SURVIVED	3	if pos>as_i64(dst.len) or s.len>dst.len-as_u32(pos): return -1
+expr_helpers.lsrk	46	1	base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len)	true	refused	0	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+expr_helpers.lsrk	46	1	!=	==	refused	5	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+expr_helpers.lsrk	58	1	false	true	refused	4	return web_lower_concat_js(a:, b:, checked: false, edit dst:)
+expr_helpers.lsrk	63	1	true	false	SURVIVED	3	return web_lower_concat_js(a:, b:, checked: true, edit dst:)
+expr_helpers.lsrk	85	1	==	!=	refused	6	if helper==0: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_0)
+expr_helpers.lsrk	85	1	helper==0	false	refused	4	if helper==0: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_0)
+expr_helpers.lsrk	86	1	helper==1	false	refused	3	if helper==1: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_1)
+expr_helpers.lsrk	86	1	==	!=	refused	3	if helper==1: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_1)
+expr_helpers.lsrk	87	1	==	!=	refused	6	if helper==2: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_2)
+expr_helpers.lsrk	88	1	helper==3	false	refused	5	if helper==3: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_3)
+expr_helpers.lsrk	88	1	==	!=	refused	5	if helper==3: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_3)
+expr_helpers.lsrk	90	1	helper==5	false	refused	4	if helper==5: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_5)
+expr_helpers.lsrk	91	1	helper==6	false	refused	3	if helper==6: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_6)
+expr_helpers.lsrk	92	1	==	!=	refused	4	if helper==7: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_7)
+expr_helpers.lsrk	93	1	helper==8	true	refused	6	if helper==8: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_8)
+expr_helpers.lsrk	95	1	==	!=	refused	4	if helper==10: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_10)
+expr_helpers.lsrk	96	1	helper==11	true	refused	3	if helper==11: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_11)
+expr_helpers.lsrk	96	1	==	!=	refused	3	if helper==11: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_11)
+expr_helpers.lsrk	97	1	==	!=	refused	3	if helper==12: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_12)
+expr_helpers.lsrk	97	1	helper==12	true	refused	7	if helper==12: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_12)
+expr_helpers.lsrk	98	1	==	!=	refused	3	if helper==13: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_13)
+expr_helpers.lsrk	98	1	helper==13	false	refused	5	if helper==13: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_13)
+expr_helpers.lsrk	99	1	helper==14	true	refused	3	if helper==14: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_14)
+expr_helpers.lsrk	99	1	==	!=	refused	5	if helper==14: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_14)
+expr_helpers.lsrk	100	1	helper==15	false	refused	4	if helper==15: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_15)
+expr_helpers.lsrk	100	1	==	!=	refused	5	if helper==15: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_15)
+expr_helpers.lsrk	102	1	helper==17	false	refused	5	if helper==17: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_17)
+expr_helpers.lsrk	114	1	web_lower_has(mask:, helper: 3)	true	refused	3	if web_lower_has(mask:, helper: 3): selected=web_lower_with(mask: selected, helper: 2)
+expr_helpers.lsrk	117	1	<	<=	refused	0	for i in 0..<17:
+expr_helpers.lsrk	118	1	not	(removed)	refused	4	if not web_lower_has(mask: selected, helper: i): continue
+expr_helpers.lsrk	119	1	i==6 or (i==0 and equality)	false	refused	5	if i==6 or (i==0 and equality): continue
+expr_helpers.lsrk	121	1	i==9	true	refused	5	if i==9: pos=web_lower_put(edit dst:, pos:, s: b"const $htmlLimit=67108864;")
+expr_helpers.lsrk	122	1	and	or	refused	2	if i==5 and web_lower_has(mask: selected, helper: 6):
+expr_helpers.lsrk	125	1	i==2 and development	false	refused	3	else if i==2 and development:
+expr_helpers.lsrk	130	1	pos<0	true	refused	4	if pos<0: return pos

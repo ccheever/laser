@@ -6,15 +6,16 @@ def benchmark(c, stock, local):
     app=path/'bench_edit'
     shutil.copytree(stock/'forma/src',app)
     c.write(app/'main.rs',(app/'lib.rs').read_text()+'\n'+(local/'bench.rs').read_text())
-    c.write(path/'bindings/forma.rs',(c.abi/'forma.rs').read_text())
-    c.cargo(stock,'rustc','-p','exact-forma','--example','bench_edit','--','-Lnative='+str(c.abi),'-lstatic=forma')
-    binary=c.target_dir/'release/examples/bench_edit'
+    interface=c.abi/'libk.rlib'
+    c.run('rustc','--edition=2021','--crate-type=rlib','--crate-name=k','-O',c.abi/'forma.rs','-o',interface)
+    c.cargo(stock,'rustc','-p','exact-forma','--example','bench_edit','--','--extern','k='+str(interface),'-Lnative='+str(c.abi),'-lstatic=forma')
+    binary=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench_edit'
     samples=[]
     control=None
     for i in range(5):
         row={}
         for key in (['stock','k','control'] if i%2==0 else ['control','k','stock']):
-            args=['/usr/bin/time','-l' if sys.platform=='darwin' else '-v',binary,key]
+            args=[shutil.which('time'),'-l' if sys.platform=='darwin' else '-v',binary,key]
             p=subprocess.run(args,capture_output=True,text=True,check=True,env=dict(os.environ,LC_ALL='C'))
             ns,n,h=map(int,p.stdout.split())
             if control is None: control=n,h

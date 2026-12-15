@@ -1,0 +1,86 @@
+// serde_json reports a byte column, counting each LF as a line break.
+// Opening a container of the wrong type leaves the opener unconsumed.
+fn at_roster_position(s: Slice[u8], end, pos: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if pos==PLAN_NONE: return -1
+	var line: u64=1
+	var start: u32=0
+	for i in 0..<end:
+		if s[i]!=10: continue
+		line+=1
+		start=i+1
+	var next=cp_display_append(edit dst:, pos:, s: b" at line ")
+	if next==PLAN_NONE: return -1
+	let a=base_padded(x: line, hex: false, upper: false, width: 0, at: next, edit dst:)
+	if a<0: return -1
+	next=cp_display_append(edit dst:, pos: as_u32(a), s: b" column ")
+	if next==PLAN_NONE: return -1
+	let b=base_padded(x: as_u64(end-start), hex: false, upper: false, width: 0, at: next, edit dst:)
+	if b<0: return -1
+	return b
+
+fn at_roster_syntax(s: Slice[u8], end, code: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let pos=cl_json_error(code:, pos: 0, edit dst:)
+	return at_roster_position(s:, end:, pos:, edit dst:)
+
+fn at_roster_unexpected(s: Slice[u8], st: Slice[u32], tag, pos: u32, edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==1: return cp_display_append(edit dst:, pos:, s: b"sequence")
+	if tag==3: return cp_display_append(edit dst:, pos:, s: b"map")
+	if tag==7: return cp_display_append(edit dst:, pos:, s: b"null")
+	if tag==8: return cp_display_append(edit dst:, pos:, s: b"boolean \x60true\x60")
+	if tag==12: return cp_display_append(edit dst:, pos:, s: b"boolean \x60false\x60")
+	if tag==6:
+		var next: FixedArray[u32, 1]=fixed_new()
+		let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: scratch)
+		if n<0: return PLAN_NONE
+		let a=cp_display_append(edit dst:, pos:, s: b"string ")
+		if a==PLAN_NONE: return PLAN_NONE
+		let end=ks_debug_str(edit dst:, pos: as_u64(a), value: scratch.take(as_u32(n)))
+		if end>as_u64(dst.len): return PLAN_NONE
+		return as_u32(end)
+	let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+	var block: FixedArray[u8, 350]=fixed_new()
+	var p=pos
+	var size: i64=0
+	if tag==11:
+		p=cp_display_append(edit dst:, pos: p, s: b"floating point \x60")
+		size=base_display(bits:, single: false, json: true, edit dst: block.as_mut_slice())
+	else:
+		p=cp_display_append(edit dst:, pos: p, s: b"integer \x60")
+		size=base_digits(bits:, is_signed: tag==10, edit dst: block.as_mut_slice())
+	if size<0: return PLAN_NONE
+	p=cp_display_append(edit dst:, pos: p, s: block.as_slice().take(as_u32(size)))
+	return cp_display_append(edit dst:, pos: p, s: b"\x60")
+
+// The typed visitor expects a sequence, a pair, a string and an unsigned
+// count. An early pair end is a length error rather than a type error.
+fn at_roster_mismatch(s: Slice[u8], st: Slice[u32], phase, tag: u32, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	var end=st[0]
+	if tag==2:
+		if phase==2: p=cp_display_append(edit dst:, pos: 0, s: b"invalid length 0")
+		else: p=cp_display_append(edit dst:, pos: 0, s: b"invalid length 1")
+	else:
+		if tag==1 or tag==3: end=st[3]
+		if phase==3 and tag==10: p=cp_display_append(edit dst:, pos: 0, s: b"invalid value: ")
+		else: p=cp_display_append(edit dst:, pos: 0, s: b"invalid type: ")
+		p=at_roster_unexpected(s:, st:, tag:, pos: p, edit scratch:, edit dst:)
+	if phase==0: p=cp_display_append(edit dst:, pos: p, s: b", expected a sequence")
+	else if phase==1 or tag==2: p=cp_display_append(edit dst:, pos: p, s: b", expected a tuple of size 2")
+	else if phase==2: p=cp_display_append(edit dst:, pos: p, s: b", expected a string")
+	else: p=cp_display_append(edit dst:, pos: p, s: b", expected usize")
+	return at_roster_position(s:, end:, pos: p, edit dst:)
+
+// Append the typed error to the worker prefix on a diagnostic retry.
+@export_abi
+pub fn at_selection_drawer_error(s, prefix: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if prefix.len>dst.len: return -1
+	var unused: FixedArray[u64, 1]=fixed_new()
+	let n=at_roster_scan(s:, report: true, edit names: scratch, edit pairs: unused.as_mut_slice(), edit dst: dst.tail_mut(prefix.len))
+	if n<=0: return n
+	for j in 0..<prefix.len: dst[j]=prefix[j]
+	return as_i64(prefix.len)+n

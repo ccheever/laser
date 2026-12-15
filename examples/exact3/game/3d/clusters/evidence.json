@@ -76,7 +76,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140 laser_test_g3_projection_limits laser_test_g3_projection_0 laser_test_g3_projection_8 laser_test_g3_projection_16 laser_test_g3_projection_24 laser_test_g3_projection_32 laser_test_g3_projection_40 laser_test_g3_projection_48 laser_test_g3_projection_56 laser_test_g3_projection_64 laser_test_g3_projection_72 laser_test_g3_projection_80 laser_test_g3_projection_88 laser_test_g3_projection_96 laser_test_g3_projection_104 laser_test_g3_projection_112 laser_test_g3_projection_120 laser_test_g3_projection_128 laser_test_g3_projection_136 laser_test_g3_projection_144 laser_test_g3_projection_152 laser_test_g3_grid laser_test_g3_nearest laser_test_g3_grid_refusals laser_test_g3_lamp_batch laser_test_g3_lamp_index laser_test_g3_index_refusal laser_test_g3_lamp_visit laser_test_g3_lamp_atlas laser_test_g3_atlas_loans laser_test_g3_pose_0 laser_test_g3_pose_16 laser_test_g3_pose_32 laser_test_g3_pose_48 laser_test_g3_pose_64 laser_test_g3_pose_80 laser_test_g3_manager laser_test_g3_projected_lights laser_test_g3_local_shader laser_test_g3_cluster_loss laser_test_g3_room_cpu laser_test_g3_room_frames laser_test_g3_room_retry",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140 laser_test_g3_projection_limits laser_test_g3_projection_0 laser_test_g3_projection_8 laser_test_g3_projection_16 laser_test_g3_projection_24 laser_test_g3_projection_32 laser_test_g3_projection_40 laser_test_g3_projection_48 laser_test_g3_projection_56 laser_test_g3_projection_64 laser_test_g3_projection_72 laser_test_g3_projection_80 laser_test_g3_projection_88 laser_test_g3_projection_96 laser_test_g3_projection_104 laser_test_g3_projection_112 laser_test_g3_projection_120 laser_test_g3_projection_128 laser_test_g3_projection_136 laser_test_g3_projection_144 laser_test_g3_projection_152 laser_test_g3_grid laser_test_g3_nearest laser_test_g3_grid_refusals laser_test_g3_lamp_batch laser_test_g3_lamp_index laser_test_g3_index_refusal laser_test_g3_lamp_visit laser_test_g3_lamp_atlas laser_test_g3_atlas_loans laser_test_g3_pose_0 laser_test_g3_pose_16 laser_test_g3_pose_32 laser_test_g3_pose_48 laser_test_g3_pose_64 laser_test_g3_pose_80 laser_test_g3_manager laser_test_g3_projected_lights laser_test_g3_local_shader laser_test_g3_cluster_loss laser_test_g3_room_cpu laser_test_g3_room_frames laser_test_g3_room_retry laser_test_g3_room_guard",
       "exit": 0
     },
     {
@@ -287,7 +287,7 @@
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -633,7 +633,7 @@
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -786,7 +786,7 @@
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -916,7 +916,7 @@
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1055,7 +1055,7 @@
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1198,7 +1198,7 @@
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1339,11 +1339,12 @@
             "s[6]=bytes"
           ],
           "cases": [
-            "test_g3_room_cpu"
+            "test_g3_room_cpu",
+            "test_g3_room_guard"
           ]
         }
       ],
-      "passed": 61,
+      "passed": 62,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1362,7 +1363,8 @@
             "g3_cluster_float(s[4]%99)"
           ],
           "cases": [
-            "test_g3_room_cpu"
+            "test_g3_room_cpu",
+            "test_g3_room_guard"
           ]
         },
         {
@@ -1374,6 +1376,7 @@
           ],
           "cases": [
             "test_g3_room_frames",
+            "test_g3_room_guard",
             "test_g3_room_retry"
           ]
         },
@@ -1386,6 +1389,7 @@
           ],
           "cases": [
             "test_g3_room_frames",
+            "test_g3_room_guard",
             "test_g3_room_retry"
           ]
         },
@@ -1397,6 +1401,7 @@
             "s[0]=value"
           ],
           "cases": [
+            "test_g3_room_guard",
             "test_g3_room_retry"
           ]
         },
@@ -1412,7 +1417,7 @@
           ]
         }
       ],
-      "passed": 56,
+      "passed": 57,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1434,7 +1439,7 @@
     "2": {
       "test": {
         "ok": true,
-        "passed": 51,
+        "passed": 52,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1444,7 +1449,7 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 51
+        "wasm": 52
       },
       "mutations_refused": 75
     }

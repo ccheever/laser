@@ -1,0 +1,3 @@
+file	line	class	was	became	reason
+admission.lsrk	90	1	and	or	The preceding branches consume tags 1 2 and 4. Tags 3 6 7 and 8 reference a slot in the event word. Tag 5 with zero references the header. Only action rows read this scratch column as a trigger. Extra stores into header and slot column 3 are dead.
+needs.lsrk	60	1	>	>=	2047 has kind 15. The second comparison already rejects every kind above 8.

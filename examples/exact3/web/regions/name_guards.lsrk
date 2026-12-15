@@ -1,0 +1,78 @@
+// -1 is an ordinary unproved expression. Both operand orders are legal.
+@export_abi
+pub fn web_regions_direct(router: u32, ops: Slice[u32]) -> i64:
+	facets no_gc
+	if router==WEB_REGIONS_SPARSE or ops.len!=18: return -1
+	if ops[12]!=21 or ops[15]!=40: return -1
+	var p: u32=0
+	var name: u32=9
+	if ops[0]==2:
+		p=3
+		name=0
+	if ops[name]!=2 or ops[p]!=6 or ops[p+1]!=router: return -1
+	if ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12 or ops[p+7]!=1: return -1
+	return as_i64(ops[name+1])
+
+@export_abi
+pub fn web_regions_name_guard(router: u32, ops: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if ops.len%3!=0: return -1
+	var short: i32=0
+	for i in 0..<ops.len/3:
+		let op=ops[i*3]
+		let arg=ops[i*3+1]
+		if op==6 and router!=WEB_REGIONS_SPARSE and arg==router: continue
+		if op==12 and arg==1: continue
+		if op==33 and arg==16: continue
+		if op==37: short=1
+		if op==1 or op==2 or op==7 or op==21 or op==22 or op==27 or op==29 or op==30 or (op>=37 and op<=40): continue
+		return -1
+	return short
+
+@export_abi
+pub fn web_regions_unmatched(sparse, explicit, indexed: bool) -> bool:
+	return sparse and not explicit and indexed
+
+// The cache retains the two sorted runs for a site. Matching quiet
+// regions are interleaved with the unconditionally retained run.
+@export_abi
+pub fn web_regions_candidates(kept, quiet: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if kept.len>dst.len or quiet.len>dst.len-kept.len: return -1
+	var a: u32=0
+	var b: u32=0
+	for i in 0..<kept.len+quiet.len:
+		if b<quiet.len and (a==kept.len or quiet[b]<kept[a]):
+			dst[i]=quiet[b]
+			b+=1
+		else:
+			dst[i]=kept[a]
+			a+=1
+	return as_i64(a+b)
+
+// 0 ordinary, 1 indexed, 2 indirect, 3 short-circuit. Eval results
+// 0/1 mean false/true, 2 means the expression did not yield a bool.
+@export_abi
+pub fn web_regions_selection(kinds: Slice[u8], names: Slice[u32], route: u32, values: Slice[u8], template: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if kinds.len!=names.len or kinds.len!=values.len: return -3
+	var sparse=false
+	var n: u32=0
+	for i in 0..<kinds.len:
+		let kind=kinds[i]
+		if kind>3 or values[i]>2: return -3
+		if kind==0 or (template and kind==3): continue
+		if kind==1 and route!=0:
+			sparse=true
+			if names[i]!=route: continue
+		if values[i]==2: continue
+		if dst.len-n<2: return -1
+		dst[n]=i
+		dst[n+1]=1-as_u32(values[i])
+		n+=2
+	if sparse:
+		if dst.len-n<2: return -1
+		dst[n]=WEB_REGIONS_SPARSE
+		dst[n+1]=0
+		n+=2
+	return as_i64(n)

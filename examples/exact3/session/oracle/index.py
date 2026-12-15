@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,16 +41,16 @@ def inventory(rows):
                 rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 
 
-def read_group(name,row):
-    path=Path(name,"coverage.csv")
-    evidence=Path(name,"evidence.json")
+def read_group(name,row,group):
+    path=group/"coverage.csv"
+    evidence=group/"evidence.json"
     data=json.loads(evidence.read_text())
     coverage=list(csv.DictReader(path.read_text().splitlines()))
     assert sorted(item["rust_path"] for item in coverage)==sorted(row["paths"].split(","))
     for item in coverage:
         f=Path(os.environ["RUST_TREE"])/item["rust_path"]
         assert int(item["rust_lines"])==f.read_bytes().count(b"\n"), f
-    stats=dict(path=str(evidence),sha256=hashlib.sha256(evidence.read_bytes()).hexdigest(),
+    stats=dict(path=f"{name}/evidence.json",sha256=hashlib.sha256(evidence.read_bytes()).hexdigest(),
                command=f"./{name}/check.sh",rungs=Counter(item["rung"] for item in coverage),
                status=Counter(item["status"] for item in coverage))
     lines=Counter()
@@ -62,6 +63,14 @@ def read_group(name,row):
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="archive":
+        assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
+        stats.update(lean={key:data["rung1"][key] for key in ("approved","residual")},
+                     passed=data["rung2"]["tests"],seeds_rejected=len(data["rung2"]["rejected"]),
+                     wasm=data["wasm32"]["passed"])
+    if name=="waits":
+        assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
+        stats.update(lean=data["lean"],tests=data["tests"],vectors=data["vectors"])
     if name=="checks":
         stats["adapter_groups"]=data["rung3"].get("joined_groups",["checks"])
         for phase in ["stock","rung3"]:
@@ -71,22 +80,57 @@ def read_group(name,row):
     return stats
 
 
+def prepare(name,library):
+    # Other groups own their evidence. Reproduce in a separate scratch
+    # directory and preserve the original bytes for the next merge.
+    if name in ("checks","sources"):
+        return Path(name)
+    root=library/"exact3/session"
+    root.mkdir(exist_ok=True,parents=True)
+    shutil.copyfile("types.lsrk",root/"types.lsrk")
+    for item in Path("..").iterdir():
+        if item.name!="session" and not (root.parent/item.name).exists():
+            (root.parent/item.name).symlink_to(item.resolve())
+    return Path(shutil.copytree(name,root/name,symlinks=True))
+
+
+def group_env(name):
+    env=os.environ.copy()
+    env.pop("SES_JOINED",None)
+    if name not in ("checks","sources"):
+        out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
+        out.mkdir(exist_ok=True,parents=True)
+        env["CARGO_TARGET_DIR"]=str(out)
+    return env
+
+
 def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
+    implementations=[name for name in landed if Path(name,"sources.order").exists()
+                     or any(Path(name).glob("*.lsrk"))]
     if mode=="joined":
-        return joined(landed)["ok"]
-    if mode in ("replay","k-only","bench"):
-        outcomes=[subprocess.call([f"./{name}/check.sh",mode]) if Path(name,"check.sh").is_file() else 1
-                  for name in landed]
-        return not any(outcomes)
+        return joined(implementations)["ok"]
+    if mode in ("replay","k-only"):
+        from suite import replay
+        return bool(replay(implementations,mode=="k-only")["passed"])
+    if mode=="bench":
+        results=[]
+        for name in implementations:
+            if name not in ("checks","sources") and not Path(name,"bench.json").exists():
+                print(name,"has no published benchmark yet",flush=True)
+                continue
+            group=prepare(name,library)
+            results.append(subprocess.call([str((group/"check.sh").resolve()),"bench"],
+                                           env=group_env(name)))
+        return bool(results) and not any(results)
     assert mode in ("all","--collect")
     previous={}
     if mode=="--collect" and Path("evidence.json").exists():
         previous=json.loads(Path("evidence.json").read_text())
     summary=inventory(rows)
     print(summary["files"],"files,",summary["lines"],"lines,",len(rows),"groups",flush=True)
-    build=joined(landed,library) if mode=="all" else json.loads(Path("joined.json").read_text())
-    assert build["groups"]==landed and build["compiler_pin"]==os.environ["K_PIN"]
+    build=joined(implementations,library) if mode=="all" else json.loads(Path("joined.json").read_text())
+    assert build["groups"]==implementations and build["compiler_pin"]==os.environ["K_PIN"]
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
     totals=Counter()
@@ -98,19 +142,32 @@ def check(rows,mode,library):
             lines["0"]+=entry["lines"]
             continue
         try:
-            path=Path(name,"evidence.json")
+            if name not in implementations and not Path(name,"check.sh").exists():
+                entry["pending"]="interface only, no K source or check.sh"
+                totals["0"]+=entry["files"]
+                lines["0"]+=entry["lines"]
+                print(name,entry["pending"],flush=True)
+                continue
+            group=prepare(name,library) if mode=="all" else Path(name)
+            path=group/"evidence.json"
             if mode=="all":
                 prev=path.stat().st_mtime_ns if path.exists() else None
-                env=os.environ.copy()
-                env.pop("SES_JOINED",None)
+                env=group_env(name)
                 if name=="checks" and build["ok"] and "sources" in landed:
                     env["SES_JOINED"]=str(library)
-                status=subprocess.call([f"./{name}/check.sh"],env=env)
+                print("Checking",name,flush=True)
+                status=subprocess.call([str((group/"check.sh").resolve())],env=env)
                 entry["exit"]=status
                 ok=ok and not status
                 if path.stat().st_mtime_ns==prev:
                     raise RuntimeError("no new group evidence")
-            stats=read_group(name,row)
+            stats=read_group(name,row,group)
+            if group!=Path(name):
+                published=Path(name,"evidence.json")
+                if not published.exists() or path.read_bytes()!=published.read_bytes():
+                    stats["reproduced_sha256"]=stats.pop("sha256")
+                    if published.exists():
+                        stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
             if mode=="--collect":
                 earlier=previous.get("groups",{}).get(name,{})
                 prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})

@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "tool_sha256": {
-    "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+    "LASER": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
     "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -16,8 +16,8 @@
       "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-values/abi --static-lib $CARGO_TARGET_DIR/forma-group-values/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 1772,
-      "residual": 1593,
+      "approved": 1770,
+      "residual": 1595,
       "functions": 269
     }
   },
@@ -190,15 +190,15 @@
       "$LASER verify $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --target=wasm32 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-values/forma.wasm --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-values/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-values/replay.wasm --json",
-      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-values/replay.wasm"
+      "node $CARGO_TARGET_DIR/forma-check/combined/forma/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-values/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1772,
-      "residual": 1593,
+      "approved": 1770,
+      "residual": 1595,
       "functions": 269
     },
-    "forma_bytes": 258611,
-    "replay_bytes": 1164750,
+    "forma_bytes": 256076,
+    "replay_bytes": 1162215,
     "tests": [
       "laser_test_forma_css_loans",
       "laser_test_forma_font_limits",
@@ -324,11 +324,17 @@
       "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
       "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
       "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
-      "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1"
+      "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example css_stress -- -Lnative=$CARGO_TARGET_DIR/forma-group-values/abi -lstatic=forma",
+      "$CARGO_TARGET_DIR/release/examples/css_stress"
     ],
     "extra_operand_limits": {
       "stock": 3,
       "integrated": 3
+    },
+    "stress": {
+      "seed": 6907,
+      "css_inputs": 1000000
     }
   },
   "group": "values"

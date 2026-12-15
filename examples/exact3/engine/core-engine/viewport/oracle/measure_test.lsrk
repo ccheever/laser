@@ -1,0 +1,83 @@
+@export_abi
+pub fn test_ce_viewport_paragraph() -> bool:
+	var r:FixedArray[u32,16]=fixed_new()
+	var d:FixedArray[u32,13]=fixed_new()
+	if ce_measure_style(edit dst:d.as_mut_slice().take_mut(3)): return false
+	if not ce_measure_style(edit dst:d.as_mut_slice().take_mut(4)): return false
+	if d[0]!=0x41800000 or d[1]!=400 or d[2]!=0 or d[3]!=0x42c80000: return false
+	if ce_measure_paragraph(edit dst:d.as_mut_slice().take_mut(5)): return false
+	if not ce_measure_paragraph(edit dst:d.as_mut_slice().take_mut(6)): return false
+	for i in 0..<5:
+		if d[i]!=0: return false
+	if d[5]!=1: return false
+	if ce_measure_points(r:r.as_slice().take(15),edit dst:d.as_mut_slice()): return false
+	if ce_measure_points(r:r.as_slice(),edit dst:d.as_mut_slice().take_mut(12)): return false
+	r[3]=9
+	r[14]=0x7f800000
+	r[15]=2
+	for i in 0..<256:
+		r[1]=i
+		r[10]=i
+		r[11]=i
+		for j in 4..<10: r[j]=i
+		if not ce_measure_points(r:r.as_slice(),edit dst:d.as_mut_slice()): return false
+		if d[2]!=9 or d[10]!=1 or d[11]!=0x7f800000 or d[12]!=2: return false
+		var hy:u32=1
+		if i==1: hy=0
+		if i==3: hy=2
+		if d[5]!=hy: return false
+		var align:u32=0
+		if i==2: align=1
+		if i==3 or i==6: align=2
+		if i==4: align=3
+		if d[1]!=align: return false
+		if i<5:
+			if d[3]!=i: return false
+		else if d[3]!=0: return false
+		for j in 4..<10:
+			if j==5: continue
+			var n:u32=1
+			if j==6: n=2
+			if j==7: n=3
+			if j==8: n=6
+			if i<=n:
+				if d[j]!=i: return false
+			else if d[j]!=0: return false
+	r[0]=1
+	r[1]=1
+	if not ce_measure_points(r:r.as_slice(),edit dst:d.as_mut_slice()) or d[1]!=0: return false
+	r[1]=5
+	r[4]=0
+	r[5]=1
+	r[11]=0
+	r[13]=1
+	if not ce_measure_points(r:r.as_slice(),edit dst:d.as_mut_slice()): return false
+	if d[0]!=1 or d[1]!=2 or d[4]!=1 or d[10]!=2: return false
+	if ce_viewport_offer(minimum:false,width:0)!=0 or ce_viewport_offer(minimum:true,width:0)!=2: return false
+	if ce_viewport_white(typography:0,fallback:0)!=0 or ce_viewport_white(typography:0,fallback:1)!=2: return false
+	if ce_viewport_white(typography:0,fallback:2)!=4 or ce_viewport_white(typography:0,fallback:3)!=1: return false
+	if ce_viewport_white(typography:0,fallback:4)!=3 or ce_viewport_white(typography:0,fallback:5)!=0: return false
+	if ce_viewport_white(typography:5,fallback:2)!=0 or ce_viewport_white(typography:3,fallback:2)!=3: return false
+	for i in 0..<5:
+		if ce_field_white_space(field:false,authored:i)!=i: return false
+		let field=ce_field_white_space(field:true,authored:i)
+		if i==4:
+			if field!=4: return false
+		else if field!=1: return false
+	return true
+
+@export_abi
+pub fn test_ce_viewport_spans() -> bool:
+	var a:FixedArray[u32,8]=fixed_new()
+	if ce_viewport_run(size:0,weight:0,slant:0,family:0,numeric:0,spacing:0,leading:false,line:0,parent:false,inherited:0,edit dst:a.as_mut_slice().take_mut(7)): return false
+	for i in 0..<4:
+		if not ce_viewport_run(size:0x41c00000,weight:700,slant:i,family:3,numeric:4,spacing:0x3fc00000,leading:(i&1)!=0,line:0,parent:(i&2)!=0,inherited:18,edit dst:a.as_mut_slice()): return false
+		if a[0]!=0x41c00000 or a[1]!=700 or a[3]!=3 or a[4]!=4 or a[5]!=0x3fc00000: return false
+		if (a[2]==1)!=(i==1) or (a[6]==0)!=(i==0): return false
+		if (a[7]==18)!=((i&1)==0): return false
+	var text:FixedArray[u8,4]=fixed_new()
+	if ce_viewport_shown(hyphens:0,text:b"\xff",edit dst:text.as_mut_slice())!=4294967295: return false
+	if ce_viewport_shown(hyphens:1,text:b"a\xc2\xadb",edit dst:text.as_mut_slice())!=0: return false
+	if ce_viewport_shown(hyphens:0,text:b"a\xc2\xadb",edit dst:text.as_mut_slice().take_mut(3))!=4294967294: return false
+	if ce_viewport_shown(hyphens:0,text:b"a\xc2\xadb",edit dst:text.as_mut_slice())!=1: return false
+	return text.as_slice().eq_at(0,b"a\xcd\x8fb")
