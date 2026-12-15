@@ -64,3 +64,12 @@ native arms and Wasm, 28 source mutations failed, and the linked lists
 passed 4,096 additional checks. The adapter passed 26 original and 32
 painter dash tests. The context and detached path rows stay at rung 2
 because their entire call surfaces were not replaced.
+
+Private numeric code comes from the shared base snapshot. canvas_size_string
+uses its shortest-digit routine with the exponent thresholds for JS,
+including signed zero suppression. The font suite harvests all 16
+shorthand inputs from the original test file, the fixture assignments
+and generated edge cases. Image state replay covers ready, broken,
+pending, drained requests, subscriber order, releases and re-requests.
+The arena retains input offsets until the batch ends. No concurrency
+or cross-thread host rendering is simulated.

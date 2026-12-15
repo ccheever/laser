@@ -26,3 +26,11 @@ dash	n%2==1	n%2==0
 transform	step.d=a[1]	step.d=a[0]
 path	code: code+39	code: code+38
 rect	i==1 or i==2	i==1 or i==3
+pending	if tag==3: state=1	if tag==3: state=0
+release	op==6 and tag==2	op==6 and tag==3
+subscription	rows[p]==1 and canvas_bits	rows[p]==2 and canvas_bits
+zero-image	the image is zero-sized	the image is ready
+units	4.0/3.0	3.0/4.0
+family	if quoted: return 0	if quoted: return 1
+bold	b"bold "	b"BOLD "
+font-size	k< -6 or k>20	k< -6 or k>0

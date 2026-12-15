@@ -21,3 +21,10 @@ replace("pub fn draws_text(", "\n}", """pub fn draws_text(bytes: &[u8]) -> bool 
     port_canvas::ffi::canvas_draws_text(bytes).unwrap()""")
 p.write_text(s)
 p.with_name("outline.rs").write_text(Path(__file__).with_name("outline.rs").read_text())
+p=p.with_name("font.rs")
+s=p.read_text().replace("use std::fmt::Write as _;","")
+replace("impl Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
+replace("impl TextEngine for Estimate {","/// " + chr(96)+"TextMetrics"+chr(96)+", as","")
+replace("pub fn baseline_shift(raw:","#[cfg(test)]","")
+s=s[:s.rindex("}",0,s.index("#[cfg(test)]"))+1]+"\n"+s[s.index("#[cfg(test)]"):]
+p.write_text(s)
