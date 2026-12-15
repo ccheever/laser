@@ -192,3 +192,41 @@ pub fn test_ee_mount() -> bool:
 	let n=ee_mount_reason(status: 129, edit dst: dst.as_mut_slice())
 	if n==0 or not dst.as_slice().eq_at(0,b"Mount the fixture controls in the counterpart's single root"): return false
 	return ee_mount_reason(status: 128, edit dst: dst.as_mut_slice())==20 and dst.as_slice().eq_at(0,b"Fixture needs a root")
+
+pub fn test_ee_directory() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32, 8]=fixed_new()
+	var b: FixedArray[u8, 6]=fixed_new()
+	if ee_display(edit rows: r.as_mut_slice().take_mut(1), edit bytes: b.as_mut_slice(), name: b"", node: 0, reset: true)!=0: return false
+	if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"Ask", node: 0, reset: false)!=1: return false
+	if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"\x80", node: 1, reset: false)!=2: return false
+	if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"abcd", node: 1, reset: false)!=0: return false
+	if ee_display(edit rows: r.as_mut_slice().take_mut(7), edit bytes: b.as_mut_slice(), name: b"Now", node: 1, reset: false)!=0: return false
+	if r[0]!=1 or r[1]!=3: return false
+	if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"Now", node: 2, reset: false)!=1: return false
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"Ask")!=1: return false
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"Now")!=3: return false
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"ask")!=0: return false
+	if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"Ask", node: 4294967295, reset: false)!=1: return false
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"Ask")!=4294967296: return false
+	if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"", node: 0, reset: true)!=1: return false
+	return ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"Ask")==0 and r[1]==0
+
+fn ee_req(done, v: u32, timer, held: bool) -> u32:
+	var clock: FixedArray[u64, 4]=fixed_new()
+	return ee_delivery_request(clock: clock.as_slice(), timer:, current: true, held:, done:, verdict: v)
+
+pub fn test_ee_delivery_order() -> bool:
+	if ee_req(done: 0, v: 0, timer: false, held: false)!=1: return false
+	if ee_req(done: 1, v: 15, timer: false, held: false)!=2 or ee_req(done: 2, v: 15, timer: false, held: false)!=0: return false
+	var c: FixedArray[u64, 4]=fixed_new()
+	if ee_delivery_request(clock: c.as_slice(), timer: true, current: false, held: false, done: 0, verdict: 0)!=7: return false
+	c[0]=1
+	if ee_delivery_request(clock: c.as_slice(), timer: true, current: true, held: false, done: 0, verdict: 0)!=7: return false
+	if ee_req(done: 0, v: 0, timer: true, held: false)!=3: return false
+	if ee_req(done: 3, v: 0, timer: true, held: false)!=7 or ee_req(done: 3, v: 0, timer: true, held: true)!=4: return false
+	if ee_req(done: 4, v: 1, timer: true, held: true)!=5 or ee_req(done: 4, v: 0, timer: true, held: true)!=6: return false
+	if ee_req(done: 4, v: 20, timer: true, held: true)!=0 or ee_req(done: 5, v: 15, timer: true, held: true)!=0: return false
+	if ee_req(done: 5, v: 0, timer: true, held: true)!=6 or ee_req(done: 6, v: 0, timer: true, held: true)!=7: return false
+	if ee_req(done: 7, v: 1, timer: true, held: true)!=8 or ee_req(done: 7, v: 7, timer: true, held: true)!=0: return false
+	return ee_req(done: 8, v: 0, timer: true, held: true)==0 and ee_req(done: 9, v: 0, timer: true, held: true)==255

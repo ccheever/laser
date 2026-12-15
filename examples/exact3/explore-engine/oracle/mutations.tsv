@@ -62,3 +62,5 @@ if k==0 or e[k]!=14	if k==0 or e[k]==14	document
 dst[p+3]=scratch[at+5]	dst[p+3]=scratch[at+4]	decode_retry
 return config>>4	return config>>3	decode_error
 EeMountPhase.Plan: return 5	EeMountPhase.Plan: return 0	mount
+rows[row+2]=node	rows[row+2]=0	directory
+if done==4 and verdict==1: return 5	if done==4 and verdict==1: return 6	delivery_order

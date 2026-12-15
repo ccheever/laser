@@ -6,7 +6,7 @@ tests = {
     'prepared': ['decode_', 'exact_fit', 'policy_', 'document','cannot','config_'],
     'data': ['source_','catalogue_'],
     'bfs': ['bfs_0_1','bfs_1_1','bfs_7_1','bfs_5_2','frontier'],
-    'host': ['action_', 'reply_', 'slots_', 'bad_text', 'arm'],
+    'host': ['delivery_order','directory','action_', 'reply_', 'slots_', 'bad_text', 'arm'],
     'fixture': ['mount', 'controls_', 'controller','names'],
     'subject': ['queue','gate_','loans','dispatch','publication','bad_text'],
     'check': ['expect_', 'retention','controller'],
