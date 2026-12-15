@@ -52,3 +52,7 @@ def regressions():
         **dict.fromkeys([29,44,70,108,139,214],"tree_edges"),
         **dict.fromkeys([229,231,232,236],"island_absence"),
     })
+    yield from retest("css",{
+        **dict.fromkeys([25,51,76,100,376,385],"css_edges"),
+        **dict.fromkeys([185,222,299,301,319],"css_buckets"),
+    })
