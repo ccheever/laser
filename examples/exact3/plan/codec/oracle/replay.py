@@ -67,6 +67,8 @@ def expected(schema,raw,error):
         x,=nums
         table=x
         assert tables.get(labels[0],x)==x
+    elif kind=='DeriveOrder':
+        row,x=nums
     elif kind=='SiteTooDeep':
         table=tables[labels[0]]
         row,=nums

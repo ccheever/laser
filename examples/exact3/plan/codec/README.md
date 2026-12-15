@@ -127,6 +127,6 @@ f=codec/header.lsrk
 kmutate "$f" --root . --run "python3 -B codec/oracle/fault.py $f" --timeout 150
 ```
 
-The oracle has 1,739 lines of source and an 11-line launcher. The
+The oracle has 1,741 lines of source and an 11-line launcher. The
 adapter has 572 Rust, 170 Python and 221 K lines. Generated bindings
 and field projections are scratch outputs. No adapter counts as a port.
