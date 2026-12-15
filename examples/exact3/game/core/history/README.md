@@ -175,6 +175,6 @@ The recorder has 156 lines of Rust plus 76 for interruption fixtures,
 The timing and Pilot drivers use 54 and 25 lines of Rust. The adapter
 uses 279 lines of Rust, 312 of Python, 35 of JavaScript and 51 of shell.
 The other tests and drivers use 1,150 lines of K, 425 of Python, 30 of
-JavaScript and 72 of shell including check.sh. These counts exclude
+JavaScript and 74 of shell including check.sh. These counts exclude
 generated code, unchanged Rust fixtures and negative probes under repro.
 None of the scaffolding contributes to the port total.

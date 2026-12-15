@@ -255,3 +255,53 @@ control. Ranges were 1,020,682–7,157,885 ns, 3,825–4,677 ns and
 1,036,516–12,025,963 ns respectively. Rust allocated 1,005,056 bytes
 per batch. The Rust allocator recorded zero bytes for the K path.
 These are shared-host observations for the empty Scene only.
+
+## Audit and restore bounds
+
+The two untested restore refusals concern different resources. With
+no serial left, a same-view restore can still proceed. Crossing a view
+must allocate a presentation stamp. Every admitted restore needs room
+for another revision. Removing each check now breaks a separate test.
+The atomicity checks observe both the owner and the retained pins.
+
+The first exhaustive run found 151 passing changes among 1,339.
+After adding cases for the owner, formatting, delivery, pause and
+advance, the six-file repeat left 11 among 1,344. The extra five
+possible mutations came from checking the u8 Player domain in K.
+The Pilot sweep records any nonpassing mutation, including a failed
+compile. The fixed mutations in the default check require a named
+test failure. This distinguishes a behavior change from an unusable
+test executable. Each passing change is explained in the TSV.
+
+The original adapter always called Fragment::to_string. On release
+wasm32 that trait implementation is absent. The probe now passes
+the Fragment code through the production K export, copying between
+the Rust and K Wasm memories. It requires the exact text E0494 and
+at least one successful runtime call. A missing Rust target leaves
+an explicit skip in the receipt. The K Wasm replay is mandatory.
+
+## A detached World
+
+The owner stages the loaded capture without touching the old live
+simulation. It validates reference multiplicity before acquiring
+pins. A failed serial allocation unwinds only the added references.
+On success the original staging references are consumed. Calling
+rebuild and then the World hooks closes the publication boundary.
+An interrupted candidate is discarded in provider order. A failed
+final release keeps the suffix in quarantine. Reconstructing the
+published fields individually again avoids Clang's memmove import.
+
+NoContentSetup requires an initial byte count of one. The new vectors
+replace it with 2, 0 and u32::MAX. Opening the checkpoint and loading
+the save must keep those values without running setup. The original
+Rust fixture supplies the ticks, lifetime comparisons, confirmation
+and next step. K uses the Queue frame and a detached World header,
+with explicit argument slots. The test lends decoded fields to K.
+It does not prove a general save reader or typed game callbacks.
+
+In the first 161 load mutations, seven passed. The added cases cover
+a missing alias check on the last schema root, a late hook completion,
+an interrupted candidate at publication and polling releases too soon.
+The repeat left only two equivalent changes. Neither the temporary
+presentation stamp nor a release acknowledgement with no matching
+outstanding handle can alter the published simulation.

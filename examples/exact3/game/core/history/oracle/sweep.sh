@@ -2,6 +2,7 @@
 # From the group root. A copy always uses its own K, tests and vectors.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 export HISTORY_CORE="$(cd .. && pwd -P)"
 export TMPDIR="$CARGO_TARGET_DIR"
 mkdir -p "$TMPDIR"
