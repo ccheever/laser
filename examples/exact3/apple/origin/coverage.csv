@@ -4,7 +4,7 @@ apple/origin/src/clock.rs,226,src,complete,2,clock.lsrk diagnostic.lsrk,K reques
 apple/origin/src/collection.rs,65,src,complete,2,collection.lsrk,K selects startup entry and reader and writer and drives pre-lease order and partition. Rust lends typed provider slots and invokes requests
 apple/origin/src/directory.rs,171,src,complete,2,directory.lsrk,K selects each request and maps completion to pair or decline or handle or unit or refusal. Store supplies the atomic call and callback
 apple/origin/src/lib.rs,451,src,partial,2,lib.lsrk,K binds clock and registry and drives styled creation. Rust retains offset-zero callable registry and Collection forwarding
-apple/origin/src/presentation.rs,718,src,partial,2,presentation.lsrk queue.lsrk location.lsrk owner.lsrk types.lsrk diagnostic.lsrk,Timer FIFO and input decisions. Host retains engine and ABI objects
+apple/origin/src/presentation.rs,718,src,partial,2,presentation.lsrk queue.lsrk location.lsrk owner.lsrk types.lsrk diagnostic.lsrk,K owns the arrival queue and clock base and verdict policy. Rust retains revision and error buffers and the engine ABI
 apple/origin/src/startup_tests.rs,826,test,replayed,1,clock.lsrk lib.lsrk collection.lsrk,All original cases called native K. Portable vectors cover selected observations only
 apple/origin/tests/support/identifiers.rs,181,test,replayed,1,lib.lsrk presentation.lsrk location.lsrk,All original cases called native K. Portable vectors cover selected observations only
 apple/origin/tests/support/thread_probe.rs,488,test,untouched,0,,Rust measurement fixture. Exercised with startup-probe but no independent tests

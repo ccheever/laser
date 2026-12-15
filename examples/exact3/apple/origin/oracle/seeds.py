@@ -48,6 +48,8 @@ SEEDS=[
     ('due','<=','<'),
     ('drain','4+state[1]','4-state[1]'),
     ('arrive','not clocked','clocked'),
+    ('accept','operation<=4','operation<4'),
+    ('view','return 5','return 4'),
     ('verdict','value==EA_IDLE','value==3'),
     ('session','return 3','return 2'),
     ('image','count>arena','count>=arena'),

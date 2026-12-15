@@ -42,12 +42,23 @@ def install(src,work):
             2=>{self.error=error;false}
             3=>false,4=>true,_=>unreachable!()
         }'''),
-        ('accepted\n                .contains(&verdict)','''ao_verdict(match accepted {
-                [Verdict::Queued]=>1,
-                [Verdict::Accepted,Verdict::Idle]=>2,
-                [Verdict::Accepted,Verdict::Idle,Verdict::Dropped]=>3,
-                [Verdict::Accepted]=>0,_=>unreachable!(),
-            },verdict as u32).unwrap()'''),
+        ('accepted\n                .contains(&verdict)','ao_accept(operation,verdict as u32).unwrap()'),
+        ('accepted: &[Verdict],','operation: u32,'),
+        ('    base: f64,',''),
+        ('self.clock.base = ao_base(zero,offset).unwrap();', 'self.clock.waiting.calibrate(ao_base(zero,offset).unwrap());'),
+        ('self.clock.base = zero;', 'self.clock.waiting.calibrate(zero);'),
+        ('s.clock.base = base;', 's.clock.waiting.calibrate(base);'),
+        ('let now = (self.clock.now).ok_or("lend the host clock before opening a timed origin")?;', '''if ao_view(1,self.clock.now.is_some(),true).unwrap()==3 {
+            return Err("lend the host clock before opening a timed origin".into())
+        }
+        let now=self.clock.now.unwrap();'''),
+        ('if !s.started.engine.0.is_open() {','if ao_view(5,true,s.started.engine.0.is_open()).unwrap()==0 {'),
+        ('if let Some((zero, Some(offset))) = opened {','''if ao_view(4,opened.is_some(),opened.is_some_and(|(_,v)|v.is_some())).unwrap()==4 {
+            let (zero,offset)=opened.unwrap();
+            let offset=offset.unwrap();'''),
+        ('if let Some(emit) = emit {','if ao_view(2,emit.is_some(),true).unwrap()==1 { let emit=emit.unwrap();'),
+        ('if out.is_null() {','if ao_view(2,!out.is_null(),true).unwrap()==0 {'),
+        ('if count == 0 || nodes.is_null() {','if ao_view(3,!nodes.is_null(),count!=0).unwrap()==2 {'),
         ('self.post_released();','if ao_session(1,1,true).unwrap()==2 {self.post_released();}'),
         ('if engine.is_open() {','if ao_session(4,0,engine.is_open()).unwrap()==1 {'),
         ('if !engine.is_open() {','if ao_session(4,0,engine.is_open()).unwrap()==0 {'),
@@ -78,6 +89,15 @@ def install(src,work):
         ('decoded.push(exact_image_api::ImageSize {','''let source=std::str::from_utf8(&bytes[r.source_offset as usize..][..r.source_count as usize]).unwrap();
         decoded.push(exact_image_api::ImageSize {''')]:
         s=replace(s,a,b)
+    s=replace(s,'self.clock.base','self.clock.waiting.base()')
+    s=replace(s,'s.clock.base','s.clock.waiting.base()',2)
+    # The adapter sends an operation id. Acceptance is decided only in K.
+    import re
+    actions=iter(range(1,11))
+    s,count=re.subn(r'&\[Verdict::[A-Za-z, :]+\]',lambda _:str(next(actions)),s)
+    assert count==10
+    s=replace(s,'fn verdict(','fn dispatch_verdict(')
+    s=replace(s,'.verdict(','.dispatch_verdict(',10)
     i=s.index('                if matches!(')
     j=s.index('            }\n            true',i)
     s=s[:i]+'''                let action=ao_dialog(match cmd.action {

@@ -31,55 +31,6 @@ location.lsrk	19	3	32	33	refused	2	if (url[j]|32)!=web[j]: return true
 location.lsrk	19	3	32	31	refused	1	if (url[j]|32)!=web[j]: return true
 location.lsrk	20	1	false	true	refused	1	return false
 location.lsrk	21	1	false	true	refused	1	return false
-owner.lsrk	2	3	0	1	refused	2	rows: Arena[AoArrival]=arena_new(0)
-owner.lsrk	3	3	0	1	refused	1	data: Arena[u8]=arena_new(0)
-owner.lsrk	4	3	0	1	refused	2	head: u32=0
-owner.lsrk	15	2	-	+	refused	1	return rows.len-head
-owner.lsrk	18	1	rows.len==head	false	refused	1	if rows.len==head: return 0
-owner.lsrk	18	1	==	!=	refused	1	if rows.len==head: return 0
-owner.lsrk	18	1	rows.len==head	true	refused	1	if rows.len==head: return 0
-owner.lsrk	18	3	0	1	refused	1	if rows.len==head: return 0
-owner.lsrk	29	1	true	false	refused	1	return true
-presentation.lsrk	10	1	>	>=	refused	1	if sample>0.0: return sample
-presentation.lsrk	25	1	<=	<	refused	1	return due<=cutoff
-presentation.lsrk	32	1	not	(removed)	refused	1	if not timed: return 0
-presentation.lsrk	33	1	not waiting and (tag==3 or tag==4)	true	refused	3	if not waiting and (tag==3 or tag==4): return 2
-presentation.lsrk	33	1	or	and	refused	1	if not waiting and (tag==3 or tag==4): return 2
-presentation.lsrk	42	1	stage==0 and not waiting	true	refused	1	if stage==0 and not waiting:
-presentation.lsrk	42	1	and	or	refused	1	if stage==0 and not waiting:
-presentation.lsrk	45	1	==	!=	refused	1	if stage==1 and not success and state[1]==0:
-presentation.lsrk	45	1	not	(removed)	refused	1	if stage==1 and not success and state[1]==0:
-presentation.lsrk	45	1	and	or	refused	1	if stage==1 and not success and state[1]==0:
-presentation.lsrk	59	1	not advanced	false	refused	1	if not advanced:
-presentation.lsrk	60	1	wake	false	refused	1	if wake: return 0
-presentation.lsrk	62	1	not clocked	true	refused	1	if not clocked: return 2
-presentation.lsrk	69	1	==	!=	refused	2	if family==1: return value==EA_QUEUED
-presentation.lsrk	70	1	and	or	refused	1	if family==3 and value==EA_DROPPED: return true
-presentation.lsrk	71	1	>=	>	refused	1	if family>=2 and value==EA_IDLE: return true
-presentation.lsrk	71	1	==	!=	refused	1	if family>=2 and value==EA_IDLE: return true
-presentation.lsrk	71	1	true	false	refused	1	if family>=2 and value==EA_IDLE: return true
-presentation.lsrk	71	1	family>=2 and value==EA_IDLE	false	refused	2	if family>=2 and value==EA_IDLE: return true
-presentation.lsrk	72	1	==	!=	refused	1	return value==EA_ACCEPTED
-presentation.lsrk	78	1	op==0	true	refused	1	if op==0: return 0
-presentation.lsrk	79	1	stage==0	false	refused	1	if stage==0:
-presentation.lsrk	80	1	op==4 and not available	true	refused	1	if op==4 and not available: return 0
-presentation.lsrk	80	1	op==4 and not available	false	refused	1	if op==4 and not available: return 0
-presentation.lsrk	82	1	stage==1	true	refused	1	if stage==1:
-presentation.lsrk	82	1	stage==1	false	refused	2	if stage==1:
-presentation.lsrk	83	1	op==1	false	refused	2	if op==1: return 2
-presentation.lsrk	84	1	==	!=	refused	1	if op==2: return 3
-presentation.lsrk	89	1	<	<=	refused	1	return kind<40
-presentation.lsrk	93	1	action==1	false	refused	1	if action==1: return 1
-presentation.lsrk	94	1	action==2	true	refused	1	if action==2: return 2
-presentation.lsrk	100	1	false	true	refused	1	if start>arena.len: return false
-presentation.lsrk	100	1	start>arena.len	false	refused	1	if start>arena.len: return false
-presentation.lsrk	101	1	count>arena.len-start	false	refused	1	if count>arena.len-start: return false
-presentation.lsrk	101	1	false	true	refused	3	if count>arena.len-start: return false
-presentation.lsrk	106	1	==	!=	refused	1	if count==0: return 0
-presentation.lsrk	107	1	and	or	refused	1	if not records or (not arena and length!=0): return 2
-presentation.lsrk	107	1	or	and	refused	1	if not records or (not arena and length!=0): return 2
-presentation.lsrk	107	1	not	(removed)	refused	1	if not records or (not arena and length!=0): return 2
-presentation.lsrk	107	1	not records or (not arena and length!=0)	false	refused	2	if not records or (not arena and length!=0): return 2
 queue.lsrk	6	1	<	<=	refused	0	for i in 0..<payload.len:
 queue.lsrk	7	1	not	(removed)	refused	2	if not data.push(payload[i]):
 queue.lsrk	7	1	not data.push(payload[i])	false	refused	3	if not data.push(payload[i]):
@@ -400,3 +351,54 @@ lib.lsrk	46	1	previous==2	false	refused	1	if previous==2: return 3
 lib.lsrk	46	1	previous==2	true	refused	2	if previous==2: return 3
 lib.lsrk	46	3	3	4	refused	3	if previous==2: return 3
 lib.lsrk	47	3	99	100	refused	3	return 99
+presentation.lsrk	10	1	sample>0.0	true	refused	1	if sample>0.0: return sample
+presentation.lsrk	20	1	tolerance>tenth	true	refused	1	if tolerance>tenth: return tolerance
+presentation.lsrk	32	1	not	(removed)	refused	1	if not timed: return 0
+presentation.lsrk	33	1	and	or	refused	1	if not waiting and (tag==3 or tag==4): return 2
+presentation.lsrk	33	1	not waiting and (tag==3 or tag==4)	false	refused	1	if not waiting and (tag==3 or tag==4): return 2
+presentation.lsrk	42	1	not	(removed)	refused	1	if stage==0 and not waiting:
+presentation.lsrk	45	1	and	or	refused	1	if stage==1 and not success and state[1]==0:
+presentation.lsrk	45	1	not	(removed)	refused	1	if stage==1 and not success and state[1]==0:
+presentation.lsrk	49	1	waiting	true	refused	1	if waiting:
+presentation.lsrk	49	1	waiting	false	refused	1	if waiting:
+presentation.lsrk	60	1	wake	true	refused	1	if wake: return 0
+presentation.lsrk	62	1	not	(removed)	refused	1	if not clocked: return 2
+presentation.lsrk	62	1	not clocked	false	refused	1	if not clocked: return 2
+presentation.lsrk	69	1	==	!=	refused	2	if family==1: return value==EA_QUEUED
+presentation.lsrk	69	1	==	!=	refused	1	if family==1: return value==EA_QUEUED
+presentation.lsrk	70	1	==	!=	refused	1	if family==3 and value==EA_DROPPED: return true
+presentation.lsrk	70	1	family==3 and value==EA_DROPPED	true	refused	1	if family==3 and value==EA_DROPPED: return true
+presentation.lsrk	70	1	true	false	refused	1	if family==3 and value==EA_DROPPED: return true
+presentation.lsrk	70	1	family==3 and value==EA_DROPPED	false	refused	1	if family==3 and value==EA_DROPPED: return true
+presentation.lsrk	71	1	==	!=	refused	1	if family>=2 and value==EA_IDLE: return true
+presentation.lsrk	71	1	family>=2 and value==EA_IDLE	true	refused	1	if family>=2 and value==EA_IDLE: return true
+presentation.lsrk	71	1	true	false	refused	1	if family>=2 and value==EA_IDLE: return true
+presentation.lsrk	78	1	op==0	false	refused	1	if op==0: return 0
+presentation.lsrk	78	1	op==0	true	refused	1	if op==0: return 0
+presentation.lsrk	83	1	op==1	true	refused	1	if op==1: return 2
+presentation.lsrk	93	1	action==1	true	refused	1	if action==1: return 1
+presentation.lsrk	93	1	==	!=	refused	1	if action==1: return 1
+presentation.lsrk	94	1	==	!=	refused	1	if action==2: return 2
+presentation.lsrk	101	1	count>arena.len-start	true	refused	1	if count>arena.len-start: return false
+presentation.lsrk	107	1	not records or (not arena and length!=0)	true	refused	1	if not records or (not arena and length!=0): return 2
+presentation.lsrk	107	1	not	(removed)	refused	1	if not records or (not arena and length!=0): return 2
+presentation.lsrk	115	1	==	!=	refused	1	if operation==0 or operation>10: return false
+presentation.lsrk	115	1	false	true	refused	1	if operation==0 or operation>10: return false
+presentation.lsrk	115	1	operation==0 or operation>10	true	refused	1	if operation==0 or operation>10: return false
+presentation.lsrk	117	1	operation==1	false	refused	1	if operation==1: family=2
+presentation.lsrk	117	1	operation==1	true	refused	1	if operation==1: family=2
+presentation.lsrk	118	1	>=	>	refused	3	if operation>=2 and operation<=4: family=1
+presentation.lsrk	129	1	and	or	refused	1	if operation==1 and not present: return 3
+presentation.lsrk	129	1	operation==1 and not present	true	refused	1	if operation==1 and not present: return 3
+presentation.lsrk	133	1	nonempty	false	refused	1	if nonempty: return 4
+owner.lsrk	2	3	0	1	refused	1	rows: Arena[AoArrival]=arena_new(0)
+owner.lsrk	3	3	0	1	refused	1	data: Arena[u8]=arena_new(0)
+owner.lsrk	4	3	0	1	refused	1	head: u32=0
+owner.lsrk	5	3	0	1	refused	1	base_bits: u64=0
+owner.lsrk	16	2	-	+	refused	1	return rows.len-head
+owner.lsrk	19	1	rows.len==head	true	refused	1	if rows.len==head: return 0
+owner.lsrk	19	1	rows.len==head	false	refused	1	if rows.len==head: return 0
+owner.lsrk	19	1	==	!=	refused	1	if rows.len==head: return 0
+owner.lsrk	19	3	0	1	refused	1	if rows.len==head: return 0
+owner.lsrk	30	1	true	false	refused	1	return true
+owner.lsrk	34	1	true	false	refused	1	return true
