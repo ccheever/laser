@@ -121,3 +121,24 @@ pub fn test_cd_json_scanner_limits() -> bool:
 	types[4]=1
 	fields[1]=1
 	return cd_project_surface(text: b"", types: types.as_slice(), fields: fields.as_slice(), names: b"", root: 0, absent: true, strict: false, edit dst: dst.as_mut_slice())==0
+
+pub fn test_cd_field_limits() -> bool:
+	var f=cd_empty_field()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(0)
+	if cd_record(edit dst: dst.as_mut_slice(), edit w:, fields: 0): return false
+	if cd_bool(edit dst: dst.as_mut_slice(), edit w:, kind: 1, value: true): return false
+	w=ce_writer(8)
+	if cd_bool(edit dst: dst.as_mut_slice(), edit w:, kind: 0, value: false): return false
+	if cd_field(schema: b"", at: 0, edit field: f): return false
+	if cd_field(schema: b"\x02\x01\x00\x00\x00\x00\x00\x00\x00", at: 0, edit field: f): return false
+	if cd_field(schema: b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00a", at: 0, edit field: f): return false
+	if cd_field(schema: b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\xff", at: 0, edit field: f): return false
+	let empty=b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	if not cd_field(schema: empty, at: 0, edit field: f): return false
+	if f.end!=13 or f.choices!=9: return false
+	let schema=b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00a"
+	if not cd_field(schema:, at: 0, edit field: f): return false
+	if cd_label(schema:, field: f, edit dst: dst.as_mut_slice(), edit w:, value: b"b"): return false
+	if not cd_label(schema:, field: f, edit dst: dst.as_mut_slice(), edit w:, value: b"a"): return false
+	return dst[5]==97 and cd_unsigned(9223372036854775807)==9223372036854775808.0

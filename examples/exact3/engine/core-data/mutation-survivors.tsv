@@ -11,3 +11,5 @@ polls.lsrk	31	prev>limit	prev>=limit	Stepping back onto the limit takes one extr
 polls.lsrk	36	bumped<=k	false	A stalled increment recomputes the identical deadline and the candidate<=next guard returns infinity.
 host_facts.lsrk	159	<	<=	The additional iteration at the end fails the four-byte header check and returns the same missing index.
 surface.lsrk	82	p==first	false	An empty exponent reaches base_read_decimal which also rejects a missing exponent digit. test_cd_json_errors exercises 1e+.
+fields.lsrk	16	<=	<	At 2^63 minus one both routes round to 2^63. The sticky-bit route rounds 2^62 minus one to 2^62 and doubles it.
+fields.lsrk	42	>	>=	At the exact end the remaining byte count is zero, so the second disjunct already rejects it.
