@@ -76,3 +76,8 @@ pub fn derive_plan_grants(plan: &Plan) -> BTreeSet<String> {
     })
     .collect()
 }
+
+fn apple_category(raw: &str) -> Option<String> {
+    let category = written(|d| crate::ast::ast_category(raw.as_bytes(), d).unwrap());
+    (!category.is_empty()).then_some(category)
+}

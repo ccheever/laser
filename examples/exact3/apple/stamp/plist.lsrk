@@ -136,3 +136,55 @@ pub fn ast_fonts(path: Slice[u8], discovered: bool) -> bool:
 		if first<path.len and path[first]==46: return false
 	let ext=path.tail(path.len-4)
 	return base_ascii_eq(a: ext,b: b".ttf") or base_ascii_eq(a: ext,b: b".otf")
+
+fn ast_direct_category(s: Slice[u8]) -> bool:
+	facets fuel
+	let names=b"business developer-tools education entertainment finance games graphics-design lifestyle medical music news productivity reference sports travel utilities video weather action-games adventure-games arcade-games board-games card-games casino-games dice-games educational-games family-games kids-games music-games puzzle-games racing-games role-playing-games simulation-games sports-games strategy-games trivia-games word-games "
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		if ast_eq(a: names.tail(start).take(i-start),b: s): return true
+		start=i+1
+	return false
+
+@export_abi
+pub fn ast_category(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: b"public.app-category.")
+	if ast_eq(a: s,b: b"fitness") or ast_eq(a: s,b: b"health"):
+		let _=ast_put(edit w:,edit dst:,s: b"healthcare-fitness")
+	else if ast_eq(a: s,b: b"photo"):
+		let _=ast_put(edit w:,edit dst:,s: b"photography")
+	else if ast_eq(a: s,b: b"social"):
+		let _=ast_put(edit w:,edit dst:,s: b"social-networking")
+	else if ast_direct_category(s):
+		let _=ast_put(edit w:,edit dst:,s:)
+	else:
+		return 0
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_family(s: Slice[u8]) -> u32:
+	if ast_eq(a: s,b: b"iphone"): return 1
+	if ast_eq(a: s,b: b"ipad"): return 2
+	return 0
+
+// Bits 0..1 give the UI style, bit 2 game mode, 3 local access,
+// 4 arbitrary loads and 5 the development task entitlement.
+@export_abi
+pub fn ast_options(style,category: Slice[u8],game,local: u32, usage,arbitrary,development: bool) -> u32:
+	facets fuel
+	var flags: u32=0
+	if ast_eq(a: style,b: b"light"): flags=1
+	if ast_eq(a: style,b: b"dark"): flags=2
+	if game==2: flags=flags|4
+	if game==0 and category.len>=5:
+		for i in 0..<category.len:
+			if category.len-i>=5 and category.eq_at(i,b"games"):
+				flags=flags|4
+				break
+	if local==2 or (local==0 and usage): flags=flags|8
+	if arbitrary: flags=flags|16
+	if development: flags=flags|32
+	return flags

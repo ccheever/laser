@@ -655,3 +655,50 @@ pub fn test_ast_classify_trim() -> bool:
 	if ast_trim(text: true,selectable: false,container: true,ancestors: b""): return false
 	if ast_trim(text: true,selectable: false,container: false,ancestors: b"\x00\x01"): return false
 	return ast_trim(text: true,selectable: false,container: false,ancestors: b"\x00")
+
+fn ast_bake_status(selected: Slice[u8], p,n: u32, product: bool) -> u32:
+	facets fuel
+	var order: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var cmds: FixedArray[u32,16]=fixed_new()
+	var tape: FixedArray[u32,16]=fixed_new()
+	var pairs: FixedArray[u8,320]=fixed_new()
+	var dst: FixedArray[u8,320]=fixed_new()
+	if product:
+		return as_u32(ast_product(sites: b"",selected:,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice().take_mut(p),edit dst: dst.as_mut_slice().take_mut(n)))
+	return as_u32(ast_bake(sites: b"",selected:,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice().take_mut(p),edit dst: dst.as_mut_slice().take_mut(n)))
+
+@export_abi
+pub fn test_ast_vectors_loan_errors() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	let size=ast_shape_error(result: 35,edit dst: tmp.as_mut_slice())
+	if not ast_eq(a: tmp.as_slice().take(size),b: b"empty or oversized template path list"): return false
+	if ast_choose(data: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x04\x00\x00\x00\x00\x04\x00\x00\x00\x00",edit selected: tmp.as_mut_slice())!=-1: return false
+	if ast_choose(data: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x05\x00\x00\x00\x00",edit selected: tmp.as_mut_slice())!=-1: return false
+	if ast_choose(data: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",edit selected: tmp.as_mut_slice())!=-1: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x7a\x03\x00\x00\x00\x00",p: 100,n: 0,product: false)!=23: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x07\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 100,n: 320,product: false)!=38: return false
+	if ast_bake_status(selected: b"\x04\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 100,n: 320,product: false)!=38: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x00\x00\x00\x00\x03\x00\x00\x00\x00",p: 100,n: 320,product: false)!=38: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 8,n: 320,product: false)!=23: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 8,n: 320,product: true)!=23: return false
+	if ast_bake_status(selected: b"",p: 0,n: 0,product: true)!=0: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x7a\x03\x00\x00\x00\x00",p: 8,n: 320,product: true)!=23: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x7a\x03\x00\x00\x00\x00",p: 320,n: 8,product: true)!=23: return false
+	return true
+
+@export_abi
+pub fn test_ast_plist_option_kinds() -> bool:
+	facets fuel
+	if ast_family(b"ipad")!=2 or ast_family(b"iphone")!=1 or ast_family(b"iPhone")!=0: return false
+	if ast_options(style: b"dark",category: b"games",game: 0,local: 0,usage: true,arbitrary: true,development: true)!=62: return false
+	if ast_options(style: b"light",category: b"games",game: 1,local: 1,usage: true,arbitrary: false,development: false)!=1: return false
+	if ast_options(style: b"",category: b"games",game: 2,local: 2,usage: false,arbitrary: false,development: false)!=12: return false
+	var d: FixedArray[u8,48]=fixed_new()
+	if ast_category(s: b"game",edit dst: d.as_mut_slice())!=0: return false
+	if ast_category(s: b"fitness",edit dst: d.as_mut_slice())!=38: return false
+	if ast_category(s: b"health",edit dst: d.as_mut_slice())!=38: return false
+	if ast_category(s: b"photo",edit dst: d.as_mut_slice())!=31: return false
+	if ast_category(s: b"social",edit dst: d.as_mut_slice())!=37: return false
+	return ast_category(s: b"word-games",edit dst: d.as_mut_slice())==30 and d.as_slice().eq_at(0,b"public.app-category.word-games")

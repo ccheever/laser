@@ -111,7 +111,30 @@ def plist(s):
 ''')
     s=cut(s,'                let name = entry.file_name();','                    if let Ok(rel)', '                {\n')
     s=s.replace('exact_plan::is_portable_asset_path(&portable)','crate::ast::ast_fonts(portable.as_bytes(),true).unwrap()')
-    return cut(s,'fn parse_ver','fn apple_category')
+    s=cut(s,'            .map(|item| match item.as_str()', '            .collect::<Result<Vec<_>, _>>()?', '''            .map(|item| {
+                let other=item.as_str();
+                match crate::ast::ast_family(other.unwrap_or_default().as_bytes()).unwrap(){
+                    0=>Err(StampError::new("stamp.invalid-manifest",format!("invalid deviceFamily: {other:?}"))),
+                    id=>Ok(id as u8)
+                }
+            })
+''')
+    s=cut(s,'    let user_interface_style = match manifest','    let category = manifest')
+    s=cut(s,'    let game_mode = ios','    let ats = ios')
+    s=cut(s,'    let allows_local_networking = ats','    let associated_domains = ios','''    let optional=|v:Option<&serde_json::Value>| v.and_then(|v|v.as_bool()).map_or(0,|b|1+b as u32);
+    let flags=crate::ast::ast_options(
+        manifest.json.get("userInterfaceStyle").and_then(|v|v.as_str()).unwrap_or_default().as_bytes(),
+        category.as_deref().unwrap_or_default().as_bytes(),optional(ios.get("gameMode")),
+        optional(ats.and_then(|a|a.get("allowsLocalNetworking"))),local_network_usage.is_some(),
+        optional(ats.and_then(|a|a.get("allowsArbitraryLoads")))==2,flavor==crate::Flavor::Development
+    ).unwrap();
+    let user_interface_style=match flags&3 {1=>Some("Light".into()),2=>Some("Dark".into()),_=>None};
+    let game_mode=flags&4!=0;
+    let allows_local_networking=flags&8!=0;
+    let allows_arbitrary_loads=flags&16!=0;
+''')
+    s=s.replace('get_task_allow: flavor == crate::Flavor::Development,','get_task_allow: flags&32!=0,')
+    return s[:s.index('fn parse_ver')]
 
 def common(s):
     s=s.replace('write!(f, "{}: {}", self.code, self.message)','''let mut d=vec![0;self.code.len()+self.message.len()+2];
