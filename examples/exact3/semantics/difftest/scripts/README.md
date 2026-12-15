@@ -24,5 +24,5 @@ table for the public inputs. The fixture supplies driver replies and a
 deterministic resolver. The original methods and the adapters see the
 same requests. No fixture determines a K decision.
 
-The adapter occupies 73 Rust lines. The harness has 93 Rust, 93 Python,
+The adapter occupies 73 Rust lines. The harness has 96 Rust, 95 Python,
 50 replay K and 12 shell lines, plus the 91-line shared group runner.

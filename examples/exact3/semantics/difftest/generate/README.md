@@ -21,6 +21,6 @@ context and outcome for replay. Cargo runs the untouched case tests
 against the integrated library. The local oracle does not call the
 compiler or replace the Cargo tests.
 
-Scaffolding comprises 8 lines of names adapter, 86 lines of Rust
+Scaffolding comprises 8 lines of names adapter, 89 lines of Rust
 instrumentation and fixtures, 126 lines of extraction, replacement and
 replay rules, 11 shell lines and 91 lines in the shared group runner.

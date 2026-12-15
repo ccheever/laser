@@ -43,6 +43,7 @@ fn main(){
     }
     check(&Value::record(vec![Value::list(vec![Value::some(Value::Unit),Value::Option(None)]),
         Value::record(vec![]),Value::Bool(false)]),0,true);
+    let mut total=0usize;
     for i in 0..1_000_000 {
         let v=make(&mut r,4);
         check(&v,r.next_u64(),i<52);
@@ -55,5 +56,7 @@ fn main(){
         assert_eq!(quote(&s),stock::quote(&s),"{s:?}");
         let b=r.next_u64();
         assert_eq!(hash(b,&s),stock::hash(b,&s),"{s:?}");
+        total+=1;
     }
+    println!("COUNT {total}");
 }

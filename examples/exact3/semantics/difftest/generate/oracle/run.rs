@@ -19,7 +19,8 @@ pub fn exercise() -> usize {
     }
     n
 }
-pub fn scan() {
+pub fn scan() -> usize {
+    let mut total=0;
     let mut r=Rng::new(72);
     for i in 0..1_000_000 {
         let mut s=String::new();
@@ -28,11 +29,13 @@ pub fn scan() {
             if r.chance(1,8) { s.push(char::from_u32(r.below(256) as u32).unwrap()); }
         }
         reads::check(&s);
+        total+=1;
         let bytes=[(i%256) as u8,r.below(256) as u8,r.below(256) as u8];
         if std::str::from_utf8(&bytes).is_err() {
             assert_eq!(crate::dt_ffi::dt_gen_names(&bytes,&mut [0;3]).unwrap(),u32::MAX,"{bytes:?}");
         }
     }
+    total
 }
 pub fn examples() {
     for s in ["A", "", "a = 1", "x = b", "let = 1", "leT = three", "aa9b.b", ".a ab", "a9 x.aa.β9_z\r\n",

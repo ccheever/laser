@@ -77,6 +77,7 @@ fn main(){
     test(Some("n0000000000000000"),&["n3ff0000000000000".into()],3,true);
     test(Some("x"),&["ran handler".into()," a".into()],0,true);
     let mut r=rng::Rng::new(340);
+    let mut total=0usize;
     for i in 0..1000000 {
         let s=match i%4 {
             0=>format!("n{:016x}",r.next_u64()),
@@ -89,5 +90,7 @@ fn main(){
         test(if i%131==0 {None} else {Some(&s)},&v,r.below(4) as usize,false);
         launch(if i%23==1 {Some("bad")}else{*r.pick(&keys)},*r.pick(&keys),false);
         if i%100==0 {test_clock(r.below(6),(0..r.below(20)).map(|_|r.below(512)).collect(),false);}
+        total+=1;
     }
+    println!("COUNT {total}");
 }

@@ -30,9 +30,9 @@ fn main(){
     BYPASS.set(std::env::args().nth(1).unwrap_or_default()).unwrap();
     if BYPASS.get().unwrap()=="names" {gen::examples();}
     let programs=gen::exercise();
-    gen::scan();
+    let scanned=gen::scan();
     TABLE.with_borrow(|(n,table)|{
-        println!("{programs} {n} 1000000");
+        println!("{programs} {n} {scanned}");
         for ((k,f,e),(s,a)) in table { println!("C {k} {f} {e} {s} {a}"); }
     });
     gen::examples();

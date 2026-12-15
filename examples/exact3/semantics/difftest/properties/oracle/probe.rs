@@ -74,6 +74,7 @@ fn main(){
     check(&[boot.clone(),input.clone(),lines("== land")],true);
     check(&[boot.clone(),input.clone()],true);
     let mut r=rng::Rng::new(1090);
+    let mut total=0usize;
     for i in 0..350000 {
         let mut group=Vec::new();
         for j in 0..3 {
@@ -84,5 +85,7 @@ fn main(){
             group.push(s);
         }
         check(&group,false);
+        total+=group.len();
     }
+    println!("COUNT {total}");
 }

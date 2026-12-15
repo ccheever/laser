@@ -37,8 +37,11 @@ mod stock {
     run('rustc','--edition=2021','-Cpanic=abort','-O',work/'main.rs','-L',work,'-l','static=unit','@'+str(work/'args'),'-o',work/'ref')
     for fault in entries:
         run(work/'ref',fault,reject=b'assertion `left == right` failed')
-    (work/'vectors.txt').write_bytes(run(work/'ref'))
-    info.update(comparisons=dict(value=1000000,quote=1000000,number=1000000,hash=2000000),bypasses=entries)
+    data,count=run(work/'ref').rsplit(b'COUNT ',1)
+    count=int(count)
+    assert count>=1000000
+    (work/'vectors.txt').write_bytes(data)
+    info.update(comparisons=dict(value=count,quote=count,number=count,hash=2*count),bypasses=entries)
 
 def replay(data,literal):
     out=[Path('driver/oracle/guards.lsrk').read_text()]

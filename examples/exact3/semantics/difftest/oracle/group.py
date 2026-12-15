@@ -22,7 +22,7 @@ def execute(root, work, mode):
     dest=root/'oracle'
     def run(*cmd, reject=None):
         command=' '.join(map(str,cmd))
-        for name,value in [('BUILD',work),('LASER',laser),('RUST_TREE',tree)]:
+        for name,value in [('BUILD',work),('CARGO_TARGET_DIR',env['CARGO_TARGET_DIR']),('LASER',laser),('RUST_TREE',tree)]:
             command=command.replace(str(value),'$'+name)
         commands.append(command)
         proc=sp.run(cmd,stdout=sp.PIPE,stderr=sp.PIPE)

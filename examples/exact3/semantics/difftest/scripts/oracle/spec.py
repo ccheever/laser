@@ -41,9 +41,11 @@ def reference(run,work,src,dest,info):
     (work/'main.rs').write_text(code)
     run('rustc','--edition=2021','-O',work/'main.rs','-L',work,'-l','static=unit','-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
-    data=run(work/'ref')
+    data,count=run(work/'ref').rsplit(b'COUNT ',1)
+    count=int(count)
+    assert count>=1000000
     (work/'vectors.txt').write_bytes(b'\n'.join(line.rstrip() for line in data.splitlines())+b'\n')
-    info.update(comparisons=dict(holds=1000000,number=1000000,delivered=1000000,kind=1000000,launch=1000000,clocks=10000),bypasses=entries)
+    info.update(comparisons=dict(holds=count,number=count,delivered=count,kind=count,launch=count,clocks=(count+99)//100),bypasses=entries)
 
 def replay(data,literal):
     code=[Path('scripts/oracle/replay.lsrk').read_text()]

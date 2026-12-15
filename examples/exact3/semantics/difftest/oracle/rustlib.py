@@ -1,10 +1,12 @@
 """Resolve pinned dependencies by their Cargo artifact messages."""
 import json
+import os
 from pathlib import Path
 
 def libraries(run,src,*packages):
     args=['cargo','build','--manifest-path',src.parents[2]/'Cargo.toml','--offline','--locked',
-          '--profile','host-dev','--message-format=json']
+          '--profile','host-dev','--message-format=json',
+          '--target-dir',Path(os.environ['CARGO_TARGET_DIR'])/'dt/reference']
     for p in packages:
         args+=['-p',p]
     artifacts={}
