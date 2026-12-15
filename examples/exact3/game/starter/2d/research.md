@@ -8,16 +8,14 @@ The baseline steps 16,000 ticks in 200 alternating held runs. Both arms use the 
 
 ## Recorded checks
 
-The archived source at `93248e5dd` passed 20 three-arm tests both with the committed vectors alone and after a byte comparison with a fresh Rust harvest. The replay caught 34 targeted mutations. Lean approved 63 sites and left 6 residual. The original and adapted builds passed the same 8 Rust tests with no Rust dependent available. The driver compares test names as well as counts and refreshes the library timestamp after restoring the workspace to prevent reuse of a harvest binary.
+The archive passed 22 three-arm tests both without Rust and after a fresh Rust harvest. All 39 targeted mutations failed replay. Lean approved 63 sites and left 8 residual. The original and adapted builds passed the same 8 Rust tests with no Rust dependent available, plus both malformed saved-marker cases (`saved_addition` and `saved_subtraction`) under debug, workspace release and release with `overflow-checks=false`. Bypassing `st_tick` in a disposable overlay caused 4 test failures. The driver verifies test names and counts.
 
-The release WebGame Wasm comparison in Node checks SHA-256 of the returned world hash and encoded frame at ticks 0, 1 and 60. The native comparison checks both pins on the written, loaded and restarted drive, the encoded drive, the schema output and the 60-tick held hash. No interactive window or browser ran.
+The release WebGame Wasm comparison in Node checks SHA-256 of the returned world hash and encoded frame at ticks 0, 1 and 60, and the standalone Wasm smoke test checks `st_tick_release` wrapping for both audit cases. The native comparison checks both pins on the written, loaded and restarted drive, the encoded drive, the schema output, the 60-tick held hash and the unmodified game/dev Bun live reload test. No interactive window or browser ran.
 
-Across seven alternating release pairs, Rust took a median 4,642,834 ns and K through the adapter took 4,631,708 ns. Median peak RSS was 9,289,728 bytes for Rust and 9,322,496 bytes for K. Every paired digest matched. See bench.json for individual measurements.
+Across seven alternating release pairs, Rust took a median 4,227,584 ns and K through the adapter took 4,475,125 ns. Median peak RSS was 9,322,496 bytes for Rust and 9,306,112 bytes for K. Every paired digest matched. See bench.json for individual measurements.
 
-## Compiler update 2 and mutation audit
+## Mutation audit and compiler update 4
 
-The current sweep rejected all 40 changes. In an earlier sample the camera comparison changed only when the height already equaled the minimum. Both paths returned the positive 4.0 bits. The unmodified game/dev live reload test runs the actual binary under Bun in both trees. It steps with the right action held, carries the state into a replacement process, compares the one-tick witness, goes back and restarts. This is a separate end-to-end check. The pinned workspace has no downstream Rust package.
+The fresh 40-fault `kmutate` sweep rejected all 40 changes. Both malformed saved-marker overflow cases (`(i32::MIN, 0)` with stride 4 and `(0, i32::MAX)` with stride 1 and right pressed) now have dedicated K replay vectors (`test_st_release_subtract` and `test_st_release_add`), direct Wasm assertions, targeted mutations and three-profile Rust integration checks (`saved_markers` in evidence.json).
 
-Malformed saved markers can overflow the addition before the target clamp or the subsequent subtraction. K returns a separate code for each, before writing. The adapter restores the panic and message. Tests also distinguish insufficient output space from those arithmetic errors.
-
-The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` on macOS arm64. Linux x86-64 remains unverified. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.
+The driver searches the active Rust toolchain for wasm-ld when it is absent from PATH. The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64` on macOS arm64. This revision has not been rerun on Linux. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.

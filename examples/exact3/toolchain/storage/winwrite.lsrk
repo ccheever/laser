@@ -1,0 +1,97 @@
+// The NT backend supplies opaque handles. Open the root once, clone
+// for each entry and create a private subdirectory only on NotFound.
+// Each successful child replaces its parent only after releasing it.
+// Requests 1 root, 2 select input, 3 clone, 4 open child, 5 create
+// private child, 6 create private file, 7 write and 8 release.
+// Replies carry the pending ticket, outcome and handle or byte count.
+// Outcomes 0 success, 1 NotFound, 2 Interrupted, 3 other IO failure.
+fn xtc_winwrite_drop(edit j: Slice[u64], slot: u32) -> u32:
+	let handle=j[slot]
+	j[slot]=0
+	return xtc_win_request(edit j:,op: 8,handle:)
+
+fn xtc_winwrite_end(edit j: Slice[u64]) -> u32:
+	j[12]=3
+	if j[10]!=0: return xtc_winwrite_drop(edit j:,slot: 10)
+	if j[9]!=0: return xtc_winwrite_drop(edit j:,slot: 9)
+	if j[8]!=0: return xtc_winwrite_drop(edit j:,slot: 8)
+	j[0]=0
+	return 0
+
+fn xtc_winwrite_segment(name: Slice[u8], edit j: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j[6]>as_u64(name.len): return 255
+	let start=as_u32(j[6])
+	var end=start
+	while end<name.len and name[end]!=47: end+=1
+	j[7]=as_u64(end-start)
+	if end==name.len: return xtc_win_request(edit j:,op: 6,handle: j[9])
+	return xtc_win_request(edit j:,op: 4,handle: j[9])
+
+fn xtc_winwrite_next(edit j: Slice[u64]) -> u32:
+	if j[11]==j[15]: return xtc_winwrite_end(edit j:)
+	return xtc_win_request(edit j:,op: 2,handle: 0)
+
+@export_abi
+pub fn xtc_winwrite_step(action: u32, count: u64, name: Slice[u8], size: u64, edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<16: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[15]=count
+		return xtc_win_request(edit j:,op: 1,handle: 0)
+	let op=j[0]
+	if op==0 or op>8 or count!=j[15]: return 255
+	if action==2:
+		if j[2]==0: j[2]=99
+		if op==8:
+			j[12]=3
+			return 8
+		return xtc_winwrite_end(edit j:)
+	if action!=1 or reply.len!=3 or reply[0]!=j[1]: return 255
+	let error=reply[1]
+	let result=reply[2]
+	if op==8:
+		if j[12]==3: return xtc_winwrite_end(edit j:)
+		if j[12]==0: return xtc_winwrite_segment(name:, edit j:)
+		if j[12]==1:
+			j[12]=2
+			return xtc_winwrite_drop(edit j:,slot: 9)
+		j[11]+=1
+		return xtc_winwrite_next(edit j:)
+	if op==4 and error==1: return xtc_win_request(edit j:,op: 5,handle: j[9])
+	if op==7 and error==2: return xtc_win_request(edit j:,op: 7,handle: j[10])
+	if error!=0:
+		j[2]=1
+		j[14]=j[1]
+		return xtc_winwrite_end(edit j:)
+	if op==2:
+		j[4]=0
+		j[5]=size
+		j[6]=0
+		return xtc_win_request(edit j:,op: 3,handle: j[8])
+	if op==7:
+		if result>j[5]: return 255
+		if result==0:
+			j[2]=2
+			return xtc_winwrite_end(edit j:)
+		j[4]+=result
+		j[5]-=result
+	else:
+		if result==0: return 255
+		if op==1:
+			j[8]=result
+			return xtc_winwrite_next(edit j:)
+		if op==3:
+			j[9]=result
+			return xtc_winwrite_segment(name:, edit j:)
+		if op==4 or op==5:
+			let parent=j[9]
+			j[9]=result
+			j[6]+=j[7]+1
+			j[12]=0
+			return xtc_win_request(edit j:,op: 8,handle: parent)
+		j[10]=result
+	if j[5]!=0: return xtc_win_request(edit j:,op: 7,handle: j[10])
+	j[12]=1
+	return xtc_winwrite_drop(edit j:,slot: 10)

@@ -54,6 +54,7 @@ fn vector(
     r
 }
 fn main() {
+    audit_vectors();
     lookup_vectors();
     dag_vectors(true);
     dag_vectors(false);
@@ -491,4 +492,143 @@ fn lookup_vectors() {
         span,
     }];
     vector(&f, &e, &p, true);
+}
+
+fn panic_bytes(err: Box<dyn std::any::Any + Send>) -> Vec<u8> {
+    let mut d = u32::MAX.to_le_bytes().to_vec();
+    let msg=err.downcast_ref::<String>().map(String::as_str)
+        .or_else(|| err.downcast_ref::<&str>().copied()).unwrap();
+    text(&mut d,msg);
+    d
+}
+
+// V-F1 through V-F4. Keep each audited operation in its own transcript.
+fn audit_vectors() {
+    use dag::{BodyObs, DagArena, DagNode, EffectObs, NodeId};
+    use std::collections::{BTreeMap,BTreeSet};
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for case in 1..=14 {
+        let mut a=DagArena::new(true);
+        let mut t=Tape::new(3);
+        t.cells[65]=1;
+        let mut d=Vec::new();
+        let mut commands=Vec::new();
+        if case==12 {
+            a.created=1usize<<32;
+            t.cells[68]=1;
+            t.cells[69]=1;
+        }
+        let first = match case {
+            6|8=>DagNode::Slot(0),
+            7|9|10=>DagNode::Bool(true),
+            _=>DagNode::Unit,
+        };
+        let row=t.dag_node(&first);
+        commands.push(t.row(&[0,row,0,0]));
+        let base=a.mk(first);
+        word(&mut d,base.0);
+        if case==12 {word(&mut d,0);}
+        word(&mut d,a.created);
+        if case==12 {word(&mut d,a.created>>32);}
+        word(&mut d,1);
+        for x in &t.cells[row as usize..row as usize+4] {word(&mut d,*x as usize);}
+        // Empty argument lists have count zero.
+        let n=d.len();
+        d[n-4..].fill(0);
+        let mut added=0;
+        match case {
+            1..=5 => {
+                let mut left=BodyObs {return_val:base,writes:BTreeMap::new(),effects:vec![],write_allowlist_ok:true,instructions:0,dag_nodes:0};
+                let mut right=left.clone();
+                if case<=2 {
+                    left.writes.insert(0,NodeId(if case==1 {99}else{0}));
+                    right.writes.insert(0,NodeId(if case==1 {100}else{99}));
+                } else if case==3 {
+                    left.effects.push((base,EffectObs::Send(1,"ev".into(),vec![NodeId(99)])));
+                    right=left.clone();
+                } else if case==4 {
+                    left.effects.push((NodeId(99),EffectObs::Refresh(0)));
+                    right.effects.push((NodeId(100),EffectObs::Refresh(0)));
+                } else {
+                    left.return_val=NodeId(99);
+                    right.return_val=NodeId(99);
+                }
+                let declared=BTreeSet::from([0]);
+                let cmd=[6,t.obs(&left),t.obs(&right),t.list([0])];
+                commands.push(t.row(&cmd));
+                text(&mut d,&a.structurally_equal(&left,&right,&declared).err().unwrap_or_default());
+            }
+            6..=8 => {
+                let other=if case==6 {99}else{100};
+                commands.push(t.row(&[1,0,99,other]));
+                let id=a.mk_ternary(base,NodeId(99),NodeId(other as usize));
+                word(&mut d,id.0);
+                if id.0==1 {added=1;}
+            }
+            9|11 => {
+                let cmd=if case==9 {[2,0,99,0]} else {
+                    let tok=t.row(&[0,1])|0x80000000;
+                    [4,tok,0,0]
+                };
+                commands.push(t.row(&cmd));
+                let err=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if case==9 {a.mk_and(base,NodeId(99));} else {a.node(NodeId(1usize<<32));}
+                })).unwrap_err();
+                d=panic_bytes(err);
+            }
+            10 => {
+                let yes=BTreeMap::from([(0,NodeId(99))]);
+                let empty=BTreeMap::new();
+                let cmd=[5,0,t.writes(&empty),t.writes(&yes),t.writes(&empty)];
+                commands.push(t.row(&cmd));
+                for (key,id) in a.merge_writes(base,&empty,&yes,&empty) {
+                    word(&mut d,1);word(&mut d,key as usize);word(&mut d,id.0);
+                }
+                word(&mut d,0);
+                added=1;
+            }
+            13|14 => {
+                let xs=vec![base; if case==13 {3} else {9}];
+                let v=DagNode::List(xs);
+                let node=t.dag_node(&v);
+                commands.push(t.row(&[0,node,0,0]));
+                word(&mut d,a.mk(v).0);
+                added=1;
+            }
+            _=>()
+        }
+        if !matches!(case,9|11|12) {
+            word(&mut d,a.created);word(&mut d,added);
+            if added==1 {
+                let row=t.dag_node(a.node(NodeId(1))) as usize;
+                for x in &t.cells[row..row+3] {word(&mut d,*x as usize);}
+                let list=t.cells[row+3] as usize;
+                let len=if list==0 {0}else{t.cells[list] as usize};
+                word(&mut d,len);
+                for i in 0..len {word(&mut d,t.cells[list+1+i] as usize);}
+            }
+        }
+        t.cells[66]=t.list(commands);
+        record(t.finish(),d);
+    }
+    let (f,mut e,mut p)=read_only_plan_with_injected_store();
+    e.root.derives.clear();
+    for code in [
+        vec![2,0x43,0x43,4,2,0x41,2,2,0x40,4,0x41],
+        vec![2,4,0,0,0],vec![2,3,0,0,0,40],vec![2,255,255,255,255],
+        vec![35,4,0,0,0],vec![41,0,0,0,0,4,0,0,0,0],
+        vec![13,1,0,0,0],vec![13,255,255,255,255],vec![13,1,0,0,0,0xff],
+        vec![3,4,35,1,0,0,0,2,0,40],vec![3,4,41,0,0,0,0,1,0,0,0,2,0,40],
+    ] {
+        p.code.to_mut().clear();
+        p.code.to_mut().extend_from_slice(&code);
+        p.actions[0].body.len=code.len() as u32;
+        for sharing in [true,false] {
+            if let Err(err)=std::panic::catch_unwind(||vector(&f,&e,&p,sharing)) {
+                record(plan_input(&e,&p,sharing),panic_bytes(err));
+            }
+        }
+    }
+    std::panic::set_hook(hook);
 }

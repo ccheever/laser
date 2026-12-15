@@ -54,6 +54,11 @@ def main():
                 status=subprocess.run(['bash','./check.sh'],cwd=folder).returncode
                 evidence['checks'][name]=status
                 if status: errors.append(f'{name}/check.sh returned {status}')
+                else:
+                    report=json.loads((folder/'evidence.json').read_text())
+                    for pin in ('compiler_pin','exact3_pin'):
+                        if report.get(pin)!=evidence[pin]:
+                            errors.append(f'{name} produced evidence for a different {pin}')
             else:
                 errors.append(f'{name}/check.sh missing')
         inputs=SOURCES if name=='frames' else candidates(folder)
@@ -89,6 +94,13 @@ def main():
         evidence.update(commands=COMMANDS,failures=errors,coverage=coverage(groups))
         if 'LC_LEAD_STATUS' in os.environ:
             evidence['lead_suite_exit']=int(os.environ['LC_LEAD_STATUS'])
+            if evidence['lead_suite_exit'] in (0,3):
+                root=json.loads(Path('evidence.json').read_text())
+                if root['compiler_sha256']!=hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest():
+                    errors.append('compiler executable changed during root check')
+                for pin in ('compiler_pin','exact3_pin'):
+                    if root.get(pin)!=evidence[pin]:
+                        errors.append(f'root produced evidence for a different {pin}')
         if mode==['full']:
             Path('combined.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Joined',list(evidence['groups']),len(paths),'sources;',len(evidence['shared']['records']),'imports',flush=True)

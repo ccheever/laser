@@ -25,6 +25,7 @@ fn main() {
         for cfg in &inputs {
             assert_eq!(cfg.executable_name(), laser(cfg));
         }
+        let mut compared=0;
         for i in 0..1_000_000 {
             let mut name = String::new();
             for _ in 0..(i % 45) {
@@ -34,8 +35,9 @@ fn main() {
             }
             let cfg = MacosAppConfig { name };
             assert_eq!(cfg.executable_name(), laser(&cfg), "{:?}", cfg.name);
+            compared+=1;
         }
-        println!("1000000");
+        println!("{compared}");
         return;
     }
     let f = if args[2] == "K" { laser } else { MacosAppConfig::executable_name };

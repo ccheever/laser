@@ -6,6 +6,7 @@ export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export D="$CARGO_TARGET_DIR/markdown-check" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$D"
+export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$D"
 if [[ "$*" != build ]]; then
     : "${RUST_TREE:?set RUST_TREE to the pinned workspace}"

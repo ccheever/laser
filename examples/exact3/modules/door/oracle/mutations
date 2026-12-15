@@ -36,3 +36,5 @@ calls2	if call.d==0: return 3	if call.d==0: return 1
 predicate	if failed!=0:	if failed==0:
 nonbytes	if ty.a!=5: return 1	if ty.a!=5: return 2
 generation	if x[0]==0: return 0	if x[0]==1: return 0
+integer_edges	v.d>9223372036854775807	v.d>=9223372036854775807
+private_views	for i in 1..<limit:	for i in 2..<limit:

@@ -105,7 +105,7 @@ pub(crate) fn region_value(
 // StyleValue records that the ABI returns by index.
 #[derive(Default)]
 struct Values {
-    strings: Vec<u8>,
+    strings: crate::paint::TextPool,
     table: Vec<u32>,
     payloads: Vec<StyleValue>,
 }
@@ -113,13 +113,7 @@ impl Values {
     fn encode(&mut self, value: &Value) -> [u32; 3] {
         match literal(value) {
             Some(Literal::Number(n)) => [1, n.to_bits() as u32, (n.to_bits() >> 32) as u32],
-            Some(Literal::Str(s)) => {
-                self.strings
-                    .resize(self.strings.len().max(4) + 4 + s.len(), 0);
-                let key = k::cp_paint_text(&mut self.strings, s.as_bytes(), true).unwrap();
-                assert_ne!(key, u32::MAX);
-                [2, key, 0]
-            }
+            Some(Literal::Str(s)) => [2, crate::paint::intern(&mut self.strings, s), 0],
             _ => [3, 0, 0],
         }
     }
@@ -147,11 +141,7 @@ impl Values {
     fn lookup(&self, p: StylePropId, written: bool, value: Literal<'_>, clear: bool) -> u64 {
         let (kind, lo, hi) = match value {
             Literal::Number(n) => (1, n.to_bits() as u32, (n.to_bits() >> 32) as u32),
-            Literal::Str(s) => (
-                2,
-                k::cp_paint_text_find(&self.strings, s.as_bytes()).unwrap(),
-                0,
-            ),
+            Literal::Str(s) => (2, self.strings.find(s), 0),
             Literal::Bool(_) => (3, 0, 0),
         };
         k::cp_baked_get(&self.table, p.0.into(), written as u32, kind, lo, hi, clear).unwrap()
@@ -266,13 +256,17 @@ fn collect<const SELECT: u32>(p: &Plan, links: Links, dynamic: bool) -> Option<V
             }
         }
     }
-    values.table.resize(2 + 18 * (rows.len() / 14), 0);
-    let status = k::cp_baked_prepare_with(&rows, SELECT, &mut values.table).unwrap();
+    values.table.resize(2 + 36 * (rows.len() / 14), 0);
+    let status = match (dynamic, SELECT) {
+        (false, 0) => k::cp_baked_prepare(&rows, &mut values.table),
+        (false, crate::GUARD_CALLS) => k::cp_baked_prepare_guarded(&rows, &mut values.table),
+        _ => k::cp_baked_prepare_with(&rows, SELECT, &mut values.table),
+    }
+    .unwrap();
     assert_ne!(status, 2);
     if status != 0 {
         return None;
     }
-    values.table.truncate(2 + 6 * values.table[0] as usize);
     Some(values)
 }
 pub fn prepare(p: &Plan, links: Links) -> Option<Box<dyn Baked>> {
@@ -404,4 +398,13 @@ pub(crate) fn mount_operands(
             dynamic,
         }) as _
     })
+}
+#[cfg(cp_adapter)]
+pub(crate) fn check_pool() {
+    let mut values = Values::default();
+    let word = Value::str("background");
+    for _ in 0..10_000 {
+        assert_eq!(values.encode(&word), [2, 4, 0]);
+    }
+    assert_eq!(values.strings.used(), 18);
 }

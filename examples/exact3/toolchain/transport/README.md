@@ -1,0 +1,111 @@
+# Toolchain transport
+
+This group owns fetch.rs, fetch_tests.rs, http.rs and release.rs.
+The frozen interface is in ../PLAN.md. Run ./check.sh with the root
+check's environment. No external service is used by the differential
+harness. The crate suite exercises its own local HTTP fixtures.
+
+## Wire and response contracts
+
+Object name selectors 0 through 6 produce the head, commit basename,
+blob basename, trust path, catalog path, commits path and checked archive
+basename. Zero means refusal. Other results are the required size in
+bytes. A short destination is private and must be discarded. The URL
+writer strips trailing slashes before adding one separator. URL
+validation imports vendor/trust/origin.lsrk unchanged as trust_origin.
+
+Start xtc_http_step with a zeroed eight-word job and action 0. Pass the
+same status and limit until completion. Action 1 supplies the pending
+ticket, classification and count. Action 2 cancels an unissued request.
+Op 1 advances the header iterator, with class 0 for a value and 1 for
+the end. Op 2 reads at the offset in word 5 into at most word 6 bytes.
+Return 0 for a successful read, 1 for interrupted, 2 for timed out or
+would block, 3 for invalid data, 4 for another read error and 5 for an
+embedded library error. At terminal op 0 word 2 is 0 for a complete
+body, 1 for a confirmed miss, 2 through 10 for a refusal and 99 for
+cancellation. Op 255 rejects malformed calls. Drop body storage on
+every terminal path except success. K examines all lengths and does
+not accept a partial body.
+
+## Evidence boundary
+
+355 fixed comparisons and a private protocol suite run in the native
+optimized, native sanitizer, Pilot and Wasm builds. The generated check
+runs a million cases each for labels, URLs, timeout settings, two
+release hex decoders, commit names, HTTP response headers, release heads and commit records. The
+Rust harness borrows the original private decoder, timeout expression
+and status, length and successful read branches. The header and byte
+source are modeled. The five request paths come from fetch_tests.rs.
+The live crate suite and its runtime call audit are separate checks.
+The group ledger names the decisions still implemented by Rust.
+
+## Local release objects
+
+The nine-word read job borrows its parent directory and owns the
+returned file. Requests 1 and 2 ask storage for an absolute regular
+file or a confined relative one. Supply the observed size with the
+open result. Request 3 starts an empty destination. Request 4 reads
+at word 4 for at most word 7 bytes. Retry an interrupted read with
+the same offset. Request 5 observes the count except for signing keys.
+Request 6 checks the held file size and request 7 drops the handle.
+The terminal publication flag in word 8 stays zero until close has
+completed. Cancellation before a close still requires that close.
+The host retains OS errors and the public Vec backing. The differential
+checks absolute and relative regular files, empty and multi-chunk
+objects, exact and bounded sizes and the full refusal text.
+
+## Signed heads
+
+Pass the encoded head, public key, two byte loans of input length
+and input length plus 80, and twelve u64 words to xtc_release_verify_head.
+On result zero, the first two words are sequence and signed_at. The
+following offset and length pairs index target, commit, record_sha256,
+core_sha256 and signature in the first loan. Discard both loans on
+failure. Result 1 means malformed or invalid data, 2 means a bad
+signature, 3 means an unsupported signed target and 255 means an
+undersized loan. Preserve this order when several conditions fail.
+
+The decoder uses the base pull parser for both object and sequence
+forms. The canonical message and decoded signature go to the K trust
+verifier. Ring signs deterministic test fixtures in the oracle. Only
+the Rust reference verifies them with ring. The K replay compares
+all published fields on success and distinguishes each refusal class.
+Native comparisons also check the exact code, text and remedy.
+
+## Commit records
+
+Give xtc_release_parse_record an input, expected commit, optional
+target, two input-sized byte loans and 70 u64 words. On success the
+first four offset and length pairs name commit, tree, version and
+target in the second byte loan. Word 8 indicates the presence of
+tree and version with bits 0 and 1. Word 9 counts bytes used. Each
+five-word row after that holds the name and hash spans and the byte
+count. Row zero is core, rows 1 through 11 use the API component
+ordinals. An empty name in a non-core row means an absent part.
+Release all loans after projecting the public record or on refusal.
+
+Top-level extra values pass through a strict JSON traversal because
+the core archive is flattened. Within a part, ignored fields use the
+base IgnoredAny scanner. A duplicate part name replaces the previous
+entry before hash and byte bounds are checked. Every occurrence still
+has to deserialize. The Rust adapter reconstructs the public map.
+
+## Worker and HTTP deadlines
+
+Run xtc_transport_step with a zeroed five-word job. Mode zero is a
+local worker. Modes 1 and 2 request a required or optional remote
+object. Mode 3 samples the remaining time. Use action zero to start,
+1 for a ticket and status pair and 2 to abandon an unissued request.
+Request 1 reads the clock relative to the absolute deadline, 2 starts
+a worker, 3 waits for its result, 4 requests HTTP and 5 observes a
+successful read. Only op 0 permits inspecting the terminal tag. Tag
+0 publishes the held result. An expired deadline (8) supersedes even
+a delivered worker error. A failed HTTP request (10) returns its own
+error immediately. Tags 16 and 17 report a worker start failure or
+disconnect. Canceling (99) drops the waiter. A running worker keeps
+its cloned handle and discards its result if the receiver has gone.
+
+The 37 deadline traces run methods extracted from fetch.rs against
+scripted clock, spawn, wait and HTTP effects. Native comparisons check
+both event order and refusals. K replay checks each requested operation,
+ticket and terminal tag. The workspace tests use real host effects.

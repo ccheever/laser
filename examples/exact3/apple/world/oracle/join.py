@@ -20,4 +20,7 @@ def join():
         key=todo.pop()
         needed.add(key)
         todo.update((set(re.findall(r'\b\w+\b',vendor[key])) & vendor.keys())-needed)
-    return '\n\n'.join([v for k,v in vendor.items() if k in needed]+[source])
+    joined='\n\n'.join([v for k,v in vendor.items() if k in needed]+[source])
+    names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',joined,re.M)
+    assert len(set(names))==len(names), 'duplicate joined declaration'
+    return joined

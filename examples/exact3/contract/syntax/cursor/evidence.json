@@ -1,26 +1,36 @@
 {
-  "scope": "cursor. cst_build.rs uses K at run time. Other parser files retain Rust bodies.",
+  "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "module_sha256": "9332566a38aa7db05d89071c468a8c97d1dda3ff0b1529edae106121f3d7a923",
+  "module_sha256": "98ea8d3ab6e37f90d0fe518ebd3ca87a068c5c60ddcd95e979e19bacf174cc0f",
   "vectors_sha256": {
     "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
+    "edited.bin": "91219bc1d19d6d1b4889e64f947ee551b94cfc07ef045d10756fba823b62cb28",
     "digits.bin": "aaba3efd7095c1d7ba907c769a8fdeaeb49b1a79010379815c213a3ba4db9685",
     "methods.bin": "2ffe942b4d1b6997895c1c7657fca0f78a6a90f3ef1891f89cb9bf416000d03b",
     "hints.bin": "02c1ef623d09e6d7fffd3b4ba8ed74b5bea7258ead2e37d408342c7d0171701a",
-    "blocks.bin": "1d3f434e93fa4c9775ff2a66049e83be9397be0da3efe5c02f5d95a088beff43",
+    "blocks.bin": "5608c3ef412375a8853ecfcdfea822165685a306cf65013b8d170bfec1603651",
     "errors.bin": "5b49fd87f2e0ff6b02bdcff08b59aa97574a2ffb64eaaaa922405e2016d62d07",
     "uses.bin": "c86a6e1f43b3dd1a9f3d77f2b3d0277a7327fad835790cbb35b572f76ada4fb3",
-    "names.bin": "e2304018c9f887a88e34ef54176187dc6dd3727830373f4a61a133b12e5dc398",
+    "names.bin": "387098e7351bf9c6e8f452777af86debfaa328fbee18bc2dd483bd80165e8c9c",
     "expected.bin": "e73c203c5e45ae560433d149c5bf33547f7090e0f3b54b6247afacf4c4f03b15",
     "dups.bin": "fdb8822dd5b042ed0e3eb94076e245a03b522ae3186da9fa0798aee2d62f8dcc",
     "declarations.bin": "2be4af1d67655d239dd40305949c2ec8fa3e0bfd096a8763ae6addd1eb36ec3a",
     "args.bin": "226fc9b390f4daf4dd7ccbc69c92fe84f97b63efc18b7f19a8038556597aed83",
     "after_else.bin": "2d4d000875790f94f731f0e4bb4d3da7f9458559b48669431e26b522c70c2cf8",
     "margins.bin": "6682bfe8d7321b71789a16b6155d8c5a91ffec0a19cd1fffea2de76a016f578f",
-    "retired.bin": "ff254b070a6adee714cfa00cc72747e8f847a9a671537d98312f09006b4e7fe4"
+    "retired.bin": "ff254b070a6adee714cfa00cc72747e8f847a9a671537d98312f09006b4e7fe4",
+    "resolve.bin": "f5c2cd5df9d1accb93718d099376dde8f08ddeb907545255a5108af9ccc9a6bd",
+    "closing.bin": "d0be93fc79934cd4ad30ea6d00a4ac75c418160dcd9fcc619134d8387053cbcd",
+    "literals.bin": "6d9a028932ba51c27c657778a033957b5edd904f12740561aa1b9b452670957f",
+    "signatures.bin": "e14e1c47d63056524e542400623670623a0ca9872f786d44db6e816a29d04efe",
+    "nodes.bin": "85a2177da561b67957eca0ba6df38e655a919565c55207638028af4d72523287",
+    "statements.bin": "1da99d5bd0932cebed7b4267a4c1a268c8c86fde6eb67eb1b8f5429b7c2872d1",
+    "branches.bin": "c691e870e9380c4bbf2b70dad68685a86b5d763e54bbab031f628a6fc1987e86",
+    "matches.bin": "2184f1c780527c0913c1de041c70ede547b27185542c91333a84b512886e39c6",
+    "intervals.bin": "a2c3bd9bfecdb4c36f6e6ba02b9b1cd2e75799efce74e768f918333b169785be"
   },
   "rungs": {
     "1": {
@@ -28,9 +38,9 @@
         "laser verify syntax.lsrk --lean --target=native64",
         "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
       ],
-      "sites": 2077,
-      "approved": 1118,
-      "residual": 959
+      "sites": 2943,
+      "approved": 1796,
+      "residual": 1147
     },
     "2": {
       "commands": [
@@ -42,8 +52,9 @@
         "laser test cursor_tests.lsrk",
         "python3 oracle/negative.py"
       ],
-      "tests": 43,
+      "tests": 78,
       "cst_vectors": 117,
+      "public_queries": 266,
       "geometry_vectors": 117,
       "repair_vectors": {
         "method": 36,
@@ -52,8 +63,17 @@
       },
       "block_vectors": 78,
       "diagnostics": 65,
+      "file_close": 66,
+      "literal_lines": 126,
+      "node_requests": 88,
+      "statements": 115,
+      "branches": 87,
+      "matches": 91,
+      "intervals": 979,
+      "emitted": 345,
+      "signatures": 54,
       "use_declarations": 99,
-      "names": 118,
+      "names": 120,
       "expectations": 145,
       "duplicate_messages": 10,
       "declarations": 140,
@@ -62,23 +82,61 @@
       "margins": 60,
       "multiline_margins": 24,
       "retired_views": 6,
-      "mutations_rejected": 76
+      "resolved_calls": 128,
+      "mutations_rejected": 372
     },
     "3": {
       "commands": [
         "python3 ../oracle/adapter/install.py",
-        "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"
+        "python3 oracle/install.py",
+        "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate",
+        "source ../oracle/adapter/compare.sh",
+        "source oracle/check_matches.sh"
       ],
+      "installed_match_vectors": 91,
+      "installed_branch_vectors": 87,
+      "installed_argument_lists": 58,
+      "installed_else": 9,
+      "optional": 10,
+      "attribute_ends": 108,
+      "coordinate_pairs": 64,
+      "event_selections": 48,
+      "type_displays": 110,
       "contract-syntax": 167,
       "contract-validate": 1
     }
   },
   "wasm": {
     "commands": [
-      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
+      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
       "node oracle/wasm.js"
     ],
+    "blocks": 78,
+    "short_blocks": 11,
+    "discarded_items": 56,
+    "edited": 266,
+    "spelling_cases": 38,
+    "numbers": 74,
+    "margins": 60,
+    "retired_views": 6,
+    "methods": 36,
+    "name_cases": 120,
+    "short_names": 65,
+    "token_expectations": 100,
+    "short_tokens": 93,
+    "line_modes": 14,
+    "binder_ids": 9,
+    "suffixes": 12,
+    "intervals": 979,
+    "emitted": 345,
+    "statement_requests": 115,
+    "statement_closes": 53,
+    "cancelled": 1,
+    "node_requests": 88,
     "trees": 117,
-    "nodes": 378
+    "nodes": 378,
+    "geometry": 117,
+    "file_close": 66,
+    "diagnostics": 65
   }
 }

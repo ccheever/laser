@@ -60,6 +60,12 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 			s.cursor=i+1
 			if s.fault!=20 or i==s.choice or i==s.live or not s.has:
 				return cam_ask(edit s:, phase: 2, slot: i, request: 16)
+			// A skipped source contributes the prior displayed camera.
+			if i==s.source:
+				var prior=s.last
+				prior.cut=false
+				prior.moving=false
+				s.first=prior
 		if s.mixing:
 			let _=cam_advance(edit s:)
 		if not s.mixing: s.nodes=0
@@ -80,8 +86,13 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 	var shot=s.second
 	if s.mixing:
 		var src=s.first
-		if s.fixed: src=cam_fixed(s:, shift:)
+		if s.fixed:
+			src=cam_fixed(s:, shift:)
+			let fixed_status=cam_check_lens(edit s:, l: src.lens)
+			if fixed_status!=0: return fixed_status
 		shot=cam_mix(a: src, b: s.second, curve: s.easing, elapsed: s.elapsed, duration: s.span, nearer: s.fault!=13)
+		let status=cam_check_lens(edit s:, l: shot.lens)
+		if status!=0: return status
 	if op==1: shot.cut=shot.cut or s.tracking or s.sticky
 	s.shift=shift
 	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

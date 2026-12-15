@@ -54,6 +54,7 @@ fn main() {
     let mut url_count = 0;
     let mut invalid_count = 0;
     let mut debug_count = 0;
+    let mut case_count = 0;
     let prefixes = [
         "/",
         "/x",
@@ -189,6 +190,15 @@ fn main() {
         let n = dependency::door_debug(raw.as_bytes(), &mut dst).unwrap() as usize;
         assert_eq!(&dst[..n], format!("{raw:?}").as_bytes(), "U+{scalar:04x}");
         debug_count += 1;
+        for (upper, mapped) in [(true, raw.to_uppercase()), (false, raw.to_lowercase())] {
+            let count = native::base_case(raw.as_bytes(), upper, &mut dst).unwrap();
+            assert_eq!(
+                &dst[..usize::try_from(count).unwrap()],
+                mapped.as_bytes(),
+                "U+{scalar:04x} upper={upper}"
+            );
+        }
+        case_count += 1;
     }
-    println!("{path_count} {url_count} {invalid_count} {debug_count}");
+    println!("{path_count} {url_count} {invalid_count} {debug_count} {case_count}");
 }

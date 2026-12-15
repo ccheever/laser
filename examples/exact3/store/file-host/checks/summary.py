@@ -35,6 +35,12 @@ def sizes():
 def gates():
     root=read('evidence.json')
     join=root['joined']
+    overlay=read('overlay.json')
+    assert overlay['joined']['sha256']==join['sha256']
+    assert all(root[k]==overlay[k] for k in ('rust_pin','compiler_pin','compiler_sha256','host','rustc'))
+    reached=overlay['rung3']['observed']
+    assert all(reached.values()) and overlay['rung3']['observe']['passed']>0
+    assert set(reached)=={f for functions in overlay['rung3']['adapters'].values() for f in functions}
     tables=csv.DictReader(open('GROUPS.tsv'),delimiter='\t')
     total=Counter()
     print('| Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |')
@@ -54,6 +60,7 @@ def gates():
         else:
             functions=set(tests['observed'])
             assert all(tests['observed'].values()) and functions==set(diff['omission_rejected'])
+            assert functions==set(overlay['rung3']['adapters'][name])
             omitted=len(functions)
             generated=sum(diff['generated'].values())
         numbers=[diff['vectors'],generated,len(diff['rejected']),omitted,

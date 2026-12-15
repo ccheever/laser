@@ -25,6 +25,9 @@ if __name__=="__main__":
         suite=Path(tmp)/"mutant.lsrk"
         wasm=Path(tmp)/"mutant.wasm"
         data="\n".join(p.read_text() for p in map(Path,["oracle/vectors.txt","oracle/linked.txt","oracle/private.lsrk"]) if p.exists())
-        suite.write_text(subset(sys.argv[1],data))
+        if sys.argv[1]=="design/plan.lsrk":
+            suite.write_text(joined(plan=True)+Path('oracle/plan.txt').read_text())
+        else:
+            suite.write_text(subset(sys.argv[1],data))
         subprocess.run([os.environ["LASER"],"build",suite,"--target=wasm32","--lean","--release","-o",wasm],check=True)
         subprocess.run(["node","oracle/wasm.js",wasm],check=True)

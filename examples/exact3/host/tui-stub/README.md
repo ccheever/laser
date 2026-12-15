@@ -3,22 +3,27 @@
 Experimental port of the single-file terminal runtime and packager.
 [PLAN.md](PLAN.md) defines publication, cleanup and integration order.
 [GROUPS.tsv](GROUPS.tsv) assigns every Rust file. This directory's
-[coverage.csv](coverage.csv) tracks the lead group only. Other groups
-report in their own directories. The table is the interface design.
-Coverage and evidence determine which bodies actually run in K.
+[coverage.csv](coverage.csv) tracks reload. The other six groups
+each have one coverage table under their own directory. The lead took
+all seven groups. Each source path appears once. The public interface
+table describes the design. The [report](REPORT.md) and coverage tables
+identify the implemented parts and [blockers](BLOCKERS.md).
 
-## Lead scope and current ownership
-
-The lead owns reload and [surface](surface/README.md). Five groups are open for
-one writer each under the coordinator. A rung applies to the behavior
-covered in that file. See [evidence.json](evidence.json) and
-[research.md](research.md) for what the checks establish.
+## Current ownership
 
 | Rust file | Status | What runs |
 | --- | --- | --- |
 | src/wake.rs | complete, rung 2 | K owns setup, flag changes, signal, drain, error exits and release order. Rust lends two owned descriptors, executes each requested OS operation and retains the OS error. |
 | src/reload.rs | partial, rung 2 | K owns bounded history, labels and diagnostics, the sorted kernel name index, metric updates, hot session decisions, visible status, JS validation and field order. Rust holds Arc payloads and backing stores, implements locks and atomics, constructs VM objects and invokes callbacks. |
+| src/wire.rs | partial, rung 2 | K selects signatures, decodes Plan arguments, admits typed conversions and encodes canonical reply bytes. Rust traverses the heap, holds transient roots and the result buffer and formats VM diagnostics. |
+| src/surface_js.rs | partial, rung 2 | K validates frames, controls staging, wake decisions, listener retirement, native method names and property order. Rust retains VM effects, JS arrays, typed array borrowing, terminal store operations and dispatch. |
 | src/lib.rs | untouched, rung 0 | Rust exposes modules and feature-gated reexports. K users import the frozen declarations directly. |
+| [serve](serve/README.md) · serve_js.rs, helpers.rs, net_rt.rs | partial, rung 2 | K normalizes authorities, checks admission and manages byte reservations and latest-frame credit. Rust owns VM registration, HTTP, WebSockets and scheduling. |
+| [kernel](kernel/README.md) · kernel_override.rs | partial, rung 2 | K evaluates numeric intrinsics and selects buffer reuse and fault transitions. Rust retains the live actor, heap, GC and raster calls. |
+| [build](build/README.md) · ipc.rs, supervisor.rs, bin/exact_tui_build.rs | partial, rung 2 | K validates frame boundaries, filters names, splits embed specs and checks option conflicts. Rust retains WireHeader and WireDiag serde, compiler, watcher, process and socket operations. |
+| [worker](worker/README.md) · worker.rs | partial, rung 2 | K advances refresh cells and selects scheduling, wake and timeout actions. Rust owns maps, channels, thread, Promise roots and VM execution. |
+| [driver](driver/README.md) · dev_driver.rs, bin/exact_tui_stub.rs | partial, rung 2 | K selects reload actions, poll times, profiles and chords and parses mode and dimensions. Rust retains the staged payload, swap, terminal and executable startup. |
+| tests/*.rs | untouched, rung 0 | Fifteen tests exercise the mixed package. Two additional tests need TCP. No file has every input replayed by a K implementation. |
 
 The hot adapter still uses parts of the original Rust dispatch and
 session code. It builds and roots the state bag, manages VM arrays and
@@ -28,22 +33,24 @@ the default result and simple diagnostic constructors. A full K-owned
 Ibex session and a real dependent test are missing. No rung 3 or Rust
 test-file replay is claimed here.
 
-### Size of the lead work
+### Size
 
-Physical lines, excluding generated bindings. Only the first two rows
-are new production K.
+Physical lines across the seven groups exclude generated bindings.
+The Rust and Python adapter counts include the files that install
+the adapter into a private checkout.
 
 | Files | Lines |
 | --- | ---: |
-| reload/*.lsrk | 463 |
+| reload and surface K | 796 |
+| serve, kernel, build, worker and driver K | 346 |
 | types.lsrk | 179 |
-| Unchanged vendor K | 731 |
-| Rust adapter in oracle/adapter | 607 |
-| Adapter installation in oracle/integrate.py and oracle/adapter/hot.py | 213 |
-| Rust probes and benchmark in oracle | 976 |
-| K replay helpers in oracle | 339 |
-| Other Python, JavaScript and shell harness | 501 |
-| Generated oracle/vectors.txt | 1,011 |
+| Unchanged vendor K | 3,387 |
+| Rust adapters | 1,228 |
+| Python adapter installation | 503 |
+| Rust probes and benchmark | 2,918 |
+| K replay helpers | 725 |
+| Other Python, JavaScript and shell harness | 1,191 |
+| Generated oracle/vectors.txt files | 3,233 |
 
 ## Public interface
 
@@ -72,25 +79,25 @@ OS descriptor or VM root while live.
 | dispose_hot_gen, run_on_commit_for_gen, settle_reload_request | hot_take. Detach generation listeners and hooks or the request root before invoking user code |
 | current_stub_profile | profile, label. Immutable build flags |
 | GenerationEntry, GenerationTuple, GenerationRing, new, push, current, can_rollback, pop_to_previous | TuiGeneration, ring. Driver owns bounded history and transfers cloned artifact references to rollback |
-| ipc::MAX_FRAME_BYTES, ControlMsg { Hello, Status, ReloadBundle, DtsUpdated, ReloadAck, RequestReload, SetAutoReload, RequestRollback, KernelOverride, ClearKernelOverride, KernelStatus }, encode_msg, decode_frame | TuiControl, encode_msg, decode_frame. Sender owns frame until queued. Receiver accepts at most 32 MiB per body |
-| ignore_sigpipe, ReloadSocket, from_stream, from_inherited_fd, raw_fd, is_closed, has_pending_write, send, flush_writes, poll_read | socket_step. Socket adopts validated fd, owns cursors, queues and close |
-| dev_driver::DevReloadDriver, new, status, trigger_rollback | driver_step. Driver owns pending swap, deadline, history, undo and status |
-| InteractiveDriver::wants_sigusr2, extra_fd, on_extra_fd, on_tick, intercept_key, on_sigusr2, next_deadline, overlay | driver_step. Terminal supplies ticks, keys and completions, borrows deadline and overlay |
-| kernel_override::VmRasterKernelOverride, stage_from_ibc, generation, is_tripped, has_pending_fault, take_pending_fault, debug_root_counts, Drop | kernel_stage, kernel_step. Actor owns generation, roots, streak, fault and termination |
-| PixelRasterOverride::rasterize | raster. Actor owns input and output buffers until a completed reply |
-| serve_js::install_serve_tui_api, drain_serve_events, set_serve_reload_state, dispose_serve_for_gen, clear_serve_tui_api | serve_step. Server owns roots, listeners, active requests, sockets and byte credits. Disabled build installs the inert interface |
-| supervisor::DevSupervisorOpts, run_dev_supervisor | TuiSupervisor, supervise. Supervisor owns child, timers, watched files and compile queue |
+| ipc::MAX_FRAME_BYTES, ControlMsg { Hello, Status, ReloadBundle, DtsUpdated, ReloadAck, RequestReload, SetAutoReload, RequestRollback, KernelOverride, ClearKernelOverride, KernelStatus }, encode_msg, decode_frame | TuiControl, build_frame for lengths. Rust retains encode_msg and decode_frame JSON. Sender owns frame until queued. Receiver accepts at most 32 MiB per body |
+| ignore_sigpipe, ReloadSocket, from_stream, from_inherited_fd, raw_fd, is_closed, has_pending_write, send, flush_writes, poll_read | build_frame for polling. Socket adopts validated fd, owns cursors, queues and close |
+| dev_driver::DevReloadDriver, new, status, trigger_rollback | driver_profile and driver_advance. Driver owns pending swap, deadline, history, undo and status |
+| InteractiveDriver::wants_sigusr2, extra_fd, on_extra_fd, on_tick, intercept_key, on_sigusr2, next_deadline, overlay | driver_key and driver_deadline. Terminal supplies ticks, keys and completions, borrows deadline and overlay |
+| kernel_override::VmRasterKernelOverride, stage_from_ibc, generation, is_tripped, has_pending_fault, take_pending_fault, debug_root_counts, Drop | kernel_numeric and kernel_finish. Actor owns generation, roots, streak, fault and termination |
+| PixelRasterOverride::rasterize | kernel_buffer and kernel_finish. Actor owns input and output buffers until a completed reply |
+| serve_js::install_serve_tui_api, drain_serve_events, set_serve_reload_state, dispose_serve_for_gen, clear_serve_tui_api | serve_step, serve_admit and serve_name. Server owns roots, listeners, active requests, sockets and byte credits. Disabled build installs the inert interface |
+| supervisor::DevSupervisorOpts, run_dev_supervisor | TuiSupervisor and build_watch. Supervisor owns child, timers, watched files and compile queue |
 | format_tui_dts, emit_dts_atomic, extract_ts_exports, missing_exports_for_plan, compile_ibx_kernel | dts, emit_dts, exports, missing_exports, compile_kernel. Builder owns temporary bytes, module closure and diagnostics |
 | DigestCache, default, hashes_computed, digest, collect_ts_import_files, scan_contract_digests, scan_ts_digests | digest, imports, scan. Supervisor owns path, mtime, length, hash and count |
-| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_step. VM session owns retained method and listener slots |
-| dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | TuiSurface, surface_step. Terminal store publishes geometry and acknowledgments |
-| wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, args, reply. Plan borrowed, converter owns traversal stack and temporary roots |
+| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_step, surface_field, surface_add and surface_take. VM session owns retained method and listener slots |
+| dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | TuiSurface, surface_step, frame, surface_mount and surface_field. Terminal store publishes geometry and acknowledgments |
+| wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, args, wire_action and wire_emit. Plan borrowed. Rust retains traversal stack and temporary roots |
 | worker::AotBootSpec, WorkerConfig, TsWorkerBridge, spawn, Drop | TuiAot, TuiWorkerConfig, spawn, worker_step. Bridge owns thread, wake pair, queues and shutdown |
 | kernel_metrics, wake_handle, stage_ts_reload, commit_reload, abort_ts_reload, notify_reload_status, settle_reload_request, drain_reload_events | TuiCommand, TuiEvent, worker_step. Bridge shares handles and transfers commands and results |
-| take_structural_failures, exit_code, take_captured_logs, has_in_flight_or_dirty, wait_for_async_settle | worker_step, wait. Bridge owns drain cursors, outstanding work and exit state |
+| take_structural_failures, exit_code, take_captured_logs, has_in_flight_or_dirty, wait_for_async_settle | worker_query and worker_settle. Bridge owns drain cursors, outstanding work and exit state |
 | CallHandler::call, should_quit, is_async, dispatch_async, on_cancelled, drain_replies, take_refresh_sources, wake_fd, clear_wake, has_engine_work | worker_step. Bridge owns ticket identity and coalescing, transfers settled replies |
 | CallHandler::surfaces, on_capabilities_changed, on_surfaces_changed, on_surfaces_presented | worker_step. Bridge lends the store and posts TuiSurface events |
-| exact-tui-build and exact-tui-stub binary entry points | build, boot. Each process owns its arguments, outputs and exit code |
+| exact-tui-build and exact-tui-stub binary entry points | build_options, build_embed, driver_inline and driver_dims. Each process owns its arguments, outputs and exit code |
 
 ## Reproduce
 
@@ -102,25 +109,35 @@ with the lockfile, Python 3 and Node. It builds a private copy of this
 package under CARGO_TARGET_DIR, leaving the source tree unchanged.
 
 * `./check.sh` builds and verifies the archive, regenerates Rust observations
-  for comparison with the committed vectors, runs three K arms and Wasm,
+  for comparison with the committed vectors, tests the shared imports,
+  runs all group checks in TSV order, builds the joint archive,
+  runs the lead cases on three K arms and Wasm,
   challenges explicit mutations and parser inputs, runs both Cargo suites
   and checks that bypassing each K binding fails. It writes evidence.json
   only after success. An expected K mutant failure has an explicit entry.
-* `./check.sh k` builds the verified archive without the Exact3 source.
-  `./check.sh replay` runs the committed vectors without a Rust build.
+* `./check.sh k` builds both verified archives without the Exact3 source.
+  `./check.sh replay` runs the combined reload and surface vectors without a Rust build.
 * `./check.sh record` refreshes vectors from the unmodified crate before
   running the same checks. Review the diff before accepting new answers.
-* `./check.sh mutate` runs kmutate on every lead implementation module
+* `./check.sh mutate` runs kmutate on reload and surface
   and writes mutation-results.tsv. A timeout or unexplained survivor fails.
   Optionally name a module, for example `./check.sh mutate wake`, to focus
-  the run without replacing the aggregate.
+  the run without replacing the aggregate. In each of the other five
+  directories, run that group's ./check.sh mutate for its own sample.
 * `./check.sh bench` measures generation history at capacity eight, prints
   nine paired triples and writes bench.csv. The Rust control uses the same
   workload as the first Rust arm.
 
 The integration checks use the default builder, crypto and dev-reload
-features. The two serve tests use TCP with the net feature and stay with
-the serve owner. Cargo metadata enumerates workspace dependents each run.
+features. The two serve tests use TCP with the net feature and were
+excluded by the lane's network restriction. Cargo metadata enumerates workspace dependents each run.
 The native K archive and Wasm replay share the same K source and vectors.
 Wasm runs the pure controller tests, including scripted syscall replies.
 The live VM and pipe probes run on the native host only.
+
+
+The wire comparison treats a non-finite JS number as a refusal. It
+compares accepted binary64 numbers by their bytes, including signed
+zero. Frame conversion checks the Rust integer result of each numeric
+input, including NaNs. See [surface/research.md](surface/research.md)
+for coverage and remaining VM work.

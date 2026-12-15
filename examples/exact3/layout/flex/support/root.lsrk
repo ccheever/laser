@@ -1,0 +1,42 @@
+// The abs-only parent publishes only after its entire child list succeeds.
+fn fx_s_rect_output(edit q: Slice[u32], i: u32, r: LaLayoutRect) -> void:
+	q[i]=as_u32(r.x)
+	q[i+1]=as_u32(r.y)
+	q[i+2]=as_u32(r.width)
+	q[i+3]=as_u32(r.height)
+
+@export_abi
+fn fx_s_abs_root(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=112 and q.len>=33
+	for i in 0..<33: q[i]=0
+	var c: FixedArray[u32,33]=fixed_new()
+	if fx_container_new(d:, calc: d.tail(112), edit dst: c.as_mut_slice())!=0: return
+	let w=fx_used_inner(axis: 0, content: 0, m: c.as_slice())
+	let h=fx_used_inner(axis: 1, content: 0, m: c.as_slice())
+	let size=LaLayoutSize(width: lu_add(a: w, b: as_i32(c[8])), height: lu_add(a: h, b: as_i32(c[9])))
+	q[0]=1
+	q[1]=as_u32(size.width)
+	q[2]=as_u32(size.height)
+	for j in 0..<4:
+		q[3+j]=c[4+j]
+		q[7+j]=c[j]
+		q[11+j]=d[16+j]
+	q[15]=d[100]
+	q[16]=d[101]
+	if d[102]==0: return
+	q[0]=2
+	q[17]=d[100]*3+3
+	q[18]=d[103]
+	q[19]=LA_HEIGHT_PROOF_MEASURED
+	if (c[24]&2)!=0 and (c[25]!=2 or (c[24]&1)!=0) and (c[23]&2)!=0 and c[22]==as_u32(h):
+		q[19]=LA_HEIGHT_PROOF_DEFINITE
+	let bounds=fx_s_bounds(d.tail(104))
+	let scroll=la_scroll_content_finish(c: bounds, style: fx_scroll_style(d), size:, reverse: LaAxes(x: false, y: false))
+	var overflow=la_scroll_content_border_overflow(c: bounds, size:)
+	if scroll.present:
+		q[20]=1
+		let _=fx_s_rect_output(edit q:, i: 21, r: scroll.value.port)
+		let _=fx_s_rect_output(edit q:, i: 25, r: scroll.value.overflow)
+		overflow=la_scroll_geometry_border_overflow(scroll: scroll.value, size:)
+	let _=fx_s_rect_output(edit q:, i: 29, r: overflow)

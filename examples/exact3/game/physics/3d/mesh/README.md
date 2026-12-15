@@ -46,11 +46,14 @@ Consumers must acquire a view only on seal success.
 Run `./check.sh` for the matching Rust harvest, native, Wasm, three-arm
 and mutation checks. `./check.sh integrated` also uses the adapter for
 the original seam, mesh corpus, saved mesh and interior-edge tests.
-The Rust harness includes 136 lines in tables.rs, 160 in dump.rs, 24
-in forward.rs, 29 in project.rs, 84 in codec.rs and 91 in generate.rs.
-The seal adapter adds 87 lines. It lends the store
-and projects published rows into Rust collections for unported callers.
-No Rust sorting or topology repair supplies the K result.
+The Rust harness contains 559 lines and the projection adds 148 lines.
+The adapter lends storage to K and projects published results into
+collections for remaining callers. K orders the topology and handles
+the Data schema, encoding and decoding. The Rust reader loans its
+remaining input. K returns both its consumed cursor and error offset.
+The test driver reuses the stock codec cases and requires a different
+result when each of the three trait methods is skipped. A separate
+check refuses a seal bypass.
 
 ## Query walk
 

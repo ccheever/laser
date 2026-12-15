@@ -1,0 +1,82 @@
+// Compact boot record. The two optional releases start at 16 and 23.
+// Each contains presence, id, schema triple, envelope and manifest lengths.
+// Digest slots hold owner, binary, active pair and healthy pair.
+fn del_json_bool(edit dst: Slice[u8],p: u32,v: u64) -> u32:
+  facets no_gc, fuel
+  if v==0: return del_copy(edit dst:,pos: p,data: b"false")
+  return del_copy(edit dst:,pos: p,data: b"true")
+
+fn del_record_release(edit dst: Slice[u8],start: u32,v: Slice[u64],digests: Slice[u8],index,slot: u32) -> u32:
+  facets no_gc, fuel
+  if v[index]==0: return del_copy(edit dst:,pos: start,data: b"null")
+  var p=del_copy(edit dst:,pos: start,data: b"{\x22i\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[index+1])
+  p=del_copy(edit dst:,pos: p,data: b",\x22d\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests:,slot:)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22s\x22:[")
+  for i in 0..<3:
+    if i>0: p=del_copy(edit dst:,pos: p,data: b",")
+    p=del_decimal(edit dst:,pos: p,v: v[index+2+i])
+  p=del_copy(edit dst:,pos: p,data: b"],\x22e\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests:,slot: slot+1)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22el\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[index+5])
+  p=del_copy(edit dst:,pos: p,data: b",\x22ml\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[index+6])
+  return del_copy(edit dst:,pos: p,data: b"}")
+
+fn del_record_attempt(edit dst: Slice[u8],start: u32,v: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if v[11]==0: return del_copy(edit dst:,pos: start,data: b"null")
+  var p=del_copy(edit dst:,pos: start,data: b"{\x22id\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[12])
+  p=del_copy(edit dst:,pos: p,data: b",\x22stage\x22:")
+  if v[11]==3: return del_copy(edit dst:,pos: p,data: b"\x22Closed\x22}")
+  if v[11]==1:
+    p=del_copy(edit dst:,pos: p,data: b"{\x22PreFirstPixel\x22:{\x22armed\x22:")
+    p=del_json_bool(edit dst:,p:,v: v[13])
+  else:
+    p=del_copy(edit dst:,pos: p,data: b"{\x22PostFirstPixel\x22:{\x22first_pixel_ms\x22:")
+    p=del_decimal(edit dst:,pos: p,v: v[15])
+  p=del_copy(edit dst:,pos: p,data: b",\x22crashed\x22:")
+  p=del_json_bool(edit dst:,p:,v: v[14])
+  return del_copy(edit dst:,pos: p,data: b"}}}")
+
+@export_abi
+pub fn del_encode_boot(v: Slice[u64],digests: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if v.len!=30 or digests.len!=192 or v[11]>3: return 0
+  var p=del_copy(edit dst:,pos: 0,data: b"{\x22o\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests:,slot: 0)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22b\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests:,slot: 1)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22rv\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[0])
+  p=del_copy(edit dst:,pos: p,data: b",\x22tv\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[1])
+  p=del_copy(edit dst:,pos: p,data: b",\x22tf\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[2])
+  p=del_copy(edit dst:,pos: p,data: b",\x22a\x22:")
+  p=del_record_release(edit dst:,start: p,v:,digests:,index: 16,slot: 2)
+  p=del_copy(edit dst:,pos: p,data: b",\x22h\x22:")
+  p=del_record_release(edit dst:,start: p,v:,digests:,index: 23,slot: 4)
+  p=del_copy(edit dst:,pos: p,data: b",\x22q\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[3])
+  p=del_copy(edit dst:,pos: p,data: b",\x22id\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[4])
+  p=del_copy(edit dst:,pos: p,data: b",\x22p\x22:")
+  p=del_record_attempt(edit dst:,start: p,v:)
+  p=del_copy(edit dst:,pos: p,data: b",\x22n\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[5])
+  p=del_copy(edit dst:,pos: p,data: b",\x22s\x22:")
+  p=del_json_bool(edit dst:,p:,v: v[6])
+  p=del_copy(edit dst:,pos: p,data: b",\x22st\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[7])
+  p=del_copy(edit dst:,pos: p,data: b",\x22epoch\x22:")
+  p=del_decimal(edit dst:,pos: p,v: v[8])
+  if v[9]!=0:
+    p=del_copy(edit dst:,pos: p,data: b",\x22fr\x22:")
+    p=del_decimal(edit dst:,pos: p,v: v[10])
+  p=del_copy(edit dst:,pos: p,data: b"}")
+  if p>dst.len: return 0
+  return p

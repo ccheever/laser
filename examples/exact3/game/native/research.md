@@ -28,9 +28,13 @@ callbacks and Rust trait objects on the threads required by their APIs.
 See coverage.csv for behavior that has yet to move. No dependency
 stand-ins in the metric implementation.
 
-[Measured samples](oracle/bench.csv) give median 67.8 ms Rust and
-492.1 ms K per 100 images. The second Rust run ranges from 26 to
-174 ms. All 11 output comparisons agreed.
+The [initial samples](oracle/bench_initial.csv) gave median 67.8 ms
+Rust and 492.1 ms K per 100 images. The [update 4 samples](oracle/bench.csv)
+gave 156.6 ms Rust and 1,176.0 ms K. The second Rust measurement in
+the latter run ranged from 44.7 to 281.9 ms. Each run had 11 matching
+output pairs. The K implementation is substantially slower here.
+Different shared load prevents attributing the increase between runs
+to either compiler.
 
 ## Save and picture bytes
 
@@ -187,7 +191,9 @@ a final stored PNG block of exactly 65,535 bytes, the metric half-bin,
 and a false literal at the end of a reload field. The test now records
 all debug seed names, exercises the final block helper, adds an exact
 rounding case, and supplies unclosed object prefixes that end at the
-last field byte. The pacing timeout motivated a bounded deadline loop.
+last field byte. The pacing timeout motivated a bounded deadline loop. Replaying the
+guard with step.seconds!=0 instead of step.seconds==0 on update 4
+failed test_gn_pacing_24 in all three arms (61/62 passed).
 The mutation reports keep the original misses. The default check also
 plants the corresponding faults. These are sampled faults. This is
 not an exhaustive mutation audit.
@@ -198,3 +204,54 @@ fixture and the two altered draws in held.rs contribute records. The
 capture state machine decides whether to run another script line, serve,
 advance, wait, reacquire after loss, report, return a picture or refuse.
 A consumer forces a single tick. The driver keeps Frame and Drawn values.
+
+## Report fields and publication
+
+The publication module takes the encoded frame bytes. The length
+word preceding the bytes matters. Calling game/data's raw gd_digest
+would hash a different stream. The unit vendors the original game/data
+types, digest and text modules at 2cd2451f3. K selects the held output
+sequence and propagates the first failure. It also spells the owner
+keys, checks the visible rectangle, bounds the seen list and writes
+finite values with base_display using Rust Display rounding. The
+fallback for a nonfinite field is the literal 0.0. Instance key strings
+must have an exact little-endian length and valid UTF-8. The hex
+fallback includes every byte. A short output retains its original bytes.
+
+The 331 cases include 35 hashes, 12 numeric spellings, 16 owners,
+5 capacities, 48 rectangles and 215 publication traces. The storage
+oracle executes the original write_capture and write_with functions
+with faultable callbacks. The capture bytes are markers for operations.
+This comparison checks publication order and termination. PNG and
+envelope bytes have their own tests in the main unit. The first
+trial used a separate library and 315 cases. Testing rectangles with a
+negative origin added 16. The update 4 build joins the output module
+with the rest and installs it in the held.rs adapter. This also reuses
+one base number implementation. The outer JSON assembly and its maps
+are still Rust. The boundary pairs u32 input lengths with a u64 byte
+count so even an oversized hex key has an unambiguous size query.
+
+## What still depends on Rust
+
+The port has no local replacement for a missing upstream shared type.
+Only the helpers called by the portable implementation are copied.
+All remaining game, GPU and window APIs in the adapter are Rust
+dependencies. The private display, clock, session, renderer, writer and
+fixture models under oracle are test doubles and never ship as K.
+The production missing interfaces are typed game construction, access
+to view and renderer state, callbacks with captured values, lifetime
+and destruction of weak senders, platform event and surface handling,
+and thread transfer. Event decoding, native resource management and the
+live driver's outer scheduling still use those Rust APIs. K currently
+borrows fixed-width buffers, leaving vector growth, ownership transfer
+and typed object storage in the carrier. Native frame encoding, the
+report's ordered maps, fixed precision metrics and terminal messages
+are outstanding too. The prototype is insufficient to remove the Rust
+native crate. Some of this work is feasible with more request protocols.
+The syntax probes document narrower representation limits.
+
+The additional direct probes used unmodified test files against the
+twenty-module adapter. After building the example programs, all 123
+cases in durable, relative_store, default_store, reload_stdio (debug),
+turns, hostless, arrival, live and session passed. This was a diagnostic
+during the build. Only the Cargo runs are eligible integration evidence.

@@ -55,7 +55,7 @@ verify quotient.lsrk: RESIDUALS (33.38 ms)
       hint: Add a `requires:`, `invariant`, or branch guard establishing `result <= 4294967294`.
 ```
 
-## Remaining work on Update 3
+## Remaining work on Update 4
 
 These are integration dependencies. No new compiler rejection was found.
 Each file in repro/ is a minimal test to append to the joined K library.
@@ -65,16 +65,16 @@ here claims to compute the missing input. To run from this directory,
 with the lane environment sourced, use
 
 ```sh
-python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro.lsrk"
-cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro.lsrk"
+python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro4.lsrk"
+cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro4.lsrk"
 cd "$LANE_ROOT/scratch"
-"$LASER" test repro.lsrk
+"$LASER" test repro4.lsrk
 ```
 
 Observed output on the joined examples
 
 ```
-3-arm parity test repro.lsrk: 5/5 passed (Native -O3 == ASan/UBSan == Pilot) in 5158.58 ms
+3-arm parity test repro4.lsrk: 5/5 passed (Native -O3 == ASan/UBSan == Pilot) in 6426.43 ms
 ```
 
 Counts below use inclusive physical ranges at the Exact3 pin, including
@@ -93,53 +93,60 @@ other lines. Denominators include the original tests.
 
 ### params.rs
 
-The repro accepts a range and identifies the file being edited. An
-alias may be inside the range for one checked tuple and outside for
-another. The declaration does not contain either value. The Forma
-coverage rows for src/params.rs, src/check/fold_tokens.rs, src/fold.rs
-and src/ir.rs still lack these implementations. The Rust reference
-provides design parsing, layout and fold probes. The K adapter uses an
-indexed display table, original ordinals and a borrowed owner spelling.
+The repro accepts a range and identifies the file being edited. An alias
+may be inside the range for one checked tuple and outside for another.
+The declaration does not contain either value. Forma now has K
+implementations for parameter lookup, the token stack and value folding.
+Its src/ir.rs remains untouched. The lead assembly does not yet supply
+the checked design and per-override folding, including icons, needed by
+folded_in. Rust still provides design parsing, layout and fold probes.
+The K adapter uses an indexed display table, original ordinals and a
+borrowed owner spelling.
 
 ### params/rewrite.rs
 
 The same symbol string is an image source in one location and text
-content in another. The whole-word scan cannot infer that location,
-the owning component, or the propagation of a rewritten argument.
-The syntax tree store and member lookup have landed. Syntax walk has
-cursor support, but syntax spans and lowering components.rs and cx.rs
-lack the combined publication path. Rust still visits the actual view,
+content in another. The whole-word scan cannot infer that location, the
+owning component, or the propagation of a rewritten argument. The syntax
+tree store and member lookup have landed. The syntax walk and span
+editors now support staged edits. The span editor still requires visitor
+replies. Lowering components.rs and cx.rs do not supply the expanded view
+and publication path to this group. Rust still visits the actual view,
 extracts classes and calls the scoped naming function. K groups owners,
 selects sources, rewrites literals and follows default references.
 
 ### motion.rs
 
-The same motion word produces a replacement only after a duration
-or easing token successfully folds. A row name and raw design text
-do not carry that result. Lowering theme/packages.rs and theme.rs and
-the Forma fold above are required for the checked input. K computes
-fold policy and site order, including quoted holes. Rust orchestrates
-the file walk, calls Forma, reenters nested expressions and attaches
-spans to published sites.
+The same motion word produces a replacement only after a duration or
+easing token successfully folds. A row name and raw design text do not
+carry that result. Lowering theme/packages.rs and theme.rs must merge app
+and package designs, select the theme and expose the checked folding to
+this pass. The standalone Forma token stack cannot determine that merged
+application context. K computes fold policy and site order, including
+quoted holes. Rust orchestrates the file walk, calls Forma, reenters
+nested expressions and attaches spans to published sites.
 
 ### scale.rs
 
-Both expressions in the repro pass the base-name admission test.
-The product of two lengths fails dimensional evaluation. Kernel style
-src/style/scale.rs, calc/parse.rs, calc/simplify.rs and shadow.rs have
-no implementation in the shared coverage table. The Rust oracle supplies
-the kernel fold and shadow codec. K constructs the request and inspects
-the ordered statuses, then renders the refusal. The Rust scope retains
-the declared token list. No local subset of the expression grammar is
-used as a substitute for a successful fold.
+Both expressions in the repro pass the base-name admission test. The
+product of two lengths fails dimensional evaluation. Kernel style now
+covers numeric prefixes, equal-unit merges and child ordering. Its
+partial calc/parse.rs and calc/simplify.rs still use Rust for expression
+parsing and product folds. The shared K surface lacks the scale evaluator
+and shadow codec used here. The Rust oracle supplies the kernel fold and
+shadow codec. K constructs the request and inspects the ordered statuses,
+then renders the refusal. The Rust scope retains the declared token list.
+No local subset of the expression grammar is used as a substitute for a
+successful fold.
 
 ### var_tokens.rs
 
-The same literal is unknown in one design and present in another.
-Even with resolved names, an identical source literal and an argument
-carried across expansion have different owners. The spelling alone
-does not select a rewrite. Lowering components.rs, cx.rs and syntax
-spans.rs are still needed for the owning file and lazy expansion cache.
+The same literal is unknown in one design and present in another. Even
+with resolved names, an identical source literal and an argument carried
+across expansion have different owners. The spelling alone does not
+select a rewrite. The available syntax span editor stages location
+changes. Reconstructing original literal ownership needs the matching
+pre-expansion file and lazy cache in lowering components.rs and cx.rs.
 Rust supplies checked role and kind candidates and mutates rows. K
 selects admissible declarations, formats refusals and reconstructs
 accepted completed templates.

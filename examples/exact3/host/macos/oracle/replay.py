@@ -1,4 +1,5 @@
 import gzip
+import json
 from pathlib import Path
 
 
@@ -48,6 +49,15 @@ pub fn test_mac_invalid_utf8() -> bool:
             if not flags:
                 continue
             params['names'] = names
+        if name=='reader' and params['webview']=='true' and params['worker']=='true':
+            value=bytes.fromhex(swift)
+            pos=value.rindex(b'rules: "')+8
+            yield f"""pub fn test_mac_reader_short_{i}() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,{pos}]=fixed_new()
+	let size=mac_reader(header:false,webview:true,worker:true,edit dst:buf.as_mut_slice())
+	return size=={len(value)} and buf.as_slice().eq_at(0,{literal(value[:pos])})
+"""
         if name == 'calls':
             params['sources'] = names
         if name == 'native_views':
@@ -113,6 +123,7 @@ pub fn test_mac_bytes_limits() -> bool:
     if not core: yield from link_cases()
     if not core:
         yield from metadata_cases()
+        yield from permission_cases()
         from more import extra_cases
         yield from extra_cases()
     if not core: yield Path("oracle/protocol.lsrk").read_text()
@@ -144,6 +155,23 @@ def metadata_cases():
         if kind=='plist':
             fields, schemes, dimensions, xml=parts
             bits=int(expected)
+            packet=bytes.fromhex(fields)
+            for number in range(8):
+                size=int.from_bytes(packet[:4],'little')
+                item,packet=packet[4:4+size],packet[4+size:]
+            if item:
+                w=json.loads(item)
+                ids=w['panes']+w['dividers']+[w['rows'],w['documentField'],w['documentTitle']]
+                indicator=w['unsavedIndicator'] is not None
+                if indicator:ids.append(w['unsavedIndicator'])
+                packed=b''.join(len(k.encode()).to_bytes(4,'little')+k.encode() for k in ids)
+                opts=f"names:{literal(packed)},panes:{len(w['panes'])},dividers:{len(w['dividers'])},indicator:{str(indicator).lower()}"
+                yield f"""pub fn test_mac_plist_json_{i}() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,{len(packed)*6+128}]=fixed_new()
+	let size=mac_workspace_json({opts},edit dst:buf.as_mut_slice())
+	return size=={len(item)} and buf.as_slice().eq_at(0,{literal(item)})
+"""
             options=', '.join(f'{k}:{str(bool(bits&(1<<b))).lower()}' for b,k in [(0,'accessory'),(2,'otp'),(3,'fonts'),(1,'keep')])
             assign=''.join(f'\td[{j}]={v}\n' for j,v in enumerate(dimensions.split(',')))
             args=f'data:{literal(bytes.fromhex(fields))}, schemes:{literal(bytes.fromhex(schemes))}, dimensions:d.as_slice(), '+options
@@ -160,3 +188,19 @@ def metadata_cases():
             yield pre+f'\treturn mac_store(store:{parts[0]}, names:{literal(bytes.fromhex(parts[1]))})=={expected}\n'
         elif kind=='identity':
             yield pre+f'\treturn mac_identity(name:{literal(bytes.fromhex(parts[0]))}, identifier:{literal(bytes.fromhex(parts[1]))})=={expected}\n'
+
+
+def permission_cases():
+    for i,row in enumerate(Path('oracle/permissions.tsv').read_text().splitlines()):
+        callbacks,purposes,tag,values,fragment,usage,ent=row.split('\t')
+        def field(data):
+            return literal(bytes.fromhex(data))
+        args = f'callbacks:{field(callbacks)}, purposes:{field(purposes)}, roles:{literal(bytes([int(tag)]))}, values:{field(values)}'
+        for name,call,data in [('permissions',args,fragment),('entitlements',f'usage:{field(usage)}',ent)]:
+            size=len(bytes.fromhex(data))
+            yield f'''pub fn test_mac_plist_{name}_{i}() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,{size}]=fixed_new()
+	let n=mac_{name}({call}, edit dst:buf.as_mut_slice())
+	return n=={size} and buf.as_slice().eq_at(0,{field(data)})
+'''

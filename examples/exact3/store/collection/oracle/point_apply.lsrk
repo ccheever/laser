@@ -99,8 +99,17 @@ fn col_case_point(b: Slice[u8]) -> bool:
 	if col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(0),held: b"",meta: meta.as_slice().take(1),bytes: b"",old_generation: 0,edit h: h.as_mut_slice())!=0 or h[1]!=as_u64(CA_LENGTH) or h[10]!=0: return false
 	let used=as_u32(h[0])
 	if col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(0),held: b"",meta: meta.as_slice().take(1),bytes: b"",old_generation: 0,edit h: h.as_mut_slice().take_mut(used))!=0 or h[1]!=as_u64(CA_LENGTH) or h[10]!=0: return false
+	// Word 2 is a prior refusal detail, never a position for an insert.
+	h[2]=1024
 	let request=col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(p),held:,meta: meta.as_slice().take(q),bytes:,old_generation: as_u64(body[0]),edit h: h.as_mut_slice())
 	if request==0: return false
+	if p==0 and q!=0:
+		// The loan can hold an empty primary key and an empty held list
+		// but no stored row. No effects may be published.
+		let end=as_u32(h[0])+2
+		if col_point_apply(edit h: h.as_mut_slice().take_mut(end),key: b"",old_order: b"",order: b"",generation: 1,seq: 2)!=0: return false
+		if h[1]!=as_u64(CA_FULL) or h[15]!=0 or h[18]!=0: return false
+		if col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(p),held:,meta: meta.as_slice().take(q),bytes:,old_generation: as_u64(body[0]),edit h: h.as_mut_slice())!=request: return false
 	return col_point_answer(edit h: h.as_mut_slice(),request:,body:,tail: c.tail(1+bytes.len))
 
 

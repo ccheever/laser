@@ -1,0 +1,5 @@
+pub fn read(x: u32) -> u32:
+	facets no_gc
+	certify no_trap, bounds_eliminated
+	var keys: FixedArray[u32, 16]=fixed_new()
+	return keys[x&15]

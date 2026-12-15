@@ -74,17 +74,20 @@ def projection():
     # production adapter is the only implementation of seal in this binary.
     src=(crate/"src/geometry/mesh.rs").read_text()
     types=src[src.index("const END"):src.index("impl Data for TriMesh3D")]
+    types=types.replace("pub struct TriMesh3D {","pub struct TriMesh3D {\n    pub(super) store: Vec<u32>,")
     access=src[src.index("impl TriMesh3D {\n    /// The vertices"):src.index('#[path = "source_mesh.rs"]')]
     dump=(oracle/"dump.rs").read_text().split("\nimpl TriMesh3D {",2)
     adapter=(oracle/"adapter/seal.rs").read_text()
     evidence["adapter_sha256"]=hashlib.sha256(adapter.encode()).hexdigest()
     args=rust()
+    data=next(dep for dep in rust(True) if str(dep).startswith("exact_game_data="))
+    args.extend(["--extern",data])
     for skip in (False,True):
         entry="        let n = u32::try_from(vertices.len())"
         assert adapter.count(entry)==1
         seed='        return Err(StepError::Invalid("skipped K"));\n' if skip else ""
         source="\n".join(["mod projection {","use exact_game_math::Vec3 as V;",
-                "use exact_game_physics_3d::StepError;",types,access,
+                "use exact_game_physics_3d::StepError; use exact_game_data::Data;",types,access,
                 "impl TriMesh3D {"+dump[1],adapter.replace(entry,seed+entry),
                 (oracle/"project.rs").read_text(),"}","fn main() { projection::check() }"])
         name="bypass" if skip else "project"
@@ -92,6 +95,27 @@ def projection():
         run(*args,"--extern","mesh_bridge=libmesh_bridge.rlib",name+".rs","-o",name)
         run("./"+name,reject=skip)
     evidence["rejected_adapter_bypass"]=True
+    # Reuse exactly the byte generator and assertions of the stock reader.
+    driver=(oracle/"codec.rs").read_text().replace("use exact_game_physics_3d::TriMesh3D;","")
+    driver=driver.replace("fn main()","pub fn check_codec()")
+    source="\n".join(["mod projection {","use exact_game_physics_3d::StepError;",
+            types,adapter,driver,"}","fn main() { projection::check_codec() }"])
+    bypasses=[]
+    for name,seed in [("",""),("shape","exact_game_data::Shape::Bool"),("encode","()"),
+                      ("decode","Err(exact_game_data::DecodeError::End{at:r.position()})")]:
+        tested=source
+        if name=="encode":
+            tested=source.replace("assert_eq!(saved.as_bytes(), &bytes[3..reader.position()]);",
+                "if saved.as_bytes()!=&bytes[3..reader.position()]{emit(&[]);return;}")
+        if name:
+            pos=tested.index("{",tested.index("fn "+name+"("))+1
+            tested=tested[:pos]+"return "+seed+";"+tested[pos:]
+        (build/"trait.rs").write_text(tested)
+        run(*args,"--extern","mesh_bridge=libmesh_bridge.rlib","trait.rs","-o","trait")
+        observed=run("./trait")
+        assert (observed==codec.read_text())==(name==""),name
+        if name: bypasses.append(name)
+    evidence["trait_bypasses"]=bypasses
 
 def seeds(body):
     refused=[]

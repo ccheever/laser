@@ -558,7 +558,36 @@ fn la_child_list_hash(a: Slice[u64], list: LaChildList, edit dst: Slice[u64]) ->
 		at=at+3
 	return at
 
-// Debug's consumer formats one entry at a time through the caller's
-// formatter. The same iterator is used by the default and pretty views.
 fn la_child_list_debug_fmt(a: Slice[u64], edit it: LaChildIter) -> LaChildIterItem:
 	return la_child_iter_iterator_next(a:, edit it:)
+
+// Use the same bounded decimal and text writes as the lane formatter.
+// A step writes one child including separators, or closes the list.
+fn la_child_list_debug_write(a: Slice[u64], list: LaChildList, index: u32, pretty: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<320 or index>list.count: return 0
+	var at: u32=0
+	if index==0: at=la_lane_text(edit dst:, at:, text: b"[")
+	if index==list.count:
+		if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a")
+		return la_lane_text(edit dst:, at:, text: b"]")
+	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
+	var it=LaChildIter(list:, index:)
+	let item=la_child_list_debug_fmt(a:, edit it:).value
+	if pretty:
+		at=la_lane_text(edit dst:, at:, text: b"\x0a    PlacedChild {\x0a        offset: LayoutPoint {\x0a            x: LayoutUnit(\x0a                ")
+	else:
+		at=la_lane_text(edit dst:, at:, text: b"PlacedChild { offset: LayoutPoint { x: LayoutUnit(")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.offset.x))
+	if pretty:
+		at=la_lane_text(edit dst:, at:, text: b",\x0a            ),\x0a            y: LayoutUnit(\x0a                ")
+	else:
+		at=la_lane_text(edit dst:, at:, text: b"), y: LayoutUnit(")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.offset.y))
+	if pretty:
+		at=la_lane_text(edit dst:, at:, text: b",\x0a            ),\x0a        },\x0a        fragment: FragmentId(\x0a            ")
+	else:
+		at=la_lane_text(edit dst:, at:, text: b") }, fragment: FragmentId(")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.fragment))
+	if pretty: return la_lane_text(edit dst:, at:, text: b",\x0a        ),\x0a    },")
+	return la_lane_text(edit dst:, at:, text: b") }")
