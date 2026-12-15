@@ -3,11 +3,14 @@ from routes import replace
 
 def plan(s):
     s += '''
+fn mode(step:&Migration) -> u32 {
+    if step.is_typed() {2} else {u32::from(step.destination().is_some())}
+}
+fn descriptors(steps:&[Migration]) -> Vec<u64> {
+    steps.iter().flat_map(|s|[s.source(),s.destination().unwrap_or_default(),u64::from(mode(s))]).collect()
+}
 fn selected(id:u64, steps:&[Migration], content:bool) -> (crate::ks::GcSavesPlan,Vec<u32>) {
-    let words: Vec<_>=steps.iter().flat_map(|s|[
-        s.source(), s.destination().unwrap_or_default(),
-        if s.is_typed() {2} else {u64::from(s.destination().is_some())}
-    ]).collect();
+    let words=descriptors(steps);
     let mut chosen=vec![0;steps.len()];
     let p=crate::ks::gc_saves_plan(id,&words,content,&mut chosen).unwrap();
     assert_eq!(p.code,0);
@@ -19,6 +22,20 @@ fn selected(id:u64, steps:&[Migration], content:bool) -> (crate::ks::GcSavesPlan
         let (_, chosen)=selected(id,steps,false);
         for index in chosen {
             let step=&steps[index as usize];
+''')
+    s=replace(s,'            let (mut r, mut w) = (Reader::evolving(&bytes, wire)', '        }\n        if REPORT {','''
+            let mut raw=vec![0;bytes.len()];
+            value=match crate::ks::gc_saves_rewrite(mode(step),&bytes,&mut raw).unwrap() {
+                1=>{
+                    let (mut r,mut w)=(Reader::evolving(&bytes,wire),Writer::new());
+                    let kept=step.rewrite(&mut r,&mut w)?;
+                    r.finish()?;
+                    kept.then(||w.into_bytes())
+                }
+                4=>None,
+                5=>Some(raw),
+                _=>unreachable!(),
+            };
 ''')
     s=replace(s,'                let mut id = Some(entry.id);','                    to.push((id, None, entry.digest','''
                 let (p,_)=selected(entry.id,steps,true);

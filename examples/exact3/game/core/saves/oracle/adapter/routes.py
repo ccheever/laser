@@ -37,6 +37,28 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
                 let flattened:Vec<Migration>=indices[..route.count as usize].iter()
                     .flat_map(|&j| edges[j as usize].2.iter().cloned()).collect();
 ''')
+    s=replace(s,'                // Verify consecutive typed','                if err.is_some()', '''
+                let mut live=vec![0;2*flattened.len()];
+                let mut checks=vec![0;2*flattened.len()];
+                let count=crate::ks::gc_saves_hops(&descriptors(&flattened),&mut live,&mut checks).unwrap();
+                for pair in checks[..count as usize*2].chunks_exact(2) {
+                    let before=&flattened[pair[0] as usize];
+                    let after=&flattened[pair[1] as usize];
+                    let mut shape=before.shapes().unwrap().1.clone();
+                    let id=after.source();
+                    if before.destination()!=Some(id) {
+                        match &mut shape {
+                            Shape::Record(r)=>r.id=id,
+                            Shape::Enum(e)=>e.id=id,
+                            _=>{}
+                        }
+                    }
+                    if shape.evolved(&after.shapes().unwrap().0,id,&mut Wire::default()).is_err() {
+                        err.get_or_insert((*start_from,current));
+                        break;
+                    }
+                }
+''')
     s=replace(s,'        saved == current','    }\n    /// The earlier identities','''
         let def=self.load_hook.as_ref().map(|m|m.definition());
         let build=def.map_or(current,|m|m.current);

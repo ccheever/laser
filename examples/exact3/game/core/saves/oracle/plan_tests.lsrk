@@ -97,3 +97,30 @@ pub fn test_gc_saves_names() -> bool:
 	if gc_saves_name(saved: b.as_slice().take(2), current: a.as_slice()): return false
 	if not gc_saves_name(saved: a.as_slice().take(2), current: b.as_slice().take(2)): return false
 	return not gc_saves_change(before: a.as_slice().take(2), after: b.as_slice().take(2), compatible: true, removed: false) and gc_saves_change(before: a.as_slice(), after: b.as_slice(), compatible: true, removed: false)
+
+pub fn test_gc_saves_hops() -> bool:
+	var steps: FixedArray[u64, 18]=fixed_new()
+	var live: FixedArray[u64, 12]=fixed_new()
+	var pairs: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<6:
+		steps[3*i]=as_u64(i)
+		steps[3*i+1]=as_u64(i+1)
+		steps[3*i+2]=2
+	steps[5]=1
+	steps[11]=0
+	let n=gc_saves_hops(steps: steps.as_slice(), edit live: live.as_mut_slice(), edit checks: pairs.as_mut_slice())
+	if n!=2 or pairs[0]!=0 or pairs[1]!=2 or pairs[2]!=4 or pairs[3]!=5: return false
+	steps[4]=1
+	steps[5]=2
+	steps[3]=9
+	steps[6]=1
+	let replaced=gc_saves_hops(steps: steps.as_slice(), edit live: live.as_mut_slice(), edit checks: pairs.as_mut_slice())
+	let full=gc_saves_hops(steps: steps.as_slice(), edit live: live.as_mut_slice().take_mut(11), edit checks: pairs.as_mut_slice())
+	return replaced==2 and pairs[0]==1 and pairs[1]==2 and full==4294967295
+
+pub fn test_gc_saves_rewrite() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if gc_saves_rewrite(mode: 0, src: b"abc", edit dst: dst.as_mut_slice())!=4: return false
+	if gc_saves_rewrite(mode: 1, src: b"abc", edit dst: dst.as_mut_slice())!=6: return false
+	if gc_saves_rewrite(mode: 2, src: b"abc", edit dst: dst.as_mut_slice())!=1: return false
+	return gc_saves_rewrite(mode: 1, src: b"ab", edit dst: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0,b"ab")
