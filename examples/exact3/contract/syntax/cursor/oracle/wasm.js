@@ -485,3 +485,115 @@ assert.equal(api.laser_cs_p_named_row(18,9,3,7,pair(0,stack,4),out),0)
 assert.deepEqual([words[24],words[25]],[0,11])
 assert.deepEqual([...new BigUint64Array(mem.buffer,stack,4)],[9n,3n,7n,19n])
 console.log(matchedNames,"Wasm name cases,",shortNames,"short loans matched")
+
+function repairCases(file,check) {
+  const cases=fs.readFileSync(file+".bin")
+  let at=0, matched=0
+  function u32() {
+    const n=cases.readUInt32LE(at)
+    at+=4
+    return n
+  }
+  function bytes() {
+    const size=u32()
+    at+=size
+    return cases.subarray(at-size,at)
+  }
+  const span=()=>[u32(),u32(),u32(),u32()]
+  while(at<cases.length) {
+    check(u32,bytes,span)
+    matched++
+  }
+  assert.equal(at,cases.length)
+  return matched
+}
+const offsets=new Uint32Array(mem.buffer,events,5)
+let numbers=0
+const spelling=repairCases("digits",(u32,bytes,span)=>{
+  const src=bytes(), count=u32()
+  mem.set(src,source)
+  offsets.fill(0)
+  for(let i=0;i<count;i++) {
+    const start=span(), expected=bytes(), lines=u32()
+    function lookup(n) {
+      assert.equal(api.laser_cs_p_source_text(0,pair(0,source,src.length),...start,0,0,
+        pair(1,stack,n),pair(2,events,5),pair(3,addr,0),out),0)
+    }
+    if(i===0) {
+      lookup(2*lines-1)
+      assert.equal(words[24],3)
+      assert.equal(offsets[0],0)
+    }
+    lookup(2*lines)
+    assert.deepEqual([words[24],words[25],offsets[0]],[0,expected.length,lines])
+    assert(src.subarray(offsets[1],offsets[2]).equals(expected))
+    numbers++
+  }
+})
+const marginCases=repairCases("margins",(u32,bytes,span)=>{
+  const src=bytes(), start=span(), end=span(), expected=span(), contents=bytes()
+  mem.set(src,source)
+  offsets.fill(0)
+  function request(n) {
+    assert.equal(api.laser_cs_p_source_text(1,pair(0,source,src.length),...start,end[0],end[2],
+      pair(1,stack,8192),pair(2,events,5),pair(3,addr,n),out),0)
+  }
+  request(contents.length-1)
+  assert.equal(words[24],6)
+  assert(offsets[0]>0)
+  assert.deepEqual([...offsets.slice(1)],[0,0,0,0])
+  request(contents.length)
+  assert.deepEqual([words[24],words[25]],[0,contents.length])
+  assert.deepEqual([...offsets.slice(1)],expected)
+  assert(mem.subarray(addr,addr+contents.length).equals(contents))
+})
+const retirements=repairCases("retired",(u32,bytes,span)=>{
+  const replacement=bytes(), expected=bytes()
+  mem.set(replacement,source)
+  offsets.fill(0)
+  function request(n) {
+    assert.equal(api.laser_cs_p_view_plan(14,17,pair(0,source,replacement.length),
+      pair(1,events,1),pair(2,events+4,3),pair(3,addr,n),out),0)
+  }
+  request(expected.length-1)
+  assert.equal(words[24],6)
+  assert.deepEqual([...offsets],[0,0,0,0,0])
+  request(expected.length)
+  assert.deepEqual([...offsets],[14,14,14,17,0])
+  for(let i=0;i<3;i++) assert.deepEqual(span(),[1,1,5,0])
+  assert(bytes().equals(replacement))
+  assert.deepEqual([words[24],words[25]],[0,expected.length])
+  assert(mem.subarray(addr,addr+expected.length).equals(expected))
+})
+const methodCases=repairCases("methods",(u32,bytes,span)=>{
+  const src=bytes(), name=bytes(), count=u32(), want=u32()
+  mem.set(src,source)
+  mem.set(name,events)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  let stop=words[27]
+  const rows=new Uint32Array(mem.buffer,leaves,11*stop)
+  while(stop && rows[(stop-1)*11]>=6) stop--
+  const tokens=pair(0,leaves,rows.length), text=pair(1,order,words[29])
+  const plan=n=>api.laser_cs_p_method_plan(0,stop,count,tokens,text,
+    pair(2,events,name.length),pair(3,stack,n),pair(4,addr,name.length+4),out)
+  if(want) {
+    assert.equal(plan(want*3-1),0)
+    assert.equal(words[24],4)
+  }
+  assert.equal(plan(want*3),0)
+  assert.deepEqual([words[24],words[25]],[0,want])
+  const edits=new Uint32Array(mem.buffer,stack,3*want)
+  for(let j=0;j<want;j++) {
+    const id=edits[3*j], lo=edits[3*j+1], hi=edits[3*j+2]
+    const token=[...rows.slice(id*11+1,id*11+5)]
+    assert.deepEqual(token,span())
+    assert.deepEqual(token,span())
+    assert(mem.subarray(addr+lo,addr+hi).equals(bytes()))
+  }
+})
+console.log(spelling,"Wasm spelling cases,",numbers,"numbers,",marginCases,
+  "margins,",retirements,"retired views,",methodCases,"method edits matched")

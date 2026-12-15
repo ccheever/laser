@@ -978,3 +978,25 @@ eleventh cursor rerun on aea779b74 passed 63 parity tests, 204
 mutations and 168 integrations. The twelfth tree, members and
 walk checks passed. These results precede the module replacement.
 The lead evidence separates the later focused runs.
+
+## Source repair integration
+
+The scratch migration parser now uses a K line index for both numeric
+spellings and margin extraction. The scratch parser keeps the backing
+loans, copies the outputs and applies K edit plans. The per-file driver,
+optional type rewrite and attribute reparse remain in Rust. Keep this
+row partial. Lean approved 1,575 of 2,653 sites with 1,078 residual
+on each target. The strengthened replay passed 68 tests, 24 targeted
+mutations including ten new faults and 168 integrations. Wasm matched
+74 numbers in 38 inputs, 60 margins, six retired view repairs and 36
+method edit vectors.
+
+The initial source used one edit marker for two parameters. K rejected
+the second as read-only with LSR1003. Mark both separately. The first
+Wasm reader missed three span fields and the replacement at the end of
+each retired record. Its next case got zero instead of status six.
+The additional K comparison initially failed test_cs_retired on all
+three arms. Preserving the message offset alone did not fix the
+failure. Separate output rows for the second call preserved the
+earlier fixture's sentinel checks on subsequent cases. See
+scratch/repair-abi/{readonly,build,offset,reused-state,strong}.log.

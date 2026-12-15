@@ -110,3 +110,11 @@ replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None
 replace("parser.rs", "    fn expect_punct(&mut self,", "    fn newline(&mut self)",
         (adapter / "consume.rs").read_text() + "\n")
 shutil.copyfile(adapter / "names.rs", src / "parser/names.rs")
+replace("parser.rs", "    lines: Vec<&'src str>,", "    #[cfg(test)]\n    spelling_work:",
+        "    lines: Vec<u32>,\n    line_count: u32,\n")
+replace("parser/migration.rs", "            lines: Vec::new(),", "            #[cfg(test)]\n            spelling_work:",
+        "            lines: Vec::new(),\n            line_count: 0,\n")
+replace("parser/migration.rs", "    /// Read the original digits", "pub(crate) fn parsed_with_edits(",
+        (adapter / "repair_adapter.rs").read_text() + "\n")
+replace("parser/migration.rs", "        let lines: Vec<_> = src.lines().collect();", "    if lexed.is_empty()",
+        (adapter / "margins.rs").read_text())

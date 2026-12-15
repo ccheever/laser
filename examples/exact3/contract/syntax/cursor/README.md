@@ -515,3 +515,20 @@ the position past the equals sign and state[1] the final name column.
 Discard a short buffer and retry with the previous state. After
 the expression returns, cs_p_named_row publishes the name, child
 and original span handles followed by the new expression depth.
+
+## Source text and migration edits
+
+Use one state array of five words and an initially empty line loan
+per source. Preserve state[0] and the line pairs until releasing the
+source. Status CS_STACK_FULL asks for a larger line loan. In mode 0
+cs_p_source_text returns the number's start and end offsets in words
+1 and 2. Mode 1 writes normalized margin bytes and returns the first
+line, start column, end column and source ID in words 1 through 4.
+CS_TEXT_FULL leaves the result span unpublished. A successful result
+of CS_NONE skips an invalid margin. A complete line index can be
+reused even when the margin output requires a retry.
+
+cs_p_method_plan consumes the cached token loan and the exclusive
+end position. Supply nine edit words and the name length plus four
+bytes. cs_p_view_plan emits one diagnostic reference, three replacement
+words and the explanation. Publish them as a pair on success.

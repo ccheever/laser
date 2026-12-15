@@ -238,5 +238,15 @@ seeds=[
     ('policy_key', 'if cells.len<4: return CsResult(status: CS_TOKEN_FULL, value: last)', 'if cells.len<=4: return CsResult(status: CS_TOKEN_FULL, value: last)', 'cursor_key_commit'),
     ('edge', 'if pos>dst.len: return CS_NONE\n  if t.kind==CS_T_NUMBER:', 'if pos>=dst.len: return CS_NONE\n  if t.kind==CS_T_NUMBER:', 'cursor_atom_edge'),
     ('tick', 'if value.kind==CS_T_PUNCT and cs_token_word(t: value, text:, word: b"="): next+=1', 'if value.kind==CS_T_PUNCT or cs_token_word(t: value, text:, word: b"="): next+=1', 'names'),
+    ('repair_row', 'state[0]=p.lines', 'state[0]=0', 'digits'),
+    ('repair_lo', 'state[1]=digits.start', 'state[1]=digits.end', 'digits'),
+    ('repair_hi', 'state[2]=digits.end', 'state[2]=digits.start', 'digits'),
+    ('repair_n', 'value: digits.end-digits.start', 'value: digits.end-digits.start+1', 'digits'),
+    ('repair_margin', 'if copy.status==CS_OK and copy.value!=CS_NONE:', 'if copy.status!=CS_OK and copy.value!=CS_NONE:', 'margins'),
+    ('repair_col', 'state[3]=at.end_col', 'state[3]=at.col', 'margins'),
+    ('repair_end', 'end_col: last_col, source_id:)', 'end_col: col, source_id:)', 'margins'),
+    ('repair_pos', 'p.pos=pos\n  return cs_p_method_edits', 'p.pos=start\n  return cs_p_method_edits', 'methods'),
+    ('repair_arity', 'tokens:, text:, start:, name:, count:, edit edits:, edit dst:)', 'tokens:, text:, start:, name:, count: 0, edit edits:, edit dst:)', 'methods'),
+    ('repair_edit', 'token:, replacement_id:, replacement:, edit retired:, edit edits:, edit dst:)', 'token:, replacement_id: token, replacement:, edit retired:, edit edits:, edit dst:)', 'retired'),
 ]
 run(tests,seeds)
