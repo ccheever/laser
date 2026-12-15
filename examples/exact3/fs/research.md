@@ -75,3 +75,18 @@ synthetic completions. No OS fault injector ran. The first runner stopped
 with "AssertionError: private" because it selected a private test as an
 oracle vector. Repaired selection retains the private test and includes
 the atomic vectors. All 31 mutations are now refused.
+
+## Linux adapter
+
+[observed] The adapter extracts 96 lines of declarations, rejecting any
+function. It links generated K bindings, libc, getrandom, exact-grants
+value types and tempfile. The original seeded.rs compiles against this
+library as exact_fs. Six runtime cases pass. The seventh opens text
+under the pinned CARGO_MANIFEST_DIR and checks literal Rust statements.
+That assertion is unchanged and supplies no K evidence. The separate
+private Windows path tests run unchanged against a K bridge on Linux.
+The adapter regenerates the same 301 vectors byte for byte, including
+the private Windows path module through its own bridge. Rung 3 remains
+unavailable with no consumer at the pin. The bridge still has host
+policy and allocation (see coverage), so these results do not establish
+replacement. Compiler dc92ac9b approved 610 sites and left 241 checked.

@@ -91,3 +91,122 @@ pub fn efs_stat_size(size,modified: u64,mode: u32,file,dir,link: bool) -> u64:
 	if not dir: n+=1
 	if not link: n+=1
 	return n+efs_digits(size)+efs_digits(modified)+efs_digits(as_u64(mode))+86
+
+// Host receives one action at a time after admission. 0 completes,
+// 100+status refuses. K inspects metadata before any destructive open.
+// Action 2/3 open without truncating, 4 stat, 5 truncate, 6 write.
+// 7 bounded read, 8 digest, 9 stat reply, 10 atomic, 11 chmod,
+// 12 lock, 13 release, 14 copy source metadata, 15 copy target,
+// 16 copy, 17 names, 18 mkdir, 19 remove, 20 rename, 21 realpath,
+// 22 lstat, 23 readlink, 24 access, 25 symlink, 26 take file.
+pub fn efs_step(op,event,err,kind: u32) -> u32:
+	facets no_gc
+	if err!=0: return 100+err
+	if event==0:
+		if op==0 or op==7 or op==9 or op==10 or op==14 or op==16 or op==19: return 1
+		if op==1: return 2
+		if op==2: return 3
+		if op==3: return 10
+		if op==4: return 17
+		if op==5: return 18
+		if op==6: return 19
+		if op==8: return 20
+		if op==11: return 22
+		if op==12: return 23
+		if op==13: return 24
+		if op==15: return 25
+		if op==17: return 12
+		if op==18: return 13
+		return 108
+	if event==1:
+		if op==9: return 14
+		if op==10: return 21
+		if op==14: return 11
+		if op==16: return 8
+		return 4
+	if event==2 or event==3: return 4
+	if event==4:
+		if op==7: return 9
+		if op==0 and kind==2: return 103
+		if kind!=1: return 109
+		if op==0: return 7
+		if op==19: return 26
+		if op==1: return 5
+		return 6
+	if event==5:
+		if op==9: return 16
+		return 6
+	if event==14:
+		if kind==2: return 103
+		return 15
+	if event==15: return 5
+	return 0
+
+pub fn efs_argument(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return efs_MAX
+	let n=gr_trim(s)
+	if n==0: return 0
+	return (as_u64(n)<<32)|as_u64(gr_skip(s:,i: 0))
+
+pub fn efs_name_budget(used,limit: u64,s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=efs_quote_size(s)
+	if limit<2 or n==0 or used>limit-2: return efs_MAX
+	var left=limit-2-used
+	if used>0:
+		if left==0: return efs_MAX
+		left-=1
+	if n>left: return efs_MAX
+	return limit-2-(left-n)
+
+pub fn efs_sort_names(edit order: Slice[u32],starts: Slice[u32],data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if starts.len<=order.len or not gr_utf8(data): return false
+	for i in 0..<order.len:
+		if starts[i+1]<starts[i] or starts[i+1]>data.len: return false
+		let a=data.take(starts[i+1]).tail(starts[i])
+		var j=i
+		while j>0:
+			let x=order[j-1]
+			let b=data.take(starts[x+1]).tail(starts[x])
+			var less=a.len<b.len
+			for p in 0..<a.len:
+				if p>=b.len: break
+				if a[p]!=b[p]:
+					less=a[p]<b[p]
+					break
+			if not less: break
+			order[j]=x
+			j-=1
+		order[j]=i
+	return true
+
+pub fn efs_hash_next(err: u32,n: u64) -> u32:
+	facets no_gc
+	if err==13: return 1
+	if err!=0: return 3
+	if n==0: return 2
+	return 0
+
+pub fn efs_mode_bits(mode: u32) -> u32:
+	facets no_gc
+	return mode&4095
+
+pub fn efs_modified(ms: u64,lstat: bool) -> u64:
+	facets no_gc
+	if lstat: return (ms/1000)*1000
+	return ms
+
+pub fn efs_stat_bytes(size: u64,doc,dir: bool) -> u64:
+	facets no_gc
+	if doc and dir: return 0
+	return size
+
+pub fn efs_remove(kind: u32,doc: bool) -> u32:
+	facets no_gc
+	if doc and (kind==0 or kind==3): return 4
+	if kind==0: return 0
+	if kind!=2: return 1
+	if doc: return 2
+	return 3

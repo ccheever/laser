@@ -254,7 +254,7 @@ pub fn test_efs_drive_0() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x63\x3a\x5c\x61\x5c\x2e\x5c\x2e\x2e\x5c\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_1() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
@@ -355,72 +355,72 @@ pub fn test_efs_drive_10() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x2e\x2e\x2f\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_11() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x2e\x2e\x2f\x78",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==4
 pub fn test_efs_drive_12() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x43\x4f\x4e",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_13() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x43\x4f\x4e",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_14() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x3a\x2f\x7f",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==6
 pub fn test_efs_drive_15() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x3a\x2f\x7f",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==6
 pub fn test_efs_drive_16() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x63\x3a\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_17() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x63\x3a\x78",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_18() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x2f\x75\x6e\x69\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_19() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x2f\x75\x6e\x69\x78",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_20() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x2f\x66",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_21() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x2f\x66",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_22() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_23() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_24() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()

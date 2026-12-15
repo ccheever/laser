@@ -29,3 +29,4 @@ read	cancellation	if count!=0:	if count==2:
 read	read bound	state[2]=65536	state[2]=32768
 limit	envelope	(bytes-13)	(bytes-12)
 extend	extension	dst[n]=46	dst[n]=47
+drive	native controls	if gr_control(part): return as_u64(6)	if gr_control(part): return as_u64(1)

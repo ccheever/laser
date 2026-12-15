@@ -152,3 +152,21 @@ pub fn efs_locks(edit slots: Slice[u64],command: u32,handle: Slice[u8]) -> u32:
 			slots[1]-=1
 			return i
 	return 0
+
+pub fn efs_lock_error(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_starts(s:,p: b"EBUSY:"): return 5
+	return 9
+
+pub fn efs_access_mode(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let span=efs_argument(s)
+	if span==0 or span==efs_MAX: return efs_MAX
+	let arg=s.take(as_u32(span>>32)).tail(as_u32(span))
+	var dst: FixedArray[u64,1]=fixed_new()
+	if arg[0]==45:
+		if arg.len<2 or not gr_digit(arg[1]): return efs_MAX
+		if not efs_number(s: arg.tail(1),trim: false,edit dst: dst.as_mut_slice()) or dst[0]>2147483648: return efs_MAX
+		return as_u64(0-%as_u32(dst[0]))
+	if not efs_number(s: arg,trim: false,edit dst: dst.as_mut_slice()) or dst[0]>2147483647: return efs_MAX
+	return dst[0]
