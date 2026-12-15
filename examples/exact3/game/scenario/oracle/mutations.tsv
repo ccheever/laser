@@ -130,3 +130,7 @@ protocol	if dark: flags+=4	if dark: flags+=2
 protocol	if ios and (flags&4)!=0	if ios and (flags&4)==0
 protocol	b"unknown-linux-musl"	b"unknown-linux-gnu"
 protocol	if at!=0: n=sc_write	if at==0: n=sc_write
+protocol	if seen==expected: return 0	if seen!=expected: return 0
+protocol	if records==0: return 10	if records!=0: return 10
+protocol	if moved==0: return 18	if moved!=0: return 18
+protocol	digits[as_u32(value>>(i*4))&15]	digits[as_u32(value>>(i*3))&15]

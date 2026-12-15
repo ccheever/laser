@@ -48,4 +48,5 @@ fn pair([x,y]:[f32;2])->String {
 '''+code[code.index('        let status = if seen',start):]
     code=code.replace('let seen = all.iter().filter(|message| message.topic == topic).count();','''let rows=observed_rows(all.iter().map(|m|(m.topic.as_str(),None)));
         let seen=scenario_k::sc_matches(&rows,topic.as_bytes(),false,0,0).unwrap() as usize;''')
-    p.write_text(code+(here/'journal.rs').read_text())
+    from adapter.observe import observations
+    p.write_text(observations(code)+(here/'journal.rs').read_text())

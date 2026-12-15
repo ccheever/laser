@@ -153,3 +153,22 @@ pub fn sc_joined(data: Slice[u8], edit dst: Slice[u8]) -> u32:
 		at=end
 	if n==0: return sc_write(edit dst:,pos: 0,src: b"none")
 	return n
+
+// Byte 1 consumes one framed field. A field is never interpreted as a
+// template, even if a user-supplied name contains the separator.
+fn sc_slots(pattern,fields: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	var n: u32=0
+	for i in 0..<pattern.len:
+		if pattern[i]==1:
+			let end=sc_end(fields,at)
+			if end==SC_NONE: return SC_NONE
+			let tail=fields.tail(at+4)
+			n=sc_write(edit dst:,pos: n,src: tail.take(end-at-4))
+			at=end
+		else:
+			if n>=SC_NONE-1: return SC_NONE
+			if n<dst.len: dst[n]=pattern[i]
+			n+=1
+	if at!=fields.len: return SC_NONE
+	return n

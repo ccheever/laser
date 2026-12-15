@@ -406,3 +406,62 @@ pub fn test_sc_protocol_platforms() -> bool:
 	if sc_joined(data: b"\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=4: return false
 	if sc_joined(data: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",edit dst: dst.as_mut_slice())!=4: return false
 	return sc_test_prefix(data: dst.as_slice(),n: 4,expected: b"a, b")==0
+
+@export_abi
+pub fn test_sc_protocol_observe_text() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n0=sc_observe_text(code: 0,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n0!=24 or sc_test_prefix(data: dst.as_slice(),n: n0,expected: b"cue `x` from x at tick x")!=0: return false
+	let n1=sc_observe_text(code: 1,fields: b"",edit dst: dst.as_mut_slice())
+	if n1!=9 or sc_test_prefix(data: dst.as_slice(),n: n1,expected: b"no entity")!=0: return false
+	let n2=sc_observe_text(code: 2,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n2!=8 or sc_test_prefix(data: dst.as_slice(),n: n2,expected: b"entity x")!=0: return false
+	let n3=sc_observe_text(code: 3,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n3!=14 or sc_test_prefix(data: dst.as_slice(),n: n3,expected: b"saw x; cues: x")!=0: return false
+	let n4=sc_observe_text(code: 4,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n4!=38 or sc_test_prefix(data: dst.as_slice(),n: n4,expected: b"saw x; cues: x earlier cues omitted; x")!=0: return false
+	let n5=sc_observe_text(code: 5,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n5!=8 or sc_test_prefix(data: dst.as_slice(),n: n5,expected: b"`x` at x")!=0: return false
+	let n6=sc_observe_text(code: 6,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n6!=18 or sc_test_prefix(data: dst.as_slice(),n: n6,expected: b"saw x; messages: x")!=0: return false
+	let n7=sc_observe_text(code: 7,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n7!=16 or sc_test_prefix(data: dst.as_slice(),n: n7,expected: b"view x is absent")!=0: return false
+	let n8=sc_observe_text(code: 8,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n8!=69 or sc_test_prefix(data: dst.as_slice(),n: n8,expected: b"view x has no camera at tick x; set one in `Game::view` for this tick")!=0: return false
+	let n9=sc_observe_text(code: 9,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n9!=31 or sc_test_prefix(data: dst.as_slice(),n: n9,expected: b"not drawn; report had x records")!=0: return false
+	let n10=sc_observe_text(code: 10,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n10!=97 or sc_test_prefix(data: dst.as_slice(),n: n10,expected: b"not drawn; report had x records (a scenario draws with the producers Scenario::renderer gives it)")!=0: return false
+	let n11=sc_observe_text(code: 11,fields: b"",edit dst: dst.as_mut_slice())
+	if n11!=13 or sc_test_prefix(data: dst.as_slice(),n: n11,expected: b"no least size")!=0: return false
+	let n12=sc_observe_text(code: 12,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n12!=19 or sc_test_prefix(data: dst.as_slice(),n: n12,expected: b"at least xxx points")!=0: return false
+	let n13=sc_observe_text(code: 13,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n13!=161 or sc_test_prefix(data: dst.as_slice(),n: n13,expected: b"asked for x in view x rectangle [0,0,x,x]: inside view x, inside safe rectangle [x,x,x,x] x, x; saw rect [x,x,x,x], size xxx points, inside view x, inside safe x")!=0: return false
+	let n14=sc_observe_text(code: 14,fields: b"",edit dst: dst.as_mut_slice())
+	if n14!=62 or sc_test_prefix(data: dst.as_slice(),n: n14,expected: b"no tick ran in the preceding step, so the budget has no sample")!=0: return false
+	let n15=sc_observe_text(code: 15,fields: b"",edit dst: dst.as_mut_slice())
+	if n15!=71 or sc_test_prefix(data: dst.as_slice(),n: n15,expected: b"this release build does not count logical work; run a development build")!=0: return false
+	let n16=sc_observe_text(code: 16,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n16!=19 or sc_test_prefix(data: dst.as_slice(),n: n16,expected: b"maximum x at tick x")!=0: return false
+	let n17=sc_observe_text(code: 17,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n17!=27 or sc_test_prefix(data: dst.as_slice(),n: n17,expected: b"recorded world x, emitted x")!=0: return false
+	let n18=sc_observe_text(code: 18,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n18!=18 or sc_test_prefix(data: dst.as_slice(),n: n18,expected: b"world x, emitted x")!=0: return false
+	let n19=sc_observe_text(code: 19,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n19!=52 or sc_test_prefix(data: dst.as_slice(),n: n19,expected: b"expected world x, emitted x; saw world x, emitted xx")!=0: return false
+	let n20=sc_observe_text(code: 20,fields: b"",edit dst: dst.as_mut_slice())
+	if n20!=10 or sc_test_prefix(data: dst.as_slice(),n: n20,expected: b"unrecorded")!=0: return false
+	let n21=sc_observe_text(code: 21,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n21!=21 or sc_test_prefix(data: dst.as_slice(),n: n21,expected: b"; first difference: x")!=0: return false
+	return sc_observe_text(code: 0,fields: b"bad",edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_observations() -> bool:
+	if sc_observed(seen: 7,expected: 7)!=0 or sc_observed(seen: 8,expected: 7)!=1: return false
+	if sc_look_request(present: false,camera: false,records: 2)!=7 or sc_look_request(present: true,camera: false,records: 2)!=8: return false
+	if sc_look_request(present: true,camera: true,records: 0)!=10 or sc_look_request(present: true,camera: true,records: 2)!=9: return false
+	if sc_pin_text(flags: 0,moved: 0)!=17 or sc_pin_text(flags: 2,moved: 0)!=18 or sc_pin_text(flags: 3,moved: 1)!=19: return false
+	var dst: FixedArray[u8,18]=fixed_new()
+	if sc_digest(value: 0xfedcba9876543210,edit dst: dst.as_mut_slice())!=18: return false
+	return base_compare(a: dst.as_slice(),b: b"0xfedcba9876543210")==0
