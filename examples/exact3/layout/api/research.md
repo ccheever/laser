@@ -53,3 +53,12 @@ integrated speed or justify replacing Rust.
 A first read-only record slice failed with `[LSR0102] a record element type
 needs edit rows: Slice[Row] or a read-only SlabView[Row]`. SlabView gives the
 generated read-only binding without lending mutation rights.
+
+## Shared representation
+
+The joined file compiled with 130 records, seven fieldless sums and 250 constants.
+The same native and Wasm replay still passed. Membership and variant selection
+for the unused storage records have no behavioral evidence yet. They count as
+declarations only. The join avoids cross-module record imports. It cannot
+prevent another writer from constructing a mismatched tag and payload within
+that same translation unit. Keep constructors with their owning writer.
