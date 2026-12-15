@@ -8,9 +8,13 @@ fn initial_bytes(op: u32, lengths: [usize; 4]) -> u32 {
         return 12;
     }
     let extra = u64::from(arg) + u64::from(kinds) + u64::from(faces);
-    u32::try_from(4 * (8192 + 128 * u64::from(s) + 64 * extra))
+    // Match the K admission formula. Additional space for expansion is
+    // requested only after a capacity refusal.
+    u32::try_from(4 * (4096 + 96 * u64::from(s) + 64 * extra))
         .expect("Markdown workspace exceeds u32")
 }
 fn grow(bytes: u32) -> u32 {
-    bytes.checked_mul(2).expect("Markdown retry exceeds u32")
+    let next = bytes.saturating_mul(2) & !3;
+    assert!(next > bytes, "Markdown retry exceeds u32");
+    next
 }

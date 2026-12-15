@@ -1,0 +1,19 @@
+// None of the value-dependent overrides can introduce overflow rows.
+// Use a single opaque expression for lookup, including shorthand expansion.
+@export_abi
+pub fn cl_styles_default_axes(attrs: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_tags_valid(attrs): return CL_NONE
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=6
+  var rows: FixedArray[u8,256]=fixed_new()
+  var p: u32=0
+  while p<attrs.len:
+    let key=attrs.tail(p+9)
+    let name=key.take(attrs.read_u32_le(p+1))
+    let n=cl_tags_rows(name:, text: b"", nodes: nodes.as_slice(), edit dst: rows.as_mut_slice())
+    if n==CL_NONE: return CL_NONE
+    for i in 0..<n:
+      if rows[i]==33 or rows[i]==34: return 0
+    p=cl_tags_after(a: attrs, p:)
+  return 1

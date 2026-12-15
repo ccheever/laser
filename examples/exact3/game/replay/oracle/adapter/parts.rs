@@ -6,12 +6,12 @@ impl Capsule {
             start: h.start_tick.0,
             end: h.end_tick.0,
             every: h.hash_every,
-            records: self.records.len() as u32,
-            checkpoints: self.checkpoints.len() as u32,
+            records: grbindings::width(self.records.len()),
+            checkpoints: grbindings::width(self.checkpoints.len()),
             saved: self.starting_save.is_some() as u32,
-            pending: self.pending.len() as u32,
+            pending: grbindings::width(self.pending.len()),
             crashed: (self.crashed && !crate::fault!(self, CrashUnmarked)) as u32,
-            original: self.original.as_ref().map_or(u32::MAX, |v| v.len() as u32),
+            original: self.original.as_ref().map_or(u32::MAX, |v| grbindings::width(v.len())),
         };
         let mut q = gr_emit_start().unwrap();
         let mut out = vec![];
@@ -54,7 +54,7 @@ impl Capsule {
             q = gr_emit_next(
                 &q,
                 &c,
-                r.map_or(0, |r| r.frames.len() as u32),
+                r.map_or(0, |r| grbindings::width(r.frames.len())),
                 r.is_some_and(|r| r.hash.is_some()),
                 r.is_some_and(|r| r.emitted.is_some()),
             )

@@ -36,12 +36,3 @@ fn layer_patch(source:String,hook:bool)->String{
         }
 '''+s[s.index('        let files = REGIONS'):]
     path.write_text(s)
-    path=src/'text.rs'
-    s=path.read_text()
-    s=s[:s.index('if string.len() > TEXT_BYTES')]+'''
-        let mut bytes=[0;TEXT_BYTES];
-        match crate::g2::g2_inline(string.as_bytes(),&mut bytes).unwrap(){
-            0=>(),280=>crate::refusal::text_length(string.len(),TEXT_BYTES),_=>unreachable!()
-        }
-'''+s[s.index('        Self {\n            bytes,'):]
-    path.write_text(s)

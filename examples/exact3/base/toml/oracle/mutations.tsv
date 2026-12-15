@@ -1,3 +1,7 @@
+signed-digit	bt_digit(c)>=10 and c!=95	bt_digit(c)>10 and c!=95
+bom-only	s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf")	s.len>3 and s.eq_at(0,b"\xef\xbb\xbf")
+force-sort	if sorted or p.late:	if true:
+wrong-mode	edit text:, sorted: false)	edit text:, sorted: true)
 position	line+=1	line+=2
 column	(bytes[j]&192)==128	(bytes[j]&192)==129
 utf8	return bt_error(valid)	return -1
@@ -30,8 +34,21 @@ signed-limit	if neg: limit=limit+1	if neg: limit+=0
 underscore	bt_digit(s[j+1])>=adjacent	bt_digit(s[j+1])>16
 float	p.bits=bits[0]	p.bits=bits[0]^1
 inf	p.bits=0x7ff0000000000000	p.bits=0x7ff0000000000001
-nan	p.bits=0x7ff8000000000000	p.bits=0x7ff8000000000001
+nan	p.bits=0x7ff8000000000000	p.bits=0x7ff0000000000000
 leap	high%4==0	high%4==1
 second	bt_pair(s:, at: i+1)>60	bt_pair(s:, at: i+1)>59
 offset	offset=1440-m	offset=1440+m
 fraction	var scale: u32=100000000	var scale: u32=10000000
+hour-bound	bt_pair(s:, at: i)>23	bt_pair(s:, at: i)>24
+offset-hour	bt_pair(s:, at: i+1)>23	bt_pair(s:, at: i+1)>24
+month-length	if m==4 or m==6 or m==9 or m==11: days=30	if true: days=30
+dotted-conflict	if more and conflict==1:	if more or conflict==1:
+leap-low	low%4==0	low%2==0
+esc-backslash	if s[i]==34 or s[i]==92: i+=1	if s[i]==34: i+=1
+get-prefix	events[node+4]==key.len	events[node+4]>=key.len
+ml-crlf-trim	i+1<end and s[i+1]==10: i+=2	i+1<end and s[i+1]==10: i+=1
+ctl-del	or c==127	or c==128
+radix-first	for j in 2..<s.len:	for j in 3..<s.len:
+zero-loop	for i in 0..<13:	for i in 0..<12:
+sort	key, b: text.tail(e[other+2]).take(e[other+4]))<0	key, b: text.tail(e[other+2]).take(e[other+4]))>0
+late	if sorted or p.late:	if sorted:

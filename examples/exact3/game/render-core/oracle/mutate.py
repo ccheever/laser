@@ -9,7 +9,12 @@ import tempfile
 group=sys.argv[1]
 test=Path(sys.argv[2])
 root=Path.cwd()
-if group=='storage':
+if group not in ('schedule','storage'):
+    sys.path.insert(0,str(root/'oracle'))
+    from group import source
+    names=[]
+    production='unit.lsrk'
+elif group=='storage':
     sys.path.insert(0,str(root/'oracle'))
     from providers import pose_math,index_data
     names=(root/group/'sources.order').read_text().split()
@@ -21,7 +26,7 @@ else:
 reference=(test/production).read_text()
 suite=(test/'tests.lsrk').read_text()
 assert suite.startswith(reference)
-src=(root/'types.lsrk').read_text()
+src=source(root/group) if production=='unit.lsrk' else (root/'types.lsrk').read_text()
 for name in names:
     if name=='index.lsrk': src+='\n'+index_data()
     if name=='endpoints.lsrk': src+='\n'+pose_math()

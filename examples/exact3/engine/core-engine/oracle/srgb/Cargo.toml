@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "ce-srgb"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "ce-srgb"
+path = "main.rs"
+
+[dependencies]
+libm = "=0.2.16"

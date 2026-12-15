@@ -281,13 +281,28 @@ pub(crate) fn targets(root: Option<&Path>, admitted: Option<&serde_json::Value>)
                 .collect(),
         )
     };
-    if let Some(value) = admitted {
-        return parse(value.to_string().as_bytes()).unwrap_or_default();
+    let mut attempt = 0;
+    loop {
+        let mut path = [0; 16];
+        let cmd =
+            k::cl_assets_manifest(attempt, admitted.is_some(), root.is_some(), &mut path).unwrap();
+        attempt += 1;
+        let input = match cmd >> 32 {
+            0 => return vec![],
+            1 => admitted.unwrap().to_string().into_bytes(),
+            2 => {
+                let file = std::str::from_utf8(&path[..cmd as u32 as usize]).unwrap();
+                let Ok(bytes) = std::fs::read(root.unwrap().join(file)) else {
+                    continue;
+                };
+                bytes
+            }
+            _ => unreachable!(),
+        };
+        if let Some(selected) = parse(&input) {
+            return selected;
+        }
     }
-    [".shells/app.json", "app.json"]
-        .into_iter()
-        .find_map(|file| parse(&std::fs::read(root?.join(file)).ok()?))
-        .unwrap_or_default()
 }
 pub(crate) fn without(name: &str) -> Option<String> {
     let s = string(name.len(), |d| k::cl_icons_without(name.as_bytes(), d));
@@ -321,7 +336,12 @@ pub(crate) fn named(cx: &LowerCx, name: &str) -> Option<Resolved> {
     cx.icons.get(i as usize).cloned()
 }
 pub(crate) fn role_or_accessory(cx: &LowerCx, name: &str) -> Option<&'static str> {
-    use exact_kernel_style::generated::symbol_role;
+    let symbol_role = |s: &str| {
+        let i = k::cl_assets_symbol_role(s.as_bytes()).unwrap();
+        exact_kernel_style::generated::SYMBOL_ROLES
+            .get(i as usize)
+            .copied()
+    };
     let direct = symbol_role(name);
     let role = direct.or_else(|| symbol_role(&named(cx, name)?.sf))?;
     k::cl_icons_role_or_accessory(direct.is_some(), role.as_bytes())
@@ -506,21 +526,31 @@ pub(crate) fn declare<'a>(
         }
         result.push(row);
     }
-    let (s, e) = pack(result.iter().map(|r| &r.name));
-    cx.icons_refused.extend(
-        icons
-            .iter()
-            .filter(|i| k::cl_icons_mark_refused(s.as_bytes(), &e, i.name.as_bytes()).unwrap())
-            .map(|i| i.name.clone()),
-    );
-    cx.icons_used = result
+    let (names, ends) = pack(icons.iter().map(|i| &i.name));
+    let (s, labels) = pack(result.iter().map(|r| &r.name));
+    let exported: Vec<_> = result.iter().map(|r| exported(&r.name) as u8).collect();
+    let mut h = header(cx);
+    let mut refused = vec![0; ends.len()];
+    let mut kept = vec![0; labels.len()];
+    assert!(k::cl_assets_icon_commit(
+        names.as_bytes(),
+        &ends,
+        s.as_bytes(),
+        &labels,
+        &exported,
+        &mut refused,
+        &mut kept,
+        &mut h
+    )
+    .unwrap());
+    let n = h[1] as usize - cx.icons_refused.len();
+    cx.icons_refused
+        .extend(refused[..n].iter().map(|&i| icons[i as usize].name.clone()));
+    cx.icons_used = kept[..h[2] as usize]
         .iter()
-        .filter(|r| exported(&r.name))
-        .map(|r| r.name.clone())
+        .map(|&i| result[i as usize].name.clone())
         .collect();
     cx.icons = result;
-    let mut h = header(cx);
-    assert!(k::cl_icons_clear(&mut h, false).unwrap());
     cx.icons_computed = h[3] != 0;
     errors
 }

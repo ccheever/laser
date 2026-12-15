@@ -2,7 +2,12 @@ from pathlib import Path
 src = Path(__file__).resolve().parent.parent
 parts = (src/'sources.txt').read_text().split()
 base = ['fields','text','checksum','radix','cursor'] + (src/'base.txt').read_text().split()
-shared = ['../vendor/base/'+x+'.lsrk' for x in base]+['../types.lsrk','../foundation/bytes.lsrk']
+# The aggregate already injects these modules. Use the same snapshots.
+vendors = ['plan/types','plan/semantics/paths','num/records','num/decimal',
+           'num/writer','num/lib','num/digits','num/text']
+shared = ['../vendor/base/'+x+'.lsrk' for x in base]
+shared += ['../vendor/'+x+'.lsrk' for x in vendors]
+shared += ['../types.lsrk','../foundation/bytes.lsrk']
 
 def read(p):
     return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)

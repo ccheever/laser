@@ -1,8 +1,19 @@
 import re
 def prepare(c,stock):
+    import json
+    group=c.root/'values'
+    face=(stock/'forma/src/typeface.rs').read_text().split('#[cfg(test)]')[1]
+    vectors=[json.loads(s) for s in (group/'oracle/face-cases.txt').read_text().splitlines()]+['','a\u2003b','10px\t\tNew\t  Roman']
+    for sample in re.findall(r'"(?:[^"\\]|\\.)*"',face):
+        vectors.append(json.loads(sample))
+    c.write(stock/'forma/examples/inputs/face_cases.rs','BTreeSet::from(['+','.join(json.dumps(x,ensure_ascii=False)+'.to_string()' for x in sorted(set(vectors)))+'])')
     text=(stock/'forma/src/css.rs').read_text().split('#[cfg(test)]')[1]
     cases=re.findall(r'parse\(("(?:[^"\\]|\\.)*")\)',text)
     assert len(cases)==4
+    parity=(stock/'forma/tests/it/parity.rs').read_text()
+    literals=re.findall(r'"[^"]*"',parity.split('const LITERALS:')[1].split('= &[')[1].split('];')[0])
+    assert len(literals)==24 and 'EASE' in parity and 'Step-End' in parity
+    cases.extend(literals+['"EASE"','"Step-End"'])
     c.write(stock/'forma/examples/inputs/css_cases.rs','BTreeSet::from(['+','.join(x+'.to_string()' for x in cases)+'])')
 
 def bypass(c, src, group):
@@ -20,17 +31,30 @@ def bypass(c, src, group):
         orig=path.read_text()
         impl=(group/'oracle/adapter'/adapter).read_text()
         c.write(path,orig[:orig.index(first)]+impl+'\n'+orig[orig.index(stop):])
-    adapt('typeface.rs','family.rs','pub fn family_names','/// The kind a value')
+    path=src/'typeface.rs'
+    orig=path.read_text()
+    c.write(path,orig[:orig.index('impl Type {')]+(group/'oracle/facepack.rs').read_text()+
+        (group/'oracle/adapter/typeface.rs').read_text()+'\n/// Compiled font stack names.\n'+
+        (group/'oracle/adapter/family.rs').read_text()+orig[orig.index('#[cfg(test)]'):])
     adapt('shadow.rs','shadow.rs','pub(crate) fn split','/// Whether a value reads')
     path=src/'measure.rs'
     orig=path.read_text()
     c.write(path,orig[:orig.index("impl Kind {")]+(group/'oracle/adapter/measure.rs').read_text()
-            +orig[orig.index("/// A folded length"):orig.index("/// A number as CSS")]
-            +orig[orig.index("/// The kind a value"):])
+            +orig[orig.index("/// A folded length"):orig.index("impl Length {")]
+            +orig[orig.index("/// A folded token value"):orig.index("impl Value {")]
+            +(group/'oracle/valuepack.rs').read_text()+(group/'oracle/adapter/value.rs').read_text()
+            +(group/'oracle/qpack.rs').read_text()+(group/'oracle/adapter/evaluate.rs').read_text())
     path=src/'residual.rs'
     orig=path.read_text()
     assert "const FORMA_ATOMS: u32=256" in (group/'residual.lsrk').read_text()
     assert "MAX_RESIDUAL_ATOMS: usize = 256" in orig
     c.write(path,orig[:orig.index("impl Residual {")]+(group/'oracle/packet.rs').read_text()
             +(group/'oracle/adapter/residual.rs').read_text()+orig[orig.index("#[cfg(test)]"):])
-    return ['css.rs','motion.rs','residual.rs','typeface.rs::family_names','shadow.rs::split','measure.rs::{num,Kind}']
+    return ['css.rs','motion.rs','residual.rs','typeface.rs','shadow.rs::split','measure.rs']
+
+def instrument(c,dst,example):
+    local=c.root/'values/oracle'
+    c.write(dst.parent/'inputs/math.txt',(local/'math.txt').read_text())
+    c.write(dst/'residual.rs',(dst/'residual.rs').read_text()+
+            '\npub(crate) fn forma_packet(r:&Residual)->Vec<u8>{crate::samples::to_packet(r)}\n')
+    return example.replace('mod bound;',(local/'depth.rs').read_text())

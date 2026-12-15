@@ -1,0 +1,12 @@
+// RFC 6901 admits empty pointers. Paging applies a separate depth limit.
+@export_abi
+pub fn cl_sources_pointer_ok(p: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if p.len==0: return true
+  if p[0]!=47 or not cl_text(p): return false
+  for i in 0..<p.len:
+    if p[i]==126:
+      if i+1==p.len: return false
+      let escape=p[i+1]
+      if escape!=48 and escape!=49: return false
+  return true

@@ -120,7 +120,7 @@ def check(bench):
     work.mkdir()
     src = work / 'store.lsrk'
     report['rustc'] = run('rustc', '--version').strip()
-    writers = manifest()
+    writers = manifest(report)
     if not bench:
         report['groups'] = writers
         phase = 'imports'
