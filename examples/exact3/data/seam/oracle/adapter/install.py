@@ -17,18 +17,29 @@ shutil.copy(stock/'Cargo.toml',root)
 shutil.copy(stock/'Cargo.lock',root)
 lib=root/'bindings'
 lib.mkdir(exist_ok=True)
-shutil.copy(d/'abi/seam.rs',lib/'lib.rs')
+adapter=Path(__file__).parent
+bindings=(d/'abi/seam.rs').read_text()
+bindings,n=re.subn(r'(?m)^(    let st = unsafe \{ laser_.*? \};)$',r'\1\n    if st==0 { crate::returned(); }',bindings)
+assert n>0
+(lib/'lib.rs').write_text(bindings+'\n'+(adapter/'trace.rs').read_text())
 (lib/'Cargo.toml').write_text('[package]\nname="seam-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
 (lib/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=seam");println!("cargo:rerun-if-changed='+str(d/'libseam.a')+'");}')
 with (root/'data/seam/Cargo.toml').open('a') as f:f.write('\nseam-k={path="../../bindings"}\n')
 with (src/'lib.rs').open('a') as f:f.write('\nmod wire;\n')
-adapter=Path(__file__).parent
 (src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text()+(adapter/'values.rs').read_text())
 # Retirement has no inline tests. Its private representation changes
 # to separate K slot ownership from the Rust read-loan lifetime.
 assert '#[test]' not in (src/'retirement.rs').read_text()
-shutil.copy(adapter/'retirement.rs',src/'retirement.rs')
 changed=['retirement//'+name for name in ('instance','retire','eq','failure','strong_count','clone','drop','default')]
+def watched(source,entries):
+    for needle,id in entries:
+        source,count=re.subn(r'(fn '+needle+r'\([^{}]*?\{)',r'\1 let _trace=seam_k::watch('+str(id)+');',source)
+        assert count>0,needle
+    return source
+
+(src/'retirement.rs').write_text(watched((adapter/'retirement.rs').read_text(),
+    [(name.rsplit('/',1)[1],i) for i,name in enumerate(changed)]))
+
 def replace(file,name,body,scope=''):
     path=src/(file+'.rs')
     text=path.read_text()
@@ -38,6 +49,7 @@ def replace(file,name,body,scope=''):
     begin=text.index('{',start+sig.end())+1
     end=text.index('\n'+sig[1]+'}',begin)
     assert '#[test]' not in text[begin:end] and '#[test]' not in text[:begin]
+    body=f"let _trace=seam_k::watch({len(changed)}); "+body
     path.write_text(text[:begin]+'\n'+sig[1]+'    '+body+text[end:])
     changed.append(f'{file}/{scope}/{name}')
 
@@ -100,7 +112,8 @@ path.write_text(text[:pos]+(adapter/'store.rs').read_text()+text[pos:])
 template=src/'fetch_template.rs'
 exports='pub use exact_js_value::declared::{graphql_error, pointer};'
 assert template.read_text().count(exports)==1
-template.write_text(template.read_text().replace(exports,(adapter/'lookup.rs').read_text()))
+lookup=watched((adapter/'lookup.rs').read_text(),[("pointer<'a>",len(changed)),("graphql_error",len(changed)+1)])
+template.write_text(template.read_text().replace(exports,lookup))
 changed.extend(['fetch_template//pointer','fetch_template//graphql_error'])
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

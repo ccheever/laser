@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/collection.rs,912,src,partial,2,port.lsrk,Declaration count and no-port diagnostic
-contract/lower/src/origin.rs,781,src,partial,1,port.lsrk actions.lsrk served.lsrk writes.lsrk origin.lsrk,Descriptor decisions and writes. Plan builder and codec still external
-contract/lower/src/origin/work.rs,215,src,partial,1,work.lsrk,Descriptor and admission bounds. Rust drives fixtures and seeds
-contract/lower/tests/origin_lowering.rs,478,test,untouched,0,,Inputs harvested. Full entry replay pending
-contract/lower/tests/origin_row_kinds.rs,55,test,untouched,0,,Inputs harvested. Full entry replay pending
-contract/lower/tests/origin_set.rs,157,test,untouched,0,,Inputs harvested. Full entry replay pending
-contract/lower/tests/served_lowering.rs,982,test,untouched,0,,Inputs harvested. Full entry replay pending
+contract/lower/src/collection.rs,912,src,partial,3,port.lsrk flow.lsrk,Port and list decisions reached through ABI. Rust retains scope and theme resolution plus traversal and flow message formatting
+contract/lower/src/origin.rs,781,src,partial,3,port.lsrk actions.lsrk served.lsrk writes.lsrk origin.lsrk work.lsrk,Bound and descriptor decisions plus writes and framing reached through ABI. Rust retains typed storage and builder with Plan codec
+contract/lower/src/origin/work.rs,215,src,partial,2,work.lsrk,Nine K counters and both bound predicates. Rust drives fixtures and seeds and measures Plan admission
+contract/lower/tests/origin_lowering.rs,478,test,untouched,0,,10 of 12 reached K. Recursive and loop action refusals precede lowering
+contract/lower/tests/origin_row_kinds.rs,55,test,replayed,3,actions.lsrk oracle/replay.lsrk,One of one reached K. Six held carriers compared on all arms. Shared shape builder still Rust
+contract/lower/tests/origin_set.rs,157,test,untouched,0,,5 of 6 reached K. The remaining case only formats
+contract/lower/tests/served_lowering.rs,982,test,untouched,0,,24 of 32 reached K. Seven earlier refusals and one format case remain

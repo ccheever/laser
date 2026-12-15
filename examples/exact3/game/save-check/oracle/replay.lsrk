@@ -49,5 +49,9 @@ fn replay_gsc_trace(data: Slice[u8]) -> bool:
 			state[0]=0
 		else:
 			if op!=next: return false
+			if op==1 or op==12:
+				let head=gc_saves_head(ax.take(n))
+				if (head.code!=0)!=(status==1): return false
+				if head.logic!=a or head.content!=b: return false
 			next=gsc_check(edit s: state.as_mut_slice(), status:, a:, b:, x: ax.take(n), y: by.take(m), migrated: rows.as_slice())
 	return next==0 and gsc_faults()

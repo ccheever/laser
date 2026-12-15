@@ -285,7 +285,7 @@ fn ga_mix(edit m: Slice[u64], bank: Slice[u64], data: Slice[u8], edit report: Sl
 	let active=as_u32(m[14])
 	var visits=active
 	if m[1]==9: visits=GA_SLOTS
-	m[17]=m[17]+as_u64(visits)*%as_u64(n)
+	if m[34]==0: m[17]=m[17]+as_u64(visits)*%as_u64(n)
 	var finished=false
 	for i in 0..<active:
 		var s=ga_slot(i)

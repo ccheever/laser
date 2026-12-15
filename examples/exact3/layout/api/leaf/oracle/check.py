@@ -120,16 +120,19 @@ def bench():
         OUT / "leaf.rs", f"-Lnative={OUT}", "-lstatic=leaf", "-o", lib, cwd=RUST)
     run("rustc", *rust(), "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
         "-o", OUT / "bench", cwd=RUST)
-    with (OUT / "bench.txt").open("w+") as stream:
-        exe = str(OUT / "bench")
-        pid = os.posix_spawn(exe, [exe], os.environ,
-                             file_actions=[(os.POSIX_SPAWN_DUP2, stream.fileno(), 1)])
-        _, status, usage = os.wait4(pid, 0)
-        if status:
-            raise RuntimeError(f"benchmark failed with wait status {status}")
-        stream.seek(0)
-        data = stream.read()
-    kib = usage.ru_maxrss // (1024 if sys.platform == "darwin" else 1)
+    # Launch from the system timer so Python's pre-exec high-water mark
+    # cannot dominate this small binary. Darwin reports bytes, GNU time KiB.
+    timer = os.environ.get("TIME_TOOL", "time")
+    darwin = sys.platform == "darwin"
+    flags = ["-l"] if darwin else ["-f", "%M"]
+    sample = subprocess.run([timer, *flags, OUT / "bench"], cwd=OUT, check=True,
+                            env={**os.environ, "LC_ALL": "C"}, text=True, capture_output=True)
+    data = sample.stdout
+    (OUT / "rss").write_text(sample.stderr)
+    if darwin:
+        kib = int(re.search(r"(\d+)\s+maximum resident set size", sample.stderr)[1]) // 1024
+    else:
+        kib = int(sample.stderr.strip())
     print("constrained_metrics 100000 calls, pair 0 warmup")
     print("pair rust_ns k_ns checksum")
     print(data)

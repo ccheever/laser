@@ -45,12 +45,13 @@ def install(run,root,game,work):
         msg+=f'{i}=>('+','.join(map(json.dumps,v))+'),\n'
     msg+='_=>panic!("invalid refusal")}; Refusal{code,field,fix,effect,rates:None}}'
     (dst/'refusal.rs').write_text(msg)
-    for file in (game/'fx/tests').rglob('*.rs'):
+    for file in [*(game/'fx/tests').rglob('*.rs'),*(game/'fx/examples').rglob('*.rs')]:
         assert file.read_bytes()==(local/file.relative_to(game)).read_bytes()
     return local
 
 def integrated(run,root,game,work,section):
     local=install(run,root,game,work)
+    generated_text(run,root,game,work,section)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=1) as pool:
         baseline=pool.submit(rust_cases,run,game,work,True)
@@ -61,6 +62,21 @@ def integrated(run,root,game,work,section):
     section['fx']=dict(passed=len(replayed),ignored=0)
     section['cases']=reference
     print('fx',section['fx'],flush=True)
+    examples=work/'cargo/debug/examples'
+    values=Path('oracle/vectors/values.txt').read_text()
+    output=run(examples/'reading',cwd=local).splitlines()
+    assert len(output)==3 and output[0]=='digest '+values.splitlines()[0],output
+    for line,count in zip(output[1:],(2880,16384)):
+        assert line.startswith(f'native {count} ') and line.endswith(f' us/frame {64*count} bytes/frame'),line
+    assert run('python3',root/'oracle/example.py',examples)==values
+    section['examples']=dict(reading=output,reading_wasm_host=values.splitlines())
+    # Exercise public constructors directly, including values outside table validation.
+    shutil.copy(root/'oracle/wide.rs',local/'fx/examples/fx_limits.rs')
+    args=['cargo','run','--offline','--locked','-p','exact-game-fx','--target-dir',work/'cargo','--example','fx_limits','--']
+    vectors=root/'oracle/vectors'
+    wide,regions=map(int,run(*args,vectors/'wide.bin',vectors/'regions.bin',cwd=local).split())
+    assert wide and regions
+    section['direct_boundaries']=dict(trail=wide,regions=regions)
     for name in ['lantern-field']:
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+name,'--target-dir',work/'cargo']
         log=run(*args,'--','--include-ignored',cwd=local)
@@ -68,8 +84,10 @@ def integrated(run,root,game,work,section):
         counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert counts
         section[name]=dict(passed=sum(int(x) for x,_ in counts),ignored=sum(int(y) for _,y in counts))
-        assert section[name]==dict(passed=27,ignored=0)
+        announced=sum(map(int,re.findall(r'^running (\d+) tests?$',log,re.M)))
+        assert announced and section[name]==dict(passed=announced,ignored=0)
         print(name,section[name],flush=True)
+    bypass(run,local,work,section)
 
 def rust_cases(run, game, work, reference):
     # Every test, including private seed modules, is its own driver.
@@ -83,5 +101,50 @@ def rust_cases(run, game, work, reference):
     rows=sorted(re.sub(r'\(line \d+\)','',s) for s in log.splitlines() if s.startswith('test ') and s.endswith(' ... ok'))
     print(name,len(rows),'passed',flush=True)
     count=sum(map(int,re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored',log)))
-    assert count==len(rows)==102,(count,len(rows))
+    announced=sum(map(int,re.findall(r'^running (\d+) tests?$',log,re.M)))
+    assert announced and count==len(rows)==announced,(count,len(rows),announced)
     return rows
+
+def generated_text(run,root,game,work,section):
+    shutil.copy(game/'fx/src/minify.rs',work/'reference.rs')
+    shutil.copy(root/'oracle/generated_text.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','generated_text.rs',
+        '-C','link-arg=abi.o','-o','generated_text')
+    count,short,bad=map(int,run('./generated_text').split())
+    assert count>=1_000_000 and 0<short<count and 0<bad<count
+    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,
+                                   short_buffers=short,invalid_prefixes=bad)
+    print('generated text',section['generated_text'],flush=True)
+
+def bypass(run,local,work,section):
+    # Return neutral results from the generated runtime bindings. Keep the
+    # actual constants, test sources and Rust declarations unchanged.
+    originals={}
+    counts={}
+    try:
+        for module in ('abi','store'):
+            path=local/'fx/src'/(module+'.rs')
+            src=originals[path]=path.read_text()
+            pattern=r'(?m)^\s*pub fn (?:r#)?\w+\([^\n]*\) -> Result<(?:bool|u8|u32|i32|u64|i64|f32|f64), (?:LaserError|Error)> \{'
+            def neutral(match):
+                # A successful stage must advance the cursor. Skipping that
+                # write while returning success makes its host loop forever.
+                result='11' if 'pub fn fx_stage(' in match[0] else 'Default::default()'
+                return match[0]+f' return Ok({result});'
+            changed,n=re.subn(pattern,neutral,src)
+            assert n>0
+            counts[module]=n
+            path.write_text('#![allow(unreachable_code,unused_variables)]\n'+changed)
+        targets=['minified','packing','particles','frames']
+        args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-fx','--target-dir',work/'cargo']
+        for target in targets: args+=['--test',target]
+        log=run(*args,'--','--include-ignored',cwd=local,reject=True)
+        (work/'bypass.log').write_text(log)
+        failed=re.findall(r'^test (.+) \.\.\. FAILED$',log,re.M)
+        verdicts=re.findall(r'^test result: FAILED. (\d+) passed; (\d+) failed;',log,re.M)
+        assert len(verdicts)==len(targets) and all(int(n)>0 for _,n in verdicts),log[-1500:]
+        assert len(failed)==sum(int(n) for _,n in verdicts),log[-1500:]
+        section['bypass']=dict(bindings=counts,failed=failed)
+        print('neutral runtime bindings rejected by',len(failed),'tests',flush=True)
+    finally:
+        for path,src in originals.items(): path.write_text(src)

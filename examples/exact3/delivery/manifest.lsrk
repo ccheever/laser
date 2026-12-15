@@ -124,3 +124,16 @@ pub fn del_verify_recovery(done: u32,failed,missing: bool) -> u32:
   if failed: return 8
   if done==5 and missing: return 9
   return done+1
+
+// The length error precedes hashing. A bad signed target is reported
+// only after the manifest's hash and decoded representation were accepted.
+@export_abi
+pub fn del_head(done: u32,failed: bool,length,expected: u64,target,host: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if failed: return 7
+  if done==0 and length!=expected: return 5
+  if done==1:
+    if target.len!=host.len: return 6
+    for i in 0..<target.len:
+      if target[i]!=host[i]: return 6
+  return done+1

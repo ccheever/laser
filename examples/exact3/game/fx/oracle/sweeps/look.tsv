@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+look.lsrk	9	1	<	<=	refused	14	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+look.lsrk	9	1	or	and	refused	13	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+look.lsrk	9	1	not gm_finite(density) or density<zero or density>one	true	refused	12	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+look.lsrk	9	1	>	>=	refused	8	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+look.lsrk	9	1	or	and	refused	15	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+look.lsrk	9	1	not gm_finite(density) or density<zero or density>one	false	refused	14	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+look.lsrk	14	1	g[18]!=0	false	refused	10	if g[18]!=0: return g[8]
+look.lsrk	14	1	g[18]!=0	true	refused	9	if g[18]!=0: return g[8]
+look.lsrk	17	1	<	<=	refused	2	for i in 0..<key.len:
+look.lsrk	23	1	<	<=	refused	16	if g.len<19 or dst.len<96: return 99
+look.lsrk	23	1	g.len<19 or dst.len<96	false	refused	23	if g.len<19 or dst.len<96: return 99
+look.lsrk	23	1	or	and	refused	14	if g.len<19 or dst.len<96: return 99
+look.lsrk	23	1	<	<=	refused	10	if g.len<19 or dst.len<96: return 99
+look.lsrk	26	1	or	and	refused	12	if not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale): return 18
+look.lsrk	26	1	or	and	refused	13	if not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale): return 18
+look.lsrk	26	1	not	(removed)	refused	20	if not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale): return 18
+look.lsrk	26	1	not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale)	false	refused	9	if not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale): return 18
+look.lsrk	28	1	density > 65536	true	refused	11	if density > 65536: return 17
+look.lsrk	28	1	>	>=	refused	12	if density > 65536: return 17
+look.lsrk	32	1	i<18	false	refused	8	if i<18: w=g[i]
+look.lsrk	32	1	i<18	true	refused	21	if i<18: w=g[i]
+look.lsrk	32	1	<	<=	refused	9	if i<18: w=g[i]
+look.lsrk	33	1	i==8	false	refused	16	if i==8: w=seed
+look.lsrk	33	1	i==8	true	refused	13	if i==8: w=seed
+look.lsrk	34	1	i==9	false	refused	13	if i==9: w=density
+look.lsrk	34	1	i==9	true	refused	11	if i==9: w=density
+look.lsrk	35	1	<	<=	refused	2	for j in 0..<4:
+look.lsrk	42	1	g[1]!=0	false	refused	11	if g[1]!=0:
+look.lsrk	45	1	==	!=	refused	10	if g[7]==0: return 0xffffffffffffffff
+look.lsrk	45	1	g[7]==0	true	refused	9	if g[7]==0: return 0xffffffffffffffff
+look.lsrk	52	1	dst.len<48	false	refused	14	if dst.len<48: return false
+look.lsrk	53	1	<	<=	refused	2	for i in 0..<12:
+look.lsrk	55	1	i==0	true	refused	14	if i==0: w=effect
+look.lsrk	55	1	==	!=	refused	15	if i==0: w=effect
+look.lsrk	56	1	i==1	false	refused	15	if i==1: w=layer
+look.lsrk	56	1	i==1	true	refused	11	if i==1: w=layer
+look.lsrk	57	1	i==2	false	refused	13	if i==2: w=key
+look.lsrk	57	1	==	!=	refused	11	if i==2: w=key
+look.lsrk	57	1	i==2	true	refused	12	if i==2: w=key
+look.lsrk	58	1	<	<=	refused	1	for j in 0..<4:

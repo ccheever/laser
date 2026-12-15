@@ -4,21 +4,25 @@ import os
 import re
 import shutil
 import subprocess
+from bypass import instrument
 
 
 def prepare(rust, dest, mode, abi=None):
     if not (dest/"Cargo.lock").exists():
         shutil.copytree(rust, dest, symlinks=True, ignore=shutil.ignore_patterns(".git","target","node_modules"))
     crate = Path("engine/core-plan")
-    for rel in ["src/state/timers.rs", "src/live_time.rs", "src/lib.rs", "build.rs"]:
+    for rel in ["src/state/timers.rs", "src/live_time.rs", "src/lib.rs", "build.rs", "Cargo.toml"]:
         original = (rust/crate/rel).read_text()
         body = original
         if mode == "oracle":
-            tests = {"src/state/timers.rs": ["frames", "timer_cases", "steps"], "src/live_time.rs": ["live", "stage"]}
+            tests = {"src/state/timers.rs": ["frames", "timer_cases", "steps", "keys"], "src/live_time.rs": ["live", "stage", "generated"]}
             for name in tests.get(rel, []):
                 body += "\n" + Path("oracle", name+".rs").read_text()
-        if mode == "overlay":
-            if rel == "src/lib.rs":
+        if mode in ("overlay","probe","oracle"):
+            if rel=="Cargo.toml":
+                if mode=="oracle":
+                    body=body.replace("[dev-dependencies]",'[dev-dependencies]\nlibm = "=0.2.16"')
+            elif rel == "src/lib.rs":
                 body += '\n#[allow(dead_code, unused_imports)] mod clock_abi { include!(concat!(env!("OUT_DIR"), "/clocks.rs")); }\n'
             elif rel == "build.rs":
                 body = body.replace("fn main() {", '''fn main() {
@@ -26,10 +30,16 @@ def prepare(rust, dest, mode, abi=None):
     println!("cargo:rustc-link-lib=static=clocks");
     println!("cargo:rerun-if-changed={}/libclocks.a", env!("CLOCK_ABI"));
     std::fs::copy(concat!(env!("CLOCK_ABI"),"/clocks.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("clocks.rs")).unwrap();''')
-            else:
+            elif mode!="oracle":
                 marker = "#[cfg(test)]\nmod tests"
                 assert original.count(marker)==1
                 body = Path("oracle/adapter",Path(rel).name).read_text()+"\n"+original[original.index(marker):]
+        if mode in ("oracle","probe") and rel in ("src/live_time.rs","src/state/timers.rs"):
+            file=Path(rel).stem
+            if mode=="probe":
+                body=instrument(body,file)
+            kind="timers" if file=="timers" else "live"
+            body+="\n"+Path("oracle",f"probe_{kind}.rs").read_text()
         target = dest/crate/rel
         if target.read_text()!=body:
             target.write_text(body)

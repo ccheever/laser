@@ -45,11 +45,11 @@ fn profiles() {
         let mut text=String::new();
         let mut rows=vec![];
         let attrs=values.iter().enumerate().map(|(i,&(name,x))|{
-            let mut span=Span::default(); span.line=i as u32+1;
+            let mut span=Span::default(); span.line=u32::try_from(i).expect("asset offset exceeds u32")+1;
             text.push_str(name);
-            rows.push(text.len() as u32);
+            rows.push(u32::try_from(text.len()).expect("asset offset exceeds u32"));
             text.push_str(x);
-            rows.extend([text.len() as u32,(x!="?") as u32]);
+            rows.extend([u32::try_from(text.len()).expect("asset offset exceeds u32"),u32::from(x!="?")]);
             Attr{name:name.into(),value:if x=="?" {Expr::None(span)} else {Expr::Str(x.into(),span)},written:true,span}
         }).collect();
         file.color_profiles.push(contract_syntax::ColorProfileDecl{name:"--brand".into(),attrs,span:Span::default()});
@@ -58,8 +58,8 @@ fn profiles() {
         let mut result=vec![u32::MAX;2];
         if let Some((_,src,intent))=l.b.0.first() {
             for (i,(k,v)) in values.iter().enumerate() {
-                if *k=="src" && v==src {result[0]=i as u32}
-                if *k=="rendering-intent" && v==intent {result[1]=i as u32}
+                if *k=="src" && v==src {result[0]=u32::try_from(i).expect("asset offset exceeds u32")}
+                if *k=="rendering-intent" && v==intent {result[1]=u32::try_from(i).expect("asset offset exceeds u32")}
             }
         }
         for e in l.errors {
@@ -79,13 +79,13 @@ fn hints() {
         let Some((allowed,_))=p.image_hint() else {continue};
         let mut ends=vec![];
         let mut all=String::new();
-        for v in allowed {all.push_str(v); ends.push(all.len() as u32);}
+        for v in allowed {all.push_str(v); ends.push(u32::try_from(all.len()).expect("asset offset exceeds u32"));}
         for value in allowed.iter().copied().chain(["BAD","", &allowed[0].to_uppercase()]) {
             let span=Span::default();
             let expr=Expr::Str(value.into(),span);
             let err=images::check_value(p,allowed,&expr,span).err().map(|e|e.message).unwrap_or_default();
             let mut input=vec![0];
-            input.extend((value.len() as u32).to_le_bytes());
+            input.extend((u32::try_from(value.len()).expect("asset offset exceeds u32")).to_le_bytes());
             input.extend(value.as_bytes());
             println!("value\t{}\t{}\t{}\t{}\t{}",hex(name.as_bytes()),hex(all.as_bytes()),words(&ends),hex(&input),hex(err.as_bytes()));
         }
