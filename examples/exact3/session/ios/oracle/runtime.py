@@ -1,7 +1,7 @@
 """Replay the original Cargo tests in a disposable overlay. Keep hard-coded external paths outside the run."""
 from collections import Counter
 from pathlib import Path
-import hashlib, os, re, shutil, tempfile
+import json, os, re, shutil, tempfile
 from workspace import tree, target, work, workspace, crate, config
 from adapter.integrate import install
 
@@ -73,6 +73,7 @@ def cargo_tests(run,report,pkg,log):
     text=p.stdout+p.stderr
     (work/(pkg+'.log')).write_text(text)
     totals=re.findall(r'test result: .*?(\d+) passed; (\d+) failed; (\d+) ignored',text)
+    shutil.copyfile(log, work/(pkg+"-calls.tsv"))
     calls=[line.rsplit('\t',1) for line in log.read_text().splitlines()]
     result=dict(zip(['passed','failed','ignored'],map(sum,zip(*[map(int,t) for t in totals]))))
     result.update(exit=p.returncode,trace=dict(sorted(Counter(fn for name,fn in calls).items())),
@@ -109,4 +110,13 @@ def integrated(run,report):
     report['lease_trace']=dict(Counter(row.split('\t')[-1] for row in log.read_text().splitlines()))
     ok=cargo_tests(run,report,'exact-session-ios',log)
     cli=cargo_tests(run,report,'exact-cli',log)
+    if (target/"debug/exact").exists() and report['exact-cli'].get('passed',0):
+        log.write_text('')
+        probe=json.loads(run("python3","-B","oracle/cli.py").stdout)
+        probe["trace"]=dict(Counter(row.split('\\t')[-1] for row in log.read_text().splitlines()))
+        report["cli_probe"]=probe
+        if probe['refused'] and probe['trace'].get('ios_setup',0)>0:
+            probe.pop('stderr')
+            probe.pop('stdout')
+        else: cli=False
     if not (ok and cli): raise RuntimeError('Cargo test failure, see rung3')
