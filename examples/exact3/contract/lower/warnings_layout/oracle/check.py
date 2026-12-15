@@ -8,7 +8,7 @@ import join
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'warning_layout'
 if len(sys.argv)==1:work=work/"gate"
-if sys.argv[1:2]==["sample"]:work=work/"sample"/env.get("WL_TRIAL","trial")
+if sys.argv[1:2] in (['sample'],['probe']):work=work/"sample"/env.get("WL_TRIAL","trial")
 if sys.argv[1:2] in (['bench'],['record']):work=work/sys.argv[1]
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
@@ -102,7 +102,7 @@ def harvest():
 if mode=='':
     native=run(build,'build')
 vectors=here/'vectors.tsv'
-if mode not in ('k','replay','faults','sample'):
+if mode not in ('k','replay','faults','sample','probe'):
     raw=harvest()
     if mode=='record': sys.exit()
     assert raw==vectors.read_text(),'Reference drift'
@@ -133,6 +133,9 @@ def suite(raw):
         tests+=f'\npub fn test_cl_wl_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_wl_batch({lit(data.hex())})\n'
     return tests,counts
 
+if mode=="probe":
+    import probe
+    probe.replay(work,here,source,raw,lit,run);sys.exit()
 if mode=="sample":
     raw=''.join(line for line in raw.splitlines(True) if line.split('\t')[0] in sys.argv[2:])
     assert raw

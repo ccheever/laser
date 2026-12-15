@@ -120,19 +120,6 @@ fn cl_wl_rules(d: Slice[u8], props: FixedArray[u32,31], target, clip, plain, roo
   if target and rooted: mask=mask|(1<<15)
   return mask
 
-record ClWlRepair:
-  node: u32
-  name: u32
-  code: u32
-
-fn cl_wl_repaired(d: Slice[u8], i, name, code: u32, seen: Arena[ClWlRepair]) -> bool:
-  facets no_gc, fuel
-  let t=d.tail(i*48+20)
-  for j in 0..<seen.len:
-    let item=seen.at(j)
-    if item.code==code and cl_wl_same(d:, i: name, j: item.name) and d.eq_at(item.node*48+20,t.take(16)): return true
-  return false
-
 fn cl_wl_repair(code: u32, edit o: Slice[u8], start: u32) -> u32:
   facets no_gc, fuel
   var p=start
@@ -211,7 +198,7 @@ fn cl_wl_drag_message(d: Slice[u8], i, name, code: u32, target, clip: bool, edit
   p=cl_wl_repair(code:, edit o:, start: p)
   return cl_wl_finish(edit o:, at: start, p:)
 
-fn cl_wl_drag_path(d: Slice[u8], i, name: u32, edit seen: Arena[ClWlRepair], edit o: Slice[u8], start: u32) -> u32:
+fn cl_wl_drag_path(d: Slice[u8], i, name: u32, edit seen: Arena[ClWlKey], edit o: Slice[u8], start: u32) -> u32:
   facets no_gc, fuel
   var path: Arena[u32]=arena_new(0)
   var j=i
@@ -252,8 +239,9 @@ fn cl_wl_drag_path(d: Slice[u8], i, name: u32, edit seen: Arena[ClWlRepair], edi
       var code=bit
       if owner and (bit==2 or bit==3): code=bit+16
       if owner and bit==14: code=20
-      if cl_wl_repaired(d:, i: node, name:, code:, seen:): continue
-      if not seen.push(ClWlRepair(node:, name:, code:)): return CL_NONE
+      let duplicate=cl_wl_mark(d:, i: node, name:, code:, edit seen:)
+      if duplicate==CL_NONE: return CL_NONE
+      if duplicate!=0: continue
       p=cl_wl_drag_message(d:, i: node, name:, code:, target: owner, clip:, edit o:, start: p)
       if p==CL_NONE: return p
   return p
@@ -269,7 +257,7 @@ fn cl_warnings_transform_drag(d: Slice[u8], edit o: Slice[u8]) -> u32:
     let kind=cl_wl_kind(d:, i:)
     if kind>=71 and kind<=74 and cl_wl_x(d:, i:)>=31: return CL_NONE-1
   var p: u32=0
-  var seen: Arena[ClWlRepair]=arena_new(0)
+  var seen: Arena[ClWlKey]=arena_new(0)
   for i in 32..<n:
     if cl_wl_kind(d:, i: i)!=1: continue
     let name=cl_wl_drag_value(d:, i:, s: b"transformDragFor")
