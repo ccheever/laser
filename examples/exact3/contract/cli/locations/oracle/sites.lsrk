@@ -227,3 +227,22 @@ pub fn test_cli_loc_walk() -> bool:
 	nodes[0]=0
 	nodes[5]=1
 	return cli_loc_steps(inst: inst.as_slice(),copies: copies.as_slice(),nodes: nodes.as_slice(),hosts: nodes.as_slice(),site: 1,edit seen: seen.as_mut_slice(),edit steps: steps.as_mut_slice())==-4
+
+pub fn test_cli_loc_bake_chain() -> bool:
+	facets no_gc, fuel
+	var owners: FixedArray[u32,1]=fixed_new()
+	var inst: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	owners[0]=2
+	inst[0]=CLI_LOC_NONE
+	inst[4]=1
+	if cli_loc_bake(node: 0,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice())!=3: return false
+	if ids[0]!=0 or ids[1]!=2 or ids[2]!=1: return false
+	if cli_loc_bake(node: 0,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice().tail_mut(1))!=-1: return false
+	if cli_loc_bake(node: 0,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice().tail_mut(3))!=-1: return false
+	if cli_loc_bake(node: 1,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice())!=1 or ids[0]!=CLI_LOC_NONE: return false
+	var note: FixedArray[u8,24]=fixed_new()
+	let n=cli_loc_related_note(component: b"C",edit dst: note.as_mut_slice())
+	if n!=24 or note[0]!=96 or note[1]!=67 or note[2]!=96 or note[23]!=101: return false
+	if cli_loc_related_note(component: b"CC",edit dst: note.as_mut_slice())!=-1: return false
+	return cli_loc_related_note(component: b"\xff",edit dst: note.as_mut_slice())==-2

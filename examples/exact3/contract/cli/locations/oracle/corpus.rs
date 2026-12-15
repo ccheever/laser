@@ -29,6 +29,10 @@ fn main() {
         files(Path::new(dir), &mut paths);
     }
     paths.sort();
+    if let Some(file) = std::env::args_os().nth(1) {
+        paths.retain(|p| p.as_os_str() == file);
+        assert_eq!(paths.len(), 1);
+    }
     let mut out = io::BufWriter::new(io::stdout().lock());
     for relative in paths {
         frame(&mut out, "file", relative.to_str().unwrap().as_bytes());
@@ -52,6 +56,25 @@ fn main() {
         let bytes = plan.encode();
         let root = path.parent().unwrap();
         frame(&mut out, "plan", &bytes);
+        let revision =
+            contract::contract_revision([("entry", path.file_name().unwrap().to_str().unwrap())]);
+        frame(
+            &mut out,
+            "identity",
+            contract::contract_revision_label(&revision).as_bytes(),
+        );
+        if let Ok((app, full)) = contract::compile_path_mapped_with_omissions(&path, true) {
+            frame(
+                &mut out,
+                "omitted",
+                full.omitted_style_record_count().to_string().as_bytes(),
+            );
+            result(
+                &mut out,
+                "full-selection",
+                full.selection_table(&app.encode(), root),
+            );
+        }
         frame(&mut out, "map", map.json(&bytes).as_bytes());
         result(
             &mut out,
@@ -61,6 +84,16 @@ fn main() {
         result(&mut out, "development", map.development_table(&bytes, root));
         result(&mut out, "verification", map.verification_table(&bytes));
         result(&mut out, "selection", map.selection_table(&bytes, root));
+        if let Ok(packed) = map.development_table(&bytes, root) {
+            let table = contract::SourceMap::read_development_table(&packed, &bytes).unwrap();
+            let first = table.node_locations().next();
+            if let Some((id, node)) = first {
+                let at = table.nodes_at(&node.path, node.position[0], node.position[1]);
+                frame(&mut out, "at", format!("{id} {at:?}").as_bytes());
+            }
+            let bad = contract::SourceMap::read_development_table(&packed[..10], &bytes);
+            frame(&mut out, "truncated", bad.err().unwrap().as_bytes());
+        }
         let rows = (0..plan.nodes.len())
             .map(|node| map.style_rows(node).map(|r| r as u32).collect::<Vec<_>>())
             .collect::<Vec<_>>();

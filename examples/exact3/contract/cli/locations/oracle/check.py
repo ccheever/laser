@@ -133,6 +133,7 @@ faults += [('if parent>=i: return -2','if parent>i: return -2'),
            ('if span==CLI_LOC_NONE or dst.len<2: return false','if dst.len<2: return false'),
            ('if not base_whitespace(as_u32(ch)): return 0','if base_whitespace(as_u32(ch)): return 0'),
            ('if section==1: return','if section==0: return')]
+faults += [('dst[0]=node\n','dst[0]=CLI_LOC_NONE\n')]
 for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)

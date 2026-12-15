@@ -11,11 +11,13 @@ if [ "$#" -eq 0 ]; then
     failed=0
     python3 -u oracle/integrate.py || failed=1
     python3 -u oracle/corpus.py || failed=1
+    python3 -u oracle/reach.py || failed=1
     ./oracle/audit.sh || failed=1
     exit "$failed"
 fi
 case "$1" in
     audit) shift; exec ./oracle/audit.sh "$@" ;;
+    reach) exec python3 -u oracle/reach.py ;;
     corpus) exec python3 -u oracle/corpus.py ;;
     integration) exec python3 -u oracle/integrate.py ;;
     differential|build|bench|replay|capture) exec python3 -u oracle/check.py "$@" ;;

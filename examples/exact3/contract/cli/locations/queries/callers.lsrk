@@ -104,3 +104,25 @@ pub fn cli_source_map_bake_error(instances: Slice[u32], start: u32,edit related:
 		n+=1
 		id=parent
 	return as_i64(n)
+
+// Return the mapped node and a chain of related call IDs. The sentinel
+// also covers a failure with no measured node.
+@export_abi
+pub fn cli_loc_bake(node: u32,owners,instances: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if dst.len==0: return -1
+	if node>=owners.len:
+		dst[0]=CLI_LOC_NONE
+		return 1
+	let n=cli_source_map_bake_error(instances:,start: owners[node],edit related: dst.tail_mut(1))
+	if n<0: return n
+	dst[0]=node
+	return n+1
+
+@export_abi
+pub fn cli_loc_related_note(component: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(component)!=as_u64(component.len): return -2
+	let first=cli_loc_raw(p: 0,bytes: b"\x60",edit dst:)
+	let name=cli_loc_raw(p: first,bytes: component,edit dst:)
+	return cli_loc_raw(p: name,bytes: b"\x60 is instantiated here",edit dst:)
