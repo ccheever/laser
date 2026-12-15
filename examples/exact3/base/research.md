@@ -678,3 +678,53 @@ work amortized over operations. Timing noise, storage lifetime and
 missing integrated measurements prevent a parity claim. Retain Rust.
 Profile equal prefixes, permutation moves and actual consumer buffer
 reuse in the integrated pass before deciding on adoption.
+
+## Second audit of 006 and vendor migration
+
+[observed] The independent Linux audit agreed with Rust on more than
+6.5 million comparisons across all 17 modules. It found three changes
+that the hosted K tests and Wasm missed even though the native Rust
+differential rejected them. See [the response](AUDIT-RESPONSE.md)
+and [instructions](CHECKS.md). The four-build corpus now includes
+the low two bits of the last base64 digit before a single pad, the
+pretty writer's exact four-word tape for null, and quoting the empty
+string into exactly two bytes. The change to the pretty guard is
+scoped to its function because the compact writer has identical text.
+
+[observed] With the faults seeded individually, the normal laser test
+output showed Pilot returning false and both compiled arms returning
+false on each named test. Codec passed 9 of 10 in its negative control.
+Each JSON fault passed 30 of 31. Node identified the same three failed
+tests in the corresponding Wasm binaries. No failure to compile earned
+a mutation refusal.
+
+[observed] Freestanding Wasm still rejects Arena in the generated C.
+The extra test header supplies the Arena implementation emitted into
+laser_rt.h by the pinned toolchain, plus a single 64 KiB allocation
+for one live owner. The stock failure and both hashes are retained.
+K still controls push, pop, rollback, trace and publication. On every
+return the Node test checks the heap has been released. The two new
+K tests grow beyond both the inline buffer and the first allocation.
+A separate [check of the Wasm exports](oracle/arena_rollback.js) filled
+the heap with 65,536 bytes or 4,096 two-word records. In each overflow
+case, the extension failed after copying a partial tail, restored one
+element, logged status 4 and accepted a subsequent push. Destination
+bytes beyond the two committed elements retained their original value.
+The module had no imports. This explicit test heap does not remove the
+stock runtime limitation for a freestanding consumer.
+
+[observed] The [refresh trial](ADOPT.md#what-broke-in-scratch) covered
+a scalar-only extraction, a number join with a newly required record
+import and a larger join that already strips imports. Every old public
+signature remains present. A filename and its bytes can match several
+snapshots. The copy tool reports all matches and follows imports to
+avoid mistaking an old hand-maintained manifest for a complete source
+list. The two edited-in tests already live in the base regression
+suite. Replaying them in a sibling test file worked with unchanged 006.
+
+[inferred] The shared record import is useful until a consumer copies
+the file into a different directory for assembly. A dependency-aware
+copy and an explicit assembly order resolve that friction here. There
+is no need for a new language proposal or another snapshot. These
+changes only concern adoption and correctness checks. The lane brief
+excludes additional reviewers. Integrated timing remains a later pass.

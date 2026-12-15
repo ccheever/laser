@@ -94,7 +94,10 @@ Join `fields, text, number, radix, pull, json` once and keep
 `base_digits` with `base_display`. A single decimal parser for both
 grammars → `base_float` for Rust decimal parsing and `base_read_number`
 for serde_json scaling, overflow cursor and signed zero. Check very
-long exponents. For example, `1e400` is a JSON range error. The pull
+long exponents. The retained scale now wraps like Rust's i32 before
+adding the exponent. A nonzero value with overflowing positive exponent
+fails at the overflowing digit. A very negative exponent gives signed
+zero. For example, `1e400` is a JSON range error. The pull
 reader also preserves escape error priority over malformed UTF-8.
 See [tags and offsets](JSON.md).
 
@@ -107,7 +110,7 @@ Use public `base_sha512` for a whole slice. Two copies of the SHA
 implementation → one digest module. Drop duplicate `sha256_digest`
 and `crypto_*` bodies and normalize indentation in scratch.
 
-**E. Hex.** `base_hex4(b"+000", 0)` rendered schematically went from
+**E. Hex.** `base_hex4(s: b"+000", at: 0)` went from
 65536 → 0. `base_unhex` on `+0` went from −2 → one zero byte.
 Retain both calls for Rust `from_str_radix`. For fixed digits,
 `base_hex4` → `base_hex4_strict`, and `base_unhex` → first reject
@@ -168,9 +171,12 @@ extracted tests once after text.
 ```sh
 work=$(mktemp -d "${TMPDIR:?}/base-edit.XXXXXX")
 cp "$v/text.lsrk" "$work/text.before"
+shasum -a 256 "$work/text.before"
 diff -u "$base/snapshot/001/text.lsrk" "$work/text.before" || test "$?" -eq 1
-sed -n '12,16p;167,$p' "$work/text.before" > "$work/base_text_tests.lsrk"
-python3 "$base/refresh.py" --write --replace-edited "$v"
+expected=6261a98e6831ab80584c7963d040deccedea47e1e4b41ac2c2933dba0471d533
+test "$(shasum -a 256 "$work/text.before" | awk '{print $1}')" = "$expected" &&
+sed -n '12,16p;167,$p' "$work/text.before" > "$work/base_text_tests.lsrk" &&
+python3 "$base/refresh.py" --write --replace-edited "$v" &&
 python3 "$base/refresh.py" "$v"
 ```
 
@@ -195,8 +201,14 @@ Separately, the copy and comparison commands were exercised on the 344
 listed files reconstructed at `aa1a78cb` in 123 scratch directories.
 All eight edits stopped the default write before any copy. After explicit
 replacement, 483 K files including added dependencies matched 006.
-These directories contained the listed files only. This was a copy
-check, not a test of 123 applications.
+Those directories contained the listed files only.
+
+A second copy check used the complete vendor trees at `f871cbfb9`.
+After moving forma's archived 004 aside, 569 K files became 665 with
+dependencies. All 665 matched 006. The nested contract/lower stdlib
+copy was already current. The other seven edited files still needed
+explicit replacement. Only the three applications above had targeted
+consumer tests in this exercise.
 
 ## Changes since 005
 

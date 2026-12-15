@@ -1,3 +1,75 @@
+# Independent audit of snapshot 006
+
+The second audit ran on Linux x86-64 and found no differing Rust
+answer in over 6.5 million checks. The changes below cover adoption
+and test gaps. All 32 shipped K files remain unchanged. **006 remains
+the latest snapshot.** The per-module evidence covers 17 executable
+modules at rung 2. There are no assigned Rust files or test rows.
+
+## Adoption
+
+[Five-minute refresh](ADOPT.md#five-minute-refresh-to-006) gives the
+commands, migration matrix and outcomes. The 344 listed files covered
+123 directories, including four 005 TOML readers. The eight edited
+text copies contained only two tests already in base. In scratch,
+16 route tests and 60 panel-monitor tests passed before and after.
+The plan/code join lost its relative fields import. Prepending fields
+and removing imports in the temporary unit restored both tests.
+[The helper tests](oracle/refresh_test.py) also check signature retention,
+missing dependencies, edits, unknown files and symlinks.
+
+## G1. Three gaps in the four-build replay
+
+The native differential already failed on these faults. Each now
+has a K regression on native O3, ASan/UBSan, Pilot and Wasm32. The last
+two columns of each new [mutation row](oracle/mutations.tsv) select
+the public function to change and the precise Wasm test that must
+fail. The normal hosted check requires a runtime failure too. The
+runner rejects compilation failures as evidence for these seeds.
+
+| Seed | Boundary and result | Test |
+| --- | --- | --- |
+| n01 | `aaA=` decodes to 69 A0 hex. `aaB=`, `aaC=` and `aaD=` return −2 for nonzero pad bits. Also checked against Rust STANDARD. | [test_base_codec_pad_bits](oracle/regressions/codec.lsrk) |
+| n03 | Pretty `null` needs four tape words. Three return −1, four and five produce the four expected bytes. Only the pretty guard is mutated. | [test_base_pretty_tape](oracle/regressions/json.lsrk) |
+| n14 | Empty input quotes to two double quotes. One byte returns −1. Two and three succeed without changing the sentinel. | [test_base_quote_empty](oracle/regressions/json.lsrk) |
+
+## G3. Running the vector tests on Wasm
+
+The stock compiler still omits LaserArena in freestanding output.
+[The runner](oracle/run.py) records this exact error and retries only
+that case with an extra include for the Wasm C compiler. It uses the
+unchanged Arena declarations and functions emitted by the same build
+in laser_rt.h. A [test heap](oracle/wasm_heap.h) supplies one live
+64 KiB block for malloc, realloc and free. Allocation and release
+counters detect leaks. Invalid or concurrent allocations trap.
+The compiler, generated translation unit and K implementation are
+unchanged. This is a test configuration. Ordinary Wasm consumers
+still need compiler support for Arena.
+
+All five original vector tests and two new growth tests ran on all
+four builds. The new cases go past the inline and first heap capacities
+with 2,049 bytes and 129 pairs. A [separate Wasm probe](oracle/arena_rollback.js)
+checks exact heap exhaustion, rollback after a partially completed
+extension, a subsequent successful push and the untouched output tail.
+Both exports passed. The Wasm module imports nothing. See
+[reproduction](CHECKS.md#vector-replay-on-wasm).
+
+## G2 and G4. Environment and neighboring code
+
+The clean run used SERDE_TEST_CARGO_HOME for 112 upstream tests.
+A default registry without automod 1.0.17 still needs that dev cache.
+The upstream-only command fails on a missing package. The full command
+reports an explicit skip when using an incomplete default cache.
+
+At the audit revision the separate TOML lane carried old text and
+number dependencies. Its live reader at f871cbfb9 has since moved to
+a 16-word layout. Snapshot 006 uses 13 words. The [migration guide](ADOPT.md)
+keeps their layouts separate. The live owner and consumer directories
+were left untouched. The [pinned replay](CHECKS.md#math-and-toml)
+uses the matching oracle for 006.
+
+---
+
 # Base 006 response to the independent audit of 005
 
 The audit ran on Linux x86-64. This response uses macOS arm64, compiler
@@ -70,8 +142,8 @@ scalar sweep and a 100,000-number JSON replay. The optimized native
 generator ran 1,015,754 documents, 1,000,038 JSON numbers and one
 million quoted tokens with one million edits. Integer and float parsing,
 UTF-8, word reads, hex and base64 decoding and percent encoding and
-decoding each have million-input native sweeps. The [base evidence](evidence.json)
-records the commands and results. It includes 137 deliberate runtime
+decoding each have million-input native sweeps. The original 006 run at b6a81e616
+recorded 137 deliberate runtime
 mutation refusals and 74 separate binding bypasses detected by Rust
 assertions. The derive probes supply expected answers only.
 
@@ -113,7 +185,7 @@ The new [byte pairs](oracle/text006.csv) and [permutation pairs](oracle/merge006
 still show substantial costs. Shipping Rust remains in place.
 
 All 17 executable base modules have rung 2 evidence. No Rust file is
-assigned here, so coverage.csv remains header-only. All 1,088 tests
-passed per hosted build. Wasm ran 1,083. The five Arena tests require
-a hosted runtime. Residual Lean checks remain. See [research](research.md)
+assigned here, so coverage.csv remains header-only. In that run 1,088 tests
+passed per hosted build. Stock Wasm ran 1,083. See G3 above for the
+subsequent vector replay. Residual Lean checks remain. See [research](research.md)
 for scope, memory and timing uncertainty.
