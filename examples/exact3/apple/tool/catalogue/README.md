@@ -55,4 +55,21 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The harness has 32 Rust reference lines, 31 Rust adapter lines and 183 Python and shell lines.
+The harness has 116 Rust reference lines, 54 Rust adapter lines and 278 Python and shell lines.
+
+## Cargo arguments
+
+at_catalogue_arguments takes raw argument bytes and a nondecreasing
+offset array from zero to the input length. The caller owns both loans.
+The result begins with the index of the first separator or argument
+count, then the value indices for package, target and target directory.
+A missing value has index 0xffffffff. Every subsequent word pair is a
+half-open configuration range in the raw bytes.
+
+at_catalogue_archive_path also takes a workspace byte loan and a flag
+selecting directory only. Byte zero carries success (0) or an internal
+failure (4). The remaining bytes hold the Unix path or error. No NUL
+terminator is included. Both exports return zero for invalid spans, a
+negative required size on short storage and a positive count on success.
+Counts are in output words for arguments and bytes for paths. The caller
+discards an incomplete prefix before retrying.

@@ -3,32 +3,40 @@
   "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "scope": "Non-Unix module compiled directly on the build host. No non-Unix device run.",
+  "scope": "Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers. No archive command executed.",
   "library": {
     "command": "laser build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 4,
-    "residual": 1
+    "approved": 55,
+    "residual": 48
   },
   "wasm": {
     "command": "laser build catalogue_wasm.lsrk --release --lean --target=wasm32 -o catalogue.wasm",
-    "approved": 154,
-    "residual": 1
+    "approved": 1697,
+    "residual": 48
   },
   "commands": [
     "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_reference --message-format=json -- -C opt-level=3 -C debug-assertions=no",
     "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_linked --message-format=json -- -C opt-level=3 -C debug-assertions=no -L native=$AT_WORK -l static=catalogue",
     "laser test catalogue_test.lsrk",
-    "node ../oracle/wasm.js catalogue.wasm 9"
+    "node ../oracle/wasm.js catalogue.wasm 50"
   ],
-  "vectors": 8,
-  "sha256": "3677de5eef910a9e87757cf4527c1a1fcf0252426c750f326f5e7d11adcfb099",
-  "native": 9,
-  "wasm_passed": 9,
-  "linked": 8,
+  "vectors": 48,
+  "sha256": "127a16afeb0b087a0628afdde7dcab947504efc91bfbf59cfa28e56e860214e4",
+  "native": 50,
+  "wasm_passed": 50,
+  "linked": 48,
   "kmutate": {
     "remote.lsrk": {
+      "seeded": 21,
       "refused": 21,
+      "equivalent": 0,
       "source_sha256": "41a30f79094d492e5ea3fe330e221c236c435065fd0da35d49a673dee6167fc4"
+    },
+    "arguments.lsrk": {
+      "seeded": 208,
+      "refused": 207,
+      "equivalent": 1,
+      "source_sha256": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e"
     }
   },
   "rung3": false

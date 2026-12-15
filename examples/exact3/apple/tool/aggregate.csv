@@ -10,7 +10,7 @@ apple/tool/src/build/auth.rs,154,src,untouched,0,,distribution pending
 apple/tool/src/build/canvas.rs,398,src,untouched,0,,canvas pending
 apple/tool/src/build/canvas_tests.rs,275,test,untouched,0,,canvas pending
 apple/tool/src/build/captured_inputs.rs,1500,src,untouched,0,,capture pending
-apple/tool/src/build/catalogue.rs,1439,src,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue.rs,1439,src,partial,2,catalogue/arguments.lsrk,K selects option limits and the first package and target and directory arguments. It emits ordered configuration byte spans and both archive paths or the first failure. Preparation and command execution remain in Rust.
 apple/tool/src/build/catalogue_audit.rs,228,src,untouched,0,,Interface reserved.
 apple/tool/src/build/catalogue_inputs.rs,1487,src,untouched,0,,Interface only
 apple/tool/src/build/catalogue_metadata_tests.rs,949,test,untouched,0,,Interface only

@@ -1,4 +1,5 @@
 """Compare the original catalogue entry points with the K library."""
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -13,6 +14,7 @@ import tempfile
 root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
+import recipe_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -28,9 +30,12 @@ def source():
 
 def cases():
     rows = [json.loads(line) for line in vectors.read_bytes().splitlines()]
-    assert {r["entry"] for r in rows} == set(range(5))
+    assert {r["entry"] for r in rows if "entry" in r} == set(range(5))
     result = []
     for i, r in enumerate(rows):
+        if "argv" in r:
+            result.append(recipe_tests.case(i,r))
+            continue
         message = r["message"].encode()
         n, entry = len(message), r["entry"]
         text = 'b"' + ''.join(f"\\x{v:02x}" for v in message) + '"'
@@ -62,6 +67,7 @@ def cases():
 	if at_catalogue_remote(entry: 4294967295, edit result: words.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	return words[0]==91 and dst[0]==93
 """)
+    result.append(recipe_tests.malformed())
     return "\n".join(result), len(result)
 
 
@@ -99,6 +105,22 @@ def rust(linked):
         shutil.copyfile("oracle/adapter/remote.rs", module)
         original = original.replace("build/catalogue_remote.rs", "build/at_catalogue_remote.rs")
         original += '\n#[path = ' + json.dumps(str(work/"abi/catalogue.rs")) + '] mod at_bridge;\n'
+    build_dir = tree/"apple/tool/src/build"
+    original += Path("oracle/recipes.rs").read_text()
+    tests = (build_dir/"catalogue_tests.rs").read_text()
+    a = tests.index("    let override_config = format!(", tests.index("fn catalogue_local_compile_keeps_"))
+    b = tests.index("    let mut seed = args.clone();",a)
+    seed = "{\n"+tests[a:b]+'    recipe_input("workspace",args);\n}'
+    (target.parent/"at_catalogue_seed.in").write_text(seed)
+    if linked:
+        original += Path("oracle/adapter/recipes.rs").read_text()
+    else:
+        body = (build_dir/"catalogue.rs").read_text()
+        for begin, end in [("fn cargo_options_end(", "pub(super) fn force_build_directory("),
+                           ("fn flag<'a>(", "#[cfg(test)]")]:
+            start = body.index(begin)
+            original += body[start:body.index(end,start)]
+        original += Path("oracle/recipe_reference.rs").read_text()
     target.write_text(original)
     cmd = ["cargo","rustc","--offline","--locked","-p","exact-apple-tool","--example",name,
            "--message-format=json","--","-C","opt-level=3","-C","debug-assertions=no"]
@@ -129,9 +151,17 @@ def mutations():
         if status not in (0, 1):
             raise RuntimeError("mutation runner failed")
         rows = list(csv.DictReader(output.open(), delimiter="\t", quoting=csv.QUOTE_NONE))
-        if not 0 < len(rows) < 1000 or any(r["result"]!="refused" for r in rows):
-            raise RuntimeError([r for r in rows if r["result"]!="refused"][:8])
-        results[unit] = dict(refused=len(rows), source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest())
+        def key(r):
+            return tuple(r[col] for col in ("file", "line", "was", "became"))
+        known = csv.DictReader(Path("mutation-survivors.tsv").open(), delimiter="\t", quoting=csv.QUOTE_NONE)
+        allowed = Counter(key(r) for r in known if r["file"]=="catalogue/"+unit and r["reason"].strip())
+        actual = Counter(key(r) for r in rows if r["result"]=="SURVIVED")
+        if not 0 < len(rows) < 1000 or any(r["result"] not in ("refused", "SURVIVED") for r in rows):
+            raise RuntimeError("invalid or incomplete mutation run: "+unit)
+        if actual != allowed:
+            raise RuntimeError((actual-allowed,allowed-actual))
+        results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
+                             equivalent=sum(actual.values()),source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest())
     return results
 
 
@@ -166,7 +196,7 @@ def main():
     matrix = mutations()
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
-                   scope="Non-Unix module compiled directly on the build host. No non-Unix device run.",
+                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers. No archive command executed.",
                    library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,

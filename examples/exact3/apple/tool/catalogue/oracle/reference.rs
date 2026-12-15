@@ -29,4 +29,5 @@ fn main() {
             observe(entry, true, vec!["-p".into(), "exact-example".into(), "--".into()]);
         }
     }
+    recipe_cases();
 }

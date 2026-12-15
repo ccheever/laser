@@ -1,0 +1,2 @@
+file	line	was	became	reason
+catalogue/arguments.lsrk	101	false	true	The cursor starts at one for the status tag. Join ignores slash at that offset. Every nonempty append sets slash from the last byte before the next join.

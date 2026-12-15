@@ -8,15 +8,15 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 12 | 6,631 |
+| 0 | 11 | 5,192 |
 | 1 | 0 | 0 |
-| 2 | 13 | 3,045 |
+| 2 | 14 | 4,484 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
 Six source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
-and catalogue_remote.rs. The lead has 25 paths and 9,676 lines across three tables. The
+and catalogue_remote.rs. Catalogue.rs is partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
 other 249 paths and 107,990 lines are assigned to 31 open groups, 19
 marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
@@ -26,10 +26,10 @@ start on its independent registry, recipe and builder lease. Core can
 start on archive arguments and artifact selection. Swift can start
 on catalogue and argument selection, SDUI and row raster hooks.
 
-Including the remote catalogue, 251 files and 111,877 lines remain at rung 0. The
+Including catalogue arguments, 250 files and 110,438 lines remain at rung 0. The
 seed_patches.rs slice accounts for one file and 189 lines at rung 1.
-The 22 paths at rung 2 cover 5,600 lines, including eleven complete
-files and eleven replayed test files.
+The 23 paths at rung 2 cover 7,039 lines, including eleven complete
+files, eleven replayed test files and one partial source file.
 Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -738,3 +738,20 @@ Selection.rs is complete at rung 2. Two unchanged accessors return flags
 from K and four calls forward arguments and results. The inline Rust
 test stays unchanged. This does not cover every ignored platform test
 or resolve the failures in the combined check.
+
+## Catalogue arguments
+
+The original Cargo helper bodies and the linked archive agreed on 48
+inputs, including the eight non-Unix calls. Two invalid-input probes
+brought the native and Wasm totals to 50 each. The new argument sweep
+refused 207 of 208 mutations with no timeout. The unused initial slash
+state is documented in catalogue/mutation-survivors.tsv. Remote refused
+21 of 21. Catalogue.rs remains partial. This does not execute Cargo
+recipes or verify a publication.
+
+The first argument sweep failed. Two surviving edits only changed
+ignored internal return values and one changed the initial slash state.
+Changing the flag loop to increment by zero hung both native binaries.
+I stopped those two verified scratch processes. Their exits are excluded
+from the new totals. The revised implementation uses a bounded range
+and no ignored Boolean result. See catalogue/research.md.
