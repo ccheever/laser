@@ -226,3 +226,13 @@ loops into g3_profile_band and returning both counts made the same
 operations verify. The original loop would be simpler to write if
 the gate could handle two sequential nested loops with separate
 cursors or name the invariant it needs.
+
+The ribbon replay also reported `suite.g3_test_ribbon_row ... Lean
+cutpoint check failed. Function not proved. See loops on K lines 3606,
+3623.` Moving only the scratch initialization into g3_test_poison
+left the same diagnostic at the input copy loop on line 3612. The
+reproducer is a dynamic trip count copying coordinates to a fixed
+array, a series of short-loan calls and a second loop dirtying the
+frame scratch. Using g3_test_path for the first loop as well allowed
+both passes to verify. The requested form keeps those two loops in
+the one test beside the status checks.

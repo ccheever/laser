@@ -474,3 +474,15 @@ with no fuel exhaustion. All 128 mutations were refused. Both targets
 reported 938 Lean approvals and 339 residuals. The 07:45 merge brought
 no additional group directories, requests or provider changes. The
 combined run includes the three new organic entry points.
+
+## Joined check failure and correction
+
+The 07:45 combined run failed in the effects suite at 07:52.
+`test_g3_refuse_78` returned `Trap(Overflow { detail: "integer overflow:
+4294967296 outside Scalar(U32) [0, 4294967295]" })` in Pilot.
+The deliberate change from rows+1 to rows+2 reached the maximum row
+probe before a comparison could refuse it. The test now checks a
+one-row reservation before both upper bounds. The ten original
+mutations in that batch and 40 ordinary checks passed on all three
+arms. The whole joined check was restarted with the ribbon port.
+The last successful aggregate receipt remains the 07:38 run.
