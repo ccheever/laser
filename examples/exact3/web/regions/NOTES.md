@@ -2,7 +2,7 @@
 
 Keep WebDocument, WebDraft, WebRegionEdit and WebColdRegion as declared.
 Use the lexical order of top-level K files. The regions directory is the
-only writer for its 13 paths. Routing and pages arrived with the latest merge.
+only writer for its 13 paths. Routing and pages now participate in the combined build.
 
 The standalone build stages sanitize.lsrk, shared.lsrk and url.lsrk from
 vendor/sanitize, with the unchanged base files. Resolve the sanitize import
@@ -20,6 +20,10 @@ only for the isolated build. Resolve web_routing_select against the routing
 group in the combined unit. Pages now supplies route proofs, enumeration
 helpers and head handling. The joined graph still lacks a settled
 activation with view and control spans.
+
+The draft name index now lives in K. The adapter lends name bytes, offsets
+and storage to web_regions_route_table and borrows the table for lookup.
+Compiled pattern matching still runs in Plan::route_pattern.
 
 Regions needs three upstream interfaces before a complete split can run.
 Please publish the following in the owning groups or supply equivalents.
