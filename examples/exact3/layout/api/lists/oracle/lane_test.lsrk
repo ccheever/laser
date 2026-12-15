@@ -70,6 +70,8 @@ pub fn test_la_lists_snapshot() -> bool:
 	let other=LaNodeKey(index: 10, generation: 2)
 	let slot=la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: key, row: row.as_slice())
 	if slot==0 or slot==LA_LISTS_NONE: return false
+	let container=la_lanes_container(a: a.as_slice(), slot:)
+	if container.index!=10 or container.generation!=1: return false
 	if not la_lanes_retain(edit a: a.as_mut_slice(), slot:): return false
 	if la_fragment_arena_lanes_record(a: a.as_slice(), node: other)!=0: return false
 	let chk=la_lane_checkpoint(a: a.as_slice(), slot:, index: 0)
@@ -110,3 +112,20 @@ pub fn test_la_lists_lane_snapshot_items() -> bool:
 	if not got.ok or got.value.start_lane!=65535 or got.value.stack_start!=-2 or got.value.outer_stack!=67: return false
 	let empty=la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice(), node: key, row: row.as_slice().take(0))
 	return empty==0 and mem[0]==3
+
+pub fn test_la_lists_lane_equality() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 300]=fixed_new()
+	var first=la_lane_item_list_with_capacity(edit a: a.as_mut_slice(), cap: 0)
+	let item=LaLaneItemRecord(start_lane: 1, span: 2, stack_start: -2, outer_stack: 9)
+	if not la_lane_item_list_push(edit a: a.as_mut_slice(), edit list: first, item:): return false
+	var second=la_lane_item_list_clone(edit a: a.as_mut_slice(), list: first)
+	if not la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
+	var changed=item
+	changed.outer_stack=10
+	if not la_lane_item_list_set(edit a: a.as_mut_slice(), list: second, index: 0, item: changed): return false
+	if la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
+	let _=la_lane_item_list_drop(edit a: a.as_mut_slice(), edit list: second)
+	if la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
+	let _=la_lane_item_list_drop(edit a: a.as_mut_slice(), edit list: first)
+	return a[0]==2 and a[1]==0

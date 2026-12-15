@@ -118,14 +118,18 @@ impl Value for ExclusionSpace {
 #[allow(private_bounds)]
 impl<T: Value> Interner<T> {
     fn offer(&mut self, v: &T, hash: u64) -> Option<u32> {
-        let row = v.encode();
+        self.offer_row(T::DOMAIN, v.encode(), hash)
+    }
+    fn offer_row(&mut self, domain: u32, row: Vec<u64>, hash: u64) -> Option<u32> {
         let id = loop {
-            let id = la_lists_offer(&mut self.words, T::DOMAIN, &row, hash).unwrap();
-            if id != u32::MAX {
-                break id;
-            }
-            if T::DOMAIN == 1 && row.is_empty() {
-                return None;
+            let id = la_lists_offer(&mut self.words, domain, &row, hash).unwrap();
+            match id >> 32 {
+                0 => break u32::try_from(id).unwrap(),
+                1 => (),
+                2 => panic!("interner exhausted"),
+                3 => panic!("interner reference count overflow"),
+                5 => return None,
+                _ => panic!("invalid interned value"),
             }
             let cap = self.words.len().max(256).checked_mul(2).unwrap();
             assert!(cap <= u32::MAX as usize, "interner exhausted");
@@ -152,7 +156,12 @@ impl<T: Value> Interner<T> {
     pub fn retain(&mut self, id: u32) -> &T {
         assert!(
             la_lists_hold(&mut self.words, T::DOMAIN, id).unwrap(),
-            "unknown interned value"
+            "{}",
+            if T::DOMAIN == 0 {
+                "unknown space"
+            } else {
+                "unknown interned value"
+            }
         );
         self.get(id).unwrap()
     }
@@ -163,6 +172,7 @@ impl<T: Value> Interner<T> {
                 self.views[id as usize].take();
                 true
             }
+            _ if T::DOMAIN == 0 => panic!("unknown space"),
             _ => panic!("unknown interned value"),
         }
     }
@@ -178,11 +188,14 @@ impl SpaceInterner {
         (id != u32::MAX).then_some(SpaceId(id))
     }
     pub fn intern(&mut self, v: &ConstraintSpace, d: &SubtreeDeps) -> SpaceId {
-        self.intern_for(v, d, SubtreeHints::UNPROVEN)
+        SpaceId(
+            self.0
+                .offer_row(3, encode(v, d, SubtreeHints::UNPROVEN), 0)
+                .unwrap(),
+        )
     }
     pub fn intern_for(&mut self, v: &ConstraintSpace, d: &SubtreeDeps, h: SubtreeHints) -> SpaceId {
-        let norm = v.normalize_for(d, h);
-        self.intern_hashed(norm, fast_hash(&norm))
+        SpaceId(self.0.offer_row(4, encode(v, d, h), 0).unwrap())
     }
     pub fn intern_hashed(&mut self, v: ConstraintSpace, h: u64) -> SpaceId {
         SpaceId(self.0.offer(&v, h).unwrap())
