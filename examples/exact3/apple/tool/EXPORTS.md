@@ -146,3 +146,7 @@ result, including after a successful rename.
 ## Recipe outcomes
 
 `shared/outcome.lsrk` publishes `AtRecipeOutcome(entry, hit, unkeyable)` and `AtCatalogueTotals(entries, hits, private)`. Use `at_outcome_new`, `at_outcome_verify`, `at_outcome_find`, `at_outcome_append`, `at_outcome_totals`, `at_outcome_join` and `at_outcome_ready`. One arena belongs to one worker. An oversized batch leaves totals unchanged.
+
+## Archive command
+
+`shared/archive_command.lsrk` publishes `AtArchiveCommand(recipe, wrapper, key, position, directory, launcher)`, `at_archive_command_new`, `at_archive_command_add`, `at_archive_command_find`, `at_archive_build_directory` and `at_archive_config`. Supply the four catalogue selector words and decoded target argument. Discard partial byte writes on a negative size. The renderer uses the 16-word TOML provider.

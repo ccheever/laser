@@ -27,3 +27,4 @@ stream.lsrk
 ../shared/entry.lsrk
 ../shared/execute.lsrk
 ../shared/outcome.lsrk
+../shared/archive_command.lsrk

@@ -485,3 +485,15 @@ process as well as proof the call was reached. The initial probe missed
 the skipped conversion. All 38 controls then failed as required. Aimed
 tests also exposed six changed identifiers that were invisible when
 checking only the final restore action.
+
+## Command configuration
+
+The archive command uses the unchanged TOML render, position and
+diagnostic files already vendored by world, and the same number,
+field and text providers. The renderer receives one 16-word event,
+tag 14, with the byte length in word seven. The separate Wasm import
+lost a no-allocation proof for the position helper. Joining the provider
+declarations in scratch preserves the certification and the original
+declarations. The root resolver now also finds the already-vendored
+renderer when resolving an import in shared/. The two initially failing
+builds remain documented in the lane blocker log and report.

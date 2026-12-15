@@ -1020,3 +1020,14 @@ lines. Both tests passed on both targets and all 77 mutations were
 rejected. The 347-file graphs passed with 13,527 approvals, 7,583
 residuals and five Wasm calls. See joined-recipe-outcomes.json.
 The ordered join requires the active runner writer's adoption.
+
+## Archive command
+
+Published the shared plan for 1,505 waiting lines. The first sibling-only
+Wasm test failed the position helper's allocation certificate. Joining
+the six unmodified provider bodies passed. The first root join could
+not resolve render.lsrk. The explicit world provider mapping fixed it.
+Two cases passed per target and 82 of 85 mutations were rejected. Three
+equivalent changes are documented. Both 348-source builds recorded 13,545
+approvals and 7,595 residuals. Five Wasm calls passed. See
+joined-archive-command.json. The active group still owns process execution.

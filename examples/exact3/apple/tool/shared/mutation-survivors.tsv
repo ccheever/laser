@@ -24,3 +24,6 @@ shared/world_stage.lsrk	43	start!=as_i64(base.len)	true	All seven suffixes are n
 shared/entry.lsrk	17	and	or	Only weakens the append precondition. Every valid recipe already has a path handle and a key handle, so every published row is identical.
 shared/execute.lsrk	30	and	or	Only weakens the identity precondition. All admitted requests supply both a worker slot and an entry slot.
 shared/execute.lsrk	52	1	2	Only weakens the mode precondition. The constructor sets flags to zero or one and completion never alters this field.
+shared/archive_command.lsrk	17	4	3	Only weakens the selector precondition. Every caller supplies at least the four words emitted by at_catalogue_arguments.
+shared/archive_command.lsrk	49	16	17	The provider consumes a single 16-word string event at node zero. The additional scratch cell is never read.
+shared/archive_command.lsrk	53	>	>=	At equality offset already equals dst.len. Assigning the same value leaves the output window unchanged.

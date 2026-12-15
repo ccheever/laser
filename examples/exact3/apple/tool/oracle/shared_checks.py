@@ -19,6 +19,7 @@ if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "command":["archive_command","../world/vendor/toml/render","../world/vendor/toml/diagnostic","../world/vendor/toml/position","../vendor/base/text","../vendor/base/fields","../vendor/base/number"],
          "outcome":["outcome"],
          "execute":["execute"],
          "entry":["entry","recipe_rows"],
@@ -55,6 +56,18 @@ def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
+    if suite=="command":
+        # Keep the exact TOML bodies together, as in the world provider.
+        # Splitting position from base_validate loses the no_alloc proof.
+        deps=["text","fields","number","position","diagnostic","render"]
+        pieces=[(folder/(name+".lsrk")).read_text() for name in deps]
+        body="\n".join(re.sub(r"^from .*\n","",x,flags=re.M) for x in pieces)
+        (folder/"render.lsrk").write_text(body)
+        command=folder/"archive_command.lsrk"
+        before='from "render.lsrk" import base_toml_render\nfrom "text.lsrk" import base_validate'
+        after='from "render.lsrk" import base_toml_render, base_validate'
+        assert before in command.read_text()
+        command.write_text(command.read_text().replace(before,after))
 
 
 def run(folder, args):
