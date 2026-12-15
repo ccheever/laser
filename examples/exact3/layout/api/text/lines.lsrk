@@ -146,3 +146,39 @@ fn la_lines_hash_of(data: Slice[u32], start, count: u32) -> LaLinesHash:
 		let complete=la_lines_hash_add_part(edit state:, data:, at:, edit left:)
 		at=la_line_end(data:, at:)
 	return state
+
+// Views into a validated immutable block. Span starts are word offsets,
+// counts are typed element counts. No address or table loan escapes.
+fn la_line_record_read(data: Slice[u32], at: u32) -> LaLineRecord:
+	let bytes=LaRange(start: data[at], end: data[at+1])
+	let source=LaRange(start: data[at+2], end: data[at+3])
+	let origin=LaLayoutPoint(x: as_i32(data[at+4]), y: as_i32(data[at+5]))
+	let ext=LaLineSelectionExtension(source: LaRange(start: data[at+11], end: data[at+12]), advance: as_i32(data[at+13]))
+	let edges=LaUnitPair(first: as_i32(data[at+14]), second: as_i32(data[at+15]))
+	let glyphs=LaSpan(start: at+LA_LINE_HEADER, count: data[at+16])
+	let ranges=LaSpan(start: glyphs.start+glyphs.count*10, count: data[at+17])
+	let atomics=LaSpan(start: ranges.start+ranges.count*6, count: data[at+18])
+	return LaLineRecord(bytes:, source:, origin:, height: as_i32(data[at+6]), baseline: as_i32(data[at+7]), used: as_i32(data[at+8]), forced: data[at+9]!=0, glyphs:, text_ranges: ranges, has_selection_extension: data[at+10]!=0, selection_extension: ext, inline_extent: edges, atomics:)
+
+fn la_line_record_glyph(data: Slice[u32], row: LaLineRecord, i: u32) -> LaLineGlyph:
+	requires i<row.glyphs.count
+	let k=row.glyphs.start+i*10
+	let glyph=LaGlyph(id: data[k], advance: data[k+3], x_offset: data[k+4], y_offset: data[k+5], cluster: data[k+1])
+	let source=LaRange(start: data[k+6], end: data[k+7])
+	let position=LaLayoutPoint(x: as_i32(data[k+8]), y: as_i32(data[k+9]))
+	return LaLineGlyph(glyph:, face: data[k+2], source:, position:)
+
+fn la_line_record_text_range(data: Slice[u32], row: LaLineRecord, i: u32) -> LaLineTextRange:
+	requires i<row.text_ranges.count
+	let k=row.text_ranges.start+i*6
+	let source=LaRange(start: data[k+1], end: data[k+2])
+	let position=LaLayoutPoint(x: as_i32(data[k+3]), y: as_i32(data[k+4]))
+	return LaLineTextRange(character: data[k], source:, position:, width: as_i32(data[k+5]))
+
+fn la_line_record_atomic(data: Slice[u32], row: LaLineRecord, i: u32) -> LaLineAtomic:
+	requires i<row.atomics.count
+	let k=row.atomics.start+i*8
+	let node=LaNodeKey(index: data[k], generation: data[k+1])
+	let source=LaRange(start: data[k+2], end: data[k+3])
+	let bounds=LaLayoutRect(x: as_i32(data[k+4]), y: as_i32(data[k+5]), width: as_i32(data[k+6]), height: as_i32(data[k+7]))
+	return LaLineAtomic(node:, source:, bounds:)

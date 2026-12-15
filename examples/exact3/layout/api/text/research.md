@@ -48,7 +48,7 @@ fragmented loan. It prepares the input outside the charged loop.
 
 The joined graph check uses the actual graph producer including refused
 publication, a retained ID zero, the Space and Lines requests in order,
-then nine Items steps. The first Wasm driver had room for two large
+then nine value drops and one exhausted iterator check. The first Wasm driver had room for two large
 offers but kept three. The third refused as designed. Its storage now
 holds all three. No assertion was removed.
 
@@ -73,3 +73,47 @@ Four ignored tests failed when explicitly enabled. The output was
 `set EXACT_UCD_DIR to the absolute path of the pinned Unicode 18.0.0 data directory`
 and `test result: FAILED. 6 passed; 4 failed; 0 ignored` in unicode_conformance.
 The typesetter dependent exercises actual shaping without those external files.
+
+## Release accounting
+
+The first graph test assumed the step dropping the last line also
+observed exhaustion. Inspection of FragmentArena::release_queue and
+steps_of showed the extra probe. The unmodified Rust oracle now drains
+three eight-line and three nine-line lists. It measures zero and thirty
+steps respectively. The queue checks the same terminal probe in K.
+The cutoff and iterator progress have separate mutation witnesses.
+
+## Evidence limits and authoring costs
+
+A variable-length record has to travel with its backing slice. The
+typed readers in lines.lsrk preserve the shared representation. Raw
+payloads avoid a floating conversion on equality. Passing a whole block
+through a helper for every word also makes Pilot copy it repeatedly.
+The hash loops pass scalars to the FNV writer and one glyph value at
+a time. The K table remains the only source of interning decisions.
+
+No changes to the compiler were needed. The layout unit dependency is
+the lead's vendored copy. The radix tree replaces the ordered set and
+the session directory replaces Rc allocation for K callers. This group
+needs neither libm nor a Rust hash table in production. The Rust bridge
+keeps a map of views only to satisfy existing Rc return signatures.
+External user implementations of Shaper and CollectShapes and the
+contents of a cache table remain with their providers.
+
+The Wasm driver checks the same 498 public input rows for scalar, glyph,
+hash and poll outputs. Intermediate hash states, the queue trace, private
+failure paths and graph integration have three-arm coverage. The native
+Rust adapter additionally reproduces the complete public vector file.
+The benchmark measures paragraph construction only. It gives no evidence
+for integrated performance or for replacing shipping Rust.
+
+## Final run
+
+The group check passed 542 K tests and one joined graph test on all
+three arms. All 50 mutation witnesses failed on their changed call
+paths. On each target Lean approved 903 of 1,732 sites in the joined
+group and ABI build. The other 829 keep runtime checks. The separate
+lead combined build approved 1,186 of 2,149 with 963 residual on
+each target. Both native and Wasm release builds succeeded. The
+workspace suite totals were 115 layout and 12 typesetter checks on
+each of the stock and adapted workspaces, with no ignored cases.

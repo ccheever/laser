@@ -35,3 +35,10 @@ la_interned_lines_release. A result of LA_LINE_NONE means unknown ID.
 Zero means there is no queued work. Any other block is an Items cursor.
 Reserve queue room before detaching the owner. See oracle/graph.lsrk for
 the handoff to la_graph_complete.
+
+Read records from a live span with la_line_record_read at the current
+word offset and advance with la_line_end. The glyph, text_range and
+atomic accessors take a zero-based element number. No step is queued for
+a list of eight records or fewer. For longer lists, requeue after every
+false result from la_line_retire_step. A true result means the iterator
+was empty at entry and its block has been released.

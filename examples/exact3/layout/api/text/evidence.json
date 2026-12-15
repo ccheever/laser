@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": true,
-  "joined_sha256": "9c9ef8fbab9b73d24bbe1f8146a08f81a868777c2e8a9cb07f6110f292bda540",
+  "joined_sha256": "7f35c4e965d2a4b3a331ae3ae108935892ff36ebc00cba2fc7328acaca70bfd9",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
@@ -11,14 +11,14 @@
       "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm"
     ],
     "native64": {
-      "approved": 859,
-      "total": 1639,
-      "residual": 780
+      "approved": 903,
+      "total": 1732,
+      "residual": 829
     },
     "wasm32": {
-      "approved": 859,
-      "total": 1639,
-      "residual": 780
+      "approved": 903,
+      "total": 1732,
+      "residual": 829
     }
   },
   "rung2": {
@@ -30,9 +30,9 @@
       "node oracle/wasm.mjs text.wasm",
       "laser test replay.lsrk --json (text joined with graph/SOURCES)"
     ],
-    "cases": 496,
+    "cases": 498,
     "test": {
-      "passed": 538,
+      "passed": 542,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -227,9 +227,14 @@
         "witness": "test_la_text_table"
       },
       {
-        "replace": "if store[p+6]!=0: return false",
-        "by": "if true: return false",
-        "witness": "test_la_text_poll_0"
+        "replace": "if store[p+6]!=0:",
+        "by": "if false:",
+        "witness": "test_la_text_poll_22"
+      },
+      {
+        "replace": "store[p+2]<=8",
+        "by": "store[p+2]<8",
+        "witness": "test_la_text_poll_21"
       },
       {
         "replace": "table.kind==kind",
@@ -287,10 +292,10 @@
         "witness": "test_la_text_batch"
       }
     ],
-    "mutations_rejected": 49,
-    "wasm_vectors": 496,
-    "vectors_sha256": "44a9d6854249eae90491d09592540063af6674d749c6c5381096108d23bc711c",
-    "line_vectors": 33,
+    "mutations_rejected": 50,
+    "wasm_vectors": 498,
+    "vectors_sha256": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
+    "line_vectors": 35,
     "graph": {
       "passed": 1,
       "failed": 0,
@@ -320,7 +325,7 @@
         "failed": 0,
         "ignored": 0
       },
-      "adapted_vectors": 496
+      "adapted_vectors": 498
     },
     "scope": "K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."
   }

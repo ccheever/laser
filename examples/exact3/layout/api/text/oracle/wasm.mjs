@@ -58,7 +58,7 @@ for (const raw of rows) {
     assert.equal(offset,d.trace.length)
     for(let i=0;i<3;i++) {
       assert.equal(api.laser_la_text_line_op(3,0,tree,store,s,result),0)
-      assert.equal(mem[16],i===2 && d.n!==0 ? 1 : 0)
+      assert.equal(mem[16],i===2 && d.n>8 ? 1 : 0)
     }
   }
 }

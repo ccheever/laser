@@ -44,5 +44,5 @@ pub fn test_la_text_hash_{i}() -> bool:
 
 pub fn test_la_text_poll_{i}() -> bool:
 	{init}	var store: FixedArray[u32, {length*2+32}]=fixed_new()
-	return la_text_poll_trace(edit store: store.as_mut_slice(), {args}, units: {d["units"]}, hash: {d["hash"]}, trace: {words(d["trace"])})
+	return la_text_poll_trace(edit store: store.as_mut_slice(), {args}, units: {d["units"]}, hash: {d["hash"]}, trace: {words(d["trace"])}, drains: {d["drains"]})
 '''

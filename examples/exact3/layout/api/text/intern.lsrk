@@ -74,7 +74,7 @@ fn la_line_intern_into_records(edit job: LaLineIntern) -> u32:
 	return p
 
 fn la_line_retire(edit store: Slice[u32], p: u32) -> u32:
-	if store[p+2]==0:
+	if store[p+2]<=8:
 		store[p+1]=0
 		return 0
 	store[p+1]=LA_LINE_RETIRED
@@ -89,11 +89,13 @@ fn la_line_intern_drop(edit job: LaLineIntern, edit store: Slice[u32], arena: u6
 		return 0
 	return la_line_retire(edit store:, p:)
 
-// Return true when this step discharged the final line.
+// A successful iterator step requeues even the last value. The next
+// charged step observes exhaustion and returns true to drop the cursor.
 fn la_line_retire_step(edit store: Slice[u32], p: u32) -> bool:
 	if p==0 or store[p+1]!=LA_LINE_RETIRED: return false
-	store[p+6]=store[p+6]-1
-	if store[p+6]!=0: return false
+	if store[p+6]!=0:
+		store[p+6]=store[p+6]-1
+		return false
 	store[p+1]=0
 	return true
 

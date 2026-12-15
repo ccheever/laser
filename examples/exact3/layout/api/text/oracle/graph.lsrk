@@ -34,11 +34,11 @@ pub fn test_la_text_graph_transfer() -> bool:
 	if p!=block: return false
 	let steps=LaOptionalId(present: true, id: p)
 	if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request:, first: steps, second: none, directory: false): return false
-	for i in 0..<9:
+	for i in 0..<10:
 		let next=la_graph_front(fifo.as_slice())
 		if as_u32(next>>32)!=LA_GRAPH_ITEMS or as_u32(next)!=p: return false
 		let done=la_line_retire_step(edit store: store.as_mut_slice(), p:)
-		if done!=(i==8): return false
+		if done!=(i==9): return false
 		let more=LaOptionalId(present: not done, id: p)
 		if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: next, first: more, second: none, directory: false): return false
 	return la_release_queue_is_empty(fifo.as_slice()) and store[p+1]==0

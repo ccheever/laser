@@ -40,6 +40,9 @@ fn main() {
         LayoutUnit::from_raw(x as i32)
     };
     shape::debug_cases();
+    for n in [8, 9] {
+        line_case(&vec![LineRecord::default(); n], 1, false);
+    }
     for _ in 0..12 {
         capture(&LineRecord {
             origin: LayoutPoint {
@@ -94,8 +97,12 @@ fn line_case(rows: &[LineRecord], units: u32, encode: bool) {
             }
         }
     }
+    for _ in 0..3 {
+        arena.release_lines(LinesId(0));
+    }
+    let drains = arena.release_queue().drain(usize::MAX);
     println!(
-        "{{\"data\":{:?},\"bytes\":{:?},\"n\":{},\"units\":{},\"hash\":{},\"steps\":{:?},\"trace\":{:?}}}",
+        "{{\"data\":{:?},\"bytes\":{:?},\"n\":{},\"units\":{},\"hash\":{},\"steps\":{:?},\"trace\":{:?},\"drains\":{drains}}}",
         pack::pack(rows),
         bytes,
         rows.len(),
