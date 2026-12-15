@@ -147,3 +147,21 @@ isolate stack use. Neither timed loop allocates heap storage. Two-word
 division and the ABI are plausible costs. The sample is noisy on this
 shared host, and integrated performance remains unmeasured. Shipping
 Rust stays in place.
+
+## Integrated rerun
+
+On compiler 378c10b8 and rustc 1.100.1 the adapter passed 112 tests of
+exact-layout and 67 of exact-layout-flex, with zero ignored. These include
+the compile-fail examples, release-symbol check and Wasm edge-share test.
+The 33 files under the two packages' test and example directories matched
+the pinned tree in both the capture and adapter workspaces. The public
+generator matched stock bytes, and both signed-zero orders matched libm.
+The K-only build also succeeded with RUST_TREE pointing to a nonexistent
+directory. Both direct combined builds completed. Root coverage validation
+still needs the other groups' line counts corrected.
+
+The repository check printed `LLP references and metadata: spawnSync python3 ETIMEDOUT`
+and `Gate exceeded its 60-second budget.` All four commands passed
+individually. Caps inspected seven categories, all 22 regression tests
+passed, issue format passed, and ref-check validated 271 LLP documents
+and 1,522 references with zero errors or unchecked entries.
