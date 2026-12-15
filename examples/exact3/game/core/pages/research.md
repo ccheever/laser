@@ -336,3 +336,34 @@ byte. I checked the joined source, test and adapter hashes against that
 receipt and compared the six recorded vector files with the committed
 copies. Both core failures repeated. The dependent passed in both
 profiles.
+
+## Audit repair on compiler 2f0700f0
+
+The one-byte count and three-byte Entity key tests originally assumed
+a field-start offset. Reader::take uses the end of the source instead.
+Before changing canonical.lsrk I ran the two reported inputs and all
+short Entity prefixes against the old code. The three new tests plus
+the corrected one-byte case failed on native, sanitized and Pilot
+(34/38 passed). After the fix the old Entity expectation also failed,
+at byte 7 instead of 4. I corrected that vector against Reader too.
+The first mutation launch refused the unchanged baseline for that
+reason. I restarted the sweep after checking the unchanged replay.
+
+The seeded generator in oracle/decode.rs ran 1.2 million inputs per
+layout. All four layouts matched unmodified Rust on end offsets, count
+and order refusals, public error strings, digest, re-encoding, consumed
+length and cleanup. The generated input stream differs from the
+reviewer's. The actual Display text comes from the pinned codec.
+K slice views cannot be rebound, so I passed each pair of literal
+fragments directly to a helper taking the offset. The new build
+approved 665 sites and retained 819 checks on each target.
+
+For the retained edit measurement, fill ascending u32 pairs to 1,000,
+4,000, 16,000 and 64,000 entries. Hold 200 successive snapshots while
+appending one distinct key after each clone. Measure elapsed time and
+allocation traffic during those edits, excluding setup and validation.
+Check the retained predecessors afterwards. Use the same run on a set
+to isolate key storage. Compare the median of three runs per size,
+including raw runs. Growth in allocated bytes per edit, independent of
+clock noise, is the regression check. The index-only timing in bench.csv
+measures a different workload.
