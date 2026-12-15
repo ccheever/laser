@@ -209,3 +209,12 @@ forma_base_expression:: forma_base_scale:: forma_base_shadow:: forma_motion::
 forma_native_params:: forma_package_params:: forma_params:: forma_params_scope::
 forma_params_tools:: forma_set_param:: forma_var:: motion_feel::
 ```
+
+The indexed run retained the ten inline test cases in the four source
+files that have them. A separate byte comparison matched all 16 Rust
+files under contract/lower/tests, 3 under engine/core-eval/tests and
+229 under contract/cli/tests to the reference. There is no standalone
+test row in this assignment. The CLI's Notes cost was 34,220,438
+instructions with K, 356,036 more than the Rust control. Both exceed
+the 33,762,858 ceiling. The extra cost is about 1.05% of the observed
+control, with no attribution between the adapter and K.

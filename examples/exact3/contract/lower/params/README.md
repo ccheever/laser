@@ -32,7 +32,7 @@ sizing, domains and entry record details.
 The 13 group files contain 1,387 lines of production K. The six num
 sources contribute 854 unchanged lines. Scaffolding is separate.
 The Rust driver and benchmark total 1,031 lines, the Rust adapter 657
-and its installer 143. The other Python scripts total 280 lines.
+and its installer 143. The other Python scripts total 320 lines.
 The K replay has 320 lines, the two shell scripts 24 and the Wasm
 runner 13. The 534 vector records are data. Generated checks, joined
 sources and ABI files live only below CARGO_TARGET_DIR.
@@ -52,6 +52,10 @@ Use the pinned toolchain and a populated offline Cargo cache.
   suites are contract-lower, exact-core-eval and the extra contract CLI.
   A failed extra suite also returns nonzero. See evidence.json for
   separate counts and failures and REPORT.md for the control run.
+* `python3 -B oracle/adapter/supplement.py` uses the preserved overlay
+  for a focused CLI comparison and the direct explore-engine dependent.
+  It retains both results under CARGO_TARGET_DIR/cl_params/supplement.json
+  and exits nonzero on failure. See research.md for the control command.
 * `./check.sh replay` runs the committed K tests and vectors.
   `./check.sh harvest` replaces the vectors from the oracle.
   `./check.sh bench` measures optimized token names in alternating order.
