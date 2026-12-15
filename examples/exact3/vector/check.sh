@@ -26,6 +26,7 @@ export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
 python3 "$src/oracle/prepare.py" "$CASES"
 rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort -C lto=fat "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
 "$work/harvest" > "$work/vectors.tsv"
+source "$src/oracle/plans.sh"
 if [[ ${1:-} == harvest ]]; then exit; fi
 python3 "$src/oracle/join.py" "$crate" "$src" "$work"
 k="$work/$crate.lsrk"
