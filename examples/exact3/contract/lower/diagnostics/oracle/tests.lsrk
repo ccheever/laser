@@ -13,3 +13,16 @@ pub fn test_cl_diagnostics_invalid() -> bool:
   if cl_diagnostics(op: 1, d: b"", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
   if cl_diagnostics(op: 1, d: b"\xff\xff\xff\xff", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
   return cl_diagnostics(op: 1, d: b"\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())==CL_NONE-1
+
+fn cl_diagnostics_batch(data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<data.len:
+    let op=data.read_u32_le(i)
+    let id=data.read_u32_le(i+4)
+    let size=data.read_u32_le(i+8)
+    let len=data.read_u32_le(i+12)
+    let body=data.tail(i+16)
+    if not cl_diagnostics_case(op:, d: body.take(size), want: body.tail(size).take(len)): return id
+    i+=16+size+len
+  return 0

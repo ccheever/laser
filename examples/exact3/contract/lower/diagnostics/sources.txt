@@ -1,2 +1,4 @@
+vocabulary.lsrk
 hints.lsrk
+style.lsrk
 dispatch.lsrk

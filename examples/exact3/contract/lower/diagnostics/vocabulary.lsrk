@@ -1,0 +1,83 @@
+fn cl_lint_fragmentation(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"column-span"):
+    return cl_put(edit dst:, pos: pos, part: b"is CSS Multi-column Layout's spanning element, which exact3 does not implement (only \x60column-span: none\x60 exists, LLP 1093 \xc2\xa71); end the column flow and put the spanning content after it")
+  if cl_same(a: name, b: b"page-break-before") or cl_same(a: name, b: b"page-break-after") or cl_same(a: name, b: b"page-break-inside"):
+    return cl_put(edit dst:, pos: pos, part: b"controls where content breaks across printed pages, and exact3 does not print (LLP 1093 \xc2\xa75); in a multi-column flow \x60break-before\x60, \x60break-after\x60 and \x60break-inside\x60 take \x60column\x60, \x60avoid-column\x60 and \x60avoid\x60")
+  return pos
+
+fn cl_lint_react_native(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"paddingHorizontal"):
+    return cl_put(edit dst:, pos: pos, part: b"; \x60paddingHorizontal\x60 is \x60padding-left\x60 and \x60padding-right\x60 here, or \x60padding=\x22<vertical> <horizontal>\x22\x60")
+  if cl_same(a: name, b: b"paddingVertical"):
+    return cl_put(edit dst:, pos: pos, part: b"; \x60paddingVertical\x60 is \x60padding-top\x60 and \x60padding-bottom\x60 here, or \x60padding=\x22<vertical> <horizontal>\x22\x60")
+  if cl_same(a: name, b: b"marginHorizontal"):
+    return cl_put(edit dst:, pos: pos, part: b"; \x60marginHorizontal\x60 is \x60margin-left\x60 and \x60margin-right\x60 here, or \x60margin=\x22<vertical> <horizontal>\x22\x60")
+  if cl_same(a: name, b: b"marginVertical"):
+    return cl_put(edit dst:, pos: pos, part: b"; \x60marginVertical\x60 is \x60margin-top\x60 and \x60margin-bottom\x60 here, or \x60margin=\x22<vertical> <horizontal>\x22\x60")
+  if cl_same(a: name, b: b"shadowColor") or cl_same(a: name, b: b"shadowOpacity") or cl_same(a: name, b: b"shadowRadius") or cl_same(a: name, b: b"shadowOffset") or cl_same(a: name, b: b"elevation"):
+    return cl_put(edit dst:, pos: pos, part: b"; shadow is one \x60box-shadow=\x22<x>px <y>px <2 \xc3\x97 shadowRadius>px <shadowColor at shadowOpacity>\x22\x60 here")
+  if cl_same(a: name, b: b"selectable"):
+    return cl_put(edit dst:, pos: pos, part: b"; selectable text is \x60user-select=\x22text\x22\x60 here")
+  return pos
+
+fn cl_lint_css_hint(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if name.len>=10 and name.eq_at(0,b"list-style"):
+    return cl_put(edit dst:, pos: pos, part: b"; a list here draws no marker, as \x60list-style=\x22none\x22\x60 has it; a bullet is a \x60text \x22\xe2\x80\xa2\x22\x60 before the item's text in a row")
+  if cl_same(a: name, b: b"writing-mode"):
+    return cl_put(edit dst:, pos: pos, part: b"; Contract supports horizontal writing only. Omit \x60writing-mode\x60 for horizontal layout. Vertical and sideways layout are unavailable")
+  if cl_same(a: name, b: b"contain-intrinsic-size"):
+    return cl_put(edit dst:, pos: pos, part: b"; \x60contain-intrinsic-size\x60 is not admitted because one value estimates the width as well as the height; write \x60contain-intrinsic-height=\x22auto <n>px\x22\x60 (or \x60\x22none\x22\x60) instead")
+  if cl_same(a: name, b: b"contain-intrinsic-width") or cl_same(a: name, b: b"contain-intrinsic-inline-size"):
+    return cl_put(edit dst:, pos: pos, part: b"; only vertical intrinsic sizing is admitted; write \x60contain-intrinsic-height=\x22auto <n>px\x22\x60 (or \x60\x22none\x22\x60) instead")
+  if cl_same(a: name, b: b"contain-intrinsic-block-size"):
+    return cl_put(edit dst:, pos: pos, part: b"; Contract supports horizontal writing only; write \x60contain-intrinsic-height=\x22auto <n>px\x22\x60 (or \x60\x22none\x22\x60) instead")
+  if cl_same(a: name, b: b"border-collapse"):
+    return cl_put(edit dst:, pos: pos, part: b"; tables use the separated model: \x60border-spacing=0\x60 puts the cells edge to edge, and a \x60border-bottom\x60 on each cell draws a rule between rows")
+  if cl_same(a: name, b: b"word-break"):
+    return cl_put(edit dst:, pos: pos, part: b"; \x60word-break\x60 is not admitted: use \x60overflow-wrap=\x22break-word\x22\x60 to wrap only words wider than their line, or \x60overflow-wrap=\x22anywhere\x22\x60 for URLs and tokens (unlike CSS \x60word-break: break-all\x60, \x60break-word\x60 preserves ordinary word boundaries)")
+  if cl_same(a: name, b: b"padding-y"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60padding-y\x60 is not admitted: write \x60padding-block\x60 (or \x60padding-top\x60 and \x60padding-bottom\x60)")
+  if cl_same(a: name, b: b"padding-block-start"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60padding-block-start\x60 is not admitted: write \x60padding-top\x60")
+  if cl_same(a: name, b: b"padding-block-end"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60padding-block-end\x60 is not admitted: write \x60padding-bottom\x60")
+  if cl_same(a: name, b: b"padding-x"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60padding-x\x60 is not admitted: write \x60padding-inline\x60 (or \x60padding-left\x60 and \x60padding-right\x60)")
+  if cl_same(a: name, b: b"padding-inline-start"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60padding-inline-start\x60 is not admitted: write \x60padding-left\x60 in a left-to-right flow")
+  if cl_same(a: name, b: b"padding-inline-end"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60padding-inline-end\x60 is not admitted: write \x60padding-right\x60 in a left-to-right flow")
+  if cl_same(a: name, b: b"margin-y"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60margin-y\x60 is not admitted: write \x60margin-block\x60 (or \x60margin-top\x60 and \x60margin-bottom\x60)")
+  if cl_same(a: name, b: b"margin-block-start"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60margin-block-start\x60 is not admitted: write \x60margin-top\x60")
+  if cl_same(a: name, b: b"margin-block-end"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60margin-block-end\x60 is not admitted: write \x60margin-bottom\x60")
+  if cl_same(a: name, b: b"margin-x"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60margin-x\x60 is not admitted: write \x60margin-inline\x60 (or \x60margin-left\x60 and \x60margin-right\x60)")
+  if cl_same(a: name, b: b"margin-inline-start"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60margin-inline-start\x60 is not admitted: write \x60margin-left\x60 in a left-to-right flow")
+  if cl_same(a: name, b: b"margin-inline-end"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60margin-inline-end\x60 is not admitted: write \x60margin-right\x60 in a left-to-right flow")
+  if cl_same(a: name, b: b"inset-block"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60inset-block\x60 is not admitted: write \x60inset-block-start\x60 and \x60inset-block-end\x60")
+  if cl_same(a: name, b: b"inset-inline"):
+    return cl_put(edit dst:, pos: pos, part: b"; CSS's logical \x60inset-inline\x60 is not admitted: write \x60inset-inline-start\x60 and \x60inset-inline-end\x60")
+  return pos
+
+fn cl_lint_svg(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"textPath"):
+    return cl_put(edit dst:, pos: pos, part: b"\x60textPath\x60 (text on a path) is not in exact3's SVG yet (LLP 1055.000 \xc2\xa74, stage 11); use \x60text\x60 with \x60x\x60 and \x60y\x60 inside \x60svg\x60, with \x60tspan\x60 for runs")
+  if cl_same(a: name, b: b"feImage"):
+    return cl_put(edit dst:, pos: pos, part: b"not in exact3's SVG yet: LLP 1055.000 \xc2\xa74 builds it in a later stage")
+  if cl_same(a: name, b: b"hatch") or cl_same(a: name, b: b"hatchpath") or cl_same(a: name, b: b"mesh") or cl_same(a: name, b: b"meshgradient") or cl_same(a: name, b: b"solidcolor"):
+    return cl_put(edit dst:, pos: pos, part: b"refused (LLP 1055.000 \xc2\xa77): Chrome does not implement it")
+  if cl_same(a: name, b: b"animate") or cl_same(a: name, b: b"animateTransform") or cl_same(a: name, b: b"animateMotion") or cl_same(a: name, b: b"set"):
+    return cl_put(edit dst:, pos: pos, part: b"SMIL is refused (LLP 1055 D12): declare \x60keyframes\x60 and set \x60animation\x60")
+  return pos
+
+const CL_DIAGNOSTICS_ARIA: Slice[u8]=b"aria-activedescendant\x00aria-atomic\x00aria-autocomplete\x00aria-braillelabel\x00aria-brailleroledescription\x00aria-busy\x00aria-checked\x00aria-colcount\x00aria-colindex\x00aria-colindextext\x00aria-colspan\x00aria-controls\x00aria-current\x00aria-describedby\x00aria-description\x00aria-details\x00aria-disabled\x00aria-dropeffect\x00aria-errormessage\x00aria-expanded\x00aria-flowto\x00aria-grabbed\x00aria-haspopup\x00aria-hidden\x00aria-invalid\x00aria-keyshortcuts\x00aria-label\x00aria-labelledby\x00aria-level\x00aria-live\x00aria-modal\x00aria-multiline\x00aria-multiselectable\x00aria-orientation\x00aria-owns\x00aria-placeholder\x00aria-posinset\x00aria-pressed\x00aria-readonly\x00aria-relevant\x00aria-required\x00aria-roledescription\x00aria-rowcount\x00aria-rowindex\x00aria-rowindextext\x00aria-rowspan\x00aria-selected\x00aria-setsize\x00aria-sort\x00aria-valuemax\x00aria-valuemin\x00aria-valuenow\x00aria-valuetext\x00"

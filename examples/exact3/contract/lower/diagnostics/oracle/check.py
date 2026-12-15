@@ -34,6 +34,8 @@ def stage():
 cargo=['cargo','test','--offline','--locked','-p','contract-lower']
 def harvest():
     ref,src=stage()
+    shutil.copyfile(here/'adapter/rows.rs',src/'diagnostics_rows.rs')
+    with (src/'lib.rs').open('a') as f:f.write('\nmod diagnostics_rows;\n')
     test=(src.parent/'tests/authoring_diagnostics.rs').read_text()
     events,fixture=re.search(r'for bad in (\[.*?\]) \{\s+let src = format!\(\s+(".*?")\s+\);',test,re.S).groups()
     path=src/'lint'
@@ -59,14 +61,26 @@ def library():
         assert f.read_bytes()==(newest/f.name).read_bytes(),f
     print('base',newest.name,flush=True)
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
-    return join.import_records(join.library(syntax=True)+'\n'+join_group(lower/'tags')+'\n'+join_group(group))
+    layout=lower/'warnings_layout'
+    paths=[lower/'vendor/num'/(n+'.lsrk') for n in ('records','decimal','lib','writer','utf8','digits','text')]
+    paths+=[lower/'vendor/contract/syntax/tree/spelling.lsrk']
+    body=[join.library(syntax=True),*(join.joined(p).expandtabs(2) for p in paths),
+          join_group(lower/'tags'),join_group(lower/'params'),join.joined(layout/'tree.lsrk'),
+          join.joined(layout/'access.lsrk'),join_group(group)]
+    return join.import_records('\n'.join(body))
 
 def literal(s):return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 def suite(raw):
     t=(here/'tests.lsrk').read_text()
-    for i,line in enumerate(raw.splitlines()):
+    import struct
+    batches=[]
+    for i,line in enumerate(raw.splitlines(),1):
         op,d,want=line.split('\t')
-        t+=f'\npub fn test_cl_diagnostics_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_diagnostics_case(op: {op}, d: {literal(d)}, want: {literal(want)})\n'
+        if not batches or len(batches[-1])>16000 or i%48==0:batches.append(bytearray())
+        batches[-1].extend(struct.pack('<IIII',int(op),i,len(d)//2,len(want)//2))
+        batches[-1].extend(bytes.fromhex(d+want))
+    for i,batch in enumerate(batches):
+        t+=f'\npub fn test_cl_diagnostics_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_diagnostics_batch({literal(batch.hex())})==0\n'
     return t
 
 vectors=here/'vectors.tsv'
