@@ -30,3 +30,29 @@ pub fn dt_oracle_row_bind(edit value: DtOracle, program: DtCase, fallback: u64, 
 	value.launch=program.launch
 	value.stored=empty
 	if program.stored!=0: value.stored=persisted
+
+// Oracle.stored. Keep persisted names and their typed values in plan order.
+pub record DtStoredFact:
+	name: u32
+	ty: u32
+	value: u32
+
+pub fn dt_stored_fact_find(rows: Arena[DtStoredFact], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_stored_fact_add(edit rows: Arena[DtStoredFact], value: DtStoredFact, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_stored_fact_set(edit rows: Arena[DtStoredFact], id: u32, value: DtStoredFact) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

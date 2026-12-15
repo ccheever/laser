@@ -58,6 +58,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 * For `observe.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
 * For `observe.rs`, replace `observe::Control` with `DtControl` via `shared/runner.lsrk`. Use `dt_live_control_` with add, find, set. Index currently rendered controls by test ID. Keep press and change labels separate.
+* For `observe.rs`, `oracle.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 
 ### scripts
 
@@ -77,6 +78,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `finding.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `finding.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `property.rs`, `suggest.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
+* For `finding.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 
 ### semantics
 
@@ -84,6 +86,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `leanrun.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `types.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
 * For `leanrun.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
+* For `leanrun.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 
 ### compare
 

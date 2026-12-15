@@ -57,3 +57,4 @@ beside each source shows exact call labels and imports.
 | `observe::Control` | [runner](shared/runner.lsrk) | `DtControl` | `dt_live_control_` | add, find, set | Index currently rendered controls by test ID. Keep press and change labels separate. |
 | `gen::Env` | [generator](shared/generator.lsrk) | `DtGenEnv` | `dt_gen_env_` | add, find, set | Store a scoped variable list, clock permission and count of callable functions. |
 | `walk::Inputs` | [walk_rows](shared/walk_rows.lsrk) | `DtWalkInputs` | `dt_walk_inputs_` | add, find, set | Keep authored test inputs distinct from source literals. |
+| `Oracle.stored` | [oracles](shared/oracles.lsrk) | `DtStoredFact` | `dt_stored_fact_` | add, find, set | Keep persisted names and their typed values in plan order. |

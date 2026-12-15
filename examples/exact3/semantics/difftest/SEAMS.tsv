@@ -17,7 +17,7 @@ observe::Control	payload	semantics/difftest/src/observe.rs,semantics/difftest/sr
 gen::Env	object	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/nav.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	2413	published
 Gen.reads	map	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/reads.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	2391	adopted
 walk::Inputs	object	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/script.rs,semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	2265	published
-Oracle.stored	storage	semantics/difftest/src/finding.rs,semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2227	open
+Oracle.stored	storage	semantics/difftest/src/finding.rs,semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2227	published
 leanrun::LeanCase	payload	semantics/difftest/src/leanrun.rs,semantics/difftest/src/lib.rs,semantics/difftest/src/lowering.rs	2160	open
 script::Item	payload	semantics/difftest/src/lib.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs,semantics/difftest/src/walk.rs	2140	open
 property::Report	object	semantics/difftest/src/finding.rs,semantics/difftest/src/property.rs,semantics/difftest/src/property_corpus.rs,semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	2137	open
