@@ -87,9 +87,11 @@ K manages indices, stream headers and request order. The host lends typed payloa
 | action_stream_item and tap routing | nt_action and nt_validate_tap_url |
 | reducer | nt_operation, nt_payload, nt_layout and nt_reduce |
 | scoped_identifier | nt_scoped_identifier |
-| door admission, dispatch, cancellation and wake routing | nt_dispatch, nt_real, nt_door and nt_fifo |
+| door admission, dispatch, cancellation and wake routing | nt_dispatch, nt_real, nt_door and nt_wake_queue |
 
 Rust presents borrowed data, dispatches the external module door, converts public JSON and schema values and formats errors. Two ignored Swift cases fail on the pinned upstream sources.
+
+See AUDIT-RESPONSE.md for the reviewed boundaries, mutation results and compiler identity check.
 
 ## Reproduction details
 
@@ -101,7 +103,7 @@ The release example compares the adapter with a second package containing the un
 
 Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/notifications/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
 
-Scaffolding comprises 783 Rust oracle lines including the benchmark, 968 adapter lines, 415 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+Scaffolding comprises 830 Rust oracle lines including the benchmark, 983 adapter lines, 443 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
 
 The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
@@ -110,6 +112,6 @@ export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/notifications"
 export PATH="$TMPDIR/bin:$PATH"
 for file in *.lsrk
 do
-  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
+  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py --wasm' --out "$TMPDIR/$file.tsv"
 done
 ```

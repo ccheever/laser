@@ -1,0 +1,69 @@
+// These are Rust test inputs at the observation points, outside the
+// production archive. The contract compiler supplies the encoded plan.
+fn at_ordering_ceiling(app: Slice[u8], limit: u64, plan, error: Slice[u8]) -> bool:
+	let n=as_u64(plan.len)
+	if n<=limit: return error.len==0
+	var b: Arena[u8]=arena_new(0)
+	if not at_ordering_put(edit buf: b, s: b"device.") or not at_ordering_put(edit buf: b, s: app): return false
+	if not at_ordering_put(edit buf: b, s: b".plan_bytes: recorded ") or not at_ordering_number(edit buf: b, value: limit, radix: 10): return false
+	if not at_ordering_put(edit buf: b, s: b", measured ") or not at_ordering_number(edit buf: b, value: n, radix: 10): return false
+	if not at_ordering_put(edit buf: b, s: b", difference +") or not at_ordering_number(edit buf: b, value: n-limit, radix: 10): return false
+	if not at_ordering_put(edit buf: b, s: b" bytes exceeds its ceiling; remove plan bytes"): return false
+	return sc_eq(a: b.as_slice(), b: error)
+
+fn at_ordering_styles(css, features: Slice[u8]) -> bool:
+	var src: FixedArray[u32,2]=fixed_new()
+	src[0]=0x77676874
+	src[1]=f32_to_bits(650.0)
+	var pairs: FixedArray[u32,2]=fixed_new()
+	if sc_from_axes(src: src.as_slice(), edit pairs: pairs.as_mut_slice())!=1: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_font_css(pairs: pairs.as_slice(), axes: true, edit dst: dst.as_mut_slice())!=css.len: return false
+	if not dst.as_slice().eq_at(0,css): return false
+	if sc_font_css(pairs: pairs.as_slice().take(0), axes: false, edit dst: dst.as_mut_slice())!=features.len: return false
+	return dst.as_slice().eq_at(0,features)
+
+pub fn test_ordering_schema() -> bool:
+	if not sc_is_alert(texts: 1, actions: 2, cancels: 1) or sc_is_alert(texts: 0, actions: 2, cancels: 1) or sc_is_alert(texts: 1, actions: 3, cancels: 1): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=10
+	ends[1]=21
+	let lines=b"First lineSecond line"
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_alert_text(label: b"Title", lines:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0x500000016: return false
+	if not dst.as_slice().eq_at(0,b"TitleFirst line\nSecond line"): return false
+	if sc_alert_text(label: b"", lines:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0xa0000000b: return false
+	if not dst.as_slice().eq_at(0,lines): return false
+	if not sc_button_policy(style: b"glass", disabled: false) or sc_button_policy(style: b"plain", disabled: false): return false
+	ends[0]=1
+	ends[1]=64
+	if not sc_decide(children: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if dst[0]!=0 or dst[1]!=1 or sc_rank(flags: 1, z: 5)!=10: return false
+	if sc_bar(none: true, header: false, pushed: false, back: false)!=2: return false
+	if sc_bar(none: false, header: true, pushed: false, back: false)!=0: return false
+	return sc_bar(none: false, header: false, pushed: true, back: true)==1
+
+fn at_ordering_graph(graph: Slice[u8]) -> bool:
+	if base_find(s: graph, needle: b"exact-kernel ", start: 0)>=0: return false
+	if base_find(s: graph, needle: b"taffy ", start: 0)>=0: return false
+	if base_find(s: graph, needle: b"exact-runner ", start: 0)>=0: return false
+	return base_find(s: graph, needle: b"exact-core-engine ", start: 0)>=0 and base_find(s: graph, needle: b"exact-schema ", start: 0)>=0
+
+// Four length bytes must fit. A rejected prefix stays private.
+pub fn test_ordering_short_field() -> bool:
+	var small: Arena[u8]=arena_new(3)
+	if at_ordering_word(edit buf: small, n: 0x44332211): return false
+	var exact: Arena[u8]=arena_new(4)
+	if not at_ordering_word(edit buf: exact, n: 0x44332211): return false
+	return sc_eq(a: exact.as_slice(), b: b"\x11\x22\x33\x44")
+
+// Stop exactly at the boundary preceding the selected view and the
+// shared-app declaration. Neither prefix is a successfully emitted hook.
+pub fn test_ordering_short_hooks() -> bool:
+	let h=AtOrderingHooks(canvas: true, worlds: true, contact: false, window: true, abi: true, styled: false, split: false)
+	var view: Arena[u8]=arena_new(60)
+	if at_ordering_view(h:, edit result_buf: view) or view.len!=60: return false
+	var lifecycle: Arena[u8]=arena_new(491)
+	if at_ordering_lifecycle(edit result_buf: lifecycle) or lifecycle.len!=491: return false
+	var whole: Arena[u8]=arena_new(77)
+	return at_ordering_view(h:, edit result_buf: whole) and whole.len==77

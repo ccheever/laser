@@ -12,6 +12,10 @@ def harvest(run, tmp, save):
         start=text.index("fn "+func+"(")
         start=text.rfind("\n",0,start)+1
         (tmp/(name+".rs")).write_text(text[start:text.index("\n}",start)+2])
+    preview=(src/"preview.rs").read_text()
+    policy=preview[preview.index("fn declared_origins("):preview.index("fn frame_origin(")]
+    head=preview[preview.index("    pub fn document_head("):]
+    (tmp/"frames.rs").write_text("use std::collections::BTreeSet;\n"+policy+"struct Previews { origins:BTreeSet<String>, live:bool }\nimpl Previews {\n"+head)
     shutil.copy(src/"world_message.rs",tmp/"message.rs")
     for script in ("world","preview","modules","world-mount","world-send"):
         shutil.copy(src/(script+".js"),tmp)
@@ -28,10 +32,11 @@ def harvest(run, tmp, save):
             paths.add(p.parent)
             crates[item["target"]["name"]]=p
     libs=[]
-    for dep in ("exact_static_web","exact_plan","url","serde_json","base64"):
+    for dep in ("exact_static_web","exact_plan","url","serde_json","base64","serde"):
         libs.extend(["--extern",dep+"="+str(crates[dep])])
     for path in sorted(paths):
         libs.extend(["-L","dependency="+str(path)])
+    (tmp/"oracle-libs.json").write_text(json.dumps(libs))
     run("rustc","--edition=2021",tmp/"harvest.rs",*libs,"-o",tmp/"harvest")
     result=run(tmp/"harvest")
     committed=Path("oracle/vectors.jsonl")
@@ -87,6 +92,21 @@ def replay():
             else:
                 yield '\tvar path: FixedArray[u8, 64]=fixed_new()\n\tvar flags: FixedArray[u8, 1]=fixed_new()'
                 call=f'web_world_resource_row(named: 1, present: 1, metrics: 0, valid: 1, name: b"world", resource: b"hud", root: {r["id"]}, '+rows+'edit path: path.as_mut_slice(), edit flags: flags.as_mut_slice(), '
+        if op=='policy':
+            entries=r['entries']
+            yield from array('ends',[len(''.join(entries[:j+1]).encode()) for j in range(len(entries))])
+            yield '\tvar scratch: FixedArray[u8, 128]=fixed_new()'
+            yield f'\treturn web_preview_policy(form: {r["form"]}, declared: {literal("".join(entries))}, ends: ends.as_slice().take({len(entries)}), edit scratch: scratch.as_mut_slice())== {answer}\n'
+            continue
+        if op=='head':
+            entries=r['entries']
+            yield from array('ends',[len(''.join(entries[:j+1]).encode()) for j in range(len(entries))])
+            yield f'\tvar order: FixedArray[u32, {max(1,len(entries))}]=fixed_new()'
+            call=f'web_preview_document_head(data: {literal("".join(entries))}, ends: ends.as_slice().take({len(entries)}), literals: {r["literals"]}, bound: {int(r["bound"])}, live: {int(r["live"])}, edit order: order.as_mut_slice(), '
+            if not answer:
+                yield '\tvar buf: FixedArray[u8, 1]=fixed_new()'
+                yield '\treturn '+call+'edit dst: buf.as_mut_slice())==0\n'
+                continue
         if op=='origin':
             call=f'web_preview_origin(source: {literal(r["source"])}, '
             if answer is None:

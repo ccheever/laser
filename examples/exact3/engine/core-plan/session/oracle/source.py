@@ -10,7 +10,8 @@ def evaluator():
     selections = {
         "types": "CeWriter CeSize CeFrame",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
-                   "ce_writer ce_byte ce_copy ce_put ce_match",
+                   "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
+        "calls": "ce_round_op",
         "numbers": "CE_NAN CE_INF CE_ABS",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
         "locale": "ce_is",
@@ -82,6 +83,38 @@ def region_declarations():
         yield str(Path("vendor") / path), block
 
 
+def location_declarations():
+    root = Path(__file__).resolve().parents[2] / "vendor"
+    for path in [*sorted((root / "location").glob("*.lsrk")), root / "engine/core-route/declarations.lsrk"]:
+        # These providers indent with two spaces. A single K source
+        # must use one indentation convention throughout the file.
+        import re
+        source = path.read_text().replace("@export_abi\n", "")
+        yield str(path.relative_to(root.parent)), re.sub(
+            r"^(?:  )+", lambda m: "\t" * (len(m[0]) // 2), source, flags=re.M)
+
+
+def frame_declarations():
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor/plan"
+    for module, names in [
+        ("types", "PlanBytes PlanRange PlanTable PlanCode PlanResourcePagesRow PlanComponentDefFramesRow PlanComponentUseFramesRow PlanComponentUseActionsRow"),
+        ("schema/wire", "plan_schema_wire_size plan_rows_new plan_rows_lent plan_schema_little plan_schema_wire_row"),
+        ("schema/rows", "plan_rows_fits plan_rows_get"),
+        ("generated/typed", "PLAN_TABLE_COMPONENT_DEF_FRAMES PLAN_LAYOUT_COMPONENT_DEF_FRAMES "
+                            "PLAN_TABLE_COMPONENT_USE_FRAMES PLAN_LAYOUT_COMPONENT_USE_FRAMES "
+                            "PLAN_LAYOUT_COMPONENT_USE_ACTIONS plan_component_def_frames_read "
+                            "plan_component_use_frames_read plan_component_use_actions_read"),
+        ("generated/typed", "PLAN_TABLE_RESOURCE_PAGES PLAN_LAYOUT_RESOURCE_PAGES plan_resource_pages_read"),
+        ("semantics/topology", "plan_pagination"),
+        ("semantics/components", "plan_component_action_prop plan_use_frame"),
+    ]:
+        source = (vendor / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|record|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            yield "vendor/plan/" + module + ".lsrk", block
+
+
 def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
@@ -123,7 +156,7 @@ def implementation():
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS"]:
+    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
@@ -138,7 +171,10 @@ def implementation():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
     chunks.extend(runner_declarations())
+    chunks.extend(code for _, code in frame_declarations())
+    chunks.extend(code for _, code in location_declarations())
     chunks.extend(code for _, code in data_declarations())
+    chunks.extend(code for _, code in value_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
@@ -149,14 +185,28 @@ def implementation():
     return "\n".join(chunks) + "\n"
 
 
+def private_tests():
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk"))
+
+
 def tests(data):
     traces = defaultdict(bytearray)
     parameters = bytearray()
+    urls = bytearray()
+    plan = None
     largest_table = largest_value = 0
     for line in data.splitlines():
         name, op, key, payload, arg, status, result = line.split("\t")
         key = bytes.fromhex(key)
         payload, arg, result = ([int(x) for x in v.split(",") if x != "-"] for v in [payload, arg, result])
+        if op == "98":
+            assert name == "canonical_url" and len(arg)==1 and not result and status in ("0","2")
+            if plan is None:
+                plan = payload
+            assert plan == payload and len(key) >= arg[0]
+            urls.extend(bytes([arg[0], len(key)-arg[0], int(status)]))
+            urls.extend(key)
+            continue
         if op in ("70", "75"):
             # Variable-size projections exercise the public typed ABI directly.
             assert name in ("param_values", "candidate_values") and status == "0" and len(result) == (2 if op == "75" else 1)
@@ -191,7 +241,12 @@ def tests(data):
         code += "\n" + case.replace("PARAMETER_DATA", literal).replace(
             "TABLE_WORDS", str(largest_table)).replace("VALUE_BYTES", str(largest_value)).replace(
             "STACK_WORDS", str(3 * (largest_value + 1)))
-    return code + Path("oracle/private.lsrk").read_text(), len(traces) + int(bool(parameters))
+    if urls:
+        case = Path("oracle/url_replay.lsrk").read_text()
+        literal = "".join(f"\\x{b:02x}" for b in urls)
+        wire = "".join(f"\\x{b:02x}" for word in plan for b in struct.pack("<I", word))
+        code += "\n" + case.replace("PLAN_DATA", wire).replace("PLAN_WORDS", str(len(plan))).replace("URL_DATA", literal)
+    return code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
 
 
 def portable(data):
@@ -220,3 +275,30 @@ def portable(data):
             continue
         count += 1
     return source + "\n" + "\n".join(lines) + "\n\treturn true\n", count
+
+
+def value_declarations():
+    """Take the plan reader, value pool, writer and release path verbatim."""
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    names = {}
+    modules = ("types", "reader", "writer", "values/slots", "values/scalar",
+               "values/shared", "values/text", "values/value", "values/encode")
+    for module in modules:
+        path = Path("plan") / (module + ".lsrk")
+        source = (vendor / path).read_text()
+        for match in re.finditer(r"^(?:pub )?(?:fn|const|record) (\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*",source,re.M):
+            assert match[1] not in names
+            names[match[1]] = (str(Path("vendor") / path), match[0])
+    pending = ["plan_value_from_bytes", "plan_value_to_bytes", "plan_value_release"]
+    chosen = {"PLAN_NONE", "plan_utf8", "PlanBytes", "PlanRange"}
+    while pending:
+        name = pending.pop()
+        if name in chosen:
+            continue
+        chosen.add(name)
+        path, code = names[name]
+        for word in re.findall(r"\b(?:plan_\w+|Plan[A-Z]\w+|PLAN_\w+)\b", re.sub("//.*", "", code)):
+            if word not in chosen:
+                pending.append(word)
+        yield path, code

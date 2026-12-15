@@ -24,6 +24,7 @@ decode.lsrk	pa_parse_error	surface
 decode.lsrk	pa_shape_error	surface
 decode.lsrk	pa_scalar	surface
 decode.lsrk	pa_shape	surface
+decode.lsrk	pa_surface_large	surface
 decode.lsrk	pa_too_large	surface
 decode.lsrk	pa_decode	surface
 decode.lsrk	pa_answer	surface
@@ -31,6 +32,7 @@ decode.lsrk	pa_surface	surface
 delivery.lsrk	pa_delimiter	delivery
 delivery.lsrk	pa_member	delivery
 delivery.lsrk	pa_refuse	delivery
+delivery.lsrk	pa_compat_large	delivery
 delivery.lsrk	pa_production	delivery
 delivery.lsrk	pa_admitted	delivery
 delivery.lsrk	pa_seq	delivery
@@ -74,11 +76,21 @@ reader.lsrk	pa_white	surface
 reader.lsrk	pa_peek	surface
 reader.lsrk	pa_digits	surface
 reader.lsrk	pa_parse_number	surface
+reader.lsrk	pa_key_order	surface
 reader.lsrk	pa_key_lookup	surface
+reader.lsrk	pa_height	surface
+reader.lsrk	pa_update_height	surface
+reader.lsrk	pa_rotate	surface
+reader.lsrk	pa_balance	surface
+reader.lsrk	pa_index_key	surface
 reader.lsrk	pa_token	surface
 reader.lsrk	pa_parse_key	surface
 reader.lsrk	pa_parse	surface
 row_deps.lsrk	pa_insert	scans
+row_deps.lsrk	pa_input	scans
+row_deps.lsrk	pa_swap	scans
+row_deps.lsrk	pa_sift	scans
+row_deps.lsrk	pa_order_inputs	scans
 row_deps.lsrk	pa_out_of	scans
 row_deps.lsrk	pa_scan_code	scans
 row_deps.lsrk	pa_depth	scans
@@ -114,6 +126,7 @@ viewport.lsrk	pa_finite	viewport
 viewport.lsrk	pa_valid	viewport
 viewport.lsrk	pa_fold	viewport
 viewport.lsrk	pa_grid	viewport
+viewport.lsrk	pa_grid_bits	viewport
 viewport.lsrk	pa_segments	viewport
 viewport.lsrk	pa_viewport	viewport
 viewport_reads.lsrk	pa_resource	reads

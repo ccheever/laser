@@ -1,6 +1,9 @@
 # Response to the third independent audit
 
 This round uses compiler 91ed8193 and integration base 513a16a27.
+The clean export of 714478f44 passed 460 K tests per build and 85
+targeted mutation checks. Its evidence records the actual toolchain,
+58,759 replay inputs and the separate generated comparisons.
 All six source rows remain partial. Linux x86-64 is the measured host.
 
 ## L1 — portable check

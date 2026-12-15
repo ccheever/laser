@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -u
 cd "$(dirname "$0")/.."
+export CP_BASE="$(cd ../../../base && pwd)"
 export CP_SCHEMA="$(realpath ../types.lsrk)"
 export TMPDIR="$CARGO_TARGET_DIR"
 rc=0

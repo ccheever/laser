@@ -1,0 +1,14 @@
+// A failed decode ends this body. Bound the reader to this Code span.
+fn pa_step(s: Slice[u8], at, end: u32) -> u32:
+	var r=plan_reader_new()
+	r.pos=at
+	let ins=plan_bytecode_decode(edit r:, data: s.take(end))
+	if plan_sticky_failed(r): return 0
+	return r.pos
+
+fn pa_arg(s: Slice[u8], at, next: u32) -> u32:
+	let size=next-at
+	if size==2: return as_u32(s[at+1])
+	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
+	if size>=5: return s.read_u32_le(at+1)
+	return 0

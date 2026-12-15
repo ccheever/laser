@@ -1,0 +1,145 @@
+use crate::jni::vm;
+use std::hint::black_box;
+
+mod k {
+    include!(concat!(env!("AH_ABI"), "/hybrid.rs"));
+}
+
+#[test]
+fn ah_generated() {
+    let path = std::env::var("AH_RESULTS").unwrap();
+    let mut dst = [0u8; 256];
+    if std::env::var("AH_MODE").unwrap() == "bench" {
+        let mut out = String::new();
+        let inputs = ["abc", "hi\0there", "a𝄞🧭", "שָׁלוֹם x 中文\n"];
+        for i in 0..10 {
+            for j in 0..3 {
+                let arm = ["rust", "abi", "adapter"][(i + j) % 3];
+                let t = std::time::Instant::now();
+                let mut count = 0;
+                for u in inputs.iter().cycle().take(200000) {
+                    let s = black_box(*u);
+                    if arm == "rust" {
+                        count += black_box(vm::original_units(s)).len();
+                        continue;
+                    }
+                    if arm == "abi" {
+                        let n = k::ah_jni_string(1, s.as_bytes(), &mut dst).unwrap();
+                        count += black_box(&dst[..n as usize]).len() / 2;
+                    } else {
+                        count += black_box(convert::units(s)).len();
+                    }
+                }
+                let ns = t.elapsed().as_nanos();
+                assert_eq!(
+                    count,
+                    inputs
+                        .iter()
+                        .map(|s| vm::original_units(s).len())
+                        .sum::<usize>()
+                        * 50000
+                );
+                if i > 0 {
+                    out += &format!("{i} {arm} {ns} {count}\n");
+                }
+            }
+        }
+        std::fs::write(path, out).unwrap();
+        return;
+    }
+    let long = "a".repeat(65535) + "🧭\0\u{10ffff}" + &"z".repeat(65536);
+    assert_eq!(convert::units(&long), vm::original_units(&long));
+    assert_eq!(convert::safe(&long), vm::original_safe(&long));
+    let large: Vec<u64> = (0..18000).collect();
+    assert_eq!(convert::frame(large.clone()), vm::original_frame(large));
+    let mut seed = 0x9ca85fd10ac72febu64;
+    let mut random = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let mut counts = [0usize; 3];
+    let mut s = String::new();
+    let mut bytes = Vec::new();
+    let mut ids = Vec::new();
+    for i in 0..1000000 {
+        s.clear();
+        for _ in 0..random() % 20 {
+            let code = match random() % 9 {
+                0 => random() % 128,
+                1 => random() % 2048,
+                2 => random() % 65536,
+                3 => random() % 33,
+                4 => [
+                    0, 127, 128, 2047, 2048, 0xd7ff, 0xe000, 0xffff, 0x10000, 0x10ffff,
+                ][(random() % 10) as usize],
+                _ => random() % 0x110000,
+            };
+            s.push(char::from_u32(code as u32).unwrap_or('\0'));
+        }
+        bytes.clear();
+        bytes.extend_from_slice(s.as_bytes());
+        match random() % 6 {
+            0 => bytes.push(random() as u8),
+            1 => bytes.extend_from_slice(&[0xed, 0xa0, 0x80]),
+            2 => {
+                bytes.truncate(random() as usize % (bytes.len() + 1));
+            }
+            _ => {}
+        }
+        let source = std::str::from_utf8(&bytes);
+        for op in [1, 2] {
+            let n = k::ah_jni_string(op, &bytes, &mut dst).unwrap();
+            if let Ok(text) = source {
+                let want = if op == 1 {
+                    vm::original_units(text)
+                        .into_iter()
+                        .flat_map(u16::to_le_bytes)
+                        .collect::<Vec<_>>()
+                } else {
+                    vm::original_safe(text).into_bytes()
+                };
+                assert_eq!(n, want.len() as i64, "{i} {op} {bytes:x?}");
+                assert_eq!(&dst[..n as usize], want, "{i} {op} {bytes:x?}");
+                if n > 0 && i % 4 == 0 {
+                    assert_eq!(
+                        k::ah_jni_string(op, &bytes, &mut dst[..n as usize - 1]).unwrap(),
+                        -2,
+                        "{i} {op} {bytes:x?}"
+                    );
+                    counts[2] += 1;
+                }
+            } else {
+                assert_eq!(n, -1, "{i} {op} {bytes:x?}");
+            }
+        }
+        counts[source.is_ok() as usize] += 1;
+        ids.clear();
+        for _ in 0..1 + random() % 12 {
+            ids.push(random());
+        }
+        let want = vm::original_frame(ids.clone());
+        let n = k::ah_jni_aborted(&ids, ids.len() as u64, true, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], want, "{i} {ids:?}");
+        let v = random();
+        let n = k::ah_jni_decimal(v, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], v.to_string().as_bytes(), "{i} {v}");
+    }
+    assert!(counts.iter().all(|n| *n > 0));
+    let total = counts[0] + counts[1];
+    std::fs::write(
+        path,
+        format!(
+            "utf16 {total} {} {}\nrefusal {total} {} {}\naborts {total}\ndecimal {total}\n",
+            counts[1], counts[0], counts[1], counts[0]
+        ),
+    )
+    .unwrap();
+}
+
+#[allow(dead_code)]
+mod convert {
+    use super::k;
+    include!(concat!(env!("AH_ADAPTER"), "/convert.rs"));
+}

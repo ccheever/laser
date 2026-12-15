@@ -26,6 +26,14 @@ def reject(report,wd,env,out,profile):
                     options.append((len(observed[name]),package,name,binary,cwd))
     required=set(Path('oracle/runtime.txt').read_text().split())
     assert required and required<=candidates.keys(),sorted(required-candidates.keys())
+    # A generic decoder in tier_inputs must not mask a bypass of T::decode.
+    for test,prefixes in [('fixed_rows',('pc_row_encode.','pc_row_decode.')),
+                          ('math_operations',('pc_math.',)),('lane_operations',('pc_lanes.',)),
+                          ('settings_operations',('pc_settings.',)),('direct_geometry',('pc_nearest','pc_sweep')),
+                          ('retained_ids',('pc_retained',))]:
+        expected={api for api in required if any(api==p or (p.endswith(".") and api.startswith(p)) for p in prefixes)}
+        got=set(report['entries']['calls'].get(test,[]))
+        assert expected and expected<=got,(test,sorted(expected-got))
     path=out/'fault.calls'
     faults={}
     for api in sorted(candidates):

@@ -1,3 +1,8 @@
+fn arm_source(library:&str)->Result<String,String> {
+    super::split_write(library.len()+4,|dst|split_k::web_split_arm_source(library.as_bytes(),dst))
+        .map_err(|e| if e=="split error -3" {"The shared library does not open as one function".into()} else {e})
+}
+
 pub(super) fn move_arms(library:&str,modules:&mut BTreeMap<&str,String>,selectors:&BTreeMap<(String,String),String>)->Result<String,String> {
     let ArmFacts{f,selectors,routes,keys}=arm_facts(library,modules,selectors)?;
     let mut mark=vec![0;f.names.len()*2];

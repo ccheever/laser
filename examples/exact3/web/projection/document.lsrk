@@ -1,0 +1,137 @@
+// Embedded asset from web/src/slider.js, checked against the Rust pin.
+const WEB_PROJECTION_SLIDER: Slice[u8]=b"{\x0a  const root = document.currentScript.parentElement;\x0a  const selector = 'input[type=range][data-exact-slider-fill]';\x0a  const paint = node => {\x0a    if (!node.matches?.(selector)) return;\x0a    const bound = (s, fallback) => /^-?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(s) && Number.isFinite(+s) ? +s : fallback;\x0a    const min = bound(node.min, 0), max = bound(node.max, 100);\x0a    const fraction = max > min ? (node.valueAsNumber - min) / (max - min) : 0;\x0a    node.dataset.exactRangePercent = String(100 * Math.max(0, Math.min(1, fraction)));\x0a  };\x0a  const scan = node => {\x0a    paint(node);\x0a    node.querySelectorAll?.(selector).forEach(paint);\x0a  };\x0a  root._rangePaint = paint;\x0a  root.addEventListener('input', event => paint(event.target), true);\x0a  root.addEventListener('reset', event => queueMicrotask(() => scan(event.target)), true);\x0a  new MutationObserver(records => {\x0a    for (const row of records) {\x0a      if (row.type === 'attributes') paint(row.target);\x0a      else row.addedNodes.forEach(scan);\x0a    }\x0a  }).observe(root, {subtree:true, childList:true, attributes:true, attributeFilter:['value','min','max','step','data-exact-slider-fill']});\x0a  scan(root);\x0a}\x0a"
+
+// Document inputs are producer-owned byte spans. Projection controls
+// their order and the conditional additions, never the producer's cache.
+pub fn web_projection_document(parts: Slice[u32], data: Slice[u8], slider, tooltip, haptic, embedded, shortcuts: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if parts.len!=14: return -3
+	var pos: u32=0
+	for i in 0..<7:
+		if i==3 and slider:
+			if not web_projection_put(edit dst:, edit pos:, data: b"<script>"): return -1
+			if not web_projection_put(edit dst:, edit pos:, data: WEB_PROJECTION_SLIDER): return -1
+			if not web_projection_put(edit dst:, edit pos:, data: b"</script>"): return -1
+		if i==3 and not tooltip: continue
+		if i==4 and (not haptic or embedded): continue
+		if i==5 and not shortcuts: continue
+		let span=web_projection_span(row: parts, offset: 2*i)
+		if span.start>data.len or span.count>data.len-span.start: return -3
+		let text=data.tail(span.start).take(span.count)
+		if base_validate(text)!=as_u64(text.len): return -2
+		if not web_projection_put(edit dst:, edit pos:, data: text): return -1
+	return as_i64(pos)
+
+// Output flags: live, literal window, cover, mark emitted_live, run
+// activation cache, cold script, prepare request head. Census commits.
+pub fn web_projection_decisions(live, style_turn, fragment, bare, defer_cover, router, joined, emitted, refused, auth, route_launch, resources: bool) -> u32:
+	if not live and not style_turn:
+		if not fragment and bare: return 2
+		return 32
+	var actions: u32=1
+	if not fragment and not defer_cover and router and joined: actions=actions|4
+	if route_launch and resources: actions=actions|64
+	if not emitted or not (refused or auth):
+		actions=actions|8
+		if not auth: actions=actions|16
+	return actions
+
+// Each triple is the exclusive subtree end, prune flag (Head or a
+// virtualized List), and whether any binding at this site is live.
+pub fn web_projection_mounted_live_style_choice(tree: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if tree.len%3!=0: return -3
+	var i: u32=0
+	let count=tree.len/3
+	while i<count:
+		let end=tree[i*3]
+		if end<=i or end>count: return -3
+		if tree[i*3+1]!=0:
+			i=end
+		else:
+			if tree[i*3+2]!=0: return 1
+			i+=1
+	return 0
+
+// The records group owns the envelope. Return the requested static
+// diagnostic field, keeping the message, advice and source identity apart.
+pub fn web_projection_unsupported(field: u32, message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	if base_validate(message)!=as_u64(message.len): return -2
+	if field==0:
+		if not web_projection_put(edit dst:, edit pos:, data: b"web.static-required"): return -1
+	else if field==1:
+		if not web_projection_put(edit dst:, edit pos:, data: message): return -1
+	else if field==2:
+		if not web_projection_put(edit dst:, edit pos:, data: b"Remove the named feature, or add its static projection to the element table"): return -1
+	else if field==3:
+		if not web_projection_put(edit dst:, edit pos:, data: b"Static settlement failed: "): return -1
+		if not web_projection_put(edit dst:, edit pos:, data: message): return -1
+	else:
+		return -3
+	return as_i64(pos)
+
+// A region subject decides membership even for an empty mounted list.
+// The key becomes observable only once at least one arm is active.
+pub fn web_projection_painted_region(parent, arm, first, count: u32, mounted, active: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if parent!=WEB_PROJECTION_NONE and (parent>=mounted.len or mounted[parent]==0): return 0
+	if arm!=WEB_PROJECTION_NONE and (arm>=active.len or active[arm]==0): return 0
+	if first>active.len or count>active.len-first: return 0
+	for i in 0..<count:
+		if active[first+i]!=0: return 3
+	return 1
+
+// Append the next wave from the active walk over the previous wave.
+// References are pairs of (slot=0 or resource=1, id). Resource spans
+// select argument expressions in gates. Caller keeps the seen maps
+// private to this page. Only a complete wave advances them.
+pub fn web_projection_viewport_inputs(refs, slots, resources, gates: Slice[u32], edit slot_seen: Slice[u8], edit resource_seen: Slice[u8], edit codes: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if refs.len%2!=0 or resources.len%2!=0: return -3
+	if slot_seen.len!=slots.len or resource_seen.len!=resources.len/2: return -3
+	var fresh: Arena[u32]=arena_new(0)
+	var n: u32=0
+	var status: i64=0
+	let count=refs.len/2
+	for i in 0..<count:
+		let kind=refs[i*2]
+		let id=refs[i*2+1]
+		if kind==0:
+			if id>=slots.len:
+				status= -3
+				break
+			if slot_seen[id]!=0: continue
+			if n==codes.len or not fresh.push(i):
+				status= -1
+				break
+			slot_seen[id]=1
+			codes[n]=slots[id]
+			n+=1
+		else if kind==1:
+			if id>=resource_seen.len:
+				status= -3
+				break
+			if resource_seen[id]!=0: continue
+			let span=web_projection_span(row: resources, offset: id*2)
+			if span.start>gates.len or span.count>gates.len-span.start:
+				status= -3
+				break
+			if span.count>codes.len-n or not fresh.push(i):
+				status= -1
+				break
+			resource_seen[id]=1
+			for j in 0..<span.count:
+				codes[n]=gates[span.start+j]
+				n+=1
+		else:
+			status= -3
+			break
+	if status==0: return as_i64(n)
+	for i in 0..<fresh.len:
+		let at=fresh.at(i)*2
+		let id=refs[at+1]
+		if refs[at]==0: slot_seen[id]=0
+		else: resource_seen[id]=0
+	return status

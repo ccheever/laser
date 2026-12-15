@@ -33,6 +33,11 @@ fn wb_trap_text(code: u32, edit dst: Slice[u8], at: u32) -> u32:
 // (argument: offset | len<<32, table in bits 8.. of the kind).
 const WT_TRANSLATE: u32=11
 const WT_ELEM_FIT: u32=12
+// wasmi's translator refusing a function at its first call: too many
+// locals, or more than 65535 slots; later calls report the failure.
+const WT_TOO_MANY_LOCALS: u32=13
+const WT_TOO_MANY_SLOTS: u32=14
+const WT_LAZY_FAILED: u32=15
 
 // Host-side failures of Instance::open.
 const WX_NO_MEMORY: u32=16

@@ -14,23 +14,30 @@ fn word(id: u32) -> String {
     write(|dst| at_word(id, dst).unwrap())
 }
 pub fn carrier_bindings(prefix: &str) -> (String, String) {
+    let window = at_window(prefix.len() as u64).unwrap() as usize;
     let part = |alias| {
-        if prefix.len() <= 8192 {
+        if window == 0 {
             return write(|dst| at_binding(prefix.as_bytes(), alias, dst).unwrap());
         }
-        let mut text = String::new();
+        let mut text = Vec::new();
         for part in 0.. {
             match at_piece(alias, part, &mut []).unwrap() {
                 0 => break,
-                1 => text.push_str(prefix),
+                1 => {
+                    for src in prefix.as_bytes().chunks(window) {
+                        let start = text.len();
+                        text.resize(start + src.len(), 0);
+                        assert!(at_fragment(src, &mut text[start..]).unwrap());
+                    }
+                }
                 code => {
-                    let mut literal = vec![0; (code - 2) as usize];
-                    assert_eq!(at_piece(alias, part, &mut literal).unwrap(), code);
-                    text.push_str(std::str::from_utf8(&literal).unwrap());
+                    let start = text.len();
+                    text.resize(start + (code - 2) as usize, 0);
+                    assert_eq!(at_piece(alias, part, &mut text[start..]).unwrap(), code);
                 }
             }
         }
-        text
+        String::from_utf8(text).unwrap()
     };
     (part(false), part(true))
 }

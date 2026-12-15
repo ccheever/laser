@@ -2,6 +2,7 @@
 import os,sys,subprocess,shutil,re,csv,json
 from pathlib import Path
 from join import dependencies
+from guards import guards
 from replay import replay, traces
 
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'profiles'
@@ -27,6 +28,7 @@ def stage(module,prefix='audit_'):
         'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+traces(Path('oracle/traces.tsv').read_text(),lit)+suite(4)+suite(6)+suite(9))
     }
     names,tests=groups[module]
+    tests+=guards(module,lit)
     src='\n'.join(Path(n+'.lsrk').read_text() for n in names.split())
     if module in ['watch','compile_watch']:
         src+=Path('picker.lsrk').read_text().split('fn cli_pr_trim')[1].split('fn cli_picker_tokens')[0].join(('\nfn cli_pr_trim',''))

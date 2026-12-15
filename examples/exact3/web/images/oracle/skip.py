@@ -12,7 +12,7 @@ def binding(work,name):
     }}
 {match[0]}
     crate::image_log("call","{entry}");'''
-    text,count=re.subn(r'(?m)^    let st = unsafe \{ laser_((?:web_\w+|plan_code_iter|plan_is_literal))\(.*\) \};\n    LaserError::from_status\(st\)\?;',probe,source)
+    text,count=re.subn(r'(?m)^    let st = unsafe \{ laser_((?:web_\w+|cl_images_check_value|plan_code_iter|plan_is_literal))\(.*\) \};\n    LaserError::from_status\(st\)\?;',probe,source)
     assert count>0,name
     dest=work/(name+'_trace.rs')
     dest.write_text(text+r'''
@@ -55,6 +55,7 @@ def skip_checks(work,env,stage,clean):
     for suite in ['unit','root-assets','probe']:
         raw=(work/(suite+'.log')).read_text()
         binary=re.search(r'(?m)^ +Running [^\n]+\.rs \((.+)\)$',raw)[1]
+        if suite=='unit': unit_binary=binary
         tests=entries(work/(suite+'.abi'))
         for (case,event),api in sorted(tests.items()):
             if event!='call' or not re.search(r'(?m)^test '+re.escape(case)+r' \.\.\. ok$',raw): continue
@@ -67,6 +68,10 @@ def skip_checks(work,env,stage,clean):
     required.update('web_img_dims_'+x for x in ('binding','write','decode'))
     required.update(['web_images_name','plan_code_iter','plan_is_literal'])
     required.update(['web_assets_resource','web_assets_url','web_assets_reuse','web_assets_hashed_path','web_assets_link'])
+    required.update(['cl_images_check_value','web_assets_chunk','web_assets_finish','web_img_dims_window'])
+    invalid=[n for n in observed if n.endswith('::seeded_invalid_image_hint_does_not_compile')]
+    assert len(invalid)==1 and 'cl_images_check_value' in observed[invalid[0]]
+    exercised['cl_images_check_value']=(unit_binary,invalid[0])
     stage['binding_calls']=observed
     stage['skipped_entries']=refused={}
     trace=work/'skip.abi'

@@ -1,0 +1,2 @@
+file	line	change	reason
+emission.lsrk	165	audit false to true	The literal for placement has no .value .checked or .selectedIndex property. Both audit modes produce identical bytes.

@@ -201,3 +201,44 @@ pub fn test_sa_mount_short_after_prefix() -> bool:
 	let s=b"{\x22site\x22:1,\x22keys\x22:[]}"
 	if sa_mount(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1), at: 1)!=SA_FAIL: return false
 	return sa_mount(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 1)!=SA_FAIL
+
+pub fn test_sa_verdict_number_bytes() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\"result\":{\"a\":[118446744073709551615,{\"b\":null}]},\"text\":\"t\",\"findings\":[]}", edit dst: dst.as_mut_slice())
+	let bytes: Slice[u8]=b"{\"result\":{\"a\":[118446744073709551615,{\"b\":null}]},\"text\":\"t\",\"findings\":[]}"
+	return n==as_i64(bytes.len) and dst.as_slice().eq_at(0, b"{\"result\":{\"a\":[118446744073709551615,{\"b\":null}]},\"text\":\"t\",\"findings\":[]}")
+
+pub fn test_sa_verdict_send_number() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=sa_wire(kind: 2147483689, s: b"{\"result\":26237218680.016754,\"text\":\"t\",\"findings\":[]}", edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0, b"{\"result\":26237218680.016754,\"text\":\"t\",\"findings\":[]}")
+
+pub fn test_sa_partial_pair() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	pair[0]=33
+	if not sa_short_pair(1) or sa_short_pair(2): return false
+	if sa_parse(id: b"7.a", edit pair: pair.as_mut_slice().take_mut(1)) or pair[0]!=33: return false
+	return sa_parse(id: b"7.a", edit pair: pair.as_mut_slice()) and pair[0]==7 and pair[1]==10
+
+pub fn test_sa_stalled_pull() -> bool:
+	return sa_stalled(current: 4, previous: 5) and sa_stalled(current: 5, previous: 5) and not sa_stalled(current: 6, previous: 5)
+
+pub fn test_sa_output_scanner() -> bool:
+	var buf: FixedArray[u8, 24]=fixed_new()
+	if sa_number_start(47) or not sa_number_start(48) or not sa_number_start(57) or sa_number_start(58): return false
+	if not sa_output_json(s: b"0.1e309", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"1e309", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"\"\\ud800\"", edit scratch: buf.as_mut_slice()): return false
+	return sa_output_json(s: b"\"\\ud800\\udc00\"", edit scratch: buf.as_mut_slice())
+
+pub fn test_sa_output_loan_boundary() -> bool:
+	var buf: FixedArray[u8, 5]=fixed_new()
+	if sa_wire(kind: SA_OUTBOUND, s: b"1e999", edit dst: buf.as_mut_slice().take_mut(4))!=-1: return false
+	return sa_wire(kind: SA_OUTBOUND, s: b"1e999", edit dst: buf.as_mut_slice()) == -2
+
+pub fn test_sa_verdict_spelling() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=sa_wire(kind: 6, s: b"{\"z\": [],\"a\":1,\"a\":[-0,1.00E+02,{},[0.10],-118446744073709551615]}", edit dst: buf.as_mut_slice())
+	if n<1 or not buf.as_slice().eq_at(0, b"{\"a\":[-0,1.00E+02,{},[0.10],-118446744073709551615],\"z\":[]}"): return false
+	if sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
+	return sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(3))==3

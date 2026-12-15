@@ -395,12 +395,12 @@ and rejects changes to either executable between startup and exit.
 
 ### Ordinary plan links on 91ed8193
 
-The local helpers in selection/wire_links.lsrk provide the missing
-account classification from plan/src/collection/account.rs and the
-schema-order each_code walk from plan/build.rs. They reuse the original
-plan reader, typed rows, account names, code iterator and selection
-scanner. See selection/research.md for their replacement boundary and
-the header fixture that the contract compiler refused.
+Merge 7ed7c602a supplied the code-unit walk and account classifier.
+The full decoded readers now use plan/account/units.lsrk and
+plan/account/classify.lsrk. The local copies of the walk and classifier
+were removed. Typed loans carry indexed columns, so they still use
+the typed K scan. The separate account envelope decoder below is still
+local. The earlier cookie fixture is documented in selection/research.md.
 
 ### Group target paths
 
@@ -415,4 +415,50 @@ The collection reader now imports the plan provider's declaration,
 admission and notebook checks. The local account frame and validation
 helpers in selection/wire_origin.lsrk cover the missing decode_with_account
 path in plan/src/collection/account.rs. See selection/research.md for
-the replacement boundary and the 35 whole-envelope comparisons.
+the replacement boundary and the 44 whole-envelope comparisons.
+
+### SVG root selection
+
+The lead copied 32 vector and SVG provider files byte for byte. The
+selection build projects 243 declarations from them. The local root
+walk is a stand-in for the unpublished vector plan traversal. Its
+replacement contract is in selection/research.md. Identical vendor files
+can have different projections. The combined graph now takes the union
+of intact declarations before deduplication, preserving the full base
+JSON source requested by diagnostics.
+
+### Controls on 335a4d45
+
+The release predicate comparison used the same 92 events and 10,000
+passes per sample. After three warmups the 21 alternating pairs had
+medians of 1,282,583 ns for Rust, 1,498,667 ns for K and 1,282,416 ns
+for the Rust control. The middle half of paired K differences ran
+from +16.69% to +17.48%, with a median of +16.75%. The paired Rust
+control median was −0.006%. All four host allocation columns were
+zero. The host allocator cannot count internal C allocations.
+See benchmark-update6.json for the two executable digests.
+
+## Platform application inputs
+
+The controls reference takes the literal date contract from date_picker.rs
+and compiles it alongside that test's Hello control and the apple-gestures
+app selected by gestures.rs. The event lists have 2, 0 and 18 entries.
+Only apple-gestures selects a gesture commit. The original 240 rows are
+byte-identical after the three additions. The app fixture source is
+copied into the disposable Cargo examples for both the reference and
+adapter checks. These checks do not execute the standalone Swift
+calendar arithmetic, XCTest operations or the simulator text harness.
+
+### Release runner archive inspection
+
+From a fresh AT_WORK run python3 -B oracle/workspace.py and then
+python3 -B oracle/clock_archive.py reference. Use a separate AT_WORK
+with the joined adapter installed for the linked argument. The harness
+requires an unchanged clock_selection.rs and refuses a mismatched
+workspace. Set EXACT_APPLE_CATALOGUE_CACHE to the same scratch directory
+for both runs to reuse catalogue builds. After each run, invoke
+python3 -B oracle/runner_symbols.py with its original AT_WORK. It follows
+the first matching Rust member in each link.map, hashes the archive and
+records stdout and exit status separately for each available reader.
+The Rust LLVM reader is an independent diagnostic. It never substitutes
+for the xcrun command in the original test.

@@ -58,7 +58,9 @@ runner replaces those copies. No source changes go into RUST_TREE.
 
 The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
 frozen descriptors across a module boundary and builds the landed
-groups in dependency order on both targets. See [joined.json](joined.json).
+groups in dependency order on both targets. It runs their combined
+portable suite on native O3, ASan/UBSan, Pilot and wasm32. See
+[joined.json](joined.json) and [suite.json](suite.json).
 It links the generated Rust interface for checks, archive, sources and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
@@ -71,6 +73,13 @@ and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
 [waits](waits/coverage.csv) and [carriers](carriers/coverage.csv)
 groups also have implementations. No credit accrues from
 passing a Rust test that uses another group's original implementation.
+
+The carrier integration also tests exact-engine-js-carrier. Set
+`EXACT_TS_TOOLS_DIR` to an existing pinned esbuild and TypeScript
+tool directory when the default Exact cache is absent. On Linux the
+lead also checks the existing Bun cache for the two native packages
+named by the Rust tools version. It links matching executables in
+scratch. The check never downloads a package.
 
 The lead runs other writers' checks in scratch. If a report differs
 from the published bytes, the lead keeps its own copy under `oracle/runs`
@@ -108,9 +117,20 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 714 | 0 | 0 |
-| checks | 680 | 932 | 472 | 537 | 197 | 15 |
+| lead | 308 | 0 | 0 | 890 | 0 | 0 |
+| checks | 766 | 996 | 522 | 564 | 261 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
 | editing | 259 | 435 | 290 | 301 | 186 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
+
+## Carrier reporting
+
+The lead reads the full Cargo logs from the carrier scratch directory
+and separates filtered children in `oracle/runs/carrier_totals.json`.
+To repeat that calculation while the build remains, run
+`python3 oracle/children.py totals`. For the two extra harness controls
+use `python3 oracle/children.py stock` or `python3 oracle/children.py rung3`
+after the corresponding session package has run and before the next
+overlay replaces its CLI. These repeat the complete notebook and
+session unit targets with the thread limit on the parent harness alone.
