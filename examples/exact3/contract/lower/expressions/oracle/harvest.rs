@@ -374,13 +374,17 @@ fn damaged_constants(){
 }
 
 fn record_read(){
-    let file=contract_syntax::parse("type Pair = { x: number; y: number }\nassert Pair(y=2, x=1).y === 2\ncomponent App:\n  view:\n    text \"ok\"\n").unwrap();
+    for prefix in ["","type Unused = { z: string }\n"] {
+    let file=contract_syntax::parse(&[prefix,"type Pair = { x: number; y: number }\nassert Pair(y=2, x=1).y === 2\ncomponent App:\n  view:\n    text \"ok\"\n"].concat()).unwrap();
     let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
     let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+    assert_eq!(plan.compiler_identity,contract_lower::compiler_identity());
+    if !prefix.is_empty() {assert!(plan.strings.iter().any(|s|s=="z"));}
     let bytes=plan.code(items[0].lhs);
     assert_eq!(bytes[18],exact_plan::Opcode::Record as u8);
     let ty=u32::from_le_bytes(bytes[19..23].try_into().unwrap());
     emit_tree(&[0,0,0,0,0x3ff00000,0,0,0,0,0x40000000,17,0,2,ty,0,8,2,1,1,0],&[0,1,2],bytes);
+    }
 }
 
 fn evaluation_rows(){

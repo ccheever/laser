@@ -15,8 +15,14 @@ def bindings(work,run):
         }}
     }});
 '''
+        # Zero means success for these two checks. Exercise the error
+        # result in the crate process while retaining the default-value
+        # bypass in the independent direct-control process.
+        refusal={'cl_expr_budget':'1','ct_collections_shape':'2u64<<32'}.get(name)
+        alternate=(f'if std::env::var_os("CL_EXPRESSIONS_LIVE").is_some() {{ return Ok({refusal}); }}' if refusal else '')
         skip=f'''    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *BYPASS.get_or_init(|| std::env::var("CL_EXPRESSIONS_SKIP").as_deref()==Ok("{name}")) {{
+        {alternate}
         return Ok(Default::default());
     }}
 '''
@@ -63,7 +69,7 @@ def integrate(work,run):
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
     assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
     assert results['width']['passed']==results['contract-lower']['ignored']
-    probed={p['name'] for p in results['probes']['bypasses_rejected']}
+    probed={p['name'] for p in results['probes']['crate']['bypasses_rejected']}
     for package in ['contract-lower','exact-core-eval','width']:
         assert set(results[package]['reached'])<=probed,(package,set(results[package]['reached'])-probed)
     return results

@@ -66,6 +66,14 @@ def rust():
     from controls import reference
     (work/'controls.rs').write_text(reference(tree/'contract/lower/src'))
     shutil.copy(oracle/'harvest.rs',work/'harvest.rs')
+    # The live comparison uses only public APIs and the unmodified crate's
+    # named-write fixture. Neither executable gets an example FFI binding.
+    origin=(tree/'contract/lower/tests/origin_lowering.rs').read_text()
+    fixture=origin.split('fn named_add_binds_its_made_key_only_when_read_later_in_the_action()')[1].split('r#"')[1].split('"#;')[0]
+    (work/'origin.txt').write_text(fixture)
+    shutil.copy(oracle/'live.rs',work/'live.rs')
+    run('live_build',*flags,'live.rs')
+    run('live','./live')
     run('compile',*flags,'harvest.rs')
     return run('harvest','./harvest'),command,flags
 

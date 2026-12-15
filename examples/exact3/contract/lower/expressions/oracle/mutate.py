@@ -14,7 +14,7 @@ def sample(root,work,parts,prefix,tests):
     (directory/'tail').write_text(tests)
     for p in private:
         (directory/p).write_text((root/p).read_text())
-    replay='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; grep -hv "^from " head '+' '.join(private)+' tail > trial.lsrk && "$LASER" test trial.lsrk'
+    replay='if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; grep -hv "^from " head '+' '.join(private)+' tail > trial.lsrk && "$LASER" test trial.lsrk'
     results={}
     for part in private:
         path=work/(part+'.tsv')
@@ -57,7 +57,7 @@ def shapes(root,work,tests):
 def focused(root,work,part,directory,tail):
     (directory/part).write_text((root/part).read_text())
     (directory/'tail').write_text(tail)
-    replay='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; grep -hv "^from " head '+part+' tail > trial.lsrk && "$LASER" test trial.lsrk'
+    replay='if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; grep -hv "^from " head '+part+' tail > trial.lsrk && "$LASER" test trial.lsrk'
     path=work/(directory.name+'.tsv')
     path.unlink(missing_ok=True)
     # The parent releases its two build slots only after its last child exits.
