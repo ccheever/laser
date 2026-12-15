@@ -73,3 +73,55 @@ mask constants. Keep the table's pinned mask bytes, cross-checked through
 the Rust enum, until that interface lands. No transitive dependency is
 joined twice. Separate plan subcrates have their own Cargo manifests and
 are outside this snapshot.
+
+## Integrated test path
+
+The first scratch integration removed the four implementation bodies,
+kept their original test suffixes and passed 205 default tests and the
+three normally ignored operand_limits tests. The dependent
+exact-engine-origin passed 177 default tests, including its doctest.
+This is a dev dependency in engine/origin/Cargo.toml. The tests parse,
+check and lower collection applications through contract-lower, including
+the height and width rows in tests/support/mod.rs. No lowerer is linked
+into a shipping origin engine.
+
+The earlier exact-explore-engine run passed 20 library tests and failed
+all six census tests. The stock reference reproduced all six via
+`cargo test --offline --locked -p exact-explore-engine --test census`.
+The failed assertions in four cases include a second or unexpected
+`EnvViewport::resize_with_sample: missing step mapping or named exception`.
+The remaining two report the parser error and the unmapped method directly.
+
+```
+a_durable_input_recorded_as_a_gap_is_refused
+  census.rs:551:58 called Result::unwrap() on an Err value
+  Error { message: "unexpected content, expected nothing", ... }
+a_new_durable_input_requires_revisiting_the_gap
+  census.rs:592:5 assertion left == right failed
+a_synchronous_press_receiver_requires_revisiting_the_gap
+  census.rs:468:5 assertion left == right failed
+census_refuses_an_added_method_and_a_removed_mapping
+  census.rs:505:5 assertion left == right failed
+durable_gaps_match_the_engine_and_explorer_input_lists
+  census.rs:569:5 assertion left == right failed
+host_methods_have_exact_step_coverage
+  census.rs:457:5 no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+An additional `cargo test --offline --locked -p contract-difftest` failed
+in its library. The fixture packages are unavailable in this checkout.
+No package was installed and the tests were left intact.
+
+```
+observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module
+  observe_tests.rs:351:10 [contract-use-package] package @fixture/location is declared in an enclosing package.json but not installed
+observe_tests::a_polled_module_answer_that_moves_is_outside
+  observe_tests.rs:470:10 [contract-use-package] package @fixture/motion is declared in an enclosing package.json but not installed
+observe_tests::an_unanswered_module_read_is_no_fact
+  observe_tests.rs:445:10 [contract-use-package] package @fixture/location is declared in an enclosing package.json but not installed
+suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression
+  suggest_tests.rs:211:25 not suggested without existing block: caltrain: chooseScheme writes only none
+  suggest_tests.rs:222:43 called Result::unwrap() on an Err value: Any { .. }
+test result: FAILED. 91 passed; 4 failed; 10 ignored; 0 measured; 0 filtered out
+```
