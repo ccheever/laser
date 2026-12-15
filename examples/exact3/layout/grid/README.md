@@ -30,6 +30,7 @@ offline Cargo cache.
 |---|---|
 | `./check.sh build` | Build the native library with Lean, check all shared imports and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
 | `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all five module replacements and the partial adapters. |
@@ -60,7 +61,7 @@ The shell launchers add 54 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 735 | 704 | 95 | 21 | 217 |
+| oracle | 862 | 800 | 166 | 21 | 217 |
 | geometry/oracle | 628 | 183 | 236 | 35 | 197 |
 | tracks/oracle | 805 | 411 | 257 | 15 | 419 |
 | place/oracle | 532 | 245 | 84 | 27 | 229 |

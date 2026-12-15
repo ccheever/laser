@@ -40,6 +40,9 @@ failed on uncached seed 1 with identical Rust and adapter tree dumps.
   3,885 steps and 8 width sequences. It rejected 48 changes.
 * [Supplemental mutations](oracle/mutation-sample.tsv) found 75 rejected
   faults and one [equivalent change](mutation-survivors.tsv).
+* [Staffed file samples](oracle/provider-mutation-sample.tsv) rejected
+  all 60 changes. Extended replays passed 222 tracks and 90 sizing tests,
+  plus 124 spread transactions and 96 sizing owner sequences.
 * The repository check passed 22 cap tests, issue format and 1,364
   references after e1c90be60.
 

@@ -183,9 +183,25 @@ def integration(abi):
         print(crate,info[crate],flush=True)
     return info
 
+def provider_checks():
+    counts = {}
+    for group in ('tracks', 'sizing'):
+        counts[group] = {}
+        for mode in ('replay', 'owner'):
+            raw = run('python3', 'oracle/provider_check.py', group, mode)
+            result = raw.splitlines()[-1]
+            name, kind, count = result.split()
+            assert (name, kind) == (group, mode) and int(count) > 0
+            counts[group][mode] = int(count)
+            print(result, flush=True)
+    return counts
+
 def main():
+    if sys.argv[1:] == ["providers"]:
+        provider_checks()
+        return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress]")
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
@@ -217,6 +233,7 @@ def main():
     evidence["group_evidence"]={}
     evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
+    evidence["provider_checks"]=provider_checks()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)

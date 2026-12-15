@@ -420,3 +420,19 @@ Rust probes, stress checks and lifecycle cases.
 | Geometry sources | python3 oracle/recheck.py geometry |
 | place/owner.lsrk | ./place/check.sh owner |
 | Other place sources | python3 oracle/recheck.py place |
+| tracks/owner.lsrk | python3 oracle/provider_check.py tracks owner |
+| tracks/math.lsrk | python3 oracle/provider_check.py tracks owner && python3 oracle/provider_check.py tracks replay |
+| Other tracks sources | python3 oracle/provider_check.py tracks replay |
+| sizing/owner.lsrk | python3 oracle/provider_check.py sizing owner |
+| Other sizing sources | python3 oracle/provider_check.py sizing replay |
+
+The [staffed file sample](oracle/provider-mutation-sample.tsv) rejected
+60 out of 60 changes on 15 files after adding tests. The initial survivors
+exposed missing cases in implicit lookup, indefinite lengths, NaN
+comparison, division preconditions, freeze and contribution progress,
+sticky bits and session contracts. The 12 halfway and adjacent values
+compare K conversion with a direct Rust u128 cast. The tracks owner test
+uses separate plan and span handles for each of 124 recorded transactions,
+compares actions and drains the results. The sizing owner test adds
+malformed lengths and simple-track queries to 96 lifecycle sequences.
+The independent samples cover 34 production files across the five groups.

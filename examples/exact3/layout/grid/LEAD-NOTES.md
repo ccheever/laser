@@ -182,3 +182,19 @@ reference and candidate. Keep the ordinary ignored count separate.
 Running the identical failed overlay with an isolated CARGO_TARGET_DIR
 restored 65 grid and 192 block passes, with 21 ignored in block. It
 needed no Rust or K edits. Preserve this isolation across compiler rolls.
+
+## tracks
+
+The combined check now also exercises an absent implicit table, an absent
+percentage basis on the second MinLength operand, NaN on one side of a
+comparison and the gd_share denominator precondition. Replaying 124 spread
+transactions on separate plan and span handles passed. Keep these checks
+when moving length calls to the vendored API. No shared record changes.
+
+## sizing
+
+The combined check now covers 12 two-limb conversions against Rust u128
+casts, an already satisfied base and an empty freeze list. It checks
+malformed lengths and the simple append, finish and area operations in
+addition to the existing 96 owner sequences. Keep those guards when
+updating the owner. No shared record changes.
