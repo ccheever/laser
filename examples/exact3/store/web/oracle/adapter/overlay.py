@@ -413,5 +413,7 @@ def install(lane,work):
     change_space(src,replace)
     from adapter.policy import change_policy
     change_policy(src,forward)
+    from adapter.reads import change_reads
+    change_reads(src,forward)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

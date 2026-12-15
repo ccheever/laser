@@ -1,3 +1,4 @@
+include!("read_vectors.rs");
 use exact_store_api::{Operation, StoreDirectory};
 use std::cell::{Cell, RefCell};
 use std::path::Path;
@@ -261,6 +262,9 @@ fn measured() {
 }
 
 pub fn vectors() {
+    read_vectors();
+    heap_vectors();
+    bound_vectors();
     inventories();
     policy_cases();
     triggers();

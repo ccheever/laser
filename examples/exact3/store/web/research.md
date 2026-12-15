@@ -410,3 +410,25 @@ on the three arms and Wasm. The scratch integration with policy
 passed 347 store, three allocation and 106 dependent cases,
 with 141 ignored. The integrated passes exercise other Rust paths
 as well. The maintenance state machine is still a separate task.
+
+## Batches and scan merge
+
+[observed] heap_stop survived the first eight inputs with
+`"ok":true,"passed":8,"failed":0` (scratch/hmut1.log).
+The last two remaining keys were equal. Two additional descending
+inputs with distinct minima both reject early termination. One
+has two items, the other seventeen. The range vectors include
+126 pairs of bounds and limits and 180 forward or reverse
+histories over live, frozen and two persisted generations.
+The 538 combined policy and read cases passed in all arms and
+Wasm. The first aggregate name check stopped with
+`AssertionError: duplicate joined definition` in
+scratch/thirteenthjoin.log. Both suites had a test_sw_bounds_0.
+The read suites now use readbounds and readscan. The inventory
+reports any duplicate names directly.
+
+[observed] The H scratch adapter passed all 456 active tests.
+Seven further scheduled cases passed in scratch/extra7.log.
+The writer comparison reports differences through stdout and
+does not assert byte equality. The upgrade results alone do
+not establish it.

@@ -1,4 +1,4 @@
-"""Run the scheduled replay/open/run cases separately from the active suites."""
+"""Run selected scheduled cases separately from the active suites."""
 import csv
 import json
 import os
@@ -22,7 +22,9 @@ def file_evidence(evidence,schedule):
         if status!="replayed":
             continue
         name=Path(key).stem
-        if "/src/native/" in key:
+        if name=="allocations":
+            prefix=""
+        elif "/src/native/" in key:
             prefix={"group_tests":"native::group::tests"}.get(name,"native::"+name)
         elif name=="pointer_hits":
             prefix="run::levels::pointer_hits"
@@ -44,15 +46,18 @@ d=lane/"scratch/web"
 env=dict(os.environ,SW_BINDINGS=str(d/"web.rs"),SW_LIB=str(d))
 args=["cargo","test","--release","--offline","--locked","-p","exact-store-web",
       "-p","exact-store-web-host","--","--ignored","--test-threads=1",
-      "checks::open_law::","checks::replay_law::","checks::run_law::"]
+      "checks::open_law::","checks::replay_law::","checks::run_law::",
+      "checks::ahead::","checks::law::","checks::room::","checks::upgrade::"]
+# Exercise the upgrade writer in its normal comparison mode.
+env.pop("EXACT_STORE_WRITE_FIXTURE",None)
 log=d/"extended.log"
 with log.open("w") as out:
     p=sp.run(args,cwd=d/"overlay",stdout=out,stderr=sp.STDOUT,env=env)
 data=log.read_text()
 if p.returncode:
     raise RuntimeError(data[-3000:])
-tests=re.findall(r"^test (checks::(?:open_law|replay_law|run_law)::\w+) \.\.\. ok$",data,re.M)
-assert len(tests)==6,tests
+tests=re.findall(r"^test (checks::(?:open_law|replay_law|run_law|ahead|law|room|upgrade)::\w+) \.\.\. ok$",data,re.M)
+assert len(tests)==13,tests
 path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()

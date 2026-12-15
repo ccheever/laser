@@ -168,9 +168,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 4,757 lines and the benchmark has 32. The adapter
-has 3,176 lines including its overlay scripts. Python and JS runners
-add 386 lines. K replay helpers use 891 lines. These counts exclude
+The Rust harness has 4,990 lines and the benchmark has 32. The adapter
+has 3,346 lines including its overlay scripts. Python and JS runners
+add 391 lines. K replay helpers use 1,003 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -336,3 +336,21 @@ runs the jobs and publishes the new manifest. The test recorder
 compiles the unmodified private modules with observation functions
 appended in scratch. It can therefore inspect the original quota
 and the exact jobs chosen before execution.
+
+## Batch reads and scans
+
+K visits the live and frozen generations in order. A deletion is
+a hit. It drives a heap sort over borrowed key and position pairs,
+then compacts the remaining requests in place after each run.
+The caller lends the answer array and copies the selected value.
+For a bounded scan K validates both keys, even for a zero limit.
+The two memtables and up to seven runs lend one entry apiece.
+K tracks the newest winner and masks for equal keys and deletes.
+The visitor sees at most one value. A stop releases the loans
+without advancing. K charges each run for adjacent deletions
+only after delivery, including work done by a reentrant visitor.
+The adapter supplies callbacks, cursor lifetimes and result storage.
+
+The extra scheduled run covers open, replay, run, ahead, law,
+room and upgrade tests. It clears EXACT_STORE_WRITE_FIXTURE so the
+fixture writer produces the images without updating the oracle.
