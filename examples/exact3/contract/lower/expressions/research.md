@@ -139,6 +139,17 @@ a reported failing K test. An accepted mutation is never silently counted
 as a refusal. See BLOCKERS.md for the build issues and remaining ownership
 gaps.
 
+Four changes in the wider sample survived before the boundary tests
+were added. An enum stack exactly as deep as the type table was refused.
+An empty package at the end of the byte plane was rejected. A comparison
+unconditionally converted the right operand. An unknown template tag
+was interpreted as dynamic input. The tests now pair the exact depth
+with a cyclic type, the empty slice with two invalid ranges, the mixed
+carriers with equal carriers and malformed template tags with dynamic
+parts. The driver also checks that each targeted replacement has a
+unique source site. Adding a second phase-2 branch required qualifying
+the assertion replacement with the pending left operand check.
+
 ## Inventory validation
 
 The lead's inventory normalizes trailing newlines when merging ledgers.

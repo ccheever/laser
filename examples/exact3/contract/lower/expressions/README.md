@@ -70,7 +70,7 @@ not a change to the frozen ClStore schema.
 The lead's base snapshot supplies byte, UTF-8, number and table primitives.
 The vendored Plan files supply assembly and decoding, exact-num supplies the
 JavaScript number writer and contract-types supplies the width check. The
-group has 1,594 implementation lines, 2,030 lines of oracle and test code
+group has 1,594 implementation lines, 2,083 lines of oracle and test code
 including the reproducer, and 1,529 lines of adapter code. Counts exclude
 vendors, the shell launcher, vectors, CSV data and generated bindings.
 

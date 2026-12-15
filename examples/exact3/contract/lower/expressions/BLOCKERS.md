@@ -43,6 +43,12 @@ one line for now. The reserved local `out` also failed with
 `[LSR0002] expected binding name`. Use `items` for the destination.
 Multiline constructors and a diagnostic naming reserved words would help.
 
+The empty-package test held a command slice into a module row, then
+edited the row between calls. The compiler reported
+`[LSR1003] aliasing conflict on row: cannot acquire Exclusive access while Shared lock ... is active (Law 1)`.
+The test now lends separate command and module arrays. A last-use
+diagnostic pointing to the retained slice binding would help.
+
 ## Remaining production dependency
 
 **contract/lower/src/expr.rs** needs a checked occurrence lookup for
