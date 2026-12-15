@@ -132,14 +132,21 @@ impl Lowerer<'_> {
         match stmt {
             Stmt::Let{..}=>unreachable!(),
             Stmt::Assign{target,expr,span}=>{
-                let have=expr::compile(self,asm,expr,scope,locals)?;
-                if let Some(Ok(i))=self.slot_names.get(target.as_str()){
-                    if let Some(want)=self.types.components[self.components.active_component].slots.get(*i){
-                        crate::tagged_enums::coerce_id(asm,&have,want);
+                let want=self.slot_names.get(target.as_str()).and_then(|i|i.as_ref().ok())
+                    .and_then(|&i|self.types.components[self.components.active_component].slots.get(i)).cloned();
+                let mut have=None;
+                let mut step=0;
+                loop {
+                    step=cl_ffi::cl_expr_assign_step(step,want.is_some(),self.sites.is_some()).unwrap();
+                    match step {
+                        1=>have=Some(expr::compile(self,asm,expr,scope,locals)?),
+                        2=>crate::tagged_enums::coerce_id(asm,have.as_ref().unwrap(),want.as_ref().unwrap()),
+                        3=>self.sites.as_mut().unwrap().writes.push((asm.position().into(),*span)),
+                        4=>emit(asm,33,self.slot_named(target).0,0,0),
+                        0=>break,
+                        _=>panic!("invalid assignment request"),
                     }
                 }
-                if let Some(s)=&mut self.sites {s.writes.push((asm.position().into(),*span));}
-                emit(asm,33,self.slot_named(target).0,0,0);
             }
             Stmt::Send{source,args,target,span,..}=>{
                 let activity=cl_ffi::cl_expr_activity(source.as_bytes()).unwrap();
@@ -324,29 +331,33 @@ pub(crate) fn canvas_targets(nodes:&[Node])->BTreeSet<String>{
 
 fn uses_write_id(stmts:&[Stmt],site:Span,shapes:&Shapes)->bool{
     let words=|s:Span|[s.line,s.col,s.end_col,s.source_id];
-    let mut pending=vec![stmts];
-    let mut reads=vec![];
-    let mut project=|e:&Expr|for node in e.walk(){
-        if let Some(s)=shapes.write_id_site(node){reads.extend(words(s));}
-    };
-    while let Some(body)=pending.pop(){
-        for s in body {
-            match s {
-                Stmt::Let{expr,..}|Stmt::Assign{expr,..}=>project(expr),
-                Stmt::Command{args,..}|Stmt::Send{args,..}=>args.iter().for_each(&mut project),
-                Stmt::Call{args,body,..}=>{args.iter().for_each(&mut project);pending.push(body);}
-                Stmt::If{cond,then,otherwise,..}=>{project(cond);pending.push(then);pending.push(otherwise);}
-                Stmt::Match{subject,some,none,..}=>{project(subject);pending.push(&some.1);pending.push(none);}
-                Stmt::MatchArms{subject,outcome,arms,..}=>{
-                    project(subject);
-                    if let Some(gate)=outcome.as_ref().and_then(|o|o.gate.as_deref()){project(gate);}
-                    for arm in arms {pending.push(&arm.body);}
-                }
-                _=>{}
+    let mut nodes:Vec<_>=stmts.iter().collect();
+    let (mut rows,mut reads)=(vec![],vec![]);
+    let mut i=0;
+    while i<nodes.len(){
+        let (first,start)=(nodes.len(),reads.len());
+        let mut project=|e:&Expr|for node in e.walk(){
+            if let Some(s)=shapes.write_id_site(node){reads.extend(words(s));}
+        };
+        match nodes[i] {
+            Stmt::Let{expr,..}|Stmt::Assign{expr,..}=>project(expr),
+            Stmt::Command{args,..}|Stmt::Send{args,..}=>args.iter().for_each(&mut project),
+            Stmt::Call{args,body,..}=>{args.iter().for_each(&mut project);nodes.extend(body);}
+            Stmt::If{cond,then,otherwise,..}=>{project(cond);nodes.extend(then);nodes.extend(otherwise);}
+            Stmt::Match{subject,some,none,..}=>{project(subject);nodes.extend(&some.1);nodes.extend(none);}
+            Stmt::MatchArms{subject,outcome,arms,..}=>{
+                project(subject);
+                if let Some(gate)=outcome.as_ref().and_then(|o|o.gate.as_deref()){project(gate);}
+                for arm in arms {nodes.extend(&arm.body);}
             }
+            _=>{}
         }
+        rows.extend([u32::try_from(reads.len()-start).unwrap(),u32::try_from(nodes.len()-first).unwrap()]);
+        i+=1;
     }
-    cl_ffi::cl_expr_reads_write(&words(site),&reads).unwrap()
+    match cl_ffi::cl_expr_write_scan(&words(site),&rows,&reads,stmts.len().try_into().unwrap()).unwrap() {
+        0=>false,1=>true,_=>panic!("invalid statement projection"),
+    }
 }
 
 fn arguments(count:usize,span:Span)->Result<u16,LowerError>{

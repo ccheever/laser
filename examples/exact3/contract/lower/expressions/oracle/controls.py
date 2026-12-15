@@ -55,6 +55,8 @@ fn controls(){
     assert_eq!(cl_ffi::cl_expressions_canvas_targets(&[1,1,7,23],1,1,&mut targets).unwrap(),1);
     assert_eq!(targets,[23]);
     assert!(cl_ffi::cl_expr_reads_write(&[1,2,3,4],&[1,2,3,4]).unwrap());
+    assert_eq!(cl_ffi::cl_expr_write_scan(&[1,2,3,4],&[0,1,4,0],&[1,2,3,4],1).unwrap(),1);
+    assert_eq!(cl_ffi::cl_expr_assign_step(1,false,true).unwrap(),3);
     assert_eq!(cl_ffi::cl_expr_branch(true,1).unwrap(),3);
     let args=cl_ffi::cl_expressions_arguments(65535).unwrap();
     let field=cl_ffi::cl_expr_field_operand(65535).unwrap();
