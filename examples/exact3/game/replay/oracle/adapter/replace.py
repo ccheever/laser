@@ -583,3 +583,21 @@ def apply(src):
             keeper:''')
     swap('history','held: Held::default(),\n            copied_at: sim.counters().bytes_copied(),','''held: Held{archive:h.archive as usize, spilled:h.spilled, copied:h.copied, ..Held::default()},
             copied_at: h.copied_at,''')
+    region('replay','        match std::panic::catch_unwind(', '\n    }', '''        let step=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.step_inner(target, &mut attempted)
+        }));
+        let action=grbindings::ffi::gr_recovery(step.is_err(),matches!(&step,Ok(Err(_))),
+            fault!(self,ForgetFailure),fault!(self,KeepPoison)).unwrap();
+        if action&2!=0 {self.sim=self.good.open();}
+        let result=if action&4!=0 {Err(refusal::callback_panicked(attempted.0))}
+                   else {step.unwrap()};
+        if action&1!=0 {self.halted=result.as_ref().err().cloned();}
+        result''')
+    region('replay','        step.map_err(|_| {','\n    }','''        let action=grbindings::ffi::gr_recovery(step.is_err(),false,false,false).unwrap();
+        if action&2!=0 {self.sim=self.good.open();}
+        if action&4!=0 {
+            let e=refusal::callback_panicked(tick);
+            if action&1!=0 {self.halted=Some(e.clone());}
+            return Err(e);
+        }
+        Ok(step.unwrap())''')

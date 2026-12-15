@@ -92,6 +92,13 @@ fn gr_check_grow(row: Slice[u8]) -> bool:
 	return as_u64(g.keep)==row.read_u64_le(56) and as_u64(g.hashed)==row.read_u64_le(64)
 
 fn gr_check_request(row: Slice[u8]) -> bool:
+	if gr_recovery(panicked: true, refused: false, forget: true, poisoned: false)!=7: return false
+	if gr_recovery(panicked: true, refused: false, forget: false, poisoned: true)!=5: return false
+	if gr_recovery(panicked: false, refused: true, forget: false, poisoned: false)!=1: return false
+	if gr_recovery(panicked: false, refused: true, forget: true, poisoned: false)!=0: return false
+	if gr_recovery(panicked: false, refused: false, forget: false, poisoned: false)!=0: return false
+	let trapped=gr_run_result(state: gr_run(now: 2, target: 4, steps: 1), now: 2, boundary: false, panicked: true, refused: 0)
+	if trapped.request!=0 or trapped.restore!=1 or trapped.halted!=980: return false
 	let target=row.read_u64_le(0)
 	var a=gr_replay_request(start: 0, end: 8, now: 4, target:, halted: 0, seek: false)
 	var now: u64=4
