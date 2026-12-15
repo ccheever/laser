@@ -55,7 +55,9 @@ Compiler 378c10b8 approved 1,182 of 2,386 sites on both targets with
 1,204 residual. The Rust compiler was 1.100.1. The integration adapter
 passed the original 16 tests plus four exact-op tests. All 27 named
 mutations triggered assertion failures. The final joined replay includes
-216 vectors and 32 K tests. The build row remains partial at rung 2
+216 vectors and 32 K tests. All 248 passed on native optimization,
+ASan/UBSan, Pilot and WebAssembly. The final Wasm replay approved
+1,662 of 2,893 sites with 1,231 residual. The build row remains partial at rung 2
 because the failure text has incomplete coverage.
 
 The per-file Kmutate searches in `oracle/faults.tsv` used the Wasm
