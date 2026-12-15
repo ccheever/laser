@@ -37,6 +37,11 @@ try:
         s=re.sub(r'(#\[test\](?:\s*#\[[^\]]+\])*\s*fn \w+\(\)[^{]*\{)',r'\1 '+name+'::observe::record("case");',s)
         update(p,prefix+s)
     subprocess.run(["cargo","test","--offline","--locked","-p","exact-loader","--","--include-ignored","--test-threads=2"],cwd=w,env=dict(os.environ,LOADER_TRACE=str(logs)),check=True)
+    examples=w/"loader/examples"
+    examples.mkdir(exist_ok=True)
+    (examples/"refusals.rs").write_bytes(Path("oracle/refusals.rs").read_bytes())
+    answers=subprocess.check_output(["cargo","run","--offline","--locked","-p","exact-loader","--example","refusals"],cwd=w)
+    (w/"refusals.log").write_bytes(answers)
     records={p.name:[p.read_bytes().count(b"\n")-1,hashlib.sha256(p.read_bytes()).hexdigest()] for p in sorted(logs.iterdir())}
     print(len(records),"cases",sum(x[0] for x in records.values()),"events")
     (w/"trace.json").write_text(json.dumps(records,indent=2)+"\n")

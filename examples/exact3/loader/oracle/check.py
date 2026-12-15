@@ -181,6 +181,11 @@ bodies=coverage(d/"integrated/entries.log")
 missed={p:v["missed"] for p,v in bodies.items() if v["missed"]}
 print("K body entries",sum(len(v["called"]) for v in bodies.values()),"missing",missed)
 ev["rung3"]["functions"]=bodies
+assert not missed, missed
+answers=(d/"stock/refusals.log").read_bytes()
+assert answers==(d/"integrated/refusals.log").read_bytes()
+assert len(answers.splitlines())==29
+ev["rung3"]["refusals"]={"count":len(answers.splitlines()),"sha256":hashlib.sha256(answers).hexdigest()}
 for task in pending:
     challenge(*task)
 (d/"evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
