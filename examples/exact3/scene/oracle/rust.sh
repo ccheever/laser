@@ -25,6 +25,8 @@ else
         python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
         ./harvest
+        "$compiler" "${flags[@]}" --cfg test "$src/oracle/pairs.rs" -o pairs
+        ./pairs
     else
         "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
         ./compare "$1"

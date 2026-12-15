@@ -48,3 +48,12 @@ for codec,case in [("shadow","shadow_wire_codec"),("motion","motion_exka_wire")]
     body=tests.split("fn "+case,1)[1].split("{",1)[1].split("\n}",1)[0]
     body=body.split(";",1)[1].replace("crate::shadow::","")
     Path(codec+"_cases.rs").write_text("fn run(){"+body+"\n}\n")
+
+# Keep the measured and fault-injection assertions on the original Rust
+# implementation. Capture their production inputs through the same ABI.
+pairs=(src/"src/row_pairs_tests.rs").read_text()
+names=re.findall(r"#\[test\]\nfn (\w+)\(",pairs)
+assert len(names)==8
+pairs=pairs[pairs.index("fn node_item("):].replace("#[test]","").replace("crate::row_pairs::collect_indexed","capture_indexed")
+Path("pair_cases.rs").write_text(pairs+"\nfn run(){\n"+"".join(name+"();\n" for name in names)+"}\n")
+Path("private_pairs.rs").write_text('#[path="'+str(src/'src/row_pairs.rs')+'"] mod private_pairs;\n')
