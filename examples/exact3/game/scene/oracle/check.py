@@ -72,8 +72,18 @@ if bench:
     (here/"oracle/bench.csv").write_text("\n".join(pairs)+"\n")
     sys.exit()
 
-evidence = dict(crate=package,exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+def pin(kind, variable):
+    path=Path(os.environ.get("KPORT","."))/(kind+"-pin")
+    if path.is_file():
+        value=path.read_text().strip()
+    else:
+        value=os.environ[variable]
+    if not re.fullmatch(r"[a-f0-9]{40}",value):
+        raise ValueError("Expected the full "+kind+" revision")
+    return value
+compiler_pin=pin("compiler","K_PIN")
+evidence = dict(crate=package,exact3_pin=pin("exact3","EXACT3_PIN"),
+    compiler_pin=compiler_pin,
     compiler_sha256=digest(Path(shutil.which(laser) or laser).read_bytes()),
     host=[platform.platform(),run("rustc","--version",cwd=game).stdout.strip()],
     source_sha256=digest(k.read_bytes()),rungs={},commands=commands)
@@ -82,7 +92,7 @@ for target in ("native64","wasm32"):
     j=json.loads(run(laser,"verify",k,"--lean","--target="+target,"--json").stdout)
     assert j["ok"] and j["verification_mode"]=="lean4" and j["lean_certify_ok"]
     lean[target] = dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
-run(laser,"build",k,"--lean","--release","--target=wasm32","-o","library.wasm")
+run(laser,"build",k,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","library.wasm")
 evidence["rungs"][1]=lean
 # Private leaf operations have no public entry. Copy them verbatim for probes.
 leaves=[]
@@ -111,11 +121,13 @@ for row in vectors.splitlines():
     blob = "".join(f"\\x{x:02x}" for x in bytes.fromhex(encoded))
     tests += f'\n@export_abi\npub fn test_{prefix}_{tag}() -> bool:\n\treturn {prefix}_replay_{tag}(b"{blob}")\n'
 suite = out/"suite.lsrk"
+declarations=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",tests,re.M)
+assert len(declarations)==len(set(declarations)), "duplicate declaration in replay"
 suite.write_text(tests)
 test = run(laser,"test",suite,"--target=native64").stdout
 print(test[-500:],flush=True)
 assert f"{len(counts)}/{len(counts)} passed" in test
-run(laser,"build",suite,"--lean","--release","--target=wasm32","-o","suite.wasm")
+run(laser,"build",suite,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs",*[f"laser_test_{prefix}_{name}" for name in counts])
 mutants = []
 for entry in (here/"oracle/mutations.tsv").read_text().splitlines():
