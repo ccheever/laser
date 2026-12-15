@@ -12,8 +12,8 @@ Each Rust file appears in one assignment.
 |---|---:|---:|---|
 | No evidence in this lane | 127 | 33,945 | 33 sources, 86 tests and eight examples in other groups |
 | 1 only | 0 | 0 | |
-| 2 only | 2 | 465 | Illuminance and the current part of clusters.rs |
-| 3, integrated | 13 | 2,963 | Six complete source files (1,355), seven replayed test files (1,608) |
+| 2 only | 1 | 406 | Current part of clusters.rs |
+| 3, integrated | 14 | 3,022 | Seven complete source files (1,414), seven replayed test files (1,608) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -23,16 +23,17 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, two coverage ledgers, 263 vendor checksums and frozen schema passed
+  rule, three coverage ledgers, 263 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
   to an absent directory produced both libraries and ran the graph.
-* Lean verified the library for native64 and wasm32. Each has 342 approved
-  sites and 90 residual checks. The three-arm differential passed 30
+* Lean verified the library for native64 and wasm32. Each has 578 approved
+  sites and 239 residual checks. The three-arm differential passed 30
   values batches over 1,189 rows and 43 sun batches over 272 rows.
-  Node ran the same 73 batches on Wasm.
-* The gate refused 21 directed values edits and 21 sun edits. The
+  The clusters gate added 29 batches over 301 rows. Node ran all 102
+  batches on Wasm.
+* The gate refused 21 directed values edits and 21 edits each for sun and clusters. The
   independent sweeps refused 199 of 200 values edits and 155 of 155
   sun edits. The one equivalent
   case is in mutation-survivors.tsv. No final trial timed out.
@@ -51,7 +52,7 @@ shipping code or compiler was edited.
 * The differential used a million generated inputs per reader, including
   invalid UTF-8, malformed flags, missing shader anchors and partial
   fields. A separate million-camera probe matched all inputs, including
-  15,626 near-plane refusals. All 72 lead binding bypasses failed their
+  15,626 near-plane refusals. All 74 lead binding bypasses failed their
   Rust comparisons.
 * For 8,192 three-cascade fits the median was 1.670 ms for Rust and
   2.642 ms for K. Peak RSS was 2,113,536 bytes each. The repeat Rust
@@ -118,11 +119,14 @@ shipping code or compiler was edited.
 The first native spotlight call failed with `expected G3Spot, found
 &G3Spot`. The generated interface passes this small record by value.
 The corrected release run passed 232 3D and five sky tests. The combined
-gate is still pending for this addition. The first 301 stock rows cover
+gate now passes for this addition. The first 301 stock rows cover
 illuminance, projection, light packing and cell ranking. The larger
 31-batch replay also checks 14 frames and one stable distance sort.
 Every frame compares binding, offset, length, every data word and all
-seven work counts. Its mutation sweep and integrated gate are in progress.
+seven work counts. A directed grid fault that inserts a weak candidate
+at slot 14 escaped the original ranking fixture. Additional checks for
+weak late arrivals and split-only changes are in progress. The integrated
+gate has not yet credited the grid.
 
 ## Remaining work
 

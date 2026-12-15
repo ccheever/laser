@@ -6,6 +6,11 @@
     {
       "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
       "exit": 0,
+      "cwd": "clusters"
+    },
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
       "cwd": "sun"
     },
     {
@@ -401,6 +406,10 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_lamp_illuminance ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_list ./bypass",
       "exit": 101
     },
@@ -565,6 +574,10 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_spot_illuminance ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_sun_bias ./bypass",
       "exit": 101
     },
@@ -620,12 +633,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 342,
-        "residual": 90
+        "approved": 578,
+        "residual": 239
       },
       "wasm32": {
-        "approved": 342,
-        "residual": 90
+        "approved": 578,
+        "residual": 239
       }
     },
     "2": {
@@ -697,6 +710,11 @@
         "shaders": 16,
         "capacities": 96
       },
+      "illuminance_tests": [
+        "test lamps::tests::point_sample_includes_range_incidence_and_distance_floor ... ok",
+        "test lamps::tests::spot_interpolates_in_cosines_and_emits_only_forward ... ok",
+        "test lamps::tests::spot_keeps_full_intensity_inside_the_inner_cone_at_close_range ... ok"
+      ],
       "sun_tests": 17,
       "sun_entries": {
         "cascades::a_still_shadowed_view_writes_and_fits_nothing": [
@@ -1640,15 +1658,45 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "d090d96b5c30869d4f03644d2e6eba49cda43e9b720be507f8d40d09dedd2cf0",
+      "archive_sha256": "9b995d2797cd656e7088fd45d4935e241ad78b6f1dd3e2024af7204bf6ee7924",
       "live_fits": 161,
-      "early_returns_refused": 72
+      "early_returns_refused": 74
     }
   },
   "group_checks": {
-    "sun": {
+    "clusters": {
       "command": 0,
-      "sha256": "fa279a6b637753624309a310e62958ed63186a3297f539b9bcd4e580604759e0",
+      "sha256": "031464780483bc9dd13cdbfb5a919141a4fb39fe80566b69410dd5cd8a857031",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 433,
+            "residual": 197
+          },
+          "wasm32": {
+            "approved": 433,
+            "residual": 197
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 29,
+            "failed": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "wasm": 29
+          },
+          "mutations_refused": 21
+        }
+      }
+    },
+    "sun": {
+      "command": 1,
+      "sha256": "18e3f3f946151a7f2e42d67fe609a9ead72f4f8dc506fc6dea5872b21b3431ab",
       "rungs": {
         "1": {
           "native64": {
@@ -1717,9 +1765,13 @@
   "joined": {
     "groups": [
       "values",
+      "clusters",
       "sun"
     ],
     "sources": [
+      "clusters/illuminance.lsrk",
+      "clusters/projection.lsrk",
+      "clusters/grid.lsrk",
       "sun/shadow_quality.lsrk",
       "sun/cascade.lsrk",
       "sun/templates.lsrk",
