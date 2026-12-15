@@ -49,7 +49,7 @@ pub fn test_cli_loc_map_publish() -> bool:
 	if cli_loc_publication(lease: lease.as_slice(),exports: nil,local: false,secondary: false,stage: 0,widget: nil,text: nil,success: true,edit dst: dst.as_mut_slice())!=0: return false
 	if cli_loc_publication(lease: lease.as_slice(),exports: 0,local: false,secondary: false,stage: 0,widget: nil,text: nil,success: true,edit dst: dst.as_mut_slice())!=2: return false
 	if cli_loc_publication(lease: lease.as_slice(),exports: 0,local: false,secondary: false,stage: 2,widget: nil,text: 13,success: true,edit dst: dst.as_mut_slice())!=4: return false
-	if dst[2]!=13 or dst[3]!=1 or dst[4]!=nil: return false
+	if dst[1]!=0 or dst[2]!=13 or dst[3]!=1 or dst[4]!=nil: return false
 	if cli_loc_publication(lease: lease.as_slice(),exports: nil,local: true,secondary: false,stage: 2,widget: nil,text: 4,success: true,edit dst: dst.as_mut_slice())!=4 or dst[3]!=0: return false
 	lease[2]=0
 	if cli_loc_publication(lease: lease.as_slice(),exports: nil,local: false,secondary: true,stage: 0,widget: nil,text: nil,success: true,edit dst: dst.as_mut_slice())!=1 or dst[1]!=1: return false

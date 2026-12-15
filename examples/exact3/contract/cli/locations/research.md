@@ -216,3 +216,22 @@ halves a nonempty interval. The new counted loop allows at most 32
 steps for u32 offsets. The generated check exercises descending
 inputs of eight through fifteen rows, all intervening missing keys
 and full decoded shared records for generated valid envelopes.
+
+[observed] The first attempt recorded one timeout in four sampled
+faults, in [the unbounded version](oracle/table-before-bound.tsv).
+On the bounded reader the four samples finished. The guard for 37
+bytes was equivalent for a row with no possible valid path. Its
+reason is in mutation-survivors.tsv.
+
+[observed] The initial provider adapter encoded one home window per
+entry in Sources.homes. The actual source API accepts a missing
+trailing home. The unmodified corpus-wide test stopped with
+
+    map::portable_tests::portable_every_compiling_input_constructs_a_matching_table
+    panicked at contract/cli/src/map.rs:1389:39
+    called `Result::unwrap()` on an `Err` value: TryFromIntError(NegOverflow)
+
+The source table rejected the wrong number of windows. Emit one
+window per path using Sources::home(id), with an absent handle and
+empty window for a miss. All six original portable tests passed on
+the corrected build, including the failing case.
