@@ -829,3 +829,23 @@ pub fn test_ad_literal_windows() -> bool:
 	if not ad_literal(window: b"\xb1v"): return false
 	if ad_literal(window: b"\x01") or ad_literal(window: b"vv\x01"): return false
 	return not ad_literal(window: b"\x01vv")
+
+// Dropping byte three turns these truncated 16 MiB packets into valid
+// one-field packets. Use matching low bytes so the distinction is visible.
+pub fn test_ad_length_high_byte() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ad_record(names: b"\x05\x00\x00\x01state", outcome: false, state: 0, a: b"", b: b"", ok: false, retryable: false, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	if ad_reader(grants: b"\x01\x00\x00\x01x", name: b"x", oauth: b"x")!=0: return false
+	if ad_lookup(names: b"\x01\x00\x00\x01x", source: b"x", edit dst: dst.as_mut_slice())!=0: return false
+	if ad_reader(grants: b"\x01\x00\x00\x00x", name: b"x", oauth: b"x")!=1: return false
+	if ad_lookup(names: b"\x01\x00\x00\x00x", source: b"x", edit dst: dst.as_mut_slice())!=1: return false
+	return ad_record(names: b"\x05\x00\x00\x00state", outcome: false, state: 0, a: b"", b: b"", ok: false, retryable: false, edit dst: dst.as_mut_slice())>0
+
+pub fn test_ad_error_room() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var short: FixedArray[u8, 128]=fixed_new()
+	var exact: FixedArray[u8, 129]=fixed_new()
+	short[0]=123
+	if ad_header_error(code: 1, header: b"A", name: b"", why: b"", edit job: job.as_mut_slice(), edit dst: short.as_mut_slice())!=4: return false
+	if short[0]!=123 or job[0]!=0 or job[2]!=0: return false
+	return ad_header_error(code: 1, header: b"A", name: b"", why: b"", edit job: job.as_mut_slice(), edit dst: exact.as_mut_slice())==5

@@ -29,3 +29,7 @@ headers.lsrk	if current>=4294967295 or minimum>4294967295	if current>4294967295 
 sign_in.lsrk	if state[0]==18446744073709551615: return false	if state[0]>=18446744073709551614: return false
 refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=18446744073709551614: return 4
 headers.lsrk	if window[i]==1: return false	if window[i]==2: return false
+account.lsrk	for j in 0..<4:	for j in 0..<3:
+work.lsrk	for i in 0..<4:	for i in 0..<3:
+door.lsrk	for j in 0..<4:	for j in 0..<3:
+headers.lsrk	as_u64(why.len)+128	as_u64(why.len)+12
