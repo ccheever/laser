@@ -146,6 +146,8 @@ impl Table {
             _ => (0, &String::new(), None, 0, None, None),
         };
         let slot = self.slots.len().try_into().unwrap();
+        #[cfg(test)]
+        let before = self.rows.get(8).copied().unwrap_or_default();
         let row = loop {
             let code = k::ses_fault_arm(
                 &mut self.rows,
@@ -186,7 +188,9 @@ impl Table {
             word.truncate(n as usize);
             self.slots.push((word, response));
             #[cfg(test)]
-            self.counts.arm();
+            for _ in 0..self.rows[8].wrapping_sub(before) {
+                self.counts.arm();
+            }
         }
         loop {
             let p = k::ses_fault_retired(&mut self.rows).unwrap();
@@ -198,6 +202,18 @@ impl Table {
         true
     }
 
+    #[cfg(test)]
+    pub(crate) fn probe(&mut self, name: &str, method: Option<&str>) -> u32 {
+        k::ses_fault_lookup(
+            &mut self.rows,
+            &self.bytes,
+            name.as_bytes(),
+            method.is_some(),
+            method.unwrap_or("").as_bytes(),
+        )
+        .unwrap()
+    }
+
     pub fn deliver(
         &mut self,
         name: &str,
@@ -206,19 +222,10 @@ impl Table {
     ) -> bool {
         let verb = method.unwrap_or("").as_bytes();
         #[cfg(test)]
-        {
-            if self.counts.seed {
-                let _ = k::ses_fault_lookup(
-                    &self.rows,
-                    &self.bytes,
-                    name.as_bytes(),
-                    method.is_some(),
-                    verb,
-                )
-                .unwrap();
-                self.counts.lookup();
-            }
-            self.counts.lookup();
+        let before = self.rows.get(12).copied().unwrap_or_default();
+        #[cfg(test)]
+        if self.counts.seed {
+            self.probe(name, method);
         }
         let mut chosen = [0; 2];
         let n = k::ses_fault_select(
@@ -230,6 +237,16 @@ impl Table {
             &mut chosen,
         )
         .unwrap();
+        #[cfg(test)]
+        for _ in 0..self
+            .rows
+            .get(12)
+            .copied()
+            .unwrap_or_default()
+            .wrapping_sub(before)
+        {
+            self.counts.lookup();
+        }
         if n == 0 {
             return false;
         }

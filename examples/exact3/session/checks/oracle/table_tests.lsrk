@@ -16,7 +16,7 @@ fn ses_law(lines: u32, calls, seed: bool, armed: u32, first, second: bool, hits,
 		key[end]=47
 		let r=ses_fault_arm(edit t: rows.as_mut_slice(), edit pool: bytes.as_mut_slice(), op: step[0], name: key.as_slice().take(end+1), restricted: false, method: b"", kind: step[1], bounded: true, times: step[2], line: 0, slot: i)
 		if r>1: count+=1
-	if count!=armed: return false
+	if count!=armed or rows[8]!=armed: return false
 	var size: u32=13
 	if calls: size=9
 	let raw=b"source/0/item"
@@ -24,7 +24,7 @@ fn ses_law(lines: u32, calls, seed: bool, armed: u32, first, second: bool, hits,
 	var lookups: u32=0
 	for j in 0..<2:
 		if seed:
-			let found=ses_fault_lookup(t: rows.as_slice(), pool: bytes.as_slice(), name:, fetch: not calls, method: b"GET")
+			let found=ses_fault_lookup(edit t: rows.as_mut_slice(), pool: bytes.as_slice(), name:, fetch: not calls, method: b"GET")
 			if (found!=0)!=(j==0): return false
 			lookups+=1
 		let p=ses_fault_select(edit t: rows.as_mut_slice(), pool: bytes.as_slice(), name:, fetch: not calls, method: b"GET", edit chosen: selected.as_mut_slice())
@@ -40,7 +40,7 @@ fn ses_law(lines: u32, calls, seed: bool, armed: u32, first, second: bool, hits,
 		cursor=ses_fault_next(t: rows.as_slice(), prior: cursor)
 		if cursor==0: break
 		left+=1
-	return left==unmet and rows[6]==hits and (lookups==2)!=seed
+	return left==unmet and rows[6]==hits and rows[12]==lookups and (lookups==2)!=seed
 
 fn ses_arm_case(edit t: Slice[u32], edit pool: Slice[u8], op: u32, name: Slice[u8], restricted: bool, method: Slice[u8], kind: u32, bounded: bool, times: u32, slot: u32, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
@@ -72,3 +72,31 @@ pub fn test_ses_fault_storage() -> bool:
 	if ses_fault_finish(edit t: t.as_mut_slice(), p: 19, admitted: true)!= -1: return false
 	if ses_fault_finish(edit t: t.as_mut_slice(), p: 20, admitted: true)!=1: return false
 	return ses_fault_finish(edit t: t.as_mut_slice(), p: 20, admitted: true)== -1
+
+pub fn test_ses_fault_order_bounds() -> bool:
+	var ends: FixedArray[u32, 5]=fixed_new()
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ends[1]=2
+	ends[2]=3
+	ends[3]=4
+	ends[4]=6
+	if ses_fault_order(data: b"aaab", ends: ends.as_slice(), edit ids: ids.as_mut_slice()): return false
+	if ses_fault_order(data: b"aaabaa", ends: ends.as_slice().take(4), edit ids: ids.as_mut_slice()): return false
+	if not ses_fault_order(data: b"aaabaa", ends: ends.as_slice(), edit ids: ids.as_mut_slice()): return false
+	if ids[0]!=1 or ids[1]!=0 or ids[2]!=3 or ids[3]!=2: return false
+	ends[2]=1
+	return not ses_fault_order(data: b"aaabaa", ends: ends.as_slice(), edit ids: ids.as_mut_slice())
+
+pub fn test_ses_fault_tags() -> bool:
+	var t: FixedArray[u32, 40]=fixed_new()
+	var pool: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 48]=fixed_new()
+	if ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 8, name: b"", restricted: false, method: b"", kind: 0, bounded: false, times: 0, line: 0, slot: 0)!=0: return false
+	if ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 10, name: b"", restricted: false, method: b"", kind: 4, bounded: false, times: 0, line: 0, slot: 0)!= -2: return false
+	if ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 11, name: b"", restricted: false, method: b"", kind: 3, bounded: true, times: 2, line: 0, slot: 0)!= -2: return false
+	if ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 11, name: b"\xff", restricted: false, method: b"", kind: 0, bounded: true, times: 2, line: 0, slot: 0)!= -2: return false
+	let r=ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 11, name: b"", restricted: false, method: b"", kind: 0, bounded: true, times: 2, line: SES_NONE, slot: 0)
+	if r!=16: return false
+	if ses_fault_error(t: t.as_slice(), p: 16, word: b"x", refusal: false, why: b"", edit dst: dst.as_mut_slice().take_mut(8))!= -1: return false
+	if ses_fault_error(t: t.as_slice(), p: 16, word: b"x", refusal: false, why: b"", edit dst: dst.as_mut_slice())<=0: return false
+	return dst.as_slice().eq_at(0, b"line 4294967295: `x` matched no release")

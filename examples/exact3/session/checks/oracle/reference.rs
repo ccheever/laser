@@ -2,10 +2,10 @@
 use exact_engine_api::{CallFailureKind as C, FailureKind as F, Reply};
 use exact_session::test_driver::Failure::{Call, Fetch};
 
+mod pack;
+mod requests;
 #[path = "traces.rs"]
 mod traces;
-mod requests;
-mod pack;
 fn main() {
     traces::emit();
     requests::emit();
@@ -42,7 +42,31 @@ fn main() {
                 Reply::Called(Err(error)) => (5 + error.kind as u32, error.message),
                 _ => unreachable!(),
             };
-            println!("{}", serde_json::json!([i, name, variant, message]));
+            let (op, word, times) = match kind.step(name.clone()) {
+                contract_syntax::Step::FailFetch {
+                    prefix,
+                    kind,
+                    times,
+                    ..
+                } => {
+                    assert_eq!(&prefix, name);
+                    (10, kind.map_or(u32::MAX, |k| k as u32), times.unwrap())
+                }
+                contract_syntax::Step::FailCall {
+                    source,
+                    kind,
+                    times,
+                    ..
+                } => {
+                    assert_eq!(&source, name);
+                    (11, kind as u32, times)
+                }
+                _ => unreachable!(),
+            };
+            println!(
+                "{}",
+                serde_json::json!([i, name, variant, message, op, word, times])
+            );
         }
     }
 }

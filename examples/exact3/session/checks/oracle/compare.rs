@@ -123,6 +123,29 @@ impl Rng {
 }
 
 fn main() {
+    // The pinned toolchain defines str::Debug, including the first
+    // grapheme rule. Exercise the table through the public K formatter.
+    let mut scalars = 0;
+    let mut out = [0; 64];
+    for ch in char::MIN..=char::MAX {
+        for s in [ch.to_string(), format!("a{ch}")] {
+            let expected = format!("answer fetch {s:?}");
+            let n = k::ses_fault_word(9, s.as_bytes(), 0, false, 0, &mut out).unwrap();
+            assert_eq!(
+                n as usize,
+                expected.len(),
+                "length U+{:04X} {s:?}",
+                ch as u32
+            );
+            assert_eq!(
+                &out[..n as usize],
+                expected.as_bytes(),
+                "U+{:04X} {s:?}",
+                ch as u32
+            );
+        }
+        scalars += 1;
+    }
     let mut rng = Rng(0xBEEF00D);
     let mut t = [0; 4096];
     let mut data = [0; 512];
@@ -232,7 +255,7 @@ fn main() {
         observed += 1;
     }
     println!(
-        "{observed} {} {} {} {} {} {}",
+        "{scalars} {observed} {} {} {} {} {} {}",
         counts[0], counts[1], counts[2], pairs[0], pairs[1], pairs[2]
     );
 }

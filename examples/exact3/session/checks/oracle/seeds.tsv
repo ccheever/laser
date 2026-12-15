@@ -7,3 +7,17 @@ if not admitted: return 0	if admitted: return 0
 if found!=0: best=found	if best==0: best=found
 if pass and i<name.len	if pass and i<=name.len
 step[2]=1	step[2]=2
+if order==0: return false	if order>0: return false
+if depth>128	if depth>=128
+scale=exp+%shift	scale=exp-%shift
+shift>0 and scale<exp	shift>0 and scale>exp
+if e!=0: return 40	if e==0: return 40
+if ch==48: trailing+=1	if ch==49: trailing+=1
+if count!=1	if count==1
+if not present: return 0	if present: return 0
+if expected.len==1 and expected[0]==0	if expected.len==1 and expected[0]==1
+if prefix: pos=ses_append	if not prefix: pos=ses_append
+if ch==92 and i<s.len	if ch==93 and i<s.len
+ids[j]=before	ids[j]=i
+if t[p+10]==0: chosen=p	if t[p+10]!=0: chosen=p
+if bits==9223372036854775808	if bits==9223372036854775809

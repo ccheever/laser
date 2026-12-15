@@ -30,9 +30,15 @@ path = "lib.rs"
     i=body.index("dependencies = [",body.index('name = "exact-session"'))+len('dependencies = [')
     lock.write_text(body[:i]+'\n "ses_bindings",'+body[i:]+
         '\n[[package]]\nname = "ses_bindings"\nversion = "0.1.0"\n')
+    for name, source in overlays(tree).items():
+        (session/"src"/name).write_text(source)
+
+
+def overlays(tree):
+    session=tree/"session"
     path=session/"src/test_faults.rs"
     s=path.read_text().replace("use std::collections::HashMap;","")
-    path.write_text(s[:s.index("impl Failure")] +
+    faults=(s[:s.index("impl Failure")] +
         s[s.index("#[derive(Debug, Clone)]"):s.index("enum Injection")] +
         s[s.index("#[derive(Clone, Default)]"):s.index("#[derive(Default)]\npub(crate) struct Table")] +
         s[s.index("impl Faults {"):s.index("impl Table {")] +
@@ -41,5 +47,9 @@ path = "lib.rs"
     path=session/"src/request_json.rs"
     s=path.read_text().replace("#[derive(Debug, PartialEq)]","#[derive(Debug)]")
     packet=Path("oracle/pack.rs").read_text().replace("use exact_session::request_json::Body;","use super::Body;")
-    path.write_text(s[:s.index("impl Body {")]+"\nmod packet {\n"+packet+"\n}\n"+
+    packet=packet.replace('_ => unreachable!("scalar is null, boolean or string"),',
+                          'Body::Scalar(v) => external(v, data),')
+    packet+=Path("oracle/adapter/scalars.rs").read_text()
+    requests=(s[:s.index("impl Body {")]+"\nmod packet {\n"+packet+"\n}\n"+
         Path("oracle/adapter/body.rs").read_text())
+    return {"test_faults.rs":faults, "request_json.rs":requests}

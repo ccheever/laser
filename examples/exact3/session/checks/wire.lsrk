@@ -146,3 +146,11 @@ pub fn ses_body_storage(n: u32, edit sizes: Slice[u32]) -> bool:
 	sizes[2]=as_u32(bytes)
 	if bytes>4294967295: sizes[2]=4294967295
 	return true
+
+// A caller may also construct Scalar(Value::Number) directly. These
+// finite binary64 values compare by bits except for the two zeroes.
+// Tag 9 is distinct from a request decimal and from either integer tag.
+@export_abi
+pub fn ses_float_key(bits: u64) -> u64:
+	if bits==9223372036854775808: return 0
+	return bits

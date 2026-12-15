@@ -1,6 +1,9 @@
-fn ses_reply_case(kind: u32, name: Slice[u8], variant: u32, expected: Slice[u8]) -> bool:
+fn ses_reply_case(kind: u32, name: Slice[u8], variant: u32, expected: Slice[u8], op, word, times: u32) -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 256]=fixed_new()
+	var step: FixedArray[u32, 3]=fixed_new()
+	if not ses_failure_step(kind:, edit step: step.as_mut_slice()): return false
+	if step[0]!=op or step[1]!=word or step[2]!=times: return false
 	let n=expected.len
 	if n==0 or n>buf.len: return false
 	if ses_failure_reply(kind:, name:, edit dst: buf.as_mut_slice().take_mut(n-1))!= -1: return false
@@ -9,4 +12,5 @@ fn ses_reply_case(kind: u32, name: Slice[u8], variant: u32, expected: Slice[u8])
 
 pub fn test_ses_unknown_failure() -> bool:
 	var buf: FixedArray[u8, 128]=fixed_new()
+	if ses_failure_reply(kind: 0, name: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
 	return ses_failure_reply(kind: 8, name: b"", edit dst: buf.as_mut_slice())== -2

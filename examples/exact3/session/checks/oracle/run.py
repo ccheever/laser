@@ -60,9 +60,9 @@ def replay():
             from render import table
             lines+=table(json.loads(row),i,literal)
             continue
-        kind,name,variant,message=json.loads(row)
+        kind,name,variant,message,op,word,times=json.loads(row)
         lines+=f'\npub fn test_ses_reply_{i}() -> bool:\n'
-        lines+=f'\treturn ses_reply_case(kind: {kind}, name: {literal(name)}, variant: {variant}, expected: {literal(message)})\n'
+        lines+=f'\treturn ses_reply_case(kind: {kind}, name: {literal(name)}, variant: {variant}, expected: {literal(message)}, op: {op}, word: {word}, times: {times})\n'
     return lines+Path("oracle/table_tests.lsrk").read_text()+Path("oracle/body_tests.lsrk").read_text()
 
 
@@ -79,7 +79,7 @@ def check(source, tests):
 
 def main():
     global phase
-    for f in Path("vendor/base").glob("*.lsrk"):
+    for f in sorted(Path("vendor/base").glob("*.lsrk")):
         if mode!="replay":
             snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert f.read_bytes()==(snap/f.name).read_bytes(), f
@@ -129,7 +129,21 @@ def main():
             shutil.copyfile(Path("oracle")/name,examples/name)
         actual=cargo("run","--quiet","-p","exact-session","--example","ses_reference").stdout
         assert actual==frozen.read_text(),"reference vectors changed"
-        for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs"):
+        print(len(actual.splitlines()),"vectors matched Rust",flush=True)
+        os.environ["SES_BINDINGS"]=str(dest/"session.rs")
+        shutil.copyfile("oracle/compare.rs",examples/"ses_compare.rs")
+        cargo("rustc","-p","exact-session","--example","ses_compare","--",
+              "-Copt-level=3",f"-Lnative={dest}","-lstatic=session")
+        output=run(target/"debug/examples/ses_compare").stdout
+        scalars,n,*totals=map(int,output.split())
+        assert len(totals)==6 and n>=1_000_000 and min(totals)>0 and scalars>0
+        assert sum(totals[:3])==sum(totals[3:])==n
+        report[phase].update(unicode_scalars=scalars,generated_per_entry=n,
+            parse_valid_invalid_unsupported=totals[:3],mismatch_match_error=totals[3:])
+        print("Unicode, generated and results",output,flush=True)
+        from skip import probe
+        report[phase]["adapter_skips_rejected"]=probe(cargo,run,tree,target,dest)
+        for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs","ses_compare.rs"):
             (examples/name).unlink()
     tests=replay()
     suite,stats=check(source,tests)
@@ -139,6 +153,7 @@ def main():
     report[phase].update(wasm=n, passed=n, arms=stats["arms"],
         vectors=len(frozen.read_text().splitlines()), sha256=hashlib.sha256(frozen.read_bytes()).hexdigest())
     if mode=="k-only":
+        print(json.dumps(report,indent=2))
         return
     rejected=[]
     for i,mutation in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
@@ -149,15 +164,26 @@ def main():
         p=run(laser,"test",path,"--json",expect=False)
         assert p.returncode!=0 and json.loads(p.stdout)["failed"]>0, (mutation,p.stdout[:300])
         rejected.append(mutation)
+        print("refused",i+1,old,flush=True)
     report[phase]["rejected"]=rejected
-    phase="rung3"
     from adapter import integrated
     # The reference adds a digest, pid and timestamp to the socket basename.
     with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short:
         os.environ["TMPDIR"]=short
+        phase="stock"
+        stock_ok=integrated(run,tree,dest,report.setdefault(phase,{}),stock=True)
+        phase="rung3"
         ok=integrated(run,tree,dest,report.setdefault(phase,{}))
+        for package in ("exact-session","exact-session-verify"):
+            if package in report[phase] and package in report["stock"]:
+                a=set(report["stock"][package]["cases_failed"])
+                b=set(report[phase][package]["cases_failed"])
+                report[phase][package]["only_with_k"]=sorted(b-a)
+                report[phase][package]["only_in_stock"]=sorted(a-b)
+        report[phase]["ok"]=ok
+        report["stock"]["ok"]=stock_ok
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if not ok:
+    if not ok or not stock_ok:
         raise SystemExit(1)
 
 

@@ -2,6 +2,7 @@
 // rule, open delivery, first retired diagnostic, hits, last diagnostic.
 // Trie roots 8 (fetch) and 12 (call) never share paths. A node stores
 // incoming byte, first child, next sibling and first rule, in that order.
+// Root nodes have no incoming byte. Keep arm and lookup counters there.
 const SES_FETCH: u32=8
 const SES_CALL: u32=12
 const SES_FIRST: u32=16
@@ -54,6 +55,7 @@ pub fn ses_fault_arm(edit t: Slice[u32], edit pool: Slice[u8], op: u32, name: Sl
 	if op<9 or op>12: return 0
 	if t.len<SES_FIRST: return -1
 	if t[4]!=0: return -2
+	if base_validate(name)!=as_u64(name.len) or base_validate(method)!=as_u64(method.len): return -2
 	if op==10 and kind!=SES_NONE and kind>=4: return -2
 	if op==11 and kind>=3: return -2
 	if t[0]==0: t[0]=SES_FIRST
@@ -117,6 +119,7 @@ pub fn ses_fault_arm(edit t: Slice[u32], edit pool: Slice[u8], op: u32, name: Sl
 	t[3]=free
 	t[link]=free
 	t[0]=free+SES_WIDTH
+	t[SES_FETCH]=t[SES_FETCH]+%1
 	return as_i64(free)
 
 fn ses_candidate(t: Slice[u32], pool: Slice[u8], node: u32, method: Slice[u8]) -> u32:
@@ -134,9 +137,11 @@ fn ses_candidate(t: Slice[u32], pool: Slice[u8], node: u32, method: Slice[u8]) -
 // Fetch searches after each byte, excluding the empty root. Calls
 // compare the whole source, including the empty source.
 @export_abi
-pub fn ses_fault_lookup(t: Slice[u32], pool: Slice[u8], name: Slice[u8], fetch: bool, method: Slice[u8]) -> u32:
+pub fn ses_fault_lookup(edit t: Slice[u32], pool: Slice[u8], name: Slice[u8], fetch: bool, method: Slice[u8]) -> u32:
 	facets fuel
 	if t.len<SES_FIRST: return 0
+	t[SES_CALL]=t[SES_CALL]+%1
+	if base_validate(name)!=as_u64(name.len) or base_validate(method)!=as_u64(method.len): return 0
 	var node=SES_FETCH
 	if not fetch: node=SES_CALL
 	var best: u32=0
@@ -153,7 +158,7 @@ pub fn ses_fault_lookup(t: Slice[u32], pool: Slice[u8], name: Slice[u8], fetch: 
 pub fn ses_fault_select(edit t: Slice[u32], pool: Slice[u8], name: Slice[u8], fetch: bool, method: Slice[u8], edit chosen: Slice[u32]) -> i64:
 	if t.len<SES_FIRST: return 0
 	if t[4]!=0 or chosen.len<2: return -1
-	let p=ses_fault_lookup(t:, pool:, name:, fetch:, method:)
+	let p=ses_fault_lookup(edit t:, pool:, name:, fetch:, method:)
 	if p==0: return 0
 	t[4]=p
 	chosen[0]=t[p+3]
@@ -206,6 +211,7 @@ pub fn ses_fault_error(t: Slice[u32], p: u32, word: Slice[u8], refusal: bool, wh
 
 @export_abi
 pub fn ses_fault_word(op: u32, name: Slice[u8], kind: u32, bounded: bool, times: u32, edit dst: Slice[u8]) -> u32:
+	if base_validate(name)!=as_u64(name.len): return SES_NONE
 	if op==9:
 		let at=ses_append(edit dst:, pos: 0, data: b"answer fetch ")
 		if at<0: return SES_NONE
