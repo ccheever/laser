@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import sys
+import subprocess
 
 out = Path(sys.argv[1])
 # The standalone Delivery adapter reuses chance and LZ from libgc.a.
@@ -13,15 +14,31 @@ joined = sys.argv[2:] == ['--joined']
 root = out / 'integrated'
 here = Path(__file__).resolve().parent
 reference = Path(os.environ["RUST_TREE"])
-shutil.copytree(reference, root, symlinks=True)
+# The Schema overlay owns the initial scratch copy when the full
+# manifest includes it. Reuse its registration and engine changes.
+schema = joined and (out/'checks').exists() and 'schema' in (out/'checks').read_text().splitlines()
+if schema:
+    entry = Path(os.environ['GC_ROOT'])/'schema/oracle/adapter/overlay.py'
+    subprocess.run([sys.executable, entry], cwd=out, check=True)
+else:
+    shutil.copytree(reference, root, symlinks=True)
 src = root / 'game/core/src'
 shutil.copyfile(here / 'chance.rs', src / 'chance.rs')
 shutil.copyfile(here / 'lz.rs', src / 'save/lz.rs')
 mix, = re.findall(r'const GC_CHANCE_ID: u64=(\w+)', (out / 'gc.lsrk').read_text())
 with (src / 'chance.rs').open('a') as f:
     f.write(f'\npub const CHANCE_ID: u64 = {mix};\n')
-with (src / 'lib.rs').open('a') as f:
-    f.write('''
+if schema:
+    lib = src / 'lib.rs'
+    code = lib.read_text()
+    for before, after in [('name = "schema", kind = "static"', 'name = "joined", kind = "static"'),
+                          ('env!("SCHEMA_ABI")', 'env!("GC_ABI")')]:
+        assert code.count(before) == 1, before
+        code = code.replace(before, after)
+    lib.write_text(code)
+else:
+    with (src / 'lib.rs').open('a') as f:
+        f.write('''
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
     #[link(name = "ARCHIVE", kind = "static")]
@@ -93,7 +110,7 @@ if joined:
     s = p.read_text()
     for before, after in [
         ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
-        ('        Ok(Schema {', '            stage_directory: Default::default(),\n            boundary_hooks: Default::default(),'),
+        ('Ok(Schema {', '            stage_directory: Default::default(),\n            boundary_hooks: Default::default(),'),
     ]:
         assert s.count(before) == 1
         s = s.replace(before, before + '\n' + after)

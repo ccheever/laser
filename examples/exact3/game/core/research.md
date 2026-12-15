@@ -649,3 +649,13 @@ passed its 27 comparisons and a direct rustc test of staging,
 lending, boundary hooks, scratch, proof and cue behavior. That run
 passed 24 cases with two upstream ignores. The focused run leaves the
 full crate receipt unchanged.
+
+[observed] Running the same combined probe as a Cargo example also
+passed all 27 comparisons. With the Schema overlay applied first,
+the direct rustc harness included the unmodified declarations tests
+from the core suite. The 144-source archive passed the 27 comparisons
+and 29 tests with three upstream ignores. Schema creates the scratch
+tree, registration and engine bridges. The lead changes the archive
+name and generated ABI path and attaches World's per-schema caches.
+Delivery follows. Only the root check has all three groups. The
+standalone group checks keep their separate build and attribution.

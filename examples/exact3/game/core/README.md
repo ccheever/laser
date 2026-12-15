@@ -44,8 +44,9 @@ handwritten Rust dependencies. The pinned game/data text and digest
 files are vendored unchanged for gd_utf8 and gd_fnv1a.
 
 The integration adapter links the joined production library. The
-root check now runs the [Delivery overlay](delivery/oracle/adapter)
-alongside World, sharing one generated ABI and one archive for both.
+root check starts from the [Schema overlay](schema/oracle/adapter)
+and installs World and [Delivery](delivery/oracle/adapter) in the same
+scratch tree. All three use a single generated ABI and archive.
 Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
 for const_eval_select. Its runtime constructors call K. The game,
 Cargo tests and rustdoc use their normal settings. World still has
@@ -934,9 +935,9 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,203 lines of oracle/base code and 732 lines of oracle/adapter
+The 1,203 lines of oracle/base code and 749 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 526
-lines are Rust forwarding code and 206 prepare and run the overlay.
+lines are Rust forwarding code and 223 prepare and run the overlay.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
 compiler errors to their source files. The 141 lines in oracle/ledger.py
