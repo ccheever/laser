@@ -231,6 +231,7 @@ fn live(){
     assert_eq!(err[0].id,"lower-reorder-key");
 }
 pub(crate) fn observe(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
+    bytecode(l,scope);
     let before=std::mem::take(&mut l.inherited_styles);
     let mut outer=attrs("color=red|color-scheme=dark|direction=ltr|accent-color=red|font-size=#10|font-family=a|font-style=italic|font-weight=#700|line-height=#1|letter-spacing=#2|text-align=center|width=#3");
     let mut inner=attrs("color=blue|direction=rtl|direction=ltr");
@@ -285,4 +286,42 @@ pub(crate) fn observe(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
         let hint=lint::react_native(&a.name).unwrap_or_default();
         answer("guard",format!("cl_attributes_guard_case(tag:{},name:{},only:{only},hint:{},kind:{kind},bits:{bits},msg:{})",lit(tag),lit(&a.name),lit(hint),diag(err)));
     }
+}
+fn bytecode(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
+    use contract_syntax::ast::vnext::MatchPattern;
+    use crate::match_view::{MatchSubject as Subject,ArmBindingSource as Source};
+    use contract_types::Ty;
+    use exact_plan::{asm::Asm,ResourcesId,MutationsId,SlotsId};
+    let (ri,mi)=(l.resources.len(),l.mutations.len());
+    assert_eq!(mi,l.mutation_slots.len());
+    l.resources.push(ResourcesId(17));
+    l.mutations.push(MutationsId(23));
+    l.mutation_slots.push(SlotsId(29));
+    for (i,subject) in [
+        Subject::Resource{index:ri,ok_ty:Ty::Number,gate:None},
+        Subject::Mutation{index:mi,ok_ty:Ty::Number},
+        Subject::TaggedEnum{name:"Shape".into()},
+        Subject::StringEnum,
+        Subject::Resource{index:ri,ok_ty:Ty::Number,gate:Some(Expr::Bool(true,Span::default()))}
+    ].iter().enumerate(){
+        for variant in ["Pending","Failed","Idle","Ok","Other"]{
+            let pattern=MatchPattern::Variant{qualifier:None,variant:variant.into(),bindings:vec![]};
+            let sid=l.b.str(variant).0;
+            let mut asm=Asm::new();
+            match_view::emit_pattern_cond(l,&mut asm,subject,&pattern,scope,&mut 0,&mut |_,a,_,_|{a.bool(false);Ok(())}).unwrap();
+            answer("pattern",format!("cl_attributes_asm(kind:{},pattern:2,variant:{},gate:{},id:{sid},expected:{})",i%4,lit(variant),i==4,lit(asm.finish())));
+        }
+    }
+    let sid=l.b.str("same").0;
+    for (i,pattern) in [MatchPattern::Wildcard,MatchPattern::StrLits(vec![]),MatchPattern::StrLits(vec!["same".into(),"same".into()])].iter().enumerate(){
+        let mut asm=Asm::new();
+        match_view::emit_pattern_cond(l,&mut asm,&Subject::StringEnum,pattern,scope,&mut 0,&mut |_,a,_,_|{a.bool(false);Ok(())}).unwrap();
+        answer("pattern",format!("cl_attributes_asm(kind:3,pattern:{},variant:b\"\",gate:false,id:{sid},expected:{})",[0,1,3][i],lit(asm.finish())));
+    }
+    for (i,source) in [Source::Subject,Source::MutationOk(mi),Source::ResourceFailure(ri),Source::MutationFailure(mi),Source::EnumField(4)].iter().enumerate(){
+        let mut asm=Asm::new();
+        match_view::emit_arm_binding_value(l,&mut asm,source,&Ty::Number,scope,&mut 0,&mut |_,a,_,_|{a.bool(false);Ok(())}).unwrap();
+        answer("binding",format!("cl_attributes_asm(kind:{i},pattern:4,variant:b\"\",gate:false,id:0,expected:{})",lit(asm.finish())));
+    }
+    l.resources.pop();l.mutations.pop();l.mutation_slots.pop();
 }

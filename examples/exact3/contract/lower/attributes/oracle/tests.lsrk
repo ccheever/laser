@@ -208,3 +208,67 @@ pub fn test_cl_attributes_publish() -> bool:
   if row[0]!=1 or row[1]!=CL_NONE or row[2]!=42 or row[3]!=3: return false
   if cl_handlers_step(count:2,action:7,ordinal:1,offset:50,length:8,edit row:row.as_mut_slice())!=CL_NONE: return false
   return row[0]==2 and row[1]==7 and row[4]==50 and row[5]==8
+
+// Exercise the same label and patch writer used by expressions. These
+// are the resource, mutation and slot IDs lent by the Rust test fixture.
+fn cl_attributes_asm(kind,pattern: u32,variant: Slice[u8],gate: bool,id: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var program: FixedArray[u8,64]=fixed_new()
+  var n: u32=0
+  if pattern==4: n=cl_emit_arm_binding_value(source:kind,edit dst:program.as_mut_slice())
+  else if pattern==3: n=cl_emit_pattern_cond(kind:,pattern:1,variant:,gate:,literals:2,edit dst:program.as_mut_slice())
+  else: n=cl_emit_pattern_cond(kind:,pattern:,variant:,gate:,literals:0,edit dst:program.as_mut_slice())
+  if n>program.len: return false
+  var dst: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var state=plan_asm_new()
+  for i in 0..<6:
+    let label=plan_asm_label(edit state:,edit labels:)
+    if label.index!=i: return false
+  for i in 0..<n:
+    let op=program[i]
+    var ok=false
+    if op==84: ok=plan_asm_bool(state:,edit dst:,value:true)
+    if op==70: ok=plan_asm_bool(state:,edit dst:,value:false)
+    if op==115: ok=plan_asm_bool(state:,edit dst:,value:false)
+    if op==103: ok=plan_asm_bool(state:,edit dst:,value:true)
+    if op==118: ok=plan_asm_str(state:,edit dst:,value:id)
+    if op==108: ok=plan_asm_str(state:,edit dst:,value:id)
+    if op==122: ok=plan_asm_field(state:,edit dst:,value:0)
+    if op==105: ok=plan_asm_field(state:,edit dst:,value:4)
+    if op==80: ok=plan_asm_pending_resource(state:,edit dst:,value:17)
+    if op==68: ok=plan_asm_failed_resource(state:,edit dst:,value:17)
+    if op==77: ok=plan_asm_pending_mutation(state:,edit dst:,value:23)
+    if op==82: ok=plan_asm_failed_mutation(state:,edit dst:,value:23)
+    if op==83: ok=plan_asm_load_slot(state:,edit dst:,value:29)
+    if op==109: ok=plan_asm_failure_mutation(state:,edit dst:,value:23)
+    if op==114: ok=plan_asm_failure_resource(state:,edit dst:,value:17)
+    if op==90: ok=plan_asm_number(state:,edit dst:,value:0)
+    if op==33: ok=plan_asm_simple(state:,edit dst:,op:27)
+    if op==61: ok=plan_asm_simple(state:,edit dst:,op:21)
+    if op==45: ok=plan_asm_simple(state:,edit dst:,op:36)
+    if op==85: ok=plan_asm_simple(state:,edit dst:,op:32)
+    if op==63: ok=plan_asm_jump_if_false(edit state:,edit dst:,edit patches:,label:PlanLabel(index:0))
+    if op==58: ok=plan_asm_jump_if_false(edit state:,edit dst:,edit patches:,label:PlanLabel(index:2))
+    if op==126: ok=plan_asm_jump_if_none(edit state:,edit dst:,edit patches:,label:PlanLabel(index:4))
+    if op==49: ok=plan_asm_jump(edit state:,edit dst:,edit patches:,label:PlanLabel(index:1))
+    if op==51: ok=plan_asm_jump(edit state:,edit dst:,edit patches:,label:PlanLabel(index:3))
+    if op==53: ok=plan_asm_jump(edit state:,edit dst:,edit patches:,label:PlanLabel(index:5))
+    if op>=97 and op<=102: ok=plan_asm_place(state:,dst:,edit labels:,label:PlanLabel(index:as_u32(op)-97))
+    if not ok: return false
+  if not plan_asm_finish(edit state:,edit dst:,labels:,patches:): return false
+  if dst.len!=expected.len: return false
+  for i in 0..<expected.len:
+    if dst.at(i)!=expected[i]: return false
+  return true
+
+pub fn test_cl_attributes_subject() -> bool:
+  for i in 0..<4:
+    let k=cl_classify_subject(outcome:0,reference:0,inferred:i,payload:100)
+    if i==0 and k.tag!=CL_NONE: return false
+    if i==1 and (k.tag!=2 or k.payload!=100): return false
+    if i>1 and (k.tag!=3 or k.payload!=CL_NONE): return false
+  let mismatch=cl_classify_subject(outcome:2,reference:1,inferred:0,payload:50)
+  let m=cl_classify_subject(outcome:2,reference:2,inferred:0,payload:50)
+  return mismatch.tag==CL_NONE and m.tag==1 and m.payload==50

@@ -60,6 +60,10 @@ def install(lower):
     code=code[:start]+special+code[stop:]
     start=code.index('        let module = native::is_module_tag')
     attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])
+    code=path.read_text()
+    code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
+    code=code[:code.index("    match source {")]+(here/"binding_call.rs").read_text()+"\n"+code[code.index("impl Lowerer"): ]
+    path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())
 def probes(lower):
     with (lower/'routes.rs').open('a') as f:
         f.write('''
@@ -74,7 +78,7 @@ pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_p
     code=cases.read_text()
     if 'fn real_action' not in code:
         cases.write_text(code+"\nfn real_action()->&'static str{\n"+fixture+'    src\n}\n')
-    lib=lower/'lib.rs' 
+    lib=lower/'lib.rs'
     code=lib.read_text()
     marker='    l.sharing.root_scope = scope.clone();'
     assert code.count(marker)==1

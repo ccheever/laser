@@ -5,6 +5,7 @@ def prefix(root,body,join):
     files=[root/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith(('kernel/','num/'))]
     for g in ['tags','locales','values','styles','transforms']:
         files+=sources(root/g)
+    files+=[p for p in sources(root/'expressions') if p.is_relative_to(root/'expressions/vendor/plan')]
     raw=join.library(syntax=True)+'\n'+'\n'.join(join.joined(p).expandtabs(2) for p in files)
     declarations=join.joined(root/'types.lsrk')
     blocks={}

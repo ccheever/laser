@@ -53,7 +53,7 @@ if not mode:
 parts=(src/'sources.txt').read_text().splitlines()
 body='\n'.join(join.joined(src/p) for p in parts)
 shutil.copy(root/'types.lsrk',work/'types.lsrk')
-deps=prefix(root,body,join)
+deps=prefix(root,body+(here/'tests.lsrk').read_text(),join)
 def library(body):
     return join.import_records(deps+'\n'+body)
 source=library(body)
@@ -91,6 +91,8 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('b"P!?D!1aFb"','b"P!?D!1aTb"','pattern'),
+    ('b"~U5e-Zf"','b"~U5e-Ff"','binding'),
     ('b"row"','b"roW"','div'),
     ('if not explicit: shrink=true','if not explicit: shrink=false','scroll'),
     ('b"caption"','b"cap"','tag'),

@@ -119,3 +119,57 @@ pub fn cl_lower_let_node(reads: Slice[u8],ends: Slice[u32]) -> u32:
     if (reads[i]&1)!=0: total+=1
     i+=1
   return total
+// Plan assembly requests. The single-byte tokens leave expression calls
+// and builder string handles in source order. The caller emits operations
+// into the enclosing body, whose labels may already be in use.
+//
+// T/F booleans, ! Not, = Eq, s subject, v variant, l next literal,
+// z field zero, g gate, P/D pending/failed resource, M/R mutation,
+// S mutation slot, - Pop. Six local labels are a..f. ? and : branch
+// on false to a and c, ~ branches on none to e, 1/3/5 jump to b/d/f.
+@export_abi
+pub fn cl_emit_pattern_cond(kind,pattern: u32,variant: Slice[u8],gate: bool,literals: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if kind>3 or pattern>2 or not cl_text(variant): return CL_NONE
+  if pattern==0: return cl_put(edit dst:,pos:0,part:b"T")
+  if pattern==1:
+    if literals==0: return cl_put(edit dst:,pos:0,part:b"F")
+    if dst.len<5 or literals>(dst.len-5)/5: return CL_NONE
+    var p: u32=0
+    for i in 0..<literals:
+      p=cl_put(edit dst:,pos:p,part:b"sl=!?")
+    return cl_put(edit dst:,pos:p,part:b"F1aTb")
+  if kind==2: return cl_put(edit dst:,pos:0,part:b"szv=")
+  if kind==3: return cl_put(edit dst:,pos:0,part:b"F")
+  if cl_same(a:variant,b:b"Pending"):
+    if kind==0: return cl_put(edit dst:,pos:0,part:b"P")
+    return cl_put(edit dst:,pos:0,part:b"M")
+  if cl_same(a:variant,b:b"Failed"):
+    if kind==0: return cl_put(edit dst:,pos:0,part:b"D")
+    return cl_put(edit dst:,pos:0,part:b"R")
+  let ok=cl_same(a:variant,b:b"Ok")
+  let idle=cl_same(a:variant,b:b"Idle")
+  if kind==0:
+    if ok:
+      if gate: return cl_put(edit dst:,pos:0,part:b"P!?D!:g3cFd1aFb")
+      return cl_put(edit dst:,pos:0,part:b"P!?D!1aFb")
+    if idle and gate: return cl_put(edit dst:,pos:0,part:b"g!")
+  else:
+    if ok: return cl_put(edit dst:,pos:0,part:b"M!?R!:S~-T5e-Ff3cFd1aFb")
+    if idle: return cl_put(edit dst:,pos:0,part:b"M!?R!:S~-T5e-Ff!3cFd1aFb")
+  return cl_put(edit dst:,pos:0,part:b"F")
+
+// U unwrap, Z zero of the checked inner type. The jump of an absent
+// option leaves its original value on the stack, so emit Pop first.
+pub fn cl_emit_guarded_unwrap(start: u32,edit dst: Slice[u8]) -> u32:
+  return cl_put(edit dst:,pos:start,part:b"~U5e-Zf")
+
+@export_abi
+pub fn cl_emit_arm_binding_value(source: u32,edit dst: Slice[u8]) -> u32:
+  if source==0: return cl_put(edit dst:,pos:0,part:b"s")
+  if source==4: return cl_put(edit dst:,pos:0,part:b"si")
+  if source>4 or dst.len==0: return CL_NONE
+  dst[0]=83
+  if source==2: dst[0]=114
+  if source==3: dst[0]=109
+  return cl_emit_guarded_unwrap(start:1,edit dst:)

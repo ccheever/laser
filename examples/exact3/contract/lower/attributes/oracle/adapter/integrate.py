@@ -48,6 +48,11 @@ def integrate(work,overlay,lower,run,entries,expected):
         results[package]=dict(**counts(log),reached=hits())
         print(package,results[package],flush=True)
         assert hits()
+        if package=='contract-lower' and results[package]['ignored']:
+            reset()
+            log=run('limits','cargo','test','--offline','--locked','-p',package,'--test','operand_limits','--','--ignored','--test-threads=1',cwd=overlay,rung=3)
+            results['limits']=dict(**counts(log),reached=hits())
+            assert results['limits']['passed']==results[package]['ignored']
     probes(lower)
     with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
     log=run('probe_build','cargo','test','--offline','--locked','-p','contract-lower','--lib',
