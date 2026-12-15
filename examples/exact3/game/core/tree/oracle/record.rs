@@ -5,7 +5,9 @@ fn word(e: Option<Entity>) -> u64 {
     e.map_or(u64::MAX, |v| v.index as u64 | (v.generation as u64) << 32)
 }
 
+include!("validation.rs");
 fn main() {
+    validation();
     let mut sim = forest(30).unwrap();
     let all = entities(&sim);
     let mut roll = Roll(0x5eed);

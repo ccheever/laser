@@ -56,16 +56,34 @@ def compile_driver(name,release=False,extra=()):
     Path(name+".rs").write_text((here/(name+".rs")).read_text())
     os.environ["CARGO_PKG_NAME"]="exact-game-core"
     run("rustc","--edition=2021",Path.cwd()/(name+".rs"),"--extern","exact_game_core="+str(d/"libexact_game_core.rlib"),*libs,*extra,"-o",Path.cwd()/name,cwd=game)
+history=(game/"core/tests/hier/history.rs").read_text()
+Path("broken.rs").write_text(re.search(r"type Forged = .*",history)[0]+"\n"+history[history.index("const BROKEN:"):history.index("\n];")+3])
+Path("validation.rs").write_text((here/"validation.rs").read_text())
 compile_driver("record")
-rows=run("./record",save="cursor.txt").splitlines()
+vectors=run("./record",save="vectors.txt").splitlines()
+rows=[r for r in vectors if r[0].isdigit()]
+saved=[r.split()[1:] for r in vectors if r.startswith("v ")]
 def literal(data):
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
 data=b''.join(struct.pack("<7Q",*map(int,r.split())) for r in rows)
 tests="const GC_TREE_CURSORS: Slice[u8]="+literal(data)+"\n"+(here/"replay.lsrk").read_text()
+tests+=(here/"private.lsrk").read_text()
+for i,case in enumerate(saved):
+    blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
+    tests+=f"\npub fn test_gc_tree_saved_{i}() -> bool:\n\treturn gc_tree_replay_validation({blob})\n"
 Path("tests.lsrk").write_text(source+tests)
 output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
 print(output[-500:])
 edits=[
+    ("dead","r.rule=1","r.rule=4"),
+    ("sibling","r.rule=2","r.rule=4"),
+    ("end","if (first==none)!=(last==none):","if false:"),
+    ("list","r.entity=id","r.entity=e"),
+    ("cycle","if trees: r.rule=5","if trees: r.rule=4"),
+    ("miss","if rows[i*7+1]!=none and seen[i]==0:","if false:"),
+    ("reserve","if r.count>indices.len:","if r.count>=indices.len:"),
+    ("charge","cap=4","cap=3"),
+    ("expand","indices[used]=first+j","indices[used]=first"),
     ("cross","if front==back:", "if front!=back:"),
     ("forward","front: next, back:", "front: front, back:"),
     ("reverse","front: rev.back, back: rev.front","front: rev.front, back: rev.back"),
@@ -76,5 +94,5 @@ for name,old,new in edits:
     trial=subprocess.run([laser,"test","mutant.lsrk","--target=native64"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     Path(name+".log").write_text(trial.stdout)
     assert trial.returncode and "FAIL test_gc_tree_" in trial.stdout,(name,trial.stdout[-500:])
-receipt["rung2"]=dict(commands=log+["laser test mutant.lsrk --target=native64 per edit"],cursors=len(rows),mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
+receipt["rung2"]=dict(commands=log+["laser test mutant.lsrk --target=native64 per edit"],cursors=len(rows),saved=len(saved),mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
 (tree/"evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")
