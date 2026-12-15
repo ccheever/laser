@@ -121,7 +121,10 @@ def main():
     assert r['passed']==len(rows)+1+private.count('pub fn test_')
     stage.update(passed=r['passed'],arms=r['arms'])
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm'))
-    if mode=='k': return
+    if mode=='k':
+        from fixture import replay
+        print(replay(work,offline=True))
+        return
     from harvest import generated
     stage["generated"]=generated(work,run)
     from driver import native
@@ -144,6 +147,8 @@ def main():
     counts=sweep(work)
     stage['mutations']=json.loads((work/'faults.json').read_text())
     if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
+    from refusals import sweep as tag_sweep
+    stage['tag_changes_refused']=tag_sweep(work,body)
     stage=report['rung3']=integrated(work)
     stage['control']=ignored(work)
     stage['repeated']=repeated(work)

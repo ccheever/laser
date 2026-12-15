@@ -54,8 +54,8 @@ read set crosses as flags and constants. K chooses between the projected
 and whole-value paths. No K claim covers browser execution.
 
 Production viewport code has 1,341 lines excluding dependencies. Scaffolding
-has 595 lines of adapter Rust, 183 of other Rust, 885 of Python, JavaScript
-and shell together, and 165 of K tests. These counts exclude generated
+has 595 lines of adapter Rust, 183 of other Rust, 949 of Python, JavaScript
+and shell together, and 293 of K tests. These counts exclude generated
 files, evidence, vectors and the plan-analysis port's own adapter, which
 the build reads directly. None of the scaffolding counts as ported.
 
@@ -78,7 +78,11 @@ never alternate linked and stock builds in one target directory.
   22 writer operations in turn to check that the comparison catches it.
 * `./check.sh mutations` samples three changes per production file with
   seed 1879. Each trial builds the changed module for Wasm and compares
-  the complete byte corpus, repeated inputs, field inputs and private tests.
+  the byte corpus, repeated inputs, field inputs and seven private tests.
+  The full run also changes individual rejection tags in scratch and checks
+  them with all thirteen private tests and the same Wasm inputs. See
+  oracle/refusals.py for the scope and oracle/refusal-faults.json for
+  source, line, original tag, replacement and outcome.
 * `./check.sh harvest` replaces the corpus using the differential Rust
   build in scratch. Compare the resulting changes before committing.
 * `./check.sh bench` times optimized field lookup on identical inputs,
@@ -98,7 +102,12 @@ published pages against stock and exercise the five engine frames without
 a browser. Its six writer calls are also captured in order and checked with
 laser test and Wasm. See oracle/repeated-check.json. Three calls also
 appear in the general selection. The engine supplies the expected frames.
-Browser consumption remains unverified.
+Browser consumption remains unverified. The separate replay includes
+six private checks on malformed descriptors, UTF-8 boundaries and
+capacity or integer limits. To rerun this part after a full check, run
+`TMPDIR="$CARGO_TARGET_DIR/viewport" python3 -B oracle/fixture.py`. It
+checks that the source digest and page and frame results correspond
+before attaching the additional evidence to the same run.
 
 The 910 retained invocation records remove duplicates. For operations 5
 and 17 with a source of at least 1,024 characters, keep the shortest input

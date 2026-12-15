@@ -187,3 +187,28 @@ publishers wrote identical pages of 18,481 and 286 bytes. All six calls
 replayed on optimized native, sanitizer, Pilot and Wasm. The engine
 retained the selected row through a reorder and dropped the press from
 the retired revision. A browser has not consumed this trace here.
+
+## Failure boundaries
+
+[observed] A separate replay of the repeated fixture now includes six
+private limit tests. The checked cases include invalid row and plan
+shapes, UTF-8 splits inside a valid buffer, missing status space, decreasing
+offsets, overflowing orders and literal widths. A 611-byte scratch buffer
+fits the five initial DOM edits in the small Rust fragment. The cursor
+pair needs a further reservation. Its failure must leave the draft private.
+Together the two K runs passed 1,037 and 12 tests on each native backend
+and Pilot with zero fuel exhaustion. Wasm checks both sets of byte inputs
+and field names. The fault driver also calls all private tests on Wasm.
+
+[inferred] A test for failure alone can miss a swapped refusal. The second
+driver changes a single negative return code to another negative code,
+requires a successful build and counts only a runtime assertion failure.
+It excludes search-internal absence sentinels, a final fallback after an
+unconditional return, and allocator exhaustion in the quoting arena. It
+does not cover every equivalent guard rewrite, out-of-memory condition
+or arbitrary invalid graph. The kmutate run separately changes expressions.
+
+[observed] All 51 single-tag changes failed their runtime assertions,
+including the cursor reservation. All 27 changes in the final seeded
+kmutate sample were refused with no timeouts. See oracle/refusal-faults.json
+and the mutation entries in evidence.json.
