@@ -214,4 +214,33 @@ pub fn cases(mut add: impl FnMut(&str, exact_plan::Plan)) {
             );
         }
     }
+    // A branch joins a computed number with a typed number slot. Rust's
+    // join keeps the Number form through kind(), and Includes then treats
+    // the subject as a number rather than an unknown that may be a list.
+    for (name, call) in [("kind_includes", Stdlib::Includes), ("kind_index", Stdlib::IndexOf)] {
+        add(
+            name,
+            action(|a, b| {
+                use exact_plan::generated::TypeKind;
+                let number = b.primitive(TypeKind::Number);
+                let mut init = Asm::new();
+                init.number(2.0);
+                let code = b.code(init);
+                let slot = b.slot("d", number, code);
+                let needle = b.str("x");
+                let other = a.label();
+                let end = a.label();
+                a.bool(true)
+                    .jump_if_false(other)
+                    .load_slot(slot)
+                    .call(Stdlib::Floor)
+                    .jump(end)
+                    .place(other)
+                    .load_slot(slot)
+                    .place(end)
+                    .str(needle)
+                    .call(call);
+            }),
+        );
+    }
 }

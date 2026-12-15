@@ -13,9 +13,9 @@ def suite(plans,only=None):
     for line in plans.splitlines():
         name,mode,*fields=line.split(' ')
         if only and name not in only:continue
-        # Application contracts are replayed natively and on wasm32. Their
+        # Application and corpus contracts are replayed natively and on wasm32. Their
         # literal tables are too large for a Pilot test function.
-        if name.startswith('app_'):continue
+        if name.startswith(('app_','src_')):continue
         p,text,code,d,spans,w=map(bytes.fromhex,fields)
         count=struct.unpack_from('<I',w)[0]
         off=4

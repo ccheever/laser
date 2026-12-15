@@ -76,7 +76,13 @@ fn hex(b: &[u8]) -> String {
     s
 }
 
-fn record(name: &str, plan: &Plan, sites: Option<&contract_lower::Sites>, render: bool) {
+fn record(
+    name: &str,
+    plan: &Plan,
+    mapped: Option<(&contract_lower::Sites, &contract_types::Checked)>,
+    render: bool,
+) {
+    let sites = mapped.map(|m| m.0);
     let (p, text) = projection::project(plan);
     let c = Check::with_render_bindings(plan, render);
     let mut d = vec![
@@ -121,7 +127,7 @@ fn record(name: &str, plan: &Plan, sites: Option<&contract_lower::Sites>, render
             w.extend(err.message.as_bytes());
         }
     }
-    let spans = projection::oracle_spans(sites);
+    let spans = projection::oracle_spans(mapped);
     println!(
         "{name} {} {} {} {} {} {} {}",
         if render { 1 } else { 2 },
@@ -143,10 +149,43 @@ fn mapped(name: &str, src: &str) {
     let (plan, sites) =
         contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
             .unwrap();
-    record(name, &plan, sites.as_ref(), true);
+    record(name, &plan, sites.as_ref().map(|s| (s, &checked)), true);
 }
-// Every application contract in the tree that lowers on its own, with
-// its source map. Contracts that need imports are skipped on both sides.
+// Every contract source in the tree that lowers on its own, with its
+// source map: the applications first, then the corpora and test fixtures.
+// Contracts that need imports or fail to check are skipped on both sides.
+fn contracts(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let mut entries: Vec<_> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
+    entries.sort();
+    for path in entries {
+        let name = path.file_name().unwrap().to_str().unwrap();
+        if path.is_dir() {
+            if !name.starts_with('.') && name != "target" && name != "node_modules" {
+                contracts(&path, out);
+            }
+        } else if name.ends_with(".contract") {
+            out.push(path);
+        }
+    }
+}
+fn lowered(prefix: &str, root: &str, path: &std::path::Path) {
+    let src = std::fs::read_to_string(path).unwrap();
+    let rel = path.strip_prefix(root).unwrap().to_str().unwrap();
+    let name: String = rel
+        .trim_end_matches(".contract")
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let Ok(f) = contract_syntax::parse(&src) else { return };
+    let Ok(checked) = contract_types::check(&f, contract_lower::tags::style) else { return };
+    let Ok(a) = contract_analyze::check(&checked) else { return };
+    let Ok((plan, sites)) =
+        contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
+    else {
+        return;
+    };
+    record(&format!("{prefix}{name}"), &plan, sites.as_ref().map(|s| (s, &checked)), true);
+}
 fn apps() {
     let mut paths: Vec<_> = std::fs::read_dir("apps")
         .unwrap()
@@ -155,17 +194,17 @@ fn apps() {
         .collect();
     paths.sort();
     for path in paths {
-        let src = std::fs::read_to_string(&path).unwrap();
-        let name = path.parent().unwrap().file_name().unwrap().to_str().unwrap().replace('-', "_");
-        let Ok(f) = contract_syntax::parse(&src) else { continue };
-        let Ok(checked) = contract_types::check(&f, contract_lower::tags::style) else { continue };
-        let Ok(a) = contract_analyze::check(&checked) else { continue };
-        let Ok((plan, sites)) =
-            contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
-        else {
+        lowered("app_", "apps", &path);
+    }
+}
+fn corpus() {
+    let mut paths = Vec::new();
+    contracts(std::path::Path::new("."), &mut paths);
+    for path in paths {
+        if path.starts_with("./apps") {
             continue;
-        };
-        record(&format!("app_{name}"), &plan, sites.as_ref(), true);
+        }
+        lowered("src_", ".", &path);
     }
 }
 fn branch(n: usize) -> Plan {
@@ -300,6 +339,7 @@ fn main() {
         record(&format!("work{n}"), &work_size(n, uses).0, None, true);
     }
     apps();
+    corpus();
     // graph.lsrk prefer: a Row input yields only to a reply, mutation or route input.
     generated::picks(&[41164]);
 }

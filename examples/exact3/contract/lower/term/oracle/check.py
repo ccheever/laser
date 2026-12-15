@@ -153,20 +153,22 @@ result = run(laser,'test','parity.lsrk',log='parity')
 print(result[-240:],flush=True)
 count = tests.count('pub fn test_')
 assert f'{count}/{count} passed' in result
-rows = mutations(work/'mutations')
-env['TMPDIR'] = str(work)
-commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 40 --jobs 3 --seed 1254 per file)')
 targeted = boundaries(work/'boundaries')
 commands.append('python3 -B term/oracle/boundaries.py $K_WORK/boundaries')
+# Mutations run after Rung 3 is installed, so survivors of the K-only
+# replay are retried against the unchanged Rust tests through the adapter.
+repo = prepare(tree,work)
+rows = mutations(work/'mutations',repo)
+env['TMPDIR'] = str(work)
+commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 40 --jobs 3 --seed 1254 per file; survivors rerun under cargo test -p contract-lower)')
 ev['rung2'] = dict(commands=commands[:],targeted_refusals=targeted,generated=generated,libm=math_rows,
                    generated_sample=len(sample.splitlines()),limits=len(limits.splitlines()),plans=len(raw.splitlines()),
                    sites_per_native_and_wasm=sites,three_arm_tests=count,
                    three_arm_plans=count-len(limits.splitlines())-(oracle/'private.lsrk').read_text().count('pub fn test_'),
-                   mutations=rows,seeded=sum(sum(v for k,v in c.items() if k!='equivalent') for c in rows.values()),
-                   refused=sum(c.get('refused',0)+c.get('timeout',0) for c in rows.values()),
+                   mutations=rows,seeded=sum(sum(c.values()) for c in rows.values()),
+                   refused=sum(v for c in rows.values() for k,v in c.items() if k not in ('SURVIVED','equivalent')),
                    equivalent=sum(c.get('equivalent',0) for c in rows.values()))
 commands.clear()
-repo = prepare(tree,work)
 commands.append('python3 -B term/oracle/integrate.py $K_WORK')
 env['EXACT_ROOT'] = str(repo)
 ev['integration_root'] = '$K_WORK/integrated'

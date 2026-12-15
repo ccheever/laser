@@ -49,7 +49,7 @@ def prepare(tree,work):
     abi=crate/'term_abi'
     abi.mkdir()
     (abi/'Cargo.toml').write_text('[package]\nname="term-abi"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="lib.rs"\n')
-    (abi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=term");}\n')
+    (abi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=term");println!("cargo:rerun-if-changed=libterm.a");}\n')
     (abi/'lib.rs').write_text(traced((work/'abi/term.rs').read_text()))
     shutil.copyfile(work/'libterm.a',abi/'libterm.a')
     file=crate/'Cargo.toml'
