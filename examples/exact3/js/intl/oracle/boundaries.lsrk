@@ -209,3 +209,59 @@ pub fn test_intl_relations() -> bool:
 	if intl_rule(rule: b"\x02\x00\x05\x00abcd", operands: ops.as_slice())!=2: return false
 	if intl_rule(rule: b"\x03\x00\x05\x00\x04\x00abcdef", operands: ops.as_slice())!=2: return false
 	return intl_category(data: b"\x01\x01a\x00\x00\x00\x00", digits: b"0")==6
+
+@export_abi
+pub fn test_intl_corrupt_joiner() -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let row=intl_joiner(data: b"\x01\xff\x00\x00", edit c:, last: b"")
+	return c.err==5
+
+@export_abi
+pub fn test_intl_zone_tables() -> bool:
+	facets no_gc, fuel
+	if intl_transition(db: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x26\x00\x00\x00\x01\x00\x00\x00", name: b"", seconds: 0)!=0: return false
+	if intl_trie(data: b"", key: b"x", fold: false)!=INTL_NONE: return false
+	if intl_trie(data: b"\x80", key: b"", fold: false)!=0: return false
+	if intl_trie(data: b"\xa0", key: b"", fold: false)!=INTL_NONE: return false
+	if intl_trie(data: b"/A\x81", key: b"/a", fold: true)!=1: return false
+	if intl_trie(data: b"A\x81", key: b"a", fold: false)!=INTL_NONE: return false
+	if intl_trie(data: b"\xc1", key: b"x", fold: false)!=INTL_NONE: return false
+	if intl_bcp(iana: b"\x08\x01", name: b"x")!=0: return false
+	if intl_metazone(periods: b"", key: b"", seconds: 0)!=0: return false
+	if intl_metazone(periods: b"\x00\x01\x80\x09\x01", key: b"", seconds: 0)!=0: return false
+	if intl_metazone(periods: b"\x00\x01\x80\x09\x01\x00\x00\x01\x00\x00\x00\x00\x02", key: b"", seconds: 0)!=2: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	return intl_zone_name(names: b"", periods: b"", iana: b"", zone: b"", seconds: 0, dst: false, edit result: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_intl_case_bounds() -> bool:
+	facets no_gc, fuel
+	var table=IntlCase(high: 20000, fast: 4096, index: 0, index_end: 128, values: 130, values_end: 134, exceptions: 134, end: 134)
+	var bytes: FixedArray[u8, 142]=fixed_new()
+	if true:
+		if intl_property(data: bytes.as_slice(), table:, cp: 4096)!=0: return false
+	table.index_end=130
+	bytes[16]=65
+	bytes[17]=128
+	if true:
+		if intl_property(data: bytes.as_slice(), table:, cp: 4096)!=0: return false
+	bytes[16]=64
+	if true:
+		if intl_property(data: bytes.as_slice(), table:, cp: 4096)!=0: return false
+	bytes[5]=1
+	bytes[6]=128
+	bytes[7]=1
+	bytes[136]=4
+	if not intl_case_table(data: bytes.as_slice(), validate: false, edit table:): return false
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_emit_cp(edit dst: dst.as_mut_slice().take_mut(1), edit w:, cp: 776): return false
+	if intl_exception(ex: b"", cp: 65, upper: false, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_exception(ex: b"\x00\x80\x01\x02\x03abc", cp: 65, upper: false, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=1 or dst[0]!=97 or intl_greek(cp: 8189)!=0: return false
+	if not intl_vowel(data: b"", table:, text: b"x\xcc\x88", v: 4, previous: 0, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_vowel(data: b"", table:, text: b"", v: 4, previous: 128, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=5: return false
+	if not intl_vowel(data: b"", table:, text: b"", v: 4, previous: 1, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==9 and dst.as_slice().eq_at(5,b"\xce\x99\xcc\x88")

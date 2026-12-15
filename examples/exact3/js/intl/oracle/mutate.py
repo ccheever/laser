@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 
-FILES = 'vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone case calendar_data calendars date vendor/chrono_tz local'
+FILES = 'vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency validate cache session zone case calendar_data calendars date vendor/chrono_tz local'
 
 def source():
     code = ''.join(Path(name+'.lsrk').read_text() for name in FILES.split())

@@ -19,7 +19,7 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 		var size: u32=4
 		if d==1 and t==0: size=5
 		plan[2]=intl_range(src:, index:, hash: date_hash, locale:, attr: attr.take(size))
-		if plan[2]==0:
+		if not intl_checked(src:, span: plan[2], slot: 11):
 			plan[0]=as_u64(date_hash)
 			return false
 		plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"5")
@@ -40,7 +40,9 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 		var size: u32=1
 		if cycle==23: size=2
 		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: attrs.take(size))
-	if plan[5]==0: return false
+	if not intl_checked(src:, span: plan[5], slot: 11):
+		plan[0]=167739116
+		return false
 	plan[10]=intl_range(src:, index:, hash: 488133578, locale:, attr: b"3")
 	if z:
 		plan[12]=intl_range(src:, index:, hash: 1459203765, locale:, attr: b"")
@@ -64,7 +66,9 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 			glue[n]=122
 			n+=1
 		plan[6]=intl_range(src:, index:, hash: 1494603261, locale:, attr: glue.as_slice().take(n))
-		if plan[6]==0: return false
+		if not intl_checked(src:, span: plan[6], slot: 12):
+			plan[0]=1494603261
+			return false
 	return true
 
 // March-based Gregorian cycle. A whole number of 400-year cycles
@@ -222,11 +226,15 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 			if k==5: slot=9
 			if k==6: slot=10
 			let names=plan[slot]
-			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0 or kind==17, edit dst:, edit w:): return -3
+			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0 or kind==17, edit dst:, edit w:):
+				if w.err==1: return -1
+				return -3
 			continue
 		if k==2 and fields[3]>=12 and (cal==2 or cal==4 or cal==6):
 			let labels=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
-			if not intl_leap_pattern(data: labels, digits:, month: value, label: fields[3], width:, edit dst:, edit w:): return -3
+			if not intl_leap_pattern(data: labels, digits:, month: value, label: fields[3], width:, edit dst:, edit w:):
+				if w.err==1: return -1
+				return -3
 			continue
 		if kind==113:
 			value=(value+11)%12+1

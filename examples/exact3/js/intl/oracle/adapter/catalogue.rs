@@ -119,14 +119,40 @@ fn marker_error(context: &str, id: u32, missing: bool) -> String {
     }
 }
 
-fn status(n: i64, tag: &str, code: &[u8], value: f64) -> Result<usize, String> {
+fn status(
+    n: i64,
+    tag: &str,
+    code: &[u8],
+    value: f64,
+    category: u32,
+    opts: u32,
+) -> Result<usize, String> {
     if n <= -4294967296 {
         let id = (-4294967296 - n) as u32;
-        let (name, missing) = match id {
-            2571620857 => ("DecimalFormatter", false),
-            2386016972 | 2297405112 | 3113940182 => ("ListFormatter", false),
-            2122857371 | 780269635 => ("PluralRules", false),
-            _ => ("DateTimeFormatter", true),
+        let missing = n <= -8589934592;
+        let notation = (opts >> 2) & 3;
+        let name = match category {
+            1 => "DateTimeFormatter",
+            2 => "PluralRules",
+            3 => "ListFormatter",
+            4 => "RelativeTimeFormatter",
+            _ if id == 4191043914 => "DecimalPercentV1",
+            _ if opts & 3 == 2 => {
+                let which = if notation == 0 {
+                    "CurrencyFormatter"
+                } else {
+                    "CompactCurrencyFormatter"
+                };
+                return Err(marker_error(
+                    &format!("{which}({tag}, {})", String::from_utf8_lossy(code)),
+                    id,
+                    missing,
+                ));
+            }
+            _ if notation == 0 => "DecimalFormatter",
+            _ if opts & 3 == 1 => "CompactDecimalFormatter",
+            _ if notation == 1 => "CompactDecimalFormatter short",
+            _ => "CompactDecimalFormatter long",
         };
         return Err(marker_error(&format!("{name}({tag})"), id, missing));
     }
@@ -213,7 +239,7 @@ impl IntlCatalogue {
             &mut self.keys,
         )
         .unwrap();
-        status(n, tag, code, 0.).map(|_| ())
+        status(n, tag, code, 0., category, opts).map(|_| ())
     }
     pub fn validate_number_options(
         &mut self,
@@ -274,6 +300,8 @@ impl IntlCatalogue {
             tag,
             code,
             v,
+            category,
+            opts,
         )
     }
     pub fn format_number(
@@ -392,6 +420,8 @@ impl IntlCatalogue {
             tag,
             &[],
             0.,
+            0,
+            0,
         )?;
         dst.truncate(n);
         Ok(String::from_utf8(dst).unwrap())
@@ -439,7 +469,7 @@ impl IntlCatalogue {
         match value {
             -6 => Err(format!("unknown IANA timeZone `{zone}`")),
             -7 => Err(format!("timestamp out of range: {epoch}")),
-            _ => status(value, tag, &[], 0.),
+            _ => status(value, tag, &[], 0., 1, 0),
         }
     }
     pub fn validate_datetime_options(
