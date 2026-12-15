@@ -226,3 +226,74 @@ A single loan per page could combine find, update and deletion. The
 loan would need to end before any backing grows. Avoid replacing the
 exact owner comparison with digest equality. The colliding pair is
 a counterexample. Rust remains the default for every workload.
+
+## Page ownership and boundary call profile
+
+[observed] The contiguous page loan holds a population and 64 bitmap
+words next to a separate directory loan. The growth refusal leaves
+both loans unchanged. Range edits and entity disposal now update all
+four observable counts in K. Nineteen saved operations cover a missing
+deletion, world reset, instance survival, a full page, a high address
+and multiple page crossings. The 2,048-step native digest also agrees.
+Reusing a freed page requires clearing every word. K calls through the
+game-data directory to control payload reuse. The comparison still
+uses caller-supplied physical buffers.
+
+[observed] The first instrumented build tripped the zero-call assertion
+on the compact mirror control. It issued one rc_mirror_new and one
+rc_mirror_prepare before the timed loop. Both calls were eliminated
+from the Rust arm. The original compact comparisons above include
+this setup. The results below supersede those measurements. All
+subsequent Rust arms recorded zero calls and matching digests. No
+instrumented binary supplied a timing.
+
+[observed] [Initial calls](oracle/profile-before.csv) showed 258,003
+boundary calls in the integrated mirror and 141,324 for instance keys.
+Reusing already published subranges and keeping the K-selected bucket
+address through one exclusive lookup reduced those counts to 130,003
+and 125,964 [respectively](oracle/profile-after.csv). K validates every
+write. The address is private to one transaction and expires before
+the next structural edit. The [first mirror run](oracle/mirror-sparse.csv)
+cost +484.37% over shipping and the [rerun](oracle/mirror-loans.csv)
+cost +394.52%. The [owner run](oracle/owners-sparse.csv) cost +35.79%
+and the [rerun](oracle/owners-loans.csv) cost +18.30%. The other
+paired files use the same sparse and loans suffixes. Cross-run shifts
+include machine load. They do not measure the isolated speedup.
+
+[observed] The final pass moved scope packing, inverse packing, copy
+loan selection, rotation queries and single-to-run dispatch into K.
+This adds boundary calls, especially when comparing owner keys.
+The Rust comparison uses the original view packing and a compact
+hash table for scoped rows, retaining exact equality. The shipping
+arm uses the original ordered directory. Scope round trips include
+16 cases covering world, zero, maximum and malformed packed values.
+
+| Workload | K section vs shipping | K section vs comparable Rust | Integrated vs shipping | Integrated vs comparable Rust |
+|---|---:|---:|---:|---:|
+| [Mirror](oracle/mirror-routing.csv) | +368.24 [362.69,372.58] | +1193.90 [1191.72,1200.62] | +397.21 [392.39,403.84] | +1277.34 [1269.97,1281.84] |
+| [Order](oracle/order-routing.csv) | −20.72 [−24.76,−17.38] | +57.27 [53.92,59.33] | −20.99 [−23.92,−11.00] | +60.61 [46.00,66.09] |
+| [Fragmentation](oracle/fragmented-routing.csv) | −61.75 [−62.25,−60.09] | +29.50 [27.87,30.91] | −61.59 [−63.12,−59.81] | +28.97 [25.21,32.78] |
+| [Settlement](oracle/settlement-routing.csv) | +71.59 [70.29,75.16] | +74.57 [68.31,75.98] | +236.16 [227.22,246.27] | +241.19 [226.72,246.88] |
+| [Owners](oracle/owners-routing.csv) | +16.43 [7.36,23.46] | −5.03 [−11.55,−3.69] | +18.36 [12.59,19.97] | −7.24 [−10.45,−6.26] |
+
+[observed] Same 21 paired samples and bootstrap procedure as above.
+The [final profile](oracle/profile-routing.csv) uses a fresh process
+per arm. Each peak includes the executable, allocator and counter
+array. It is one observation in bytes. The profile counts only
+calls from the Rust binding into K.
+
+| Workload | Shipping peak | Comparable peak | Section peak | Integrated peak | Integrated calls |
+|---|---:|---:|---:|---:|---:|
+| Mirror | 2,572,288 | 2,555,904 | 2,588,672 | 2,588,672 | 130,003 |
+| Order | 3,014,656 | 3,014,656 | 3,014,656 | 2,949,120 | 286,549 |
+| Fragmentation | 2,703,360 | 2,654,208 | 2,654,208 | 2,654,208 | 9,216 |
+| Settlement | 3,293,184 | 3,293,184 | 3,227,648 | 3,260,416 | 11,742 |
+| Owners | 2,981,888 | 2,965,504 | 2,981,888 | 2,949,120 | 159,756 |
+
+[inferred] The owner comparison shifts with the directory algorithm.
+Its duplicate shipping control differs by +7.01% [−1.69,9.40].
+The gap to the matched directory alone does not justify adoption.
+One operation per chunk could reduce order probes once the records
+owner supplies stable handles. A single K operation could combine
+scope packing with owner comparison. A callback still requires an
+explicit handoff. Keep that loan short and preserve failure order.

@@ -385,3 +385,30 @@ edits. Four surviving checks at index.lsrk line 64 follow successful
 removal of a full six-word node. Two at walk.lsrk line 31 follow a
 guard requiring the chunk and predecessor width to be zero together.
 No generated change to owners.lsrk survived.
+
+## Full sparse ownership and scoped routing
+
+[observed] The final join on 95645d51d contains the sparse directory
+transaction and view-key routing. The [frame pairs](oracle/schedule/routing-frame/frame.csv)
+show a +28.50% median time change against shipping with 95% interval
++15.80% to +30.95%. The repeated Rust control moved −5.68% [−12.12,
+−1.25]. Median peak RSS was 3,522,560 bytes for shipping and the
+control, 3,538,944 for the adapter. The raw builder, screen and fit
+samples are in the same directory. [Storage measurements](storage/research.md#page-ownership-and-boundary-call-profile)
+include matched and shipping Rust, profile and reruns. Keep shipping
+Rust for this experiment.
+
+[observed] Native unchanged record imports supported all 98 exported
+read-only SlabViews and editable record slices. The harness copied
+every field and rejected 196 empty loans. Both the native and joined
+Wasm probes proved 392/392 sites. A helper import with a SlabView
+argument failed LSR0203. A Slice[u32] control compiled. The limitation
+and remedies are in BLOCKERS.md. The [derived length proposal](tail-length.rfc.md)
+addresses the repeated bounds tests in sparse storage.
+
+[observed] The updated generated audit covers 680 changes across 17
+files. It rejected 612 with 68 equivalent survivors. The sparse tests
+now require refusal before mutation with a short loan and preservation
+of surviving instance pages. Deleting an absent page while another
+page is present has its own vector. The routing survivor assigns the
+same length when the two lengths are equal.
