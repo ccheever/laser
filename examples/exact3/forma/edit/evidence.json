@@ -10,20 +10,20 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "0dcd411dfae4b0226f33698dfe3e2fd0cf9f25ac447f1d7f3e0eccc31ccc7466",
+    "sha256": "67244942bdabf41d2e8388e48f84cdaa033843b82a66ee7f5432db8df3d7a178",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-edit/abi --static-lib $CARGO_TARGET_DIR/forma-group-edit/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 4625,
-      "residual": 4297,
-      "functions": 706
+      "approved": 5075,
+      "residual": 4654,
+      "functions": 770
     }
   },
   "rung2": {
     "commands": [
-      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo -p exact-forma --example edit",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example edit",
       "$LASER test $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --pilot-fuel 50000000 --json",
       "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_0.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_8.lsrk --json",
@@ -142,17 +142,17 @@
   "wasm32": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=wasm32 --lean --json",
-      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-edit/forma.wasm --json",
-      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-edit/replay.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-edit/forma.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-edit/replay.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-edit/replay.wasm"
     ],
     "wasm32": {
-      "approved": 4625,
-      "residual": 4297,
-      "functions": 706
+      "approved": 5075,
+      "residual": 4654,
+      "functions": 770
     },
-    "forma_bytes": 501363,
-    "replay_bytes": 2811458,
+    "forma_bytes": 485196,
+    "replay_bytes": 2786685,
     "tests": [
       "laser_test_forma_edit_capacity",
       "laser_test_forma_edit_loans",
@@ -362,6 +362,7 @@
       "values",
       "color",
       "check",
+      "folding",
       "edit"
     ],
     "bypassed": [
@@ -389,42 +390,44 @@
       "check/inherit.rs",
       "check/fold_tokens.rs",
       "check/pairs.rs",
+      "lib.rs",
+      "ir.rs",
       "edit.rs",
       "edit/batch.rs",
       "edit/declarations.rs",
       "edit/params.rs"
     ],
     "commands": [
-      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo --no-fail-fast -p exact-forma -- --test-threads=4",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo --no-fail-fast -p contract-lower -- --test-threads=4",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo --no-fail-fast -p contract-lower --test operand_limits -- --ignored --test-threads=1",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo/integrated --no-fail-fast -p contract-lower --test operand_limits -- --ignored --test-threads=1",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo/integrated -p exact-forma --example edit",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-edit/abi cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p exact-forma --example edit",
       "rustc --edition=2021 --crate-type=rlib --crate-name=laser_forma -O $CARGO_TARGET_DIR/forma-group-edit/abi/forma.rs -o $CARGO_TARGET_DIR/forma-group-edit/abi/liblaser_forma.rlib",
-      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo -p exact-forma --example edit_probe -- --extern laser_forma=$CARGO_TARGET_DIR/forma-group-edit/abi/liblaser_forma.rlib -Lnative=$CARGO_TARGET_DIR/forma-group-edit/abi -lstatic=forma",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe guards",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 0",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 1",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 2",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 3",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 4",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 5",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 6",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 7",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 8",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 9",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 10",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 11",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 12",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 13",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 14",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 15",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 16",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 17",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 0 18",
-      "$CARGO_TARGET_DIR/forma-group-edit/cargo/release/examples/edit_probe 1000000 0"
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example edit_probe -- --extern laser_forma=$CARGO_TARGET_DIR/forma-group-edit/abi/liblaser_forma.rlib -Lnative=$CARGO_TARGET_DIR/forma-group-edit/abi -lstatic=forma",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe guards",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 0",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 1",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 2",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 3",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 4",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 5",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 6",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 7",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 8",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 9",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 10",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 11",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 12",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 13",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 14",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 15",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 16",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 17",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 0 18",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 1000000 0"
     ],
     "extra_operand_limits": {
       "stock": 3,

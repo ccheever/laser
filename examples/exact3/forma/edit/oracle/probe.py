@@ -53,7 +53,8 @@ def run(c, stock, local, count, harvest=False):
                 "--extern", "laser_forma=" + str(rlib), "-Lnative=" + str(c.abi), "-lstatic=forma")
     finally:
         shutil.rmtree(app)
-    exe = Path(os.environ["CARGO_TARGET_DIR"]) / "release/examples/edit_probe"
+    # c.cargo builds under the runner's target directory.
+    exe = Path(c.target_dir) / "release/examples/edit_probe"
     raw = c.run(exe,"guards").splitlines()
     got = "".join((len(s)//2).to_bytes(4,"little").hex()+s+"\n" for s in raw)
     assert raw

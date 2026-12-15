@@ -9,7 +9,7 @@ def benchmark(c, stock, local):
     interface=c.abi/'libk.rlib'
     c.run('rustc','--edition=2021','--crate-type=rlib','--crate-name=k','-O',c.abi/'forma.rs','-o',interface)
     c.cargo(stock,'rustc','-p','exact-forma','--example','bench_edit','--','--extern','k='+str(interface),'-Lnative='+str(c.abi),'-lstatic=forma')
-    binary=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench_edit'
+    binary=Path(c.target_dir)/'release/examples/bench_edit'
     samples=[]
     control=None
     for i in range(5):
