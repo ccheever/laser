@@ -149,4 +149,3 @@ fn wm_photo(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slic
 	b[pos+10]=b[start+9]
 	b[pos+11]=b[start+20]
 	return end
-

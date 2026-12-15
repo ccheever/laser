@@ -76,8 +76,13 @@ def mutants(work,laser,stock):
     assert not p.returncode,(p.stdout[-800:],p.stderr[-800:])
     results={}
     for i,label in enumerate(['control']+[r[1] for r in table]):
-        test=['node','oracle/wasm.mjs',str(stock),str(wasm)]
-        p=subprocess.run(test,capture_output=True,text=True,env=dict(os.environ,WM_FAULT=str(i)),timeout=60)
+        test=['node','--v8-pool-size=1','oracle/wasm.mjs',str(stock),str(wasm)]
+        env=dict(os.environ, WM_FAULT=str(i), UV_THREADPOOL_SIZE='1')
+        try:
+            p=subprocess.run(test,capture_output=True,text=True,env=env,timeout=60)
+        except subprocess.TimeoutExpired:
+            print('Node timed out for',label,'retrying in a fresh process',flush=True)
+            p=subprocess.run(test,capture_output=True,text=True,env=env,timeout=60)
         (work/('mutation'+str(i)+'.log')).write_text(p.stderr)
         if i==0:
             assert p.returncode==0,p.stderr
