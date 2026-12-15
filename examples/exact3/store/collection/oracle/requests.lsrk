@@ -44,3 +44,32 @@ pub fn test_col_project_next() -> bool:
 	for i in 3..<10:
 		if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: i,ok: true)!=17: return false
 	return true
+
+@export_abi
+pub fn test_col_notice_walk() -> bool:
+	var cur: FixedArray[u64,2]=fixed_new()
+	if col_notice_walk(edit cur: cur.as_mut_slice().take_mut(1),count: 1,overlap: false,coverage: false,commit: true)!=0: return false
+	if col_notice_walk(edit cur: cur.as_mut_slice(),count: 0,overlap: false,coverage: false,commit: true)!=4: return false
+	if col_notice_walk(edit cur: cur.as_mut_slice(),count: 2,overlap: false,coverage: false,commit: true)!=1: return false
+	if col_notice_walk(edit cur: cur.as_mut_slice(),count: 2,overlap: false,coverage: false,commit: true)!=2 or cur[1]!=0: return false
+	if col_notice_walk(edit cur: cur.as_mut_slice(),count: 2,overlap: false,coverage: false,commit: true)!=2 or cur[1]!=1: return false
+	if col_notice_walk(edit cur: cur.as_mut_slice(),count: 2,overlap: true,coverage: false,commit: true)!=3: return false
+	if col_notice_walk(edit cur: cur.as_mut_slice(),count: 2,overlap: false,coverage: true,commit: true)!=0: return false
+	if col_notice_visit(pass: 0,present: false)!=1 or col_notice_visit(pass: 1,present: true)!=1: return false
+	if col_notice_visit(pass: 1,present: false)!=2 or col_notice_visit(pass: 2,present: true)!=2: return false
+	if col_notice_visit(pass: 2,present: false)!=0: return false
+	if col_notice_update(tracked: true,anchor: true,prior: false,replacement: true)!=3: return false
+	if col_notice_update(tracked: true,anchor: true,prior: true,replacement: false)!=2: return false
+	if col_notice_update(tracked: false,anchor: true,prior: true,replacement: true)!=1: return false
+	if col_notice_update(tracked: true,anchor: false,prior: true,replacement: false)!=0: return false
+	var h: FixedArray[u64,64]=fixed_new()
+	var pair: FixedArray[u64,6]=fixed_new()
+	pair[0]=1
+	pair[1]=3
+	pair[3]=1
+	pair[4]=3
+	pair[5]=9223372036854775808
+	if not col_values_equal(meta: pair.as_slice(),bytes: b"",edit h: h.as_mut_slice()): return false
+	pair[5]=1
+	if col_values_equal(meta: pair.as_slice(),bytes: b"",edit h: h.as_mut_slice()): return false
+	return not col_values_equal(meta: pair.as_slice().take(5),bytes: b"",edit h: h.as_mut_slice())
