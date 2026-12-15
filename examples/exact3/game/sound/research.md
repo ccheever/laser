@@ -51,14 +51,13 @@ rejects duplicate declarations before compilation.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-17.788 ms and K time was 13.088 ms. Median process peak RSS was
-2176 KiB for Rust and 2176 KiB for K. This shared machine
+9.947 ms and K time was 14.532 ms. Median process peak RSS was
+2176 KiB for Rust and 2240 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 57 approved and 78 residual sites each.
-All 5 groups passed the release, forced-check sanitizer and Pilot
-comparison and ran again on Wasm. All 14 targeted mutations were
+All 6 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 15 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
-for this run. Record arguments and floating fields still require joining
-sources across both targets.
+for this run. The source join is identical on both targets.
