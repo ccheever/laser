@@ -74,3 +74,18 @@ is skipped. The separate per-binding audit still requires
 ks_style_parse_pixel_length independently. A preliminary
 rerun of both regression checks and the binding audit
 refused all 273 skips.
+
+[observed] The rows group check on 335a4d45 compared
+39,808 fixed records and 142,001,064 generated inputs across entries.
+All 1682 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 97 seeded changes
+and distinguished all 273 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,775 approved and 2,573 residual
+sites. Wasm had 5,775 approved and 2,573 residual sites.
+
+[observed] The build without the Rust tree produced the same
+joined source, native archive and Wasm module byte for byte.
+The native archive measured 1,110,864 bytes and the Wasm
+module 1,113,677 bytes. The repository check passed 22 cap
+tests and 2,169 references across 328 documents.
