@@ -920,3 +920,13 @@ header changes passed six new mutations and the three original
 match mutations. Tree and members passed the eleventh checks.
 The ninth cursor report covers 58 tests, 163 rejected mutations
 and 168 integrated checks on the smaller grammar.
+
+## Native token expectations
+
+The scratch grammar delegates punctuation, keywords, case words,
+identifiers and field names to K. At scratch/expect the 66 tests
+passed on all three arms. Wasm matched 100 Rust expectations
+including 93 diagnostic retries. The eight new seeded faults were
+rejected. Both targets approved 1,532 of 2,600 sites with 1,068
+residual. All 167 syntax tests and the dependent validation test
+passed with the adapter installed.

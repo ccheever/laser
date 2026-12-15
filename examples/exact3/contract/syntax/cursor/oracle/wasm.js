@@ -358,3 +358,46 @@ for(const seq of binderIds) {
   assert.equal(mem.subarray(addr,addr+words[24]).toString(),name)
 }
 console.log(probesLine.length+1,"Wasm line operations,",binderIds.length,"binder sequences matched")
+
+const expectations=fs.readFileSync("expected.bin")
+let atExpect=0, compared=0, shortExpect=0
+function nextExpectation() {
+  const x=expectations.readUInt32LE(atExpect)
+  atExpect+=4
+  return x
+}
+function expectedBytes() {
+  const count=nextExpectation()
+  atExpect+=count
+  return expectations.subarray(atExpect-count,atExpect)
+}
+while(atExpect<expectations.length) {
+  const src=expectedBytes(), mode=nextExpectation(), end=nextExpectation()
+  const id=expectedBytes().toString(), expected=expectedBytes()
+  if(mode<1 || mode>5) continue
+  const keyword=Buffer.from(["",":","from","some","none",""][mode])
+  mem.set(src,source)
+  mem.set(keyword,events)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), bytes=pair(1,order,words[29])
+  const request=[0,0,1,2,2,3][mode]
+  if(expected.length) {
+    assert.equal(api.laser_cs_p_consume(request,0,rows,bytes,pair(2,events,keyword.length),pair(3,addr,expected.length-1),out),0)
+    assert.equal(words[24],0xffffffff)
+    shortExpect++
+  }
+  assert.equal(api.laser_cs_p_consume(request,0,rows,bytes,pair(2,events,keyword.length),pair(3,addr,expected.length),out),0)
+  if(id) {
+    assert.equal(end,0)
+    assert.equal(({8:"syntax-expected",9:"syntax-expected-name",10:"syntax-expected-name"})[words[24]],id)
+    assert.equal(words[25],expected.length)
+    assert(mem.subarray(addr,addr+words[25]).equals(expected))
+  } else assert.deepEqual([words[24],words[25]],[0,end])
+  compared++
+}
+assert.equal(atExpect,expectations.length)
+console.log(compared,"Wasm token expectations,",shortExpect,"short loans matched")

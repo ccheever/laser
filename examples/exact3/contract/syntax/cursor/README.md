@@ -482,3 +482,13 @@ check the inputs or retry with more diagnostic storage.
 cs_p_option_binder takes the sequence in state[0]. A successful name
 advances the counter. On CS_NONE keep the original sequence. The
 16-byte loan accommodates the largest supported synthetic name.
+
+## Token expectations
+
+cs_p_consume uses the same stream and position as cs_p_line.
+Modes zero through four require punctuation, a keyword, a case
+word, a binder and a field respectively. Pass the spelling in
+the first three modes. Status zero returns the next position.
+Statuses 8, 9 and 10 give the length of an expectation, reserved
+word or name diagnostic. CS_NONE signals invalid input or a short
+buffer. Only success advances the cursor.

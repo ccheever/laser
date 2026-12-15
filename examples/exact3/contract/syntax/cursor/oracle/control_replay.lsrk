@@ -260,6 +260,13 @@ fn cs_check_expect(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], mode: 
     n=cs_p_newline_message(tokens:, text:, id:, edit dst:)
   return CsResult(status: r.status, value: n)
 
+fn cs_probe_expect(mode: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  if mode==1: return cs_p_consume(mode: 0, start: 0, tokens:, text:, word: b":", edit dst:)
+  if mode==2: return cs_p_consume(mode: 1, start: 0, tokens:, text:, word: b"from", edit dst:)
+  if mode==3: return cs_p_consume(mode: 2, start: 0, tokens:, text:, word: b"some", edit dst:)
+  if mode==4: return cs_p_consume(mode: 2, start: 0, tokens:, text:, word: b"none", edit dst:)
+  return cs_p_consume(mode: 3, start: 0, tokens:, text:, word: b"", edit dst:)
+
 fn cs_verify_expected(data: Slice[u8]) -> bool:
   facets no_gc, fuel
   var raw: FixedArray[u32, 80]=fixed_new()
@@ -290,6 +297,16 @@ fn cs_verify_expected(data: Slice[u8]) -> bool:
     let msg=cs_check_expect(edit p:, tokens:, text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size))
     if not cs_check_error_id(id: msg.status, word: id.take(len)): return false
     if msg.value!=size or p.pos!=cursor or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
+    if mode>=1 and mode<=5:
+      let words=tokens.take(r.count*11)
+      let observed=cs_probe_expect(mode:, tokens: words, text: bytes, edit dst: dst.as_mut_slice().take_mut(size))
+      if observed.status!=msg.status: return false
+      if size==0:
+        if observed.value!=cursor: return false
+      else:
+        if observed.value!=size or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
+        let tiny=cs_probe_expect(mode:, tokens: words, text: bytes, edit dst: dst.as_mut_slice().take_mut(size-1))
+        if tiny.status!=CS_NONE: return false
     if size>0:
       var again=cs_p_init(r.count)
       let short=cs_check_expect(edit p: again, tokens:, text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size-1))

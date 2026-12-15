@@ -218,5 +218,13 @@ seeds=[
     ('line_short','if size==CS_NONE: return invalid\n  return CsResult(status: CS_P_NEWLINE','if size==CS_NONE: return CsResult(status: 0, value: 0)\n  return CsResult(status: CS_P_NEWLINE','cursor_line_modes'),
     ('line_binder','if n!=CS_NONE: state[0]=p.opt_seq','if n==CS_NONE: state[0]=p.opt_seq','cursor_line_modes'),
     ('line_binder_start','p.opt_seq=state[0]','p.opt_seq=0','cursor_line_modes'),
+    ('consume_case','option_case: mode==2','option_case: false','expected'),
+    ('consume_word','if mode==0: token=cs_p_expect_punct','if mode==1: token=cs_p_expect_punct','expected'),
+    ('consume_name','else if mode==3: token=cs_p_ident','else if mode==4: token=cs_p_ident','cursor_field_mode'),
+    ('consume_field','else: token=cs_p_field_name(edit p:, tokens:)','else: token=cs_p_ident(edit p:, tokens:, text:)','cursor_field_mode'),
+    ('consume_pos','if token.status==CS_OK: return CsResult(status: CS_OK, value: p.pos)','if token.status==CS_OK: return CsResult(status: CS_OK, value: start)','expected'),
+    ('consume_limit','or start>=count or mode>4','or start>=count or mode>5','cursor_field_mode'),
+    ('consume_error','return CsResult(status: token.status, value: size)','return CsResult(status: token.status, value: size+1)','expected'),
+    ('consume_short','if size==CS_NONE: return invalid\n  return CsResult(status: token.status','if size==CS_NONE: return CsResult(status: 0, value: 0)\n  return CsResult(status: token.status','expected'),
 ]
 run(tests,seeds)

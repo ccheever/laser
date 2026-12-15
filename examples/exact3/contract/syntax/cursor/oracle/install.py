@@ -114,3 +114,26 @@ replace("parser.rs", "    opt_seq: u32,", "    /// Optional parser-driven lossle
         "    opt_seq: u32,\n    loan: std::cell::OnceCell<(Vec<u32>, Vec<u8>)>,\n")
 replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None,",
         "            opt_seq: 0,\n            loan: Default::default(),\n")
+
+replace("parser.rs", "    fn expect_punct(&mut self,", "    fn newline(&mut self)",
+        (adapter / "consume.rs").read_text() + "\n")
+replace("parser/names.rs", "    pub(super) fn ident(&mut self)", "    /// A name where the grammar", """
+    pub(super) fn ident(&mut self) -> R<(String, Span)> {
+        self.read_name(3)
+    }
+
+    fn read_name(&mut self, mode: u32) -> R<(String, Span)> {
+        let at = self.pos;
+        let span = self.consume_expected(mode, "")?;
+        let TokenKind::Ident(word) = &self.tokens[at].kind else { unreachable!() };
+        Ok((word.clone(), span))
+    }
+
+""")
+replace("parser/names.rs", "    pub(super) fn field_name(&mut self)", "/// A `timer` (or `interval`)", """
+    pub(super) fn field_name(&mut self) -> R<(String, Span)> {
+        self.read_name(4)
+    }
+}
+
+""")
