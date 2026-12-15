@@ -39,3 +39,8 @@ rows[2]>4294967294: return SE_INVALID	false: return SE_INVALID
 return tag==21	return tag==20
 count==SE_INVALID or previous>count	false
 if step==2 and original:	if step==2 or original:
+state[0]>=4294967295	state[0]>4294967295
+if tag>26: return 79	if tag>27: return 79
+if original and changed: return 6	if original or changed: return 6
+if step>=11: return 0	if step>11: return 0
+verdict!=99 and verdict>21	verdict!=99 and verdict>22

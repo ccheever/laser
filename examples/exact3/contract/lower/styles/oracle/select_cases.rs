@@ -13,15 +13,11 @@ impl Lowerer<'_> {
         rows: &[Attr],
         _: Span,
     ) -> Result<Vec<Attr>, LowerError> {
+        SIDE_CALLS.set(SIDE_CALLS.get()+1);
         Ok(rows.to_vec())
     }
 }
-pub mod grouped {
-    use super::*;
-    pub fn grouped_choice(_: &[Attr], _: &[Attr], _: &[Attr]) -> Result<bool, LowerError> {
-        unreachable!()
-    }
-}
+include!("cover_cases.rs");
 pub mod selection {
     use super::*;
     pub struct Choice(pub u8, pub u8);

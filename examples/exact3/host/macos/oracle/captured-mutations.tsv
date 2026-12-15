@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+captured.lsrk	15	1	!=	==	refused	2	let captured_clock=flags[96]!=0
+captured.lsrk	26	1	and	or	refused	5	if (not worker_engine and (router or multi_window)):
+captured.lsrk	26	1	(not worker_engine and (router or multi_window))	false	refused	6	if (not worker_engine and (router or multi_window)):
+captured.lsrk	27	1	header	true	refused	6	if header:
+captured.lsrk	28	1	worker_engine	false	SURVIVED	7	if worker_engine:
+captured.lsrk	28	1	worker_engine	true	refused	6	if worker_engine:
+captured.lsrk	33	1	worker_engine	true	refused	7	if worker_engine:
+captured.lsrk	37	1	(not worker_engine and (router or multi_window)) and native_hints	false	refused	6	if (not worker_engine and (router or multi_window)) and native_hints:
+captured.lsrk	39	1	worker_engine	false	SURVIVED	5	if worker_engine:
+captured.lsrk	48	1	not	(removed)	refused	6	if (not worker_engine and (router or multi_window)):
+captured.lsrk	66	1	worker_engine	true	refused	7	if worker_engine:
+captured.lsrk	70	1	(not worker_engine and multi_window) and styled_measure	false	refused	7	if (not worker_engine and multi_window) and styled_measure:
+captured.lsrk	71	1	header	true	refused	5	if header:
+captured.lsrk	72	1	worker_engine	false	SURVIVED	7	if worker_engine:
+captured.lsrk	77	1	worker_engine	true	refused	7	if worker_engine:
+captured.lsrk	77	1	worker_engine	false	SURVIVED	7	if worker_engine:
+captured.lsrk	87	1	worker_engine	false	refused	6	if worker_engine:
+captured.lsrk	87	1	worker_engine	true	refused	5	if worker_engine:
+captured.lsrk	93	1	worker_engine	true	refused	6	if worker_engine:
+captured.lsrk	93	1	worker_engine	false	refused	6	if worker_engine:
+captured.lsrk	114	1	worker_engine	false	refused	6	if worker_engine:
+captured.lsrk	124	1	header	true	refused	4	if header:
+captured.lsrk	130	1	worker_engine	true	refused	6	if worker_engine:
+captured.lsrk	134	1	and	or	refused	6	if native_hints and shown:
+captured.lsrk	134	1	native_hints and shown	false	refused	6	if native_hints and shown:
+captured.lsrk	135	1	header	true	refused	7	if header:
+captured.lsrk	136	1	worker_engine	true	refused	4	if worker_engine:
+captured.lsrk	145	1	and	or	refused	6	if (native_hints and not worker_engine):
+captured.lsrk	146	1	header	true	refused	6	if header:
+captured.lsrk	147	1	worker_engine	false	SURVIVED	6	if worker_engine:
+captured.lsrk	147	1	worker_engine	true	refused	6	if worker_engine:
+captured.lsrk	156	1	captured_clock	true	refused	5	if captured_clock:
+captured.lsrk	157	1	header	false	refused	6	if header:
+captured.lsrk	157	1	header	true	refused	4	if header:
+captured.lsrk	167	1	shown and (native_hints and not worker_engine)	true	refused	5	if shown and (native_hints and not worker_engine):
+captured.lsrk	168	1	header	false	refused	6	if header:
+captured.lsrk	169	1	worker_engine	true	refused	6	if worker_engine:
+captured.lsrk	190	1	header	false	refused	7	if header:
+captured.lsrk	192	1	worker_engine	false	refused	5	if worker_engine:
+captured.lsrk	199	1	worker_engine	true	refused	7	if worker_engine:

@@ -37,7 +37,8 @@ edits = [
     ('slot', 'if op==1: action=3','if op==1: action=2',0,'slots'),
     ('memo', 'x: count-old','x: count',0,'memo'),
     ('identity', 'if jv_read(s: ids, at: j*8, width: 8)==key:', 'if j==1:',0,'handles'),
-    ('cache', 'if size<64', 'if size<128', 7, b''),
+    ('cache', 'if size<64', 'if size<128', 7, 'trace'),
+    ('M5', 'if bucket<8:', 'if bucket<7:', 7, 'bucket'),
 ]
 src=(d/'value.lsrk').read_text()
 small={}
@@ -60,9 +61,11 @@ for label,old,new,op,probe in edits:
         if op==0:
             with open('oracle/abi.lsrk') as tests: f.write(tests.read())
         elif op==7:
-            f.write((d/'batches.lsrk').read_text().split('@export_abi')[-1].replace('\nfn test_jv_cache_trace','\n@export_abi\nfn test_jv_cache_trace'))
+            part, = (v for v in (d/'batches.lsrk').read_text().split('@export_abi')
+                     if v.startswith('\nfn test_jv_cache_'+probe+'('))
+            f.write('\n@export_abi'+part)
         else: emit(f,0,pack(small[label]))
-    name='test_jv_cache_trace' if op==7 else 'test_jv_batch_0'
+    name='test_jv_cache_'+probe if op==7 else 'test_jv_batch_0'
     if op==0: name='test_jv_'+probe
     build=d/'mutation'
     build.mkdir(exist_ok=True)

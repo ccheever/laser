@@ -107,6 +107,31 @@ does not edit the checkout.
 
 `./check.sh bench` runs a single pair of measurements.
 
+### Audit checks
+
+The full check compares one million seeded inputs per reader listed in
+`native_differential`. A mismatch stops the run and prints the diagnostic.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the cases and limits.
+
+`oracle/probe.rs` runs first against the original API in the reference
+workspace. The same calls in an extra unit test of the overlay must give
+the same answers. No existing tests are replaced. The total for the
+crate in rung 3 includes this one additional test.
+
+The binding instrumentation in `oracle/trace.py` and `oracle/trace.rs`
+records a witness only after the K call succeeds. Each entry in
+`oracle/entries.txt` identifies a function and its caller in the pinned
+overlay. An edit that moves a call requires reviewing the new locations
+in `observed.txt` under the work directory. A missing or extra site
+fails the check. Each site is also tested with an early return using a
+test binary and test name observed in the current run. The check requires
+the fault to execute and the missing call to be detected, even when
+a test would accept the stub value.
+
+Both build modes compare vendored base and libm files against snapshot
+006 under `../base/snapshot`. Keep that sibling directory when extracting
+an archive. Library builds need no reference source.
+
 ## Record tape
 
 vector_decode_runtime writes u32 words. High return word gives the required
@@ -171,8 +196,8 @@ a path leaves the count of the accepted prefix available.
 
 ## Scaffolding and remaining work
 
-Under oracle/ the harness has 2,052 text lines and the adapter has
-520 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 2,465 text lines and the adapter has
+526 more, counted recursively with wc -l. Counts exclude compressed
 vectors. The adapter also uses the tape conversion
 and status constants from the harness. Generated bindings, scratch copies,
 and generated test functions are outside these counts. None contributes
@@ -195,11 +220,9 @@ For each line of oracle/kmutate.tsv, run the following from this
 directory with FILE and FAMILIES set to its first two fields. The
 runner unpacks the committed vectors, joins the local copy, selects
 the listed replay families and checks their private cases.
-Use MAX=40 for swift.lsrk and utf8.lsrk and MAX=12 elsewhere.
-Run `python3 oracle/mutate.py shape` separately to include the capacity
-test for the shape family. See mutation-survivors.tsv for equivalent
+Set MAX to 12. The shape and transform families include capacity tests. See mutation-survivors.tsv for equivalent
 changes.
-The table records the sampler separately from the 42 named faults
+The table records the sampler separately from the named faults
 in evidence.json. The runtime_bounds module itself contains tests.
 
 ```sh

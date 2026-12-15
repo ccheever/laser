@@ -55,6 +55,9 @@ def bypasses(gpu, run, cargo, calls, output):
     failed=set(re.findall(r'^test ([\w:]+) \.\.\. FAILED$',output,re.M))
     for case in sorted(failed & set(calls)):
         for op in calls[case]: selected.setdefault(op,case)
+    # Blended pipelines are created on unnamed worker threads. This
+    # fixture sends them to the workers even if no named call was logged.
+    selected.setdefault('wg_blend','blend_constant_matches_arithmetic')
     required=set(Path('oracle/required.txt').read_text().split())
     assert required<=set(selected),sorted(required-set(selected))
     results={}
@@ -67,3 +70,22 @@ def bypasses(gpu, run, cargo, calls, output):
     finally:
         os.environ.pop('WG_BYPASS',None)
     return results
+
+
+def pool_spike(gpu,run,cargo,reference):
+    path=gpu/'wgpu/src/upload.rs'
+    source=path.read_text()
+    name='upload::wg_pool_spike'
+    args=cargo+['--lib',name,'--','--exact','--nocapture']
+    try:
+        path.write_text(source+Path('oracle/pool.rs').read_text())
+        out=run(*args,cwd=gpu)
+        actual=re.findall(r'POOL (\d+)',out)
+        assert reference and actual==reference,(actual,reference)
+        os.environ['WG_BYPASS']='wg_pool_limit'
+        failure=run(*args,cwd=gpu,expect=1)
+        assert 'WG_BYPASS wg_pool_limit' in failure and name+' ... FAILED' in failure
+        return dict(expected=reference,observed=actual,bypass_refused=True)
+    finally:
+        os.environ.pop('WG_BYPASS',None)
+        path.write_text(source)

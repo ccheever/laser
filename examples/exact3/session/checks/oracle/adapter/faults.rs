@@ -193,11 +193,16 @@ impl Table {
             }
         }
         loop {
-            let p = k::ses_fault_retired(&mut self.rows).unwrap();
+            let retired = k::ses_fault_drain(&mut self.rows).unwrap();
+            let p = retired as u32;
             if p == 0 {
                 break;
             }
-            self.errors.push(self.error(p, None));
+            if retired >> 32 != 0 {
+                self.errors.push(self.error(p, None));
+            }
+            let slot = k::ses_fault_slot(&self.rows, p).unwrap() as usize;
+            self.slots[slot] = Default::default();
         }
         true
     }

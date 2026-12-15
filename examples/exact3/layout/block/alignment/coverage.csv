@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/content_alignment.rs,184,src,complete,3,alignment/alignment.lsrk alignment/scroll.lsrk alignment/wire.lsrk,"K selects a divisor and translates each child, static box, line request, baseline and overflow bound."
+layout/block/src/overflow_seed.rs,96,test,replayed,3,alignment/alignment.lsrk alignment/scroll.lsrk alignment/wire.lsrk,Debug fold rejection runs with K scroll completion and translation.
+layout/block/tests/scroll_containers.rs,1175,test,replayed,3,alignment/alignment.lsrk alignment/scroll.lsrk alignment/wire.lsrk,Scroll geometry and wide sums run through K scroll and alignment under all assigned tests.

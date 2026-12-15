@@ -75,3 +75,17 @@ vendored session host and engine supply request equality and verdicts.
 The Rust driver still stores opaque records, capability maps and edits,
 constructs diagnostics, performs callbacks and reads wire responses.
 Replaying typed effects remains unverified on UIKit.
+
+## Edits
+
+The candidate action advances only after a completion. It distinguishes
+failed installation, failed start, failed prepare, successful restoration,
+lost listener and failure of post-commit retirement. Draft comparison visits
+old keys before any new key. The old and new sorted maps and the candidate
+snapshot are still Rust owned. K calls the vendored session host revision
+function for style preimages. The positional map uses checked u32 indices.
+The draft comparison takes linear time across both maps.
+
+Lean rejected the initial insertion loop with speculative shifts. A
+two-function reproducer is in the lane blockers. A search followed by
+a separate shift passed the joined native and Wasm Lean builds.

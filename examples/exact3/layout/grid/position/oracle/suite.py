@@ -13,9 +13,50 @@ vectors=oracle/'vectors.tsv'
 def instrument(src):
     path=src/'position.rs'
     x=path.read_text().replace('fn offset(self, axis:', 'fn stock_offset(self, axis:')
-    path.write_text(x+'\n'+(oracle/'harvest.rs').read_text())
+    for name in ['static_entry','needs_intrinsic','shrink','offset']:
+        x=x.replace('pub fn '+name+'(', 'pub fn stock_'+name+'(')
+    x=x.replace('        let container = ctx.tree.style(ctx.node);', '        let mut header=pos_header(ctx,parent,size,node,inherited,establishes,track_edges).to_vec();\n        let container = ctx.tree.style(ctx.node);')
+    x=x.replace('        let credit = style.inset_credit;', '        let original_insets=phys_insets;\n        let credit = style.inset_credit;')
+    x=x.replace('        for child_axis in 0..2 {','        let mut offers=[[0i64;10];2];\n        for child_axis in 0..2 {')
+    x=x.replace('            let a = axes[grid_axis];','            let a = axes[grid_axis];\n            offers[child_axis]=pos_style(style,child_axis,grid_axis,space.fixed[0].is_some());')
+    x=x.replace('                room = (offer -', '                offers[child_axis][6]=1;offers[child_axis][7]=raw(offer);\n                room = (offer -')
+    x=x.replace('        Ok(Self {','        let output=Self {')
+    x=x.replace('            containing,\n        })', r'''            containing,
+        };
+        header.extend(pos_edges(container,style,original_insets,resolved_margins));
+        emit(2,&header,&output.state());
+        for (i,mut offer) in offers.into_iter().enumerate(){
+            offer[8]=1;
+            let mut request=output.state();
+            request.extend([i as i64,(i^(orthogonal as usize)) as i64,inherited.is_some() as i64]);
+            request.extend(offer);
+            let Available::Definite(value)=output.space.available[i] else{unreachable!()};
+            emit(7,&request,&[raw(value),if output.space.fixed[i].is_some(){2}else{4}]);
+        }
+        Ok(output)''')
+    path.write_text(x+'\n'+(oracle/'inputs.rs').read_text()+(oracle/'harvest.rs').read_text()+(oracle/'cases.rs').read_text())
 
-def harvest():
+def compare(abi,src,flags,stock):
+    from install import install
+    native=work/'libgd_native.rlib'
+    (abi/'lib.rs').write_text('pub mod position;\n')
+    run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-type=rlib','--crate-name=gd_native',
+        abi/'lib.rs','-Lnative='+str(abi),'-lstatic=position','-o',native,cwd=rust)
+    install(work)
+    with (src/'position.rs').open('a') as f:
+        f.write('\n'+(oracle/'cases.rs').read_text())
+    lib=(rust/'layout/grid/src/lib.rs').read_text()+'\nfn main(){position::more();}\n'
+    (src/'lib.rs').write_text(lib)
+    run('rustc',src/'lib.rs',*flags,'--extern=gd_native='+str(native),'-o',work/'adapter',cwd=rust)
+    actual=run(work/'adapter').splitlines()
+    expected=[s for s in stock if s.startswith('capture ')]
+    assert len(actual)==len(expected)==216
+    for i,(a,b) in enumerate(zip(actual,expected)):
+        assert a==b,(i,a,b)
+    evidence['adapter_rows']=len(actual)
+    print('Position adapter',len(actual),flush=True)
+
+def harvest(abi=None):
     flags=check.harness()
     src=work/'src'
     shutil.copytree(rust/'layout/grid/src',src)
@@ -30,6 +71,7 @@ def harvest():
     instrument(src)
     run('rustc',src/'lib.rs',*flags,'-o',work/'harvest',cwd=rust)
     rows=run(work/'harvest').splitlines()
+    if abi: compare(abi,src,flags,rows)
     rows=[s[6:] if s.startswith('gdrow ') else s for s in rows if s=='extra' or s.startswith('gdrow ')]
     index=rows.index('extra')
     assert index>0
@@ -88,11 +130,12 @@ def main():
         return
     abi=build()
     if mode==['build']: return
+    if mode==['compare']: return harvest(abi)
     if mode==['bench']:
         from measure import benchmark
         return benchmark(abi)
     assert not mode,mode
-    rows=harvest()
+    rows=harvest(abi)
     res,tests,helper=check_rows(rows)
     src=work/'portable.lsrk'
     prod=source()
