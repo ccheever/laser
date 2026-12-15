@@ -23,3 +23,29 @@ def ratchets():
 
 if __name__ == "__main__":
     ratchets()
+
+def vectors():
+    import json
+    print(Path("oracle/policy.lsrk").read_text())
+    for i,line in enumerate(Path("oracle/vectors.txt").read_text().splitlines()):
+        op,data,rows,flags,rc,text,index=json.loads(line)
+        s=literal(bytes.fromhex(data))
+        print(f"pub fn test_web_chunks_{op}_{i}() -> bool:")
+        print(f"\tvar dst: FixedArray[u8,{max(1,len(text.encode()))}]=fixed_new()")
+        if op in ("url","inline"):
+            name="web_digest" if op=="url" else "web_inline_digest"
+            call=f"{name}(bytes: {s}, "
+        else:
+            print(f"\tvar rows: FixedArray[u32,{max(1,len(rows))}]=fixed_new()")
+            for j,v in enumerate(rows):
+                print(f"\trows[{j}]={v}")
+            scripts,styles,allow,wasm,workers=flags
+            name={"base":"","connect":"_with_connect","v2":"_v2"}[op]
+            call=f"web_build_document_csp{name}(store: {s}, rows: rows.as_slice().take({len(rows)}), "
+            if op!="base":call+=f"scripts: {scripts}, "
+            if op=="v2":call+=f"styles: {styles}, allow_self: {allow}, "
+            call+=f"wasm: {wasm}, workers: {workers}, "
+        if rc>0:
+            print(f"\tif {call}edit dst: dst.as_mut_slice().take_mut({rc-1}))!=-1: return false")
+        print(f"\tlet rc={call}edit dst: dst.as_mut_slice())")
+        print(f"\treturn rc=={rc}"+(f" and dst.as_slice().eq_at(0,{literal(text.encode())})" if rc>0 else ""))

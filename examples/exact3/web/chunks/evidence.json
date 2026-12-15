@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 10,
-    "residual": 10,
+    "approved": 343,
+    "residual": 148,
     "wasm32_bytes": 466
   },
   "rung2": {
     "ok": true,
-    "passed": 74,
+    "passed": 203,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,9 +21,9 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 916.65,
+    "elapsed_ms": 3275.917,
     "command": "laser test replay.lsrk --json",
-    "oracle": "rustc --edition=2021 oracle.rs",
-    "vectors": 73
+    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs and vectors.rs",
+    "vectors": 201
   }
 }

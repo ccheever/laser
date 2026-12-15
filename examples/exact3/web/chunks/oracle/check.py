@@ -6,7 +6,8 @@ import platform
 import subprocess as sp
 import sys
 import tempfile
-from replay import ratchets
+from replay import ratchets, vectors
+import link
 
 env = os.environ
 laser = env["LASER"]
@@ -28,7 +29,8 @@ def test(file):
     return result
 
 def source():
-    return shared.read_text() + "\n" + Path("chunk_api.lsrk").read_text()
+    files = sorted(Path("vendor/base").glob("*.lsrk")) + [shared] + sorted(Path(".").glob("*.lsrk"))
+    return "\n".join(f.read_text() for f in files).expandtabs(2)
 
 def replay(d, src):
     from contextlib import redirect_stdout
@@ -36,14 +38,18 @@ def replay(d, src):
     with f.open("w") as stream, redirect_stdout(stream):
         print(src)
         ratchets()
+        vectors()
+    f.write_text(f.read_text().expandtabs(2))
     return test(f)
 
 def oracle(d):
-    core = (rust/"web/src/chunk_api.rs").read_text()
-    program = "mod reference {\n" + core[core.index("pub const CONTEXT"):] + "\n}\n"
-    (d/"oracle.rs").write_text(program + Path("oracle/ratchets.rs").read_text())
-    run("rustc","--edition=2021",d/"oracle.rs","-o",d/"oracle")
-    assert run(d/"oracle") == Path("oracle/ratchets.txt").read_text()
+    libs=link.libraries(rust)
+    for name in ("ratchets","vectors"):
+        program=link.header(rust)+Path(f"oracle/{name}.rs").read_text()
+        if name=="vectors": program+=link.policy_cases(rust)
+        path=link.compile_rs(d,rust,libs,name,program)
+        assert run(path) == Path(f"oracle/{name}.txt").read_text(), name
+    return libs
 
 def build(d, src):
     entry = d/"chunks.lsrk"
@@ -63,18 +69,19 @@ def main(d):
         return
     evidence = dict(compiler=env["K_PIN"], exact3=env["EXACT3_PIN"], host=platform.platform(),
                     rustc=run("rustc","--version").strip())
-    oracle(d)
+    libs=oracle(d)
     evidence["rung1"] = build(d,src)
     if mode=="bench":
-        code = (d/"oracle.rs").read_text().split("use reference::*")[0]
+        core=(rust/"web/src/chunk_api.rs").read_text()
+        code="mod reference {\n"+core[core.index("pub const CONTEXT"):]+"\n}\n"
         code += 'include!("abi/chunks.rs");\n' + Path("oracle/bench.rs").read_text()
         (d/"bench.rs").write_text(code)
         run("rustc","-O","--edition=2021",d/"bench.rs","-L",d,"-lstatic=chunks","-o",d/"bench")
         print(run(d/"bench"),end="")
         return
     result = replay(d,src)
-    result.update(command="laser test replay.lsrk --json", oracle="rustc --edition=2021 oracle.rs",
-                  vectors=len(Path("oracle/ratchets.txt").read_text().splitlines()))
+    result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs and vectors.rs",
+                  vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors")))
     evidence["rung2"] = result
     print(json.dumps(evidence,indent=2))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
