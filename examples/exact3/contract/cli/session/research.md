@@ -233,3 +233,35 @@ design name requests the empty parent. A missing contract name uses dot.
 The adapter forwards OS operations and converts Unix bytes. Resolve,
 sources and edits still borrow or edit the actual BTreeMap. There are
 no floating parameters at these entry points.
+
+### Ownership controls and test scope
+
+[observed] The staged modules contain 43 calls to 38 distinct K bindings.
+A fixed [inventory](oracle/bindings.txt) prevents a deleted call from
+shrinking the set of controls. In-memory replacements of one call in
+each staged source with a Rust call were rejected. The binding probe
+also changes each binding to return a default answer. For calls emitted
+only by the staging scripts, it tests request semantics separately from
+the caller. This does not show that every path through the CLI visits K.
+
+[observed] In the [additional sample](oracle/failures/ownership-mutations.tsv)
+178 of 213 changes failed immediately. Capacity, alias, overflow and
+short-loan tests caught 30 more on replay. The original Wasm samples
+were replayed for 34 survivors. A native-only case in generated.rs
+checks the remaining maximum-length join. A zeroed, demand-paged parent
+touches the final byte of each prefix. The correct code requested
+4,294,967,295 bytes. The changed comparison returned status 7 instead.
+The isolated correct process used 2,506,752 resident bytes at peak.
+This virtual-size test assumes a 64-bit Unix host. Five changes preserve
+the allowed calls. Their reasons are in mutation-survivors.tsv. This
+sample overlaps the earlier retention sample and is reported separately.
+
+[inferred] Shared record editing removed the reason for storing a
+second overlay map in CompileSession. Numeric row loans still need
+explicit capacity and byte positions. CompileCx remains expensive to
+convert because the other groups expose mutable map fields. A future
+join should let consumers borrow shared range rows directly. Forcing
+conversion through the current Rust resolver is not a useful basis
+for adopting K. No language change or sub-RFC is proposed. The
+foreign object lifetimes need an integration design. The lane rule
+prohibiting reviewers leaves Astra 6.3, Fable and Neon open.

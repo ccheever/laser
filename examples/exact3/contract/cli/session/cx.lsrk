@@ -82,3 +82,16 @@ pub fn cli_cx_intern_cached_data_bytes(cx: CliCompileCx, edit stats: Slice[u64],
 	if cx.cache!=CLI_SESSION_NONE: return cli_intern_data_bytes(edit stats:, edit table:, path:, src:)
 	if base_validate(src)!=as_u64(src.len): return CLI_CACHE_INVALID
 	return CLI_CX_UNCACHED
+
+// The resolver mutates its own map. Borrow its current ordered key
+// bytes for the duration of one lookup, returning the foreign value row.
+@export_abi
+pub fn cli_cx_loan_index(ends: Slice[u32], bytes, raw, canonical: Slice[u8]) -> u32:
+	requires ends.len>0
+	facets no_gc, fuel
+	var fallback=CLI_SESSION_NONE
+	for i in 0..<ends.len-1:
+		let name=bytes.tail(ends[i]).take(ends[i+1]-ends[i])
+		if cli_session_path_order(a: name, b: canonical)==0: return i
+		if cli_session_path_order(a: name, b: raw)==0: fallback=i
+	return fallback

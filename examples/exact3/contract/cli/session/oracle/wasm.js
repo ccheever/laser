@@ -40,7 +40,21 @@ assert.ok(wasm.laser_cli_overlay_put)
     const start=u32(result), end=u32(result+4)
     assert.equal(start===0xffffffff ? null : Buffer.from(value.slice(b+1024+start,b+1024+end)).toString(),expected)
   }
-  put("z","z","end")
+  // Capacity arithmetic precedes any read of the live ranges.
+  set(state+4,0xfffffffe)
+  put("","", "",7)
+  set(state+4,0xfffffffd)
+  put("","", "",2)
+  set(state+4,0)
+  set(state+16,0xffffffff)
+  put("","", "!",7)
+  put("","", "",2)
+  set(state+16,0)
+  set(rows+4,2)
+  set(bytes+4,4)
+  put("z/","z","end")
+  set(rows+4,32)
+  set(bytes+4,256)
   put("c","a","both")
   put("b","b","middle")
   get("z","a","both")
@@ -63,6 +77,11 @@ assert.ok(wasm.laser_cli_overlay_put)
   put("z","new","later",2)
   set(bytes+4,256)
   const copy=span(72,1536,32), buf=span(80,2048,256)
+  set(rows+4,8)
+  set(copy+4,8)
+  set(buf+4,0)
+  assert.equal(wasm.laser_cli_overlay_snapshot(state,rows,bytes,copy,buf,result),4)
+  set(buf+4,u32(state+16))
   assert.equal(wasm.laser_cli_overlay_snapshot(state,rows,bytes,copy,buf,result),0)
   assert.equal(u32(result+4),8)
   assert.deepEqual(value.slice(b+512,b+576),value.slice(b+1536,b+1600))
@@ -71,5 +90,41 @@ assert.ok(wasm.laser_cli_overlay_put)
   assert.equal(value[result],1)
   assert.equal(u32(state+16),0)
   get("z","a",null)
+  set(rows+4,32)
+  put("a","a","left")
+  put("b","b","right")
+  get("a","a","left")
+  get("b","b","right")
   console.log("overlay row replay passed")
+}
+
+// Exercise actual exported preconditions at the exact header size,
+// below it and with the independent stats loan short.
+{
+  const base=result+4096
+  const mem=new DataView(wasm.memory.buffer)
+  const set=(p,n)=>mem.setUint32(p,n,true)
+  function desc(at,data,n){
+    set(base+at,base+data)
+    set(base+at+4,n)
+    return base+at
+  }
+  const stats=desc(0,128,7), table=desc(8,256,9), load=base+400
+  const pool=desc(16,512,1), ends=desc(24,520,4), path=desc(32,544,0), src=desc(40,552,0)
+  for(const call of [
+    () => wasm.laser_cli_probe_cache_size(stats,table,result),
+    () => wasm.laser_cli_cache_acquire(stats,table,load,pool,ends,path,src,1,result),
+  ]){
+    assert.equal(call(),0)
+    assert.equal(mem.getUint32(result,true),0xfffffffd)
+    set(stats+4,6)
+    assert.equal(call(),4)
+    set(stats+4,7)
+    set(table+4,8)
+    assert.equal(call(),4)
+    set(table+4,9)
+  }
+  for(const n of [1,1024]) assert.equal(wasm.laser_cli_cache_transfer(n<<12,result),4)
+  assert.equal(wasm.laser_cli_cache_transfer(67108864,result),4)
+  assert.equal(wasm.laser_cli_cache_transfer(67108863,result),0)
 }

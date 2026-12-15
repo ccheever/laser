@@ -138,18 +138,19 @@ pub(crate) fn lookup<'a>(
     raw: &Path,
     canonical: &Path,
 ) -> Option<&'a str> {
-    let values = [map.get(raw), map.get(canonical)];
-    let mut entries = Vec::new();
-    for (i, v) in values.iter().enumerate() {
-        if v.is_some() {
-            entries.extend([i as u32, i as u32])
-        }
+    let mut names = Vec::new();
+    let mut ends = Vec::with_capacity(map.len() + 1);
+    ends.push(0);
+    for key in map.keys() {
+        names.extend_from_slice(key.as_os_str().as_bytes());
+        ends.push(u32::try_from(names.len()).unwrap());
     }
-    let which = k::cli_compile_session_contract_overlay(&entries, (entries.len() / 2) as u32, 0, 1)
-        .unwrap();
-    values
-        .get(which as usize)
-        .copied()
-        .flatten()
-        .map(Arc::as_ref)
+    let which = k::cli_cx_loan_index(
+        &ends,
+        &names,
+        raw.as_os_str().as_bytes(),
+        canonical.as_os_str().as_bytes(),
+    )
+    .unwrap();
+    map.values().nth(which as usize).map(Arc::as_ref)
 }

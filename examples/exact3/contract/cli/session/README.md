@@ -13,16 +13,22 @@ distinguish direct replay from the subset invoked by the Rust adapter.
   spill of up to 1,024 entries. K stores paths in a packed byte loan,
   derives live IDs from both tables and replaces only an unpinned span.
   The adapter grows the backing on request, calls the parsers and moves
-  or drops Arc payloads at the chosen indices. It also remaps spans and supplies the file summary.
+  or drops Arc payloads at the chosen indices. It remaps spans and
+  supplies the file summary. K starts the traversal with CliFileLoad,
+  binds the spill, interns each path and publishes valid data without
+  another call from Rust.
 * The context borrows the session for one compile. K selects overlay
-  keys and looks up the most recent matching pair. Staged replacements
-  publish only on success. The adapter still lends a Rust map to imports,
+  keys, builds the canonical parent join and searches the current map's
+  key bytes. K owns sorted path and text ranges in the session. Extra
+  overlays use a snapshot that is discarded when the check returns.
+  The adapter still lends a Rust map to imports,
   edits and source loading, and obtains filesystem and policy results.
   It packs raw Unix path bytes for K's ordering and deduplication.
   Observation frames use disjoint suffixes. Pop the inner frame into the
   parent on both ordinary refusal and success.
 * Retention consumes an offer at most once. K selects reuse, retention,
-  stale state and scan invalidation. Rust supplies structural comparisons,
+  stale state and scan invalidation. K keeps source paths in their original
+  order and compares Debug bytes. Rust supplies structural comparisons,
   parses, design scans, capture and clone operations on graph values.
 * Each ID is a borrowed or pinned reference. 0xffffffff means absent.
   A short loan leaves the old public root live. Supply more backing and
@@ -86,11 +92,11 @@ distinguish direct replay from the subset invoked by the Rust adapter.
 | `session` | `CompileSession::excerpt` | `cli_compile_session_excerpt` | Session |
 | `session` | `CompileSession::check_path_source` | `cli_compile_session_check_path_source` | Session |
 | `session` | `CompileSession::check_path_source_with_overlays` | `cli_compile_session_check_path_source_with_overlays` | Session |
-| cache | CachedFileUnit, FileLoad, file_load, parse_unit, intern_data_bytes | CliCachedFileUnit, CliFileLoad, cli_file_load, cli_parse_unit, cli_intern_data_bytes | Session and traversal |
+| cache | CachedFileUnit, FileLoad, file_load, parse_unit, intern_data_bytes | CliCachedFileUnit, CliFileLoad, cli_cache_start, cli_cache_acquire, cli_cache_transfer | Session and traversal |
 | cx | CompileCx, empty, policy_root, is_verification_edit | CliCompileCx, cli_cx_empty, cli_cx_policy_root, cli_cx_is_verification_edit | Compilation |
 | cx | held_contract_text, contract_text, design_text, has_design_overlay, advance_design_text | cli_cx_ plus method name | Compilation |
 | cx | try_parse_cached, intern_cached_data_bytes | cli_cx_ plus method name | Borrowed session |
-| cx | contract_key, missing_file_key, design_key | cli_ plus function name | Workspace lookup |
+| cx | contract_key, missing_file_key, design_key | cli_cx_key_step and cli_ plus function name | Workspace lookup |
 | retained | RetentionState, new, reuse, keep, verify, refused_fresh, keep_paths | CliRetentionState and cli_retention_ plus method name | Compilation |
 | retained | retention_build_in, check_path_reusing_in, verifying | cli_ plus function name | Compilation |
 | session | with_cx | cli_compile_session_with_cx | Session |
@@ -108,6 +114,10 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
   byte and path comparisons. It runs the unchanged contract and
   exact-agent-mcp tests in a private copy with only the four source
   files adapted. It writes evidence.json even on integration failure.
+  The call inventory in oracle/bindings.txt fixes 43 call sites across
+  these files. The control also returns a default value instead of calling
+  K for each of the 38 distinct bindings in turn. Template-only calls are
+  probed directly. This does not test every dynamic caller in the CLI.
 * `./check.sh --control` runs all failed names and the eight assigned
   cases against a separate unmodified copy of the pin. It preserves
   the Cargo exit code. See control.json and the raw logs under
@@ -117,18 +127,19 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
   `./check.sh --refresh` updates the vectors from the pinned source.
 * `./oracle/mutate.sh cache cache_paths callbacks cx observe path_order retained session`
   samples 40 faults per implementation with kmutate and replays the
-  committed cases in Wasm. The import list has no executable statements.
+  committed cases in Wasm. Repeat for `overlays overlay_rows watch
+  cache_loan cx_keys`. The import list has no executable statements.
 * `./check.sh bench` prints raw nanoseconds for alternating pairs of
   10,000 nested observation turns and separate one-turn allocation counts.
-  See [paired times](bench-paths.csv) and [allocation requests](memory.csv).
+  See [paired times](bench-steer.csv) and [allocation requests](memory-steer.csv).
 
 ## Scaffolding
 
-The oracle, checks, committed vectors and benchmark total 2,037 lines
-(check.sh and the top-level files in oracle). The adapter, staging and
-control scripts in oracle/adapter total 689 lines. Both figures exclude
+The oracle, checks, committed vectors and benchmark total 2,579 lines
+(check.sh and the top-level code in oracle, excluding the binding list). The adapter, staging and
+control scripts in oracle/adapter total 895 lines. Both figures exclude
 failure logs and generated bindings. Neither counts toward the 1,045
-assigned source lines. The group implementation has 672 lines including
+assigned source lines. The group implementation has 976 lines including
 its imports, excluding the shared schema and vendored base helpers.
 
 The Cargo runner lists the selected integration cases, runs every case

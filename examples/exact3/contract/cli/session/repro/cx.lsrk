@@ -1,3 +1,4 @@
-// resolve::ResolveInputs requires this exact Rust collection by reference.
+// ResolveInputs.contract_overlays borrows this Rust alias.
+// ContractOverlays = BTreeMap<PathBuf, Arc<str>>
 pub record CliResolverLoan:
-	overlays: BTreeMap[PathBuf, Arc[str]]
+	overlays: ContractOverlays

@@ -5,6 +5,7 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 fn main() {
+    join_capacity();
     let mut state = 173_u32;
     let mut stats = [0u64; 7];
     let mut table = vec![0u64; 9 + 12 * 1024];
@@ -193,4 +194,19 @@ fn main() {
     }
     assert_eq!(stats[6], 3 * good);
     println!("per entry {good} accepted {bad} refused");
+}
+// Native-only boundary. The system allocator supplies demand-zero pages.
+// The join must return before copying any payload. Only the last byte of
+// each prefix is read, so the virtual extent costs a single data page.
+fn join_capacity() {
+    let limit = u32::MAX as usize;
+    let parent = vec![0u8; limit - 1];
+    for (len, status, need) in [
+        (limit - 3, 2, u32::MAX - 1),
+        (limit - 2, 2, u32::MAX),
+        (limit - 1, 7, 0),
+    ] {
+        let result = ffi::cli_cx_key_step(2, 3, 0, b"x", &parent[..len], &mut []).unwrap();
+        assert_eq!((result.status, result.remaining), (status, need));
+    }
 }

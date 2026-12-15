@@ -64,6 +64,8 @@ def adapt(name,s):
         k::cli_cx_is_verification_edit(&view,u32::from(!self.verification_entry.as_deref().is_some_and(|p|equal(p,app)))).unwrap()''')
         s=replace(s,'''self.held_contract_text(&key)
             .or_else(|| self.held_contract_text(path))''','''crate::session::lookup(&self.contract_overlays,path,&key).map(str::to_owned)''')
+        s=replace(s,"self.contract_overlays.get(key).map(|s| s.to_string())",
+                  "crate::session::lookup(&self.contract_overlays,key,key).map(str::to_owned)")
         assert s.count("*p == key")==2
         s=s.replace("*p == key","equal(p,&key)").replace("*held == key","equal(held,&key)")
         return s

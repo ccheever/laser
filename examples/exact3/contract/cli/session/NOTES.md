@@ -37,9 +37,10 @@ For raw paths, pass cli_session_observe_paths a blob and N+1 monotone
 offsets, then consume the returned prefix of path IDs. For IDs already
 in Unix component order, pass an empty offset loan. Paths in different
 nested frames must refer to the same pinned table for the outer finish.
-The paths group supplies cli_missing in missing.lsrk. Feed its final
-canonical join or absence to cli_missing_file_key. Do not canonicalize a
-dangling symlink as a missing file.
+Stage the paths group's root.lsrk beside shared.lsrk. cli_cx_key_step
+drives canonicalization (1), symlink metadata (2), canonical parent (3)
+and is_dir (4). Preserve the parent reply across the last request. The
+join test independently checks cli_missing from the paths group.
 
 Keep one private 7-word stats block and three zeroed u64 tables per
 session. Reserve 9 + 6 × 2048 words for files, 9 + 6 × 1024 each for
@@ -50,7 +51,11 @@ or short loan. Other results select the destination in bits 0–11, a
 one-based swap index in bits 12–23 and spill release in bit 24. Retire
 all remaining spill holds when the traversal ends.
 
-Use cli_cache_path before cli_parse_unit or cli_intern_data_bytes.
+Use cli_cache_start for the file traversal. Pass this state to
+cli_cache_acquire for the combined path and content lookup. Data
+publication is immediate. Pass a completed action to cli_cache_transfer
+to decode its slot, swap, retirement and fresh data flags. The low-level
+ID operations remain available for paths interned by a caller.
 Lend one packed pool per table and zeroed offsets for each possible
 row plus a pending ID and an endpoint (2,050 for files, 1,026 for
 data). On 0xfffffffb grow just the byte loan and retry. No borrowed

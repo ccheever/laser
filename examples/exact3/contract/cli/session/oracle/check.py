@@ -168,6 +168,11 @@ def check():
     (work/'path_join.lsrk').write_text(join)
     run(2,'path_join',[laser,'test','path_join.lsrk'])
     mutations=[
+        ('borrowed','b: canonical)==0: return i','b: canonical)!=0: return i'),
+        ('keys','if answer==1: return cli_cx_output','if answer==2: return cli_cx_output'),
+        ('watch','s.edges=used','s.edges=0'),
+        ('verify_bytes','b: reused)==0','b: reused)!=0'),
+        ('acquire','load.evicted=0','load.evicted=1'),
         ('intern','if live[id]!=0: continue','if live[id]==0: continue'),
         ('sort','a: paths[mid], b: path)<0','a: paths[mid], b: path)>0'),
         ('lookup','if error==1:', 'if error==2:'),
