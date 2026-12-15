@@ -72,6 +72,7 @@ clang, ar, wasm-ld and kmutate. Run from this directory.
 | `./check.sh replay` | Three builds from committed vectors, independent of Rust sources |
 | `./check.sh audit` | Fast native comparison through the generated C ABI used by `./oracle/sample.sh` |
 | `./check.sh latest` | Rebuild and run unmodified physics-2d and Wharf tests against the combined adapter |
+| `./check.sh trace` | Observe successful planar calls per test in a separate native build after the Cargo test build. The two reference failures produce a nonzero result. |
 | `./check.sh bench` | Optimized paired topology run, with timing and the process high water mark in oracle/bench.txt |
 
 The adapter modifies a scratch copy of the production modules. It
@@ -80,9 +81,12 @@ schedule-tests and body-tests runs use Cargo's prebuilt test dependencies.
 Their case counts overlap the full run. The staged integration commands
 isolate new bodies for comparison. Some tests only exercise host code.
 A test gets replay credit here only with evidence that every case reached
-K. Native scene tests alone are recorded at rung 1.
+K. Native scene tests alone are recorded at rung 1. The diagnostic log
+[oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
+the sorted K operations seen in that case. It covers a subset of the
+Cargo run. A nonempty list does not imply that K owns the whole step.
 
-The oracle and test drivers have 1,540 source lines. The adapter has
+The oracle and test drivers have 1,642 source lines. The adapter has
 476 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and one
 ignored clamp control. See [the results](evidence.json) for both assertions.

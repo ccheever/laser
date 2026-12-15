@@ -109,7 +109,7 @@ def faults(code,rows):
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
     if mode not in ('all','latest','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
-                    'integrate','contacts','schedule-tests','body-tests'):
+                    'integrate','contacts','schedule-tests','body-tests','trace'):
         raise SystemExit('Unknown check '+mode)
     code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'),admit=mode not in ('integrate','contacts','schedule-tests'))
     path=Path('oracle/vectors.jsonl')
@@ -146,6 +146,10 @@ def main():
     run(laser,'build','p2.lsrk','--release','--lean','--emit-abi','abi')
     bindings()
     if sys.argv[1:]==['build']:return
+    if mode=='trace':
+        from calls import trace
+        trace(run)
+        return
     if mode=='body-tests':
         from contact_tests import exercise
         assert (s/'p2.lsrk').read_text()==code
@@ -196,11 +200,20 @@ def main():
         with stock.open('w') as stream:
             subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-physics-2d',
                 '-p','exact-game-wharf','--','--test-threads=2'],cwd=game,stdout=stream,stderr=subprocess.STDOUT)
-        for job in ['latest','contacts','schedule-tests','body-tests']:
+        for job in ['latest','contacts','schedule-tests','body-tests','trace']:
             folder=s/job
-            subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
+            produced={'latest':['integrated.json','physics-2d.log','wharf.log'],
+                'trace':['calls.json'],'contacts':['contact_reference.log','contact_expanded.log'],
+                'schedule-tests':['contact_expanded.log'],
+                'body-tests':[name+'.log' for name in ('earlier_rows','authoring','compounds',
+                    'durable_save','kinematic','queries','topology')]}[job]
+            before={p:p.stat().st_mtime_ns for p in map(folder.joinpath,produced) if p.is_file()}
+            child=subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
+            for p in map(folder.joinpath,produced):
+                if not p.is_file() or p.stat().st_mtime_ns==before.get(p):
+                    raise SystemExit(f'{job} returned {child.returncode} without writing {p.name}')
         from ignored import extra
         extra(Path(os.environ['CARGO_TARGET_DIR']),game,s/'extras/reference')
         extra(s/'latest/integrated-target',s/'latest/integrated/game',s/'extras/adapter')
-        report(e,stock,s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',s/'samples',s/'extras')
+        report(e,stock,s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',s/'samples',s/'extras',s/'trace')
 if __name__=='__main__':main()

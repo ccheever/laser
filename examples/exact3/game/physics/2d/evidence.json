@@ -1238,18 +1238,19 @@
     "passed": false,
     "commands": [
       "cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d -p exact-game-wharf -- --test-threads=2",
-      "./check.sh integrate",
+      "./check.sh latest",
       "./check.sh contacts",
       "./check.sh schedule-tests",
-      "./check.sh body-tests"
+      "./check.sh body-tests",
+      "./check.sh trace"
     ],
     "counts_order": [
       "passed",
       "failed",
       "ignored"
     ],
-    "library_sha256": "e8919b3cd18f4d00202a15db52c876abe2d374409134765b4736aa6e98c2fccf",
-    "adapter_sha256": "cb253497faaabf00b54ab7a04e20b79d07f0ea09dd428d756aafc1478405735d",
+    "library_sha256": "6ba127625a45aa179600191848abe1690bad9711f917b5d68bf46bb754e3b6ba",
+    "adapter_sha256": "9072a523be90c5ffb271d4c2866594ea07f648532a2f694c8b87f288680a0441",
     "contact_library_sha256": "859418673381ab386bcdf2c6da11487cf7db4c7ef4c1665bd30a3e8040945683",
     "scheduled_library_sha256": "ee1a17c2a7f4c9e93e86faa07269fc62583f620a75ad649c2cf676b11ffc6004",
     "admitted_library_sha256": "6ba127625a45aa179600191848abe1690bad9711f917b5d68bf46bb754e3b6ba",
@@ -1427,5 +1428,28 @@
     "3": [
       "integration"
     ]
+  },
+  "trace": {
+    "command": "./check.sh trace",
+    "cases": 270,
+    "reached": 240,
+    "operations": 64,
+    "unseen": [
+      "apply",
+      "speed",
+      "wide_bytes"
+    ],
+    "failures": [
+      [
+        "extra_unit",
+        "geometry_corpus::scenes::seeded_retry_exceeds_clamp_bound - should panic"
+      ],
+      [
+        "earlier_rows",
+        "raw_worlds_continue_as_the_earlier_tree_stepped_them"
+      ]
+    ],
+    "path": "oracle/calls.jsonl",
+    "sha256": "9dd542fb3458e29fa2e850d2160e0900937fa1b2debe0a63052cd28c457e8eec"
   }
 }

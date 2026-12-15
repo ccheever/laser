@@ -11,10 +11,10 @@ of the executable. This does not isolate per-arm stack cost. A standalone
 comparison cannot qualify the engine for replacement.
 
 The snapshot in vendor/game contains unmodified implementation K sources
-of core, math, data, collide, spatial and physics/core. oracle/join.py
+of core, math, data, collide, spatial, physics/core and physics/sources. oracle/join.py
 selects transitive declarations because the vector and quaternion types
 have floating fields and cannot use the integer-only import protocol.
-No physics/sources tree was available. No local replacement yet.
+The initial validation slice predated the physics/sources snapshot.
 LLP 0041.004 motivates fixed-width indices and charges. The binary32
 operations follow examples/game via the published game/math port.
 Do not infer the correctness of ABI conversion or behavior from Lean
@@ -170,3 +170,30 @@ Both raw failures are retained in evidence.json. Only process IDs and
 scratch path prefixes are normalized in the comparisons. No tests or
 fixtures were changed. The stock failure and missing generic world and
 source ownership preclude a whole-crate rung 3 claim.
+
+## Combined adapter and per-case observations
+
+With all 67 operations linked, the default physics run again gave 305
+passes, one failure and 119 ignored across 22 binaries including doc
+tests. All 20 Wharf cases passed across eight binaries. The case lists,
+results and assertion text matched the reference on both suites. Cargo
+used the original test sources. The scratch copy bypassed only the
+production operations identified in the ledger.
+
+A separate build marked the first successful return through each planar
+binding per thread. Rust captures worker output with the test that
+launched the worker. Reading those capture blocks also counts the
+unnamed workers in the continuation tests. The ordinary Cargo builds
+have no such instrumentation. Among 270 cases in the diagnostic, 240
+called K. Of 67 exports, the diagnostic observed 64. It did not see
+standalone calls of speed, apply or wide_bytes. Each has differential
+vectors and a hand fault. The 270 cases overlap the default and extra
+runs. A failed case can still appear in the call log.
+
+The generator-only rolling disc omission case in swept_rest.rs has no
+K call. Its nine sibling cases reached K, as did all nine cases in the
+separate shared module. The saved-layout controls and several producer
+controls similarly run without any planar call. They receive no file
+credit. For the long stacks, restore and shared sequence suites the
+ledger uses the native results and source call paths. They are outside
+the diagnostic. Only the direct cases of each file count for that row.

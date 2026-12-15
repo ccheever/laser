@@ -17,11 +17,9 @@ def install(src,scheduled,admit):
     if admit:
         span(src,'body','        let (rigid, mass, force, saved)', '        Ok(b)',Path('oracle/adapter/read.rs').read_text())
 
-def exercise(run,scheduled=False,admit=False):
+def test_flags():
     # Cargo's original test build has compiled the crate's dev dependencies.
     root=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
-    src=copy_source('contacts')
-    install(src,scheduled,admit)
     flags=['rustc','--edition=2021','--crate-name=exact_game_physics_2d','--test',
            '-Copt-level=1','-Cdebug-assertions=yes','-Coverflow-checks=yes']
     for path in sorted({p.parent for pattern in ['*.rlib','*.so','*.rmeta'] for p in root.rglob(pattern)}):
@@ -31,6 +29,12 @@ def exercise(run,scheduled=False,admit=False):
         lib,=root.rglob('lib'+key+'-*.rlib')
         flags+=['--extern',key+'='+str(lib)]
     flags+=['--extern','p2_bridge=libp2_bridge.rlib']
+    return root,flags
+
+def exercise(run,scheduled=False,admit=False):
+    src=copy_source('contacts')
+    install(src,scheduled,admit)
+    root,flags=test_flags()
     if admit:
         flags[3]='--crate-type=rlib'
         env=dict(os.environ,CARGO_PKG_NAME='exact-game-physics-2d',CARGO_MANIFEST_DIR=str(src.parent))

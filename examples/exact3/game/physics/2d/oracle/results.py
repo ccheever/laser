@@ -57,7 +57,7 @@ def samples(folder):
     return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,
         rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
 
-def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None):
+def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None):
     from pathlib import Path
     from join import join
     import hashlib,json
@@ -84,8 +84,27 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None):
         commands.append('python3 oracle/ignored.py TARGET GAME OUT (stock and adapted)')
         for name in ['durable_save','save_layout','source_ground','sweep','swept_rest','exact_game_physics_2d']:
             comparison['ignored_'+name]=summary(*[(extras/arm/(name+'.log')).read_text() for arm in ('reference','adapter')])
+    if trace is not None:
+        observed=json.loads((trace/'calls.json').read_text())
+        assert observed['source_sha256']==e['source_sha256']
+        commands.append(observed['command'])
+        rows=[]
+        # A call proves only that K saw some input for this case.
+        # Keep the ordinary Cargo records independent of the instrumentation.
+        for suite,cases in observed['cases'].items():
+            for name,(status,ops) in cases.items():
+                assert set(ops)<=set(e['operations'])
+                rows.append([suite,name,status,ops])
+        calls=Path('oracle/calls.jsonl')
+        calls.write_text(''.join(json.dumps(row,separators=(',',':'))+'\n' for row in rows))
+        traced=set(op for *_,ops in rows for op in ops)
+        e['trace']=dict(command=observed['command'],cases=len(rows),
+            reached=sum(bool(row[-1]) for row in rows),operations=len(traced),
+            unseen=sorted(set(e['operations'])-traced),
+            failures=[row[:2] for row in rows if row[2]=='FAILED'],
+            path=str(calls),sha256=hashlib.sha256(calls.read_bytes()).hexdigest())
     claim=all(r['same_cases_and_results'] and r['same_assertions'] and r['adapter']['counts'][1]==0
-              for r in comparison.values())
+              for r in comparison.values()) and not e.get('trace',{}).get('failures')
     e['integration']=dict(passed=claim,commands=commands,counts_order=['passed','failed','ignored'],
         library_sha256=hashlib.sha256((full/'p2.lsrk').read_bytes()).hexdigest(),
         adapter_sha256=json.loads((full/'integrated.json').read_text())['adapter_sha256'],
