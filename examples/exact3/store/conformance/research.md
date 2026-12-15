@@ -108,3 +108,9 @@ compiled found one additional fault. Combining the short pool and
 invalid state checks with AND allowed the maintenance step to succeed
 without a key pool. The guard test now supplies an empty pool with a
 valid state and enough output space. The exact mutation is retained.
+
+
+The initial sample and the separate replay of each survivor are in
+oracle/kmutate.tsv. The replay edits one line in a fresh source copy
+and runs `./check.sh mutate`. A dash means the initial check already
+refused the edit. The recheck refused every behavior-changing survivor.

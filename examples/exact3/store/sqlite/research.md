@@ -129,3 +129,9 @@ after the same case failed again. Running all five schema laws on a
 single CPU passed in 137.63 s. The current SQLite check was launched
 on one CPU to reduce migration. These measurements do not establish
 stable performance on a shared host.
+
+
+The initial sample and the separate replay of each survivor are in
+oracle/kmutate.tsv. The replay edits one line in a fresh source copy
+and runs `./check.sh mutate`. A dash means the initial check already
+refused the edit. The recheck refused every behavior-changing survivor.
