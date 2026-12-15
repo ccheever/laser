@@ -1495,3 +1495,7 @@ of a failed find and propagation of ordinary errors. The evidence covers
 the current view and builder implementations as well. These interfaces
 free the K storage and call selection for the same two snapshot rows.
 The evaluator still supplies steps, values, traps and actual execution.
+
+PostedOrder in lib.rs uses the existing K ring. The renewed check
+compared all four order variants across 1,088 transfers. It rejected
+all five adapter omissions. This is the same 1,374-line engine row.

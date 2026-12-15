@@ -21,6 +21,12 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+For PostedOrder in src/lib.rs retain order and worker_ms directly
+in CeQueuedInput and use shared/posted.lsrk. The queue adapter moves
+the tag at ingress and reconstructs the enum on removal. The smoke
+driver in shared/posted_adapter.rs compares all four variants with
+the original VecDeque across 1,088 transfers.
+
 For CoreLifecycle in src/lifecycle.rs import ce_hook_core, ce_hook_read
 and ce_hook_resize from shared/hooks.lsrk. The K reader borrows the
 engine from the owner established in src/lib.rs. Replace lifecycle_session,

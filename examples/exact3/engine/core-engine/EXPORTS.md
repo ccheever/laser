@@ -162,3 +162,9 @@ borrows a state by one-based id. CeEvaluation holds one pending call.
 | ce_eval_inner | Borrow the same lowered steps and omit tracking only in the nested call. |
 | ce_eval_resource, ce_eval_mutation | Read a zero-based cell. A missing value means unit and a missing failure means none. |
 | ce_eval_begin, ce_eval_complete | Start with code offset and length, an optional primary-key program and a distinct scratch table. Complete each requested operation with a borrowed result or error handle. An empty pair is a speculative miss. Actions 1 through 3 are key, list and lookup, 4 and 5 are indexed steps and foreign lowering, 6 executes steps, 7 returns a value and 8 propagates an error. |
+
+### Posted order in shared/posted.lsrk
+
+CeQueuedInput.order carries arrival (0), worker (1), untimed (2) or
+replay (3). Only a worker has a worker_ms value, the original f64 bits.
+Both ce_ring_post and ce_ring_append reject out-of-range tags.
