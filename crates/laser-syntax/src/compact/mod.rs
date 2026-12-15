@@ -368,15 +368,16 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             continue;
         }
         if sum {
-            // @ref LLP 0043.012#value-and-match — keep a single typed payload.
+            // @ref LLP 0043.012.000#unsigned-values — forward the exact
+            // declared width and sign through the existing private sum path.
             let (variant, fields) = match t {
                 [variant] => (variant, String::new()),
-                [variant, "(", field, ":", "i32", ")"]
+                [variant, "(", field, ":", ty @ ("i32" | "u32"), ")"]
                     if expressions::name(field) && *field != "_" =>
                 {
-                    (variant, format!("({field}: i32)"))
+                    (variant, format!("({field}: {ty})"))
                 }
-                _ => return Err(fail("expected a variant name or Variant(field: i32)")),
+                _ => return Err(fail("expected a variant name, Variant(field: i32) or Variant(field: u32)")),
             };
             if !expressions::name(variant) || *variant == "_" {
                 return Err(fail("expected a variant name"));

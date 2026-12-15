@@ -327,3 +327,218 @@ fn payloads_stay_private_and_have_one_immutable_binding() {
     let r = t.run(LASER, &["check", "app.lsrk", "--target=native64"], false);
     assert!(r.contains("cannot cross"), "{r}");
 }
+
+// @ref LLP 0043.012.000#revised-guards — a high bit is data in a u32
+// case even when another case and a nested binding have the same name.
+const MIXED: &str = r#"sum Width:
+  Empty
+  Signed(raw:i32)
+  Offset(raw:u32)
+
+fn widen(w:Width)->u64:
+  match w:
+    Width.Empty: return 0
+    Width.Signed(raw): return as_u64(as_u32(raw))
+    Width.Offset(raw):
+      let copy=raw
+      match Width.Signed(-1):
+        Width.Empty: return 0
+        Width.Signed(raw):
+          if raw!=-1: return 0
+        Width.Offset(raw): return as_u64(raw)
+      if raw!=copy: return 0
+      if raw<0x80000000: return as_u64(raw)
+      if (raw>>31)!=1 or raw/2<0x40000000: return 0
+      if raw%2!=(raw&1): return 0
+      return as_u64(raw)
+pub fn offset(x:u32)->u64:
+  return widen(Width.Offset(raw:x))
+pub fn test_width()->bool:
+  if widen(Width.Signed(raw:-1))!=4294967295: return false
+  if widen(Width.Empty)!=0 or offset(2147483648)!=2147483648: return false
+  return offset(4294967295)==4294967295
+"#;
+
+#[test]
+fn unsigned_payload_preserves_type_through_shadowing() {
+    let t = Trial::new("payload-width");
+    let (w, _) = laser_verify::build_module_lsrw(&module(MIXED), "mixed_ir", "mixed_spec");
+    let widen = w.split("(fn \"offset\"").next().unwrap();
+    // Check the binding actually entering each arm and the empty
+    // alternative in both nested and outer selections.
+    for part in [
+        "(if opaque ((havoc ((0 -2147483648 2147483647)))",
+        "(if opaque ((havoc ((1 0 4294967295))) (assign 2 u32 (var 1 u32))",
+        "(if opaque ((havoc ((3 -2147483648 2147483647)))",
+        "(if opaque ((havoc ((4 0 4294967295))) (ret (cast (var 4 u32) u64))) ()",
+        "(ret (cast (var 1 u32) u64))) ()",
+    ] {
+        assert!(widen.contains(part), "{part} missing in {widen}");
+    }
+    t.build(MIXED, true);
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    for file in ["decision.h", "decision.rs"] {
+        assert!(
+            !fs::read_to_string(t.0.join(file))
+                .unwrap()
+                .contains("Width")
+        );
+    }
+    t.write(
+        "mixed.c",
+        r#"#include "decision.c"
+#include <assert.h>
+int main(void) {
+    uint64_t n=23;
+    assert(laser_widen((Width){.tag=3},&n)==LASER_TRAP_CONTRACT && n==23);
+    assert(laser_offset(UINT32_MAX,&n)==0 && n==UINT32_MAX);
+}"#,
+    );
+    t.run("cc", &["-std=c11", "-O3", "mixed.c", "-o", "mixed"], true);
+    t.run("./mixed", &[], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "mixed.wasm",
+        ],
+        true,
+    );
+    t.run("node",&["-e",r#"
+const assert=require('node:assert/strict')
+const e=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('mixed.wasm'))).exports
+const p=e.memory.grow(1)*65536
+const out=new BigUint64Array(e.memory.buffer,p,1)
+for(const x of [0,1,2147483647,2147483648,2147483649,4294967294,4294967295]) {
+ assert.equal(e.laser_offset(x,p),0)
+ assert.equal(out[0],BigInt(x))
+}
+assert.equal(e.laser_test_width(p),0)
+assert.equal(new Uint8Array(e.memory.buffer)[p],1)
+"#],true);
+    let omitted = MIXED.replace(
+        "Width.Offset(raw): return as_u64(raw)",
+        "Width.Offset: return 1",
+    );
+    t.write("bad.lsrk", &omitted);
+    let msg = t.run(LASER, &["check", "bad.lsrk"], false);
+    assert!(msg.contains("expected 1 binding"), "{msg}");
+    for (before, after) in [
+        ("Offset(raw:u32)", "Offset(raw:usize)"),
+        ("Offset(raw:x)", "Offset(raw:-1)"),
+        ("Offset(raw:x)", "Offset(raw:4294967296)"),
+        ("Offset(raw:x)", "Offset(raw:as_i32(x))"),
+        ("Offset(raw:x)", "Offset(wrong:x)"),
+        ("fn widen(", "pub fn widen("),
+        ("sum Width:", "record Boxed:\n  value:Width\nsum Width:"),
+        ("Offset(raw:x)", "Signed(raw:x)"),
+        ("    Width.Empty: return 0\n", ""),
+    ] {
+        t.write("bad.lsrk", &MIXED.replacen(before, after, 1));
+        t.run(LASER, &["check", "bad.lsrk"], false);
+    }
+}
+
+#[test]
+fn unsigned_arm_revisit_keeps_the_full_range() {
+    let t = Trial::new("payload-revisit");
+    let src = QUEUE
+        .replace("i32", "u32")
+        .replace("-2", "2")
+        .replace("-7", "7");
+    let m = module(&src);
+    let (w, _) = laser_verify::build_module_lsrw(&m, "queue_ir", "queue_spec");
+    let twice = w
+        .split("(fn \"twice\"")
+        .nth(1)
+        .unwrap()
+        .split("(fn ")
+        .next()
+        .unwrap();
+    assert!(
+        twice.contains("(if opaque ((havoc ((4 0 4294967295))) (ret (var 4 u32)))"),
+        "{twice}"
+    );
+    assert!(
+        twice.contains(
+            "(if opaque ((havoc ((5 0 4294967295))) (assign 3 u32 (bin 1 add (var 5 u32)"
+        ) && twice.contains("brk) ()"),
+        "{twice}"
+    );
+    t.write("events.lsrw", &w);
+    let mut p = PilotState::new(&m, 10000);
+    let id = m.functions.iter().find(|f| f.name == "twice").unwrap().id.0;
+    let lean = laser_verify::find_lean_check_bin()
+        .unwrap()
+        .canonicalize()
+        .unwrap();
+    for x in [0x80000000u32, u32::MAX - 1, u32::MAX] {
+        let (value, trace) = p.eval_fn_with_trace("twice", &mut [Val::Int(x.into())]);
+        t.write("events.trace", &trace);
+        t.write("batch", &format!("{id} events.trace {x}"));
+        let result = t.run(
+            lean.to_str().unwrap(),
+            &["events.lsrw", "--eval-trace-batch", "batch"],
+            true,
+        );
+        if x == u32::MAX {
+            assert!(matches!(
+                value,
+                ExecOutcome::Trap(PilotTrap::Overflow { .. })
+            ));
+            assert!(result.starts_with("TRAP overflow "), "{result}");
+        } else {
+            assert_eq!(value, ExecOutcome::Return(Val::Int(i128::from(x) + 1)));
+            assert_eq!(result.trim(), format!("OK {}", x + 1));
+        }
+    }
+    t.build(&src, true);
+    t.write(
+        "revisit.c",
+        r#"#include "decision.h"
+#include <assert.h>
+int main(void){
+    uint32_t v=23;
+    assert(laser_twice(UINT32_MAX,&v)==LASER_TRAP_OVERFLOW && v==23);
+    assert(laser_twice(UINT32_MAX-1,&v)==0 && v==UINT32_MAX);
+}"#,
+    );
+    t.run("cc", &["revisit.c", "libdecision.a", "-o", "revisit"], true);
+    t.run("./revisit", &[], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "revisit.wasm",
+        ],
+        true,
+    );
+    t.run("node", &["-e", r#"
+const assert=require("node:assert/strict")
+const e=new WebAssembly.Instance(new WebAssembly.Module(require("fs").readFileSync("revisit.wasm"))).exports
+const p=e.memory.grow(1)*65536
+const out=new Uint32Array(e.memory.buffer,p,1)
+out[0]=23
+assert.equal(e.laser_twice(0xffffffff,p),2)
+assert.equal(out[0],23)
+assert.equal(e.laser_twice(0xfffffffe,p),0)
+assert.equal(out[0],0xffffffff)
+"#], true);
+    assert!(
+        t.build(
+            &src.replace("  var raw:u32", "  certify no_trap\n  var raw:u32"),
+            false
+        )
+        .contains("failed certify no_trap")
+    );
+}
