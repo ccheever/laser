@@ -4,16 +4,16 @@ game/spatial/examples/kept/readings.rs,33,untouched,,,Rust reference only
 game/spatial/examples/spatial_digest.rs,9,untouched,,,Rust reference only
 game/spatial/examples/spatial_digest_wasm.rs,12,untouched,,,Rust reference only
 game/spatial/examples/spatial_entries.rs,252,untouched,,,Rust reference only
-game/spatial/src/cells.rs,349,untouched,,,Rust reference only
-game/spatial/src/index.rs,685,untouched,,,Rust reference only
+game/spatial/src/cells.rs,349,partial,shape.lsrk,laser check,Probe and deletion. No table owner yet
+game/spatial/src/index.rs,685,partial,shape.lsrk,laser check,Cell geometry only
 game/spatial/src/lib.rs,628,untouched,,,Rust reference only
-game/spatial/src/members.rs,213,untouched,,,Rust reference only
+game/spatial/src/members.rs,213,partial,shape.lsrk,laser check,Side flags only
 game/spatial/src/members_tests.rs,67,untouched,,,Rust reference only
 game/spatial/src/near.rs,440,untouched,,,Rust reference only
 game/spatial/src/overlap.rs,86,untouched,,,Rust reference only
 game/spatial/src/query.rs,948,partial,order.lsrk order_tests.lsrk,laser test and oracle/main.rs,Exclusive starts only. Rust still owns traversal
-game/spatial/src/search.rs,368,untouched,,,Rust reference only
-game/spatial/src/shape.rs,358,untouched,,,Rust reference only
+game/spatial/src/search.rs,368,partial,shape.lsrk,laser check,Range helpers only
+game/spatial/src/shape.rs,358,partial,shape.lsrk roots.lsrk,200 three-arm root shards,Placement and predicates need oracle replay
 game/spatial/tests/allocations.rs,270,untouched,,,Rust reference only
 game/spatial/tests/common/script.rs,204,untouched,,,Rust reference only
 game/spatial/tests/spatial/answers.rs,276,untouched,,,Rust reference only
