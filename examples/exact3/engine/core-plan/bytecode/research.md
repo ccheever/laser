@@ -30,3 +30,44 @@ the cost of repeated decoding on a deep branch. The limit remains 32.
 The caller supplies transient backing. The domain owns publication of
 the ordered value prefix and discards the entire branch on failure.
 Slot writers retain their already observed prefix.
+
+## Queries and dependency order
+
+The local dependency queue follows exact-core demand/bindings.rs,
+whose DependencyOrder has no provider in the merged core K work. It
+records one edge per read, in order, and keeps FIFO readiness and join
+tracking separate. Resource surface reads use a LIFO walk with derive
+bits, two resource flags and an ordered unique UTF-8 result. Host and
+runner name classification uses plan/semantics/sources.lsrk unchanged.
+The new query ABI returns one body per predicate call batch. Rust
+makes the external calls. The fixed command predicates execute in K.
+
+The optimized driver first failed with "panic strategy abort ... incompatible"
+and then "could not parse bitcode object file" (LLVM 23 versus Apple 21).
+Matching the release profile with -Cpanic=abort and using rustc thin LTO
+fixed linking. wait4 records the child peak RSS without the compiler.
+
+## Differential and integration
+
+The initial 151 tests passed on optimized native, forced-check native,
+Pilot and wasm32 in Node. They included 137 projected plan cases. The
+expanded suite takes the remaining owner fixture through compile_path,
+replays the shared hello census bodies at both sizes, and mutates the
+optional display and toggle control-flow words as in tests/hello.rs.
+It includes paginated cycles, repeated derives at the depth boundary,
+signed zero, clipboard aliases and lazy cache results. Plan input rows
+precede their expected query results in oracle/vectors.tsv. A status of
+one with a nonempty prefix is observable for an open writer.
+
+On the first integrated trial, both trees ran 492 passing tests with
+17 ignored and one failed. The unmodified engine/core-plan/tests/census.rs
+printed "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT
+before updating the ledger". The expected ledger starts at 81 apps,
+the stock and overlay reports at 83. Both files had SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The failure stays in the check.
+
+The native archive imports CpInstruction, CpLiteral and CpClipboardSite
+from a scratch sibling copy of the frozen types. The remaining private
+fragments use record parameters and mutable loans. The portable source
+join is also used for replay and the standalone verifier.
