@@ -106,6 +106,9 @@ through the lead. Do not fork shared types.
    the transaction journal or retire them immediately outside a transaction. The
    journal returns them on rollback and retires them on commit. Restore saved
    dependencies, child order and ancestor proofs with the fields. Turns only advance.
+   The session lends txn a single cursor into the saved observation rows.
+   A header or absent observation requires only a log record. The session
+   stages cursor changes locally and dispatches graph work before publication.
 2. The graph allocates monotonically named immutable fragments. Reserve publication
    storage, outgoing holds and queue capacity before exposing an ID or overwriting
    a cache entry. Hold the space, its optional dependencies, explicit exclusions,

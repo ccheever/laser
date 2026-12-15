@@ -714,3 +714,20 @@ bit in one word. Thus a descent has at most 58 branch choices, while
 finding the first differing bit takes at most 57 shifts. Use those
 finite bounds and check a path with every split occupied. This avoids
 an unbounded search through an invalid split sequence.
+
+## Compact observation directory
+
+The first session test reserved a slot per journal entry. After the
+txn snapshot interface landed the session could share its compact
+cursor. Only retaining an existing observation consumes a slot. The
+session protects five journal words and one destination row until all
+ordered graph holds succeed. Restoring those words on a late refusal
+also preserves an unused tail containing nonzero data. Finish stages
+the current row, presence and cursor while preflighting all releases.
+The scratch space for a single call is independent of journal length.
+
+A new test rolls back a header, an absent observation and a retained
+observation in reverse order with space for exactly one snapshot. All
+14 focused cases passed on three arms and standalone Wasm. This check
+still supplies the current observation explicitly. The txn group owns
+record dispatch and the outer job still has to resolve the actual row.

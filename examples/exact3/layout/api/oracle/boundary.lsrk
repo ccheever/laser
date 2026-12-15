@@ -245,6 +245,8 @@ fn la_check_snapshot(commit: bool) -> u32:
 	let key=LaNodeKey(index: 3, generation: 9)
 	var log: FixedArray[u64, 16]=fixed_new()
 	var saved: FixedArray[u64, 74]=fixed_new()
+	var used: u32=0
+	var live=true
 	var row: FixedArray[u64, 74]=fixed_new()
 	var slots: FixedArray[u32, 14]=fixed_new()
 	var fifo: FixedArray[u64, 4]=fixed_new()
@@ -277,25 +279,25 @@ fn la_check_snapshot(commit: bool) -> u32:
 	// space, exclusion, token and fragment have all been acquired.
 	slots[7]=0xfffffffe
 	saved[0]=99
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 3
-	if t.undo!=0 or log[0]!=0 or saved[0]!=99 or slots[7]!=0xfffffffe: return 4
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 3
+	if t.undo!=0 or used!=0 or log[0]!=0 or saved[0]!=99 or slots[7]!=0xfffffffe: return 4
 	if spaces[ss+1]!=1 or ex[sx+1]!=1 or tokens[sb+1]!=1: return 5
 	slots[7]=2
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(73), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 6
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 7
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=0: return 8
-	if t.undo!=1 or log[0]!=LA_TXN_OBS or log[4]!=LA_OBS_SOME or slots[7]!=4 or spaces[ss+1]!=2: return 9
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(73), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 6
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 7
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=0: return 8
+	if t.undo!=1 or used!=1 or log[0]!=LA_TXN_OBS or log[4]!=LA_OBS_SOME or slots[7]!=4 or spaces[ss+1]!=2: return 9
 	if ex[sx+1]!=2 or tokens[sb+1]!=2 or saved[5]!=0 or saved[6]!=0 or saved[7]!=0 or row[7]!=1: return 10
 	row[4]=42
-	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key: LaNodeKey(index: 3, generation: 10), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 11
-	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(2), commit:): return 12
+	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: LaNodeKey(index: 3, generation: 10), edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 11
+	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(2), commit:): return 12
 	if t.undo!=1 or slots[7]!=4 or spaces[ss+1]!=2 or fifo[0]!=0 or saved[4]!=31 or row[4]!=42: return 13
-	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(3), commit:): return 14
-	if t.undo!=0 or slots[7]!=2 or spaces[ss+1]!=1 or fifo[0]!=2 or saved[4]!=0 or log[4]!=0: return 15
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(3), commit:): return 14
+	if t.undo!=0 or used!=0 or not live or slots[7]!=2 or spaces[ss+1]!=1 or fifo[0]!=2 or saved[4]!=0 or log[4]!=0: return 15
 	if fifo[1]!=la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: x.id) or fifo[2]!=la_graph_pair(hi: LA_GRAPH_TOKEN, lo: b.id): return 16
 	if commit and (row[4]!=42 or row[7]!=1): return 17
 	if not commit and (row[4]!=31 or row[7]!=0): return 18
-	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 19
+	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 19
 	return 0
 
 fn test_la_session_commit_snapshot() -> u32:
@@ -407,4 +409,45 @@ fn test_la_session_install_mixed() -> u32:
 	if row[14]!=3 or row[23]!=0 or row[24]!=1 or row[33]!=1 or row[34]!=2: return 18
 	if row[36]!=0x100000011 or row[37]!=97 or row[42]!=3 or row[43]!=la_graph_xy(x: -1, y: 7): return 19
 	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 20
+	return 0
+
+// A header and an absent observation occupy journal slots but no saved
+// row. The next present observation must receive token zero.
+fn test_la_session_compact_journal() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 2]=fixed_new()
+	m[1]=7
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let a=LaNodeKey(index: 1, generation: 1)
+	let b=LaNodeKey(index: 4, generation: 2)
+	var log: FixedArray[u64, 48]=fixed_new()
+	var saved: FixedArray[u64, 74]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var used: u32=0
+	var live=true
+	var slots: FixedArray[u32, 4]=fixed_new()
+	var fifo: FixedArray[u64, 1]=fixed_new()
+	var spaces: FixedArray[u64, 1]=fixed_new()
+	var ex: FixedArray[u64, 1]=fixed_new()
+	var tokens: FixedArray[u64, 1]=fixed_new()
+	if not la_txn_save_header(edit t:, edit log: log.as_mut_slice(), key: b, epoch: 51, run: 55): return 1
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(0), edit used:, key: a, present: false, row: row.as_slice().take(0), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 2
+	if used!=0 or log[20]!=0 or t.undo!=2: return 3
+	row[2]=71
+	row[3]=75
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: b, present: true, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 4
+	if used!=1 or log[36]!=LA_OBS_SOME or t.undo!=3: return 5
+	live=false
+	row[2]=0
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: b, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 6
+	if used!=0 or not live or row[2]!=71 or row[3]!=75 or t.undo!=2: return 7
+	// Switch to the active row for a before consuming its absent token.
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: a, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 8
+	if used!=0 or live or row[2]!=0 or t.undo!=1: return 9
+	live=true
+	row[2]=71
+	row[3]=75
+	row[7]=1
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: b, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 10
+	if not live or row[2]!=51 or row[3]!=55 or row[7]!=0 or t.undo!=0: return 11
 	return 0

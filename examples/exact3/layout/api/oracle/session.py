@@ -13,11 +13,15 @@ SEEDS=[
     ("accept stale space","if answers[n+i]!=(LA_OBS_SOME|row[at+2])","if false"),
     ("accept saturated hold","if count==0xffffffff: return false","if false: return false"),
     ("undo space","if edges.token.present:\n\t\tlet _=la_break_interner_release","if false:\n\t\tlet _=la_break_interner_release"),
-    ("snapshot index","log[at+4]=LA_OBS_SOME|as_u64(index)","log[at+4]=as_u64(index)"),
-    ("save capacity","index>=saved.len/LA_OBS_WORDS","index>saved.len/LA_OBS_WORDS"),
+    ("restore unused log","log[at+i]=prior[i]","log[at+i]=log[at+i]"),
+    ("restore unused snapshot","saved[start+i]=old[i]","saved[start+i]=saved[start+i]"),
+    ("restore absent row","present=live\n\tlog[at+4]=0","present=true\n\tlog[at+4]=0"),
+    ("restore used cursor","used=count\n\tt.undo=next.undo","used=used\n\tt.undo=next.undo"),
+    ("snapshot index","used=count\n\treturn 1","used=0\n\treturn 1"),
+    ("save capacity","used==saved.len/LA_OBS_WORDS or slots.len<4","used<=saved.len/LA_OBS_WORDS or slots.len<4"),
     ("repeated release","if action==4: count=count-1","if action==4: count=count"),
     ("last release","if count==1: needed=needed+1","if count==1: needed=needed"),
-    ("restore snapshot","if not commit: row[i]=saved[start+i]","if commit: row[i]=saved[start+i]"),
+    ("restore snapshot","present=live\n\tlog[at+4]=0","present=false\n\tlog[at+4]=0"),
     ("consume saved row","saved[start+i]=0","saved[start+i]=1"),
     ("wrong generation","log[at+1]!=la_tree_pack(key)","false"),
     ("intrinsic epoch","answers[n+i]=epoch","answers[n+i]=as_u64(as_u32(epoch))"),
@@ -60,7 +64,7 @@ def focused():
 
 def check():
     source,tests=focused()
-    assert len(tests)>=7
+    assert len(tests)>=14
     path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:
