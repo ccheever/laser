@@ -105,3 +105,11 @@ terms. Another is to reuse per-scope output scratch after measuring its
 retained size. Both must preserve argument order, scalar escaping and
 short-buffer retries. Neither requires a language change. See the
 parent research file for the record import RFC.
+
+## Independent fault audit
+
+The final per-file runs seeded 400 changes. Wasm replay or compilation
+refused 398 and none timed out. The two accepted changes remove redundant
+length tests in geometry and command lookup. See mutation-survivors.tsv
+for the equivalence argument for each. The [per-file totals](oracle/mutation-audit.tsv)
+count only the latest scan of each file.

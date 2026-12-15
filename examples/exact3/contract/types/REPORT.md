@@ -7,10 +7,10 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 39 | 21,370 |
+| 0 | 38 | 21,234 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 28 | 5,353 |
+| 3 | 29 | 5,489 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -101,6 +101,18 @@ Native verification approved 943 sites with 444 residual. Wasm with
 tests had 3,805 approved and 456 residual. All 78 type tests and both
 analyzer tests passed with all eleven bodies replaced. Follow-up
 tests add six vectors and exercise malformed argument loans.
+
+Independent event checks refused 398 of 400 changes. Two redundant
+conditions have equivalence arguments in events/mutation-survivors.tsv.
+The last four per-file reruns refused all 160 changes.
+
+### Routes in progress
+
+The route pages module passed 230 Rust comparisons, 39 tests per
+arm including Wasm, six directed faults, two binding suppressions,
+a million generated cases and all 80 type and analyzer tests.
+See routes/evidence.json and routes/research.md. Routes and guards
+still need full replacement and replay.
 
 ### Follow-up at compiler update 3
 
