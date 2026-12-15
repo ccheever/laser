@@ -46,7 +46,7 @@ shutil.copyfile(s/"native/collection.rs",boundary/"lib.rs")
 }
 ''')
 p=work/"collection-api/src"
-shutil.copyfile(here/"number.rs",p/"source/number.rs")
+(p/"source/number.rs").unlink()
 digest=p/"digest.rs"
 digest.write_text((here/"digest.rs").read_text()+'\n#[cfg(test)]'+digest.read_text().split('#[cfg(test)]',1)[1])
 schema=p/"schema.rs"
@@ -70,3 +70,51 @@ evolution.write_text(evolution.read_text().replace(", Scalar,",",").replace(
     "use std::collections::BTreeMap;", "#[cfg(test)]\nuse crate::Scalar;"))
 origin=p/"origin.rs"
 origin.write_text(origin.read_text().replace("use sha2::{Digest, Sha256};\n",""))
+lib=p/'lib.rs'
+lib.write_text(lib.read_text().split('fn require(')[0]+(here/'lib.rs').read_text())
+replace_between(evolution,'impl DurabilityClass {','/// Directional','')
+replace_between(evolution,'    pub const fn is_valid','/// Persisted-state','}')
+
+shutil.copyfile(here/'transport.rs',p/'transport.rs')
+with lib.open('a') as f:f.write('\nmod transport;\n')
+
+desc=p/'descriptor.rs'
+desc.write_text(desc.read_text().split("impl Descriptor<'_>")[0].replace("use crate::wire::canonical;","")+(here/'descriptor.rs').read_text())
+
+from records import replace_records
+replace_records(p,here)
+
+apart=p/'apart.rs'
+apart.write_text(apart.read_text().split('fn validate(schema:')[0].replace('use crate::wire::Wire;', '').replace('store_refusal, ','').replace('const SUMMARY_TAG: u8 = 7;', '')+(here/'apart.rs').read_text())
+
+source=p/'source.rs'
+raw=source.read_text()
+source.write_text(raw[raw.index('/// A borrowed view'):raw.index('/// Owns the field layout')]+(here/'source.rs').read_text()+raw[raw.index('#[cfg(test)]\nmod tests'):])
+
+from ordered import replace_ordered
+replace_ordered(p,here)
+
+replace_between(origin,'impl fmt::Display for OriginRefusal','impl std::error','')
+replace_between(origin,'impl fmt::Display for StoreWhy','/// Rows at the head','')
+origin.write_text(origin.read_text().split('/// Check the origin declaration')[0].replace('use std::{collections::BTreeMap, fmt};','use std::fmt;').replace('{Epoch, MAX_BATCH_BYTES}','Epoch')+(here/'origin.rs').read_text())
+# Instrument the generated ABI only in the scratch adapter. A selected
+# entry returns a neutral result without touching K or the output lease.
+import re,json
+calls=set()
+for file in p.rglob('*.rs'):
+    calls.update(re.findall(r'ca_boundary::ffi::(ca_\w+)\(',file.read_text()))
+binding=boundary/'lib.rs'
+text=binding.read_text()
+for call in sorted(calls):
+    signature=re.search(r'pub fn '+call+r'\(.*?\) -> Result<(\w+), LaserError> \{',text)
+    assert signature,call
+    value={'bool':'false','u32':'0','u64':'0'}[signature[1]]
+    insertion=signature.end()
+    text=text[:insertion]+f'''
+static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+if *BYPASS.get_or_init(|| std::env::var("CA_SKIP").as_deref()==Ok("{call}")) {{
+    return Ok({value});
+}}
+'''+text[insertion:]
+binding.write_text(text)
+(s/'entries.json').write_text(json.dumps(sorted(calls)))

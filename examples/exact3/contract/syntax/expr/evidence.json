@@ -1,15 +1,22 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "hashes": {
-    "joined.lsrk": "5379117ce20fc2587628eec6b21aa7dacff7a27d0f98ab93c650740968354cb0",
-    "tests.lsrk": "590992b63188fea9cf0580b5fc6c44461d3489545d3f3e5af2c699558aa5f5ee",
+    "joined.lsrk": "4af9c6a8ce5accd2ad2e5124a979c2158d7c43c2f3b1d07126776835fbc1fe83",
+    "tests.lsrk": "475cf1b755496d78e0598292e639f4526eed354e8648f07f58da6c79a0ff167e",
     "vectors.txt": "46d8c1fbc5046ef8a44a8c484629313b1c865624d92fee5c8b406c8703f58261",
-    "grammar.out": "0375c05396169f3e19cb5ed39fa65f3ed68f1d296d297f648b77b60f6f352843",
-    "surface.out": "0bfc6c69a18fc7733eb490167ed9cc33ae7fb141b8ad0df1a34097cc1ba27fbd",
+    "grammar.out": "406d33424b991d3ed3d27d26669ad870a6569c889e55bcb835d9497ef52aa830",
+    "surface.out": "acf0c6350698bf3778b6881803c2bca3235cbccc1123a4224859317c86578f33",
     "seeded.out": "2ff4a38795a9b51eaf4905ac722d9609c3255d5a98f23035d1d9a14e930e2800"
+  },
+  "base_snapshot": "006",
+  "base_sha256": {
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
   "command": "./check.sh",
   "rungs": {
@@ -19,9 +26,9 @@
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi \"abi\" --static-lib \"libjoined.a\"",
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound"
       ],
-      "approved": 3171,
-      "sites": 4961,
-      "residual": 1790
+      "approved": 3648,
+      "sites": 5575,
+      "residual": 1927
     },
     "2": {
       "commands": [
@@ -33,15 +40,19 @@
         "node oracle/wasm.js",
         "python3 oracle/mutate.py"
       ],
-      "tests": 296,
+      "tests": 329,
       "lookahead_inputs": 75,
       "unique_streams": 55,
       "wasm_observations": 2165,
       "wasm_extra": 1016,
-      "grammar": 151,
-      "surface": 74,
-      "private_tests": 16,
+      "grammar": 171,
+      "surface": 80,
+      "private_tests": 23,
       "batched_faults": [
+        "ternary completion refused by ast_152",
+        "percent column adjacency refused by ast_158",
+        "fragment holes refused by ast_155",
+        "retired arm edit refused by ast_171",
         "arrow lookahead refused by look_0",
         "boolean literal refused by ast_3",
         "numeric carrier refused by ast_111",
@@ -65,6 +76,7 @@
     "3": {
       "commands": [
         "python3 oracle/adapter/install.py",
+        "./audit",
         "./generated 1000000 0",
         "./generated 1000000 1",
         "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"
@@ -73,6 +85,9 @@
         "contract-syntax": 167,
         "contract-validate": 1
       },
+      "audit_regressions": 30,
+      "mixed_inputs": 1200000,
+      "mixed_refusals": 952416,
       "generated_per_entry": {
         "apply_optional_suffix": 1000000,
         "apply_physical_unit": 1000000,

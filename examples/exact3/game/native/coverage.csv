@@ -18,7 +18,7 @@ game/native/src/chosen.rs,288,src,partial,1,display.lsrk,K owns bundle and fallb
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Rust reference
 game/native/src/display.rs,640,src,partial,1,display.lsrk,"K compares textures, gates polling and retries recovery. Rust owns GPU commands."
 game/native/src/durable.rs,441,src,partial,1,writer.lsrk store.lsrk names.lsrk,"K requests directory creation, cleanup, read, replacement, deletion and sorting. Rust holds handles, logs and iterators."
-game/native/src/held.rs,1041,src,partial,1,script.lsrk metrics.lsrk envelope.lsrk png.lsrk capture.lsrk reload.lsrk,"K owns scripts, metrics, PNG, kept bytes, retries and capture stepping. Rust owns setup, report model, output and digest."
+game/native/src/held.rs,1041,src,partial,1,script.lsrk metrics.lsrk envelope.lsrk png.lsrk capture.lsrk reload.lsrk publication.lsrk,"K owns output order, frame hash, selected report fields, scripts, metrics, PNG, kept bytes, retries and capture stepping. Rust owns setup, report collections, JSON assembly and GPU encoding."
 game/native/src/lib.rs,556,src,partial,1,command.lsrk display.lsrk events.lsrk,K parses commands and decides display need. Rust launches.
 game/native/src/metal.rs,712,src,partial,1,screen.lsrk pacing.lsrk,"K owns admission, acquire requests and restart timing. Rust owns Metal device, layers and submission."
 game/native/src/reload.rs,449,src,partial,1,names.lsrk reload.lsrk,"K selects operations, held status, hex, line limit and field grammar. Rust retains session and reply formatting."

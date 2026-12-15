@@ -1,0 +1,70 @@
+// Sorted output pairs hold a borrowed key offset and the corresponding
+// zero-based declaration index. Repeated aliases replace only the index.
+fn cl_decor_insert(data: Slice[u8], offset, index, used: u32, edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let key=data.tail(offset+4).take(data.read_u32_le(offset))
+  var at: u32=0
+  while at<used:
+    let p=plan[at]
+    let order=base_compare(a: data.tail(p+4).take(data.read_u32_le(p)), b: key)
+    if order==0:
+      plan[at+1]=index
+      return used
+    if order>0: break
+    at+=2
+  if plan.len-used<2: return CL_NONE
+  var j=used
+  while j>at:
+    plan[j]=plan[j-2]
+    plan[j+1]=plan[j-1]
+    j-=2
+  plan[at]=offset
+  plan[at+1]=index
+  return used+2
+
+// Declaration names are supplied in BTreeMap order. An empty scope map
+// exposes the whole table. A missing entry in a nonempty map exposes none.
+// An explicit empty scope therefore still sets scoped, even with no aliases.
+@export_abi
+pub fn cl_styles_decor_table(names, aliases: Slice[u8], scoped: bool, source: u32, edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  var used: u32=0
+  while p<names.len:
+    if names.len-p<4: return CL_NONE
+    let size=names.read_u32_le(p)
+    if size>names.len-p-4: return CL_NONE
+    if not cl_text(names.tail(p+4).take(size)): return CL_NONE
+    if not scoped:
+      if plan.len-used<2: return CL_NONE
+      plan[used]=p
+      plan[used+1]=used/2
+      used+=2
+    p+=4+size
+  if not scoped:
+    if aliases.len!=0: return CL_NONE
+    return used
+  p=0
+  while p<aliases.len:
+    if aliases.len-p<8: return CL_NONE
+    let owner=aliases.read_u32_le(p)
+    let offset=p+4
+    let n=aliases.read_u32_le(offset)
+    p+=8
+    if n>aliases.len-p: return CL_NONE
+    if not cl_text(aliases.tail(p).take(n)): return CL_NONE
+    p+=n
+    if aliases.len-p<4: return CL_NONE
+    let m=aliases.read_u32_le(p)
+    p+=4
+    if m>aliases.len-p: return CL_NONE
+    let target=aliases.tail(p).take(m)
+    if not cl_text(target): return CL_NONE
+    p+=m
+    if owner!=source: continue
+    let match_id=cl_styles_class_find(names:, key: target)
+    if match_id==CL_NONE: return CL_NONE
+    if match_id==0: continue
+    used=cl_decor_insert(data: aliases, offset:, index: match_id-1, used:, edit plan:)
+    if used==CL_NONE: return CL_NONE
+  return used

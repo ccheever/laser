@@ -40,7 +40,7 @@ Both opt-in school measurements pass. The original native example printed
 
 The refreshed overlay removes the unused Rust motion algorithms. The
 debug scan seed asks K for wide distances. The normal path selects and
-orders through st_selection and the unchanged snapshot 002 base_sort64.
+orders through st_selection and the unchanged snapshot 006 base_sort64.
 Keys, positions and selected rows use three additional warmed host vectors.
 An extra private three-arm test checks stale generations, capping before
 ordering and the index-order seed. The standalone Wasm runner executes the differential vectors. The separate opt-in measurements also pass with this scratch layout.
@@ -64,20 +64,20 @@ The original private coincident direction, project and dir functions run togethe
 
 The mixed tests passed 65 local, 25 Lantern Field, two opt-in measurements and four delivery tests. Two Lantern Field tests remained ignored by default. Rust retains const builders, typed panics, View access and backing lists. Iterator and random requests, validation order, projection slots and neighbour ranking run in K.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision ff3c572c6. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 3b5476346. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
 Binary32 literals used for arithmetic in motion are explicitly bound to typed locals, including the half-turn and full-turn wrap calculation. Tests include positive and negative three-pi wraps, projection singularities, zero turn and speed, swept contact rounding, tiny evasion distances, avoidance faults and blend selection. The argument tests cover simultaneous invalid fields. Replacing a nonzero-start test loop with three independent assertions resolved a Lean cutpoint failure without removing a coordinate. K now selects the 18 diagnostic templates, argument order and Debug mask. Rust formats each individual token and supplies the typed panic.
 
-## Checkout audit
+## Independent audit response
 
-The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution. A separate native run with entry counters added to a scratch copy of the generated C reached all 88 package implementation functions through the vector and private test suite. Entry counts show reachability only.
+The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 229 differential vectors and 22 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 41 fixed changes. The K overlay passed 65 default local tests and 25 in `exact-game-lantern-field`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
 
-The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 8 implementation files. Of 320 changes, the initial replay refused 293. Follow-up cases caught 22 more, including 2 with a runtime refusal or trap in the changed program. The other 5 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Each of the 22 changes was also rejected individually by the full Wasm replay in a fresh package copy. The fixed mutation suite runs independently in the ordinary check.
+The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 320 faults across 8 implementation files. Replay caught 313 immediately. Tests cover 2 more and 5 are equivalent. The ordinary gate runs the separate fixed list.
 
 ## Final measurements
 
-All 229 Rust vectors and 21 private tests passed on optimized native, sanitizer, Pilot and Wasm. All 39 fixed mutations were detected. Lean approved 1176 of 1507 sites per target under entry assumptions. The other 331 sites retain runtime checks.
+Lean approved 1194 of 1539 sites per target under entry assumptions. The other 345 sites retain runtime checks.
 
-For dt_100000, 11 paired release samples had matching checksums. Rust took a median 184,792 ns and K including the ABI took 291,375 ns. Joint peak RSS was 2,146,304 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For dt_100000, 11 paired release samples had matching checksums. Rust took a median 196,750 ns and K including the ABI took 331,250 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

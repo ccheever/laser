@@ -76,3 +76,16 @@ pub fn ai_answer(edit state: Slice[u32], edit live: Slice[u64], id: u64, finish,
 	stamp[0]=live[(index*3)+1]
 	if finish: state[0]=ai_erase(edit rows: live, count:, index:)
 	return true
+
+// The receiver detaches one FIFO. Live stamps survive that operation.
+@export_abi
+pub fn ai_module_take(edit state: Slice[u32], count: u32) -> bool:
+	if state.len<2 or state[1]!=count: return false
+	state[1]=0
+	return true
+
+@export_abi
+pub fn ai_module_live(state: Slice[u32], live: Slice[u64], id: u64) -> bool:
+	facets fuel
+	if state.len<2 or state[0]>live.len/3: return false
+	return ai_live(live:, count: state[0], id:)!=state[0]

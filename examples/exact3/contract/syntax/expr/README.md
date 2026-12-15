@@ -110,7 +110,9 @@ or CS_NONE. Word 9 counts four-word effect records. Words 10 through
 13 hold a refusal span, 14 the message size, 15 occurrence work and
 16 through 20 the row, cell, range, edge and byte lengths. The ordered
 log records ranges, holes, method calls, retired syntax, unresolved
-free calls and name spans. The caller publishes those tables alongside
+free calls and name spans. In an expression record of kind 3 the
+three payloads identify the else token, message range and edit range.
+The caller publishes those tables alongside
 the accepted document. CST and recovery belong to cursor.
 
 ## Continuations
@@ -154,7 +156,12 @@ verification and both K builds with RUST_TREE unset. Run `./check.sh`
 for the complete comparison. The first output line names a fresh
 scratch directory inside CARGO_TARGET_DIR. It contains evidence.json
 after success. The copy here records a completed run. The check leaves
-the source checkout alone.
+the source checkout alone. Before the join, the published base
+refresh tool checks the contents of the shared vendor directory in a
+scratch copy. It replaces recognized older files with the latest
+published files and stops on unrecognized edits. The second pass
+verifies the resulting copies. The report lists each match and
+evidence.json records the snapshot and file hashes.
 
 The fixed vectors compare the returned tree fields, exact diagnostics,
 cursor and side effects. NaNs compare by class. All other floating
@@ -171,14 +178,19 @@ comparison observes. The two workers write even.log and odd.log.
 A mismatch prints the entry, index, random word and input. To replay
 from the scratch directory, run `./generated` with no arguments.
 
+The audit driver also runs 30 regression inputs, including public
+parse calls, followed by 1.2 million generated cases combining
+ternaries, percentages, failed interpolations, calls, attributes
+and view headers. Run `./audit` in scratch to replay them.
+
 Run `./check.sh mutate` for the separate per-file kmutate sweep with
-seed 1196. EX_FILES selects files and EX_MAX changes the sample count
-from one per file. Controls share a successful replay only within
+seed 20261215. EX_FILES selects files and EX_MAX changes the sample count
+from two per file. Controls share a successful replay only within
 the sweep and only for an identical SHA-256 digest of the joined test
 program.
 
 Scaffolding is excluded from coverage. The capture and test harness
-has 658 Rust, 229 Python, 62 shell, 172 JavaScript and 376 K lines.
+has 798 Rust, 242 Python, 78 shell, 181 JavaScript and 506 K lines.
 The adapter has 428 Rust, 160 Python and 12 shell lines. The group
-launcher adds 44 shell lines. Generated bindings, derived codecs,
+launcher adds 46 shell lines. Generated bindings, derived codecs,
 fixtures and logs are excluded from those counts.

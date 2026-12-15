@@ -6,8 +6,8 @@ shapes	kernel/style/src/corner.rs,kernel/style/src/corner/tests.rs,kernel/style/
 timelines	kernel/style/src/timeline.rs,kernel/style/src/timeline/range.rs,kernel/style/src/timeline/scroll.rs	storage	yes	lead
 colors	kernel/style/src/style/color_parse.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/wide.rs,kernel/style/src/style/wide/marks.rs,kernel/style/src/style/wide/reclaim.rs	storage	yes	lead
 roles	kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs	colors	yes	lead
-grid	kernel/style/src/style/grid.rs,kernel/style/src/style/grid/parse.rs	storage,calc	yes	open
-svg	kernel/style/src/svg/mod.rs,kernel/style/src/svg/filter.rs,kernel/style/src/svg/length.rs,kernel/style/src/svg/path.rs,kernel/style/src/svg/shape.rs,kernel/style/src/svg/transform.rs	environment,calc,colors	yes	open
+grid	kernel/style/src/style/grid.rs,kernel/style/src/style/grid/parse.rs	storage,calc	yes	lead
+svg	kernel/style/src/svg/mod.rs,kernel/style/src/svg/filter.rs,kernel/style/src/svg/length.rs,kernel/style/src/svg/path.rs,kernel/style/src/svg/shape.rs,kernel/style/src/svg/transform.rs	environment,calc,colors	yes	lead
 gradients	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs,kernel/style/src/gradient/tests.rs	colors,roles	yes	lead
 effects	kernel/style/src/style/backdrop.rs,kernel/style/src/style/border.rs,kernel/style/src/style/effects.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/space.rs,kernel/style/src/style/stroke.rs,kernel/style/src/style/symbols.rs	shapes,colors,roles,svg	yes	open
 properties_text	kernel/style/src/props.rs,kernel/style/src/control.rs,kernel/style/src/decorations.rs,kernel/style/src/mono_text.rs,kernel/style/src/style/decoration.rs,kernel/style/src/style/decoration_tests.rs,kernel/style/src/style/features.rs,kernel/style/src/style/variations.rs,kernel/style/src/style/snap.rs,kernel/style/src/style/touch_action_tests.rs	storage,environment	yes	open

@@ -262,7 +262,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
+      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -277,8 +277,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "phases::depth_tests": [
-          "seeded_admitted_depth_ties_by_instance",
-          "deferred_negative_zero_precedes_positive_zero"
+          "deferred_negative_zero_precedes_positive_zero",
+          "seeded_admitted_depth_ties_by_instance"
         ],
         "passes": [
           "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
@@ -289,8 +289,8 @@
           "pixel_clear_and_sprites_draw_in_the_selected_format",
           "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
           "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
-          "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
           "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+          "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
           "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
           "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
           "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
@@ -311,8 +311,8 @@
           "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
           "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
           "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
-          "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
           "pixel_clear_clears_the_bars_once_per_colour_attachment",
+          "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
           "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
           "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
           "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",

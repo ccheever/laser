@@ -1,0 +1,18 @@
+fn ce_test_detail(tag: u32, url, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	dst[0]=255
+	if expected.len>0:
+		let short=ce_engine_detail(tag:,url:,edit dst:dst.as_mut_slice().take_mut(expected.len-1))
+		if short!=expected.len or dst[0]!=255: return false
+	let n=ce_engine_detail(tag:,url:,edit dst:dst.as_mut_slice().take_mut(expected.len))
+	return n==expected.len and sc_eq(a:dst.as_slice().take(n),b:expected)
+
+@export_abi
+fn test_ce_other_details() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if ce_engine_detail(tag:0,url:b"",edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if ce_engine_detail(tag:4,url:b"\xff",edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if not ce_test_detail(tag:5,url:b"",expected:b"session is already open"): return false
+	return ce_test_detail(tag:7,url:b"",expected:b"Suspended")

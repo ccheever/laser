@@ -1,0 +1,68 @@
+fn dt_shrink_trace(input: Slice[u8]) -> u32:
+	var tags: FixedArray[u32,32]=fixed_new()
+	var best: FixedArray[u32,32]=fixed_new()
+	var trial: FixedArray[u32,32]=fixed_new()
+	var job: FixedArray[u32,12]=fixed_new()
+	let n=as_u32(input[1])
+	for i in 0..<n: tags[i]=as_u32(input[2+i])
+	let groups=dt_shrink_groups(tags: tags.as_slice().take(n), edit kept: best.as_mut_slice(), edit ends: trial.as_mut_slice())
+	if groups!=as_u32(input[n+2]): return 1
+	for i in 0..<groups:
+		if trial[i]!=as_u32(input[n+3+i]): return 2
+	var p=n+3+groups
+	var reply=10+as_u32(input[0])
+	while p<input.len:
+		let op=dt_shrink(tags: tags.as_slice().take(n), reply:, edit job: job.as_mut_slice(), edit best: best.as_mut_slice(), edit trial: trial.as_mut_slice())
+		if op!=as_u32(input[p]): return 3
+		p+=1
+		if op==7:
+			if p!=input.len: return 4
+			return 0
+		if op==0:
+			let size=as_u32(input[p])
+			p+=1
+			if input[0]==2:
+				if size!=job[6]: return 5
+				for i in 0..<size: best[i]=trial[i]
+			else if size!=job[5]: return 6
+			for i in 0..<size:
+				if tags[best[i]]!=as_u32(input[p]): return 7
+				p+=1
+			if input[0]!=1:
+				for i in 0..<size:
+					if best[i]!=as_u32(input[p]): return 8
+					p+=1
+			if job[9]!=as_u32(input[p]) or job[10]!=0 or p+1!=input.len: return 9
+			return 0
+		if op==1 or op==4 or op==5:
+			if job[6]!=as_u32(input[p]): return 10
+			p+=1
+			for i in 0..<job[6]:
+				if tags[trial[i]]!=as_u32(input[p]): return 11
+				p+=1
+		if op==2:
+			if tags[job[11]]!=as_u32(input[p]): return 12
+			p+=1
+		reply=0
+		if op>=2 and op<=5:
+			reply=as_u32(input[p])
+			p+=1
+	return 13
+
+pub fn test_dt_shrink_carry() -> u32:
+	var tags: FixedArray[u32,1]=fixed_new()
+	var best: FixedArray[u32,1]=fixed_new()
+	var trial: FixedArray[u32,1]=fixed_new()
+	var job: FixedArray[u32,12]=fixed_new()
+	job[0]=3
+	job[2]=1
+	job[9]=4294967295
+	let op=dt_shrink(tags: tags.as_slice(), reply: 1, edit job: job.as_mut_slice(), edit best: best.as_mut_slice(), edit trial: trial.as_mut_slice())
+	if op!=6 or job[9]!=0 or job[10]!=1: return 1
+	return 0
+
+pub fn test_dt_shrink_last_cursor() -> u32:
+	if dt_shrink_skip(start: 4294967294, n: 4294967295, width: 3)!=4294967295: return 1
+	if dt_shrink_skip(start: 4294967292, n: 4294967295, width: 2)!=4294967294: return 2
+	if dt_shrink_skip(start: 2, n: 4, width: 2)!=4: return 3
+	return 0

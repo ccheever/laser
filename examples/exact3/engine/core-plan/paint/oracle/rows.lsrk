@@ -42,19 +42,20 @@ pub fn test_cp_paint_intern() -> bool:
 	facets no_gc, fuel
 	var ops: FixedArray[u32,7]=fixed_new()
 	var answer: FixedArray[u32,1]=fixed_new()
+	var map: FixedArray[u32,10]=fixed_new()
 	var store: FixedArray[u32,25]=fixed_new()
 	answer[0]=37
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())!=3: return false
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=1: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())!=3: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=1: return false
 	if answer[0]!=37 or store[0]!=0: return false
 	ops[0]=4
 	ops[1]=72
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=0: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=0: return false
 	if answer[0]!=0 or store[0]!=1 or store[6]!=4 or store[7]!=72: return false
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 142, written: 1, kind: 0, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=0: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 142, written: 1, kind: 0, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=0: return false
 	if answer[0]!=1 or store[0]!=2 or store[18]!=6 or store[19]!=1: return false
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=2: return false
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())!=0: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=2: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 0, kind: 1, lo: 0, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())!=0: return false
 	return answer[0]==0 and store[0]==2
 
 @export_abi
@@ -106,9 +107,10 @@ pub fn test_cp_paint_rows() -> bool:
 	props[6]=0xc2f00000
 	props[8]=111
 	props[9]=1
+	var map: FixedArray[u32,10]=fixed_new()
 	var store: FixedArray[u32,13]=fixed_new()
 	var answer: FixedArray[u32,1]=fixed_new()
-	if cp_paint_intern_binding(edit store: store.as_mut_slice(), ordinal: 111, written: 0, kind: 2, lo: 8, hi: 0, parsed: ops.as_slice().tail(21), edit answer: answer.as_mut_slice())!=0: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 111, written: 0, kind: 2, lo: 8, hi: 0, parsed: ops.as_slice().tail(21), edit answer: answer.as_mut_slice())!=0: return false
 	var dst: FixedArray[u32,144]=fixed_new()
 	var work: FixedArray[u64,1]=fixed_new()
 	for step in 0..<4:
@@ -127,7 +129,10 @@ pub fn test_cp_paint_rows() -> bool:
 	if work[0]!=11: return false
 	props[10]=1
 	if cp_reader_paint(rows: rows.as_slice(), ops: ops.as_slice(), choices: choices.as_slice(), store: store.as_slice(), properties: props.as_slice(), declaration: 65, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
-	return dst[3]==CP_PAINT_MISSING and work[0]==16
+	if dst[3]!=CP_PAINT_MISSING or work[0]!=16: return false
+	store[0]=2
+	props[10]=0
+	return cp_reader_paint(rows: rows.as_slice(), ops: ops.as_slice(), choices: choices.as_slice(), store: store.as_slice(), properties: props.as_slice(), declaration: 65, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())==1
 
 @export_abi
 pub fn test_cp_paint_inline() -> bool:
@@ -175,21 +180,24 @@ fn cp_paint_check_prepare(unit: u64, inputs: Slice[u8], expected: bool) -> bool:
 @export_abi
 pub fn test_cp_paint_retire() -> bool:
 	facets no_gc, fuel
+	var slots: FixedArray[u32,18]=fixed_new()
 	var h: FixedArray[u32,11]=fixed_new()
 	var data: FixedArray[u8,29]=fixed_new()
 	var id: FixedArray[u32,1]=fixed_new()
 	var span: FixedArray[u32,2]=fixed_new()
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 0)!=0: return false
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 2, action: 0)!=1: return false
-	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh", edit id: id.as_mut_slice())!=1: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh", edit id: id.as_mut_slice())!=1: return false
 	if h[1]!=0 or h[2]!=0: return false
-	for i in 0..<2:
-		if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
-		if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
+	id[0]=CP_PAINT_MISSING
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 1)!=0: return false
-	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 5, payload: b"abcdefgh\x01\x00\x00\x00\x00\x00\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 5, payload: b"abcdefgh\x01\x00\x00\x00\x00\x00\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
 	if id[0]!=1 or h[1]!=29 or h[2]!=2: return false
-	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 4, payload: b"\x00\x00\x00\x00", edit id: id.as_mut_slice())!=2: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 4, payload: b"\x00\x00\x00\x00", edit id: id.as_mut_slice())!=2: return false
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 3)!=0: return false
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 1)!=1: return false
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 2, action: 0)!=1: return false
@@ -259,14 +267,16 @@ pub fn test_cp_paint_malformed() -> bool:
 @export_abi
 pub fn test_cp_paint_registration() -> bool:
 	facets no_gc, fuel
+	var slots: FixedArray[u32,18]=fixed_new()
 	var registry: FixedArray[u32,6]=fixed_new()
 	var keys: FixedArray[u32,8]=fixed_new()
 	var ids: FixedArray[u32,1]=fixed_new()
+	var map: FixedArray[u32,10]=fixed_new()
 	var store: FixedArray[u32,13]=fixed_new()
 	var answer: FixedArray[u32,1]=fixed_new()
 	let none=CP_PAINT_MISSING
-	if cp_paint_register(edit registry: registry.as_mut_slice(), node: 5, ordinal: 48, regional: none, binding: 17, written: 1)!=0: return false
-	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 4, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=3: return false
+	if cp_paint_register(edit registry: registry.as_mut_slice(), edit index: slots.as_mut_slice(), node: 5, ordinal: 48, regional: none, binding: 17, written: 1)!=0: return false
+	if cp_paint_regional_choice(registry: registry.as_slice(), index: slots.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 4, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), edit answer: answer.as_mut_slice())!=3: return false
 	if answer[0]!=17 or store[0]!=0: return false
 	keys[0]=1
 	keys[1]=1
@@ -275,12 +285,12 @@ pub fn test_cp_paint_registration() -> bool:
 	keys[5]=none
 	keys[7]=19
 	if cp_paint_choices(keys: keys.as_slice(), edit ids: ids.as_mut_slice(), first: 0)!=0 or ids[0]!=19: return false
-	if cp_paint_register(edit registry: registry.as_mut_slice(), node: 5, ordinal: 48, regional: 0, binding: none, written: 0)!=0: return false
+	if cp_paint_register(edit registry: registry.as_mut_slice(), edit index: slots.as_mut_slice(), node: 5, ordinal: 48, regional: 0, binding: none, written: 0)!=0: return false
 	if registry[0]!=1 or registry[4]!=17 or registry[5]!=1: return false
-	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 4, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=0: return false
+	if cp_paint_regional_choice(registry: registry.as_slice(), index: slots.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 4, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), edit answer: answer.as_mut_slice())!=0: return false
 	if answer[0]!=0 or store[0]!=0: return false
-	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 5, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
-	return cp_paint_register(edit registry: registry.as_mut_slice(), node: 6, ordinal: 48, regional: 0, binding: none, written: 0)==2
+	if cp_paint_regional_choice(registry: registry.as_slice(), index: slots.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 5, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
+	return cp_paint_register(edit registry: registry.as_mut_slice(), edit index: slots.as_mut_slice(), node: 6, ordinal: 48, regional: 0, binding: none, written: 0)==2
 
 @export_abi
 pub fn test_cp_paint_links() -> bool:
@@ -366,17 +376,19 @@ pub fn test_cp_paint_gradient() -> bool:
 @export_abi
 pub fn test_cp_paint_distinct_payloads() -> bool:
 	facets no_gc, fuel
+	var slots: FixedArray[u32,18]=fixed_new()
 	var h: FixedArray[u32,11]=fixed_new()
 	var data: FixedArray[u8,24]=fixed_new()
 	var id: FixedArray[u32,1]=fixed_new()
 	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 0)!=0: return false
-	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
-	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgi\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit index: slots.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgi\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
 	return h[1]==24 and h[2]==2 and id[0]==1 and data[19]==105
 
 @export_abi
 pub fn test_cp_paint_requests() -> bool:
 	facets no_gc, fuel
+	var slots: FixedArray[u32,18]=fixed_new()
 	var rows: FixedArray[u32,10]=fixed_new()
 	rows[0]=1
 	rows[5]=179
@@ -393,9 +405,9 @@ pub fn test_cp_paint_requests() -> bool:
 	if cp_paint_dispatch(host: true, closed: false, mounted: true, ordinal: 47)!=2: return false
 	if cp_paint_dispatch(host: false, closed: true, mounted: true, ordinal: 47)!=0: return false
 	var registry: FixedArray[u32,6]=fixed_new()
-	if cp_paint_register(edit registry: registry.as_mut_slice(), node: 1, ordinal: 179, regional: CP_PAINT_MISSING, binding: 7, written: 1)!=0: return false
-	if cp_paint_inline_binding(registry: registry.as_slice(), node: 2, ordinal: 179)!=CP_PAINT_MISSING: return false
-	return cp_paint_inline_binding(registry: registry.as_slice(), node: 1, ordinal: 179)==7
+	if cp_paint_register(edit registry: registry.as_mut_slice(), edit index: slots.as_mut_slice(), node: 1, ordinal: 179, regional: CP_PAINT_MISSING, binding: 7, written: 1)!=0: return false
+	if cp_paint_inline_binding(registry: registry.as_slice(), index: slots.as_slice(), node: 2, ordinal: 179)!=CP_PAINT_MISSING: return false
+	return cp_paint_inline_binding(registry: registry.as_slice(), index: slots.as_slice(), node: 1, ordinal: 179)==7
 
 @export_abi
 pub fn test_cp_paint_palette_words() -> bool:
@@ -405,6 +417,7 @@ pub fn test_cp_paint_palette_words() -> bool:
 
 @export_abi
 pub fn test_cp_paint_choice_guards() -> bool:
+	var slots: FixedArray[u32,18]=fixed_new()
 	if cp_paint_bind_dynamic(choices: true, guarded: true, paint: false)!=1: return false
 	if cp_paint_bind_dynamic(choices: false, guarded: false, paint: true)!=2: return false
 	if cp_paint_bind_dynamic(choices: false, guarded: true, paint: true)!=0: return false
@@ -413,6 +426,9 @@ pub fn test_cp_paint_choice_guards() -> bool:
 	var short: FixedArray[u32,4]=fixed_new()
 	if cp_paint_lifetime(edit handles: short.as_mut_slice(), generation: 1, action: 0)!=2: return false
 	var registry: FixedArray[u32,6]=fixed_new()
+	slots[0]=1
+	slots[1]=1
+	slots[2]=1
 	registry[0]=1
 	registry[2]=65536
 	var keys: FixedArray[u32,8]=fixed_new()
@@ -422,10 +438,11 @@ pub fn test_cp_paint_choice_guards() -> bool:
 	keys[3]=8
 	registry[4]=42
 	var answer: FixedArray[u32,1]=fixed_new()
+	var map: FixedArray[u32,10]=fixed_new()
 	var store: FixedArray[u32,1]=fixed_new()
-	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65536, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
+	if cp_paint_regional_choice(registry: registry.as_slice(), index: slots.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65536, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
 	registry[2]=65535
-	return cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65535, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())==0
+	return cp_paint_regional_choice(registry: registry.as_slice(), index: slots.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65535, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), edit answer: answer.as_mut_slice())==0
 
 @export_abi
 pub fn test_cp_paint_choice_gap() -> bool:
@@ -443,3 +460,64 @@ pub fn test_cp_paint_choice_gap() -> bool:
 	keys[19]=37
 	if cp_paint_choices(keys: keys.as_slice(), edit ids: ids.as_mut_slice(), first: 0)!=0: return false
 	return ids[0]==19 and ids[1]==37
+
+@export_abi
+pub fn test_cp_paint_winners() -> bool:
+	facets no_gc, fuel
+	var inputs: FixedArray[u32,24]=fixed_new()
+	var ops: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u32,22]=fixed_new()
+	ops[0]=1
+	inputs[0]=2
+	inputs[1]=7
+	inputs[2]=65
+	inputs[8]=1
+	inputs[9]=7
+	inputs[10]=65
+	inputs[13]=1
+	if cp_paint_prepare(unit: 2, bindings: inputs.as_slice().take(16), ops: ops.as_slice(), choices: ops.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	if rows[0]!=2 or rows[3]!=2 or rows[4]!=1 or rows[9]!=1 or rows[10]!=2 or rows[15]!=0: return false
+	inputs[0]=1
+	if cp_paint_prepare(unit: 2, bindings: inputs.as_slice().take(16), ops: ops.as_slice(), choices: ops.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	if rows[0]!=1 or rows[9]!=1: return false
+	inputs[16]=1
+	inputs[17]=7
+	inputs[18]=5
+	if cp_paint_prepare(unit: 2, bindings: inputs.as_slice(), ops: ops.as_slice(), choices: ops.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	if rows[0]!=0 or rows[3]!=0: return false
+	var write: FixedArray[u32,6]=fixed_new()
+	if cp_paint_publish_inline_translate(ordinal: 60, kind: 1, text: b"", status: 2, data: ops.as_slice(), journal: true, edit write: write.as_mut_slice())!=0: return false
+	if write[2]!=1 or write[5]!=0: return false
+	ops[0]=2
+	if cp_paint_publish_inline_translate(ordinal: 60, kind: 1, text: b"", status: 2, data: ops.as_slice(), journal: true, edit write: write.as_mut_slice())!=1: return false
+	var map: FixedArray[u32,6]=fixed_new()
+	var one: FixedArray[u32,1]=fixed_new()
+	var store: FixedArray[u32,13]=fixed_new()
+	var answer: FixedArray[u32,1]=fixed_new()
+	if cp_paint_intern_binding(edit store: one.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 2, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())!=3: return false
+	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 2, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=0: return false
+	return cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 2, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())==0
+
+@export_abi
+pub fn test_cp_paint_role_choice_bounds() -> bool:
+	facets no_gc, fuel
+	var op: FixedArray[u32,7]=fixed_new()
+	op[0]=8
+	op[2]=7
+	op[3]=11
+	op[6]=7
+	for i in 0..<33:
+		op[1]=i
+		let invalid=i==3 or i==5 or i==6 or i==28 or i==29
+		if cp_paint_valid_op(ops: op.as_slice(), id: 0)==invalid: return false
+	var choices: FixedArray[u32,1]=fixed_new()
+	var inputs: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	inputs[2]=9
+	inputs[4]=1
+	if cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	inputs[4]=2
+	if cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())!=1: return false
+	inputs[4]=1
+	choices[0]=1
+	return cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())==1

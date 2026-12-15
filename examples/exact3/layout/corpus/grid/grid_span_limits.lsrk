@@ -1,0 +1,84 @@
+// grid_span_limits.rs, direction. Fastest axis last.
+@export_abi
+pub fn lc_grid_direction(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// grid_span_limits.rs, single. Fastest axis last.
+@export_abi
+pub fn lc_grid_single(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=18 or row.len<4: return false
+	row[0]=as_i32((index/9))*(-1)+1
+	row[1]=2
+	if (index/3)%3==1: row[1]=5
+	if (index/3)%3==2: row[1]=11
+	row[2]=0
+	if (index/3)%3==1: row[2]=3
+	if (index/3)%3==2: row[2]=9
+	row[3]=0
+	if index%3==1: row[3]=7
+	if index%3==2: row[3]=51
+	return true
+
+// grid_span_limits.rs, empty. Fastest axis last.
+@export_abi
+pub fn lc_grid_empty(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<3: return false
+	row[0]=0
+	if index==1: row[0]=89
+	if index==2: row[0]=617
+	row[1]=13
+	if index==1: row[1]=197
+	if index==2: row[1]=401
+	row[2]=0
+	if index==1: row[2]=3
+	if index==2: row[2]=7
+	return true
+
+fn lcgr_child(edit w: Slice[i32], parent: u32, row, col: i32) -> u32:
+	let id=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: id, key: 64, t: 1, a: col)
+	let _=lcg_put(edit w:, id: id, key: 66, t: 1, a: row)
+	let _=lcg_attach(edit w:, parent: parent, child: id)
+	return id
+
+fn lcgr_limits(edit w: Slice[i32], index: u32) -> u32:
+	if index>=42: return 0
+	var p: FixedArray[i32,4]=fixed_new()
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: as_i32(index/21), a: 0)
+	let j=index%21
+	if j<18:
+		if not lc_grid_single(index: j, edit row: p.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: root, key: 38, t: 3, a: 0)
+		let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 613)
+		let single=lcgr_child(edit w:, parent: root, row: 1, col: 1)
+		if p[0]!=0:
+			let _=lcg_put(edit w:, id: root, key: 57, t: 1, a: p[2])
+			let _=lcg_put(edit w:, id: single, key: 8, t: 1, a: p[3])
+			let span=lcgr_child(edit w:, parent: root, row: 1, col: 2)
+			let _=lcg_put(edit w:, id: span, key: 67, t: 1, a: 1+p[1])
+			let _=lcg_put(edit w:, id: span, key: 6, t: 1, a: 313)
+		else:
+			let _=lcg_put(edit w:, id: root, key: 44, t: 1, a: p[2])
+			let _=lcg_put(edit w:, id: single, key: 7, t: 1, a: p[3])
+			let wide=lcgr_child(edit w:, parent: root, row: 2, col: 1)
+			let _=lcg_put(edit w:, id: wide, key: 65, t: 1, a: 1+p[1])
+			let _=lcg_put(edit w:, id: wide, key: 5, t: 1, a: 313)
+		return root
+	if not lc_grid_empty(index: j-18, edit row: p.as_mut_slice()): return 0
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: p[0])
+	let _=lcg_put(edit w:, id: root, key: 57, t: 1, a: p[2])
+	let a=lcgr_child(edit w:, parent: root, row: 1, col: 1)
+	let _=lcg_put(edit w:, id: a, key: 8, t: 1, a: 1)
+	let b=lcgr_child(edit w:, parent: root, row: 2, col: 1)
+	let _=lcg_put(edit w:, id: b, key: 15, t: 3, a: 10)
+	let _=lcg_put(edit w:, id: b, key: 17, t: 1, a: 2)
+	let c=lcgr_child(edit w:, parent: root, row: 2, col: 2)
+	let _=lcg_put(edit w:, id: c, key: 67, t: 1, a: 4)
+	let d=lcgr_child(edit w:, parent: root, row: 1, col: 3)
+	let _=lcg_put(edit w:, id: d, key: 67, t: 1, a: 4)
+	let _=lcg_put(edit w:, id: d, key: 6, t: 1, a: p[1])
+	return root

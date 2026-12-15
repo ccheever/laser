@@ -180,12 +180,31 @@ the trial independent of the native SDK and avoids compiling Lean and
 wasm for each changed copy. The unmutated suite still runs all targets.
 Only equivalences listed by file, line, edit and source are allowed.
 
-The final portable check in the archive ran without RUST_TREE. The
-107 test functions passed on all three native arms and on wasm. The
-suite approved 1,717 of 2,495 check sites with 778 residual checks on
-both targets. The release library approved 556 of 1,317 with 761
-residual. The runtime tests look for successful returns from 21
+The clean archive ran 107 test functions on all three native arms
+and on wasm. With compiler update 4 both suite targets approved
+1,719 of 2,495 sites with 776 residual checks. The release library
+approved 558 of 1,317 with 759 residual. Comparing the native suite's
+residuals by function, location and kind against update 3 found no new
+sites. Lean discharged a bounds and an arithmetic check on the stamp
+move in gm_erase. The runtime tests look for successful returns from 21
 bindings, including the view operation from the shared host port.
 Coverage counts each original file once. The runner reads the files as
 bytes to check the newline counts against the committed inventory.
 The original Rust mutation script remains the sole partial test row.
+
+The full seed-1 sweep tried 385 mutations across the ten implementation
+files. 379 were refused. Six changes survived and are listed individually
+in mutation-survivors.tsv. Three affect an assignment at a tie in the
+forecast. An equal submission id and an equal live and remaining count
+give the same answer under either comparison. Moving a timestamp past
+an equal neighbor in the partial admission sort preserves the sequence.
+No mutation timed out in this run.
+
+The first leave-one-out experiment detected all 21 bypasses by call
+markers. Three selected cases had the same output with their binding
+skipped. Requiring a separate external difference initially failed for
+the wait bound because a zero-duration wait is already below the cap.
+The final probes select the holder's duration test, actual clock waits,
+a pending end and the unread record case. They require every bypass to
+change the stock transcript or fail an acceptance test as well as omit
+the call marker.

@@ -22,11 +22,15 @@ backlog, tick publication, frame selection, delivery policy, poison
 precedence, restore admission, view equivalence, input filtering and
 budget charges. It also issues and compares lifetime stamps and formats
 refusals including all seven argument errors. The host lends the serial
-cell and the content provider supplies its fragment text.
+cell. The content provider supplies the fragment text on native builds
+and only its code on release wasm32.
 
 The general game still runs Rust callbacks with real world, input and
 display providers. The K root table, private simulation owner, outbox
-and Identity codec run in the differential suite. The table below
+and Identity codec run in the differential suite. The detached load
+path constructs a World, acquires all roots, waits for rebuild and
+boundary completion, and publishes only on commit. The provider still
+decodes the typed save and performs the game's rebuild. The table below
 documents the K owner contract. The Game hooks, registered_name,
 describe, input_work and the functions from counters onward remain
 integration targets. Schema supplies gc_schema_name and
@@ -112,7 +116,7 @@ layouts and immutable argument and event shape handles.
 Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Provide the compiler
 commit via K_PIN and the Exact3 commit via EXACT3_PIN or the coordinator
-pin files under KPORT. Use the pinned Rust toolchain, Node, Python 3,
+pin files under KPORT. Use the pinned Rust toolchain, Node, Python 3.9 or newer,
 Bash and the Bun version from the reference packageManager. The
 adapter uses the installed versioned Bun directory if present.
 For a fresh checkout the driver can use EXACT3_BASE as the reference,
@@ -136,13 +140,21 @@ Other results, including refusal text, must match exactly.
   production ABI without instrumentation. A separate executable check
   rejects a compiled bypass of the example. Only success writes the group
   evidence. The first output line locates logs under CARGO_TARGET_DIR.
+  With the Rust wasm32-unknown-unknown target installed, the check also
+  compares the release Content arm with an original Rust Fragment via
+  the K Wasm export. Evidence reports whether this target was present.
 - `./check.sh build` needs no Rust tree. `./check.sh replay` uses
   frozen cases. `./check.sh record` refreshes the vectors deliberately.
   `./check.sh differential` stops before the adapter and writes a
   separate receipt in its build directory. Use `./check.sh edges` for
   the supplemental signed and bool fixtures, or `./check.sh record-edges`
   to refresh only those vectors. The default check verifies both sets.
-- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk physics.lsrk`
+- `bash oracle/sweep.sh` runs kmutate on every local implementation.
+  It builds the checked Pilot interpreter from this Laser checkout and
+  runs both frozen vector sets and the private tests in each copy.
+  It rejects timeouts and compares passing edits with the explanations
+  in mutation-survivors.tsv. Use the compiler checkout matching the pin.
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk`
   samples each implementation with kmutate seed 1. Inspect the TSV
   files in CARGO_TARGET_DIR. The regular check also runs targeted
   regressions including faults found through this sampling.
@@ -151,18 +163,18 @@ Other results, including refusal text, must match exactly.
 - `./check.sh bench` prints raw paired samples for 128 fresh Scenes.
 
 The local manifest order is the unchanged game/data/wire.lsrk,
-physics, control, types, checkpoints, sim and delivery. The root join supplies the shared prelude and providers
+physics, control, types, checkpoints, sim, delivery and loaded. The root join supplies the shared prelude and providers
 once. Standalone replay selects whole declarations from the base,
-Delivery, Events and Queue manifests. See [NOTES.md](NOTES.md) for the
+World, Delivery, Events and Queue manifests. See [NOTES.md](NOTES.md) for the
 session and release protocol.
 
 ## Scaffolding
 
-The Rust recorder has 153 lines plus 76 for the interruption probe,
-39 for edge fixtures and 89 for seeded comparisons. The timing harness
-has 54 lines. The adapter has 279 lines of Rust including the shared
-scenario, 256 of Python and 50 of shell. The remaining oracle drivers
-and tests have 592 lines of K, 361 of Python, 30 of JavaScript and
-29 of shell including check.sh. These counts exclude generated code,
-the unchanged Rust fixtures and the negative probes under repro.
+The recorder has 156 lines of Rust plus 76 for interruption fixtures,
+39 for edge fixtures, 19 for loaded Worlds and 89 for seeded inputs.
+The timing and Pilot drivers use 54 and 25 lines of Rust. The adapter
+uses 279 lines of Rust, 312 of Python, 35 of JavaScript and 51 of shell.
+The other tests and drivers use 1,150 lines of K, 425 of Python, 30 of
+JavaScript and 74 of shell including check.sh. These counts exclude
+generated code, unchanged Rust fixtures and negative probes under repro.
 None of the scaffolding contributes to the port total.

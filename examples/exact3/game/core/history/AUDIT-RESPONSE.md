@@ -47,3 +47,19 @@ The provider still owns the fragment. The K renderer owns the refusal.
 
 The source hash includes sibling providers. Regenerating evidence on
 the merged tree captures their current declarations.
+
+## After the audit
+
+Commit f008394a3 holds the requested Update 3 rerun. The coordinator
+then published 9d7587d8. The new receipt includes detached load, the
+same two restore regressions, the release Wasm content comparison and
+all 19 rejected bypasses. The primary replay grew to 184 cases, plus
+13 edge cases. The default check now rejects 35 targeted mutations.
+The new file added 161 possible sweep changes. Two are equivalent,
+bringing the total to 13 documented changes among 1,505.
+
+Standalone Rust links now explicitly disable release LTO. The game
+workspace already had that behavior here. The exact-game-core rlib
+retained the same SHA-256 after rebuilding with the explicit setting.
+The clean archive build needed only committed K and its providers,
+with no Exact3 checkout or pre-existing compiler cache.
