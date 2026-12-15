@@ -34,3 +34,7 @@ i: width)!=0 => i: width)==0
 if completion==0: return 4 => if completion==0: return 5
 if reserved: => if not reserved:
 dst[5]=as_u64(ec_pixel(side: width => dst[5]=as_u64(ec_pixel(side: height
+if event==4 and error: return 2 => if event==4 or error: return 2
+if event==4 and error: return 2 => if true: return 2
+if end<at or end>names.len => if end<at and end>names.len
+if ids.len==0 or ids[0]>= => if ids.len==0 and ids[0]>=

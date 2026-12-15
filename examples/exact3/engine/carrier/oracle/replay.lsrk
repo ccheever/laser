@@ -207,3 +207,16 @@ pub fn test_ec_frame_words() -> bool:
 
 pub fn test_ec_query_permit() -> bool:
 	return ec_answer(list: true, completion: 0)==4 and ec_answer(list: false, completion: 0)==2
+
+pub fn test_ec_worker_commit() -> bool:
+	if ec_worker(event: 4, stopped: false, error: false)!=6: return false
+	if ec_worker(event: 0, stopped: false, error: false)!=6: return false
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	if ec_roster(names: b"a", ends: ends.as_slice(), surface: b"a")!=STYLE_BAD: return false
+	ends[1]=2
+	if ec_roster(names: b"a", ends: ends.as_slice(), surface: b"a")!=STYLE_BAD: return false
+	var ids: FixedArray[u64, 1]=fixed_new()
+	ids[0]=1
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 9, retire: true)!=0x400000000: return false
+	return ec_recorder(edit ids: ids.as_mut_slice().tail_mut(1), key: 9, retire: true)==0x400000000
