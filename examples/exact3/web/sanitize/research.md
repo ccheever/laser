@@ -197,3 +197,36 @@ These are separate runs of overlapping tests. All package failures
 remain visible and the assigned integration command exits nonzero.
 Rung 3 remains blocked. Only the sanitizer source and the seven-case
 P1 suite qualify for rung 2.
+
+## Compiler update 4 audit
+
+The integration branch accepted the existing signatures and refusal
+codes. The implementation uses one shared web record declaration and
+unchanged contract URL and base snapshot 006 files. None of the four
+Rust paths appears in another coverage table. There is no partial
+implementation row.
+
+I checked the production source, replay and dependency graph for the
+silent compiler issues. There were no duplicate declarations, unresolved
+calls, f32 expressions, signed 64-bit slices, arenas or oversized stack
+frames in the owner. Its only local arrays hold one u32 each. Two
+variable needles deserved independent checks even after the compiler
+fix. Ordered SVG and MathML lookup now uses base_compare. Replay
+checks bytes in a separate loop after verifying the returned status.
+The remaining literal comparisons fit by length tests or prior scalar
+validation. A negative replay control changes one expected byte without
+changing length. Ten new Rust rows exercise equal-length misspellings
+of tags and an attribute. All previous rows remain.
+
+The new sweep tried 702 mutations. It rejected 678 and timed out on
+none. The same 24 equivalence arguments apply. All five edits at the
+new lookup comparison and the targeted length-only replacement were
+rejected. The Rust driver checks the two Unicode classifications
+against the pinned char methods across every Unicode scalar. The
+adapter has no serde derives. No operation uses floating-point math.
+
+The [stock](repro/stock.txt) and [linked](repro/linked.txt) trace
+diagnostics identify the same two missing callers. This diagnostic
+fails by design whenever any original case makes no sanitizer call.
+It measures reachability independently from the vector replay and
+does not count toward runnable K tests.
