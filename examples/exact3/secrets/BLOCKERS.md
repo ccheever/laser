@@ -1,6 +1,6 @@
 # Remaining secrets boundaries
 
-Update 5 reproductions use the compiler selected by the port environment.
+Update 6 reproductions use the compiler selected by the port environment.
 Run them from examples/exact3/secrets. Rust line numbers refer to the
 assignment inventory. Counts below are the identified regions directly
 affected by the named limit. They are lower bounds, not estimates of
@@ -83,7 +83,7 @@ from claims even where Linux exercised it.
   compiler accepts the field form. Keeping the local is harmless.
 * A 128-element closing-delimiter stack refused deeply nested ignored
   fields. Use base 006 base_ignore and retry with a local arena slice
-  after stack exhaustion. A borrowed arena still cannot lend this view.
+  after stack exhaustion. The retry owns its arena for the call.
 * Earlier direct rustc runs hit E0514 and E0463. The oracle now links
   with offline locked Cargo. Clang's wasm-ld lookup uses a local link
   to the pinned toolchain's rust-lld when available.

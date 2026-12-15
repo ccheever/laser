@@ -100,7 +100,7 @@ None count as ported Rust.
 | Rust paired benchmark | 61 |
 | Rust adapter modules and fragments | 966 |
 | Overlay and skip instrumentation | 176 + 77 |
-| Python runner, mutation batch and kmutate commands | 229 + 61 + 27 + 37 |
+| Python runner, mutation batch and kmutate commands | 238 + 61 + 27 + 37 |
 | Wasm runner and shell entry | 11 + 23 |
 | Generated replay vectors | 973 |
 | Private K cases and separate limit reproducer | 216 + 6 |

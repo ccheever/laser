@@ -187,11 +187,19 @@ def integration():
     else:
         report["rung3"]["rust_wasm_check"]="not run, Rust target missing"
     args=["cargo","test","--offline","--locked","-p","exact-secrets","-p","exact-pkg-local-auth",
-          "--features","desktop","--","--test-threads=2","--show-output"]
-    reference=None
-    for label,tree in [("original",rust),("adapted",root)]:
+          "--features","desktop","--","--test-threads=4","--show-output"]
+    # Each suite uses its own test binary and fresh temporary stores.
+    # Run both while the disk is syncing the fixtures.
+    def suite(label, tree):
         output=execute(*args,cwd=tree,env=env if tree==root else None)
         (work/(label+".log")).write_text(output)
+        return output
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        suites=[(label,pool.submit(suite,label,tree))
+                for label,tree in [("original",rust),("adapted",root)]]
+    reference=None
+    for label,future in suites:
+        output=future.result()
         cases,counts=inventory(output)
         passed=sorted(name for names,_ in cases.values() for name in names)
         if reference is None:
@@ -207,6 +215,7 @@ def integration():
         probe.write_text(Path("oracle/publication.rs").read_text()+'\nmod contract {\n'+Path("oracle/contract.rs").read_text()+'\n}\n')
         output=execute("cargo","test","--offline","--locked","-p","exact-secrets",
             "--features","desktop","--test","sec_publication","--","--show-output",cwd=root,env=env)
+        (work/"probes.log").write_text(output)
         extra,counts=inventory(output)
         assert "test publication ... ok" in output and "test contract::error_and_wait ... ok" in output
         report["rung3"]["additional_probes"]=counts

@@ -199,3 +199,24 @@ mark depends on the launcher. Neither number measures an isolated K
 allocation. The raw samples are oracle/final-bench.txt and
 oracle/direct-bench.txt. The original measurements are retained in
 oracle/baseline.txt.
+
+## Update 6
+
+The previous full run finished all seven replay groups and the original
+Rust test inventory. The shared toolchain was replaced while the adapted
+tests were running. I stopped that test process. Cargo reported
+`error: test failed, to rerun pass -p exact-secrets --lib` and
+`signal: 15, SIGTERM: termination signal`. The runner checks the compiler
+modification time and rejects mixed runs. A new run uses byte-checked
+copies of the active compiler and Lean checker in scratch. Its two
+Rust suites run concurrently in separate test processes with four
+test threads each. Each has fresh temporary directories. The skip gate
+uses at most three test processes and requires the same failure marker
+and result as before. The gates still run every original case.
+
+The source join keeps private types in one place and links the owner
+methods with their executable helpers. The new compiler's borrowed
+arena, record import and named function parameters do not provide a
+persistent Wasm owner, arbitrary serde callers or platform descriptors.
+The six repro files were checked again. Both tool diagnostics in
+BLOCKERS.md remain unchanged.
