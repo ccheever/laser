@@ -45,3 +45,9 @@ fn resource_deps_ready(plan: &Plan, row: &exact_plan::ResourcesRow, flags: &[boo
     dst[index]!=0
 }
 ''')
+shutil.copyfile(here/'facts.rs',src/'bake_host.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod bake_host;\n')
+facts=src/'bake/facts.rs'
+clock=facts.read_text().split('pub(super) fn resources_reading_clock')[1]
+facts.write_text((here/'answers.rs').read_text()+'\npub(super) fn resources_reading_clock'+clock)

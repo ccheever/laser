@@ -36,6 +36,19 @@ pub fn pack(p: &Plan) -> Vec<u8> {
             word(&mut b, v);
         }
     }
+    table(&mut b,5,p.args.len());
+    for r in &p.args {
+        word(&mut b,r.expr.offset);
+        word(&mut b,r.expr.len);
+    }
+    table(&mut b,6,p.derives.len());
+    for r in &p.derives {
+        word(&mut b,r.body.offset);
+        word(&mut b,r.body.len);
+        word(&mut b,r.unsettled as u32);
+    }
+    table(&mut b,17,p.code.len());
+    b.extend_from_slice(&p.code);
     let extent = u32::try_from(b.len()).unwrap();
     b[88..92].copy_from_slice(&extent.to_le_bytes());
     for r in &p.resources {

@@ -37,3 +37,30 @@ scalar adapter costs more than Rust's single-row search. A mutation
 that unconditionally marked an already marked slot hung the first Wasm
 audit. The rerun bounds each Node process. Surface and session work
 remain outside that comparison.
+
+The host pass writes exact-plan Value bytes, distinguishing absent
+answers from argument and availability errors. It borrows viewport,
+page, canvas, surface-name, bytecode and scalar implementations from
+plan/analysis. Surface defaults walk a 33-entry stack and report the
+path at excessive depth. The page pass checks string restrictions.
+Some malformed schemas are refused before bake by contract::compile.
+The oracle builds those declarations with a regular source and installs
+the reserved name in the input plan before invoking the unchanged
+private function. The original fixture refusal was
+`[bake-page-field] exactPage() has no field \`unknownField\``.
+402 vectors passed all three arms and Wasm.
+
+The initial integrated adapter for shapes, host answers and dataflow
+matched all test identities. Both runs passed 2,275 contract tests,
+failed 116 and ignored four. The MCP dependent passed all 19 twice.
+Rung 3 requires a passing suite. The 5/5 MIDI cases include compilation
+and grant checks that never reach these K adapters. Six runner cases
+already failed on stock, one release and five refresh cases.
+
+The [MIDI baseline](oracle/bench.csv) alternates nine 100,000-call
+pairs. The Rust allocator recorded zero bytes during each measured
+batch. K uses no dynamic storage for this call and borrows 441 input
+and 256 output bytes. This excludes input packing, compilation, startup
+and the resident plan. Rust borrows the typed plan. K validates and
+rescans a packed string pool. Typical batches took about 5 ms Rust
+and 52 ms K. Machine load and the extra validation limit attribution.

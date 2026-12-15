@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/activities.rs,49,src,complete,2,plan.lsrk activities.lsrk,nested activity types and first diagnostic
-contract/cli/src/bake/facts.rs,386,src,partial,2,clock.lsrk deps.lsrk,clock fixed point and action writes
+contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsrk surface.lsrk,clock action writes page and host answers
 contract/cli/src/bake/layout.rs,631,src,untouched,0,,bake
 contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk,resource readiness and store dependencies
 contract/cli/src/bake/tree.rs,419,src,untouched,0,,bake

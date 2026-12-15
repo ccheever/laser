@@ -3,5 +3,5 @@ set -eu
 if [[ -f "${LANE_ROOT:-}/lane-env.sh" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 python3 join.py > bake.lsrk
 cp vendor/base/text.lsrk text.lsrk
-"$LASER" build bake.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_bake_deps_ready --wasm-export laser_cli_bake_reads_store --wasm-export laser_cli_resources_reading_clock --wasm-export laser_cli_midi_shape --wasm-export laser_cli_activities_shape -o bake.wasm
+"$LASER" build bake.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_page_answer --wasm-export laser_cli_host_fact_answer --wasm-export laser_cli_bake_deps_ready --wasm-export laser_cli_bake_reads_store --wasm-export laser_cli_resources_reading_clock --wasm-export laser_cli_midi_shape --wasm-export laser_cli_activities_shape -o bake.wasm
 python3 -c 'import subprocess; subprocess.run(["node","oracle/wasm.js","oracle/vectors.tsv"],timeout=5,check=True)'

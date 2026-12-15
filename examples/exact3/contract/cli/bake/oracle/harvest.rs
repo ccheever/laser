@@ -71,6 +71,8 @@ fn main() {
     midi_cases();
     activity_cases();
     flow_cases();
+    flow_edges();
+    fact_cases();
 }
 
 fn activity_cases() {
@@ -117,4 +119,141 @@ fn flow_cases() {
             }
         }
     }
+}
+
+fn fact_case(source: &str, fields: &str, params: &str) {
+    use exact_plan::{Value,TypeKind};
+    use exact_data_seam::DataError;
+    use exact_plan_analysis::viewport::Viewport;
+    let code=format!("type Item = {{ text: string }}\ntype M = {{ {fields} }}\ncomponent A\n  resource r = {source}({params}) as shape M\n  view\n    text \"m\"\n");
+    let mut p=contract::compile(&code).unwrap_or_else(|_| {
+        let mut p=compile(&code.replace(source,"queryFacts"));
+        let id=p.strings.iter().len();
+        p.strings.push(source);
+        p.resources[0].source=exact_plan::StrId(id as u32);
+        p
+    });
+    let id=p.resources[0].ty;
+    for step in 0..4 {
+        let grants=["","device.midi purpose.midi","other\n\u{2003}device.midi\r\n","device.midi"][step];
+        let mut vp=Viewport::sized(321.,654.);
+        vp.device_pixel_ratio=Some(2.);
+        let font=if step==0 {20.} else {21.};
+        let args=if step==1 {vec![Value::Unit]} else {vec![]};
+        if step==3 {p.types[id.0 as usize].kind=TypeKind::List;}
+        let input=host_pack::pack(&p,0,args.len() as u32,vp,1234.5,-8.,font,"fr-CA",grants);
+        let got=facts::host_fact_answer(&p,0,source,&args,vp,1234.5,-8.,font,"fr-CA",grants);
+        let mut answer=Vec::new();
+        match got {
+            Ok(None)=>{},
+            Ok(Some(v))=>{answer.push(1);answer.extend(v.to_bytes());},
+            Err(BakeRunError::Data{resource,error})=>{
+                assert_eq!(resource,"r");
+                let (tag,msg)=match error{
+                    DataError::BadArguments(m)=>(2,m),
+                    DataError::Unavailable(m)=>(3,m),
+                    e=>panic!("{e:?}")
+                };
+                answer.push(tag);
+                answer.extend(msg.as_bytes());
+            }
+            e=>panic!("{e:?}")
+        }
+        vector("facts",&input,&answer);
+        if source=="exactPage" {
+            let mut input=plan::pack(&p);
+            input[92..96].copy_from_slice(&id.0.to_le_bytes());
+            let bytes=match facts::page_answer(&p,id) {
+                Ok(v)=>[&[1][..],&v.to_bytes()].concat(),
+                Err(m)=>[&[3][..],m.as_bytes()].concat()
+            };
+            vector("page",&input,&bytes);
+        }
+    }
+}
+
+fn fact_cases(){
+    for (source,fields) in [
+        ("exactTime","epochAtZero: number, utcOffset: number, locale: string, formatLocale: string, resolvedLocale: string, timeZone: string, seed: number"),
+        ("exactViewport","width: number, height: number, devicePixelRatio: number?, safeAreaTop: number, safeAreaRight: number, safeAreaBottom: number, safeAreaLeft: number, segments: Item[], keyboardHeight: number, gpuTier: string, accessibilityTextSize: number"),
+        ("exactViewport","prefersReducedMotion: bool, prefersReducedTransparency: bool, prefersContrast: string, prefersColorScheme: string, colorGamut: string, dynamicRange: string, displayMode: string, devicePosture: string, horizontalViewportSegments: number, verticalViewportSegments: number, pointer: string, hover: string, accessibilityTextSize: bool, update: string"),
+        ("exactDelivery","stream: string, seq: number, embeddedSeq: number, staged: bool, sunset: string, interpreted: string[], compatibilityId: string, version: string, buildNumber: string"),
+        ("exactPage","platform: string, visibilityState: string, frozen: bool, onLine: bool, canShare: bool, canShareFiles: bool, canSharePictures: bool, canOpenFiles: bool, hasFocus: bool, navigationType: string, persisted: bool, restores: number, iframePartition: bool, name: string"),
+        ("exactPage","restores: bool"),("exactPage","name: bool"),("exactPage","frozen: number"),
+        ("exactActivities","activities: Item[], frequentPushesEnabled: bool, linked: bool"),
+        ("exactMIDI","state: string, inputs: Item[], outputs: Item[], sent: Item[]"),
+        ("exactTransport","state: string, reason: string, clock: string, bpm: number, anchorAt: number, anchorBeat: number"),
+        ("regular","x: bool"),
+    ]{
+        fact_case(source,fields,"");
+        fact_case(source,"unknownField: bool","");
+    }
+    for params in ["\"scene\"",""]{
+        fact_case("exactSurface","item: Item, enabled: bool, count: number, levels: number[], data: string?",params);
+        fact_case("exactCanvasPerformance","fps: number?, idle: bool?, quality: string?",params);
+        fact_case("exactCanvasPerformance","fps: number",params);
+        fact_case("exactCanvasPerformance","bad: bool",params);
+    }
+}
+
+fn append_code(p:&mut Plan, bytes:&[u8])->Code {
+    let c=Code{offset:p.code.len() as u32,len:bytes.len() as u32};
+    p.code.to_mut().extend_from_slice(bytes);
+    c
+}
+
+fn flow_edges(){
+    let base=compile("type Time = { seed: number }\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  derive b = a + 1\n  resource feed = read(count) as shape number\n  resource other = read(count) as shape number\n  action advance:\n    count = b\n  view:\n    text \"feed\"\n");
+    fn emit(p:&Plan){
+        let flags=[true,false,false];
+        let input=deps::pack(p,&flags);
+        let got=facts::resources_reading_clock(p,&flags);
+        vector("clock",&input,&got.into_iter().map(u8::from).collect::<Vec<_>>());
+    }
+    let mut p=base.clone();
+    p.derives.clear();
+    let r=p.resources[1].args.start as usize;
+    for body in [
+        vec![8,0,0,0,0,37,38,0,0,34,0,0,0,0],
+        vec![8,0,0,0,0,37,34,0,0,0,0],
+        vec![8,0,0,0,0,30,16,0,0,0,36,29,21,0,0,0,34,0,0,0,0,40],
+        vec![8,0,0,0,0,31,11,0,0,0,36,34,0,0,0,0],
+        vec![8,0,0,0,0,35,0,0,0,0,0,0,34,0,0,0,0],
+        vec![8,0,0,0,0,41,0,0,0,0,0,0,0,0,0,0,34,0,0,0,0],
+        vec![8,0,0,0,0,34,1,0,0,0],
+    ] {
+        p.actions[0].body=append_code(&mut p,&body);
+        emit(&p);
+    }
+    p.actions.clear();
+    for op in [8,43,45,50,53,56,57,58,59,60,61,250] {
+        p.args[r].expr=append_code(&mut p,&[op,0,0,0,0,40]);
+        emit(&p);
+    }
+    for body in [vec![8,0],vec![7,0,0,0,0],vec![]] {
+        p.args[r].expr=append_code(&mut p,&body);
+        emit(&p);
+    }
+    p.args[r].expr=append_code(&mut p,&[8,2,0,0,0]);
+    let other=p.resources[2].args.start as usize;
+    p.args[other].expr=append_code(&mut p,&[8,0,0,0,0]);
+    p.resources[2].gate=p.resources[2].args;
+    p.resources[2].args.len=0;
+    emit(&p);
+    p.resources[2].args.len=1;
+    p.slots[0].init=append_code(&mut p,&[8,2,0,0,0]);
+    p.args[r].expr=append_code(&mut p,&[6,0,0,0,0]);
+    emit(&p);
+    let mut q=base;
+    q.actions.clear();
+    let r=q.resources[1].args.start as usize;
+    q.args[r].expr=append_code(&mut q,&[7,0,0,0,0]);
+    q.derives[0].body=append_code(&mut q,&[7,1,0,0,0]);
+    q.derives[1].body=append_code(&mut q,&[8,0,0,0,0]);
+    emit(&q);
+    q.derives[1].body=append_code(&mut q,&[8,2,0,0,0]);
+    q.args[other].expr=append_code(&mut q,&[8,0,0,0,0]);
+    emit(&q);
+    let empty=Plan::default();
+    vector("clock",&deps::pack(&empty,&[]),&[]);
 }

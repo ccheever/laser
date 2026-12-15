@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -70,3 +70,9 @@ for(const fn of ["resources_reading_clock","bake_reads_store","bake_deps_ready"]
     malformed(fn,b)
   }
 }
+const bounds=Buffer.from(flow)
+bounds.writeUInt32LE(flow.readUInt32LE(flow.readUInt32LE(20))+1,flow.readUInt32LE(8)+4)
+malformed("resources_reading_clock",bounds)
+const pages=Buffer.from(vectors.find(x=>x.startsWith("clock\t")&&Buffer.from(x.split("\t")[1],"hex").readUInt32LE(Buffer.from(x.split("\t")[1],"hex").readUInt32LE(16))>0).split("\t")[1],"hex")
+pages.writeUInt32LE(0xffffffff,pages.readUInt32LE(16)+12)
+malformed("resources_reading_clock",pages)

@@ -60,7 +60,7 @@ def harness(bench=False):
     src=cli/'src'
     tests=cli/'tests/it'
     pre=''
-    for k,path in [('deps',oracle/'adapter/deps.rs'),('facts',src/'bake/facts.rs'),('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
+    for k,path in [('host_pack',oracle/'adapter/facts.rs'),('deps',oracle/'adapter/deps.rs'),('facts',src/'bake/facts.rs'),('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
         pre+=f'#[path="{path}"] mod {k};\n'
     for k,name in [('RELEASE','baked_release'),('REFRESH','refreshes')]:
         pre+=(tests/(name+'.rs')).read_text().split('const SRC:')[1].split('"#;')[0].join(['const '+k+':','"#;\n'])
@@ -68,10 +68,10 @@ def harness(bench=False):
     pre+='fn src(extra: &str) -> String {'+body.split('let src = |extra: &str| {')[1].split('};')[0]+'}\n'
     if bench:
         pre=pre[pre.index('#[path'):]
-        pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod activities;')))+'\n'
+        pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod host_pack;', 'mod activities;')))+'\n'
         (work/'harvest.rs').write_text(pre+(oracle/'bench.rs').read_text())
     module=(src/'bake/mod.rs').read_text()
-    pre+="use contract::BakeRunError; use exact_plan::{Code,Opcode}; use std::collections::BTreeSet;\n"
+    pre+="use plan as bake_loan; use contract::BakeRunError; use exact_plan::{Code,Opcode}; use std::collections::BTreeSet;\n"
     pre+=module[module.index("fn resource_reads_store_dep("):module.index("#[cfg(test)]\nmod tests")]
     pg=module.split("fn bake_dependencies_follow_the_complete_page_key")[1].split('r#"')[1].split('"#')[0]
     demand=module.split('fn page_demand_ends_the_clock_dependent_statement')[1].split('r#"')[1].split('"#')[0]
@@ -102,7 +102,7 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
-        name={'clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
+        name={'facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
@@ -129,10 +129,16 @@ def main():
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert ev['rungs']['2'][-1]['passed']>=sum(ev['vectors'].values())
     if sys.argv[1:]==['capture']: return
+    exports=re.findall(r'@export_abi\npub fn (cli_\w+)',source)
+    flags=[opt for fn in exports for opt in ['--wasm-export','laser_'+fn]]
+    run(1,'wasm',[laser,'build','bake.lsrk','--release','--lean','--target=wasm32',*flags,'-o','bake.wasm'])
+    out=run(2,'wasm_replay',['node',oracle/'wasm.js',oracle/'vectors.tsv'])
+    assert 'Wasm vectors '+str(len(vectors.splitlines())) in out
+    ev['rungs']['2'][-1]['passed']=len(vectors.splitlines())
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])

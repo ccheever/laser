@@ -3,3 +3,7 @@ activity_token	if elem==PA_FULL or s.read_u32_le(elem)!=2	if elem==PA_FULL or s.
 clock_seed	name,b"exactTime"	name,b"exactTimu"
 page_key	if mode!=2:	if mode==2:
 readiness	if mode==2: result=not result	if mode==1: result=not result
+midi_grant	end-first==11 and grants.eq_at(first,b"device.midi"): return true	end-first==12 and grants.eq_at(first,b"device.midi"): return true
+viewport	font>=21.0	font>21.0
+page	if val[0]!=2 or n==0: return true	if val[0]!=2 or n==0: return false
+surface	if pa_surface_name(s:, r:)==PA_FULL:	if pa_surface_name(s:, r:)!=PA_FULL:
