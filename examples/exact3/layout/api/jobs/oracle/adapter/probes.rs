@@ -28,6 +28,15 @@ mod jobs_audit {
     }
 
     #[test]
+    fn frame_loan() {
+        let (mut j,n)=sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut budget=Budget::new(1);
+        assert!(matches!(j.state.step_frame(&j.tree,&mut budget),FrameStep::Continue));
+        assert_eq!((budget.remaining,budget.spent),(0,1));
+    }
+
+    #[test]
     fn credit_and_exhaustion() {
         let c = LayoutCheckpoints::default();
         let mut b = Budget::new(4);

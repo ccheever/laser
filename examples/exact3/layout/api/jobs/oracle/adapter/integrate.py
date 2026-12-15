@@ -19,6 +19,8 @@ def prepare():
     text=text.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();")
     from scheduler import install
     text=install(text)
+    import receipt
+    text=receipt.install(src,text)
     text=text.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
     text=text.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
     text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
@@ -58,6 +60,11 @@ def prepare():
     seed("la_jobs_compare","    Ok(out_ret)", "discard-compare","0")
     seed("la_jobs_poll_release","    let st =", "skip-release","25")
     seed("la_jobs_poll_release","    Ok(out_ret)", "discard-release","25")
+    for which in ("begin","end"):
+        name="la_jobs_"+which+"_call"
+        answer="false" if which=="begin" else "0"
+        seed(name,"    let st =", "skip-"+which,answer)
+        seed(name,"    Ok(out_ret)", "discard-"+which,answer)
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
     digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
@@ -83,6 +90,8 @@ def fault_checks(work,env):
     from workspace import OUT
     checks=[]
     for label,name,test,reason in [
+        ("begin","la_jobs_begin_call","frame_loan","frame loan rejected"),
+        ("end","la_jobs_end_call","frame_loan","invalid frame reply"),
         ("compare","la_jobs_compare","reuse_equal_allocations","equal allocation must reuse the checked shape"),
         ("release","la_jobs_poll_release","release_requires_credit","waiting release requires credit")]:
         for kind in ("skip","discard"):

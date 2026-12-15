@@ -9,6 +9,7 @@ if os.environ.get("RUST_TREE"): os.environ["RUST_TREE"]=str(rust)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 files = Path("SOURCES").read_text().split()
+consumers=Path("CONSUMERS").read_text().split()
 files.remove("dispatch.lsrk")
 files.remove("handoff.lsrk")
 inputs = [api/"shared.lsrk",api/"vendor/layout/unit/lib.lsrk",api/"vendor/base/table.lsrk",
@@ -19,11 +20,16 @@ if not focus: inputs.append(api/"core/types.lsrk")
 if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
+    if focus in consumers: files=["checkpoint.lsrk","scheduler.lsrk","cold.lsrk","retirement.lsrk"]
     if focus not in ("shaping.lsrk","native.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
     source=joined(api,here)
+from consumer import load
+if (not focus and mode!="linked") or focus in consumers:
+    live,shared=load(api,out,consumers if not focus else [focus])
+    source=live+source
 commands = []
 
 def run(*args, cwd=out, quiet=False):
@@ -171,6 +177,9 @@ def main():
         suite=source+"\n"+Path("oracle/dispatch.lsrk").read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])
         print(test(reachable(suite) if focus else suite))
         return
+    if focus in consumers:
+        print(test(source+"\n"+Path("oracle",focus).read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])))
+        return
     if focus:
         tags={"retirement.lsrk":["release"],"checkpoint.lsrk":["name","poll"],"scheduler.lsrk":["poll","name","release"],"cold.lsrk":["poll","name","release","finish"],"shaping.lsrk":["ticket","glyph"],"native.lsrk":["ticket","glyph"]}[focus]
         support={"retirement.lsrk":["release"],"checkpoint.lsrk":[],"scheduler.lsrk":["schedule","cold","release"],"cold.lsrk":["schedule","cold","release"],"shaping.lsrk":["shaping","native"],"native.lsrk":["shaping","native"]}[focus]
@@ -180,6 +189,7 @@ def main():
         tests=extra+"\n"+"\n".join(Path("oracle",p+".lsrk").read_text() for p in support)+"\n"+replay([l for l in lines if l.split()[0] in tags])
     if not focus:
         tests+="\n"+Path("oracle/pair.lsrk").read_text()
+        tests+="\n"+"\n".join(Path("oracle",name).read_text() for name in consumers)
         from traces import replay_calls
         corpus=json.loads(Path("oracle/calls.json").read_text())
         tests+="\n"+replay_calls(corpus)
@@ -220,7 +230,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
         linked_tests=Path("oracle/dispatch.lsrk").read_text()
         from linked import reachable
         names=lambda src:set(re.findall(r"^(?:pub )?fn (\w+)",src,re.M))
-        impl=names("\n".join(Path(p).read_text() for p in Path("SOURCES").read_text().split()))
+        impl=names("\n".join(Path(p).read_text() for p in Path("SOURCES").read_text().split()+consumers))
         exercised=names(reachable(source+"\n"+tests)) | names(reachable(joined+"\n"+linked_tests))
         assert impl <= exercised, sorted(impl-exercised)
         group["functions_reachable_from_tests"]=len(impl)
@@ -283,7 +293,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
         if path.is_file(): return path.read_text().strip()
         root=Path(laser).resolve().parent if name=="compiler" else rust
         return run("git","rev-parse","HEAD",cwd=root).strip()
-    report=dict(base=base,host=platform.platform(),rustc=run("rustc","--version").strip(),
+    report=dict(shared=shared,base=base,host=platform.platform(),rustc=run("rustc","--version").strip(),
                 compiler=revision("compiler","LASER_PIN"),exact3=revision("exact3","EXACT3_PIN"),
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
