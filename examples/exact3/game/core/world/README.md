@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 6,749 lines of oracle code include the Rust observers, K replay driver,
+Its 7,028 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -411,3 +411,21 @@ entity generation and optional Drifter phase. Rust retains setup,
 save encoding, hash, presentation and other columns. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
+
+## Direct Transform access
+
+[gc_world_insert](transform.lsrk) accepts exactly ten u32 words in
+translation, quaternion and scale order. Replace all ten words before
+setting the presence bit. gc_world_get copies into the first ten
+output words. gc_world_remove transfers the old value before clearing
+that bit. The caller supplies the initialized World loan and a
+disjoint row buffer. One means success. Zero means absent or stale.
+The host maps a stale insert to a panic. Two means a wrong input
+width or short output. Three refuses mutation during staging.
+A failed operation leaves both loans unchanged.
+
+For query iteration, keep the World immutable, begin at zero and pass
+one past each returned index to gc_world_query. The u32 maximum ends
+the scan. Use the returned handle with gc_world_get. The cursor has
+no retained pointer. This specialization copies values and has no
+write guard, revision clock or general query planner.

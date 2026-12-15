@@ -542,3 +542,13 @@ Each of 14 targeted changes built and produced a mismatch, including
 a truncated copy, stale checkpoint, wrong selection and missed
 last edit. Rust still checks the full simulation hashes. This
 ordinary rustc test does not establish Miri soundness.
+
+[observed] The direct Transform fixture starts with an empty query,
+allocates 32 slots and reuses six, including indices 0 and 31. In 360
+public operations the recorder observed 43 inserts or replacements,
+six stale insert panics, 30 successful and 28 absent removals, 120
+reads and 83 returned rows across six scans. The first combined
+fixture command used transform_test.lsrk. Correcting it to the emitted
+transform_tests.lsrk gave two three-arm passes, the same answers on
+Wasm and 14 rejected edits. The second test checks short loans and
+exclusive staging. This remains a partial World specialization.

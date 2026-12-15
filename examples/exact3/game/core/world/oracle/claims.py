@@ -28,6 +28,10 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if proof['2'].get('transform_operations') == 360:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' transform.lsrk',
+        notes.replace('Transform bundles', 'Transform bundles, reads, replacements, removals and queries'))
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',

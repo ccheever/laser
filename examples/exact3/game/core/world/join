@@ -4,6 +4,7 @@ vendor/game/store/save/staged.lsrk
 world.lsrk
 liveness.lsrk
 staged.lsrk
+transform.lsrk
 scratch.lsrk
 proof.lsrk
 resources.lsrk

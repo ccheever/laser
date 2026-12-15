@@ -54,6 +54,24 @@ edits = {
     'abort': ('let released=gc_staging_cancel(edit store:)', 'let released=false'),
 }
 suite = 'tests'
+if sys.argv[1:] == ['transform']:
+    suite = 'transform_tests'
+    edits = {
+        'insert_during_batch': ('if store[3]!=0: return 3\n\tif not gc_world_alive', 'if false: return 3\n\tif not gc_world_alive'),
+        'insert_stale': ('if not gc_world_alive(store:, entity:): return 0', 'if false: return 0'),
+        'insert_short': ('if row.len!=10: return 2', 'if row.len!=10: return 1'),
+        'insert_word': ('store[slot+3+i]=row[i]', 'store[slot+3+i]=row[0]'),
+        'insert_present': ('store[slot+2]=1', 'store[slot+2]=0'),
+        'get_absent': ('if not gc_world_has(store:, entity:): return 0', 'if not gc_world_alive(store:, entity:): return 0'),
+        'get_short': ('if row.len<10: return 2', 'if row.len<10: return 1'),
+        'get_word': ('row[i]=store[slot+3+i]', 'row[i]=store[slot+3]'),
+        'remove_during_batch': ('if store[3]!=0: return 3\n\tlet status', 'if false: return 3\n\tlet status'),
+        'remove_short': ('if status==1:\n\t\tstore[gc_world_slot', 'if status!=0:\n\t\tstore[gc_world_slot'),
+        'remove_keep': ('store[gc_world_slot(entity.index)+2]=0', 'store[gc_world_slot(entity.index)+2]=1'),
+        'query_start': ('var i=start\n\twhile i<store[1]', 'var i: u32=0\n\twhile i<store[1]'),
+        'query_missing': ('and store[slot+2]!=0:', 'and true:'),
+        'query_generation': ('index: i, generation: store[slot]', 'index: i, generation: 0'),
+    }
 if sys.argv[1:] == ['callbacks']:
     suite = 'callback_tests'
     edits = {

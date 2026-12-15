@@ -625,3 +625,12 @@ trace. The test uses [game/math turn](world/oracle/vendor/turn.lsrk)
 from 2ecdccd96 unchanged, with the three required records from its
 types file and [the upstream license](world/oracle/vendor/libm-LICENSE.txt).
 The recorder still uses Rust setup, hashes, save bytes and load.
+
+[observed] The [Transform replay](world/oracle/transform) compared 360
+public operations on a single 32-slot World. All six stale inserts
+unwound in Rust and returned zero in K. The probe checked the replacement
+entity's row after each stale read and take. The K cursor returned all
+83 expected handles and their 830 raw words, with six end markers.
+Two three-arm tests passed. Wasm approved 111 of 255 sites. All 14
+targeted edits failed a test. The complete generic Store, revision
+clock and dynamic guards remain outside this specialization.
