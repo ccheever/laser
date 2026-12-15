@@ -212,3 +212,39 @@ uses at most 81,925 output words and 32,768 flag bytes per call in
 addition to the Rust result. The output window is independent of
 the original paragraph size. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
 for test cases and the remaining physical limits.
+
+## Mutation search after the confirmed review
+
+The current compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+I repeated the shaper search, included the new owner, and searched both
+changed ABI files separately. The five unchanged production files keep
+their previous results from 91ed8193ec878057442a32463ff2c33e4a7b57be.
+The following table replaces the previous shaper sample in the aggregate.
+
+| File | Rejected by command | New test needed | Equivalent |
+|---|---:|---:|---:|
+| Unchanged five | 178 | 19 | 3 |
+| shaper.lsrk | 37 | 3 | 0 |
+| oracle/owner.lsrk | 30 | 9 | 1 |
+| oracle/shape_abi.lsrk | 25 | 13 | 2 |
+| oracle/line_abi.lsrk | 22 | 18 | 0 |
+| Total | 292 | 62 | 6 |
+
+These are command exits on 360 sampled changes. Two of the owner's
+nonzero exits were nontermination. Replacing the complete push guard
+with false removed the only operation advancing a growth loop.
+I stopped the two spinning mutant processes at lines 24 and 35 after
+observing each changed body. The command durations were 47 and 97
+seconds. kmutate reported zero outer timeouts. Future owner searches
+set a 30-second native execution timeout. The original owner passed
+on all three arms. The other searches use the vector and private Wasm
+checks, including the Node timeout described earlier.
+
+The gate replays individual changed paths on Wasm. Both positions
+of the copy bound and all three context comparisons are covered.
+Private owner tests check high-water marks and reuse of a hole.
+A budget of one byte forces allocation refusal without exhausting
+the host. Synthetic offsets exercise the addition guards without a
+multi-gigabyte allocation. The physical formatter case still allocates
+the entire 430 MB input and verifies the entire Rust result.
+The equivalence file includes two older results outside this sample.

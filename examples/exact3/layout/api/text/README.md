@@ -237,18 +237,20 @@ with one K result changed after the generated binding checked its
 status. Unchanged observations fail. Only a completed perturbation
 allows a caught Rust panic to count. The benchmark omits these hooks.
 
-### Scaffolding line counts
+### Implementation and scaffolding line counts
 
 | Scope | Lines |
 |---|---:|
-| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1403 |
-| Rust adapter bodies | 592 |
-| Adapter installer and suite runner | 192 |
-| Python gate, replay generator and mutations | 447 |
-| K ABI bridges | 418 |
-| K differential helpers and graph tests | 962 |
+| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1515 |
+| Rust adapter bodies | 705 |
+| Adapter installer and suite runner | 198 |
+| Python gate, replay generator, owner join and mutations | 673 |
+| K ABI bridges | 460 |
+| K persistent owner | 79 |
+| K differential helpers and graph tests | 1289 |
 | Node Wasm replay and mutation checks | 101 |
 
-The counts exclude generated bindings, vectors, the shell entry point,
-and the unchanged snapshot 007 base text helper. Scaffolding earns
-no source credit. The six local production K files total 1,209 lines.
+Counts exclude generated bindings, vectors, the shell entry point
+and the unchanged snapshot 007 helper. The six local K files in
+SOURCES total 1,223 lines. The persistent owner is specific to the
+native overlay. Scaffolding earns no source credit.
