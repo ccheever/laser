@@ -172,4 +172,3 @@ failures:
     tests::swift_adapter_typechecks_against_generated_stub
 
 test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 23.19s
-

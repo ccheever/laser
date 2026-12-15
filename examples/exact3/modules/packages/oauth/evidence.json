@@ -1,5 +1,4 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
@@ -8,13 +7,14 @@
     "cargo run --offline --locked --quiet -p exact-pkg-oauth --example vectors"
   ],
   "base": "006",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
-  "source_sha256": "85f35b53f58ee6234000ed155c72b7ce2e9e24f571f36dccdd52df89c8d1f453",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "8520f34d3da3f01c89f399e56b1fe5c403eb578e5b3d4ad114517ea717b4937f",
   "rung2": {
     "vectors": 152,
-    "private": 13,
-    "sha256": "b84a43a48ecd590dab0f9bfe037e83546c66984dabb7b95fc5c7d59315474b9b",
+    "private": 32,
+    "sha256": "eec1a04b97d4895293bf1062a0e12ff550a7ba792157969952a065b0215e2e9a",
     "commands": [
       "$LASER test $SCRATCH/oauth/replay.lsrk --json",
       "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
@@ -93,7 +93,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 165
+    "passed": 184
   },
   "rung1": {
     "commands": [
@@ -104,14 +104,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 996,
-      "residual": 492
+      "approved": 998,
+      "residual": 486
     },
     "wasm32": {
-      "approved": 996,
-      "residual": 492
+      "approved": 998,
+      "residual": 486
     },
-    "wasm_tests": 165
+    "wasm_tests": 184
   },
   "rung3": {
     "commands": [
@@ -121,13 +121,14 @@
       "cargo test --offline --locked --lib -p exact-module-registry",
       "cargo test --offline --locked --no-run --message-format=json --lib -p exact-pkg-oauth"
     ],
+    "platform_skips": [],
     "tests": {
       "tests.rs": "f1c01b38a01fe85a140d4c279c50e637a7ce09f54fca42599f130aaf9ca58bdd"
     },
     "adapter": {
-      "native.rs": "5b4f54a70b21794a5faba711bd7ab2800f0742217c5cb87ed50a34f469ff9be9",
-      "lib.rs": "4fb01241f8dcccb22dae71c1769b96166fee35a187983b4b07faad3eda8adee0",
-      "store.rs": "68031f8f0dc6a9565a357968116e83724a0d3178102a47f48cb232c3caa8beec"
+      "lib.rs": "7d4a3d01fdca3a45127396b9c55b32ac4de47c8d38919669189f312ade0d9715",
+      "native.rs": "748d34417845eb495b887c8255369cbdf5bf0fad05f31d92074d8dd3c62f3a5f",
+      "store.rs": "b9c491895ad231c65e4aa5b01ea0b776f51b14ab391b85971d184a0e42f973bc"
     },
     "comparison": {
       "source_sha256": "99e3c673dd57661e890771088957f11923e60166c1c6e4d7ca7dbe95d2bc2e49",
@@ -144,26 +145,26 @@
       }
     },
     "crate": [
-      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
       "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
       "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
-      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
-      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
       "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
+      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
       "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
     ],
     "crate_passed": 9,
     "crate_ignored": [],
     "dependent": [
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
-      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
@@ -298,7 +299,8 @@
           "tests::seeded_oauth_refuses_ungranted_issuer_origin"
         ],
         "oa_reduce": [
-          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+          "tests::reducer_epoch_overflow"
         ],
         "oa_refresh_token": [
           "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
