@@ -26,3 +26,6 @@ if not a.valid or not b.valid or not c.valid:	if not a.valid or not b.valid or n
 actual<r.expected or (not padded and actual!=r.expected)	actual<r.expected
 if row>limit: return r	if row>=limit: return r
 if bytes!=expected: return 9	if bytes<expected: return 9
+let y=row+top	let y=row
+let x=col+left	let x=col
+if count>limit: count=limit	if count>limit: count=limit-1

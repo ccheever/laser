@@ -41,3 +41,29 @@ fn abi_helpers() {
     assert_eq!(idp_bytes(&[0x04030201],&mut rgba,2).unwrap(),6);
     assert_eq!(&rgba[2..6],&[1,2,3,4]);
 }
+
+#[test]
+fn windowed_readback() {
+    use exact_game_core::{Entity,Owner};
+    let mut table=ProducerIdTable::new();
+    let owner=Owner::Entity(Entity{index:7,generation:1});
+    table.reserve_producer("large",1,10).unwrap();
+    let id=table.register("large",owner.clone(),true).unwrap();
+    let width=262147usize;
+    let pitch=4*width+8;
+    let mut bytes=vec![0;pitch*2];
+    for pixel in [262143,262144,262146] {
+        let at=pitch+pixel*4;
+        bytes[at..at+4].copy_from_slice(&encode_id(id).unwrap());
+    }
+    bytes[pitch-8..pitch].fill(255);
+    let image=IdBuffer::from_strided(width as u32,2,pitch,&bytes).unwrap();
+    assert_eq!(image.pick(262144,1,&table).unwrap().unwrap().owner,owner);
+    assert!(image.pick(262147,1,&table).unwrap().is_none());
+    assert_eq!(image.pick_region(262144,1,u32::MAX,2,&table).unwrap(),vec![(owner.clone(),2)]);
+    assert_eq!(image.coverage(&table).unwrap(),vec![(owner,ExactCoverage{
+        visible_pixels:3,total_pixels:2*width as u64,bounds:[262143,1,262147,2]})]);
+    let end=laser_k::idp_window(u32::MAX,4,laser_k::IdpRegion{x:1,y:1,w:u32::MAX,h:3},
+        u64::from(u32::MAX)-1,u32::MAX).unwrap();
+    assert_eq!((end.offset,end.count),(8589934591,1073741823));
+}

@@ -48,14 +48,20 @@ fn idp_bound(first, size, limit: u32) -> u32:
 // report rectangles. Reduction is terminal and combines duplicate owners.
 @export_abi
 pub fn idp_scan(rgba, mask: Slice[u8], rows, index: Slice[u32], edit bins: Slice[u64], width, height: u32, area: IdpRegion) -> u64:
+	return idp_scan_at(rgba:, mask:, rows:, index:, edit bins:, width:, height:, area:, left: 0, top: 0)
+
+@export_abi
+pub fn idp_scan_at(rgba, mask: Slice[u8], rows, index: Slice[u32], edit bins: Slice[u64], width, height: u32, area: IdpRegion, left, top: u32) -> u64:
 	let x1=idp_bound(first: area.x, size: area.w, limit: width)
 	let y1=idp_bound(first: area.y, size: area.h, limit: height)
-	for y in area.y..<y1:
-		for x in area.x..<x1:
+	for row in area.y..<y1:
+		let y=row+top
+		for col in area.x..<x1:
+			let x=col+left
 			if mask.len>0:
-				if mask.read_u32_le((y*width+x)*4)==0: continue
+				if mask.read_u32_le((row*width+col)*4)==0: continue
 				bins[0]=bins.at(0)+1
-			let hit=idp_pick(rgba:, rows:, index:, width:, height:, x:, y:)
+			let hit=idp_pick(rgba:, rows:, index:, width:, height:, x: col, y: row)
 			if hit==0: continue
 			if hit>0xffffffff: return hit
 			let slot=as_u32(hit-1)

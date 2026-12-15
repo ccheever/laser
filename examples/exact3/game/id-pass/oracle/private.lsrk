@@ -278,6 +278,9 @@ fn audit_pick_bounds() -> bool:
 	if idp_scan(rgba:, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: right)!=0: return false
 	if idp_scan(rgba:, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: left)!=0: return false
 	if bins.at(3)!=0 or bins.at(5)!=2: return false
+	var global: FixedArray[u64, 7]=fixed_new()
+	if idp_scan_at(rgba:, mask: rgba, rows: rows.as_slice(), index: index.as_slice(), edit bins: global.as_mut_slice(), width: 1, height: 1, area: left, left: 4294967294, top: 71)!=0: return false
+	if global.at(0)!=1 or global.at(3)!=4294967294 or global.at(4)!=71 or global.at(5)!=4294967295 or global.at(6)!=72: return false
 	rows[1]=0
 	if idp_pick(rgba:, rows: rows.as_slice(), index: index.as_slice(), width: 2, height: 1, x: 1, y: 0)!=0x800000001: return false
 	let hit=idp_resolve(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), kind: 0, a: 0, b: 1, key: b"", geometry: false, extent: 2, width: 2, height: 1)
@@ -439,3 +442,24 @@ fn audit_texel_clamp() -> bool:
 	if idp_texel(x: 0.25, limit: 4)!=1: return false
 	if idp_texel(x: 1.0, limit: 4)!=3: return false
 	return idp_texel(x: f32_from_bits(0x7f800000), limit: 4)==3
+
+fn audit_windows() -> bool:
+	let area=IdpRegion(x: 1, y: 1, w: 4294967295, h: 4294967295)
+	let a=idp_window(width: 5, height: 3, region: area, done: 0, limit: 3)
+	if a.offset!=6 or a.x!=1 or a.y!=1 or a.count!=3: return false
+	let b=idp_window(width: 5, height: 3, region: area, done: 3, limit: 3)
+	if b.offset!=9 or b.x!=4 or b.y!=1 or b.count!=1: return false
+	let c=idp_window(width: 5, height: 3, region: area, done: 4, limit: 4)
+	if c.offset!=11 or c.x!=1 or c.y!=2 or c.count!=4: return false
+	let empty=idp_window(width: 5, height: 3, region: area, done: 8, limit: 3)
+	if empty.count!=0 or empty.x!=0 or empty.y!=0 or empty.offset!=0: return false
+	if idp_window(width: 1, height: 3, region: area, done: 0, limit: 3).count!=0: return false
+	if idp_window(width: 5, height: 1, region: area, done: 0, limit: 3).count!=0: return false
+	if idp_window(width: 1073741824, height: 2, region: area, done: 0, limit: 4294967295).count!=1073741823: return false
+	if idp_window(width: 1073741825, height: 2, region: area, done: 0, limit: 4294967295).count!=1073741823: return false
+	if idp_window(width: 0, height: 3, region: area, done: 0, limit: 3).count!=0: return false
+	if idp_window(width: 5, height: 0, region: area, done: 0, limit: 3).count!=0: return false
+	let wide=idp_window(width: 4294967295, height: 4, region: area, done: 4294967294, limit: 4294967295)
+	if wide.offset!=8589934591 or wide.y!=2 or wide.count!=1073741823: return false
+	let end=idp_window(width: 4294967295, height: 4, region: area, done: 4294967293, limit: 2)
+	return end.x==4294967294 and end.y==1 and end.count==1
