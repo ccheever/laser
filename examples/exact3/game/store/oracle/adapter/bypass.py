@@ -34,6 +34,19 @@ def instrument(work, game):
             assert tag not in entries
             entries.add(tag)
             error = 'LaserError::Fail(9001)' if domain == 'store' else 'Error::Refused'
+            # A valid but wrong answer checks that the consumer observes
+            # the result even when the foreign call itself succeeded.
+            answers = {'store.gs_paged_contains': 'false', 'store.gs_paged_loan': 'GsRowLoan::default()',
+                       'store.gs_paged_write': '0', 'store.gs_paged_publish': 'false'}
+            wrong = ''
+            if tag in answers:
+                wrong = f'''
+        #[cfg(debug_assertions)]
+        if crate::store_probe() == "answer:{tag}" {{
+            eprintln!("K_REPLACED {tag}");
+            return Ok({answers[tag]});
+        }}
+'''
             return m['header']+f'''
         #[cfg(debug_assertions)]
         if crate::store_probe() == "{tag}" && !std::thread::panicking() {{
@@ -43,7 +56,7 @@ def instrument(work, game):
                 return Err({error});
             }}
         }}
-'''+m['body']+f'''
+'''+m['body']+wrong+f'''
         #[cfg(debug_assertions)]
         if crate::store_probe() == "trace" {{
             static HIT: std::sync::Once = std::sync::Once::new();
@@ -96,6 +109,7 @@ def check(work, game, entries, output, expected, run):
     paths['store_boundaries'] = exe
     assert run(exe, cwd=game/'store') == expected, 'public entry results differ from stock'
     refused = []
+    replaced = []
     for (binary, case), keys in cases.items():
         cmd = [paths[binary]]
         if case != '-':
@@ -110,4 +124,8 @@ def check(work, game, entries, output, expected, run):
             if case != '-':
                 assert 'test result: FAILED' in fault, (tag, fault[-300:])
             refused.append(tag)
-    return dict(controls=len(cases), rejected=refused)
+            if tag in ('store.gs_paged_contains', 'store.gs_paged_loan', 'store.gs_paged_write', 'store.gs_paged_publish'):
+                fault = run('env', 'STORE_TEST_PROBE=answer:'+tag, *cmd, cwd=game/'store', reject=True)
+                assert 'K_REPLACED '+tag in fault and 'test result: FAILED' in fault
+                replaced.append(tag)
+    return dict(controls=len(cases), rejected=refused, replaced=replaced)

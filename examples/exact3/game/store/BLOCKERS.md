@@ -1,5 +1,45 @@
 # game-store-lead
 
+## Update 6, pin 335a4d45
+
+The earlier compiler notes below describe the pins shown at the time. Nested numeric record imports now pass for all 39 eligible records. GsProgress embeds the GsStatus sum and remains private. The four dynamic arena replays build and run inside a Wasm invocation. The shared record and edit operations for table loans are in [shared/loan.lsrk](shared/loan.lsrk). The paged cursor resolves a span by offset and keeps the Rust reference at the ABI.
+
+### Registered callbacks and retained views
+
+Save each example in its own file and run `"$LASER" check file.lsrk`. The following concrete callback passes.
+
+```
+fn run(op: fn(u32) -> bool, value: u32) -> bool:
+	return op(value)
+fn valid(v: u32) -> bool:
+	return v!=0
+pub fn gs_validate(x: u32) -> bool:
+	return run(valid, x)
+```
+
+A field for a callback registered by a component type is rejected at line 2 with `expected one typed field per line`.
+
+```
+pub record Registry:
+	copy_page: fn(u32) -> bool
+```
+
+Select closed K operations by tag. An arbitrary Rust caller can also provide a captured closure, a type with padding, or a destructor that calls back into the store and panics. A byte arena cannot safely read the padding or transfer pointer provenance. The generic, guard and loan examples below still fail under 335a4d45. A record containing a slice gives LSR1001. A returned slice without a projected root gives LSR1002. The standalone call example now gives LSR0105 because a function parameter needs a concrete named target. This affects the remaining registered clone, drop, encoding, comparison, borrowing and visitor operations in [SEAMS.tsv](SEAMS.tsv).
+
+### Writable empty suffix
+
+The following call produced LSR0105 because tail returns Slice[u64] while the parameter needs MutSlice[u64].
+
+```
+fn fill(edit marks: Slice[u64]) -> bool:
+	return marks.len==0
+fn example() -> bool:
+	var a: FixedArray[u64, 64]=fixed_new()
+	return fill(edit marks: a.as_mut_slice().tail(64))
+```
+
+A zero-length FixedArray is rejected. The shared publication operation takes a tracking flag. Rust release builds forward an empty marks slice, and the K client verifies the no-tracking path without acquiring a writable empty suffix.
+
 ## Friction
 
 * Before dc92ac9b a standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. Update 1 accepts a declaration-only provider, tested separately below.

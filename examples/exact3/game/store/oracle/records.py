@@ -16,9 +16,23 @@ def declarations():
     entries = {}
     for entry in RECORD.finditer(shared):
         fields = dict(line.strip().split(': ') for line in entry[2].splitlines())
-        entries[entry[1]] = (entry[0], fields, set(fields.values()) <= INTEGER)
+        entries[entry[1]] = (entry[0], fields, all(t in INTEGER or (t in entries and entries[t][2]) for t in fields.values()))
     assert len(entries) == len(re.findall(r'^record ', shared, re.M))
     return entries
+
+
+def example(name, records, used):
+    # Every occurrence gets a different number, even in sibling spans.
+    checks = []
+    def construct(t, path):
+        if t in INTEGER:
+            value = str(1 + len(checks))
+            checks.append(path+'=='+value)
+            return value
+        used.add(t)
+        args = [k+': '+construct(child, path+'.'+k) for k, child in records[t][1].items()]
+        return t+'('+', '.join(args)+')'
+    return construct(name, 'v'), ' and '.join(checks)
 
 
 def joined_fragment(path):
@@ -26,6 +40,8 @@ def joined_fragment(path):
     if path.parent == BASE:
         return base_source(path)
     text = path.read_text()
+    if path.parent == Path('shared'):
+        return re.sub(r'^pub (record |fn )', r'\1', text, flags=re.M)
     if '"fields.lsrk"' not in text:
         return text
     records = declarations()
@@ -61,6 +77,19 @@ def stage(directory, source=None):
     used = set(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', body)))
     needed = [name for name in plain if name in used]
     imports = [f'from "fields.lsrk" import {name}\n' for name in needed]
+    # Mutants are self-contained. The production and integration graphs
+    # use each published module itself and edit its records across the call.
+    for shared in sorted(Path('shared').glob('*.lsrk')):
+        if shared.name.endswith('_test.lsrk'):
+            continue
+        fragment = joined_fragment(shared)
+        assert body.count(fragment) == 1, shared
+        body = body.replace(fragment, '')
+        (directory/shared.name).write_bytes(shared.read_bytes())
+        for symbol in re.findall(r'^pub (?:fn|record) (\w+)', shared.read_text(), re.M):
+            if re.search(r'\b'+symbol+r'\b', body):
+                imports.append(f'from "{shared.name}" import {symbol}\n')
+                needed.append(symbol)
     (directory/source.name).write_text(''.join(imports)+body)
     return needed
 
@@ -83,14 +112,15 @@ def exercise(work, run):
         if not plain:
             client.write_text(line+'pub fn gs_probe(n: u32) -> u32:\n\treturn n\n')
             error = run(laser, 'check', client, reject=True)
-            assert 'public record fields require a fixed-width integer' in error, error
+            assert 'public record' in error and 'Copy layout' in error, error
             refused[name] = error.strip().split(': ')[-1]
             continue
         imports.append(f'from "fields.lsrk" import {name}\n')
-        args = ', '.join(f'{f}: {i}' for i, f in enumerate(fields, 1))
-        observe = ' and '.join(f'v.{f}=={i}' for i, f in enumerate(fields, 1))
+        used = set()
+        args, observe = example(name, records, used)
+        line = ''.join(f'from "fields.lsrk" import {t}\n' for t in sorted(used))
         call = (f'pub fn test_gs_import_{name}() -> bool:\n'
-                f'\tlet v={name}({args})\n\treturn {observe}\n')
+                f'\tlet v={args}\n\treturn {observe}\n')
         client.write_text(line+call)
         run(laser, 'check', client)
         calls.append(call)

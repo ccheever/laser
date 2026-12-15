@@ -24,8 +24,8 @@ CASES = {
     'holds/refusal': ('advice', 'holds/refusal'),
     'store/allocator': ('alloc', 'store/allocator save/staged'),
     'marks/words': ('marks visible', 'marks/words store/allocator save/staged'),
-    'paged/cursor': ('cursor', 'paged/cursor paged/directory'),
-    'paged/directory': ('cursor paged', 'paged/cursor paged/directory'),
+    'paged/cursor': ('cursor', 'shared/loan paged/cursor paged/directory'),
+    'paged/directory': ('cursor paged', 'shared/loan paged/cursor paged/directory'),
     'query/dense': ('dense query', 'query/dense query/mask'),
     'query/mask': ('query dense permute', 'query/dense query/mask'),
     'save/staged': ('alloc', 'store/allocator save/staged'),
@@ -95,6 +95,13 @@ def check(file):
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:
         group = Path(file).parts[0]
         extra = Path(group)/'oracle/sources.txt'
+        if group == 'shared':
+            root = Path(file).with_name(Path(file).stem+'_test.lsrk')
+            out = subprocess.run([os.environ['LASER'], 'test', root, '--json'], text=True, stdout=subprocess.PIPE)
+            if out.returncode:
+                sys.exit(out.returncode)
+            assert json.loads(out.stdout)['passed'] > 0
+            return
         if extra.exists() and Path(file).name in extra.read_text().splitlines():
             from local import program
             source, replay, _ = program(group)

@@ -1,0 +1,332 @@
+[
+  {
+    "file": "shared/loan.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "ceebbbaeba2f96a98aca3d78d46de92cbf6f479cfb6cdec7cfe195f4d67d524d",
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "edits": [
+      {
+        "line": "12",
+        "was": "<",
+        "became": "<="
+      },
+      {
+        "line": "15",
+        "was": "or",
+        "became": "and"
+      },
+      {
+        "line": "16",
+        "was": "start>=len",
+        "became": "false"
+      },
+      {
+        "line": "16",
+        "was": ">=",
+        "became": ">"
+      },
+      {
+        "line": "19",
+        "was": "count>len-start",
+        "became": "false"
+      },
+      {
+        "line": "24",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "25",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "25",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "26",
+        "was": ">",
+        "became": ">="
+      },
+      {
+        "line": "26",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "26",
+        "was": "or",
+        "became": "and"
+      },
+      {
+        "line": "29",
+        "was": "loan.count==0",
+        "became": "false"
+      },
+      {
+        "line": "29",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "29",
+        "was": "false",
+        "became": "true"
+      },
+      {
+        "line": "29",
+        "was": "loan.count==0",
+        "became": "true"
+      },
+      {
+        "line": "32",
+        "was": "((mask[row/64]>>low)&1)==0",
+        "became": "true"
+      },
+      {
+        "line": "34",
+        "was": "false",
+        "became": "true"
+      },
+      {
+        "line": "38",
+        "was": "<",
+        "became": "<="
+      },
+      {
+        "line": "40",
+        "was": "w==first",
+        "became": "true"
+      },
+      {
+        "line": "40",
+        "was": "w==first",
+        "became": "false"
+      },
+      {
+        "line": "40",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "41",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "41",
+        "was": "w+1==limit and (end&63)!=0",
+        "became": "true"
+      },
+      {
+        "line": "43",
+        "was": "(mask[w]&wanted)!=wanted",
+        "became": "true"
+      },
+      {
+        "line": "43",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "43",
+        "was": "(mask[w]&wanted)!=wanted",
+        "became": "false"
+      },
+      {
+        "line": "45",
+        "was": "false",
+        "became": "true"
+      },
+      {
+        "line": "46",
+        "was": "true",
+        "became": "false"
+      },
+      {
+        "line": "50",
+        "was": "and",
+        "became": "or"
+      },
+      {
+        "line": "50",
+        "was": "loan.width!=64 and loan.width!=512",
+        "became": "false"
+      },
+      {
+        "line": "51",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "52",
+        "was": "or",
+        "became": "and"
+      },
+      {
+        "line": "52",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "57",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "line": "58",
+        "was": "gs_loan_write(loan:)!=1",
+        "became": "false"
+      },
+      {
+        "line": "59",
+        "was": "track",
+        "became": "true"
+      },
+      {
+        "line": "59",
+        "was": "track",
+        "became": "false"
+      },
+      {
+        "line": "60",
+        "was": "marks.len!=loan.width",
+        "became": "true"
+      },
+      {
+        "line": "60",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "62",
+        "was": "<",
+        "became": "<="
+      }
+    ]
+  },
+  {
+    "file": "paged/cursor.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "152a2ee634abb298609edef6f580bc1920065f789bb1fa1812b1c2e76b338c50",
+    "seed": 1,
+    "seeded": 22,
+    "refused": 22,
+    "edits": [
+      {
+        "line": "9",
+        "was": "rows!=64 and rows!=512",
+        "became": "false"
+      },
+      {
+        "line": "9",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "9",
+        "was": "and",
+        "became": "or"
+      },
+      {
+        "line": "9",
+        "was": "rows!=64 and rows!=512",
+        "became": "true"
+      },
+      {
+        "line": "9",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "9",
+        "was": "64",
+        "became": "63"
+      },
+      {
+        "line": "9",
+        "was": "512",
+        "became": "513"
+      },
+      {
+        "line": "9",
+        "was": "512",
+        "became": "511"
+      },
+      {
+        "line": "9",
+        "was": "64",
+        "became": "65"
+      },
+      {
+        "line": "10",
+        "was": "0",
+        "became": "1"
+      },
+      {
+        "line": "10",
+        "was": "0",
+        "became": "1"
+      },
+      {
+        "line": "12",
+        "was": "loan.count!=0",
+        "became": "false"
+      },
+      {
+        "line": "12",
+        "was": "loan.count!=0",
+        "became": "true"
+      },
+      {
+        "line": "12",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "12",
+        "was": "0",
+        "became": "1"
+      },
+      {
+        "line": "27",
+        "was": "loan.ready!=0",
+        "became": "false"
+      },
+      {
+        "line": "27",
+        "was": "loan.ready!=0",
+        "became": "true"
+      },
+      {
+        "line": "27",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "27",
+        "was": "false",
+        "became": "true"
+      },
+      {
+        "line": "27",
+        "was": "0",
+        "became": "1"
+      },
+      {
+        "line": "28",
+        "was": "!=",
+        "became": "=="
+      },
+      {
+        "line": "28",
+        "was": "0",
+        "became": "1"
+      }
+    ]
+  }
+]
