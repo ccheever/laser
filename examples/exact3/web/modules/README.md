@@ -133,6 +133,7 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in mutation-results.tsv. Write oracle/recheck.json. |
 | ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample 40 edits per message implementation file and one per other K file. Write evidence.json. |
 | ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
+| ./check.sh message-bench | Compare successful and refused sends against the private Rust source with release dependencies. Write message-baseline.csv and oracle/message-bench.json. |
 | ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
 
 The default check replays message vectors through oracle/adapter/message.rs
@@ -158,7 +159,7 @@ with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,770
+Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,944
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
 The 2,586 production K lines include the scripts and scalar tables.

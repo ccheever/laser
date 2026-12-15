@@ -235,3 +235,48 @@ packing. Shared records and arena loans address some of the earlier
 friction. Profile the joined workload before proposing a language change.
 No language change is proposed, so there is no new sub-RFC. The lane's
 no-reviewer instruction leaves the design seats open.
+
+### Message timing and memory
+
+The earlier wire workload omitted the complete message compiler.
+Run ./check.sh message-bench to reproduce the section comparison.
+This links the unmodified private world_message.rs with its quote and
+escape functions and the released exact-plan and serde_json artifacts.
+The direct Cargo request for a build-only serde_json panicked at
+resolver/features.rs:326 with “did not find features”. Building
+exact-grants alongside exact-plan provides the normal target dependency.
+The Rust harness uses opt-level 3, panic abort, thin LTO and one codegen
+unit. K uses a Lean-checked release library and its generated ABI.
+
+Each side starts from an owned plan and its published delivery.
+Rust's map holds parsed declarations. K's delivery holds compact JSON.
+The benchmark includes K table packing, output growth, lookups, the
+native calls and conversion back to the public Result. It excludes plan
+construction, parsing the fixture, the producer of each delivery, and
+rendering the rest of an application. It calls the shipping Rust body
+but does not measure an integrated web publication. This is a baseline
+for an experimental section only.
+
+The first trial used 100 repetitions. Some samples lasted less than
+one millisecond. The raw trial remains in oracle/message-pilot.csv.
+The reported run used one unmeasured warmup per implementation and
+2,000 repetitions per pair. Each implementation answered the same
+58 inputs correctly before measurement. Each pair alternated which
+implementation ran first, with a second Rust measurement at the end.
+
+| Workload | Median Rust ms | Median K ms | Paired K/Rust median (min–max) | Repeat Rust median (min–max) |
+|---|---:|---:|---:|---:|
+| Success, 46,000 calls | 15.298 | 104.260 | 3.77 (1.05–16.57) | 0.81 (0.15–1.17) |
+| Refusal, 70,000 calls | 31.256 | 402.934 | 14.00 (5.40–32.06) | 1.66 (0.39–3.50) |
+
+The ratios use individual pairs, so dividing the column medians gives
+different values. The range describes observed samples on a shared
+machine. Scheduling uncertainty is large even after the longer runs.
+Both comparisons favor Rust in every pair. The Rust allocator counted
+20,564,000 requested bytes for successful Rust batches and 62,220,000
+for K with its adapter. The refusal batches requested 10,656,000 and
+114,430,000 bytes respectively. The counters miss K native storage
+and peak resident memory. Adapter instrumentation is present with
+tracing disabled. These measurements cannot isolate the cost of K
+projection from rebuilding tables or retrying short buffers. Profile
+that split in the integrated subsystem before optimizing or adopting it.

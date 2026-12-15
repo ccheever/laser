@@ -63,7 +63,7 @@ def origin_comparison():
                 different=different,output=str(path))
 
 def main():
-    if mode not in ('check','isolated','bench','test','k','recheck','evidence','harvest'):
+    if mode not in ('check','isolated','bench','test','k','recheck','message-bench','evidence','harvest'):
         raise SystemExit(f'unknown check mode {mode}')
     for p in P('vendor/base').glob('*/*.lsrk'):
         latest=P('../../base/snapshot')/p.parent.name
@@ -80,12 +80,19 @@ def main():
     stats["audit"]=audit(body)
     run(laser,"check",src)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
-    if mode not in ['k','test','recheck']:
+    if mode not in ['k','test','recheck','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
         if mode!='bench': vectors.harvest(run,tmp,mode=='harvest')
-    if mode=='bench':
+    if mode in ('bench','message-bench'):
         run(laser,'build',src,'--release','--lean','--emit-abi',tmp,'--static-lib',tmp/'libwebmodules.a')
+        if mode=='message-bench':
+            from message_bench import bench as messages
+            stats['rustc']=run('rustc','--version').strip()
+            messages(run,tmp)
+            stats['samples_sha256']=hashlib.sha256(P('message-baseline.csv').read_bytes()).hexdigest()
+            P('oracle/message-bench.json').write_text(json.dumps(stats,indent=2)+'\n')
+            return
         bench=tmp/'bench.rs'
         bench.write_text(P('oracle/wire.rs').read_text().split('fn hex')[0]+P('oracle/bench.rs').read_text())
         run('rustc','--edition=2021','-O',bench,'-L',tmp,'-lstatic=webmodules','-o',tmp/'bench',

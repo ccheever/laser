@@ -22,7 +22,8 @@ Full pins, commands and actual counts are in evidence.json. This check
 uses rustc 1.100.1 and Exact3 fa6a2bcc. The forwarding tree in scratch
 preserves the Rust tests and verifies their source. The web lead's types
 and the reference checkout were left unchanged. Run ./check.sh for the
-combined gate and ./check.sh bench for baseline.csv.
+combined gate, ./check.sh bench for baseline.csv and ./check.sh
+message-bench for message-baseline.csv.
 
 - Native and wasm32 Lean releases each approved 2,125 sites and retained
   1,441 dynamic checks.
@@ -60,6 +61,20 @@ combined gate and ./check.sh bench for baseline.csv.
 
 ## Performance
 
+The completed message compiler matched all 58 answers before timing.
+Each workload used seven alternating optimized pairs of 2,000 passes
+through its rows, including the adapter's per-call packing. Byte counts
+are Rust allocator requests per batch.
+
+| Result | Calls | Paired K/Rust median (range) | Rust bytes | K with adapter bytes |
+|---|---:|---:|---:|---:|
+| 23 successful inputs | 46,000 | 3.77 (1.05–16.57) | 20,564,000 | 62,220,000 |
+| 35 refusals | 70,000 | 14.00 (5.40–32.06) | 10,656,000 | 114,430,000 |
+
+Repeated Rust controls ranged from 0.15 to 1.17 on answers and 0.39
+to 3.50 on refusals. All 14 pairs favored Rust. See research.md for
+the workload boundaries and the preliminary sample.
+
 Seven optimized pairs of 2,000 enabled pagehide calls measured a median
 paired ratio of 4.49 times Rust's elapsed time for K, ranging from 3.51
 to 5.58. The repeated Rust controls ranged from 0.83 to 1.30. Requested
@@ -70,9 +85,10 @@ measured. There is no integrated performance evidence for adoption.
 ## Repository checks
 
 npm run check exceeded its 60-second budget. The result was four failed
-checks in 60.07 seconds. Separate reruns passed all seven capacity
+checks in 60.07 seconds and again in 60.06 seconds. The last separate
+reruns passed all seven capacity
 categories, 22 capacity tests, the issue format check and ref-check
-with 328 LLP documents and 2,169 references in 49,148 files. The lane
+with 328 LLP documents and 2,169 references in 49,152 files. The lane
 keeps the command logs under scratch.
 
 ## Rust integration
