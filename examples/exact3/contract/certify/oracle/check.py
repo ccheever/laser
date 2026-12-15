@@ -1,6 +1,8 @@
 """Recreate the differential suite, then exercise the replacement in isolation."""
 import hashlib,json,os,platform,re,shlex,shutil,subprocess,sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from join import join
 root=Path.cwd()
 p=root.name
 prefix={'certify':'cc','validate':'vl'}[p]
@@ -40,7 +42,7 @@ def stats(msg):
     return dict(passed=sum(int(x) for x,y,z in totals),failed=sum(int(y) for x,y,z in totals),
         ignored=sum(int(z) for x,y,z in totals),failures=re.findall(r'^test (.*?) \.\.\. FAILED$',msg,re.M))
 files=(root/'sources.txt').read_text().split()
-src='\n'.join((root/(f+'.lsrk')).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width\n','').expandtabs(2) for f in files)
+src=join(root)
 symbols=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',src,re.M)
 assert len(symbols)==len(set(symbols))
 lib=prefix+'.lsrk'

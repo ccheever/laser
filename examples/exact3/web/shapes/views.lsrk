@@ -1,0 +1,16 @@
+// The declaration name precedes its body in the result. Census appends the
+// latter once, after successful return.
+fn web_shapes_declare(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=1 or e.len!=3: return -3
+	var p: i64=0
+	web_shapes_put(edit p:, edit d:, s: b"j")
+	web_shapes_num(edit p:, edit d:, n: a[0])
+	web_shapes_put(edit p:, edit d:, s: b"\nfunction j")
+	web_shapes_num(edit p:, edit d:, n: a[0])
+	web_shapes_put(edit p:, edit d:, s: b"(")
+	web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	web_shapes_put(edit p:, edit d:, s: b"){")
+	web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+	web_shapes_put(edit p:, edit d:, s: b"}")
+	return p

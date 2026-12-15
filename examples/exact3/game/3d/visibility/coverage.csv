@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/culling.rs,71,src,partial,2,culling.lsrk,Cell configuration and registration and placement compared to private Rust callbacks. Integration pending.
+game/3d/src/panes.rs,85,src,partial,2,panes.lsrk,Static and moving pane text and ordered pipeline requests. Integration pending.
+game/3d/src/shape_order.rs,34,src,partial,2,culling.lsrk,Plain order compares key and both words and payload identity. Integration pending.
+game/3d/tests/culling.rs,368,test,untouched,0,,Interface published
+game/3d/tests/culling/boundaries.rs,133,test,untouched,0,,Interface published
+game/3d/tests/culling/edits.rs,135,test,untouched,0,,Interface published
+game/3d/tests/flip.rs,196,test,untouched,0,,Interface published
+game/3d/tests/phase.rs,497,test,untouched,0,,Interface published
+game/3d/tests/windings.rs,112,test,untouched,0,,Interface published

@@ -1,0 +1,55 @@
+// Tag zero is the missing collider. Ordinals are resolved before the
+// caller lends the one matching hull or mesh store.
+fn p3_geometry(frame: P3ConvexFrame) -> P3Geometry:
+	var g=p3_convex_geometry(frame)
+	if frame.tag==0: g.kind=P3Kind.Empty
+	if frame.tag==4: g.kind=P3Kind.Mesh
+	return g
+
+fn p3_geo_tag(g: P3Geometry) -> u32:
+	match g.kind:
+		P3Kind.Empty: return 0
+		P3Kind.Round: return 1
+		P3Kind.Box: return 2
+		P3Kind.Hull: return 3
+		P3Kind.Mesh: return 4
+
+fn p3_geo_frame(g: P3Geometry) -> P3ConvexFrame:
+	return P3ConvexFrame(tag: p3_geo_tag(g), radius: g.radius, half: g.half, centre: g.centre, x: g.x, y: g.y, z: g.z)
+
+fn p3_geo_turned(g: P3Geometry, q: GMQuat, centre: GMV3) -> P3Geometry:
+	var placed=g
+	placed.centre=centre
+	placed.x=gm_q_rotate(q:, v: g.x)
+	placed.y=gm_q_rotate(q:, v: g.y)
+	placed.z=gm_q_rotate(q:, v: g.z)
+	return placed
+
+fn p3_attach(g: P3Geometry, local: GMPose) -> P3Geometry:
+	let q=pc_orthonormal(local.q)
+	let offset=gm_q_rotate(q:, v: gm_v3_mul(a: g.centre, b: local.s))
+	return p3_geo_turned(g:, q:, centre: gm_v3_add(a: offset, b: local.t))
+
+fn p3_place(g: P3Geometry, origin: GMV3, q: GMQuat) -> P3Geometry:
+	let offset=gm_q_rotate(q:, v: g.centre)
+	return p3_geo_turned(g:, q:, centre: gm_v3_add(a: origin, b: offset))
+
+@export_abi
+fn p3_geo_attach(frame: P3ConvexFrame, local: GMPose) -> P3ConvexFrame:
+	return p3_geo_frame(p3_attach(g: p3_geometry(frame), local:))
+
+@export_abi
+fn p3_geo_place(frame: P3ConvexFrame, origin: GMV3, q: GMQuat) -> P3ConvexFrame:
+	return p3_geo_frame(p3_place(g: p3_geometry(frame), origin:, q:))
+
+@export_abi
+fn p3_geo_vector(frame: P3ConvexFrame, v: GMV3) -> GMV3:
+	return p3_convex_vector(g: p3_geometry(frame), v:)
+
+@export_abi
+fn p3_geo_inverse(frame: P3ConvexFrame, v: GMV3) -> GMV3:
+	return p3_convex_inverse(g: p3_geometry(frame), v:)
+
+@export_abi
+fn p3_geo_vertex_at(frame: P3ConvexFrame, v: GMV3) -> GMV3:
+	return p3_convex_vertex(g: p3_geometry(frame), v:)

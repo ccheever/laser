@@ -1,5 +1,5 @@
 use crate::transport::{blob, push, Raw, Words};
-use std::cell::RefCell;
+use std::sync::Mutex;
 impl fmt::Display for StoreWhy {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         OriginRefusal::Store(*self).fmt(f)
@@ -82,7 +82,9 @@ fn refusal(h: &[u64], code: u32, name: &str) -> OriginRefusal {
     }
 }
 
-struct Rows(RefCell<Words>);
+// Reads through &self need an exclusive loan of the K scratch suffix.
+// The lock protects only the loan. No user callback runs with it held.
+struct Rows(Mutex<Words>);
 pub struct OriginInterim<'a> {
     rows: Rows,
     stored: Option<OriginHead>,
@@ -223,7 +225,7 @@ impl Rows {
         reverse: bool,
         limit: usize,
     ) -> Result<OriginWindow, OriginRefusal> {
-        let mut h = self.0.borrow_mut();
+        let mut h = self.0.lock().unwrap();
         begin(&mut h, stored);
         let c = cut.lower(&mut h);
         invoke(&mut h, 4, c, reverse as u64, limit)?;
@@ -235,7 +237,7 @@ impl Rows {
     }
     #[cfg(test)]
     fn values(&self) -> Run {
-        let stored = unpack_head(&self.0.borrow());
+        let stored = unpack_head(&self.0.lock().unwrap());
         self.window(stored, &Cut::Low, false, usize::MAX)
             .unwrap()
             .rows
@@ -258,12 +260,12 @@ impl<'a> OriginInterim<'a> {
         let h = prepare(catalog, app_id, name, edit.is_some())?;
         Ok(Self {
             stored: unpack_head(&h),
-            rows: Rows(RefCell::new(h)),
+            rows: Rows(Mutex::new(h)),
             _lifetime: std::marker::PhantomData,
         })
     }
     pub fn uncertain_next(&mut self, outcome: Uncertain) {
-        let h = self.rows.0.get_mut();
+        let h = self.rows.0.get_mut().unwrap();
         begin(h, self.stored);
         invoke(h, 5, outcome as u64 + 1, 0, 0).unwrap();
     }
@@ -272,7 +274,7 @@ impl<'a> OriginInterim<'a> {
         edit: Edit,
         mut visit: impl FnMut(usize),
     ) -> AdvanceResult {
-        let h = self.rows.0.get_mut();
+        let h = self.rows.0.get_mut().unwrap();
         begin(h, self.stored);
         let e = post(h, &edit);
         let result = invoke(h, 3, e, 0, 0);
@@ -298,7 +300,7 @@ impl<'a> OriginInterim<'a> {
 }
 impl OriginPort for OriginInterim<'_> {
     fn open(&mut self, app: &str, name: &str) -> Result<OriginHead, OriginRefusal> {
-        let h = self.rows.0.get_mut();
+        let h = self.rows.0.get_mut().unwrap();
         begin(h, self.stored);
         let a = blob(h, app.as_bytes());
         let b = blob(h, name.as_bytes());
@@ -306,7 +308,7 @@ impl OriginPort for OriginInterim<'_> {
         Ok(unpack_head(h).unwrap())
     }
     fn head(&self) -> Result<OriginHead, OriginRefusal> {
-        let mut h = self.rows.0.borrow_mut();
+        let mut h = self.rows.0.lock().unwrap();
         begin(&mut h, self.stored);
         invoke(&mut h, 2, 0, 0, 0)?;
         Ok(unpack_head(&h).unwrap())

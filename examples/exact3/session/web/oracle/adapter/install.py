@@ -15,6 +15,7 @@ def install(src):
         begin=src.index('{',src.index('fn '+name+'('))+1
         end=src.index('\n    }',begin)
         change(src[begin:end],'\n        '+repl)
+    change('use exact_session::authored::{Shift, Sources};','mod sw_authored;\nuse sw_authored::{Shift, Sources};')
     change('mod build;', 'extern crate sw_abi as k;\nmod build;')
     span('fn helper_at(', '#[cfg(test)]\nmod lookup_tests;', (here/'lookup.rs').read_text())
     src+='\n'+(here/'carrier.rs').read_text()
@@ -98,6 +99,6 @@ def install(src):
                     }
 ''')
     span('        if !self.closed {\n            if self\n                .exchange(', '\n    }\n}\n\n#[cfg(test)]','''        let _=self.sw_retire(true,true);''')
-    from .state import session
-    from .wire import wire
-    return wire(session(src,here),here)
+    from .state import session,exchange
+    from .wire import wire,receive,restart
+    return restart(receive(wire(exchange(session(src,here),here),here),here),here)

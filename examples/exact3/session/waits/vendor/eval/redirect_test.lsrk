@@ -1,0 +1,15 @@
+
+@export_abi
+pub fn test_ce_redirect_storage() -> bool:
+  var p: FixedArray[u32, 49]=fixed_new()
+  var a: FixedArray[u32, 48]=fixed_new()
+  a[1]=17
+  let plan=p.as_slice()
+  if ce_resolve(p: plan.take(47), raw: b"/", edit a: a.as_mut_slice())!=0 or a[1]!=17: return false
+  return ce_resolve(p: plan, raw: b"/", edit a: a.as_mut_slice())==0 and a[1]==1
+
+@export_abi
+pub fn test_ce_redirect() -> bool:
+  if not ce_redirect_case(301) or not ce_redirect_case(302): return false
+  if not ce_redirect_case(307) or not ce_redirect_case(308): return false
+  return not ce_redirect_case(300) and not ce_redirect_case(303) and not ce_redirect_case(309)

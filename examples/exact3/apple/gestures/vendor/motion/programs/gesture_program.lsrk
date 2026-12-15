@@ -1,0 +1,315 @@
+@export_abi
+fn motion_program_reason(code: u32, edit dst: Slice[u8]) -> NumWrite:
+	var p: u64=0
+	if code==1: p=num_bytes(edit dst:, pos: 0, s: b"RangeMap bounds must all be finite")
+	else if code==2: p=num_bytes(edit dst:, pos: 0, s: b"RangeMap requires in_min != in_max")
+	else if code==3: p=num_bytes(edit dst:, pos: 0, s: b"GestureProgram property must be Translate, Scale, Rotate, Opacity, or Height")
+	else if code==4: p=num_bytes(edit dst:, pos: 0, s: b"InputChannel::PanXY may only bind to Property::Translate")
+	else if code==5: p=num_bytes(edit dst:, pos: 0, s: b"input_scale must be finite and non-zero")
+	else if code==6: p=num_bytes(edit dst:, pos: 0, s: b"Clamp requires finite min <= max")
+	else if code==7: p=num_bytes(edit dst:, pos: 0, s: b"RubberBand requires finite min <= max")
+	else if code==8: p=num_bytes(edit dst:, pos: 0, s: b"RubberBand resistance must be finite in [1e-3, 1.0]")
+	else if code==9: p=num_bytes(edit dst:, pos: 0, s: b"hard_min must be finite")
+	else if code==10: p=num_bytes(edit dst:, pos: 0, s: b"hard_max must be finite")
+	else if code==11: p=num_bytes(edit dst:, pos: 0, s: b"hard_min must be <= hard_max")
+	else if code==12: p=num_bytes(edit dst:, pos: 0, s: b"SnapDetents requires 1..=MAX_DETENTS anchors")
+	else if code==13: p=num_bytes(edit dst:, pos: 0, s: b"projection_tau_s must be finite >= 0")
+	else if code==14: p=num_bytes(edit dst:, pos: 0, s: b"SnapDetents must be finite and strictly increasing")
+	else if code==15: p=num_bytes(edit dst:, pos: 0, s: b"SnapDetents must be finite")
+	else if code==16: p=num_bytes(edit dst:, pos: 0, s: b"CommitThreshold threshold must be finite >= 0")
+	else if code==17: p=num_bytes(edit dst:, pos: 0, s: b"CommitThreshold projection_tau_s must be finite >= 0")
+	else if code==18: p=num_bytes(edit dst:, pos: 0, s: b"committed_target must be finite")
+	else if code==19: p=num_bytes(edit dst:, pos: 0, s: b"rest_target must be finite")
+	else if code==20: p=num_bytes(edit dst:, pos: 0, s: b"invalid fallback SpringConfig")
+	else if code==21: p=num_bytes(edit dst:, pos: 0, s: b"haptics count exceeds MAX_HAPTIC_THRESHOLDS")
+	else if code==22: p=num_bytes(edit dst:, pos: 0, s: b"HapticThreshold value and hysteresis must be finite with hysteresis >= 0")
+	else if code==23: p=num_bytes(edit dst:, pos: 0, s: b"companions count exceeds MAX_COMPANIONS")
+	else if code==24: p=num_bytes(edit dst:, pos: 0, s: b"companion property must be scalar (Scale, Rotate, Opacity, Height)")
+	else if code==25: p=num_bytes(edit dst:, pos: 0, s: b"initial_value is non-finite or incompatible with property shape")
+	else if code==26: p=num_bytes(edit dst:, pos: 0, s: b"TransformPair center must be finite")
+	else if code==27: p=num_bytes(edit dst:, pos: 0, s: b"TransformPair requires finite 0 < min_scale <= max_scale")
+	else if code==28: p=num_bytes(edit dst:, pos: 0, s: b"TransformPair scale_resistance must lie in [1e-3, 1.0]")
+	else if code==29: p=num_bytes(edit dst:, pos: 0, s: b"TransformPair pan_bounds require finite min <= max")
+	else if code==30: p=num_bytes(edit dst:, pos: 0, s: b"Height bounds must lie within [0.0, f32::MAX]")
+	else if code==31: p=num_bytes(edit dst:, pos: 0, s: b"Scale bounds must be strictly positive")
+	else if code==32: p=num_bytes(edit dst:, pos: 0, s: b"Opacity bounds must lie within [0.0, 1.0]")
+	else: return num_reject(cap: dst.len, at: 0)
+	return num_finish(cap: dst.len, at: 0, pos: p)
+
+fn motion_program_power(x,y: f64) -> f64:
+	return f64_from_bits(base_pow(x: f64_to_bits(x),y: f64_to_bits(y)))
+
+fn motion_program_scale(x,low,high,power: f64) -> f64:
+	var s=x
+	if x<0.000001 or x!=x: s=0.000001
+	if s<low: return low*motion_program_power(x: s/low,y: power)
+	if s>high: return high*motion_program_power(x: s/high,y: power)
+	return s
+
+@export_abi
+fn motion_gesture_program_scale_rubber_band(x,low,high,resistance: f64) -> f64:
+	return motion_program_scale(x:,low:,high:,power: resistance)
+
+@export_abi
+fn motion_gesture_program_scale_rubber_band_inv(x,low,high,resistance: f64) -> f64:
+	return motion_program_scale(x:,low:,high:,power: 1.0/resistance)
+
+@export_abi
+fn motion_range_map_eval(m: Slice[f64], x: f64) -> f64:
+	var t=(x-m[0])/(m[1]-m[0])
+	if m[4]!=0.0:
+		if t<0.0: t=0.0
+		if t>1.0: t=1.0
+	return m[2]+t*(m[3]-m[2])
+
+fn motion_program_domain(p: u32, low,high: f64) -> u32:
+	if p==4 and (low<0.0 or high>f64_from_bits(0x47efffffe0000000)): return 30
+	if p==1 and low<=0.0: return 31
+	if p==3 and (low<0.0 or high>1.0): return 32
+	return 0
+
+@export_abi
+fn motion_program_floors(p: u32) -> MotionFour:
+	if p==4: return MotionFour(x: 1.0,y: 0.0,z: 1.0,w: f64_from_bits(0x47efffffe0000000))
+	if p==3: return MotionFour(x: 1.0,y: 0.0,z: 1.0,w: 1.0)
+	if p==1: return MotionFour(x: 1.0,y: 0.0001,z: 0.0,w: 0.0)
+	return MotionFour(x: 0.0,y: 0.0,z: 0.0,w: 0.0)
+
+fn motion_program_ordered(low,high: f64) -> bool:
+	return motion_finite(low) and motion_finite(high) and low<=high
+
+fn motion_program_resistance(r: f64) -> bool:
+	return r>=MOTION_GESTURE_TYPES_MIN_RESISTANCE and r<=1.0
+
+fn motion_program_check_bounds(p: u32,b: Slice[f64]) -> u32:
+	if b[0]==0.0: return 0
+	if b[0]==1.0:
+		if not motion_program_ordered(low: b[1],high: b[2]): return 6
+	else:
+		if not motion_program_ordered(low: b[1],high: b[2]): return 7
+		if not motion_program_resistance(b[3]): return 8
+		if b[4]!=0.0 and not motion_finite(b[5]): return 9
+		if b[6]!=0.0 and not motion_finite(b[7]): return 10
+		if b[4]!=0.0 and b[6]!=0.0 and b[5]>b[7]: return 11
+	return motion_program_domain(p:,low: b[1],high: b[2])
+
+fn motion_program_release(p: u32,r,d: Slice[f64]) -> u32:
+	if r[0]==1.0:
+		if d.len==0 or d.len>MOTION_GESTURE_TYPES_MAX_DETENTS: return 12
+		if not motion_finite(r[1]) or r[1]<0.0: return 13
+		for i in 1..<d.len:
+			if not motion_finite(d[i-1]) or not motion_finite(d[i]) or d[i-1]>=d[i]: return 14
+		if not motion_finite(d[0]): return 15
+		return motion_program_domain(p:,low: d[0],high: d[d.len-1])
+	if r[0]==2.0:
+		if not motion_finite(r[2]) or r[2]<0.0: return 16
+		if not motion_finite(r[1]) or r[1]<0.0: return 17
+		if r[4]!=0.0 and not motion_finite(r[5]): return 18
+		if r[6]!=0.0 and not motion_finite(r[7]): return 19
+	return 0
+
+fn motion_program_spring(a: Slice[f64]) -> u32:
+	if a[21]==0.0: return 0
+	let s=MotionSpringConfig(stiffness: a[22], damping: a[23], mass: a[24])
+	if motion_spring_config_validate(s)!=0: return 20
+	return 0
+
+// Header offsets: variant, property/channel/gain (or center), scroll,
+// bounds[8], release[8], spring[4], initial[5], pan[5], node[2], color flag.
+// Tails are detents, four cells per haptic and eight cells per companion.
+@export_abi
+fn motion_gesture_program_validate(a,d,h,c: Slice[f64]) -> u32:
+	if a.len<38 or h.len%4!=0 or c.len%8!=0: return 33
+	if a[0]==1.0:
+		if not motion_finite(a[1]) or not motion_finite(a[2]): return 26
+		if not motion_program_ordered(low: a[6],high: a[7]) or a[6]<=0.0: return 27
+		if not motion_program_resistance(a[8]): return 28
+		if a[34]!=0.0:
+			if not motion_program_ordered(low: a[30],high: a[31]) or not motion_program_ordered(low: a[32],high: a[33]): return 29
+		return motion_program_spring(a)
+	let p=as_u32(f64_to_i32_sat(a[1]))
+	if p>4: return 3
+	if a[2]==2.0 and p!=0: return 4
+	if not motion_finite(a[3]) or a[3]==0.0: return 5
+	let bounds=motion_program_check_bounds(p:,b: a.tail(5))
+	if bounds!=0: return bounds
+	let release=motion_program_release(p:,r: a.tail(13),d:)
+	if release!=0: return release
+	if motion_program_spring(a)!=0: return 20
+	if h.len>4*MOTION_GESTURE_TYPES_MAX_HAPTIC_THRESHOLDS: return 21
+	let nh=h.len/4
+	for i in 0..<nh:
+		if not motion_finite(h[i*4]) or not motion_finite(h[i*4+2]) or h[i*4+2]<0.0: return 22
+	if c.len>8*MOTION_GESTURE_TYPES_MAX_COMPANIONS: return 23
+	let nc=c.len/8
+	for i in 0..<nc:
+		let j=8*i
+		if c[j]<1.0 or c[j]>4.0: return 24
+		for k in 0..<4:
+			if not motion_finite(c[j+3+k]): return 1
+		if c[j+3]==c[j+4]: return 2
+	if a[25]!=0.0:
+		let v=MotionValue(x: a[26], y: a[27], z: a[28], w: a[29], oklab: a[37]!=0.0)
+		if not motion_value_is_finite(v) or not motion_value_fits(v:,p:): return 25
+	return 0
+
+@export_abi
+fn motion_gesture_program_node(a: Slice[f64]) -> u64:
+	return as_u64(f64_to_i64_sat(a[35]))|(as_u64(f64_to_i64_sat(a[36]))<<32)
+
+@export_abi
+fn motion_gesture_program_with_node(edit a: Slice[f64], node: u64) -> unit:
+	a[35]=i64_to_f64(as_i64(as_u32(node)))
+	a[36]=i64_to_f64(as_i64(node>>32))
+
+fn motion_program_initialize(edit a: Slice[f64],node: u64) -> unit:
+	for i in 0..<38:
+		a[i]=0.0
+	a[4]=3.0
+	let s=motion_spring_config_default()
+	a[21]=1.0
+	a[22]=s.stiffness
+	a[23]=s.damping
+	a[24]=s.mass
+	let _=motion_gesture_program_with_node(edit a:,node:)
+
+fn motion_program_cue(edit h: Slice[f64], i: u32, x,kind,direction: f64) -> unit:
+	h[i]=x
+	h[i+1]=kind
+	h[i+2]=4.0
+	h[i+3]=direction
+
+// Length result in haptic cells. No output on capacity refusal.
+@export_abi
+fn motion_gesture_program_swipe(node: u64, direction: u32, knee,resistance: f64, has: bool, target: f64, edit a: Slice[f64],edit h: Slice[f64]) -> u32:
+	var need=4
+	if direction==2: need=8
+	if a.len<38 or h.len<need: return 0xffffffff
+	let _=motion_program_initialize(edit a:,node:)
+	a[3]=1.0
+	a[5]=2.0
+	a[8]=resistance
+	a[13]=2.0
+	a[15]=knee
+	a[16]=i64_to_f64(as_i64(direction))
+	if has:
+		a[17]=1.0
+		a[18]=target
+	a[19]=1.0
+	if direction!=1:
+		a[7]=knee
+		let _=motion_program_cue(edit h:,i: 0,x: knee,kind: 3.0,direction: 0.0)
+	if direction!=0:
+		a[6]= -knee
+		let _=motion_program_cue(edit h:,i: need-4,x: -knee,kind: 3.0,direction: 1.0)
+	return need
+
+@export_abi
+fn motion_gesture_program_default_swipe(node: u64,direction: u32,edit a: Slice[f64],edit h: Slice[f64]) -> u32:
+	return motion_gesture_program_swipe(node:,direction:,knee: MOTION_GESTURE_SWIPE_KNEE,resistance: MOTION_GESTURE_SWIPE_RESISTANCE,has: false,target: 0.0,edit a:,edit h:)
+
+fn motion_program_sheet(node: u64,p: u32,low,high,gain,resistance: f64,d: Slice[f64],edit a: Slice[f64],edit h: Slice[f64]) -> u32:
+	if a.len<38 or d.len>h.len/4: return 0xffffffff
+	let _=motion_program_initialize(edit a:,node:)
+	a[1]=i64_to_f64(as_i64(p))
+	a[2]=1.0
+	a[3]=gain
+	a[5]=2.0
+	a[6]=low
+	a[7]=high
+	a[8]=resistance
+	let f=motion_program_floors(p)
+	a[9]=f.x
+	a[10]=f.y
+	a[11]=f.z
+	a[12]=f.w
+	a[13]=1.0
+	a[14]=0.15
+	for i in 0..<d.len:
+		let _=motion_program_cue(edit h:,i: i*4,x: d[i],kind: 0.0,direction: 2.0)
+	return d.len*4
+
+@export_abi
+fn motion_gesture_program_sheet_detents(node: u64,p: u32,d: Slice[f64],resistance: f64,edit a: Slice[f64],edit h: Slice[f64]) -> u32:
+	var low=0.0
+	var high=0.0
+	if d.len!=0:
+		low=d[0]
+		high=d[d.len-1]
+	return motion_program_sheet(node:,p:,low:,high:,gain: 1.0,resistance:,d:,edit a:,edit h:)
+
+@export_abi
+fn motion_gesture_program_height_drag(node: u64,low,high: f64,d: Slice[f64],edit a: Slice[f64],edit h: Slice[f64]) -> u32:
+	return motion_program_sheet(node:,p: 4,low:,high:,gain: -1.0,resistance: MOTION_GESTURE_SWIPE_RESISTANCE,d:,edit a:,edit h:)
+
+@export_abi
+fn motion_gesture_program_photo_transform(node: u64,x,y,low,high: f64,edit a: Slice[f64]) -> u32:
+	if a.len<38: return 0xffffffff
+	let _=motion_program_initialize(edit a:,node:)
+	a[0]=1.0
+	a[1]=x
+	a[2]=y
+	a[4]=1.0
+	a[6]=low
+	a[7]=high
+	a[8]=MOTION_GESTURE_SWIPE_RESISTANCE
+	return 0
+
+fn motion_program_cap(x: f64, f: MotionFour) -> f64:
+	var v=x
+	if f.x!=0.0 and (v<f.y or v!=v): v=f.y
+	if f.z!=0.0 and (v>f.w or v!=v): v=f.w
+	return v
+
+// x is the presented scalar, y and z retain the shrinking catch interval.
+@export_abi
+fn motion_program_eval_bounds(caught,origin,delta: f64,b: Slice[f64],p: u32,low,high: f64) -> MotionFour:
+	if delta==0.0: return MotionFour(x: caught,y: low,z: high,w: 0.0)
+	var v=caught+delta
+	var l=low
+	var r=high
+	if b[0]==1.0:
+		if v<l: v=l
+		if v>r: v=r
+		if l<b[1] and v>l:
+			l=v
+			if l>b[1]: l=b[1]
+		if r>b[2] and v<r:
+			r=v
+			if r<b[2]: r=b[2]
+	else if b[0]==2.0:
+		let raw=motion_gesture_program_rubber_band(raw: origin+delta,low:,high:,resistance: b[3])
+		v=motion_program_cap(x: raw, f: MotionFour(x: b[4],y: b[5],z: b[6],w: b[7]))
+	let x=motion_program_cap(x: v,f: motion_program_floors(p))
+	return MotionFour(x:,y: l,z: r,w: 0.0)
+
+fn motion_program_speed(x: f64) -> f64:
+	if not motion_finite(x): return 0.0
+	let limit=MOTION_GESTURE_TYPES_MAX_RELEASE_VELOCITY
+	if x< -limit: return -limit
+	if x>limit: return limit
+	return x
+
+@export_abi
+fn motion_program_velocity(p,ch: u32,x,y: f64) -> MotionValue:
+	var vx=motion_program_speed(x)
+	var vy=motion_program_speed(y)
+	if p==0 and ch==1: vx=0.0
+	if p!=0 or (ch!=1 and ch!=2): vy=0.0
+	return motion_value_four(x: vx,y: vy,z: 0.0,w: 0.0)
+
+@export_abi
+fn motion_program_detent(current,velocity,tau: f64,d: Slice[f64]) -> f64:
+	let projected=current+velocity*tau
+	if not motion_finite(projected):
+		if (f64_to_bits(projected)>>63)!=0: return d[0]
+		return d[d.len-1]
+	var best=d[0]
+	var dist=motion_magnitude(projected-best)
+	for i in 1..<d.len:
+		let gap=motion_magnitude(projected-d[i])
+		let tie=motion_magnitude(gap-dist)<=0.000000001 and velocity>0.0
+		if gap<dist-0.000000001 or tie:
+			best=d[i]
+			dist=gap
+	return best

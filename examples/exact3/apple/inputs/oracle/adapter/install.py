@@ -30,6 +30,10 @@ def install(tree,root):
     src=tree/'apple/inputs'
     for part in ['inputs','transport']:
         shutil.copytree(tree/'apple'/part,root/'apple'/part,dirs_exist_ok=True)
+    fixtures=Path('engine/cost/fixtures')
+    (root/fixtures).mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(tree/fixtures/'rows.contract',root/fixtures/'rows.contract')
+    shutil.copyfile(tree/"apple/link_table.rs",root/"apple/link_table.rs")
     instrument(root/'abi/inputs.rs',dst/'bindings.rs')
     instrument(root/'fixture_abi/fixture.rs',dst/'json_k.rs')
     with (dst/'lib.rs').open('a') as lib:
@@ -45,7 +49,37 @@ def install(tree,root):
     mac.write_text(mac.read_text().replace(fields,'    words: [u64; 4],'))
     from .patch import patch
     patch(dst)
+    lifecycle(dst)
     for path in src.rglob('*.rs'):
         if 'test' in str(path.relative_to(src)):
             assert path.read_bytes()==(dst/path.relative_to(src)).read_bytes()
     return dst
+
+def lifecycle(dst):
+    p=dst/'worker.rs'
+    text=p.read_text()
+    for name,body in [
+        ('run','self.advance_input(0,None,None).0.unwrap()'),
+        ('open','self.advance_input(1,Some(url),None).1.unwrap()'),
+        ('resize','self.advance_input(2,None,Some(viewport)).0.unwrap()'),
+        ('drop','''let (request,wake)={
+    let mut m=self.meta.0.lock().unwrap();
+    let request=m.input_publication(2,self.worker.is_some());
+    if request&1!=0 {self.meta.1.notify_all()}
+    (request,if request&4!=0 {m.wake.take()} else {None})
+};
+#[cfg(not(exact_host_appkit))]
+if request&8!=0 {self.worker.take().unwrap().stop_and_join()}
+drop(wake);''')
+    ]:
+        text=replace(text,name,body)
+    text,n=re.subn(r'm.ready_cond = true;\s*meta_construct.1.notify_all\(\);',
+                   'if m.input_publication(0,true)&1!=0 {meta_construct.1.notify_all()}',text)
+    assert n==2
+    a=text.index('m.publish_seq = m.publish_seq.wrapping_add(1);')
+    b=text.index('                };',a)
+    text=text[:a]+'''let request=m.input_publication(1,true);
+                    if request&1!=0 {meta_wake.1.notify_all()}
+                    if request&2!=0 {m.wake.clone()} else {None}
+'''+text[b:]
+    p.write_text(text+Path('oracle/adapter/lifecycle.rs').read_text())

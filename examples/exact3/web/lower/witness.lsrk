@@ -1,0 +1,102 @@
+from "text.lsrk" import base_compare, base_validate
+
+// The file map lends alternating name and content spans into one store.
+// Check its order before publishing even the first length.
+fn web_lower_files(store: Slice[u8], spans: Slice[u32]) -> i64:
+	facets fuel
+	if spans.len%4!=0: return -3
+	var total: u64=0
+	for i in 0..<spans.len/2:
+		let p=spans[i*2]
+		let n=spans[i*2+1]
+		if p>store.len or n>store.len-p: return -3
+		if i%2==0:
+			let key=store.tail(p).take(n)
+			if base_validate(key)!=as_u64(n): return -2
+			if i>0:
+				let prior=store.tail(spans[i*2-4]).take(spans[i*2-3])
+				if base_compare(a: prior, b: key)>=0: return -3
+		total+=as_u64(n)+8
+	return as_i64(total)
+
+@export_abi
+pub fn web_canonical_artifact_bytes(store: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=web_lower_files(store:, spans:)
+	if size<0: return size
+	if size>as_i64(dst.len): return -1
+	var pos: u32=0
+	for i in 0..<spans.len/2:
+		let p=spans[i*2]
+		let n=spans[i*2+1]
+		for j in 0..<8:
+			dst[pos]=as_u8(as_u64(n)>>(j*8))
+			pos+=1
+		for j in 0..<n:
+			dst[pos]=store[p+j]
+			pos+=1
+	return as_i64(pos)
+
+const WEB_LOWER_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn web_lower_hex(edit dst: Slice[u8], index: u32, byte: u8) -> bool:
+	dst[index*2]=WEB_LOWER_HEX[as_u32(byte)>>4]
+	dst[index*2+1]=WEB_LOWER_HEX[as_u32(byte)&15]
+	return true
+
+@export_abi
+pub fn web_lower_sha256(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<64: return -1
+	let raw=sha256_digest(data)
+	for i in 0..<32:
+		let _=web_lower_hex(edit dst:, index: i, byte: raw[i])
+	return 64
+
+// Preserve streaming semantics even when a length header spans two blocks.
+@export_abi
+pub fn web_canonical_artifact_digest(store: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=web_lower_files(store:, spans:)
+	if size<0: return size
+	if dst.len<64: return -1
+	var h=base_sha256_init_state()
+	var block: FixedArray[u8,64]=fixed_new()
+	var pos: u32=0
+	for i in 0..<spans.len/2:
+		let p=spans[i*2]
+		let n=spans[i*2+1]
+		for j in 0..<8:
+			block[pos]=as_u8(as_u64(n)>>(j*8))
+			pos+=1
+			if pos==64:
+				let _=base_sha256_compress(edit h:, block:)
+				pos=0
+		for j in 0..<n:
+			block[pos]=store[p+j]
+			pos+=1
+			if pos==64:
+				let _=base_sha256_compress(edit h:, block:)
+				pos=0
+	block[pos]=128
+	for j in pos+1..<64: block[j]=0
+	if pos>=56:
+		let _=base_sha256_compress(edit h:, block:)
+		for j in 0..<56: block[j]=0
+	base_pad256(edit block:, size: as_u64(size))
+	let _=base_sha256_compress(edit h:, block:)
+	for i in 0..<32:
+		let byte=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+		let _=web_lower_hex(edit dst:, index: i, byte:)
+	return 64
+
+// This phase compares the reconstruction in plan order. The caller may
+// skip the expensive body pass if a header comparison has already failed.
+@export_abi
+pub fn web_validate_witness(artifact, actual, recipe, expected: Slice[u8], closed: bool, unknown: u32, bodies, rebuilt: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: artifact, b: actual)!=0: return 1
+	if base_compare(a: recipe, b: expected)!=0: return 2
+	if closed and unknown!=0: return 3
+	if base_compare(a: bodies, b: rebuilt)!=0: return 4
+	return 0

@@ -88,3 +88,94 @@ pub fn test_sw_exhaustion() -> bool:
 	words[0]=9007199254740991
 	if sw_session(edit state: words.as_mut_slice(),event: 1,id: 0,applied: 0,presented: 0)!=0: return false
 	return words[0]==9007199254740991
+
+pub fn test_sw_bad_reply() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	if sw_fields(s: b"xyz",edit fields: words.as_mut_slice()) or words[0]!=24: return false
+	if sw_fields(s: b"",edit fields: words.as_mut_slice()) or words[0]!=19 or words[1]!=1: return false
+	if not sw_fields(s: b"0",edit fields: words.as_mut_slice()) or words[0]!=0: return false
+	return sw_fields(s: b"true ",edit fields: words.as_mut_slice())
+
+pub fn test_sw_nested_capture() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	if not sw_fields(s: b"[{\"accepted\":true}]",edit fields: words.as_mut_slice()): return false
+	if words[14]!=0: return false
+	if not sw_fields(s: b"{\"typeCapture\":{\"unknown\":true}}",edit fields: words.as_mut_slice()): return false
+	if words[14]!=0: return false
+	if not sw_fields(s: b"{\"typeCapture\":{\"accepted\":true,\"typeCapture\":null}}",edit fields: words.as_mut_slice()): return false
+	if words[14]!=2: return false
+	if sw_fields(s: b"[   ",edit fields: words.as_mut_slice()): return false
+	return words[0]==16 and words[1]==2
+
+pub fn test_sw_key_not_value() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	if not sw_fields(s: b"{\"x\":\"typeCapture\"}",edit fields: words.as_mut_slice()): return false
+	return words[12]==0
+
+pub fn test_sw_source_needles() -> bool:
+	facets no_gc, fuel
+	if not ses_shift_advance(present: true,before: b"abc",revision: b"abc"): return false
+	if ses_shift_advance(present: true,before: b"abc",revision: b"abd"): return false
+	if ses_shift_advance(present: true,before: b"abc",revision: b"ab"): return false
+	var uses: FixedArray[u32,8]=fixed_new()
+	for i in 0..<8:
+		uses[i]=1
+	uses[3]=4
+	uses[5]=5
+	uses[7]=8
+	if not ses_sources_unique(text: b"cat dog",start: 0,end: 3,uses: uses.as_slice()): return false
+	if ses_sources_unique(text: b"cat cat",start: 0,end: 3,uses: uses.as_slice()): return false
+	return not ses_sources_unique(text: b"cat dog",start: 0,end: 3,uses: uses.as_slice().tail(4))
+
+pub fn test_sw_signed_delta() -> bool:
+	facets no_gc, fuel
+	var revisions: FixedArray[u8,32]=fixed_new()
+	var d: FixedArray[i64,2]=fixed_new()
+	d[1]=12345678901
+	if not ses_shift_new(before: b"abcde",after: b"xy",edit revisions: revisions.as_mut_slice(),edit delta: d.as_mut_slice()): return false
+	if d[0]!=-3 or d[1]!=12345678901: return false
+	if not ses_shift_new(before: b"xy",after: b"abcde",edit revisions: revisions.as_mut_slice(),edit delta: d.as_mut_slice()): return false
+	return d[0]==3 and d[1]==12345678901
+
+pub fn test_sw_overlay_slots() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[0]=99
+	if sw_overlays(design: false,same_path: b"",edit rows: rows.as_mut_slice())!=-1: return false
+	if sw_overlays(design: false,same_path: b"\x00\x00",edit rows: rows.as_mut_slice())!=-1: return false
+	if sw_overlays(design: false,same_path: b"\x01\x00",edit rows: rows.as_mut_slice().take_mut(3))!=-2: return false
+	if rows[0]!=99: return false
+	if sw_overlays(design: true,same_path: b"",edit rows: rows.as_mut_slice())!=0: return false
+	if sw_overlays(design: true,same_path: b"\x01",edit rows: rows.as_mut_slice())!=0: return false
+	if sw_overlays(design: true,same_path: b"\x00\x01\x01",edit rows: rows.as_mut_slice().take_mut(4))!=2: return false
+	if rows[0]!=2 or rows[1]!=2 or rows[2]!=3 or rows[3]!=3: return false
+	if sw_overlays(design: false,same_path: b"\x00\x01\x01\x00",edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0]!=1 or rows[1]!=1 or rows[2]!=2 or rows[3]!=0: return false
+	if rows[4]!=3 or rows[5]!=3 or rows[6]!=4 or rows[7]!=4: return false
+	if sw_overlays(design: false,same_path: b"\x01",edit rows: rows.as_mut_slice().take_mut(2))!=1: return false
+	if rows[0]!=1 or rows[1]!=0: return false
+	if sw_restorable(token: false,ranged: false) or sw_restorable(token: false,ranged: true): return false
+	return sw_restorable(token: true,ranged: false) and not sw_restorable(token: true,ranged: true)
+
+pub fn test_sw_splice_refusal_keeps_range() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	span[0]=7
+	span[1]=8
+	if sw_splice(before: b"abc",was: b"b",written: b"B",sha: b"wrong",start: 1,edit dst: dst.as_mut_slice(),edit range: span.as_mut_slice())>=0: return false
+	return span[0]==7 and span[1]==8
+
+pub fn test_sw_binary_source_change() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,9]=fixed_new()
+	var pool: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	if ses_sources_accept(edit t: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"app.contract",text: b"\xff",contract: true)!=2: return false
+	if rows[6]!=0: return false
+	if ses_sources_check(t: rows.as_slice(),pool: pool.as_slice(),name: b"app.contract",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	if ses_sources_check(t: rows.as_slice(),pool: pool.as_slice(),name: b"app.contract",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"\xfe",edit dst: dst.as_mut_slice())<=0: return false
+	return dst.as_slice().eq_at(0,b"app.contract changed since the page was published; reopen it before editing")

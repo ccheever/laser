@@ -1,0 +1,100 @@
+// IR escaping intentionally uses Unicode escapes for all controls
+// except newline, including tab and carriage return.
+fn forma_quote(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: b"\"")
+	let hex=b"0123456789abcdef"
+	var start: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c>=32 and c!=34 and c!=92: continue
+		p=forma_add(edit dst:,pos: p,s: s.tail(start).take(i-start))
+		start=i+1
+		if c==34: p=forma_add(edit dst:,pos: p,s: b"\\\"")
+		else if c==92: p=forma_add(edit dst:,pos: p,s: b"\\\\")
+		else if c==10: p=forma_add(edit dst:,pos: p,s: b"\\n")
+		else:
+			p=forma_add(edit dst:,pos: p,s: b"\\u00")
+			if p>dst.len or dst.len-p<2: return FORMA_SHORT
+			dst[p]=hex[as_u32(c)>>4]
+			dst[p+1]=hex[as_u32(c)&15]
+			p+=2
+	p=forma_add(edit dst:,pos: p,s: s.tail(start))
+	return forma_add(edit dst:,pos: p,s: b"\"")
+
+fn forma_optional(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b"null")
+	return forma_quote(s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),edit dst:,pos:)
+
+fn forma_ir_list(s: Slice[u8],field: u32,located: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b"null")
+	var p=forma_add(edit dst:,pos:,s: b"[")
+	for i in 0..<forma_count(s:,field:):
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+		var f=s.read_u32_le(field)+4+i*4
+		if located: f=s.read_u32_le(f)
+		p=forma_quote(s: s.tail(s.read_u32_le(f)+4).take(forma_count(s:,field: f)),edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b"]")
+
+fn forma_ir_row(i: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=pos
+	if i!=0: p=forma_add(edit dst:,pos: p,s: b",")
+	p=forma_add(edit dst:,pos: p,s: b"\n    {\"name\": ")
+	return p
+
+fn forma_ir_close(n: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if n==0: return forma_add(edit dst:,pos:,s: b"]")
+	return forma_add(edit dst:,pos:,s: b"\n  ]")
+
+fn forma_ir_axes(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 4)
+	var p=pos
+	for i in 0..<n:
+		let a=forma_entry(s:,field: 4,i:)
+		p=forma_ir_row(i:,edit dst:,pos: p)
+		p=forma_quote(s: s.tail(s.read_u32_le(a)+4).take(forma_count(s:,field: a)),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"values\": ")
+		p=forma_ir_list(s:,field: a+16,located: false,edit dst:,pos: p)
+		if s.read_u32_le(a+12)==0:
+			p=forma_add(edit dst:,pos: p,s: b", \"under\": null}")
+		else:
+			p=forma_add(edit dst:,pos: p,s: b", \"under\": \"dark\"}")
+	return forma_ir_close(n:,edit dst:,pos: p)
+
+fn forma_ir_dials(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 8)
+	var p=pos
+	var buf: FixedArray[u8,16]=fixed_new()
+	for i in 0..<n:
+		if i>=forma_count(s:,field: 56): break
+		let row=forma_entry(s:,field: 8,i:)
+		let field=s.read_u32_le(56)+4+i*4
+		p=forma_ir_row(i:,edit dst:,pos: p)
+		p=forma_quote(s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"kind\": ")
+		let size=forma_dial_kind_name(kind: s.read_u32_le(row+24),edit dst: buf.as_mut_slice())
+		p=forma_quote(s: buf.as_slice().take(size),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"value\": ")
+		p=forma_quote(s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"range\": ")
+		let pair=s.read_u32_le(row+28)
+		if pair==0:
+			p=forma_add(edit dst:,pos: p,s: b"null")
+		else:
+			p=forma_add(edit dst:,pos: p,s: b"[")
+			p=forma_quote(s: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),edit dst:,pos: p)
+			p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_quote(s: s.tail(s.read_u32_le(pair+4)+4).take(forma_count(s:,field: pair+4)),edit dst:,pos: p)
+			p=forma_add(edit dst:,pos: p,s: b"]")
+		p=forma_add(edit dst:,pos: p,s: b", \"meta\": {")
+		for j in 0..<forma_count(s:,field: row+32):
+			let item=forma_entry(s:,field: row+32,i: j)
+			if j!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_quote(s: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item)),edit dst:,pos: p)
+			p=forma_add(edit dst:,pos: p,s: b": ")
+			p=forma_quote(s: s.tail(s.read_u32_le(item+4)+4).take(forma_count(s:,field: item+4)),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"}}")
+	return forma_ir_close(n:,edit dst:,pos: p)

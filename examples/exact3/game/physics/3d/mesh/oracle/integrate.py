@@ -22,21 +22,13 @@ def record(report,build):
     (build/"integration.json").write_text(json.dumps(data,indent=2)+"\n")
 
 
-def execute(game,build):
-    work=build/"integrated"
-    if work.exists():
-        shutil.rmtree(work)
-    shutil.copytree(game,work/"game",symlinks=True,ignore=shutil.ignore_patterns("target"))
-    for name in ("apple","android","gpu"):
-        (work/name).symlink_to(game.parent/name,target_is_directory=True)
-    crate=work/"game/physics/3d"
-    src=crate/"src/geometry/mesh.rs"
+def install(src,alias="mesh_bridge"):
     text=src.read_text()
     text=text[:text.index("impl Data for TriMesh3D")]+text[text.index("/// TwoSum"):]
     text=text.replace("pub struct TriMesh3D {","pub struct TriMesh3D {\n    pub(super) store: Vec<u32>,")
     start=text.index("impl TriMesh3D {\n    /// Front faces")
     end=text.index("    // The shared endpoints",start)
-    bridge=Path("mesh/oracle/adapter/seal.rs").read_text()
+    bridge=Path("mesh/oracle/adapter/seal.rs").read_text().replace("use mesh_bridge as k;",f"use {alias} as k;")
     src.write_text(text[:start]+bridge+"\nimpl TriMesh3D {\n"+text[end:])
     # A transient source patch may have ghost triangles that cannot be
     # sealed as a regular mesh. Only its topology is visible to Data.
@@ -52,6 +44,16 @@ def execute(game,build):
                 words.extend(triangles.iter().flatten());
                 words
             },"""))
+
+def execute(game,build):
+    work=build/"integrated"
+    if work.exists():
+        shutil.rmtree(work)
+    shutil.copytree(game,work/"game",symlinks=True,ignore=shutil.ignore_patterns("target"))
+    for name in ("apple","android","gpu"):
+        (work/name).symlink_to(game.parent/name,target_is_directory=True)
+    crate=work/"game/physics/3d"
+    install(crate/"src/geometry/mesh.rs")
     for p in (crate/"tests").rglob("*"):
         if p.is_file():
             assert p.read_bytes()==(game.parent/p.relative_to(work)).read_bytes()

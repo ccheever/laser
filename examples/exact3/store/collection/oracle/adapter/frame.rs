@@ -25,10 +25,16 @@ impl RecordLoan {
     }
     pub(crate) fn located(v: &exact_collection_api::Located) -> Self {
         let mut loan = Self::default();
+        loan.load_location(v);
+        loan
+    }
+    pub(crate) fn load_location(&mut self, v: &exact_collection_api::Located) {
+        let loan = self;
+        loan.meta.clear();
+        loan.bytes.clear();
         loan.meta.push(v.identity.collection.into());
         loan.values(&v.identity.key);
         loan.values(&v.position.order);
         loan.values(&v.position.key);
-        loan
     }
 }

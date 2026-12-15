@@ -28,3 +28,39 @@ pub fn g2_digit(size, advance, glyph, col, count, left, metrics: u32, edit info:
 @export_abi
 pub fn g2_size_valid(size: u32) -> bool:
 	return g2_positive(bits: size)
+
+// Two words of signed value, size, colour, digits, pad, decimals,
+// percent, clock, blend, layer and the two order words.
+@export_abi
+pub fn g2_number_edit(op: u32, value: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if op==0:
+		if row.len!=13 or value.len!=4: return false
+		for i in 0..<4: row[i]=value[i]
+		for i in 4..<13: row[i]=0
+		row[9]=1
+		row[11]=1
+		return true
+	return g2_set_look(field: op-1, offsets: b"\x00\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0d", value:, edit row:)
+
+@export_abi
+pub fn g2_number_register(shared: bool) -> u32:
+	if shared: return 3
+	return 0x303
+
+// The renderer supplies the completion of the preceding remove.
+// 0 begins, 1 means absent, 2 means no payload, 3 requires release.
+// Low word is the next part, high word the release request.
+@export_abi
+pub fn g2_number_drop(at, reply: u32) -> u64:
+	if at>0xfffffffc or reply>3 or reply==1: return 0
+	if reply==0: return as_u64(at)+3
+	if reply==3: return as_u64(at)+0x100000001
+	return as_u64(at)+1
+
+@export_abi
+pub fn g2_number_plan(present: bool, size, blend, colour: u32) -> u32:
+	if not present: return 0
+	if not g2_size_valid(size:): return 212
+	if g2_alpha(blend:, alpha: colour>>24)!=0: return 204
+	return 1

@@ -6,14 +6,14 @@
         "command": "$LASER verify $D/md.lsrk --lean",
         "exit": 0,
         "counts": [
-          "verify $D/md.lsrk: PROVED (portable K claims and postconditions only) (1378.97 ms)"
+          "verify $D/md.lsrk: PROVED (portable K claims and postconditions only) (9219.61 ms)"
         ]
       },
       {
         "command": "$LASER build $D/md.lsrk --target=native64 --release --lean --emit-abi $D/k",
         "exit": 0,
         "counts": [
-          "  1505/5774 CheckIr sites approved by Lean, 4269 residual, output writes completed"
+          "  1893/4426 CheckIr sites approved by Lean, 2533 residual, output writes completed"
         ]
       }
     ],
@@ -22,18 +22,18 @@
         "command": "bash oracle/ref.sh",
         "exit": 0,
         "counts": [
-          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s",
-          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.42s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s"
+          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.01s",
+          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s"
         ]
       },
       {
         "command": "bash oracle/capture.sh",
         "exit": 0,
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.00s",
-          "test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.44s"
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.01s",
+          "test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.98s"
         ]
       },
       {
@@ -59,7 +59,7 @@
         "command": "$LASER test $D/boundary.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test $D/boundary.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 4299.46 ms"
+          "3-arm parity test $D/boundary.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 11153.83 ms"
         ]
       },
       {
@@ -78,14 +78,14 @@
         "command": "python3 oracle/reach.py",
         "exit": 0,
         "counts": [
-          "matched 190/190 function entries, replayed 84872 vectors"
+          "matched 195/195 function entries, replayed 84872 vectors"
         ]
       },
       {
         "command": "$LASER build $D/md.lsrk --target=wasm32 --release --lean -o $D/md.wasm",
         "exit": 0,
         "counts": [
-          "built md (wasm32 freestanding, -O3, 325335 bytes, 4096.70 ms, elided=186, emitted=4198, LEAN 1505/5774)"
+          "built md (wasm32 freestanding, -O3, 291611 bytes, 9673.67 ms, elided=558, emitted=2456, LEAN 1893/4426)"
         ]
       },
       {
@@ -99,7 +99,7 @@
         "command": "$LASER build $D/md.lsrk --target=native64 --release --lean --force-all-checks --emit-abi $D/checked",
         "exit": 0,
         "counts": [
-          "  1505/5774 CheckIr sites approved by Lean, 4269 residual, output writes completed"
+          "  1893/4426 CheckIr sites approved by Lean, 2533 residual, output writes completed"
         ]
       },
       {
@@ -118,7 +118,7 @@
         "command": "python3 oracle/generate.py",
         "exit": 0,
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 5.45s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 177.13s",
           "replayed 198656 vectors",
           "replayed 198656 vectors",
           "replayed 198656 vectors on Wasm32",
@@ -143,28 +143,28 @@
         "command": "python3 oracle/mutations.py",
         "exit": 0,
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s",
-          "replayed 1016 vectors on Wasm32",
-          "replayed 1016 vectors",
-          "replayed 85888 vectors on Wasm32",
-          "3-arm parity test $D/edges.lsrk: 111/111 passed (Native -O3 == ASan/UBSan == Pilot) in 13175.95 ms",
-          "matched 1016 additional Rust boundaries in 74 batches and 37 private checks",
-          "refused 52/52 mutations at 1-based cases pair=85865 caret=85866 empty=85872 face-index=921 reply-bytes=1012 bad-name=969 blocked=340 heading-max=971 nesting=961 surrogate=929 suffix=442 utf16=144 heading=109 emphasis=134 code-space=147 mail=1471 title=1118 autolink=1490 reveal=1 ordinal=25 plain=74 provider=15 widget=485 table=520 relative=323 prefix=361 role=918 scale=5 limit=135 quoting=143 formats=2393 command=114 bold=114 italic=114 strike=1964 ticks=258 level=109 bullet=1941 outdent=1950 link=146 task=1943 toggle=1944 indent=994 quote=1947 ordered=1942 fence=152 figure=185 footnote=343 renumber=661 apply=85817 spoken=85855 styled=313"
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.62s",
+          "replayed 1074 vectors on Wasm32",
+          "replayed 1074 vectors",
+          "replayed 85946 vectors on Wasm32",
+          "3-arm parity test $D/edges.lsrk: 123/123 passed (Native -O3 == ASan/UBSan == Pilot) in 11706.39 ms",
+          "matched 1074 additional Rust boundaries in 78 batches and 45 private checks",
+          "refused 52/52 mutations at 1-based cases pair=85923 caret=85924 empty=85930 face-index=979 reply-bytes=1070 bad-name=1027 blocked=398 heading-max=1029 nesting=1019 surrogate=987 suffix=500 utf16=202 heading=109 emphasis=134 code-space=205 mail=1529 title=1176 autolink=1548 reveal=1 ordinal=25 plain=74 provider=15 widget=543 table=171 relative=381 prefix=138 role=976 scale=5 limit=135 quoting=201 formats=2451 command=114 bold=114 italic=114 strike=2022 ticks=316 level=109 bullet=1999 outdent=2008 link=204 task=2001 toggle=2002 indent=1052 quote=2005 ordered=2000 fence=210 figure=243 footnote=401 renumber=719 apply=85875 spoken=85913 styled=371"
         ]
       },
       {
         "command": "python3 oracle/corpus.py",
         "exit": 0,
         "counts": [
-          "matched 72495 committed vectors f059ebd12ede96831d73d47b28fb0c04e2e25eb66f25664db8d3c06cc05df414"
+          "matched 72553 committed vectors 91955ae7e85eb826e11aa6afa44290c7524f4ab4ffb9a934fb8a1075d2089b15"
         ]
       },
       {
         "command": "python3 oracle/fault.py",
         "exit": 0,
         "counts": [
-          "built fault (wasm32 freestanding, -O3, 360195 bytes, 3354.50 ms, elided=268, emitted=4372, LEAN 1856/6319)",
-          "replayed 72495 vectors on Wasm32",
+          "built fault (wasm32 freestanding, -O3, 329967 bytes, 9253.47 ms, elided=686, emitted=2555, LEAN 2341/4993)",
+          "replayed 72553 vectors on Wasm32",
           "matched private guards"
         ]
       },
@@ -172,7 +172,7 @@
         "command": "python3 oracle/recheck.py",
         "exit": 0,
         "counts": [
-          "refused 66/66 previously accepted mutations"
+          "refused 80/80 previously accepted mutations"
         ]
       }
     ],
@@ -182,18 +182,47 @@
         "exit": 0,
         "counts": [
           "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.03s",
-          "test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.01s",
+          "test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s",
           "matched exact-markdown runtime request 5",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "matched llp-terminal runtime request 5",
           "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-          "matched large 8506923 bytes style Rust 35472 us K 388718 us",
-          "matched large 9000000 bytes segments Rust 792 us K 265138 us",
+          "matched large 8506923 bytes style Rust 42559 us K 3329 us",
+          "matched large 9000000 bytes segments Rust 836 us K 455 us",
+          "matched pipes 1000 bytes segments Rust 3 us K 5 us",
+          "matched pipes 1000 bytes style Rust 16 us K 3 us",
+          "matched stars 1000 bytes segments Rust 1 us K 1 us",
+          "matched stars 1000 bytes style Rust 1 us K 70 us",
+          "matched ticks 1000 bytes segments Rust 1 us K 11 us",
+          "matched ticks 1000 bytes style Rust 1 us K 17 us",
+          "matched prose 994 bytes segments Rust 2 us K 1 us",
+          "matched prose 994 bytes style Rust 8 us K 1 us",
+          "matched emphasis 996 bytes style Rust 76 us K 118 us",
+          "matched pipes 10000 bytes segments Rust 1 us K 2 us",
+          "matched pipes 10000 bytes style Rust 27 us K 5 us",
+          "matched stars 10000 bytes segments Rust 9 us K 1 us",
+          "matched stars 10000 bytes style Rust 9 us K 283 us",
+          "matched ticks 10000 bytes segments Rust 8 us K 95 us",
+          "matched ticks 10000 bytes style Rust 5 us K 212 us",
+          "matched prose 9996 bytes segments Rust 1 us K 1 us",
+          "matched prose 9996 bytes style Rust 32 us K 5 us",
+          "matched emphasis 9996 bytes style Rust 2040 us K 1131 us",
+          "matched pipes 100000 bytes segments Rust 8 us K 9 us",
+          "matched pipes 100000 bytes style Rust 303 us K 30 us",
+          "matched stars 100000 bytes segments Rust 89 us K 7 us",
+          "matched stars 100000 bytes style Rust 96 us K 2699 us",
+          "matched ticks 100000 bytes segments Rust 85 us K 919 us",
+          "matched ticks 100000 bytes style Rust 33 us K 1982 us",
+          "matched prose 99995 bytes segments Rust 8 us K 14 us",
+          "matched prose 99995 bytes style Rust 316 us K 51 us",
+          "matched emphasis 99996 bytes style Rust 192933 us K 13722 us",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s",
+          "matched validation and both case mappings on 1112064 scalars",
           "refused 5 adapter bypasses against stock Rust",
           "matched 1000000 generated inputs per typed entry and raw UTF-8 pair"
         ]
@@ -201,11 +230,15 @@
     ]
   },
   "complete": true,
-  "compiler_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "b2abd1c41c756ceebf7f5f7ddfc55517cd03e071204c1e14dcdb7d28133ef585",
+  "vendor": [
+    "vendor/base/text.lsrk\t005,006",
+    "vendor/base: 1 files match 006, copied 0"
+  ],
+  "source_sha256": "4d0e683f357e4c3b3146ebc75dda1d212aaa471c2b379b3dda2269608e88c867",
   "unicode_check": "matched all Rust scalar boundaries",
   "vectors": {
     "total": 84872,
@@ -255,162 +288,162 @@
       {
         "file": "pilot_0.lsrk",
         "tests": 70,
-        "sha256": "327da7f1a62eceaeb6db35485a3a2a4ebf24849bf91733fd159e2d04722da682"
+        "sha256": "9de3047dbb571f5cfa07bbae85112e755f1b13cd7c87ae6821e2822dbf33ffc0"
       },
       {
         "file": "pilot_1.lsrk",
         "tests": 70,
-        "sha256": "4f1008d4438802f39e3e2146dfa61ecdcb635efaff9f2ae56d56a6c72e4406d4"
+        "sha256": "fc4cff7436d7af1307d5c970cebee484589ecd16012a7ee6824a9080e9779f83"
       },
       {
         "file": "pilot_2.lsrk",
         "tests": 70,
-        "sha256": "d6461288008425e72e702cf99cabb54a230e0aed769c47cc022cb5a3e8288c0b"
+        "sha256": "5c46c9a7e2c436df686edb884752b43bc0d3b78b804021f66730effbcd75e267"
       },
       {
         "file": "pilot_3.lsrk",
         "tests": 70,
-        "sha256": "8f5a5628af792d23f5c91f87a6a702c25124c2a7e013817e9329877d9245d926"
+        "sha256": "0b348391b4936630bf95ea0336808699f3f6b3100442ac5fc51bc0a7f37a3c88"
       },
       {
         "file": "pilot_4.lsrk",
         "tests": 70,
-        "sha256": "056ffbc8d6822a235d86e3e107aadbe650c4ea9431edaab18e285484b9d13fc4"
+        "sha256": "163a376eebfea7d4a030a86a363fd6a88e8bdd583260aab90b4e74780be77b9a"
       },
       {
         "file": "pilot_5.lsrk",
         "tests": 70,
-        "sha256": "0dc722d5029458a5445eef6d93e97a5fdb490ab0105d19787612fbce4df30a31"
+        "sha256": "8d6f24dfefeb461c868bb6ccba87efb7915ba11f2694f251645efaa6604dde8d"
       },
       {
         "file": "pilot_6.lsrk",
         "tests": 70,
-        "sha256": "83590e65a27973c57315dc8ca128881d65ad6da61953232d5c1827e29014a96b"
+        "sha256": "8f40d275c8e9b76e2242bf32b9f571158a49597ae7495b3c393d57af925f7c19"
       },
       {
         "file": "pilot_7.lsrk",
         "tests": 69,
-        "sha256": "892dc61d70d35bced933fa9b4053e1fdc03cfec284066ef69ee76cb7e5488339"
+        "sha256": "3e6920f5d187085fc910d0ac3bdf85e5b0ad4ca3edac651542f33d3cd9106ba3"
       },
       {
         "file": "pilot_8.lsrk",
         "tests": 69,
-        "sha256": "d780d287656f7a397b812324103283edfc6406ece4e959edaaf74900be42c7bb"
+        "sha256": "4abd639dff9cc17e343ec52e5ecbc23f697a57d2d6a8d2e3270899f3dcafab0b"
       },
       {
         "file": "pilot_9.lsrk",
         "tests": 69,
-        "sha256": "e6b70acfb7135fb526137916936bdfa8ab4d7984a150cfbe40c0b61f29d68a56"
+        "sha256": "3eb788b626f2eeca075fb175d16bd23607601b71a4a79811c5f98a2c57617f11"
       },
       {
         "file": "pilot_10.lsrk",
         "tests": 69,
-        "sha256": "3a16c55dcd93152e7ac200637bf9456ee922b192c7ecbbcb6abd04a636377077"
+        "sha256": "4d1d56e56b0a37e12ce950fad4de75d2ba547bd616719553b9fa61dbc977c98d"
       },
       {
         "file": "pilot_11.lsrk",
         "tests": 69,
-        "sha256": "83b780351ee5c1bfa0559f210d7b2610b26814144b5fc01435c9574543d14079"
+        "sha256": "b49be1ca4903815f2cf2477c09fe6f104be77fdb15da4f110378933066e19ba1"
       },
       {
         "file": "pilot_12.lsrk",
         "tests": 69,
-        "sha256": "38fa43455890195140472247780fa3cf26ed6e57d32ad1d7e4c4fa1931ae988c"
+        "sha256": "5358a30a4994d2eb9716077fcbbaa0754ccac858f1db347782638b5b2e78cc47"
       },
       {
         "file": "pilot_13.lsrk",
         "tests": 69,
-        "sha256": "054b3d1bcc85a18362a662e93fa9eecb1179a6197f2fe5ba2aeaa794d2609b4e"
+        "sha256": "7280f4612244552c98a1931a75ea4dc1dd2b212c8fef1401148c8b5eff400f25"
       },
       {
         "file": "pilot_14.lsrk",
         "tests": 69,
-        "sha256": "b91ade672835b5d1b154df518d3d6190c69f56e82d1247dd6d873dc9103d1dca"
+        "sha256": "ae4fd0ab9b48cc53b4f7c537875976453857e01e2bfed8fadbf8b110f972e8a2"
       },
       {
         "file": "pilot_15.lsrk",
         "tests": 69,
-        "sha256": "eb403d23b7f62f0e724fde1b9138f4c3caa3f51e79a82c2b860edc3a6a993df2"
+        "sha256": "03ff751c3042333e637aabafb8a579c4f8410219689527ee767e3adb7ba3ddce"
       },
       {
         "file": "pilot_16.lsrk",
         "tests": 69,
-        "sha256": "f8bb54433d69d2252e1c7ad31b072b532d619c347a35f941f532c66f129517c2"
+        "sha256": "25e933a5e01c20310fe4aaf08f40c06c156b55c01b69abbdcd0003226b624cec"
       },
       {
         "file": "pilot_17.lsrk",
         "tests": 69,
-        "sha256": "c2a13f98398d0f521f7d4565ef56946fa3e7d046dbe095cf6e3e5cf435155156"
+        "sha256": "69ea1929675cba4e59155c1d74452f8f93f59879777cd5b7acc702209bb8ef59"
       },
       {
         "file": "pilot_18.lsrk",
         "tests": 69,
-        "sha256": "7c5a4e3ede461349682f7232aa4012e6ce13c51a07429408e570b5ffbccb4023"
+        "sha256": "2af51ee216a66521bfe2e9270035cb629bc4321f028e2391e908b8aa3ef3da4b"
       },
       {
         "file": "pilot_19.lsrk",
         "tests": 69,
-        "sha256": "0bab5955b1c46e2bd0bd295ff46f32dbee3a536266c4f439564a258bf120781f"
+        "sha256": "cc84d696de07f92da541a0d32c60f2b8f8d3a27837b8f71be2f2c80ff0f91aff"
       },
       {
         "file": "pilot_20.lsrk",
         "tests": 69,
-        "sha256": "9e477b7aa0a0ea76fb914b5a64bed266709a66fb72d89973974c2dcd1a5b67ef"
+        "sha256": "92e108afe27f33eefa25a4c4fe1681529bc9a1d68322a104de4c498caf71cb5e"
       },
       {
         "file": "pilot_21.lsrk",
         "tests": 69,
-        "sha256": "39b3498e8976f8cdcfaa8aff7b2d5448ee4e4ace29978fe7f596bab77c221b74"
+        "sha256": "2b053ba7fbc6ada42452259513464dce05b1993729d0c73bf7f5bca0c3a4ea5c"
       },
       {
         "file": "pilot_22.lsrk",
         "tests": 69,
-        "sha256": "2f5566ac643dd6e6bd2d136212a3f19092fe1ab50344f3febcd9b668822d0b72"
+        "sha256": "f75d73af91882ce506c7d40718b2dfe5d516f58bc69ff149d896a2dedb35f5fb"
       },
       {
         "file": "pilot_23.lsrk",
         "tests": 69,
-        "sha256": "fd386af3afcdd38294defc1f68510e8a020f3c20a2a7aeae5138e9892b493dfe"
+        "sha256": "211648a6756c22fc3e48fc20ee3871f0914f1343f6cfc944d0f9094904f4d962"
       },
       {
         "file": "pilot_24.lsrk",
         "tests": 69,
-        "sha256": "7fba43d7cdb79d447f423183362e49ae337b67597690b1d639cb0948383553d6"
+        "sha256": "7f696b9224d1ea1eeda17329586aa021c7a33cc4030c23f97bcf75191b3fd38c"
       },
       {
         "file": "pilot_25.lsrk",
         "tests": 69,
-        "sha256": "c2d1146a446d702424c89cc8ce9ef6a4223d59b47bcf7e02fc940d083bafb163"
+        "sha256": "2639e7d9ab11f5144e9a623e7adbcb104c7de86125d4ae0ae4b9fba4f396d70f"
       },
       {
         "file": "pilot_26.lsrk",
         "tests": 69,
-        "sha256": "17e2e8d7e2f9f2747b89a97a3407fae8297599718242a58df3a91caeb349bbc5"
+        "sha256": "cf60e191a02caa5d7146a6124bec2965277c97c8332a4be2ac55139ad914ca93"
       },
       {
         "file": "pilot_27.lsrk",
         "tests": 69,
-        "sha256": "64b09336549993d192dcf0c326dd9597de1cdbd304fb00f4a776f5ae2bb9cd6e"
+        "sha256": "f689a84927977b4213578bc8634b65da68482c6ac5f682c736f2ac064d415a5c"
       },
       {
         "file": "pilot_28.lsrk",
         "tests": 69,
-        "sha256": "b7cc836de66297df98c90cec1f4eb0ed25e1aff5cfd37e7f507c0ab5af4eff69"
+        "sha256": "29cb2c74badb2b94ce1548739f6fb51caac300303886a2b13bbd0e59893d43bd"
       },
       {
         "file": "pilot_29.lsrk",
         "tests": 69,
-        "sha256": "d093a5881dfc854e582b10414c3b72db49c4baeb9945cd7cf6a1e9b29068b009"
+        "sha256": "3672d20e7b4ad40d92b766360ff9571f4809cb071503f17d333683d856f740a4"
       },
       {
         "file": "pilot_30.lsrk",
         "tests": 69,
-        "sha256": "a1d4d55d746c917d36c07172fbbdce4db880298907cb3a37e230f25d3ee59fce"
+        "sha256": "b677b8fdbf4723e9317eefed8889813fcd6e9c13c65178ab39ce658e4908ac00"
       },
       {
         "file": "pilot_31.lsrk",
         "tests": 69,
-        "sha256": "2347f776a61afee7f719a04346d0feb4d22cafe56b61e277d8e6718590b4479b"
+        "sha256": "332da5e056557ecf1e88a56a9edca2549346930eaed91db16d259a4639ece27f"
       }
     ],
     "cases": [
@@ -508,7 +541,7 @@
       "value_projections",
       "words_with_underscores_and_loose_stars_are_not_emphasis"
     ],
-    "policy": "Both native arms and Wasm run every original input. Each call also runs through laser test. A 1,048,576-byte fixed array holds 2,688 source bytes after admission overhead. Only larger calls use a fresh Rust answer for a smaller input on the same operation. Reduce periodic runs, preserve nesting beyond 32, and keep footnote order. For corpus reads use the document's block and inline families. For edit and reveal keep the local line, UTF-16 caret and fence context. Full-document interactions and stress scale are tested on the full-input arms."
+    "policy": "Both native arms and Wasm run every original input. Each call also runs through laser test. A conservative 1,048,576-byte replay budget covers 2,688 source bytes at 96 words per byte plus 4,096 fixed words. Only larger calls use a fresh Rust answer for a smaller input on the same operation. Reduce periodic runs, preserve nesting beyond 32, and keep footnote order. For corpus reads use the document's block and inline families. For edit and reveal keep the local line, UTF-16 caret and fence context. Full-document interactions and stress scale are tested on the full-input arms."
   },
   "entries": {
     "md_after": {
@@ -867,6 +900,10 @@
       "source": "atoms.lsrk",
       "visited": 1
     },
+    "md_layers": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
     "md_left": {
       "source": "base.lsrk",
       "visited": 1
@@ -921,6 +958,10 @@
     },
     "md_named": {
       "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_need": {
+      "source": "base.lsrk",
       "visited": 1
     },
     "md_newline": {
@@ -1123,6 +1164,10 @@
       "source": "edit.lsrk",
       "visited": 1
     },
+    "md_simple": {
+      "source": "entry.lsrk",
+      "visited": 1
+    },
     "md_skip": {
       "source": "dest.lsrk",
       "visited": 1
@@ -1183,6 +1228,10 @@
       "source": "url.lsrk",
       "visited": 1
     },
+    "md_text_line": {
+      "source": "entry.lsrk",
+      "visited": 1
+    },
     "md_ticks": {
       "source": "edit.lsrk",
       "visited": 1
@@ -1221,6 +1270,10 @@
     },
     "md_unavailable": {
       "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_unconfigured": {
+      "source": "entry.lsrk",
       "visited": 1
     },
     "md_unhex": {
@@ -1278,224 +1331,224 @@
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "327da7f1a62eceaeb6db35485a3a2a4ebf24849bf91733fd159e2d04722da682"
+      "sha256": "9de3047dbb571f5cfa07bbae85112e755f1b13cd7c87ae6821e2822dbf33ffc0"
     },
     {
       "command": "laser test pilot_1.lsrk",
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "4f1008d4438802f39e3e2146dfa61ecdcb635efaff9f2ae56d56a6c72e4406d4"
+      "sha256": "fc4cff7436d7af1307d5c970cebee484589ecd16012a7ee6824a9080e9779f83"
     },
     {
       "command": "laser test pilot_2.lsrk",
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "d6461288008425e72e702cf99cabb54a230e0aed769c47cc022cb5a3e8288c0b"
+      "sha256": "5c46c9a7e2c436df686edb884752b43bc0d3b78b804021f66730effbcd75e267"
     },
     {
       "command": "laser test pilot_3.lsrk",
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "8f5a5628af792d23f5c91f87a6a702c25124c2a7e013817e9329877d9245d926"
+      "sha256": "0b348391b4936630bf95ea0336808699f3f6b3100442ac5fc51bc0a7f37a3c88"
     },
     {
       "command": "laser test pilot_4.lsrk",
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "056ffbc8d6822a235d86e3e107aadbe650c4ea9431edaab18e285484b9d13fc4"
+      "sha256": "163a376eebfea7d4a030a86a363fd6a88e8bdd583260aab90b4e74780be77b9a"
     },
     {
       "command": "laser test pilot_5.lsrk",
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "0dc722d5029458a5445eef6d93e97a5fdb490ab0105d19787612fbce4df30a31"
+      "sha256": "8d6f24dfefeb461c868bb6ccba87efb7915ba11f2694f251645efaa6604dde8d"
     },
     {
       "command": "laser test pilot_6.lsrk",
       "exit": 0,
       "passed": 70,
       "expected": 70,
-      "sha256": "83590e65a27973c57315dc8ca128881d65ad6da61953232d5c1827e29014a96b"
+      "sha256": "8f40d275c8e9b76e2242bf32b9f571158a49597ae7495b3c393d57af925f7c19"
     },
     {
       "command": "laser test pilot_7.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "892dc61d70d35bced933fa9b4053e1fdc03cfec284066ef69ee76cb7e5488339"
+      "sha256": "3e6920f5d187085fc910d0ac3bdf85e5b0ad4ca3edac651542f33d3cd9106ba3"
     },
     {
       "command": "laser test pilot_8.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "d780d287656f7a397b812324103283edfc6406ece4e959edaaf74900be42c7bb"
+      "sha256": "4abd639dff9cc17e343ec52e5ecbc23f697a57d2d6a8d2e3270899f3dcafab0b"
     },
     {
       "command": "laser test pilot_9.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "e6b70acfb7135fb526137916936bdfa8ab4d7984a150cfbe40c0b61f29d68a56"
+      "sha256": "3eb788b626f2eeca075fb175d16bd23607601b71a4a79811c5f98a2c57617f11"
     },
     {
       "command": "laser test pilot_10.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "3a16c55dcd93152e7ac200637bf9456ee922b192c7ecbbcb6abd04a636377077"
+      "sha256": "4d1d56e56b0a37e12ce950fad4de75d2ba547bd616719553b9fa61dbc977c98d"
     },
     {
       "command": "laser test pilot_11.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "83b780351ee5c1bfa0559f210d7b2610b26814144b5fc01435c9574543d14079"
+      "sha256": "b49be1ca4903815f2cf2477c09fe6f104be77fdb15da4f110378933066e19ba1"
     },
     {
       "command": "laser test pilot_12.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "38fa43455890195140472247780fa3cf26ed6e57d32ad1d7e4c4fa1931ae988c"
+      "sha256": "5358a30a4994d2eb9716077fcbbaa0754ccac858f1db347782638b5b2e78cc47"
     },
     {
       "command": "laser test pilot_13.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "054b3d1bcc85a18362a662e93fa9eecb1179a6197f2fe5ba2aeaa794d2609b4e"
+      "sha256": "7280f4612244552c98a1931a75ea4dc1dd2b212c8fef1401148c8b5eff400f25"
     },
     {
       "command": "laser test pilot_14.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "b91ade672835b5d1b154df518d3d6190c69f56e82d1247dd6d873dc9103d1dca"
+      "sha256": "ae4fd0ab9b48cc53b4f7c537875976453857e01e2bfed8fadbf8b110f972e8a2"
     },
     {
       "command": "laser test pilot_15.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "eb403d23b7f62f0e724fde1b9138f4c3caa3f51e79a82c2b860edc3a6a993df2"
+      "sha256": "03ff751c3042333e637aabafb8a579c4f8410219689527ee767e3adb7ba3ddce"
     },
     {
       "command": "laser test pilot_16.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "f8bb54433d69d2252e1c7ad31b072b532d619c347a35f941f532c66f129517c2"
+      "sha256": "25e933a5e01c20310fe4aaf08f40c06c156b55c01b69abbdcd0003226b624cec"
     },
     {
       "command": "laser test pilot_17.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "c2a13f98398d0f521f7d4565ef56946fa3e7d046dbe095cf6e3e5cf435155156"
+      "sha256": "69ea1929675cba4e59155c1d74452f8f93f59879777cd5b7acc702209bb8ef59"
     },
     {
       "command": "laser test pilot_18.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "7c5a4e3ede461349682f7232aa4012e6ce13c51a07429408e570b5ffbccb4023"
+      "sha256": "2af51ee216a66521bfe2e9270035cb629bc4321f028e2391e908b8aa3ef3da4b"
     },
     {
       "command": "laser test pilot_19.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "0bab5955b1c46e2bd0bd295ff46f32dbee3a536266c4f439564a258bf120781f"
+      "sha256": "cc84d696de07f92da541a0d32c60f2b8f8d3a27837b8f71be2f2c80ff0f91aff"
     },
     {
       "command": "laser test pilot_20.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "9e477b7aa0a0ea76fb914b5a64bed266709a66fb72d89973974c2dcd1a5b67ef"
+      "sha256": "92e108afe27f33eefa25a4c4fe1681529bc9a1d68322a104de4c498caf71cb5e"
     },
     {
       "command": "laser test pilot_21.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "39b3498e8976f8cdcfaa8aff7b2d5448ee4e4ace29978fe7f596bab77c221b74"
+      "sha256": "2b053ba7fbc6ada42452259513464dce05b1993729d0c73bf7f5bca0c3a4ea5c"
     },
     {
       "command": "laser test pilot_22.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "2f5566ac643dd6e6bd2d136212a3f19092fe1ab50344f3febcd9b668822d0b72"
+      "sha256": "f75d73af91882ce506c7d40718b2dfe5d516f58bc69ff149d896a2dedb35f5fb"
     },
     {
       "command": "laser test pilot_23.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "fd386af3afcdd38294defc1f68510e8a020f3c20a2a7aeae5138e9892b493dfe"
+      "sha256": "211648a6756c22fc3e48fc20ee3871f0914f1343f6cfc944d0f9094904f4d962"
     },
     {
       "command": "laser test pilot_24.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "7fba43d7cdb79d447f423183362e49ae337b67597690b1d639cb0948383553d6"
+      "sha256": "7f696b9224d1ea1eeda17329586aa021c7a33cc4030c23f97bcf75191b3fd38c"
     },
     {
       "command": "laser test pilot_25.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "c2d1146a446d702424c89cc8ce9ef6a4223d59b47bcf7e02fc940d083bafb163"
+      "sha256": "2639e7d9ab11f5144e9a623e7adbcb104c7de86125d4ae0ae4b9fba4f396d70f"
     },
     {
       "command": "laser test pilot_26.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "17e2e8d7e2f9f2747b89a97a3407fae8297599718242a58df3a91caeb349bbc5"
+      "sha256": "cf60e191a02caa5d7146a6124bec2965277c97c8332a4be2ac55139ad914ca93"
     },
     {
       "command": "laser test pilot_27.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "64b09336549993d192dcf0c326dd9597de1cdbd304fb00f4a776f5ae2bb9cd6e"
+      "sha256": "f689a84927977b4213578bc8634b65da68482c6ac5f682c736f2ac064d415a5c"
     },
     {
       "command": "laser test pilot_28.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "b7cc836de66297df98c90cec1f4eb0ed25e1aff5cfd37e7f507c0ab5af4eff69"
+      "sha256": "29cb2c74badb2b94ce1548739f6fb51caac300303886a2b13bbd0e59893d43bd"
     },
     {
       "command": "laser test pilot_29.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "d093a5881dfc854e582b10414c3b72db49c4baeb9945cd7cf6a1e9b29068b009"
+      "sha256": "3672d20e7b4ad40d92b766360ff9571f4809cb071503f17d333683d856f740a4"
     },
     {
       "command": "laser test pilot_30.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "a1d4d55d746c917d36c07172fbbdce4db880298907cb3a37e230f25d3ee59fce"
+      "sha256": "b677b8fdbf4723e9317eefed8889813fcd6e9c13c65178ab39ce658e4908ac00"
     },
     {
       "command": "laser test pilot_31.lsrk",
       "exit": 0,
       "passed": 69,
       "expected": 69,
-      "sha256": "2347f776a61afee7f719a04346d0feb4d22cafe56b61e277d8e6718590b4479b"
+      "sha256": "332da5e056557ecf1e88a56a9edca2549346930eaed91db16d259a4639ece27f"
     }
   ],
   "adapter_tests": 90

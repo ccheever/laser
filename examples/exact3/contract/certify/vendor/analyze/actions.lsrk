@@ -26,7 +26,11 @@ fn ca_write(x: Slice[u8], edit w: Slice[u32], c,i,prefix,depth: u32, suggest: bo
 	facets no_gc, fuel
 	if suggest:
 		let slot=ca_slot(x:, c:, key: i)
-		if slot==0 or ca_find(x:, root: 1, tag: CA_SLOT, key: slot)!=0: return true
+		if slot==0: return true
+		if ca_tag(x:, i: slot)==CA_STATE:
+			let index=ca_index(x:, node: slot)
+			let owner=ca_nth(x:, root: 1, t: CA_SLOT, index:)
+			if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true
 	if ca_add(x:, edit w:, set: 1, item: i) and not suggest:
 		return ca_save_chain(edit w:, prefix:, depth:, slot: i, cycle: 0)
 	return true
@@ -55,7 +59,11 @@ fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Sli
 		let t=ca_tag(x:, i:)
 		w[sp+1]=ca_start(x:, i:)
 		if t<CA_LET or t>CA_CALL: continue
-		w[15]+=1
+		if w[15]==0xffffffff:
+			w[21]+=1
+			w[15]=0
+		else:
+			w[15]+=1
 		var next: u32=0
 		var link=i
 		if t==CA_ASSIGN or t==CA_SEND:
@@ -108,6 +116,7 @@ fn ca_action(x: Slice[u8], c,action: u32, suggest: bool, edit w: Slice[u32]) -> 
 	w[13]=0
 	w[14]=0
 	w[15]=0
+	w[21]=0
 	w[16]=x.len
 	if suggest: w[16]=w[23]
 	if action!=0: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)

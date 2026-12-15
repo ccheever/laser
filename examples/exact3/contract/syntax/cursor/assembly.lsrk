@@ -340,3 +340,97 @@ fn cs_p_case_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: 
   x=work
   logs=count
   return arm
+
+// A fresh header borrows private type rows and two words per parameter.
+// Refinements follow those slots with one final slot for a return type.
+// Each refinement records its tag, where token and two binary64 bounds.
+// The caller publishes the two lengths only after a body request.
+const CS_ACTION_TYPE_ERROR: u32=203
+
+fn cs_p_typed_header(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], action: bool, edit x: CsEx, edit a, edit params, edit rules, edit meta: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  facets fuel
+  let full=CsResult(status: CS_EX_FULL, value: CS_NONE)
+  if meta.len<2 or a.len<12: return full
+  let head=p.pos
+  var q=p
+  var count: u32=0
+  var ret=CS_NONE
+  var scratch: FixedArray[u32, 32]=fixed_new()
+  a[0]=12
+  for i in 1..<7: a[i]=0
+  for i in 7..<12: a[i]=CS_NONE
+  while true:
+    var r=cs_p_signature_next(edit p: q, tokens:, text:, head:, action:, params:, count:)
+    if r.status==CS_SIG_TYPED or r.status==CS_SIG_BARE or r.status==CS_SIG_RETURN:
+      if count>=rules.len/6: return full
+      let off=6*count
+      var ty=CS_NONE
+      rules[off]=0
+      if r.status!=CS_SIG_BARE:
+        let parsed=cs_p_type_expr(edit p: q, tokens:, text:, edit a:, replies: scratch.as_slice().take(0))
+        if parsed.status==CS_STACK_FULL: return full
+        if parsed.status!=CS_OK:
+          let n=cs_decl_message(tokens:, text:, a:, r: parsed, edit dst: msg)
+          if n==CS_NONE: return full
+          a[1]=q.pos
+          a[3]=n
+          p=q
+          return CsResult(status: CS_ACTION_TYPE_ERROR, value: parsed.value)
+        ty=parsed.value
+        var h=cs_ex_load(q: scratch.as_slice())
+        var work=x
+        let tag=cs_p_parse_optional_refinement(edit p: q, tokens:, text:, edit x: work, edit msg:, edit h:)
+        if work.status==CS_EX_FULL: return full
+        if work.status!=0:
+          x=work
+          p=q
+          return CsResult(status: CS_ACTION_EXPR_ERROR, value: work.status)
+        rules[off]=tag
+        rules[off+1]=h.start
+        rules[off+2]=h.prior
+        rules[off+3]=h.dup
+        rules[off+4]=h.limit
+        rules[off+5]=h.end
+      if r.status!=CS_SIG_RETURN:
+        let placed=cs_p_signature_add(request: r, type_id: ty, count:, edit params:)
+        if placed.status!=CS_OK: return full
+        count=placed.value
+        continue
+      ret=ty
+      r=cs_p_fn_body(edit p: q, tokens:, text:)
+    p=q
+    if r.status==CS_SIG_ACTION or r.status==CS_SIG_INLINE or r.status==CS_SIG_BLOCK:
+      meta[0]=count
+      meta[1]=ret
+      a[1]=p.pos
+    return r
+  return full
+
+// Type bounds must use the authored decimal spelling. The ordinary
+// token loan stores only their numeric bits. Repack the declaration
+// owner's text in token order, preserving raw IDs and decoded strings.
+fn cs_p_decl_loan(src: Slice[u8], raw, tokens: Slice[u32], text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets fuel
+  let invalid=CsResult(status: CS_DECL_INPUT, value: 0)
+  if tokens.len<11 or tokens.len%11!=0 or tokens[tokens.len-11]!=CS_T_EOF: return invalid
+  if tokens.len>rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  var size: u32=0
+  let count=tokens.len/11
+  for i in 0..<count:
+    let at=i*11
+    let t=cs_token_at(tokens:, idx: i)
+    for j in 0..<11: rows[at+j]=tokens[at+j]
+    rows[at+6]=size
+    if t.kind==CS_T_NUMBER:
+      if t.raw_idx>=raw.len/5: return invalid
+      let origin=cs_raw_at(raw:, idx: t.raw_idx)
+      if origin.kind!=CS_NUMBER or origin.start>=origin.end or origin.end>src.len: return invalid
+      let digits=src.tail(origin.start)
+      size=cs_bytes(edit dst:, pos: size, src: digits.take(origin.end-origin.start))
+    else:
+      if t.text.start>t.text.end or t.text.end>text.len: return invalid
+      let word=text.tail(t.text.start)
+      size=cs_bytes(edit dst:, pos: size, src: word.take(t.text.end-t.text.start))
+    if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    rows[at+7]=size
+  return CsResult(status: CS_OK, value: size)

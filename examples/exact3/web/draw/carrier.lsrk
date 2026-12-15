@@ -1,0 +1,175 @@
+from "codec.lsrk" import base_encode64
+from "text.lsrk" import base_compare
+
+record WebDrawRow:
+	name: WebSpan
+	layout: WebSpan
+	module: WebSpan
+	pixels: u8
+
+fn web_draw_binary(s: Slice[u8],edit pos: u32) -> WebSpan:
+	let invalid=WebSpan(start: 0,count: 0)
+	if s.len-pos<4: return invalid
+	let n=s.read_u32_le(pos)
+	pos+=4
+	if n>s.len-pos: return invalid
+	let start=pos
+	pos+=n
+	return WebSpan(start:,count: n)
+
+fn web_draw_before(s: Slice[u8],a,b: WebSpan) -> i32:
+	let left=s.tail(a.start)
+	let right=s.tail(b.start)
+	return base_compare(a: left.take(a.count),b: right.take(b.count))
+
+fn web_draw_rows(s: Slice[u8],edit rows: Arena[WebDrawRow],edit writers: u32,edit pixels: bool) -> i64:
+	var pos: u32=0
+	while pos<s.len:
+		let name=web_draw_span(s:,edit pos:)
+		if name.start==0: return -2
+		let layout=web_draw_binary(s:,edit pos:)
+		let module=web_draw_binary(s:,edit pos:)
+		if layout.start==0 or module.start==0 or pos>=s.len: return -3
+		let rgba=s[pos]
+		pos+=1
+		if rgba>1: return -3
+		if rgba==1: pixels=true
+		if web_draw_add_mask(s:,layout:,edit writers:)!=0: return -3
+		let row=WebDrawRow(name:,layout:,module:,pixels: rgba)
+		var i=rows.len
+		if not rows.push(row): return -1
+		while i>0:
+			let other=rows.at(i-1)
+			let order=web_draw_before(s:,a: other.name,b: name)
+			if order<0: break
+			if order==0: return -3
+			rows[i]=other
+			i=i-1
+		rows[i]=row
+	return as_i64(rows.len)
+
+fn web_draw_carrier(edit buf: Arena[u8],s: Slice[u8],rows: Arena[WebDrawRow],mask: u32,pixels: bool,transport: u8) -> bool:
+	var wasm: Arena[u8]=arena_new(0)
+	if not web_draw_template(edit buf: wasm,s: WEB_DRAW_WASM,pixels:): return false
+	if not web_draw_put(edit buf:, s: b"const "): return false
+	if transport==0:
+		if not web_draw_put(edit buf: wasm,s: WEB_DRAW_WORKER): return false
+		if not web_draw_put(edit buf:, s: b"drawingWorker="): return false
+		if not web_draw_js_quote(edit buf:,s: wasm.as_slice()): return false
+		if not web_draw_put(edit buf:, s: b","): return false
+	if not web_draw_put(edit buf:, s: b"drawingStyle='position:absolute;z-index:-1;pointer-events:none;border-radius:inherit;',drawLayouts=["): return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if not web_draw_js_row(edit buf:,s:,row:,mask:): return false
+	if not web_draw_put(edit buf:, s: b"];"): return false
+	if not web_draw_writers(edit buf:,mask:): return false
+	if transport==0:
+		if not web_draw_put(edit buf:, s: WEB_DRAW_TRANSPORT): return false
+	else:
+		if not web_draw_put(edit buf:, s: wasm.as_slice()): return false
+		if not web_draw_put(edit buf:, s: WEB_DRAW_PAGE): return false
+	return web_draw_template(edit buf:,s: WEB_DRAW_MAIN,pixels:)
+
+fn web_draw_hash(edit buf: Arena[u8],s: Slice[u8]) -> bool:
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:,edit dst: hash.as_mut_slice())!=32: return false
+	return web_draw_put(edit buf:,s: hash.as_slice())
+
+fn web_draw_address(edit buf: Arena[u8],s,js: Slice[u8],rows: Arena[WebDrawRow]) -> bool:
+	var digests: Arena[u8]=arena_new(0)
+	if not web_draw_hash(edit buf: digests,s: js): return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let rest=s.tail(row.module.start)
+		if not web_draw_hash(edit buf: digests,s: rest.take(row.module.count)): return false
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: digests.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+	var base64: FixedArray[u8,24]=fixed_new()
+	let raw=hash.as_slice()
+	if base_encode64(s: raw.take(16),edit dst: base64.as_mut_slice())!=24: return false
+	if not web_draw_put(edit buf:, s: b"drawers/"): return false
+	for i in 0..<22:
+		var b=base64[i]
+		if b==43: b=45
+		if b==47: b=95
+		if not buf.push(b): return false
+	return true
+
+fn web_draw_blob(edit buf: Arena[u8],s: Slice[u8]) -> bool:
+	let at=buf.len
+	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
+	if not web_draw_set32(edit buf:,at:,n: s.len): return false
+	if not web_draw_put(edit buf:, s: s): return false
+	return true
+
+// Result contains a URL, a name table, then path and payload pairs.
+// Entries in the name table have the same indices as drawLayouts.
+fn web_draw_bundle(edit buf: Arena[u8],s,js,address: Slice[u8],rows: Arena[WebDrawRow]) -> bool:
+	var url: Arena[u8]=arena_new(0)
+	if not url.push(47) or not web_draw_put(edit buf: url,s: address): return false
+	if not web_draw_blob(edit buf:,s: url.as_slice()): return false
+	var names: Arena[u8]=arena_new(0)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let name=s.tail(row.name.start)
+		if not web_draw_blob(edit buf: names,s: name.take(row.name.count)): return false
+	if not web_draw_blob(edit buf:,s: names.as_slice()): return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if not web_draw_asset(edit buf:,s:,address:,row:,i:): return false
+
+	var path: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf: path,s: address) or not web_draw_put(edit buf: path,s: b".js"): return false
+	if not web_draw_blob(edit buf:,s: path.as_slice()): return false
+	if not web_draw_blob(edit buf:,s: js): return false
+	return true
+
+@export_abi
+pub fn web_drawing_emit(s: Slice[u8],transport: u8,edit dst: Slice[u8]) -> i64:
+	if transport>1: return -3
+	if s.len==0: return 0
+	var rows: Arena[WebDrawRow]=arena_new(0)
+	var mask: u32=1
+	var pixels=false
+	let rc=web_draw_rows(s:,edit rows:,edit writers: mask,edit pixels:)
+	if rc<0: return rc
+	var js: Arena[u8]=arena_new(0)
+	if not web_draw_carrier(edit buf: js,s:,rows:,mask:,pixels:,transport:): return -1
+	var address: Arena[u8]=arena_new(0)
+	if not web_draw_address(edit buf: address,s:,js: js.as_slice(),rows:): return -1
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_bundle(edit buf:,s:,js: js.as_slice(),address: address.as_slice(),rows:): return -1
+	return web_draw_copy(s: buf.as_slice(),edit dst:)
+
+fn web_draw_add_mask(s: Slice[u8],layout: WebSpan,edit writers: u32) -> i64:
+	var parts: Arena[WebDrawPart]=arena_new(0)
+	var err: Arena[u8]=arena_new(0)
+	let args=s.tail(layout.start)
+	if web_draw_scan(s: args.take(layout.count),edit parts:,edit buf: err)!=0: return -3
+	writers=writers|as_u32(web_draw_layout_info(parts)>>32)
+	return 0
+
+fn web_draw_js_row(edit buf: Arena[u8],s: Slice[u8],row: WebDrawRow,mask: u32) -> bool:
+	let name=s.tail(row.name.start)
+	let args=s.tail(row.layout.start)
+	var parts: Arena[WebDrawPart]=arena_new(0)
+	if web_draw_scan(s: args.take(row.layout.count),edit parts:,edit buf:)!=0: return false
+	let size=as_u32(web_draw_layout_info(parts))
+	if not web_draw_put(edit buf:, s: b"["): return false
+	if not web_draw_js_quote(edit buf:,s: name.take(row.name.count)): return false
+	if not web_draw_put(edit buf:, s: b","): return false
+	if not web_draw_javascript(edit buf:,parts:,size:,mask:): return false
+	if row.pixels!=0:
+		if not web_draw_put(edit buf:, s: b",true"): return false
+	if not web_draw_put(edit buf:, s: b"],"): return false
+	return true
+
+fn web_draw_asset(edit buf: Arena[u8],s,address: Slice[u8],row: WebDrawRow,i: u32) -> bool:
+	var path: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf: path,s: address): return false
+	if not web_draw_num(edit buf: path,x: as_u64(i)): return false
+	if not web_draw_put(edit buf: path,s: b".wasm"): return false
+	let data=s.tail(row.module.start)
+	if not web_draw_blob(edit buf:,s: path.as_slice()): return false
+	if not web_draw_blob(edit buf:,s: data.take(row.module.count)): return false
+	return true
