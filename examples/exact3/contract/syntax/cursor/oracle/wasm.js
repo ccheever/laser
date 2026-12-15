@@ -686,3 +686,35 @@ const bodies=repairCases("blocks",(u32,bytes)=>{
   assert.deepEqual(seen,expectedEvents,src.toString())
 })
 console.log(bodies,"Wasm block requests,",shortBodies,"short loans,",disabledItems,"discarded items matched")
+
+let chains=0
+const branches=repairCases("branches",(u32,bytes)=>{
+  bytes()
+  u32(); u32(); u32()
+  if(bytes().length) {
+    bytes()
+    for(let i=0;i<4;i++) u32()
+    return
+  }
+  const n=u32(), arms=pair(0,leaves,n*3)
+  const expected=[]
+  let tail
+  for(let i=0;i<n;i++) {
+    const keyword=u32(), body=u32(), last=u32()
+    assert.equal(api.laser_cs_p_if_then(keyword,keyword+1,body,i,arms,out),0)
+    assert.deepEqual([words[24],words[25]],[0,i+1])
+    if(i===n-1) tail=last
+    else assert.equal(last,0)
+    expected.unshift([keyword+1,body,keyword])
+  }
+  const fields=new BigUint64Array(mem.buffer,events,4*n)
+  fields.fill(999n)
+  assert.equal(api.laser_cs_p_if_chain(arms,tail,pair(1,events,n*4-1),out),0)
+  assert.equal(words[24],0xffffffff)
+  assert(fields.every(x=>x===999n))
+  assert.equal(api.laser_cs_p_if_chain(arms,tail,pair(1,events,n*4),out),0)
+  assert.deepEqual([words[24],words[25]],[7,n])
+  assert.deepEqual([...fields].map(Number),expected.flatMap(([cond,body,head],i)=>[cond,body,tail+i,head]))
+  chains++
+})
+console.log(branches,"Wasm branch vectors,",chains,"completed chains matched")

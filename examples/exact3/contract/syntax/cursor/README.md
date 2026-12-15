@@ -585,3 +585,14 @@ pattern, body and span triple. Discarding an arm isolates the name
 map and prevents an enum triple from entering the retained list.
 An option slot still changes. Step one closes with the retained count.
 Tags 8 and 9 select the option and multi-arm forms respectively.
+
+## Conditional chain handles
+
+Call cs_p_if_then once per condition and body pair. Pass the
+initialized prefix to cs_p_if_chain with the final else list ID
+and four cells per arm. In order from innermost to outermost,
+each row holds the condition ID, then list ID, otherwise list ID
+and keyword token. Publish each non-root row as a singleton list
+at the next ID after the previous tail. The last row is the root.
+An empty chain, malformed triple, insufficient space or exhausted
+handle range refuses the entire write.

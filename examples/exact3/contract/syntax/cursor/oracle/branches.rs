@@ -42,19 +42,31 @@
     // Child expressions and lists still have their original Rust types.
     #[inline(never)]
     fn branch_chain(&mut self, action: Span) -> R<Stmt> {
-        let mut span = self.expect_word("if")?;
+        let mut head = self.pos;
+        self.expect_word("if")?;
         let mut arms = Vec::new();
+        let mut conditions = Vec::new();
+        let mut lists = Vec::new();
         let mut otherwise = Vec::new();
         loop {
             let first = arms.is_empty();
+            let span = self.tokens[head].span;
             let cond = self.expr()?;
             let kw = if first { "if" } else { "elif" };
             let then = self.required_block_or_brace(span, kw, |p| p.stmt(action))?;
-            arms.push((span, cond, then));
+            let count = conditions.len().try_into().unwrap();
+            let body = lists.len().try_into().unwrap();
+            arms.resize(arms.len() + 3, 0);
+            let added = syntax_ffi::cs_p_if_then(
+                head.try_into().unwrap(), count, body, count, &mut arms,
+            ).unwrap();
+            assert_eq!((added.status, added.value), (0, count + 1));
+            conditions.push(Some(cond));
+            lists.push(Some(then));
             let (tag, at) = self.branch_request(first)?;
             match tag {
                 31 => {
-                    span = self.tokens[at].span;
+                    head = at;
                     continue;
                 }
                 32 => otherwise = self.required_block(span, "else", |p| p.stmt(action))?,
@@ -75,10 +87,19 @@
             }
             break;
         }
-        while let Some((span, cond, then)) = arms.pop() {
-            let result = Stmt::If { cond, then, otherwise, span };
-            if arms.is_empty() { return Ok(result) }
-            otherwise = vec![result];
+        let tail = lists.len().try_into().unwrap();
+        lists.push(Some(otherwise));
+        let mut rows = vec![0; conditions.len() * 4];
+        let folded = syntax_ffi::cs_p_if_chain(&arms, tail, &mut rows).unwrap();
+        assert_eq!((folded.status, folded.value), (7, tail));
+        for row in rows.chunks_exact(4) {
+            let item = Stmt::If {
+                cond: conditions[row[0] as usize].take().unwrap(),
+                then: lists[row[1] as usize].take().unwrap(),
+                otherwise: lists[row[2] as usize].take().unwrap(),
+                span: self.tokens[row[3] as usize].span,
+            };
+            lists.push(Some(vec![item]));
         }
-        unreachable!()
+        Ok(lists.pop().unwrap().unwrap().pop().unwrap())
     }

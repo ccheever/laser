@@ -1093,3 +1093,23 @@ projections matched, including names and positions on errors and
 discarded arms. The 71-test replay passed, seven new mutations
 were rejected and all 168 integrations passed. Both builds approved
 1,648 of 2,746 sites. The parser/blocks.rs row remains partial.
+
+## Conditional chains
+
+K folds a list of typed child handles inside out. The native
+adapter reads the published order and follows the selected list
+handles. Both targets approved 1,655/2,761 sites. The 72-test
+three-way replay and all 168 integration tests passed. The native
+probe matched all 87 conditional traces and 91 match traces.
+Wasm checked the 40 successful chains against the Rust captures
+and retried a short output for each. One initial mutation used
+CS_ST_MATCH outside the reduced test's dependencies, producing an
+unknown identifier. Using its numeric tag made this a behavioral
+test. All eight chain mutations failed their intended family.
+
+The fifteenth combined run first stopped at the lib.rs ledger
+assertion after its two builds and statement comparisons. The
+root now checks each rung-three source against its declared owner,
+including all four lex paths. Tests removing lex, decl or cursor
+from the joined group list each failed as expected. The run
+resumed at the ledger with the corrected driver.

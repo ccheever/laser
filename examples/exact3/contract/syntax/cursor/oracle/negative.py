@@ -285,5 +285,13 @@ seeds=[
     ('match_abi_value', 'info[1]=r.value\n  info[2]=CS_NONE', 'info[1]=p.pos\n  info[2]=CS_NONE', 'matches'),
     ('match_abi_size', 'status: r.status, value: size)', 'status: r.status, value: 0)', 'matches'),
     ('match_abi_store', 'arm: CsResult(status: mode, value: token)', 'arm: CsResult(status: mode, value: body)', 'matches'),
+    ('chain_capacity', 'or count>rows.len/4: return invalid', 'or count>=rows.len/4: return invalid', 'cursor_chain'),
+    ('chain_empty', 'if count==0 or arms.len%3!=0', 'if arms.len%3!=0', 'cursor_chain'),
+    ('chain_triple', 'if count==0 or arms.len%3!=0', 'if count==0', 'cursor_chain'),
+    ('chain_limit', 'if otherwise>CS_NONE-count', 'if otherwise>CS_NONE-count+1', 'cursor_chain'),
+    ('chain_tail', 'if index>0: tail+=1', 'if index>0: tail+=0', 'cursor_chain'),
+    ('chain_order', 'let at=(count-index-1)*4', 'let at=index*4', 'cursor_chain'),
+    ('chain_fields', 'rows[at+i]=fields[i]', 'rows[at+i]=fields[0]', 'cursor_chain'),
+    ('chain_tag', 'status: CS_ST_IF, value: count)', 'status: 8, value: count)', 'cursor_chain'),
 ]
 run(tests,seeds)

@@ -645,3 +645,25 @@ pub fn test_cs_cursor_body_retry() -> bool:
   if done.status!=CS_OK or items[0]!=17 or state[1]!=1 or state[6]!=1 or events[3]!=33: return false
   let bad=cs_p_body_step(start: 0, child: CS_NONE, seq: CS_NONE, required: 0, tokens:, text: bytes, construct: b"", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))
   return bad.status==CS_NONE and state[1]==1 and state[6]==1
+
+pub fn test_cs_cursor_chain() -> bool:
+  var arms: FixedArray[u32, 9]=fixed_new()
+  var rows: FixedArray[u64, 12]=fixed_new()
+  rows[0]=71
+  for i in 0..<3:
+    let stored=cs_p_if_then(head: 5+i, condition: 11+i, body: 31+i, count: i, edit arms: arms.as_mut_slice())
+    if stored.status!=0 or stored.value!=i+1: return false
+  let short=cs_p_if_chain(arms: arms.as_slice(), otherwise: 46, edit rows: rows.as_mut_slice().take_mut(11))
+  if short.status!=CS_NONE or short.value!=3 or rows[0]!=71: return false
+  let partial=cs_p_if_chain(arms: arms.as_slice().take(7), otherwise: 46, edit rows: rows.as_mut_slice())
+  if partial.status!=CS_NONE or rows[0]!=71: return false
+  let empty=cs_p_if_chain(arms: arms.as_slice().take(0), otherwise: 46, edit rows: rows.as_mut_slice())
+  if empty.status!=CS_NONE or rows[0]!=71: return false
+  let overflow=cs_p_if_chain(arms: arms.as_slice(), otherwise: CS_NONE-2, edit rows: rows.as_mut_slice())
+  if overflow.status!=CS_NONE or rows[0]!=71: return false
+  let full=cs_p_if_chain(arms: arms.as_slice(), otherwise: 46, edit rows: rows.as_mut_slice())
+  if full.status!=CS_ST_IF or full.value!=3: return false
+  for i in 0..<3:
+    if rows[i*4]!=as_u64(13-i) or rows[i*4+1]!=as_u64(33-i): return false
+    if rows[i*4+2]!=as_u64(46+i) or rows[i*4+3]!=as_u64(7-i): return false
+  return true
