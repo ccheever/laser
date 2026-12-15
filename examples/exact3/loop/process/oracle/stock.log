@@ -27,6 +27,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     process::tests::leader_matches_reads_wide_ps_output_under_80_columns
 
-test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 94.24s
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 90.18s
 
 error: test failed, to rerun pass `-p exact-loop --lib`
