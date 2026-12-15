@@ -15,6 +15,7 @@ def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
     line = ' '.join(args).replace(str(work),'$WORK').replace(str(target),'$TARGET').replace(str(root),'$PORT').replace(laser,'$LASER')
     if 'RUST_TREE' in env: line=line.replace(env['RUST_TREE'],'$RUST_TREE')
+    if args[0]=='cargo' and 'RUSTFLAGS' in env: line='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+line
     print(line[:180],flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=8 if sample and args[0]=='node' else None)
     report['commands'].append(dict(command=line,status=p.returncode))
@@ -59,8 +60,8 @@ def build(s,tests):
         orig,mut=line.split(' => ')
         assert s.count(orig)==1,orig
         (work/'fault.lsrk').write_text(s.replace(orig,mut)+tests)
-        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
-        assert 'mismatch' in run('node',root/'oracle/wasm.js',reject=True)
+        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','fault.wasm')
+        assert 'mismatch' in run('node',root/'oracle/wasm.js','fault.wasm',reject=True)
     print(report['lean'],result)
 s,tests=source()
 if sample:
@@ -99,7 +100,7 @@ def compile_rs(src,dst,deps,*flags):
     report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
-    names=re.findall(r'^test (\S+) \.\.\.(?! ignored)',data,re.M)
+    names=re.findall(r'^test (\S+)(?: - should panic)? \.\.\.(?! ignored)',data,re.M)
     assert len(names)==int(re.search(r'test result: ok\. (\d+) passed',data)[1]), data[-1800:]
     return names
 def probe(deps):
@@ -136,6 +137,8 @@ def controls(entries,deps):
     del env['OMIT']
 
 def save():
+    report['mutations']={f.stem:len(f.read_text().splitlines())-1 for f in sorted((root/'oracle').glob('*.tsv'))}
+    report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
     report['lines']={str(f.relative_to(root)):len(f.read_bytes().splitlines()) for f in sorted(root.rglob('*')) if f.suffix in {'.rs','.py','.js','.sh','.lsrk'}}

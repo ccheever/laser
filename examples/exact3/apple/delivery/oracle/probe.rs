@@ -154,6 +154,11 @@ fn main() {
                 }
                 let n = if i % 4 == 0 { (seed % 66) as usize } else { 64 };
                 let b = &buf[..n];
+                let expected = run(h, 1, 0, b"x", b, b"dir");
+                let rc = ad_open(true, 8, b"x", b, b"dir", b"").unwrap();
+                let mut msg = [0; 64];
+                let len = ad_error(rc, &mut msg).unwrap();
+                assert_eq!(expected, &msg[..len as usize], "bootstrap {b:?}");
                 let utf = std::str::from_utf8(b);
                 let good = utf.ok().and_then(exact_delivery::decode_hex);
                 let bad = (n != 0 && i % 41 == 0) as u32;
@@ -186,7 +191,7 @@ fn main() {
                 }
                 count += 1;
             }
-            println!("digest and failed-host operations 2 through 7 each {count}");
+            println!("bootstrap, digest and failed-host operations 2 through 7 each {count}");
         }
         exact_delivery_close(h);
     }

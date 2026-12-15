@@ -24,27 +24,27 @@
       "status": 0
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
@@ -155,7 +155,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2115.988
+    "elapsed_ms": 1240.535
   },
   "stock": [
     "apple_c_abi_handles_null_and_empty_inputs_without_ub",
@@ -164,7 +164,7 @@
     "seeded_swift_host_mutations_are_refused",
     "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
   ],
-  "generated": "digest and failed-host operations 2 through 7 each 1000000",
+  "generated": "bootstrap, digest and failed-host operations 2 through 7 each 1000000",
   "timing": {
     "columns": [
       "rust_ns",
@@ -173,85 +173,85 @@
     ],
     "pairs": [
       [
-        9218916,
-        6888250,
-        1891958
+        1688708,
+        10140833,
+        2216250
       ],
       [
-        1203250,
-        4405250,
-        1206334
+        2156208,
+        5815208,
+        2157042
       ],
       [
-        1199916,
-        7042334,
-        1201583
+        2162167,
+        5445750,
+        2156459
       ],
       [
-        2156041,
-        4917917,
-        6196667
+        1206000,
+        4285916,
+        12088959
       ],
       [
-        2156333,
-        5546917,
-        2160041
+        4852834,
+        5630959,
+        3211584
       ],
       [
-        2155666,
-        5478459,
-        2154667
+        6105875,
+        5203791,
+        2387583
       ],
       [
-        1572792,
-        4318583,
-        1203666
+        2161167,
+        4080792,
+        2157458
       ],
       [
-        2155583,
-        4909167,
-        2157625
+        2157250,
+        4088042,
+        2157500
       ],
       [
-        2155959,
-        13506125,
-        2157083
+        2159875,
+        4079084,
+        2157542
       ],
       [
-        2156000,
-        4096000,
-        6349000
+        2156584,
+        4272917,
+        1242041
       ],
       [
-        1202000,
-        4114042,
-        1208500
+        1198959,
+        4135500,
+        1203917
       ],
       [
-        1201125,
-        4071584,
-        1198125
+        7194167,
+        8164334,
+        1202625
       ],
       [
-        1196375,
-        4270375,
-        6047166
+        2135667,
+        7121125,
+        2157750
       ],
       [
-        2161625,
-        5513417,
-        2157875
+        2155416,
+        4194333,
+        2160125
       ],
       [
-        1231875,
-        9042375,
-        2155542
+        1923875,
+        4335792,
+        2157750
       ]
     ],
-    "median_ratio": 2.745806819973652,
+    "median_ratio": 1.9813357606288464,
     "range": [
-      0.7471865455765081,
-      7.3403348554033485
+      0.8522596679427601,
+      6.00508376818254
     ]
   },
   "skips_refused": [
@@ -271,12 +271,16 @@
     "seeded_swift_host_mutations_are_refused",
     "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
   ],
+  "mutations": {
+    "host": 40
+  },
+  "seeded_faults": 3,
   "lines": {
     "check.sh": 6,
     "host.lsrk": 94,
     "oracle/adapter/lib.rs": 502,
-    "oracle/check.py": 152,
-    "oracle/probe.rs": 193,
+    "oracle/check.py": 155,
+    "oracle/probe.rs": 198,
     "oracle/tests.lsrk": 82,
     "oracle/wasm.js": 14,
     "vendor/base/radix.lsrk": 58,

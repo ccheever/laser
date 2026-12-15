@@ -19,4 +19,4 @@ Run `./check.sh` or `./check.sh bench` with the port environment and RUST_TREE p
 
 K chooses the launch mode, input diagnostics, decoded hashes, file and session requests, clock acceptance, marker access and output disposition. Rust holds the ABI loans, physical file, clock and callback, host objects and allocated reply and error buffers. Rust assembles the file-open diagnostic from the path, K prefix and OS error. The dependency handles JSON, signature checks, durable state and its internal clock scheduling. Output and input loans are bounded by the generated u32 ABI. This experiment leaves shipping Rust in place.
 
-The adapter has 502 Rust lines. The differential probe has 193. See evidence.json for the remaining harness and vendor counts. Run `kmutate host.lsrk --root . --run './check.sh sample'` for the sampled mutations.
+The adapter has 502 Rust lines. The differential probe has 198. See evidence.json for the remaining harness and vendor counts. Run `kmutate host.lsrk --root . --run './check.sh sample'` for the sampled mutations.
