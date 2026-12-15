@@ -20,3 +20,10 @@ def children(line):
             want=i+10*(g>>31)
         s+=f"\tif la_tree_fixture_child(edit walk: walk.as_mut_slice(), edit state: state.as_mut_slice(), bytes: text.as_slice())!={want}: return false\n"
     return s+"\treturn true\n"
+
+def order(n,digest):
+    return f"""pub fn test_la_tree_order_{n}() -> bool:
+	var nodes: FixedArray[u64, {24+(n+1)*56}]=fixed_new()
+	var heap: FixedArray[u64, {n*6+64}]=fixed_new()
+	return la_tree_order_trace(edit m: nodes.as_mut_slice(), edit h: heap.as_mut_slice(), n: {n})=={digest}
+"""

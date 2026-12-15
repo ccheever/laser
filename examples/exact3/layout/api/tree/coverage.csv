@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/job_tree.rs,30,src,untouched,0,,Rust owns the file.
-layout/api/src/style.rs,1430,src,partial,3,scan.lsrk,Rendered text and suspended scans.
-layout/api/src/style/admission.rs,1111,src,untouched,0,,Rust owns the file.
+layout/api/src/job_tree.rs,30,src,complete,1,job_tree.lsrk,Turn and local epoch plus optional journal.
+layout/api/src/style.rs,1430,src,partial,1,scan.lsrk style.lsrk storage.lsrk heap.lsrk job_tree.lsrk,Scans integrated. New style and heap operations verified.
+layout/api/src/style/admission.rs,1111,src,partial,1,admission.lsrk bitmap.lsrk,Local codes and propagation. Named refusals pending.
 layout/api/src/style/children.rs,151,src,complete,3,children.lsrk scan.lsrk,K stack and request protocol. Rust lends tree reads and storage.
-layout/api/src/style/order.rs,394,src,untouched,0,,Rust owns the file.
+layout/api/src/style/order.rs,394,src,complete,1,order.lsrk bitmap.lsrk,Group positions and deferred flag edits.
 layout/api/src/style/state.rs,36,src,untouched,0,,Rust owns the file.
 layout/api/src/style/tests.rs,536,test,partial,2,oracle/children.lsrk,Scan replacement and store reuse vectors.
-layout/api/src/style/tree.rs,164,src,untouched,0,,Rust owns the file.
-layout/api/src/style/undo.rs,999,src,untouched,0,,Rust owns the file.
+layout/api/src/style/tree.rs,164,src,partial,1,tree.lsrk,Read projections. Leaf owner must drain saved sources.
+layout/api/src/style/undo.rs,999,src,partial,1,proofs.lsrk,Ancestor walks and node proofs.

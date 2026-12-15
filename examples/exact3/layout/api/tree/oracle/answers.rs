@@ -1,6 +1,7 @@
 use exact_layout::*;
 
 fn main() {
+    order();
     children();
     // Suspended prefix from style/tests.rs, plus both sides of each part boundary.
     for rule in [WhiteSpace::Normal, WhiteSpace::Nowrap, WhiteSpace::Pre,
@@ -54,5 +55,29 @@ fn children() {
             a.set_text(k,if change==2 {"x".into()} else {"x".to_string()+&" ".repeat(16384)});
         }
         println!("scan {change} {}",scan.step(&a,k).unwrap() as u32);
+    }
+}
+
+fn order() {
+    for n in [16,64,65,128,129,257,8192,65536] {
+        let mut t=SimpleTree::default();
+        let root=t.insert(None,BoxStyle::default());
+        let keys:Vec<_>=(0..n).map(|i| {
+            let mut s=BoxStyle::default();
+            if i%3==0 {s.writing.mode=WritingMode::SidewaysRl}
+            t.insert(Some(root),s)
+        }).collect();
+        t.reparent(keys[1],root,2);
+        t.reparent(keys[n-1],root,0);
+        t.reparent(keys[3],root,n-1);
+        t.remove_one_local(keys[0],&mut vec![]);
+        let child=t.insert(None,BoxStyle::default()); t.reparent(child,root,n-2);
+        let mut digest=1u64;
+        for &key in t.children(root) {
+            for word in [key.index,key.generation,t.child_index(key).unwrap() as u32,t.check_subtree(key).is_err() as u32] {
+                digest=digest.wrapping_mul(65599).wrapping_add(word as u64);
+            }
+        }
+        println!("order {n} {digest}");
     }
 }

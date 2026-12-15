@@ -41,6 +41,11 @@ def vectors():
     assert raw==Path("oracle/answers.txt").read_text()
     tests=[]
     for i,line in enumerate(raw.splitlines()):
+        if line.startswith("order"):
+            from fixtures import order
+            _,n,digest=line.split()
+            if int(n)<=257: tests.append(order(int(n),digest))
+            continue
         if line.startswith("children"):
             from fixtures import children
             tests.append(children(line))
@@ -60,7 +65,7 @@ def vectors():
     return "\n".join(tests)
 
 def check():
-    src=sources()
+    src=sources()+"\n"+Path("oracle/order.lsrk").read_text()
     Path(out/"tree.lsrk").write_text(src)
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
@@ -85,10 +90,22 @@ def check():
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
     evidence["rung2"]={k:r[k] for k in ["passed","failed","arms"]}
     print(evidence["rung2"])
+    (out/"large.rs").write_text(Path("oracle/large.rs").read_text())
+    run("rustc","--edition=2024","-Copt-level=3","-Lnative=.","-lstatic=tree","large.rs")
+    run("./large")
+    run("node",here/"oracle/large.mjs")
+    evidence["rung2"]["order_traces_per_target"]=8
+    if "trial" in sys.argv: return
     seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
+    seeds.extend([("m[a+22]=as_u64(start)", "m[a+22]=1"),
+                  ("shifted=(part<<1)|b.carry", "shifted=part<<2"),
+                  ("m[r+20]=as_u64(j+1)", "m[r+20]=as_u64(j)")])
     for a,b in seeds:
         assert replay.count(a)==1
-        (out/"mutant.lsrk").write_text(replay.replace(a,b))
+        import re
+        # Run the relevant witnesses against each mutant, retaining the full clean suite above.
+        focused=re.sub(r"pub fn test_la_tree_order_(129|257|128|64)\(",r"fn la_tree_trim_\1(",replay)
+        (out/"mutant.lsrk").write_text(focused.replace(a,b))
         m=json.loads(run(laser,"test","mutant.lsrk","--json",fail=True))
         assert m["failed"]>0
     evidence["mutations_refused"]=len(seeds)

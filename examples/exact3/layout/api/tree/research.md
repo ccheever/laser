@@ -22,3 +22,11 @@ depth even in measured mode. Rust keeps the backing allocation and an Rc
 alive for a suspended scan in the integration adapter. No callback pointer
 crosses the ABI. A short stack leaves the cursor unchanged for retry.
 The per-byte visit limit is tested independently from traversal order.
+
+The K child list allocates space for its refusal words with the list.
+The Rust list allocates bits on demand. A logical word count still controls
+billing. The code counts ordinal changes separately from list copies.
+The stock oracle emits a rolling hash over each ordered key, generation,
+position and refusal after moves, deletion and reuse. Six widths fit Pilot.
+The two largest sizes run only through the optimized ABI on both targets.
+The test checks credit consumed against actual flag writes.
