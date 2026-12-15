@@ -65,19 +65,23 @@ fn vector_dynamic_row(site,kind,count: u32,refused: bool,edit slots: Slice[u32])
 
 fn vector_sort(nodes: Slice[u32],start,end: u32,edit sites: Slice[u32],edit tmp: Slice[u32]) -> unit:
 	facets no_gc, fuel
-	var width=1
-	while width<end-start:
-		var left=start
-		while left<end:
-			var mid=left+width
-			if mid>end: mid=end
-			var right=mid+width
-			if right>end: right=end
-			let _=vector_merge(nodes:,children: sites,left:,mid:,right:,edit tmp:)
-			left=right
-		for j in start..<end:
-			sites[j]=tmp[j]
-		width=width*2
+	for k in 0..<32:
+		let width=1<<k
+		if width>=end-start: break
+		let _=vector_pass(nodes:,sites:,start:,end:,width:,edit tmp:)
+		let _=vector_publish_order(start:,end:,tmp:,edit sites:)
+	return
+
+fn vector_pass(nodes,sites: Slice[u32],start,end,width: u32,edit tmp: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var left=start
+	while left<end:
+		var mid=left+width
+		if mid>end: mid=end
+		var right=mid+width
+		if right>end: right=end
+		let _=vector_merge(nodes:,children: sites,left:,mid:,right:,edit tmp:)
+		left=right
 	return
 
 fn vector_merge(nodes,children: Slice[u32],left,mid,right: u32,edit tmp: Slice[u32]) -> unit:
@@ -91,4 +95,10 @@ fn vector_merge(nodes,children: Slice[u32],left,mid,right: u32,edit tmp: Slice[u
 		else:
 			tmp[j]=children[b]
 			b+=1
+	return
+
+fn vector_publish_order(start,end: u32,tmp: Slice[u32],edit sites: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	for j in start..<end:
+		sites[j]=tmp[j]
 	return
