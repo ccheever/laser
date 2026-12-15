@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/covered.rs,402,src,partial,1,covered.lsrk cache.lsrk,K holds entry selection and cache decisions. Rust reader loans under test
-engine/core-engine/src/dialogs.rs,366,src,partial,1,dialogs.lsrk guards.lsrk,K resolves commands and guards. Testing native bridge
-engine/core-engine/src/routing.rs,883,src,partial,1,routing.lsrk navigation.lsrk,K projection and turn decisions with vendored route. Testing integration
-engine/core-engine/src/routing_tests.rs,1468,test,untouched,0,,Pending
-engine/core-engine/src/routing_tests/heading.rs,99,src,untouched,0,,Native test module classified as src in brief
-engine/core-engine/tests/declarative_scene_1209.rs,1474,test,untouched,0,,Pending
+engine/core-engine/src/covered.rs,402,src,partial,2,covered.lsrk cache.lsrk,K chooses mounts and controls movement and cache. Rust retains Cell Vec SlotId set and reader traversal
+engine/core-engine/src/dialogs.rs,366,src,partial,2,dialogs.lsrk guards.lsrk names.lsrk,K owns names lookup batches guards and acknowledgement decisions. Rust lends reader rows and holds buffers flight and session dispatch
+engine/core-engine/src/routing.rs,883,src,partial,2,routing.lsrk navigation.lsrk diagnostic.lsrk names.lsrk,K projects entries and chooses turns fences and diagnostics with K route and location providers. Rust owns typed maps session journal and serde_json router transport
+engine/core-engine/src/routing_tests.rs,1468,test,replayed,2,oracle/replay.lsrk oracle/links.lsrk oracle/captured.json,23 cases across portable and native including the two product admission probes
+engine/core-engine/src/routing_tests/heading.rs,99,src,replayed,2,oracle/replay.lsrk oracle/captured.json,Two native heading tests. Kind follows the brief
+engine/core-engine/tests/declarative_scene_1209.rs,1474,test,replayed,2,oracle/replay.lsrk oracle/captured.json oracle/guards_test.lsrk,Nine cases including the native guard. Eight also run on portable
