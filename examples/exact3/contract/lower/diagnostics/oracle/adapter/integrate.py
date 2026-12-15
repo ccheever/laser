@@ -27,7 +27,25 @@ def link(work,ref,src):
     os.environ["CD_LIB"]=str(work)
 
 def install(src, test=False):
-    shutil.copyfile(here/'warn_rows.rs',src/'warnings/warn_rows.rs')
+    import runpy
+    w=src/'warnings'
+    layout=Path(os.environ.get("CD_LOWER",here.parents[2]))/'warnings_layout/oracle/adapter'
+    path=src/'warnings.rs'
+    orig=path.read_text()
+    if not test:
+        front=orig[:orig.index('/// What V11')]
+        boxes=re.search(r'fn cl_wl_box.*?b"([^"]+)"',(layout.parents[1]/'access.lsrk').read_text(),re.S)[1]
+        front+='const BOXES:&[&str]=&'+json.dumps(boxes.split('|'))+';\n'
+        path.write_text(front+(here/'warnings.rs').read_text()+orig[orig.index('#[cfg(test)]'):])
+        for file in ['projection','view','checked','drag','forward']:
+            text=(layout/(file+'.rs')).read_text().replace('wl_ffi::','cd_ffi::')
+            if file=='forward':text=text.split('#[cfg(test)]')[0]
+            (w/(file+'.rs')).write_text(text)
+        with path.open('a') as f:f.write('\nmod projection; mod forward;\n')
+        runpy.run_path(str(layout/'integrate.py'))['replace'](src,w)
+    shutil.copyfile(here/'schedule.rs',w/'schedule.rs')
+    with path.open('a') as f:f.write('\n#[allow(dead_code)] mod schedule;\n')
+    shutil.copyfile(here/'warn_rows.rs' ,src/'warnings/warn_rows.rs')
     with (src/'warnings.rs').open('a') as f:f.write('\n#[allow(unused_imports,dead_code)] mod warn_rows;\n')
     shutil.copyfile(here/'rows.rs',src/'diagnostics_rows.rs')
     with (src/'lib.rs').open('a') as f:

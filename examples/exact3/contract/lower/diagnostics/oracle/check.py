@@ -11,6 +11,7 @@ import join
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'cl_diagnostics'/mode
+if mode=='probe':work=work/env.get('CD_TRIAL','trial')
 work.mkdir(parents=True,exist_ok=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -77,10 +78,10 @@ def library():
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
     layout=lower/'warnings_layout'
     paths=[lower/'vendor/num'/(n+'.lsrk') for n in ('records','decimal','lib','writer','utf8','digits','text')]
-    paths+=[lower/'vendor/contract/syntax/tree/spelling.lsrk']
+    paths+=[layout/'vendor/contract/syntax/tree/spelling.lsrk']
     body=[join.library(syntax=True),*(join.joined(p).expandtabs(2) for p in paths),
-          join_group(lower/'tags'),join_group(lower/'params'),join.joined(layout/'tree.lsrk'),
-          join.joined(layout/'access.lsrk'),join_group(group)]
+          join_group(lower/'tags'),join_group(lower/'params'),*(join.joined(layout/name) for name in (layout/'sources.txt').read_text().split() if '/' not in name),
+          join_group(group)]
     return join.import_records('\n'.join(body))
 
 def literal(s):return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -101,6 +102,9 @@ vectors=here/'vectors.tsv'
 source=library()
 (work/'diagnostics.lsrk').write_text(source)
 build=[laser,'build','diagnostics.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdiagnostics.a']
+if mode=='probe':
+    import probe
+    probe.replay(work,here,source,vectors.read_text(),literal,lambda cmd,tag:run(tag,cmd));sys.exit()
 if mode!='sample':
     log=run('build',build)
     print(log[-300:],flush=True)

@@ -21,7 +21,7 @@ fn compare(f:&contract_syntax::File,prior:Vec<LowerError>){
 #[test]
 fn action_calls(){
     let base=include!("clock_case.rs");
-    for value in ["performanceNow()", "performanceNow() - performanceNow()","performanceNow() - x","x - performanceNow()","time.epochAtZero + performanceNow()","performanceNow() + (performanceNow() - x)","performanceNow()*3","performanceNow() > 0","[performanceNow()]","some(performanceNow())","length([performanceNow()])","true ? 1 : performanceNow()","-performanceNow()","performanceNow().x","fnc(performanceNow())","fnc(0)","0","t","t + 1","start","start - 2","wrap(start)"]{
+    for value in ["performanceNow()", "performanceNow() - performanceNow()","performanceNow() - x","x - performanceNow()","time.epochAtZero + performanceNow()","performanceNow() + (performanceNow() - x)","performanceNow()*3","performanceNow() > 0","[performanceNow()]","some(performanceNow())","[performanceNow()].length","true ? 1 : performanceNow()","-performanceNow()","performanceNow().x","fnc(performanceNow())","fnc(0)","0","t","t + 1","start","start - 2","wrap(start)"]{
         let app=base.replace("keep(performanceNow())",&format!("keep({value})"))
             .replace("component App","fn fnc(x: number) -> number = x\nfn wrap(x: number) -> number = fnc(x)\ncomponent App")
             .replace("  mutation","  state start = 0\n  derive t = start\n  mutation")
@@ -32,5 +32,73 @@ fn action_calls(){
     for value in ["performanceNow()","0","time.epochAtZero","performanceNow() - a"]{
         let s=base.replace("action save","action save(v: number)").replace("keep(performanceNow())","keep(v)").replace("press=save",&format!("press=save({value})\n    button \"again\" press=save({value})"));
         compare(&contract_syntax::parse(&s).unwrap(),vec![]);
+    }
+}
+fn parse(src:&str)->contract_syntax::File{
+    contract_syntax::parse(src).unwrap_or_else(|e|panic!("{src} {e:?}"))
+}
+#[test]
+fn persisted(){
+    for initial in ["0","1","performanceNow()","none","some(performanceNow())","time.epochAtZero"]{
+        for expr in ["now","now - start","start + now","now + time.epochAtZero","time.epochAtZero - now","time.epochAtZero + now - now","now / 2","now - now","true ? now : start"]{
+            let s=format!("component App\n  state start = {initial} persist\n  derive now = performanceNow()\n  action go\n    start = {expr}\n  view\n    button \"go\" press=go\n");
+            compare(&parse(&s),vec![])
+        }
+    }
+}
+fn colour_case(src:&str,tokens:&Tokens){
+    let f=parse(src);
+    let c=&f.components[0];
+    let mut want=vec![];
+    let mut got=vec![];
+    one_scheme(c,&f.styles,&f.fns,f.theme.as_ref(),tokens,&mut want);
+    warn_rows::scheme(c,&f.styles,&f.fns,f.theme.as_ref(),&tokens.one,tokens.design,&mut got);
+    assert_eq!(got,want,"{src}");
+}
+#[test]
+fn literal_sites(){
+    let t=Tokens{one:vec![],design:true};
+    for name in ["color","background-color","caret-color","accent-color","tint-color","border-color","border","border-top","column-rule-color","-webkit-text-stroke-color","stroke","unknown"]{
+        colour_case(&format!("component App\n  view\n    text \"literal\" {name}=\"red\"\n"),&t);
+    }
+    for value in ["red","transparent","red green blue red lime, blue","RED,red\u{2003}red","inherit","#abcdef","#7770","rgba(0,0,0,0)","rgb(2 3 4 / 10%)","rgb(255, 255, 255)","color(display-p3 1 0 0)","oklch(90% .2 45)","light-dark(white,#fff)","light-dark(RED, blue)","light-dark(rgba(1,2,3,.4),rgb(1 2 3 / 40%))","light-dark(#fff,#fff,#fff)","foo(RED, green)", "var(--x, red)","hsl(0 100% 50%)","hwb(30 0% 40%)","ReBeccAPurple","1px solid #fff", "CanvasText","",") #fed ( #ffe"]{
+        colour_case(&format!("component App\n  view\n    text \"colour\" color=\"{value}\"\n"),&t);
+    }
+    for expr in ["\"red\"","true ? \"red\" : \"blue\"","ink","paint(ink)","some(ink)","\u{60}red ${ink} blue\u{60}"]{
+        colour_case(&format!("fn paint(v: string) -> string = false ? v : \"pink\"\ncomponent App\n  derive ink = \"teal\"\n  view\n    column background-color=\"AccentColor\"\n      text \"x\" color={expr} border=\"1px solid red\"\n      text \"white\" color=\"#fff\"\n      svg\n        text \"skip\" color=\"blue\"\n"),&t);
+    }
+    colour_case("style Ink\n  background-color = \"AccentColor\"\n  color = \"white\"\ncomponent App\n  view\n    column class=Ink\n      text \"x\" color=\"light-dark(white, #fff)\"\n",&t);
+}
+#[test]
+fn theme_entries(){
+    for design in [false,true]{
+        for all in [false,true]{
+            let t=Tokens{one:vec![("label".into(),"red".into(),all),("ink".into(),"cyan".into(),all)],design};
+            for text in ["ink","ink #eee","-exact-ink","-EXACT-LABEL","blue","ink, ink"]{
+                colour_case(&format!("theme\n  label = \"red\"\n  ink = \"cyan\"\ncomponent App\n  view\n    text \"x\" color=\"{text}\"\n"),&t);
+            }
+        }
+    }
+}
+#[test]
+fn passes(){
+    for body in ["text \"x\" color=\"red\"", "column role=\"tablist\"\n      button \"tab\"","image \"file.png\"","view navigationKey=\"root\" navigationBack=\"back\"\n      column navigationKey=\"route\"\n        button \"back\" id=\"back\"","column line-height=80\n      text \"title\" color=\"blue\""]{
+        let f=parse(&format!("component App\n  view\n    {body}\n"));
+        let c=contract_types::check(&f,crate::tags::style).unwrap();
+        let cx=crate::cx::LowerCx::default();
+        let styles=TextStyles::new();
+        let v=&c.expanded.root.view;
+        let Node::Element{attrs,..}=&v[0] else{panic!()};
+        for name in ["role","color","id","unknown"]{
+            assert_eq!(schedule::literal(attrs,name),literal(attrs,name));
+            let (i,s)=schedule::lookup(attrs,name);
+            assert_eq!(i!=0,has(attrs,name));
+            assert_eq!(i!=0 && !s,computed(attrs,name));
+        }
+        assert_eq!(schedule::skip(v),v.len()-after_metadata(v).len());
+        assert_eq!(schedule::refusal(v),refusals_view(v));
+        assert_eq!(schedule::run(20,&cx,&c,&styles,vec![]),warnings(&c));
+        let prior=(0..36).map(|i|LowerError{id:if i<25{"lower-symbol-alias"}else{"lower-count-plural"},message:format!("item {}",i%7),span:Span::default()}).collect::<Vec<_>>();
+        assert_eq!(schedule::run(21,&cx,&c,&styles,prior.clone()),with_text_styles(&cx,&c,&styles,prior));
     }
 }

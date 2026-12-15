@@ -4,7 +4,7 @@ impl<'a> Tree<'a>{
     pub fn warning_attrs(&mut self,attrs:&'a [Attr]){
         for a in attrs{
             let handler=contract_types::is_handler(&a.name,&a.value);
-            let i=self.open(20,&a.name,a.span,handler.into(),0);
+            let i=self.open(20,&a.name,a.span,handler.into(),super::contrast::dark_accent_fill(&a.value).into());
             self.attrs[i]=Some(a);
             self.expr(&a.value);
             self.close();
@@ -112,4 +112,32 @@ impl<'a> Tree<'a>{
 
 pub(super) fn clock(root:&Component,file:&File,out:&mut Vec<LowerError>){
     Tree::clock(root,file,out).emit(16,out)
+}
+
+pub(super) fn scheme(root:&Component,styles:&[StyleDecl],fns:&[contract_syntax::FnDecl],theme:Option<&contract_syntax::ThemeDecl>,tokens:&[(String,String,bool)],design:bool,out:&mut Vec<LowerError>){
+    use exact_kernel_style::style::roles::{role,role_of};
+    let mut t=Tree::new();
+    t.rows[0][10]=design.into();
+    t.defs(root,fns);
+    for r in &root.resources {t.leaf(94,&r.source,r.span,0,0);}
+    for e in theme.into_iter().flat_map(|t|&t.entries){
+        t.open(95,&e.name,e.span,0,matches!(e.value,Expr::Str(..)).into());
+        for name in [&e.name, &format!("-exact-{}",e.name)]{
+            t.leaf(96,name,e.span,role(name).is_some().into(),0);
+            if let Some(r)=role(name).and_then(role_of){t.leaf(97,r.name,e.span,0,0);}
+        }
+        t.close();
+    }
+    for (name,value,all) in tokens{
+        t.open(98,name,Span::default(),(*all).into(),0);
+        t.leaf(99,value,Span::default(),0,0);
+        t.close();
+    }
+    for s in styles{
+        t.open(21,&s.name,s.span,0,0);
+        t.warning_attrs(&s.attrs);
+        t.close();
+    }
+    t.view(&root.view);
+    t.emit(25,out)
 }

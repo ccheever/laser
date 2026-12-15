@@ -88,7 +88,7 @@ pub(super) fn run(op:u32,cx:&crate::cx::LowerCx,checked:&Checked<'_>,lowered:&Te
             47=>out.append(&mut platform),
             48=>crate::control_roles::unreachable(cx,view,styles,&mut out),
             49=>crate::style_hosts::undrawn(cx,view,styles,&mut out),
-            50=>one_scheme(root,styles,&file.fns,crate::theme::theme_decl(file).as_ref(),&Tokens{one:crate::theme::one_scheme_tokens(file),design:file.theme.is_none()},&mut out),
+            50=>warn_rows::scheme(root,styles,&file.fns,crate::theme::theme_decl(file).as_ref(),&crate::theme::one_scheme_tokens(file),file.theme.is_none(),&mut out),
             51=>out=selected(crate::theme::shown_errors(cx,out),23),
             _=>unreachable!()
         }

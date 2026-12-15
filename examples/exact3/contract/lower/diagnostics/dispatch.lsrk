@@ -63,6 +63,7 @@ pub fn cl_diagnostics(op: u32, d: Slice[u8], edit dst: Slice[u8]) -> u32:
     if op==21: return cl_warnings_with_text_styles(d:, edit dst:)
     if op==22 or op==23: return cl_diagnostics_select(d:, distinct: op==23, edit dst:)
     if op==24: return cl_warnings_refusals_view(edit dst:)
+    if op==25: return cl_diagnostics_one_scheme(d:, edit dst:)
     if op==9: return cl_lint(d:, edit dst:)
     if op==10: return cl_lint_with_views(d:, edit dst:)
     if op==11: return cl_lint_unused(d:, edit dst:)

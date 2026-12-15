@@ -1,7 +1,16 @@
+vendor/color/types.lsrk
+vendor/color/platform_x86_64.lsrk
+vendor/color/common.lsrk
+vendor/color/named.lsrk
+vendor/color/syntax.lsrk
+vendor/color/parse.lsrk
 vocabulary.lsrk
 hints.lsrk
 style.lsrk
 lint.lsrk
 clock.lsrk
 warnings.lsrk
+colour.lsrk
+sites.lsrk
+render.lsrk
 dispatch.lsrk
