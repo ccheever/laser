@@ -88,6 +88,16 @@ the supplied pool. A span packs length above offset.
 At 9a723f226 the 140-source build with these six Content files passes
 native64 and wasm32. Lean approved 4,927 of 9,050 sites per target.
 The group ledger command still stops on Delivery's prior compiler pin.
-History lists `gc_checkpoint_open` without an implementation. The
-test in tests/content.rs lines 245–252 cannot provide a Content trace
-because the game has no content registration. See repro/checkpoint.lsrk.
+
+## Audit at aa1a78cb3
+
+The combined ledger now accepts each group's receipt separately and
+normalizes the group's wc -l counts back to the assignment counts.
+Content reports 3,711 newlines across nine files. The lead's aggregate
+uses 3,720 assigned lines. The group receipt is written to the run's
+scratch directory. No source or receipt in the checkout changes.
+
+History now implements `gc_checkpoint_open` on GcSim and a pin table.
+The Rust game in tests/content.rs lines 245–252 still opens its typed
+roots through Rust without entering a Content binding. See
+repro/checkpoint.py. No shared type changes requested.

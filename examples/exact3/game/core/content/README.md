@@ -9,6 +9,11 @@ CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. A clean run builds the
 joined library for native64 and wasm32, checks Lean, rebuilds the Rust
 oracle offline, compares the committed vectors and runs the Cargo suites
 on a scratch copy. The first output line names the directory with the logs.
+The fresh evidence.json is in that directory. Compare it with the
+committed receipt and copy it here explicitly when renewing evidence.
+Use the compiler environment's K_PIN and EXACT3_PIN and the reference
+toolchain. The Cargo tests expect the Bun version in package.json on
+PATH, in the standard versioned home directory or in BUN_BIN_DIR.
 The tests in the copy remain unchanged. The four harvest modules append
 accessors to additional copies for fixture access. Each committed vector
 line ends in a vertical bar, including lines with empty byte fields.
@@ -61,8 +66,10 @@ resolver variants, and u32 publication to the world pool. The K look part
 reader supports the primitive codecs, byte vectors, the low-bit fixture and
 text. Those specializations have direct K tests. The adapter does not
 replace arbitrary game functions with fixture-specific implementations.
-A per-thread trace in the generated bindings records the first content
-entry reached by each Cargo test. A passed case without a call is reported
+A per-thread trace in the generated bindings records every distinct
+Content binding reached by each named Cargo test thread. The receipt
+lists each test's first call and separates the Cargo binding set from
+the additional reference harness on the main thread. A passed case without a call is reported
 separately. This evidence does not establish that all paths use K.
 
 The caller supplies exclusive storage for the call. K lays out the
@@ -148,8 +155,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The six files in join total 1,822 lines of production K. The oracle
-harness is 2,125 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,099 lines including its overlay
+The six files in join total 1,851 lines of production K. The oracle
+harness is 2,191 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,108 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

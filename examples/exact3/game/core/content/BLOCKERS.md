@@ -23,7 +23,7 @@
 ## Partial files on 2f0700f0
 
 These are inclusive source ranges that still need the host or a provider
-to finish the item, divided by the assigned ledger lengths. A mixed range
+to finish the item, divided by the Rust newline counts. A mixed range
 counts in full even if K owns the decisions in it. The percentages describe
 affected source, not a measured percentage of execution. Run the probes
 from this group with `"$LASER" check repro/NAME.lsrk`. They are deliberately
@@ -31,7 +31,7 @@ outside the production and test joins.
 
 ### src/authoring.rs — typed reflection
 
-294/660 lines (44.5%) in 16–53, 80–85, 271–304, 338–399, 419–420, 439,
+294/659 lines (44.6%) in 16–53, 80–85, 271–304, 338–399, 419–420, 439,
 446–449, 465–495, 535–627 and 636–658. The missing capability is obtaining
 a game's typed description through the open Listing interface. In
 `repro/authoring.lsrk` a trait declaration produces
@@ -47,7 +47,7 @@ fixture game alone cannot describe arbitrary new games.
 
 ### src/content.rs — ownership of typed game callbacks
 
-455/671 lines (67.8%) in 11–25, 34–44, 88–165, 169–200, 203–237, 247–264,
+455/670 lines (67.9%) in 11–25, 34–44, 88–165, 169–200, 203–237, 247–264,
 270–281, 285–339, 347–364, 375–395, 458–475, 511–544, 546–568, 586–595
 and 596–670. The missing capability is carrying the game's open callback
 table with typed captures across histories and deferred publication.
@@ -65,7 +65,7 @@ not run a previously unseen maker or release its captured resources.
 
 ### src/look_rows.rs — heterogeneous typed storage
 
-53/313 lines (16.9%) in 10–16, 19–23, 34–35, 66–69, 107, 129–137,
+53/312 lines (17.0%) in 10–16, 19–23, 34–35, 66–69, 107, 129–137,
 141–154, 158–160 and 204–211. The missing capability is specialization
 of the retained value table for a game's own Data and Clone implementations.
 `repro/look_rows.lsrk` gives `K line 1: use fn name(parameters) -> type:`.
@@ -77,16 +77,17 @@ selection. Rust supplies the reader closures and Rc<dyn Any> table,
 downcasts, cloning and retention in the simulation. The outer Part and
 LookBytes derive codecs have been removed from the adapter.
 
-### tests/content.rs — History checkpoint implementation
+### tests/content.rs — typed checkpoint opening
 
-8/530 lines (1.5%) in 245–252. One case needs the checkpoint owner's
-runtime implementation of Checkpoint::open. History names
-`gc_checkpoint_open` in its interface but has no such function in its
-join. The probe in `repro/checkpoint.lsrk` gives
-`[LSR0102] unknown K function` for that name. Its scalar argument
-illustrates the missing symbol, without proposing a shared signature.
-This is a provider dependency. The no-content game calls no initializer
-at all, so inserting a synthetic empty request would misstate coverage.
+8/529 lines (1.5%) in 245–252. History now has a K implementation of
+`gc_checkpoint_open` over pin counts, serials and a GcSim child. The
+Content adapter still uses the original Rust Checkpoint::open and
+typed roots. The game has no content registration. Its setup checks
+that opening a checkpoint with changed args never runs setup again.
+It passes without a Content call. Only a runtime integration of the
+checkpoint owner's live roots would exercise this case in K. Run
+`python3 repro/checkpoint.py <check-output-directory>` to verify the
+unchanged provider, test result and absent call.
 
 ## Export-only edits and the native cache
 
