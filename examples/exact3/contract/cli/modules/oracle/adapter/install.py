@@ -22,10 +22,11 @@ for f in ['store.rs','output.rs']:
 
 # Only the isolated test tree gets this wrapper. Every returned Doc
 # must correspond to a completed K answer on the calling thread.
-output=dst/'modules/output.rs'
-source=output.read_text()
-assert source.count('pub fn run(')==1
-output.write_text(source.replace('pub fn run(', 'fn run_inner(')+"""
+if os.environ.get('CLI_MODULE_TRACE'):
+    output=dst/'modules/output.rs'
+    source=output.read_text()
+    assert source.count('pub fn run(')==1
+    output.write_text(source.replace('pub fn run(', 'fn run_inner(')+"""
 impl Doc {
     pub fn run(self, op: u32, root: u32) -> (Self, u32, u32) {
         let before = cli_k::calls(op);

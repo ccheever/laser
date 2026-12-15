@@ -31,6 +31,10 @@ def replay_copy():
             failed=re.search('FAIL (test_cli_\\w+)',p.stdout)
             if failed:
                 result['test']=failed[1]
+                if 'ERR_SCRIPT_EXECUTION_TIMEOUT' in p.stdout:
+                    result['timeout_ms']=10000
+                elif 'RuntimeError:' in p.stdout:
+                    result['trap']=True
             else:
                 result['message']=p.stdout.strip()[:240]
             with log.open('a') as f:
