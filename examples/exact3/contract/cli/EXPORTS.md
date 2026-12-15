@@ -536,3 +536,19 @@ agent writer's fifteen-child tuple. It then appends one frozen
 `CliToolEntry` with field offsets into the immutable six-word tree,
 direct booleans and an absent ID for a null face digest. This internal
 consumer assumes the agent writer produced the typed value tree.
+
+## Cache payload slots
+
+[cache_tables.lsrk](shared/cache_tables.lsrk) uses the frozen
+`CliSessionCache` and `CliCachedFileUnit`. `CliCacheValue` has u32
+value and summary. The absent sentinel marks a free slot or an unused
+summary. An entry holds a lease on the supplying owner's arena.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_cache_owner` | Bind the files, designs, data and stats loans at tick zero. |
+| `cli_cache_file`, `cli_cache_handle` | Create the paired file and summary payload or the single design or text handle. |
+| `cli_cache_reserve` | Grow one private payload arena to 1,024 slots and, for files, 1,024 spill slots as well. Retry before using the lookup table on failure. |
+| `cli_cache_find` | Read a slot or the absent sentinel. |
+| `cli_cache_apply` | Install a fresh or promoted payload at the session owner's transfer destination, spilling or releasing the prior lease. Take the new tick from stats word six. |
+| `cli_cache_release` | Drop every payload reference on clear and return the reserved slot count. Stats and tick survive. |

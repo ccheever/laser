@@ -309,6 +309,18 @@ original order. Keep warning and fatal lists separate when calling
 
 ## session
 
+For src/cache.rs, src/cx.rs and src/session.rs import
+`shared/cache_tables.lsrk`. Put `cli_cache_owner` in the session and
+lend its ID through CompileCx. Call `cli_cache_reserve` per table
+before the first lookup. Preserve cache_loan's content lookup and
+`cli_cache_transfer`. For files apply its returned slot and spill to
+`cli_cache_apply` with promote=true for a hit with a swap. On a
+clean miss use `cli_cache_file` with the syntax owner's two handles.
+For designs and data use `cli_cache_handle` on publication. Read hits
+via `cli_cache_find`, then remap a borrowed file copy. Pair table clear
+with `cli_cache_release`. This replaces the three Rust Arc vectors.
+File, summary and design owners still have to supply those leases.
+
 For src/session.rs import `shared/with_context.lsrk`. Use
 `cli_call_new` to allocate a call, `cli_call_open` for the
 with_cx entry and `cli_call_resume` for its return. The staged session
@@ -745,3 +757,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `tool_entry.lsrk` join on 335a4d45 passed 84 cases on each target.
 The audit rejected 37 of 40 changes with no timeouts. See the shared ledger.
+
+The `cache_tables.lsrk` join on 3214567e passed 86 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
