@@ -22,3 +22,9 @@ ids[j]=before	ids[j]=i
 if t[p+10]==0: chosen=p	if t[p+10]!=0: chosen=p
 if bits==9223372036854775808	if bits==9223372036854775809
 if ses_unmet(t:, p:): return 4294967296	if not ses_unmet(t:, p:): return 4294967296
+status>65535	status>=65535
+rows[slot+3]=status	rows[slot+3]=0
+rows[slot+5]=written+1	rows[slot+5]=written
+rows[slot+4]=SES_NONE	rows[slot+4]=0
+if count==SES_NONE or count!=rows[slot+5]	if count==SES_NONE and count!=rows[slot+5]
+rows[2]=slot	rows[2]=0

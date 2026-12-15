@@ -43,10 +43,11 @@ The case names and captured output are in checks/evidence.json.
 ### Remaining owners
 
 The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 513a16a27 archive retains public projections, file operations
+writers. At 7ed7c602af archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
-iOS simulator. The carriers writer reports an answer timeout on both
-control and linked runs. See carriers/oracle/pipe-initial.txt. The other
+iOS simulator. The isolated carriers answer timeout on both
+control and linked runs is in carriers/oracle/pipe-initial.txt. The case
+passed subsequently in both complete Linux session runs. The other
 12 group directories are absent. The lead retains checks, sources and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
@@ -93,7 +94,9 @@ produces the following output.
 Lean certify gate failed on `loop` (3 residual site(s)): loop.scan (function 0), declared on K line 1: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 6.
 ```
 
-Changing only `pos..<end` to `pos..<s.len` builds. In the actual
+Update 6 (335a4d45) built the original reduced loop with two Lean
+approvals and one residual check. On older pins, changing only
+`pos..<end` to `pos..<s.len` builds. In the actual
 session reader I used a digit-run helper and iterated over
 `s.tail(first).take(end-first)`. I would like an unproved bound to
 retain its dynamic check. The original graph reported the following
@@ -112,7 +115,7 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
-  Update 5 still reports LSR0107 on the direct literal.
+  Updates 5 and 6 still report LSR0107 on the direct literal.
 
 ### Module boundaries on updates 4 and 5
 
@@ -121,7 +124,7 @@ conservative. The pinned compiler emitted Rust bindings for all 49
 shared records. The record experiment in oracle/records.py uses the
 generated signatures to decide which arguments to borrow.
 
-A declaration file may only publish flat numeric records. With
+Updates 4 and 5 accepted only flat numeric records. With
 `compound.lsrk` and `testnested.lsrk` as follows, a nested descriptor
 still requires either a private join or an index into a separate table.
 
@@ -153,7 +156,14 @@ pub fn read(row: Ready) -> bool:
 	return row.ok
 ```
 
-SesMounts and SesWaiting represent booleans with u8. Leave private
+On 335a4d45 testbool builds on native and wasm32. The nested case
+reports LSR0203 for a missing Inner type. Changing the first line to
+`from "compound.lsrk" import Inner, Outer` builds on both targets.
+The frozen SesMounts and SesWaiting still use u8 flags.
+
+### Private symbols
+
+Leave private
 parser cursors private. A private implementation helper in
 internals.lsrk cannot be imported from privatecall.lsrk.
 
@@ -171,13 +181,14 @@ pub fn read() -> u32:
 The build gives `[LSR0102] unknown K function \`private_helper\`` and
 `[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
 The checks formatter uses a scratch join for private syntax helpers.
-Public functions and the fixed descriptors need no such join.
+The same private import still fails on update 6. Public functions
+and the fixed descriptors need no such join.
 
 ### Certification through a public import
 
 Plan's plan_utf8 calls base_validate and certifies no_alloc. The
 session join with the imported validator failed on both plan_utf8
-and plan_reader_str. This reproduces the failure at 9d7587d8 and 91ed8193.
+and plan_reader_str. This reproduces the failure at 9d7587d8, 91ed8193 and 335a4d45.
 
 In provider.lsrk
 

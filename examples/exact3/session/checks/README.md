@@ -46,12 +46,28 @@ engine variants and name. The selector uses Contract Step tags 9 through
 12 for answer, fail fetch, fail call and pass. ses_fault_arm returns
 -1 for a short loan, -2 for misuse, 0 for another step, 1 for a pass
 and a row index for an installed rule. ses_fault_word gives the
-diagnostic text. The response and rendered word have a stable slot.
+diagnostic text. For a new rule the bridge passes slot zero and calls
+ses_fault_save with its row index under the same exclusive borrow.
+K allocates the status, word, body and ordered header ranges in two
+additional zeroed loans. The caller reports the combined byte length
+of all header names and values. Retry a short loan (-1) with larger
+backing, preserving both prefixes. An invalid size or rule returns -2.
+
+Append header pairs in order with ses_fault_header. A failed append
+does not advance the count. ses_fault_view refuses an unfinished or
+released slot with u64::MAX. Field zero returns the status in the
+upper word and header count in the lower. The remaining fields give
+byte offset and length in the same order. Field 1 is the diagnostic
+word, 2 the body and 3 onward the alternating header names and values.
+No view survives release. Rust constructs a public Reply at delivery.
 
 Drain ses_fault_drain to zero after each arm. For each nonzero result
 the low word names a retired rule. An upper word of 1 requests its
 unmet error before releasing its payload. ses_fault_slot resolves the
-opaque payload. The table retains its offsets through the run.
+payload. Call ses_fault_release once to return its ranges to the free
+list. K selects the first block with sufficient room for both the
+header offsets and the bytes. The trie retains retired rule indices,
+which no longer grant access to data after release.
 
 ses_fault_select chooses an exact call source or the longest live
 fetch prefix with method priority. It gives the chosen rule and

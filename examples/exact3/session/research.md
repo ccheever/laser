@@ -41,13 +41,13 @@ prefixes. Method restrictions are subordinate to prefix length. A
 selection opens one delivery. Admission alone consumes a counted
 response. A refusal returns the first error without spending the
 rule. Replacement and pass enqueue retired slots. The bridge takes
-the diagnostic if requested, then drops the response and word. The
+the diagnostic if requested, then asks K to free the response and word. The
 K counters measure actual insertions and lookups, including the extra
 lookup made by the original seeded case. A table's method pool, trie
 and row history grow through the run. Slot payloads can be freed early
 but the table still retains offsets for retired rows. The synchronous
 door runs inside the existing Rust mutex. Rust supplies backing loans,
-retains opaque response, work and hit values, exposes errors and the
+projects a response for the door, retains work and hit values, exposes errors and the
 carrier counter and projects contract and engine tags. The remaining
 driver and resident writers still consume these Rust collections.
 Replacing the entire resident is outside this group's evidence.
@@ -62,8 +62,7 @@ every scalar alone and after an ASCII letter against the pinned Rust
 debug spelling through the K answer formatter. The checks group uses no substitute Exact3
 dependency function or private Unicode table. Local K code
 covers the session-specific decimal normalization, key order and
-single-byte diagnostic spelling. Engine variants remain typed slots
-at the boundary. See [the interface](checks/README.md) for lifetimes.
+single-byte diagnostic spelling. The engine receives typed values at the boundary. See [the interface](checks/README.md) for lifetimes.
 
 ## Differential evidence
 
@@ -72,9 +71,9 @@ compiles the unchanged private source. The extractor reads the
 fault-law and test-driver inputs and the Notes fixture. It records
 the actual Rust reply and contract step for each failure kind.
 The frozen corpus contains 152 reply and step vectors, eight law
-vectors, five stateful traces, 77 parse vectors and 31 request
+vectors, five stateful traces, three response payloads, 77 parse vectors and 31 request
 comparisons. The instrumented counters themselves are cfg(test)
-and can only be read by the integrated tests. The K suite adds ten
+and can only be read by the integrated tests. The K suite adds eleven
 checks for internal limits, ordering, malformed tags, releases,
 retries, signed zero and stale completions.
 
@@ -91,7 +90,7 @@ exercised on the sanitizer, Pilot and wasm32 builds.
 The [seed list](checks/oracle/seeds.tsv) covers concrete K branches.
 The [adapter probe](checks/oracle/skip.rs) compiles a separate copy of
 the bridge beside the stock crate and returns a default result before
-one generated K call at a time. All 18 omissions were detected. The
+one generated K call at a time. All 22 omissions were detected. The
 normal integration uses the generated bindings unchanged.
 
 I sampled four faults per local implementation file with kmutate,
@@ -345,3 +344,25 @@ The stock account test saw an empty string instead of signed-out.
 The linked module-only binary had 1,035 writer-backed symbols instead
 of zero. This comparison belongs to the provider at 513a16a27, before
 the launch and inline changes at 7ed7c602af.
+
+
+## Response storage under compiler update 6
+
+The original overlay held a Vec of optional Reply values and rendered
+words. Replacing a rule cleared that Rust slot. The K table now owns
+payload allocation, header order, the written prefix and reclamation.
+The backing loans contain only words and bytes. A first-fit free list
+checks the two capacities independently. Under the table lock the
+adapter lends each header pair without cloning a Reply. Only a
+delivery builds that value. A header can be empty, repeated or contain
+non-ASCII bytes. K reads no field until the last pair is installed.
+
+The stock oracle delivered three replies in sequence to the same URL.
+The inputs include a zero status, a maximum status, an embedded NUL,
+a repeated header and a Unicode value. The K replay compared each
+field to the stock reply. A separate exact-capacity test replaces the
+rule, drains it and reuses the same block without growing the loans.
+The skipped-call probe now checks all four storage operations alongside
+the existing 18 calls. Rust still holds the mutex, the published hits,
+the errors and the carrier count. A single loan is bounded by u32 and
+the free list retains high-water capacity through the run.

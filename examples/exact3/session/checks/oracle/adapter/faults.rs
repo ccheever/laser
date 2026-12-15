@@ -82,7 +82,8 @@ fn failure_reply(tag: u32, name: &str) -> Reply {
 pub(crate) struct Table {
     rows: Vec<u32>,
     bytes: Vec<u8>,
-    slots: Vec<(Vec<u8>, Option<Reply>)>,
+    payloads: Vec<u32>,
+    data: Vec<u8>,
     pub hits: Vec<Hit>,
     pub carrier_asks: usize,
     pub errors: Vec<String>,
@@ -91,9 +92,29 @@ pub(crate) struct Table {
 }
 
 impl Table {
+    fn field(&self, slot: u32, field: u32) -> &[u8] {
+        let span = k::ses_fault_view(&self.payloads, slot, field).unwrap();
+        assert_ne!(span, u64::MAX);
+        let start = (span >> 32) as usize;
+        &self.data[start..start + span as u32 as usize]
+    }
+
+    fn response(&self, slot: u32) -> Reply {
+        let meta = k::ses_fault_view(&self.payloads, slot, 0).unwrap();
+        assert_ne!(meta, u64::MAX);
+        let text = |i| String::from_utf8(self.field(slot, i).to_vec()).unwrap();
+        Reply::Response {
+            status: (meta >> 32).try_into().unwrap(),
+            headers: (0..meta as u32)
+                .map(|i| (text(3 + 2 * i), text(4 + 2 * i)))
+                .collect(),
+            body: self.field(slot, 2).to_vec(),
+        }
+    }
+
     fn error(&self, p: u32, why: Option<&str>) -> String {
-        let i = k::ses_fault_slot(&self.rows, p).unwrap() as usize;
-        let word = &self.slots[i].0;
+        let slot = k::ses_fault_slot(&self.rows, p).unwrap();
+        let word = self.field(slot, 1);
         let explanation = why.unwrap_or("").as_bytes();
         let mut dst = vec![0; word.len() + explanation.len() + 64];
         let n =
@@ -117,11 +138,7 @@ impl Table {
                 method.as_deref(),
                 0,
                 None,
-                Some(Reply::Response {
-                    status: *status,
-                    headers: headers.clone(),
-                    body: body.as_bytes().to_vec(),
-                }),
+                Some((*status, headers.as_slice(), body.as_bytes())),
             ),
             Step::FailFetch {
                 prefix,
@@ -145,7 +162,6 @@ impl Table {
             Step::PassFetch { prefix, .. } => (12, prefix, None, 0, None, None),
             _ => (0, &String::new(), None, 0, None, None),
         };
-        let slot = self.slots.len().try_into().unwrap();
         #[cfg(test)]
         let before = self.rows.get(8).copied().unwrap_or_default();
         let row = loop {
@@ -160,7 +176,7 @@ impl Table {
                 times.is_some(),
                 times.unwrap_or_default(),
                 step.span().line,
-                slot,
+                0,
             )
             .unwrap();
             if code != -1 {
@@ -186,7 +202,41 @@ impl Table {
             .unwrap();
             assert_ne!(n, u32::MAX);
             word.truncate(n as usize);
-            self.slots.push((word, response));
+            let (status, headers, body) = response.unwrap_or((0, &[], &[]));
+            let header_bytes: usize = headers
+                .iter()
+                .map(|(name, value)| name.len() + value.len())
+                .sum();
+            let slot = loop {
+                let code = k::ses_fault_save(
+                    &mut self.rows,
+                    row.try_into().unwrap(),
+                    &mut self.payloads,
+                    &mut self.data,
+                    &word,
+                    status.into(),
+                    body,
+                    headers.len().try_into().unwrap(),
+                    header_bytes.try_into().unwrap(),
+                )
+                .unwrap();
+                if code != -1 {
+                    assert!(code > 0);
+                    break code.try_into().unwrap();
+                }
+                self.payloads.resize(self.payloads.len() * 2 + 32, 0);
+                self.data.resize(self.data.len() * 2 + 64, 0);
+            };
+            for (name, value) in headers {
+                assert!(k::ses_fault_header(
+                    &mut self.payloads,
+                    &mut self.data,
+                    slot,
+                    name.as_bytes(),
+                    value.as_bytes()
+                )
+                .unwrap());
+            }
             #[cfg(test)]
             for _ in 0..self.rows[8].wrapping_sub(before) {
                 self.counts.arm();
@@ -201,8 +251,8 @@ impl Table {
             if retired >> 32 != 0 {
                 self.errors.push(self.error(p, None));
             }
-            let slot = k::ses_fault_slot(&self.rows, p).unwrap() as usize;
-            self.slots[slot] = Default::default();
+            let slot = k::ses_fault_slot(&self.rows, p).unwrap();
+            assert!(k::ses_fault_release(&mut self.payloads, slot).unwrap());
         }
         true
     }
@@ -257,7 +307,7 @@ impl Table {
         }
         let p = n.try_into().unwrap();
         let reply = match chosen[0] {
-            8 => self.slots[chosen[1] as usize].1.as_ref().unwrap().clone(),
+            8 => self.response(chosen[1]),
             kind => failure_reply(kind, name),
         };
         let answer = door(reply.clone());
