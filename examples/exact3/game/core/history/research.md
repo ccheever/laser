@@ -16,3 +16,12 @@ Measure batches of 128 fresh runs cycling tick counts 0 to 63. Compare
 elapsed nanoseconds, alternating order after warmup and checking outputs.
 Count allocation traffic in the same workload. This includes construction
 and hashing and says little about a game with nonempty hooks.
+
+Nine pairs in oracle/baseline.csv range from 1.08 to 5.60 ms in Rust
+and 2.74 to 4.32 microseconds in K. The second Rust measurement ranges
+from 1.03 to 5.11 ms. The counting Rust allocator received 1,005,056 bytes
+per Rust batch and zero for the K call path. The K function also verifies
+no_alloc. This is allocation traffic, not peak memory. The Rust clock
+loop constructs a generic simulation with the full schema. Constant
+specialization removes that loop and all its allocation in K. This noisy
+control does not establish parity for the engine.

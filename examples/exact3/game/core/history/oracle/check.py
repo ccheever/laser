@@ -49,6 +49,11 @@ def record():
     flags = ['--edition=2021', '-O', '-C', 'overflow-checks=yes', '--extern',
              f'exact_game_core={target}/release/libexact_game_core.rlib',
              *['-Ldependency=' + d for d in deps]]
+    if mode == 'bench':
+        shutil.copy(here / 'bench.rs', work)
+        run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'bench.rs')
+        print(run('./bench'), end='')
+        sys.exit()
     run('rustc', *flags, 'record.rs', '-o', 'record')
     return run('./record')
 
@@ -73,6 +78,8 @@ def parity(src):
 
 
 def pin(name):
+    if name == 'compiler' and 'K_PIN' in os.environ:
+        return os.environ['K_PIN']
     if 'KPORT' in os.environ:
         f = Path(os.environ['KPORT']) / (name + '-pin')
         if f.exists():
@@ -89,7 +96,7 @@ if mode == 'replay':
 if mode == 'record':
     frozen.write_text(record())
     sys.exit()
-assert mode in ('check', 'build')
+assert mode in ('check', 'build', 'bench')
 lean = {}
 for arch in ('native64', 'wasm32'):
     args = ['history.lsrk', '--lean', '--target=' + arch]
