@@ -82,3 +82,9 @@ named faults built and failed a comparison. The adapter passed three
 unaltered cases and the contract. Nine early returns failed the contract.
 Those checks leave three source rows partial at rung 2. They give no
 full-file replay or downstream claim.
+
+The combined check on compiler update 4 reran the named faults and the
+full comparison. Its 44 approved and 13 residual unit sites per target
+were unchanged. The earlier raw timing and broad mutation sweep above
+were collected with the preceding compiler. The joined graph uses the
+same source. The root check executes the group in a disposable copy.

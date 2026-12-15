@@ -251,3 +251,18 @@ and retained the byte check. Base 006 was already current. No other
 group directory or type change request had arrived. The check now
 compares replay field counts explicitly for Python 3.9 and turns off
 release Cargo LTO for the portable integration build.
+
+The complete check on the new compiler passed both group drivers,
+including 779 distinct scheduler cases in 78 batches, 1,952 Wasm
+observations, 4,899 unit cases and both release comparisons. The joined
+native and Wasm targets each retained 122 approvals and 53 residual
+sites. No approval was lost. Standalone scheduler and query builds also
+kept their previous counts. The joined binary replayed 978 scheduler
+observations and 4,897 unit observations. The per-group timings and
+original broad mutation sweeps above predate update 4. Both groups ran
+their named faults again with the new compiler.
+
+The old workaround for typed row slices changed. The previously rejected
+local Slice[LoEntry] now builds. Imported LoJob fails as either a Slice
+or SlabView with LSR1003. A one-field imported row reproduces it. All 89
+record parameters and results still succeed. Keep the existing projections.

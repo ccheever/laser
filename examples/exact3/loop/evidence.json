@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "group": "schedule",
@@ -58,13 +58,13 @@
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::loop_boundaries hourly::schedule::loop_frozen hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: --test-threads=1",
     "tests": 15,
     "frozen": 978,
-    "fresh": 977
+    "fresh": 974
   },
   "rung2": {
-    "distinct": 775,
+    "distinct": 779,
     "kinds": {
       "deps": 14,
-      "scan": 724,
+      "scan": 728,
       "defaults": 1,
       "resource": 36
     },
@@ -75,7 +75,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 1955,
+    "wasm_calls": 1952,
     "wasm_command": "node oracle/wasm.js schedule.wasm oracle/vectors.jsonl calls.jsonl",
     "generated": {
       "command": "cargo rustc --offline --locked --release -p exact-loop --example lo_test --message-format=json -- -L $K_BUILD -lstatic=schedule && lo_test compare",
@@ -136,7 +136,7 @@
       "hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool": {
         "defaults": 23,
         "dependencies": 9,
-        "next": 178,
+        "next": 177,
         "reserved": 56
       },
       "hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings": {
@@ -208,6 +208,11 @@
     "groups": {
       "schedule": {
         "schedule/admission.lsrk": "78fd0b1abaf5ca3a07d5b44cb5813da2af1369bcb87a2c554d292077d5ec2bd7"
+      },
+      "units": {
+        "units/catalog.lsrk": "c2bbadc4737d2068da8ccc50b75c742cf1a4be1124aacaacd2dc09ffc4bc592e",
+        "units/game_scope.lsrk": "4fd1890d564cb412b5e34afd013f8f20195557614b7f45e5f954abef43a908d9",
+        "units/table_checks.lsrk": "e5c86ec163b4dbb1fe88031f08975e3720fc75ad1134c9ee3c54632d162befc8"
       }
     },
     "absent": [
@@ -216,7 +221,6 @@
       "policy",
       "storage",
       "artifacts",
-      "units",
       "trace",
       "replay",
       "defects",
@@ -227,19 +231,142 @@
       "queue",
       "cli"
     ],
-    "checks": {},
+    "checks": {
+      "units": {
+        "command": "cd units && bash check.sh",
+        "exit": 0,
+        "evidence": {
+          "passed": true,
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "source_sha256": "b3b266a58288fa1abb28d77e3f01fc90aec5929913ab7ccfc6858ab011968b83",
+          "vectors_sha256": "078924035a8f7d1ad5433c1ded4c7aeadd2259cb5ce244d888046ca4fd5ab112",
+          "rung1": {
+            "native": {
+              "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
+              "approved": 44,
+              "residual": 13
+            },
+            "wasm32": {
+              "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
+              "approved": 44,
+              "residual": 13
+            }
+          },
+          "oracle": {
+            "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
+            "passed": 4,
+            "cases": [
+              "units::lo_boundaries",
+              "units::table_checks::blocking_policy_refuses_each_invariant",
+              "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
+              "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
+            ],
+            "recorded": 4899
+          },
+          "comparison": {
+            "command": "laser test replay.lsrk --json",
+            "passed": 205,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "distinct": 4899,
+            "wasm": 9796,
+            "wasm_command": "node oracle/wasm.js units.wasm vectors.jsonl live.jsonl"
+          },
+          "prior_sweep": {
+            "command": "kmutate $FILE --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40",
+            "seeded": 275,
+            "refused": 269,
+            "explained": 6,
+            "timeout": 0
+          },
+          "mutations": {
+            "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/wasm.js fault.wasm oracle/vectors.jsonl",
+            "refused": [
+              "gate",
+              "platform",
+              "measured",
+              "wall",
+              "cpu",
+              "multiple",
+              "saturation",
+              "unit_name",
+              "nested_unit",
+              "control",
+              "timing_input",
+              "scope",
+              "parent",
+              "literal",
+              "space",
+              "operand",
+              "malformed",
+              "command"
+            ]
+          },
+          "generated": {
+            "command": "cargo build --release --offline --locked -p exact-loop --example compare_units --message-format=json && compare_units compare",
+            "iterations": 1000000,
+            "entries": [
+              "gate",
+              "hourly_host",
+              "price",
+              "hard_over",
+              "file_unit",
+              "control",
+              "game_path",
+              "literal",
+              "read_only_prepare"
+            ]
+          },
+          "adapter": {
+            "command": "cargo test --offline --locked -p exact-loop --lib -- units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands units::lo_contract --test-threads=1",
+            "passed": 4,
+            "cases": [
+              "units::lo_contract",
+              "units::table_checks::blocking_policy_refuses_each_invariant",
+              "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
+              "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
+            ],
+            "claimed": false,
+            "bypass_command": "LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact units::lo_contract",
+            "bypasses_rejected": [
+              "gate",
+              "hourly_host",
+              "price",
+              "hard_over",
+              "file_unit",
+              "control",
+              "game_path",
+              "literal",
+              "read_only_prepare"
+            ]
+          },
+          "stock_diagnostic": {
+            "command": "bash check.sh stock",
+            "prior_log": "oracle/stock-failures.log",
+            "passed": false,
+            "rerun": false
+          }
+        }
+      }
+    },
     "records": 89,
     "fields": 503,
-    "group_round_trips": 1,
+    "group_round_trips": 2,
     "native": {
       "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --json",
-      "approved": 78,
-      "residual": 40
+      "approved": 122,
+      "residual": 53
     },
     "wasm32": {
       "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm --json",
-      "approved": 78,
-      "residual": 40
+      "approved": 122,
+      "residual": 53
     },
     "test": {
       "command": "laser test combined.lsrk --json",
@@ -251,6 +378,11 @@
       ]
     },
     "records_command": "node oracle/records.js loop.wasm",
-    "observations": 978
+    "observations": 978,
+    "unit_observations": 4897,
+    "wasm_validation": [
+      "node oracle/wasm.js loop.wasm oracle/vectors.jsonl",
+      "node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl"
+    ]
   }
 }
