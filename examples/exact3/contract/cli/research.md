@@ -561,3 +561,14 @@ and derive indirection. The JSON reader matched 1000000 cases, including
 entry and the five individual to_json methods produced mismatches. The
 five methods were checked as free functions with the same bodies in the
 probe because Rust forbids adding inherent methods to external types.
+
+### Resolver mutation follow-up
+
+With the finite transition loop the first recheck had six survivors
+and no timeouts. Exercising each backing slice independently, including
+the exact 515-byte minimum for a one-byte specifier, invalid state,
+a zero-length ancestor and a full arena, left one redundant check.
+The latest isolated three-mode replay passed 282 cases. The new
+package audit rejected 39 out of 40 mutations, with the remaining
+case documented in paths/mutation-survivors.tsv. The combined run
+that began before the guard still uses the former transition loop.
