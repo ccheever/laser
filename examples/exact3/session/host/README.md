@@ -89,6 +89,11 @@ new report under \`$CARGO_TARGET_DIR/exact3-proofs/host/\`. The committed
 CARGO_TARGET_DIR the driver creates a private temporary directory.
 The K-only path needs no rustc or reference tree.
 
+To check runtime entry coverage, set CARGO_TARGET_DIR and run
+`python3 -B oracle/trace.py`. The probe instruments a disposable Wasm
+copy, runs all committed tests, and fails if a local implementation
+function was never entered. The release build has no instrumentation.
+
 Use kmutate for each implementation file in this directory.
 
     kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
@@ -97,17 +102,22 @@ The probe joins the copied sources, runs the committed vectors and private
 tests in Wasm and checks the number called. See oracle/kmutate for the
 raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 
+The raw runs predate some guard tests. In oracle/rechecks.tsv each
+surviving change is paired with the test that subsequently caught it or
+a reference to mutation-survivors.tsv. A repeated operator can occur at
+several positions on one line. Each matching position was checked.
+
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 1348 |
+| Rust oracle and generator, excluding bench | 1380 |
 | Benchmark | 39 |
 | Rust adapter | 679 |
 | Python adapter including embedded Rust | 354 |
-| Python harness and replay | 251 |
-| Wasm runner | 11 |
-| K replay and private checks | 459 |
+| Python harness, replay and entry probe | 359 |
+| Wasm runners | 27 |
+| K replay and private checks | 648 |
 
 ## Recorded run
 

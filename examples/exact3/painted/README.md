@@ -69,6 +69,11 @@ new report under \`$CARGO_TARGET_DIR/exact3-proofs/painted/\`. The committed
 CARGO_TARGET_DIR the driver creates a private temporary directory.
 The K-only path needs no rustc or reference tree.
 
+To check runtime entry coverage, set CARGO_TARGET_DIR and run
+`python3 -B oracle/trace.py`. The probe instruments a disposable Wasm
+copy, runs all committed tests, and fails if a local implementation
+function was never entered. The release build has no instrumentation.
+
 Use kmutate for each implementation file in this directory.
 
     kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
@@ -85,8 +90,8 @@ raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 | Benchmark | 52 |
 | Rust adapter | 413 |
 | Python adapter including embedded Rust | 58 |
-| Python harness and replay | 294 |
-| Wasm runner | 11 |
+| Python harness, replay and entry probe | 400 |
+| Wasm runners | 27 |
 | K replay and private checks | 148 |
 
 ## Recorded run
