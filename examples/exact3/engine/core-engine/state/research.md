@@ -8,3 +8,11 @@ See [raw pairs](oracle/baseline.txt). The Rust control varies by several
 milliseconds, and the K call includes the generated status ABI.
 These results support no speed claim. The clock needs a host sample and
 the clamp alone does not show when it was taken.
+
+Journal uses the frozen engine types and the core-eval K writer. Its
+scratch join selects reachable declarations from unchanged copies, since
+the evaluator also declares a different CeSpan. Names and values share a
+single write loan. The log publishes rows only after checking capacities.
+Refusal uses core-eval's error chain and string writer. The Rust bridge
+still projects external event and core Debug payloads. K owns prefixing,
+retry precedence, constraint selection, and whether a delivery is delayed.

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/clock_arm.rs,614,src,partial,1,clock_arm.lsrk,Private clamp differential only
-engine/core-engine/src/journal.rs,54,src,untouched,0,,Interface
-engine/core-engine/src/refusal.rs,145,src,untouched,0,,Interface
+engine/core-engine/src/journal.rs,54,src,partial,0,journal.lsrk,Pending Lean and Rust replay
+engine/core-engine/src/refusal.rs,145,src,partial,0,refusal.lsrk,Pending Lean and Rust replay
 engine/core-engine/src/state.rs,621,src,untouched,0,,Interface
