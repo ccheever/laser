@@ -182,11 +182,13 @@ path = "lib.rs"
     run('./sun_constants')
     for name in ('cascade.rs','shadow_quality.rs'):
         shutil.copy(addition/name,src)
+    from clusters.oracle.adapter.overlay import install
+    local=install(src)
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     for p in (tree/'game/3d/src').rglob('*.rs'):
-        if p.relative_to(tree/'game/3d/src').as_posix() not in ['lib.rs','finishes.rs','encode.rs','text.rs','cascade.rs','shadow_quality.rs']:
+        if p.relative_to(tree/'game/3d/src').as_posix() not in ['lib.rs','finishes.rs','encode.rs','text.rs','cascade.rs','shadow_quality.rs',*local]:
             assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     shutil.copy(tree/'game/3d/src/text.rs',work)
     shutil.copy(here.parent/'shaders.rs',work)
@@ -223,6 +225,8 @@ def integrate(run,work,tree):
             count['programs']+=1
     assert set(counts)=={'exact-game-3d','exact-game-sky'}
     assert all(item['passed']>0 for item in counts.values())
+    light_tests=re.findall(r'(?m)^test lamps::tests::(?:point_sample|spot_).*? \.\.\. ok$',output)
+    assert light_tests and 'illuminance::Spot::illuminance' in output
     sun_tests=re.findall(r'(?m)^test (?:cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ok$',output)
     debug_sun=re.findall(r'(?m)^test (cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ok$',debug)
     assert sun_tests and 'shadow_quality_standard_default_p9_and_room_invariant ... ok' in debug
@@ -254,7 +258,7 @@ def integrate(run,work,tree):
     for name in ['wire','metadata']:
         assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),

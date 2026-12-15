@@ -10,6 +10,8 @@ def exercise(run,work,src,flags):
     for sub in ('values','sun'):
         for p in (here.parent/sub).glob('*.lsrk'):
             names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
+    local='pub fn g3_lamp_illuminance(' in bindings
+    if local: names.update(('g3_lamp_illuminance','g3_spot_illuminance'))
     seen=set()
     def early(m):
         name=m[1]
@@ -30,7 +32,11 @@ def exercise(run,work,src,flags):
     # Only use the transport conversions, never install impls on stock types.
     bridge=re.sub(r'(?ms)^pub\(crate\) (?:const )?fn from_\w+\(.*?^\}', '',bridge)
     (work/'bridge.rs').write_text(re.sub(r'(?ms)^impl Default for \w+ \{.*?^\}', '',bridge))
-    shutil.copy(here/'bypass.rs',work)
+    probe=(here/'bypass.rs').read_text()
+    if local:
+        probe=probe.replace('fn main() {','fn main() {\n    check_lights();')
+        probe+='\n'+(here.parent/'clusters/oracle/bypass.rs').read_text()
+    (work/'bypass.rs').write_text(probe)
     shutil.copy(src/'encode.rs',work)
     for name in ['fits','plans','strings']:
         (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'sun/oracle'/(name+'.hex')).read_text()))
