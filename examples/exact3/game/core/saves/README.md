@@ -26,7 +26,7 @@ publish the candidate and release the old capture.
 | Sim::inspect, inspect_capsule | inspect, parse, input | K selects sections and validates input policy via Events. The public inspector consumes K error details directly. Typed loads still materialize Pending through Rust. |
 | Sim::hash, hash_uncached | digest | K folds roots, pending bytes, held moves and capabilities in canonical order. Store and resources still provide cached or uncached roots. |
 | Sim::save, save_uncompressed, save_retained | write | Within the single-slice limit K stages all sections, tags, packing, omissions and capability frames. The game encodes typed values. Delivery owns the block codec. |
-| Sim::load, load_with, load_calls | parse, classes, input, rate, slot, restore, bind, content_digest | K admits the frame, binds named capabilities to payloads, applies the computed-content exemption and requests detached restore operations in order. Rust invokes game-specific hooks, reconstructs the world, checks links, settles queued values and rebuilds. |
+| Sim::load, load_with, load_calls | parse, classes, input, rate, slot, restore, bind, content_digest | K admits the frame, binds named capabilities to payloads, applies the computed-content exemption and requests detached restore operations in order. Rust invokes game-specific hooks, reconstructs the world, checks links, settles wider or evolving queued values and rebuilds. |
 | Sim::load_seeded, load_hier_seeded | same admission steps | World and Tree still supply the Rust fault providers. |
 | assemble_autosave, compact_save | gc_assemble_autosave and gc_compact_save reserved by Archives | No local implementation of Archive functions. |
 | AutosaveDelta, AutosaveError, AutosaveStats, AutosaveTracker, FrozenSnapshot, BackgroundSaver, SaverStatus | Archives group reexports | Archives owns durable roots, queue and pins. |
@@ -78,7 +78,8 @@ installation described by the Rust tree's packageManager pin.
   against the static library in a scratch copy, compares adoption traces,
   checks the release build, tests an early return at each used ABI entry,
   changes K header fields, payload bindings, digest policy, migration status,
-  description bytes and labels and verifies their effects, and writes
+  description bytes, labels, argument words, queued values and resource
+  bytes, verifies their effects and writes
   `evidence.json` in the printed results directory. The [committed
   receipt](evidence.json) is compared on every full run. Portable inputs,
   pins, Lean counts, vector results and adapter controls must agree.
@@ -101,6 +102,12 @@ installation described by the Rust tree's packageManager pin.
   separately from the full three-arm comparison.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
+The [shared provider sample](mutation-shared.tsv) covers staging.lsrk
+on 3214567e. The [import driver](oracle/imports.lsrk) binds the
+published argument and payload modules from their original files.
+The full check runs five tests on these imports through native parity
+and WebAssembly, then exercises the same bodies in the production join.
+
 [Update 6](research.md) added three K sources. The
 [Update 6 sample](mutation-update6.tsv) covers those three with compiler
 335a4d45. The [earlier sample](mutation-audit.tsv) covers the unchanged
@@ -114,10 +121,10 @@ kmutate arrange.lsrk --root . --run 'bash oracle/mutant.sh arrange'
 ```
 
 The [group plan](../PLAN.md) determines the production order. The shared
-base, reader, Events, Tree index and History Data wire helpers precede
-[join](join). The group has 1,135 K lines including the two Data
+argument and payload modules, base, reader, Events, Tree index and History Data wire helpers precede
+[join](join). The group has 1,223 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 2,970 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 1,356 lines. Neither count
+vendored Data lines. The oracle has 3,192 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 1,539 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.

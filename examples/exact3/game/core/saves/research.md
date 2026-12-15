@@ -1,5 +1,61 @@
 # Saves port study
 
+## Shared arguments and resource claims
+
+The save path uses the lead's [arguments](../shared/arguments.lsrk) and
+[payload](../shared/payload.lsrk) files. The [import driver](oracle/imports.lsrk)
+uses published records and functions from unchanged siblings in scratch.
+The aggregate build already supplies the shared modules. The group build
+uses the lead's internal projection once for each, keeping arena parameters
+off the C ABI. The new [staging code](staging.lsrk) is identical in both.
+
+For a fixed integer or boolean layout that fits in eight bytes, the
+adapter lends little-endian bytes and the offset of the declared pause
+field, if any. K keeps the setup word separate from current, decodes
+the pending prefix into a detached argument arena and rejects past or
+out-of-order ticks. Equal ticks keep their input order. The returned
+tick, value and pause columns come from gc_args_at over the live count.
+The simulation receives the completed vector after typed decoding.
+Rust handles other layouts, wire evolution, validation of game-specific
+fields and the final Rc objects.
+
+For ordinary fixed records and byte sequences K owns the detached claim,
+marker and sequence count. The adapter obtains the body from the private
+slot's public encoder and removes the framing before the loan. K copies
+the bytes into a fresh pool with the exact output capacity and reads the
+live claim back. A present empty record has a claim. A missing slot has
+none. Loading rejects invalid markers, trailing bytes after absence and
+truncation. A noncanonical sequence goes to the registered reader for the
+original error and offset. A slot change follows successful reader finish.
+Content stays on the digest path. The shared type supplies no custom
+game operations or persistent World installation.
+
+The [probe](oracle/closed.rs) saves distinct setup and current arguments,
+queues a pause and resume at one tick, and includes a computed resource,
+a live empty record, a byte vector and an absent resource. It compares all
+bytes of three frames against stock Rust. Flipping one bit in the returned
+queued word changes only the frame after stepping. A returned load byte
+changes both subsequent frames. A flipped resource write changes the first
+frame and cancels on subsequent writes of the already flipped value.
+The current word edit changes all three frames. The check compares the
+exact XOR in every frame.
+
+The first sample exposed insufficient coverage for oversized output
+loans. Adding an independent case per loan caught those edits. The
+first pool was sized from the input, making reservation refusal hard to
+reach. Bounding it by the actual output capacity lets a one-byte-short
+loan exercise that refusal. The [final sweep](mutation-shared.tsv) on
+3214567e rejected 39 of 40 edits. The only [survivor](mutation-survivors.tsv)
+changes the unreachable error return when an index inside the live
+prefix is missing. No test forces host allocator exhaustion.
+
+I stopped the first archive and aggregate verification after the compiler
+pin changed from 335a4d45 to 3214567e. The old run ended with
+`Terminated` and supplied no final receipt. The initial Rust probe also
+required the component macro's CARGO_PKG_NAME, Default on its arguments
+and Copy for each inline record. The probe now runs under the same package
+environment as the other save-check consumers.
+
 ## Interface and storage
 
 Directory and layout_graph suggest reserving space before publication.
