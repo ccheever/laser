@@ -10,10 +10,11 @@ cd "$(dirname "$0")"
 export here="$PWD" dir="$CARGO_TARGET_DIR/spatial-run"
 mkdir -p "$dir"
 export TMPDIR="$dir" PATH="$PWD/oracle:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
+python3 oracle/base.py >"$dir/base.lsrk"
 export K_BINDINGS="$dir/abi/spatial.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
-  cat $(cat modules) laws.lsrk >"$dir/standalone/spatial.lsrk"
+  cat "$dir/base.lsrk" $(cat modules) laws.lsrk >"$dir/standalone/spatial.lsrk"
   python3 oracle/audit.py "$dir/standalone" spatial
   "$LASER" build "$dir/standalone/spatial.lsrk" --lean --release --target=native64 --emit-abi "$dir/standalone/abi" --static-lib "$dir/standalone/libspatial.a"
   exit
@@ -26,7 +27,7 @@ grep -q '^rustc 1\.100\.1 ' "$dir/rustc-version"
 source oracle/rust.sh >"$dir/harvest.log"
 cat "$dir/harvest.log"
 src="$dir/spatial.lsrk"
-cat $(cat modules) >"$src"
+cat "$dir/base.lsrk" $(cat modules) >"$src"
 "$LASER" verify "$src" --lean --target=native64 --json >"$dir/verification.json"
 "$LASER" build "$src" --lean --release --target=native64 --emit-abi "$dir/abi" --static-lib "$dir/libspatial.a" --json >"$dir/native.json"
 driver=main
@@ -75,11 +76,12 @@ status=0
 bash -eu -o pipefail oracle/portable.sh && bash -eu -o pipefail oracle/mutations.sh || status=1
 wait "$supplement" || status=1
 if [[ $status != 0 ]]; then exit 1; fi
+bash -eu -o pipefail oracle/turn.sh spatial
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check policy_check swarm_check exact_check meter_check
 source oracle/layer_cases.sh
 bash -eu -o pipefail oracle/sqrt.sh
-cat $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
+cat "$dir/base.lsrk" $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
 "$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
 python3 oracle/audit.py "$dir" boundaries
 sed 's/if kind==3: edge=/if kind!=3: edge=/' "$dir/boundaries.lsrk" >"$dir/cycle_mutant.lsrk"

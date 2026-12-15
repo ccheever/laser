@@ -40,9 +40,9 @@ pub fn test_music_fraction_carries() -> u32:
 	// These are the high 24-bit significands at exponent 176. The
 	// product of 0xb44240 and the leading four 2/pi limbs has residual
 	// 0x1fffff, the last value below the midpoint at a 22-bit cut.
-	let below=game_music_fraction(m: 0xb44240, start: 0, shift: 23, extra: 0)
+	let below=gm_fraction(m: 0xb44240, start: 0, shift: 23, extra: 0)
 	if below.index!=2 or below.negative or below.b!=0x1fffff: return 1
-	let up=game_music_fraction(m: 0x800001, start: 0, shift: 23, extra: 0)
+	let up=gm_fraction(m: 0x800001, start: 0, shift: 23, extra: 0)
 	if up.index!=2 or not up.negative or up.e!=0 or up.f!=0: return 2
 	if up.c!=0xd72a1b or up.d!=0x58a82f: return 3
 	return 0
@@ -176,3 +176,66 @@ pub fn test_music_ramp_refusals() -> u32:
 	if game_music_ramp(start: 0, target: 2, elapsed: min, total: minus_one)!=0xffffffff: return 6
 	if game_music_ramp(start: 0, target: 2, elapsed: min, total: min)!=2: return 7
 	return 0
+
+pub fn test_music_seek_exact_end() -> bool:
+	facets no_gc
+	let q=game_music_new()
+	let last=game_music_seek(q:, frame: 4095, total: 4096)
+	let exact=game_music_seek(q:, frame: 4096, total: 4096)
+	let after=game_music_seek(q:, frame: 4097, total: 4096)
+	let empty=game_music_seek(q:, frame: 0, total: 0)
+	return last.cursor==4095 and exact.cursor==4095 and after.cursor==4095 and exact.generation==2 and empty.cursor==0
+
+pub fn test_music_credit_at_block_end() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var pcm: FixedArray[f32, 4096]=fixed_new()
+	var dst: FixedArray[f32, 2048]=fixed_new()
+	var block: FixedArray[u8, 1031]=fixed_new()
+	let h=game_music_meta(channels: 2, rate: 48000, bar: 800, total: 2048, start: 0, end: 2048)
+	let a=game_music_push(h:, q: game_music_new(), edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), generation: 1, block: 0, src: block.as_slice(), stale_fault: false)
+	let full=game_music_push(h:, q: a, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), generation: 1, block: 1, src: block.as_slice(), stale_fault: false)
+	if full.used!=2 or full.error!=0: return 1
+	let before=game_music_render(q: full, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 1023, gain: 1.0, start: 0, end: 2048)
+	if before.used!=2 or before.cursor!=1023: return 2
+	let done=game_music_render(q: full, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 1024, gain: 1.0, start: 0, end: 2048)
+	if done.used!=1 or done.head!=1 or done.cursor!=1024: return 3
+	let again=game_music_push(h:, q: done, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), generation: 1, block: 0, src: block.as_slice(), stale_fault: false)
+	if again.error!=0 or again.used!=2: return 4
+	return 0
+
+pub fn test_music_evict_first_minimum() -> u32:
+	facets no_gc
+	var s=game_music_scheduler(rate: 48000, hz: 60)
+	var cmd=s.pending
+	cmd.stop=false
+	cmd.gain=1.0
+	for i in 0..<5:
+		cmd.track=i
+		if i!=0: cmd.fade=10
+		s=game_music_accept(s:, cmd:, header: s.a.header, queue: game_music_new())
+		if s.error!=0: return 1
+		if i==0 or i==4: continue
+		var frames: u64=4000
+		if i==2: frames=4800
+		let n=s.count
+		for j in 0..<n:
+			var l=game_music_layer(s:, i: j)
+			l.elapsed=game_music_advance(elapsed: l.elapsed, total: l.duration, frames:)
+			s=game_music_store(s:, i: j, layer: l)
+		if i==3 and (game_music_level(l: s.a)!=game_music_level(l: s.b) or game_music_level(l: s.a)==0): return 2
+	if s.count!=4 or s.fired!=5: return 3
+	for i in 0..<4:
+		let l=game_music_layer(s:, i:)
+		if l.cmd.track!=i+1: return 4
+	return 0
+
+pub fn test_music_ima_clip() -> bool:
+	facets no_gc
+	let max=MusicIma(predictor: 32766, index: 88, code: 0)
+	let min=MusicIma(predictor: -32767, index: 0, code: 0)
+	let a=game_music_advance_ima(prev: max, code: 0, step: 8)
+	let b=game_music_advance_ima(prev: max, code: 7, step: 8)
+	let c=game_music_advance_ima(prev: min, code: 8, step: 8)
+	let d=game_music_advance_ima(prev: min, code: 15, step: 8)
+	return a.predictor==32767 and b.predictor==32767 and c.predictor== -32768 and d.predictor== -32768 and b.index==88 and game_music_gain(g: 0.5)==32768

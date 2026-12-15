@@ -13,7 +13,7 @@ export TMPDIR="$dir" PATH="$PWD/oracle:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
 export K_BINDINGS="$dir/abi/music.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
-  cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk owned.lsrk >"$dir/standalone/music.lsrk"
+  cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk owned.lsrk >"$dir/standalone/music.lsrk"
   python3 oracle/audit.py "$dir/standalone" music
   "$LASER" build "$dir/standalone/music.lsrk" --lean --release --target=native64 --emit-abi "$dir/standalone/abi" --static-lib "$dir/standalone/libmusic.a"
   exit
@@ -26,7 +26,7 @@ grep -q '^rustc 1\.100\.1 ' "$dir/rustc-version"
 source oracle/rust.sh >"$dir/harvest.log"
 cat "$dir/harvest.log"
 src="$dir/music.lsrk"
-cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk clock_tests.lsrk >"$src"
+cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk clock_tests.lsrk >"$src"
 cp "$src" "$dir/replay.lsrk"
 python3 oracle/replay.py "$dir/vectors" >>"$dir/replay.lsrk"
 cp "$dir/replay.lsrk" "$dir/portable.lsrk"
@@ -47,11 +47,13 @@ if [[ $driver == bench ]]; then
   exit
 fi
 "$dir/main" | tee "$dir/oracle.log"
-"$LASER" build "$dir/portable.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$dir/music.wasm" --json >"$dir/wasm.json"
+"$LASER" build "$dir/portable.lsrk" --lean --release --target=wasm32 --wasm-ld-arg=-zstack-size=8388608 -o "$dir/music.wasm" --json >"$dir/wasm.json"
 node oracle/wasm.mjs "$dir/music.wasm" | tee "$dir/wasm.log"
+bash -eu -o pipefail oracle/turn.sh music
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/audit.py "$dir" music replay portable
-cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk owned.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
+cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk owned.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
 "$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
 python3 oracle/audit.py "$dir" boundaries
+python3 oracle/audit_mutations.py "$dir" | tee "$dir/audit-mutants.log"
 python3 oracle/evidence.py "$dir"

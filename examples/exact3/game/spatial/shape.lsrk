@@ -11,7 +11,7 @@ fn game_space_bigger(a, b: f64) -> f64:
 
 fn game_space_smaller(a, b: f64, right_ties: bool) -> f64:
 	facets no_gc
-	// The pinned Rust build takes the right operand on equal wasm
+	// The pinned Rust build takes the right operand on equal x86-64 and Wasm
 	// slab boundaries. The arm64 build takes the negative zero.
 	if right_ties and a==b: return b
 	if a==b and a==0.0: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
@@ -584,4 +584,4 @@ pub fn game_space_hit(lo, hi: SpacePoint3, o, d: SpaceWide3, limit: f64) -> bool
 @export_abi
 pub fn game_space_host_clip(lo, hi, o, d: SpaceWide3, limit: f64, wasm, x86: bool) -> SpaceRaySpan:
 	facets no_gc
-	return game_space_clip(lo:, hi:, o:, d:, limit:, right_ties: wasm)
+	return game_space_clip(lo:, hi:, o:, d:, limit:, right_ties: wasm or x86)
