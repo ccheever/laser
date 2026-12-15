@@ -49,10 +49,13 @@ fn at_symbols_lossy(s: Slice[u8], edit buf: Arena[u8]) -> bool:
 	return true
 
 fn at_symbols_eq(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	facets fuel
+	return base_compare(a:,b:)==0
 
 fn at_symbols_ends(s, word: Slice[u8]) -> bool:
-	return word.len<=s.len and s.eq_at(s.len-word.len,word)
+	facets fuel
+	if word.len>s.len: return false
+	return at_symbols_eq(a: s.tail(s.len-word.len),b: word)
 
 fn at_symbols_find(s: Slice[u8], start: u32, c: u8) -> u32:
 	facets fuel

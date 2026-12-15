@@ -77,3 +77,23 @@ pub fn test_at_symbols_prefix_window() -> bool:
 	if at_symbols_starts(s: b"__ZX1a",word:): return false
 	if not at_symbols_starts(s: b"__ZN",word:): return false
 	return at_symbols_starts(s: b"__ZN1a",word:) and at_symbols_starts(s: b"",word: b"")
+
+@export_abi
+pub fn test_at_symbols_equality_window() -> bool:
+	facets fuel
+	let field=b"\x00\xffa"
+	let word=field.tail(1)
+	if at_symbols_eq(a: b"\xffb",b: word): return false
+	if at_symbols_eq(a: b"\xff",b: word): return false
+	if at_symbols_eq(a: field,b: word): return false
+	return at_symbols_eq(a: b"\xffa",b: word) and at_symbols_eq(a: b"",b: b"")
+
+@export_abi
+pub fn test_at_symbols_suffix_window() -> bool:
+	facets fuel
+	let path=b"x.tbd"
+	let word=path.tail(1)
+	if at_symbols_ends(s: b"tbd",word:): return false
+	if at_symbols_ends(s: b"lib.tbX",word:): return false
+	if not at_symbols_ends(s: b".tbd",word:): return false
+	return at_symbols_ends(s: b"lib.tbd",word:) and at_symbols_ends(s: path,word: b"")
