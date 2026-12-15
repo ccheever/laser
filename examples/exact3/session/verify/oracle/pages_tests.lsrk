@@ -1,0 +1,62 @@
+fn vfy_paged_case(s,want: Slice[u8],force: bool) -> bool:
+  var h: FixedArray[u32,8]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  for i in 0..<32: digest[i]=237
+  var start: u32=0
+  for i in 0..<(s.len/64+1):
+    let n=s.len-start
+    var size=n
+    if size>64: size=64
+    let status=vfy_hash_page(edit words: h.as_mut_slice(),data: s.tail(start).take(size),offset: as_u64(start),total: as_u64(s.len),force:,edit digest: digest.as_mut_slice())
+    if status==2:
+      if not force and size!=n: return false
+      return digest.as_slice().eq_at(0,want)
+    if status!=1 or digest[0]!=237 or size==n: return false
+    start+=size
+  return false
+
+@export_abi
+pub fn test_vfy_tag_crossing() -> bool:
+  var dst: FixedArray[u8,10]=fixed_new()
+  dst[0]=97
+  if vfy_tag(present: false,size: 0,edit dst: dst.as_mut_slice().take_mut(0))!=1 or dst[0]!=97: return false
+  if vfy_tag(present: true,size: 4294967296,edit dst: dst.as_mut_slice().take_mut(8))!=9 or dst[0]!=97: return false
+  if vfy_tag(present: false,size: 0,edit dst: dst.as_mut_slice().take_mut(1))!=1 or dst[0]!=0: return false
+  if vfy_tag(present: true,size: 4294967295,edit dst: dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\x01\xff\xff\xff\xff\x00\x00\x00\x00"): return false
+  if vfy_tag(present: true,size: 4294967296,edit dst: dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00\x00\x01\x00\x00\x00"): return false
+  if vfy_tag(present: true,size: 0x0102030405060708,edit dst: dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"\x01\x08\x07\x06\x05\x04\x03\x02\x01"): return false
+  if vfy_transfer(part: b"0123",edit dst: dst.as_mut_slice().take_mut(5)): return false
+  if vfy_transfer(part: b"0123",edit dst: dst.as_mut_slice().take_mut(3)): return false
+  if not vfy_transfer(part: b"0123",edit dst: dst.as_mut_slice().take_mut(4)): return false
+  return dst.as_slice().eq_at(0,b"0123")
+
+fn vfy_page_status(words,digest,size: u32,offset,total: u64) -> u32:
+  var h: FixedArray[u32,9]=fixed_new()
+  var bytes: FixedArray[u8,65]=fixed_new()
+  var hash: FixedArray[u8,33]=fixed_new()
+  hash[0]=99
+  h[0]=87
+  let r=vfy_hash_page(edit words: h.as_mut_slice().take_mut(words),data: bytes.as_slice().take(size),offset:,total:,force: false,edit digest: hash.as_mut_slice().take_mut(digest))
+  if r==0 and (hash[0]!=99 or h[0]!=87): return 9
+  return r
+
+@export_abi
+pub fn test_vfy_hash_loan_sizes() -> bool:
+  if vfy_page_status(words: 7,digest: 32,size: 1,offset: 0,total: 1)!=0: return false
+  if vfy_page_status(words: 8,digest: 31,size: 1,offset: 0,total: 1)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 1,offset: 0,total: 1)!=2: return false
+  if vfy_page_status(words: 9,digest: 33,size: 0,offset: 0,total: 0)!=2: return false
+  if vfy_page_status(words: 8,digest: 32,size: 0,offset: 0,total: 1)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 1,offset: 0,total: 0)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 0,offset: 64,total: 63)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 1,offset: 1,total: 2)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 64,offset: 0,total: 63)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 63,offset: 0,total: 65)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 64,offset: 0,total: 65)!=1: return false
+  if vfy_page_status(words: 8,digest: 32,size: 65,offset: 0,total: 66)!=0: return false
+  if vfy_page_status(words: 8,digest: 32,size: 64,offset: 4294967232,total: 4294967297)!=1: return false
+  if vfy_page_status(words: 8,digest: 32,size: 1,offset: 4294967296,total: 4294967297)!=2: return false
+  return vfy_page_status(words: 8,digest: 32,size: 2,offset: 4294967296,total: 4294967297)==0

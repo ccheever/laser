@@ -8,6 +8,7 @@ groups = {
     'seed':['seed.lsrk'],
     'failure_view':['failure_view.lsrk'],
     'canonical':['vendor/base/digest.lsrk','canonical.lsrk'],
+    'pages':['vendor/base/digest.lsrk','pages.lsrk'],
     'index':['index.lsrk'],
     'statics':['vendor/base/text.lsrk','statics.lsrk'],
     'inventory':['vendor/base/fields.lsrk','vendor/base/number.lsrk',
@@ -70,6 +71,9 @@ def cases(group):
             yield (f'vfy_compare(core: {literal(core)}, present: {str(key is not None).lower()}, '
                    f'key: {literal(key or [])}, force: {str(force).lower()}, expected: {literal(expected)}, '
                    f'sha: {literal(digest)})')
+    elif group=='pages':
+        for core,key,force,expected,digest in records('vectors'):
+            yield f'vfy_paged_case(s: {literal(expected)},want: {literal(digest)},force: {str(force).lower()})'
     elif group=='child':
         for typ,*row in records('child'):
             if typ=='note':
