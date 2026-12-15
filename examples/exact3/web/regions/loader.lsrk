@@ -43,3 +43,141 @@ pub fn web_regions_loader_from(src, kernel, data, hints, row: Slice[u8], present
 	if not web_regions_put(edit dst:, edit pos:, s: src.tail(at)): return -1
 	detail[0]=0
 	return as_i64(pos)
+
+const WEB_REGIONS_GUARD: Slice[u8]=b"if(!window.navigation)return;"
+const WEB_REGIONS_CONTINUATION: Slice[u8]=b"regionContinuation"
+
+fn web_regions_begins(s, prefix: Slice[u8]) -> bool:
+	return s.len>=prefix.len and s.eq_at(0,prefix)
+
+// Only frozen templates enter here. The low word is a feature mask and
+// the high word is the marker width. A zero mask leaves the marker intact.
+fn web_regions_marker(s: Slice[u8]) -> u64:
+	if web_regions_begins(s:, prefix: b"/*fallback{*/"): return (as_u64(13)<<32)|1
+	if web_regions_begins(s:, prefix: b"/*aliases{*/"): return (as_u64(12)<<32)|2
+	if web_regions_begins(s:, prefix: b"/*single{*/"): return (as_u64(11)<<32)|4
+	if web_regions_begins(s:, prefix: b"/*redirect{*/"): return (as_u64(13)<<32)|8
+	if web_regions_begins(s:, prefix: b"/*integrity{*/"): return (as_u64(14)<<32)|16
+	if web_regions_begins(s:, prefix: b"/*literal{*/"): return (as_u64(12)<<32)|32
+	if web_regions_begins(s:, prefix: b"/*tabs{*/"): return (as_u64(9)<<32)|64
+	if web_regions_begins(s:, prefix: b"/*private{*/"): return (as_u64(12)<<32)|128
+	if web_regions_begins(s:, prefix: b"/*scroll{*/"): return (as_u64(11)<<32)|256
+	return 0
+
+// Frozen alternatives are properly nested. Keep one active bit per level.
+// The untrimmed loader_template stage leaves literal alternatives intact.
+fn web_regions_select(src: Slice[u8], flags: u32, compact: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var pos: u32=0
+	var enabled: u32=1
+	var depth: u32=0
+	var start=true
+	var last: u32=0
+	while i<src.len:
+		let c=src[i]
+		if c==47:
+			let rest=src.tail(i)
+			let tag=web_regions_marker(rest)
+			let mask=as_u32(tag)
+			if mask==32 and not compact:
+				let end=base_find(s: rest, needle: b"/*}literal*/", start: 12)
+				if end<0: return -3
+				let width=as_u32(end)+12
+				if enabled==(as_u32(2)<<depth)-1 and not web_regions_put(edit dst:, edit pos:, s: rest.take(width)): return -1
+				i+=width
+				continue
+			if mask!=0:
+				depth+=1
+				enabled=enabled<<1
+				if (flags&mask)!=0: enabled=enabled|1
+				i+=as_u32(tag>>32)
+				continue
+			if depth>0 and web_regions_begins(s: rest, prefix: b"/*}else{*/"):
+				enabled=enabled^1
+				i+=10
+				continue
+			if depth>0 and web_regions_begins(s: rest, prefix: b"/*}"):
+				let end=base_find(s: rest, needle: b"*/", start: 3)
+				if end<0: return -3
+				depth-=1
+				enabled=enabled>>1
+				i+=as_u32(end)+2
+				continue
+		i+=1
+		if enabled!=(as_u32(2)<<depth)-1: continue
+		if compact:
+			if c==10:
+				pos=last
+				start=true
+				continue
+			if start and (c==32 or c==9 or c==13): continue
+			start=false
+		if pos==dst.len: return -1
+		dst[pos]=c
+		pos+=1
+		if c!=32 and c!=9 and c!=13: last=pos
+	if depth!=0: return -3
+	if compact: return as_i64(last)
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_loader_template(press: bool, flags: u32, compact: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>63: return -3
+	if press: return web_regions_select(src: WEB_REGIONS_PRESS_LOADER, flags:, compact:, edit dst:)
+	return web_regions_select(src: WEB_REGIONS_LOADER, flags:, compact:, edit dst:)
+
+@export_abi
+pub fn web_regions_declaration(kernel: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(kernel): return -2
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"const regionContinuation="): return -1
+	if not web_regions_quote(edit dst:, edit pos:, text: kernel): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_loader(kernel, manifest, hints, capture: Slice[u8], press: bool, flags: u32, edit dst: Slice[u8], edit detail: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(kernel) or not web_regions_valid(capture): return -2
+	let redirects=(flags&8)!=0
+	let integrity=(flags&16)!=0
+	var selected=flags
+	if redirects or not press: selected=selected&4294967291
+	var buf: FixedArray[u8,4900]=fixed_new()
+	let n=web_regions_loader_template(press:, flags: selected, compact: true, edit dst: buf.as_mut_slice())
+	if n<0: return n
+	var pos: u32=0
+	if press:
+		let m=web_regions_declaration(kernel:, edit dst:)
+		if m<0: return m
+		pos=as_u32(m)
+		if not web_regions_put(edit dst:, edit pos:, s: b"export default(r,regionState,source)=>{"): return -1
+	else:
+		if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_GUARD): return -1
+	if integrity:
+		if not web_regions_put(edit dst:, edit pos:, s: b"if(!document.createElement('link').relList.supports('modulepreload'))return;const loadRegion=regionState.loadTemplate;"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_DOOR): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: capture): return -1
+	let src=buf.as_slice().take(as_u32(n))
+	var k: i64=0
+	if press or integrity:
+		k=web_regions_loader_from(src:, kernel: WEB_REGIONS_CONTINUATION, data: manifest, hints:, row: b"source", present: press and (selected&4)==0, redirects:, edit dst: dst.tail_mut(pos), edit detail:)
+	else:
+		var temp: Arena[u8]=arena_new(0)
+		var size=dst.len-pos
+		let limit=as_u64(kernel.len)*6+2
+		if as_u64(size)>limit: size=as_u32(limit)
+		for i in 0..<size:
+			if not temp.push(0): return -1
+		var used: u32=0
+		if not web_regions_quote(edit dst: temp.as_mut_slice(), edit pos: used, text: kernel): return -1
+		k=web_regions_loader_from(src:, kernel: temp.as_slice().take(used), data: manifest, hints:, row: b"", present: false, redirects:, edit dst: dst.tail_mut(pos), edit detail:)
+	if k<0: return k
+	pos+=as_u32(k)
+	if press:
+		if not web_regions_put(edit dst:, edit pos:, s: b"}"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"\n"): return -1
+	return as_i64(pos)

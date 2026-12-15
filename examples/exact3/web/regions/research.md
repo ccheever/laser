@@ -25,3 +25,18 @@ excludes reviewers. Astra, Fable and Neon seats remain open.
 The K adapter validates input and output and calls a separately compiled
 routine. Rust already has valid text. This cannot isolate instruction cost.
 The cursor syntax is sufficient here. No language change proposed.
+
+## Loader and plan checkpoint
+
+[observed] 260/268 tests passed before repairing nested literal markers.
+Selection of redirect alternatives consumed a literal else branch in an
+intermediate template. Leaving the whole literal block for the second
+phase fixed eight comparisons. All 268 passed on all three native/Pilot
+arms after repair. Native integration through the loader, router, guard,
+literal and cold bridge adapters passed 25 library tests, one ignored.
+The lane includes sanitize and its URL imports unchanged, plus base 006.
+The fixed 4900-byte scratch covers the longer of the two frozen loaders.
+The result uses caller storage. Cold script staging borrows route, clock
+and control outputs. It retains no references after return. The existing
+wire tags suffice for opcodes. A reusable library template selector would
+reduce duplicated code once routing lands. No syntax change proposed.

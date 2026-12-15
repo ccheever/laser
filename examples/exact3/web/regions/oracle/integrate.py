@@ -1,0 +1,93 @@
+import json,os,re,shutil,subprocess as sp
+from pathlib import Path
+
+adapter=Path("oracle/adapter").resolve()
+work=Path(os.environ["TMPDIR"]).resolve()
+tree=work/"reference"
+root=Path(os.environ.get("RUST_TREE",".")).resolve()
+def prepare():
+    if not (tree/"Cargo.toml").exists():
+        shutil.copytree(root,tree,dirs_exist_ok=True,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    for path in ["regions.rs","scalar_region.rs","literal_regions.rs","region_cold.rs","region_drafts.rs",
+                 "regions/loader.rs","regions/name_guards.rs","regions/eligibility.rs"]:
+        shutil.copyfile(root/"web/src"/path,tree/"web/src"/path)
+
+def suite(label,opts,**extra):
+    cmd=["cargo","test","--offline","--locked","--no-fail-fast",*opts]
+    log=work/(label+".log")
+    with log.open("w") as f:
+        r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="2",**extra),stdout=f,stderr=sp.STDOUT)
+    data=log.read_text()
+    nums=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
+    result=dict(command=" ".join(cmd),code=r.returncode,suites=len(nums),
+                **{k:sum(int(x[i]) for x in nums) for i,k in enumerate(("passed","failed","ignored"))})
+    print(label,result,flush=True)
+    if r.returncode: print(data[-1800:])
+    return result
+
+def harvest():
+    prepare()
+    with (tree/"web/src/regions.rs").open("a") as f:
+        f.write("\n"+Path("oracle/harvest.rs").read_text())
+    output=work/"regions.json"
+    result=suite("harvest",["-p","exact-static-web","--lib","web_regions_harvest"],REGION_OUTPUT=str(output))
+    assert not result["code"] and result["passed"]==1
+    return json.loads(output.read_text())
+
+if __name__=="__main__":
+    print(len(harvest()))
+
+def patch(file,start,end,body):
+    path=tree/"web/src"/file
+    s=path.read_text()
+    i=s.index(start)
+    j=s.index(end,i)
+    path.write_text(s[:i]+body+s[j:])
+
+def install(d):
+    prepare()
+    sp.run(["rustc","--edition=2021","--crate-name=regions_k","--crate-type=rlib",d/"abi/regions.rs",
+            "-O","-L",d,"-lstatic=regions","-o",d/"libregions_k.rlib"],check=True)
+    sections=re.split(r'^// ([\w/]+\.rs) (\w+)$',(adapter/"entries.rs").read_text(),flags=re.M)
+    for file,name,body in zip(sections[1::3],sections[2::3],sections[3::3]):
+        path=tree/"web/src"/file
+        s=path.read_text()
+        m=re.search(r'\bfn '+name+r"(?:<'a>)?\(",s)
+        assert m, (name,file)
+        i=s.index("{",m.end())
+        j=s.index("\n}",i)
+        path.write_text(s[:i+1]+"\n"+body+s[j:])
+    with (tree/"web/src/regions.rs").open("a") as f:
+        f.write("\n"+(adapter/"bridge.rs").read_text())
+    patch("regions/name_guards.rs","    let mut candidates =","    Some(candidates)",'''
+    let a:Vec<_>=kept.iter().map(|&i|i as u32).collect();
+    let b:Vec<_>=quiet.iter().map(|&i|i as u32).collect();
+    let mut ids=vec![0;a.len()+b.len()];
+    let n=regions_k::web_regions_candidates(&a,&b,&mut ids).unwrap();
+    let candidates=ids[..usize::try_from(n).unwrap()].iter().map(|&i|i as usize).collect();
+''')
+    patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''
+    let ids=resource::slots(&cold_plan).iter().map(|id|resource::slots(plan).binary_search(id).unwrap() as u32).collect::<Vec<_>>();
+    let mut handoff=String::new();
+    let mut stop=String::new();
+    if !timers.is_empty() {
+        handoff=crate::admission::clock::handoff(timers);
+        stop.push_str(crate::admission::clock::retire(timers.iter().any(|&i|plan.timers[i].frame)));
+    }
+    let mut hooks=String::new();
+    if let Some(h)=&page.control_hooks { hooks.push_str(h.retire()); }
+    let submit=crate::control::admission::outside(&cold_plan)||handlers(&cold_plan).contains(&exact_plan::EventKind::Submit);
+    let code=super::write_k(|dst|regions_k::web_region_cold_emit(page.activation.as_bytes(),handoff.as_bytes(),
+        stop.as_bytes(),hooks.as_bytes(),&ids,module_url,press,submit,dst)).map_err(|_|"cold region wrapper")?;
+    let script=ColdScript{code,module_url};
+''')
+    return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d))
+
+def integrated(d,quick=False):
+    args=install(d)
+    if quick:
+        return suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)
+    results={}
+    for name in ["exact-session-web","exact-static-web"]:
+        results[name]=suite(name,["-p",name],**args)
+    return results

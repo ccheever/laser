@@ -37,6 +37,10 @@ def literal(s):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in bytes.fromhex(s))+'"'
 
 def tests():
+    import replay as cases
+    yield from cases.replay(json.loads(Path("oracle/regions.json").read_text()))
+    if Path("oracle/ownership.lsrk").exists():
+        yield Path("oracle/ownership.lsrk").read_text()
     yield """pub fn test_web_regions_loader_misuse() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
@@ -56,7 +60,7 @@ def tests():
 
 def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
-    for f in Path("vendor/base").glob("*.lsrk"):
+    for f in Path("vendor").glob("*/*.lsrk"):
         shutil.copy(f,d)
     return "\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
 
@@ -91,7 +95,14 @@ def main(d):
         return
     print(run("python3","../../base/refresh.py","vendor/base").splitlines()[-1])
     harvest(d)
-    if mode=="harvest": return
+    if mode in ("check","harvest"):
+        import integrate
+        rows=integrate.harvest()
+        file=Path("oracle/regions.json")
+        if mode=="harvest":
+            file.write_text(json.dumps(rows,ensure_ascii=False,indent=1)+"\n")
+            return
+        assert json.loads(file.read_text())==rows
     ev=dict(compiler=env["K_PIN"],exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform())
     ev["rung1"]=build(d,src)
     if mode=="bench":
