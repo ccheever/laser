@@ -4,6 +4,8 @@ import re
 
 
 def storage(source):
+    source = source.replace('while text.len>end:\n\t\tinvariant text.len>=end\n\t\ttext.pop()',
+                            'if text[0]>end: text[0]=end')
     source = source.replace('Arena[GsTie]', 'Slice[u32]').replace('Arena[u8]', 'Slice[u32]')
     source = source.replace('ties.len', 'ties[0]').replace('text.len', 'text[0]')
     source = source.replace('ties.at(slot)', 'gs_note_get(ties:, slot:)')
@@ -12,6 +14,13 @@ def storage(source):
     source = source.replace('ties.push(tie)', 'gs_note_push(edit ties:, tie:)')
     source = source.replace('text.push(key[i])', 'gs_key_push(edit text:, byte: key[i])')
     source = source.replace('text.pop()', 'text[0]-=1').replace('ties.pop()', 'ties[0]-=1')
+    source = source.replace('counts.len', 'as_u32(counts[0])')
+    source = source.replace('counts.push(0)', 'gs_count_push(edit counts:)')
+    source = source.replace('counts.pop()', 'counts[0]-=1')
+    source = source.replace('counts.at(count)', 'counts[count+1]')
+    source = source.replace('counts.at(i)', 'counts[i+1]')
+    source = source.replace('counts[count]=', 'counts[count+1]=')
+    source = source.replace('counts[i]=', 'counts[i+1]=')
     # Caller buffers have a length header. Only translate the storage
     # primitives. Every branch of the actual transition stays in the source.
     source = source.replace('Arena[GsHold]', 'Slice[u32]').replace('Arena[', 'Slice[')
@@ -36,7 +45,7 @@ def storage(source):
 
 def fixture(body):
     # Only the root test function creates storage. A helper accepts the loan.
-    for key, size in [('slots', 1026), ('stack', 28), ('terms', 21), ('text', 2049), ('ties', 225)]:
+    for key, size in [('slots', 1026), ('stack', 28), ('terms', 21), ('text', 2049), ('ties', 225), ('counts', 40)]:
         local = re.search(r'var '+key+r': Arena\[(\w+)\]=arena_new\((\d+)\)', body)
         if not local:
             continue

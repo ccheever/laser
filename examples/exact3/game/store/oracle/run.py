@@ -22,11 +22,6 @@ lane = Path(os.environ['LANE_ROOT'])
 scratch = lane / 'scratch'
 work = scratch / 'store-check'
 laser = os.environ['LASER']
-bin_dir = scratch / 'bin'
-bin_dir.mkdir(exist_ok=True)
-if not (bin_dir / 'ar').exists():
-    (bin_dir / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = str(bin_dir) + ':' + os.environ['PATH']
 cargo = ['--manifest-path', 'oracle/Cargo.toml', '--locked', '--offline']
 oracle = Path('oracle/base')
 report = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
@@ -114,6 +109,7 @@ def check(bench):
         shutil.rmtree(work)
     work.mkdir()
     src = work / 'store.lsrk'
+    report['rustc'] = run('rustc', '--version').strip()
     writers = manifest()
     if not bench:
         report['groups'] = writers
@@ -154,17 +150,35 @@ def check(bench):
     r2 = report['rung2'] = dict(vectors=counts, sha256=digest(raw), tests=passed['passed'],
                                 arms=passed['arms'], rejected=[])
     print('Replay', counts, passed['arms'], flush=True)
+    # Only generated replay entries may be omitted. Helpers can have
+    # similar names. Test the exact unmutated subset before each family.
+    controls = r2['controls'] = []
+    families = {}
+    entries = re.split(r'(?=^fn )', replay, flags=re.M)
+    def keep(entry, key):
+        label = re.match(r'fn gs_replay_(\w+)\(', entry)
+        return not label or label[1] not in tests or label[1] == key
+
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         key, name, old, new = line.split('\t')
         assert production.count(old) == 1, old
         mutant = work / (name+'.lsrk')
         # Keep the entire production join. Recompile just the replay entry
         # under mutation plus the shared test helpers.
-        entries = re.split(r'(?=^fn )', replay, flags=re.M)
-        selected = ''.join(e for e in entries if not e.startswith('fn gs_replay_')
-                           or e.startswith('fn gs_replay_' + key + '('))
-        mutant.write_text(production.replace(old, new) + '\n' + selected + '\n' + tests[key])
-        verdict = json.loads(run(laser, 'test', mutant, '--json', reject=True))
+        if key not in families:
+            selected = ''.join(e for e in entries if keep(e, key))
+            families[key] = '\n' + selected + '\n' + tests[key]
+            control = work/('control_'+key+'.lsrk')
+            control.write_text(production + families[key])
+            baseline = json.loads(run(laser, 'test', control, '--json'))
+            assert baseline['ok'] and baseline['passed'] == 1, baseline
+            controls.append(key)
+        mutant.write_text(production.replace(old, new) + families[key])
+        raw_verdict = run(laser, 'test', mutant, '--json', reject=True)
+        try:
+            verdict = json.loads(raw_verdict)
+        except ValueError as err:
+            raise RuntimeError(f'{name} did not run a replay: {raw_verdict}') from err
         assert verdict['failed'] == 1 and not verdict['ok'], verdict
         r2['rejected'].append(name)
     phase = 'rung1'
@@ -188,6 +202,9 @@ def check(bench):
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
                             wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
                             rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
+    active = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    if active != report['compiler_pin']:
+        raise RuntimeError('Compiler changed during check to ' + active)
     print(report['totals'])
 
 

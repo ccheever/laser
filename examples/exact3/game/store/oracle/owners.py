@@ -53,7 +53,7 @@ def payload(group, raw, info):
 
 def check_owner(group, work, run, verify, digest):
     name, unit, transitions, dest = {
-        'ties': ('GsTies', 'ties', 'ties', 'queue'),
+        'ties': ('GsWork', 'ties', 'ties', 'queue'),
         'page': ('GsSlab', 'slab', 'slab', 'owner'),
         'holds': ('GsHolds', 'holds', 'stack', 'loans'),
     }[group]
@@ -64,6 +64,17 @@ def check_owner(group, work, run, verify, digest):
     tests = (here/'replay.lsrk').read_text() + payload(group, raw, info)
     folder = {'page': Path('base/page'), 'holds': Path('holds'), 'ties': Path('base')}[group]
     src = Path('types.lsrk').read_text()+'\n'+(folder/(transitions+'.lsrk')).read_text()
+    if group == 'ties':
+        # The portable exports already live in libgs. This owner calls the
+        # same implementations with module-private linkage.
+        ops = (folder/'work.lsrk').read_text().replace('@export_abi\npub fn ', 'fn ')
+        src += '\n' + ops + '\n' + (folder/'counters.lsrk').read_text()
+        charges = [row[1:] for row in csv.reader((work/'vectors.csv').read_text().splitlines())
+                   if row[0] == 'counter']
+        inputs = byte_string([int(n) for row in charges for n in row])
+        info['counter_rows'] = len(charges)
+        tests += '\n' + (here/'counts.lsrk').read_text()
+        tests += f'\npub fn test_gs_charges() -> bool:\n\treturn gs_test_charges(b"{inputs}")\n'
     owner = src+'\n'+(folder/'owner.lsrk').read_text()
     suite = work/(group+'-tests.lsrk')
     suite.write_text(src+'\n'+tests)

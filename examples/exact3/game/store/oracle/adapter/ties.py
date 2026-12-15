@@ -10,11 +10,7 @@ def queue(s, body):
         let mut queue = self.inner.ties.borrow_mut();
         let site = queue.locations.len().try_into().unwrap();
         queue.locations.reserve(1);
-        let owner = queue.session.get_or_insert_with(|| {
-            let mut s = notes::host::Session::new(1).unwrap();
-            s.create(0).unwrap();
-            s
-        });
+        let owner = queue.owner();
         assert!(owner.gs_note(0, site, pack(winner), pack(other), key.as_bytes()).unwrap());
         queue.locations.push(at);''')
     s = body(s, 'ties', '''

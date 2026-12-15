@@ -31,3 +31,12 @@ fn gs_key_push(edit text: Slice[u32], byte: u8) -> bool:
 	text[n+1]=as_u32(byte)
 	text[0]=n+1
 	return true
+
+fn gs_count_push(edit counts: Slice[u64]) -> bool:
+	facets no_gc
+	if counts.len==0: return false
+	let n=counts[0]
+	if n>=as_u64(counts.len-1): return false
+	counts[as_u32(n)+1]=0
+	counts[0]=n+1
+	return true
