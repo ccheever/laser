@@ -336,3 +336,33 @@ the module there too.
 With aa1a78cb3 in an isolated target the adapted paint census builds.
 Its candidate matches the failing stock census byte for byte. The
 request for target isolation remains open for the full check.
+
+### Rust 2024 parameter in owner bindings at 2f0700f0
+
+An owner build of the vendored regions table fails on cr_node,
+cr_sites_mount, cr_control_id and cr_target. Reproduce in gen.lsrk
+
+```k
+@export_abi
+pub fn cp_generation(gen: u32) -> u32:
+	return gen
+
+owner CpTest:
+	count: u32=0
+
+	fn add(x: u32) -> u32:
+		count=x
+		return count
+```
+
+```sh
+"$LASER" build gen.lsrk --release --lean --owner CpTest --emit-abi abi --static-lib abi/libgen.a
+```
+
+The generated gen.rs fails at 48:32 with
+`expected identifier, found reserved keyword \`gen\``.
+The generated parameter is `gen: u32`. The binding needs `r#gen`
+at declarations and argument sites. The K above should compile as
+written. An independent native library without an owner and
+`rustc --edition=2021` on its generated binding succeeded with the
+unmodified K declarations. The regions adapter uses this route.

@@ -191,3 +191,8 @@ and its final build reported LSR0102 for ce_instruction and CE_BAD.
 The current recipe selects the vendor definitions and the fresh joined
 build passed. The upstream blank lines in three plan/semantics files
 are preserved to keep vendor snapshots identical.
+
+The owner binding generator emits an unescaped Rust 2024 keyword
+for the regions parameter gen. The minimal example in BLOCKERS.md
+fails on 2f0700f0. A separate native regions build and its Rust 2021
+binding compile with the same vendored declarations.
