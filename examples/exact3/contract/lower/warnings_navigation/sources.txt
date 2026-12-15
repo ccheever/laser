@@ -1,0 +1,12 @@
+vendor/kernel/style/vendor/kernel/schema/types.lsrk
+vendor/kernel/style/vendor/kernel/schema/rom.lsrk
+vendor/kernel/style/vendor/kernel/schema/common.lsrk
+vendor/kernel/style/vendor/kernel/schema/build/rows.lsrk
+vendor/kernel/style/vendor/kernel/schema/numbers.lsrk
+vendor/kernel/style/vendor/kernel/schema/vocabulary.lsrk
+vendor/kernel/style/vendor/kernel/schema/node.lsrk
+vendor/kernel/style/vendor/kernel/schema/metrics.lsrk
+vendor/kernel/style/vendor/kernel/schema/bars.lsrk
+tree.lsrk
+tabs.lsrk
+entry.lsrk

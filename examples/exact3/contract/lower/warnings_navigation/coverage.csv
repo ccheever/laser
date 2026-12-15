@@ -6,5 +6,5 @@ contract/lower/src/warnings/nested_header.rs,77,src,untouched,0,,Interface only
 contract/lower/src/warnings/root_replace.rs,826,src,untouched,0,,Interface only
 contract/lower/src/warnings/routeless_header.rs,140,src,untouched,0,,Interface only
 contract/lower/src/warnings/screens.rs,634,src,untouched,0,,Interface only
-contract/lower/src/warnings/tabs.rs,92,src,untouched,0,,Interface only
+contract/lower/src/warnings/tabs.rs,92,src,complete,1,warnings_navigation/tabs.lsrk warnings_navigation/tree.lsrk,K prunes tab subtrees and emits complete diagnostics in encounter order
 contract/lower/src/warnings/title.rs,151,src,untouched,0,,Interface only

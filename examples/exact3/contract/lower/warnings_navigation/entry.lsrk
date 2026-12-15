@@ -1,0 +1,7 @@
+@export_abi
+pub fn cl_warnings_navigation(w: Slice[u32], t: Slice[u8], op: u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_wn_valid(w:, t:): return CL_NONE-1
+  if op==1: return cl_warnings_single_tab(w:, t:, root:12, edit d:, edit r:)
+  if op==2: return cl_warnings_search_tab(w:, t:, root:12, edit d:, edit r:)
+  return CL_NONE-1

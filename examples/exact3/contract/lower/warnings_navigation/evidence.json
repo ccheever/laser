@@ -1,0 +1,19 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438",
+  "joined_sha256": "7cceea43e303a7922077f1579b57e194fdda2c46e05a3d5738543878eb70e074",
+  "rung1": {
+    "approved": 978,
+    "residual": 555,
+    "command": "laser build nav.lsrk --release --lean --static-lib libnav.a --emit-abi abi"
+  },
+  "pilot_preview": {
+    "command": "./check.sh replay",
+    "vectors": 36,
+    "result": "3-arm parity test suite.lsrk: 40/40 passed (Native -O3 == ASan/UBSan == Pilot) in 187262.91 ms",
+    "reference": "Private tabs module with original helpers and pinned syntax and kernel libraries. Full crate harvest pending."
+  }
+}
