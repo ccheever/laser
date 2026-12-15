@@ -1,0 +1,11 @@
+group	paths	needs	ready	state
+payload	toolchain/src/payload.rs,toolchain/src/payload_tests.rs	-	yes	lead
+storage	toolchain/src/local.rs,toolchain/src/local_windows.rs,toolchain/src/cache.rs,toolchain/src/cache_windows.rs,toolchain/src/cache_windows_tests.rs,toolchain/tests/windows_cache.rs,toolchain/tests/support/junction.rs	-	yes	open
+transport	toolchain/src/fetch.rs,toolchain/src/fetch_tests.rs,toolchain/src/http.rs,toolchain/src/release.rs	storage	yes	open
+signing	toolchain/src/trust_publish.rs	-	yes	open
+archive	toolchain/src/lib.rs,toolchain/src/parts.rs,toolchain/src/main.rs,toolchain/tests/archive.rs,toolchain/tests/targets.rs,toolchain/tests/support/lookup.rs	payload,transport,storage	yes	open
+client	toolchain/src/app_exchange.rs,toolchain/src/cache_update.rs,toolchain/src/update.rs,toolchain/src/trust_state.rs,toolchain/src/trust_bridge.rs,toolchain/tests/confined_and_http.rs,toolchain/tests/trust_confined_paths.rs	archive,transport,storage	yes	open
+catalog	toolchain/src/catalog.rs,toolchain/src/catalog_tests.rs,toolchain/src/catalog_anchor_tests.rs	transport,client,signing	yes	open
+origin	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_origin.rs,toolchain/src/trust_publish_install.rs,toolchain/src/trust_publish_origin_tests.rs,toolchain/tests/trust_recovery_edges.rs	storage,signing,transport	yes	open
+rotation	toolchain/tests/trust_r38_edges.rs,toolchain/tests/trust_rotation_crash.rs	origin,signing	no	open
+publish	toolchain/src/backup.rs,toolchain/src/ledger.rs,toolchain/src/ledger_tests.rs,toolchain/src/origin.rs,toolchain/src/publish.rs,toolchain/src/publish_main.rs,toolchain/src/publish_tests.rs,toolchain/src/qualification.rs,toolchain/src/trust_ledger.rs	origin,catalog,archive,client	yes	open
