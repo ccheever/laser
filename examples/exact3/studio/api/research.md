@@ -30,3 +30,15 @@ For 50,000 serializations per pair K took 6.64–7.59 ms and Rust 2.39–3.01 ms
 The peak 2,280 KiB is joint RSS. Output equality and allocation are included,
 while session traffic and double marshaling in the bridge are excluded.
 See oracle/bench.csv. Keep shipping Rust. No language change proposed.
+
+## Pre-audit rerun
+
+Op, Said and Refused now pass through st_call in the Rust bridge.
+The bound constants alone are evaluated while building. The first
+capacity test hit a Lean cutpoint failure in function 112. Giving
+the converted loop end a local name fixed the check. All 40 board
+mutations failed. Three of the first 40 codec mutations survived.
+The new tests cover a zero-byte append at the exact end, insufficient
+space for a null field and a scalar string starting with a closing
+bracket in place of the list. Replaying each changed program failed
+case 56. Additional tests check failure precedence and invalid tags.
