@@ -188,3 +188,9 @@ pub fn test_db_pop_first() -> bool:
   let old=b"\x01\x00\x00\x00x\x01\x00\x00\x00a\x01\x00\x00\x00y\x01\x00\x00\x00b"
   if db_table(op: 10, old:, key: b"", value: b"", edit dst: dst.as_mut_slice())!=10: return false
   return base_compare(a: dst.as_slice().take(10), b: old.tail(10))==0
+
+pub fn test_db_wire_comparisons() -> bool:
+  let s=b"\x01\x00\x00\x00a"
+  if db_same(s:, a: 0, b: 5): return false
+  if db_eq(a: b"x", b: b"xy"): return false
+  return db_eq(a: b"AZ", b: b"az") and db_lower(97)==97
