@@ -26,6 +26,7 @@ fn cp_paint_check_list(data, other: Slice[u8], equal: bool, count: u32, exit, an
 pub fn test_cp_paint_lists() -> bool:
 	facets no_gc, fuel
 	var ids: FixedArray[u32, 6]=fixed_new()
+	if cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: CP_PAINT_MISSING, owned: false): return false
 	if not cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: 8, owned: true): return false
 	if not cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: 3, owned: false): return false
 	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 7, exit: true, owned: true): return false
@@ -41,4 +42,5 @@ pub fn test_cp_paint_lists() -> bool:
 	if cp_shadow_list_new(data: b"\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 2)!=2: return false
 	if cp_anim_list_new(data: b"\x02\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
 	if cp_shadow_list_new(data: b"\x00\x00\x00\x00!", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
-	return tiny[0]==42
+	if tiny[0]!=42: return false
+	return cp_anim_list_new(data: b"\x00\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 0)==0

@@ -44,3 +44,7 @@ fn cp_paint_shadow_layers(edit inputs: Slice[u32], id: u32, owned: bool) -> bool
 	if owned: inputs[1]=id
 	else: inputs[0]=id
 	return true
+
+@export_abi
+pub fn cp_paint_read_shadow(edit inputs: Slice[u32], id: u32, owned: bool) -> bool:
+	return cp_paint_shadow_layers(edit inputs:, id:, owned:)

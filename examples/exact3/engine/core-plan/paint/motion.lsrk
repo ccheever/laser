@@ -103,3 +103,7 @@ fn cp_paint_anims(edit inputs: Slice[u32], id: u32, exit, owned: bool) -> bool:
 	if owned: inputs[slot+1]=id
 	else: inputs[slot]=id
 	return true
+
+@export_abi
+pub fn cp_paint_read_anim(edit inputs: Slice[u32], id: u32, exit, owned: bool) -> bool:
+	return cp_paint_anims(edit inputs:, id:, exit:, owned:)

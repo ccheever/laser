@@ -1,3 +1,6 @@
 paint_field.lsrk
 shadows.lsrk
 motion.lsrk
+paint.lsrk
+baked.lsrk
+rows.lsrk

@@ -1,4 +1,6 @@
+mod baked;
 mod lists;
+mod ops;
 use exact_core_plan::paint::*;
 use PaintField::*;
 
@@ -43,6 +45,8 @@ const NAMES:&str="background_color background_image box_shadow tint_color z_inde
 
 fn main() {
     lists::emit();
+    ops::emit();
+    baked::emit();
     let mut seed = 0x5eed_u32;
     let mut names = vec![
         "".to_owned(),
