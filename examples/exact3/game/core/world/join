@@ -9,6 +9,8 @@ boundary.lsrk
 lending.lsrk
 vendor/game/store/base/column_stats.lsrk
 column.lsrk
+holds.lsrk
+guards.lsrk
 vendor/game/store/query/dense.lsrk
 dense/geometry.lsrk
 dense/twins.lsrk

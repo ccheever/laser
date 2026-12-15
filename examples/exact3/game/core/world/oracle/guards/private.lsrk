@@ -1,0 +1,33 @@
+// Borrowed values must not outlive their slot. A stale release must
+// never evict a new occupant, even for the same row.
+pub fn test_gc_guard_reuse() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 4]=fixed_new()
+	var entries: FixedArray[u32, 19]=fixed_new()
+	var shapes: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u64, 3]=fixed_new()
+	let column=cells.as_mut_slice()
+	let stack=entries.as_mut_slice()
+	let terms=shapes.as_mut_slice()
+	let tickets=ids.as_mut_slice()
+	let e=GcEntity(index: 0, generation: 1)
+	column[0]=1
+	let read=gc_world_get_anchor(column:, edit stack:, edit terms:, edit tickets:, entity: e, write: false)
+	if read.status!=0: return false
+	if gc_guard_write(edit column:, stack:, tickets:, loan: read, value: 1): return false
+	let peer=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: 1, write: true)
+	if peer.status!=0: return false
+	let full=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: 0, write: false)
+	if full.status!=3: return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: read): return false
+	if gc_guard_live(stack:, tickets:, loan: read): return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: peer): return false
+	let next=gc_world_get_anchor(column:, edit stack:, edit terms:, edit tickets:, entity: e, write: true)
+	if next.status!=0 or read.slot!=next.slot: return false
+	if gc_guard_read(column:, stack:, tickets:, loan: read)!=4294967296: return false
+	if gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: read): return false
+	if not gc_guard_write(edit column:, stack:, tickets:, loan: next, value: 77): return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: next): return false
+	tickets[0]=18446744073709551615
+	let last=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: 1, write: true)
+	return last.status==3 and stack[0]==0 and tickets[1]==0 and column[1]==77

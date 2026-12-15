@@ -1,0 +1,65 @@
+// One registered dense Anchor column. Its two-word rows hold generation
+// and value. The guard owner prevents structural changes while borrowed.
+// Slots in the store's stack can be reused, so each lease also checks
+// a serial. Slot and serial are private to a single owner.
+record GcGuard:
+	status: u32
+	slot: u32
+	ticket: u64
+	row: u32
+
+fn gc_guard_refused(status: u32) -> GcGuard:
+	return GcGuard(status:, slot: GS_NONE, ticket: 0, row: GS_NONE)
+
+fn gc_guard_acquire(edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], row: u32, write: bool) -> GcGuard:
+	facets no_gc, fuel
+	if stack.len==0 or terms.len==0 or tickets.len==0: return gc_guard_refused(3)
+	if tickets[0]==18446744073709551615 or stack[0]>=tickets.len-1: return gc_guard_refused(3)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let columns=empty.as_slice().take(0)
+	var result=gs_holds_acquire(edit stack:, edit terms:, row:, mutable: write, check: true, columns:, excluded: 0, fell: 0)
+	// All rows of this column match the unfiltered query. Each
+	// requested presence test therefore gives the same answer.
+	while (result>>32)==2 or (result>>32)==3:
+		result=gs_scan(edit stack:, edit terms:, start: as_u32(result), phase: 0, answer: 2)
+	if (result>>32)==1: return gc_guard_refused(2)
+	if (result>>32)!=0: return gc_guard_refused(3)
+	let slot=as_u32(result)
+	let ticket=tickets[0]+1
+	tickets[0]=ticket
+	tickets[slot+1]=ticket
+	return GcGuard(status: 0, slot:, ticket:, row:)
+
+fn gc_world_get_anchor(column: Slice[u32], edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], entity: GcEntity, write: bool) -> GcGuard:
+	facets no_gc, fuel
+	if entity.index>=column.len/2: return gc_guard_refused(1)
+	if column[entity.index*2]!=entity.generation: return gc_guard_refused(1)
+	return gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write:)
+
+fn gc_guard_live(stack: Slice[u32], tickets: Slice[u64], loan: GcGuard) -> bool:
+	if loan.status!=0 or loan.ticket==0: return false
+	if stack.len==0 or tickets.len==0: return false
+	if loan.slot>=stack[0] or loan.slot>=tickets.len-1: return false
+	if tickets[loan.slot+1]!=loan.ticket: return false
+	let h=gs_stack_get(stack:, slot: loan.slot)
+	return h.live==1 and h.row==loan.row
+
+fn gc_guard_read(column, stack: Slice[u32], tickets: Slice[u64], loan: GcGuard) -> u64:
+	if not gc_guard_live(stack:, tickets:, loan:): return 4294967296
+	if loan.row>=column.len/2: return 4294967296
+	return as_u64(column[loan.row*2+1])
+
+fn gc_guard_write(edit column: Slice[u32], stack: Slice[u32], tickets: Slice[u64], loan: GcGuard, value: u32) -> bool:
+	if not gc_guard_live(stack:, tickets:, loan:): return false
+	if loan.row>=column.len/2: return false
+	let h=gs_stack_get(stack:, slot: loan.slot)
+	if h.mutable==0: return false
+	column[loan.row*2+1]=value
+	return true
+
+fn gc_guard_release(edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], loan: GcGuard) -> bool:
+	facets no_gc, fuel
+	if not gc_guard_live(stack:, tickets:, loan:): return false
+	if gs_holds_release(edit stack:, edit terms:, slot: loan.slot)==GS_NONE: return false
+	tickets[loan.slot+1]=0
+	return true

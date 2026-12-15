@@ -304,3 +304,10 @@ uses a variable eq_at needle. With 378c10b8, all 38 production sources
 including the Hot column built without unknown names. Native64 and
 wasm32 approved 1,030/1,815 sites, leaving 785 residual. The native
 record experiment still accepts 17 of 49 layouts.
+
+[observed] For game/store holds the World guard implementation uses
+the published bounded projection from a4758abd. It rewrites arena
+accessors to loaned slices for Wasm. The join checks the projection
+against the vendored original during the group check. Forty production
+sources built with RUST_TREE unset on 378c10b8. Both targets approved
+1,115/1,960 sites and left 845 residual.

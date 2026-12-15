@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 2,108 lines of oracle code include the Rust observers, K replay driver,
+Its 2,409 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -135,3 +135,22 @@ mask without changing either bank. The fixture obtains the occupancy
 and amplification calculations from the vendored store. Arbitrary
 component destruction, nested checkpoints and general allocation
 remain outside this specialization.
+
+## Anchor guards
+
+[Guard operations](guards.lsrk) use the [bounded store stack](holds.lsrk)
+projected by the store's own tool from its unchanged vendored sources.
+For the Anchor type lend a column of generation and value pairs in
+dense index order. Prevent structural changes while any guard is live.
+Initialize a stack with one u32 length header and nine words per
+simultaneous guard, one u32 term count for the unfiltered query, and
+a u64 serial followed by one ticket per guard. All headers start at
+zero. Keep the loans private and stable. The owner checks the complete
+handle and then acquires a row hold. A whole-column hold uses GS_NONE.
+
+Status 1 is absent or stale, 2 a conflict and 3 a full or exhausted
+owner. Use gc_guard_read or gc_guard_write with the returned value.
+Release once with gc_guard_release. A stale ticket cannot release the
+next occupant of its stack slot. The whole-column checks assume all
+rows participate. Query filters, optional columns and fallback selection
+need their actual presence probes in a general query engine.

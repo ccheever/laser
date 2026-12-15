@@ -166,3 +166,15 @@ per arm in 44 tests and rejected 137 edits. Both targets approved
 for 48 of the observations in each arm. The two ABI runs additionally
 check all 150 snapshots on 41 worlds. This advances one test file
 to partial. General PagedMap and EntityMap behavior is pending.
+
+## Anchor guard conflicts
+
+[observed] The Rust fixture copy ran the original seven cases of
+tests/miri.rs, including its lending module, plus one seed under
+rustc 1.100.1. No Miri interpreter was invoked. The Anchor writer and
+25 additional read or write loans produced 373 operations, including
+the two identical refused queries. The other Rust cases do not receive
+coverage through this recorder. Both three-arm tests and the Wasm trace
+matched. All 16 edits failed tests. In the first draft the compiler
+rejected a mixed shift and equality with LSR0010. Explicit grouping
+fixed the expression. No change to the expected trace.
