@@ -89,3 +89,10 @@ fn audit_walk_limits() -> bool:
 	s.foot=0.625
 	let accepted=kin_step(s:, answer: z, c:, distance: 0.25, room: 0.25, point: 0.625, found: true, any: false, unrest: false)
 	return accepted.action==2
+
+fn audit_nan() -> bool:
+	if not kin_match32(actual: f32_from_bits(0xffc12345), expected: 0x7fc00000): return false
+	if kin_match32(actual: f32_from_bits(0x7f800000), expected: 0x7fc00000): return false
+	if kin_match32(actual: f32_from_bits(0x80000000), expected: 0): return false
+	if not kin_match64(actual: f64_from_bits(0xfff8000000000001), expected: 0x7ff8000000000000): return false
+	return not kin_match64(actual: f64_from_bits(0x8000000000000000), expected: 0)
