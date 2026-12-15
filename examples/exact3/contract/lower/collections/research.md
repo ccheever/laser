@@ -58,13 +58,14 @@ dependency. Do not infer standalone lowering from ABI parity.
 The final harvest has 12 origin lowering tests, one row-kind test,
 six set tests and 32 served tests. The original source strings come
 from parse and format calls. Duplicate projections share a test. The
-379 distinct oracle answers include 24 axis decisions, 17 reach inputs,
+389 distinct oracle answers include 24 axis decisions, 17 reach inputs,
 nine held-carrier combinations and 70 work-bound samples. The latter
 use the original two bound functions on normal and perturbed counters.
-Fourteen private tests exercise state including stale completions, late
-cancellation, retry, malformed events, output capacity and cache hits.
-All 393 passed on all three arms and on Wasm. Lean approved 1,014 of
-1,577 library sites and 1,826 of 2,455 Wasm suite sites. Runtime checks
+Ten more samples capture overflow decisions. Nineteen private tests
+exercise stale completions, late cancellation, retries, malformed
+events, output capacity and cache hits.
+All 408 passed on all three arms and on Wasm. Lean approved 1,014 of
+1,577 library sites and 2,131 of 2,796 Wasm suite sites. Runtime checks
 remain at the other sites. The library counts include the shared prefix.
 
 The hosted test driver leaves the Cargo tests intact, replacing the
@@ -93,9 +94,10 @@ The join uses the lead's frozen schemas, diagnostic writer and base
 005 modules, including number for float parsing. It also uses the
 earlier locales group's CSS grammar and ASCII whitespace helper.
 No duplicate schema or vendored base copy is needed in this group.
-The updated compiler supports record arguments across modules. The
-group's own ABI uses only fixed-width scalars and slices, and its join
-preserves the lead's order. No other K crate is copied into this group.
+The native library imports ClDiagnostic and ClOperand from the
+staged shared records. The group ABI uses fixed-width scalars and
+slices. Its join preserves the lead's order. No other K crate is
+copied into this group.
 
 Local K equivalents cover contract-types collection count selection,
 the collection-specific carrier projection, exact-plan row_field,
@@ -121,12 +123,21 @@ into the real packer. The admission seed stores occupied site indices
 in an open-addressed table. A full-width offset remains usable. A
 probe cannot exceed the supplied capacity.
 
-The unmodified module runs first-class alongside a second binding of
+The unmodified module runs alongside a second binding of
 the same test functions, including the account test file. The driver
 compares both test name sets before reporting the extra runs separately.
 The original Rust Work record is the transport type used by the tests.
 The charge points update the nine K counters. The independent vectors
-exercise five fixture sizes, ten site-offset sets and 70 bound cases.
+exercise five fixture sizes, ten site-offset sets and 70 ordinary
+bound cases. Ten more vectors use catch_unwind on the original
+predicates. The count of argument fields first exceeds u32 at
+991,146,300 controls. The admission limit first overflows at
+1,431,655,766. K computes the totals in u64, refuses overflow before
+comparing counters and returns 5 to the bridge. The checked Rust
+adapter then panics. The seeded filter uses u64::MAX for overflow.
+The binding test uses 65,537 sites with 65,534 distinct offsets for
+exactly u32::MAX visits and changes one offset for the first refusal.
+The test-only module is classified as replayed.
 The dependency's argument_site_visits and the Plan decoder remain
 external calls. This evidence covers the helpers in origin/work.rs
 only. It gives no coverage to the runtime Plan implementation.
@@ -169,9 +180,14 @@ Both require an exact zero result. No test pins NaN payload bits.
 ### Fault detection and limitations
 
 All 45 hand-seeded mutants yielded a named K test failure. The separate
-[kmutate sample](oracle/mutations.tsv) tried 40 faults in work.lsrk and
-four in each other file. Sixty-three were refused. The one equivalent
-early-exit removal is in [mutation-survivors.tsv](mutation-survivors.tsv).
+[kmutate sample](oracle/mutations.tsv) tried 40 faults per production
+file. Of 280 samples, 274 were refused. The six remaining changes
+preserve the results. See [mutation-survivors.tsv](mutation-survivors.tsv)
+for the redundant guards, unreachable equality and alternate lookup
+strategies. The first samples also exposed missing checks for a span
+coordinate mismatch, non-set key packing, short-buffer precedence,
+column bounds and prefix comparisons across adjacent decoded paths.
+Each affected module was sampled again with its new tests.
 The first work run exposed a missing oversized-input case and an infinite
 probe after removing the capacity guard. A full table now bounds that
 loop. Another run exposed untested vertical and horizontal gap guards.
@@ -208,6 +224,12 @@ immutable event plane. The compiler's diagnosis was LSR1003. Removing
 unrelated constant tables in the focused mutation test avoids rebuilding
 the entire joined grammar for every changed comparison.
 
+Wasm certification also failed when the short-buffer sweep followed
+several earlier checks in the same function. The reduced example in
+the lane BLOCKERS.md compiles with eight preceding calls and fails
+with nine. A separate helper runs all 72 short-buffer cases and
+returns to the original test for the exact-size checks.
+
 ## Timing after the compiler update
 
 [The second baseline](oracle/bench-2f0700f0.txt) repeats the original
@@ -218,7 +240,14 @@ one process with two code paths and cannot attribute memory to either
 one. It also cannot predict the cost of lowering a whole collection.
 
 
-[The current paired run](oracle/bench-collections.txt) on the same
+[An earlier paired run](oracle/bench-collections.txt) on the same
 compiler measured medians of 14.458 ms in Rust and 32.847 ms through K
 for 50,000 calls. Joint peak RSS was 3,840 KiB. K took longer in all
 nine pairs. Shared machine load changed the absolute times.
+
+[The archive run](oracle/bench-audit.txt) measured medians of 3.571 ms
+in Rust and 7.955 ms through K per 50,000 calls. K took longer in
+all nine pairs. The portable child resource measurement recorded
+11,520 KiB peak RSS. The measurement includes process startup and
+both implementations. The earlier measurements used a different
+launcher, so the change in RSS cannot be attributed to the K code.

@@ -8,54 +8,57 @@ Rust work.
 
 | Highest rung | Paths | Rust lines | Scope |
 |---|---:|---:|---|
-| 3 | 4 | 1,963 | Work complete, collection and origin partial, row-kind test replayed |
+| 3 | 4 | 1,963 | Collection and origin partial, Work and row-kind tests replayed |
 | 2 | 0 | 0 | |
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
+## Seven audit steps
+
+1. **Compiler** — The full check passed with Laser 2f0700f0 and rustc 1.100.1 (20ddd0171 2026-11-25). The silent findings for lower concern shared vendor files. There is no affected f32 arithmetic in this group.
+2. **Portable checkout** — The driver passed on Linux x86-64 from git archive 85c4afc6d. All 67 archived group files kept their content, mode and modification time. macOS arm64 was unavailable.
+3. **Standalone build** — With RUST_TREE and EXACT3_BASE unset the archive built the native library from committed K. Lean certified 1,014 of 1,577 sites.
+4. **Runtime calls** — All 53 adapter entries returned from K, and each individual bypass caused a test failure. The original lower suite passed 205 and exact-engine-origin passed 177.
+5. **Rows** — wc -l gives 3,580 lines, two partial rows, two replayed and three untouched. Work is test-only. The seven duplicate parent rows are listed for the lead.
+6. **Refusals** — Ten new Rust vectors capture overflow near the Work limits. A binding test verifies restored panics and the maximum successful filter count. Added refusal precedence and capacity tests passed.
+7. **Faults** — All 45 hand-seeded changes caused named test failures. kmutate rejected 274 of 280 samples across seven files with zero timeouts. Six equivalent changes are documented in mutation-survivors.tsv.
+
 ## Checks
 
 * The reference harness passed 51 tests with 169 parse and format
-  calls and 139 distinct sources. Lean verified 1,014 of 1,577 library
-  sites. The other 563 sites retain checks.
-* The 140-file combined lower build included all seven group files.
-  Lean approved 7,551 of 13,120 combined sites with 5,569 residual.
-* All 379 Rust vectors and 14 private tests passed on native optimized,
-  ASan/UBSan and Pilot builds. Wasm passed 393 of 393. Lean approved
-  1,826 of 2,455 Wasm suite sites.
+  calls and 139 distinct sources. The archive ran with LANE_ROOT
+  and LANE unset, using the reference checkout and the pinned tools.
+  Scratch holds the build products and fresh evidence. The driver
+  takes Rust library paths from Cargo JSON and measures peak child RSS
+  in KiB on both platforms.
+* All 389 Rust vectors and 19 private tests passed on native optimized,
+  ASan/UBSan and Pilot builds. Wasm passed 408 of 408. Lean approved
+  2,131 of 2,796 Wasm suite sites.
 * Two seeded generators passed eight million comparisons. The first
   covered reach lengths, GraphQL names, fetches, field pointers and
   duplicate declarations. The second compared theme measurements,
-  direct alias resolution and numeric narrowing. Each group received
+  direct alias resolution and numeric narrowing. Each entry received
   one million inputs. See evidence.json and oracle/theme-evidence.json.
-* All 45 explicit mutations caused a named test failure. kmutate
-  rejected 63 of 64 faults with zero timeouts. Its 40-fault Work run
-  had one equivalent survivor, documented in mutation-survivors.tsv.
-  The other six files received four sampled faults each.
-* The original contract-lower tests passed 205 with three ignored.
-  The dependent exact-engine-origin tests passed 177 with two ignored.
-  The eight additional Work replays and three binding tests also
-  passed. The two suites recorded 8,649 and 2,145 stage events
-  respectively. The Work replays are included in the first total.
-  Each of 53 independent binding bypasses caused the selected test
-  to fail. The trace confirmed that the bypass ran.
-  No upstream test failed. The ignored cases are the upstream full-width
-  and session tests.
+* The original lower suite ignored three cases and the dependent
+  suite ignored two. The eight extra Work replays and four binding
+  tests passed. The two suites recorded 8,649 and 2,145 stage
+  events respectively, including the extra runs. No upstream case
+  failed. The skipped cases are upstream full-width and session tests.
 * Rerunning the four assigned test binaries one case at a time found 40
   of 51 reaching a traced K stage. The other eleven explain the three
   uncredited rows. See oracle/reach.tsv. This counts tests with any
   observed call, including tests with more than one input.
 * npm run check passed, including 22 budget tests, issue checks and
   the LLP reference check. The group bench command passed nine pairs
-  of 50,000 calls. Median elapsed time was 14.458 ms in Rust and
-  32.847 ms through K. Joint peak RSS was 3,840 KiB.
+  of 50,000 calls. Median elapsed time was 3.571 ms in Rust and
+  7.955 ms through K. Joint peak child RSS was 11,520 KiB.
 
 ## Ownership and blockers
 
 K owns the Work fixture, scheduling, count decisions, adverse scans,
 repeated passes and admission controls. The bridge handles the timer
-and forwards dependency requests. Work completion applies to the
-helpers in that test module. The dependency decoder and admission
+and forwards dependency requests. Work replay covers the helpers
+in the test-only module. The dependency decoder and admission
 counter still run in Rust.
 
 1. Collection flow requires the checked Lowerer style session. The
@@ -77,9 +80,13 @@ counter still run in Rust.
 
 The six missing producer probes in repro/ fail with LSR0102 as
 expected. See the lane BLOCKERS.md for ranges and compiler diagnostics.
-The parent coverage table at integration 9a723f226 still duplicates
-seven group rows. NOTES.md requests their removal by the lead. Only
-the group table was edited.
+At integration aa1a78cb3 the parent coverage table still duplicates
+seven group rows. The parent 171-file build also failed at
+`combined.lsrk: K line 11585: [LSR0102] unknown K function` for
+num_scalar_valid. Adding the missing num/writer, num/digits and
+num/text modules in scratch gave a successful 174-file build with
+9,502 of 15,984 sites certified. NOTES.md gives the lead the exact
+changes for both files. They are outside group ownership.
 
 ## Earlier failures and recovery
 
@@ -116,3 +123,18 @@ the group table was edited.
   exposed two more. The tests now cover exact capacities, malformed
   caches, frames, key lengths and margin guards. oracle/mutations.tsv
   records the final sample.
+* An archive run at 4a91675f6 reported
+  `wasm32 Lean certify gate failed (2107/2795 sites Lean-certified)`
+  in test_cl_col_port_capacity at the loop on line 4072. Extracting
+  cl_col_short_buffers kept all 72 iterations. The lane BLOCKERS.md
+  includes the reduced reproducer.
+* During this audit a new test reported
+  `[LSR1003] aliasing conflict on names`. Initializing the array
+  before borrowing an empty slice fixed it. Another reported
+  `FAIL test_cl_col_flow_edges` on all three engines. The key
+  refusal (20) precedes the invalid option (26). The test now
+  checks both outcomes with and without the key.
+* The first 40-fault samples exposed missing assertions for mismatched
+  span coordinates, invalid operations with short buffers, non-set
+  key packing, column bounds and adjacent decoded path prefixes.
+  The affected modules were resampled after adding the tests.
