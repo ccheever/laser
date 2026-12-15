@@ -1,0 +1,997 @@
+# exact-layout in Laser K
+
+The [plan](PLAN.md) assigns all files and defines the ownership transfers. This
+index is the intended K interface at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+[Coverage](coverage.csv) records actual implementation and evidence by Rust file.
+Counts use the brief's newline split, including the final empty segment.
+Shipping and all unported behavior stay in Rust.
+
+## State and publication
+
+The group on each table heading is the writer of that code. A method extending
+another group's receiver works on the receiver owner's loan. No method owns a
+second copy of the session. A returned plain value belongs to the caller.
+
+| State | Writer, publication and release |
+|---|---|
+| Keys, geometry, budgets, metric replies | Core operates on stack values. The caller passes the budget exclusively and consumes replies only on success. A host supplies one immutable measurement at a time. |
+| Page indices and maps | Pages owns growth, search and removal. The containing session table owns payloads through remove or shutdown. |
+| Decimal terms and calculations | Lengths builds the tree's calculation table. The tree freezes it for layout. Host sizing commits a complete edit after resolving the requested terms. |
+| Text, fonts and inline output | Text owns paragraph and run buffers and line lookups. A completed lookup transfers one hold to its caller. The job drops unconsumed requests. |
+| Space keys, bytes and exclusion rectangles | Space interns per arena, retaining dependencies through last release. Lists owns child directories, arena-specific chunk references and optional lane records. |
+| Nodes and admission | Tree installs immutable style and measurement sources, validates generations and owns snapshots until transfer to the undo journal. |
+| Fragment pages, references, caches and FIFO | Graph reserves before insertion, retains outgoing edges, releases overwritten slots and drains final holds. A read borrows. No lookup implicitly acquires a hold. |
+| Canonical tables, receipts, interim roots | Scene owns walk stacks, operation buffers and interim holds. The caller owns a returned snapshot. Apply checks the base. Views projects published geometry without retaining it. |
+| Leaf replies and proofs | Leaf validates the host source and memoizes by question. Edits invalidate memo entries. Observe owns retained answers, with non-owning child cursors. |
+| Frames, pending tickets and publication | Jobs owns one session. Delivery checks identity. Finish transfers an answer, cancellation discards drafts and retirement drains all retained state. |
+| Turns, isolated runs and boundary patches | Txn journals displaced holds before editing. Commit retires them. Rollback restores them in reverse and retires speculative state. |
+| Fixtures and product builds | Products owns only test sessions and example registrations. No fixture implements a production service. |
+
+## Reading the index
+
+The rows include macro expansions, public tuple elements, explicit trait
+implementations and debug-only counters. Fields follow their Rust names unless
+expanded into ordered components or a handle in shared.lsrk. Tuple elements use
+positional order. Ellipses in LA constants expand to the upper snake case of each
+listed variant, in order from zero. K sums keep variant names. Value copies,
+construction, equality, ordering, hashing and defaults implied by derives apply
+fieldwise, respecting Rust's declared defaults. Storage owners handle clone and
+release explicitly. A trait names a dispatch contract, with borrowed arguments
+valid for one call. An associated type names the corresponding return value.
+Reexports refer to the same entry as the definition.
+
+| Rust namespace or reexport | K counterpart and owner |
+|---|---|
+| exact_layout | Joined la_ functions and La types under the session |
+| types, child_list, fragment, incremental, interim, job, lanes, leaf, receipt, shaper, space, style | Same-named source tables below, with nested modules identified by path |
+| no_std_collections::{HashMap, HashSet, DefaultHasher} | LaHashMap, LaHashSet and LaDefaultHasher in pages. Implement the operations used here in K. |
+| exact_layout_unit::{SCALE, FIT_ALLOWANCE, fits} | LA_SCALE, LA_FIT_ALLOWANCE, la_fits from unit |
+| LayoutUnit::{SCALE, ZERO, MIN, MAX, from_raw, raw, add, sub, from_f32, from_f64, saturating_from_f64, to_f64} | Raw i32, LA_SCALE, 0, i32 bounds, identity, la_unit_add/sub and unit conversions |
+| LayoutSum::{ZERO, from_raw, raw, add_unit, sub_unit, saturate_to_unit}, LayoutPos::{from_raw, raw} | Raw i64, zero, identity and la_layout_sum_ operations from unit |
+| LayoutSize, LayoutPoint, LayoutRect, LayoutSides, Available | LaLayoutSize, LaLayoutPoint, LaLayoutRect, LaLayoutSides, LaAvailable by value |
+| Rounding, UnitDiagnostic, DistributionRule | LA_ROUNDING_, LA_UNIT_DIAGNOSTIC_, LA_DISTRIBUTION_RULE_ tags from unit |
+| ConversionSite, CONVERSION_TABLE, FlexItem | LaConversionSite, LA_CONVERSION_TABLE, LaFlexItem from unit |
+| mul_div, resolve_percent, percent_px, eval_calc_f64, snap_edge, snap_span, distribute_phase, resolve_flexible_lengths | Same names with la_ prefix at the unit boundary. Only required local helpers count here. |
+| examples/common::{registry, run}, tests/support/pair::Pair | la_example_registry, la_example_run and LaPair in products and jobs respectively |
+
+### src/types.rs · core
+
+| Rust item and public members | K interface |
+|---|---|
+| `NodeKey { index, generation }` | `LaNodeKey` |
+| `NodeKey::ANONYMOUS_TEXT` | `LA_NODE_KEY_ANONYMOUS_TEXT` |
+| `NodeKey::anonymous_text` | `la_node_key_anonymous_text` |
+| `NodeKey::is_anonymous_text` | `la_node_key_is_anonymous_text` |
+| `NodeKey::owner` | `la_node_key_owner` |
+| `BreakRules { 0 }` | `u32` |
+| `BreakTokenId { 0 }` | `u32` |
+| `Definite { 0 }` | `bool` |
+| `EnvRevision { 0 }` | `u64` |
+| `Epoch { 0 }` | `u64` |
+| `EstimateRevision { 0 }` | `u64` |
+| `ExclusionSpaceId { 0 }` | `u32` |
+| `FragmentId { 0 }` | `u32` |
+| `LinesId { 0 }` | `u32` |
+| `SpaceId { 0 }` | `u32` |
+| `WritingMode { HorizontalTb, VerticalRl, VerticalLr, SidewaysRl, SidewaysLr }` | `u32 LA_WRITING_MODE_…` |
+| `WritingMode::is_vertical` | `la_writing_mode_is_vertical` |
+| `WritingMode::is_unsupported` | `la_writing_mode_is_unsupported` |
+| `Direction { Ltr, Rtl }` | `u32 LA_DIRECTION_…` |
+| `Writing { mode, direction }` | `LaWriting` |
+| `MarginStrut { positive, negative }` | `LaMarginStrut` |
+| `Fragmentainer { available_block, break_rules }` | `LaFragmentainer` |
+| `BreakRules::COLUMN` | `LA_BREAK_RULES_COLUMN` |
+| `BreakRules::COLUMN_CONTENT` | `LA_BREAK_RULES_COLUMN_CONTENT` |
+| `ColumnBreak { Auto, Avoid, Force }` | `u32 LA_COLUMN_BREAK_…` |
+| `HeightProof { Definite, Measured, Unproved }` | `u32 LA_HEIGHT_PROOF_…` |
+| `Baselines { first, last }` | `LaBaselines` |
+| `Baselines::for_alignment` | `la_baselines_for_alignment` |
+| `Baselines::horizontal` | `la_baselines_horizontal` |
+| `OutOfFlow { node, static_position, static_writing, static_rect, containing_block }` | `LaOutOfFlow` |
+| `StaticAlignment { Near, Far, Center, SafeCenterNear, SafeCenterFar, SafeFar, SafeNear, SpaceCenter, SpaceEnd, SafeSpaceCenter, SafeSpaceEnd, SafeSpaceStart }` | `u32 LA_STATIC_ALIGNMENT_…` |
+| `StaticPositionRect { size, align }` | `LaStaticPositionRect` |
+| `PositioningContainer { padding_box, writing }` | `LaPositioningContainer` |
+| `Writing::reversed_physical_axes` | `la_writing_reversed_physical_axes` |
+| `OutOfFlow::static_offset` | `la_out_of_flow_static_offset` |
+| `OutOfFlow::static_offer` | `la_out_of_flow_static_offer` |
+| `OutOfFlow::forwarded` | `la_out_of_flow_forwarded` |
+| `SubtreeDeps { percentage, calc, available_block, viewport, clearance, nan_lengths }` | `LaSubtreeDeps` |
+| `SubtreeHints { unproven_natural_height, intrinsic_depends_on_block, node_flags }` | `LaSubtreeHints` |
+| `SubtreeHints::NODE_NO_OWN_INLINE_BASIS` | `LA_SUBTREE_HINTS_NODE_NO_OWN_INLINE_BASIS` |
+| `SubtreeHints::NODE_FIXED_PX_INLINE` | `LA_SUBTREE_HINTS_NODE_FIXED_PX_INLINE` |
+| `SubtreeHints::UNPROVEN` | `la_subtree_hints_unproven()` |
+| `SubtreeHints::node_no_own_inline_basis` | `la_subtree_hints_node_no_own_inline_basis` |
+| `SubtreeHints::node_fixed_px_inline` | `la_subtree_hints_node_fixed_px_inline` |
+
+### src/ratio.rs · core
+
+| Rust item and public members | K interface |
+|---|---|
+| `AspectRatio` | `LaAspectRatio` |
+| `AspectRatio::new` | `la_aspect_ratio_new` |
+| `AspectRatio::preferred` | `la_aspect_ratio_preferred` |
+| `AspectRatio::transfer` | `la_aspect_ratio_transfer` |
+
+### src/host.rs · core
+
+| Rust item and public members | K interface |
+|---|---|
+| `HostAxis { Definite, Maximum, Fit }` | `u32 LA_HOST_AXIS_…` |
+| `HostBlock` | `LaHostBlock` |
+| `HostBlock::measure` | `la_host_block_measure` |
+| `HostBlock::offer` | `la_host_block_offer` |
+| `HostBlock::top_layer_style` | `la_host_block_top_layer_style` |
+| `HostBlock::root_style` | `la_host_block_root_style` |
+| `HostBlock::used` | `la_host_block_used` |
+
+### src/pages.rs · pages
+
+| Rust item and public members | K interface |
+|---|---|
+| `PageKey` | `LaPageKey dispatch` |
+| `PageKey::slot` | `la_page_key_slot` |
+| `u32<PageKey>::slot` | `la_u32_page_key_slot` |
+| `FragmentId<PageKey>::slot` | `la_fragment_id_page_key_slot` |
+| `NodeKey<PageKey>::slot` | `la_node_key_page_key_slot` |
+| `SceneKey<PageKey>::slot` | `la_scene_key_page_key_slot` |
+| `Pages` | `LaPages` |
+| `Pages<Default>::default` | `la_pages_default` |
+| `Pages::get` | `la_pages_get` |
+| `Pages::get_mut` | `la_pages_get_mut` |
+| `Pages::find` | `la_pages_find` |
+| `Pages::find_mut` | `la_pages_find_mut` |
+| `Pages::get_or_insert_with` | `la_pages_get_or_insert_with` |
+| `Pages::contains_key` | `la_pages_contains_key` |
+| `Pages::insert` | `la_pages_insert` |
+| `Pages::remove` | `la_pages_remove` |
+| `Pages::pop` | `la_pages_pop` |
+| `Pages::iter` | `la_pages_iter` |
+| `Pages::len` | `la_pages_len` |
+| `Pages::is_empty` | `la_pages_is_empty` |
+| `NodeMarks` | `LaNodeMarks` |
+| `NodeMarks::insert` | `la_node_marks_insert` |
+| `NodeMarks::contains` | `la_node_marks_contains` |
+| `NodeMarks::len` | `la_node_marks_len` |
+| `NodeMarks::is_empty` | `la_node_marks_is_empty` |
+| `NodeMarks::clear` | `la_node_marks_clear` |
+| `NodeMarks::reclaim` | `la_node_marks_reclaim` |
+| `Pages::retire` | `la_pages_retire` |
+
+### src/lib.rs · pages
+
+| Rust item and public members | K interface |
+|---|---|
+| `DefaultHasher` | `LaDefaultHasher` |
+| `DefaultHasher::new` | `la_default_hasher_new` |
+| `DefaultHasher<Default>::default` | `la_default_hasher_default` |
+| `DefaultHasher<Hasher>::finish` | `la_default_hasher_hasher_finish` |
+| `DefaultHasher<Hasher>::write` | `la_default_hasher_hasher_write` |
+
+### src/percentage.rs · lengths
+
+| Rust item and public members | K interface |
+|---|---|
+| `AuthoredPercentage` | `LaAuthoredPercentage` |
+| `AuthoredPercentage<FromStr>::Err` | `LaAuthoredPercentageErr` |
+| `AuthoredPercentage<FromStr>::from_str` | `la_authored_percentage_from_str` |
+| `AuthoredPercentage::from_basis_points` | `la_authored_percentage_from_basis_points` |
+| `AuthoredPercentage::fraction` | `la_authored_percentage_fraction` |
+| `AuthoredPercentage::is_zero` | `la_authored_percentage_is_zero` |
+| `AuthoredPercentage::checked_add` | `la_authored_percentage_checked_add` |
+| `AuthoredPercentage::negated` | `la_authored_percentage_negated` |
+| `AuthoredPercentage::sum_against` | `la_authored_percentage_sum_against` |
+
+### src/calculation.rs · lengths
+
+| Rust item and public members | K interface |
+|---|---|
+| `CalcValue { Linear, Number, Compare }` | `LaCalcValue.Linear / .Number / .Compare` |
+| `CalcValue<From CalcExpression>::from` | `la_calc_value_from_calc_expression` |
+| `CalcFunction { Min, Max, Clamp }` | `u32 LA_CALC_FUNCTION_…` |
+| `CalcOperator { Add, Subtract, Multiply, Divide }` | `u32 LA_CALC_OPERATOR_…` |
+| `CalcComparison` | `LaCalcComparison` |
+| `CalcValue::compare` | `la_calc_value_compare` |
+| `CalcValue::binary` | `la_calc_value_binary` |
+| `CalcValue::reads_basis` | `la_calc_value_reads_basis` |
+| `CalcTable::insert_length` | `la_calc_table_insert_length` |
+| `CalcTable::insert_value` | `la_calc_table_insert_value` |
+| `CalcTable::upper_bound` | `la_calc_table_upper_bound` |
+
+### src/style/resolve.rs · lengths
+
+| Rust item and public members | K interface |
+|---|---|
+| `resolve_stretch` | `la_resolve_stretch` |
+| `resolve_length` | `la_resolve_length` |
+| `resolve_lengths` | `la_resolve_lengths` |
+| `resolve_nonneg_edges` | `la_resolve_nonneg_edges` |
+| `resolve_margins` | `la_resolve_margins` |
+| `resolve_signed_edges` | `la_resolve_signed_edges` |
+
+### src/style_forms.rs · lengths
+
+| Rust item and public members | K interface |
+|---|---|
+| `SizeKeyword { MinContent, MaxContent, FitContent, Stretch, Content }` | `u32 LA_SIZE_KEYWORD_…` |
+| `SizeKeyword::name` | `la_size_keyword_name` |
+| `SizeKeyword::is_intrinsic` | `la_size_keyword_is_intrinsic` |
+| `SizeKeyword::evaluate` | `la_size_keyword_evaluate` |
+| `TextIndent { amount, hanging, each_line }` | `LaTextIndent` |
+| `TextIndent<Default>::default` | `la_text_indent_default` |
+| `TabSize { Spaces, Length }` | `LaTabSize with LA_TAB_SIZE_…` |
+| `TabSize<Default>::default` | `la_tab_size_default` |
+| `TextCase { None, Uppercase, Lowercase, Capitalize, MathAuto }` | `u32 LA_TEXT_CASE_…` |
+| `TextTransform { case, full_width, full_size_kana }` | `LaTextTransform` |
+| `TextProperties { indent, tab_size, transform, line_height_number }` | `LaTextProperties` |
+| `SharedTextProperties` | `LaSharedTextProperties` |
+| `SharedTextProperties<From TextProperties>::from` | `la_shared_text_properties_from_text_properties` |
+| `SharedTextProperties<Deref>::Target` | `LaSharedTextPropertiesTarget` |
+| `SharedTextProperties<Deref>::deref` | `la_shared_text_properties_deref` |
+| `SharedTextProperties<Debug>::fmt` | `la_shared_text_properties_debug_fmt` |
+| `SharedTextProperties<PartialEq>::eq` | `la_shared_text_properties_partial_eq` |
+| `SharedTextProperties::unsupported` | `la_shared_text_properties_unsupported` |
+| `SharedTextProperties::unsupported_measurement` | `la_shared_text_properties_unsupported_measurement` |
+| `TextProperties::resolve_indent` | `la_text_properties_resolve_indent` |
+| `LineHeightValue { Normal, Number, Length }` | `LaLineHeightValue with LA_LINE_HEIGHT_VALUE_…` |
+| `TextStyle::properties_mut` | `la_text_style_properties_mut` |
+| `TextStyle::set_line_height` | `la_text_style_set_line_height` |
+| `TextStyle::used_line_height` | `la_text_style_used_line_height` |
+| `TextStyle::font_size_unit` | `la_text_style_font_size_unit` |
+
+### src/positioned.rs · lengths
+
+| Rust item and public members | K interface |
+|---|---|
+| `relative_offset` | `la_relative_offset` |
+| `abspos_self_alignment` | `la_abspos_self_alignment` |
+
+### src/shaper.rs · text
+
+| Rust item and public members | K interface |
+|---|---|
+| `BidiLevel { 0 }` | `u8` |
+| `FeatureSetId { 0 }` | `u32` |
+| `Lang { 0 }` | `u32` |
+| `Script { 0 }` | `u32` |
+| `FontInstance { 0 }` | `LaFontInstance` |
+| `FontId` | `LaFontInstance` |
+| `FontId` | `la_font_id` |
+| `FontInstance<Default>::default` | `la_font_instance_default` |
+| `FontInstance::CUSTOM_STACK_BASE` | `LA_FONT_INSTANCE_CUSTOM_STACK_BASE` |
+| `FontInstance::GENERIC_BASE` | `LA_FONT_INSTANCE_GENERIC_BASE` |
+| `FontInstance::generic` | `la_font_instance_generic` |
+| `FontInstance::custom_stack` | `la_font_instance_custom_stack` |
+| `FontInstance::generic_spec` | `la_font_instance_generic_spec` |
+| `FontInstance::custom_stack_spec` | `la_font_instance_custom_stack_spec` |
+| `FontInstance::at_size` | `la_font_instance_at_size` |
+| `FontInstance::size` | `la_font_instance_size` |
+| `Glyph { id, advance, x_offset, y_offset, cluster }` | `LaGlyph` |
+| `FontMetrics { ascent, descent, line_gap, x_height, alphabetic_baseline, ideographic_baseline, hanging_baseline }` | `LaFontMetrics` |
+| `ShapeParagraph` | `LaShapeParagraph` |
+| `ShapeParagraph::with_capacity` | `la_shape_paragraph_with_capacity` |
+| `ShapeParagraph::push` | `la_shape_paragraph_push` |
+| `ShapeParagraph::ptr_eq` | `la_shape_paragraph_ptr_eq` |
+| `ShapeParagraph::hash` | `la_shape_paragraph_hash` |
+| `ShapeParagraph::as_str` | `la_shape_paragraph_as_str` |
+| `ShapeParagraph<Default>::default` | `la_shape_paragraph_default` |
+| `ShapeParagraph<From ref_str>::from` | `la_shape_paragraph_from_ref_str` |
+| `ShapeParagraph<From String>::from` | `la_shape_paragraph_from_string` |
+| `ShapeParagraph<Debug>::fmt` | `la_shape_paragraph_debug_fmt` |
+| `ShapeParagraph<AsRef>::as_ref` | `la_shape_paragraph_as_ref` |
+| `ShapeParagraph<Deref>::Target` | `LaShapeParagraphTarget` |
+| `ShapeParagraph<Deref>::deref` | `la_shape_paragraph_deref` |
+| `ShapeParagraph<PartialEq>::eq` | `la_shape_paragraph_partial_eq` |
+| `ShapeParagraph<PartialEq ref_str>::eq` | `la_shape_paragraph_partial_eq_ref_str_eq` |
+| `ShapeParagraph<Hash>::hash` | `la_shape_paragraph_hash` |
+| `ShapeRequest { paragraph, shared, target, context, font, features, level, script, lang }` | `LaShapeRequest` |
+| `BitSet` | `LaSpan of bits` |
+| `ShapedRun { glyphs, font, unsafe_to_break, unsafe_to_concat }` | `LaShapedRun` |
+| `ShaperCapabilities { range_in_context, unsafe_to_break, unsafe_to_concat }` | `LaShaperCapabilities` |
+| `Segmentation { boundaries, provider, version }` | `LaSegmentation` |
+| `ShapeTicket { session, generation, job_id, node, epoch, run_index }` | `LaShapeTicket` |
+| `ShapeInput { paragraph, target, context, font, features, level, script, lang, metric_revision }` | `LaShapeInput` |
+| `ShapeInput<Ord>::cmp` | `la_shape_input_ord_cmp` |
+| `ShapeInput<PartialOrd>::partial_cmp` | `la_shape_input_partial_ord_partial_cmp` |
+| `ShapeInput::request` | `la_shape_input_request` |
+| `ShapeRequest::is_valid` | `la_shape_request_is_valid` |
+| `ShapeRequest::accepts` | `la_shape_request_accepts` |
+| `ShapeRequest::accepts_glyph` | `la_shape_request_accepts_glyph` |
+| `ShapeBatch { requests }` | `LaShapeBatch` |
+| `CollectShapes` | `LaCollectShapes dispatch` |
+| `CollectShapes::reserve` | `la_collect_shapes_reserve` |
+| `CollectShapes::collect` | `la_collect_shapes_collect` |
+| `CollectShapes::poll_batch` | `la_collect_shapes_poll_batch` |
+| `FALLBACK_BYTES_PER_POLL` | `LA_FALLBACK_BYTES_PER_POLL` |
+| `Shaper` | `LaShaper dispatch` |
+| `Shaper::collector` | `la_shaper_collector` |
+| `Shaper::shape` | `la_shaper_shape` |
+| `Shaper::poll_shape` | `la_shaper_poll_shape` |
+| `Shaper::poll_text` | `la_shaper_poll_text` |
+| `Shaper::metrics` | `la_shaper_metrics` |
+| `Shaper::fallback` | `la_shaper_fallback` |
+| `Shaper::fallback_window_limit` | `la_shaper_fallback_window_limit` |
+| `Shaper::fallback_is_edit_local` | `la_shaper_fallback_is_edit_local` |
+| `Shaper::fallback_window` | `la_shaper_fallback_window` |
+| `Shaper::word_boundaries` | `la_shaper_word_boundaries` |
+| `Shaper::capabilities` | `la_shaper_capabilities` |
+| `DeterministicShaper { em }` | `LaDeterministicShaper` |
+| `DeterministicShaper<Default>::default` | `la_deterministic_shaper_default` |
+| `DeterministicShaper<Shaper>::fallback_is_edit_local` | `la_deterministic_shaper_shaper_fallback_is_edit_local` |
+| `DeterministicShaper<Shaper>::shape` | `la_deterministic_shaper_shaper_shape` |
+| `DeterministicShaper<Shaper>::metrics` | `la_deterministic_shaper_shaper_metrics` |
+| `DeterministicShaper<Shaper>::fallback` | `la_deterministic_shaper_shaper_fallback` |
+| `DeterministicShaper<Shaper>::word_boundaries` | `la_deterministic_shaper_shaper_word_boundaries` |
+| `DeterministicShaper<Shaper>::capabilities` | `la_deterministic_shaper_shaper_capabilities` |
+
+### src/lines.rs · text
+
+| Rust item and public members | K interface |
+|---|---|
+| `LineRecord { bytes, source, origin, height, baseline, used, forced, glyphs, text_ranges, selection_extension, inline_extent, atomics }` | `LaLineRecord` |
+| `LineRecord::bounds` | `la_line_record_bounds` |
+| `LineSelectionExtension { source, advance }` | `LaLineSelectionExtension` |
+| `LineTextRange { character, source, position, width }` | `LaLineTextRange` |
+| `LineGlyph { glyph, face, source, position }` | `LaLineGlyph` |
+| `LineGlyph<PartialEq>::eq` | `la_line_glyph_partial_eq` |
+| `LineGlyph<Hash>::hash` | `la_line_glyph_hash` |
+| `LineAtomic { node, source, bounds }` | `LaLineAtomic` |
+| `LinesHash` | `LaLinesHash` |
+| `LinesHash::of` | `la_lines_hash_of` |
+| `LinesHash::add_glyphs` | `la_lines_hash_add_glyphs` |
+| `LinesHash::add_part` | `la_lines_hash_add_part` |
+| `LinesHash::lines` | `la_lines_hash_lines` |
+| `LinesHash::is_empty` | `la_lines_hash_is_empty` |
+| `LinesHash::finish` | `la_lines_hash_finish` |
+| `LineIntern` | `LaLineIntern` |
+| `LineIntern::new` | `la_line_intern_new` |
+| `LineIntern::of` | `la_line_intern_of` |
+| `LineIntern::into_records` | `la_line_intern_into_records` |
+| `LineIntern<Drop>::drop` | `la_line_intern_drop` |
+| `LinesId<PageKey>::slot` | `la_lines_id_page_key_slot` |
+| `InlineCacheTable` | `LaInlineCacheTable dispatch` |
+| `InlineCacheTable::as_any_mut` | `la_inline_cache_table_as_any_mut` |
+| `InlineCacheTable::close` | `la_inline_cache_table_close` |
+| `InlineCacheSlot` | `LaInlineCacheSlot` |
+| `InlineCacheSlot::with_if_present` | `la_inline_cache_slot_with_if_present` |
+| `InlineCacheSlot::with_or_init` | `la_inline_cache_slot_with_or_init` |
+
+### src/space.rs · space
+
+| Rust item and public members | K interface |
+|---|---|
+| `ConstraintSpace { available, fixed, percent_basis, ignore_own_size, ignore_own_bounds, layout_root, new_formatting_context, margin_strut, bfc_offset, clearance_floor, exclusions, fragmentainer, incoming_break, writing, env }` | `LaConstraintSpace` |
+| `ConstraintSpace::normalize` | `la_constraint_space_normalize` |
+| `ConstraintSpace::normalize_for` | `la_constraint_space_normalize_for` |
+| `ConstraintSpace<PartialEq>::eq` | `la_constraint_space_partial_eq` |
+| `ConstraintSpace<Hash>::hash` | `la_constraint_space_hash` |
+| `ExclusionRect { rect, side }` | `LaExclusionRect` |
+| `ExclusionSpace { rects }` | `LaExclusionSpace` |
+| `SpaceInterner` | `LaSpaceInterner` |
+| `SpaceInterner<Default>::default` | `la_space_interner_default` |
+| `SpaceInterner::lookup_hashed` | `la_space_interner_lookup_hashed` |
+| `SpaceInterner::intern` | `la_space_interner_intern` |
+| `SpaceInterner::intern_for` | `la_space_interner_intern_for` |
+| `SpaceInterner::intern_hashed` | `la_space_interner_intern_hashed` |
+| `SpaceInterner::get` | `la_space_interner_get` |
+| `SpaceInterner::retain` | `la_space_interner_retain` |
+| `SpaceInterner::release` | `la_space_interner_release` |
+| `SpaceInterner::release_edges` | `la_space_interner_release_edges` |
+| `ExclusionSpaceInterner` | `LaExclusionSpaceInterner` |
+| `ExclusionSpaceInterner::intern` | `la_exclusion_space_interner_intern` |
+| `ExclusionSpaceInterner::get` | `la_exclusion_space_interner_get` |
+| `ExclusionSpaceInterner::retain` | `la_exclusion_space_interner_retain` |
+| `ExclusionSpaceInterner::release` | `la_exclusion_space_interner_release` |
+
+### src/child_list.rs · lists
+
+| Rust item and public members | K interface |
+|---|---|
+| `CHUNK_SIZE` | `LA_CHUNK_SIZE` |
+| `PlacedChild { offset, fragment }` | `LaPlacedChild` |
+| `ChildList` | `LaChildList` |
+| `ChildList<Default>::default` | `la_child_list_default` |
+| `ChildList<Debug>::fmt` | `la_child_list_debug_fmt` |
+| `ChildList<PartialEq>::eq` | `la_child_list_partial_eq` |
+| `ChildList<Hash>::hash` | `la_child_list_hash` |
+| `ChildList<Clone>::clone` | `la_child_list_clone` |
+| `ChildList<Drop>::drop` | `la_child_list_drop` |
+| `ChildIter` | `LaChildIter` |
+| `ChildIter<Iterator>::Item` | `LaChildIterItem` |
+| `ChildIter<Iterator>::next` | `la_child_iter_iterator_next` |
+| `ChildList<FromIterator>::from_iter` | `la_child_list_from_iterator_from_iter` |
+| `ChildList<From Vec>::from` | `la_child_list_from_vec` |
+| `ChildList::with_hint` | `la_child_list_with_hint` |
+| `ChildList::len` | `la_child_list_len` |
+| `ChildList::is_empty` | `la_child_list_is_empty` |
+| `ChildList::get` | `la_child_list_get` |
+| `ChildList::iter` | `la_child_list_iter` |
+| `ChildList::chunk_ptr_eq` | `la_child_list_chunk_ptr_eq` |
+| `ChildList::replace` | `la_child_list_replace` |
+| `ChildList::shift_y_from` | `la_child_list_shift_y_from` |
+| `ChildList::push` | `la_child_list_push` |
+| `ChildList::push_retained` | `la_child_list_push_retained` |
+| `ChildList<Extend>::extend` | `la_child_list_extend` |
+| `ChildList<Index>::Output` | `LaChildListOutput` |
+| `ChildList<Index>::index` | `la_child_list_index` |
+| `ChildList<IndexMut>::index_mut` | `la_child_list_index_mut` |
+| `ChildList::clone_prefix` | `la_child_list_clone_prefix` |
+
+### src/lanes.rs · lists
+
+| Rust item and public members | K interface |
+|---|---|
+| `LANE_CHECKPOINT_STRIDE` | `LA_LANE_CHECKPOINT_STRIDE` |
+| `LANE_CHUNK_SIZE` | `LA_LANE_CHUNK_SIZE` |
+| `LaneItemRecord { start_lane, span, stack_start, outer_stack }` | `LaLaneItemRecord` |
+| `LaneItemList` | `LaLaneItemList` |
+| `LaneItemList::with_capacity` | `la_lane_item_list_with_capacity` |
+| `LaneItemList::len` | `la_lane_item_list_len` |
+| `LaneItemList::is_empty` | `la_lane_item_list_is_empty` |
+| `LaneItemList::get` | `la_lane_item_list_get` |
+| `LaneItemList::push` | `la_lane_item_list_push` |
+| `LaneItemList::set` | `la_lane_item_list_set` |
+| `LaneItemList::truncate` | `la_lane_item_list_truncate` |
+| `LaneCheckpoint { item_idx, cursor, running_pos, has_item }` | `LaLaneCheckpoint` |
+| `LanesRecord { fragment, space, run_serial, grid_axis, track_starts, track_sizes, equal_tracks, grid_gap, stack_gap, tolerance, tolerance_infinite, content_start, padding, border, justify_items, align_items, checkpoints, overflow_contained, tail_cursor, tail_running_pos, tail_has_item, items }` | `LaLanesRecord` |
+| `FragmentArena::lanes_record` | `la_fragment_arena_lanes_record` |
+| `FragmentArena::set_lanes_record` | `la_fragment_arena_set_lanes_record` |
+
+### src/style.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `AlignContent { Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, SpaceBetween, SpaceAround, SpaceEvenly, Baseline, LastBaseline }` | `u32 LA_ALIGN_CONTENT_…` |
+| `AlignItems { Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, Baseline, LastBaseline }` | `u32 LA_ALIGN_ITEMS_…` |
+| `AlignSelf { Auto, Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, Baseline, LastBaseline }` | `u32 LA_ALIGN_SELF_…` |
+| `BoxSizing { ContentBox, BorderBox }` | `u32 LA_BOX_SIZING_…` |
+| `ClearSide { None, Left, Right, Both, InlineStart, InlineEnd }` | `u32 LA_CLEAR_SIDE_…` |
+| `Display { Inline, None, Block, FlowRoot, InlineBlock, Flex, InlineFlex, Grid, InlineGrid, GridLanes, InlineGridLanes, Table, TableRow, TableCell, Contents }` | `u32 LA_DISPLAY_…` |
+| `FlexDirection { Row, RowReverse, Column, ColumnReverse }` | `u32 LA_FLEX_DIRECTION_…` |
+| `FlexWrap { Nowrap, Wrap, WrapReverse }` | `u32 LA_FLEX_WRAP_…` |
+| `FloatSide { None, Left, Right, InlineStart, InlineEnd }` | `u32 LA_FLOAT_SIDE_…` |
+| `JustifyContent { Normal, FlexStart, FlexEnd, Start, End, Center, SpaceBetween, SpaceAround, SpaceEvenly, Stretch }` | `u32 LA_JUSTIFY_CONTENT_…` |
+| `LineBreak { Auto, Loose, Normal, Strict, Anywhere }` | `u32 LA_LINE_BREAK_…` |
+| `Overflow { Visible, Hidden, Clip, Scroll, Auto }` | `u32 LA_OVERFLOW_…` |
+| `OverflowWrap { Normal, BreakWord, Anywhere }` | `u32 LA_OVERFLOW_WRAP_…` |
+| `Position { Static, Relative, Absolute, Fixed, Sticky }` | `u32 LA_POSITION_…` |
+| `TextAlign { Start, End, Left, Right, Center, Justify }` | `u32 LA_TEXT_ALIGN_…` |
+| `TextWrap { Wrap, Nowrap, Balance }` | `u32 LA_TEXT_WRAP_…` |
+| `UnicodeBidi { Normal, Embed, Isolate, BidiOverride, IsolateOverride, Plaintext }` | `u32 LA_UNICODE_BIDI_…` |
+| `WhiteSpace { Normal, Nowrap, Pre, PreWrap, PreLine, BreakSpaces }` | `u32 LA_WHITE_SPACE_…` |
+| `WordBreak { Normal, BreakAll, KeepAll, BreakWord }` | `u32 LA_WORD_BREAK_…` |
+| `Display::is_grid_lanes` | `la_display_is_grid_lanes` |
+| `Display::is_grid_like` | `la_display_is_grid_like` |
+| `CalcId { 0 }` | `u32` |
+| `LengthValue { Auto, Px, Percent, AuthoredPercent, Calc, Keyword }` | `LaLengthValue with LA_LENGTH_VALUE_…` |
+| `LengthValue::is_percentage` | `la_length_value_is_percentage` |
+| `LengthValue::is_zero_px` | `la_length_value_is_zero_px` |
+| `LengthValue::is_nonneg_finite_px` | `la_length_value_is_nonneg_finite_px` |
+| `LengthValue::is_non_basis` | `la_length_value_is_non_basis` |
+| `LengthValue::is_intrinsic_keyword` | `la_length_value_is_intrinsic_keyword` |
+| `LengthValue::intrinsic_keyword` | `la_length_value_intrinsic_keyword` |
+| `LengthValue::is_stretch` | `la_length_value_is_stretch` |
+| `LengthValue::is_auto_or_intrinsic` | `la_length_value_is_auto_or_intrinsic` |
+| `LengthValue::reads_basis` | `la_length_value_reads_basis` |
+| `LengthValue::is_percentage_in` | `la_length_value_is_percentage_in` |
+| `VerticalAlign { Baseline, Sub, Super, Top, TextTop, Middle, Bottom, TextBottom, Length }` | `LaVerticalAlign with LA_VERTICAL_ALIGN_…` |
+| `CalcExpression { px, fraction, percent }` | `LaCalcExpression` |
+| `CalcExpression::at` | `la_calc_expression_at` |
+| `CalcExpression::reads_basis` | `la_calc_expression_reads_basis` |
+| `CalcTable` | `LaCalcTable` |
+| `CalcTable::insert` | `la_calc_table_insert` |
+| `CalcTable::get` | `la_calc_table_get` |
+| `CalcTable::resolve` | `la_calc_table_resolve` |
+| `GridTrackSize { Auto, MinContent, MaxContent, Length, Fr, MinMax, FitContent, MinLength }` | `LaGridTrackSize with LA_GRID_TRACK_SIZE_…` |
+| `GridStyle { columns, rows }` | `LaGridStyle` |
+| `GridFlowAxis { Row, Column }` | `u32 LA_GRID_FLOW_AXIS_…` |
+| `GridPacking { Sparse, Dense }` | `u32 LA_GRID_PACKING_…` |
+| `GridAutoFlow { axis, packing }` | `LaGridAutoFlow` |
+| `GridLine { Auto, Line, Span }` | `LaGridLine with LA_GRID_LINE_…` |
+| `GridAlignment { Standard, Safe, SelfStart, SelfEnd, Left, Right }` | `LaGridAlignment with LA_GRID_ALIGNMENT_…` |
+| `GridAlignment<Default>::default` | `la_grid_alignment_default` |
+| `GridFlowTolerance { Normal, Length, Infinite }` | `LaGridFlowTolerance with LA_GRID_FLOW_TOLERANCE_…` |
+| `GridContainerStyle { auto_flow, auto_tracks, auto_repeat, justify_items, align_items, flow_tolerance, track_limit }` | `LaGridContainerStyle` |
+| `GridAutoRepeat { at, tracks, fit }` | `LaGridAutoRepeat` |
+| `GridItemStyle { placement, justify_self, align_self }` | `LaGridItemStyle` |
+| `IntrinsicSizeKeyword { MinContent, MaxContent, FitContent }` | `u32 LA_INTRINSIC_SIZE_KEYWORD_…` |
+| `FlexItemKeywords` | `LaFlexItemKeywords` |
+| `FlexItemKeywords::preferred` | `la_flex_item_keywords_preferred` |
+| `FlexItemKeywords::set_preferred` | `la_flex_item_keywords_set_preferred` |
+| `FlexItemKeywords::basis` | `la_flex_item_keywords_basis` |
+| `FlexItemKeywords::set_basis` | `la_flex_item_keywords_set_basis` |
+| `FlexOutset { by, fixed }` | `LaFlexOutset` |
+| `BoxStyle { display, writing, box_sizing, leaf_sizing, position, hypothetical_inline, size, min_size, max_size, margin, trimmed_margins, padding, border, inset, float, clear, overflow, scrollbar_gutter, flex_direction, flex_wrap, flex_grow, flex_shrink, flex_basis, flex_outset, flex_item_keywords, justify_content, align_items, align_self, align_content, gap, columns, order, aspect_ratio, aspect_ratio_content_box, grid, grid_container, grid_item, absolute_clearance, inset_credit, resolved_deps }` | `LaBoxStyle` |
+| `BoxStyle<Default>::default` | `la_box_style_default` |
+| `ColumnFill { Auto, Balance }` | `u32 LA_COLUMN_FILL_…` |
+| `ColumnStyle { count, width, gap, fill, spans_all, avoid_inside, breaks, clone_decorations }` | `LaColumnStyle` |
+| `ColumnStyle::INITIAL` | `LA_COLUMN_STYLE_INITIAL` |
+| `ColumnStyle<Default>::default` | `la_column_style_default` |
+| `BoxStyle::column_style` | `la_box_style_column_style` |
+| `BoxStyle::column_style_mut` | `la_box_style_column_style_mut` |
+| `BoxStyle::establishes_columns` | `la_box_style_establishes_columns` |
+| `BoxStyle::ratio_box_sizing` | `la_box_style_ratio_box_sizing` |
+| `BoxStyle::dependencies` | `la_box_style_dependencies` |
+| `FontStyle { font, size, weight, features }` | `LaFontStyle` |
+| `FontStyle<Default>::default` | `la_font_style_default` |
+| `TextStyle { font, lang, white_space, line_break, word_break, overflow_wrap, text_wrap, text_align, vertical_align, unicode_bidi, letter_spacing, word_spacing, line_height, properties, orphans, widows }` | `LaTextStyle` |
+| `LineCount { 0 }` | `nonzero u8` |
+| `LineCount<Default>::default` | `la_line_count_default` |
+| `NodeInfo { style, children, deps, hints, epoch, style_epoch, has_text, has_leaf }` | `LaNodeInfo` |
+| `LayoutTree` | `LaLayoutTree dispatch` |
+| `LayoutTree::retire_slot` | `la_layout_tree_retire_slot` |
+| `LayoutTree::has_unread_keywords` | `la_layout_tree_has_unread_keywords` |
+| `LayoutTree::contains` | `la_layout_tree_contains` |
+| `LayoutTree::check_subtree` | `la_layout_tree_check_subtree` |
+| `LayoutTree::has_leaf_storage` | `la_layout_tree_has_leaf_storage` |
+| `LayoutTree::leaf_source` | `la_layout_tree_leaf_source` |
+| `LayoutTree::mutations` | `la_layout_tree_mutations` |
+| `LayoutTree::children` | `la_layout_tree_children` |
+| `LayoutTree::parent` | `la_layout_tree_parent` |
+| `LayoutTree::style` | `la_layout_tree_style` |
+| `LayoutTree::has_measured_leaf` | `la_layout_tree_has_measured_leaf` |
+| `LayoutTree::text_style` | `la_layout_tree_text_style` |
+| `LayoutTree::text` | `la_layout_tree_text` |
+| `LayoutTree::text_source` | `la_layout_tree_text_source` |
+| `LayoutTree::paragraph_limit` | `la_layout_tree_paragraph_limit` |
+| `LayoutTree::epoch` | `la_layout_tree_epoch` |
+| `LayoutTree::style_epoch` | `la_layout_tree_style_epoch` |
+| `LayoutTree::natural_gen` | `la_layout_tree_natural_gen` |
+| `LayoutTree::deps` | `la_layout_tree_deps` |
+| `LayoutTree::hints` | `la_layout_tree_hints` |
+| `LayoutTree::calc_table` | `la_layout_tree_calc_table` |
+| `LayoutTree::node_info` | `la_layout_tree_node_info` |
+| `TextVersion { 0 }` | `LaTextVersion` |
+| `TextSourceId` | `LaTextSourceId` |
+| `TextSourceId<PartialEq>::eq` | `la_text_source_id_partial_eq` |
+| `rendered_text` | `la_rendered_text` |
+| `TextScan` | `LaTextScan` |
+| `TextScan::step` | `la_text_scan_step` |
+| `SimpleTree { calc }` | `LaSimpleTree` |
+| `SimpleTree::turn` | `la_simple_tree_turn` |
+| `SimpleTree::begin_turn` | `la_simple_tree_begin_turn` |
+| `SimpleTree::touch_local` | `la_simple_tree_touch_local` |
+| `SimpleTree::set_epoch` | `la_simple_tree_set_epoch` |
+| `SimpleTree::contains` | `la_simple_tree_contains` |
+| `SimpleTree::touch` | `la_simple_tree_touch` |
+| `SimpleTree::insert` | `la_simple_tree_insert` |
+| `SimpleTree::set_style` | `la_simple_tree_set_style` |
+| `SimpleTree::set_paragraph_limit` | `la_simple_tree_set_paragraph_limit` |
+| `SimpleTree::set_text` | `la_simple_tree_set_text` |
+| `SimpleTree::set_text_style` | `la_simple_tree_set_text_style` |
+| `SimpleTree::reparent` | `la_simple_tree_reparent` |
+| `SimpleTree::remove` | `la_simple_tree_remove` |
+
+### src/style/tree.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree<LayoutTree>::retire_slot` | `la_simple_tree_layout_tree_retire_slot` |
+| `SimpleTree<LayoutTree>::has_unread_keywords` | `la_simple_tree_layout_tree_has_unread_keywords` |
+| `SimpleTree<LayoutTree>::contains` | `la_simple_tree_layout_tree_contains` |
+| `SimpleTree<LayoutTree>::check_subtree` | `la_simple_tree_layout_tree_check_subtree` |
+| `SimpleTree<LayoutTree>::has_leaf_storage` | `la_simple_tree_layout_tree_has_leaf_storage` |
+| `SimpleTree<LayoutTree>::leaf_source` | `la_simple_tree_layout_tree_leaf_source` |
+| `SimpleTree<LayoutTree>::mutations` | `la_simple_tree_layout_tree_mutations` |
+| `SimpleTree<LayoutTree>::has_measured_leaf` | `la_simple_tree_layout_tree_has_measured_leaf` |
+| `SimpleTree<LayoutTree>::children` | `la_simple_tree_layout_tree_children` |
+| `SimpleTree<LayoutTree>::parent` | `la_simple_tree_layout_tree_parent` |
+| `SimpleTree<LayoutTree>::style` | `la_simple_tree_layout_tree_style` |
+| `SimpleTree<LayoutTree>::text_style` | `la_simple_tree_layout_tree_text_style` |
+| `SimpleTree<LayoutTree>::paragraph_limit` | `la_simple_tree_layout_tree_paragraph_limit` |
+| `SimpleTree<LayoutTree>::text` | `la_simple_tree_layout_tree_text` |
+| `SimpleTree<LayoutTree>::text_source` | `la_simple_tree_layout_tree_text_source` |
+| `SimpleTree<LayoutTree>::epoch` | `la_simple_tree_layout_tree_epoch` |
+| `SimpleTree<LayoutTree>::style_epoch` | `la_simple_tree_layout_tree_style_epoch` |
+| `SimpleTree<LayoutTree>::natural_gen` | `la_simple_tree_layout_tree_natural_gen` |
+| `SimpleTree<LayoutTree>::deps` | `la_simple_tree_layout_tree_deps` |
+| `SimpleTree<LayoutTree>::hints` | `la_simple_tree_layout_tree_hints` |
+| `SimpleTree<LayoutTree>::calc_table` | `la_simple_tree_layout_tree_calc_table` |
+| `SimpleTree<LayoutTree>::node_info` | `la_simple_tree_layout_tree_node_info` |
+
+### src/style/children.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `BoxChildren` | `LaBoxChildren` |
+| `BoxChildren::new` | `la_box_children_new` |
+| `BoxChildren::measured` | `la_box_children_measured` |
+| `BoxChildren::restarted` | `la_box_children_restarted` |
+| `BoxChildren::has_raw_text` | `la_box_children_has_raw_text` |
+| `BoxChildren::scan_text` | `la_box_children_scan_text` |
+| `BoxChildren::step` | `la_box_children_step` |
+
+### src/style/admission.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `BoxStyle::layout_refusal` | `la_box_style_layout_refusal` |
+
+### src/style/order.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree::child_index` | `la_simple_tree_child_index` |
+
+### src/style/state.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree::state_text` | `la_simple_tree_state_text` |
+
+### src/style/undo.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree::insert_local` | `la_simple_tree_insert_local` |
+| `SimpleTree::set_style_local` | `la_simple_tree_set_style_local` |
+| `SimpleTree::set_text_style_local` | `la_simple_tree_set_text_style_local` |
+| `SimpleTree::set_paragraph_limit_local` | `la_simple_tree_set_paragraph_limit_local` |
+| `SimpleTree::set_text_local` | `la_simple_tree_set_text_local` |
+| `SimpleTree::reparent_local` | `la_simple_tree_reparent_local` |
+| `SimpleTree::remove_one_local` | `la_simple_tree_remove_one_local` |
+
+### src/job_tree.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `TreeMutations` | `LaTreeMutations dispatch` |
+| `TreeMutations::removed_nodes` | `la_tree_mutations_removed_nodes` |
+| `TreeMutations::begin_turn` | `la_tree_mutations_begin_turn` |
+| `TreeMutations::turn` | `la_tree_mutations_turn` |
+| `TreeMutations::touch_local` | `la_tree_mutations_touch_local` |
+| `SimpleTree<TreeMutations>::removed_nodes` | `la_simple_tree_tree_mutations_removed_nodes` |
+| `SimpleTree<TreeMutations>::begin_turn` | `la_simple_tree_tree_mutations_begin_turn` |
+| `SimpleTree<TreeMutations>::turn` | `la_simple_tree_tree_mutations_turn` |
+| `SimpleTree<TreeMutations>::touch_local` | `la_simple_tree_tree_mutations_touch_local` |
+
+### src/fragment.rs · graph
+
+| Rust item and public members | K interface |
+|---|---|
+| `Fragment { node, index, key, size, children, lines, overflow, scroll, baselines, padding, border, bfc_block_offset, self_collapsing, end_margin_strut, exclusions_out, break_token, out_of_flow, proof, provisional }` | `LaFragment` |
+| `Fragment::overflow_for_parent` | `la_fragment_overflow_for_parent` |
+| `IntrinsicInput { writing, epoch, env, percent_basis, definite_block, ignore_preferred_inline_size, ignore_inline_bounds }` | `LaIntrinsicInput` |
+| `IntrinsicInput::normalize_for` | `la_intrinsic_input_normalize_for` |
+| `MinMaxSizes { min_content, max_content }` | `LaMinMaxSizes` |
+| `NO_LEAF_UNIT` | `LA_NO_LEAF_UNIT` |
+| `LeafMemo { epoch, env, min_w, max_w, nat_h, nat_baseline, nat_block_cap, last_w, last_h, last_baseline, last_block_cap }` | `LaLeafMemo` |
+| `LeafMemo::empty` | `la_leaf_memo_empty` |
+| `ColumnRecord { node, content, column_width, block_size, columns }` | `LaColumnRecord` |
+| `RecordedColumn { pieces, next, start, reach }` | `LaRecordedColumn` |
+| `FragmentArena` | `LaFragmentArena` |
+| `FragmentArena<Default>::default` | `la_fragment_arena_default` |
+| `FragmentArena::insert` | `la_fragment_arena_insert` |
+| `FragmentArena::insert_in_space` | `la_fragment_arena_insert_in_space` |
+| `FragmentArena::insert_leaf_in_space` | `la_fragment_arena_insert_leaf_in_space` |
+| `FragmentArena::get` | `la_fragment_arena_get` |
+| `FragmentArena::with` | `la_fragment_arena_with` |
+| `FragmentArena::prev_child_at` | `la_fragment_arena_prev_child_at` |
+| `FragmentArena::reuse_child_if_matches` | `la_fragment_arena_reuse_child_if_matches` |
+| `FragmentArena::fragment_count` | `la_fragment_arena_fragment_count` |
+| `FragmentArena::contains` | `la_fragment_arena_contains` |
+| `FragmentArena::retain` | `la_fragment_arena_retain` |
+| `FragmentArena::release` | `la_fragment_arena_release` |
+| `FragmentArena::retire_values` | `la_fragment_arena_retire_values` |
+| `FragmentArena::retire_list` | `la_fragment_arena_retire_list` |
+| `FragmentArena::release_queue` | `la_fragment_arena_release_queue` |
+| `FragmentArena::intern_space` | `la_fragment_arena_intern_space` |
+| `FragmentArena::intern_space_for` | `la_fragment_arena_intern_space_for` |
+| `FragmentArena::space` | `la_fragment_arena_space` |
+| `FragmentArena::release_space` | `la_fragment_arena_release_space` |
+| `FragmentArena::intern_exclusions` | `la_fragment_arena_intern_exclusions` |
+| `FragmentArena::exclusions` | `la_fragment_arena_exclusions` |
+| `FragmentArena::release_exclusions` | `la_fragment_arena_release_exclusions` |
+| `FragmentArena::poll_lines` | `la_fragment_arena_poll_lines` |
+| `FragmentArena::lines` | `la_fragment_arena_lines` |
+| `FragmentArena::with_lines` | `la_fragment_arena_with_lines` |
+| `FragmentArena::release_lines` | `la_fragment_arena_release_lines` |
+| `FragmentArena::intern_break` | `la_fragment_arena_intern_break` |
+| `FragmentArena::column_record` | `la_fragment_arena_column_record` |
+| `FragmentArena::set_column_record` | `la_fragment_arena_set_column_record` |
+| `FragmentArena::natural_flag` | `la_fragment_arena_natural_flag` |
+| `FragmentArena::set_natural_flag` | `la_fragment_arena_set_natural_flag` |
+| `RELEASE_PER_CHARGE` | `LA_RELEASE_PER_CHARGE` |
+| `ReleaseQueue` | `LaReleaseQueue` |
+| `ReleaseQueue::is_empty` | `la_release_queue_is_empty` |
+| `ReleaseQueue::drain` | `la_release_queue_drain` |
+| `CacheKind { Layout, Measure }` | `u32 LA_CACHE_KIND_…` |
+| `NodeCache` | `LaNodeCache` |
+| `NodeCache::new` | `la_node_cache_new` |
+| `NodeCache::store` | `la_node_cache_store` |
+| `NodeCache::lookup` | `la_node_cache_lookup` |
+| `NodeCache::store_intrinsic` | `la_node_cache_store_intrinsic` |
+| `NodeCache::intrinsic` | `la_node_cache_intrinsic` |
+| `NodeCache<Drop>::drop` | `la_node_cache_drop` |
+
+### src/canonical.rs · scene
+
+| Rust item and public members | K interface |
+|---|---|
+| `CanonicalTree { root, fragments, spaces, exclusions, lines, breaks }` | `LaCanonicalTree` |
+| `canonicalize_fragment_tree` | `la_canonicalize_fragment_tree` |
+
+### src/canonical_bytes.rs · scene
+
+| Rust item and public members | K interface |
+|---|---|
+| `LineRecord::encode_into` | `la_line_record_encode_into` |
+| `CanonicalTree::to_bytes` | `la_canonical_tree_to_bytes` |
+| `LayoutReceipt::to_bytes` | `la_layout_receipt_to_bytes` |
+
+### src/receipt.rs · scene
+
+| Rust item and public members | K interface |
+|---|---|
+| `SceneKey` | `LaSceneKey` |
+| `Geometry { size, overflow, scroll, padding, border, lines, baselines }` | `LaGeometry` |
+| `Geometry<From ref_Fragment>::from` | `la_geometry_from_ref_fragment` |
+| `Placement { parent, offset, ordinal }` | `LaPlacement` |
+| `SceneRecord { geometry, placement }` | `LaSceneRecord` |
+| `ReceiptOp { Insert, Update, Replace, Remove, Reorder }` | `LaReceiptOp.Insert / .Update / .Replace / .Remove / .Reorder` |
+| `LayoutReceipt { base_root, new_root, ops }` | `LaLayoutReceipt` |
+| `LayoutJob::published_child` | `la_layout_job_published_child` |
+| `ReceiptDiffJob` | `LaReceiptDiffJob` |
+| `ReceiptDiffJob::new` | `la_receipt_diff_job_new` |
+| `ReceiptDiffJob::step` | `la_receipt_diff_job_step` |
+| `ReceiptDiffJob<Drop>::drop` | `la_receipt_diff_job_drop` |
+| `SceneModel { root, records }` | `LaSceneModel` |
+| `SnapshotRequired` | `LaSnapshotRequired` |
+| `apply_receipt` | `la_apply_receipt` |
+| `fresh_walk` | `la_fresh_walk` |
+
+### src/interim.rs · scene
+
+| Rust item and public members | K interface |
+|---|---|
+| `ConstraintSpace::root` | `la_constraint_space_root` |
+| `PublishedBox { fragment, origin, parent }` | `LaPublishedBox` |
+| `InterimJob` | `LaInterimJob` |
+| `InterimJob::new` | `la_interim_job_new` |
+| `InterimJob::step` | `la_interim_job_step` |
+| `InterimJob::cancel` | `la_interim_job_cancel` |
+| `InterimJob<Drop>::drop` | `la_interim_job_drop` |
+| `absolute_boxes` | `la_absolute_boxes` |
+| `InterimJob<Job>::step` | `la_interim_job_job_step` |
+| `InterimJob<Job>::deliver_shaping` | `la_interim_job_job_deliver_shaping` |
+| `InterimJob<Job>::cancel` | `la_interim_job_job_cancel` |
+
+### src/scroll.rs · views
+
+| Rust item and public members | K interface |
+|---|---|
+| `Overflow::computed_pair` | `la_overflow_computed_pair` |
+| `Overflow::is_scrollable` | `la_overflow_is_scrollable` |
+| `BoxSizing::border_size` | `la_box_sizing_border_size` |
+| `BoxStyle::is_scroll_container` | `la_box_style_is_scroll_container` |
+| `BoxStyle::padding_edge_inset` | `la_box_style_padding_edge_inset` |
+| `BoxStyle::gutter_extent` | `la_box_style_gutter_extent` |
+| `BoxStyle::specified_border_size` | `la_box_style_specified_border_size` |
+| `BoxStyle::transfer_sized` | `la_box_style_transfer_sized` |
+| `BoxStyle::scrollport` | `la_box_style_scrollport` |
+| `ScrollGeometry { port, overflow }` | `LaScrollGeometry` |
+| `ScrollGeometry::border_overflow` | `la_scroll_geometry_border_overflow` |
+| `ScrollContent` | `LaScrollContent` |
+| `ScrollContent<Default>::default` | `la_scroll_content_default` |
+| `has_scrollable_area` | `la_has_scrollable_area` |
+| `ScrollContent::visits` | `la_scroll_content_visits` |
+| `ScrollContent::border_overflow` | `la_scroll_content_border_overflow` |
+| `ScrollContent::include` | `la_scroll_content_include` |
+| `ScrollContent::include_in_flow` | `la_scroll_content_include_in_flow` |
+| `ScrollContent::include_positioned` | `la_scroll_content_include_positioned` |
+| `ScrollContent::include_flow` | `la_scroll_content_include_flow` |
+| `ScrollContent::include_block_flow_end` | `la_scroll_content_include_block_flow_end` |
+| `ScrollContent::shift_block` | `la_scroll_content_shift_block` |
+| `ScrollContent::finish` | `la_scroll_content_finish` |
+
+### src/paint.rs · views
+
+| Rust item and public members | K interface |
+|---|---|
+| `PaintStyle { z_index, isolates }` | `LaPaintStyle` |
+| `PaintFragment { node, index, bounds, visible_bounds }` | `LaPaintFragment` |
+| `LayoutJob::paint_order` | `la_layout_job_paint_order` |
+
+### src/sticky.rs · views
+
+| Rust item and public members | K interface |
+|---|---|
+| `StickyConstraint { root, epoch, scroller, natural, limits, port, insets, writing }` | `LaStickyConstraint` |
+| `StickyConstraint::offset` | `la_sticky_constraint_offset` |
+| `LayoutJob::sticky_constraints` | `la_layout_job_sticky_constraints` |
+
+### src/leaf.rs · leaf
+
+| Rust item and public members | K interface |
+|---|---|
+| `LeafSizing { Intrinsic, Block, BlockText, Replaced, Button }` | `LaLeafSizing with LA_LEAF_SIZING_…` |
+| `LeafSizing::is_replaced` | `la_leaf_sizing_is_replaced` |
+| `LeafFailure { Unavailable, InvalidReply, HasChildren }` | `u32 LA_LEAF_FAILURE_…` |
+| `LeafMetrics { size, has_natural_size, contributions, ratio, baseline }` | `LaLeafMetrics` |
+| `MeasureLeaf` | `LaMeasureLeaf dispatch` |
+| `MeasureLeaf::natural_block_is_final` | `la_measure_leaf_natural_block_is_final` |
+| `MeasureLeaf::measure` | `la_measure_leaf_measure` |
+| `LeafMetrics::fixed` | `la_leaf_metrics_fixed` |
+| `LeafMetrics<MeasureLeaf>::measure` | `la_leaf_metrics_measure_leaf_measure` |
+| `LeafSuperseded` | `LaLeafSuperseded` |
+| `SimpleTree::set_measured_leaf` | `la_simple_tree_set_measured_leaf` |
+| `SimpleTree::replace_measured_leaf_local` | `la_simple_tree_replace_measured_leaf_local` |
+| `SimpleTree::measured_leaf` | `la_simple_tree_measured_leaf` |
+| `measure_leaf_cached` | `la_measure_leaf_cached` |
+
+### src/incremental/children.rs · observe
+
+| Rust item and public members | K interface |
+|---|---|
+| `ChildResume { tree, arena, node, children, first, end }` | `LaChildResume` |
+| `CompletedChildren` | `LaCompletedChildren` |
+| `CompletedChildren::keep` | `la_completed_children_keep` |
+| `ChildAnswers` | `LaChildAnswers` |
+| `StepContext::previous_child` | `la_step_context_previous_child` |
+| `SavedChildren` | `LaSavedChildren` |
+| `SavedChildren::placements` | `la_saved_children_placements` |
+
+### src/incremental/state.rs · observe
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutJob::state_text` | `la_layout_job_state_text` |
+
+### src/incremental/state/compare.rs · observe
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutJob::accepted_child_layout` | `la_layout_job_accepted_child_layout` |
+| `LayoutJob::compare_observations` | `la_layout_job_compare_observations` |
+
+### src/job.rs · jobs
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutCheckpoints` | `LaLayoutCheckpoints` |
+| `LayoutCheckpoints::poll` | `la_layout_checkpoints_poll` |
+| `LayoutCheckpoints::charge` | `la_layout_checkpoints_charge` |
+| `Budget { remaining, spent, flex_paths, layout_work }` | `LaBudget` |
+| `Budget::new` | `la_budget_new` |
+| `Budget::charge` | `la_budget_charge` |
+| `FlexPathCounts { node, stack, general }` | `LaFlexPathCounts` |
+| `LayoutWork { line_boxes, inline_pieces, grid_ratio_items, grid_limit_tracks, flex_items, flex_baseline_items, child_questions, cyclic_leaf_maxima, cyclic_leaf_preferred, aligned_block_records, scroll_rectangles, exclusion_visits, column_answers, column_placements, column_overflow_tracks, column_static_probes, column_static_anchors, column_position_probes, column_position_pieces, column_retained, positioned_place_reads }` | `LaLayoutWork` |
+| `AcceptedLayout { root, receipt }` | `LaAcceptedLayout` |
+| `Poll { Yielded, NeedsShaping, Done, Refused }` | `LaPoll.Yielded / .NeedsShaping / .Done / .Refused` |
+| `QuestionKind { Layout, Measure, Intrinsic }` | `LaQuestionKind.Layout / .Measure / .Intrinsic` |
+| `FrameAnswer { Layout, Intrinsic }` | `LaFrameAnswer.Layout / .Intrinsic` |
+| `LayoutRefusal { UnlinkedSolver, UnsupportedSpace, UnsupportedFragmentation, Busy, UnknownNode, UnsupportedWritingMode, MisplacedFlexItemKeywords, GridTrackLimit, InvalidLength, Leaf }` | `LaLayoutRefusal.UnlinkedSolver / .UnsupportedSpace / .UnsupportedFragmentation / .Busy / .UnknownNode / .UnsupportedWritingMode / .MisplacedFlexItemKeywords / .GridTrackLimit / .InvalidLength / .Leaf` |
+| `Solver { Block, Flex, Grid, Table, Sticky, Columns, Shapes, Balance }` | `u32 LA_SOLVER_…` |
+| `Question { solver, node, kind }` | `LaQuestion` |
+| `SolverFactory` | `LaSolverFactory` |
+| `SolverRegistry { block, flex, grid, table, sticky, columns, shapes, balance }` | `LaSolverRegistry` |
+| `SolverRegistry::new` | `la_solver_registry_new` |
+| `SolverRegistry::with_configured_factory` | `la_solver_registry_with_configured_factory` |
+| `SolverRegistry::register_measured_leaves` | `la_solver_registry_register_measured_leaves` |
+| `SolverRegistry::factory` | `la_solver_registry_factory` |
+| `LayoutRefusal<From UnitDiagnostic>::from` | `la_layout_refusal_from_unit_diagnostic` |
+| `FrameStep<From UnitDiagnostic>::from` | `la_frame_step_from_unit_diagnostic` |
+| `SolverFrame` | `LaSolverFrame dispatch` |
+| `SolverFrame::finished_children` | `la_solver_frame_finished_children` |
+| `SolverFrame::resume` | `la_solver_frame_resume` |
+| `SolverFrame::prepare_for_pool` | `la_solver_frame_prepare_for_pool` |
+| `SolverFrame::recycle` | `la_solver_frame_recycle` |
+| `SolverFrame::try_answer_inline` | `la_solver_frame_try_answer_inline` |
+| `SolverFrame::allows_cold_inline_dispatch` | `la_solver_frame_allows_cold_inline_dispatch` |
+| `SolverFrame::try_answer_cold_inline` | `la_solver_frame_try_answer_cold_inline` |
+| `SolverFrame::step` | `la_solver_frame_step` |
+| `ShapeFailure { Unavailable, SessionClosed, InvalidReply }` | `u32 LA_SHAPE_FAILURE_…` |
+| `ShapeResult` | `LaShapeResult` |
+| `StepContext { prior, tree, arena, node, key, child, child_proof, provisional, shaping, inline_cache }` | `LaStepContext` |
+| `FrameStep { Continue, Ask, Shape, Finish, Refuse }` | `LaFrameStep.Continue / .Ask / .Shape / .Finish / .Refuse` |
+| `Stale` | `LaStale` |
+| `WriteDisposition { Applied, Queued, ReadOnly }` | `u32 LA_WRITE_DISPOSITION_…` |
+| `LayoutJob` | `LaLayoutJob` |
+| `LayoutJob::arena` | `la_layout_job_arena` |
+| `LayoutJob::tree` | `la_layout_job_tree` |
+| `LayoutJob::accepted_root` | `la_layout_job_accepted_root` |
+| `LayoutJob::consecutive_cancellations` | `la_layout_job_consecutive_cancellations` |
+| `LayoutJob::start` | `la_layout_job_start` |
+| `LayoutJob::cancel` | `la_layout_job_cancel` |
+| `LayoutJob::write` | `la_layout_job_write` |
+| `LayoutJob::queued_writes` | `la_layout_job_queued_writes` |
+| `LayoutJob::drain_releases` | `la_layout_job_drain_releases` |
+| `LayoutJob::step` | `la_layout_job_step` |
+| `Job` | `LaJob dispatch` |
+| `Job::step` | `la_job_step` |
+| `Job::deliver_shaping` | `la_job_deliver_shaping` |
+| `Job::cancel` | `la_job_cancel` |
+| `ref_LayoutJob<Job>::step` | `la_ref_layout_job_job_step` |
+| `ref_LayoutJob<Job>::deliver_shaping` | `la_ref_layout_job_job_deliver_shaping` |
+| `ref_LayoutJob<Job>::cancel` | `la_ref_layout_job_job_cancel` |
+
+### src/job/cold.rs · jobs
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutCheckpoints::run_to_completion` | `la_layout_checkpoints_run_to_completion` |
+| `SolverRegistry::with_guarded_configured_factory` | `la_solver_registry_with_guarded_configured_factory` |
+| `ColdObs { parent, parent_solver, parent_run, child, child_solver, child_run, fragment, space, ineligible, measure_unconstrained_block, intrinsic_sizes }` | `LaColdObs` |
+| `ColdContext { leaf_memos, prev }` | `LaColdContext` |
+| `ColdContext::bookmark_dirty` | `la_cold_context_bookmark_dirty` |
+| `ColdContext::bookmark_overlays` | `la_cold_context_bookmark_overlays` |
+| `ColdContext::patched_fragment` | `la_cold_context_patched_fragment` |
+| `ColdContext::has_patched` | `la_cold_context_has_patched` |
+| `ColdContext::recording_obs` | `la_cold_context_recording_obs` |
+| `ColdContext::obs_mark` | `la_cold_context_obs_mark` |
+| `ColdContext::truncate_obs` | `la_cold_context_truncate_obs` |
+| `ColdContext::alloc_serial` | `la_cold_context_alloc_serial` |
+| `ColdContext::set_last_serial` | `la_cold_context_set_last_serial` |
+| `ColdContext::last_serial` | `la_cold_context_last_serial` |
+| `ColdContext::record_obs` | `la_cold_context_record_obs` |
+| `ColdContext::record_bookmark` | `la_cold_context_record_bookmark` |
+| `ColdContext::prev_serial` | `la_cold_context_prev_serial` |
+| `ColdContext::lookup_cached` | `la_cold_context_lookup_cached` |
+| `ColdContext::is_declined` | `la_cold_context_is_declined` |
+| `ColdContext::mark_declined` | `la_cold_context_mark_declined` |
+| `ColdContext::mark_transient_decline` | `la_cold_context_mark_transient_decline` |
+| `ColdContext::take_transient_decline` | `la_cold_context_take_transient_decline` |
+| `ColdContext::has_builtin` | `la_cold_context_has_builtin` |
+| `ColdContext::has_builtin_leaf` | `la_cold_context_has_builtin_leaf` |
+| `ColdContext::try_answer` | `la_cold_context_try_answer` |
+
+### src/job/shaping.rs · jobs
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutJob::set_shaper` | `la_layout_job_set_shaper` |
+| `LayoutJob::with_lines` | `la_layout_job_with_lines` |
+| `LayoutJob::deliver_shaping` | `la_layout_job_deliver_shaping` |
+
+### src/retirement.rs · jobs
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutReleases` | `LaLayoutReleases` |
+| `LayoutReleases<Default>::default` | `la_layout_releases_default` |
+| `LayoutSession` | `LaLayoutSession` |
+| `LiveJob` | `LaLiveJob` |
+| `LayoutReleases::job` | `la_layout_releases_job` |
+| `LayoutReleases::into_job` | `la_layout_releases_into_job` |
+| `LayoutReleases::step` | `la_layout_releases_step` |
+| `LayoutReleases<Drop>::drop` | `la_layout_releases_drop` |
+| `LiveJob::releases` | `la_live_job_releases` |
+| `LiveJob::retire` | `la_live_job_retire` |
+| `LiveJob<Deref>::Target` | `LaLiveJobTarget` |
+| `LiveJob<Deref>::deref` | `la_live_job_deref` |
+| `LiveJob<DerefMut>::deref_mut` | `la_live_job_deref_mut` |
+| `LiveJob<Drop>::drop` | `la_live_job_drop` |
+
+### src/incremental.rs · txn
+
+| Rust item and public members | K interface |
+|---|---|
+| `RevalidationResult { receipts, retired, full_roots, short_circuits, nodes_revalidated, spent, child_questions, measured_leaf_questions }` | `LaRevalidationResult` |
+| `LayoutJob::intern_calc` | `la_layout_job_intern_calc` |
+| `LayoutJob::intern_calc_value` | `la_layout_job_intern_calc_value` |
+| `LayoutJob::begin_txn` | `la_layout_job_begin_txn` |
+| `LayoutJob::txn_insert` | `la_layout_job_txn_insert` |
+| `LayoutJob::txn_insert_shared` | `la_layout_job_txn_insert_shared` |
+| `LayoutJob::txn_set_style` | `la_layout_job_txn_set_style` |
+| `LayoutJob::txn_set_shared_style` | `la_layout_job_txn_set_shared_style` |
+| `LayoutJob::txn_set_leaf` | `la_layout_job_txn_set_leaf` |
+| `LayoutJob::txn_set_text_style` | `la_layout_job_txn_set_text_style` |
+| `LayoutJob::txn_set_paragraph_limit` | `la_layout_job_txn_set_paragraph_limit` |
+| `LayoutJob::txn_set_text` | `la_layout_job_txn_set_text` |
+| `LayoutJob::txn_reparent` | `la_layout_job_txn_reparent` |
+| `LayoutJob::txn_remove_begin` | `la_layout_job_txn_remove_begin` |
+| `LayoutJob::txn_remove_step` | `la_layout_job_txn_remove_step` |
+| `LayoutJob::mark_dirty` | `la_layout_job_mark_dirty` |
+| `LayoutJob::accepted_fragment` | `la_layout_job_accepted_fragment` |
+
+### src/incremental/revalidate.rs · txn
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutJob::txn_revalidate_roots` | `la_layout_job_txn_revalidate_roots` |
+
+### src/incremental/rollback.rs · txn
+
+| Rust item and public members | K interface |
+|---|---|
+| `LayoutJob::commit_txn` | `la_layout_job_commit_txn` |
+| `LayoutJob::rollback_txn` | `la_layout_job_rollback_txn` |
