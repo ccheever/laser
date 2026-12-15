@@ -203,3 +203,20 @@ reservation UTF8 | base_validate(text)!=as_u64(text.len) | base_validate(text)==
 reservation cleared | if not exists: return 0 | if exists: return 0
 reservation upper bound | add>4294967295-kept | add>=4294967295-kept
 reservation entry bound | if n>4294967283 | if n>=4294967283
+# 23
+undo invalid insert | if tag==0: return bits<=7 | if tag==0: return bits<=8
+undo invalid removal | bits&4294967283 | bits&4294967282
+undo invalid solver | if tag==7: return bits==0 and row[7]<=16 | if tag==7: return bits==0 and row[7]<16
+undo invalid variant | return tag<9 | return tag<=9
+undo chunk size | chunk.len!=512 | chunk.len==512
+undo full chunk | if used==64 or | if used==63 or
+undo empty chunk | if used==0: return 0 | if used==1: return 0
+undo retire limit | if ordinal>=used | if ordinal>used
+undo ordinal | pos=ordinal | pos=0
+undo pop index | pos=used-1 | pos=0
+undo store | chunk[start+i]=row[i] | chunk[start+i]=row[0]
+undo load | row[i]=chunk[start+i] | row[i]=chunk[start]
+undo poisoned slot | chunk[start+i]=4294967295 | chunk[start+i]=0
+undo hold | row[0]==1 or row[0]==2 | row[0]==1
+undo settlement | capacity>64: return 1 | capacity>=64: return 1
+undo settlement refusal | full!=0 or last!=0 | full!=0 and last!=0

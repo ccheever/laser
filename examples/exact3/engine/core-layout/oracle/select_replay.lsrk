@@ -30,7 +30,7 @@ pub fn test_cl_select_guards() -> bool:
 	if cl_select_measure(kind: 29, minimum: 0, reply: 4, widest: 0, edit cache: cache.as_mut_slice())!=4: return false
 	if cl_select_measure(kind: 29, minimum: 0, reply: 2, widest: 0, edit cache: cache.as_mut_slice().take_mut(1))!=4: return false
 	if cache[0]!=0 or cache[1]!=0: return false
-	cache[0]=1
+	cache[0] = 1
 	if cl_select_measure(kind: 29, minimum: 0, reply: 3, widest: 1, edit cache: cache.as_mut_slice())!=2: return false
 	if cl_select_size(4294967295)!=4294967295 or cl_select_size(4294967296)!=4294967297: return false
 	var rows: FixedArray[u32, 3]=fixed_new()

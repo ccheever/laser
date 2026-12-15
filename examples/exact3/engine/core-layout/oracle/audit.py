@@ -16,8 +16,9 @@ modules = {
     (9, 10): ["vendor/base/003/text", "text_edit", "oracle/text_replay"],
     (18,22): ["vendor/base/003/text","leaf/reservation","oracle/reservation_replay"],
     (19,21): ["vendor/base/003/text","leaf/select","oracle/select_replay"],
-    tuple(range(11,18)): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
-        "lib", "undo", "unmount", "state", "convert",
+    (14,23): ["undo","oracle/undo_replay"],
+    (11,12,13,15,16,17): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
+        "lib", "unmount", "state", "convert",
         "observations", "flush", "oracle/turn_replay"],
 }
 

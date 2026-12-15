@@ -99,11 +99,12 @@ pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoR
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
-put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use undo::trace;pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison};\n"+join(["oracle/turn.rs"]))
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison};\n"+join(["oracle/turn.rs"]))
 put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
 for module in ["inline","leaf","modal","terminal","observations","undo"]:
     name=module+".rs"
     access=join(["oracle/"+name])
+    if module=="undo": access=join(["oracle/adapter/undo_codec.rs"])+access
     if module=="leaf": access+="\n"+join(["oracle/select.rs"])
     if module=="terminal":
         access=join(["oracle/adapter/terminal.rs"]).split("pub(crate) fn quantize")[0]+access
@@ -130,7 +131,7 @@ vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 if (root/"oracle/vectors.txt").read_text()!=vectors:
     raise SystemExit("oracle changed, inspect $work/vectors.txt")
-suite=production+"\n"+orphan_source()+join(["oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
+suite=production+"\n"+orphan_source()+join(["oracle/undo_replay.lsrk","oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 counts=collections.Counter()
 for index,line in enumerate(vectors.splitlines()):
     words=list(map(int,line.split()))
@@ -162,7 +163,7 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
         continue
     name,a,b=line.split(" | ")
     assert production.count(a)==1,(name,a)
-    assert a in common,(name,a)
+    assert common.count(a)==1,(name,a)
     mutant=common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))

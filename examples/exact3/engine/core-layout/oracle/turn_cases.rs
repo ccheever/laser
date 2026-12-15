@@ -119,3 +119,23 @@ fn reservations() {
         }
     }
 }
+
+fn payloads() {
+    for mode in [2,3] {
+        for size in [1,9,63,64] {
+            let mut src=vec![mode];
+            for i in 0..size {
+                let mut row=[i%9,i+3,50-i%50,0,0,0,0,0];
+                match row[0] {
+                    0=>{row[5]=i%8;if i%2!=0 {row[3]=i+1;row[4]=13;}},
+                    2=>{row[5]=4*(i%4);if i%4>=2 {row[6]=i*65535;}row[7]=i%17;},
+                    4=>row[6]=i*65535,
+                    7|8=>{row[1]=0;row[2]=0;row[3]=i*2;row[4]=1;if row[0]==7 {row[7]=i%17;}},
+                    _=>(),
+                }
+                src.extend(row);
+            }
+            emit(23,&src,&exact_core_layout::payload_trace(&src));
+        }
+    }
+}

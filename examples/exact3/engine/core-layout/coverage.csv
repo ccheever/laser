@@ -16,7 +16,7 @@ engine/core-layout/src/templates.rs,100,src,complete,2,templates.lsrk types.lsrk
 engine/core-layout/src/terminal.rs,278,src,partial,2,terminal.lsrk,Style snapping and kind mapping. Rust owns wrapping and dispatch.
 engine/core-layout/src/text_edit.rs,310,src,partial,2,text_edit.lsrk,"Long comparison and copy, UTF-8 histogram and compaction. Rust owns allocation, guards, short edits and retirement."
 engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle
-engine/core-layout/src/undo.rs,86,src,partial,2,undo.lsrk,"Chunk cursor. Rust stores, restores and retires typed payloads."
+engine/core-layout/src/undo.rs,86,src,complete,2,undo.lsrk,"K owns tagged chunks, hold indices, LIFO and chronological transfer and directory release. Host lends storage and holds NodeMeta."
 engine/core-layout/src/unmount.rs,160,src,partial,2,unmount.lsrk,"Orphan quota. Rust owns enumeration, key moves, retirement and rollback."
 engine/core-layout/tests/bounded_runs.rs,604,test,untouched,0,,Rust oracle
 engine/core-layout/tests/bounded_runs/held.rs,181,test,untouched,0,,Rust oracle
