@@ -48,3 +48,8 @@ The base decimal code is vendored unmodified from the same tree as
 base/text. SVG numeric tokens are parsed directly into single precision.
 The private helpers for view box, aspect, length and dashes are extracted
 verbatim from the Rust source by prepare.py for harvesting.
+
+The lowering slice now compares 602 string inputs plus eight numeric
+casts. The Rust adapter passed all active crate and host tests. As with
+the rest of lower.rs, the plan traversal supplying these values remains
+an open dependency. The base number test contributes to the 105 tests.
