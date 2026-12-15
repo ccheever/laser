@@ -113,7 +113,7 @@ def main():
         if result['failed_tests']!=['viewport_bytes_and_seeded_growth'] and result['failed']: raise RuntimeError(result)
         Path('oracle/vectors.jsonl').write_text(select(work/'capture.jsonl'))
         return
-    rows=[json.loads(x) for name in ('vectors','boundaries') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
+    rows=[json.loads(x) for name in ('vectors','boundaries','color') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
     stage['vectors']=len(rows)
     stage['refusals']=sum('Err' in r[-1] for r in rows)
     private=Path('oracle/private.lsrk').read_text()

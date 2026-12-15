@@ -224,6 +224,10 @@ pub fn web_viewport_bake(available: Slice[u8], offsets, refs: Slice[u32], edit u
 			uses[called]-=1
 	return 0
 
+fn web_viewport_units(edit dst: Slice[u8], count: u32) -> unit:
+	facets fuel
+	for i in 0..<count: dst[i]=4
+
 // A pointer load borrows only its resource's arity and the selected field.
 // Emit the evaluator record on demand instead of constructing three value
 // trees for every resource. Unit occupies one byte. The answer is expected
@@ -236,18 +240,23 @@ pub fn web_viewport_resource(arity, field, choice: u32, edit dst: Slice[u8]) -> 
 	if choice==1: size=6
 	if dst.len<9+size or arity>dst.len-9-size: return -1
 	dst[0]=13
-	for j in 0..<4: dst[j+1]=as_u8((arity>>(8*j))&255)
-	var p: u32=5
-	for i in 0..<arity:
-		if i==field:
-			dst[p]=2
-			dst[p+1]=as_u8(size)
-			for j in 2..<5: dst[p+j]=0
-			p=as_u32(web_viewport_keyword(edit dst:,start: as_i64(p+5),i: choice))
-		else:
-			dst[p]=4
-			p+=1
-	return as_i64(p)
+	dst[1]=as_u8(arity&255)
+	dst[2]=as_u8((arity>>8)&255)
+	dst[3]=as_u8((arity>>16)&255)
+	dst[4]=as_u8(arity>>24)
+	web_viewport_units(edit dst: dst.tail_mut(5),count: field)
+	let at=5+field
+	dst[at]=2
+	dst[at+1]=as_u8(size)
+	dst[at+2]=0
+	dst[at+3]=0
+	dst[at+4]=0
+	let end=web_viewport_keyword(edit dst:,start: as_i64(at+5),i: choice)
+	if end<0: return end
+	let remaining=arity-field-1
+	let start=as_u32(end)
+	web_viewport_units(edit dst: dst.tail_mut(start),count: remaining)
+	return end+as_i64(remaining)
 
 // Bits 0 and 1 identify handlers and surfaces, 2 and 3 are View and Text.
 // Each binding reports Prop, Id, already lowered and literal in that order.
