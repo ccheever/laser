@@ -12,7 +12,7 @@ stage = data['rung1'] = {'commands':[]}
 
 def clean(s):
     for key in ('TMPDIR','RUST_TREE','LASER','CARGO_TARGET_DIR','HOME'):
-        s = s.replace(env[key], '$'+key)
+        if env.get(key): s = s.replace(env[key], '$'+key)
     return re.sub(r'(?m)[ \t]+$', '', s)
 
 def run(*args, fail=False, stderr_only=False, **kw):
@@ -24,32 +24,10 @@ def run(*args, fail=False, stderr_only=False, **kw):
         raise RuntimeError(clean(r.stdout[-2200:]+r.stderr[-2000:]))
     return r.stderr if stderr_only else r.stdout
 
-def stage_k():
-    shutil.copy('../types.lsrk',w)
-    snapshots=sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
-    stage['base']={}
-    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
-        matches=[s.name for s in snapshots if (s/f.name).exists() and (s/f.name).read_bytes()==f.read_bytes()]
-        print(f,'matches',matches,flush=True)
-        assert snapshots[-1].name in matches, f
-        stage['base'][f.name]=matches[-1]
-        shutil.copy(f,w)
-    imports, lines = [], [Path('../history/route_moves.lsrk').read_text()]
-    for name in sorted(Path('.').glob('*.lsrk')):
-        for line in name.read_text().splitlines():
-            (imports if line.startswith('from ') else lines).append(line)
-    groups={}
-    for line in imports:
-        module,names=line.split(' import ')
-        groups.setdefault(module,[]).extend(names.split(', '))
-    imports=[module+' import '+', '.join(names) for module,names in groups.items()]
-    k = w/'webrouting.lsrk'
-    k.write_text('\n'.join(imports+lines)+'\n')
-    return k
-
 def build(k):
-    data['rustc'] = run('rustc','--version').strip()
-    assert data['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    if mode!='build':
+        data['rustc'] = run('rustc','--version').strip()
+        assert data['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     stage['sha256'] = hashlib.sha256(k.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',w,'--static-lib',w/'libwebrouting.a']),
                          ('wasm32',['--target=wasm32','-o',w/'webrouting.wasm'])]:
@@ -143,7 +121,8 @@ def main():
     if mode=='publication-cost':
         from publication_cost import measure
         return measure(w,rust)
-    k=stage_k()
+    import sources
+    k=sources.stage(w,stage)
     if mode=='replay': return replay(k)
     if mode=='mutations': return mutations()
     if mode=='siblings':
@@ -152,6 +131,9 @@ def main():
         stage=data['providers']={'commands':[]}
         return exercise(w,rust,run,stage,clean)
     build(k)
+    if mode=='build':
+        (w/'build.json').write_text(json.dumps(data,indent=2)+'\n')
+        return
     stage=data['rung2']={'commands':[]}
     reference()
     if mode=='templates': return
