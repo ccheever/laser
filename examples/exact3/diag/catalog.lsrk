@@ -96,6 +96,39 @@ fn dg_header(t: Slice[u64], b: Slice[u8], entry: u32, page: bool, edit w: DgWrit
 		let ok2329=dg_put(edit w:, edit dst:, v: b"\n\n")
 	return not w.full
 
+// A successful render always ends in LF, including the last line.
+fn dg_indent(start: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=start
+	var end=start
+	var extra: u64=0
+	// Compact CRLF before expanding indentation backwards. Preserve lone CR.
+	while i<w.pos:
+		let current=dst[i]
+		i+=1
+		if current==13 and i<w.pos and dst[i]==10: continue
+		if current==10:
+			extra+=2
+		dst[end]=current
+		end+=1
+	i=end
+	w.pos=end
+	if extra>as_u64(dst.len-w.pos):
+		w.full=true
+		return false
+	w.pos+=as_u32(extra)
+	var j=w.pos
+	while i>start:
+		i=i-1
+		j=j-1
+		let x=dst[i]
+		dst[j]=x
+		if i==start or dst[i-1]==10:
+			j=j-2
+			dst[j]=32
+			dst[j+1]=32
+	return true
+
 fn dg_explain(t: Slice[u64], b: Slice[u8], list, entry, root: u32, input, raw, repaired: Slice[u8], page: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let ok2570=dg_header(t:, b:, entry:, page:, edit w:, edit dst:)
@@ -108,37 +141,7 @@ fn dg_explain(t: Slice[u64], b: Slice[u8], list, entry, root: u32, input, raw, r
 		let start=w.pos
 		let ok2947=dg_render(t:, b:, list:, root:, edit w:, edit dst:)
 		if w.full: return false
-		var i=start
-		var end=start
-		var extra: u32=0
-		// Compact CRLF before expanding indentation backwards. Preserve lone CR.
-		while i<w.pos:
-			let current=dst[i]
-			i+=1
-			if current==13 and i<w.pos and dst[i]==10: continue
-			if current==10:
-				if dst.len-extra<2:
-					w.full=true
-					return false
-				extra+=2
-			dst[end]=current
-			end+=1
-		i=end
-		w.pos=end
-		if extra>dst.len-w.pos:
-			w.full=true
-			return false
-		w.pos+=extra
-		var j=w.pos
-		while i>start:
-			i=i-1
-			j=j-1
-			let x=dst[i]
-			dst[j]=x
-			if i==start or dst[i-1]==10:
-				j=j-2
-				dst[j]=32
-				dst[j+1]=32
+		if not dg_indent(start:, edit w:, edit dst:): return false
 	else:
 		let part=dg_trim(b: raw, a: dg_span(lo: 0, hi: raw.len), left: false)
 		let text=raw.take(dg_len(part))
