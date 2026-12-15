@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/checks.rs,1500,src,complete,1,checks/accept.lsrk checks/arity.lsrk checks/option.lsrk checks/unknown.lsrk checks/cycles.lsrk checks/command.lsrk checks/simple.lsrk checks/files.lsrk checks/scroll.lsrk checks/visit.lsrk checks/owners.lsrk checks/attributes.lsrk checks/args.lsrk checks/terms.lsrk,Scratch build replaces every Rust body. Full group gate pending.
-contract/types/src/checks/list_maximum_tests.rs,29,test,replayed,1,checks/accept.lsrk,All 18 directional comparisons ran through K.
-contract/types/src/checks/midi.rs,146,src,complete,1,checks/midi.lsrk checks/args.lsrk checks/terms.lsrk,Scratch build replaces every Rust body. Full group gate pending.
-contract/types/src/checks/observe.rs,49,src,complete,1,checks/observe.lsrk checks/args.lsrk,Scratch build replaces every Rust body. Full group gate pending.
-contract/types/src/checks/open_url.rs,25,src,complete,1,checks/files.lsrk checks/args.lsrk checks/terms.lsrk,Scratch build replaces every Rust body. Full group gate pending.
-contract/types/src/checks/permission.rs,31,src,complete,1,checks/files.lsrk checks/args.lsrk checks/terms.lsrk,Scratch build replaces every Rust body. Full group gate pending.
-contract/types/src/checks/sounds.rs,355,src,complete,1,checks/hits.lsrk checks/haptic.lsrk checks/sounds.lsrk checks/args.lsrk checks/terms.lsrk,Scratch build replaces every Rust body. Full group gate pending.
-contract/types/src/checks/values.rs,85,src,complete,1,checks/values.lsrk checks/args.lsrk,Scratch build replaces every Rust body. Full group gate pending.
+contract/types/src/checks.rs,1500,src,complete,3,checks/accept.lsrk checks/arity.lsrk checks/option.lsrk checks/unknown.lsrk checks/cycles.lsrk checks/command.lsrk checks/simple.lsrk checks/files.lsrk checks/scroll.lsrk checks/visit.lsrk checks/owners.lsrk checks/attributes.lsrk checks/args.lsrk checks/terms.lsrk,"K owns declaration graphs and diagnostics, command dispatch, attribute and scope visits and slot publication order. The adapter loans syntax, sibling replies and the caller's Scope and Sink."
+contract/types/src/checks/list_maximum_tests.rs,29,test,replayed,3,checks/accept.lsrk,The unmodified bounded_list_compatibility_is_directional_at_each_level test and its 18 comparisons ran through K.
+contract/types/src/checks/midi.rs,146,src,complete,3,checks/midi.lsrk checks/args.lsrk checks/terms.lsrk,K checks literal bytes and whole messages in source order and validates named timing.
+contract/types/src/checks/observe.rs,49,src,complete,3,checks/observe.lsrk checks/args.lsrk,"K checks inline construction, severity and attribute and message types."
+contract/types/src/checks/open_url.rs,25,src,complete,3,checks/files.lsrk checks/args.lsrk checks/terms.lsrk,K checks one or two positional strings and reports the original site.
+contract/types/src/checks/permission.rs,31,src,complete,3,checks/files.lsrk checks/args.lsrk checks/terms.lsrk,"K checks arity, positional strings and literal read modes."
+contract/types/src/checks/sounds.rs,355,src,complete,3,checks/hits.lsrk checks/haptic.lsrk checks/sounds.lsrk checks/args.lsrk checks/terms.lsrk,"K checks audio options and ranges, ranks missing sounds, validates ordered fields and walks haptic alternatives."
+contract/types/src/checks/values.rs,85,src,complete,3,checks/values.lsrk checks/args.lsrk,"K chooses spacing rewrites, binding scope, branch type and disagreement after sibling inference."

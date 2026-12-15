@@ -133,3 +133,46 @@ starts in its own Wasm instance with a fresh memory, the same input
 vectors and only its own replacements. A compilation failure, missing
 export, trap or timeout cannot count as a rejected directed fault.
 A recorded rejection requires the comparison to fail on a vector.
+
+The [independent audit](oracle/mutation-audit.tsv) sampled 40
+edits in each of 19 files. Each unchanged copy passed. Of 760
+changes, 744 failed after adding probes for survivors, seven hit
+the eight-second Wasm timeout and nine were equivalent under the
+documented [provider contracts](mutation-survivors.tsv). The seven
+timeouts were in argument handling, MIDI, cycle walks and value
+traversal. They are separate from rejected comparisons. The
+twentieth file consists of static diagnostic strings. All eleven
+suffix edits failed, independently of the prefix edits in the
+directed list.
+
+## Timing and allocation method
+
+Both implementations check the same three-byte MIDI list in a
+prebuilt scope. The rejection case replaces the last byte with
+256. The shipping checker workload uses a parsed component with
+16 actions and 32 text children. Each arm includes the whole
+checker and result disposal. Each set rotates optimized Rust,
+a second invocation of the same Rust function and the K adapter
+through all three positions. After three warmups the runner
+keeps 21 paired batches. It bootstraps the median percentage
+change with 10,000 resamples. A separate allocation build counts
+requests, including reallocations. It does not measure peak RSS.
+
+The [raw samples](oracle/bench.txt) use 9d7587d8 and rustc
+1.100.1. Times are marginal medians per invocation. The change
+column uses ratios within pairs. Costs are per invocation.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| midi | 170.2 | 1,731.1 | +1221.34% | +813.55 to +2500.09% | 128 / 4 | 2,344 / 19 |
+| reject | 332.7 | 2,278.5 | +595.23% | +574.98 to +611.33% | 653 / 8 | 3,368 / 21 |
+| checker-commands | 35,216.2 | 60,405.0 | +71.91% | +69.19 to +84.89% | 101,540 / 1,200 | 160,664 / 1,568 |
+
+Even the Rust controls shifted by −1.41%, −0.92% and −0.78%.
+The wide interval on successful sends and large spikes across
+arms limit precision. All three paired intervals exclude parity
+by substantial margins. The success case adds 15 allocations and
+2,216 bytes per check. Start the separate profiling pass by
+measuring the repeated argument projection and reply buffers.
+The integrated baseline is in the [parent study](../research.md).
+Rust stays in production.

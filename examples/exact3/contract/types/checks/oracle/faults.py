@@ -54,8 +54,10 @@ def variants(code, table):
         yield label, prefix, exports, "\n".join(parts)
 
 
-def check(ctx, code, oracle, report):
-    rows = list(variants(code, (oracle / "mutations.tsv").read_text()))
+def check(ctx, code, oracle, report, table=None):
+    if table is None:
+        table = (oracle / "mutations.tsv").read_text()
+    rows = list(variants(code, table))
     assert rows
     report["faults"] = {}
     for i in range(0, len(rows), 12):

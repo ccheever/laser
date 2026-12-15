@@ -54,19 +54,19 @@ fn main() {
                 at,
             ),
         ];
+        let args = args.as_slice();
         macro_rules! section {
             ($lib:ident) => {{
                 let scope = $lib::Scope::default();
                 let s = $lib::Shapes::default();
                 let valid = mode != "reject";
                 move |_: usize| {
-                    let r = $lib::measure_command(black_box(&args), &scope, &s, at);
+                    let r = $lib::measure_command(black_box(args), &scope, &s, at);
                     assert_eq!(r.is_ok(), valid);
                     black_box(r).err().map_or(0, |e| e.message.len() as u64)
                 }
             }};
         }
-        let args = &args;
         sample(&mode, section!(original), section!(adapted))
     }
 }

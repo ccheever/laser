@@ -1,6 +1,6 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections and data passed rung 3.**
+**Lead, algebra, events, routes, collections, data and checks passed rung 3.**
 The first five groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
@@ -8,9 +8,9 @@ evidence.
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 23 | 13,850 |
-| 1 | 8 | 2,220 |
+| 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 36 | 10,653 |
+| 3 | 44 | 12,873 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -628,8 +628,8 @@ checks. All 4,090 observations passed Wasm.
 
 ## Checks and scope overlay
 
-All seven implementation files now have replacements. The gate is
-still running. The K-only native build approved 1,154 sites and kept
+All seven implementation files now have replacements. The gate was
+still running at this checkpoint. The K-only native build approved 1,154 sites and kept
 1,101 checks. Wasm matched 5,042 vectors. The scratch application
 matched 5,414 observations and detected every one of 11 suppressed
 exports. One million generated iterations compared each entry with
@@ -644,3 +644,48 @@ limits now reject the live changes. Haptic left 5 changes before
 capacity tests. Two number-display guards and three spelling checks
 are equivalent on the pinned vocabulary and output contract. All
 unexplained mutations in those files failed in the repeat.
+
+Independent sampling initially left five graph changes, one short
+edit-distance row change, three command-provider changes, nine
+attribute changes and five value changes. Two of the value edits
+cannot affect any Rust type pair. The private protocol tests now
+inspect stack reuse, exact capacities and outstanding provider
+requests. The initial literal run ended with `AssertionError` after
+`terms.lsrk: 0 possible faults, trying 0`. The audit now requires
+all eleven lines to be static usage strings and tests a suffix edit
+in every one. The ordinary gate separately tests a prefix edit.
+
+The first standalone command benchmark failed to compile with
+`` error[E0382]: use of moved value: `args` `` at bench.rs:62. The
+closure macro captured the owned argument list. Defining the
+borrow before the macro lets both arms share the same input.
+
+## Checks at rung 3
+
+The checks overlay replaced seven source files and retained the
+Rust test file. Compiler 9d7587d8 passed 5,042 observations and
+856 tests on each native, sanitizer, Pilot and Wasm run. All
+94 directed faults failed a comparison. Native proof approved
+1,154 sites and kept 1,101 checks. One million generated
+iterations compared eleven exports, and the adapter detected every
+suppression. The original and adapted builds agreed on 78 type tests
+and two analyzer tests. Of 760 independent sampled mutations,
+744 failed checks, 7 timed out in Wasm and 9 were equivalent.
+See [evidence](checks/evidence.json), [audit](checks/oracle/mutation-audit.tsv)
+and [measurements](checks/research.md).
+
+On 9d7587d8 the standalone adapter took 1,221% longer for a valid
+MIDI message and 595% longer for an invalid message. The checker
+with 16 actions and checks alone replaced took 71.91% longer
+(95% paired interval +69.19 to +84.89%) and requested 59,124
+additional bytes per invocation. The lane keeps Rust in place.
+
+The first offline repository gate for checks passed budgets, 22
+caps tests and issue format. It stopped with `LLP references and
+metadata: spawnSync python3 ETIMEDOUT` and `Gate exceeded its
+60-second budget` after 60.07 seconds.
+A second run stopped at the same step after 60.01 seconds.
+The seven-group [joined comparison](research.md) completed all
+five workloads. The combined command workload was 175.31% slower
+(95% paired interval +171.94 to +239.07%).
+Standalone ref-check passed 299 LLP documents and 1,889 references with zero errors or unchecked references.

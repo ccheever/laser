@@ -183,6 +183,16 @@ def main():
     if mode==["mutant"]:return direct_mutation(code)
     import haptic
     report["haptic_neighbors"]=haptic.prove(base/"vendor/plan/semantics/sources.lsrk")
+    if mode==["literal-audit"]:
+        # kmutate has no operators inside a static string. Change
+        # the last byte instead of the prefix used in the main gate.
+        import faults
+        rows=[]
+        for i,line in enumerate((group/"terms.lsrk").read_text().splitlines()):
+            assert re.fullmatch(r'const CT_CK_\w+: Slice\[u8\]=b".+"',line)
+            rows.append(f"tail-{i}\t{line}\t{line[:-1]}!\"")
+        assert len(rows)==11
+        return faults.check(ctx,code,oracle,{"rejected":[]},"\n".join(rows))
     if mode==["bench"]:
         import bench
         build(code)
