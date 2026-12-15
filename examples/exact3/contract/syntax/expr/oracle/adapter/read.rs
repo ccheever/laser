@@ -126,8 +126,8 @@ impl Parser<'_>{
                     2=>self.methods.push((stream.word(i),stream.span(i),self.in_block)),
                     3=>{
                         let span=stream.span(i);
-                        self.retired.push(SyntaxError{id:"syntax-match-default",message:"write `case _ =>` for the default match arm".into(),span});
-                        self.edits.push(Edit::new(span,span,"case _"));
+                        self.retired.push(SyntaxError{id:"syntax-match-default",message:String::read(&d,a[2].into()),span});
+                        self.edits.push(Edit::new(span,span,String::read(&d,a[3].into())));
                     }
                     4=>{
                         let name=stream.word(i);

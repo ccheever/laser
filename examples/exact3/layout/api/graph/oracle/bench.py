@@ -3,7 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 from adapter.integrate import overlay,binding,OUT
-from run import RUST, run, rust
+from run import RUST, run
+from host import rust
 
 def sample(path):
     if sys.platform=="linux":
@@ -23,6 +24,10 @@ def benchmark():
     src=Path(__file__).with_suffix(".rs")
     for name,args in [("rust",rust()),("adapted",rust(work,"--target-dir",OUT/"cargo",env={**os.environ,"RUSTFLAGS":flags}))]:
         run("rustc",*args,f"-Ldependency={OUT}",src,"-o",OUT/name,cwd=RUST)
+        scale=OUT/f"{name}_scale"
+        run("rustc",*args,f"-Ldependency={OUT}",src.with_name("scale.rs"),"-o",scale,cwd=RUST)
+        print(name,"scale,items,median_ns")
+        run(scale)
         # Exercise the actual optimized ABI before timing just the workload.
         for program,expected in [("trace","vectors"),("cases","cases"),("extra","extra")]:
             binary=OUT/f"{name}-{program}"

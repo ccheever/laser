@@ -26,7 +26,13 @@ struct Operation {
 
 impl Operation {
     fn new(tag: u32, number: u64, host: &str, path: &str, nonce: &str) -> Self {
-        let mut bytes = vec![0; host.len() + path.len() + nonce.len()];
+        let size = host
+            .len()
+            .checked_add(path.len())
+            .and_then(|n| n.checked_add(nonce.len()))
+            .unwrap();
+        let mut bytes =
+            vec![0; u32::try_from(size).expect("packet exceeds K slice limit") as usize];
         let mut words = [0; 6];
         assert!(ls_packet(
             tag,
@@ -256,8 +262,13 @@ impl LocalServerNativeHost {
         op: Operation,
     ) -> Result<HostReply, DoorError> {
         let mut name_buf = [0; 32];
-        let spec = ls_operation(op.words[0] as u32, op.words[1] as u32, &mut name_buf).unwrap();
-        let name = std::str::from_utf8(&name_buf[..spec as u32 as usize]).unwrap();
+        let spec = ls_operation(
+            u32::try_from(op.words[0]).unwrap(),
+            op.words[1].try_into().unwrap(),
+            &mut name_buf,
+        )
+        .unwrap();
+        let name = std::str::from_utf8(&name_buf[..(spec & 0xffff_ffff) as usize]).unwrap();
         let args: BTreeMap<_, _> = op.fields(false, op.words[2], "").collect();
         let (ctx, admit) = d.admit_call(
             c,
@@ -296,8 +307,8 @@ impl LocalServerNativeHost {
         req: u64,
         op: Operation,
     ) -> (Reply, Woken) {
-        let tag = op.words[0] as u32;
-        let port = op.words[1] as u16;
+        let tag = u32::try_from(op.words[0]).unwrap();
+        let port = u16::try_from(op.words[1]).unwrap();
         let mut id = op.words[2];
         let (host, path, nonce) = (op.part(0), op.part(1), op.part(2));
         let mut closed_tcp = false;
@@ -320,7 +331,7 @@ impl LocalServerNativeHost {
                 2 => closed_tcp = self.session.close_listener(id),
                 3 => match LoopbackOAuthServer::bind(host, 0, path, nonce) {
                     Ok(s) => {
-                        id = ls_native(&mut self.state, 2, 0, 0).unwrap();
+                        id = crate::issued(ls_native(&mut self.state, 2, 0, 0).unwrap());
                         value = Json::Object(op.fields(true, id, &s.redirect_uri()).collect());
                         server = Some(s);
                     }
@@ -366,7 +377,7 @@ impl LocalServerNativeHost {
                     self.refused_oauth.push(s.local_addr());
                 }
                 9 => {
-                    ls_native(&mut self.state, 3, 0, 0).unwrap();
+                    crate::issued(ls_native(&mut self.state, 3, 0, 0).unwrap());
                     self.servers.put(id, server.take().unwrap());
                 }
                 10 => return (Err(accepted.unwrap_err()), ready),

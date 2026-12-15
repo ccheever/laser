@@ -23,6 +23,13 @@ faults += [("as_u64(resources)>536870909", "as_u64(resources)>=536870909", "limi
            ("if caps>2147483644", "if caps>=2147483644", "limits"),
            ("pages.len-at<4", "pages.len-at<=4", "limits")]
 faults += [("if s.row>=2 and start==end:", "if s.row>2 and start==end:", "limits")]
+faults += [(' or d.generation!=t.generation', '', 'saturation'),
+           (' or d.attempt!=t.attempt', '', 'saturation'),
+           ('if prev<=first:', 'if prev<first:', 'equal_start'),
+           ('var least: u32=13','var least: u32=14','min_columns')]
+faults += [('if prev<last: ordered=false', 'if prev<last: ordered=true', 'unsorted'),
+           ('if dst.len-start-bytes<bytes:', 'if dst.len-start-bytes<=bytes:', 'radix'),
+           ('for digit in 0..<4:', 'for digit in 0..<2:', 'radix')]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')

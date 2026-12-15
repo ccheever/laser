@@ -27,12 +27,13 @@ def replay():
     if focus:
         groups={
             "growth":"growth",
+            "links":"records_links",
             "lifetime":"[0-9]+|payload_leaf|capacity|saturation|growth|resume|chunk|reentrant",
             "values":"overflow.*|normalize.*|memo.*|child|values.*",
             "payload":"child|capacity|payload.*|[0-9]+",
             "services":"producer|holds|normalization|services.*|[0-9]+",
             "records":"columns|column_order|child|flag.*|records.*",
-            "cache":"cache.*|sizes.*|atomic|[0-9]+",
+            "cache":"cache.*|basis.*|sizes.*|atomic|[0-9]+",
             "drain":"[0-9]+|capacity|saturation|resume|chunk|reentrant|drain.*|child",
         }
         roots=[n for n in roots if re.fullmatch("test_la_graph_("+groups[focus]+")",n)]
@@ -47,6 +48,8 @@ def replay():
         subprocess.run([os.environ["LASER"],"test",src,"--json"], check=True)
 
 if __name__=="__main__":
+    from host import native_linker
+    native_linker()
     if os.environ.get("GRAPH_FOCUS")=="lifetime":
         # Bad allocation can create a cycle before later tests get to run.
         os.environ["GRAPH_FOCUS"]="growth"

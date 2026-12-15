@@ -3,8 +3,8 @@
 The pin has 107 Rust files and 43,294 physical lines. [GROUPS.tsv](GROUPS.tsv)
 partitions every file once in integration order. Each writer owns the directory
 named by its group, including local coverage, tests, build order and evidence.
-The lead owns schedule/ and these top-level files. Keep only the three lead
-rows in the top-level coverage.csv. Each other group carries its own rows.
+The lead owns schedule/ and these top-level files. Keep the three scheduler rows in
+the top-level coverage.csv. The lead also owns units/ and its local rows. Each other group carries its own rows.
 Use the pinned tree for the test oracle. Never edit a Rust test. The tests
 in a group can exercise several other owners. Their final integration needs
 all of them even when their first vectors can be harvested independently.
@@ -16,13 +16,13 @@ and tagged sums. SHA-256
 `0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90`.
 Changes go through the lead. Copy unchanged next to staged consumers,
 then use `from "types.lsrk" import LoJob` and the other names needed.
-Compiler update 3 supports plain fixed-integer record declarations and
-record calls in a native module graph. Keep external functions on scalars
-and slices. Join only functions sharing private representations, private
-constants, owner internals, arenas or sums in a fixed order in scratch.
-Put imports first, dependencies before callers, tests last. Keep vendor
-declarations in their own module graph or join the vendor once in its
-documented order. Do not fork types. Use lo_GROUP_ for functions, LO_GROUP_
+With compiler update 3 all 89 frozen records can be imported directly
+and passed to and returned from another module. The combined check
+constructs each one in one module, returns it through a second, checks
+all 503 fields, and tests LoSpan in every landed group. Keep the public
+host ABI on scalars and slices. Never concatenate types.lsrk with group
+code. Keep private helpers and constants in one module. Only fragments
+within that module need joining. Use lo_GROUP_ for functions, LO_GROUP_
 for constants and test_lo_GROUP_ for tests. See LLP 0040.001.000 and
 LLP 0041.004. K source files are capped at 1,500 lines.
 
@@ -134,3 +134,27 @@ remain with dispatch and replay. These entries are synchronous and need no host 
 Group checks run independently. Final integration needs a combined overlay
 and a real dependent. The pin lists zero dependent crates. The package binary
 is useful extra coverage, and cannot establish that dependent rung.
+
+
+## Combined check
+
+Run `bash check.sh` here after each merge. The root driver runs the
+schedule comparison and adapter, then checks each landed group in
+GROUPS.tsv order. Each group with a check runs from its directory in a
+disposable copy with its own Cargo target. Its result goes into the
+combined entry of evidence.json. Missing directories stay listed as
+absent. A directory with K but no check is an integration failure.
+
+In each directory put the production source names in `order`, one
+relative path per line, dependencies first. The default is sorted
+top-level .lsrk files. That sequence forms a sibling module named
+GROUP.lsrk in scratch. Import shared rows from types.lsrk once per
+module and public group calls from the corresponding sibling. The lead
+driver merges repeated import lists. Put external vendor staging needs
+in NOTES.md. Keep the group's standalone test harness separate.
+
+The combined graph builds as a native static library and a Wasm module
+with Lean. The driver runs the three test arms, invokes the record probe
+on Wasm and compares the scheduler and unit vectors through that same
+combined Wasm. The record checks are test-only. They do not establish that the
+other groups' business operations call one another at run time.

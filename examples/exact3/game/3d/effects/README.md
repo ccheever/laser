@@ -1,0 +1,30 @@
+# Surface effects, glow tracks and particle emitters
+
+The lead claimed these six paths in 0cf4fd56e. The table defines the
+interface before implementation. Coverage records actual progress.
+All records come from ../types.lsrk. Float fields use u32 payloads.
+
+| Rust API | K entry and lifetime |
+|---|---|
+| Atmosphere and Default | G3Atmosphere and g3_atmosphere_default return a value. g3_atmosphere_words writes 32 slots |
+| SurfacePattern, SurfaceEffect and Default | G3SurfacePattern and G3SurfaceEffect carry the material discriminants, including zero for each default |
+| GrowTrack, new, end_tick | G3GrowTrack, g3_grow_new and g3_grow_end retain both tick words and the endpoint scales |
+| effects_list and effects::list | g3_effects_list publishes the IDs and registration order |
+| Effects, Hooks and HOOKS | g3_effects_register, g3_effects_text and g3_effects_sync own atmospheric state, shader edits and renderer requests |
+| Effects::sync_models, note_record, forget_view, until | g3_effects_models, g3_effects_note, g3_effects_forget and g3_effects_until own scoped deadlines and the animated set |
+| Glow, new, glow_list | g3_glow_new returns G3Glow referencing one track in a caller bank. g3_glow_list lists its track look |
+| glow_words and glow_drawn | g3_glow_words publishes 12 words. g3_glow_drawn reads those words, a u64 tick and phase, then returns three channel words |
+| glows, Glowing and Glows | g3_glow_register and g3_glow_text request displayed time and shader changes. g3_glow_set, g3_glow_has and g3_glow_write manage the owner index, track and solid loans, reissue requests and payload patch |
+| ParticleBlend, ParticleShape and SpawnShape | G3ParticleBlend and G3ParticleShape hold enum tags. G3SpawnShape stores point, box, sphere or cone data |
+| Emitter3D::burst and stream | g3_emitter_burst and g3_emitter_stream return G3Emitter3D. The caller binds its spawn index |
+| Emitter3D::life, spawn, velocity, accel, drag, turbulence, colour, size, stretch, shape, blend, world_space, tick_hz | g3_emitter_edit returns the updated value for a tagged edit. The emitter keeps no references to the edit |
+| particles_list and particles::list | g3_particles_list publishes the look order |
+| Particles3D, Default, new | g3_particles_3d_new binds a G3Particles3D session to the producer's live bank |
+| Producer::register, until, forget_view, sync, draw, report | g3_particles_3d_register, g3_particles_3d_until, g3_particles_3d_forget, g3_particles_3d_sync, g3_particles_3d_draw and g3_particles_3d_report own the live emitters, both blend counts, deadlines, submission order and placement |
+| LiveEmitter and encode | G3LiveEmitter selects a scoped owner, payload and end tick. g3_emitter_encode writes 160 bytes |
+
+The renderer provides typed handles for K's requests. State retains
+indices and generations. Removing the last value releases its cache
+slot. Forgetting a view removes only that view's rows. Session teardown
+releases the remaining rows and borrowed render handles. The K owners
+select the work and the adapter performs typed calls.

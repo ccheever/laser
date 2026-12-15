@@ -115,11 +115,15 @@ pub fn websocket_accept_key(client_key: &str) -> String {
     let n = ls_websocket(client_key.as_bytes(), &mut dst).unwrap();
     string(&dst[..n as usize])
 }
+fn issued(id: u64) -> u64 {
+    if id == 0 {
+        panic!("attempt to add with overflow");
+    }
+    id
+}
 fn capacity(kind: u32, n: usize) -> usize {
-    ls_capacity(kind, n.try_into().unwrap())
-        .unwrap()
-        .try_into()
-        .unwrap()
+    let size = ls_capacity(kind, n.try_into().unwrap()).unwrap();
+    u32::try_from(size).expect("workspace exceeds K slice limit") as usize
 }
 
 fn bind_socket(
@@ -228,7 +232,7 @@ impl LocalServerSession {
     ) -> Result<(u64, SocketAddr), LocalServerError> {
         self.live()?;
         let (listener, addr) = bind_socket(host.ip(), port, false)?;
-        let id = ls_session(&mut self.state, 1, 0, 0).unwrap();
+        let id = issued(ls_session(&mut self.state, 1, 0, 0).unwrap());
         self.tcp.put(id, (listener, addr));
         Ok((id, addr))
     }
@@ -318,7 +322,8 @@ impl LocalServerSession {
                 }
                 3 => {
                     let mut name = [0; 64];
-                    let n = ls_stage(std::process::id().into(), self.counts(4), &mut name).unwrap();
+                    let n = ls_stage(std::process::id().into(), issued(self.counts(4)), &mut name)
+                        .unwrap();
                     stage = path.parent().unwrap().join(string(&name[..n as usize]));
                     staged = stage.join(path.file_name().unwrap());
                     let _ = fs::remove_dir_all(&stage);
@@ -357,7 +362,7 @@ impl LocalServerSession {
                     continue;
                 }
                 10 => {
-                    let id = ls_session(&mut self.state, 1, 0, 0).unwrap();
+                    let id = issued(ls_session(&mut self.state, 1, 0, 0).unwrap());
                     self.unix.put(id, (bound.unwrap(), path.to_owned()));
                     return Ok(id);
                 }
@@ -520,8 +525,8 @@ fn read(
             oauth,
             shutdown.load(Ordering::SeqCst),
             time.is_zero(),
-            used as u32,
-            n as u32,
+            used.try_into().unwrap(),
+            n.try_into().unwrap(),
             &buf,
         )
         .unwrap();
@@ -660,8 +665,10 @@ impl L1Reducer for LocalServerReducer {
             .unwrap();
             let reply = match tag {
                 1 => {
-                    let addr =
-                        loopback_origin(SocketAddr::new(ip(result[0] as u32), result[1] as u16));
+                    let addr = loopback_origin(SocketAddr::new(
+                        ip(result[0].try_into().unwrap()),
+                        result[1].try_into().unwrap(),
+                    ));
                     next.session["nextId"] = json!(result[2]);
                     next.session["listeners"][id.to_string()] = json!(addr);
                     Ok(json!({"listenerId":id,"address":addr}))
@@ -678,6 +685,7 @@ impl L1Reducer for LocalServerReducer {
                         .is_some()))
                 }
                 3 => Err("NON_LOOPBACK_REFUSED".into()),
+                4 | 5 => panic!("attempt to add with overflow"),
                 _ => return (next, effects),
             };
             effects.push(ReducerEffect::Reply {
