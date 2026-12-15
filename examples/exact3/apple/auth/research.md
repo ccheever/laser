@@ -90,7 +90,7 @@ for each authorization field. Ordinary duplicate authorization fields are
 allowed. Two redirects are refused even when both match. The callback
 validator owns its own duplicate and reserved-name policy.
 
-The first expanded run printed
+The first expanded replay printed
 `{"ok":false,"passed":583,"failed":28,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":287019.714}`.
 The oracle emitted code 26 for both InvalidName diagnostics. K distinguishes
 an invalid app (30) from an invalid service (26). Inspecting the actual
@@ -124,7 +124,7 @@ Both failures occurred before running tests.
 
 Writing two mutable buffers as `edit host,temp: Slice[u8]` makes only
 the first mutable. Repeating the mode fixed the verifier error
-`LSR0105 argument \`scratch\` of \`gr_origin\`: expected \`MutSlice[u8]\`, found \`Slice[u8]\``.
+``LSR0105 argument `scratch` of `gr_origin`: expected `MutSlice[u8]`, found `Slice[u8]```.
 The continuations use numbered words because neither the borrowed names
 nor the native handles can live in a shared K ABI record. The host must
 pair each completion with its issuing operation. This increases the
@@ -136,3 +136,47 @@ saturating at the ABI limit. Rust can carry strings beyond that limit.
 The checks exercise ordinary sizes, malformed bytes and exact output
 capacities. They do not establish parity at allocation failure or for
 arbitrarily large URLs. This memory cost is outside the answer benchmark.
+
+## Integrated result
+
+The compiler pin was 9d7587d8, the Rust reference fa6a2bcc and the
+toolchain rustc 1.100.1. The source digest in evidence.json includes
+the providers. Lean approved 906 of 1,346 sites. The remaining 440
+checks execute at runtime. The previous assembly of the same digest
+had 905 approvals and 441 residual sites.
+
+Regenerating the 603 vector calls produced an identical file. With
+11 private probes the suite passed 614/614 on each of optimized native,
+native with forced checks and sanitizers, Pilot and wasm32. All 35
+named substitutions failed their selected tests. The separate kmutate
+sample found zero survivors and zero timeouts in 20 attempts across
+the five implementation files. This sample does not exhaust the
+possible changes. Release comparisons matched Rust on a million inputs
+each for sheet, answer and read.
+
+The scratch overlay replaced the auth source directory. All 34 auth
+tests passed, including the two private framework cases and two Swift
+cases. The original account-origin consumer passed 9 unit, 34 lifecycle
+and 3 Swift cases. The 80 passes include the normally ignored hosts.
+The Swift suites include seven and fifteen deliberately changed hosts,
+respectively. A second test build forced one K binding at a time to
+return a wrong answer. Each of 14 bypasses failed its selected test.
+The deadline is tested by the K wait mutation, outside that set.
+
+The coverage labels separate integration from native ownership. K
+determines the security query, access class, update attributes and
+status interpretation. The host translates tags to native constants,
+retains and releases references, copies the data from Core Foundation
+and calls the system framework. Those responsibilities are substantial
+in security.rs, so that row stays partial. Nothing in the run qualifies
+storage on a physical iPhone. No shipping Rust source changed.
+
+## Repository checks
+
+The shared host exceeded the repository runner's 60-second limit twice.
+The runner printed `Gate exceeded its 60-second budget.` and
+`4 check(s) failed in 60.13s.` on Node 24.18.0. The separate commands
+passed on that version. They covered seven budget categories, 22 caps
+tests, issue format and 1,840 references in 36,140 files with zero
+errors or unchecked references. The lane report retains the earlier
+failure output.
