@@ -12,7 +12,7 @@ The history-600k workload alternates ten optimized pairs after warmup.
 [Raw samples](oracle/bench.txt) include elapsed nanoseconds and combined
 process peak RSS. Neither parser allocates per call. The Rust caller already
 has a valid str and K validates the byte loan on entry. The K ABI call and
-validation are included. The first run cost 8.78–10.82 ms in K and
+validation are included. The first run (commit f139b4b6) cost 8.78–10.82 ms in K and
 0.61–0.94 ms in Rust, peak RSS 2,129,920 bytes for the pair. The gap is
 large and there is no shipping recommendation or integrated speed claim.
 
@@ -212,3 +212,23 @@ or host allocation failures.
 * git diff --check flags a new blank line at EOF in the vendored
   core/delivery/reader.lsrk and core/pose/math.lsrk. The dependency copies
   are required to remain unchanged. No authored file has that warning.
+
+
+## Final check
+
+The default check recorded 593 vectors, 39 differential batches and six
+private cases per target, 32 mutation controls and 73 rejected mutants.
+Lean approved 767 of 1,196 sites on each target, leaving 429 runtime
+checks. The count includes the exact vendor join. The stock scenario
+run and the partial integration each passed 68 checks. The harvesting
+workspace passed 74 tests including extra fixtures and excludes doctests.
+The test rows in coverage.csv list modules witnessed at first K return.
+The 25 Rust line counts follow the supplied inventory, which counts the
+empty field after each file's final newline. The private audit initially
+used splitlines and found one fewer line per file. Splitting at newlines
+reproduces all 25 supplied counts and their total of 6,415.
+
+The final history-600k run on base 003 measured 7.04–8.04 ms in K and
+0.53–0.68 ms in Rust, with combined peak RSS of 2,129,920 bytes. See
+oracle/bench.txt. The first samples are also preserved in git. These
+measurements do not separate machine contention from code changes.
