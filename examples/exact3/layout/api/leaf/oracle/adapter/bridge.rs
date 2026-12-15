@@ -1,7 +1,7 @@
-fn call(words: &[u64]) -> [u64; 32] {
+fn call(words: &[u64]) -> [u64; 33] {
     let mut w = [0; 128];
     w[..words.len()].copy_from_slice(words);
-    let mut d = [0; 32];
+    let mut d = [0; 33];
     assert!(leaf_k::la_leaf_call(&w, &mut d).unwrap() > 0);
     d
 }
@@ -45,7 +45,7 @@ fn decode(d: &[u64]) -> Result<LeafMetrics, LeafFailure> {
         baseline: optional(d[10]),
     })
 }
-fn metric_call(op: u64, m: LeafMetrics, known: [Option<U>; 2]) -> [u64; 32] {
+fn metric_call(op: u64, m: LeafMetrics, known: [Option<U>; 2]) -> [u64; 33] {
     let mut w = [0; 14];
     w[..3].copy_from_slice(&[op, opt(known[0]), opt(known[1])]);
     w[3..].copy_from_slice(&metrics(m));
@@ -93,7 +93,9 @@ pub fn measure_leaf_cached(
         w[18..].copy_from_slice(&reply(src.measure(known)));
         d = call(&w);
     }
-    store(leaf_memos, node, &d[5..]);
+    if d[32] != 0 {
+        store(leaf_memos, node, &d[5..]);
+    }
     (d[0] == 1).then(|| (unit(d[1]), unit(d[2]), unit(d[3]), optional(d[4])))
 }
 pub(crate) fn apply_block_offer(
@@ -202,7 +204,9 @@ fn drive(
         w[94] += 1;
     };
     if let Some(m) = memos {
-        store(m, ctx.node, &d[12..]);
+        if d[32] != 0 {
+            store(m, ctx.node, &d[12..]);
+        }
     }
     #[cfg(debug_assertions)]
     {

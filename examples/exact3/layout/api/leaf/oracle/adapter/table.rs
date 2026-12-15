@@ -3,6 +3,7 @@ struct MeasuredLeaves {
     meta: Vec<u64>,
     pool: Vec<u64>,
     links: Vec<u64>,
+    undo: Vec<u64>,
     // Opaque callbacks live on this side of the ABI. K assigns all indices.
     entries: Vec<Option<Source>>,
     saved: Vec<Option<Source>>,
@@ -15,11 +16,11 @@ impl MeasuredLeaves {
                 &mut self.meta,
                 &mut self.pool,
                 &mut self.links,
+                &mut self.undo,
                 &mut d,
                 op,
                 node.index,
                 node.generation,
-                self.saved.len().try_into().unwrap(),
                 keep.try_into().unwrap_or(u32::MAX),
             )
             .unwrap();
@@ -32,7 +33,10 @@ impl MeasuredLeaves {
                     self.links.resize(need, 0);
                     self.entries.resize(need - 3, None);
                 }
-                7 => self.saved.resize(need, None),
+                7 => {
+                    self.undo.resize(need, 0);
+                    self.saved.resize(need, None);
+                }
                 _ => panic!("leaf storage refusal {code}"),
             }
         }
@@ -43,14 +47,28 @@ impl LeafTable for MeasuredLeaves {
         let p = leaf_k::la_simple_tree_measured_leaf(
             &self.meta,
             &self.pool,
+            &self.links,
             node.index,
             node.generation,
         )
         .unwrap();
-        (p != 0).then(|| self.entries[p as u32 as usize].as_ref())
+        match p >> 32 {
+            0 => None,
+            1 => Some(Some(self.entries[p as u32 as usize].as_ref().unwrap())),
+            2 => Some(None),
+            _ => unreachable!(),
+        }
     }
     fn set(&mut self, node: NodeKey, entry: Option<Option<Source>>) {
-        let d = self.edit(if entry.is_some() { 1 } else { 2 }, node, 0);
+        let d = self.edit(
+            match entry {
+                None => 2,
+                Some(None) => 7,
+                Some(Some(_)) => 1,
+            },
+            node,
+            0,
+        );
         if d[0] != 0 {
             self.entries[d[0] as u32 as usize] = entry.flatten();
         }
@@ -82,6 +100,7 @@ impl LeafTable for MeasuredLeaves {
         let d = self.edit(6, NodeKey::default(), keep);
         if d[1] != 0 {
             self.saved = Vec::new();
+            self.undo = Vec::new();
         } else {
             self.saved[..d[0] as usize].fill(None);
         }

@@ -44,20 +44,30 @@ const LA_LEAF_SAVE: u32=3
 const LA_LEAF_RESTORE: u32=4
 const LA_LEAF_RETIRE: u32=5
 const LA_LEAF_CLEAR: u32=6
+const LA_LEAF_AWAIT: u32=7
+const LA_LEAF_AWAITING: u64=0x200000000
 
 @export_abi
-pub fn la_simple_tree_measured_leaf(meta, pool: Slice[u64], index, generation: u32) -> u64:
+pub fn la_simple_tree_measured_leaf(meta, pool, links: Slice[u64], index, generation: u32) -> u64:
 	facets fuel
 	let key=la_node_key_page_key_slot(LaNodeKey(index:, generation:))
-	return la_pages_get(meta:, pool:, key:)
+	let borrowed=la_pages_get(meta:, pool:, key:)
+	if borrowed==0: return 0
+	let index_word=as_u32(borrowed)
+	return links[index_word+3]|as_u64(index_word)
 
 @export_abi
-pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit result: Slice[u64], op, index, generation, capacity, keep: u32) -> u64:
+pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64], op, index, generation, keep: u32) -> u64:
 	facets fuel
 	// links[0:3] are high water, free head (one based), undo depth.
 	if result.len<3: return LA_PAGE_LIMIT
+	result[0]=0
+	result[1]=0
+	result[2]=0
+	let capacity=undo.len
 	if links.len<3: return LA_LEAF_MORE_LINKS|4
 	let depth=as_u32(links[2])
+	if depth>capacity: return LA_LEAF_MORE_UNDO|as_u64(depth)
 	if op==LA_LEAF_CLEAR:
 		result[0]=links[2]
 		result[1]=0
@@ -68,6 +78,7 @@ pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit lin
 		if depth==0: return 0
 		links[2]=as_u64(depth-1)
 		result[0]=LA_PAGE_SOME|links[2]
+		result[2]=undo[depth-1]
 		return 0
 	let key=la_node_key_page_key_slot(LaNodeKey(index:, generation:))
 	let old=la_pages_get(meta:, pool:, key:)
@@ -77,6 +88,8 @@ pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit lin
 		if depth>=capacity: return LA_LEAF_MORE_UNDO|as_u64(depth+1)
 		result[0]=old
 		result[1]=links[2]
+		undo[depth]=links[as_u32(old)+3]
+		result[2]=undo[depth]
 		links[2]=links[2]+1
 		return 0
 	if op==LA_LEAF_REMOVE:
@@ -87,7 +100,7 @@ pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit lin
 			links[1]=as_u64(slot+1)
 		result[0]=old
 		return 0
-	if op!=LA_LEAF_SET and op!=LA_LEAF_RESTORE: return LA_PAGE_LIMIT
+	if op!=LA_LEAF_SET and op!=LA_LEAF_AWAIT and op!=LA_LEAF_RESTORE: return LA_PAGE_LIMIT
 	if op==LA_LEAF_RESTORE and depth==0: return LA_LEAF_BAD_RESTORE
 	var slot=as_u32(old)
 	if old==0:
@@ -100,7 +113,11 @@ pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit lin
 		if links[1]==0: links[0]=links[0]+1
 		else: links[1]=links[slot+3]
 	result[0]=LA_PAGE_SOME|as_u64(slot)
+	links[slot+3]=LA_PAGE_SOME
+	if op==LA_LEAF_AWAIT: links[slot+3]=LA_LEAF_AWAITING
 	if op==LA_LEAF_RESTORE:
 		links[2]=as_u64(depth-1)
 		result[1]=links[2]
+		links[slot+3]=undo[depth-1]
+	result[2]=links[slot+3]
 	return 0

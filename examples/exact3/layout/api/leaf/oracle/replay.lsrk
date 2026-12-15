@@ -7,8 +7,8 @@ fn la_leaf_replay(b: Slice[u8]) -> bool:
 	facets fuel
 	var p: u32=0
 	while p<b.len:
-		var w: FixedArray[u64, 160]=fixed_new()
-		var d: FixedArray[u64, 48]=fixed_new()
+		var w: FixedArray[u64, 128]=fixed_new()
+		var d: FixedArray[u64, 32]=fixed_new()
 		let n=as_u32(b[p])
 		let expected=as_u32(b[p+1])
 		p+=2

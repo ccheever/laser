@@ -1,46 +1,47 @@
 // Exercise storage refusal with the original loans and retry with space.
 // No host object may be retained or released on a growth request.
-fn la_leaf_try_slot(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit result: Slice[u64], op, index, capacity: u32) -> u64:
+fn la_leaf_try_slot(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64], op, index, capacity: u32) -> u64:
 	facets fuel
-	return la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result:, op:, index:, generation: 1, capacity:, keep: 2)
+	return la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.take_mut(capacity), edit result:, op:, index:, generation: 1, keep: 2)
 
 fn la_leaf_storage_contract() -> u32:
 	facets fuel
 	var meta: FixedArray[u64, 128]=fixed_new()
 	var pool: FixedArray[u64, 1024]=fixed_new()
 	var links: FixedArray[u64, 6]=fixed_new()
+	var undo: FixedArray[u64, 3]=fixed_new()
 	var d: FixedArray[u64, 3]=fixed_new()
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 0, capacity: 0)!=LA_LEAF_BAD_RESTORE: return 1
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SET, index: 0, capacity: 0)!=0: return 2
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 0, capacity: 0)!=LA_LEAF_BAD_RESTORE: return 1
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_AWAIT, index: 0, capacity: 0)!=0: return 2
 	if d[0]!=LA_PAGE_SOME or links[0]!=1: return 3
-	if la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), index: 0, generation: 2)!=0: return 4
-	let save=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 0, capacity: 0)
+	if la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), links: links.as_slice(), index: 0, generation: 2)!=0: return 4
+	let save=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 0, capacity: 0)
 	if save!=(LA_LEAF_MORE_UNDO|1) or links[2]!=0: return 5
-	let retry=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 0, capacity: 1)
+	let retry=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 0, capacity: 1)
 	if retry!=0 or links[2]!=1 or d[1]!=0 or d[0]!=LA_PAGE_SOME: return 6
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SET, index: 1, capacity: 1)!=0: return 7
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SET, index: 1, capacity: 1)!=0: return 7
 	if d[0]!=LA_PAGE_SOME+as_u64(1): return 8
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SET, index: 2, capacity: 1)!=0: return 7
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SET, index: 2, capacity: 1)!=0: return 7
 	if d[0]!=LA_PAGE_SOME+as_u64(2): return 8
-	let full=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 3, capacity: 1)
+	let full=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 3, capacity: 1)
 	if full!=(LA_LEAF_MORE_LINKS|7) or links[2]!=1 or links[0]!=3: return 9
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_REMOVE, index: 1, capacity: 1)!=0: return 10
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_REMOVE, index: 1, capacity: 1)!=0: return 10
 	if d[0]!=LA_PAGE_SOME+1 or links[1]!=2: return 11
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 3, capacity: 1)!=0: return 12
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 3, capacity: 1)!=0: return 12
 	if links[2]!=0 or d[0]!=LA_PAGE_SOME+1 or d[1]!=0 or links[1]!=0: return 13
-	if la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), index: 3, generation: 1)!=LA_PAGE_SOME+1: return 14
-	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 1, capacity: 1)!=0 or links[2]!=0: return 15
-	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 3, capacity: 3)
+	if la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), links: links.as_slice(), index: 3, generation: 1)!=LA_LEAF_AWAITING+1: return 14
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 1, capacity: 1)!=0 or links[2]!=0 or d[0]!=0: return 15
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 3, capacity: 3)
 	if d[1]!=as_u64(0): return 16
-	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 3, capacity: 3)
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 3, capacity: 3)
 	if d[1]!=as_u64(1): return 16
-	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 3, capacity: 3)
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SAVE, index: 3, capacity: 3)
 	if d[1]!=as_u64(2): return 16
-	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RETIRE, index: 0, capacity: 3)
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RETIRE, index: 0, capacity: 3)
 	if d[0]!=LA_PAGE_SOME+2 or links[2]!=2: return 17
-	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_CLEAR, index: 0, capacity: 3)
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_CLEAR, index: 0, capacity: 3)
 	if d[0]!=2 or d[1]!=1 or links[2]!=0: return 18
-	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_CLEAR, index: 0, capacity: 2)
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_CLEAR, index: 0, capacity: 2)
 	if d[1]!=0 or d[0]!=0: return 19
 	return 0
 
@@ -75,6 +76,9 @@ pub fn la_leaf_contract() -> u32:
 	let _=la_leaf_memo_record(edit slot:, epoch: 1, env: 2, known: empty, m: capped)
 	let clipped=la_leaf_memo_lookup(slot:, epoch: 1, env: 2, known: tight, reuse: true, direct: false)
 	if not clipped.metrics.baseline.present or clipped.metrics.baseline.raw!=4: return 29
+	let refusal=la_leaf_failed(LA_LEAF_FAILURE_UNAVAILABLE)
+	let failed=la_measure_leaf_measure(source: LaMeasureLeaf(posted: true, final_block: false), known: tight, reply: refusal)
+	if failed.ok or failed.failure!=LA_LEAF_FAILURE_UNAVAILABLE: return 30
 	return la_leaf_storage_contract()
 
 pub fn test_la_leaf_contract() -> u32:
