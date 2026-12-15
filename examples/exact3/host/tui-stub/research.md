@@ -155,3 +155,22 @@ keyword \`gen\``. Renaming the binding generation resolved it.
 All 47 tests passed per arm and Wasm, with 625 assertions, 25 explicit
 faults refused, 464 Lean approvals and 200 residual sites. Both default
 integration runs passed 15 cases.
+
+## Observed cleanup and skipped calls
+
+The private wake probe now also instruments the descriptor boundary.
+Wrapping the live descriptor in a recording Drop observes the real
+field and local drop order of the unchanged source. Initial compilation
+printed `error[E0433]: cannot find ops in std` in the test double.
+Importing the trait from core fixed the double. The traces confirmed
+write then read on failed setup and read then write on normal drop.
+
+The VM probe reports all eight state-bag decisions and checks exceptions
+with a subsequent read. The combined check passed 48 tests per arm and
+Wasm with 675 vector assertions, 25 explicit mutations refused and 15
+tests per integration run. Each of the 19 generated binding entries was
+also bypassed separately in a fresh process with an early Rust return.
+Only the runtime call gate distinguished three substitutions, for the
+read descriptor, default profile and timer clear. Both mock clear
+functions originally had the same effect. A subsequent check needs to
+distinguish their effects, in addition to the direct K decision tests.

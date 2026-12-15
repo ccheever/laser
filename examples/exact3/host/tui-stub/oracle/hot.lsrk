@@ -79,3 +79,6 @@ pub fn test_tui_hot_boundaries() -> bool:
 	if tui_hot_state(existing: false, init_object: false, migrate_object: true)!=0: return false
 	if tui_hot_state(existing: true, init_object: false, migrate_object: true)!=3: return false
 	return tui_hot_state(existing: true, init_object: true, migrate_object: false)==2
+
+fn tui_hot_bag_case(existing, init_object, migrate_object: bool, answer: u32) -> bool:
+	return tui_hot_state(existing:, init_object:, migrate_object:)==answer

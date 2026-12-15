@@ -55,6 +55,7 @@ fn main() {
     real_pipe();
     fields();
     statuses();
+    state_bag();
 }
 use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
 
@@ -548,6 +549,51 @@ fn statuses() {
         assert_eq!(observe(&mut vm, 4, i as u64).1, mode as u64);
     }
     assert!(rx.try_recv().is_err());
+    reload::clear_hot_reload_api();
+    println!("\treturn true");
+}
+
+fn state_bag() {
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    let (tx, _) = mpsc::channel();
+    reload::install_hot_reload_api(&mut vm, true, tx, Arc::new(|| {}), Arc::default()).unwrap();
+    println!("pub fn test_tui_hot_bag() -> bool:");
+    for mask in 0..8 {
+        let existing = mask & 1 != 0;
+        let init_object = mask & 2 != 0;
+        let migrate_object = mask & 4 != 0;
+        let init = if init_object { "()=>1" } else { "null" };
+        let migrate = if migrate_object { "()=>3" } else { "null" };
+        if existing {
+            script(&mut vm, &format!("hot.state('key{mask}',()=>2);"));
+        }
+        script(
+            &mut vm,
+            &format!(
+                "try {{ globalThis.answer=hot.state('key{mask}',{init},{migrate}) }} catch(e) {{globalThis.answer=0}}"
+            ),
+        );
+        let answer = vm.get_global("answer").as_f64().unwrap() as u32;
+        println!(
+            "\tif not tui_hot_bag_case(existing: {existing},init_object: {init_object},migrate_object: {migrate_object},answer: {answer}): return false"
+        );
+    }
+    script(
+        &mut vm,
+        "
+        try { hot.state('key1',null,()=>{throw 0}) } catch(e) {}
+        globalThis.previous=hot.state('key1');
+        globalThis.first=hot.state('retry',()=>undefined);
+        globalThis.second=hot.state('retry',()=>23);
+    ",
+    );
+    assert_eq!(vm.get_global("previous").as_f64(), Some(2.0));
+    assert!(vm.get_global("first").is_undefined());
+    assert_eq!(vm.get_global("second").as_f64(), Some(23.0));
     reload::clear_hot_reload_api();
     println!("\treturn true");
 }

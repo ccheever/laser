@@ -1,9 +1,35 @@
 // Compile the original private module with a scripted syscall boundary.
 // Use live owned descriptors so all early returns exercise Rust drop.
+#![no_std]
 extern crate self as rustix;
+extern crate self as std;
+extern crate std as runtime;
+use runtime::cell;
+use runtime::{prelude::rust_2024::*, println, thread_local};
+mod os {
+    pub use runtime::os::unix;
+    pub mod fd {
+        pub use runtime::os::fd::{AsRawFd, RawFd};
+
+        // An observable handle at the std boundary of the unchanged module.
+        // The inner live descriptor drops immediately after this notification.
+        pub struct OwnedFd(pub runtime::os::fd::OwnedFd);
+        impl AsRawFd for OwnedFd {
+            fn as_raw_fd(&self) -> RawFd {
+                self.0.as_raw_fd()
+            }
+        }
+        impl Drop for OwnedFd {
+            fn drop(&mut self) {
+                let side = super::super::side(self);
+                super::super::TRACE.with(|t| t.borrow_mut().closed.push(side));
+            }
+        }
+    }
+}
 mod wake;
+use runtime::io::{Error, ErrorKind, Result};
 use std::cell::RefCell;
-use std::io::{Error, ErrorKind, Result};
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::net::UnixStream;
 
@@ -12,6 +38,7 @@ struct Trace {
     replies: Vec<i32>,
     calls: Vec<(u32, u32, i32)>,
     fds: [i32; 2],
+    closed: Vec<u32>,
 }
 thread_local! { static TRACE: RefCell<Trace> = RefCell::default(); }
 
@@ -43,7 +70,7 @@ mod pipe {
         step(1, 0)?;
         let (r, w) = UnixStream::pair()?;
         TRACE.with(|t| t.borrow_mut().fds = [r.as_raw_fd(), w.as_raw_fd()]);
-        Ok((r.into(), w.into()))
+        Ok((OwnedFd(r.into()), OwnedFd(w.into())))
     }
 }
 mod fs {
@@ -52,7 +79,7 @@ mod fs {
     impl OFlags {
         pub const NONBLOCK: Self = Self(0x800);
     }
-    impl std::ops::BitOr for OFlags {
+    impl core::ops::BitOr for OFlags {
         type Output = Self;
         fn bitor(self, r: Self) -> Self {
             Self(self.0 | r.0)
@@ -67,6 +94,7 @@ mod fs {
 }
 mod io {
     use super::*;
+    pub use runtime::io::{Error, Result};
     pub fn write(fd: &OwnedFd, b: &[u8]) -> Result<usize> {
         assert_eq!(side(fd), 1);
         assert_eq!(b.len(), 1);
@@ -120,12 +148,16 @@ fn main() {
                 println!("\tif not tui_wake_case(edit op:, expected: {call}, arg: {arg}, reply: {reply}): return false");
             }
         });
-        if !ok && TRACE.with(|t| t.borrow().calls.len() > 1) {
-            for close in [8, 9] {
-                println!(
-                    "\tif not tui_wake_case(edit op:, expected: {close}, arg: 0, reply: 0): return false"
-                );
-            }
+        let closed = TRACE.with(|t| t.borrow().closed.clone());
+        if ok {
+            println!("\tif op!=0: return false");
+            println!("\top=tui_wake(op: 13, reply: 1, mask: 2048)");
+        }
+        for side in closed {
+            let close = if ok { 14 + side } else { 9 - side };
+            println!(
+                "\tif not tui_wake_case(edit op:, expected: {close}, arg: 0, reply: 0): return false"
+            );
         }
         println!("\treturn op=={}", if ok { 0 } else { 10 });
     }

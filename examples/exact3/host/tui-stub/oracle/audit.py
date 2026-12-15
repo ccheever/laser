@@ -1,44 +1,82 @@
-"""Instrument successful returns in a scratch copy of the generated binding."""
+"""Require a successful runtime call to every TUI entry point.
+
+Only the Rust bindings under the scratch build directory are instrumented.
+The K archive and the original crate's test sources stay unchanged.
+"""
+import os
 from pathlib import Path
-import os, re, shutil
+import re
+import resource
+import shutil
+import subprocess
+
 
 def start(tmp):
-    folder = tmp/"calls"
+    folder = tmp / "calls"
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir()
-    os.environ["TUI_CALLS"]=str(folder)
+    os.environ["TUI_CALLS"] = str(folder)
+
 
 def observe(tmp):
-    return {p.name for p in (tmp/"calls").iterdir()}
+    return {p.name for p in (tmp / "calls").iterdir()}
+
 
 def instrument(tmp):
-    path=tmp/"tui.rs"
-    if not path.is_file():
-        raise ValueError("missing generated bindings")
-    src=path.read_text()
-    required=set(re.findall(r"^pub fn (tui_\w+)\(",src,re.M))
+    path = tmp / "tui.rs"
+    src = path.read_text()
+    required = set(re.findall(r"^pub fn (tui_\w+)\(", src, re.M))
     assert required
+
     def mark(match):
-        name=match[2]
-        return match[1]+'''
-    static ONCE: std::sync::Once=std::sync::Once::new();
-    ONCE.call_once(|| {
+        name = match[2]
+        # Never pass an invalid descriptor to the BorrowedFd probe. Even
+        # an exact Rust projection must fail the call-site audit.
+        bypass = "read_fd" if name == "tui_wake_fd" else "Default::default()"
+        return match[1] + f"""
+    if std::env::var("TUI_BYPASS").as_deref()==Ok("{name}") {{
         let dir=std::env::var_os("TUI_CALLS").unwrap();
-        std::fs::write(std::path::Path::new(&dir).join("'''+name+'''"),b"returned").unwrap();
-    });'''
-    src,count=re.subn(r"(^pub fn (tui_\w+)\([^}]+?let st = unsafe [^\n]+\n    LaserError::from_status\(st\)\?;)",mark,src,flags=re.M)
-    assert count==len(required)
+        std::fs::write(std::path::Path::new(&dir).join("bypassed"),b"{name}").unwrap();
+        return Ok({bypass});
+    }}
+""" + match[3] + f"""
+    static ONCE: std::sync::Once=std::sync::Once::new();
+    ONCE.call_once(|| {{
+        let dir=std::env::var_os("TUI_CALLS").unwrap();
+        std::fs::write(std::path::Path::new(&dir).join("{name}"),b"returned").unwrap();
+    }});"""
+
+    src, count = re.subn(
+        r"(^pub fn (tui_\w+)\([^}]+?)(    let st = unsafe [^\n]+\n    LaserError::from_status\(st\)\?;)",
+        mark, src, flags=re.M,
+    )
+    assert count == len(required)
     path.write_text(src)
     return required
 
-def verify(expected,stock,tests,probes):
-    def accept(seen):
-        return expected.issubset(seen)
-    assert not stock and not accept(stock)
-    actual=tests|probes
-    assert accept(actual),f"no calls to {expected-actual}"
-    refused=[key for key in actual if not accept(actual-{key})]
-    assert set(refused)==expected
+
+def verify(expected, stock, tests, probes):
+    assert not stock and not expected.issubset(stock)
+    assert expected == probes, f"harvest missed {expected - probes}"
+    assert tests and tests.issubset(expected)
     return dict(integration_tests=sorted(tests), probe_calls=sorted(probes),
-                omitted_calls_refused=len(refused),stock_substitution_refused=True)
+                stock_substitution_refused=True)
+
+
+def bypass(tmp, expected, answers):
+    exe = Path(os.environ["CARGO_TARGET_DIR"]) / "debug/examples/harvest"
+    refused = {}
+    resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
+    for name in sorted(expected):
+        start(tmp)
+        p = subprocess.run([exe], text=True, capture_output=True, timeout=30,
+                           env=dict(os.environ, TUI_BYPASS=name))
+        assert (tmp / "calls/bypassed").read_text() == name
+        seen = observe(tmp)
+        assert name not in seen
+        assert p.returncode or p.stdout != answers or not expected.issubset(seen)
+        refused[name] = ("process failure" if p.returncode else
+                         "answer mismatch" if p.stdout != answers else "missing K call")
+    return dict(command="TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
+                refused=len(refused), results=refused)

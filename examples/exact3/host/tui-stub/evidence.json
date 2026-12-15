@@ -171,7 +171,7 @@
   "rung3": {
     "dependent": "none at pin",
     "claimed": false,
-    "adapter_vectors": 415,
+    "adapter_vectors": 423,
     "calls": {
       "integration_tests": [
         "tui_capacity",
@@ -196,6 +196,7 @@
       "probe_calls": [
         "tui_capacity",
         "tui_diagnostic",
+        "tui_hot_state",
         "tui_hot_step",
         "tui_hot_take",
         "tui_hot_timer",
@@ -213,8 +214,32 @@
         "tui_wake",
         "tui_wake_fd"
       ],
-      "omitted_calls_refused": 19,
       "stock_substitution_refused": true
+    },
+    "bypass": {
+      "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
+      "refused": 19,
+      "results": {
+        "tui_capacity": "process failure",
+        "tui_diagnostic": "answer mismatch",
+        "tui_hot_state": "process failure",
+        "tui_hot_step": "process failure",
+        "tui_hot_take": "process failure",
+        "tui_hot_timer": "missing K call",
+        "tui_label": "process failure",
+        "tui_metric": "answer mismatch",
+        "tui_metric_index": "answer mismatch",
+        "tui_metric_insert": "process failure",
+        "tui_metric_ms": "answer mismatch",
+        "tui_overlay": "process failure",
+        "tui_phase": "answer mismatch",
+        "tui_profile": "missing K call",
+        "tui_ring": "process failure",
+        "tui_shape": "process failure",
+        "tui_status": "process failure",
+        "tui_wake": "process failure",
+        "tui_wake_fd": "missing K call"
+      }
     },
     "stock": 15,
     "adapter": 15
@@ -237,14 +262,14 @@
   },
   "wake_traces": 26,
   "rung2": {
-    "tests_per_arm": 47,
+    "tests_per_arm": 48,
     "arms": [
       "native O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 47,
-    "vectors": 625,
+    "wasm": 48,
+    "vectors": 675,
     "mutations_refused": 25,
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,

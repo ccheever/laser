@@ -155,6 +155,7 @@ adapted_answers=cargo("run","--quiet","--example","harvest")
 assert adapted_answers+trace==answers,"runtime differential failed"
 data["rung3"]["adapter_vectors"]=adapted_answers.count("if not tui_")
 data["rung3"]["calls"]=audit.verify(expected,negative,tests,audit.observe(tmp))
+data["rung3"]["bypass"]=audit.bypass(tmp,expected,answers[:-len(trace)])
 data["rung3"].update(stock=stock,adapter=adapted)
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 print(data["rung1"],data["rung2"])

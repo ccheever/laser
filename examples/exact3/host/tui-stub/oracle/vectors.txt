@@ -526,6 +526,16 @@ pub fn test_tui_status_delivery() -> bool:
 	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 1,enabled: 1,generation: 100,auto_flag: 1,overlay: 1,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
 	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 2,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
 	return true
+pub fn test_tui_hot_bag() -> bool:
+	if not tui_hot_bag_case(existing: false,init_object: false,migrate_object: false,answer: 0): return false
+	if not tui_hot_bag_case(existing: true,init_object: false,migrate_object: false,answer: 2): return false
+	if not tui_hot_bag_case(existing: false,init_object: true,migrate_object: false,answer: 1): return false
+	if not tui_hot_bag_case(existing: true,init_object: true,migrate_object: false,answer: 2): return false
+	if not tui_hot_bag_case(existing: false,init_object: false,migrate_object: true,answer: 0): return false
+	if not tui_hot_bag_case(existing: true,init_object: false,migrate_object: true,answer: 3): return false
+	if not tui_hot_bag_case(existing: false,init_object: true,migrate_object: true,answer: 1): return false
+	if not tui_hot_bag_case(existing: true,init_object: true,migrate_object: true,answer: 3): return false
+	return true
 pub fn test_tui_wake_0() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
 	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: -3): return false
@@ -579,6 +589,10 @@ pub fn test_tui_wake_5() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_6() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -595,6 +609,10 @@ pub fn test_tui_wake_6() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_7() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -611,6 +629,10 @@ pub fn test_tui_wake_7() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_8() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -627,6 +649,10 @@ pub fn test_tui_wake_8() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_9() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -643,6 +669,10 @@ pub fn test_tui_wake_9() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_10() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -659,6 +689,10 @@ pub fn test_tui_wake_10() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_11() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -675,6 +709,10 @@ pub fn test_tui_wake_11() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_12() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -691,6 +729,10 @@ pub fn test_tui_wake_12() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_13() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -707,6 +749,10 @@ pub fn test_tui_wake_13() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_14() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -723,6 +769,10 @@ pub fn test_tui_wake_14() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_15() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -739,6 +789,10 @@ pub fn test_tui_wake_15() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_16() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -755,6 +809,10 @@ pub fn test_tui_wake_16() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_17() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -771,6 +829,10 @@ pub fn test_tui_wake_17() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_18() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -787,6 +849,10 @@ pub fn test_tui_wake_18() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_19() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -803,6 +869,10 @@ pub fn test_tui_wake_19() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_20() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -819,6 +889,10 @@ pub fn test_tui_wake_20() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_21() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -835,6 +909,10 @@ pub fn test_tui_wake_21() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_22() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -851,6 +929,10 @@ pub fn test_tui_wake_22() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_23() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -867,6 +949,10 @@ pub fn test_tui_wake_23() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_24() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -883,6 +969,10 @@ pub fn test_tui_wake_24() -> bool:
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
 pub fn test_tui_wake_25() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
@@ -897,4 +987,8 @@ pub fn test_tui_wake_25() -> bool:
 	if op!=0: return false
 	op=tui_wake(op: 12, reply: 0, mask: 2048)
 	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
 	return op==0
