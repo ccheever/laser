@@ -111,3 +111,39 @@ pub fn test_at_devices_remembered_commit() -> bool:
 		if j[8]!=1 or j[3]!=0: return false
 		if stop!=0 and j[4]!=13: return false
 	return true
+
+pub fn test_at_devices_lease_rollback() -> bool:
+	facets fuel
+	var j: FixedArray[u64,18]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	for mode in 0..<4:
+		for k in 0..<18: j[k]=0
+		if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice().take(0))!=0 or j[2]!=1: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=0
+		r[6]=88
+		if mode==1: r[5]=17
+		if mode==3: j[5]=1
+		if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0: return false
+		if mode==1:
+			if j[2]!=2 or j[4]!=17: return false
+			for k in 0..<4: r[k]=j[k+9]
+			if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[8]!=1: return false
+			continue
+		if mode!=3:
+			if j[2]!=3: return false
+			for k in 0..<4: r[k]=j[k+9]
+			if mode==2: r[5]=28
+			if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0: return false
+		if mode==0:
+			if j[8]!=1 or j[17]!=88: return false
+			continue
+		if j[2]!=4: return false
+		for k in 0..<4: r[k]=j[k+9]
+		if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[2]!=5 or j[12]!=88: return false
+		for k in 0..<4: r[k]=j[k+9]
+		let status=at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())
+		if j[8]!=1: return false
+		if mode==3 and status!=4: return false
+		if mode==2 and (status!=0 or j[4]!=28): return false
+	return true

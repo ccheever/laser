@@ -16,6 +16,12 @@ def case(kind, row, lit):
         return output(f"at_devices_fixture(s: {lit(s)}, press: {flag(kind=='press')}",expected,lit)
     if kind in ("select","inventory","sort"):
         return selection(kind,row,lit)
+    if kind == "lease":
+        holder,device,expected=row
+        return output(f"at_record_lease(holder: {lit(holder)}, device: {lit(device or '')}, present: {flag(device is not None)}, pid: 42, now: 100",expected,lit)
+    if kind == "claim":
+        held,expected=row
+        return output(f'at_lease_refusal(path: b"work", error: b"exists", held: {lit(held or "")}, readable: {flag(held is not None)}',expected,lit)
     if kind == "booted":
         raw, runtime, device, id, tag, expected = row
         return output(f"at_simulator_pin_booted(s: {lit(raw)}, runtime: {lit(runtime)}, device: {lit(device)}, id: {lit(id)}",expected,lit,tag)

@@ -12,9 +12,9 @@ def trial():
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as folder:
         os.environ["TMPDIR"]=folder
         import check
-        check.main_source = check.join()
+        source = check.join()
         tests=Path("assertions.txt").read_text()
-        (check.work/"survey.lsrk").write_text(check.main_source + tests)
+        (check.work/"survey.lsrk").write_text(source + tests)
         check.run([check.laser,"build","survey.lsrk","--dev","--lean","--target=wasm32","-o","tests.wasm"])
         check.run(["node",str(Path("oracle/wasm.js").resolve()),str(tests.count("pub fn test_"))])
 

@@ -42,3 +42,18 @@ Git metadata was absent in scratch, the canvas build saw both original
 and copied package paths in one Cargo target, and Swift exceeded its
 ceiling by 66 lines. The next pass initializes a private Git repository
 and separates the linked target. No source ceiling was changed.
+
+The private-method harness compiles the unchanged booted validator,
+event receiver and signed launch parser from the pin in its example.
+App event decoding, ordered message precedence and deadline failure
+are distinct from the operating system's channel. The press and
+qualification helpers are compared using their own test bodies, with
+captures at the comparison boundary. These test-only readers cover
+the fixture shapes in this pin. They are not general substitutes for
+the Notes comparison, diagnostic address normalization or TOML parsing.
+
+With separate targets the nine unit inputs ran again, including the real
+stopped child through at_simctl_wait. The unmodified reference alone
+also fails ratchets_tests.rs:119, reporting 23,066 Swift lines against
+a ceiling of 23,000. The first dependent suite failed the replacement
+compile diagnostic at resident_tests.rs:723. Its 25 pool tests passed.

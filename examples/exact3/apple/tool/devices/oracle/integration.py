@@ -29,6 +29,7 @@ def install(rust, tree):
     for name in ("start", "adopt", "stop"):
         begin=s.index("    pub fn "+name+"(")
         s=s[:begin]+s[s.index("\n    }",begin)+6:]
+    s=s[:s.index("pub fn record_lease(")]+(adapter/"leases.rs").read_text()
     s += (adapter/"pids.rs").read_text()
     (tool/"src/simulator.rs").write_text(s)
 

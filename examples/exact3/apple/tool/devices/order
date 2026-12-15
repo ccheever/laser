@@ -7,3 +7,7 @@ select.lsrk
 simulator.lsrk
 events.lsrk
 memory.lsrk
+leases.lsrk
+commands.lsrk
+lifecycle.lsrk
+human.lsrk

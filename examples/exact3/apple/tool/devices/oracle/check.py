@@ -48,6 +48,7 @@ def workspace():
     reference = (rust/"apple/tool/src/interactive.rs").read_text()
     from private import include_private
     include_private(rust, examples)
+    shutil.copyfile("oracle/leases.rs", examples/"lease_cases.inc")
     sample = reference[reference.index("    fn sample_inventory()"):]
     (examples / "sample.inc").write_text(sample[:sample.index("\n    #[test]")])
     shutil.copyfile("oracle/reference.rs", examples / "device_reference.rs")
@@ -88,7 +89,7 @@ def replay(rows):
             body = case(kind, row, lit)
         tests.append(f"pub fn test_at_devices_{kind}_{i}() -> bool:\n\tfacets fuel\n\t" +
                      body.replace("\n", "\n\t") + "\n")
-    return Path("oracle/fixtures.lsrk").read_text() + "\n".join(tests) + "\n" + Path("oracle/state.lsrk").read_text()
+    return Path("oracle/fixtures.lsrk").read_text() + "\n".join(tests) + "\n" + Path("oracle/state.lsrk").read_text() + "\n" + Path("oracle/jobs.lsrk").read_text()
 
 
 def build(args):
