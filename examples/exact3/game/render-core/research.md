@@ -520,3 +520,9 @@ depth sorting, raster and post findings. The key microbenchmark
 excludes marshaling and sorting. Both comparisons regress.
 Retain Rust until the order owner and its producer and device
 dependencies can be measured as a unit.
+
+## Frame preparation
+
+[The frame study](frame/research.md) covers the two schedule
+representations, scratch memory, bounds proofs and the comparison
+which reverses when Rust receives the same precomputed flags.

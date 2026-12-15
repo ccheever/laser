@@ -92,3 +92,5 @@ arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least 
 sync/read.lsrk	11	>	>=	SURVIVED	When serials match, their difference is zero and cannot exceed one. Both conditions reject a missed present.
 sync/world.lsrk	28	rest!=0	true	SURVIVED	At zero ctz64 returns 64, exactly the preinitialized length of a full word. The nonzero branch is unchanged.
 passes/pixel.lsrk	12	<	<=	SURVIVED	When height divided by rows equals the current scale, assigning that same quotient leaves both dimensions and offsets unchanged.
+frame/report.lsrk	12	axis>1	false	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
+frame/report.lsrk	12	false	true	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.

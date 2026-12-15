@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets','records','producer','device','arrival','sync','passes'):
+        for group in ('values','keys','spatial','assets','records','producer','device','arrival','sync','passes','frame'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -277,6 +277,35 @@ def integrate(run, work, rust, target, laser):
             cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
             assert cases,key
             groups['passes'][key]=cases
+    if (here.parents[1]/'frame/oracle/prepare.py').exists():
+        files+=['frame.rs','frame/plan.rs','frame/report.rs','report.rs','lib.rs']
+        tested=groups['frame']={}
+        def successes(text):
+            return re.findall(r'^test (.+?)(?: - should panic)? \.\.\. ok$',text,re.M)
+        def program(name):
+            return log.split('Running tests/'+name+'.rs (',1)[1].split('test result:',1)[0]
+        suite=successes(program('suite'))
+        for key in ['arena','defects','hostless','mesh','round2_mesh']:
+            cases=[case for case in suite if case.startswith(key+'::')]
+            assert cases,key
+            tested[key]=cases
+            if key in ('mesh','round2_mesh'):
+                pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                assert sorted(successes(pixels))==sorted(cases)
+                readback(key,pixels,len(cases))
+        tested['suite']=[case for case in suite if '::' not in case]
+        assert {'every_test_file_is_registered','scheduled_pass_builder_example','draw_builder_example'}<=set(tested['suite'])
+        for key in ['steady_alloc','steady_alloc_all']:
+            tested[key]=successes(program(key))
+            assert tested[key],key
+        tested['docs']=successes(log.split('Doc-tests exact_game_render_core',1)[1].split('test result:',1)[0])
+        assert tested['docs']
+        measures=run('cargo','test','--offline','--locked','--release','-p','exact-game-render-core','--test','measure',
+                     '--','--ignored','--show-output','--test-threads=1',cwd=overlay/'game',label='measure.log')
+        tested['measure']=successes(measures)
+        assert tested['measure'] and set(tested['measure'])==set(re.findall(r'test (\w+) \.\.\. ignored',program('measure')))
+        assert 'cell=all,' in measures and 'cell=y/y' in measures,measures[-1000:]
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

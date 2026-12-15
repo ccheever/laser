@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/frame.rs,852,src,untouched,0,,Pending differential
-game/render-core/src/frame/plan.rs,280,src,untouched,0,,Pending differential
-game/render-core/src/frame/report.rs,305,src,untouched,0,,Pending differential
-game/render-core/src/lib.rs,140,src,untouched,0,,Pending differential
-game/render-core/src/report.rs,252,src,untouched,0,,Pending differential
+game/render-core/src/frame.rs,852,src,partial,2,frame/present.lsrk,"K copies arena bytes, selects MSAA and depth and publishes epoch and motion stamps. Host owns byte capacity, device commands, typed handles and callbacks."
+game/render-core/src/frame/plan.rs,280,src,partial,2,frame/plan.lsrk,"K scans depth histories, validates target and input relations and checks emitted primitives. Rust retains the name registry, batch collection, equality loans and refusal delivery."
+game/render-core/src/frame/report.rs,305,src,partial,2,frame/report.lsrk frame/present.lsrk,"K selects demand, retirement and empty-record actions and projects rectangles. Rust retains seat iteration, deadline callbacks and report allocation."
+game/render-core/src/lib.rs,140,src,partial,2,frame/draw.lsrk,"K constructor and words for the exported Draw type plus joined group exports. Rust supplies the crate namespace, type reexports and compile-time visibility checks."
+game/render-core/src/report.rs,252,src,partial,2,frame/report.lsrk,"K selects bone range and reported tick. Rust retains owner cloning, user callbacks, records and output vectors."
 game/render-core/tests/arena.rs,141,test,untouched,0,,Pending differential
 game/render-core/tests/common/mod.rs,419,test,untouched,0,,Pending differential
 game/render-core/tests/common/motion.rs,47,test,untouched,0,,Pending differential

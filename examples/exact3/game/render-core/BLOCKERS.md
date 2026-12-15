@@ -551,3 +551,30 @@ Keep the Rust ordering container and callbacks until a shared owner
 can publish that complete input snapshot. For pixel and post, the
 named GPU tables in the device blocker and the owning seat are also
 needed. Read the per-file boundaries in passes/coverage.csv.
+
+## Frame and report ownership
+
+Run the combined check and inspect frame/plan.rs in its overlay.
+A post depth override changes the source of a pass after the
+culling callback. Passing the declared target in place of the
+resolver yields a different history. The minimal witnesses are
+the named and unnamed rows with the same clear and load in
+frame/oracle/vectors.txt. The latter discards the last store.
+K scans the history, but the typed target registry, the command
+list and the borrowed producer invocations still live in Rust.
+The report also calls a producer with a borrowed Posed record.
+See tests/hostless.rs and the compile-fail examples in src/lib.rs.
+A complete owner needs the device handles, callbacks and Sim data
+under the same publication protocol. The Rust module system and Bun
+source registration are host facilities.
+
+### Frame verifier friction
+
+With axis = i % 2 in a four-step loop the verifier rejected
+grid[2+axis] on a six-word input. See frame/report.lsrk. Removing
+the axis guard reproduces the bounds and arithmetic obligations.
+It also rejected as_u64(first)+as_u64(at) for u32 operands. The
+sum fits 33 bits. Carry those interval facts automatically.
+RcStamp(world:,overlay:,target:,settled:) produced LSR0109 and
+LSR0105. Named fields still require declaration order. Sorting
+them resolved both errors. Permit named fields in either order.

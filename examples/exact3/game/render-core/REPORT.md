@@ -10,9 +10,9 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 5 | 39 | 44 | 15,126 |
+| 0 | 0 | 39 | 39 | 13,297 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 17 | 0 | 17 | 7,227 |
+| 2 | 22 | 0 | 22 | 9,056 |
 | 3 | 31 | 36 | 67 | 19,063 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
@@ -380,3 +380,13 @@ The pass differential compares 712 rows across ten tests on
 all native arms and Wasm. It rejected 21 directed and 180 of 181
 sampled edits. See passes/research.md for the two additional
 regression checks, the equivalent survivor and the timing loss.
+
+## Frame differential
+
+Verification initially failed on the modulo index, widened sum
+and constructor order in BLOCKERS.md. The first Rust check then
+reported E0308, expected &RcStamp, found RcStamp. Passing a borrow
+fixed the check. The frame group now passes all 30 tests on all
+three arms and Wasm, comparing 2,708 rows, rejecting 25 directed
+changes and 127 of 129 sampled changes. Both survivors affect the
+unreachable modulo guard. See frame/research.md for paired timings.

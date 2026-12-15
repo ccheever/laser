@@ -1,0 +1,25 @@
+draw	words0: 0,words1: 0	words0: 1,words1: 0
+words	d.words1=second	d.words1=first
+source	at>=flags.len	at>flags.len
+load	if flags[i]!=0: load=true	if flags[i]==0: load=true
+forward	if flags[j]==1: return action+4	if flags[j]==2: return action+4
+discard	if named or seeded	if named and seeded
+share	colour or clear or not equal_size	colour or clear or equal_size
+reset	history[i]==2: live=false	history[i]==2: live=true
+triangle	count>=3 and spans	count>3 and spans
+own	not depth and own	depth and own
+binding	if not bound: return 2	if not bound: return 1
+alias	prior and not identical and not alias	prior and not identical and alias
+copy	if dst.len<data.len	if dst.len<=data.len
+byte	dst[i]=data[i]	dst[i]=0
+samples	starts and discard	starts or discard
+linear	not lit or linear	not lit and linear
+colour	not multi or view	not multi and view
+settle	f32_from_bits(phase)>=1.0	f32_from_bits(phase)>1.0
+epoch	stamp.overlay!=overlay	stamp.overlay==overlay
+deadline	not paused and deadline	paused and deadline
+viewport	grid[2+axis]	grid[1+axis]
+tick	return tick-1	return tick
+bone	at>=len	at>len
+empty	if empty: return 1	if empty: return 0
+detach	if detach: return 2	if detach: return 1
