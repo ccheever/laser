@@ -10,6 +10,9 @@ macro_rules! compare {
         assert_eq!((code, &actual), (status, &expected), "differential {} {:?}", stringify!($call), before);
         if std::env::var_os("GV_CAPTURE").is_some() {
             writeln!(std::fs::OpenOptions::new().create(true).append(true)
+                .open(std::env::var_os("GV_CALLED").unwrap()).unwrap(), "{}",
+                std::thread::current().name().unwrap()).unwrap();
+            writeln!(std::fs::OpenOptions::new().create(true).append(true)
                 .open(std::env::var_os("GV_CAPTURE").unwrap()).unwrap(),
                 "[\"{}\",{:?},{:?},{}]", stringify!($call), before, expected, status).unwrap();
         }

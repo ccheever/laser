@@ -54,17 +54,23 @@ def native(entries):
     binary=next(a["executable"] for a in map(json.loads,out.splitlines()) if a.get("executable") and a["target"]["name"]==name)
     capture=S/"vectors"
     capture.unlink(missing_ok=True)
+    calls=S/"called"
+    calls.unlink(missing_ok=True)
     args=[binary,"--test-threads=1"]
-    log=run(args,"native",env={"GV_CAPTURE":str(capture)})
+    log=run(args,"native",env={"GV_CAPTURE":str(capture),"GV_CALLED":str(calls)})
     cases=re.findall(r"^test (.*?) \.\.\. ok$",log,re.M)
-    assert cases and "0 failed" in log
+    active=set(calls.read_text().splitlines())
+    assert active and active<=set(cases) and "0 failed" in log
     for entry in entries:
         log=run(args,"skip-"+entry,(101,),{"GV_BYPASS":entry})
         assert " ... FAILED" in log and "differential "+entry in log
+    if group=="processor":
+        # Replay each distinct call once, preserving first-seen order.
+        capture.write_bytes(b"".join(dict.fromkeys(capture.read_bytes().splitlines(True))))
     saved=Path("oracle/vectors")
     if mode=="record": shutil.copyfile(capture,saved)
     assert saved.read_bytes()==capture.read_bytes()
-    return dict(cases=cases,bypasses_refused=entries,sha256=hashlib.sha256(capture.read_bytes()).hexdigest())
+    return dict(cases=sorted(active),rust_controls=sorted(set(cases)-active),bypasses_refused=entries,sha256=hashlib.sha256(capture.read_bytes()).hexdigest())
 
 def replay(entries):
     rows=[json.loads(line) for line in Path("oracle/vectors").read_text().splitlines()]
@@ -72,11 +78,10 @@ def replay(entries):
     code=['''fn gv_word(data: Slice[u8], at: u32) -> u64:
 \treturn as_u64(data.read_u32_le(at)) | (as_u64(data.read_u32_le(at+4))<<32)
 ''']
-    for name in entries:
-        cases=[r for r in rows if r[0]==name]
-        n=len(cases[0][1])
+    for name,n in sorted({(r[0],len(r[1])) for r in rows}):
+        cases=[r for r in rows if r[0]==name and len(r[1])==n]
         size=16*n+4
-        code.append(f'''fn check_{name}(data: Slice[u8]) -> bool:
+        code.append(f'''fn check_{name}_{n}(data: Slice[u8]) -> bool:
 \tfacets fuel
 \tvar q: FixedArray[u64, {n}]=fixed_new()
 \tfor j in 0..<(data.len/{size}):
@@ -91,7 +96,7 @@ def replay(entries):
         for j in range(0,len(cases),12):
             data=b"".join(struct.pack(f"<{n*2}QI",*before,*after,value) for _,before,after,value in cases[j:j+12])
             literal="".join("\\x%02x"%b for b in data)
-            code.append(f'pub fn test_{name}_{j}() -> bool:\n\treturn check_{name}(data: b"{literal}")\n')
+            code.append(f'pub fn test_{name}_{n}_{j}() -> bool:\n\treturn check_{name}_{n}(data: b"{literal}")\n')
     code.append(Path("oracle/guards.lsrk").read_text())
     tests="\n".join(code)
     (S/"tests").write_text(tests)
