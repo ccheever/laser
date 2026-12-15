@@ -195,7 +195,10 @@ fn lookups() {
 }
 
 fn spellings() {
-    for name in ["when","while","class","scanner","one-two","as","abc","","Étoile"] {
+    for name in ["when","while","class","scanner","one-two","as","abc","","Étoile",
+        "break","continue","do","else","false","for","fun","if","in","interface","is","null",
+        "object","package","return","super","this","throw","true","try","typealias","typeof",
+        "val","var","typeofx","type-of","Typeof"] {
         vector("kotlin_package",name,Ok(local::kotlin_package(name)));
     }
     for name in ["local/../scanner","@exact/barcode","local//scanner","local/SCANNER",
@@ -203,7 +206,7 @@ fn spellings() {
         vector("slug",name,local::slug(name).map(String::from));
         vector("view_tag",(name,"barcode-scanner").ms_bytes(),Ok(local::view_tag(name,"barcode-scanner")));
     }
-    for id in ["@exact/","@exact/sample","@exact/tmp/a","@exact/β","local/a"] {
+    for id in ["@exact/","@exact//x","@exact//","@exact/x","@exact/sample","@exact/tmp/a","@exact/β","local/a"] {
         vector("package_short_name",id,export::package_short_name(id).map(String::from).ok_or_else(String::new));
     }
     let pair=two_slice_schema();
@@ -780,6 +783,12 @@ fn parser_cases() {
         vector("parse_read",(id,s).ms_bytes(),expected)
     };
     for input in audit_depth(){check(&input);}
+    for n in [126,127,128,129] {
+        check(&format!("module:\n  value x: option<int{}>", "[]".repeat(n)));
+    }
+    for suffix in ["\0","\u{1}","\u{7f}","?","\t"] {
+        check(&format!("module:\n  value x: int{suffix}\n"));
+    }
     for text in ["type Row = {\n  a: int?[],\n  b: string,\n}\nmodule:\n  value x: Row\n",
         "type Broken = {\nuse local/a { A, B }\nmodule:\n","use local/b { Item }\nmodule:\n"] {check(text);}
     for v in [4294967294u64,4294967295,4294967296,4294967297,8589934591,8589934592]{
