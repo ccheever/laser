@@ -3,12 +3,16 @@
 No shared declaration change requested. Modes consumes frozen facts and
 returns synchronous decisions, script bytes and style deltas.
 
-The order file joins base 006 text and JSON and a checked selection of
-unchanged private definitions in vendor/modes_join.lsrk. The lead's
-assemble with facts, embed and modes passed laser check on fd9a0218f.
-With all landed groups assemble stopped at sanitize/vendor/contract/url.lsrk
-with "missing CtUrlRefusal from shared.lsrk". Omitting sanitize reached
-"mixed indentation" at WebEditsShift. Both sites are outside this group.
+The order file supplies the unchanged base 006 text and JSON modules
+and whole exact-num files. The assembler can share them by digest with
+edits. The checked private selection in vendor/modes_join.lsrk uses the
+updated plan bridge. It no longer includes duplicate exact-num symbols.
+The earlier CtUrlRefusal and indentation issues are resolved.
+
+Using the lead assembler with embed, facts, modes, sanitize and edits,
+laser check passes with zero diagnostics. With all 42 landed groups,
+assembly encounters MOTION_NONE in edits/vendor/motion/linked.lsrk and
+styles/support/printer.lsrk. Both sites are outside modes.
 
 The mode visitor now requests one expression level at a time. The
 printer supplies ordinary JS with K callback markers and the visited
