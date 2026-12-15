@@ -13,7 +13,8 @@ fn ruling_record(p:&Plan) {
         let jobs=style_jobs(p,&v,&scope,&pan);
         let sites=views::sites(p);
         let t=views::bytecode::Tables::new(p);
-        let (catalogue,metrics)=views::stamp_inputs(p,&jobs);
+        let catalogue=views::stamp_catalogue(p,&jobs);
+        let metrics=theme_words(p,&v);
         let providers=presentation_flags(p,&jobs,&catalogue);
         let mut names=std::collections::BTreeMap::new();
         names.extend([("pan",65536),("heightDragFor",65611),("transformDragFor",65612)]);
@@ -33,7 +34,7 @@ fn ruling_record(p:&Plan) {
         }
         println!("{}",json!({"rulings":rows,"refused":refused,"jobs":jobs,"answers":hex(&answers),
             "bc":t.p,"names":hex(&t.text),"catalogue":hex(&catalogue),
-            "sites":sites,"providers":hex(&providers),"metrics":hex(&metrics),
+            "sites":sites,"theme_rows":views::theme_rows(p),"providers":hex(&providers),"metrics":hex(&metrics),
             "handles":handles,"tier":tier,"canvas":canvas,"scope":hex(&scope),"pan":hex(&pan),
             "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"pool":hex(&p.code),
             "spans":hex(&v.spans),"text":hex(&v.text)}));
@@ -149,7 +150,67 @@ fn ruling_cases(bound:&Plan) {
         *p.bindings.to_mut()=rows;
         ruling_record(&p);
     }
+    // Nonempty field tables separate the start offsets of the
+    // field and binding columns in the core-plan projection.
+    for _ in 0..5 {
+        p.fields.push(exact_plan::FieldsRow{name:exact_plan::StrId(0),ty:p.slots[0].ty});
+    }
+    ruling_record(&p);
+    // Removing the original actions leaves a single persisted slot,
+    // legal for presentation guards but not for strict closed domains.
+    p.actions.clear();
+    ruling_record(&p);
     *p.nodes.to_mut()=vec![];
     *p.bindings.to_mut()=vec![];
     ruling_record(&p);
+    theme_cases(&mut p);
+}
+
+fn theme_cases(p:&mut Plan) {
+    use exact_plan::{StrId,ThemeRow,ThemeSlicesRange};
+    let mut add=|name:&str,kind,value:&str,role:&str,len|{
+        let id=p.strings.len() as u32;
+        for s in [name,value,role] {p.strings.push(s);}
+        p.theme.push(ThemeRow{name:StrId(id),value:StrId(id+1),role:StrId(id+2),kind,
+            slices:ThemeSlicesRange{start:0,len}});
+    };
+    for (i,s) in ["#Fa0023","#aaBBCCff","#ABC","#1234567","#aabbcG","  #012345",
+                  "light-dark(#000000, #FFFFFF)","light-dark( #AbCd1234,\u{2003}#111222 )",
+                  "light-dark(#123456,#111111,#222222)","light-dark(red,#000000)",
+                  "light-dark(#000000,#111111","light-dark(#000000,)","light-dark()"].into_iter().enumerate(){
+        add(&format!("ink{i}"),0,s,"",0);
+    }
+    for (i,s) in ["1px","  +.25rem  ","-1.3em","0%","3","1e-6","1PX","-2.","-0",
+                   "NaN","inf","-Infinity","1e40","1e-70","1 em","calc(1px)","px","", "1.25%"].into_iter().enumerate(){
+        for kind in [1,2] {add(&format!("size{kind}_{i}"),kind,s,"",0);}
+    }
+    add("shadow",3,"1px black","",0);
+    add("empty",3,"\u{3000}","",0);
+    add("families",6,"Arial","",0);
+    add("sliced",1,"8px","",1);
+    add("role",2,"5","scaler",0);
+    add("ink_role",0,"#008800","accent",1);
+    add("mixed",0,"#ggffff","",0);
+    add("mixed",0,"#ffffff","",0);
+    add("first",3,"valid","",0);
+    add("first",3,"","",0);
+    add("-exact-grouped-section-width",1,"1rem","",0);
+    let schema:serde_json::Value=serde_json::from_slice(&std::fs::read(
+        exact_apple_tool::root().join("kernel/tables/schema.json")).unwrap()).unwrap();
+    for row in schema["metrics"].as_array().unwrap() {
+        p.strings.push(format!("-exact-{}",row[0].as_str().unwrap()));
+    }
+    for name in ["-exact-","-Exact-grouped-section-width","-exact-missing","mixed","first"] {p.strings.push(name);}
+    ruling_record(p);
+}
+
+fn theme_words(p:&Plan,_:&views::Views)->Vec<u8> {
+    use exact_schema::{metrics, MetricValue};
+    let words=p.strings.iter().map(|s|{
+        let fixed=exact_core_plan::theme_fixed_literal(p,s).is_some();
+        let unset=metrics::named(s).is_some_and(|m|matches!(
+            metrics::value(m,metrics::Column::Web),MetricValue::Text("unset")));
+        u8::from(fixed) | u8::from(unset)<<1
+    }).collect();
+    words
 }

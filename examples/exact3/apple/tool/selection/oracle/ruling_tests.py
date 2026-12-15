@@ -2,7 +2,7 @@
 from roster_tests import c_bytes
 
 COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers","providers","metrics","names","catalogue")
-TABLES=("jobs","handles","rulings","sites","bc")
+TABLES=("jobs","handles","rulings","sites","bc","theme_rows")
 
 def test_lines(i,r,literal):
     n=len(r["jobs"])
@@ -15,6 +15,12 @@ def test_lines(i,r,literal):
         blob=b"".join(x.to_bytes(4,"little") for x in r[k])
         lines.extend([f"\tvar {k}: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
             f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}.as_mut_slice()): return false"])
+    names=len(r["metrics"])//2
+    size_rows=len(r["theme_rows"])
+    lines.extend([f"\tvar words: FixedArray[u8, {names+1}]=fixed_new()",
+        f"\twords[{names}]=77",
+        f"\tif at_selection_theme_words(spans:, text:, rows: theme_rows.as_slice().take({size_rows}), edit dst: words.as_mut_slice())!={names}: return false",
+        f"\tif words[{names}]!=77 or base_compare(a: words.as_slice().take({names}), b: metrics)!=0: return false"])
     work=len(r['bc'])
     values=2*(work+len(r['pool'])//2)+8
     text=len(r["names"])//2
@@ -33,7 +39,7 @@ def test_lines(i,r,literal):
         f"\tvar walk: FixedArray[u32, {2*sl+4}]=fixed_new()",
         f"\tvar verdict: FixedArray[u8, {n//3+1}]=fixed_new()",
         f"\tverdict[{n//3}]=86",
-        f"\tif at_selection_stamp_answers(nodes:, bindings:, pool:, spans:, text:, sites: sites.as_slice(), jobs: jobs.as_slice().take({n}), providers:, metrics:, edit facts: facts.as_mut_slice(), edit view: view.as_mut_slice(), edit packed: packed.as_mut_slice(), edit walk: walk.as_mut_slice(), edit dst: verdict.as_mut_slice())!={n//3}: return false",
+        f"\tif at_selection_stamp_answers(nodes:, bindings:, pool:, spans:, text:, sites: sites.as_slice(), jobs: jobs.as_slice().take({n}), providers:, metrics: words.as_slice().take({names}), edit facts: facts.as_mut_slice(), edit view: view.as_mut_slice(), edit packed: packed.as_mut_slice(), edit walk: walk.as_mut_slice(), edit dst: verdict.as_mut_slice())!={n//3}: return false",
         f"\tif verdict[{n//3}]!=86 or not verdict.as_slice().eq_at(0,answers): return false"])
     lines.extend([f"\tvar requests: FixedArray[u32, {n+1}]=fixed_new()",
         f"\tvar dst: FixedArray[u32, {size+1}]=fixed_new()",
@@ -58,6 +64,18 @@ def comparison(r):
     for k in TABLES:
         lines.append("static const uint32_t "+k+"[]={"+(",".join(f"{v}u" for v in r[k]) or '0')+"};")
     lines.extend([f"uint32_t req[{n+1}],out[{size+1}];",f"req[{n}]=92;out[{size}]=71;"])
+    names=len(r["metrics"])//2
+    size_rows=len(r["theme_rows"])
+    lines.append(f"uint8_t words[{names+1}];words[{names}]=77;")
+    def theme(expect="UINT32_MAX",loan=names,count=size_rows):
+        return (f"if(laser_at_selection_theme_words(spans,text,(LaserSliceU32){{theme_rows,{count}}},"
+                f"(LaserMutSliceU8){{words,{loan}}},&id)||id!={expect})return 1;")
+    if names:
+        lines.extend([theme(loan=names-1),"spans.len--;"+theme()+"spans.len++;"])
+    if size_rows:
+        lines.append(theme(count=size_rows-1))
+    lines.extend([theme(names),f"if(words[{names}]!=77||memcmp(words,metrics.ptr,{names}))return 1;",
+                  "metrics.ptr=words;"])
     def jobs(expect="UINT32_MAX",cap=n):
         return f"if(laser_at_selection_style_requests(nodes,bindings,scope,pan,(LaserMutSliceU32){{req,{cap}}},&id)||id!={expect})return 1;"
     def call(expect="UINT32_MAX",count=n,hsize=h,cap=size):

@@ -350,3 +350,10 @@ and the core-link cl_blur query. The projection pulls in whole required
 declarations alongside the numeric reader already in the motion sources.
 K now owns the complete foreground query. The Rust call is confined to
 the independent oracle.
+
+The schema metric reader and ROM are unchanged copies of kernel/schema
+metrics.lsrk, build/rows.lsrk and rom.lsrk. The K lookup distinguishes
+neutral-only metrics from nonmembers. The projected admission functions
+do not yet expose core-plan's fixed_literal lookup. selection/theme.lsrk
+implements that part locally against name, role, value, kind and slice
+count columns. Replace it once a complete upstream query lands.

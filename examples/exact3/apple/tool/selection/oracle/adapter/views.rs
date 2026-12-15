@@ -169,10 +169,11 @@ pub fn lowered(plan: &Plan) -> Vec<u32> {
     exact_vector::lower::lower_plan(plan, None).0.into_iter().map(|r| r.site).collect()
 }
 
-// The independent catalogue, metric, theme and presentation providers.
-// No combined UIKit answer crosses this interface.
-pub fn stamp_inputs(p:&Plan,jobs:&[u32])->(Vec<u8>,Vec<u8>) {
-    use exact_schema::{metrics, MetricValue};
+pub fn theme_rows(p:&Plan)->Vec<u32> {
+    p.theme.iter().flat_map(|r|[r.name.0,r.value.0,r.role.0,r.kind as u32,r.slices.len]).collect()
+}
+
+pub fn stamp_catalogue(p:&Plan,jobs:&[u32])->Vec<u8> {
     let providers=jobs.chunks_exact(3).map(|j|{
         let b=p.bindings.get(j[1] as usize).unwrap();
         let id=b.id as u32;
@@ -180,11 +181,5 @@ pub fn stamp_inputs(p:&Plan,jobs:&[u32])->(Vec<u8>,Vec<u8>) {
         let scene=exact_scene::uikit_style(id).is_some_and(|r|r.1);
         u8::from(basic) | u8::from(heading)<<1 | u8::from(scene)<<2
     }).collect();
-    let words=p.strings.iter().map(|s|{
-        let fixed=exact_core_plan::theme_fixed_literal(p,s).is_some();
-        let unset=metrics::named(s).is_some_and(|m|matches!(
-            metrics::value(m,metrics::Column::Web),MetricValue::Text("unset")));
-        u8::from(fixed) | u8::from(unset)<<1
-    }).collect();
-    (providers,words)
+    providers
 }

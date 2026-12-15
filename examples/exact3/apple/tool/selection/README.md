@@ -433,6 +433,18 @@ for the stack. PLAN_NONE on a validated request and correctly sized
 columns calls for a larger stack. Discard partial answers on retry.
 The adapter owns and releases the loans once the result is copied.
 
+### Theme and metric words
+
+at_selection_theme_words takes the plan's string spans and text plus
+five u32 words per theme declaration in source order. Lend the name,
+value and role string IDs, kind and number of slices. One result byte
+per string reports a fixed literal in bit 0 and an unset Web metric in
+bit 1. A result of PLAN_NONE indicates a malformed column length or a
+short output loan. The first declaration of a name wins. The colour
+grammar accepts hex and light-dark pairs. Other kinds exclude sliced or
+role-based values and parse a finite scalar, length or nonempty shadow.
+A neutral-only style metric has an implicit Web value of unset.
+
 ## Native catalogue
 
 at_selection_native_hints reads nodes, bindings, code, string spans and

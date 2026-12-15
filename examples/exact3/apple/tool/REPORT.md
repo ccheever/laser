@@ -75,7 +75,7 @@ and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.
 Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 146-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 150-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 64-source archive. It passed 1,734
 selection replays per arm, rejected all nine directed mutations and
@@ -158,6 +158,14 @@ The filter and presentation expansion passed 3,804 cases per target,
 install raised ValueError while looking for a Rust foreground_blur
 definition. Appending the new helper separately fixed it. The expanded
 suite has 335 catalogue cases and 5,432 style requests.
+The theme and metric comparison initially missed ten neutral-only
+header metrics. A zero Web cell now means unset. A first indentation
+error failed with LSR0102 for value. The corrected 150-source archive
+passed 3,816 checks per target, 95 bypasses and all four Rust filters.
+The expanded cases detect nine of the 17 missed presentation changes
+from the earlier 166-of-183 sweep. The other eight are documented.
+The six-test navigation_insets filter also passed with the new SDK
+runner, including the earlier failed macOS 27 override.
 The first classifier covered 4,016 style requests, matching 2,842 positive
 answers including 398 outside the basic UIKit catalogue. The joined
 probe called the classifier 560 times. The initial build reported
@@ -172,13 +180,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 146-file joined archive had 5,209
-  approved and 3,077 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 150-file joined archive had 5,290
+  approved and 3,133 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,799 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 2409 with 2220 residual in the
-  library and 65,250 with 13,035 residual in the Wasm tests. All 94 adapter
+* Selection passed 3,811 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 2490 with 2276 residual in the
+  library and 67,235 with 15,031 residual in the Wasm tests. All 95 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -256,8 +264,8 @@ the complete sweep in selection/evidence.json.
   all original assertions.
 * Both pan inputs reach K, including the product-specific conflict check.
   K classifies UIKit styles and emits the list in product and tier order.
-  K now owns presentation policy. The upstream providers still supply
-  catalogue flags, theme classification and the Web metric value.
+  K owns presentation policy, theme classification and the Web metric
+  value. The scene catalogue supplies the support flags.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene

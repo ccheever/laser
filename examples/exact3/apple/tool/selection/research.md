@@ -837,3 +837,22 @@ changes. The two mask additions cannot set a bit that the origin
 provider returns. The header has only four possible byte lengths and
 fits in seven bits. The later three length bytes remain zero in all
 three surviving shift changes.
+
+The theme oracle compares all string IDs on each of 440 style cases.
+One input holds 62 declarations, the 240 metric spellings from the
+pinned schema and 465 string IDs. K marked 26 fixed values and 28 Web
+unset entries with two overlaps. The initial comparison missed exactly
+ten neutral-only header metrics. In the schema reader a zero cell is
+the implicit text unset. The first edit put that test outside the scope
+of value and failed with LSR0102. Restoring the indentation and testing
+both zero and explicit unset yielded 3,816 native and Wasm checks per
+arm, 95 rejected bypasses and all four Rust filters on 150 sources.
+The adapter recorded 1,320 calls to the theme query.
+
+The original presentation sweep rejected 166 of 183 changes. Repeating
+the missed changes on mixed guards and angles, then a persisted slot
+without writers and a nonempty field table, caught nine more. Both
+changes on the direct-string call have the same token and line. The
+checker now counts occurrences and requires both explanations. The
+eight remaining changes preserve the result. This was a targeted
+repeat, separate from the earlier full sweep.
