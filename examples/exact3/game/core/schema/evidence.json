@@ -9,22 +9,71 @@
     ],
     "sites": {
       "native64": {
-        "approved": 249,
-        "residual": 198
+        "approved": 457,
+        "residual": 368
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 198
+        "approved": 457,
+        "residual": 368
       }
     }
   },
   "rung2": {
     "commands": [
-      "rustc oracle/harvest.rs and compare vectors.txt",
+      "cargo build --offline --locked -p exact-game-core -p exact-game-drift",
+      "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
       "laser test replay.lsrk --target=native64",
-      "laser test mutant.lsrk"
+      "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
+      "node oracle/wasm.mjs 137",
+      "laser test mutants_N.lsrk --target=native64"
     ],
-    "vectors": 24,
-    "mutations": 4
+    "vectors": 132,
+    "private": 5,
+    "three_arm": 137,
+    "wasm": 137,
+    "cases": "test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
+    "by_operation": {
+      "admit": 11,
+      "changed": 3,
+      "describe": 2,
+      "digest": 3,
+      "effect": 4,
+      "evolve": 3,
+      "hz": 1,
+      "layout": 6,
+      "lookup": 1,
+      "metadata": 12,
+      "path": 10,
+      "policy": 10,
+      "rows": 59,
+      "write": 7
+    },
+    "mutations": {
+      "seeded": 79,
+      "refused": 79
+    }
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/adapter/overlay.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-drift"
+    ],
+    "adapter": "schema decisions and engine predicates only",
+    "results": {
+      "exact-game-core": {
+        "passed": 887,
+        "ignored": 19
+      },
+      "exact-game-drift": {
+        "passed": 16,
+        "ignored": 0
+      }
+    }
+  },
+  "sha256": {
+    "schema.lsrk": "2d8d71bb5a96ab71fd3cc97be6a0c0464707d3169e26f43681b896e7317a0fe1",
+    "replay.lsrk": "34e4cce0ad3e0e145a0bd7e1ff2450c33bd1bd944555e6a19654e372763506ca",
+    "vectors.txt": "0fce9fc43bd4bab043cb62869f1cfc3457a6aaeea2651e7565ef05b4dfbaa43c"
   }
 }
