@@ -101,9 +101,9 @@ In this lane source the lane environment and run these commands here.
 In another checkout set LASER and LASER_LEAN_CHECK to the pinned tools,
 LASER_CACHE_DIR and CARGO_TARGET_DIR to writable scratch directories and
 RUST_TREE to the pinned Exact3 root. LASER_PIN can supply the compiler
-revision. Cargo needs the registry packages in oracle/Cargo.lock cached
+revision when the coordinator’s compiler-pin file is unavailable. The driver records the binary digest and checks rustc against rust-toolchain.toml. Cargo needs the registry packages in oracle/Cargo.lock cached
 under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
-toolchain. On macOS it also uses xcrun and llvm-ar.
+toolchain. On macOS it also uses xcrun for the system linker.
 
 * `./check.sh build` verifies and builds K without using the Rust tree.
 * `./check.sh` rebuilds, checks the captured answers, runs all three K
@@ -119,3 +119,18 @@ The source tree stays unchanged. The observer, answer oracle and
 integration adapter use separate copies. The adapter bypasses debt.rs,
 pool.rs and selected methods of fault.rs and native/names.rs. See
 [research.md](research.md) for limitations and failed trials.
+
+
+## Additional mutation audit
+
+Run the following once for each file in core/join.txt from this directory.
+The mutation command replays the committed Rust fixtures and boundary
+vectors and the private-state checks on all three arms in an isolated copy.
+
+```
+kmutate core/fault.lsrk --root . --run 'python3 -B oracle/mutate.py'
+```
+
+The default gate also seeds specific changes listed in oracle/mutations.tsv
+and core/oracle/mutations.tsv. It checks that each mutated program builds
+and fails at least one test.

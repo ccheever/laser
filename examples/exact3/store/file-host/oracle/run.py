@@ -25,13 +25,12 @@ if platform.system() == "Darwin":
     (work/"bin").mkdir(exist_ok=True)
     ar = work/"bin/ar"
     ar.unlink(missing_ok=True)
-    ar.symlink_to(shutil.which("llvm-ar"))
     shutil.copy("oracle/clang", work/"bin/clang")
     os.environ["PATH"] = str(ar.parent) + os.pathsep + os.environ["PATH"]
 laser = os.environ["LASER"]
 stock = work / "stock"
 reference = None if sys.argv[1:] == ["build"] else Path(os.environ["RUST_TREE"]).resolve()/"store"
-pin = os.environ.get("LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+pin = os.environ.get("LASER_PIN")
 if "KPORT" in os.environ and "LASER_PIN" not in os.environ:
     source = Path(os.environ["KPORT"])/"compiler-pin"
     if source.exists():
@@ -40,6 +39,15 @@ evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
                 host=platform.platform(), rung1=dict(commands=[]), rung2=dict(commands=[]),
                 rung3=dict(commands=[], passed=0))
+
+
+def toolchain():
+    rustc = subprocess.check_output(["rustc","--version"], text=True).strip()
+    evidence["rustc"] = rustc
+    version = (reference.parent/"rust-toolchain.toml").read_text()
+    channel = re.search(r'^channel\s*=\s*"([^"]+)"',version,re.M)
+    assert channel and rustc.split()[1] == channel[1], (rustc, version)
+    print("Toolchain",rustc, "Laser",pin or evidence["compiler_sha256"],flush=True)
 
 
 def run(stage, *args, cwd=work, reject=False, inputs=None):
@@ -135,6 +143,7 @@ def sources():
 
 
 def check():
+    toolchain()
     raw = sources()
     build(raw)
     counts, distinct = capture.capture(work/"tap", workspace, run)
@@ -179,6 +188,7 @@ def check():
 
 
 def bench():
+    toolchain()
     import measure
     build(sources())
     measure.benchmark(work, workspace, run, evidence)
