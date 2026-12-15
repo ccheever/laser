@@ -424,3 +424,11 @@ for the environment or parser as needed and renders fields in order.
 The launch entry point is a host callback held by slot. The Rust source
 provides no implementation of the external launch context. The integration
 run with both constructors replaced matched all 1,610 records.
+
+### Drawing
+
+K builds a list or object from argument and name spans, including empty
+objects, then writes Plan events and frame data with causes, optional
+currentColor, P3 and direction. The host adapter supplies the Frame and
+Value loans and materializes the reply. Capture helpers have moved into
+canvas_capture.lsrk. All 1,612 records matched after the change.

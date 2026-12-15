@@ -285,6 +285,25 @@ fn seam_test_draw(c: u64,edit dst: Slice[u8]) -> u32:
 	f[5]=40
 	f[6]=f64_to_bits(2.0)
 	f[7]=c
+	if c==3 or c==4:
+		var keys: FixedArray[u32,2]=fixed_new()
+		keys[0]=1
+		keys[1]=2
+		var color: FixedArray[u64,4]=fixed_new()
+		color[0]=10
+		color[1]=20
+		color[2]=30
+		color[3]=f64_to_bits(0.5)
+		var tape: FixedArray[u8,16]=fixed_new()
+		var stack: FixedArray[u8,32]=fixed_new()
+		var json: FixedArray[u8,64]=fixed_new()
+		var n: u32=0
+		if c==3: n=2
+		let k=seam_canvas_arguments(names: b"ab",name_ends: keys.as_slice().take(n),values: b"\x02\x00",ends: keys.as_slice(),edit dst: tape.as_mut_slice())
+		if k==SEAM_NONE: return SEAM_NONE
+		let m=seam_fetch_template_write(tape: tape.as_slice().take(k),mode: 1,edit stack: stack.as_mut_slice(),edit dst: json.as_mut_slice())
+		if as_u32(m)>64: return SEAM_NONE
+		return seam_canvas_draw(canvas: 5,generation: 7,seq: 11,surface: b"s",args: json.as_slice().take(as_u32(m)),frame: f.as_slice(),color: color.as_slice().take(n*2),p3: false,rtl: false,edit dst:)
 	return seam_canvas_draw(canvas: 5,generation: 7,seq: 11,surface: b"s",args: b"[]",frame: f.as_slice(),color: f.as_slice().take(0),p3: c==127,rtl: c==6,edit dst:)
 
 fn seam_test_canvas_fetch(s,name,path,media: Slice[u8],present: bool,bits: u64) -> bool:

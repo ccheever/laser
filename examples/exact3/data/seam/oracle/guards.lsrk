@@ -251,5 +251,30 @@ fn seam_guard_preload_parts() -> bool:
 	var cursor: FixedArray[u32,2]=fixed_new()
 	if seam_request_preload_part(tag: 2,key: b"K",build: b"",safe: false,read: false,found: false,env: b"",names: b"",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
 	if seam_request_preload_part(tag: 1,key: b"",build: b"",safe: false,read: true,found: false,env: b"",names: b"",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	var desc: FixedArray[u32,4]=fixed_new()
+	desc[0]=1
+	desc[1]=1
+	if seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"x",ends: desc.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	desc[2]=1
+	if seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"x",ends: desc.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	ends[1]=1
+	if seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	ends[1]=0
 	ends[0]=2
 	return seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())==SEAM_NONE
+
+fn seam_guard_canvas() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u8,8]=fixed_new()
+	var lim: FixedArray[u64,2]=fixed_new()
+	if seam_canvas_limits(physical: 4,ios: true,web: true,edit fields: lim.as_mut_slice()): return false
+	if seam_canvas_draw(canvas: 0,generation: 0,seq: 0,surface: b"",args: b"[]",frame: lim.as_slice(),color: lim.as_slice(),p3: false,rtl: false,edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	ends[0]=1
+	ends[1]=2
+	if seam_canvas_arguments(names: b"ab",name_ends: ends.as_slice().take(1),values: b"ab",ends: ends.as_slice(),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"ab",name_ends: ends.as_slice(),values: b"ab",ends: ends.as_slice(),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"",name_ends: ends.as_slice().take(0),values: b"a",ends: ends.as_slice(),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	ends[0]=0
+	if seam_canvas_arguments(names: b"",name_ends: ends.as_slice().take(1),values: b"a",ends: ends.as_slice().take(1),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	return seam_canvas_arguments(names: b"",name_ends: ends.as_slice().take(1),values: b"a",ends: ends.as_slice().tail(1),edit dst: b.as_mut_slice())==SEAM_NONE
