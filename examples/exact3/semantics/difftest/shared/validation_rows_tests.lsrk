@@ -1,4 +1,5 @@
-from "validation_rows.lsrk" import DtLowerEntry, dt_lower_entry_add, dt_lower_entry_find, dt_lower_entry_set, DtPrepFailure, dt_prep_failure_add, dt_prep_failure_find, dt_prep_failure_set, DtLowerReady, dt_lower_ready_add, dt_lower_ready_find, dt_lower_ready_set, DtLowerReport, dt_lower_report_add, dt_lower_report_find, dt_lower_report_set, DtLowerCategory, dt_lower_category_put, dt_lower_category_find
+from "validation_rows.lsrk" import DtLowerEntry, dt_lower_entry_add, dt_lower_entry_find, dt_lower_entry_set, DtPrepFailure, dt_prep_failure_add, dt_prep_failure_find, dt_prep_failure_set, DtLowerReady, dt_lower_ready_add, dt_lower_ready_find, dt_lower_ready_set, DtLowerReport, dt_lower_report_add, dt_lower_report_find, dt_lower_report_set, DtLowerCategory, dt_lower_category_put, dt_lower_category_find, dt_expansion_outcome_add, dt_expansion_outcome_find, dt_expansion_outcome_set
+from "shared.lsrk" import DtExpansionOutcome
 
 pub fn test_dt_lower_entry_rows() -> u32:
 	facets no_gc, fuel
@@ -103,5 +104,25 @@ pub fn test_dt_lower_category_rows() -> u32:
 	item.examples=71
 	if dt_lower_category_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
 	if rows.at(1).examples!=item.examples: return 8
+
+	return 0
+
+pub fn test_dt_expansion_outcome_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtExpansionOutcome]=arena_new(0)
+	let item=DtExpansionOutcome(case_id: 5, verdict: 6, types: 7)
+	if dt_expansion_outcome_find(rows:, case_id: item.case_id, start: 0)!=0xffffffff: return 1
+	if dt_expansion_outcome_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_expansion_outcome_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.case_id=103
+	if dt_expansion_outcome_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_expansion_outcome_find(rows:, case_id: item.case_id, start: 1)!=0xffffffff: return 5
+	if dt_expansion_outcome_find(rows:, case_id: other.case_id, start: 0)!=1: return 6
+	if dt_expansion_outcome_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_expansion_outcome_set(edit rows:, id: 1, value: item): return 8
+	if dt_expansion_outcome_find(rows:, case_id: item.case_id, start: 1)!=1: return 9
+	if dt_expansion_outcome_find(rows:, case_id: item.case_id, start: 0)!=0: return 10
+	if rows.at(1).types!=item.types: return 11
 
 	return 0

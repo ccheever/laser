@@ -1,3 +1,5 @@
+from "shared.lsrk" import DtExpansionOutcome
+
 // lowering::Entry. Pair a case with its optional ready or preparation failure handles.
 pub record DtLowerEntry:
 	case_id: u32
@@ -137,3 +139,24 @@ pub fn dt_lower_category_put(edit rows: Arena[DtLowerCategory], value: DtLowerCa
 		rows[count-j]=prev
 	rows[at]=value
 	return at
+
+// expansion::Outcome. Attach a separately optional type note to each expansion verdict.
+pub fn dt_expansion_outcome_find(rows: Arena[DtExpansionOutcome], case_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.case_id==case_id: return i
+	return 0xffffffff
+
+pub fn dt_expansion_outcome_add(edit rows: Arena[DtExpansionOutcome], value: DtExpansionOutcome, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expansion_outcome_set(edit rows: Arena[DtExpansionOutcome], id: u32, value: DtExpansionOutcome) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

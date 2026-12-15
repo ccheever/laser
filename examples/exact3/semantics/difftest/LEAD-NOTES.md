@@ -163,6 +163,7 @@ Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and nex
 * For `lowering.rs`, replace `lowering::Ready` with `DtLowerReady` via `shared/validation_rows.lsrk`. Use `dt_lower_ready_` with add, find, set. Associate emitted Lean with its plan text.
 * For `lowering.rs`, replace `lowering::Report` with `DtLowerReport` via `shared/validation_rows.lsrk`. Use `dt_lower_report_` with add, find, set. Hold output lines, the seven counter totals and the boot-refusal flag.
 * For `lowering.rs`, replace `lowering::categories` with `DtLowerCategory` via `shared/validation_rows.lsrk`. Use `dt_lower_category_` with put, find. Maintain category counts and examples in name order.
+* For `expansion.rs`, replace `expansion::Outcome` with `DtExpansionOutcome` via `shared/validation_rows.lsrk`. Use `dt_expansion_outcome_` with add, find, set. Attach a separately optional type note to each expansion verdict.
 
 ### verification
 

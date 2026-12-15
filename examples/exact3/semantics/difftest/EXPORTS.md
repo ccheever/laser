@@ -120,3 +120,4 @@ beside each source shows exact call labels and imports.
 | `main::run_expansion_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_expansion_job_` | start, finish | Issue the expansion request with its chosen batch and reject script errors. |
 | `main::run_lean_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_lean_job_` | start, finish | Request build and comparison in batches of 64. Reject both expectation and script failures. |
 | `main::run_lowering_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_lowering_job_` | start, finish | Request strict lowering in batches of 16. Reject script failures even on success. |
+| `expansion::Outcome` | [validation_rows](shared/validation_rows.lsrk) | `DtExpansionOutcome` | `dt_expansion_outcome_` | add, find, set | Attach a separately optional type note to each expansion verdict. |
