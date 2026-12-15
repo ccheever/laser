@@ -365,3 +365,15 @@ pub fn test_ca_debug_four_byte_limit() -> bool:
 	if not dst.eq_at(0, b"\x22\xf0\x9f\x8c\x8d\x22"): return false
 	if ca_debug_scalar(s: b"\xf0\x9f\x8c\x8d!", edit dst:)!=0: return false
 	return ca_debug_scalar(s: b"\xf0\x9f\x8c", edit dst:)==0
+
+// A field completion is invalid while the reader is awaiting a row.
+pub fn test_ca_view_refuses_out_of_order_field_end() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let plan=ca_alloc(edit h:, n: 6)
+	let mark=h[0]
+	let state=ca_view_start(edit h:, plan:, flat: true, list: true)
+	if state==0 or h[state+9]!=1: return false
+	let request=ca_view_field(edit h:, state:, present: false, input: b"")
+	return request==0 and h[1]==as_u64(CA_TAG) and h[0]==mark
