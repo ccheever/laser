@@ -1,0 +1,24 @@
+// Private continuation traces include invalid replies that a Store
+// cannot generate through the public Rust interface.
+@export_abi
+pub fn test_col_origin_tx() -> bool:
+	var h: FixedArray[u64,14]=fixed_new()
+	if col_origin_link(h.as_slice().take(13))!=307 or col_origin_link(h.as_slice())!=1: return false
+	h[13]=1
+	if col_origin_link(h.as_slice())!=2: return false
+	if col_origin_tx(kind: 1,completed: 0,failure: 0)!=10: return false
+	if col_origin_tx(kind: 1,completed: 10,failure: 0)!=11: return false
+	if col_origin_tx(kind: 1,completed: 11,failure: 0)!=12: return false
+	if col_origin_tx(kind: 1,completed: 12,failure: 3)!=403: return false
+	if col_origin_tx(kind: 1,completed: 12,failure: 0)!=15: return false
+	if col_origin_tx(kind: 2,completed: 0,failure: 0)!=13: return false
+	if col_origin_tx(kind: 2,completed: 13,failure: 0)!=15: return false
+	if col_origin_tx(kind: 3,completed: 0,failure: 0)!=14: return false
+	if col_origin_tx(kind: 3,completed: 14,failure: 0)!=15: return false
+	for kind in 0..<5:
+		for done in 1..<17:
+			if kind==1 and done>=10 and done<=12: continue
+			if kind==2 and done==13: continue
+			if kind==3 and done==14: continue
+			if col_origin_tx(kind:,completed: done,failure: 0)!=308: return false
+	return true

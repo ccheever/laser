@@ -345,25 +345,18 @@ path="lib.rs"
         catalog.truncate(n as usize);
         let origin=Origin{collection,links,head_key:keys[..7].to_vec(),keys,catalog,h:RefCell::new(h)};
         Ok(Self::from_store(schema,store,Default::default(),Some(origin)))''')
-    replace(path,'confirm_origin','''if !col_boundary::col_origin_confirm(&records::encode_head(OriginPort::head(self)?),&records::encode_head(expected)).unwrap(){return Err(OriginRefusal::Damaged)}
-        self.commit_store(&Batch::default(),Durability::Strict).map_err(store_reason)''')
-    segment('origin','match self.commit_store(&batch, Durability::Strict) {','\n    }\n}', '''let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
-        let origin=self.selected_origin()?;
-        match col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),false,failure).unwrap(){
-            5=>Ok(Some(successor)),6=>Ok(None),code=>Err(why(code,&[],""))
+    replace(path,'selected_origin','''let item=self.origin.as_ref();
+        let loan=item.map(|o|o.h.borrow());
+        match col_boundary::col_origin_link(loan.as_ref().map_or(&[][..],|v|v.as_slice())).unwrap(){
+            1|2=>Ok(item.unwrap()),n=>Err(why(n,&[],""))
         }''')
+    replace(path,'confirm_origin','''if !col_boundary::col_origin_confirm(&records::encode_head(OriginPort::head(self)?),&records::encode_head(expected)).unwrap(){return Err(OriginRefusal::Damaged)}
+        self.origin_tx(3,None).map(|_|())''')
+    segment('origin','let batch = origin.checked(records::stage(', '\n    }\n}', '''self.origin_tx(2,Some((edit.writes,successor))).map(|published|published.then_some(successor))''')
     replace(path,'open','''let origin=self.selected_origin()?;
         origin.gate(self.uncertain.get(),true,app_id,name)?;
         if let Some(head)=origin.recover(&self.store)?{return Ok(head)}
-        let head=OriginHead::default();
-        let batch=Batch::new([
-            Operation::Put(origin.keys[14..17].to_vec(),origin.catalog.clone()),
-            Operation::Put(origin.head_key.clone(),records::encode_head(head)),
-        ]).map_err(store_reason)?;
-        let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
-        let origin=self.selected_origin()?;
-        let code=col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),true,failure).unwrap();
-        if code==5{Ok(head)}else{Err(why(code,&[],""))}''')
+        self.origin_tx(1,None).map(|_|OriginHead::default())''')
     replace(path,'head','''let origin=self.selected_origin()?;
         origin.gate(self.uncertain.get(),false,"","")?;
         let bytes=self.store.get(&origin.head_key).map_err(store_reason)?;

@@ -153,7 +153,7 @@ cases=defaultdict(list)
 for line in vectors.splitlines():
     name,raw=line.split()
     cases[name].append(bytes.fromhex(raw))
-test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/worker.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
+test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/worker.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()+Path('oracle/requests.lsrk').read_text()
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
@@ -730,6 +730,16 @@ targets+=['worker']*9+['worker_limits']*12
 targets+=['print']*12+['service']*5+['ranks']*4+['output_limits']*5
 targets+=['cli']*16+['versions']*5+['age']*4+['fill']*3+['drive_limits']*18
 targets+=['drive_limits']*3+['output_limits']
+seeds.append(('h[13]!=0: return 2','h[13]==0: return 2'))
+targets.append('origin_tx')
+seeds.append(('completed==10: return 11','completed==10: return 12'))
+targets.append('origin_tx')
+seeds.append(('kind==2 and completed==13','kind==3 and completed==13'))
+targets.append('origin_tx')
+seeds.append(('kind==3 and completed==14','kind==3 and completed==13'))
+targets.append('origin_tx')
+seeds.append(('failure!=0: return col_origin_reason(failure:)','failure==0: return col_origin_reason(failure:)'))
+targets.append('origin_tx')
 assert len(targets)==len(seeds)
 for before,_ in seeds: assert src.count(before)==1,before
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const |record |sum )(\w+)',src+test,re.M))
