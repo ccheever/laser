@@ -10,18 +10,18 @@
       "$LASER build $TMPDIR/transaction.lsrk --release --lean --target=wasm32 -o $TMPDIR/tx.wasm"
     ],
     "native64": {
-      "approved": 223,
-      "residual": 118
+      "approved": 1854,
+      "residual": 919
     },
     "wasm32": {
-      "approved": 223,
-      "residual": 118
+      "approved": 1854,
+      "residual": 919
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
-      "rustc --edition=2021 -O oracle/harvest.rs -L $TMPDIR -lstatic=transaction -o $TMPDIR/oracle",
+      "rustc --edition=2021 -Cpanic=abort -O oracle/harvest.rs -L $TMPDIR -lstatic=transaction -o $TMPDIR/oracle",
       "$TMPDIR/oracle patch",
       "$TMPDIR/oracle vectors",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",

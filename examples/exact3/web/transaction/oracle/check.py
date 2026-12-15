@@ -47,7 +47,7 @@ def oracle():
                     if row['target']['name']=='exact_static_web': lib=f
         for d in sorted(dirs):args+=['-L',d]
         args+=['--extern','exact_static_web='+lib,'--cfg','linked']
-    run('rustc','--edition=2021','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
+    run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
     if mode=='bench':
         samples=run(work/'oracle','bench')
         print(samples)
@@ -79,8 +79,17 @@ def replay():
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(tests=result['passed'],arms=result['arms'],span_vectors=sum(r.count('\t') for r in rows))
 
-for path in [Path('../types.lsrk'),*Path('vendor/base').glob('*.lsrk')]:
-    shutil.copyfile(path,work/path.name)
+shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),work/"types.lsrk")
+for path in Path('vendor').glob('*/*.lsrk'):
+    if path.parent.name=='regions': continue
+    shutil.copyfile(path,work/('routing_bytes.lsrk' if path.parent.name=='routing' else path.name))
+policy=work/'chunk_policy.lsrk'
+policy.write_text('''from "types.lsrk" import WebChunkCapabilities
+from "text.lsrk" import base_validate, base_compare
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_decode64, base_encode64
+'''+policy.read_text())
+(work/'cold.lsrk').write_text('\n'.join(p.read_text() for p in sorted(Path('vendor/regions').glob('*.lsrk'))))
 source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
 src=work/'transaction.lsrk'
 src.write_text(source)
@@ -94,6 +103,7 @@ for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libtran
     print(log,flush=True)
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     stage[target]=dict(approved=a,residual=t-a)
+if mode=='build':sys.exit()
 stage=data['rung2']=dict(commands=[])
 oracle()
 replay()

@@ -1,0 +1,76 @@
+// All ids belong to this build. The digest in the shared input is only
+// a prefix. Compare the complete 32 bytes before accepting a hit.
+@export_abi
+pub fn web_activation_cache_eligible(development, paint, edits, sites, embed, fragment, cold_region: bool) -> bool:
+	return not (development or paint or edits or sites or embed or fragment or cold_region)
+
+// Entries hold eleven fixed key words (including the destructive set),
+// eight digest words and one nonzero output handle. The entry count is
+// the commit point. Zero denotes a miss or an uncached run.
+fn web_transaction_match(table: Slice[u32], start: u32, key: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<key.len:
+		if table[start+i]!=key[i]: return false
+	return true
+
+fn web_transaction_lookup(table: Slice[u32], count: u32, key: Slice[u32]) -> i64:
+	facets fuel
+	let width=key.len+1
+	if count>table.len/width: return -3
+	for i in 0..<count:
+		let at=i*width
+		if web_transaction_match(table:, start: at, key:):
+			let handle=table[at+key.len]
+			if handle==0: return -3
+			return as_i64(handle)
+	return 0
+
+fn web_transaction_cache_insert(edit table: Slice[u32], count: u32, key: Slice[u32], value: u32) -> i64:
+	facets fuel
+	if value==0: return -3
+	let width=key.len+1
+	if count>=table.len/width: return -1
+	let start=count*width
+	for i in 0..<key.len: table[start+i]=key[i]
+	table[start+key.len]=value
+	return as_i64(value)
+
+@export_abi
+pub fn web_activation_cache_get(table, key: Slice[u32], edit state: Slice[u32]) -> i64:
+	facets fuel
+	if key.len!=19 or state.len<3: return -3
+	let cache=WebActivationCache(entries: state[0], hits: state[1], misses: state[2])
+	let found=web_transaction_lookup(table:, count: cache.entries, key:)
+	if found>0:
+		if cache.hits==4294967295: return -1
+		state[1]=cache.hits+1
+	return found
+
+@export_abi
+pub fn web_activation_cache_put(edit table: Slice[u32], key: Slice[u32], edit state: Slice[u32], value: u32, success, refused: bool) -> i64:
+	facets fuel
+	if not success or refused: return 0
+	if key.len!=19 or state.len<3: return -3
+	let found=web_transaction_lookup(table:, count: state[0], key:)
+	if found!=0: return found
+	if state[2]==4294967295: return -1
+	let stored=web_transaction_cache_insert(edit table:, count: state[0], key:, value:)
+	if stored>0:
+		state[2]+=1
+		state[0]+=1
+	return stored
+
+// Route facts depend on tx_split and the optional interned arms map.
+// A zero candidate probes only. The caller supplies a candidate on miss.
+@export_abi
+pub fn web_transaction_route_get(edit table: Slice[u32], edit state: Slice[u32], split: bool, arms, candidate: u32) -> i64:
+	facets fuel
+	if state.len<1: return -3
+	var key: FixedArray[u32,2]=fixed_new()
+	if split: key[0]=1
+	key[1]=arms
+	let found=web_transaction_lookup(table:, count: state[0], key: key.as_slice())
+	if found!=0 or candidate==0: return found
+	let result=web_transaction_cache_insert(edit table:, count: state[0], key: key.as_slice(), value: candidate)
+	if result>0: state[0]+=1
+	return result
