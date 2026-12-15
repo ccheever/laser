@@ -1,3 +1,13 @@
+mod assets;
+mod host;
+mod trust;
+mod collection;
+mod boot;
+mod store;
+#[allow(dead_code)]
+mod common { include!(env!("COMMON")); }
+mod record;
+mod transfer;
 mod packet { include!("adapter/packet.rs"); }
 mod evolution;
 use std::fmt::Write as _;
@@ -36,6 +46,15 @@ fn tags() {
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "faults" => tags(),
+        "record" => record::replay(),
+        "host" => host::replay(),
+        "assets" => assets::replay(),
+        "trust" => trust::replay(),
+        "signature" => trust::signatures(),
+        "collection" => collection::replay(),
+        "boot" => boot::replay(),
+        "store" => store::replay(),
+        "transfer" => transfer::replay(),
         "evolution" => evolution::replay(),
         _ => panic!(),
     }

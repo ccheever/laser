@@ -47,12 +47,33 @@ def main():
     src=work/(name+'.lsrk')
     src.write_text(raw)
     if sys.argv[1:]==['bench']:
+        if not actor:
+            api=Path("oracle/adapter/api.rs").read_text()
+            (work/"alphabet.rs").write_text(api[api.index("pub fn alphabet"):api.index("fn drive")])
+            os.environ["BENCH_ALPHABET"]=str(work/"alphabet.rs")
+        os.environ["K_BINDINGS"]=str(work/(name+".rs"))
         compile_k(src)
         rustc('oracle/bench.rs',work/'bench',True)
         print(run('/usr/bin/time','-l',work/'bench'))
         return
-    rustc('oracle/main.rs',work/'oracle')
+    if actor:
+        sys.path.insert(0,str(root/'oracle'))
+        import inputs
+        inputs.prepare(work,rust)
+    else:
+        compile_k(src)
+        os.environ["K_BINDINGS"]=str(work/(name+".rs"))
+        original=(rust/'explore/src/lib.rs').read_text()
+        wire=work/'wire.rs'
+        wire.write_text(original[original.index('struct WireDoor'):original.index('#[test]')])
+        os.environ['WIRE_DOOR']=str(wire)
+        os.environ['GOLDEN']=str(rust/'model/golden/mutation.schedule')
+        os.environ["ORIGINAL_CLI"]=str(rust/"explore/src/main.rs")
+        os.environ["CARGO_MANIFEST_DIR"]=str(rust/"explore")
+    rustc('oracle/main.rs',work/'oracle',not actor)
     vectors=(Path('oracle/replay.lsrk').read_text() if Path('oracle/replay.lsrk').exists() else '')+'\n'+run(work/'oracle')
+    if actor:
+        vectors=vectors.replace('ACTOR_N','10',1).replace('ACTOR_N','1000',1)
     snapshot=Path('oracle/vectors.txt')
     if sys.argv[1:]==['record']:
         snapshot.write_text(vectors)
@@ -73,17 +94,25 @@ def main():
     results.update(tests=v['passed'],arms=v['arms'],mutations=[])
     print(name, v,flush=True)
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
-        old,new=line.split('\t')
+        old,new,*selected=line.split('\t')
         assert old in raw,old
         mutant=work/'mutant.lsrk'
-        mutant.write_text(raw.replace(old,new,1)+'\n'+vectors)
+        parts=re.split(r'(?=^pub fn test_)',vectors,flags=re.M)
+        subset=parts[0]+''.join(f for f in parts[1:] if not selected or any(f.startswith('pub fn test_'+k+'(') for k in selected))
+        mutant.write_text(raw.replace(old,new,1)+'\n'+subset)
         failed=json.loads(run(laser,'test',mutant,'--json',refuse=True))
         assert failed['failed']>0,line
         results['mutations'].append([old,new,failed['failed']])
         print('refused',old,flush=True)
     group('wasm32')
-    run(laser,'build',tests,'--target=wasm32','--release','--lean','-o',work/'vectors.wasm')
+    run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'vectors.wasm')
     results['passed']=int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
     assert results['passed']==v['passed']
+    if (root/'oracle/adapter/install.py').exists():
+        group('rung3')
+        print(run(sys.executable,Path(__file__).with_name('integrate.py')))
+        results.update(json.loads((work/'integration.json').read_text()))
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if any(not value.get('passed') or value.get('exit') for value in evidence.get('rung3',{}).values() if isinstance(value,dict)):
+        sys.exit(1)
 main()

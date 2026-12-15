@@ -24,3 +24,26 @@ def tests(run,work,rust,modules):
     return dict(passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 overlay=True,crate_complete=False)
+
+
+def build_journeys(run,work,rust):
+    import shutil,json
+    dst=work/"overlay"
+    examples=dst/"delivery/examples"
+    examples.mkdir(exist_ok=True)
+    shutil.copy(Path(__file__).parent.parent/"journey.rs",examples/"journey.rs")
+    for mode in ("hybrid","reference"):
+        if mode=="reference":
+            shutil.copytree(rust/"delivery/src",dst/"delivery/src",dirs_exist_ok=True)
+            shutil.copytree(rust/"trust/src",dst/"trust/src",dirs_exist_ok=True)
+        env=dict(os.environ)
+        if mode=="hybrid":
+            env.update(RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+                       DELIVERY_LIB=str(work))
+        log=run("cargo","build","--offline","--locked","-p","exact-delivery","--example","journey",
+                "--message-format=json",env=env,cwd=dst)
+        exe=next(m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable"))
+        shutil.copy(exe,work/mode)
+        symbols=run("nm",work/mode)
+        for entry in ("del_stage","del_chain","trust_ed25519","del_replace","del_begin"):
+            assert (entry in symbols)==(mode=="hybrid"),(mode,entry)

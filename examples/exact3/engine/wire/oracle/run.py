@@ -22,7 +22,13 @@ def run(*args):
     r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if r.returncode:
         print(r.stdout[-2000:])
-        evidence['failure']=dict(command=cmd,output=r.stdout[-2000:])
+        (work/'failure.log').write_text(r.stdout)
+        evidence['failure']=dict(command=[x.replace(str(lane),'$LANE_ROOT') for x in cmd],output=r.stdout[-2000:].replace(str(lane),'$LANE_ROOT'))
+        if name=='op' and 'integrate.sh' in cmd[1]:
+            for mode in ['adapter','control']:
+                log=work/(mode+'.log')
+                if log.exists() and 'Rust control exit' in r.stdout:
+                    evidence['failure'][mode]=[re.sub(r'; finished in [^ ]+s','',line) for line in log.read_text().splitlines() if line.startswith(('Running ','test result:','Failed tests:'))]
         publish()
         sys.exit(r.returncode)
     print(r.stdout[-600:],flush=True)
@@ -72,5 +78,5 @@ if Path('oracle/adapter/install.py').exists() or name=='stdlib':
     (work/'integrated.log').write_text(result)
     suites=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',result)
     assert suites and all(int(v[1])==0 for v in suites)
-    evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[s for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])
+    evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[re.sub(r'; finished in [^ ]+s','',s.strip().replace(str(lane),'$LANE_ROOT')) for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])
     publish()

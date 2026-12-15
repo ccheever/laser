@@ -20,3 +20,79 @@ and publishes only complete results. The host still converts Vecs and retries
 a short output loan. The adapter runs from scratch/adapted, with the original
 tests. The dependent's first doctest link missed the generated rlib directory.
 The K workaround for the arena pop proof is in the lane blocker report.
+
+## Stroke expansion
+
+K owns deduplication, directions, joins, caps, winding correction, credit and
+patch clipping. The adapter passes the user contours, style and transform.
+54 additional cases cover all nine cap and join combinations with repeated
+points, an antipodal turn, both closure modes and three allowances. Both
+stroke seeds failed. All 51 dependent tests passed. Painter's six wgpu
+failures also occur on stock Rust. This is partial integration evidence.
+The device vendor is the available partial port. Keep joined geometry
+sources because the updated sibling imports exclude f32 and nested records.
+
+## Sparse coverage
+
+K builds stable strip-local edges, cuts at crossings, integrates boundary
+ramps, sorts events with a stable merge, and coalesces solid and masked
+spans. The 30 Rust raster calls in coverage_oracle.rs matched every span
+field and byte in all three arms. Release counters are zero, with debug
+counters exercised separately by Cargo in the adapter. The adapter still
+materializes Rust masks for later consumers. Sorting new edges by insertion
+may be quadratic on descending inputs. This needs a separate timing study.
+
+## Mask composition
+
+The fractional 9 by 9 clip fixture caught seeding the ignored clip in
+integration. Removing the rounding bias still passed for two half pixels.
+An eighth-pixel offset exposed the difference. Keep both inputs. Rust
+retains saved Rc states in the adapter, with K computing scissor detection,
+crop, intersection and outside gaps. K also has a flat stack primitive.
+
+## Shadow blur
+
+K bounds the control hull, accounts for reachable offscreen pixels, rasterizes
+the shifted contour and filters the image. Private reference functions are
+compiled directly from the pinned Rust modules in the harness, alongside
+the linked public API. The mask oracle compares small shadows at eight
+deviations and the integration tests check edges and filter counts on
+larger canvases. Sixteen charge comparisons include nonfinite inputs and
+the two step-law sizes. A maximum u64 is the ABI refusal sentinel. Inputs
+larger than a job's approved budget must never enter the filtering path.
+The adapter still owns list-level admission.
+
+## GPU blur
+
+The tile planner writes ordered canvas, row, column and stripe copies and
+saves. Tests compare all fields for the four private halo cases plus two
+boundary cases, eleven weight arrays and two packed uniforms. The exponential
+uses local range reduction and a polynomial. Matching the sampled f32 bits
+does not establish rounding parity for every sigma. Rust still converts
+straight tint and owns pipeline and frame commands. The six integration
+failures precede GPU execution.
+
+## EXGL
+
+The harness intercepts both EXGL fixture functions and adds a v2 document,
+invalid UTF-8 and 80 deterministic byte changes. All 318 calls matched on
+optimized native, forced checks, Pilot and Wasm. Six seeded mistakes were
+caught. Decoder scratch is unpublished on negative status. K handles
+little-endian fields, versions, lengths, finite bits, source ranges and error
+order. Base snapshot 001 supplies UTF-8 validation. The adapter converts
+Rust strings and vectors. Whole documents are bounded by u32 loan lengths.
+
+## Frames and replies
+
+The engine oracle runs a copy of the stock modules with a private observer
+added. It compares all WGSL bytes, instance layout, offsets and four instance
+records, then snapshots the painter across submissions, backpressure, trim,
+loss, rejection, embedded reply, rebind and reset. The first 161 vectors
+and 16 mutations passed. K owns the word representation and transitions.
+The adapter copies the fields to and from the original structure on each
+operation. It still retains diagnostics, unrelated reply objects, device
+handles, batches and the executor loop. This separation is expensive.
+The WGSL files are the pinned shader data, including the painter prefix
+extracted from shaders.rs and its destination suffix. The K build embeds
+the bytes and concatenates the two parts. The adapter exposes the original
+string constants at compile time for Rust callers.

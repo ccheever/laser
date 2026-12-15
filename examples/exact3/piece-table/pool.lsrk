@@ -4,11 +4,11 @@
 
 fn pt_state() -> PtState:
 	facets no_gc, fuel
-	return PtState(i: 0, used: 0, free: 16, err: 0, at: 0, width: 1)
+	return PtState(i: 0, used: 0, free: 16, err: 0, at: 0, width: 1, owner: 0)
 
 fn pt_writer() -> PtWriter:
 	facets no_gc, fuel
-	return PtWriter(pos: 0, full: false)
+	return PtWriter(pos: 0, full: false, framed: false)
 
 fn pt_span(lo, hi: u32) -> u64:
 	facets no_gc, fuel
@@ -190,7 +190,7 @@ fn pt_string(edit p: PtState, s: Slice[u8], edit b: Slice[u8], json: bool) -> u6
 	let invalid=pt_fail(edit p:, code: 2)
 	return 0
 
-// 1 string, 2 integer, 3 array, 4 object, 5 null, 6 boolean.
+// 1 string, 2 integer, 3 array, 4 object, 5 null, 6 boolean, 7 date, 8 float.
 // Sibling order always follows input until the owner explicitly sorts it.
 fn pt_add(edit p: PtState, edit t: Slice[u64], parent: u32, key, kind, val: u64) -> u32:
 	facets no_gc, fuel

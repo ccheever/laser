@@ -1,0 +1,48 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    [
+      "cargo test --offline --locked -p exact-svg-file --test harvest -- --nocapture --test-threads=1",
+      0
+    ],
+    [
+      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --json",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ]
+  ],
+  "vectors": 53,
+  "rung1": {
+    "approved": 67,
+    "residual": 39
+  },
+  "rung2": {
+    "ok": true,
+    "passed": 53,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 903.069
+  },
+  "mutations": 3
+}

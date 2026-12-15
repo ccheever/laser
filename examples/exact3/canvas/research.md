@@ -40,3 +40,41 @@ The enlarged harvest matched all 1,166 Rust vectors on the three native
 arms and Wasm. The second cause input killed the surviving mutant.
 The image allocation boundary uses caller capacity as an explicit limit.
 There is no allocator failure simulation or real host measurement here.
+
+Compiler update dc92ac9b permits importing flat integer records in native
+code. The join still serves Wasm and functions passing records between
+files. There are no duplicate declarations to remove.
+
+Attempting to parse the entire case language as numeric arguments failed
+with "number `createLinearGradient(0`", "number `ctx.createImageData(2`"
+and "number `new Path2D(...)`". The numeric harvest selects supported
+calls before tokenizing their operands. It does not cover the skipped
+calls. Whole Rust lists still feed the validator. Two new bad escapes
+exercise cursor continuation after a non-ASCII escape.
+
+The first full recorder verification failed with 29 Lean cutpoint errors,
+including "canvas.function 19 failed Lean cutpoint check". Naming loop
+bounds and isolating a capacity check in canvas_write_call fixed that.
+The successful check still leaves residual arithmetic and access sites.
+The outline comparison observes counts, closed state and active point
+bits after each step. Unused slots have no visible meaning.
+
+At dc92ac9b, 1,424 harvested vectors passed 123 tests on all three
+native arms and Wasm, 28 source mutations failed, and the linked lists
+passed 4,096 additional checks. The adapter passed 26 original and 32
+painter dash tests. The context and detached path rows stay at rung 2
+because their entire call surfaces were not replaced.
+
+Private numeric code comes from the shared base snapshot. canvas_size_string
+uses its shortest-digit routine with the exponent thresholds for JS,
+including signed zero suppression. The font suite harvests all 16
+shorthand inputs from the original test file, the fixture assignments
+and generated edge cases. Image state replay covers ready, broken,
+pending, drained requests, subscriber order, releases and re-requests.
+The arena retains input offsets until the batch ends. No concurrency
+or cross-thread host rendering is simulated.
+
+The first font adapter build failed with "unresolved import
+crate::font::TextEngine". The script matched a method in the adapter
+it had just inserted. Removing the original bodies first preserved all
+trait declarations. The rerun passed all 58 tests across both packages.

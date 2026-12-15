@@ -1,0 +1,35 @@
+const GCX_ONE: u32=65536
+const GCX_MAX_LENGTH: u32=65535
+const GCX_NONE: u32=4294967295
+
+record GcxWide:
+	lo: u64
+	hi: u64
+
+record GcxRun:
+	pos: u64
+	back: bool
+	crossed: bool
+
+record GcxTravel:
+	pos: u64
+	back: bool
+	crossed: bool
+	markers: u32
+	status: u32
+
+record GcxSpring:
+	value: f32
+	velocity: f32
+	target: f32
+	start: u64
+	phase: f32
+	stiffness: f32
+	damping: f32
+	mass: f32
+
+record GcxState:
+	value: f32
+	velocity: f32
+	status: u32
+

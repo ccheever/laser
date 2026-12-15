@@ -1,0 +1,161 @@
+// Opaque table header holds next number, live count and byte cursor.
+// Sorted (number, span) pairs point into append-only canonical JSON.
+// Hash the incoming order before projecting the map's last-wins order.
+fn doc_hash(next: u64,entries: Slice[u8],edit hex: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32,26]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  let _=gr_sha_init(edit h: h.as_mut_slice())
+  let _=gr_sha_update(edit h: h.as_mut_slice(),s: b"exact-kept-doc-v1\x00")
+  let _=gr_sha_u64(edit h: h.as_mut_slice(),v: next)
+  let _=gr_sha_update(edit h: h.as_mut_slice(),s: entries)
+  let _=gr_sha_final(edit h: h.as_mut_slice(),edit dst: digest.as_mut_slice())
+  return gr_hex_digest(s: digest.as_slice(),edit dst: hex)
+
+fn doc_slot(index: Slice[u64],number: u64) -> u32:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=as_u32(index[1])
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if index[3+mid*2]<number:
+      lo=mid+1
+    else:
+      hi=mid
+  return 3+2*lo
+
+fn doc_insert(edit index: Slice[u64],number: u64,p,n: u32) -> bool:
+  facets no_gc, fuel
+  let slot=doc_slot(index:,number:)
+  let end=3+as_u32(index[1])*2
+  if slot==end or index[slot]!=number:
+    if index.len-end<2: return false
+    var j=end
+    while j>slot:
+      j-=1
+      index[j+2]=index[j]
+    index[1]=index[1]+1
+  index[slot]=number
+  index[slot+1]=(as_u64(p)<<32)|as_u64(n)
+  index[2]=as_u64(p+n)
+  return true
+
+@export_abi
+pub fn doc_count(index: Slice[u64]) -> u32:
+  return as_u32(index[1])
+
+@export_abi
+pub fn doc_get(index: Slice[u64],number: u64) -> u64:
+  facets no_gc, fuel
+  let i=doc_slot(index:,number:)
+  if i>=3+doc_count(index)*2 or index[i]!=number: return 0
+  return index[i+1]
+
+// Status 1 syntax, 2 checksum/version, 3 short workspace. Discard the
+// entire unpublished index and blob on refusal.
+@export_abi
+pub fn doc_open(exists: bool,s: Slice[u8],edit index: Slice[u64],edit blob: Slice[u8],edit text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if index.len<3 or blob.len<2: return 3
+  index[0]=1
+  index[1]=0
+  index[2]=0
+  if not exists: return 0
+  if not doc_text(s) or doc_scan(s)!=0: return 1
+  let obj=doc_ws(s:,start: 0)
+  if doc_ws(s:,start: doc_end(s:,start: obj))!=s.len: return 1
+  var row: FixedArray[u64,7]=fixed_new()
+  if not doc_u64(s:,at: doc_field(s:,obj:,key: b"version"),edit words: row.as_mut_slice(),slot: 0): return 1
+  let version=row[0]
+  if version>4294967295: return 1
+  if not doc_u64(s:,at: doc_field(s:,obj:,key: b"next_number"),edit words: index,slot: 0): return 1
+  let a=doc_field(s:,obj:,key: b"entries")
+  if a>=s.len or s[a]!=91: return 1
+  var i=doc_ws(s:,start: a+1)
+  var p: u32=1
+  blob[0]=91
+  while i<s.len:
+    if s[i]==93: break
+    if p!=1:
+      if s[i]!=44: return 1
+      i=doc_ws(s:,start: i+1)
+      if p>=blob.len: return 3
+      blob[p]=44
+      p+=1
+    let end=doc_end(s:,start: i)
+    if end>s.len or end<=i: return 1
+    if not doc_decode(s: s.tail(i).take(end-i),edit row: row.as_mut_slice(),edit text:): return 1
+    let n=as_u32(row[5])
+    let len=doc_entry(number: row[0],name: text.take(n),rw: row[1]!=0,kind: as_u32(row[2]),a: row[3],b: row[4],id: text.tail(n).take(as_u32(row[6])),edit dst: blob.tail_mut(p))
+    if len==DOC_BAD or not doc_insert(edit index:,number: row[0],p:,n: len): return 3
+    p+=len
+    i=doc_ws(s:,start: end)
+  if i>=s.len: return 1
+  if p>=blob.len: return 3
+  blob[p]=93
+  var hex: FixedArray[u8,64]=fixed_new()
+  let _=doc_hash(next: index[0],entries: blob.take(p+1),edit hex: hex.as_mut_slice())
+  let supplied=doc_unquote(s:,start: doc_field(s:,obj:,key: b"sha256"),edit dst: text)
+  if supplied==DOC_BAD: return 1
+  if version!=1 or supplied!=64 or base_compare(a: text.take(64),b: hex.as_slice())!=0: return 2
+  return 0
+
+// High word: 1 invalid SAF, 2 mismatch, 3 invalid portal, 4 storage,
+// 5 exhausted numbering. A successful insertion survives an I/O error.
+@export_abi
+pub fn doc_keep(edit index: Slice[u64],edit blob: Slice[u8],name: Slice[u8],rw: bool,kind: u32,a,b: u64,id: Slice[u8],edit url: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not doc_text(name) or kind>3 or not doc_text(id): return 0x400000000
+  if kind==2:
+    let shape=doc_saf(id)
+    if shape==0: return 0x100000000
+    if as_u64(shape-1)!=a: return 0x200000000
+  if kind==3:
+    if id.len==0: return 0x300000000
+    for i in 0..<id.len:
+      let x=id[i]
+      if x!=45 and not (x>=48 and x<=57) and not (x>=65 and x<=70) and not (x>=97 and x<=102): return 0x300000000
+  let number=index[0]
+  if number==0xffffffffffffffff: return 0x500000000
+  var j=doc_put(edit dst: url,p: 0,s: b"doc:/")
+  j=doc_num(edit dst: url,p: j,x: number)
+  j=doc_put(edit dst: url,p: j,s: b"/")
+  j=doc_put(edit dst: url,p: j,s: name)
+  if j==DOC_BAD: return 0x400000000
+  let p=as_u32(index[2])
+  let n=doc_entry(number:,name:,rw:,kind:,a:,b:,id:,edit dst: blob.tail_mut(p))
+  if n==DOC_BAD or not doc_insert(edit index:,number:,p:,n:): return 0x400000000
+  index[0]=number+1
+  return as_u64(j)
+
+@export_abi
+pub fn doc_save(index: Slice[u64],blob: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=doc_put(edit dst:,p: 0,s: b"{\"version\":1,\"next_number\":")
+  p=doc_num(edit dst:,p:,x: index[0])
+  p=doc_put(edit dst:,p:,s: b",\"entries\":")
+  let start=p
+  p=doc_put(edit dst:,p:,s: b"[")
+  let count=doc_count(index)
+  for i in 0..<count:
+    if i>0: p=doc_put(edit dst:,p:,s: b",")
+    let span=index[4+i*2]
+    p=doc_put(edit dst:,p:,s: blob.tail(as_u32(span>>32)).take(as_u32(span)))
+  p=doc_put(edit dst:,p:,s: b"]")
+  if p==DOC_BAD: return p
+  var hex: FixedArray[u8,64]=fixed_new()
+  let _=doc_hash(next: index[0],entries: dst.tail(start).take(p-start),edit hex: hex.as_mut_slice())
+  p=doc_put(edit dst:,p:,s: b",\"sha256\":\"")
+  p=doc_put(edit dst:,p:,s: hex.as_slice())
+  return doc_put(edit dst:,p:,s: b"\"}")
+
+@export_abi
+pub fn doc_find(index: Slice[u64],number: u64) -> u32:
+  facets no_gc, fuel
+  if doc_get(index:,number:)==0: return DOC_BAD
+  return (doc_slot(index:,number:)-3)/2
+
+@export_abi
+pub fn doc_at(index: Slice[u64],i: u32) -> u64:
+  if i>=doc_count(index): return 0
+  return index[4+i*2]

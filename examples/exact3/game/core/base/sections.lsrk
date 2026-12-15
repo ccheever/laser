@@ -29,5 +29,5 @@ pub fn gc_section_capacity(src: Slice[u8], decode: bool) -> u32:
 		let expected=src.read_u32_le(0)
 		if expected>GC_LZ_MAX_DECODED: return 0
 		return expected
-	if src.len<GC_LZ_MIN_BYTES: return 0
+	if not gc_lz_candidate(as_u64(src.len)): return 0
 	return src.len-(src.len>>3)

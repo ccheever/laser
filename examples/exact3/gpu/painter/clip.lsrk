@@ -1,0 +1,150 @@
+fn gp_rect_bounds(x,y,right,bottom: u32) -> gp_Rect:
+	return gp_Rect(x:, y:, width: gp_max(a: right, b: x)-x, height: gp_max(a: bottom, b: y)-y)
+
+fn gp_intersect(a,b: gp_Rect) -> gp_Rect:
+	return gp_rect_bounds(x: gp_max(a: a.x, b: b.x), y: gp_max(a: a.y, b: b.y), right: gp_min(a: a.x+a.width, b: b.x+b.width), bottom: gp_min(a: a.y+a.height, b: b.y+b.height))
+
+fn gp_integer_rect(verbs: Arena[gp_Verb],t: gp_T,w,h: u32,edit r: gp_Rect) -> bool:
+	facets no_gc, fuel
+	for i in 0..<verbs.len:
+		let v=verbs.at(i)
+		if v.tag>=2 and v.tag<=4: return false
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var left: u64=18446744073709551615
+	if not gp_device(verbs:, t:, edit left:, edit pts:, edit cs:) or cs.len!=1: return false
+	var corners: Arena[gp_P]=arena_new(0)
+	for i in 0..<pts.len:
+		let p=pts.at(i)
+		let n=corners.len
+		if n>0 and gp_eq(a: p, b: corners.at(n-1)): continue
+		if gp_float(gp_uint(gp_abs(p.x)))!=gp_abs(p.x) or gp_float(gp_uint(gp_abs(p.y)))!=gp_abs(p.y): return false
+		if not corners.push(p): return false
+	if corners.len==5 and gp_eq(a: corners.at(0), b: corners.at(4)): corners.pop()
+	if corners.len!=4: return false
+	let a=corners.at(0)
+	let b=corners.at(1)
+	let c=corners.at(2)
+	let d=corners.at(3)
+	let vertical=a.x==b.x and b.y==c.y and c.x==d.x and d.y==a.y
+	let horizontal=a.y==b.y and b.x==c.x and c.y==d.y and d.x==a.x
+	if not vertical and not horizontal: return false
+	let bounds=gp_rect_bounds(x: gp_uint(gp_lo(a: a.x, b: c.x)), y: gp_uint(gp_lo(a: a.y, b: c.y)), right: gp_uint(gp_hi(a: a.x, b: c.x)), bottom: gp_uint(gp_hi(a: a.y, b: c.y)))
+	r=gp_intersect(a: bounds, b: gp_Rect(x: 0, y: 0, width: w, height: h))
+	return true
+
+fn gp_unpack_mask(src: Slice[u32],edit spans: Arena[gp_Span],edit data: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if src.len<10: return false
+	var pos: u32=10
+	while pos<src.len:
+		if src.len-pos<4: return false
+		let width=src[pos+2]
+		let count=src[pos+3]
+		if count>src.len-pos-4 or (count!=0 and count!=width): return false
+		if width>4294967295-src[pos]: return false
+		var offset=gp_solid
+		if count!=0: offset=data.len
+		if not spans.push(gp_Span(x: src[pos], y: src[pos+1], width:, offset:)): return false
+		pos+=4
+		for i in 0..<count:
+			if not data.push(as_u8(src[pos])): return false
+			pos+=1
+	return true
+
+fn gp_piece(s: gp_Span,bytes: Arena[u8],a,b: u32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
+	facets no_gc, fuel
+	if b<=a: return true
+	if s.offset==gp_solid: return gp_run(edit spans:, edit data:, edit stats:, x: a, y: s.y, width: b-a, byte: 255)
+	for x in a..<b:
+		if not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: gp_at(s:, data: bytes, x:)): return false
+	return true
+
+// In outside mode only gaps between covered intervals survive, irrespective
+// of their opacity. In intersection mode combine both coverages once.
+fn gp_apply(shape: Arena[gp_Span],pixels: Arena[u8],clip: Arena[gp_Span],alpha: Arena[u8],mode: u32,r: gp_Rect,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
+	facets no_gc, fuel
+	var skip: u32=0
+	for i in 0..<shape.len:
+		let s=shape.at(i)
+		let end=s.x+s.width
+		if mode==1:
+			if s.y>=r.y and s.y<r.y+r.height:
+				if not gp_piece(s:, bytes: pixels, a: gp_max(a: s.x, b: r.x), b: gp_min(a: end, b: r.x+r.width), edit spans:, edit data:, edit stats:): return false
+			continue
+		while skip<clip.len:
+			let c=clip.at(skip)
+			if c.y>s.y or (c.y==s.y and c.x+c.width>s.x): break
+			skip+=1
+		var pos=s.x
+		for j in skip..<clip.len:
+			let c=clip.at(j)
+			if c.y!=s.y or c.x>=end: break
+			if mode==3:
+				if not gp_piece(s:, bytes: pixels, a: pos, b: c.x, edit spans:, edit data:, edit stats:): return false
+				pos=gp_max(a: pos, b: c.x+c.width)
+				continue
+			let a=gp_max(a: s.x, b: c.x)
+			let b=gp_min(a: end, b: c.x+c.width)
+			if c.offset==gp_solid:
+				if not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:): return false
+			else:
+				for x in a..<b:
+					let byte=(as_u32(gp_at(s:, data: pixels, x:))*as_u32(gp_at(s: c, data: alpha, x:))+127)/255
+					if not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: as_u8(byte)): return false
+		if mode==3:
+			if not gp_piece(s:, bytes: pixels, a: pos, b: end, edit spans:, edit data:, edit stats:): return false
+	return true
+
+@export_abi
+pub fn gp_clip(src,other: Slice[u32],mode: u32,debug: bool,edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var shape: Arena[gp_Span]=arena_new(0)
+	var pixels: Arena[u8]=arena_new(0)
+	var clip: Arena[gp_Span]=arena_new(0)
+	var alpha: Arena[u8]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	var r=gp_Rect(x: 0, y: 0, width: 0, height: 0)
+	if mode==1 or mode==4:
+		if other.len!=4: return 18446744073709551615
+		r=gp_Rect(x: other[0], y: other[1], width: other[2], height: other[3])
+	if mode==4:
+		let y0=r.y
+		let y1=r.y+r.height
+		for y in y0..<y1:
+			if not gp_run(edit spans:, edit data:, edit stats:, x: r.x, y:, width: r.width, byte: 255): return 18446744073709551615
+	else:
+		if not gp_unpack_mask(src:, edit spans: shape, edit data: pixels): return 18446744073709551615
+		if mode!=1 and not gp_unpack_mask(src: other, edit spans: clip, edit data: alpha): return 18446744073709551615
+		if not gp_apply(shape:, pixels:, clip:, alpha:, mode:, r:, edit spans:, edit data:, edit stats:): return 18446744073709551615
+	return gp_mask(spans:, data:, stats:, edit dst:, debug:)
+
+@export_abi
+pub fn gp_scissor(src: Slice[u32],w,h: u32,edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if dst.len!=4 or not gp_load(src:, edit verbs:): return false
+	var r=gp_Rect(x: 0, y: 0, width: 0, height: 0)
+	if not gp_integer_rect(verbs:, t: gp_transform(src), w:, h:, edit r:): return false
+	dst[0]=r.x
+	dst[1]=r.y
+	dst[2]=r.width
+	dst[3]=r.height
+	return true
+
+// Only indices into immutable clip states survive a save. A restored mask
+// is still referenced by earlier saves until their own restore.
+@export_abi
+pub fn gp_stack(edit stack: Slice[u32],depth,current: u32,save: bool) -> u64:
+	if depth>stack.len: return 18446744073709551615
+	if save:
+		if depth==stack.len: return 18446744073709551615
+		stack[depth]=current
+		return (as_u64(depth+1)<<32)|as_u64(current)
+	if depth==0: return as_u64(current)
+	let index=depth-1
+	let restored=stack[index]
+	stack[index]=0
+	return (as_u64(index)<<32)|as_u64(restored)

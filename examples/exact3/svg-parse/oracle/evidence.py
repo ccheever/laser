@@ -33,7 +33,7 @@ mutants = (d / "mutations.log").read_text()
 killed = re.findall(r"^(\d+) (\w+) \d+\s+FAIL test_svg_", mutants, re.M)
 seeds = Path("oracle/mutations.txt").read_text().splitlines()
 assert [name for _, name in killed] == [s.split("|")[0] for s in seeds]
-assert "all selected mutations rejected" in mutants
+assert "all mutations rejected" in mutants
 
 def cargo(name):
     result = (d / name).read_text()
@@ -86,7 +86,7 @@ evidence = {
             "wasm_schema_refusals": 2,
             "vector_sha256": {s: hashlib.sha256((d/f"{s}.lsrk").read_bytes()).hexdigest()
                               for s in ("vectors","schema_vector")},
-            "native_differential": [x for x in log.splitlines() if re.match(r"^\d+ ", x)],
+            "native_differential": [x for x in log.splitlines() if re.match(r"^\d+ ", x) and "Wasm32" not in x],
             "mutations_refused": len(killed), "mutation_labels": [s for _,s in killed],
         },
         "3": {

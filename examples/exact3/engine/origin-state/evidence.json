@@ -1,0 +1,46 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "cmd": "cargo test --lib --offline --locked",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo run --offline --locked --quiet --bin harvest",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test $S/tests.lsrk",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test $S/bad.lsrk",
+      "cwd": ".",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER verify --lean $S/os.lsrk --json",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER verify --lean $S/state.lsrk --json",
+      "cwd": ".",
+      "exit": 0
+    }
+  ],
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "stock": 25,
+  "lean_approved": 0,
+  "residual": 0,
+  "vectors": 72,
+  "mutations": 1,
+  "state": {
+    "lean_approved": 461,
+    "residual": 681
+  }
+}

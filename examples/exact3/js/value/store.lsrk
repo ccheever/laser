@@ -14,7 +14,7 @@ const JV_NONE: u32=9
 const JV_REF: u32=10
 
 fn jv_node(tag: u32) -> JvNode:
-	return JvNode(tag:, bits: 0, key: 0, size: 0, off: 0, count: 0, first: JV_END, last: JV_END, next: JV_END, parent: JV_END, start: 0, end: 0)
+	return JvNode(raw: JV_END, link: JV_END, tag:, bits: 0, key: 0, size: 0, off: 0, count: 0, first: JV_END, last: JV_END, next: JV_END, parent: JV_END, start: 0, end: 0)
 
 fn jv_append(edit buf: Arena[u8], s: Slice[u8]) -> bool:
 	for i in 0..<s.len:
@@ -75,9 +75,11 @@ fn jv_add(edit t: Arena[JvNode], parent: u32, v: JvNode) -> u32:
 		var a=t[parent]
 		if a.last==JV_END:
 			a.first=id
+			a.raw=id
 		else:
 			let tail=a.last
 			t[tail].next=id
+			t[tail].link=id
 		a.count=a.count+1
 		a.last=id
 		t[parent]=a

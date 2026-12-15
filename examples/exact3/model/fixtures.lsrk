@@ -92,7 +92,7 @@ fn model_add(edit m: Slice[u64], r: u32, key: u64, delta: u64, scale: bool) -> b
 
 fn model_propose(edit m: Slice[u64], r: u32, owner: u64, action: u32, c: u32) -> u32:
 	facets no_gc, fuel
-	let app=model_ptr(m:, i: MODEL_APP)
+	let app=as_u32(m[MODEL_APP])
 	if c!=0:
 		if m[c+6]==1:
 			if not model_add(edit m:, r:, key: 2, delta: 1, scale: false): return MODEL_APP_REFUSED

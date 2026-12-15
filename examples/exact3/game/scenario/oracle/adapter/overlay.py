@@ -1,0 +1,64 @@
+"""Swap selected bodies in a private workspace. Retain the original test modules."""
+from pathlib import Path
+import os, re
+from workspace import workspace
+here=Path(__file__).parent
+
+def body(code, signature, replacement):
+    start=code.index('{',code.index(signature)+len(signature))
+    indent=code[code.rfind('\n',0,start)+1:start]
+    indent=indent[:len(indent)-len(indent.lstrip())]
+    end=code.index('\n'+indent+'}',start)
+    return code[:start+1]+'\n'+replacement+code[end:]
+
+def overlay(src):
+    p=src/'report.rs'
+    code=p.read_text()
+    code=body(code,'fn add(&mut self, status:', '''
+        let mut a=[self.passed as u64,self.failed as u64,self.refused as u64,self.unverified as u64];
+        assert!(scenario_k::sc_count(&mut a,status as u32).unwrap());
+        *self=Self::new(a[0] as usize,a[1] as usize,a[2] as usize,a[3] as usize);''')
+    code=body(code,'pub fn passed(','''
+        scenario_k::sc_passed(self.outcome.refusal().is_none(),self.summary.failed as u64,
+                              self.summary.refused as u64).unwrap()''')
+    code=body(code,'impl fmt::Display for Report {\n    fn fmt', '''
+        let data=frame(self);
+        let n=scenario_k::sc_format(&data,&mut []).unwrap();
+        if n==u32::MAX {return Err(fmt::Error)}
+        let mut bytes=vec![0;n as usize];
+        assert_eq!(scenario_k::sc_format(&data,&mut bytes).unwrap(),n);
+        f.write_str(std::str::from_utf8(&bytes).unwrap())''')
+    code=code[:code.index('fn write_line(')]+code[code.index('pub(crate) fn joined'):]
+    code=code[:code.index('impl Status {')]+code[code.index('/// One line and what'):]
+    p.write_text(code+'\n'+Path('oracle/frame.rs').read_text().replace('exact_game_scenario::','crate::'))
+    p=src/'drive.rs'
+    code=p.read_text()
+    code=body(code,'pub fn named(name:', '''
+        Self::ALL.get(scenario_k::sc_history(name.as_bytes()).unwrap() as usize).copied()''')
+    code=code.replace('if history == History::Restarted {','if scenario_k::sc_histories(history as u32).unwrap()==2 {')
+    code=body(code,'fn continue_drive(', (here/'drive.rs').read_text())
+    p.write_text(code[:code.index('fn enqueue(')])
+
+def integrated(s,r,run,ev):
+    dest=workspace(s/'adapter',r.parents[1])
+    src=dest/'src'
+    overlay(src)
+    for path in (*dest.glob('tests/**/*'),*dest.glob('examples/**/*')):
+        if path.is_file(): assert path.read_bytes()==(r/path.relative_to(dest)).read_bytes()
+    for path in src.rglob('*.rs'):
+        orig=(r/path.relative_to(dest)).read_text()
+        if 'mod tests {' in orig:
+            test=orig[orig.index('mod tests {'):]
+            assert test in path.read_text()
+    run('rustc','--edition=2021','--crate-type=rlib','--crate-name=scenario_k',
+        s/'abi/sc.rs','-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
+    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),RUSTFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',
+             RUSTDOCFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',CARGO_PROFILE_DEV_DEBUG='0')
+    counts={}
+    for name in ['scenario','playtest']:
+        result=run('cargo','test','--offline','--locked','-p','exact-game-'+name,cwd=dest,env=env)
+        (s/(name+'.log')).write_text(result)
+        counts[name]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
+        assert counts[name]>0
+    ev['integration']=dict(passed=counts,scope='Selected bodies only. Not whole-crate rung 3.')
+    print(counts,flush=True)

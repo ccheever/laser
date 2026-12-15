@@ -1,9 +1,11 @@
+mod track;
 mod data;
 use exact_game_math as m;
 include!(concat!(env!("O"), "/native/math.rs"));
 
 fn main() {
     data::check();
+    track::check();
     let file = std::fs::read("cases.bin").unwrap();
     let mut count = 0;
     for row in file.chunks_exact(173 * 4) {
