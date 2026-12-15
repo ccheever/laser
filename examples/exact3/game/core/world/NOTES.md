@@ -739,3 +739,22 @@ edits in the binary search. Replacing lo<hi by lo<=hi stalls on a
 one-sided interval. Replacing hi-lo by hi+lo can choose a midpoint
 outside the remaining interval. I stopped both native mutant arms
 for edits 30 and 75. They are not successful comparisons.
+
+## Scalar boundaries on 9d7587d8
+
+Two more edits in the first sweep stalled and I stopped their arms
+as well. The original run spanned compiler pins, reported 211
+refusals and 11 survivors, and includes the four manual stops.
+The search now allows at most one step per escape boundary. Tests
+exercise the escape predicate, the output length on error and
+each UTF-8 width directly, including values normally escaped by
+Rust. All 1,112,064 scalar comparisons, three native three-arm
+tests, 1,767 Wasm bytes and 14 targeted changes passed. Of 224
+fresh automatic changes, 222 failed without intervention. The two
+[equivalent edits](mutation-survivors.tsv) change the pivot and
+the last leading-zero check.
+
+The separate full 2,000-entry and 35-entry paging tests also
+completed on all three native arms. This run took 10,011,831 ms
+of wall time including pauses for other checks, so it is unsuitable
+as a timing baseline.
