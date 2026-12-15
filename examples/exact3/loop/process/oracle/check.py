@@ -6,7 +6,7 @@ work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 vectors = Path('oracle/vectors.json')
-source = '\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+source = '\n'.join(line for p in Path('order').read_text().splitlines() for line in Path(p).read_text().splitlines() if not line.startswith('from '))
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 filters = ['process::tests::','tests::environment::','lock_excludes_second_writer',
            'expired_lease_refuses_landing','--test-threads=1']
@@ -39,7 +39,7 @@ def capture():
     assert '1 passed' in log
     fresh = json.loads((work/'fresh.json').read_text())
     assert len(fresh)>=200
-    if mode=='freeze':
+    if mode in ('freeze','harvest'):
         vectors.write_text(''.join(json.dumps(r)+'\n' for r in fresh))
     assert fresh==rows(), 'Rust answers changed'
     return dict(command=' '.join(cmd),vectors=len(fresh))
@@ -53,7 +53,12 @@ def literal(s):
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
-        if kind=='scrub':
+        if kind=='busy':
+            lines.append(f'\tif not lo_process_test_busy(data: {literal(s)}, expected: {literal(v[0])}): return {i+1}')
+            continue
+        elif kind=='saturate':
+            expr='lo_process_add(a: 20, b: 0xffffffffffffffff)'
+        elif kind=='scrub': 
             expr=f'lo_process_scrubbed({literal(s)})'
         elif kind=='reason':
             expr=f'lo_process_reason({literal(s)})'
@@ -65,7 +70,7 @@ def tests():
         '\n'.join(lines[i:i+24])+'\n\treturn 0\n' for i in range(0,len(lines),24))
 
 def exercise(src,fail=False):
-    (d/'replay.lsrk').write_text(src+'\n'+tests())
+    (d/'replay.lsrk').write_text(src+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+tests())
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
     if fail:
@@ -108,8 +113,37 @@ def bench():
     print(data)
     Path('oracle/bench.csv').write_text(data)
 
+def integration():
+    import adapter
+    dest=overlay('adapter')
+    adapter.install(dest,d)
+    cmd=cargo+filters
+    logs={}
+    for kind,cwd in [('adapter',dest),('stock',tree)]:
+        for name in ['src/process_tests.rs','src/tests/environment.rs','tests/support/mod.rs']:
+            assert (cwd/'loop'/name).read_bytes()==(tree/'loop'/name).read_bytes()
+        env=dict(os.environ)
+        if kind=='adapter': env['CARGO_TARGET_DIR']=str(work/'rust-adapter')
+        p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=env)
+        (work/(kind+'.log')).write_text(p.stdout)
+        names=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)$',p.stdout,re.M))
+        if len(names)!=13:
+            print(p.stdout[-3500:])
+            raise RuntimeError(kind+' missing tests')
+        logs[kind]=dict(passed=sum(v=='ok' for v in names.values()),exit=p.returncode,
+                        failed=[k for k,v in names.items() if v=='FAILED'])
+        print(kind,logs[kind],flush=True)
+        if p.returncode:
+            output=p.stdout[p.stdout.index('failures:'):]
+            print(output[:1400],flush=True)
+            logs[kind]['output']=re.sub(r'\(\d{5,}\)', '(thread)',output[:1400])
+    return dict(command=' '.join(cmd),tests=logs,established=False,dependents=[])
+
 def main():
     shutil.copy(os.environ.get('LO_TYPES','../types.lsrk'),d)
+    if mode=='integration':
+        build()
+        return integration()
     if mode=='bench': return bench()
     if mode=='fault':
         exercise(source)
@@ -118,11 +152,13 @@ def main():
                   host=platform.platform(),rustc=run(['rustc','--version']).strip(),passed=False)
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
     evidence['oracle']=capture()
+    if mode=='harvest': return
     evidence['rung1']=build()
     replay=exercise(source)
-    faults=[('RUSTFLAGS','RUSTFLAGx'),('return 2','return 1'),('left>0','left>1')]
+    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]')]
     for old,new in faults:
-        assert old in source
+        print('mutating',old,flush=True)
+        assert source.count(old)==1
         exercise(source.replace(old,new,1),True)
     evidence['rung2']=dict(replay=replay,refused=faults)
     evidence['rung3']=dict(dependents=[],established=False)

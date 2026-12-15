@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	6	1	!=	==	refused	6	if state[18]!=0: return 0
+step.lsrk	10	1	==	!=	refused	5	if operation==4: return lo_process_lease_start(input:, edit s: state, edit b: bytes)
+step.lsrk	13	1	state[18]!=as_u64(operation) or action>2	true	refused	5	if state[18]!=as_u64(operation) or action>2: return 0
+step.lsrk	14	1	==	!=	refused	6	if state[0]==0:
+step.lsrk	15	1	operation!=4 or state[4]!=49	false	SURVIVED	6	if operation!=4 or state[4]!=49: return 0
+step.lsrk	15	1	!=	==	refused	6	if operation!=4 or state[4]!=49: return 0
+step.lsrk	15	1	or	and	SURVIVED	6	if operation!=4 or state[4]!=49: return 0
+step.lsrk	18	1	!=	==	refused	6	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+step.lsrk	19	1	action==2	false	refused	5	if action==2: state[17]=1
+step.lsrk	20	1	==	!=	refused	5	if state[4]==54: return lo_process_contended(edit s: state, edit b: bytes, r: reply)

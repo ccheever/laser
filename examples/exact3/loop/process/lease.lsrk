@@ -1,0 +1,171 @@
+// The holder is diagnostic only. Even an expired holder cannot authorize
+// taking the lock. Keep its byte representation in the lease's private slab.
+fn lo_process_holder(edit dst: Slice[u8], pid, expires: u64) -> u32:
+	facets no_gc, fuel
+	var i=lo_process_put(edit dst:, at: 0, src: b"{\x22pid\x22:")
+	i=lo_process_dec(edit dst:, at: i, value: pid)
+	i=lo_process_put(edit dst:, at: i, src: b",\x22expires\x22:")
+	i=lo_process_dec(edit dst:, at: i, value: expires)
+	dst[i]=125
+	return i+1
+
+fn lo_process_read_holder(src: Slice[u8], edit result: Slice[u64], edit stack: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var key: FixedArray[u8,8]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	var seen: u32=0
+	let opening=base_pull(s: src, edit state: st.as_mut_slice())
+	if opening==1:
+		for i in 0..<2:
+			if base_pull(s: src, edit state: st.as_mut_slice())!=9: return false
+			result[i]=as_u64(st[5])|(as_u64(st[6])<<32)
+		if result[0]>4294967295 or base_pull(s: src, edit state: st.as_mut_slice())!=2: return false
+		return base_pull(s: src, edit state: st.as_mut_slice())==0
+	if opening!=3: return false
+	while true:
+		let token=base_pull(s: src, edit state: st.as_mut_slice())
+		if token==4: break
+		if token!=5: return false
+		var bit: u32=0
+		let size=base_unquote(s: src, start: st[3], edit next: end.as_mut_slice(), edit dst: key.as_mut_slice())
+		if size==3 and key.as_slice().eq_at(0,b"pid"): bit=1
+		if size==7 and key.as_slice().eq_at(0,b"expires"): bit=2
+		if bit==0:
+			if base_skip_field(s: src, edit state: st.as_mut_slice(), edit stack:)<0: return false
+			continue
+		if (seen&bit)!=0: return false
+		if base_pull(s: src, edit state: st.as_mut_slice())!=9: return false
+		if bit==1 and st[6]!=0: return false
+		result[bit-1]=as_u64(st[5])|(as_u64(st[6])<<32)
+		seen=seen|bit
+	return seen==3 and base_pull(s: src, edit state: st.as_mut_slice())==0
+
+fn lo_process_busy(edit dst: Slice[u8], known: bool, info: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var n=lo_process_put(edit dst:, at: 0, src: b"lock busy (holder ")
+	if known:
+		n=lo_process_put(edit dst:, at: n, src: b"PID ")
+		n=lo_process_dec(edit dst:, at: n, value: info[0])
+		n=lo_process_put(edit dst:, at: n, src: b", expiry ")
+		n=lo_process_dec(edit dst:, at: n, value: info[1])
+	else:
+		n=lo_process_put(edit dst:, at: n, src: b"is acquiring the lease")
+	return lo_process_put(edit dst:, at: n, src: b"); retry after the holder exits; an expired live lock is never stolen")
+
+// Word 20 carries lifetime seconds, 21 PID, 22 expiration, 23 open,
+// 24 locked, 25 unpublished temp, 26 published holder, 27 path length.
+// Path lives after the first 192 bytes. The prefix is for JSON or error.
+fn lo_process_lease_start(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<=24 or input.read_u64_le(8)>=1000000000 or input.read_u64_le(16)>4294967295:
+		lo_process_error(edit s:, code: 40)
+		return lo_process_done(edit s:)
+	if b.len<224 or input.len>b.len-200:
+		s[11]=3
+		s[6]=as_u64(input.len)+224
+		return 0
+	let path=input.tail(24)
+	var end=path.len
+	while end>0 and path[end-1]==47: end-=1
+	if end==0:
+		lo_process_error(edit s:, code: 40)
+		return lo_process_done(edit s:)
+	var parent=end
+	var stem=end
+	while parent>0 and path[parent-1]!=47:
+		parent-=1
+		if path[parent]==46 and stem==end: stem=parent
+	if stem==parent: stem=end
+	let n=lo_process_put(edit dst: b, at: 192, src: path.take(stem))
+	s[27]=as_u64(lo_process_put(edit dst: b, at: n, src: b".holder.json")-192)
+	s[20]=input.read_u64_le(0)
+	s[21]=input.read_u64_le(16)
+	let op=lo_process_request(edit s:, op: 18, stage: 40, slot: 0)
+	s[7]=24
+	s[8]=as_u64(parent)
+	return op
+
+fn lo_process_release(edit s: Slice[u64]) -> u32:
+	if s[25]!=0: return lo_process_request(edit s:, op: 5, stage: 53, slot: 2)
+	if s[26]!=0: return lo_process_request(edit s:, op: 9, stage: 50, slot: 1)
+	if s[24]!=0: return lo_process_request(edit s:, op: 11, stage: 51, slot: 1)
+	if s[23]!=0: return lo_process_request(edit s:, op: 5, stage: 52, slot: 1)
+	return lo_process_done(edit s:)
+
+fn lo_process_lease(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64], input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let stage=s[4]
+	if stage==49:
+		if s[17]!=0: return lo_process_release(edit s:)
+		s[15]=0
+		return lo_process_request(edit s:, op: 16, stage: 48, slot: 1)
+	let err=r[2]
+	if stage==48:
+		if err!=0: lo_process_error(edit s:, code: err)
+		if r[1]>=s[22]: lo_process_error(edit s:, code: 48)
+		if s[17]!=0: return lo_process_release(edit s:)
+		s[4]=49
+		return lo_process_done(edit s:)
+	if stage>=50:
+		if stage==53: s[25]=0
+		if stage==50: s[26]=0
+		if stage==51: s[24]=0
+		if stage==52: s[23]=0
+		return lo_process_release(edit s:)
+	if stage==41 and err==0: s[23]=1
+	if stage==42 and err==0: s[24]=1
+	if stage==44 and err==0: s[25]=1
+	if stage==47 and err==0:
+		s[25]=0
+		s[26]=1
+	if s[17]!=0: return lo_process_release(edit s:)
+	if stage==42 and err!=0:
+		let op=lo_process_request(edit s:, op: 3, stage: 54, slot: 1)
+		s[9]=192+s[27]
+		s[10]=(as_u64(b.len)-s[9])/2
+		return op
+	if err!=0:
+		lo_process_error(edit s:, code: err)
+		return lo_process_release(edit s:)
+	if stage==40:
+		let op=lo_process_request(edit s:, op: 2, stage: 41, slot: 1)
+		s[7]=24
+		s[8]=as_u64(input.len-24)
+		return op
+	if stage==41: return lo_process_request(edit s:, op: 11, stage: 42, slot: 1)
+	if stage==42: return lo_process_request(edit s:, op: 16, stage: 43, slot: 1)
+	if stage==43:
+		s[22]=lo_process_add(a: r[1], b: s[20])
+		let pid=s[21]
+		let expires=s[22]
+		s[28]=as_u64(lo_process_holder(edit dst: b, pid:, expires:))
+		return lo_process_request(edit s:, op: 2, stage: 44, slot: 2)
+	if stage==44:
+		let op=lo_process_request(edit s:, op: 4, stage: 45, slot: 2)
+		s[8]=s[28]
+		return op
+	if stage==45: return lo_process_request(edit s:, op: 10, stage: 46, slot: 2)
+	if stage==46: return lo_process_request(edit s:, op: 8, stage: 47, slot: 2)
+	s[4]=49
+	return lo_process_done(edit s:)
+
+fn lo_process_contended(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s[17]==0:
+		var info: FixedArray[u64,2]=fixed_new()
+		var known=false
+		if r[2]==0 and r[5]<=s[10]:
+			var stack: Arena[u8]=arena_new(as_u32(r[5]))
+			for i in 0..<as_u32(r[5]):
+				if not stack.push(0):
+					lo_process_error(edit s:, code: 55)
+					return lo_process_release(edit s:)
+			known=lo_process_read_holder(src: b.tail(as_u32(s[9])).take(as_u32(r[5])), edit result: info.as_mut_slice(), edit stack: stack.as_mut_slice())
+			if not known: lo_process_error(edit s:, code: 54)
+		else:
+			if r[2]!=2: lo_process_error(edit s:, code: 55)
+		if s[15]==0:
+			s[12]=as_u64(lo_process_busy(edit dst: b, known:, info: info.as_slice()))
+			lo_process_error(edit s:, code: 42)
+	return lo_process_release(edit s:)

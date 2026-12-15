@@ -30,6 +30,27 @@ fn lo_process_vectors() {
             rows.push(json!(["tail", s, n, s.len()-tail(s,n).len()]));
         }
     }
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("a.lock");
+    let lease = crate::lease::Lease::acquire(&path, Duration::ZERO).unwrap();
+    let holder = path.with_extension("holder.json");
+    assert!(lease.check().unwrap_err().contains("expired"));
+    for text in ["", r#"{"pid":7,"expires":40}"#, r#"{"expires":0,"pid":4294967295}"#,
+        r#"{"other":[1,null],"\u0070id":1,"expires":18446744073709551615}"#,
+        "[1,2]", "{}", "[1,2,3]", "{", r#"{"pid":0,"pid":1,"expires":2}"#,
+        r#"{"pid":4294967296,"expires":0}"#, r#"{"pid":-1,"expires":0}"#] {
+        if text.is_empty() { std::fs::remove_file(&holder).unwrap(); }
+        else { std::fs::write(&holder,text).unwrap(); }
+        let e=crate::lease::Lease::acquire(&path,Duration::from_secs(30)).err().unwrap();
+        let msg=if e.contains("remove the corrupt cache entry") { "" } else { &e };
+        rows.push(json!(["busy",text,msg]));
+    }
+    drop(lease);
+    assert!(!holder.exists());
+    let long = crate::lease::Lease::acquire(&path, Duration::MAX).unwrap();
+    long.check().unwrap();
+    let desc: serde_json::Value=serde_json::from_slice(&std::fs::read(holder).unwrap()).unwrap();
+    rows.push(json!(["saturate","",desc["expires"]]));
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();
 }

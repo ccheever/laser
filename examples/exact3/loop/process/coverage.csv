@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/lease.rs,74,src,untouched,0,,Lock owner
+loop/src/lease.rs,74,src,partial,1,lease.lsrk effects.lsrk step.lsrk,Unix lease lifecycle. Bounded busy read and incomplete corrupt diagnostics.
 loop/src/process.rs,850,src,partial,2,policy.lsrk,Environment override filter and stop classes and UTF-8 tail offset only
 loop/src/process_tests.rs,315,test,untouched,0,,Seven cases
 loop/src/tests/environment.rs,122,test,untouched,0,,Four cases

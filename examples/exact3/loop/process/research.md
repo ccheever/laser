@@ -12,3 +12,15 @@ one process for each arm. Peak process RSS includes startup. No allocation per n
 The filter was slower through K. There is no integrated speed or parity claim.
 The initial laser test link reported "could not load TAPI file ... libSystem.tbd:
 malformed file" on SDK 27. The system linker passed all arms.
+
+## Lease
+
+[observed] The job makes lock ownership independent of descriptor contents.
+Cancellation consumes the outstanding effect before dropping an unpublished
+temp or unlinking a published holder. Unlock precedes close. Simulated fault
+tests cover each stage. The real adapter uses a private file slot and a named
+temporary file. It retains the service's error text for system failures.
+The differential compares busy diagnostics, a saturated expiry, and the
+corrupt-holder refusal class. Column-level serde diagnostics and arbitrary
+holder sizes are open. Base 006 provides the ordered reader and skip operation.
+The host owns the test byte slab. No borrowed view survives a call.

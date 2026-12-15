@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+effects.lsrk	16	1	s[15]==0	false	refused	5	if s[15]==0: s[15]=code
+effects.lsrk	16	1	==	!=	refused	5	if s[15]==0: s[15]=code
+effects.lsrk	21	1	s[15]!=0	true	refused	6	if s[15]!=0: s[11]=1
+effects.lsrk	27	1	<	<=	refused	0	for j in 0..<src.len: dst[at+j]=src[j]
+effects.lsrk	34	1	n>=10	false	refused	5	while n>=10:
+effects.lsrk	34	1	>=	>	SURVIVED	6	while n>=10:
+effects.lsrk	39	1	i>at	false	refused	5	while i>at:
+effects.lsrk	47	1	total<a	true	refused	5	if total<a: return 0xffffffffffffffff
+effects.lsrk	47	1	total<a	false	refused	6	if total<a: return 0xffffffffffffffff
+effects.lsrk	47	1	<	<=	SURVIVED	6	if total<a: return 0xffffffffffffffff

@@ -6,24 +6,24 @@
   "passed": true,
   "oracle": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- process::lo_process_vectors --exact",
-    "vectors": 265
+    "vectors": 277
   },
   "rung1": {
     "native": {
       "command": "laser build process.lsrk --release --lean --emit-abi abi --static-lib libprocess.a --json",
-      "approved": 25,
-      "residual": 5
+      "approved": 1121,
+      "residual": 753
     },
     "wasm": {
       "command": "laser build process.lsrk --release --lean --target=wasm32 -o process.wasm --json",
-      "approved": 25,
-      "residual": 5
+      "approved": 1121,
+      "residual": 753
     }
   },
   "rung2": {
     "replay": {
       "command": "laser test replay.lsrk --json",
-      "passed": 12,
+      "passed": 16,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -32,16 +32,20 @@
     },
     "refused": [
       [
-        "RUSTFLAGS",
-        "RUSTFLAGx"
+        "b\"RUSTFLAGS\"",
+        "b\"RUSTFLAGx\""
       ],
       [
-        "return 2",
-        "return 1"
+        "exceeded\"): return 2",
+        "exceeded\"): return 1"
       ],
       [
-        "left>0",
-        "left>1"
+        "i>0 and left>0",
+        "i>0 and left>1"
+      ],
+      [
+        "r[1]>=s[22]",
+        "r[1]>s[22]"
       ]
     ]
   },

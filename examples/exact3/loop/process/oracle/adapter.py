@@ -1,0 +1,26 @@
+import re
+import shutil
+from pathlib import Path
+
+def replace(source, fn, code):
+    start=source.index('fn '+fn+'(')
+    left=source.index('{',start)
+    right=source.index('\n}',left)
+    return source[:left+1]+'\n'+code+source[right:]
+
+def install(dest,d):
+    src=dest/'loop/src'
+    shutil.copy('oracle/adapter/lease.rs',src/'lease.rs')
+    shutil.copy(d/'abi/process.rs',src/'process_k.rs')
+    shutil.copy(d/'libprocess.a',dest/'loop')
+    build=dest/'loop/build.rs'
+    build.write_text(build.read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search=native={}", std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    println!("cargo:rustc-link-lib=static=process");'''))
+    p=src/'process.rs'
+    body=p.read_text()+'\n#[path="process_k.rs"] pub(crate) mod k;\n'
+    body=replace(body,'scrubbed','k::ffi::lo_process_scrubbed(name.as_bytes()).unwrap()')
+    body=replace(body,'stopped','k::ffi::lo_process_reason(reason.as_bytes()).unwrap()!=0')
+    body=replace(body,'tail','log[k::ffi::lo_process_tail(log.as_bytes(),limit as u64).unwrap() as usize..].to_owned()')
+    body=body.replace('log.starts_with("budget-exceeded")','k::ffi::lo_process_reason(log.as_bytes()).unwrap()==2')
+    p.write_text(body)
