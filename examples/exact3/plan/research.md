@@ -265,3 +265,15 @@ manifests and receipts verified all 41 paths when paired. Subsequent
 cycles take a git archive of the plan directory from the checkout
 root before running the full check. This leaves every coverage claim
 attached to the sources that the check saw.
+
+## Whole declaration blocks
+
+The collection harvest exercised 940 calls in 64 ordinary test cases.
+The 251 successful collection calls supplied 32 distinct declaration
+blocks including 235 ordinary, three projected, nine flat served and
+four extended served occurrences. The largest holds 65,536 field names
+and occupies 262,272 bytes. The native K replay matched all 251 with
+the name, declaration and optional served suffix in a single loan.
+The group gate also exercises every field separately on three arms.
+The additional whole-block three-arm job is long-running. A successful
+declaration replay alone earns no claim for checking the body.
