@@ -192,3 +192,75 @@ pub fn web_edits_store(edit rows: Slice[u32], used, site, handle: u32) -> i64:
   rows[k]=site
   rows[k+1]=handle
   return as_i64(used+2)
+
+@export_abi
+pub fn web_edits_cardinality(changes: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var count: u32=0
+  for i in 0..<changes.len:
+    if changes[i]!=0: count+=1
+  return count
+
+// Select the input of mode::read. Non-style rows and computed values do
+// not borrow a token list. Missing computed readers fail in the proof.
+@export_abi
+pub fn web_edits_read_request(token: bool, kind: u32) -> bool:
+  return token and kind==1
+
+// Each part is visited in order. A candidate is never evaluated until
+// the retained declaration has matched the old policy and bytes.
+// Phase 0 requests the retained leaf (1) or copies the old range (0).
+// Phase 1 requests candidate value (2) or retained token (3).
+@export_abi
+pub fn web_edits_leaf_request(changed: Slice[u32], binding: u32, token: bool, phase: u32, css: Slice[u8], lo, hi: u32, leaf: Slice[u8], flags: u32) -> i32:
+  if binding>=changed.len: return -5
+  if lo>hi or hi>css.len: return -3
+  if changed[binding]==0: return 0
+  if phase==0: return 1
+  var expected: u32=1
+  if token: expected=3
+  if phase==1:
+    if (flags&7)!=expected or leaf.len!=hi-lo: return -6
+    if not web_edits_at(data: css, start: lo, word: leaf): return -6
+    if token: return 3
+    return 2
+  if phase==2:
+    if (flags&7)!=expected: return -7
+    if (flags&8)!=((flags>>4)&8): return -8
+    return 0
+  return -3
+
+@export_abi
+pub fn web_edits_commit_count(styles: u32, restored: bool) -> bool:
+  return restored or styles!=0
+
+// A zero handle is a retained ambiguity. A displaced payload reuses its
+// slot. New records reserve the next one-based slot in the backing store.
+@export_abi
+pub fn web_edits_handle(prior, slots: u32, present: bool) -> i64:
+  if prior>slots: return -3
+  if not present: return 0
+  if prior!=0: return as_i64(prior)
+  if slots==4294967295: return -1
+  return as_i64(slots)+1
+
+// An accepted handle owns two buffers. Copy an entire record only after
+// validating the layout. No slice into the caller survives a publication.
+@export_abi
+pub fn web_edits_save(css: Slice[u8], parts: Slice[u32], edit text: Slice[u8], edit ranges: Slice[u32]) -> i32:
+  facets no_gc, fuel
+  if not web_edits_utf(css): return -2
+  if parts.len%3!=0: return -3
+  if text.len!=css.len or ranges.len!=parts.len: return -1
+  let count=parts.len/3
+  var cursor: u32=0
+  for i in 0..<count:
+    let start=parts[i*3+1]
+    let end=parts[i*3+2]
+    if start<cursor or start>end or end>css.len: return -3
+    cursor=end
+  for i in 0..<parts.len:
+    ranges[i]=parts[i]
+  for i in 0..<css.len:
+    text[i]=css[i]
+  return 0

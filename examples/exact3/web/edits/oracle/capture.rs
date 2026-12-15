@@ -175,6 +175,12 @@ fn web_edits_capture() {
 fn ix(v: usize) -> u32 {
     v.try_into().unwrap()
 }
+fn mode_query(read: bool, kind: exact_plan::BindingKind) -> bool {
+    read && kind == exact_plan::BindingKind::Style
+}
+fn shadow_colors(s: &str) -> bool {
+    exact_kernel_style::style::BoxShadows::check(s).is_ok()
+}
 include!("paint_loan.rs");
 
 fn plans(rows: &mut Vec<Json>) {

@@ -13,44 +13,61 @@ struct Omitted {
     rows: Vec<u32>,
 }
 
-// K indexes stable, one-based handles. Rust keeps the payloads borrowed
-// by the rest of web and releases a displaced payload on replacement.
+// K owns the handle index and writes both backing buffers. The adapter
+// lends immutable views and releases a displaced slot on replacement.
+#[derive(Default, Clone, PartialEq)]
+struct Buffers {
+    css: Vec<u8>,
+    parts: Vec<u32>,
+}
 #[derive(Default, Clone)]
 pub(crate) struct Records {
     rows: Vec<u32>,
-    backing: Vec<Option<Record>>,
+    backing: Vec<Buffers>,
 }
 impl Records {
     fn handle(&self, site: usize) -> Option<u32> {
         let at = web_edits_find(&self.rows, ix(site)).unwrap();
         usize::try_from(at).ok().map(|i| self.rows[i + 1])
     }
-    fn payload(&self, h: u32) -> Option<&Record> {
-        h.checked_sub(1)
-            .and_then(|i| self.backing[i as usize].as_ref())
+    fn payload(&self, h: u32) -> Option<&Buffers> {
+        h.checked_sub(1).map(|i| &self.backing[i as usize])
     }
-    fn iter(&self) -> impl Iterator<Item = (usize, Option<&Record>)> {
+    fn iter(&self) -> impl Iterator<Item = (usize, Option<&Buffers>)> {
         self.rows
             .chunks_exact(2)
             .map(|r| (r[0] as usize, self.payload(r[1])))
     }
     fn put(&mut self, site: usize, record: Option<Record>) {
         let prior = self.handle(site).unwrap_or_default();
-        let handle = if record.is_none() {
-            0
-        } else if prior != 0 {
-            prior
-        } else {
-            ix(self.backing.len() + 1)
-        };
+        let handle = u32::try_from(
+            web_edits_handle(prior, ix(self.backing.len()), record.is_some()).unwrap(),
+        )
+        .unwrap();
+        let mut payload = Buffers::default();
+        if let Some(r) = record {
+            let parts = r.words();
+            payload.css.resize(r.css.len(), 0);
+            payload.parts.resize(parts.len(), 0);
+            assert_eq!(
+                web_edits_save(
+                    r.css.as_bytes(),
+                    &parts,
+                    &mut payload.css,
+                    &mut payload.parts
+                )
+                .unwrap(),
+                0
+            );
+        }
         let used = ix(self.rows.len());
         self.rows.resize(self.rows.len() + 2, 0);
         let n = web_edits_store(&mut self.rows, used, ix(site), handle).unwrap();
         self.rows.truncate(n.try_into().unwrap());
         if prior != 0 {
-            self.backing[(prior - 1) as usize] = record
+            self.backing[(prior - 1) as usize] = payload
         } else if handle != 0 {
-            self.backing.push(record)
+            self.backing.push(payload)
         }
     }
 }
@@ -203,15 +220,15 @@ impl Preparation {
     pub fn record(&mut self, site: usize, record: Record, omitted: bool) {
         let (state, prior, parts) = match self.records.handle(site).map(|h| self.records.payload(h))
         {
-            None => (0, "", vec![]),
-            Some(None) => (2, "", vec![]),
-            Some(Some(r)) => (1, r.css.as_str(), r.words()),
+            None => (0, &[][..], &[][..]),
+            Some(None) => (2, &[][..], &[][..]),
+            Some(Some(r)) => (1, r.css.as_slice(), r.parts.as_slice()),
         };
         match web_paint_record(
             state,
-            prior.as_bytes(),
+            prior,
             record.css.as_bytes(),
-            &parts,
+            parts,
             &record.words(),
             omitted,
         )
@@ -249,11 +266,11 @@ impl Preparation {
         let mut rows = vec![];
         for (site, record) in self.records.iter() {
             if let Some(r) = record {
-                for (b, _) in &r.parts {
-                    let x = plan.bindings.get(*b).unwrap();
+                for triple in r.parts.chunks_exact(3) {
+                    let x = plan.bindings.get(triple[0] as usize).unwrap();
                     rows.extend([
                         ix(site),
-                        ix(*b),
+                        triple[0],
                         x.kind as u32,
                         x.id as u32,
                         x.written as u32,
@@ -312,6 +329,10 @@ fn value(p: &Plan, c: Code) -> Option<Value> {
     }
 }
 
+include!("shadow.rs");
+fn mode_query(read: bool, kind: exact_plan::BindingKind) -> bool {
+    web_edits_read_request(read, kind as u32).unwrap()
+}
 include!("paint_loan.rs");
 
 fn tables(
@@ -475,7 +496,7 @@ struct Changes(Vec<u32>);
 #[cfg(test)]
 impl Changes {
     fn len(&self) -> usize {
-        self.0.iter().filter(|&&bit| bit != 0).count()
+        web_edits_cardinality(&self.0).unwrap() as usize
     }
 }
 
@@ -571,7 +592,15 @@ impl Publication {
         if status != 0 {
             return Err(refusal(status));
         }
+        let comparing = crate::edit_timing::start();
         let Changes(changed) = changed_paint(&self.plan, plan, token, seed)?;
+        finish_clock(
+            comparing,
+            0,
+            plan.bindings.len(),
+            web_edits_cardinality(&changed).unwrap() as usize,
+        );
+        let lowering = crate::edit_timing::start();
         let mut flags = changed.clone();
         if seed == Seed::DropReaderSet {
             if let Some(first) = flags.iter_mut().find(|v| **v != 0) {
@@ -595,44 +624,63 @@ impl Publication {
                 .ok_or("no unique retained record for a paint site")?;
             let mut decls = vec![];
             let mut rows = vec![];
-            for (id, span) in &record.parts {
-                rows.extend([ix(*id), ix(span.start), ix(span.end)]);
-                if changed[*id] != 0 {
-                    let row = plan
-                        .bindings
-                        .get(*id)
-                        .ok_or("paint binding is missing from the candidate")?;
-                    let a = value(&self.plan, self.plan.bindings.get(*id).unwrap().expr).unwrap();
-                    let b = if token {
-                        a.clone()
-                    } else {
-                        value(plan, row.expr).unwrap()
-                    };
-                    rows.push(1);
-                    rows.extend(leaf(&old, &row, &a, &mut decls));
-                    rows.extend(leaf(plan, &row, &b, &mut decls));
-                } else {
-                    rows.extend([0; 7]);
+            for triple in record.parts.chunks_exact(3) {
+                let id = triple[0] as usize;
+                rows.extend(triple);
+                let request = |phase: u32, leaf: &[u8], flags: u32| {
+                    web_edits_leaf_request(
+                        &changed,
+                        triple[0],
+                        token,
+                        phase,
+                        &record.css,
+                        triple[1],
+                        triple[2],
+                        leaf,
+                        flags,
+                    )
+                    .unwrap()
+                };
+                match request(0, &[], 0) {
+                    0 => {
+                        rows.extend([0; 7]);
+                        continue;
+                    }
+                    1 => {}
+                    -5 => return Err("paint binding is missing from the candidate"),
+                    _ => unreachable!(),
                 }
+                let row = plan.bindings.get(id).unwrap();
+                let a = value(&self.plan, self.plan.bindings.get(id).unwrap().expr).unwrap();
+                let before = leaf(&old, &row, &a, &mut decls);
+                let b = match request(1, &decls[before[0] as usize..], before[2]) {
+                    2 => value(plan, row.expr).unwrap(),
+                    3 => a,
+                    -6 => return Err("the paint binding differs from its retained declaration"),
+                    _ => unreachable!(),
+                };
+                let after = leaf(plan, &row, &b, &mut decls);
+                match request(2, &[], after[2] | (before[2] << 4)) {
+                    0 => {}
+                    -7 => return Err("the candidate needs a different declaration shape"),
+                    -8 => return Err("the paint binding changes the document scheme"),
+                    _ => unreachable!(),
+                }
+                rows.push(1);
+                rows.extend(before);
+                rows.extend(after);
             }
-            let mut parts = vec![0; 3 * record.parts.len()];
+            let mut parts = vec![0; record.parts.len()];
             let mut css = vec![0; record.css.len() + decls.len()];
-            let len = web_edits_render(
-                record.css.as_bytes(),
-                &decls,
-                &rows,
-                token,
-                &mut css,
-                &mut parts,
-            )
-            .unwrap();
+            let len =
+                web_edits_render(&record.css, &decls, &rows, token, &mut css, &mut parts).unwrap();
             match len {
                 -6 => return Err("the paint binding differs from its retained declaration"),
                 -7 => return Err("the candidate needs a different declaration shape"),
                 -8 => return Err("the paint binding changes the document scheme"),
                 _ => css.truncate(len.try_into().unwrap()),
             }
-            let publish = web_edits_changed(record.css.as_bytes(), &css).unwrap();
+            let publish = web_edits_changed(&record.css, &css).unwrap();
             let css = String::from_utf8(css).unwrap();
             if publish {
                 styles.insert(site, css.clone());
@@ -643,9 +691,10 @@ impl Publication {
                 .collect();
             records.push((site, Record { css, parts }));
         }
-        if styles.is_empty() {
+        if !web_edits_commit_count(ix(styles.len()), false).unwrap() {
             return Err("paint declarations did not change");
         }
+        finish_clock(lowering, 1, records.len(), 0);
         Ok(Delta {
             styles,
             shift,
@@ -726,15 +775,9 @@ impl Publication {
                     } else {
                         state[5]
                     };
-                    let n = web_edits_author_color(
-                        r.css.as_bytes(),
-                        &data,
-                        flags,
-                        following,
-                        &r.words(),
-                        &mut dst,
-                    )
-                    .unwrap();
+                    let n =
+                        web_edits_author_color(&r.css, &data, flags, following, &r.parts, &mut dst)
+                            .unwrap();
                     dst.truncate(n.try_into().unwrap());
                     styles.insert(site, String::from_utf8(dst).unwrap());
                     dial_sites.push((site, StyleId::TextColor.name()));

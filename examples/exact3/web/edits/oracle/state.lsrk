@@ -252,3 +252,69 @@ pub fn test_web_edits_dynamic_needle() -> bool:
   if web_edits_at(data: s, start: 4294967295, word: word.take(0)): return false
   if not web_edits_at(data: s, start: 6, word: word.take(0)): return false
   return not web_edits_eq(a: s.tail(3), b: word.tail(1))
+
+pub fn test_web_edits_leaf_policy() -> bool:
+  var c: FixedArray[u32,2]=fixed_new()
+  c[1]=1
+  let changed=c.as_slice()
+  if web_edits_cardinality(changed)!=1: return false
+  if web_edits_commit_count(styles: 0, restored: false) or not web_edits_commit_count(styles: 1, restored: false): return false
+  if not web_edits_read_request(token: true, kind: 1) or web_edits_read_request(token: true, kind: 0) or web_edits_read_request(token: false, kind: 1): return false
+  if web_edits_handle(prior: 1, slots: 0, present: true)!=-3 or web_edits_handle(prior: 1, slots: 2, present: false)!=0: return false
+  if web_edits_handle(prior: 0, slots: 4294967295, present: true)!=-1: return false
+  if web_edits_handle(prior: 1, slots: 2, present: true)!=1 or web_edits_handle(prior: 0, slots: 2, present: true)!=3: return false
+  for i in 0..<2:
+    if web_edits_leaf_request(changed:, binding: i, token: false, phase: 0, css: b"abc", lo: 1, hi: 3, leaf: b"", flags: 0)!=as_i32(i): return false
+  if web_edits_leaf_request(changed:, binding: 2, token: false, phase: 0, css: b"abc", lo: 1, hi: 3, leaf: b"", flags: 0)!=-5: return false
+  if web_edits_leaf_request(changed:, binding: 1, token: false, phase: 1, css: b"abc", lo: 1, hi: 3, leaf: b"bd", flags: 1)!=-6: return false
+  if web_edits_leaf_request(changed:, binding: 1, token: true, phase: 1, css: b"abc", lo: 1, hi: 3, leaf: b"bc", flags: 1)!=-6: return false
+  if web_edits_leaf_request(changed:, binding: 1, token: true, phase: 1, css: b"abc", lo: 1, hi: 3, leaf: b"bc", flags: 3)!=3: return false
+  if web_edits_leaf_request(changed:, binding: 1, token: false, phase: 1, css: b"abc", lo: 1, hi: 3, leaf: b"bc", flags: 1)!=2: return false
+  if web_edits_leaf_request(changed:, binding: 1, token: false, phase: 2, css: b"abc", lo: 1, hi: 3, leaf: b"", flags: 0)!=-7: return false
+  if web_edits_leaf_request(changed:, binding: 1, token: false, phase: 2, css: b"abc", lo: 1, hi: 3, leaf: b"", flags: 9)!=-8: return false
+  return web_edits_leaf_request(changed:, binding: 1, token: false, phase: 2, css: b"abc", lo: 1, hi: 3, leaf: b"", flags: 153)==0
+
+pub fn test_web_edits_save() -> bool:
+  var r: FixedArray[u32,6]=fixed_new()
+  var d: FixedArray[u32,6]=fixed_new()
+  var t: FixedArray[u8,4]=fixed_new()
+  r[0]=17
+  r[2]=2
+  r[3]=4
+  r[4]=1
+  r[5]=4
+  if web_edits_save(css: b"abcd", parts: r.as_slice(), edit text: t.as_mut_slice(), edit ranges: d.as_mut_slice())!=-3: return false
+  r[4]=2
+  if web_edits_save(css: b"abcd", parts: r.as_slice(), edit text: t.as_mut_slice().take_mut(3), edit ranges: d.as_mut_slice())!=-1: return false
+  if t[0]!=0 or d[0]!=0: return false
+  if web_edits_save(css: b"abcd", parts: r.as_slice(), edit text: t.as_mut_slice(), edit ranges: d.as_mut_slice())!=0: return false
+  let text=t.as_slice()
+  if not text.eq_at(0,b"abcd"): return false
+  for i in 0..<6:
+    if r[i]!=d[i]: return false
+  return true
+
+pub fn test_web_edits_bad_ranges() -> bool:
+  var v: FixedArray[u32,10]=fixed_new()
+  var parts: FixedArray[u32,3]=fixed_new()
+  var buf: FixedArray[u8,3]=fixed_new()
+  v[3]=1
+  v[4]=1
+  if web_edits_render(css: b"x", declarations: b"", rows: v.as_slice(), token: false, edit dst: buf.as_mut_slice(), edit parts: parts.as_mut_slice())!=-3: return false
+  if web_edits_render(css: b"x", declarations: b"", rows: v.as_slice().take(9), token: false, edit dst: buf.as_mut_slice(), edit parts: parts.as_mut_slice())!=-3: return false
+  v[1]=0
+  v[2]=1
+  v[3]=48
+  v[4]=1
+  if web_edits_readers(rows: v.as_slice().take(5), bindings: 1, edit edges: parts.as_mut_slice().take_mut(1))!=-1: return false
+  v[0]=1
+  if web_edits_affected(changes: v.as_slice().take(1), edges: v.as_slice().take(2), edit sites: parts.as_mut_slice())!=-3: return false
+  v[0]=0
+  if web_edits_affected(changes: v.as_slice().take(3), edges: v.as_slice().take(2), edit sites: parts.as_mut_slice())!=-5: return false
+  v[0]=2
+  if web_edits_affected(changes: v.as_slice().take(3), edges: v.as_slice().take(2), edit sites: parts.as_mut_slice().take_mut(0))!=-1: return false
+  if web_edits_leaf_request(changed: v.as_slice(), binding: 0, token: false, phase: 1, css: b"x", lo: 1, hi: 0, leaf: b"", flags: 1)!=-3: return false
+  if web_edits_leaf_request(changed: v.as_slice(), binding: 0, token: false, phase: 3, css: b"x", lo: 0, hi: 1, leaf: b"x", flags: 1)!=-3: return false
+  v[1]=0
+  v[2]=4
+  return web_edits_save(css: b"abc", parts: v.as_slice().take(3), edit text: buf.as_mut_slice(), edit ranges: parts.as_mut_slice())==-3

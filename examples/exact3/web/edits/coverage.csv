@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/paint_edit.rs,599,src,partial,2,paint_edit.lsrk proof.lsrk,Reader and update decisions plus binding and code proofs and render. K indexes sparse sites. Rust backs handles and normalizes plan codec views.
+web/src/paint_edit.rs,599,src,complete,2,paint_edit.lsrk proof.lsrk omission.lsrk shadow.lsrk bytes.lsrk,K indexes and writes retained payloads and selects update and leaf requests. Plan and mode owners provide codec views and declarations. Design retains the accepted generation.
 web/src/paint_edit/omission.rs,235,src,complete,2,omission.lsrk proof.lsrk,K selects JSON loans and retains dial data. Restore requests consume sibling plan and mode results. Timing goes to edit_timing.
 web/src/paint_parts.rs,104,src,complete,2,paint_parts.lsrk shadow.lsrk vendor/motion/linked.lsrk,K owns rule admission and emission and ordered leaf requests. Mode and registered colors are sibling lookups. Plan and census consume results.
 web/src/paint_ranges.rs,93,src,complete,2,paint_ranges.lsrk,101 vectors and one million native comparisons. All forty sampled mutations refused. K emits serialized fields to the parent serializer.
