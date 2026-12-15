@@ -8,7 +8,7 @@ source selection and framed SHA. Private tests cover the queue, recorder
 slots, stop and retry, manifest projection, sorted and FIFO path order,
 symlink cycles, process termination and Cargo output selection. All
 101 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
-2,420 sites and left 1,109 residual sites per target. Residual checks
+2,422 sites and left 1,107 residual sites per target. Residual checks
 remain in the build.
 
 Integration links generated bindings in a private copy. The original
@@ -152,3 +152,27 @@ output the new adapter grows a checked loan and calls K again. The
 regression compares the entire listing with Rust. The positive and
 negative integer thresholds also have short-buffer probes because
 the two formatting paths produce the same complete decimal string.
+
+## Compiler refresh
+
+The compiler moved from 378c10b8 to 2f0700f0 while the final directed
+checks were running. The driver rejected the changed checkout before
+publishing a mixed result. The remaining carrier run was stopped.
+The rerun uses a single Wasm linker argument for the 1 MiB stack.
+The earlier kmutate reports are from 378c10b8. Live checks on the new
+compiler include the directed regressions, generated comparisons and
+a negative control for each binding reached by the linked vectors.
+The generated cases reuse grammar components and boundary values.
+Counts measure comparisons, including repeated inputs.
+
+Seed 0x649bce11 drives one million cases each for plan value listings,
+calls, answers and manifest package names. Values cover all tag bytes,
+nested frames, arbitrary floating bits, bad UTF-8, short fields and
+control bytes. Envelopes vary key width, tuple and object forms,
+whitespace and byte bounds. Cargo names include inline, dotted and
+duplicate declarations. The comparison uses args_json, the original
+serde types and the same toml::Table reader as Rust. Public refusal
+text is compared for listings. Envelope and TOML refusals compare
+acceptance because detailed parser errors remain Rust. The generated
+answers use Called success and malformed cases. Other replies and
+patch writing have separate fixed cases.

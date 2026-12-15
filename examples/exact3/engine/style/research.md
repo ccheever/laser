@@ -5,7 +5,7 @@
 The [evidence](evidence.json) records 172 replay tests. These include
 131 generated from Rust, 39 private K tests and two tests from the
 schema dependency. All ran on optimized native, ASan/UBSan, Pilot and
-Wasm. Lean approved 1,231 sites and left 774 residual sites on each
+Wasm. Lean approved 1,233 sites and left 772 residual sites on each
 target. Residual checks remain in the build.
 
 A temporary workspace replaces all four style modules, keeps the seven
@@ -152,3 +152,25 @@ exposed a gap in the sort and a missing cursor assertion. The new
 three-name sort and derive-resumption test is paired with both edits
 in the directed native check. A test helper initially collided with
 es_message. Giving it the distinct name es_guard_message fixed the join.
+
+## Compiler refresh
+
+The compiler moved from 378c10b8 to 2f0700f0 while the final directed
+checks were running. The driver rejected the changed checkout before
+publishing a mixed result. The remaining carrier run was stopped.
+The rerun uses a single Wasm linker argument for the 1 MiB stack.
+The earlier kmutate reports are from 378c10b8. Live checks on the new
+compiler include the directed regressions, generated comparisons and
+a negative control for each binding reached by the linked vectors.
+The generated cases reuse grammar components and boundary values.
+Counts measure comparisons, including repeated inputs.
+
+Seed 0x52ae83c6 drives 1,100,000 property comparisons and table
+installations against the original Rust library. The input builder
+uses a real development catalogue, fresh payloads and authenticated
+bytes. It varies nested rows, missing fields, corrupt digests, invalid
+UTF-8, control bytes, malformed keys and deferred refusals. There were
+1,022,654 successful installations with comparisons of row lookup,
+token selection, refusal text and visit counts. This samples the table
+grammar and schema spellings. Arbitrary evaluator programs and scene
+graphs remain outside the generated sweep.
