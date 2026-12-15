@@ -1034,3 +1034,53 @@ early return at each exported binding failed all 364 selected witnesses.
 There were 333 witnesses from existing suites and 31 supplementary ones.
 No exported binding went unobserved. See [evidence.json](evidence.json)
 for the exact commands, pins, comparison counts by input group and ABI witnesses.
+
+## Independent audit follow-up on 9d7587d8
+
+The review confirmed the ownership inventory and found a gap between
+using the ABI and using its answer. Calling Cover::decode after
+substituting a generation of 23 for 7 now has to produce a Cover with
+generation 23. Similar checks change the loaded state, operation ID
+and other results. The direct ABI tests still run separately.
+
+I tried the reviewer's two Rust-body substitutions in a scratch copy.
+The paired test failed with `col_cover_read, result discarded`. Keeping
+the cover adapter intact and substituting only the origin decoder gave
+`col_origin_decode, result discarded`. Omitting the first call failed
+with `col_cover_read, binding bypassed`. These experiments used the same
+Rust method tests and the same binding edits as the ordinary check.
+
+The original binding traces also missed calls between K functions.
+An additional copy of the emitted C records these calls during the
+original suites. Its trap control identified 27 pinned witnesses.
+It depends on the C entry signatures emitted by this compiler and
+asserts a single match for each signature. The normal adapter pass
+continues to use the compiler's original library. See
+[the audit response](AUDIT-RESPONSE.md) for the four paired paths,
+one CLI invocation and the scope of the successful-result changes.
+
+The second mutation sample used seed 2. The first batches returned
+unresolved faults. A closed search bound stalled on an unused array
+slot in buffers and in tickets. The buffer run timed out. The ticket
+rerun rejected the changed bound on a two-word index, so I stopped
+the two stalled native test arms from the earlier copy. A fresh run
+from the archive rejected all 40 faults across those two files with
+no timeouts. The [second register](oracle/sample-audit.tsv) uses the
+completed ticket run. The 580 draws share some descriptions with
+the earlier sample. The two samples together have 1,582 distinct
+file, line, class and substitution descriptions. Multiple tokens on
+one line can share a description.
+
+One damaged job case uses a 65,536-byte prefix. The length starts
+with 00 01. If a failed point read resumes at offset zero, the second
+byte becomes a search tag. The test requires untouched search slots
+as well as rejection. Generating a byte literal keeps the large input
+out of the Wasm stack. The fixture requires no Rust source.
+
+In a separate release comparison using the new archive, the stock
+and adapted acceptance binaries both returned 101 on the two known
+ignored window schedules. The failure location, both values of the
+settled anchor and both Credit steps matched the prior log. The
+[release supplement](oracle/release-check.json) records the repeated
+command. The broader ignored file-host suite and the isolated hourly
+seed sweep remain historical results.

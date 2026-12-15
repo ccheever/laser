@@ -1,0 +1,14 @@
+// No read slots. The stock Readers::inspect path defers an immutable
+// diagnostic on a static page, and selects a reader on a live page.
+pub fn test_web_shapes_empty_slot_set() -> bool:
+	facets fuel
+	var a: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	a[1]=1
+	let first=web_shapes_emit(op: 47, a: a.as_slice(), e: e.as_slice(), t: b"", edit d: d.as_mut_slice())
+	if first!=2 or not d.as_slice().eq_at(0,b"DR"): return false
+	a[0]=1
+	a[1]=0
+	let second=web_shapes_emit(op: 47, a: a.as_slice(), e: e.as_slice(), t: b"", edit d: d.as_mut_slice())
+	return second==1 and d[0]==76

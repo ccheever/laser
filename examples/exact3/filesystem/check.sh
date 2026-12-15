@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -eu
-source /home/ccheever/k-port/lanes/filesystem/lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-export npm_config_cache="$TMPDIR/npm" CARGO_PROFILE_TEST_DEBUG=0
-cd "$LANE_ROOT/laser/examples/exact3/filesystem"
+cd "$(dirname "$0")"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${K_PIN:?}" "${EXACT3_PIN:?}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
+mkdir -p "$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export TMPDIR="$CARGO_TARGET_DIR/filesystem-work" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR"
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 unset FS_TRACE
 if [ "$#" = 1 ] && [ "$1" = bench ]; then
     bash oracle/reference.sh

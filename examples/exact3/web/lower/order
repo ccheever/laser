@@ -5,7 +5,7 @@ vendor/plan/types.lsrk
 vendor/plan/reader.lsrk
 vendor/plan/code/layout.lsrk
 vendor/plan/code/decode.lsrk
-joined/digest.lsrk
+vendor/base/006/digest.lsrk
 vendor/plan/code/bytecode.lsrk
 expr_calls.lsrk
 expr_analysis.lsrk

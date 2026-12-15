@@ -8,6 +8,8 @@ def same_float(word,bits):
     return f'{word}=={bits}'
 
 def case(kind,a):
+    if kind=='remaining':
+        return f'return ao_remaining(future: true, seconds: {a[0]}, nanos: {a[1]})=={a[2]}'
     if kind=='path':
         raw,out=a
         n=len(out)//2

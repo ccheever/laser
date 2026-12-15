@@ -1,6 +1,11 @@
-        let earlier:Vec<_>=a.rows.iter().take_while(|(key,_)|key!=k)
-            .filter(|((s,st,_),_)|*s==k.0 && *st==k.1).map(|((..,r),_)|r).collect();
-        let later=today.rows.iter().any(|((s,st,r),_)|*s==k.0 && *st==k.1 && *r!=k.2 && overlap(r,&k.2) && !earlier.contains(&r));
+        let mut projection=today.rows.clone();
+        projection.push((k.clone(),Lit::Other(String::new())));
+        let (data,table)=history_rows(&a.rows,&projection);
+        let mut answer=[0;2];
+        assert_eq!(crate::fe::cli_history_context(&data,&table,a.rows.len().try_into().unwrap(),&mut answer),Ok(2));
+        let now=(answer[0]!=u32::MAX).then(||today.rows[answer[0] as usize].1.clone());
+        let later=answer[1]!=0;
+        let refuse=|why:&str,now:Value|json!({"file":file,"edit":e,"now":now,"why":why});
         let value=edit.before.as_ref().and_then(Lit::value);
         let shown=now.as_ref().map_or(Value::Null,|l|json!(l.text()));
         let code=crate::fe::cli_revert_plan(edit.order,now==edit.before,styles.contains(&k.0),now==edit.after,today.spread.contains(k),k.1.is_empty(),edit.before.is_some(),now.is_some(),value.is_some(),later).unwrap();
