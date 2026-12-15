@@ -54,9 +54,9 @@ The native and Wasm builds and all three test arms passed 60 whole
 answers, including 10 refusals. The plan error is a completed dependency
 result. The separate invalid view probes test the K boundary itself.
 
-## Paired comparison after joining the editor
+## Paired comparison after adopting the shared modules
 
-[observed] On compiler 335a4d45 and Rust 1.100.1 the optimized library
+[observed] On compiler 3214567e and Rust 1.100.1 the optimized library
 uses thin LTO. For each workload, 15 pairs alternate which arm goes first.
 Each sample averages 100 calls after warmup. The repeat of stock Rust
 provides a noise control. Times are medians in ns per call. Each ratio
@@ -66,15 +66,27 @@ RSS is its high-water mark in bytes, so it cannot rank per-arm memory.
 
 | Workload | Shipping Rust | Repeat | K integrated | Integrated ratio | RSS |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 19085 | 7554 | 61804 | 2.17 [0.98, 22.99] | 8765440 |
-| Upload module | 4501 | 4480 | 10654 | 2.36 [2.20, 2.40] | 8699904 |
-| Post TypeScript | 45881 | 8725 | 55572 | 2.20 [0.41, 6.50] | 9404416 |
+| Post bindings | 6993 | 7065 | 13251 | 1.91 [1.86, 1.96] | 9175040 |
+| Upload module | 4487 | 4377 | 10392 | 2.35 [2.30, 2.36] | 9240576 |
+| Post TypeScript | 7527 | 7487 | 15241 | 2.03 [2.03, 2.04] | 9912320 |
+| Unknown timers | 1951598 | 2210436 | 2377207 | 1.10 [0.88, 1.41] | 8601600 |
 
-| Workload | Rust writer | K writer | Section ratio | Input bytes | Output incl. status |
+| Workload | Rust section | K section | Section ratio | Input bytes | Output |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 5521 | 19084 | 2.00 [1.87, 3.33] | 599 | 5411 |
-| Upload module | 4506 | 9224 | 2.08 [2.04, 2.10] | 597 | 3176 |
-| Post TypeScript | 6907 | 9042 | 0.94 [0.87, 1.01] | 599 | 26921 |
+| Post bindings | 5001 | 10167 | 2.04 [2.02, 2.07] | 599 | 5411 bytes |
+| Upload module | 4388 | 9135 | 2.08 [2.05, 2.10] | 597 | 3176 bytes |
+| Post TypeScript | 5859 | 5964 | 1.01 [0.97, 1.04] | 599 | 26921 bytes |
+| Unknown timers | 142 | 261 | 1.78 [1.67, 1.84] | 232 | 2 diagnostics |
+
+[observed] [The snapshot timer](oracle/snapshot.rs) extracts the timer
+fixture from the Rust test. The section asks both implementations for an
+owned copy of a borrowed diagnostic list. It includes dictionary marshaling
+on the K side. The integrated Rust baseline returns its original owned
+list directly. The K arm invokes the same stock path producer from its
+request loop. Both sides check both errors, including related locations,
+on every call. The shared filesystem and the variation in the repeat make
+the integrated result inconclusive. These measurements cannot predict
+a K implementation of the producer. Writer sizes include the status byte.
 
 [observed] The integrated timer compiles the actual adapter emit function
 in the measurement binary. It includes the Plan query, projection, scratch,
@@ -91,8 +103,8 @@ from Cargo's JSON records.
 
 [inferred] Keep shipping Rust. Shared host load, different input layouts,
 allocation choices and a noisy Rust repeat limit these estimates. The
-TypeScript section interval crosses one. Only the module has a clear
-integrated regression. Profile buffer retries, JSON scans, projection
+TypeScript section interval crosses one. All three writers have clear
+integrated regressions. Profile buffer retries, JSON scans, projection
 copy and TypeScript buffer growth separately before optimizing. A leased
 validated Plan view and reusable scratch could reduce those costs. Neither
 is grounds to bypass the validation required for a public Plan.
@@ -109,7 +121,7 @@ a false negative on allocation failure. Both key decoding and comparison
 now propagate overflow before publication. Resource exhaustion was not
 injected at every allocation site.
 
-[observed] Base 006 supplies the UTF-8, JSON, ASCII, numeric and radix
+[observed] Base 007 supplies the UTF-8, JSON, ASCII, numeric and radix
 operations. The plan layout, source predicates and type declarations
 are unchanged copies from plan/code/layout.lsrk, plan/semantics/sources.lsrk,
 plan/code/unsettled.lsrk and plan/types.lsrk. The join selects only the necessary declarations.
@@ -223,19 +235,18 @@ The section uses a prebuilt input, an exact-sized K destination and
 a Rust copy without revalidation. The integrated comparison includes
 all retries and the stock validation. Measurements below are median
 milliseconds, with within-pair time ratios and bootstrap intervals
-calculated as above. Joint peak RSS for this process was 146128896 bytes,
+calculated as above. On 3214567e peak RSS for this process was 146554880 bytes,
 including the untimed long-name, wide-record and deep-list case.
 
 | Shapes | Rust section | K section | Section ratio | Stock Rust | K integrated | Integrated ratio |
 |---:|---:|---:|---:|---:|---:|---:|
-| 500 | 0.279 | 0.984 | 3.15 [2.98, 5.22] | 0.462 | 7.076 | 8.43 [7.36, 21.00] |
-| 1000 | 0.528 | 13.353 | 4.91 [3.33, 11.27] | 0.915 | 21.201 | 12.60 [4.43, 39.27] |
-| 2000 | 1.221 | 9.006 | 4.43 [3.17, 28.31] | 1.319 | 26.013 | 21.75 [10.90, 34.54] |
-| 4000 | 2.834 | 11.584 | 2.83 [2.59, 7.15] | 7.618 | 94.889 | 9.84 [5.50, 22.44] |
+| 500 | 0.267 | 0.887 | 3.30 [3.20, 4.80] | 0.322 | 3.637 | 11.49 [9.67, 12.93] |
+| 1000 | 0.536 | 2.374 | 3.27 [2.59, 10.54] | 0.636 | 11.392 | 12.29 [7.03, 19.49] |
+| 2000 | 1.057 | 3.426 | 3.29 [3.20, 3.73] | 1.217 | 25.944 | 16.52 [8.12, 28.64] |
+| 4000 | 3.693 | 7.500 | 2.69 [1.68, 3.01] | 4.531 | 50.045 | 8.70 [6.74, 15.92] |
 
 [inferred] The trie removes the triangular comparison count by construction.
-Timing noise is large enough to reverse the ordering of the 1000 and
-2000 row medians. This experiment cannot determine a precise slope.
+The variation between samples limits any inference about growth rates.
 The 4000-row answer occupies 4050402 bytes. Starting at 8192 takes nine
 doublings, repeating indexing work. A future integrated pass should
 compare a K sizing pass or retained output with those retries and account

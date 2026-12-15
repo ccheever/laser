@@ -50,7 +50,7 @@ arena twice. It needed an explicit scope before the following read.
 
 I wanted the loan to end at the final use of buf. The new trie removes
 the paired normalization and this workaround. The writer owns its
-arenas and passes them between helpers. Update 6 still reports LSR0107
+arenas and passes them between helpers. Update 7 still reports LSR0107
 for the word-tape probe. The caller supplies that mutable slice.
 
 ## Test coverage
@@ -83,8 +83,8 @@ do
 done
 ```
 
-    missing_typescript.lsrk:   [LSR0102] Error line 2440:2 (165694..165782): unknown K function `cli_compile_path_source_all`
-    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2440:2 (165699..165728): unknown K function `cli_compile`
+    missing_typescript.lsrk:   [LSR0102] Error line 2607:2 (173395..173483): unknown K function `cli_compile_path_source_all`
+    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2607:2 (173400..173429): unknown K function `cli_compile`
 
 ## Integration
 
