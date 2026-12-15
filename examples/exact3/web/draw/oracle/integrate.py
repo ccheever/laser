@@ -6,7 +6,7 @@ def offline():
 
 def focus():
     return ['--lib','--test','caltrain-home','--test','commit-window-drawing','--',
-             'drawing_regressions::','drawing::hooks::','publish_pixel_drawer','publish_commit_window_drawing',
+             'drawing_regressions::','seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor','publish_pixel_drawer','publish_commit_window_drawing',
              'typed_map_body_matches_the_native_door','--include-ignored']
 
 def prepare(work,tree,run):

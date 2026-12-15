@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/drawing.rs,280,src,partial,2,bytes.lsrk turn.lsrk projection.lsrk effects.lsrk assets.lsrk carrier.lsrk,K hook and carrier bytes. Host manifest and plan callbacks. See research.md
 web/src/drawing_layout.rs,524,src,partial,2,form.lsrk selection.lsrk layout.lsrk difference.lsrk signature.lsrk writers.lsrk,Checked calls and generated writers. See signature limits in research.md
 web/src/drawing_module.rs,260,src,partial,2,wasm.lsrk module.lsrk,Core drawer ABI on validated modules. General validator pending
-web/tests/caltrain-home/drawer.rs,128,test,replayed,0,layout.lsrk module.lsrk,Fixture compiled against K declarations and submitted to K as Wasm
-web/tests/caltrain-home/drawing_regressions.rs,1125,test,replayed,0,selection.lsrk layout.lsrk module.lsrk carrier.lsrk,17 of 17 traced in linked native run including ignored case
-web/tests/caltrain-home/map-body.rs,33,test,replayed,0,layout.lsrk module.lsrk,Included by drawer fixture. Native body check stays Rust
-web/tests/commit-window-drawing.rs,75,test,replayed,0,module.lsrk carrier.lsrk,Both cases traced in linked native run
+web/tests/caltrain-home/drawer.rs,128,test,replayed,2,layout.lsrk module.lsrk,Fixture compiled against K declarations and submitted to K as Wasm
+web/tests/caltrain-home/drawing_regressions.rs,1125,test,replayed,2,selection.lsrk layout.lsrk module.lsrk carrier.lsrk,17 of 17 captured and replayed including ignored case
+web/tests/caltrain-home/map-body.rs,33,test,replayed,2,layout.lsrk module.lsrk,Included by drawer fixture. Native body check stays Rust
+web/tests/commit-window-drawing.rs,75,test,replayed,2,module.lsrk carrier.lsrk,Both cases captured and replayed including ignored case

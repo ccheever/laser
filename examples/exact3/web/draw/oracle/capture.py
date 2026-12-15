@@ -58,7 +58,7 @@ def collect(work,stage,run):
     data=run(*offline(),'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web',
              *focus(),cwd=tree,env=env)
     passed=sum(map(int,re.findall(r'(?m)^test result: ok\. (\d+) passed',data)))
-    assert passed==21
+    assert passed==21, (passed,data[-1800:])
     rows=[line.split('\t') for line in path.read_text().splitlines()]
     names={row[6]:row[3] for row in rows if row[1]=='layout' and row[5]=='0'}
     seen=collections.defaultdict(collections.Counter)
@@ -71,7 +71,7 @@ def collect(work,stage,run):
         unique.add('\t'.join(row[1:]))
     stage.update(passed=passed,observed=dict(sorted(seen.items())),calls=len(rows),unique=len(unique))
     (work/'test-cases.tsv').write_text('\n'.join(sorted(unique))+'\n')
-    missing=expected_cases()-set(seen)
+    missing={name.replace('drawing::hooks::','drawing::') for name in expected_cases()}-set(seen)
     assert not missing, sorted(missing)
     print('Rust calls',len(rows),'unique',len(unique),'cases',len(seen),flush=True)
     (src/'draw_capture.rs').unlink()

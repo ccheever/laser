@@ -20,24 +20,24 @@ projection.lsrk	81	1	step>4	false	refused	28	if step>4: return -3
 effects.lsrk	34	1	c.status!=0 or c.count!=1	true	refused	20	if c.status!=0 or c.count!=1: return false
 effects.lsrk	55	1	and	or	refused	23	if phase!=0 and phase!=2: return -3
 effects.lsrk	58	1	phase==0	false	refused	26	if phase==0:
-bytes.lsrk	8	1	false	true	refused	14	if not buf.push(s[i]): return false
-bytes.lsrk	8	1	not buf.push(s[i])	false	refused	13	if not buf.push(s[i]): return false
-bytes.lsrk	12	1	s.len>dst.len	false	refused	15	if s.len>dst.len: return -1
-turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	true	refused	15	if base_find(s:, needle: hook, start: end)>=0: return 5
-turn.lsrk	7	1	not web_draw_put(edit buf:, s: s.take(as_u32(at)))	false	refused	15	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
-turn.lsrk	57	1	rc!=0	false	refused	17	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
-form.lsrk	13	1	true	false	refused	15	return true
-form.lsrk	89	1	!=	==	refused	16	if name.start!=0:
-form.lsrk	126	1	not	(removed)	refused	17	if not web_draw_put(edit buf:, s: b"` both map to Rust field `"): return 1
-layout.lsrk	28	1	not	(removed)	refused	22	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
-layout.lsrk	183	1	not	(removed)	refused	24	if not web_draw_value(edit buf:,index:,list: 0): return false
+bytes.lsrk	8	1	false	true	refused	21	if not buf.push(s[i]): return false
+bytes.lsrk	8	1	not buf.push(s[i])	false	refused	21	if not buf.push(s[i]): return false
+bytes.lsrk	12	1	s.len>dst.len	false	refused	24	if s.len>dst.len: return -1
+turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	true	refused	17	if base_find(s:, needle: hook, start: end)>=0: return 5
+turn.lsrk	7	1	not web_draw_put(edit buf:, s: s.take(as_u32(at)))	false	refused	22	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
+turn.lsrk	57	1	rc!=0	false	refused	18	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
+form.lsrk	13	1	true	false	refused	19	return true
+form.lsrk	89	1	!=	==	refused	22	if name.start!=0:
+form.lsrk	126	1	not	(removed)	refused	18	if not web_draw_put(edit buf:, s: b"` both map to Rust field `"): return 1
+layout.lsrk	28	1	not	(removed)	refused	20	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
+layout.lsrk	183	1	not	(removed)	refused	21	if not web_draw_value(edit buf:,index:,list: 0): return false
 layout.lsrk	208	1	not web_draw_put(edit buf:, s: b",")	true	refused	21	if not web_draw_put(edit buf:, s: b","): return false
-writers.lsrk	16	1	not web_draw_put(edit buf:, s: WEB_DRAW_TEXT)	false	refused	15	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+writers.lsrk	16	1	not web_draw_put(edit buf:, s: WEB_DRAW_TEXT)	false	refused	16	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
 writers.lsrk	30	1	mask>31	true	refused	17	if mask>31: return -3
-writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	false	refused	19	if not web_draw_writers(edit buf:,mask:): return -1
-signature.lsrk	57	1	true	false	refused	19	if state[1]==depth: return true
-signature.lsrk	90	1	!=	==	refused	22	if open!=3 or base_pull(s:,edit state:)!=5: return false
-signature.lsrk	118	1	true	false	refused	18	seen=true
-difference.lsrk	28	1	not web_draw_put(edit buf:, s: right.as_slice())	false	refused	17	if not web_draw_put(edit buf:, s: right.as_slice()): return false
-difference.lsrk	35	1	not web_draw_type_name(edit buf:,part: x,show_list: lists)	false	refused	17	if not web_draw_type_name(edit buf:,part: x,show_list: lists): return false
-difference.lsrk	101	1	left.len!=right.len	true	refused	17	if left.len!=right.len:
+writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	false	refused	16	if not web_draw_writers(edit buf:,mask:): return -1
+signature.lsrk	57	1	true	false	refused	21	if state[1]==depth: return true
+signature.lsrk	90	1	!=	==	refused	24	if open!=3 or base_pull(s:,edit state:)!=5: return false
+signature.lsrk	118	1	true	false	refused	17	seen=true
+difference.lsrk	28	1	not web_draw_put(edit buf:, s: right.as_slice())	false	refused	19	if not web_draw_put(edit buf:, s: right.as_slice()): return false
+difference.lsrk	35	1	not web_draw_type_name(edit buf:,part: x,show_list: lists)	false	refused	20	if not web_draw_type_name(edit buf:,part: x,show_list: lists): return false
+difference.lsrk	101	1	left.len!=right.len	true	refused	21	if left.len!=right.len:

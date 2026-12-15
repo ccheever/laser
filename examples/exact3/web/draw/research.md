@@ -98,3 +98,98 @@ building the untouched source tree before relinking the scratch adapter.
 The isolated module reader could still generate the extra high-heap row
 using the original private source. The vectors stage checks the whole
 file against the original crate.
+
+## Tests and controls
+
+[Observed] The first complete linked run exercised 86 integration targets,
+the library and doctests. It recorded 1,033 passed, 51 failed and 250
+ignored. The separate focused run included the ignored drawing publications.
+The 50 failing test names in the lead's stock exact-static-web control are
+all present in the linked failures. That comparison uses the final failure
+list from each Cargo target, excluding nested browser processes. It compares
+names only. A matching name cannot prove the failure has the same cause.
+The remaining world-bundle assertion rejected the scratch symlink. The
+same linked binary passed the same test using the physical directory.
+See integration.json for commands and the rerun output, and oracle/failures
+for the failing targets. Nothing was subtracted from the original counts.
+
+[Observed] That run used the first file dispatch bridge. It has a separate
+source digest and join order. The current bridge evaluates the stylesheet
+constant with K, checks it against Rust, and passes file operations through
+web_draw_file. The current focused run logged 368 file transitions, 116
+module calls and 26 Rust declaration calls. Counts include short-buffer
+retries. Logging follows successful FFI status conversion. Removing all
+observations for one function at a time verifies the trace checker. This
+exercise does not demonstrate that every callback changes the final result.
+The dependent is a real Cargo consumer. Its tests do not establish which
+drawer operations it reaches.
+
+[Observed] The independent oracle copy logs layout reads, module checks
+and hook turns at the original Rust boundaries. It saves inputs and
+answers in scratch and deduplicates identical pairs before replay. Some
+compiled fixtures carry the physical source directory in their bytes.
+Those inputs are regenerated on each host and compared byte for byte
+without rewriting their paths. oracle/vectors.tsv contains the portable
+corpus. The first capture stopped at the 21-case count assertion. The
+hook test lives in drawing in the original tree and drawing::hooks in
+the adapter. The common filter now matches the test's own name.
+The original native map-body check stays native. Its source is also
+compiled inside the drawer Wasm fixture. It has no test of its own.
+
+[Observed] A mutation command launched while the effect file still lacked
+a return type reported “the command does not pass on the unchanged copy”.
+Another run mixing the earlier joined unit and later tests stopped at
+JSONDecodeError on empty compiler output. Both runs were discarded.
+The small deterministic kmutate sample is three edits per local production
+file. The [initial misses](oracle/mutation-history.tsv) include two test
+subset errors. Runtime quoting and template selection share assets.lsrk,
+so both groups have to run for each of its mutants. The sweep samples
+only a fraction of the available edits. Unexamined branches remain a risk.
+
+## Differential results
+
+[Observed] The unmodified crate reproduced all 403 portable rows. There
+are 28 hook, 90 layout, 32 writer-set, 175 difference or seal, 62 module,
+6 carrier, 8 runtime and 2 child rows. The three-arm run adds 13 tests
+for private state and misuse. All 416 passed on native O3, ASan/UBSan
+and Pilot. The Wasm runner made 783 calls including short capacities.
+The release builds each reported 1,417 Lean approvals with 627 residual
+checks across the joined unit and its imports. Both builds and replay
+also ran with RUST_TREE unset.
+
+[Observed] Generated native comparisons used paired Rust and K calls on
+the same input. A refusal here means equal error output. All comparisons
+matched. The four loops share some inputs, so these are call counts.
+The generated valid modules vary a signed heap initializer, expected
+pages and the bytes of a discarded custom section. They exercise the
+drawer ABI under a narrow valid core grammar.
+
+| Operation | Success | Refusal |
+|---|---:|---:|
+| Hook replacement | 272,400 | 727,600 |
+| Layout | 1,000,000 | 400,670 |
+| Signature | 499,998 | 500,002 |
+| Module | 144,511 | 1,256,159 |
+
+[Observed] In the final seven pairs, median wall time per 500-turn sample
+was 95.35 ms for K and 7.99 ms for Rust. K took about 11.9 times as long
+on this run. Both median peak RSS measurements were 12 MiB. The equal
+process peak gives no evidence that the underlying allocations are equal.
+Raw observations are in bench.json.
+
+[Observed] The corrected capture ran all 21 focused Rust tests and
+collected 435 calls from 20 tests. These comprised 281 layout reads,
+92 module checks and 62 turns. Replay used 113 distinct pairs plus the
+same 13 private checks and passed 126/126 on each arm. The second Wasm
+pass made 226 calls, including insufficient output space. Each regression
+and both commit-window cases supplied at least one captured call. The
+two fixture rows refer to their use in those tests, including their
+compiled module bytes. The browser, native drawing behavior and entire
+outer publication pipeline have no separate K parity claim.
+
+[Observed] The current evidence was assembled from individual stages
+run with the same K source and generated binding digests. The complete
+web pass predates the file protocol and is retained separately. The
+default command repeats all stages on the current code. Source rows
+remain partial for the dependency, diagnostic and host ownership limits
+above. The four replay rows count test inputs only.
