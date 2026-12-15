@@ -70,3 +70,25 @@ The lead removed the overlapping root claims. An independent scan
 of every coverage.csv under exact3 confirmed one entry per Frames
 path, 16 total and 5,661 lines by wc -l. During the compiler rollout
 the aggregate validator stopped on Delivery's Update 3 receipt.
+
+## Work after the audit checkpoint
+
+After recording the audit fixes at e45a92d6e, I moved the retained
+slot comparisons and edit planning for six release measurements to
+[warm.lsrk](warm.lsrk). All six sets of observed counts agree with
+stock Rust. The new implementation refused 40/40 mutations with
+seed 13. Across eight files, the 304 samples produced 291 initial
+refusals, eight more caught by additional tests and five documented
+equivalents.
+
+The full check from an archive of 4487bc594 on compiler 9d7587d8
+passed 151 K tests, 346 vectors, three million generated comparisons,
+63 retained fault checks, 887 core tests, 16 Drift tests and three
+assigned release measurements. All 17 adapter bypasses failed their
+probes. All 96 archived files retained their digests. The Rust-free
+build passed, as did the refreshed input check without RUST_TREE.
+
+The two previously untouched test rows now have partial rung 2
+coverage. General index lookup, seeded extra searches and whole-game
+timing and allocation measurements still depend on Rust. The independent
+review preceded this extension.

@@ -3,16 +3,16 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "library_sha256": "845e5f4bd2039221bd5f4effbf5e1eb0e251aec1d6694ae454e011aff9ec25ad",
+  "library_sha256": "3df5eb4a4cc8169a783aa0be82b0af4ec7449d8dde81d83a3216bc9ca4aa40a5",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 463,
-        "residual": 347
+        "approved": 481,
+        "residual": 372
       },
       "wasm32": {
-        "approved": 463,
-        "residual": 347
+        "approved": 481,
+        "residual": 372
       },
       "commands": [
         "laser verify frames.lsrk --lean --target=native64 --json",
@@ -23,9 +23,10 @@
       ]
     },
     "2": {
-      "tests": 141,
+      "tests": 151,
       "main": 78,
       "additional": 50,
+      "warm": 10,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$work/target/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
@@ -42,9 +43,17 @@
         "(cd extra && laser test tests.lsrk)",
         "(cd extra && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
         "(cd extra && node oracle/wasm.mjs 50)",
+        "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --lib present::instance_edit_tests:: -- --nocapture --test-threads=1",
+        "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --test present_cost -- --nocapture --test-threads=1",
+        "(cd warm && rustc --edition=2021 -O -Coverflow-checks=yes -Lnative=$work -lstatic=frames oracle/warm.rs -o native)",
+        "(cd warm && ./native)",
+        "(cd warm && laser test tests.lsrk)",
+        "(cd warm && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd warm && node oracle/wasm.mjs 10)",
+        "(cd warm && python3 -B oracle/mutate.py warm)",
         "(cd extra && python3 -B oracle/mutate.py extra)",
         "python3 -B oracle/mutate.py",
-        "laser test mutant<N>.lsrk for each row in oracle/faults.tsv and oracle/extra.tsv"
+        "laser test mutant<N>.lsrk for each row in oracle/faults.tsv, oracle/extra.tsv and oracle/warm.tsv"
       ],
       "vectors": {
         "order": 30,
@@ -55,6 +64,7 @@
         "turns": 200,
         "headless": 12,
         "edits": 28,
+        "warm": 8,
         "settle": 6,
         "scratch": 4,
         "sparse": 3
@@ -70,9 +80,10 @@
         "Pilot",
         "wasm32"
       ],
-      "replay_sha256": "25684c7e8a5a96e7aba15b70d21e7095fc0d8220c366655e12e9448aae3bf03d",
-      "extra_sha256": "3ba9e93e1dabb94ae9035279b60a3a4d6a9551697dcb7763f66a0fdc4f2c2aae",
-      "mutations_refused": 59,
+      "replay_sha256": "d052d37d4ec26f1425cf0c638fabb540719ccebf2b6a1a8bc95a617cde3e8722",
+      "extra_sha256": "0efe7ebf32cfec6df994744fd8d25fbe3d72dfcfd73f309d051ffa399072089b",
+      "warm_sha256": "5cb2e4ff54ef99c4352d178c2ffa4fa1bfc3180541ca31f9714341027b7c0ec3",
+      "mutations_refused": 63,
       "witnesses": [
         {
           "file": "targets.lsrk",
@@ -467,6 +478,34 @@
           "witness": "test_gc_frames_delta_2"
         },
         {
+          "file": "warm.lsrk",
+          "line": 26,
+          "was": "<=",
+          "became": "<",
+          "witness": "test_gc_frames_hint_validation"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 35,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_hint_validation"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 65,
+          "was": "plan.changed",
+          "became": "0",
+          "witness": "test_gc_frames_warm_rollback"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 71,
+          "was": "candidate",
+          "became": "looks",
+          "witness": "test_gc_frames_warm_rollback"
+        },
+        {
           "file": "publish.lsrk",
           "line": 71,
           "witness": "test_gc_frames_settle_0"
@@ -562,6 +601,12 @@
           "initially_refused": 37,
           "refused_on_replay": 0,
           "equivalent": 3
+        },
+        "warm.lsrk": {
+          "sampled": 40,
+          "initially_refused": 40,
+          "refused_on_replay": 0,
+          "equivalent": 0
         },
         "keys.lsrk": {
           "sampled": 24,
@@ -694,6 +739,14 @@
         "first 927 Some(\"first\") 5",
         "nested 18",
         "outer reentrant init cached 18"
+      ],
+      "retained_dependency": [
+        "0 true 1 0 0 1",
+        "1 true 0 0 1 1",
+        "2 true 0 0 0 0",
+        "3 true 0 0 0 0",
+        "4 false 0 1 0 1",
+        "5 false 0 0 0 0"
       ]
     }
   },
@@ -714,10 +767,16 @@
     "laser test scratch_mutant.lsrk",
     "laser test pages_mutant.lsrk",
     "cargo build --offline --locked --release -p exact-game-core --message-format=json",
-    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o stock",
-    "./stock",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o stock_typed",
+    "./stock_typed",
     "cargo build --offline --locked --release -p exact-game-core --message-format=json",
-    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o adapted",
-    "./adapted"
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o adapted_typed",
+    "./adapted_typed",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/retained.rs -o stock_retained",
+    "./stock_retained",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/retained.rs -o adapted_retained",
+    "./adapted_retained"
   ]
 }
