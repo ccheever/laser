@@ -239,42 +239,46 @@ clip.lsrk	145	1	current.len>=stack.len-at	true	refused	1	if current.len>=stack.l
 clip.lsrk	159	1	or	and	refused	1	if n>=top or n==0: return 18446744073709551615
 clip.lsrk	178	1	mode==1	true	refused	1	if mode==1:
 clip.lsrk	183	1	mode==1	false	refused	2	if mode==1: r=gp_intersect(a: old,b: r)
-color.lsrk	5	1	dst.len!=4	false	refused	1	if dst.len!=4: return false
-color.lsrk	5	1	!=	==	refused	1	if dst.len!=4: return false
+color.lsrk	5	1	dst.len!=4	true	refused	0	if dst.len!=4: return false
+color.lsrk	5	1	!=	==	refused	0	if dst.len!=4: return false
 color.lsrk	5	1	false	true	refused	1	if dst.len!=4: return false
-color.lsrk	5	1	dst.len!=4	true	refused	1	if dst.len!=4: return false
-color.lsrk	5	3	4	5	refused	1	if dst.len!=4: return false
-color.lsrk	5	3	4	3	refused	1	if dst.len!=4: return false
-color.lsrk	10	1	opacity<zero	true	refused	1	if opacity<zero: opacity=zero
-color.lsrk	10	1	opacity<zero	false	refused	1	if opacity<zero: opacity=zero
-color.lsrk	10	1	<	<=	refused	1	if opacity<zero: opacity=zero
-color.lsrk	11	1	>	>=	SURVIVED	1	if opacity>one: opacity=one
-color.lsrk	11	1	opacity>one	false	refused	1	if opacity>one: opacity=one
-color.lsrk	11	1	opacity>one	true	refused	1	if opacity>one: opacity=one
-color.lsrk	12	2	&	|	refused	1	var a=f64_to_f32(u32_to_f64(rgba&255))/scale
-color.lsrk	12	3	255	256	refused	1	var a=f64_to_f32(u32_to_f64(rgba&255))/scale
-color.lsrk	12	3	255	254	refused	1	var a=f64_to_f32(u32_to_f64(rgba&255))/scale
-color.lsrk	13	1	not floored	false	refused	1	if not floored: a=a*opacity
-color.lsrk	13	1	not floored	true	refused	1	if not floored: a=a*opacity
-color.lsrk	13	1	not	(removed)	refused	1	if not floored: a=a*opacity
-color.lsrk	14	3	3	4	refused	1	dst[3]=f32_to_bits(a)
-color.lsrk	14	3	3	2	refused	1	dst[3]=f32_to_bits(a)
-color.lsrk	15	1	<	<=	refused	1	for i in 0..<3:
-color.lsrk	15	3	3	2	refused	1	for i in 0..<3:
-color.lsrk	15	3	3	4	refused	1	for i in 0..<3:
-color.lsrk	16	2	-	+	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	2	>>	<<	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	2	&	|	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	3	255	256	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	3	8	7	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	3	24	25	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	3	255	254	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	3	8	9	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	16	3	24	23	refused	1	let byte=(rgba>>(24-8*i))&255
-color.lsrk	18	1	not	(removed)	refused	1	if not floored: c=c*a
-color.lsrk	18	1	not floored	true	refused	1	if not floored: c=c*a
-color.lsrk	18	1	not floored	false	refused	2	if not floored: c=c*a
-color.lsrk	20	1	true	false	refused	1	return true
+color.lsrk	5	1	dst.len!=4	false	refused	1	if dst.len!=4: return false
+color.lsrk	5	3	4	3	refused	0	if dst.len!=4: return false
+color.lsrk	11	1	not floored and (alpha&0x7fffffff)>0x7f800000	false	refused	1	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	11	1	not	(removed)	refused	1	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	11	1	and	or	refused	1	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	11	1	not floored and (alpha&0x7fffffff)>0x7f800000	true	refused	1	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	11	1	>	>=	refused	0	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	11	2	&	|	refused	0	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	11	3	0x7fffffff	0x80000000	refused	0	if not floored and (alpha&0x7fffffff)>0x7f800000:
+color.lsrk	12	1	<	<=	refused	0	for i in 0..<4:
+color.lsrk	12	3	4	5	refused	1	for i in 0..<4:
+color.lsrk	13	2	|	&	refused	0	dst[i]=alpha|0x00400000
+color.lsrk	13	3	0x00400000	0x400001	refused	1	dst[i]=alpha|0x00400000
+color.lsrk	13	3	0x00400000	0x3fffff	refused	1	dst[i]=alpha|0x00400000
+color.lsrk	14	1	true	false	refused	0	return true
+color.lsrk	16	1	opacity<zero	true	refused	0	if opacity<zero: opacity=zero
+color.lsrk	16	1	<	<=	refused	1	if opacity<zero: opacity=zero
+color.lsrk	16	1	opacity<zero	false	refused	1	if opacity<zero: opacity=zero
+color.lsrk	17	1	opacity>one	false	refused	0	if opacity>one: opacity=one
+color.lsrk	17	1	>	>=	SURVIVED	0	if opacity>one: opacity=one
+color.lsrk	17	1	opacity>one	true	refused	1	if opacity>one: opacity=one
+color.lsrk	18	2	&	|	refused	0	var a=f64_to_f32(u32_to_f64(rgba&255))/scale
+color.lsrk	18	3	255	254	refused	0	var a=f64_to_f32(u32_to_f64(rgba&255))/scale
+color.lsrk	19	1	not floored	true	refused	0	if not floored: a=a*opacity
+color.lsrk	19	1	not floored	false	refused	0	if not floored: a=a*opacity
+color.lsrk	19	1	not	(removed)	refused	1	if not floored: a=a*opacity
+color.lsrk	20	3	3	4	refused	1	dst[3]=f32_to_bits(a)
+color.lsrk	21	1	<	<=	refused	0	for i in 0..<3:
+color.lsrk	22	2	>>	<<	refused	0	let byte=(rgba>>(24-8*i))&255
+color.lsrk	22	2	&	|	refused	1	let byte=(rgba>>(24-8*i))&255
+color.lsrk	22	2	-	+	refused	0	let byte=(rgba>>(24-8*i))&255
+color.lsrk	22	3	24	23	refused	1	let byte=(rgba>>(24-8*i))&255
+color.lsrk	22	3	255	256	refused	1	let byte=(rgba>>(24-8*i))&255
+color.lsrk	24	1	not floored	false	refused	0	if not floored: c=c*a
+color.lsrk	24	1	not floored	true	refused	0	if not floored: c=c*a
+color.lsrk	24	1	not	(removed)	refused	1	if not floored: c=c*a
+color.lsrk	26	1	true	false	refused	1	return true
 copies.lsrk	10	1	op>=8 and op<=11	false	refused	1	if op>=8 and op<=11: return op+6
 copies.lsrk	10	1	>=	>	refused	2	if op>=8 and op<=11: return op+6
 copies.lsrk	27	1	<	<=	refused	0	for i in 0..<n:
@@ -438,46 +442,46 @@ glyph.lsrk	179	1	code==10	false	refused	2	if code==10: return gp_message(text: b
 glyph.lsrk	181	1	==	!=	refused	2	if code==12: return gp_message(text: b"truncated u8",edit dst:)
 glyph.lsrk	183	1	==	!=	refused	1	if code==14: return gp_message(text: b"invalid exgl glyph source range",edit dst:)
 glyph.lsrk	184	1	==	!=	refused	3	if code==15: return gp_message(text: b"trailing exgl bytes",edit dst:)
-gpu.lsrk	14	1	not live	true	refused	1	if not live: return 0
+gpu.lsrk	14	1	not live	true	refused	0	if not live: return 0
 gpu.lsrk	26	1	s.len<18	true	refused	1	if s.len<18: return 7
-gpu.lsrk	32	1	stale	false	refused	2	if stale: return 4
-gpu.lsrk	33	1	and	or	refused	2	if s[4]!=0 and s[6]!=0: return 2
+gpu.lsrk	32	1	stale	false	refused	1	if stale: return 4
+gpu.lsrk	33	1	and	or	refused	1	if s[4]!=0 and s[6]!=0: return 2
 gpu.lsrk	34	1	==	!=	refused	1	if s[2]==0 and s[0]>as_u64(4294967295-gp_HANDLE_STRIDE): return 5
-gpu.lsrk	40	1	false	true	refused	2	if s.len<18 or slot>1: return false
-gpu.lsrk	43	1	s[at]!=0 or s[1]==18446744073709551615	true	refused	2	if s[at]!=0 or s[1]==18446744073709551615: return false
-gpu.lsrk	52	1	s.len-pos<3	false	refused	2	if s.len-pos<3: return false
+gpu.lsrk	40	1	false	true	refused	0	if s.len<18 or slot>1: return false
+gpu.lsrk	43	1	s[at]!=0 or s[1]==18446744073709551615	true	refused	0	if s[at]!=0 or s[1]==18446744073709551615: return false
+gpu.lsrk	52	1	s.len-pos<3	false	refused	1	if s.len-pos<3: return false
 gpu.lsrk	57	1	s[2]==0	true	refused	1	if s[2]==0:
-gpu.lsrk	57	1	==	!=	refused	2	if s[2]==0:
-gpu.lsrk	71	1	<	<=	refused	2	if s.len<18: return 7
-gpu.lsrk	72	1	s[13]!=0 and s[14]!=0	true	refused	2	if s[13]!=0 and s[14]!=0: return 6
-gpu.lsrk	91	1	lost	true	refused	2	if lost:
-gpu.lsrk	98	1	>	>=	refused	2	if s.len<18 or s[17]>as_u64((s.len-18)/3): return false
-gpu.lsrk	101	1	==	!=	refused	2	if s[p]!=0 and s[p+1]==old: s[p+1]=fresh
+gpu.lsrk	57	1	==	!=	refused	1	if s[2]==0:
+gpu.lsrk	71	1	<	<=	refused	0	if s.len<18: return 7
+gpu.lsrk	72	1	s[13]!=0 and s[14]!=0	true	refused	0	if s[13]!=0 and s[14]!=0: return 6
+gpu.lsrk	91	1	lost	true	refused	0	if lost:
+gpu.lsrk	98	1	>	>=	refused	0	if s.len<18 or s[17]>as_u64((s.len-18)/3): return false
+gpu.lsrk	101	1	==	!=	refused	1	if s[p]!=0 and s[p+1]==old: s[p+1]=fresh
 gpu.lsrk	104	1	<	<=	refused	0	for j in 0..<n:
-gpu.lsrk	115	1	s.len<18 or s[17]>as_u64((s.len-18)/3)	false	refused	2	if s.len<18 or s[17]>as_u64((s.len-18)/3): return 8
-gpu.lsrk	121	1	==	!=	refused	1	let creating=s[8]!=0 and (s[9]==sub or (by_tag and s[9]==tag))
+gpu.lsrk	115	1	s.len<18 or s[17]>as_u64((s.len-18)/3)	false	refused	1	if s.len<18 or s[17]>as_u64((s.len-18)/3): return 8
+gpu.lsrk	121	1	==	!=	refused	0	let creating=s[8]!=0 and (s[9]==sub or (by_tag and s[9]==tag))
 gpu.lsrk	126	1	or	and	refused	1	if s[p]!=0 and (s[p+1]==sub or (by_tag and s[p+1]==tag)):
 gpu.lsrk	135	1	s[pos]!=sub and not (by_tag and s[pos]==tag)	true	refused	1	if s[pos]!=sub and not (by_tag and s[pos]==tag): continue
-gpu.lsrk	136	1	true	false	refused	2	making=true
-gpu.lsrk	137	1	kind==2	true	refused	2	if kind==2:
+gpu.lsrk	136	1	true	false	refused	0	making=true
+gpu.lsrk	137	1	kind==2	true	refused	1	if kind==2:
 gpu.lsrk	140	1	!=	==	refused	1	if (s[pos+2]&2)!=0: actions=2
-gpu.lsrk	148	1	slot==0 and not retiring and not creating	false	refused	2	if slot==0 and not retiring and not creating:
+gpu.lsrk	148	1	slot==0 and not retiring and not creating	false	refused	1	if slot==0 and not retiring and not creating:
 gpu.lsrk	149	1	not embedded	true	refused	1	if not embedded: return actions|1
-gpu.lsrk	152	1	slot!=0 and (embedded or tag==sub)	true	refused	2	if slot!=0 and (embedded or tag==sub): s[slot]=0
-gpu.lsrk	152	1	slot!=0 and (embedded or tag==sub)	false	refused	2	if slot!=0 and (embedded or tag==sub): s[slot]=0
+gpu.lsrk	152	1	slot!=0 and (embedded or tag==sub)	true	refused	1	if slot!=0 and (embedded or tag==sub): s[slot]=0
+gpu.lsrk	152	1	slot!=0 and (embedded or tag==sub)	false	refused	1	if slot!=0 and (embedded or tag==sub): s[slot]=0
 gpu.lsrk	152	1	==	!=	refused	1	if slot!=0 and (embedded or tag==sub): s[slot]=0
-gpu.lsrk	153	1	embedded and creating	true	refused	2	if embedded and creating: s[8]=0
-gpu.lsrk	153	1	and	or	refused	1	if embedded and creating: s[8]=0
-gpu.lsrk	165	1	kind==5	true	refused	2	if kind==5:
-gpu.lsrk	165	1	kind==5	false	refused	2	if kind==5:
-gpu.lsrk	176	1	s[0]<=4294967295-stride	false	refused	1	if s[0]<=4294967295-stride:
+gpu.lsrk	153	1	embedded and creating	true	refused	1	if embedded and creating: s[8]=0
+gpu.lsrk	153	1	and	or	refused	0	if embedded and creating: s[8]=0
+gpu.lsrk	165	1	kind==5	true	refused	0	if kind==5:
+gpu.lsrk	165	1	kind==5	false	refused	1	if kind==5:
+gpu.lsrk	176	1	s[0]<=4294967295-stride	false	refused	0	if s[0]<=4294967295-stride:
 gpu.lsrk	189	1	or	and	refused	1	if src.len!=4 or dst.len!=4 or tag>2: return 2
 gpu.lsrk	195	1	<	<=	refused	0	for i in 0..<4:
-gpu.lsrk	199	1	true	false	refused	1	if not gp_ink(rgba:,alpha: one,floored: true,edit dst:): return 2
-gpu.lsrk	213	1	rows.len%3!=0	false	refused	2	if rows.len%3!=0: return 8
-gpu.lsrk	218	1	rows[at+1]!=0	true	refused	1	if rows[at+1]!=0: flags=flags|2
-gpu.lsrk	220	1	==	!=	refused	1	if rows[at+1]==0 and rows[at+2]==0 and rows[at]>=14: flags=flags|1
-gpu.lsrk	220	1	>=	>	refused	1	if rows[at+1]==0 and rows[at+2]==0 and rows[at]>=14: flags=flags|1
+gpu.lsrk	198	1	true	false	refused	1	if not gp_ink(rgba:,alpha: 0x3f800000,floored: true,edit dst:): return 2
+gpu.lsrk	212	1	rows.len%3!=0	false	refused	1	if rows.len%3!=0: return 8
+gpu.lsrk	217	1	rows[at+1]!=0	true	refused	1	if rows[at+1]!=0: flags=flags|2
+gpu.lsrk	219	1	==	!=	refused	1	if rows[at+1]==0 and rows[at+2]==0 and rows[at]>=14: flags=flags|1
+gpu.lsrk	219	1	>=	>	refused	1	if rows[at+1]==0 and rows[at+2]==0 and rows[at]>=14: flags=flags|1
 gpu_blur.lsrk	6	1	sigma!=sigma	true	refused	1	if sigma!=sigma: return 0
 gpu_blur.lsrk	8	1	<=	<	SURVIVED	2	if x<=gp_one: return 1
 gpu_blur.lsrk	17	1	dst.len!=36	false	refused	2	if dst.len!=36: return 4294967295
