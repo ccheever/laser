@@ -62,3 +62,24 @@ cleanup cannot replace an earlier error. In a rehearsal the finish
 action unlinks the sibling. The test harness runs inside its temporary
 directory. It compares the untouched replacement module and the same
 six Rust tests linked with the K adapter on macOS.
+
+## File decisions
+
+xcli_fix_file accepts the edits for one resolved path. Its private
+typed input contains an edit count and, per edit, a revision and
+replacement count followed by pairs of u64 offsets and the replacement
+text. Counts and byte lengths use little-endian u32. All these edits
+have the same resolved name. Represent it once as an empty name while
+the diagnostic planner works. The invoking group retains each original
+spelling for the report.
+
+The six state words hold the pending operation, result length, outcome,
+reason, plan length and written byte count. K requests metadata and can
+stop before any read. After a read it builds a private diagnostic tree
+and calls the unchanged plan, publish and revision functions under
+catalog/vendor/diag. The planner writes a complete proposal before K
+requests replace or rehearse. The host supplies the native metadata
+handle and performs the effects. Keep the plan through completion.
+When the controller returns −1, grow the work loans, retain state and
+resubmit the current reply. No request has been issued. A terminal zero
+publishes a revision or a diagnostic detail and consumes the invocation.

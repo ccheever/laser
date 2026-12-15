@@ -10,8 +10,8 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 50 | 16,614 | 27 source files and 23 Rust test files |
-| 1 | 3 | 641 | Build script, file replacement and replacement tests |
+| 0 | 49 | 16,484 | 26 source files and 23 Rust test files |
+| 1 | 4 | 771 | Build script, file decisions, replacement and replacement tests |
 | 2 | 11 | 1,804 | Nine complete source files, partial schema.rs and partial fix/model.rs |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
@@ -82,6 +82,9 @@ individual groups include the previously recorded runs.
   Rerunning the typed adapter matched all 4,007 cases. Grouping took
   216% longer and the five envelope projections took 15% longer at
   the paired median. See fix/research.md for controls and memory.
+* The file controller matched 48 real-file outcomes, then replayed
+  those decisions on all three K builds. Wasm exercised 4,713 calls
+  across the fix group. Directed file faults are still pending.
 * The replacement driver matched 18 directories and the six original
   tests. All 30 traces passed on the three K builds. The automatic
   sample rejected 31 of 32 after refinement. One change is equivalent.

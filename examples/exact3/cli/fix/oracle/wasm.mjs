@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
 const raw=fs.readFileSync(new URL('rows.bin',import.meta.url))
-const base=k.memory.grow(7)*65536
+const base=k.memory.grow(9)*65536
 const memory=Buffer.from(k.memory.buffer)
 const address=i=>base+1024+65536*i
 function slice(i,len) {
@@ -222,4 +222,97 @@ const invalid=rows[0].slice()
 invalid[0]=[102,240,159,128,90]
 invalid[9]='.f\uFFFDZ.exact-fix.17.1'
 replace(invalid)
+
+// Replay real file outcomes and inject completion failures at each
+// operation. Check the effect state before retrying any short loan.
+const decisions=JSON.parse(fs.readFileSync(new URL('decisions.json',import.meta.url)))
+function decision([g,b,dry,kind,links,error,tag,reason,value,count,after],extra={}){
+    const word=i=>Number(memory.readBigUInt64LE(address(3)+8*i))
+    const plan=address(6),dst=address(7),state=address(3)
+    const unix=extra.unix??true
+    Buffer.from(g).copy(memory,address(0))
+    Buffer.from(b).copy(memory,address(1))
+    memory.fill(0,state,state+48)
+    const step=(err=0,{description='',n=g.length,s=6,t=1024,p=1024,q=1024,d=1024}={})=>{
+        const text=Buffer.from(description)
+        text.copy(memory,address(2))
+        memory.fill(0xcd,dst,dst+d+1)
+        const rc=k.laser_xcli_fix_file(slice(0,n),slice(1,b.length),slice(2,text.length),
+            Number(dry),Number(unix),kind,BigInt(links),err,slice(3,s),slice(4,t),
+            slice(5,p),slice(6,q),slice(7,d),base+80)
+        assert.equal(rc,0)
+        assert.equal(memory[dst+d],0xcd)
+        calls++
+        return Number(memory.readBigInt64LE(base+80))
+    }
+    function done(err,description,expected,code,detail){
+        const len=Buffer.byteLength(detail),prior=word(0)
+        if(len){
+            assert.equal(step(err,{description,d:len-1}),-1)
+            assert.equal(word(0),prior)
+        }
+        assert.equal(step(err,{description,d:len}),0)
+        assert.equal(word(0),5)
+        assert.equal(word(1),len)
+        assert.equal(word(2),expected)
+        assert.equal(word(3),code)
+        assert.equal(memory.subarray(dst,dst+len).toString(),detail)
+        assert.equal(step(),-2)
+    }
+    assert.equal(step(0,{s:5}),-1)
+    assert.equal(step(1),-2)
+    assert.equal(step(),1)
+    assert.equal(step(3),-2)
+    assert.equal(step(4),-2)
+    if(extra.point===1)return done(2,'permission denied',2,1,'permission denied')
+    if(kind||error||(unix&&links>1))return done(error,'',tag,reason,value)
+    assert.equal(step(),2)
+    if(extra.point===2)return done(1,'',3,1,'there is no file at this path')
+    assert.equal(step(0,{t:0}),-1)
+    for(const n of [0,3,g.length-1]){
+        assert.equal(step(0,{n}),-2)
+        assert.equal(word(0),2)
+    }
+    if(g.length>4)assert.equal(step(0,{p:0}),-1)
+    assert.equal(step(0,{q:0}),-1)
+    if(tag===2)return done(0,'',tag,reason,value)
+    assert.equal(step(0,{q:158+count}),-1)
+    assert.equal(step(0,{q:159+count}),dry?4:3)
+    assert.equal(word(4),159+count)
+    assert.equal(word(5),count)
+    assert.equal(memory[plan],80)
+    assert.equal(memory.readUInt32LE(plan+155),count)
+    if(!dry)assert.deepEqual([...memory.subarray(plan+159,plan+159+count)],after)
+    if(extra.point===3)return done(3,'changed',2,2,'changed')
+    if(extra.point===4)return done(2,'device full',3,1,'device full')
+    assert.equal(step(0,{q:158+count}),-2)
+    done(0,'',tag,reason,value)
+}
+for(const row of decisions)decision(row)
+for(const point of [1,2,3,4])decision(decisions[6],{point})
+for(const kind of [5,6,7]){
+    const row=decisions[0].slice()
+    row[3]=kind
+    row[8]=kind===7?'it is not a regular file':'it is a device'
+    decision(row)
+}
+const multiple=decisions[6].slice()
+multiple[4]=2
+decision(multiple,{unix:false})
+multiple[4]=0xffffffffffffffffn
+multiple[6]=2
+multiple[7]=1
+multiple[8]='it has 18446744073709551615 hard links, and replacing it would part them'
+decision(multiple)
+for(const missing of [0,1]){
+    const supplied='connection refused'
+    const expected=missing?'there is no file at this path':supplied
+    memory.write(supplied,address(0))
+    for(const cap of [0,expected.length-1,expected.length]){
+        assert.equal(k.laser_xcli_fix_io(missing,slice(0,supplied.length),slice(1,cap),base+80),0)
+        calls++
+        assert.equal(Number(memory.readBigInt64LE(base+80)),cap<expected.length?-1:expected.length)
+        if(cap===expected.length)assert.equal(memory.subarray(address(1),address(1)+cap).toString(),expected)
+    }
+}
 console.log(calls)

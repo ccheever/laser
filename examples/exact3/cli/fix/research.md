@@ -116,3 +116,23 @@ shipping Rust. Request and completion work with ordinary loans. A
 tagged request carrying its operands would remove the manual word
 layout. Keep the existing ABI until a typed version can express both
 progress and refusal without increasing the per-write cost.
+
+## File controller
+
+[observed] Forty-eight outcomes matched the original private decide
+function and its directory effects. These include a directory, dangling
+link, FIFO, socket, hard links, an absent file, inconsistent revisions,
+invalid and overlapping ranges, repeated insertions, alias spellings,
+duplicate edits, empty and invalid UTF-8 contents, and padding boundaries
+for the revision digest. The tests use the actual host entries. Replayed
+traces also check the request before each effect, including the choice
+between replacing and rehearsing. The Wasm checks inject devices,
+non-Unix link behavior, a maximum link count, short loans, missing
+reads, an I/O failure and a stale revision at finish.
+
+[inferred] The input retains byte positions wider than the slice index.
+The planner must format even an impossible end of 18446744073709551615
+without truncating it to the platform index size. A reused diagnostic
+owner avoids implementing this check a second time. Host allocation
+still grows all four scratch loans together. Measure the cost on large
+files and separate their growth before adopting a default capacity.

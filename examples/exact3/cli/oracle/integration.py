@@ -79,6 +79,8 @@ def install(oracle, work, dest):
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_model(oracle.parent/'fix/oracle/adapter',src/'ops/fix/model.rs')
+    for part in ['file.rs','edit.rs']:
+        shutil.copy(oracle.parent/'fix/oracle/adapter'/part,src/'ops/fix')
     replacement=src/'ops/fix/replace.rs'
     original=replacement.read_text()
     tests=original[original.index('#[cfg(test)]'):]
@@ -158,7 +160,8 @@ def integration(oracle, work, tree):
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
-                               'cli/src/ops/explain.rs', 'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs',
+                               'cli/src/ops/explain.rs', 'cli/src/ops/fix/file.rs',
+                               'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs',
                                'cli/src/ops/operations.rs', 'cli/src/ops/version.rs',
                                'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
