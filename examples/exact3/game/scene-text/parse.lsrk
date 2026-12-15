@@ -4,7 +4,8 @@ fn st_letter(c: u8) -> bool:
 fn st_digit(c: u8) -> bool:
 	return c>=48 and c<=57
 
-fn st_ident(s: Slice[u8]) -> bool:
+@export_abi
+pub fn st_is_ident(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if s.len==0 or not st_letter(s[0]): return false
 	for i in 1..<s.len:
@@ -32,8 +33,3 @@ fn st_key(s: Slice[u8], unlimited: bool) -> bool:
 pub fn st_is_key(s: Slice[u8], unlimited: bool) -> bool:
 	facets no_gc, fuel
 	return st_key(s:, unlimited:)
-
-@export_abi
-pub fn st_is_ident(s: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	return st_ident(s)

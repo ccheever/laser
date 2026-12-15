@@ -25,6 +25,8 @@ fn compare(text: &str, mode: u8, save: bool) {
         8 => Some(Seed::EntityNestingUnchecked),
         _ => None,
     });
+    assert_eq!(parse::is_ident(text),crate::k::st_is_ident(text.as_bytes()).unwrap(),"{text:?}");
+    assert_eq!(parse::is_key(text,seeds),crate::k::st_is_key(text.as_bytes(),mode==2).unwrap(),"{text:?} {mode}");
     let t = lex::lex(text, &mut vec![], seeds);
     let (mut f, mut g) = (vec![], vec![]);
     let a = parse::parse(t.clone(), &mut f, seeds);
