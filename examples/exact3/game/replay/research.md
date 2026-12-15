@@ -647,3 +647,19 @@ gr_timeline_change, 44 observed gr_recovery, 49 observed gr_input_gate,
 64 observed gr_inspect_slot and 80 observed gr_fingerprint. The counts
 refer to test names that reached an operation at least once. They
 overlap and do not measure the fraction of work performed in K.
+
+Debug passed 147 replay and 68 scenario tests. The extra release build
+with exact_game_two_contacts passed 99 replay library tests. The
+integrated check recorded all three profiles and compared 21 original
+test and fixture files. In debug, 29 replay cases reached the new
+rollback directory and the development input case exercised gr_log.
+The acceptance row no longer includes history.lsrk because speculative
+retirement now runs in the rollback directory.
+
+Across profiles, 140 of the 142 named cases under tests/ reached a K
+operation beyond the fault switch. The two Rust-only cases and three
+support files remain at rung zero. The nine implemented units and 14
+replayed rows have integrated evidence. Six partial source rows depend
+on a real simulator. All six provider name checks still reported
+LSR0102 at the merged revision. The offline repository checks passed
+22 tests, issue format and 1,522 references in 271 LLP documents.
