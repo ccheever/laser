@@ -8,7 +8,7 @@ catalogue_inputs::Snapshot	object	apple/tool/src/build/catalogue.rs,apple/tool/s
 world::build_archive_with_options(product)	storage	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	published
 world::build_archive_with_options(lock)	object	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	published
 world::build_archive_with_options(staging)	object	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	published
-catalogue::Entry	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	open
+catalogue::Entry	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue_recipe_runner::run(execute)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	open
 catalogue::publish_with_compiler(outcomes)	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	open
 catalogue::archive_command(Command)	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe.rs	1505	open

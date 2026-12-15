@@ -127,6 +127,8 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import `AtSpan` from types.lsrk, `AtRecipeRange` from shared/recipe_rows.lsrk and `AtCatalogueEntry`, `AtRecipeDirectory` from shared/entry.lsrk. In catalogue.rs (1,439 lines) replace the Entry vector with a job arena. Append with `at_entry_append` after archive_path and inputs.key, retaining both byte handles and the unchanged argument range. Use `at_entry_find` to look up an archive. In catalogue_recipe_runner.rs (106 lines), only when jobs > 1 and entries.len > 1, call `at_entry_directory` instead of Entry::recipe_directory. Reject argument u32::MAX as missing directory, then zero name length as missing name. Feed the resulting name spans to at_catalogue_schedule, preserving input order. In the builder use the returned argument index for generation substitution.
+
 The store row is complete at rung 2. The joined driver replaces the whole
 311-line file. The publication, builder, restore, staging and file records
 are adopted through the original catalogue caller. Use the same adapters
@@ -295,6 +297,8 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Import `AtSpan` from types.lsrk, `AtRecipeRange` from shared/recipe_rows.lsrk and `AtCatalogueEntry`, `AtRecipeDirectory` from shared/entry.lsrk. In catalogue.rs (1,439 lines) replace the Entry vector with a job arena. Append with `at_entry_append` after archive_path and inputs.key, retaining both byte handles and the unchanged argument range. Use `at_entry_find` to look up an archive. In catalogue_recipe_runner.rs (106 lines), only when jobs > 1 and entries.len > 1, call `at_entry_directory` instead of Entry::recipe_directory. Reject argument u32::MAX as missing directory, then zero name length as missing name. Feed the resulting name spans to at_catalogue_schedule, preserving input order. In the builder use the returned argument index for generation substitution.
 
 Import AtSnapshot from types.lsrk and AtWatchedInput plus the
 at_snapshot_* calls from shared/snapshot_rows.lsrk. In catalogue_inputs.rs

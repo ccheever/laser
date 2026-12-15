@@ -13,6 +13,7 @@ import tempfile
 import records
 import shared_checks
 import batch_probe
+import entry_probe
 import world_lock_probe
 import published
 from projections import declarations, selected
@@ -316,6 +317,7 @@ def main():
         print("Cross-module record checks", results["records"], flush=True)
         results["shared_interfaces"] = shared_checks.all_checks()
         results["recipe_vectors"] = batch_probe.verify()
+        results["entry_vectors"] = entry_probe.verify(compare=mode not in (["build"], ["targets"]))
         results["world_lock_vectors"] = world_lock_probe.verify(compare=mode not in (["build"], ["targets"]))
         results["joined"] = build(groups)
         results["joined_wasm"] = wasm_build()

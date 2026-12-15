@@ -134,3 +134,7 @@ result, including after a successful rename.
 ## World staging
 
 `shared/world_stage.lsrk` publishes `AtWorldStaging(directory, manifest, source, action, failure)`, `at_world_stage_new`, `at_world_stage_find`, `at_world_stage_advance`, `at_world_stage_manifest` and `at_world_stage_path`. The path routine accepts raw Unix bytes. Kinds 1 through 7 select the table directory, manifest, source, output lock, app lock, game lock and isolated object. Negative sizes request a larger buffer with no writes.
+
+## Catalogue entry
+
+`shared/entry.lsrk` publishes `AtCatalogueEntry(recipe, archive, key)` and `AtRecipeDirectory(argument, name)`. Append an existing recipe range and two interned handles using `at_entry_append`. Find the first matching archive with `at_entry_find`. `at_entry_directory` returns the local argument index and a name span into the recipe byte arena. The missing argument is u32::MAX. A present argument with a zero-length name has no final file name.

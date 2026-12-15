@@ -989,3 +989,15 @@ The scoped 11 and 2 haptics cases, 13 macOS library tests and 128 full
 dependent tests passed. Both 469-case replays passed. See
 joined-update6-342-build.json. Future runs also retain flat suite
 failures from haptics alongside the existing diagnostics format.
+
+## Catalogue entry
+
+The two waiting rows total 1,545 lines. Fourteen direct cases and 65
+Rust argument comparisons passed on both targets. The first oracle used
+pointer identity for an empty name. Two empty arguments shared the same
+address, so the corrected oracle uses the original flag position. One
+fault in a prior reverse loop ran indefinitely. The interrupted sweep
+is excluded. The bounded forward scan rejected 77 of 78 mutations. The
+remaining one weakens a constructor precondition. The 345-file target
+check recorded 13,518 approvals, 7,580 residuals and five Wasm calls.
+See joined-catalogue-entry.json. Neither waiting row has been promoted.
