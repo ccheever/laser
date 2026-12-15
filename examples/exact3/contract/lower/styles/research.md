@@ -626,3 +626,8 @@ span observations. The 139 focused three-arm tests passed and the
 release style prefix verified with 3,302 of 5,304 sites certified.
 Rust still stores the expressions, applies the selected constructor
 and calls the selection service.
+
+The complete pairing checkpoint passed 1,260 native three-arm and
+1,260 Wasm tests with 19,324 Rust answers. Each of the 14 independent
+edits to class_pairs failed with the first 48 inputs or the private
+probes in the same suite. Portable Lean approved 23,005 of 25,153 sites.

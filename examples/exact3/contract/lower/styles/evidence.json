@@ -2913,7 +2913,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1260"
     ],
     "source_sha256": "105a16084731890d956944e0f5e1f10ee3ca50e509b0a55bdc4d70352dc969ec",
     "vectors_sha256": "1361fd41923f85b8a30f04cc1a5356dba6c981757219a9cf1227493315b72f39",
@@ -2922,6 +2925,74 @@
     "tests": 60,
     "vectors": {
       "class_pairs": 448
+    },
+    "full_tests": 1260,
+    "full_vectors": 19324,
+    "wasm_tests": 1260,
+    "wasm_approved": 23005,
+    "wasm_residual": 2148,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[322:336], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 14,
+      "first_seed": 322,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_class_pair_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_class_pairs_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_class_pairs_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_class_pairs_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_class_pairs_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_class_pairs_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_class_pairs_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_class_pairs_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_class_pairs_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_class_pairs_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_class_pairs_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_class_pair_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_class_pair_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_class_pair_bounds",
+          "first_input": 0
+        }
+      ]
     }
   },
   "merge": {
