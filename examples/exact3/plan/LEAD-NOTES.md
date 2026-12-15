@@ -738,3 +738,48 @@ fields lent as Vecs.
 generated/typed.lsrk and codec/oracle/structure.lsrk call the same
 functions; the shared module serves them unchanged. builder.rs also
 waits on the Builder indices seam.
+
+## Other crates' needs (STEER, SEAMS.tsv rows 5 to 10)
+
+### All groups
+
+Two more generated modules join records, rows and tables under
+shared/. publish.py builds each from a hand-written API file and the
+production declarations it reaches (codec/oracle/source.py), so they
+run the joined build's text:
+- plan.lsrk (contract/cli's `Plan`) opens, reads, edits, admits and
+  saves one plan held in caller-owned K storage.
+- builder.lsrk (contract/lower's Asm and Code, BindingsRow, and admit
+  and encode) makes each PlanBuilder and Asm method public under its
+  production name. It adds plan_builder_save (finish, then encode).
+
+Rust oracles in shared/oracle print each module's tests: 3 for
+plan_test and 3 for builder_test, which also runs the builder
+scenario and finish tests. All pass on the three native arms and on
+wasm32. Every public function is skipped by each constant answer
+(R9). EXPORTS.md maps each need to the files to vendor. No row of
+this crate changes state; the needs are other crates' rows.
+
+### builder (lead)
+
+builder.lsrk is generated from builder/*.lsrk, code/asm.lsrk and
+values/. After changing any public builder or Asm function's
+signature, run `python3 shared/publish.py`. The name and layout are
+then published, so change them only as a new function.
+builder/oracle/scenario.lsrk and finish.lsrk also run as an importing
+module against builder.lsrk. Keep them free of private helpers that
+builder.lsrk does not publish.
+
+### values
+
+contract/cli's `Value` (4870 lines) stays open. builder.lsrk publishes
+only the constructors: plan_value_unit, _bool, _number, _str, _some,
+_list and _record. Evaluation, the cache and frame writes, with
+aliases and equality, are the next seam. They need values' K behind an
+API file like plan_api.lsrk.in.
+
+### collection
+
+contract/lower's `CollectionPlan` (781 lines) stays open. It needs
+the declaration check and the account callback published as a named
+operation.

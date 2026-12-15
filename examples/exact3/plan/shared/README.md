@@ -6,13 +6,22 @@ consumer imports from these files instead of joining the lead's sources.
 
 | File | Holds | Source |
 |---|---|---|
-| records.lsrk | `pub record` PlanBytes, PlanTable, PlanRowsIter | types.lsrk, same names and layouts |
+| records.lsrk | 79 `pub record`s: PlanBytes, PlanTable, PlanRowsIter and every row record with the records it nests | types.lsrk, same names and layouts |
 | rows.lsrk | 13 public functions over one table's rows | schema/wire.lsrk and schema/rows.lsrk |
+| tables.lsrk | for each of the 60 tables: plan_<t>_new, _lent, _read, _append, _replace | generated/typed.lsrk, plus new and lent |
 | rows_test.lsrk | five tests in a separate, importing module | written here |
+| tables_test.lsrk | a round trip of every table in a separate, importing module | publish.py |
+| plan.lsrk | one plan opened, edited, validated and encoded (the functions of plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts) |
+| builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors and plan_builder_save (147 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
+| oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's tests | written here |
+| oracle/builder_fixture.rs | Rust oracle printing builder_test.lsrk's tests | written here |
 
-`publish.py` writes records.lsrk and rows.lsrk from their sources, so
-the published module runs the same text as the joined build. Do not
-edit either file by hand. `publish.py --check` fails on a stale file.
+`publish.py` writes records.lsrk, rows.lsrk, tables.lsrk,
+tables_test.lsrk, plan.lsrk, builder.lsrk and the record tables of
+../EXPORTS.md from
+their sources, so the published modules run the same text as the joined
+build. Do not edit them by hand. `publish.py --check` fails on a stale
+file.
 
 ## Rows held in K
 
@@ -48,6 +57,94 @@ Import rules under compiler 335a4d45:
 - PlanTable has a `bool` field, so pass tables one at a time, not as a
   `Slice[PlanTable]`.
 
+## Typed tables
+
+tables.lsrk converts one typed row per call. Plan<T>Row is the record
+of table t, for example PlanToolsRow for `tools`.
+
+| Rust | K |
+|---|---|
+| `Rows::<TRow>::default()` | `plan_<t>_new() -> PlanTable` |
+| the decoder's `Rows::lent(bytes)` | `plan_<t>_lent(edit t, data, span) -> bool` |
+| `plan.<t>.get(i)` | `plan_<t>_read(t, cells, data, id) -> Plan<T>Row` |
+| `plan.<t>.to_mut().push(row)` | `plan_<t>_append(edit t, edit cells, data, value, limit) -> bool` |
+| `plan.<t>.to_mut()[i] = row` | `plan_<t>_replace(edit t, edit cells, data, id, value, limit) -> bool` |
+
+The new and lent functions carry the table's layout, because a
+consumer cannot import the layout constant. `plan_<t>_read` of an
+absent id returns a zeroed row, as in the joined build. Check `id <
+t.rows` first.
+
+For each table, tables_test.lsrk appends two rows with distinct
+values in every field to an owned table and reads them back. It
+replaces one row, then reads both from wire bytes that publish.py
+builds from the table's layout.
+
+## One plan
+
+contract/cli holds a `Plan` while it reads and edits rows. plan.lsrk
+holds one in caller-owned K storage:
+
+| Rust | K |
+|---|---|
+| `Plan::decode(bytes)`, `decode_terminal`, `decode_snapshot(bytes, entry)` | `plan_open(data, mode 0/1/2, entry, edit view, edit spans, edit tables, edit cells, edit scratch) -> PlanError` |
+| `plan.tools[i]` and other row reads | `plan_tools_read(plan_tools_of(tables), cells, data, i)` (tables.lsrk) |
+| `plan.str(id)` | `plan_str(spans, id)`, read with data (lent) or owned |
+| `plan.add_hatch(word, platforms)` | `plan_edit_add_hatch(edit tables, edit cells, edit pool, edit spans, edit owned, data, word, platforms)` |
+| `plan.add_view(tag, (extension, package), displayed, binds, agent)` | `plan_edit_add_view(…, tag, extension, package, displayed, binds, ends, agent, edit scratch)` |
+| `plan.set_module_substitute(i, json)` | `plan_edit_module_substitute(…, i, json)` |
+| `plan.set_tool_face(i, json)` | `plan_edit_tool_face(…, i, json)` |
+| `plan.validate()` | `plan_admit(view.header, tables, cells, spans, owned, data, bytes, code, edit scratch)` |
+| `plan.encode()` | `plan_save(view.header, tables, cells, spans, owned, data, bytes, code, edit dst)` |
+
+The opened tables lend from data until an edit copies the one it
+changes into cells. Strings added by edits go to owned; `plan_pool(spans)`
+starts the pool after an open. A refused edit returns false and leaves
+the tables as they were, though a string it interned stays (Rust
+interns first too). Where Rust panics on an absent row, K refuses.
+
+oracle/plan_fixture.rs builds tests/format.rs's sample plan with a
+source, a module and a tool added, encodes it, and applies contract/cli's
+edits in Rust. It prints plan_test.lsrk, whose three tests open Rust's
+bytes, read the tool, module and hatch rows and strings, make the same
+edits, and must match Rust's validation answer and encoded bytes byte
+for byte; refused edits and a truncated plan must refuse as Rust does.
+
+## Building a plan
+
+contract/lower assembles code and builds plans. builder.lsrk publishes
+the builder's K as it runs in the joined build: each `PlanBuilder::m`
+is `plan_builder_m` and each `Asm::m` is `plan_asm_m`. The caller owns
+the stores builder/README.md lists as sibling arenas and passes each
+operation the ones it uses.
+
+| Rust | K |
+|---|---|
+| `PlanBuilder::new(kernel, compiler)` | `var b=plan_builder_empty()`, `var header=plan_codec_empty_header()`, `plan_builder_new(edit b, edit header, edit tables, edit cells, edit capacity, kernel_schema_digest, compiler_identity)`; `plan_strings_new(edit session)` starts the pool |
+| `PlanBuilder::from_plan(plan)` | `plan_builder_from_plan(edit b, tables, cells, edit capacity, pool, spans, text, edit index, bodies, links)` with empty capacity, index, bodies and links |
+| `Asm::new()`, `a.load_slot(s)`, … | `plan_asm_new()`, `plan_asm_load_slot(state, edit body, value)`, … over a body arena |
+| `b.code(a)` | `plan_asm_finish(edit state, edit body, labels, patches)`, then `plan_builder_code(edit code, edit bodies, edit links, body) -> PlanCode` |
+| `b.str(s)`, `b.primitive(k)`, `b.record(name, fields)`, … | `plan_builder_str`, `plan_builder_primitive`, `plan_builder_record` (field names as spans of data), … |
+| `b.constant(&v)`, `b.data(&v)` | `plan_value_*` constructors, then `plan_builder_constant` or `plan_builder_data` |
+| `b.node(…, bindings, handlers, surface)` | `plan_builder_node(…, items, events, exprs, surface)`; `plan_builder_bindings` alone appends bindings and returns their PlanRange |
+| `b.finish()` then `plan.encode()` | `plan_builder_save(…, edit scratch, edit dst) -> PlanError` |
+
+A refusal is PLAN_NONE for an ID, a PlanCode or PlanRange whose offset
+or start is PLAN_NONE, or false. Where Rust panics (an operand that does
+not match its opcode, a finish after finish), K refuses.
+
+oracle/builder_fixture.rs prints three tests. One drives one body
+through all 41 Asm methods, with Rust's bytes and positions and a
+refused operand. One builds tests/format.rs's sample plan, extended by
+option, capped list, string enum, data, no_data and a theme token,
+comparing every ID, code and data range with Rust's and the saved
+bytes with `finish().encode()`. It saves first with a one-word scratch
+(PLAN_CAPACITY, builder unfinished) and resumes the result with
+from_plan. The third finishes a plan with a dangling router and must
+give Rust's first refusal with dst unchanged. builder_test.lsrk also
+runs the builder group's scenario test (82 of the 92 methods, against
+the bytes of builder/oracle/scenario.rs) and its finish test.
+
 ## Check
 
 `./shared/check.sh` (also run by the combined check) checks freshness,
@@ -55,4 +152,21 @@ verifies rows.lsrk and the test module with Lean on native64 and
 wasm32, runs the five tests on the three native arms and as a wasm32
 module under node, and then skips each public function by an early
 return of every constant answer its result type allows. Each of the 24
-skips must fail the tests (R9; a trap counts, R12).
+row skips must fail the tests (R9; a trap counts, R12). It runs the 60
+table tests the same way. Each skip of a table function must fail
+that table's test, run alone in an importing module. That is eight
+skips per table: read returns a zeroed row; new returns an empty
+table; append, replace and lent each return true and false. The
+combined check skips every tenth table (SHARED_SKIPS=sample). Run
+`./shared/check.sh` alone for all 60.
+
+The check then verifies plan.lsrk and builder.lsrk with Lean on both
+targets, builds the Rust oracles against the release exact-plan, and
+runs plan_test.lsrk (3 tests) and builder_test.lsrk (5) on the three
+native arms and on wasm32. It skips each public function of plan.lsrk
+(9 functions, 14 skips) and builder.lsrk (147) by every constant answer;
+each skip must fail the wasm32 run of its module's tests. A constructor
+whose whole body returns the skipped answer (plan_asm_new and
+plan_builder_empty, returning all-zero records) cannot be told apart and
+is listed as equivalent. The combined check skips every tenth builder
+function. Run it after `source oracle/setup.sh`.

@@ -3,7 +3,8 @@
 records.lsrk declares the published records once, as `pub record`, with
 the names and field layouts of types.lsrk. rows.lsrk holds the table-row
 functions of schema/wire.lsrk and schema/rows.lsrk, made public and
-importing those records. Neither file is edited by hand: run this script
+importing those records. tables.lsrk holds generated/typed.lsrk's typed
+accessors for every table, and tables_test.lsrk a round trip of each. Neither file is edited by hand: run this script
 after a change to its sources, and `publish.py --check` fails when a
 committed file differs from what the sources give.
 """
@@ -59,11 +60,176 @@ def blocks(text):
     return out
 
 
+def fields(types, name):
+    m = re.search(r'(?m)^record ' + name + r':\n((?:\t.*\n)+)', types)
+    assert m, name
+    return [tuple(x.strip() for x in line.split(':', 1)) for line in m[1].strip('\n').split('\n')]
+
+
+def published(types):
+    """RECORDS, then each record typed.lsrk names, nested ones first."""
+    names = set(re.findall(r'(?m)^record (\w+):', types))
+    typed = (plan/'generated/typed.lsrk').read_text()
+    order = list(RECORDS)
+    def add(name):
+        for _, ty in fields(types, name):
+            if ty in names and ty not in order:
+                add(ty)
+        if name not in order:
+            order.append(name)
+    for name in sorted(set(re.findall(r'\b(Plan\w+)\b', typed)) & names):
+        add(name)
+    for name in sorted(plan_closure()[1] | builder_closure()[1]):
+        add(name)
+    return order
+
+
+def closure_of(types, named):
+    """named and every record they nest."""
+    names = set(re.findall(r'(?m)^record (\w+):', types))
+    found = set()
+    def add(name):
+        if name in found:
+            return
+        found.add(name)
+        for _, ty in fields(types, name):
+            if ty in names:
+                add(ty)
+    for name in named:
+        add(name)
+    return found
+
+
+# The builder's public surface: each PlanBuilder method m is
+# plan_builder_m and each Asm method m is plan_asm_m (builder/README.md),
+# plus what a caller needs to start one and to build values.
+BUILDER_METHODS = """new from_plan str code data no_data primitive string_enum option list
+list_with_maximum record theme_entry theme_token keyframes sound color_profile font_family
+font_stack axis icon set_router set_locale set_format locale slot set_slot_init set_slot_owner
+set_slot_late set_slot_persist derive set_derive_body set_derive_unsettled mutation set_mutation_mode
+set_mutation_then mutation_refreshes resource args set_resource_args set_resource_context
+set_resource_placeholder set_resource_placeholder_value set_resource_initial
+set_resource_initial_args set_resource_reader set_resource_transient set_resource_keep
+set_resource_gate set_resource_mount set_resource_each resource_pages source module module_event
+tool fetch timer frame_timer change_task set_timer_wait set_timer_tolerance set_timer_name
+set_timer_gate sequence action set_action_body region node set_looks route set_route_presentation route_param
+redirect route_guard route_guard_full route_split route_split_bounds route_inspector route_window
+set_route_pages set_route_policy surface component_def component_use component_def_frame
+component_use_frame component_slot query_param constant plan finish""".split()
+ASM_METHODS = """new position op number bool str load_slot load_derive load_resource load_param
+load_item load_index load_bound field record list native_props call store_slot command send
+refresh pending_resource pending_mutation failed_mutation failure_mutation failed_resource
+failure_resource current_resource bind_local load_local drop_local label place jump
+jump_if_false jump_if_none each_item simple finish is_placed""".split()
+BUILDER_SUPPORT = ['plan_builder_empty', 'plan_builder_pair', 'plan_builder_bindings', 'plan_strings_new', 'plan_codec_empty_header', 'plan_encode',
+                   'plan_value_unit', 'plan_value_bool', 'plan_value_number', 'plan_value_str',
+                   'plan_value_some', 'plan_value_list', 'plan_value_record']
+
+
+def builder_public():
+    return ([f'plan_builder_{m}' for m in BUILDER_METHODS] + [f'plan_asm_{m}' for m in ASM_METHODS]
+            + BUILDER_SUPPORT)
+
+
+_API = {}
+
+
+def api_closure(api_file, public=()):
+    """(module text without its import line, types.lsrk records it names)
+    for api_file and every production declaration it reaches. Public: the
+    api's own pub functions and the production functions in public."""
+    if api_file not in _API:
+        sys.path.insert(0, str(plan/'codec/oracle'))
+        from source import source
+        sys.path.pop(0)
+        api = (here/api_file).read_text()
+        names = set(re.findall(r'(?m)^pub fn (\w+)\(', api)) | set(public)
+        types = (plan/'types.lsrk').read_text()
+        shared_types = set(re.findall(r'(?m)^record (\w+):', types))
+        text = source(api, exports=sorted(public)).replace('@export_abi\n', '')
+        blocks = re.split(r'(?m)(?=^(?:pub )?(?:fn|owner|const|record|sum) \w+)', text)
+        found = {re.match(r'(?:pub )?fn (\w+)', b)[1] for b in blocks if re.match(r'(?:pub )?fn \w+', b)}
+        assert names <= found, sorted(names - found)
+        signatures = ' '.join(b.split('\n', 1)[0] for b in blocks
+                              if (m := re.match(r'(?:pub )?fn (\w+)', b)) and m[1] in names)
+        out = []
+        for block in blocks:
+            m = re.match(r'(?:pub )?(fn|owner|const|record|sum) (\w+)', block)
+            if not m:
+                out.append(block)
+                continue
+            kind, name = m[1], m[2]
+            assert kind in ('fn', 'const', 'record'), (kind, name)
+            if kind == 'record' and name in shared_types:
+                continue
+            body = re.sub(r'^pub ', '', block)
+            if (kind == 'fn' and name in names) or (kind == 'record' and re.search(r'\b' + name + r'\b', signatures)):
+                body = 'pub ' + body
+            out.append(body)
+        module = ''.join(out)
+        named = set(re.findall(r'\b(Plan\w+)\b', module)) & shared_types
+        _API[api_file] = (module, closure_of(types, named))
+    return _API[api_file]
+
+
+def plan_closure():
+    return api_closure('plan_api.lsrk.in')
+
+
+def builder_closure():
+    return api_closure('builder_api.lsrk.in', builder_public())
+
+
+def api_module(closure, api_file):
+    module, named = closure
+    return ('// Generated by shared/publish.py from ' + api_file + ' and the production\n'
+            '// functions it reaches. Do not edit. Public: see ' + api_file + '.\n'
+            'from "records.lsrk" import ' + ', '.join(sorted(named)) + '\n' + module)
+
+
+def plan_module():
+    return api_module(plan_closure(), 'plan_api.lsrk.in')
+
+
+def builder_module():
+    return api_module(builder_closure(), 'builder_api.lsrk.in')
+
+
+def importing(text, modules):
+    """Import lines for a test module: each public name of modules (file
+    name to text) that text uses, plus the constants it uses, copied."""
+    lines, used = [], set(re.findall(r'\b\w+\b', text))
+    # A record an imported function names must be imported too (LSR0203),
+    # with the records it nests.
+    signatures = {m[1]: m[0] for module in modules.values()
+                  for m in re.finditer(r'(?m)^pub fn (\w+)\(.*$', module)}
+    records = {m[1]: m[2] for module in modules.values()
+               for m in re.finditer(r'(?m)^pub record (\w+):\n((?:\t.*\n)+)', module)}
+    queue = [w for n in used & set(signatures) for w in re.findall(r'\b(Plan\w+)\b', signatures[n])]
+    while queue:
+        name = queue.pop()
+        if name in records and name not in used:
+            used.add(name)
+            queue += re.findall(r'\b(Plan\w+)\b', records[name])
+    for name, module in modules.items():
+        public = re.findall(r'(?m)^pub (?:fn|record) (\w+)', module)
+        mine = [n for n in public if n in used]
+        if mine:
+            lines.append(f'from "{name}" import ' + ', '.join(mine))
+    defined = set(re.findall(r'(?m)^const (\w+)', text))
+    consts = {}
+    for source_text in [(plan/'types.lsrk').read_text()] + list(modules.values()):
+        for m in re.finditer(r'(?m)^const (\w+)(:.*)$', source_text):
+            consts.setdefault(m[1], 'const ' + m[1] + m[2])
+    lines += [''] + [consts[n] for n in sorted(used & set(consts) - defined)]
+    return '\n'.join(lines) + '\n\n'
+
+
 def records():
     types = (plan/'types.lsrk').read_text()
     parts = ['// Generated by shared/publish.py from types.lsrk. Do not edit.\n'
              '// Published records keep their names and layouts; a change is a new record.\n']
-    for name in RECORDS:
+    for name in published(types):
         m = re.search(r'(?m)^record ' + name + r':\n((?:\t.*\n)+)', types)
         assert m, name
         parts.append('pub record ' + name + ':\n' + m[1])
@@ -97,8 +263,169 @@ def rows():
     return '\n'.join(parts)
 
 
+def tables():
+    """The typed accessors of generated/typed.lsrk, public, with new and lent."""
+    types = (plan/'types.lsrk').read_text()
+    typed = (plan/'generated/typed.lsrk').read_text()
+    used = sorted(set(re.findall(r'\b(Plan\w+)\b', typed)) & set(published(types)))
+    parts = ['// Generated by shared/publish.py from generated/typed.lsrk. Do not edit.\n'
+             '// One typed row per call over a PlanTable (shared/rows.lsrk). For each\n'
+             '// table: plan_<t>_new, plan_<t>_lent and plan_<t>_of (the table among an\n'
+             '// opened plan\'s) carry its layout or ID, which cannot be imported, and\n'
+             '// plan_<t>_read, _append and _replace convert one row.\n'
+             '// A read of an absent id returns a zeroed row, as the joined build does.\n'
+             'from "records.lsrk" import ' + ', '.join(used) + '\n'
+             'from "rows.lsrk" import plan_rows_new, plan_rows_lent, plan_rows_get, plan_rows_append, plan_rows_replace\n']
+    parts.append('\n'.join(re.findall(r'(?m)^const PLAN_(?:TABLE|LAYOUT)_\w+:.*$', typed)) + '\n')
+    for name, (head, body) in blocks(typed).items():
+        public = not re.match(r'plan_schema_\w+_pack$', name)
+        signature = re.sub(r'^(?:pub )?fn ', 'pub fn ' if public else 'fn ', body[0])
+        parts.append('\n'.join(head + [signature] + body[1:]).rstrip('\n') + '\n')
+    for table in TABLES(typed):
+        key = table.upper()
+        parts.append(f'pub fn plan_{table}_new() -> PlanTable:\n\tfacets no_gc\n\treturn plan_rows_new(PLAN_LAYOUT_{key})\n')
+        parts.append(f'pub fn plan_{table}_lent(edit t: PlanTable, data: Slice[u8], span: PlanBytes) -> bool:\n'
+                     f'\tfacets no_gc\n\treturn plan_rows_lent(edit t:, data:, span:, layout: PLAN_LAYOUT_{key})\n')
+        parts.append(f'pub fn plan_{table}_of(tables: Arena[PlanTable]) -> PlanTable:\n'
+                     f'\tfacets no_gc\n\tif PLAN_TABLE_{key}>=tables.len: return plan_rows_new(PLAN_LAYOUT_{key})\n'
+                     f'\treturn tables.at(PLAN_TABLE_{key})\n')
+    return '\n'.join(parts)
+
+
+def TABLES(typed):
+    return re.findall(r'(?m)^const PLAN_TABLE_(\w+):', typed) and \
+        [m.lower() for m in re.findall(r'(?m)^const PLAN_TABLE_(\w+):', typed)]
+
+
+def table_tests():
+    """Per table: (name, records named, functions called, test text).
+
+    Two rows are appended to an owned table and read back, one replaced,
+    and both read from wire bytes built from the layout.
+    """
+    types = (plan/'types.lsrk').read_text()
+    typed = (plan/'generated/typed.lsrk').read_text()
+    names = set(re.findall(r'(?m)^record (\w+):', types))
+    def leaves(name, prefix):
+        for key, ty in fields(types, name):
+            if ty in names:
+                yield from leaves(ty, prefix + key + '.')
+            else:
+                yield prefix + key, ty
+    def nested(name):
+        found = {name}
+        for _, ty in fields(types, name):
+            if ty in names:
+                found |= nested(ty)
+        return found
+    def literal(name, value, prefix=''):
+        parts = []
+        for key, ty in fields(types, name):
+            if ty in names:
+                parts.append(f'{key}: {literal(ty, value, prefix + key + ".")}')
+            else:
+                parts.append(f'{key}: {value(prefix + key)}')
+        return f'{name}(' + ', '.join(parts) + ')'
+    out = []
+    for table in TABLES(typed):
+        row = re.search(r'fn plan_' + table + r'_read\(.*\) -> (\w+):', typed)[1]
+        layout = re.search(r'(?m)^const PLAN_LAYOUT_' + table.upper() + r': Slice\[u8\]=b"(\d*)"', typed)[1]
+        table_id = int(re.search(r'(?m)^const PLAN_TABLE_' + table.upper() + r': u32=(\d+)', typed)[1])
+        pack = typed[typed.index('fn plan_schema_' + table + '_pack('):]
+        pack = pack[:pack.index('\n\treturn r\n')]
+        paths = list(leaves(row, ''))
+        def values(seed):
+            v = {}
+            for j, (path, ty) in enumerate(paths):
+                v[path] = ('true' if (seed + j) % 2 else 'false') if ty == 'bool' else str((seed * 37 + j * 11) % 200 + 1)
+            return v
+        def wire(v):
+            cells = [0] * len(layout)
+            for line in pack.split('\n'):
+                line = line.strip()
+                m = re.match(r'if value\.([\w.]+): r\[(\d+)\]=1$', line)
+                if m:
+                    cells[int(m[2])] = 1 if v[m[1]] == 'true' else 0
+                    continue
+                m = re.match(r'r\[(\d+)\]=as_u64\(value\.([\w.]+)\)(?:\|\(as_u64\(value\.([\w.]+)\)<<32\))?$', line)
+                if m:
+                    cells[int(m[1])] = int(v[m[2]]) | (int(v[m[3]]) << 32 if m[3] else 0)
+                else:
+                    assert line.startswith(('var r', 'facets', 'fn plan_schema_')) or line == '', line
+            return b''.join(cell.to_bytes(int(width), 'little') for cell, width in zip(cells, layout))
+        a, b = values(1), values(2)
+        data = wire(a) + wire(b)
+        def same(x, v):
+            return ' and '.join(f'{x}.{path}=={v[path]}' if ty != 'bool' else (f'{x}.{path}' if v[path] == 'true' else f'not {x}.{path}')
+                                for path, ty in paths)
+        escaped = ''.join(f'\\x{byte:02x}' for byte in data)
+        text = (
+            f'pub fn test_plan_shared_table_{table}() -> bool:\n\tfacets no_gc, fuel\n'
+            f'\tvar cells: Arena[u64]=arena_new(0)\n\tvar t=plan_{table}_new()\n'
+            f'\tlet a={literal(row, lambda path: a[path])}\n\tlet b={literal(row, lambda path: b[path])}\n'
+            f'\tif not plan_{table}_append(edit t:, edit cells:, data: b"", value: a, limit: PLAN_NONE): return false\n'
+            f'\tif not plan_{table}_append(edit t:, edit cells:, data: b"", value: b, limit: PLAN_NONE): return false\n'
+            f'\tif t.rows!=2 or cells.len!={2*len(layout)}: return false\n'
+            f'\tlet x=plan_{table}_read(t:, cells:, data: b"", id: 0)\n\tif not ({same("x", a)}): return false\n'
+            f'\tlet y=plan_{table}_read(t:, cells:, data: b"", id: 1)\n\tif not ({same("y", b)}): return false\n'
+            f'\tif not plan_{table}_replace(edit t:, edit cells:, data: b"", id: 0, value: b, limit: PLAN_NONE): return false\n'
+            f'\tlet z=plan_{table}_read(t:, cells:, data: b"", id: 0)\n\tif not ({same("z", b)}): return false\n'
+            f'\tlet wire=b"{escaped}"\n\tvar lent=plan_{table}_new()\n'
+            f'\tif not plan_{table}_lent(edit t: lent, data: wire, span: PlanBytes(offset: 0, len: {len(data)})): return false\n'
+            f'\tif lent.rows!=2 or not lent.lent: return false\n'
+            f'\tlet u=plan_{table}_read(t: lent, cells:, data: wire, id: 0)\n\tif not ({same("u", a)}): return false\n'
+            f'\tlet w=plan_{table}_read(t: lent, cells:, data: wire, id: 1)\n\tif not ({same("w", b)}): return false\n'
+            f'\tvar all: Arena[PlanTable]=arena_new(0)\n'
+            f'\tif plan_{table}_of(all).rows!=0 or plan_{table}_of(all).width!={len(layout)}: return false\n'
+            f'\tif not plan_shared_test_pad(edit all:, n: {table_id}) or not all.push(lent): return false\n'
+            f'\tlet o=plan_{table}_of(all)\n'
+            f'\treturn o.rows==2 and o.lent and o.source.len=={len(data)}\n')
+        functions = [f'plan_{table}_{k}' for k in ('read', 'append', 'replace', 'new', 'lent', 'of')]
+        out.append((table, sorted(nested(row) | {'PlanBytes', 'PlanTable'}), functions, text))
+    return out
+
+
+def test_module(parts):
+    """An importing test module for the given table tests."""
+    records = sorted({r for _, rs, _, _ in parts for r in rs})
+    functions = [f for _, _, fs, _ in parts for f in fs]
+    return ('// Generated by shared/publish.py: typed round trips through a separate\n'
+            '// importing module (see table_tests).\n'
+            'from "records.lsrk" import ' + ', '.join(records) + '\n'
+            'from "tables.lsrk" import ' + ', '.join(functions) + '\n\n'
+            'const PLAN_NONE: u32=4294967295\n\n'
+            '// n empty tables, so the next pushed table has ID n.\n'
+            'fn plan_shared_test_pad(edit all: Arena[PlanTable], n: u32) -> bool:\n'
+            '\tfacets no_gc, fuel\n'
+            '\tfor i in 0..<n:\n'
+            '\t\tif not all.push(PlanTable(first: 0, rows: 0, width: 0, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: 0)): return false\n'
+            '\treturn true\n\n' + '\n'.join(text for _, _, _, text in parts))
+
+
+def record_table(text, prefix):
+    """A markdown table of the records text declares with the given prefix."""
+    lines = ['| Record | Fields |', '|---|---|']
+    for m in re.finditer(r'(?m)^' + prefix + r'record (\w+):\n((?:\t.*\n)+)', text):
+        lines.append(f'| {m[1]} | ' + ', '.join(x.strip() for x in m[2].strip('\n').split('\n')) + ' |')
+    return '\n'.join(lines) + '\n'
+
+
+def exports(records_text, plan_text, builder_text):
+    """EXPORTS.md with its generated record tables replaced."""
+    text = (plan/'EXPORTS.md').read_text()
+    for key, table in (('records', record_table(records_text, 'pub ')), ('plan', record_table(plan_text, 'pub ')),
+                       ('builder', record_table(builder_text, 'pub '))):
+        start, end = f'<!-- {key}: generated by shared/publish.py -->\n', f'<!-- end {key} -->'
+        a = text.index(start) + len(start)
+        text = text[:a] + table + text[text.index(end, a):]
+    return text
+
+
 def main():
-    outputs = {'records.lsrk': records(), 'rows.lsrk': rows()}
+    outputs = {'records.lsrk': records(), 'rows.lsrk': rows(), 'tables.lsrk': tables(),
+               'tables_test.lsrk': test_module(table_tests()), 'plan.lsrk': plan_module(),
+               'builder.lsrk': builder_module()}
+    outputs['../EXPORTS.md'] = exports(outputs['records.lsrk'], outputs['plan.lsrk'], outputs['builder.lsrk'])
     stale = [name for name, text in outputs.items()
              if not (here/name).exists() or (here/name).read_text() != text]
     if '--check' in sys.argv:
