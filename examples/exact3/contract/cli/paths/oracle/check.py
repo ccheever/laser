@@ -218,6 +218,34 @@ def check_exports():
                                     missing=int(match[4]),malformed=int(match[5]))
 
 
+def check_manifest(module):
+    driver = 'glob' if module=='glob' else 'manifest_cases'
+    files = [driver+'.rs',module+'.tsv',module+'_replay.py']
+    if module=='manifest':
+        files.append('manifest_test.in')
+    for name in files:
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json','glob')
+    rustc(driver,module+'_vectors',deps=deps)
+    rows = run(2,module+'_answers',['./'+module+'_vectors'])
+    assert rows==(oracle/(module+'.tsv')).read_text() and rows, 'changed '+module+' vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_'+module,['python3',module+'_replay.py'])
+    path = module+'_test.lsrk'
+    run(2,'replay_'+module,[laser,'test',path])
+    assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    rustc(driver,module+'_sweep','--cfg','sweep','-L','native=.','-l','static='+module,deps=deps)
+    text = run(2,'generated_'+module,['./'+module+'_sweep'])
+    pattern = r'glob (\d+) include (\d+) exclude (\d+)' if module=='glob' else r'manifest (\d+) negative (\d+)'
+    match = re.search(r'seed (\w+) '+pattern,text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]))
+    if module=='glob':
+        evidence['rungs']['2'][-1].update(include=int(match[3]),exclude=int(match[4]))
+    else:
+        evidence['rungs']['2'][-1].update(negative=int(match[3]))
+
+
 def integrate():
     # A standalone group check uses the same full-suite runner as the
     # aggregate and installs only the paths modules.
@@ -242,7 +270,7 @@ def main():
         shutil.copyfile(path, work/path.name)
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest'):
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -250,7 +278,9 @@ def main():
     check_policy()
     check_virtual()
     check_exports()
-    for module in ('root','workspace_policy','read','walk','exports'):
+    check_manifest('glob')
+    check_manifest('manifest')
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest'):
         audit(module)
     if not sys.argv[1:]:
         integrate()

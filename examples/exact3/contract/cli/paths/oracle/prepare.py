@@ -106,3 +106,8 @@ lexical = 'use std::path::{Path,PathBuf};\n'+(Path(__file__).parent / 'adapter/l
 Path('lexical.rs').write_text(lexical)
 pos = lexical.index('{',lexical.index('fn lexical('))+1
 Path('lexical_fault.rs').write_text(lexical[:pos]+'if crate::skip("lexical"){return PathBuf::new();}'+lexical[pos:])
+
+# Supply only the result of reading package.json to the design oracle.
+Path('design_reference.rs').write_text('use std::path::{Path,PathBuf};\n'+
+    function(resolve,'pub(crate) fn lexical(')+
+    resolve[resolve.index('pub(crate) struct PackageDesign'):resolve.index('#[cfg(test)]')])

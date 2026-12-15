@@ -462,3 +462,33 @@ best sample of 13.255608 ms. The same test had failed on both sides
 in a previous run. It remains a failure. The [group evidence](render/evidence.json)
 records the comparison. This run used snapshot 005 for the three render
 modules before adoption of 006 for strict JSON escapes.
+
+### Workspace patterns and package manifests
+
+glob 0.3.4 MatchOptions::default folds ASCII case. Its new() constructor
+would instead compare case-sensitively. The local K glob module implements
+the workspace subset with required literal separators. One byte per path
+offset records possible prefix matches. Unicode scalar classes and ranges
+are parsed in K. The seeded comparison matched a million patterns and
+paths. Two initial class mutations survived. Added exact ASCII range
+endpoints, multiple nonrange letters and a trailing hyphen.
+
+Manifest inspection uses the same base 006 reader for memberships,
+dependency versions, export mappings and design paths. A first generated
+case with root / and export ./ correctly returned no parent, but still
+published the name length. K now clears it. The next million cases
+matched, including 375,910 negative results. The three-arm replay passed
+97 cases. Two faults in the condition traversal previously timed out.
+The reader now bounds the traversal by the number of table words, which
+exceeds the number of edge traversals in a finite preorder tree.
+
+The glob sweep (seed 44a1be37) checked one million pattern and path
+pairs against glob 0.3.4. The first 40 seeded mutations exposed a
+missing ASCII range endpoint and a bracket starting with a literal
+dash. Four more cases cover both. The manifest sweep (75ee2093)
+compares workspace membership, nearest dependency keys, entry paths,
+and named or inferred Forma files. An absent parent in the last
+case incorrectly published a name length on refusal. The corrected
+implementation matched all one million cases, including 375,910
+negative responses. A second exports audit exposed the minimum
+diagnostic buffer size, now tested at 127 and 128 bytes.
