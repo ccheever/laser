@@ -40,3 +40,23 @@ loans. The group K frame handles the cutoffs, delivery phases and
 refusals. The scratch adapter still services the visitor, effects and
 typed settlement in Rust, so data.rs remains partial. This is a dependency
 gap. No compiler defect inferred.
+
+## Native development configuration
+
+An additional run with the development feature enables SSR. It passed
+100 tests in each arm. The same two tests fail during setup in both.
+In engine/core-engine/src/development/mod.rs the clipboard writer
+fallback in compiled_for_test requires cfg(not(exact_native)). The
+native run fails before the clipboard drain.
+
+```
+engine/core-engine/src/development/tests.rs:84:68
+implement missing format-7 constructs: {"command.copyText": 2}
+engine/core-engine/src/development/tests.rs:137:68
+implement missing format-7 constructs: {"command.copyText": 2, "command.writeText": 1, "modules.send": 1}
+```
+
+The cases are authored_tests_record_committed_clipboard_text_in_order
+and clipboard_package_writes_share_the_committed_command_order. The
+native flag is required for tests/local_modules.rs. The portable check
+uses the same Rust cases with RUSTFLAGS cleared in a separate run.

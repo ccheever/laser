@@ -63,3 +63,75 @@ refusal strings, developer details, routing and recording remain Rust in
 the standalone harness. K does not replace the entire data.rs owner.
 The measured limits also exclude OOM, very large resource IDs and
 cross-process cancellation. No pointer or JS reference is stored in K.
+
+## Differential coverage and limits
+
+The default run uses the pinned Rust compiler and the exact_native,
+exact_typography, exact_canvas_images and exact_app_calls selections,
+with app-modules and ibex-carrier. Two separate harnesses compile the
+unaltered Rust files for 79 sample proposals and 19 carrier traces.
+A live engine supplies a further six proposals and 88 exact bit inputs
+for time and place. These checks cover arithmetic and decisions at
+the component boundary. They cannot establish JS execution or schema
+conformance independently.
+
+After the pristine engine run, a separate scratch build instruments
+Rust decisions without changing the tests. The 19 test threads produced
+261 ordered observations. These comprise 142 work-event selections, 61
+admissions, 43 reply branches, five surface decisions, seven batch drains
+and three pops. The Rust probe compares the original strings before and
+after transfer. K replays the position handles. For a surface write the
+vector includes the session's read and validation outcomes and the Rust
+update selection. The original Rust tests compare the visible values.
+
+The two local-module cases for measurement and mounted events reach only
+the work-event branch in this group. That is weak evidence. The page
+fixture contains no independent tests. Case order is preserved within a
+thread, with no assertion about inter-thread scheduling. The integration
+check records the actual successful ABI returns for each test. Replacing
+one selected ABI return with a default causes an original test to fail
+for each of publication, carrier driving, conditional binding, surface
+validation and reply classification.
+
+## Dependency selection and friction
+
+The core-data kept source and base 006 text table are unchanged vendor
+copies. The build compares the selected helpers in support/headers.lsrk
+with their source. It qualifies private names used by the shared image
+reader, uses the state UTF-8 predicate and includes the same whitespace
+table as the lead. K now tests kept declarations, trims validators,
+selects the first valid ETag and Last-Modified and rejects forbidden
+storage. The session still supplies the plan and the image. Existing
+K plan codecs do not expose a live core-plan session to this group.
+
+The subscription table replaces the Rust ordered map locally. The
+conditional table, FIFO transfer and checked scalar clock operations are
+also local. Dense indices avoid per-sample heap calls once storage is
+granted. The conditional scan scales with active requests and popping a
+single message shifts the queue. The microbenchmark does not measure
+those costs. Mutable zero-length tests needed take_mut instead of take,
+and an attempted variable named out collided with a keyword. See
+BLOCKERS.md for the examples.
+
+## Results
+
+The replay passed 63 tests on each of optimized native, ASan/UBSan,
+Pilot and Wasm32. Both Lean builds report 122 approved and 83 residual
+sites. All eight targeted faults were refused. The per-module sweeps
+refused 319 of 320 sampled edits with the one equivalence above.
+The joined engine graph produced zero diagnostics.
+
+Across nine paired 100,000-commit samples, median elapsed time was
+1,183,346 ns in Rust and 1,213,171 ns in K. The K median was about 2.5%
+higher. Both had outliers above 4 ms. See oracle/baseline.txt. The K
+loan was 128 bytes, with no Rust allocator requests in the measured
+loop. The Rust tree held 24 bytes inline and requested 280 bytes of
+heap storage. The allocator counter measures requested bytes, not RSS.
+Only this isolated eight-resource workload was timed.
+
+The native worker thread exact.engine reached 24 distinct K functions
+including admission and delivery. A thread can serve several cases.
+There is no one-to-one claim between those calls and the 41 worker
+tests. The native development comparison produced two construction
+failures before command draining, with identical messages on both sides.
+See BLOCKERS.md for all stock failures. No no_std result is claimed.

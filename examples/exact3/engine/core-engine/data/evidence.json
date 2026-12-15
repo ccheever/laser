@@ -82,18 +82,39 @@
     "samples": 6,
     "time_and_place": 88
   },
+  "captured": {
+    "a_signed_zero_input_can_change_the_request": 2,
+    "an_account_enabled_host_links_page_requests": 1,
+    "an_app_page_is_never_journaled_as_a_replacement_for_the_chain": 12,
+    "chronobounce_post_message_drains_fifo_and_surface_updates_hud": 13,
+    "core_engine_drives_precompiled_ibex_app_calls_end_to_end": 10,
+    "kept_answers_tests::account_keyed_secret_keep_isolates_accounts_and_refuses_unscoped_sessions_1172_009": 33,
+    "kept_answers_tests::core_kept_first_frame_round_trip_and_invariants_1240_002": 15,
+    "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004": 21,
+    "live_samples_commit_in_order_and_retirement_revokes_the_producer": 10,
+    "local_call_carries_its_qualified_identity_and_one_options_record": 5,
+    "local_event_decodes_a_record_and_updates_only_the_mounted_view": 7,
+    "mixed_unit_and_result_calls_dispatch_once_per_statement": 11,
+    "native_measurements_follow_only_the_live_mounted_revision": 1,
+    "only_demand_advances_the_live_chain": 79,
+    "plant_life_post_message_drains_fifo_and_surface_updates_hud": 9,
+    "retry_on_a_single_answer_only_repeats_a_failed_request": 10,
+    "seeded_dropped_or_reordered_surface_messages_are_refused": 4,
+    "surface_record_enforces_size_limit_unread_ignore_and_duplicate_key_refusal": 4,
+    "window_changes_restart_only_the_feed_that_reads_the_changed_field": 14
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "b94b8d7b05d12d648684bd8cc20aa8e8effdd51b69652355538e091cf9a2d518",
+  "sha256": "1f624603c012811f27e85ab739a681ba529559381c61ba3f3ded6178cdf420f6",
   "native64": {
-    "approved": 98,
-    "residual": 68
+    "approved": 122,
+    "residual": 83
   },
   "wasm32": {
-    "approved": 98,
-    "residual": 68
+    "approved": 122,
+    "residual": 83
   },
   "replay": {
-    "passed": 43,
+    "passed": 63,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -101,7 +122,7 @@
     ],
     "failed": 0
   },
-  "wasm_tests": 43,
+  "wasm_tests": 63,
   "sweeps": {
     "authority": {
       "cmd": "./oracle/sweep.sh authority",
@@ -194,7 +215,7 @@
   },
   "joined": {
     "command": "lead oracle/combined.py assemble, laser check joined.lsrk",
-    "sha256": "10329c2a6ffdf53ba06931872cf4f0bd43fb9acee2028d14fca5baee03144ded"
+    "sha256": "3445586f6493ca69097cfde6c5b9cf2228b85b032cf0bc0be3126778431ffe0d"
   },
   "integration": {
     "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_app_calls --cfg exact_canvas_images",
@@ -232,6 +253,13 @@
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)",
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)"
         ]
+      },
+      "stock-observed": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages -- --exact kept_answers_tests::core_kept_first_frame_round_trip_and_invariants_1240_002 kept_answers_tests::account_keyed_secret_keep_isolates_accounts_and_refuses_unscoped_sessions_1172_009 kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004 core_engine_drives_precompiled_ibex_app_calls_end_to_end native_measurements_follow_only_the_live_mounted_revision local_call_carries_its_qualified_identity_and_one_options_record local_event_decodes_a_record_and_updates_only_the_mounted_view mixed_unit_and_result_calls_dispatch_once_per_statement live_samples_commit_in_order_and_retirement_revokes_the_producer only_demand_advances_the_live_chain window_changes_restart_only_the_feed_that_reads_the_changed_field a_signed_zero_input_can_change_the_request an_account_enabled_host_links_page_requests retry_on_a_single_answer_only_repeats_a_failed_request an_app_page_is_never_journaled_as_a_replacement_for_the_chain chronobounce_post_message_drains_fifo_and_surface_updates_hud plant_life_post_message_drains_fifo_and_surface_updates_hud seeded_dropped_or_reordered_surface_messages_are_refused surface_record_enforces_size_limit_unread_ignore_and_duplicate_key_refusal",
+        "exit": 0,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
       },
       "adapter-live": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test ce_data harvest_ -- --nocapture --test-threads=1",
@@ -317,6 +345,9 @@
     },
     "cases": {
       "kept_answers_tests::core_kept_first_frame_round_trip_and_invariants_1240_002": [
+        "cd_extract_validators",
+        "cd_forbids_keep",
+        "cd_kept_declared",
         "ce_accepts_reply",
         "ce_cancelled_work",
         "ce_capability_info",
@@ -337,6 +368,9 @@
         "ce_work_events"
       ],
       "kept_answers_tests::account_keyed_secret_keep_isolates_accounts_and_refuses_unscoped_sessions_1172_009": [
+        "cd_extract_validators",
+        "cd_forbids_keep",
+        "cd_kept_declared",
         "ce_accepts_reply",
         "ce_cancelled_work",
         "ce_capability_info",
@@ -358,6 +392,9 @@
         "ce_work_events"
       ],
       "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004": [
+        "cd_extract_validators",
+        "cd_forbids_keep",
+        "cd_kept_declared",
         "ce_accepts_reply",
         "ce_cancelled_work",
         "ce_capability_info",
@@ -450,6 +487,7 @@
         "ce_work_events"
       ],
       "only_demand_advances_the_live_chain": [
+        "cd_kept_declared",
         "ce_accepts_reply",
         "ce_capability_info",
         "ce_capability_ticket",
@@ -467,6 +505,7 @@
         "ce_work_events"
       ],
       "window_changes_restart_only_the_feed_that_reads_the_changed_field": [
+        "cd_kept_declared",
         "ce_accepts_reply",
         "ce_capability_info",
         "ce_capability_ticket",
@@ -487,6 +526,7 @@
         "ce_work_events"
       ],
       "a_signed_zero_input_can_change_the_request": [
+        "cd_kept_declared",
         "ce_capability_info",
         "ce_capability_ticket",
         "ce_data_lookup",
@@ -495,12 +535,14 @@
         "ce_work_events"
       ],
       "an_account_enabled_host_links_page_requests": [
+        "cd_kept_declared",
         "ce_capability_info",
         "ce_data_lookup",
         "ce_data_path_released_http",
         "ce_work_events"
       ],
       "retry_on_a_single_answer_only_repeats_a_failed_request": [
+        "cd_kept_declared",
         "ce_accepts_reply",
         "ce_capability_info",
         "ce_capability_ticket",
