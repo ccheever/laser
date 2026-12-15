@@ -380,3 +380,39 @@ The subsequent merge of 513a16a27 brought a bindings selection helper
 and a streamed plain-text path in Markdown. The latter required two
 new vendor snapshots, copied without source edits. The full-suite totals
 and timings belong to the earlier join. The dependency rerun is separate.
+
+### Full-suite results on 91ed8193
+
+The linked web tests passed 1,041 cases, failed 43 and ignored 250.
+The routes dependent passed 86, failed five and ignored 21. Both Cargo
+commands exited 101. All [17 assigned cases](focused.json) passed
+inside the unfiltered run. I reran just the 43 and five failing names
+with the unmodified stock sources and build script. All 48 failed.
+There were zero names unique to either side, zero panic-site differences
+and zero differences in the first message line after normalizing
+temporary paths. This does not establish equality of entire diagnostics
+or a passing integration gate. No file reaches rung 3.
+
+The web failures include missing playwright-core, unavailable tracked
+file lists in the copied tree, payload and compressed size limits,
+changed publication expectations and syntax diagnostics. Routes had
+two missing-record failures, a keyboard fixture mismatch, a release
+split byte difference and a script source limit. The four failed-target
+logs are under oracle/failures and [evidence.json](evidence.json)
+includes the commands, counts and control comparisons.
+
+The original combined run had already started the mutation classifier
+when the unowned-prefix case was added. It exited with the mutation
+error preserved in [driver diagnostics](oracle/failures/driver.txt).
+The final audit object in the evidence is the separate reclassification
+of those same 560 sampled edits with the added tests. The initial result
+is [preserved](oracle/failures/initial-audit-91ed8193.json). The two
+red integration results would independently fail the command.
+
+The [repository gate](oracle/failures/npm-check-91ed8193.txt) exhausted
+its 60-second budget during the cap tests. All four [individual
+commands](oracle/failures/individual-91ed8193.txt) passed, including
+seven budget categories, 22 cap tests, issue format and 2,089 references
+across 310 LLP documents and 47,010 files with zero errors or unchecked
+references. The lane brief excluded review, so no independent review or
+adoption is claimed.

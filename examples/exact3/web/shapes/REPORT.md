@@ -32,12 +32,16 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
   Bypassing either the style or URL dependency failed the comparison.
 * All 17 assigned cases passed in the full linked suite. Web
   had 1,041 passes, 43 failures and 250 ignored. The routes dependent
-  had 86 passes, five failures and 21 ignored. Both exited 101. Stock
-  repeats are in progress. No integrated pass is claimed.
+  had 86 passes, five failures and 21 ignored. Both exited 101.
+  Stock Rust reproduced all 48 failures with the same names, panic
+  sites and normalized first messages. Rung 3 remains blocked by
+  browser dependencies, tracked input lists, publication drift, syntax,
+  byte limits and route fixtures. See oracle/failures for the logs.
 * The 14 implementation files had 560 sampled edits. The initial check
   rejected 537 and six additional K tests rejected seven. The remaining
   16 edits preserve the result. See mutation-survivors.tsv and audit.json.
-* The aggregate npm gate timed out at 60 seconds during the caps tests. Its four checks passed separately, including seven budget
+* The aggregate npm gate timed out at 60 seconds during the caps tests.
+  Its four checks passed separately, including seven budget
   categories, 22 cap tests, issue formatting and 310 LLP documents
   with 2,089 references, zero errors and zero unchecked.
 

@@ -28,3 +28,9 @@ The interrupted mutation pass stopped after four results.
 After merging 513a16a27, the vendor identity check stopped the join.
 oracle/markdown.py, source(), assert text==(root/(name+'.lsrk')).read_text(), AssertionError
 Updated both Markdown sources byte for byte and added stream to the join.
+
+Full check on 91ed8193 before adding test_web_shapes_orphan_prefix
+ValueError: Audit results do not match mutation-survivors.tsv. See audit.json
+Mutation audit failed. See mutations.log and audit.json.
+The initial audit JSON records the surviving writer.lsrk:42 change.
+The supplemental rerun on the same edits rejected it in both positions.
