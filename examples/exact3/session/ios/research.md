@@ -257,3 +257,12 @@ modules, now in oracle/providers. Its own coverage still places target
 selection and edit proof in Rust. Refreshing the changed Forma files
 and Plan schema rows left all four joined K inputs byte identical. The
 updated public row iterator is outside the reachable Plan decoder.
+
+The final integration tracer inserts the thread name and export name
+after the generated LaserError::from_status check. All 70 iOS wrappers
+have that insertion point. This counts successful ABI returns, including
+ordinary refusals. Per-thread counts can distinguish cases reaching K
+from other Rust tests. Identical names across test binaries aggregate.
+The standalone command comparison requires completed calls to both the
+controller and JSON writer in addition to comparing stdout, stderr and
+exit status. The file audit includes the external Apple canvas tests.
