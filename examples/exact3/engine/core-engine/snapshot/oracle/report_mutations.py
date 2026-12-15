@@ -12,7 +12,7 @@ results = []
 for part in parts:
     path = work / (part + '.tsv')
     rows = list(csv.DictReader(path.open(), delimiter='\t'))
-    assert len(rows) == (40 if part in ('index','code','helpers','viewport') else 8), path
+    assert len(rows) == (40 if part in ('index','harness','code','helpers','viewport') else 8), path
     for r in rows:
         assert Path(r['file']).read_text().splitlines()[int(r['line'])-1].strip() == r['source'].strip(), r
         if r['result'] != 'refused':

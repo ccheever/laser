@@ -109,33 +109,35 @@ def attach(source):
         ('dispatch_test_id_event','session.target(test_id)','"unknown testId `{test_id}`"')]:
         new=snippet('dispatch').replace('RESOLVE',resolve).replace('DIAGNOSTIC',diagnostic).replace('FUNCTION','ce_'+function)
         text=splice(text,'        let slot = {','\n    }',new)
-    text=text.replace('let routed = ROUTES && self.plan.router.is_some_and(|s| changed.contains(&s));',
-        '''let routed = snapshot_abi::harness::ce_dispatch_node_event_args(true,true,true,true,
-            ROUTES,self.plan.router.is_some_and(|s| changed.contains(&s))).unwrap() == 8;''')
-    text=text.replace('let mut any_routed = false;', 'let mut batch = [0u32;10];')
-    text=text.replace('let mut any_reset = false;', 'let mut handles = Vec::new();')
-    text=splice(text,'            if at > now','            let session = self.session.as_mut()', '''            let (tag, head) = match due {
-                exact_core_plan::Due::Then(i) => (0,i as u32),
-                exact_core_plan::Due::Queue(i) => (1,i as u32),
-                _ => (2,0),
-            };
-            if snapshot_abi::harness::ce_land_due_now(&mut batch,true,tag,head,at,now).unwrap()==0 {
-                break;
-            }
-            let attempt = batch[1];
-''')
-    text=text.replace('any_routed = true;', '').replace('any_reset |= did_reset;', '''
-                    let ids: Vec<_> = (0..opened.len()).map(|i| (i+due_opened.len()) as u32).collect();
-                    handles.resize(handles.len()+ids.len(),0);
-                    assert_eq!(snapshot_abi::harness::ce_snapshot_landed(&mut batch,attempt,0,
-                        routed,did_reset,&ids,&mut handles).unwrap(),0);''')
-    text=text.replace('stalled_queue = Some(i);','').replace('result = verdict;', '''
-                    assert_eq!(snapshot_abi::harness::ce_snapshot_landed(&mut batch,attempt,1,
-                        false,false,&[],&mut handles).unwrap(),5);
-                    stalled_queue = (batch[5]!=0).then_some(batch[6] as usize);
-                    result = verdict;''')
-    text=text.replace('self.apply_window_commit(any_routed, any_reset, due_opened);',
-        '''let mut pool: Vec<_> = due_opened.into_iter().map(Some).collect();
-        let opened = handles.into_iter().map(|i|pool[i as usize].take().unwrap()).collect();
-        self.apply_window_commit(batch[2]!=0,batch[3]!=0,opened);''')
-    f.write_text(text)
+    def method(text,name,new):
+        i=text.index(' {\n',text.index('    pub fn '+name+'('))+3
+        return text[:i]+new.rstrip()+text[text.index('\n    }',i):]
+    text=method(text,'dispatch_node_event_args',snippet('args'))
+    for tag,(name,payload,call) in enumerate([
+            ('host_navigate_go','location','self.go(payload.take().unwrap(), &mut writes)'),
+            ('host_navigate_back','()','self.back(&mut writes)'),
+            ('set_committed_router','router','self.set_router_value(payload.take().unwrap(), &mut writes)')],1):
+        body=snippet('navigate').replace('METHOD',str(tag)).replace('ACTION',str(tag+6)).replace('INVOKE',call)
+        if tag==2:
+            body=body.replace('        let mut payload=Some(PAYLOAD);\n','')
+        text=method(text,name,body.replace('PAYLOAD',payload))
+    text=method(text,'drain_session_commands','''        match snapshot_abi::harness::ce_drain_session_commands(self.session.is_some()).unwrap() {
+            1=>self.session.as_mut().unwrap().drain_commands(), _=>vec![]
+        }''')
+    text=method(text,'committed_router','''        let route=self.session.as_ref().and_then(|s|s.route());
+        match snapshot_abi::harness::ce_committed_router(self.session.is_some(),route.is_some()).unwrap() {
+            2=>{let (routes,value)=route.unwrap(); routes.router(value)}, _=>None
+        }''')
+    text=method(text,'defer_due_mutation','''        match snapshot_abi::harness::ce_defer_due_mutation(self.session.is_some(),deferred).unwrap() {
+            0=>false, op=>self.session.as_mut().unwrap().defer_due_mutation(index,op==3)
+        }''')
+    text=method(text,'queue_stall_basis','''        match snapshot_abi::harness::ce_queue_stall_basis(self.session.is_some()).unwrap() {
+            5=>self.session.as_ref().unwrap().queue_stall_basis(), _=>vec![]
+        }''')
+    text=method(text,'resource_args_by_name','''        match snapshot_abi::harness::ce_resource_args_by_name(self.session.is_some()).unwrap() {
+            6=>self.session.as_ref().unwrap().resource_asked_by_name(name), _=>None
+        }''')
+    text=method(text,'deliver_unlanded','''        match snapshot_abi::harness::ce_deliver_unlanded().unwrap() {
+            7=>self.deliver_reply_unlanded(capability,reply), _=>unreachable!()
+        }''')
+    f.write_text(method(text,'land_due_now',snippet('landing')))
