@@ -33,3 +33,4 @@ blocks.lsrk
 vendor/game/math/types.lsrk
 vendor/game/math/scalar.lsrk
 vendor/game/math/power.lsrk
+disk.lsrk

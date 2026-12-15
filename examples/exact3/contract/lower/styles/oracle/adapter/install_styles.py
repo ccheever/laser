@@ -18,6 +18,8 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'paint.rs',lower/'lower_paint_k.rs')
+    shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
     shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
     shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
@@ -34,6 +36,8 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_paint_k;\n')
+        file.write('\nmod lower_cover_k;\n')
         file.write('\nmod lower_index_k;\n')
         file.write('\nmod lower_check_k;\n')
         file.write('\nmod lower_merge_k;\n')
@@ -49,6 +53,17 @@ def install_styles(lower, tag_data):
         if module in ('atoms','decorations'):
             flag = 'true' if module=='atoms' else 'false'
             text = replace(text,'fn check_field(',f'    crate::lower_style_k::field(tag, attrs, {flag})')
+        if module=='decorations':
+            start=text.index('                if !PAINT.contains')
+            end=text.index('                    let component = Attr',start)
+            text=text[:start]+"""                {
+                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr)?;
+"""+text[end:]
+            start=text.index('            if self\n                .decorations')
+            end=text.index('\n        }\n        Ok(())',start)
+            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), Value::Array(rows)).is_some();
+            crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            text=text[:text.index("/// What CSS's")]
         if module=='atoms':
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
@@ -124,6 +139,13 @@ def install_styles(lower, tag_data):
                     Expr::Ternary(cond.clone(), Box::new(va), Box::new(vb), *span)
                 };
 ''' + text[end:]
+            text=text.replace('if !attrs.iter().any(|a| a.name == "class") {',
+                'if crate::lower_select_k::find(&crate::lower_select_k::names(attrs),"class").is_none() {')
+            text=text.replace('if !default_axes(attrs) || !default_axes(class) {',
+                'if !crate::lower_cover_k::cover("scroll",attrs,class,&[]).unwrap() {')
+            start=text.index('                Some((cx, tag)) if match tag {')
+            end=text.index(' => Some((',start)
+            text=text[:start]+'''                Some((cx,tag)) if crate::lower_cover_k::cover(tag,attrs,sa,sb)?''' + text[end:]
             start=text.index('fn may_hold_absolute(')
             opening=text.index('{',start)+1
             end=text.index('\n    }',opening)

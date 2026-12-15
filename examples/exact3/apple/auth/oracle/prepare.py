@@ -26,8 +26,9 @@ def overlay(name):
 def original():
     crate=overlay("original")
     (crate/"examples").mkdir(exist_ok=True)
+    shutil.copytree("oracle/inputs",crate/"examples/inputs")
     for p in Path("oracle").glob("*.rs"):
-        shutil.copyfile(p,crate/"examples"/p.name)
+        shutil.copy2(p,crate/"examples"/p.name)
     return crate
 
 if __name__=="__main__": original()

@@ -80,3 +80,6 @@ loaded.settle.loader_drive.1
 loaded.settle.loader_drive.2
 loaded.turns.loader_engine_from.1
 loaded.turns.loader_turns.1
+projection.pages.plan_semantics_lookup.1
+projection.resources.plan_semantics_lookup.1
+rows.rows.loader_derive.1

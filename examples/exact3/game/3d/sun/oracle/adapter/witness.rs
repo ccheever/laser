@@ -21,6 +21,17 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if test.starts_with("glow::") && entry.starts_with("g3_glow_") {
+        if let Some(path) = std::env::var_os("G3_GLOW_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if test.starts_with("cluster") || test.starts_with("lamps::tests::") {
         if let Some(path) = std::env::var_os("G3_CLUSTER_ENTRIES") {
             std::fs::OpenOptions::new()

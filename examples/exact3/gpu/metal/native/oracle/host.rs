@@ -77,6 +77,9 @@ fn message(kind: u8, text: &str, out: String) {
     println!();
 }
 fn main() {
+    if std::env::args().nth(1).is_some() {
+        return generated_builds();
+    }
     std::panic::set_hook(Box::new(|_| {}));
     for s in ["", "complete pipeline", "open encoder", "🌏 / Ω\u{0} x"] {
         message(0, s, reference::native::<()>(s, || panic!()).unwrap_err());
@@ -152,4 +155,66 @@ fn main() {
             }
         }
     }
+}
+
+#[allow(dead_code, unused_imports)]
+mod candidate {
+    include!("abi/native_host.rs");
+}
+
+fn generated_builds() {
+    let mut seed = 0xcc77363c19e84751u64;
+    let mut rng = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let mut valid = 0;
+    let mut refused = 0;
+    let mut failed = 0;
+    for i in 0..1_000_000 {
+        let mut bytes = [0u8; 128];
+        for part in bytes.chunks_exact_mut(8) {
+            part.copy_from_slice(&rng().to_le_bytes());
+        }
+        let n = match i % 11 {
+            0 => 0,
+            1 => 1,
+            2 => 2,
+            3 => 127,
+            4 => 128,
+            5 => 129,
+            6 => usize::MAX,
+            _ => rng() as usize % 130,
+        };
+        if i % 2 == 0 && (1..=128).contains(&n) {
+            bytes[n - 1] = 0;
+        }
+        let fail = rng() % 8 == 0;
+        let reference = reference::build(if fail { -1 } else { 0 }, bytes, n);
+        let code = candidate::gm_native_os_build(fail, n as u64, &bytes).unwrap() as usize;
+        let ok = match &reference {
+            Ok(data) => {
+                valid += 1;
+                code > 0 && code < 129 && data == &bytes[..code]
+            }
+            Err(e) if e.starts_with("read OS build for Metal archive: ") => {
+                failed += 1;
+                code == 129
+            }
+            Err(e) => {
+                refused += 1;
+                code == 0 && e == "invalid OS build for Metal archive"
+            }
+        };
+        assert!(
+            ok,
+            "OS build {i}, failure {fail}, length {n}, bytes {bytes:?}, Rust {reference:?}, K {code}"
+        );
+    }
+    println!(
+        "{{\"os_build\":{},\"valid\":{valid},\"invalid\":{refused},\"failed\":{failed}}}",
+        valid + refused + failed
+    );
 }

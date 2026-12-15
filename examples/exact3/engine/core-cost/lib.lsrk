@@ -47,12 +47,25 @@ pub fn cc_product(i: u32, edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn cc_delta(name: Slice[u8], before, after: u64) -> i64:
 	if name.len>=7 and name.eq_at(0,b"layout."): return as_i64(after)
-	return as_i64(after)-as_i64(before)
+	return as_i64(after)-%as_i64(before)
 
-fn cc_space(c: u8) -> bool:
-	return c==32 or (c>=9 and c<=13)
+// The input was validated once. Track the first and last non-space
+// scalar boundaries, preserving byte offsets into the original field.
+fn cc_trim(s: Slice[u8], start, end: u32) -> u64:
+	facets fuel
+	var left=end
+	var right=end
+	var i=start
+	while i<end:
+		let scalar=base_scalar(s:, at: i)
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(as_u32(scalar)):
+			if left==end: left=i
+			right=next
+		i=next
+	return (as_u64(right)<<32)|as_u64(left)
 
-// Debug output from the three typed counter records is ASCII. Return
+// Parse Rust Debug fields. Return
 // the number of triples (key offset, length, value), skipping nonnumbers.
 @export_abi
 pub fn cc_counter(s: Slice[u8], edit dst: Slice[u64]) -> u32:
@@ -66,17 +79,15 @@ pub fn cc_counter(s: Slice[u8], edit dst: Slice[u64]) -> u32:
 		while i<s.len and s[i]!=123 and s[i]!=125 and s[i]!=44: i+=1
 		let end=i
 		if i<s.len: i+=1
-		var left=start
-		while left<end and cc_space(s[left]): left+=1
-		var colon=left
+		var colon=start
 		while colon<end and s[colon]!=58: colon+=1
 		if colon==end: continue
-		var right=colon
-		while right>left and cc_space(s[right-1]): right=right-1
-		var a=colon+1
-		var b=end
-		while a<b and cc_space(s[a]): a+=1
-		while b>a and cc_space(s[b-1]): b=b-1
+		let key=cc_trim(s:, start:, end: colon)
+		let left=as_u32(key)
+		let right=as_u32(key>>32)
+		let val=cc_trim(s:, start: colon+1, end:)
+		let a=as_u32(val)
+		let b=as_u32(val>>32)
 		let rest=s.tail(a)
 		if base_integer(s: rest.take(b-a), is_signed: false, edit dst: values.as_mut_slice())!=0: continue
 		if dst.len-pos<3: return EC_SHORT
@@ -103,7 +114,7 @@ pub fn cc_compile(notes: bool, step: u32, ok: bool, edit dst: Slice[u8]) -> u32:
 // Packed name ranges come from the later sample. Publish only changed
 // fields as pairs of index and signed difference in two's complement.
 @export_abi
-pub fn cc_deltas(names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], edit dst: Slice[u64]) -> u32:
+pub fn cc_deltas_mode(checked: bool, names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets fuel
 	if ends.len!=after.len: return EC_SHORT
 	var at: u32=0
@@ -112,7 +123,12 @@ pub fn cc_deltas(names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], 
 		if i>=before.len: break
 		if ends[i]<at or ends[i]>names.len: return EC_SHORT
 		let bytes=names.tail(at)
-		let change=cc_delta(name: bytes.take(ends[i]-at), before: before[i], after: after[i])
+		let name=bytes.take(ends[i]-at)
+		let change=cc_delta(name:, before: before[i], after: after[i])
+		if checked and not (name.len>=7 and name.eq_at(0,b"layout.")):
+			// Signed subtraction overflows when the operands have opposite
+			// signs and the result differs in sign from the minuend.
+			if ((after[i]^before[i])&(after[i]^as_u64(change))&0x8000000000000000)!=0: return EC_SHORT-1
 		at=ends[i]
 		if change==0: continue
 		if dst.len-used<2: return EC_SHORT
@@ -120,3 +136,8 @@ pub fn cc_deltas(names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], 
 		dst[used+1]=as_u64(change)
 		used+=2
 	return used
+
+@export_abi
+pub fn cc_deltas(names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	return cc_deltas_mode(checked: false, names:, ends:, before:, after:, edit dst:)

@@ -30,6 +30,21 @@ impl<'a> FnWitnessBuilder<'a> {
                     "Reduce the number of scalar locals or extract a small guarded helper.",
                 );
             }
+            if local.ty.is_int()
+                && !local.is_temp
+                && !self.vmap.local_var.contains_key(id)
+                && self.vmap.n() == crate::domain_ops::MAX_PACK
+            {
+                return (
+                    LeanRejectReason::ConservativeOp,
+                    format!(
+                        "no proof slot for `{}` at the {}-variable limit",
+                        local.name,
+                        crate::domain_ops::MAX_PACK
+                    ),
+                    "Extract the guarded access into a smaller helper.",
+                );
+            }
         }
         let (reason, detail, hint) = Self::explain_non_linear_expr(expr);
         if let PureExpr::FieldGet { base, record, field_idx, .. } = expr {

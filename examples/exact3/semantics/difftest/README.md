@@ -43,19 +43,133 @@ initializes fresh state. Equality and ordering use the represented values.
 | verify::Options (types, runner_only, prove, walks, steps, walk_seed, confirm), Default, run | DtOptions, dt_verify_default, dt_verify_run | Verification owns search, confirmation and final receipt |
 | difftest binary | dt_main | Command owns argv, stdout, stderr and exit status |
 
-The development dependent is exact-core-difftest. The unchanged Rust tests
-remain the oracle. The host retains all behavior until an implementation
-and adapter are recorded here. No scaffolding is counted as ported code.
+The following methods are public within private Rust modules. The group
+that owns the type also owns its backing storage and releases it after
+the last listed use.
+
+| Rust methods | K counterpart | Owner and publication |
+|---|---|---|
+| Census::observe, passed | dt_census_observe, dt_census_passed | Verification retains the ordered census until its receipt |
+| Predicate::holds | dt_predicate_holds | Shrinker borrows the predicate and candidate trace for one decision |
+| Report::new, merge, passed | dt_report_new, dt_report_merge, dt_report_passed | Property session accumulates counts and transfers failures in observation order |
+| MutationClock::resume, advance | dt_mutation_clock_resume, dt_mutation_clock_advance | Script session owns deadlines and emits events until land or bound |
+| Suggestions::new, observe, print | dt_suggestions_new, dt_suggestions_observe, dt_suggestions_print | Property session owns observed sets and publishes checked suggestions |
+| Inputs::new | dt_walk_inputs_new | Walk owns the authored inputs and literals for its sequence of probes |
+| Identity::new, Receipt::print | dt_identity_new, dt_receipt_print | Verification job owns input digests and releases the final receipt after output |
+
+## Implemented boundary
+
+The lead owns four source files and replays refusal_tests.rs. The other
+36 files are split among compare (also held by the lead) and eight other groups. Keep shipping Rust. See the
+[lead coverage](coverage.csv), [evidence](evidence.json) and
+[study](research.md) for details. [REPORT.md](REPORT.md) summarizes
+the handoff, results and integration blocker.
+
+| Rust implementation | Runtime K entry points | Storage and lifetime |
+|---|---|---|
+| rng.rs | dt_rng_new, next_u64, below, chance, pick, range, weighted under the same prefix | Keep the returned u64 per stream. The stream owner drops it. Pick returns an index into the caller's collection. |
+| state_path.rs | dt_state_value, dt_state_item | Lend plan columns and observations for one lookup. K parses with a fixed stack at the plan limit. A result borrows the observation bytes. |
+| census.rs and the shared classifier from lib.rs | dt_census_capacity, dt_census_observe, dt_census_passed, dt_refusal_class | Retain the twelve totals and the published key and byte prefixes. Findings borrow the current lines. Drop all storage at verification end. |
+| mirror.rs | dt_mirror_capacity, dt_mirror_apply, dt_mirror_test_id, dt_mirror_preorder, dt_mirror_message | Retain the header, sorted nodes, ordered edges and byte prefixes across apply calls. The next apply invalidates text loans. The runner releases all four buffers on drop. |
+
+The full library builds from [these sources](lead/) and the frozen
+[shared records](shared.lsrk). Stage sibling imports using
+[assemble.py](oracle/assemble.py). All exports take scalars and slices.
+Use disjoint initialized storage and lengths representable in u32.
+Treat retained headers, indices, row data and plan projections as
+private. Only the owning K operations may change them. Ordinary refusal
+reports the committed prefix. An unexpected trap discards the job and
+leaves its charge unknown.
+
+- Start observations with concatenated UTF-8 bytes and one cumulative
+  u32 end per line, including empty lines. State roots are five words
+  per candidate in plan order, holding type, name offset, name length,
+  category (slot 0, derive 1, resource 2) and component ownership.
+  Types and fields follow the seven and three word projections in
+  [columns.rs](oracle/adapter/columns.rs). Read a span as start in the
+  high half of u64 and length in the low half. All ones means absent.
+- Start census totals at zero. Request kinds 0, 1 and 2 for byte, key
+  and finding storage. The first seven totals are unclassified, world,
+  limit, cycle, value, app and type. Steps, multi-commit steps, omitted
+  steps, key count and bytes used follow. Sorted keys hold start, length
+  and membership bits for attempted, committed and task. Findings hold
+  class, compared index, line index, reason offset and length. A short
+  loan returns -1 before publication. Bad lines return -2.
+- Start the mirror with three zero counts for nodes, bytes and edges.
+  Capacity kinds 0, 1 and 2 return required elements for these stores.
+  The apply result packs an error code above a detail word. Zero means
+  success. All ones means grow the loan and retry before any change.
+  Use dt_mirror_message for codes 1 through 6. Code 7 corresponds to
+  the original panic on root insertion beyond the end. Failed records
+  can still change a test ID. Keep the published state. Preorder uses
+  capacity kind 3 starting at zero, with the previous capacity for each
+  retry on -1. Supply four output words per row and two stack words per
+  frame including the root. Rows hold slot, generation, start and length.
+
+Rust lends physical buffers, packs fields and projects spans, strings
+and sets for Rust consumers. Only K decides membership, order, traversal,
+publication, size requests and refusal. Other files retain their original
+logic, including runner, generation, host, and Lean project management.
+The compare group owns the remaining lib.rs work.
 
 ## Reproduction
 
-Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-K_PIN, EXACT3_PIN, RUST_TREE and CARGO_TARGET_DIR set. Use the pinned
-Rust toolchain, Node, Python 3, clang and wasm-ld. Run `./check.sh bench`
-for the paired bounded-draw workload. For the mutation sweep run
-`kmutate lead/rng.lsrk --root . --run './oracle/mutate.sh rng' --max 65`.
-The oracle and check scaffolding currently occupy 49 Rust lines,
-143 Python, 33 K, 16 JavaScript and 20 shell. Adapter lines so far are zero.
-K owns all seven random operations including advancement. The caller
-retains a single state word, the collection and the selected element.
-The first harness compiles the original rng.rs directly. Vectors are data.
+Run from this directory after sourcing the port environment. Supply
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+CARGO_TARGET_DIR and RUST_TREE pointing to the pinned Exact3 tree.
+Use Rust 1.100.1, the populated offline registry, Python 3.10 or later,
+clang, wasm-ld, Node, Bun and the semantics project's Lean toolchain.
+Build outputs and the disposable copy go under CARGO_TARGET_DIR/dt.
+Run commands sequentially when sharing that directory.
+
+```bash
+./check.sh
+./check.sh joined
+./check.sh k
+./check.sh bench
+```
+
+The joined command runs the 42 cross-module record checks and builds
+all staged groups in dependency order for native and Wasm. The full
+command additionally runs the lead and each landed group's check,
+including after a failure, and writes exit codes to combined.json.
+It regenerates aggregate.csv from the per-writer coverage ledgers.
+
+The lead check compiles the original Rust bodies, re-harvests cases,
+checks byte identity, runs generated comparisons, builds the K libraries
+with Lean, tests native optimized, sanitizer and Pilot arms, executes
+the Wasm replays, and requires rejection of the selected mutations.
+It runs both unmodified Cargo suites, records completed K calls and
+checks the opt-in live Lean state-path comparison. It runs failed suites
+again with stock Rust, records failures in evidence.json and exits
+nonzero on integration failure. The k command runs portable builds and
+replays without needing the Rust tree. The bench command prints paired
+samples for a million changing bounded draws.
+
+The dependent, exact-core-difftest, uses rng::Rng in its operator fixtures.
+Its private-project setup requests a local offline installation. To
+honor the no-install fence [the fixture helper](oracle/fixture_bun.py)
+checks the exact two file dependencies, copies them in scratch and
+forwards other invocations to Bun. The dependent's missing-package test
+still exercises resolution and removal. No test source, fixture content,
+Lean answer or gate digest is changed.
+
+Sample additional faults from this directory. The results are in
+[mutations.tsv](oracle/mutations.tsv) and the explanations in
+[mutation-survivors.tsv](mutation-survivors.tsv). Each sample starts
+from a clean copy of this crate.
+
+```bash
+export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
+mkdir -p "$TMPDIR"
+kmutate lead/rng.lsrk --root . --run './oracle/mutate.sh rng' --max 65
+for unit in state_path census mirror; do
+    kmutate "lead/$unit.lsrk" --root . --run "./oracle/mutate.sh $unit wasm" --max 40
+done
+```
+
+The lead implementation has 850 K lines, plus 292 shared declarations
+and 2,096 unchanged vendor lines. Excluded scaffolding comprises 378 Rust
+lines under oracle/adapter (including the entry probe), another 927 Rust
+lines under oracle, 620 Python, 229 K, 16 JavaScript and 27 shell lines.
+These counts exclude generated files and vector data.

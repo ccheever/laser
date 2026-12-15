@@ -256,3 +256,13 @@ The median of the paired K changes was +92.7%, with considerable
 machine load and a wide spread. The medians of the two Rust output
 word runs differed by 1.632 ms. The observed 16 KiB peak RSS difference
 is a process reading. It does not isolate the lamp owner.
+
+## Glow tracks
+
+The core motion provider supplies the unsigned conversions, track
+fraction and interpolation. The join lifts the reachable functions
+from vendor/game/core/motion/sampling.lsrk without changing the source.
+Packing preserves the phase as a whole word and the high tick half.
+Samples include the first failure of each seeded test and interpolation
+between opposite maximum finite endpoints. The first slice leaves
+producer sync, registration and shader insertion in the Rust overlay.
