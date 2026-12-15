@@ -390,3 +390,36 @@ rotating triples against a Rust repeat. Count allocation requests and
 bytes on one isolated batch. Repeat the integrated checker comparison
 with the new provider linked. Keep shipping Rust pending a measured
 improvement on every primary workload.
+
+[observed] The [strings workload](oracle/bench-strings.txt) cost
++416.64% [+355.58, +437.50]. Repeat −0.14% [−3.77, +3.99]. Requests
+rose from 16 for 2,932 bytes to 94 for 8,300 bytes. Strings passed 295
+Rust observations across 38 tests on the three native arms and Wasm,
+including the point at which to infer each child, and rejected 16
+faults. Metadata compilation first reported missing documentation for
+base_table and is_text_call. Both methods now carry documentation.
+The first harvester failed E0451 constructing Shapes from private
+fields. It now sets the public strings field after Default.
+
+[observed] The message scanner comes directly from the Plan types
+and texts snapshots. oracle/pieces.py extracts the unchanged private
+declarations from their files for native and Wasm. This avoids the
+writer, readers and arenas of the other Plan operations. PlanText
+contains a bool, outside the integer-only import subset. The spelling
+helpers ct_str_close, ct_str_edit and ct_str_hint stand in for the
+syntax suggestion provider. No callable provider landed at e1c90be60.
+
+[inferred] Revalidating the rows after each inferred child scales
+poorly. The future driver could retain the validated view across calls
+and keep the selected table in the check generation. A benchmark
+must include the cost of creating and releasing that view.
+
+## Placeholder measurement plan
+
+Measure zero, nested default fields, a constant list, a field override
+and an ordered multi-error refusal together. Include type and syntax
+projection, result construction and every error. Use 128 batches,
+three warmups, 21 rotating triples, a same-binary Rust repeat and
+separate requested-byte samples. Rerun the integrated checker after
+adding the provider. The host remains responsible for unported
+declaration storage and Ty display.

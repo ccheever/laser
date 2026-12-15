@@ -1,18 +1,28 @@
 # Contract types coordination
 
 **In progress.** The leader took the records group in 5f3292e7 and
-published all 67 assignments. At a4758abd there are no other landed
+published all 67 assignments. At e1c90be60 there are no other landed
 group sources or layout requests. See GROUPS.tsv for readiness and
 LEAD-NOTES.md for the integration log. The report below the first
 checkpoint heading describes the original three-file slice.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 60 | 26,049 |
+| 0 | 59 | 25,903 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 7 | 674 |
+| 3 | 8 | 820 |
 | 4 | 0 | 0 |
+
+Eight providers passed 1,332 vectors across 151 native, sanitizer,
+Pilot and Wasm tests. All 95 targeted mutations failed. Joined builds
+approved 781 sites with 615 residual each. The 40-layout import proof
+and all 285 active overlay tests passed on compiler 378c10b8 and
+rustc 1.100.1. The strings workload regressed by 416.64%. The first
+metadata check failed on missing public docs and the harvester on
+E0451. Both are fixed. Additional kmutate audits are in progress.
+
+### Seven-provider checkpoint
 
 Seven providers passed 1,037 vectors in 113 three-arm and Wasm
 tests. The suite rejected 79 mutations. Both joined targets have 613

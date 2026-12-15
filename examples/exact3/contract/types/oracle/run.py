@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import pieces
 import platform
 import re
 import shlex
@@ -16,8 +17,9 @@ import schema
 import diagnostic_check
 import literal_check
 import shadow_check
+import string_check
 
-EXTRA = diagnostic_check.MODULES + literal_check.MODULES + shadow_check.MODULES
+EXTRA = diagnostic_check.MODULES + literal_check.MODULES + shadow_check.MODULES + string_check.MODULES
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -27,8 +29,7 @@ work = Path(tempfile.mkdtemp(prefix="ct-", dir=os.environ["TMPDIR"]))
 laser = os.environ["LASER"]
 print(work)
 pin_file = Path(os.environ.get("KPORT", "."))/"compiler-pin"
-pin = pin_file.read_text().strip() if pin_file.is_file() else os.environ.get(
-    "LASER_PIN", "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe")
+pin = pin_file.read_text().strip() if pin_file.is_file() else os.environ["LASER_PIN"]
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
               compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), entry="./check.sh", commands=[])
@@ -91,7 +92,7 @@ def step(name):
 
 def stage_sources():
     for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
-        shutil.copy(p,work/p.name)
+        (work/p.name).write_text(pieces.source(p))
     (work/"abi").mkdir()
 
 def build_native():
@@ -114,7 +115,8 @@ def check():
     probe.update(schema.probe(ctx))
     print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
     step("reference")
-    report["rustc_version"]=run("rustc","-V",cwd=rust).strip()
+    report["rustc_version"]=run("rustc","--version",cwd=rust).strip()
+    assert report["rustc_version"].startswith("rustc 1.100.1 "),report["rustc_version"]
     run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax","-p","exact-plan",cwd=rust)
     stage_sources()
     r = step("rung2")
@@ -175,6 +177,7 @@ def check():
     diagnostic_check.check(ctx)
     literal_check.check(ctx)
     shadow_check.check(ctx)
+    string_check.check(ctx)
     from integrate import integrate
     integration = step("rung3")
     integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
@@ -222,6 +225,7 @@ def bench():
     diagnostic_check.bench(sys.modules[__name__])
     literal_check.bench(sys.modules[__name__])
     shadow_check.bench(sys.modules[__name__])
+    string_check.bench(sys.modules[__name__])
     integrated_bench()
 
 def integrated_bench():

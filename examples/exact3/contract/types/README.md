@@ -142,7 +142,7 @@ See the plan for storage, rollback and release rules.
 See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
 [LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
 includes records. The [evidence](evidence.json) covers src/url.rs,
-src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs, src/literals.rs and src/shadows.rs.
+src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs, src/literals.rs, src/shadows.rs and src/strings.rs.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -232,6 +232,16 @@ Rust retains the rest of the source span and owns the public map for
 unconverted consumers. K selects direct and lifted matches and writes
 the note into a caller buffer after checking capacity.
 
+### Localized strings
+
+The driver lends a locale and six words per row for arguments and
+base-table entries. K checks the key, asks for each inferred type in
+source order, then asks for the table. A duplicate or a failed child
+stops further requests. The result selects the parent or child span
+and the exact UTF-8 message. The adapter preserves the public Strings
+structure. The build selects Plan's original message-piece scanner
+from the unchanged vendored source with oracle/pieces.py.
+
 ### Rust boundary
 
 The scratch overlay preserves all tests and replaces the covered bodies.
@@ -259,7 +269,7 @@ offline Cargo cache and system ar with compiler 378c10b8. Run the script from an
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
-| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups and check_all. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings and check_all. |
 
 All modes print the scratch work directory first. Paths in evidence use
 $WORK for this directory. Sources, generated bindings, compiled objects
@@ -267,9 +277,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 868 |
-| Rust adapter including 17 lines for constant extraction | 721 |
-| Rust benchmarks and allocator meter | 476 |
-| Python runners | 775 |
-| K replay helpers and private state tests | 398 |
+| Rust harvesters | 1143 |
+| Rust adapter including 17 lines for constant extraction | 927 |
+| Rust benchmarks and allocator meter | 581 |
+| Python runners | 910 |
+| K replay helpers and private state tests | 438 |
 | Shell entry and Node Wasm runner | 11 + 11 |

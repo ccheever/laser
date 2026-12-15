@@ -7,3 +7,4 @@ surface_arguments.lsrk
 ../vendor/base/number.lsrk
 literals.lsrk
 shadows.lsrk
+strings.lsrk
