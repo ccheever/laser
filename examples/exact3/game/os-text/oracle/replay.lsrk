@@ -130,21 +130,27 @@ fn replay_got_packet(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let count=data.len/16
 	let cap=got_scratch(false)
-	if got_scratch(true)!=0: return false
+	if got_scratch(true)!=0 or cap!=16384: return false
+	var bad: FixedArray[u32,4]=fixed_new()
+	if got_web(edit s: bad.as_mut_slice(), raster: false, text: b"\xff", completed: 0)!=5: return false
 	for i in 0..<count:
 		let row=data.tail(i*16)
-		var s: FixedArray[u32,2]=fixed_new()
-		if got_packet(edit s: s.as_mut_slice(), capacity: cap, written: 0)!=1: return false
-		var calls: u32=1
-		var op=got_packet(edit s: s.as_mut_slice(), capacity: cap, written: row.read_u32_le(0))
-		if op==1:
-			calls=2
-			let capacity=s[0]
-			op=got_packet(edit s: s.as_mut_slice(), capacity:, written: row.read_u32_le(4))
-		if op==1: return false
-		var n: u32=0
-		if op==2: n=s[0]
-		if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
+		for j in 0..<2:
+			let raster=j==1
+			var s: FixedArray[u32,4]=fixed_new()
+			if got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: 0)!=1: return false
+			if got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: cap*j)!=2+j: return false
+			if s[0]!=cap or s[3]!=cap*(1-j): return false
+			var op=got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: row.read_u32_le(0))
+			var calls: u32=1
+			if op==2+j:
+				calls=2
+				if s[0]!=row.read_u32_le(0): return false
+				op=got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: row.read_u32_le(4))
+			if op!=4 and op!=5: return false
+			var n: u32=0
+			if op==4: n=s[0]
+			if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
 	return true
 
 fn replay_got_limits(data: Slice[u8]) -> bool:
