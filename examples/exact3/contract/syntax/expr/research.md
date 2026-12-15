@@ -90,7 +90,8 @@ The trial installer discovers the actual adapter entries and inserts
 a switch at the start of each in the test copy only. An enabled switch
 returns a placeholder before any child or K call. Each direct probe
 must find a differing result with this switch enabled. On every regular
-call the result must match Rust and a K binding must have completed.
+call the result must match Rust. Each invocation checks its own K
+binding and mode. An inner call can only satisfy its own check.
 The integrated Cargo suites use a separate uninstrumented copy.
 Sixteen parser-visible methods have been folded into the K grammar.
 They have no separate Rust adapter entry. The count of 38 probes
@@ -148,7 +149,7 @@ does not measure whole-parser throughput. K was slower on this workload.
 ## Reproducibility
 
 The supplementary Wasm corpus uses seed 1196. The primary check uses
-22 batched edits with distinct failure witnesses. Isolation comes
+28 batched edits with distinct failure witnesses. Isolation comes
 from a separate kmutate sweep, two sampled faults per production
 file. This sample leaves substantial untested mutation space. A
 surviving fault is a coverage gap even when whole-file suites pass.
@@ -179,7 +180,7 @@ match arms, argument lists and view headers. It compares all of the
 private state observed by the main probes and checks K invocation.
 The fixed public parse cases compare complete SyntaxError values.
 
-## Results after the audit
+## Results after the first audit
 
 The final archive used the integration branch containing compiler
 update 4 and snapshot 006 in the group join. The compiler and Rust
@@ -203,3 +204,29 @@ test module were byte-identical to the reference. The second sweep
 rejected both sampled faults on every implementation file, 32 in
 total with zero timeouts. The archived expr directory retained all
 64 file hashes. This run used Linux x86-64. No macOS host was available.
+
+## Second audit
+
+Twenty of the 56 comparisons failed against the earlier adapter.
+The 341/351 pre-fix replay exposed an incorrect stopping position
+after coalescing, a missing unary reduction before a discard, and a
+shorthand attribute that the continuation treated as an assignment.
+AUDIT-RESPONSE.md lists the test and change for each finding.
+
+The seeded grammar now combines nullish operators, logical operators,
+percent units, unary operands before discard, lists, and explicit
+and shorthand style arguments. A supplemental scratch run crossed
+11 left operands, 12 operators or operator sequences, 23 right
+operands and nine suffixes in 11 contexts. The comparable inputs
+included 216,898 refusals. All 297,528 comparisons matched. This
+scratch experiment is separate from the counts in evidence.json.
+
+The second audit ran at 49a000de2. With the new implementation under
+compiler 9d7587d8, both targets certify 3,818 of 5,783 sites. The
+audited checkout had 3,816 of 5,781. The count of 1,965 residual
+checks is unchanged. The shared vendor directory now matches 006.
+The build with RUST_TREE unset emitted identical joined K and Wasm
+bytes to the archive check. The replay passed all 351 tests and
+Wasm matched 2,165 observations, 192 grammar cases, 80 surface
+cases and 1,016 supplementary cases. All 28 seeded faults failed
+their designated tests. I also checked R1, R2 and R11 individually.

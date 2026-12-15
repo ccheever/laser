@@ -1,12 +1,88 @@
 # Expression parser audit response
 
+## Second audit of 49a000de2
+
+I reopened expr.rs and vnext.rs at rung 2. The earlier adapter differed
+from Rust on 20 of the 56 directed inputs. With the new vectors and
+the old implementation, 341 of 351 three-arm tests passed. The ten
+failures were the style shorthand test and grammar cases 172–176 and
+189–192. The changes below address all five findings.
+
+### A. A percent suffix after nullish coalescing
+
+After reducing `??`, K records the new match node and calls the
+ternary continuation. The right operand already completed its binary
+loop. Starting that loop again with a match as the left operand took
+a numeric unit suffix for a remainder operator.
+
+Grammar cases 172–179 compare the tree, stopping token, ranges and
+refusals for positive and negative numbers, templates, chained
+coalescing, modulo and a following conditional. The native audit
+includes the let header, attribute, parenthesized expression, function
+and template examples. It compares the full public parse results.
+The nullish completion fault must fail ast_172.
+
+### B. Unary state on a misplaced discard
+
+A precedence-9 child represents a unary operand. It now returns to
+its prefix before testing for binary operators or a misplaced `/-`.
+Cases 189–192 compare the recorded depth and expression ranges on
+refusal for minus, negation, nested prefixes and a field. Reinstating
+the premature check must fail ast_189.
+
+### C. A Rust parent calling a K child
+
+The instrumented build gives each active entry its own expected ABI
+function and mode. A child saves and restores the parent's pending
+call. A missing call stays visible after unwinding, including through
+a successful outer request. Expanding the token stream cannot discharge
+a parser call. All 38 entry points retain their early-return controls.
+For physical units the adapter now sends the value's numeric tag to K
+even for non-numbers. K decides whether the value stays unchanged.
+
+In the test build only, a switch runs the original Rust let header
+body with its ordinary K-backed expression child. Both the direct
+header and view_rest_let probes require the same result as Rust and
+a missing parse_view_let_header call when that switch is on. The
+corresponding positive controls require mode 18 of cs_ex_next. Cargo
+uses the uninstrumented adapter.
+
+### D. Mutations that passed the earlier check
+
+| Mutation | New witness | What changes |
+|---|---|---|
+| R1 raises the right precedence of `??` | ast_180, `a ?? b \|\| c` | The match fallback must include the disjunction. |
+| R2 ties conjunction with disjunction | ast_181, `a \|\| b && c` | The conjunction must be the right child. |
+| R11 removes the closing bracket follower | ast_186, `[50%]` | Rust reports the percent as the unexpected token. |
+
+The three faults are mandatory in oracle/mutate.py. I also ran each
+alone on the 351-test program. R1 failed case 180, R2 failed 181
+and 185, and R11 failed 186 and 187. The replay also
+checks a nested list in a call, modulo inside a list, the opposite
+operator order and a longer precedence chain. The native audit includes
+both public function ASTs. R4, the reviewer's equivalent mutation,
+is explained in mutation-survivors.tsv.
+
+### E. Bare style arguments
+
+An explicit assignment resumes at step 3. A shorthand request now
+resumes at step 8. Both paths use the same duplicate check, but only
+step 3 can translate a non-text style value to `@style-list`.
+test_cs_ex_style_shorthand drives the request and its reply, checking
+the written name against both possible previous keys. test_cs_ex_attr_reply
+checks explicit assignments. The native audit compares both argument
+orders, strings, templates, repeated names and public view parsing.
+The bare style fault must fail style_shorthand.
+
+## First audit of f871cbfb9
+
 The original verdict was REFUTED. Before changing the parser, I ran
 the new inputs against the earlier adapter. Fourteen of 24 comparisons
 differed, including all three public parse errors. The pre-fix K replay
 with the reviewer's M8 fault passed only 303 of 316 tests. The smallest
 adjacency witness, ast_158, failed on all three backends.
 
-## 1. Ternaries followed by percent
+### 1. Ternaries followed by percent
 
 In expr.lsrk the else reduction now records the completed node and
 returns to its caller. The outer binary loop can no longer reinterpret
@@ -21,7 +97,7 @@ an unconsumed unit suffix as a remainder operator on the ternary.
 - The targeted fault named **ternary completion** reinstates the old
   transition and must fail ast_152.
 
-## 2. Template error effects
+### 2. Template error effects
 
 template.lsrk now commits deferred method, free-call and migration
 effects only at the fragment whose expression succeeded before a
@@ -37,7 +113,7 @@ actual data, including the failing function with nested length(x).
 The public error is syntax-template-expr at line 1, columns 38–39.
 The targeted **fragment holes** fault must fail ast_155.
 
-## 3. Percent adjacency and M8
+### 3. Percent adjacency and M8
 
 Grammar cases 158–163 cover a space before percent, adjacent percent,
 a negative operand, platform and ordinary attributes, and spaced
@@ -46,12 +122,11 @@ removes precisely the column check in cs_p_at_percent_unit. It must
 fail ast_158. The normal native generator now emits these shapes in
 expression mode as well as running separate physical-unit tests.
 
-## 4. Shared base snapshot
+### 4. Shared base snapshot
 
 The input directory contract/syntax/vendor/base belongs to the lead.
-It still has the 004 marker in the integrated checkout. This lane's
-write scope is expr/. The exact shared-directory refresh requested
-from the lead is in NOTES.md.
+The lead refreshed the shared checkout between audits. The 006
+marker and all four published files match in 49a000de2.
 
 Both build and mutate use oracle/base.sh before joining. The group's
 scratch copy uses the repository's base/refresh.py to recognize the
@@ -60,11 +135,10 @@ byte for byte and set the scratch SNAPSHOT marker. The first run
 replaced text, radix and number. Fields was already identical.
 The check prints the matches and records the verified snapshot and
 hashes in evidence.json. Altering number.lsrk in a scratch fixture
-caused the refresh tool to reject the unknown copy. This check covers
-the expression group. A separate caller using the parent join directly
-still needs the lead's update.
+caused the refresh tool to reject the unknown copy. The second audit
+confirmed that the group join now needs zero copies.
 
-## Adapter ownership and independent inputs
+### Adapter ownership and independent inputs
 
 enums.lsrk supplies the diagnostic and replacement text for retired
 else arms in the expression log. The Rust adapter reads the two
@@ -72,7 +146,7 @@ returned ranges. Grammar and Wasm replay check their contents,
 the native probe compares the resulting edit and diagnostic,
 and the **retired arm edit** mutation must fail ast_171.
 
-The check compares 30 directed cases and an additional 1.2 million
+The first rerun compared 30 directed cases and an additional 1.2 million
 seeded mixed inputs. The latter combine percentages and failed
 interpolations with calls, lists, matches, attributes and view lets.
 They supplement the 38 direct adapter probes and the UTF-8 test.
@@ -80,7 +154,7 @@ Each direct probe still requires a K call and rejects an early return.
 The generated stream is independent of the reviewer's unpublished
 fuzzer.
 
-## Further mutation witnesses
+### Further mutation witnesses
 
 Two samples per implementation file use seed 20261215. The first
 sweep found nine gaps. The table names each changed expression and
@@ -98,7 +172,7 @@ the test added for it.
 | nodes.lsrk 83 | Request a second style body | style_completion checks the final constructor |
 | dispatch.lsrk 69 | Drop the field descriptor | K and Wasm check the field and variant descriptors |
 
-## Verification
+### First audit verification
 
 A fresh archive of 6005bfd4a passed the complete check on Linux
 x86-64. All 64 files in the archived group kept their hashes.
