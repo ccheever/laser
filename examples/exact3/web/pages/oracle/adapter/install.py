@@ -4,6 +4,7 @@ The line intervals are inclusive at the Exact3 pin. They retain the
 original test modules, type declarations and outstanding Rust host work.
 """
 from pathlib import Path
+from hashlib import sha256
 import re, shutil
 from integration import root, work, src, tree, source
 
@@ -106,18 +107,26 @@ path="web_pages_k.rs"
     assert reader.count('crate::hit(')==1
     (package/'pagesinputs.rs').write_text(reader)
     (package/'build.rs').write_text('''fn main() {
-    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
     for name in ["pages","pagesroute","pagesrecords","pagesinputs"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed=lib{name}.a");
     }
 }
 ''')
+    # Cargo can reuse a build script from another scratch tree sharing
+    # this target directory. Key the bridge by its actual native inputs.
+    digest=sha256(str(package).encode())
+    for archive in sorted(package.glob('*.a')):
+        digest.update(archive.read_bytes())
+    version='0.0.0-'+digest.hexdigest()[:16]+'k'
+    spec=package/'Cargo.toml'
+    spec.write_text(spec.read_text().replace('0.0.0',version))
     manifest=(root/'web/Cargo.toml').read_text()
     (tree/'web/Cargo.toml').write_text(manifest.replace('[dependencies]','[dependencies]\nweb-pages-k = { path = "pages-k" }'))
     lock=(root/'Cargo.lock').read_text()
     pos=lock.index('dependencies = [',lock.index('name = "exact-static-web"'))+len('dependencies = [')
-    (tree/'Cargo.lock').write_text(lock[:pos]+'\n "web-pages-k",'+lock[pos:]+'\n[[package]]\nname = "web-pages-k"\nversion = "0.0.0"\n')
+    (tree/'Cargo.lock').write_text(lock[:pos]+'\n "web-pages-k",'+lock[pos:]+'\n[[package]]\nname = "web-pages-k"\nversion = "'+version+'"\n')
     shutil.copyfile(root/'web/build.rs',tree/'web/build.rs')
     (src/'lib.rs').write_text(source('lib')+'\nextern crate web_pages_k;\nmod pages_bridge;\n#[allow(dead_code, unused_imports)] mod pages_inputs;\n#[allow(dead_code,unused_imports)] mod pages_records;\n')
     records=Path('../records/oracle/adapter')

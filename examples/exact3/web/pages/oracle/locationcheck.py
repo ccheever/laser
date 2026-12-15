@@ -1,5 +1,6 @@
 """Extra dependency experiment for tests/pages.rs, separate from the pages bridge."""
 from pathlib import Path
+from hashlib import sha256
 import os, re
 from integration import work, root, cargo, suite
 from results import record
@@ -26,7 +27,7 @@ def location(run):
     pkg.mkdir()
     (pkg/'Cargo.toml').write_text('[package]\nname="loc_k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="location.rs"\n')
     (pkg/'build.rs').write_text('''fn main() {
-    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
     println!("cargo:rustc-link-lib=static=loc_native");
     println!("cargo:rerun-if-changed=libloc_native.a");
 }
@@ -50,12 +51,15 @@ def location(run):
     }
 """+abi[guard:]
     (pkg/'location.rs').write_text(abi)
+    version='0.0.0-'+sha256(str(pkg).encode()+(pkg/'libloc_native.a').read_bytes()).hexdigest()[:16]+'k'
+    spec=pkg/'Cargo.toml'
+    spec.write_text(spec.read_text().replace('0.0.0',version))
     path=overlay/'location/Cargo.toml'
     path.write_text(path.read_text().replace('[dependencies]','[dependencies]\nloc_k={path="pages-location"}'))
     lock=overlay/'Cargo.lock'
     text=lock.read_text()
     pos=text.index('dependencies = [',text.index('name = "exact-location"'))+len('dependencies = [')
-    lock.write_text(text[:pos]+'\n "loc_k",'+text[pos:]+'\n[[package]]\nname = "loc_k"\nversion = "0.0.0"\n')
+    lock.write_text(text[:pos]+'\n "loc_k",'+text[pos:]+'\n[[package]]\nname = "loc_k"\nversion = "'+version+'"\n')
     assert (overlay/'web/tests/pages.rs').read_bytes()==(root/'web/tests/pages.rs').read_bytes()
     label='location-pages'
     stats=record(label,suite(label,cargo+['--test','pages'],workspace=overlay))

@@ -35,7 +35,7 @@ fn main() {
     let mut dst = [0; 2048];
     let mut count = 0;
     let mut invalid = 0;
-    for i in 0..1_000_000 {
+    for i in 0..1_062_500 {
         let mut url = String::new();
         for _ in 0..next() % 10 {
             url.push_str(parts[next() as usize % parts.len()]);
@@ -57,6 +57,18 @@ fn main() {
             );
             assert_eq!(ffi::web_pages_redirect(&bytes, &mut dst).unwrap(), -2);
             assert_eq!(ffi::web_pages_host(true, &bytes).unwrap(), -2);
+            assert_eq!(
+                ffi::web_pages_request(false, b"", b"", &bytes, &mut dst).unwrap(),
+                -2
+            );
+            assert_eq!(
+                ffi::web_pages_answer(&bytes, &mut [0], &mut dst).unwrap(),
+                -2
+            );
+            assert_eq!(
+                ffi::web_pages_row(0, &bytes, b"x", false, &mut dst).unwrap(),
+                -2
+            );
             continue;
         }
         count += 1;
@@ -111,6 +123,7 @@ fn main() {
             want,
             "{host:?}"
         );
+        wire(&url, i, flag, &escaped, &mut dst);
         let mut ids = [0; 3];
         let mut tmp = [0; 3];
         let j = url
@@ -129,6 +142,16 @@ fn main() {
             sorted.iter().map(|&x| x as u32).collect::<Vec<_>>(),
             "{rows:?}"
         );
+        let mut winners = expected.to_vec();
+        winners.reverse();
+        winners.dedup_by_key(|&mut k| rows[k]);
+        winners.reverse();
+        let m = ffi::web_pages_winners(&bytes, &ends, &mut ids, &mut tmp).unwrap();
+        assert_eq!(
+            &ids[..m as usize],
+            winners.iter().map(|&v| v as u32).collect::<Vec<_>>(),
+            "{rows:?}"
+        );
         let existing = next() as usize % 4;
         let n = ffi::web_pages_push(&bytes, &ends, existing as u32, &mut ids, &mut tmp).unwrap();
         let pos = (existing..3)
@@ -137,4 +160,95 @@ fn main() {
         assert_eq!(n, (pos - existing) as i64, "{rows:?}");
     }
     println!(r#"{{"valid":{count},"invalid":{invalid}}}"#);
+}
+
+fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {
+    use serde_json::{json, to_vec};
+    let raw = url.as_bytes();
+    let request = if path {
+        json!({"op":"path","name":"n","table":{},"arg":[url]})
+    } else {
+        json!({"arg":url,"op":"canonical"})
+    };
+    let n = ffi::web_pages_request(path, b"{}", b"n", raw, dst).unwrap();
+    assert_eq!(&dst[..n as usize], to_vec(&request).unwrap(), "{url:?}");
+    let error = i % 3 == 0;
+    let answer = if error {
+        to_vec(&json!({"code":"route-unknown","message":url})).unwrap()
+    } else {
+        to_vec(url).unwrap()
+    };
+    let mut kind = [99];
+    let n = ffi::web_pages_answer(&answer, &mut kind, dst).unwrap();
+    assert_eq!(
+        (kind[0], &dst[..n as usize]),
+        (error as u32, raw),
+        "{answer:?}"
+    );
+    let tag = i % 4;
+    let expected = match tag {
+        0 => json!({"document":"x","url":url}),
+        1 => {
+            json!({"document":"x","pattern":std::str::from_utf8(escaped).unwrap(),"redirect":url,"status":308})
+        }
+        _ => json!({"document":"x","head_path":tag==3 && path && !url.contains('?'),"url":url}),
+    };
+    let n = ffi::web_pages_row(tag, raw, b"x", path, dst).unwrap();
+    assert_eq!(&dst[..n as usize], to_vec(&expected).unwrap(), "{url:?}");
+    let n = ffi::web_pages_external(raw, b"bad", dst).unwrap();
+    assert_eq!(
+        &dst[..n as usize],
+        format!("Route {url} bad").as_bytes(),
+        "{url:?}"
+    );
+    assert_eq!(
+        ffi::web_pages_literal(path, raw).unwrap(),
+        !path && !url.contains(':'),
+        "{url:?}"
+    );
+    assert_eq!(
+        ffi::web_pages_path_head(false, false, !path, raw).unwrap(),
+        path && !url.contains('?'),
+        "{url:?}"
+    );
+    let a = to_vec(url).unwrap();
+    let mut data = a.clone();
+    data.extend(b"false");
+    let ends = [0, a.len() as u32, data.len() as u32];
+    let n = ffi::web_pages_prepend(b"[0]", &data, &ends, dst).unwrap();
+    assert_eq!(
+        &dst[..n as usize],
+        to_vec(&json!([false, url, 0])).unwrap(),
+        "{url:?}"
+    );
+    let mut ids = [0; 3];
+    let n = ffi::web_pages_destinations(raw, path, raw, &[0, raw.len() as u32], &mut ids).unwrap();
+    assert_eq!(n, 1 + path as i64, "{url:?}");
+    assert_eq!(ids[path as usize], 1, "{url:?}");
+    let flags = [if path { 1 } else { 3 }];
+    let table = [raw, raw].concat();
+    let offsets = [0, raw.len() as u32, table.len() as u32];
+    assert_eq!(
+        ffi::web_pages_status_map(&table, &offsets, &flags, &mut ids).unwrap(),
+        0,
+        "{url:?}"
+    );
+    assert_eq!(ids[0], path as u32, "{url:?}");
+    let mut dropped = [99];
+    let missing = ffi::web_pages_continuity(&table, &offsets, 1, 2, &mut dropped).unwrap();
+    assert_eq!(missing, 0, "{url:?}");
+    let mut seen = [0u8; 256];
+    let mut owner = [0, 1];
+    let mut ends = [0, 0];
+    assert_eq!(
+        ffi::web_pages_admit(raw, &mut seen, &mut ends, &mut owner).unwrap(),
+        1,
+        "{url:?}"
+    );
+    assert_eq!((&seen[..ends[1] as usize], owner), (raw, [1, 1]), "{url:?}");
+    assert_eq!(
+        ffi::web_pages_entry(raw, &ends, raw, 1, 1).unwrap(),
+        0,
+        "{url:?}"
+    );
 }

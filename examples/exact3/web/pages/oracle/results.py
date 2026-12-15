@@ -41,8 +41,13 @@ def compare(stage,run):
     if sys.argv[1:]==['compare']:
         # A split run can begin verifying K while the stock build runs.
         import time
-        for _ in range(600):
-            if (work/'stock-web.json').is_file(): break
+        summary=work/'stock-web.json'
+        log=work/'stock-web.log'
+        deadline=time.monotonic()+3600
+        while not (summary.is_file() and log.is_file() and
+                   summary.stat().st_mtime_ns >= log.stat().st_mtime_ns):
+            if not log.is_file() or time.monotonic()>=deadline:
+                raise RuntimeError('compare requires a stock run in this scratch directory')
             time.sleep(1)
     for label in ['stock-web','stock-dependent']:
         stage[label]=record(label,json.loads((work/(label+'.json')).read_text()))
@@ -60,6 +65,7 @@ def compare(stage,run):
     assert stage['assigned']['passed'] and stage['assigned']['calls']
     stage['ignored-linked']=record('ignored-linked',suite('ignored-linked',cargo+ignored,False,['--ignored']))
     stage['entries']=sorted(set(l.split('\t')[-1] for l in (work/'assigned.trace').read_text().splitlines()))
+    assert 'web_url_inputs_read' in stage['entries']
     stage['bypass']={}
     for name,args in [
         ('web_static_pages_read',['--test','static_data_pages','in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles']),

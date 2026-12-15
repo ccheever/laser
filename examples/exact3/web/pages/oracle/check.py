@@ -120,9 +120,10 @@ def main():
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
         known.harvest(work,run,mode)
-        run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=pages','-o',work/'generated')
+        import grammar
+        grammar.build(work,run)
         stage['grammar']=json.loads(run(work/'generated'))
-        assert sum(stage['grammar'].values())>=1000000
+        assert stage['grammar']['valid']>=1000000 and stage['grammar']['invalid']>0
     tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),Path('oracle/private.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
