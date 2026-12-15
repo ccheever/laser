@@ -75,24 +75,27 @@ pub fn web_static_pages_read(url: Slice[u8], edit dst: Slice[u8]) -> i64:
 	return as_i64(n)
 
 @export_abi
-pub fn web_pages_enumerate(s: Slice[u8], offsets: Slice[u32], edit ids, edit tmp: Slice[u32]) -> i64:
+pub fn web_pages_enumerate(s: Slice[u8], offsets: Slice[u32], edit ids: Slice[u32]) -> i64:
 	facets fuel
 	if not web_pages_table(s:, offsets:): return -2
-	if not web_pages_sort(s:, offsets:, edit ids:, edit tmp:): return -1
+	var sorted: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s:, offsets:, edit ids: sorted): return -1
 	var n: u32=0
 	for i in 0..<offsets.len-1:
-		if n==0 or web_pages_compare(s:, offsets:, a: ids[n-1], b: ids[i])!=0:
-			ids[n]=ids[i]
+		if n==0 or web_pages_compare(s:, offsets:, a: ids[n-1], b: sorted[i])!=0:
+			if n>=ids.len: return -1
+			ids[n]=sorted[i]
 			n+=1
 	return as_i64(n)
 
 // Return how many new documents commit before a collision.
 @export_abi
-pub fn web_pages_push(s: Slice[u8], offsets: Slice[u32], existing: u32, edit ids, edit tmp: Slice[u32]) -> i64:
+pub fn web_pages_push(s: Slice[u8], offsets: Slice[u32], existing: u32) -> i64:
 	facets fuel
 	if not web_pages_table(s:, offsets:): return -2
 	if existing>=offsets.len: return -3
-	if not web_pages_sort(s:, offsets:, edit ids:, edit tmp:): return -1
+	var ids: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s:, offsets:, edit ids:): return -1
 	var stop=offsets.len-1
 	for i in 1..<offsets.len-1:
 		if ids[i]>=existing and ids[i]<stop and web_pages_compare(s:, offsets:, a: ids[i-1], b: ids[i])==0: stop=ids[i]

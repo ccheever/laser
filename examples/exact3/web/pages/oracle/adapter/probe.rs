@@ -1,8 +1,7 @@
     let routes=plan.evaluation_router().ok().flatten();
     let (bytes,ends)=crate::pages_bridge::pack(targets.iter().map(String::as_str));
     let mut order=vec![0;targets.len()];
-    let mut scratch=order.clone();
-    let count=k::web_pages_enumerate(&bytes,&ends,&mut order,&mut scratch).unwrap();
+    let count=k::web_pages_enumerate(&bytes,&ends,&mut order).unwrap();
     let mut cursor=[0;3];
     let mut current=None;
     loop {

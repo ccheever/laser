@@ -9,7 +9,7 @@ prepend insert_order existing.len>2 existing.len>3
 status_map status_keys flags[i]!=1 flags[i]==1
 navigate probe_schedule target==count target!=count
 destinations shells if~fixed: if~not~fixed:
-winners shells b:~ids[i+1])==0 b:~ids[i+1])!=0
+winners shells b:~sorted[i+1])==0 b:~sorted[i+1])!=0
 field dispatch id==title id!=title
 enabled boundaries nodes[i]==head nodes[i]!=head
 patch_end boundaries not~fragment fragment
@@ -55,7 +55,7 @@ markup eligibility if~reply: if~not~reply:
 host redirect exact-path exact_path
 redirect redirect upper:~true upper:~false
 web_static_pages_read file_21 index.html index.htm
-enumerate order ids[n-1],~b:~ids[i])!=0 ids[n-1],~b:~ids[i])==0
+enumerate order ids[n-1],~b:~sorted[i])!=0 ids[n-1],~b:~sorted[i])==0
 push order stop-existing stop+existing
 continuity dropped if~not~found: if~found:
 external boundaries Route Routes

@@ -174,7 +174,6 @@ fn main() {
         );
         wire(&url, i as u32, flag, &escaped, &mut dst);
         let mut ids = [0; 3];
-        let mut tmp = [0; 3];
         let j = url
             .char_indices()
             .nth(next() as usize % 10)
@@ -185,7 +184,7 @@ fn main() {
         expected.sort_by_key(|&k| rows[k]);
         let mut sorted = expected.to_vec();
         sorted.dedup_by_key(|k| rows[*k]);
-        let n = ffi::web_pages_enumerate(&bytes, &ends, &mut ids, &mut tmp).unwrap();
+        let n = ffi::web_pages_enumerate(&bytes, &ends, &mut ids).unwrap();
         assert_eq!(
             &ids[..n as usize],
             sorted.iter().map(|&x| x as u32).collect::<Vec<_>>(),
@@ -195,14 +194,14 @@ fn main() {
         winners.reverse();
         winners.dedup_by_key(|&mut k| rows[k]);
         winners.reverse();
-        let m = ffi::web_pages_winners(&bytes, &ends, &mut ids, &mut tmp).unwrap();
+        let m = ffi::web_pages_winners(&bytes, &ends, &mut ids).unwrap();
         assert_eq!(
             &ids[..m as usize],
             winners.iter().map(|&v| v as u32).collect::<Vec<_>>(),
             "{rows:?}"
         );
         let existing = next() as usize % 4;
-        let n = ffi::web_pages_push(&bytes, &ends, existing as u32, &mut ids, &mut tmp).unwrap();
+        let n = ffi::web_pages_push(&bytes, &ends, existing as u32).unwrap();
         let pos = (existing..3)
             .find(|&k| rows[..k].contains(&rows[k]))
             .unwrap_or(3);

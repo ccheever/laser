@@ -196,19 +196,9 @@ pub(crate) fn push_static_documents(
             .chain(&candidates)
             .map(|(_, file)| file.as_str()),
     );
-    let mut ids = vec![0; ends.len() - 1];
-    let mut tmp = ids.clone();
-    let count = usize::try_from(
-        k::web_pages_push(
-            &bytes,
-            &ends,
-            docs.len().try_into().unwrap(),
-            &mut ids,
-            &mut tmp,
-        )
-        .unwrap(),
-    )
-    .unwrap();
+    let count =
+        usize::try_from(k::web_pages_push(&bytes, &ends, docs.len().try_into().unwrap()).unwrap())
+            .unwrap();
     for (i, (url, file)) in candidates.into_iter().enumerate() {
         if i == count {
             return Err(refusal(
@@ -241,9 +231,7 @@ pub(crate) fn enumerated_urls(plan: &Plan) -> Result<Vec<String>, Box<Diagnostic
     }
     let (bytes, ends) = pack(urls.iter().map(String::as_str));
     let mut ids = vec![0; urls.len()];
-    let mut tmp = ids.clone();
-    let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids, &mut tmp).unwrap())
-        .unwrap();
+    let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids).unwrap()).unwrap();
     Ok(ids[..n]
         .iter()
         .map(|&i| std::mem::take(&mut urls[i as usize]))

@@ -342,8 +342,7 @@ pub(crate) fn settle_reasons(
     }
     let (bytes, ends) = crate::pages_bridge::pack(assignments.iter().map(|p| p.0.as_str()));
     let mut ids = vec![0; assignments.len()];
-    let mut scratch = ids.clone();
-    let n = k::web_pages_winners(&bytes, &ends, &mut ids, &mut scratch).unwrap();
+    let n = k::web_pages_winners(&bytes, &ends, &mut ids).unwrap();
     ids[..usize::try_from(n).unwrap()]
         .iter()
         .map(|&i| assignments[i as usize].clone())

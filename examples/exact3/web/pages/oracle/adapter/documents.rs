@@ -72,8 +72,7 @@ fn boot_targets(plan: &Plan, url: &str) -> Result<Vec<String>, String> {
     }
     let (data, ends) = pack(targets.iter().map(String::as_str));
     let mut ids = vec![0; targets.len()];
-    let mut tmp = ids.clone();
-    let n = k::web_pages_enumerate(&data, &ends, &mut ids, &mut tmp).unwrap();
+    let n = k::web_pages_enumerate(&data, &ends, &mut ids).unwrap();
     Ok(ids[..usize::try_from(n).unwrap()]
         .iter()
         .map(|&i| std::mem::take(&mut targets[i as usize]))

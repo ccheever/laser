@@ -1,16 +1,21 @@
 pub fn test_web_pages_order() -> bool:
 	var offsets: FixedArray[u32,6]=fixed_new()
 	var ids: FixedArray[u32,5]=fixed_new()
-	var tmp: FixedArray[u32,5]=fixed_new()
 	for i in 0..<6:
 		offsets[i]=i
 	let s=b"cbaca"
-	let n=web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	let n=web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice())
 	if n!=3 or ids[0]!=2 or ids[1]!=1 or ids[2]!=0: return false
-	let count=web_pages_push(s:, offsets: offsets.as_slice(), existing: 1, edit ids: ids.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	let count=web_pages_push(s:, offsets: offsets.as_slice(), existing: 1)
 	if count!=2: return false
+	if web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice().take_mut(2))!= -1: return false
+	if web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice().take_mut(3))!=3: return false
+	var limited: Arena[u32]=arena_new(4)
+	if web_pages_sort(s:, offsets: offsets.as_slice(), edit ids: limited): return false
+	if limited.len!=1: return false
+	if web_pages_sort(s:, offsets: offsets.as_slice(), edit ids: limited): return false
 	offsets[2]=55
-	return web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice(), edit tmp: tmp.as_mut_slice())== -2
+	return web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice())== -2
 
 pub fn test_web_pages_dropped() -> bool:
 	var offsets: FixedArray[u32,6]=fixed_new()
@@ -343,11 +348,10 @@ pub fn test_web_pages_shells() -> bool:
 	var ends: FixedArray[u32,4]=fixed_new()
 	for i in 0..<4: ends[i]=i
 	var ids: FixedArray[u32,3]=fixed_new()
-	var tmp: FixedArray[u32,3]=fixed_new()
 	if web_pages_destinations(file: b"b", fixed: true, sources: b"bab", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
 	if ids[0]!=0 or ids[1]!=1 or ids[2]!=3: return false
 	if web_pages_destinations(file: b"b", fixed: false, sources: b"bab", ends: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(1))!= -1: return false
-	if web_pages_winners(bytes: b"bab", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!=2: return false
+	if web_pages_winners(bytes: b"bab", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=2: return false
 	return ids[0]==1 and ids[1]==2
 
 pub fn test_web_pages_segments() -> bool:

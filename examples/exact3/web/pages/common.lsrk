@@ -36,12 +36,13 @@ fn web_pages_compare(s: Slice[u8], offsets: Slice[u32], a, b: u32) -> i32:
 
 // Stable ordering lets duplicate detection identify the first conflicting
 // declaration even when existing files precede the new candidates.
-fn web_pages_sort(s: Slice[u8], offsets: Slice[u32], edit ids, edit tmp: Slice[u32]) -> bool:
+fn web_pages_sort(s: Slice[u8], offsets: Slice[u32], edit ids: Arena[u32]) -> bool:
 	facets fuel
 	let n=offsets.len-1
-	if n>ids.len or n>tmp.len: return false
+	if ids.len!=0: return false
+	var tmp: Arena[u32]=arena_new(0)
 	for i in 0..<n:
-		ids[i]=i
+		if not ids.push(i) or not tmp.push(0): return false
 	var width: u32=1
 	while width<n:
 		var lo: u32=0

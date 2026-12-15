@@ -302,14 +302,16 @@ pub fn web_pages_destinations(file: Slice[u8], fixed: bool, sources: Slice[u8], 
 // Mirrors BTreeMap::insert for the accumulated (filename, reason) pairs.
 // The last assignment wins, with output in filename order.
 @export_abi
-pub fn web_pages_winners(bytes: Slice[u8], ends: Slice[u32], edit ids, edit scratch: Slice[u32]) -> i64:
+pub fn web_pages_winners(bytes: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> i64:
 	facets fuel
 	if not web_pages_table(s: bytes, offsets: ends): return -2
-	if not web_pages_sort(s: bytes, offsets: ends, edit ids:, edit tmp: scratch): return -1
+	var sorted: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s: bytes, offsets: ends, edit ids: sorted): return -1
 	let count=ends.len-1
 	var n: u32=0
 	for i in 0..<count:
-		if i+1<count and web_pages_compare(s: bytes, offsets: ends, a: ids[i], b: ids[i+1])==0: continue
-		ids[n]=ids[i]
+		if i+1<count and web_pages_compare(s: bytes, offsets: ends, a: sorted[i], b: sorted[i+1])==0: continue
+		if n==ids.len: return -1
+		ids[n]=sorted[i]
 		n+=1
 	return as_i64(n)
