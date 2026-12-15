@@ -165,7 +165,7 @@ per-case log verifies use in the integrated executable.
 
 ## Measurement follow-up
 
-[observed] The latest baseline.json repeats the join experiment and adds
+[observed] The initial two-workload baseline repeats the join experiment and adds
 24 ordinary and text activation shapes, 24 rounds per sample. Both
 implementations construct a fresh string for each request and compare all
 bytes with the same precomputed Rust answer. The K side includes flag
@@ -351,3 +351,33 @@ joining controls, embed and events passed the listener, embed and
 controls checks. All-group assembly failed with duplicate NumWidth,
 including in a run that excluded controls. The two copies in edits
 and modes use the same fields. See NOTES.md.
+
+## Update 5
+
+[observed] The paired baseline at 91ed8193 retains 21 triples per
+workload. Over 578,000 joins per sample the K median change was
++15.43% [12.24,29.21] with the Rust repeat at -0.20% [-0.97,0.88].
+Over 576 activation calls the K change was -90.17% [-91.46,-89.53].
+The Rust repeat moved +8.73% [-7.58,24.82]. The activation comparison
+is noisy. Returned bytes and capacities stayed the same. Reader storage
+is still eight bytes in the packed K interface and sixteen in Rust.
+These are section measurements only. Integrated parity is unestablished.
+
+[observed] The first 91ed8193 wide sweep seeded 602 faults. They
+comprised 40 in each of 15 files and both available edits in the
+gesture handoff. Of those, 561 failed directly, 34 needed additional
+assertions and seven had no observable effect. See mutation-survivors.tsv
+for the latter and two equivalences found in earlier samples. The
+additional assertions cover direct status returns, tag and mask boundaries,
+both sides of closed-field decisions, textarea and editable row emission,
+sticky output failures, empty report completion and diagnostic bytes.
+I replayed the accumulated 52 previously accepted edits from all samples
+at all 60 matching token positions. Each provoked an assertion failure.
+
+[observed] The new Rust vectors cover the seven independent blockers
+for a single text input, the positive case, two ordinary editor shapes,
+72 outputs for records, listeners and text dispatch, and six disabled
+and inert combinations across audit modes. Forty existing repair outputs
+also check the separate pending-string API. This brings the probes
+to 826 alongside the harvested hooks. No production K changed for
+these additions.
