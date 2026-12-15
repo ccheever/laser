@@ -7,7 +7,7 @@ delivery/src/directory.rs,214,src,partial,1,directory.lsrk,K clear and ensure. H
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Telemetry key filter only
 delivery/src/host.rs,553,src,untouched,0,,No replay yet
-delivery/src/lib.rs,557,src,partial,2,transfer.lsrk,Streaming verification and digest codec. Rust manifest bootstrap and envelope policy.
+delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk,Streaming verification codec origin metadata and signature policy. Rust JSON envelope and trust projection remain.
 delivery/src/record.rs,388,src,partial,2,record.lsrk,Replacement framing and publication. Rust owns serde reads and lock implementation.
 delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk,Staging and activation ordering. Rust helper bodies trust migration and session data remain.
 delivery/src/store_tests.rs,380,test,untouched,0,,No replay yet

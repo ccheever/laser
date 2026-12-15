@@ -108,3 +108,23 @@ constructs the root and retained digest sets. The 11 Rust-derived counts
 cover batch boundaries and malformed digest names. Those counts alone do
 not establish which blobs were removed. Workspace tests and ordered
 journey comparisons cover actual contents on their inputs.
+
+## Local trust dependency
+
+[observed] The checkout lacks chain and release policy functions despite
+the planned interface. trust.lsrk supplies round-robin signature selection,
+pair deduplication, clock and span comparisons, epoch union, immutable pins,
+root and release sequencing. vendor/trust is copied unchanged, as is
+vendor/crypto/sha512.lsrk from data/crypto. The build lowers the K front end
+then prepends Laser std SHA-256 and UTF-8 in the same order used by trust.
+A unique symbol prefix avoids duplicating SHA exports across libraries.
+The scratch trust adapter replaces parsing, Ed25519 and verification
+bodies. The Rust trait remains callable for observed signature hooks.
+Rust retains the transport records, field projection, identity comparison
+and error construction. The verifier expects canonical key IDs from the
+bounded protocol. It has no independent cryptographic review.
+
+[observed] The direct vectors cover one genuine and one changed signature,
+root clock boundaries, and pinned sequences. The threshold check separately
+visits duplicate and distinct key entries. Passing a small sample does not
+prove equivalence of signature implementations on arbitrary curve points.

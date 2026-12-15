@@ -417,6 +417,102 @@
         "vectors_sha256": "647f2e75ebb136938f961f6c057dc5eaed30e72e20e29b0b98d0df1f6f68813d",
         "wasm32": 12
       }
+    },
+    "trust": {
+      "rung1": {
+        "commands": [
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/trust.lsrk",
+          "$LASER verify $LANE_ROOT/scratch/delivery/trust.lsr --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/trust.lsr --release --lean --emit-abi $LANE_ROOT/scratch/delivery --symbol-prefix dtrust --static-lib $LANE_ROOT/scratch/delivery/libtrust.a"
+        ],
+        "approved": 478,
+        "residual": 213,
+        "sha256": "64c22ee60d99c87228f2a1cb490f705bf7b9a5f1368eab0be2eac06d5b2a758f"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors trust",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/trust_suite.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/trust_suite.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/trust_suite.lsr --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/trust.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/trust.wasm"
+        ],
+        "rejected": [
+          [
+            "floor-now>300",
+            "floor-now>=300",
+            1
+          ],
+          [
+            "if seq<floor",
+            "if seq<=floor",
+            1
+          ],
+          [
+            "if after and now>=expires",
+            "if after and now>expires",
+            1
+          ],
+          [
+            "if dup: continue",
+            "if not dup: continue",
+            1
+          ]
+        ],
+        "vectors": 13,
+        "tests": 16,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "ccd771ea8d2d870571f070590dddbda667e937b3ff862c2a927d5f62e8afd888",
+        "wasm32": 14
+      }
+    },
+    "signature": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/signature.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/signature.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libsignature.a"
+        ],
+        "approved": 164,
+        "residual": 68,
+        "sha256": "6f6c3a67bc434881cf118513667b3ae1ff0a4efe8ad8a61539e3e876ebce04ba"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors signature",
+          "$LASER test $LANE_ROOT/scratch/delivery/signature_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/signature_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/signature.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/signature.wasm"
+        ],
+        "rejected": [
+          [
+            "q: 120)",
+            "q: 60)",
+            1
+          ]
+        ],
+        "vectors": 2,
+        "tests": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "1ad294e7cb293153118db41995d64cf6bc6302bdc5a3d3a01abe02916b227711",
+        "wasm32": 2
+      }
     }
   },
   "setup": [
@@ -428,7 +524,9 @@
       "rustc --edition=2021 --crate-type=rlib -Lnative=$LANE_ROOT/scratch/delivery $LANE_ROOT/scratch/delivery/delivery_k.rs -o $LANE_ROOT/scratch/delivery/libdelivery_k.rlib",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
+      "nm $LANE_ROOT/scratch/delivery/hybrid",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
+      "nm $LANE_ROOT/scratch/delivery/reference",
       "python3 -B oracle/traces.py"
     ],
     "passed": 126,

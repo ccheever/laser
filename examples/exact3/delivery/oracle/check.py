@@ -34,6 +34,7 @@ def compile_rs(name, *link, env=None):
 
 def native(src, name):
     run(laser, "build", src, "--release", "--lean", "--emit-abi", work,
+        *(["--symbol-prefix","dtrust"] if name=="trust" else []),
         "--static-lib", work / ("lib" + name + ".a"))
 
 
@@ -51,7 +52,7 @@ def check(name, sources):
             beam = run(laser,"lower-k",src)
             src=src.with_suffix(".lsr")
             std=root.parents[2]/"std"
-            src.write_text((std/"sha256.lsr").read_text()+"\n"+beam)
+            src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
         return src
     src = source(name,raw)
     proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
@@ -72,7 +73,7 @@ def check(name, sources):
         tests = "\n"+helpers.read_text()+tests
     suite = source(name+"_suite",raw+tests)
     verdict = json.loads(run(laser, "test", suite, "--json"))
-    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + (name in ("transfer","trust")) and checks
+    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + {"trust":2,"transfer":1}.get(name,0) and checks
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
                 vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
@@ -94,7 +95,9 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"]}
+modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+    "trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
+    "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"

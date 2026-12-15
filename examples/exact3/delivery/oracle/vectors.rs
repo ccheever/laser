@@ -1,3 +1,4 @@
+mod trust;
 mod collection;
 mod boot;
 mod store;
@@ -44,6 +45,8 @@ fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "faults" => tags(),
         "record" => record::replay(),
+        "trust" => trust::replay(),
+        "signature" => trust::signatures(),
         "collection" => collection::replay(),
         "boot" => boot::replay(),
         "store" => store::replay(),

@@ -84,3 +84,18 @@ def install(rust, dst):
     install_boot(body,here,read,write)
     from collection import install_collection
     install_collection(body,here,read,write)
+    trust=dst/"trust/src"
+    shutil.copytree(rust/"trust/src",trust,dirs_exist_ok=True)
+    t=(trust/"lib.rs").read_text()
+    start=t.index("impl Ed25519Verifier for RingEd25519Verifier")
+    t=t[:start]+body(t[start:],"    fn verify(","delivery_k::signature::trust_ed25519(public_key,message,signature).unwrap()")
+    t=body(t,"pub fn sha256_bytes(", "let mut hash=[0;32];delivery_k::trust::trust_sha256_bytes(data,&mut hash).unwrap();hash")
+    (trust/"lib.rs").write_text(t)
+    p=(trust/"parse.rs").read_text()
+    for name in ("root","targets","timestamp"):
+        p=p[:p.index("pub fn parse_"+name+"(")]+p[p.index("pub fn serialize_"+name+"("):]
+    (trust/"parse.rs").write_text(p+"\n"+(here/"trust_parse.rs").read_text())
+    v=(trust/"verify.rs").read_text()
+    v=v[:v.index("fn verify_threshold(")]+(here/"trust_verify.rs").read_text()+"\n"+v[v.index("pub fn verify_update("):]
+    (trust/"verify.rs").write_text(v)
+    write("lib",body(read("lib"),"pub fn validate_origin_url(","delivery_k::trust::trust_valid_origin_url(origin.as_bytes(),true).unwrap()"))

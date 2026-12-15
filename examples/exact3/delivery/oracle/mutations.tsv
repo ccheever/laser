@@ -31,3 +31,8 @@ collection	if done==5 and status==1: return 8	if done==5 and status==1: return 9
 collection	if status==2: next=5	if status==2: next=4
 collection	if done==4 and status==1: return 7	if done==4 and status==1: return 5
 collection	return recorded<=16777216	return recorded<=16777217
+trust	floor-now>300	floor-now>=300
+trust	if seq<floor	if seq<=floor
+trust	if after and now>=expires	if after and now>expires
+trust	if dup: continue	if not dup: continue
+signature	q: 120)	q: 60)
