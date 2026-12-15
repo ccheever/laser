@@ -272,3 +272,52 @@ pub fn test_ash_writer() -> bool:
 	if ash_attempt(tried: 3, budget: 4)!=true: return false
 	if ash_attempt(tried: 4, budget: 4)!=false: return false
 	return true
+
+pub fn test_ash_activity() -> bool:
+	facets fuel
+	if ash_android_load(activity: false, world: false)!=-1: return false
+	if ash_android_load(activity: false, world: true)!=65542: return false
+	if ash_world_post(handle: -1, has_text: false)!=2: return false
+	if ash_world_event(handle: -1, present: false)!=false: return false
+	if ash_world_post(handle: 0, has_text: false)!=3: return false
+	if ash_world_event(handle: 0, present: false)!=false: return false
+	if ash_world_post(handle: 1, has_text: false)!=2: return false
+	if ash_world_event(handle: 1, present: false)!=false: return false
+	if ash_android_load(activity: true, world: false)!=65542: return false
+	if ash_android_load(activity: true, world: true)!=65542: return false
+	if ash_world_post(handle: -1, has_text: true)!=0: return false
+	if ash_world_event(handle: -1, present: true)!=true: return false
+	if ash_world_post(handle: 0, has_text: true)!=3: return false
+	if ash_world_event(handle: 0, present: true)!=false: return false
+	if ash_world_post(handle: 1, has_text: true)!=0: return false
+	if ash_world_event(handle: 1, present: true)!=true: return false
+	if ash_world_limit(kinds: 0, intensity: 35, sharpness: 36)!=0: return false
+	if ash_world_limit(kinds: 35, intensity: 0, sharpness: 36)!=0: return false
+	if ash_world_limit(kinds: 35, intensity: 36, sharpness: 0)!=0: return false
+	if ash_world_limit(kinds: 0, intensity: 0, sharpness: 0)!=0: return false
+	if ash_world_limit(kinds: 1, intensity: 35, sharpness: 36)!=1: return false
+	if ash_world_limit(kinds: 35, intensity: 1, sharpness: 36)!=1: return false
+	if ash_world_limit(kinds: 35, intensity: 36, sharpness: 1)!=1: return false
+	if ash_world_limit(kinds: 1, intensity: 1, sharpness: 1)!=1: return false
+	if ash_world_limit(kinds: 31, intensity: 35, sharpness: 36)!=31: return false
+	if ash_world_limit(kinds: 35, intensity: 31, sharpness: 36)!=31: return false
+	if ash_world_limit(kinds: 35, intensity: 36, sharpness: 31)!=31: return false
+	if ash_world_limit(kinds: 31, intensity: 31, sharpness: 31)!=31: return false
+	if ash_world_limit(kinds: 32, intensity: 35, sharpness: 36)!=32: return false
+	if ash_world_limit(kinds: 35, intensity: 32, sharpness: 36)!=32: return false
+	if ash_world_limit(kinds: 35, intensity: 36, sharpness: 32)!=32: return false
+	if ash_world_limit(kinds: 32, intensity: 32, sharpness: 32)!=32: return false
+	if ash_world_limit(kinds: 33, intensity: 35, sharpness: 36)!=32: return false
+	if ash_world_limit(kinds: 35, intensity: 33, sharpness: 36)!=32: return false
+	if ash_world_limit(kinds: 35, intensity: 36, sharpness: 33)!=32: return false
+	if ash_world_limit(kinds: 33, intensity: 33, sharpness: 33)!=32: return false
+	var dest: FixedArray[u8,160]=fixed_new()
+	if ash_view_reason(insets: false, refusal: 1, edit dest: dest.as_mut_slice())!=41: return false
+	if not dest.as_slice().eq_at(0,b"Supply nonnegative SurfaceHolder extents."): return false
+	if ash_view_reason(insets: false, refusal: 2, edit dest: dest.as_mut_slice())!=131: return false
+	if not dest.as_slice().eq_at(0,b"Supply SurfaceHolder extents from 1 to 8192 pixels and a finite positive density that preserves the pixel extent and finite insets."): return false
+	if ash_view_reason(insets: true, refusal: 1, edit dest: dest.as_mut_slice())!=38: return false
+	if not dest.as_slice().eq_at(0,b"Supply nonnegative WindowInsets sides."): return false
+	if ash_view_reason(insets: true, refusal: 3, edit dest: dest.as_mut_slice())!=91: return false
+	if not dest.as_slice().eq_at(0,b"Supply a finite positive density that preserves the SurfaceHolder extent and finite insets."): return false
+	return true

@@ -5,6 +5,7 @@ ash_attempt
 ash_axis
 ash_axis_reply
 ash_background
+ash_begin_help
 ash_button
 ash_can_drain
 ash_cancel
@@ -13,6 +14,7 @@ ash_change
 ash_clock
 ash_close_edge
 ash_complete
+ash_contact_row
 ash_controller
 ash_created
 ash_defer
@@ -20,6 +22,7 @@ ash_deferred
 ash_delivered
 ash_density
 ash_derive
+ash_destroy
 ash_dispatch
 ash_drain
 ash_drop
@@ -48,6 +51,7 @@ ash_inbox_io
 ash_index
 ash_input_effect
 ash_input_len
+ash_inset_field
 ash_insets
 ash_invalidate
 ash_joystick
@@ -58,7 +62,9 @@ ash_lookup
 ash_moment
 ash_motion
 ash_motion_index
+ash_move_read
 ash_move_slot
+ash_move_store
 ash_needs_help
 ash_negative
 ash_new_pointer
@@ -75,6 +81,7 @@ ash_pointer_id
 ash_points
 ash_post
 ash_post_grow
+ash_post_route
 ash_press
 ash_previous
 ash_primary
@@ -82,7 +89,9 @@ ash_projectable
 ash_publication
 ash_publish
 ash_reason
+ash_reclaim
 ash_record
+ash_refresh
 ash_register
 ash_repeat
 ash_report
@@ -98,11 +107,17 @@ ash_signal
 ash_slot
 ash_spare
 ash_staged_slot
+ash_stamp
+ash_status
 ash_take_lifecycle
 ash_teardown
+ash_text_size
+ash_text_store
 ash_thermal_revision
+ash_thermal_store
 ash_union
 ash_update
+ash_view_reason
 ash_wait
 ash_wait_ns
 ash_wall

@@ -9,7 +9,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage']
 vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
 records = []
 
@@ -44,7 +44,7 @@ def selected(program,module):
     # always runs every test, including the wasm replay.
     if module!='platform':
         program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
+    groups = dict(activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
         input='distance pad input_limits input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
         events='events motion_requests moments', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())
@@ -56,7 +56,7 @@ def selected(program,module):
     assert needed <= bodies.keys(), needed-bodies.keys()
     todo = list(needed)
     while todo:
-        for name in re.findall(r'\b(\w+)\(',bodies[todo.pop()]):
+        for name in re.findall(r'\b(\w+)\b',bodies[todo.pop()]):
             if name in bodies and name not in needed:
                 needed.add(name)
                 todo.append(name)
@@ -148,6 +148,25 @@ def verify_coverage():
         assert (row['kind']=='test')==test and (not test or row['status']!='complete'),path
     return sum(row['kind']=='test' for row in rows)
 
+def metal_toolchain():
+    if sys.platform != 'darwin':
+        return 'not a Darwin build'
+    def available():
+        return subprocess.run(['xcrun','--find','metal'],stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL).returncode==0
+    if available():
+        return 'selected developer tools'
+    # Command Line Tools alone cannot build the game dependent. Preserve
+    # any explicit selection and never change the machine's xcode-select.
+    if not env.get('DEVELOPER_DIR'):
+        apps=subprocess.run(['mdfind',"kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'"],
+                            stdout=subprocess.PIPE,text=True)
+        for app in sorted(apps.stdout.splitlines()):
+            env['DEVELOPER_DIR']=str(Path(app)/'Contents/Developer')
+            if available():
+                return 'Xcode discovered for this process'
+    raise RuntimeError('Set DEVELOPER_DIR to Xcode with a working xcrun --find metal')
+
 def main():
     if mode=='replay':
         print(test())
@@ -169,6 +188,7 @@ def main():
         if mode=='public':
             return
     if mode in ('check','audit','integrate'):
+        metal=metal_toolchain()
         audio=configure(work)
     if mode=='integrate':
         print(integrate(work,run))
@@ -219,6 +239,8 @@ def main():
     answer += run(work/'messages')
     run(*args,'oracle/publication.rs','-o',work/'publication')
     answer += run(work/'publication')
+    from activity import capture
+    answer += capture(Path(env['RUST_TREE'])/'android/shell/src',work,run,args)
     if mode=='capture':
         cut = answer.index('pub fn test_ash_windows()')
         (work/vectors[0].name).write_text(answer[:cut])
@@ -234,7 +256,7 @@ def main():
     print('Directed faults refused',refused,flush=True)
     sample = sampled(modules,work,run,True)
     mixed = integrate(work,run)
-    evidence = dict(audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(metal=metal,audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print({k:v for k,v in evidence.items() if k!='commands'})

@@ -1,6 +1,7 @@
 """Borrow one candidate snapshot. K requests transfers before its exchange."""
 def patch(data,replace,adapter):
     data=replace(data,'    fn complete(&self) {','/// Once drained','}\n'+(adapter/'latch.rs').read_text())
+    data=data.replace('inbox.thermal_callback', 'inbox.thermal_callback()')
     data=data.replace('struct State<W> {',(adapter/'deferred.rs').read_text()+'struct State<W> {')
     data=data.replace('deferred_focus: Arc<VecDeque<(bool, u64, u64)>>','deferred_focus: Arc<Deferred>')
     data=replace(data,'        drop(self.owner.take());','    }\n}', '''        for step in 0.. {
@@ -92,10 +93,9 @@ def patch(data,replace,adapter):
                       'if !ash::ash_writable(Arc::ptr_eq(&self.0.shared.identity,&id.crossing),false,false).unwrap() || facts.derive().is_none() {')
     data=replace(data,'                if posted && read_revision.is_none() {','            },\n        );', '''                let (tag,payload)=lifecycle::pack(edge);
                 let action=ash::ash_background(posted,read_revision.is_some(),tag==8,accepted).unwrap();
-                if action&2!=0 {
-                    state.inbox.thermal_revision+=1;
-                    state.inbox.thermal_callback=(action&4!=0).then_some(payload as i32);
-                }
+                state.inbox.thermal[0]=state.inbox.thermal_revision;
+                assert!(ash::ash_thermal_store(&mut state.inbox.thermal,action,payload).unwrap(),"attempt to add with overflow");
+                state.inbox.thermal_revision=state.inbox.thermal[0];
                 if action&1!=0 {Continue((Some(accepted),true))} else {Break((Some(accepted),false))}
 ''')
     i=data.index('        let writer = self.0.background.lock().unwrap();',data.index('    fn post_background('))

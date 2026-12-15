@@ -42,9 +42,10 @@ fn stock_time(tv_sec:i64, tv_nsec:i64)->u64 {
     data,rows=probe('public')
     require_calls(rows,{'ash_union','ash_clock','ash_negative','ash_wall','ash_nanos','ash_pad','ash_pad_path'})
     _,changed=probe('changed')
-    require_calls(changed,{'ash_union'})
+    require_calls(changed,{'ash_union','ash_clock','ash_negative','ash_wall','ash_nanos','ash_register'})
     counts=list(map(int,data.splitlines()))
     assert counts
     return dict(bindings=sorted({fn for _,fn in rows}),descending_devices=counts,
                 stock_union_bypass='refused',changed_union_result='propagated',
-                clock_debug='compared',clock_overflow='compared',pad_overflow='compared')
+                changed_bindings=sorted({fn for _,fn in changed}),
+                clock_debug='compared',clock_overflow='values and panic texts compared',pad_overflow='compared')

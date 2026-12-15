@@ -124,3 +124,30 @@ clock	nanos>0xffffffffffffffff-base	nanos>=0xffffffffffffffff-base
 clock	if seconds>18446744073: return 1	if false: return 1
 clock	if nanos>0xffffffffffffffff-base: return 2	if false: return 2
 clock	if seconds>18446744073: return 1\nlet base=seconds*1000000000\nif nanos>0xffffffffffffffff-base: return 2\nstamp[0]=base+nanos	stamp[0]=(seconds*%1000000000)+%nanos
+activity	if not ok: return 0\nif step==1: return 2	if false: return 0\nif step==1: return 2
+activity	if failed: return 3	if failed: return 4
+activity	if step>=16: return 0	if step>16: return 0
+activity	if text.len>dest.len: return 0xffffffff	if text.len>=dest.len: return 0xffffffff
+activity	Supply nonnegative WindowInsets sides.	Supply nonnegative WindowInsets side!.
+activity	activity or world	activity and world
+activity	if handle==0: return 3	if handle==0: return 2
+activity	return handle!=0 and present	return handle!=0 or present
+activity	var n: u64=32	var n: u64=33
+activity	if not present: return 3	if not present: return 2
+activity	held[0]=0	held[0]=1
+activity	if step==2: return 3	if step==2: return 0
+activity	if step==1 and live: return 2	if step==1 or live: return 2
+storage	if id>=32: return false	if id>32: return false
+storage	state[1]=row[0]	state[1]=0
+storage	state[2]=state[2]^bit	state[2]=state[2]|bit
+storage	row[2]=wall	row[2]=input_ns
+storage	cell[0]+=1	cell[0]+=2
+storage	if step<=2 and (roles&2)!=0	if step<2 and (roles&2)!=0
+storage	if step==1 and waking	if step==1 or waking
+storage	if tag==8: return 1	if tag==7: return 1
+storage	return seq==0	return seq!=0
+storage	return seq!=0	return seq==0
+storage	if remaining>65536: return 65536	if remaining>65536: return 65535
+storage	page[i]=bytes[i]	page[i]=bytes[0]
+storage	if index>=64: return false	if index>64: return false
+storage	page[pos+192+i]=page[pos+i]	page[pos+192+i]=page[pos]

@@ -1,6 +1,6 @@
 #[derive(Clone)]
 struct Moves {
-    slots: [[Option<PointerSample>; POINTER_IDS]; 2],
+    page: [u64; 385],
     links: [u32; 131],
     len: usize,
     #[cfg(test)]
@@ -9,7 +9,7 @@ struct Moves {
 impl Default for Moves {
     fn default() -> Self {
         Self {
-            slots: [[None; POINTER_IDS]; 2],
+            page: [0; 385],
             links: [0; 131],
             len: 0,
             #[cfg(test)]
@@ -30,13 +30,14 @@ fn slot(code: u32) -> Option<Slot> {
         .copied()
 }
 impl Moves {
+    fn read(&self, index: usize) -> Option<PointerSample> {
+        let mut row = [0; 6];
+        ash::ash_move_read(&self.page, index as u32, &mut row).unwrap()
+            .then(|| Contacts::decode(index % POINTER_IDS, row))
+    }
     fn append(&mut self, id: usize, sample: PointerSample, slot: Slot) {
-        match ash::ash_append(&mut self.links, u32::try_from(id).unwrap(), slot as u32).unwrap() {
-            1 => self.slots[1][id] = self.slots[0][id].take(),
-            3 => self.slots[1][id] = None,
-            _ => {}
-        }
-        self.slots[0][id] = Some(sample);
+        let action = ash::ash_append(&mut self.links, id as u32, slot as u32).unwrap();
+        assert!(ash::ash_move_store(&mut self.page, id as u32, action, &Contacts::encode(sample)).unwrap());
         self.len = self.links[1] as usize;
     }
     fn newest_first(&self) -> impl Iterator<Item = Input> + '_ {
@@ -47,7 +48,7 @@ impl Moves {
                 return None;
             }
             let i = link as usize - 1;
-            Some(Input::Pointer(self.slots[i / 32][i % 32].unwrap()))
+            Some(Input::Pointer(self.read(i).unwrap()))
         });
         #[cfg(test)]
         let records = count_visits(records, &self.visits);

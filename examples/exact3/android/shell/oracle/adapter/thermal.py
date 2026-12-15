@@ -38,9 +38,23 @@ def patch(src,replace):
     }
 
 ''')
+    data=data.replace('fn unregister(&self) -> Result<(), i32> {','fn unregister_code(&self) -> i32 {')
+    data=replace(data,'        match code {','impl Drop for Registration', '''        code
+    }
+
+    #[cfg(test)]
+    fn unregister(&self) -> Result<(),i32> {
+        let code=self.unregister_code();
+        match ash::ash_unregister(&mut [0;2],code,libc::EINVAL).unwrap() {
+            0=>Ok(()), _=>Err(code)
+        }
+    }
+}
+
+''')
     data=replace(data,'        let backoff_cap =','unsafe extern "C" fn notice', '''        let mut q=[0;2];
         loop {
-            let code=self.unregister().err().unwrap_or(0);
+            let code=self.unregister_code();
             match ash::ash_unregister(&mut q,code,libc::EINVAL).unwrap() {
                 0=>{
                     unsafe {drop(Box::from_raw(self.context));AThermal_releaseManager(self.manager.as_ptr());}
