@@ -94,16 +94,35 @@ def prepare(name,library):
     return Path(shutil.copytree(name,root/name,symlinks=True))
 
 
+def group_env(name):
+    env=os.environ.copy()
+    env.pop("SES_JOINED",None)
+    if name not in ("checks","sources"):
+        out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
+        out.mkdir(exist_ok=True,parents=True)
+        env["CARGO_TARGET_DIR"]=str(out)
+    return env
+
+
 def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
     implementations=[name for name in landed if Path(name,"sources.order").exists()
                      or any(Path(name).glob("*.lsrk"))]
     if mode=="joined":
         return joined(implementations)["ok"]
-    if mode in ("replay","k-only","bench"):
-        outcomes=[subprocess.call([f"./{name}/check.sh",mode]) if Path(name,"check.sh").is_file() else 1
-                  for name in landed]
-        return not any(outcomes)
+    if mode in ("replay","k-only"):
+        from suite import replay
+        return bool(replay(implementations,mode=="k-only")["passed"])
+    if mode=="bench":
+        results=[]
+        for name in implementations:
+            if name not in ("checks","sources") and not Path(name,"bench.json").exists():
+                print(name,"has no published benchmark yet",flush=True)
+                continue
+            group=prepare(name,library)
+            results.append(subprocess.call([str((group/"check.sh").resolve()),"bench"],
+                                           env=group_env(name)))
+        return bool(results) and not any(results)
     assert mode in ("all","--collect")
     previous={}
     if mode=="--collect" and Path("evidence.json").exists():
@@ -133,14 +152,9 @@ def check(rows,mode,library):
             path=group/"evidence.json"
             if mode=="all":
                 prev=path.stat().st_mtime_ns if path.exists() else None
-                env=os.environ.copy()
-                env.pop("SES_JOINED",None)
+                env=group_env(name)
                 if name=="checks" and build["ok"] and "sources" in landed:
                     env["SES_JOINED"]=str(library)
-                if name not in ("checks","sources"):
-                    out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
-                    out.mkdir(exist_ok=True,parents=True)
-                    env["CARGO_TARGET_DIR"]=str(out)
                 print("Checking",name,flush=True)
                 status=subprocess.call([str((group/"check.sh").resolve())],env=env)
                 entry["exit"]=status
