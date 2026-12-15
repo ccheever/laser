@@ -39,10 +39,10 @@ def summarize(e):
     r['vectors_sha256']=sha256(Path('oracle/vectors.tsv').read_bytes()).hexdigest()
     r['wasm']['inputs']=['oracle/vectors.tsv','oracle/observed.tsv']
     r['generated_checks']=sum(int(s.split('=')[-1]) for s in r['generated'])
-    assert r['generated_checks']==10106496
+    assert r['generated_checks']==10106496+4000000+16384
     r['cases_per_arm']=r['tests']['passed']+r['captured_tests']['passed']
     r['kmutate']=dict(command='python3 -B oracle/mutate.py 6',seed=1172,
-                      tried=sum(f['tried'] for f in faults.values()),survivors=survived,files=sorted(faults))
+                      tried=sum(f['tried'] for f in faults.values()),survivors=survived,files=sorted(faults),per_file=faults)
     r['combined']=read('combined')
     recorded=Path('oracle/observed.tsv').read_bytes()
     assert (work/'observed.tsv').read_bytes()==recorded, 'captured Rust outputs changed'

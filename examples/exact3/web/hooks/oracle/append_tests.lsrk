@@ -1,0 +1,10 @@
+
+pub fn test_web_hooks_finish_refuses() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(1)
+	let flags=WEB_HOOKS_ORDINARY|WEB_HOOKS_SELECTED|WEB_HOOKS_TEXT
+	if web_hooks_finish(edit buf:, f: flags, drain: false, refused: b"true"): return false
+	if web_hooks_finish(edit buf:, f: flags, drain: false, refused: b"false"): return false
+	if web_hooks_finish(edit buf:, f: 0, drain: true, refused: b"true"): return false
+	if web_hooks_finish(edit buf:, f: 513, drain: false, refused: b"false"): return false
+	return web_hooks_finish(edit buf:, f: 0, drain: false, refused: b"false")

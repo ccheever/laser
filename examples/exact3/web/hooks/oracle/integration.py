@@ -72,7 +72,15 @@ def results():
     out['same_form_failures']=sorted(out['diagnostics']['stock-form'])==sorted(out['diagnostics']['adapter-form'])
     from adapter.trace import check,skip_mutations
     calls=set(out['assigned_trace']['calls'])|set(out['full_trace']['calls'])|set(out['probe_trace']['calls'])
-    missing=check(calls)
+    # The batches call these components inside K. Require all batch calls
+    # at the Cargo boundary and independent checks for every component.
+    out['unseen_at_cargo_boundary']=check(calls)
+    out['component_trace']=trace(work/'direct.calls')
+    internal={'web_control_hooks','web_hooks_initial','web_hooks_slider','web_hooks_type',
+              'web_hooks_events_word','web_hooks_gestures','web_hooks_rows','web_hooks_row_flags',
+              'web_hooks_activate'}
+    calls|=set(out['component_trace']['calls']) & internal
+    missing=sorted(set(check(calls))|set(check(out['component_trace']['calls'])))
     out['unseen']=missing
     out['trace_omissions_detected']=skip_mutations(calls)
     probes=out['probe']['cases']
