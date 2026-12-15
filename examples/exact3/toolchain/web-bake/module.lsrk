@@ -193,7 +193,7 @@ fn wb_subtype(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit kind: u32, 
 		kind=3
 		let v=wb_signed(s:, edit r:, kind: 2)
 		if r.code!=0: return 0
-		if (v>>63)!=0:
+		if (v>>32)!=0:
 			let _=wb_err(edit r:, code: WE_CONT_INDEX)
 			return 0
 		if v>=0x100000:
@@ -705,6 +705,7 @@ fn wb_validate(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Aren
 		let start=r.pos
 		let end=start+len
 		r.end=end
+		r.base=start
 		if id==10:
 			// Code: the count, then delimited bodies.
 			if not wb_order(edit r:, edit cx:, order: 12, at: start): return false

@@ -297,6 +297,9 @@ evidence['generated']=dict.fromkeys(['value','memory','package','sources','metad
 totals=json.loads(run(2,'./generate'))+json.loads(run(2,'./selection_inputs'))
 for i,key in enumerate(evidence['generated']):
     evidence['generated'][key]=dict(ok=totals[2*i],err=totals[2*i+1])
+# R11: one million seeded modules through compile, evaluation and fuel.
+compile_rs('wasm_inputs',oracle/'wasm_inputs.rs','exact_web_bake exact_plan serde_json wasmi',['-O','-L.','-lstatic=wb'])
+evidence['generated']['wasm']=json.loads(run(2,'./wasm_inputs','1000000','8602549806002536449'))
 compile_rs('reference',oracle/'probe.rs','exact_web_bake exact_plan serde_json wat')
 probe()
 compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat serde_json exact_static_web')

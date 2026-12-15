@@ -347,12 +347,12 @@ fn wb_exec(s: Slice[u8], idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u6
 							if not vals.push(as_u64(idx[pc+1])|(as_u64(idx[pc+2])<<32)): return WT_STACK
 							pc+=3
 						else:
-							if wb_is_num(op:):
+							if wb_is_num(op: op&0xffff):
 								var trap: u32=0
-								if wb_num_binary(op:):
+								if wb_num_binary(op: op&0xffff):
 									let b=wb_pop(edit vals:)
 									let a=wb_pop(edit vals:)
-									let v=wb_binary(op:, a:, b:, edit trap:)
+									let v=wb_binary(code: op, a:, b:, edit trap:)
 									if trap!=0: return trap
 									let _=vals.push(v)
 								else:

@@ -1,8 +1,11 @@
 // WebAssembly numeric operators as wasmi_core 2.0.5 evaluates them, on
 // u64 cells (i32 and f32 in the low half). The translator folds
 // immediates with the same functions the executor runs, as wasmi does.
-// A NaN result is compared by class (WORKAROUNDS R4): K converts float
-// bits canonically, so payloads are not reproduced.
+// NaN results follow x86-64, where the reference runs: a NaN operand
+// propagates quieted with its sign and payload, an invalid operation
+// gives the default NaN (sign set), and when both operands are NaN the
+// one chosen depends on how wasmi's build evaluates the instruction
+// (wb_nan_pick). K's own float operations never see a NaN operand.
 // @ref LLP 0041#parallel-handoff — K owns the arithmetic and its traps.
 
 fn wb_b(x: bool) -> u64:
@@ -40,6 +43,38 @@ fn wb_quiet32(x: u64) -> u64:
 
 fn wb_quiet64(x: u64) -> u64:
 	return x|0x8000000000000
+
+// The x86-64 default NaN, produced by invalid operations.
+const WB_DNAN32: u64=0xffc00000
+const WB_DNAN64: u64=0xfff8000000000000
+
+// Which operand's NaN wasmi 2.0.5 returns when both are NaN: true for
+// the right one. form is 0 for a register pair, 1 for a translation-time
+// fold, 2 and 3 for an immediate left or right operand (probed on this
+// build; research.md, NaN selection). base is the opcode.
+fn wb_nan_pick(base, form: u32) -> bool:
+	let k=base&15
+	// k: 2 add, 3 sub, 4 mul, 5 div, 6 min, 7 max for f32 (0x92..)
+	// and 0 add .. 5 max for f64 (0xa0..).
+	var o: u32=k
+	if base>=0xa0: o=k+2
+	if o==3 or o==5: return false
+	if o==6 or o==7: return form!=1
+	if base<0xa0: return form!=3
+	return form==1 or form==3
+
+fn wb_nan_bin(a, b: u64, base, form: u32, single: bool) -> u64:
+	if single:
+		if wb_is_nan32(a) and wb_is_nan32(b):
+			if wb_nan_pick(base:, form:): return wb_quiet32(b)
+			return wb_quiet32(a)
+		if wb_is_nan32(a): return wb_quiet32(a)
+		return wb_quiet32(b)
+	if wb_is_nan64(a) and wb_is_nan64(b):
+		if wb_nan_pick(base:, form:): return wb_quiet64(b)
+		return wb_quiet64(a)
+	if wb_is_nan64(a): return wb_quiet64(a)
+	return wb_quiet64(b)
 
 // Integer operators.
 fn wb_rotl32(a, n: u32) -> u32:
@@ -134,7 +169,10 @@ fn wb_int64(op: u32, x, y: u64, edit trap: u32) -> u64:
 	return wb_rotl64(a: x, n: 64-k)
 
 // Float min and max (wasmi's minimum/maximum: -0 below +0, NaN wins).
-fn wb_fminmax64(x, y: u64, max: bool) -> u64:
+fn wb_fminmax64(x, y: u64, max: bool, form: u32) -> u64:
+	var base: u32=0xa4
+	if max: base=0xa5
+	if wb_is_nan64(x) or wb_is_nan64(y): return wb_nan_bin(a: x, b: y, base:, form:, single: false)
 	let a=wb_f64(x)
 	let b=wb_f64(y)
 	if max:
@@ -154,7 +192,10 @@ fn wb_fminmax64(x, y: u64, max: bool) -> u64:
 	if wb_is_nan64(x): return wb_quiet64(x)
 	return wb_quiet64(y)
 
-fn wb_fminmax32(x, y: u64, max: bool) -> u64:
+fn wb_fminmax32(x, y: u64, max: bool, form: u32) -> u64:
+	var base: u32=0x96
+	if max: base=0x97
+	if wb_is_nan32(x) or wb_is_nan32(y): return wb_nan_bin(a: x, b: y, base:, form:, single: true)
 	let a=wb_f32(x)
 	let b=wb_f32(y)
 	if max:
@@ -298,7 +339,9 @@ fn wb_unary(op: u32, a: u64, edit trap: u32) -> u64:
 		return wb_from32(f64_to_f32(wb_round64(x: f32_to_f64(wb_f32(a)), mode: op-0x8d)))
 	if op==0x91:
 		if wb_is_nan32(a): return wb_quiet32(a)
-		return wb_from32(f32_sqrt(wb_f32(a)))
+		let q=wb_from32(f32_sqrt(wb_f32(a)))
+		if wb_is_nan32(q): return WB_DNAN32
+		return q
 	if op==0x99: return a&0x7fffffffffffffff
 	if op==0x9a: return a^0x8000000000000000
 	if op>=0x9b and op<=0x9e:
@@ -306,7 +349,9 @@ fn wb_unary(op: u32, a: u64, edit trap: u32) -> u64:
 		return wb_from64(wb_round64(x: wb_f64(a), mode: op-0x9b))
 	if op==0x9f:
 		if wb_is_nan64(a): return wb_quiet64(a)
-		return wb_from64(f64_sqrt(wb_f64(a)))
+		let q=wb_from64(f64_sqrt(wb_f64(a)))
+		if wb_is_nan64(q): return WB_DNAN64
+		return q
 	if op==0xa7: return a&0xffffffff
 	if op==0xa8: return wb_trunc32(x: a, kind: 0, sat: false, edit trap:)
 	if op==0xa9: return wb_trunc32(x: a, kind: 1, sat: false, edit trap:)
@@ -324,12 +369,17 @@ fn wb_unary(op: u32, a: u64, edit trap: u32) -> u64:
 		if (a>>63)!=0: return wb_from32(wb_neg32(wb_mag_f32(0-%a)))
 		return wb_from32(wb_mag_f32(a))
 	if op==0xb5: return wb_from32(wb_mag_f32(a))
-	if op==0xb6: return wb_from32(f64_to_f32(wb_f64(a)))
+	if op==0xb6:
+		// cvtsd2ss keeps the sign and the top payload bits, quieted.
+		if wb_is_nan64(a): return ((a>>32)&0x80000000)|0x7fc00000|((a>>29)&0x3fffff)
+		return wb_from32(f64_to_f32(wb_f64(a)))
 	if op==0xb7: return wb_from64(i32_to_f64(wb_s32(a)))
 	if op==0xb8: return wb_from64(u32_to_f64(x))
 	if op==0xb9: return wb_from64(i64_to_f64(as_i64(a)))
 	if op==0xba: return wb_from64(wb_u64_f64(a))
-	if op==0xbb: return wb_from64(f32_to_f64(wb_f32(a)))
+	if op==0xbb:
+		if wb_is_nan32(a): return ((a&0x80000000)<<32)|0x7ff8000000000000|((a&0x3fffff)<<29)
+		return wb_from64(f32_to_f64(wb_f32(a)))
 	if op==0xbc or op==0xbe: return a&0xffffffff
 	if op==0xbd or op==0xbf: return a
 	if op==0xc0: return wb_sx(x: a, bits: 8)&0xffffffff
@@ -348,11 +398,15 @@ fn wb_unary(op: u32, a: u64, edit trap: u32) -> u64:
 @export_abi
 pub fn wb_num2(op: u32, a, b: u64, edit trap: Slice[u32]) -> u64:
 	var t: u32=0
-	let v=wb_binary(op:, a:, b:, edit trap: t)
+	let v=wb_binary(code: op, a:, b:, edit trap: t)
 	if trap.len>0: trap[0]=t
 	return v
 
-fn wb_binary(op: u32, a, b: u64, edit trap: u32) -> u64:
+// op may carry the evaluation form of a float operator in bits 16..
+// (see wb_nan_pick).
+fn wb_binary(code: u32, a, b: u64, edit trap: u32) -> u64:
+	let op=code&0xffff
+	let form=code>>16
 	if (op>=0x46 and op<=0x4f) or (op>=0x6a and op<=0x78): return wb_int32(op:, a:, b:, edit trap:)
 	if (op>=0x51 and op<=0x5a) or (op>=0x7c and op<=0x8a): return wb_int64(op:, x: a, y: b, edit trap:)
 	if op>=0x5b and op<=0x60:
@@ -374,6 +428,7 @@ fn wb_binary(op: u32, a, b: u64, edit trap: u32) -> u64:
 		if op==0x65: return wb_b(x<=y)
 		return wb_b(x>=y)
 	if op>=0x92 and op<=0x95:
+		if wb_is_nan32(a) or wb_is_nan32(b): return wb_nan_bin(a:, b:, base: op, form:, single: true)
 		let x=wb_f32(a)
 		let y=wb_f32(b)
 		var r: f32=x
@@ -381,11 +436,14 @@ fn wb_binary(op: u32, a, b: u64, edit trap: u32) -> u64:
 		if op==0x93: r=x-y
 		if op==0x94: r=x*y
 		if op==0x95: r=x/y
-		return wb_from32(r)
-	if op==0x96: return wb_fminmax32(x: a, y: b, max: false)
-	if op==0x97: return wb_fminmax32(x: a, y: b, max: true)
+		let q=wb_from32(r)
+		if wb_is_nan32(q): return WB_DNAN32
+		return q
+	if op==0x96: return wb_fminmax32(x: a, y: b, max: false, form:)
+	if op==0x97: return wb_fminmax32(x: a, y: b, max: true, form:)
 	if op==0x98: return (a&0x7fffffff)|(b&0x80000000)
 	if op>=0xa0 and op<=0xa3:
+		if wb_is_nan64(a) or wb_is_nan64(b): return wb_nan_bin(a:, b:, base: op, form:, single: false)
 		let x=wb_f64(a)
 		let y=wb_f64(b)
 		var r: f64=x
@@ -393,7 +451,9 @@ fn wb_binary(op: u32, a, b: u64, edit trap: u32) -> u64:
 		if op==0xa1: r=x-y
 		if op==0xa2: r=x*y
 		if op==0xa3: r=x/y
-		return wb_from64(r)
-	if op==0xa4: return wb_fminmax64(x: a, y: b, max: false)
-	if op==0xa5: return wb_fminmax64(x: a, y: b, max: true)
+		let q=wb_from64(r)
+		if wb_is_nan64(q): return WB_DNAN64
+		return q
+	if op==0xa4: return wb_fminmax64(x: a, y: b, max: false, form:)
+	if op==0xa5: return wb_fminmax64(x: a, y: b, max: true, form:)
 	return (a&0x7fffffffffffffff)|(b&0x8000000000000000)

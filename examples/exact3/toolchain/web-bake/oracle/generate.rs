@@ -19,7 +19,7 @@ fn main() {
     let mut seed = 0x848751u32;
     let mut counts = [0; 8];
     let mut output = [0u8; 256];
-    let mut index = [0u32; 512];
+    let mut msg = vec![0u8; 4096];
     let mut ctx = [0u64; 2];
     let mut data = Vec::new();
     for i in 0..1_000_000 {
@@ -104,15 +104,16 @@ fn main() {
         }
         data[9] = (data.len() - 10) as u8;
         let rust = Module::compile(&data, &Work::default());
-        let code = wb_compile(&data, &mut index, &mut output).unwrap();
+        let mut index = vec![0u32; wb_words(data.len() as u32).unwrap() as usize];
+        let code = wb_compile(&data, &mut index, &mut msg).unwrap();
         counts[2 + usize::from(code != 0)] += 1;
         match rust {
             Ok(_) => assert_eq!(code, 0, "{data:?}"),
             Err(e) => {
                 let n = wb_id(code, &mut output).unwrap();
                 assert_eq!(&output[..n as usize], e.id.as_bytes(), "{data:?}");
-                let n = wb_error(code, 0, 0, &mut output).unwrap();
-                assert_eq!(&output[..n as usize], e.detail.as_bytes(), "{data:?}");
+                let n = wb_error(code, 0, 0, &mut msg).unwrap();
+                assert_eq!(&msg[..n as usize], e.detail.as_bytes(), "{data:?}");
             }
         }
         let part = match i % 8 {
