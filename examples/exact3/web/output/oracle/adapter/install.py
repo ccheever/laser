@@ -61,6 +61,15 @@ pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
     let config_path=app_dir.join(std::str::from_utf8(&path[..n as usize]).unwrap());
     if web_output_k::web_delivery_prepare(false,1+config_path.is_file() as u32,&mut path).unwrap()==0{return Ok(None)}
 ''')
+    replace('    let raw =', '    let canonical = serde_json','''    fn failure(read:bool,err:impl ToString)->Box<Diagnostic>{
+        let detail=err.to_string();
+        let render=|help|String::from_utf8(crate::output::bytes(|dst|
+            web_output_k::web_output_delivery_error(read,help,detail.as_bytes(),dst))).unwrap();
+        refusal(IO,render(false),render(true)).into()
+    }
+    let raw=std::fs::read(config_path).map_err(|e|failure(true,e))?;
+    let (cfg,_)=DeliveryBootstrap::parse_and_validate(&raw).map_err(|e|failure(false,e))?;
+''')
     replace('    let canonical = serde_json', '    Ok(Some(canonical))',read('config.rs'))
     (src/'delivery.rs').write_text(s)
     s=original('agent_manifest.rs').replace('usage, INPUT, IO','usage, INPUT')

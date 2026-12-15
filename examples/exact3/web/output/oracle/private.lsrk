@@ -222,3 +222,37 @@ pub fn test_web_output_brotli_refusals() -> bool:
 	if web_output_codec_error(config: false, help: false, detail: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
 	if web_output_codec_error(config: false, help: true, detail: b"", edit dst: dst.as_mut_slice())<1: return false
 	return dst.as_slice().eq_at(0,b"Retry the build with readable artifact bytes")
+
+pub fn test_web_output_delivery_merge() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	ends[1]=12
+	ends[2]=25
+	ends[3]=26
+	var order: FixedArray[u32,4]=fixed_new()
+	let keys=b"adelivery.jsdelivery.jsonz"
+	if web_output_delivery_order(names: keys, ends: ends.as_slice(), edit order: order.as_mut_slice())!=4: return false
+	if order[0]!=2 or order[1]!=1 or order[2]!=0 or order[3]!=5: return false
+	if web_output_delivery_order(names: keys, ends: ends.as_slice(), edit order: order.as_mut_slice().tail_mut(1))!=-1: return false
+	if web_output_delivery_order(names: b"", ends: ends.as_slice(), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"\xff", ends: ends.as_slice(), edit order: order.as_mut_slice())!=-2: return false
+	ends[1]=2
+	if web_output_delivery_order(names: b"aa", ends: ends.as_slice().take(2), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"ba", ends: ends.as_slice().take(2), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"ab", ends: ends.as_slice().take(1), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"", ends: ends.as_slice().take(0), edit order: order.as_mut_slice())!=2: return false
+	return order[0]==1 and order[1]==0
+
+pub fn test_web_output_delivery_actions() -> bool:
+	var key: FixedArray[u8,13]=fixed_new()
+	var length: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_output_delivery_entry(tag: 0, name: b"", data: b"old", canonical: b"{}", edit length: length.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if length[0]!=13 or not key.as_slice().eq_at(0,b"delivery.json") or not dst.as_slice().eq_at(0,b"{}"): return false
+	if web_output_delivery_entry(tag: 1, name: b"", data: b"", canonical: b"", edit length: length.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if length[0]!=11 or not key.as_slice().eq_at(0,b"delivery.js"): return false
+	if web_output_delivery_entry(tag: 3, name: b"a\x00", data: b"\xff", canonical: b"", edit length: length.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if length[0]!=2 or dst[0]!=255: return false
+	if web_output_delivery_error(read: true, help: false, detail: b"e", edit dst: dst.as_mut_slice())<0: return false
+	if not dst.as_slice().eq_at(0,b"Cannot read delivery.json: e"): return false
+	return web_output_delivery_error(read: false, help: true, detail: b"\xff", edit dst: dst.as_mut_slice())==-2

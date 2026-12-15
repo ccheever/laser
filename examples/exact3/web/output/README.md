@@ -21,7 +21,7 @@ Only the caller may publish a successful prefix.
 | agent_manifest::attach | web_output_agent_attach | Check files then assets before transferring public JSON |
 | delivery::prepare_for_build, prepare | web_delivery_prepare_for_build, web_delivery_prepare | K frames the configuration digest and skips fragments. Rust performs reads, typed decode and URL validation |
 | DeliveryBootstrap canonical JSON | web_output_config | Borrow six strings, ordered grant and capability rows, numeric fields and presence flags. K writes escaped UTF-8 |
-| delivery::attach_prepared | web_delivery_attach_prepared | K owns module and HTML insertion. Prepared files own accepted replacements |
+| delivery::attach_prepared | web_delivery_attach_prepared | K merges keys, replaces both reserved entries and writes HTML via web_output_delivery_order and web_output_delivery_entry. Rust converts the ordered rows to the caller’s map |
 | local_delivery::check | web_local_delivery_check | K owns token stream, lexical scopes and first omitted helper diagnostic |
 
 Run ./check.sh with RUST_TREE pointing to the reference checkout and LASER,

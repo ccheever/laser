@@ -122,3 +122,22 @@ still need a full independent comparison. A direct import gives
 
 No extern extension is proposed. A host completion cannot prove that a
 K codec exists or exactly matches this version of brotlic.
+
+### web/src/delivery.rs, 99 lines
+
+The missing capability is a typed DeliveryBootstrap decoder with the
+upstream field and origin diagnostics. Place repro/bootstrap.lsrk beside
+oracle/adapter/vendor/delivery/startup.lsrk in scratch and run laser test
+on the probe. It passes on all three arms. del_bootstrap requests host
+operation 1, serde_json::from_slice, followed by 2, validate_origin_url.
+The adapter also calls std::fs::read and appends K's frame to the caller's
+Sha256. A public record can carry indexes. It does not parse a schema.
+
+### Additional friction
+
+The delivery merge first rebound a byte slice between two literals.
+LSR1013 requires a non-rebindable let. Both delivery names share a prefix,
+so the implementation takes 11 or 13 bytes from one literal. A conditional
+expression for a borrowed constant slice would express the same choice.
+The result replay initially used a literal as a method receiver. LSR0107
+rejected that call target. The generator emits each exact literal now.

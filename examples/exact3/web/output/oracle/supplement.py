@@ -8,8 +8,8 @@ def native(work,report):
     args=['rustc','-Awarnings','--edition=2021','-O',work/'fuzz.rs','-L',work,'-lstatic=output','-o',work/'fuzz']
     subprocess.run(args,check=True)
     counts=subprocess.check_output([work/'fuzz'],text=True)
-    result=dict(zip(['local','html','module_bytes','inventory','measurement'],map(int,counts.split())))
-    assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000 and result['measurement']>=1000000
+    result=dict(zip(['local','html','module_bytes','inventory','measurement','delivery_maps'],map(int,counts.split())))
+    assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000 and result['measurement']>=1000000 and result['delivery_maps']>=1000000
     report['native_fuzz']=result
     report['commands']+=[' '.join(map(str,args)).replace(str(work),'$TMPDIR'),'$TMPDIR/fuzz']
 
@@ -17,7 +17,7 @@ def verify_trace(report):
     web=report['integrated']['exact-static-web']
     required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_write','web_output_inventory','web_output_result','web_output_summary','web_output_digest',
               'web_measure_brotli_parallel','web_output_step','web_output_collect','web_local_delivery_check','web_output_revision',
-              'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare']
+              'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare','web_output_delivery_order','web_output_delivery_entry']
     web['missing_calls']=[entry for entry in required if not web['calls'].get(entry)]
     return not web['missing_calls'] and all(
         row['exit']==0 and row.get('passed',0)>0 and row['calls']

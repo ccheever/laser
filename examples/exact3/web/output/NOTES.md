@@ -51,3 +51,9 @@ worker. A positive value is a one-based entry in the dispatch list.
 web_output_collect validates that each first occurrence has exactly one
 job, then expands codec counts back into input file order. RawOnly has no
 jobs. Rust converts the returned sizes to the public test map if needed.
+
+web_output_delivery_order validates the caller's sorted UTF-8 names
+and merges delivery.js and delivery.json. Its tags 0 and 1 select
+the configuration and script. Other tags are input row indexes plus
+two. Pass the selected source loan to web_output_delivery_entry. The
+key length is explicit, including for names with a trailing zero byte.

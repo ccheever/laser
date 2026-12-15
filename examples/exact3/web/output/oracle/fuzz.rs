@@ -27,7 +27,27 @@ fn main(){
         let mut doc=s.into_bytes();
         if i%4==0 {doc.insert(0,(i/4) as u8);}
         let mut files=BTreeMap::from([(path.clone(),doc.clone())]);
+        for (bit,name) in ["delivery.js","delivery.json","delivery.jsk","x","a","delivery.jsonz"].iter().enumerate(){
+            if i&(1<<bit)!=0 {files.insert(name.to_string(),vec![0xff]);}
+        }
+        let sources:Vec<_>=files.keys().cloned().collect();
+        let mut names=String::new();
+        let ends:Vec<_>=sources.iter().map(|key|{names.push_str(key);names.len() as u32}).collect();
         attach_prepared(vec![],&mut files);
+        let mut order=[0;9];
+        let got=k::web_output_delivery_order(names.as_bytes(),&ends,&mut order).unwrap();
+        assert_eq!(got,files.len() as i64,"{i} {sources:?}");
+        for (&tag,key) in order.iter().zip(files.keys()) {
+            let actual=match tag {0=>"delivery.json",1=>"delivery.js",_=>sources[tag as usize-2].as_str()};
+            assert_eq!(actual,key,"{i} {sources:?}");
+            assert_eq!(tag<2,key=="delivery.json"||key=="delivery.js");
+        }
+        let mut key=[0;96];
+        let mut len=[0];
+        let entry=k::web_output_delivery_entry(2,path.as_bytes(),&doc,b"",&mut len,&mut key,&mut dst).unwrap();
+        assert_eq!(&key[..len[0] as usize],path.as_bytes());
+        assert_eq!(entry,files[&path].len() as i64);
+        assert_eq!(&dst[..entry as usize],files[&path]);
         let n=k::web_delivery_attach_prepared(path.as_bytes(),&doc,&mut dst).unwrap();
         assert_eq!(n,files[&path].len() as i64,"{i} {path} {doc:?}");
         assert_eq!(&dst[..n as usize],files[&path],"{i} {path} {doc:?}");
@@ -96,5 +116,5 @@ fn main(){
         for i in 0..n {assert_eq!(answer[i],map.get(&keys[i]).map_or(0,|&j|j as u64+11),"{case} {keys:?}");}
         trials+=1;
     }
-    println!("1000000 1000000 {} 100000 {trials}",bytes.len());
+    println!("1000000 1000000 {} 100000 {trials} 1000000",bytes.len());
 }
