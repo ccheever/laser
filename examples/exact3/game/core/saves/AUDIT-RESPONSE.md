@@ -75,7 +75,9 @@ runs must match the Rust suite totals. Native binary and linked Wasm
 hashes remain in the [receipt](evidence.json) for provenance. They can
 vary by linker and host. The compiler and Lean checker are hashed before
 and after the run. Only the explicit refresh mode omits the comparison
-with the prior receipt. All output goes to scratch.
+with the prior receipt. All output goes to scratch. Independent changes
+to the pin, native Lean count, named mutation count, Core pass count and
+joined source digest each raised a receipt mismatch.
 
 ## Large frames and the remaining boundary
 

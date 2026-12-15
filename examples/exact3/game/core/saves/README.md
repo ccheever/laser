@@ -23,7 +23,7 @@ publish the candidate and release the old capture.
 | Sim::identity_of | head | K reads only the first 28 bytes. |
 | Sim::inspect, inspect_capsule | inspect, parse, input | K selects sections and validates input policy via Events. The public inspector consumes K error details directly. Typed loads still materialize Pending through Rust. |
 | Sim::hash, hash_uncached | digest | K folds roots, pending bytes, held moves and capabilities in canonical order. Store and resources still provide cached or uncached roots. |
-| Sim::save, save_uncompressed, save_retained | write | K stages all sections, tags, packing, omissions and capability frames. The game encodes typed values. Delivery owns the block codec. |
+| Sim::save, save_uncompressed, save_retained | write | Within the single-slice limit K stages all sections, tags, packing, omissions and capability frames. The game encodes typed values. Delivery owns the block codec. |
 | Sim::load, load_with, load_calls | parse, classes, input, rate, slot, restore, name, check_digest | K admits the frame and requests detached restore operations in order. Rust invokes game-specific hooks, reconstructs the world, checks links, settles queued values and rebuilds. |
 | Sim::load_seeded, load_hier_seeded | same admission steps | World and Tree still supply the Rust fault providers. |
 | assemble_autosave, compact_save | gc_assemble_autosave and gc_compact_save reserved by Archives | No local implementation of Archive functions. |
@@ -44,7 +44,9 @@ first 28 bytes at every size. A complete save can exceed u32::MAX
 even though each length field fits. The adapter passes the remainder
 of such frames through the stock segmented reader and pending validator.
 K owns the header in both paths. The generated binding checks every
-slice length before the ABI call. Public decoder offsets retain all 64 bits.
+slice length before the ABI call. The writer also requires the output
+buffer and its scratch loans to fit that limit. Public decoder offsets
+retain all 64 bits.
 A parser table uses three u32 offsets per entry, in column, resource
 and capability order. A successful entry selects its header, end of
 metadata and length-prefixed body. Codes 12 and 13 request more table

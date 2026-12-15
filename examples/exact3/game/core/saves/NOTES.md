@@ -35,6 +35,11 @@ Similarly, each typed migration index needs a game-specific transform
 and registered schema defaults. Adoption uses one candidate slot and
 indices into the two description loans. No new frozen layout is needed.
 
-After merge aa1a78cb3 the individual group ledger accepts the intermediate
-Delivery pin and reaches saves. The seven rows use the brief's newline
-convention. The aggregate join includes History's wire helpers once.
+The seven rows use the brief's newline convention. The aggregate
+join includes History's wire helpers once. Migrated resource entries use
+Tree's existing gd_sort. No additional Data definition is needed.
+
+An entire save may exceed one u32 slice even when each section fits.
+K reads its bounded header. A segmented interface with a 64-bit cursor
+and separate section loans is needed to move the rest of these large
+reads out of Rust and support large writes.

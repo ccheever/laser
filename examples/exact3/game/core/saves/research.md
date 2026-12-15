@@ -162,8 +162,8 @@ index selected by K after any intervening renames. K also owns direct
 copy and drop rewrites. Migration now resolves resource slots with
 gc_saves_slot. K Data gd_sort returns a stable order of id and index pairs.
 The adapter moves each typed value in that order. The implementation
-cannot recover the executable
-body of an arbitrary game transform from that index. In the actual Rust
+cannot recover the executable body of an arbitrary game transform
+from that index. In the actual Rust
 adapter the game still supplies the typed operation. It also walks
 nested shape values and provides the live World and Sim payloads. The
 affected source regions span 432 of 956 lines in save.rs and 409 of
@@ -196,8 +196,11 @@ successor and u64::MAX. Oversized saves now retain a bounded K header
 and a segmented Rust read. The new [wide test](oracle/wide.rs) compares
 seven valid total lengths across v3 and v5 including both sides of
 2^32, as well as trailing bytes and capsule inspection. It maps sparse
-memory and does not populate the allocator section. A Rust write count outside that range gets the original
-panic message. Slice lengths in the generated binding use try_from.
+memory and does not populate the allocator section. A Rust count passed
+through save_count outside that range gets the original panic message.
+The full writer still requires each loan, including its growing output
+buffer, to fit the generated binding's u32 length. The sparse reader
+test makes no claim about encoding a multi-gigabyte World.
 
 ## Mutation study
 
@@ -237,9 +240,9 @@ development. The original sample covered the nine implementation files then pres
 declaration projection has no functions. Of 106 seeds, 94 were refused
 on the first run, 12 survived and none timed out. Nine survivors now
 have a named negative test in [seeds.py](oracle/seeds.py). The other
-three have [equivalence arguments](mutation-survivors.tsv). The 28
-named mutants include those nine. All 28 have failing tests with an
-unchanged control. This is a sample, with no exhaustive mutation claim.
+three have [equivalence arguments](mutation-survivors.tsv). The earlier 28
+named mutants included those nine. All 31 now have failing tests with
+an unchanged control. This is a sample, with no exhaustive mutation claim.
 
 After expanding adoption, four of 40 mutations initially survived.
 The added cases distinguish an unknown label with enough room to write a
@@ -305,10 +308,10 @@ registry and the returned simulation. See [requests for the lead](NOTES.md).
 
 ## Combined library
 
-After merging 513a16a27 the lead joiner collected 196 sources, including
+After merging 7ed7c602af the lead joiner collected 200 sources, including
 the saves group, History's Data wire helpers and the Tree index once each.
 Running `laser verify joined.lsrk --lean --target=TARGET --json` on
-native64 and wasm32 approved 6,725 of 12,232 sites on each. These counts
+native64 and wasm32 approved 6,813 of 12,412 sites on each. These counts
 describe the whole production join. The isolated evidence uses the
 smaller library. An intermediate build before the new error formatter
 passed 197 three-arm tests. I stopped its redundant Cargo build after
@@ -370,15 +373,19 @@ the candidate receipt I found that Cargo's compiler-message records
 also identify exact_game_core. Reading a compiler profile from the
 warning produced `KeyError: 'profile'`. The corrected reader checks
 the compiler-artifact record for a release build without debug assertions.
+For the first Q1 test I invoked a shell script as an if-condition,
+suppressing errexit. The assertion appeared in its log but a later
+command masked the status. Running the Python probe directly returned
+exit 1 for the faulty adapter and zero for the actual adapter.
 
 ## Integrated results
 
 The default dependent is exact-game-drift. It reloads kept saves and a
 save made during a drag. Core passed 887 cases with 19 ignored. Drift
 passed all 16. The adoption trace matched all 122 rows after linking the
-K library. The generated overlay leaves four warnings about replaced
-Rust paths, covering Hasher, delivery_checked and hash_encode, hash_moves
-and Entry.compact. All 20 assigned Rust tests ran unmodified.
+K library. The generated overlay leaves three warnings about replaced
+Rust paths, covering Hasher, hash_encode and hash_moves. All 20 assigned
+Rust tests ran unmodified.
 
 An earlier planned full exact-game-save-check run would build the Guide
 desktop and audio stack. Cargo's inverse tree includes alsa-sys through
