@@ -21,8 +21,9 @@ def install(work, rust, run):
         file=mod+'.rs'
         text=changed.get(file,(original/file).read_text())
         start=text.index('{',re.search(r'fn '+name+r'(?:<[^>]+>)?\(',text).start())+1
-        end=text.index('\n    }' if mod=='web_settings' else '\n}',start)
+        end=text.index('\n    }' if mod=='web_settings' or mod=='route_kept' and name in ('select','keeps','kept_depth') else '\n}',start)
         changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
+    changed['route_kept.rs']+='\n'+Path('oracle/adapter/kept.rs').read_text()
     changed['route_instances.rs']+='\n'+Path('oracle/adapter/instances.rs').read_text()
     for f,text in changed.items():
         (src/f).write_text(text)

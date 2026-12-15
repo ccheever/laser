@@ -340,3 +340,70 @@ for row in tasks.chunks_exact(5){
     }
 }
 unreachable!()
+// @route_kept frame_paths
+let bytes=history_paths(plan,start_arm).bytes(ffi::web_kept_paths,"frame_paths");
+let mut words=bytes.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap()));
+let mut paths=vec![];
+while let Some(n)=words.next(){paths.push(words.by_ref().take(n as usize).map(ArmsId).collect());}
+paths
+// @route_kept slot_frame
+let paths=frame_paths(plan,plan.slot(slot).owner?);
+let bytes=history_frame(plan,&paths).bytes(ffi::web_kept_frame,"slot_frame");
+(bytes[0]!=0).then(||(bytes[0] as usize,bytes[1..].chunks_exact(4)
+    .map(|v|plan.str(plan.routes[u32::from_le_bytes(v.try_into().unwrap()) as usize].name)).collect()))
+// @route_kept type_key
+let bytes=history_type(plan,id,depth,seen).bytes(ffi::web_kept_type,"type_key");
+if bytes[0]!=0{return Err(String::from_utf8(bytes[1..].to_vec()).unwrap())}
+for row in bytes[33..].chunks_exact(36){
+    seen.insert(u32::from_le_bytes(row[..4].try_into().unwrap()),row[4..].try_into().unwrap());
+}
+Ok(bytes[1..33].try_into().unwrap())
+// @route_kept eligible
+let flags=history_select(plan,false,false,check_sensitive,0).bytes(ffi::web_kept_select,"eligible_request");
+if flags[2]==0{return Ok(vec![])}
+let (input,rows)=history_candidates(plan,check_sensitive)?;
+let mut slots=vec![];
+for pair in input.bytes(ffi::web_kept_keys,"eligible").chunks_exact(8){
+    let row=&rows[u32::from_le_bytes(pair[..4].try_into().unwrap()) as usize];
+    let len=u32::from_le_bytes(pair[4..].try_into().unwrap()) as usize;
+    slots.push(OwnSlot{index:row.index,depth:row.depth,key:(row.key.0.clone(),&row.key.1[..len],row.key.2)});
+}
+Ok(slots)
+// @route_kept scope_key
+let slots=eligible(plan,true)?;
+let bytes=history_scope(plan,&slots).bytes(ffi::web_kept_scope,"scope_key");
+Ok((String::from_utf8(bytes[1..].to_vec()).unwrap(),bytes[0]!=0))
+// @route_kept session
+let (key,own)=scope_key(plan)?;
+Ok(history_session(plan,source,dev,&key,own).string(ffi::web_kept_session,"kept_session"))
+// @route_kept wire
+let mut a=Input::new(&[own as u32,commit.len() as u32]);
+a.data.extend(commit.bytes());a.data.extend(tail.bytes());
+let bytes=a.bytes(ffi::web_kept_wire,"kept_wire");
+let text=String::from_utf8(bytes[1..].to_vec()).unwrap();
+if bytes[0]==0{Ok(text)}else{Err(text)}
+// @route_kept select
+let mut a=history_select(plan,dev,instances,true,0);
+let reply=a.bytes(ffi::web_kept_select,"kept_select");
+let kept=if reply[0]!=0{eligible(plan,true)?}else{Vec::new()};
+a.m[8]=kept.len() as u32;
+let ordinary=a.bytes(ffi::web_kept_select,"kept_ordinary")[1]!=0;
+Ok(Self{kept,ordinary})
+// @route_kept keeps
+history_depths(self,0).bytes(ffi::web_kept_select,"keeps")[0]!=0
+// @route_kept kept_depth
+let bytes=history_depths(self,reached_index).bytes(ffi::web_kept_select,"kept_depth");
+(bytes[1]!=0).then_some(bytes[1] as usize)
+// @route_kept build_note
+let site=visit_writes::first_sensitive_field(plan)?;
+let slots=eligible(plan,false).ok()?;
+let mut a=Input::new(&[plan.router.is_some() as u32,1,slots.len() as u32,crate::route_scroll::path_rules(plan).is_some() as u32]);
+a.m.extend(plan.slots.iter().map(|s|s.owner.is_some() as u32));
+let message=a.string(ffi::web_kept_note,"kept_note");
+if message.is_empty(){return None}
+let id=exact_diag::Id{name:"web.kept-values-disabled",class:exact_diag::Class::Finding,
+    severity:exact_diag::Severity::Warning,title:"Kept values are off"};
+let mut note=exact_diag::Diagnostic::new(id,message);
+note.range=crate::provenance::range(map,site,app).ok();
+note.doc="llp/1172.007.000-the-web-route-session.spec.md#9-decisions".into();
+Some(note)

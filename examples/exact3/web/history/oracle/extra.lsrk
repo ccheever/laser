@@ -145,3 +145,49 @@ pub fn test_web_split_witness_9001() -> bool:
 	let a=m.as_slice()
 	if web_split_witness(m: a.take(3), data: b"", edit dst: d.as_mut_slice())!=-3: return false
 	return web_split_witness(m: a, data: b"", edit dst: d.as_mut_slice())==1
+
+pub fn test_web_kept_paths_9001() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[1]=1
+	let v=m.as_slice()
+	if web_kept_paths(m: v, data: b"x", edit dst: d.as_mut_slice())!=-3: return false
+	if web_kept_paths(m: v.take(5), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	if web_kept_paths(m: v.take(7), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	return web_kept_paths(m: v, data: b"", edit dst: d.as_mut_slice())==8
+
+pub fn test_web_kept_session_9001() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,48]=fixed_new()
+	for i in 0..<3:
+		m[3+i*2]=1
+		if web_kept_session(m: m.as_slice(), data: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+		m[3+i*2]=0
+	return true
+
+pub fn test_web_route_kept_emit_9000() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	m[7]=3
+	var d: Arena[u8]=arena_new(0)
+	for i in 0..<8192:
+		if not d.push(0): return false
+	var n: i64=0
+	if true:
+		n=web_route_kept_emit(m: m.as_slice(), data: b"f()", edit dst: d.as_mut_slice())
+	if n<=0: return false
+	let view=d.as_slice()
+	return base_find(s: view.take(as_u32(n)), needle: b"function keptBounds(row){if(0 in row)try{f();}catch{delete row[0];}return row;}", start: 0)>=0
+
+pub fn test_web_instance_plan_9000() -> bool:
+	var m: FixedArray[u32,16]=fixed_new()
+	var d: FixedArray[u8,40]=fixed_new()
+	m[0]=1
+	m[2]=1
+	m[15]=1
+	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=25 or d[0]!=7: return false
+	m[0]=0
+	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=30 or d[0]!=6: return false
+	m[1]=1
+	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=5: return false
+	return d[0]==5

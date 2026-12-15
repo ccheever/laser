@@ -29,7 +29,9 @@ def collect(run):
     split=(rust/'web/src/route_split.rs').read_text()
     modal=split[split.index('    let has_modal ='):split.index('    let mut source = include_str!("route-split.js")')]
     add('route_split.rs',Path('oracle/adapter/split.rs').read_text()+Path('oracle/split.rs').read_text().replace('// MODAL',modal))
-    add('route_kept.rs',Path('oracle/kept.rs').read_text())
+    kept=(rust/'web/src/route_kept.rs').read_text()
+    note=kept[kept.index('    let mut message ='):kept.index('    let mut note =')].replace('crate::route_scroll::path_rules(plan).is_some()','dev')
+    add('route_kept.rs',Path('oracle/adapter/kept.rs').read_text()+'\n'+Path('oracle/kept.rs').read_text().replace('// NOTE',note))
     # Take the two private statements verbatim, with the same plan and slots.
     raw=(rust/'web/src/route_instances.rs').read_text()
     depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
