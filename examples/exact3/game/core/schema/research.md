@@ -676,3 +676,71 @@ The previous six production samples are unchanged from compiler
 3214567e49a7c269f30b969994aa3e2fde1541a2. Combined, 296 of 302
 changes were refused with no timeouts. Separate targeted controls
 in the main check still exercise the audit witnesses.
+
+### Measured build and lookup cost
+
+The Rust-free schema build and full check used the environment's
+compiler 3214567e. Both native64 and wasm32 report 646 approved and
+468 residual sites. A separate sibling import of payload passed all
+three resource tests on the native backends and built for Wasm. The
+combined core build at e8e8008207 plus this group's work approved
+7,226 of 12,998 sites on both targets. The 575,509-byte Wasm library
+exposed all 872 public functions.
+
+The [nine alternating samples](oracle/bench.csv) checked the same
+schema source as the full run. Each 128,000-lookup sample had checksum
+688,000. Median elapsed time was 4,932,014 ns in Rust and 8,572,549 ns
+in K. The median of paired K/Rust ratios was 1.61, with substantial
+shared-machine variation. The descriptor loan used 960 bytes. Neither
+lookup loop allocates heap scratch. The measurement excludes schema
+construction, host metadata and the resource probe.
+
+The original paged registration validator test returned through
+gc_schema_resource_slot. In the observation program a changed kind
+caused a binding mismatch during schema creation. Flipping the closed
+reader result changed success to failure for [0, 255, 31, 1]. The
+closed reader runs in the separate effect probe. The public game
+test exercises the registration selector.
+
+The named function parameter repro now passes 1/1 with a concrete
+target. The unspecialized call reports LSR0105. The record field
+holding a callback still fails to parse. The World loan repro still
+reports LSR1002 and the projected edit form is rejected. Two distinct
+read sites still produce identical observations in the K recorder
+repro. Forcing declarations::warnings::outside_warning_names_the_authored_read
+failed at line 348 with core/src/warn.rs instead of
+core/tests/declarations.rs. The default upstream ignore is unchanged.
+
+### Clean checkout of 0fc31172cc
+
+The three native modes and standalone Wasm passed 202/202. These
+comprised 170 committed Rust vectors and 32 private cases. All nine
+seeded million-input comparisons matched. The payload comparison
+accepted 264,828 inputs and refused 735,172. The ordinal selector
+found 604,503 entries and returned missing for 395,497. The public
+saved-run comparison matched 593,787 successes and 406,213 errors.
+
+The scratch overlay passed 887 unmodified core tests with 19 ignored
+and 16 Drift tests. The K calls produced 21 distinct caller-visible
+result changes under fault injection. The bypass controls detected
+all 21 skipped entries, including the separately exercised payload
+specialization. The masked budget and discarded answer controls also
+passed. Each assigned Rust file has exactly one coverage row.
+
+The stock harvest passed 20 tests with one ignored. All 160 targeted
+mutations and eight Camp substitutions failed their intended tests.
+The separate Camp replay passed on the three native arms and Wasm.
+The comparison covered 119 runs across seven snapshots, with 33,033
+overlapping rows and 1,581,318 bytes. The nine transitions checked
+6,300 Pack values and nine resources. The alternate data and
+derive_names tests passed six and one cases respectively. The normal
+path showed eight accepted and eight refused calls. Both fallback
+controls recorded zero calls.
+
+I compared the runner and fixture bytes in the export to this tree,
+rerendered the library and replay, and verified all five artifact
+hashes, both tool hashes, the shared module hash and the counts in
+[evidence.json](evidence.json). The group ledger accepted 166 paths.
+The repository gate passed 22 size checks, issue formatting and
+2,288 references across 337 LLP documents. The run was Linux x86-64.
+The scripts also parse as Python 3.9. This rerun did not use macOS.

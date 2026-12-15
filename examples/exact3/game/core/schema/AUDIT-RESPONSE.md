@@ -27,6 +27,18 @@ saturation change in [rows.lsrk](mutation-survivors.tsv). The private
 saturation test covers the limit and its two neighbors. A distinguishing
 count fails the page budget before the ratio test can observe it.
 
+### Clean check after H1
+
+The complete check passed from an export of 0fc31172cc on compiler
+3214567e with KPORT and LANE_ROOT unset. Both live sibling directories
+were absent. The lead supplies the library and published shared types.
+Each of the eight private inputs failed its checksum after a one-byte
+change. The [receipt](evidence.json) records 202 native and Wasm
+replays plus Camp, nine million generated comparisons, 160 targeted
+mutations and eight Camp mutations refused, 887 original core tests
+passed with 19 ignored and 16 Drift tests passed. The separate
+Rust-free and combined builds also passed. This run used Linux x86-64.
+
 ### Payload follow-up
 
 The integrated schema now selects resource slots through K. A separate
