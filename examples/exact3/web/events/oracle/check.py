@@ -7,10 +7,10 @@ laser = env['LASER']
 report = dict(host=platform.platform(), rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],
               rung1={}, rung2={}, rung3={}, commands=[])
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode in ('proof','bench'):
-    work=work/mode
+if mode in ('proof','bench','page'):
+    work=work/(mode+"-work")
     work.mkdir(exist_ok=True)
-if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
+if mode not in ('prepare','test','proof','bench','page','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
     sys.exit('unknown check '+mode)
 
 def fingerprint():
@@ -187,11 +187,19 @@ def check():
         from census import consumer
         report['rung2']['census']=consumer(work,run,body)
         if mode=='census':return
-    if mode=='bench':
+    if mode in ('bench','page'):
         from bench import bench
         src=work/'webevents.lsrk'
         src.write_text(body)
         run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebevents.a')
+        if mode=='page':
+            from direct import direct
+            env['BINDINGS']=str(work/'webevents.rs')
+            run('rustc','--edition=2021','--crate-type=rlib','--crate-name','event_bindings','-O',
+                'oracle/adapter/lib.rs','-L',work,'-lstatic=webevents','-o',work/'libevent_bindings.rlib')
+            report['benchmark']=direct(root,work,run,measure=True)
+            P('page-baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+            return
         return bench(work,P(env['RUST_TREE']),run)
     rows=list(map(json.loads,vectors.read_text().strip().split("\n")))
     tests=cases(rows)
@@ -202,6 +210,8 @@ def check():
     replay=work/'replay.lsrk'
     src.write_text(body)
     replay.write_text(body+tests)
+    from silent import audit
+    report['rung1']['source_audit']=audit(body,body+tests)
     args=[laser,'test',replay,'--json','--pilot-fuel','200000000']
     result=json.loads(run(*args))
     assert result['ok'] and result['passed']==tests.count('pub fn test_web_')
@@ -240,7 +250,8 @@ def check():
             conclude()
 
 def conclude():
-    from status import mutations
+    from status import mutations,assigned_messages
+    assigned_messages(report)
     summary=mutations()
     report['rung2']['mutations']=summary
     report['rung2']['audit']='oracle/audit.sh'

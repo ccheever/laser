@@ -107,6 +107,11 @@ evidence.json even on failure. A red integration run exits nonzero.
 * `./check.sh proof` runs the K and binding checks with the Cargo
   dependencies from harvest. `./check.sh bench` rebuilds the production
   archive and records the raw pairs.
+* `./check.sh page` compares the four complete adapters individually
+  and together with the original Rust in one test process. It builds
+  exact-static-web at opt-level 3, retaining the test profile for its
+  dependencies. The separate benchmark build omits the test call
+  recorder and the deliberate bypasses. See page-baseline.json.
 * `./check.sh mutations` copies sources to scratch. The per-file driver
   `oracle/audit.sh` also accepts one or more source filenames. The
   ledger lists every accepted equivalent change from the last sweep.
@@ -124,7 +129,7 @@ evidence.json even on failure. A red integration run exits nonzero.
 ## Scope of the recorded run
 
 The 18 production K files contain 2,235 lines. The oracle contains
-1,241 Rust lines, 900 K test lines, 818 Python lines, 17 shell lines
+1,367 Rust lines, 908 K test lines, 894 Python lines, 17 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
 The adapter has 1,481 additional Rust lines. The provider examples
 under repro contain 49 K lines. Generated bindings, dependencies and

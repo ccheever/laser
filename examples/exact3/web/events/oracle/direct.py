@@ -2,7 +2,7 @@
 import json, os, re, shutil
 from pathlib import Path
 
-def direct(root,work,run):
+def direct(root,work,run,measure=False):
     tree=work/'dual'
     if not tree.exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -21,11 +21,11 @@ def direct(root,work,run):
         code=Path('oracle/adapter',module+'.rs').read_text()
         if module=='tooltip':code+='\n'+Path('oracle/adapter/value.rs').read_text()
         if module=='shortcuts':code=code.replace('crate::tooltip::decode','super::tooltip::decode')
-        for name,answer in entries.items():
+        for name,answer in (() if measure else entries.items()):
             start=code.index('{',code.index('fn '+name+'('))+1
             code=code[:start]+'\n if super::skipped("'+module+'.'+name+'") {return '+answer+';}\n'+code[start:]
         put(src/('event_'+module+'.rs'),code)
-    put(src/'event_direct.rs',Path('oracle/direct.rs').read_text())
+    put(src/'event_direct.rs',Path('oracle/page_bench.rs' if measure else 'oracle/direct.rs').read_text())
     put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_direct;\n')
     os.environ['EVENT_LIB_DIR']=str(work)
     os.environ.pop('EVENT_BYPASS',None)
@@ -35,10 +35,13 @@ def direct(root,work,run):
     put(tree/'web/direct_build.rs',(root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));'''))
+    flags=['--config','profile.test.package.exact-static-web.opt-level=3'] if measure else []
     result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--jobs','1',
-               '--message-format=json-render-diagnostics',cwd=tree)
+               '--message-format=json-render-diagnostics',*flags,cwd=tree)
     binary,=[item['executable'] for item in map(json.loads,result.splitlines())
              if item.get('executable') and item['target']['name']=='exact_static_web']
+    if measure:
+        return json.loads(run('python3','-B','oracle/page_measure.py',binary,tree))
     normal=[binary,'--exact','event_direct::adapters','--nocapture']
     assert '1 passed' in run(*normal,cwd=tree)
     rejected=[]

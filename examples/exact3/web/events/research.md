@@ -289,3 +289,30 @@ The provider examples in repro show which inputs the shared publishers
 must still supply. They do not establish those integrations. No new
 language feature is proposed. The extra manifest copy and multiple
 draft writes are measurable costs to include in any adoption trial.
+
+## Update 4 verification and mutation repairs
+
+[observed] The current production build passes both target checks with
+943 approved sites and 321 retained checks. The embed, facts and events
+join approves 2,020 and keeps 868. The full group and its control again
+encounter the duplicate definition in records. The local name scan
+covers the joined source. The compiler resolves imported declarations.
+The widest numeric local uses 92 bytes in production and 20,593 bytes
+in replay. Both execute with the default wasm stack.
+
+[observed] The mutation runs prompted tests at both ends of the byte
+copy, at the UTF-8 and hex escape boundaries and around the scratch
+sizes used by hook replacement. Focus checks now distinguish the
+unknown-count sentinel and the exact multiplicity of the nearest row.
+Accepting any spelling starting with true, or any four-byte word, would
+confuse an unchecked policy value with a boolean. A separate test
+passes both spellings, a case change, a prefix and a longer word.
+A previous equivalent edit at line 45 was absent from this sample.
+Historical evidence is preserved in git.
+
+[observed] On compiler 9d7587d8 the 15-pair disposition median was
+12.3% lower in K. The fourth and twelfth order statistics were 19.8%
+and 11.4% lower. The repeated Rust control shifted by −0.37%. Combined
+RSS was 2,539,520 bytes. The native archive occupied 373,304 bytes.
+The loop performs no heap allocation. The test compares all 92 results
+before measurement, then checks sums for each 1,840,000-operation run.
