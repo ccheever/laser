@@ -8,9 +8,13 @@ samples (oracle/bench-initial.csv), median Rust took 537456 ns and K 1599278 ns.
 K includes an out-of-line ABI call where optimized Rust can inline. The
 measurements are a baseline on a shared host, with no speed or replacement
 claim. The paired checksums matched. After switching to the merged plan/page
-implementation I repeated the same benchmark (oracle/bench.csv). Median
+implementation I repeated it (oracle/bench-previous.csv). Median
 Rust took 1,342,544 ns, K took 3,345,559 ns, a 2.49 ratio. Each returned
-500,000 true answers per million inputs. This is the scalar workload only.
+500,000 true answers per million inputs. On 2f0700f0 the eleven-pair
+rerun (oracle/bench.csv) gave medians of 1,057,047 ns for Rust and
+7,061,970 ns for K (6.68×) with the same checksums. The host was
+running concurrent builds. There is substantial timing variance.
+This is the scalar workload only.
 Allocation accounting covers no dynamic storage, the four-byte word,
 boolean and K status. It excludes RSS, call frames and compiler temporaries.
 The vector harness lends 4,096 bytes of output and 16,384 bytes of work
