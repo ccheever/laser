@@ -3,6 +3,13 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("reveal","within+height>offset+port","true","test_lx_host_boundaries"),
+    ("strike","if tag<4:", "if false:","test_lx_host_boundaries"),
+    ("finish_pass","if step!=2:","if true:","test_lx_host_boundaries"),
+    ("finish_pass","step==2 and not calls","step==2 or not calls","test_lx_host_boundaries"),
+    ("focus_by","node>8589934591","node>=8589934591","test_lx_host_boundaries"),
+    ("focus_by","source>3","source>=3","test_lx_host_boundaries"),
+    ("show_focus","state[LX_RING]==0","state[LX_RING]!=0","test_lx_host_boundaries"),
     ("pixel test_guard","if i>=as_u64(pixels.len): return 8589934592","if i>=as_u64(pixels.len): return 0","guard 0 "),
     ("scaled_count test_guard","if k*k>0xffffffff:","if false:","guard 2 "),
     ("contains_status test_guard","if x<l: return 0","if false: return 0","guard 7 "),
