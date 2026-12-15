@@ -240,10 +240,17 @@ fn main() {
     }
     for degrees in [0x7ec5af4f, 0xfec5af4f] {
         let matrix = r::rotate(f32::from_bits(degrees));
-        cases.push(format!("rotation(degrees: {degrees},data: {})", words(&matrix.map(bits))));
+        cases.push(format!(
+            "rotation(degrees: {degrees},data: {})",
+            words(&matrix.map(bits))
+        ));
     }
-    for text in ["M0 0 l1 1E2", "M1 1 Q 2 2 3 3 Z T 4 4",
-                 "M0 0 Q1 1 2 2 S4 4 5 5", "M0 0 C1 1 2 2 3 3 T5 5"] {
+    for text in [
+        "M0 0 l1 1E2",
+        "M1 1 Q 2 2 3 3 Z T 4 4",
+        "M0 0 Q1 1 2 2 S4 4 5 5",
+        "M0 0 C1 1 2 2 3 3 T5 5",
+    ] {
         cases.push(path(text, true));
     }
     for c in ['\u{b}', '\u{85}'] {
@@ -251,8 +258,12 @@ fn main() {
     }
     let matrix = [398.875, 68.75, 387.875, -467.875, -290.625, 289.5];
     let point = r::Path(vec![r::Seg::Move(1.2, 0.1)]);
-    cases.push(format!("mapped(segs: {},input: {},data: {})", words(&segments(&point)),
-                       words(&matrix.map(bits)), words(&segments(&point.transformed(matrix)))));
+    cases.push(format!(
+        "mapped(segs: {},input: {},data: {})",
+        words(&segments(&point)),
+        words(&matrix.map(bits)),
+        words(&segments(&point.transformed(matrix)))
+    ));
     for (x, y, u, v) in [
         (f32::NAN, 0., 1., 1.),
         (0., f32::NAN, 1., 1.),
@@ -268,7 +279,12 @@ fn main() {
             words(&[a, b, w, h].map(bits))
         ));
     }
-    for (width, height) in [(-0., 0.), (0., -0.), (-f32::from_bits(1), 0.), (f32::NAN, 24.)] {
+    for (width, height) in [
+        (-0., 0.),
+        (0., -0.),
+        (-f32::from_bits(1), 0.),
+        (f32::NAN, 24.),
+    ] {
         for preserve in [None, Some("xMidYMid slice"), Some("none")] {
             let m = r::view_box_transform(r::parse_view_box("0 0 24 24"), preserve, width, height)
                 .unwrap();
@@ -397,6 +413,162 @@ fn main() {
         "NaN 2 3 4",
     ] {
         cases.push(view(s, "xMaxYMid slice"));
+    }
+    for (s, align) in [
+        ("0 0 48 48", "none"),
+        ("1 0 48 48", "none"),
+        ("0 1 48 48", "none"),
+        ("0 0 24 48", "none"),
+        ("0 0 48 24", "none"),
+        ("0 0 24 48", "xMidYMax\u{a0}slice"),
+        ("0 0 24 48", "xMidYMax meet"),
+        ("0 0 24 48", "xMaxYMin meet"),
+        ("0 0 24 48", "xMidYMin meet"),
+        ("0 0 48 24", "xMinYMid meet"),
+        ("0 0 48 24", "xMinYMax meet"),
+        ("1 3 24 48", ""),
+        ("0 0 12 0", "none"),
+        ("0 0 0 1", "none"),
+        ("-4 -5 -1 1", "none"),
+        ("-4 -5 1 -1", "none"),
+        ("0 0 1 2,", "none"),
+        ("1 2 3", "none"),
+        ("1 2 0 1 3", "none"),
+        ("1 2 3 4", "noneX"),
+    ] {
+        cases.push(view(s, align));
+    }
+    for s in [
+        "translate(1)",
+        "translateY(2px)",
+        "scaleX(-3)",
+        "scale(1 0.25)",
+        "skew(3deg)",
+        "skewY(2turn)",
+        "skew(0 1rad)",
+        "skewX(3grad)",
+        "rotate(37 0 1)",
+        "rotate(37 1 0)",
+        "rotate(0.25turn)",
+        "rotate(3e38turn)",
+        "translate(3e38 0) translate(3e38 0)",
+        "matrix(1 2 3 4 5)",
+        "matrix(1 2 3 4 5 6 7)",
+        "matrix(1)",
+        "translateY(2 3)",
+        "scale(1 2 3)",
+        "rotate()",
+        "scale(2px)",
+        "unknown(1)",
+        "skew(1",
+        "scale",
+        "scale(1),",
+        "translate(1)junk",
+        "rotate(deg)",
+        "rotate(grad)",
+        "rotate(rad)",
+        "rotate(turn)",
+        "scale(\t1\r\n,\u{c}2)",
+        "",
+        "rotate(1.3138408e38)",
+    ] {
+        cases.push(transform(s));
+    }
+    for s in [
+        "M1 2a10 20 30 0 1 7 8",
+        "M-1 1A9 0 0 1 0 -1 9",
+        "M0 0A1 1 0 2 1 1 1",
+        "M0 0A1 1 0 0 2 1 1",
+        "M1 0A1 1 0 1 0 0 1",
+        "M1 0A1 1 0 0 1 0 1",
+        "M1 0A1 1 0 0 1 -1 0",
+        "M1 0A1 1 0 1 1 0 -1",
+        "M0 0A1 1 0 0 0 0 2",
+        "M2 3A-4 -4 0 0 0 5 6",
+        "M2 1Z a2 2 0 011 1",
+        "M0 0z a2 2 0 010 0",
+        "M.5.5L+.9-.5",
+        "M1. 2.0 3. 4.",
+        "M1 2E+1L. 2",
+        "M9 2L",
+        "M1 2 l0,1E-2",
+        "M1 1B2 2",
+        "M0 0q1 2 3 4 t1 2 t1 1",
+        "M5 6 7 8 9 10",
+        "M1 1 C0 0 0 0 1 1",
+        "M2 5C1 1 0 0 2 1",
+        "M0 0C1 2 2 3 3 0",
+        "M0 0C2 2 2 2 0 0",
+        "M1 2L3 1H6V1Z",
+        "M1 2,,,,3 4",
+        "M1 2,,,+3 +4",
+        "M1 2z3 4",
+        "M1 2 @",
+        "M1 2 .",
+        "M3.4028235e38 0",
+        "M3.4028236e38 0",
+    ] {
+        cases.push(path(s, !s.contains(['a', 'A'])));
+    }
+    for s in [
+        "#FFF",
+        "#09Af",
+        "#Fa9050",
+        "#ffaa00ff",
+        "#ff",
+        "#abcde",
+        "#1234567",
+        "#123456789",
+        "ffff",
+        "#ggg",
+        "#@@@",
+        "#/ff",
+        "#:ff",
+        "#`ff",
+        "url()",
+        "url(#)",
+        "url(#x)",
+        "url('')",
+        "url(\"#x\")",
+        "url(x)",
+        "url(#x",
+        "url(#x) none",
+        "URL(  #x  )",
+        "url(#x) url(#y)",
+        "light-dark()",
+        "light-dark(red)",
+        "light-dark(,red)",
+        "light-dark(red,invalid)",
+        "light-dark(oklch(1 0 0),red)",
+        "light-dark(red,blue)",
+        "-exact-platform-color()",
+        "color(--)",
+        "(a,b),c",
+        "currentColor",
+        "NONE",
+        "",
+        " #fff ",
+    ] {
+        cases.push(paint(s));
+    }
+    for c in [
+        '\u{9}', '\n', '\u{c}', '\r', '\u{1680}', '\u{2000}', '\u{200a}', '\u{2028}', '\u{2029}',
+        '\u{202f}', '\u{205f}', '\u{3000}', '\u{200b}', '\u{feff}', '\u{180e}',
+    ] {
+        cases.push(transform(&format!("{c}scale(2){c}")));
+    }
+    for n in 0..=u8::MAX {
+        if let Some(t) = r::NodeType::from_wire(n) {
+            if let Some(tag) = t.svg_tag() {
+                cases.push(format!(
+                    "ids(n: {n},p: 0,b: 0,node: {n},prop: {},style: {},element: {},tag: {})",
+                    r::PropId::from_wire(0).map_or(u32::MAX, |v| v as u32),
+                    r::StyleId::from_bit(0).map_or(u32::MAX, |v| v as u32),
+                    t.is_svg_element(),
+                    bytes(tag.as_bytes())
+                ));
+            }
+        }
     }
     let mut seed = 0x535647u32;
     for _ in 0..12 {

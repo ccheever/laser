@@ -34,7 +34,7 @@ identity|return m.a==SVG_ONE|return m.a!=SVG_ONE
 affine|m.a*x+m.c*y+m.e|m.a*x+m.c*y-m.e
 style|return svg_lookup(table: SVG_STYLES,id:)|return SVG_BAD
 element|id!=SVG_NODE_Svg and|id==SVG_NODE_Svg and
-skew|svg_tan(f32_to_f64(t.x)*SVG_RADIANS)|svg_tan(f32_to_f64(t.y)*SVG_RADIANS)
+skew|base_m_tan(f32_to_f64(t.x)*SVG_RADIANS)|base_m_tan(f32_to_f64(t.y)*SVG_RADIANS)
 finite|return m.ok and svg_valid(m.a)|return not m.ok and svg_valid(m.a)
 authored|cmds[at]=v|cmds[at]=cmd
 extrema|if disc<0.0: return none|if disc>=0.0: return none
@@ -45,10 +45,10 @@ nbsp|s[i+1]==133 or s[i+1]==160|s[i+1]==133
 single_quote|return c==34 or c==39|return c==34
 four_pieces|if size>3.0: count=4|if size>3.5: count=4
 curve_depth|if depth>=16 or|if depth>=15 or
-first_nan| or b.left!=b.left: b.left=x|: b.left=x
-bounds_zero|x<=b.left|x<b.left
-meet_zero|not slice and x>=y|not slice and x>y
-slice_zero|slice and x<=y|slice and x<y
+first_nan|b<a or a!=a: return b|b<a: return b
+bounds_zero|b.left=color_smaller(a: b.left,b: x)|if x<b.left: b.left=x
+meet_zero|else if x==y:|else if x==y and slice:
+slice_zero|else if x==y:|else if x==y and not slice:
 list_limit|n>=SVG_MAX|n>SVG_MAX
 relative_v|else if v==86: a[0]=a[0]+y|else if v==86: a[0]=a[0]+x
 after_close|if cmd==90 or cmd==122: break|if cmd==90 or cmd==122: cmd=76

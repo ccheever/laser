@@ -128,8 +128,8 @@ fn svg_function_matrix(t: SvgTransform) -> SvgAffine:
 		return svg_mul(a: after,b: svg_mul(a: svg_rotate(t.x),b: before))
 	if t.kind==5:
 		var m=svg_identity()
-		m.b=f64_to_f32(svg_tan(f32_to_f64(t.y)*SVG_RADIANS))
-		m.c=f64_to_f32(svg_tan(f32_to_f64(t.x)*SVG_RADIANS))
+		m.b=f64_to_f32(base_m_tan(f32_to_f64(t.y)*SVG_RADIANS))
+		m.c=f64_to_f32(base_m_tan(f32_to_f64(t.x)*SVG_RADIANS))
 		return m
 	return svg_no_matrix()
 

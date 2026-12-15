@@ -12,7 +12,7 @@ crate=$PWD
 deps="$CARGO_TARGET_DIR/release"
 
 build_reference() {
-    (cd "$R" && cargo build --offline --locked --release -p exact-svg-parse --message-format=json) >"$D/cargo.json"
+    (cd "$R" && CARGO_PROFILE_RELEASE_LTO=off cargo build --offline --locked --release -p exact-svg-parse --message-format=json) >"$D/cargo.json"
     python3 oracle/reference.py
     OUT_DIR=$(cat "$D/schema-dir") cargo build --offline --locked --release \
         --manifest-path "$D/reference/Cargo.toml" --message-format=json >"$D/libm.json"
