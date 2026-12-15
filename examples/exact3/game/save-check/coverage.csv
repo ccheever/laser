@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/save-check/src/lib.rs,72,src,partial,2,check.lsrk,Typed game operations and diagnostic formatting in adapter
+game/save-check/src/lib.rs,72,src,complete,2,check.lsrk,Typed game operations and Debug values supplied as completions
 game/save-check/tests/argument_routes.rs,197,test,untouched,0,,Core-only tests bypass save-check
 game/save-check/tests/arguments.rs,163,test,untouched,0,,Core-only tests bypass save-check
 game/save-check/tests/content_headers.rs,162,test,untouched,0,,Core-only tests bypass save-check

@@ -1,0 +1,44 @@
+// A graph node owns one of two holds. The last becomes an Items cursor
+// after Space. Eight lines or fewer can be reclaimed in the same call.
+pub fn test_la_text_graph_transfer() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	let graph=la_fragment_arena_default(session: 55, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	var tree: FixedArray[u32, 32]=fixed_new()
+	var store: FixedArray[u32, 200]=fixed_new()
+	var data: FixedArray[u32, 171]=fixed_new()
+	let block=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 9)
+	var job=la_line_intern_of(block)
+	var budget=la_budget_new(1)
+	let result=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: graph.session, edit budget:)
+	if result.status!=1 or result.id!=0: return false
+	var f=la_graph_read(rows: rows.as_slice(), at: 0)
+	f.lines=LaOptionalId(present: true, id: result.id)
+	var ids: FixedArray[u32, 1]=fixed_new()
+	let empty=ids.as_slice()
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: empty.take(0), reserved: false)!=LA_GRAPH_NONE: return false
+	if not la_interned_lines_retain(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: result.id): return false
+	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: empty.take(0), reserved: true)
+	if id==LA_GRAPH_NONE: return false
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: result.id)!=0: return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return false
+	let drained=la_release_queue_drain(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), limit: 3)
+	let none=LaOptionalId(present: false, id: 0)
+	if drained.refused or drained.spent!=1 or as_u32(drained.request>>32)!=LA_GRAPH_SPACE: return false
+	if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: drained.request, first: none, second: none, directory: false): return false
+	let request=la_graph_front(fifo.as_slice())
+	if as_u32(request>>32)!=LA_GRAPH_LINES or as_u32(request)!=result.id: return false
+	let p=la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: as_u32(request))
+	if p!=block: return false
+	let steps=LaOptionalId(present: true, id: p)
+	if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request:, first: steps, second: none, directory: false): return false
+	for i in 0..<10:
+		let next=la_graph_front(fifo.as_slice())
+		if as_u32(next>>32)!=LA_GRAPH_ITEMS or as_u32(next)!=p: return false
+		let done=la_line_retire_step(edit store: store.as_mut_slice(), p:)
+		if done!=(i==9): return false
+		let more=LaOptionalId(present: not done, id: p)
+		if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: next, first: more, second: none, directory: false): return false
+	return la_release_queue_is_empty(fifo.as_slice()) and store[p+1]==0

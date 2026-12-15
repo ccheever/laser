@@ -13,7 +13,7 @@ fn gd_fields(form, first, count, total: u32, marker: Slice[u8]) -> GDFields:
 	var marked=false
 	if first<=total:
 		if count<=total-first and form<3 and marker.len==16:
-			marked=marker.eq_at(0,GD_DESCRIBED)
+			marked=gd_match(src: marker, pat: GD_DESCRIBED, at: 0)
 	return GDFields(form:, first:, count:, marked:)
 
 

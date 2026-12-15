@@ -162,9 +162,7 @@ fn door_durable(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	let p=door_first(r:,t: 104,a: x[0])
 	if x[1]==0:
-		if p==0: return 0
-		let prior=r.at(p)
-		return prior.b
+		return as_u64(p)
 	let value=door_input(t: 104,x:)
 	if p!=0:
 		r[p]=value
@@ -192,7 +190,8 @@ fn door_session(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 		let cleared=door_clear(edit r:,t: 92)
 		let busy=door_clear(edit r:,t: 101)
 		let leases=door_lease(edit r:,op: 67,x:)
-		return door_event(edit r:,kind: 17,id: x[0],pkg: 0,name: 0,detail: 0)
+		let event=door_event(edit r:,kind: 17,id: x[0],pkg: 0,name: 0,detail: 0)
+		return 1
 	if op==109 or op==110: return door_callback(edit r:,op:,x:)
 	if op==111:
 		let p=door_first(r:,t: 92,a: x[0])

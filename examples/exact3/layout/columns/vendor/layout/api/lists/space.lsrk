@@ -1,0 +1,95 @@
+// The caller supplies node-local proofs independently of subtree counts.
+fn la_constraint_space_normalize_for(value: LaConstraintSpace, deps: LaSubtreeDeps, hints: LaSubtreeHints) -> LaConstraintSpace:
+	var key=value
+	let px=la_subtree_hints_node_fixed_px_inline(hints)
+	let horizontal=value.writing.mode==LA_WRITING_MODE_HORIZONTAL_TB and not value.has_fragmentainer
+	let own=px and not value.ignore_own_size.x
+	let independent=la_subtree_hints_node_no_own_inline_basis(hints) and (value.fixed_inline.present or own) and horizontal
+	var basis=value.percent_basis
+	let absent=LaOptionalUnit(present: false, raw: 0)
+	if (deps.percentage.first==0 and deps.calc.first==0) or independent: basis.first=absent
+	if deps.percentage.second==0 and deps.calc.second==0: basis.second=absent
+	key.percent_basis=basis
+	var offer=value.available
+	let unlimited=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	if own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE:
+		offer.first=unlimited
+	if deps.available_block==0: offer.second=unlimited
+	key.available=offer
+	if not value.exclusions.present and not value.clearance_floor.present and deps.clearance==0:
+		key.has_bfc_offset=false
+		key.bfc_offset=LaLayoutPoint(x: 0, y: 0)
+	return key
+
+fn la_constraint_space_normalize(value: LaConstraintSpace, deps: LaSubtreeDeps) -> LaConstraintSpace:
+	return la_constraint_space_normalize_for(value:, deps:, hints: la_subtree_hints_unproven())
+
+fn la_lists_flag(v: bool) -> u64:
+	if v: return 1
+	return 0
+
+// Stable row representation. Payload words of absent options and intrinsic
+// offers are canonical zeroes, even if the caller left stale bits there.
+fn la_lists_raw(present: bool, v: i32) -> u64:
+	if present: return as_u64(as_u32(v))
+	return 0
+
+fn la_lists_id(v: LaOptionalId) -> u64:
+	if v.present: return as_u64(v.id)
+	return 0
+
+fn la_space_write(edit a: Slice[u64], v: LaConstraintSpace) -> void:
+	a[0]=as_u64(v.available.first.tag)
+	a[1]=la_lists_raw(present: v.available.first.tag==0, v: v.available.first.raw)
+	a[2]=as_u64(v.available.second.tag)
+	a[3]=la_lists_raw(present: v.available.second.tag==0, v: v.available.second.raw)
+	a[4]=la_lists_flag(v.fixed_inline.present)
+	a[5]=la_lists_raw(present: v.fixed_inline.present, v: v.fixed_inline.raw)
+	a[6]=la_lists_flag(v.fixed_inline.present and v.fixed_inline.definite)
+	a[7]=la_lists_flag(v.fixed_block.present)
+	a[8]=la_lists_raw(present: v.fixed_block.present, v: v.fixed_block.raw)
+	a[9]=la_lists_flag(v.fixed_block.present and v.fixed_block.definite)
+	a[10]=la_lists_flag(v.percent_basis.first.present)
+	a[11]=la_lists_raw(present: v.percent_basis.first.present, v: v.percent_basis.first.raw)
+	a[12]=la_lists_flag(v.percent_basis.second.present)
+	a[13]=la_lists_raw(present: v.percent_basis.second.present, v: v.percent_basis.second.raw)
+	a[14]=la_lists_flag(v.ignore_own_size.x)
+	a[15]=la_lists_flag(v.ignore_own_size.y)
+	a[16]=la_lists_flag(v.ignore_own_bounds.x)
+	a[17]=la_lists_flag(v.ignore_own_bounds.y)
+	a[18]=la_lists_flag(v.layout_root)
+	a[19]=la_lists_flag(v.new_formatting_context)
+	a[20]=as_u64(as_u32(v.margin_strut.positive))
+	a[21]=as_u64(as_u32(v.margin_strut.negative))
+	a[22]=la_lists_flag(v.has_bfc_offset)
+	a[23]=la_lists_raw(present: v.has_bfc_offset, v: v.bfc_offset.x)
+	a[24]=la_lists_raw(present: v.has_bfc_offset, v: v.bfc_offset.y)
+	a[25]=la_lists_flag(v.clearance_floor.present)
+	a[26]=la_lists_raw(present: v.clearance_floor.present, v: v.clearance_floor.raw)
+	a[27]=la_lists_flag(v.exclusions.present)
+	a[28]=la_lists_id(v.exclusions)
+	a[29]=la_lists_flag(v.has_fragmentainer)
+	a[30]=la_lists_raw(present: v.has_fragmentainer, v: v.fragmentainer.available_block)
+	a[31]=0
+	if v.has_fragmentainer: a[31]=as_u64(v.fragmentainer.break_rules)
+	a[32]=la_lists_flag(v.incoming_break.present)
+	a[33]=la_lists_id(v.incoming_break)
+	a[34]=v.env
+	a[35]=as_u64(v.writing.mode)
+	a[36]=as_u64(v.writing.direction)
+
+fn la_space_read(a: Slice[u64]) -> LaConstraintSpace:
+	let available=LaOffer(first: LaAvailable(tag: as_u32(a[0]), raw: as_i32(a[1])), second: LaAvailable(tag: as_u32(a[2]), raw: as_i32(a[3])))
+	let fixed_inline=LaFixed(present: a[4]!=0, raw: as_i32(a[5]), definite: a[6]!=0)
+	let fixed_block=LaFixed(present: a[7]!=0, raw: as_i32(a[8]), definite: a[9]!=0)
+	let percent_basis=LaBasis(first: LaOptionalUnit(present: a[10]!=0, raw: as_i32(a[11])), second: LaOptionalUnit(present: a[12]!=0, raw: as_i32(a[13])))
+	let ignore_own_size=LaAxes(x: a[14]!=0, y: a[15]!=0)
+	let ignore_own_bounds=LaAxes(x: a[16]!=0, y: a[17]!=0)
+	let margin_strut=LaMarginStrut(positive: as_i32(a[20]), negative: as_i32(a[21]))
+	let bfc_offset=LaLayoutPoint(x: as_i32(a[23]), y: as_i32(a[24]))
+	let clearance_floor=LaOptionalUnit(present: a[25]!=0, raw: as_i32(a[26]))
+	let exclusions=LaOptionalId(present: a[27]!=0, id: as_u32(a[28]))
+	let fragmentainer=LaFragmentainer(available_block: as_i32(a[30]), break_rules: as_u32(a[31]))
+	let incoming_break=LaOptionalId(present: a[32]!=0, id: as_u32(a[33]))
+	let writing=LaWriting(mode: as_u32(a[35]), direction: as_u32(a[36]))
+	return LaConstraintSpace(available:, fixed_inline:, fixed_block:, percent_basis:, ignore_own_size:, ignore_own_bounds:, layout_root: a[18]!=0, new_formatting_context: a[19]!=0, margin_strut:, has_bfc_offset: a[22]!=0, bfc_offset:, clearance_floor:, exclusions:, has_fragmentainer: a[29]!=0, fragmentainer:, incoming_break:, writing:, env: a[34])

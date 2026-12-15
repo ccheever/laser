@@ -68,10 +68,13 @@ fn gd_append(edit bytes: Arena[u8], src: Slice[u8]) -> bool:
 		if not bytes.push(src[i]): return false
 	return true
 
-fn gd_intern(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], s, suffix: Slice[u8]) -> u32:
+fn gd_intern(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], s, suffix: Slice[u8], key_limit: u32) -> u32:
 	facets no_gc, fuel
 	let known=gd_find(keys:, buckets:, entries:, s:, suffix:)
 	if known!=0: return known
+	// Check logical bytes even when the runtime can use inline storage.
+	let required=as_u64(keys.len)+as_u64(s.len)+as_u64(suffix.len)
+	if required>as_u64(key_limit): return 0
 	if entries.len>=buckets.len:
 		if not gd_grow(edit buckets:, edit entries:): return 0
 	let offset=keys.len
@@ -156,7 +159,7 @@ fn gd_merge(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[
 		if n>src.len-at or count==0 or count>meta.len-pos: return 4294967295
 		let name=src.tail(at).take(n)
 		if not gd_valid_name(name): return 4294967295
-		let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"")
+		let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"", key_limit: 2147483647)
 		var last: u32=0
 		for j in 0..<count:
 			let v=meta[pos+j]

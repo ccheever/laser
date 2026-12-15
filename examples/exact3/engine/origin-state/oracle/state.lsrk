@@ -158,8 +158,7 @@ fn os_event(edit h:Arena[u32], event:u32) -> unit:
 		let err=os_fits(edit h:,answer:a)
 		if err==0:
 			status=os_bit(os_answer(edit h:,answer:a,current:true))
-			var what=h[a]+40
-			if event==8: what=49
+			let what=h[OS_WHAT]
 			payload=os_message_len(what)+h[h[OS_LOG]]
 		else:
 			status=100+os_message_len(err)

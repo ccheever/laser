@@ -5,7 +5,10 @@ impl RawToken {
     }
     /// Borrow the source at the byte range returned by K.
     pub fn text(self, src: &str) -> &str {
-        &src[self.start as usize..self.end as usize]
+        let bounds =
+            syntax_ffi::cs_text_query(self.kind as u32, self.start, self.end, self.line, self.col)
+                .unwrap();
+        &src[bounds.start as usize..bounds.end as usize]
     }
 }
 

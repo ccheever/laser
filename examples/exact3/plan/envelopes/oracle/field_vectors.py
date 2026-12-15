@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 
-root=Path(os.environ['LANE_ROOT'])/'rust'
+root=Path(os.environ['RUST_TREE'])
 src=root/'plan/src'
 target=Path(os.environ['CARGO_TARGET_DIR'])/'release'
 oracle=Path(__file__).parent

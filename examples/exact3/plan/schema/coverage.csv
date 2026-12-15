@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build.rs,937,build,partial,1,codec.lsrk validate.lsrk typed.lsrk generate.lsrk,validation and typed K generation
-plan/build/digest.rs,75,src,complete,2,json.lsrk digest.lsrk hash.lsrk,strict JSON and SHA-256 via base 002
-plan/build/rows.rs,139,src,partial,2,rows.lsrk typed.lsrk,typed rows and static materialization
-plan/tests/digest.rs,117,test,partial,0,oracle/harvest.rs,opcode names and masks pending
+plan/build.rs,937,build,complete,3,generate.lsrk codec.lsrk validate.lsrk descriptors.lsrk constants.lsrk typed.lsrk emit.lsrk vocab.lsrk rust.lsrk runtime.lsrk,K parses and emits the schema group. Other groups own companion generators.
+plan/build/digest.rs,75,src,complete,3,digest.lsrk cursor.lsrk json.lsrk hash.lsrk,Base snapshot 002 supplies canonical JSON and SHA-256.
+plan/build/rows.rs,139,src,complete,3,wire.lsrk rows.lsrk typed.lsrk rust.lsrk,Hosted K owns cells. Adapter exposes Rust Vec loans and formatting.
+plan/tests/digest.rs,117,test,replayed,3,oracle/harvest.rs oracle/digest_test.lsrk oracle/metadata_test.lsrk,All five unchanged cases and three-arm replay.

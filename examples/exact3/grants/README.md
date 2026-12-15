@@ -12,19 +12,23 @@ The production Rust checkout is unchanged.
 Run these commands in the grants lane on the provisioned Mac.
 
 ```bash
-source /Users/ccheever/k-port/lanes/grants/lane-env.sh
+source "$LANE_ROOT/lane-env.sh"
+export RUST_TREE="$LANE_ROOT/rust"
 cd "$LANE_ROOT/laser/examples/exact3/grants"
 ./check.sh
 ./check.sh bench
 ```
 
-The default command collects inputs in a scratch copy and checks the
+From another checkout supply `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` as absolute paths. Supply `LASER_PIN` when
+the compiler is outside a checkout and no KPORT pin file is available.
+Run `./check.sh build` to build K with no Rust tree. The default command collects inputs in a scratch copy and checks the
 recorded answers against the original locked crate. It joins the K files
 in `order`, builds and verifies the library with Lean, checks native and
 Wasm results, runs the mutation checks and tests the Rust adapter. A
 successful run writes [evidence.json](evidence.json). Logs, generated C
 and Rust bindings, compiled objects and staged workspaces stay under
-`$LANE_ROOT/scratch`. Cargo runs offline with the reference toolchain.
+`$CARGO_TARGET_DIR/grants-check`. Cargo runs offline with the reference toolchain.
 Native test linking uses the installed MacOSX26.5 SDK. Wasm runs in Node.
 
 `./check.sh replay` runs the native test arms against recorded vectors

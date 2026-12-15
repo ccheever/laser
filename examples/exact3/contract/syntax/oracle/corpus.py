@@ -1,6 +1,8 @@
 """Replay every public raw/token vector under laser test, in bounded shards."""
 import concurrent.futures
 import os
+import hashlib
+import platform
 from pathlib import Path
 import re
 import struct
@@ -66,6 +68,23 @@ def run(item):
     index,group = item
     name = Path(f'corpus_{index:03d}.lsrk')
     code,tests = render(group)
+    # Optional local reuse for overlapping coordinator merge cycles.
+    # A clean checkout still runs every test by default. Keep the actual
+    # parity output and bind it to the full generated program and pin.
+    saved = None
+    if os.environ.get("CS_SHARD_CACHE"):
+        key = hashlib.sha256(Path("compiler-pin").read_bytes()+platform.platform().encode())
+        key.update(name.name.encode())
+        key.update(code)
+        saved = Path(os.environ["CS_SHARD_CACHE"])/key.hexdigest()
+        saved.parent.mkdir(parents=True,exist_ok=True)
+        if saved.is_file():
+            log = saved.read_text()
+            m = re.search(r': (\d+)/(\d+) passed',log)
+            if m and m[1]==m[2] and int(m[1])>=tests and 'FAIL' not in log:
+                name.with_suffix('.log').write_text(log)
+                print(name,len(group),'vectors',tests,'replay batches',m[1],'checks (cached)',flush=True)
+                return True
     name.write_bytes(code)
     del code
     result = subprocess.run([os.environ['LASER'],'test',str(name)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -75,6 +94,10 @@ def run(item):
     if result.returncode or not m or int(m[1])!=int(m[2]) or int(m[1])<tests:
         print(name, 'FAILED',log[-550:],flush=True)
         return False
+    if saved is not None:
+        tmp = saved.with_suffix(f'.{os.getpid()}.tmp')
+        tmp.write_text(log)
+        tmp.replace(saved)
     print(name,len(group),'vectors',tests,'replay batches',m[1],'checks',flush=True)
     name.unlink()
     return True

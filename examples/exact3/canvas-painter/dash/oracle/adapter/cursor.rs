@@ -44,8 +44,11 @@ pub fn accept(input: impl Iterator<Item = f64>) -> (Session, u32) {
     (unit, code)
 }
 
-fn encode(p: &Path, t: Transform) -> Vec<u32> {
-    let mut src = t.0.map(f32::to_bits).to_vec();
+fn encode(p: &Path, t: Transform) -> Vec<u64> {
+    let mut src = vec![0; 14];
+    src[0] = 1;
+    src[7..13].copy_from_slice(&t.0.map(|x| f64::from(x).to_bits()));
+    src[13] = p.verbs().len() as u64;
     for verb in p.verbs() {
         let z = [0.; 2];
         let (tag, a, b, c) = match *verb {
@@ -58,14 +61,16 @@ fn encode(p: &Path, t: Transform) -> Vec<u32> {
         };
         src.push(tag);
         for p in [a, b, c] {
-            src.extend(p.map(f32::to_bits));
+            src.push(u64::from(p[0].to_bits()) | (u64::from(p[1].to_bits()) << 32));
         }
     }
     src
 }
+#[cfg(test)]
 fn point(a: &[u32]) -> Point {
     [f32::from_bits(a[0]), f32::from_bits(a[1])]
 }
+#[cfg(test)]
 fn points(a: &[u32]) -> Vec<Point> {
     a.chunks_exact(2).map(point).collect()
 }
@@ -77,41 +82,44 @@ fn finish(
 ) -> Result<Centreline, Refusal> {
     m.update(trace);
     match status {
-        1 => return Err(Refusal::Exhausted),
-        2 => return Err(Refusal::Transitions),
+        1 => return Err(Refusal::Transitions),
+        2 => return Err(Refusal::Exhausted),
         0 => {}
         _ => panic!("invalid K request"),
     }
     let mut words = vec![0; u.size(0).unwrap() as usize];
     assert!(u.read(0, &mut words).unwrap());
     let mut cut = Centreline::default();
-    let mut rest = &words[..];
-    while let Some((&n, tail)) = rest.split_first() {
-        let (p, r) = tail.split_at(2 * n as usize);
+    assert_eq!(&words[..2], &[0, trace[0]]);
+    let mut rest = &words[2..];
+    while !rest.is_empty() {
+        let n = rest[0] as usize;
+        let flag = rest[1];
+        let (p, r) = rest[2..].split_at(n);
         rest = r;
-        if n == 1 {
-            cut.dots.push(point(p))
-        } else {
-            cut.runs.push(Contour {
-                points: points(p),
+        let pts = p
+            .iter()
+            .map(|&v| [v as u32, (v >> 32) as u32].map(f32::from_bits));
+        match flag {
+            0 => cut.runs.push(Contour {
+                points: pts.collect(),
                 closed: false,
-            })
+            }),
+            2 => cut.dots.extend(pts),
+            _ => panic!("invalid K contour"),
         }
     }
     Ok(cut)
 }
 pub fn stroke(u: &mut Session, s: &Stroke, m: &mut Meter) -> Result<Centreline, Refusal> {
-    let params = [s.shift[0], s.shift[1], s.offset].map(f64::to_bits);
-    let mut trace = [m.left.0 as u64, 0, 0, 0];
-    let status = u
-        .cut(
-            0,
-            &encode(s.path, s.matrix),
-            s.caps as u32 + 2 * s.rectangle as u32,
-            &params,
-            &mut trace,
-        )
-        .unwrap();
+    let mut q = encode(s.path, s.matrix);
+    q[1] = m.left.0 as u64;
+    q[2..4].copy_from_slice(&s.shift.map(f64::to_bits));
+    q[4] = s.rectangle as u64;
+    q[5] = s.caps as u64;
+    q[6] = s.offset.to_bits();
+    let mut trace = [0; 4];
+    let status = u.cut(0, &q, &mut trace).unwrap();
     if std::env::var_os("DASH_TRACE").is_some() {
         eprintln!("DashUnit.cut returned {status}");
     }
@@ -188,6 +196,17 @@ mod private {
         pos: &mut [u64; 2],
         shift: [f64; 2],
     ) -> Result<Vec<u32>, Exhausted> {
+        probe(op, src, args, m, pos, shift, &[])
+    }
+    fn probe(
+        op: u32,
+        src: &[u32],
+        args: &[u32],
+        m: &mut Meter,
+        pos: &mut [u64; 2],
+        shift: [f64; 2],
+        q: &[u64],
+    ) -> Result<Vec<u32>, Exhausted> {
         let mut dst = vec![0; 64];
         loop {
             let mut trace = [
@@ -200,7 +219,7 @@ mod private {
                 shift[0].to_bits(),
                 shift[1].to_bits(),
             ];
-            let n = dash_k::dash_inspect(op, src, args, &mut trace, &mut dst).unwrap();
+            let n = dash_k::dash_inspect(op, src, args, q, &mut trace, &mut dst).unwrap();
             if n == u32::MAX {
                 return Err(Exhausted);
             }
@@ -263,13 +282,14 @@ mod private {
         Held(all)
     }
     pub fn measured(c: Cursor, t: Transform, m: &mut Meter) -> Result<Held<Measured>, Exhausted> {
-        Ok(decode(&inspect(
+        Ok(decode(&probe(
             0,
-            &encode(c.0, t),
+            &[],
             &[],
             m,
             &mut [0; 2],
             [0.; 2],
+            &encode(c.0, t),
         )?))
     }
     pub fn append(c: &mut Measured, p: Piece, tol: f32, m: &mut Meter) -> Result<(), Exhausted> {

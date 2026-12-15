@@ -169,6 +169,22 @@ fn index_row(op: u32, k: u32) {
 }
 fn index_cases() {
     index::capture();
+    let mut seed = 0x35678009u32;
+    for n in [0, 1, 2, 3, 5, 7, 13, 16, 17, 31, 63, 64] {
+        let before = (0..n)
+            .map(|i| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                ((seed % 9) as i32 - 4, char::from(32 + i))
+            })
+            .collect::<Vec<_>>();
+        for fault in [SortFault::None, SortFault::ReverseEqual] {
+            let mut after = before.clone();
+            let mut scratch = SortScratch::new();
+            scratch.set_fault(fault);
+            shared_sort_by_key_with(&mut after, &mut scratch, |p| p.0.pack());
+            sort_row(&before, &after, fault == SortFault::ReverseEqual);
+        }
+    }
     let mut m = KeyMap::<u32, u64>::new();
     m.set_limit(8);
     let mut w = Writer::new();
@@ -228,11 +244,16 @@ fn main() {
     }
 
     extras::cases();
+    extras::containers();
+    extras::chunks();
+    extras::messages();
+    extras::evolution();
     extras::lists();
     extras::boundaries();
     extras::plans();
     extras::migrations();
     extras::views();
+    extras::debug_cases();
     extras::diagnostics();
     extras::conversions();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
@@ -392,3 +413,18 @@ fn main() {
     }
 }
 mod extras;
+
+fn sort_row(before: &[(i32, char)], after: &[(i32, char)], rev: bool) {
+    let mut w = Writer::new();
+    w.bool(rev);
+    w.u32(before.len() as u32);
+    for &(key, letter) in before {
+        w.u64(key.pack());
+        w.u32(letter as u32);
+    }
+    for &(key, letter) in after {
+        w.u64(key.pack());
+        w.u32(letter as u32);
+    }
+    emit("sort", w)
+}

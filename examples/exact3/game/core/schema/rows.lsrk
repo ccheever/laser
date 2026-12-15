@@ -1,0 +1,99 @@
+// Fixed capacities accompany the shape. They are intentionally absent
+// from the wire encoding. A growing list must consume at least one byte
+// per element. A fixed sequence can have zero-width elements.
+fn gc_schema_cap(edit r: GDReader, cap, length: u32) -> bool:
+	if length<=cap: return true
+	return gd_schema_error(edit r:, code: 6, ty: as_u64(cap), tag: length)
+
+fn gc_schema_value(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], caps: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// An enum and its selected variant share a frame at value time.
+	var stack: FixedArray[u32, 195]=fixed_new()
+	var top: u32=0
+	var p: u32=0
+	while true:
+		let kind=as_u32(nodes[p])
+		let start=r.pos
+		var n: u32=0
+		var fields: u32=0
+		var cap=GD_NONE
+		if p/8<caps.len: cap=caps[p/8]
+		if kind<11:
+			let bits=gd_read(edit r:, src:, kind:)
+			if r.code!=0: return false
+			let stored=gd_put(edit dst:, at: start, kind:, bits:)
+			if stored==GD_NONE: return gd_error(edit r:, code: 8, at: start, why: 0)
+		if kind==11:
+			let length=gd_blob(edit r:, src:, text: true)
+			if r.code!=0: return false
+			if not gc_schema_cap(edit r:, cap:, length:): return false
+		if kind==14: n=as_u32(gd_read(edit r:, src:, kind: 0))
+		if kind==12 or kind==13:
+			n=as_u32(nodes[p+2])
+			if kind==12:
+				if cap==GD_NONE:
+					n=gd_length(edit r:, src:, count: true)
+				else:
+					n=as_u32(gd_read(edit r:, src:, kind: 3))
+					if r.code==0 and not gc_schema_cap(edit r:, cap:, length: n): return false
+			if r.code!=0: return false
+			if nodes[p+13]==0:
+				if n>0 and kind==12 and cap==GD_NONE:
+					let at=r.pos
+					return gd_error(edit r:, code: 2, at:, why: 6)
+				n=0
+		if kind>=15:
+			if kind==16:
+				p=gd_variant(edit r:, src:, nodes:, p:)
+				if r.code!=0: return false
+			n=as_u32(nodes[p+2])
+			fields=1
+		if r.code!=0: return false
+		if n>0:
+			stack[top]=p+8
+			stack[top+1]=n
+			stack[top+2]=fields
+			top+=3
+		for i in 0..<66:
+			if top==0: return true
+			let left=stack[top-2]
+			if left==0:
+				top=top-3
+				continue
+			p=stack[top-3]
+			if stack[top-1]!=0: stack[top-3]=as_u32(nodes[p+4])
+			stack[top-2]=left-1
+			break
+	return false
+
+// Scratch may change on refusal. Only a complete, exact read yields
+// bytes for publication. The store's synthetic run prefix is 12 bytes.
+@export_abi
+pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32, src: Slice[u8], store_run: bool, edit nodes: Slice[u64], edit scratch: Slice[u8]) -> GDReader:
+	facets no_gc, fuel
+	certify no_alloc
+	var r=gd_reader()
+	if count==0:
+		if src.len!=0:
+			let bad=gd_error(edit r:, code: 2, at: 0, why: 7)
+		return r
+	if scratch.len<src.len:
+		let full=gd_error(edit r:, code: 8, at: 0, why: 0)
+		return r
+	let decoded=gd_shape_decode(src: shape, edit nodes:)
+	if decoded.code!=0: return decoded
+	if decoded.pos!=shape.len:
+		let bad=gd_error(edit r:, code: 2, at: decoded.pos, why: 8)
+		return r
+	if store_run and count>src.len and nodes[5]!=0:
+		let bad=gd_error(edit r:, code: 2, at: 12, why: 9)
+		return r
+	for i in 0..<src.len: scratch[i]=src[i]
+	if nodes[5]!=0:
+		for i in 0..<count:
+			if not gc_schema_value(edit r:, src:, nodes:, caps:, edit dst: scratch): break
+	if gd_end(edit r:, limit: src.len):
+		r.written=src.len
+	else:
+		if store_run and (r.code==1 or r.code==2): r.at+=12
+	return r
