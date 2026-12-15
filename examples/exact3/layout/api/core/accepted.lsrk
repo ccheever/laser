@@ -21,8 +21,10 @@ fn la_accepted_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: 
 	facets no_gc, fuel
 	if reply.len<3 or row.len==0 or rows.len!=spare.len: return 4
 	if op!=20 and op!=23 and op!=26: return 4
+	// A short handle loan would strand an entry after removing its key.
+	if meta.len>=LA_PG_HEADER and as_u32(meta[LA_PG_HANDLES]>>32)>rows.len: return 4
+	let before=la_pages_len(meta)
 	let put=op==20
-	let replaced=put and la_table_read(meta:, pool:, op: 24, lo: key, hi: 0)!=0
 	let code=la_table_change(edit meta:, edit pool:, edit spare:, op:, lo: key, hi: 0, edit reply:)
 	if code!=0: return code
 	reply[2]=0
@@ -33,7 +35,7 @@ fn la_accepted_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: 
 	else:
 		rows[slot]=LaAcceptedRoot(space: 0, solver: 0, fragment: 0)
 		reply[2]=la_table_drain(edit meta:, edit pool:)
-	if replaced or not put:
+	if not put or la_pages_len(meta)==before:
 		row[0]=prior
 		reply[0]=1
 	else: reply[0]=0

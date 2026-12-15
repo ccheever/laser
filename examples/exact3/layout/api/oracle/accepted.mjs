@@ -55,6 +55,12 @@ for (const [at, result] of [[1, 1], [3, 2], [5, 3], [7, 4], [9, 4], [11, 4]]) {
 }
 change(20, 0n, 0)
 assert.equal(reply[0], 0n)
+// A truncated loan on an already published table must be refused
+// before unpublishing anything, including a free-list entry.
+args[5] = args[7] = 0
+change(23, 0n, 4)
+change(20, 0n, 4)
+args[5] = args[7] = 2
 read(0n, a)
 read(key, null)
 row.set(zero)
