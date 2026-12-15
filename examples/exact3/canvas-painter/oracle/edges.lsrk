@@ -412,6 +412,10 @@ pub fn test_cp_blur_boundary() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u64,32]=fixed_new()
 	if cp_blur(h: h.as_slice(),path: 10,sigma: f32_from_bits(2139095040))!=18446744073709551615: return false
+	if cp_area(width: 4294967295,height: 4294967297)!=18446744073709551615: return false
+	if cp_area(width: 4294967295,height: 4294967298)!=18446744073709551615: return false
+	if cp_area(width: 4294967295,height: 4294967296)!=18446744069414584320: return false
+	if cp_area(width: 18446744073709551615,height: 0)!=0: return false
 	// A three-pixel reach on all sides makes width exactly 2^32.
 	h[1]=4294967290
 	h[2]=4294967289

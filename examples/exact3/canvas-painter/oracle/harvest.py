@@ -55,7 +55,7 @@ def harvest(s,r,run,e):
     stock,ported=logs
     if stock!=ported:
         mismatches=[]
-        for i,(a,b) in enumerate(zip(read(stock),read(ported),strict=True)):
+        for i,(a,b) in enumerate(zip(read(stock),read(ported))):
             if a!=b: mismatches.append((i,str(a)[:90],a[2],b[2]))
         raise AssertionError((len(mismatches),mismatches[:8]))
     rows=list(read(stock))

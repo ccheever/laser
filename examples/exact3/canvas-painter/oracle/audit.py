@@ -51,6 +51,25 @@ def probes(s,flags,run,e):
     del os.environ["CP_TRACE"]
     assert trace.read_bytes()==Path("oracle/scenes.bin").read_bytes()
     e["bound_scene_bytes"]=trace.stat().st_size
+    for probe in ('draw','roots','shaded'):
+        run('rustc',*flags,'--extern',f"k_painter={s}/libk_painter.rlib",
+            f'oracle/{probe}.rs','-o',s/probe)
+    draws,error=run(s/'draw').strip().split(' ',1)
+    e['draw_budget']=dict(draws=int(draws),refusal=error)
+    roots=[line.split() for line in run(s/'roots').splitlines()]
+    assert roots and all(a==b for a,b in roots)
+    e['radial_root_bits']=[a for a,b in roots]
+    print('draw budget',e['draw_budget'],'roots',e['radial_root_bits'],flush=True)
+    stats={}
+    for line in run(s/'shaded').splitlines():
+        kind,*values=line.split()
+        total,refused,painted,samples=map(int,values)
+        assert 0<painted<=total-refused and samples>0
+        stats[kind]=dict(inputs=total,refused=refused,shaded=painted,grid_samples=samples)
+    assert stats.keys()=={'drawImage','pattern','linear','radial','conic'}
+    assert sum(row['inputs'] for row in stats.values())>=1_000_000
+    e['shader_cases']=dict(seed='9e3779b97f4a7c15',cases=stats)
+    print('shaders',stats,flush=True)
     out=run(s/'generated')
     lists,bad_lists,callbacks,bad_callbacks,images,invalid=map(int,out.split())
     assert min(lists,callbacks,images)>=1_000_000

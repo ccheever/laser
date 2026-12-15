@@ -1,5 +1,5 @@
 // Compare signed zero directly. Interpolation would hide its sign.
-include!(concat!(env!("R"), "/canvas-painter/src/gradient.rs"));
+include!(concat!(env!("S"), "/reference/canvas-painter/src/gradient.rs"));
 #[link(name = "engine", kind = "static")]
 unsafe extern "C" {}
 #[allow(dead_code)]

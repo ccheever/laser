@@ -23,8 +23,21 @@ fn cp_blur(h: Slice[u64],path: u32,sigma: f32) -> u64:
 	if box.x>box.r: return 0
 	let width=gp_extent(lo: box.x,hi: box.r,size: as_u32(h[1]),reach:)
 	let height=gp_extent(lo: box.y,hi: box.b,size: as_u32(h[2]),reach:)
-	if width>0 and height>gp_unavailable/width: return gp_unavailable
-	return width*height
+	return cp_area(width:,height:)
+
+// A quotient overflow guard becomes an unavailable __multi3 on wasm.
+// Compute the low limbs and carry. At most one cross term is nonzero.
+fn cp_area(width,height: u64) -> u64:
+	facets no_gc, fuel
+	let a=width>>32
+	let b=height>>32
+	if a!=0 and b!=0: return gp_unavailable
+	let x=width&4294967295
+	let y=height&4294967295
+	let low=x*y
+	let high=a*y+b*x+(low>>32)
+	if high>4294967295: return gp_unavailable
+	return (high<<32)|(low&4294967295)
 
 fn cp_shadow(h: Slice[u64]) -> bool:
 	return cp_f(h:,i: 60)!=gp_zero and (cp_d(h:,i: 61)!=0.0 or cp_d(h:,i: 62)!=0.0 or cp_d(h:,i: 63)!=0.0)
