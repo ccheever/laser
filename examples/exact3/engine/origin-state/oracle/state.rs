@@ -270,7 +270,95 @@ fn trace(mode: u32, events: &[u32]) {
         );
     }
 }
+fn stamped_capture() {
+    let mut b = PlanBuilder::new(0, 0);
+    let text = b.primitive(TypeKind::String);
+    let num = b.primitive(TypeKind::Number);
+    let shape = b.record("Note", &[("id", text), ("updatedAt", num)]);
+    let argument = b.constant(&Value::Unit);
+    let action = b.action("put", &[], &[], argument);
+    let plan = b.plan();
+    let decl = Declaration {
+        name: "notes".into(),
+        shape,
+        key: FieldsId(0),
+        authority: 0,
+        order: vec![1, 0, 0, 0, 1],
+        region: RegionsId(0),
+        pitch: 48.,
+        pending: SlotsId(1),
+        current: SlotsId(2),
+        failure: SlotsId(3),
+        entities: vec![],
+        served: None,
+        sites: vec![WriteSite {
+            action,
+            statement_offset: 7,
+            operation: Operation::Put,
+            argument,
+            pending: Some(SlotsId(4)),
+            result: Some(SlotsId(5)),
+        }],
+    };
+    let mut s = OriginState::new(
+        decl,
+        SlotsId(0),
+        0,
+        Default::default(),
+        384.,
+        1,
+        Draws::Replay(Default::default()),
+    )
+    .with_projected_order(Some((1, true, &ProjectedOrderLinks::PROJECTED)));
+    assert_eq!(s.declaration().name, "notes");
+    assert_eq!(s.markers(action).unwrap(), &[7]);
+    assert!(s.markers(ActionsId(999)).is_none());
+    let note = |id: &str, n: f64| Value::record(vec![Value::str(id), Value::Number(n)]);
+    for a in [
+        OriginAnswer::Opened(Ok(head(0))),
+        OriginAnswer::Window {
+            read: 1,
+            rows: Ok((head(0), vec![note("a", 1.)])),
+        },
+    ] {
+        s.fits(&a).unwrap();
+        s.apply_answer_pure(a, true);
+    }
+    let writes = s.begin_publish();
+    s.conclude_publish(writes, true, true);
+    for (i, key) in ["b", "c", "d"].into_iter().enumerate() {
+        let w = s
+            .capture_with::<true, _>(
+                plan,
+                action,
+                10,
+                &vec![Value::Bool(false); 6],
+                |_, hook| {
+                    hook(0, &[], false, &mut |_, _, _| Ok(note(key, 0.)))?;
+                    Ok(())
+                },
+                |_, fix| fix,
+            )
+            .unwrap();
+        let Value::List(items) = &w.iter().find(|x| x.0 == SlotsId(0)).unwrap().1 else {
+            panic!()
+        };
+        let Value::Record(first) = &items[0] else {
+            panic!()
+        };
+        let Value::Number(stamp) = first[1] else {
+            panic!()
+        };
+        assert_eq!(stamp.to_bits(), 1f64.to_bits() + 1 + i as u64);
+        if i == 0 {
+            s.concluded(false);
+        }
+    }
+    assert_eq!(s.counts().stamp_floor_reads, 3);
+    assert_eq!(s.counts().stamped_points, 3);
+}
 pub fn all() {
+    stamped_capture();
     trace(
         0,
         &[

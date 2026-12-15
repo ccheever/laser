@@ -86,9 +86,6 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 		let _=os_restore(edit h:)
 	if op==39: return os_step(edit h:,kind:a,key:b,data:c)
 	if op==40: return os_key(h:,row:a)
-	if op==41: return os_bit(os_busy(h)!=0)
-	if op==42: return os_bit(os_exact(h))
-	if op==43: return os_code(edit h:,why:a)
 	if op==45:
 		h[OS_SERVED]=os_bit(a==b)
 		h[OS_ASK]=h[OS_SERVED]
@@ -98,7 +95,7 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 	if op==48:
 		let n=h[a]
 		for i in 0..<n:
-			if os_eq(h:,a:h[h[a+1]+i],s:b"exactTime"): return 1
+			if h[h[a+1]+i]!=0: return 1
 	if op==49:
 		if a==1: return os_text(edit h:,s:b"en-US")
 		if a==2: return os_text(edit h:,s:b"UTC")
@@ -107,5 +104,6 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 		return os_text(edit h:,s:b"main")
 	if op==50:
 		h[OS_POS]=os_bit(h[a]==1 and h[h[a+1]]==1)
-	if op==44: return os_bit(os_equiv(h:,a:,b:))
+	if op==51: return os_bit(os_lookup(h:,v:h[OS_SITES],key:a,off:0)!=OS_NONE)
+	if op==52: return 21+a
 	return 0

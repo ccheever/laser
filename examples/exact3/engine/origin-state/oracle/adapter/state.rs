@@ -63,17 +63,20 @@ pub fn notebook_write_stamps(opened: &CollectionPlan) -> bool {
 }
 impl DrawRefusal {
     pub fn capability(self) -> &'static str {
-        message(match self {
-            Self::Missing { .. } => 21,
-            Self::Extra { .. } => 22,
-            Self::Truncated { .. } => 23,
-            Self::Order { .. } => 24,
-        })
+        message(Vm::new().call(
+            52,
+            &[match self {
+                Self::Missing { .. } => 0,
+                Self::Extra { .. } => 1,
+                Self::Truncated { .. } => 2,
+                Self::Order { .. } => 3,
+            }],
+        ))
     }
 }
 pub struct OriginState {
     vm: Vm,
-    declaration: Declaration,
+    declarations: BTreeMap<u32, Declaration>,
     markers: BTreeMap<u32, (Vec<u32>, Vec<usize>)>,
     sites: Vec<u32>,
     live: RefCell<Option<Box<dyn FnMut() -> [u8; 16]>>>,
@@ -155,8 +158,8 @@ impl OriginState {
         }
         v.wide(9, &[], viewport.to_bits());
         Self {
+            declarations: BTreeMap::from([(v.get(OS_NAME), declaration)]),
             vm: v,
-            declaration,
             markers,
             sites,
             live: RefCell::new(live),
@@ -284,7 +287,7 @@ impl OriginState {
         (p != 0).then(|| self.vm.head(p))
     }
     pub fn declaration(&self) -> &Declaration {
-        &self.declaration
+        &self.declarations[&self.vm.get(OS_NAME)]
     }
     pub fn superseded(&self, r: u64) -> bool {
         self.vm.wide(12, &[], r) != 0
@@ -302,9 +305,15 @@ impl OriginState {
         self.vm.call(24, &[refused as u32]);
     }
     pub fn markers(&self, a: ActionsId) -> Option<&[u32]> {
+        if self.vm.call(51, &[a.0]) == 0 {
+            return None;
+        }
         self.markers.get(&a.0).map(|x| x.0.as_slice())
     }
     pub fn marker_sites(&self, a: ActionsId) -> Option<&[usize]> {
+        if self.vm.call(51, &[a.0]) == 0 {
+            return None;
+        }
         self.markers.get(&a.0).map(|x| x.1.as_slice())
     }
     pub fn window_slot(&self) -> SlotsId {
@@ -335,6 +344,9 @@ impl OriginState {
         }
     }
     pub fn projection_reads_ref<T: 'static>(&self) -> Option<&T> {
+        if self.vm.get(OS_TRACKER) == 0 {
+            return None;
+        }
         self.tracker.as_deref()?.downcast_ref()
     }
     pub fn set_projection_reads<T: 'static>(&mut self, t: Option<Box<T>>) {
@@ -346,6 +358,9 @@ impl OriginState {
         self.tracker.take()?.downcast().ok()
     }
     pub fn reply_status_ref<T: 'static>(&self) -> Option<&T> {
+        if self.vm.get(OS_REPLY) == 0 {
+            return None;
+        }
         self.reply.as_deref()?.downcast_ref()
     }
     pub fn set_reply_status<T: 'static>(&mut self, t: Option<Box<T>>) {
@@ -438,13 +453,13 @@ impl OriginState {
         ) -> Result<(), E>,
         on_refusal: impl Fn(usize, &'static str) -> E,
     ) -> Result<Vec<(SlotsId, Value)>, E> {
-        let Some((offsets, sites)) = self.markers.get(&action.0) else {
+        let Some((offsets, sites)) = self.markers(action).zip(self.marker_sites(action)) else {
             return Ok(vec![]);
         };
         let v = &self.vm;
         let kinds = v.vec(
             0,
-            plan.type_(self.declaration.shape)
+            plan.type_(self.declaration().shape)
                 .fields
                 .iter()
                 .map(|id| kind(plan.type_(plan.field(id).ty).kind)),
@@ -459,7 +474,7 @@ impl OriginState {
             &[Value],
         ) -> Result<Value, E>| {
             let i = sites[at];
-            let site = &self.declaration.sites[i];
+            let site = &self.declaration().sites[i];
             let pc = site.statement_offset as usize;
             let mut status = v.call(27, &[i as u32]);
             if status == 100 {
