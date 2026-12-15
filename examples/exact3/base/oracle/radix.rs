@@ -21,6 +21,19 @@ fn main() {
         let s = format!("_{x:04X}");
         assert_eq!(base_hex4(s.as_bytes(), 1).unwrap(), x);
     }
+    let alphabet=b"0123456789abcdefABCDEF+- xgG?!.:_/\"";
+    let mut total=0;
+    let mut accepted_plus=0;
+    for &a in alphabet { for &b in alphabet { for &c in alphabet { for &d in alphabet {
+        let s=[a,b,c,d];
+        let want=u32::from_str_radix(std::str::from_utf8(&s).unwrap(),16).unwrap_or(65536);
+        let strict=if a==b'+' {65536} else {want};
+        assert_eq!(base_hex4(&s,0).unwrap(),want,"{s:?}");
+        assert_eq!(base_hex4_strict(&s,0).unwrap(),strict,"{s:?}");
+        total+=1;
+        accepted_plus+=usize::from(want!=strict);
+    }}}}
+    println!("{total} four-byte fields, {accepted_plus} valid plus forms");
     for i in 0..4096 {
         let x = seed.next();
         let width = i % 26;
