@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    uses();
     let mut blocks = vec![];
     let mut errors = vec![];
     let mut nb = 0;
@@ -151,4 +152,97 @@ fn main() {
     std::fs::write("blocks.bin", &blocks).unwrap();
     std::fs::write("errors.bin", &errors).unwrap();
     println!("{nb} block vectors, {ne} diagnostic vectors");
+}
+
+fn text(out: &mut Vec<u8>, s: &str) {
+    put(out, s.len());
+    out.extend(s.as_bytes());
+}
+fn spans(out: &mut Vec<u8>, s: contract_syntax::Span) {
+    for x in [s.line, s.col, s.end_col, s.source_id] {
+        put(out, x as usize);
+    }
+}
+fn use_decl(s: &str, out: &mut Vec<u8>) {
+    text(out, s);
+    match contract_syntax::parse_source_partial_raw(s, 29) {
+        Ok(f) => {
+            assert_eq!(f.uses.len(), 1);
+            let d = &f.uses[0];
+            put(out, 0);
+            spans(out, d.span);
+            text(out, &d.path);
+            put(out, d.names.len());
+            for n in &d.names {
+                spans(out, n.span);
+                text(out, &n.name);
+                text(out, n.alias.as_deref().unwrap_or(""));
+            }
+        }
+        Err(p) => {
+            let first = &p.errors[0];
+            let status = match first.id {
+                "syntax-expected" => 8,
+                "syntax-expected-name" if first.message.contains(" is reserved") => 9,
+                "syntax-expected-name" => 10,
+                "syntax-expected-newline" => 11,
+                "syntax-expected-path" => 14,
+                "contract-no-imports" => 15,
+                x => panic!("{s:?} {x}"),
+            };
+            put(out, status);
+            spans(out, first.span);
+        }
+    }
+}
+fn uses() {
+    let mut dst = vec![];
+    let mut count = 0;
+    for name in [
+        "A",
+        "One, Two",
+        "First as Foo, Second as Bar",
+        "A as B",
+        "Card as UiCard",
+    ] {
+        for path in [
+            "",
+            ".",
+            "./a",
+            "./a.contract",
+            "../file.contract",
+            "../foo.ts",
+            "./file.tsx",
+            "foo.js",
+            "foo.mjs",
+            "foo.cjs",
+            "foo.json",
+            "foo.ts",
+            "exact:key",
+            "pkg",
+            "..",
+            "x.contract",
+            "../a.contract.js",
+            "./🔥.contract",
+        ] {
+            use_decl(&format!("use {name} from \"{path}\"\n"), &mut dst);
+            count += 1;
+        }
+    }
+    for s in [
+        "use",
+        "use if",
+        "use x as",
+        "use x as for",
+        "use x from 3",
+        "use x here",
+        "use x from \"a\" b",
+        "use x, 1",
+        "use x as if from \"x\"",
+    ] {
+        use_decl(s, &mut dst);
+        count += 1;
+    }
+    std::fs::write("uses.bin", dst).unwrap();
+    println!("{count} use vectors");
 }
