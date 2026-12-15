@@ -29,3 +29,4 @@ let counter=as_u32(offset>>4)|let counter=as_u32(offset)>>4|high_counters
 if state[2]==0: z=sc_auth|if state[2]!=0: z=sc_auth|split
 amount>sc_pb_limit(hash)-offset|amount>=sc_pb_limit(hash)-offset|window3
 var block=as_u32(offset/as_u64(size))+1|var block=as_u32(offset/as_u64(size))+2|window2
+if sig.len!=64: return false|if false: return false|pverify_edge1

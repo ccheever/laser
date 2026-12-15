@@ -581,7 +581,8 @@ fn audit() {
     assert_eq!(even.as_bytes()[0], 2);
     let even_sig = ecdsa_p256_sign(&scalar, b"audit").unwrap();
     let mut extra = sig.clone();
-    extra.push(0);
+    // A redundant high zero in S preserves its value if the length guard is lost.
+    extra.insert(32, 0);
     for (i, (pk, signature)) in [
         (key.as_slice(), &sig[..63]),
         (&key, &extra),
