@@ -308,6 +308,7 @@ fn main() {
     source_vectors::cases();
     source_vectors::numbers();
     origin_vectors::run();
+    private::run();
     ordered_vectors::run();
     apart::cases();
     apart_vectors::run();
@@ -324,4 +325,10 @@ mod apart {
         batch.entries().filter(|(k,_)|k.starts_with(prefix)&&k.get(6)==Some(&6)).filter_map(|(k,v)|Some((k,v?))).collect()
     }
     include!(concat!(env!("S"),"/apart.rs"));
+}
+
+#[allow(dead_code,unused_imports)]
+mod private {
+    use crate::{Field,Holding,Projection,Scalar,Value};
+    include!(concat!(env!("S"),"/private.rs"));
 }
