@@ -95,7 +95,7 @@ the refusal payload and order of each rendered list.
 The Rust oracle and benchmark total 727 lines. The Rust adapter adds
 262 lines including constant extraction and binding imports. The K
 replay is 119 lines before generating batches. The Wasm runner is 24
-lines of JavaScript. Python orchestration uses 676 lines and the shell
+lines of JavaScript. Python orchestration uses 682 lines and the shell
 entry point uses eight. None counts toward the port. The production
 module builds from K and committed data alone. The scripts use the
 web lead's Linux socket restrictions and temporary-directory setup,
@@ -107,6 +107,6 @@ oracle rows and runs the generated input and adapter checks alone.
 and repeats failing cases against a clean copy of the Rust checkout.
 Stock results never override the original exits. The Linux runner
 disables Internet sockets including loopback. Several upstream browser
-and session tests require them. The session runner uses the Cargo
+and session tests require them. Both session packages use the Cargo
 target directory for temporary IPC paths because the broker appends
 a digest, process ID and timestamp to the socket name.

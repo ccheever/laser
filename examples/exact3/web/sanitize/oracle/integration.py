@@ -47,6 +47,11 @@ def offline():
     return [sys.executable,'-B','../oracle/offline.py'] if sys.platform.startswith('linux') else []
 
 
+def session_temp(pkg):
+    # The session broker adds a digest, pid and timestamp to the socket name.
+    return w.parent if pkg.startswith('exact-session-') else w
+
+
 def integrate(stage, clean, assigned=False):
     install()
     options = dict(os.environ,SANITIZE_DIR=str(w), SANITIZE_CONSTANTS=str(w/'constants.rs'),
@@ -57,8 +62,7 @@ def integrate(stage, clean, assigned=False):
     packages = ['exact-static-web','exact-session-verify','exact-session-web']
     prefix = 'assigned-' if assigned else ''
     for pkg in packages:
-        # The session broker adds a digest, pid and timestamp to the socket name.
-        options['TMPDIR'] = str(w.parent if pkg=='exact-session-web' else w)
+        options['TMPDIR'] = str(session_temp(pkg))
         trace = w/(prefix+pkg+'.calls')
         trace.write_text('')
         cmd = offline()+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',pkg]
