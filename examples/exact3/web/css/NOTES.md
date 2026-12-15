@@ -21,6 +21,8 @@ publishes a diagnostic name. No WebRequest opcode change is proposed
 until there is a validation provider.
 
 The lead assembler accepted sanitize, styles, modes, css in dependency
-order, 46 input files at the integration revision tested. This checks
+order, 46 input files at the integration revision tested. The first step checks
 source assembly only. The group test also calls the providers extracted
 from those original files in isolation.
+
+The assembled graph also passed laser check with zero diagnostics.

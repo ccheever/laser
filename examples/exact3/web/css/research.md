@@ -127,3 +127,25 @@ a malformed header or an exhausted document counter. Removing the
 disabled branch at line 173 allowed ranking on a previously profitable
 but subsequently disabled sheet. Two new private-state tests construct
 these conditions.
+
+The repeat run on the same state mutations rejected both changes.
+No accepted mutant was waived.
+
+## Differential checkpoint
+
+The native64 and wasm32 release builds each reported 381 approved and
+359 residual sites for the joined CSS unit. All 331 tests passed in
+native-o3, native-asan-ubsan and Pilot. The 2,033 oracle rows include
+41 numbers, 66 declaration cases, 1,013 motion cases, 320 required-export
+cases, 81 sheet and expression cases and 512 binding decisions. Optimized
+native comparisons matched four million generated inputs. Node checked
+1,884 calls in the release Wasm module. The fault audit rejected 18
+deliberate changes and 18 executable kmutate changes, with the invalid
+range counted separately in evidence.json.
+
+In addition, the lead's join.assemble on sanitize, styles, modes and css
+produced a seven-module graph. The compiler reported
+`OK (178672.33 ms, 0 diags, 1395/3212 checks deleted)` for laser check.
+This separate joint check did not attempt Lean verification of the other
+groups. The full system and the unmodified app tests are stronger checks
+of the boundary than the private-function fixture.
