@@ -34,11 +34,22 @@ def build(s):
         match crate::k::host_changed(before.as_bytes(),after.as_bytes(),&mut range).unwrap(){
             0=>None,1=>Some(Self{file:file.into(),range:Some(range)}),_=>panic!("bad text")
         }""")
-    s=s.replace("step.elapsed_ms = None;", """
-        if !crate::k::host_timings(false,true,step.elapsed_ms.is_some()).unwrap(){
-            step.elapsed_ms=None;
+    s=replace(s,"without_timings(","""
+        let bytes=wire::pack(self);
+        let mut dst=vec![0;bytes.len()+256];
+        loop {
+            let n=crate::k::host_build_json(&bytes,true,&mut dst).unwrap();
+            if n==-1{dst.resize(dst.len()*2,0);continue}
+            assert!(n>=0);
+            return serde_json::from_slice(&dst[..n as usize]).unwrap()
         }""")
-    return s.replace("return self.elapsed_ms;", "return self.elapsed_ms.filter(|_|crate::k::host_timings(false,false,true).unwrap());")
+    s=replace(s,"elapsed_ms(","""
+        #[cfg(target_os="ios")]
+        let value: Option<u64>=None;
+        #[cfg(not(target_os="ios"))]
+        let value=self.elapsed_ms;
+        if crate::k::host_timings(cfg!(target_os="ios"),false,value.is_some()).unwrap(){value}else{None}""")
+    return s
 
 
 def launch(s):

@@ -506,7 +506,8 @@ pub fn builds(mut record: BuildRecord) {
     }
     std::fs::remove_dir_all(dir).unwrap();
     let changed = BuildInput::changed("app.contract", "a\nb", "a\nc").unwrap();
-    for i in 0..5 {
+    let original = record.clone();
+    for i in 0..6 {
         match i {
             1 => {
                 record.previous_key = Some("prev".into());
@@ -535,6 +536,17 @@ pub fn builds(mut record: BuildRecord) {
                 })
             }
             4 => record.steps.clear(),
+            5 => {
+                record = original.clone();
+                let step = record.steps[0].clone();
+                for t in [None, Some(0), Some(u64::MAX)] {
+                    record.steps.push(BuildStep {
+                        elapsed_ms: t,
+                        name: "x\n\"".into(),
+                        ..step.clone()
+                    });
+                }
+            }
             _ => (),
         }
         for clear in [false, true] {
@@ -543,6 +555,17 @@ pub fn builds(mut record: BuildRecord) {
             } else {
                 record.clone()
             };
+            let json = serde_json::to_string(&want).unwrap();
+            case(
+                &format!("build_wire_{i}_{clear}"),
+                &format!(
+                    "var dst: FixedArray[u8, 2048]=fixed_new()\nlet n=host_build_json(src: {}, clear: {clear}, edit dst: dst.as_mut_slice())\nreturn n=={} and host_equal(a: dst.as_slice().take({}), b: {})",
+                    b(wire::pack(&record)),
+                    json.len(),
+                    json.len(),
+                    b(&json)
+                ),
+            );
             output(
                 &format!("build_{i}_{clear}"),
                 &format!(

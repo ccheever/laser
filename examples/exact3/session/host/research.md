@@ -121,3 +121,12 @@ compact and alternate presentations. Nine comparisons, nine compact
 and nine pretty results from Rust exercise callers, anchors, keys,
 combining marks, escapes, and enclosing identity hidden from Debug.
 Rust still stores public record payloads and serde implementations.
+
+[observed] Build records share one typed transport for Display and
+compact JSON. K projects all steps including optional publication and
+old ranges, with or without timing fields. The adapter asks K for the
+stripped record and deserializes it for the caller. The original
+Serialize and Deserialize implementations on the public types remain.
+Twelve wire vectors compare exact bytes. The checkpoint passed 232
+answers and both Rust packages, including the original serialization
+test. The portable vectors cover omitted, zero and maximum milliseconds.

@@ -79,3 +79,8 @@ b", call: SourceIdentity { place: "	b", call: { place: "
 b"], anchor: "	b"], anchor="
 if held and host_equal(a: identity, b: current)	if held or host_equal(a: identity, b: current)
 if not empty:	if empty:
+b",\"elapsed_ms\":"	b",\"elapsed\":"
+b",\"open_reused\":"	b",\"open\":"
+b",\"previous_key\":"	b",\"previous\":"
+b",\"executable_bytes\":"	b",\"executable\":"
+b",\"reason\":"	b",\"why\":"

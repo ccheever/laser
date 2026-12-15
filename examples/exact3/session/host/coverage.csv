@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/host/src/build.rs,247,build,partial,2,build.lsrk,Splice ranges and display and timing presence. Rust retains record storage and serde
+session/host/src/build.rs,247,build,partial,2,build.lsrk build_json.lsrk,K owns splice and display and compact JSON including timing removal. Rust retains generic serde and materialization
 session/host/src/edit_timing.rs,23,src,complete,3,edit_timing.lsrk writer.lsrk,All bodies replaced. K directs requests and failures and encodes typed values before append. Host provides OS operations and panic transport
 session/host/src/launch.rs,445,src,partial,2,launch.lsrk,K dispatch and name table and revision I/O and source splice. Rust retains open callbacks and erased plan lifetime
 session/host/src/lease.rs,212,src,partial,2,lease.lsrk,Key and contention and token checks. Rust retains lock and file lifecycle and stored serde
