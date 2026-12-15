@@ -33,3 +33,22 @@ pub fn test_gc_events_state_slots() -> bool:
 	if s.used!=5 or a[0]!=GC_EVENTS_SLOT: return false
 	if not gc_events_apply_pointer(src:, edit rows: a.as_mut_slice(), edit state: s, pl: 80, p: 51, slot: true): return false
 	return s.used==10 and a[2]==51 and a[5]==GC_EVENTS_CONTACT
+
+// A player header has no name. Its payload offset must never be read.
+pub fn test_gc_events_state_header() -> bool:
+	let a=gc_events_row(kind: GC_EVENTS_PLAYER, pl: 17, p: 0)
+	let b=gc_events_row(kind: GC_EVENTS_PLAYER, pl: 17, p: 5)
+	return gc_events_compare(src: b"\x01\x00\x00\x00a\x01\x00\x00\x00b", a:, b:)==1
+
+// A legacy save can retain a held primary without an anchor row. A lift
+// still releases it. Another lift is a successful no-op.
+pub fn test_gc_events_state_legacy_release() -> bool:
+	let sample=b"abcdefghijklmnopqrst\x02\x00\x00\x00\x00"
+	var s=gc_events_fresh()
+	var a: FixedArray[u32, 10]=fixed_new()
+	let row=gc_events_row(kind: GC_EVENTS_PRIMARY, pl: 2, p: 16)
+	if not gc_events_append(edit rows: a.as_mut_slice(), edit state: s, v: row): return false
+	for i in 0..<2:
+		if not gc_events_apply_pointer(src: sample, edit rows: a.as_mut_slice(), edit state: s, pl: 2, p: 0, slot: false): return false
+		if s.used!=0: return false
+	return true

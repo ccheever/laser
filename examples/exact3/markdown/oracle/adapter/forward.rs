@@ -211,8 +211,12 @@ impl Atoms {
             a.kinds.push(AtomKind { name, role, form });
         }
         while !d.0.is_empty() {
+            let key = d.text();
+            // K emits strictly sorted unique keys. Reject any ordering or
+            // duplicate error before BTreeMap could conceal it.
+            assert!(a.faces.last_key_value().is_none_or(|(prev, _)| prev < &key));
             a.faces.insert(
-                d.text(),
+                key,
                 AtomFace {
                     label: d.text(),
                     icon: d.text(),
@@ -333,12 +337,12 @@ pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
         while !d.eat(";") {
             references.push(d.range())
         }
-        let def = d.range();
+        let definition = (!d.eat("-")).then(|| d.range());
         v.footnotes.push(Footnote {
             label,
             ordinal,
             references,
-            definition: (def != Range::default()).then_some(def),
+            definition,
         });
     }
     while !d.eat(";") {
@@ -378,10 +382,11 @@ impl Provider {
     pub fn name(self) -> &'static str {
         let result = call(39, "", Range::caret(self as u32 + 1), "");
         let name = Read(&result).text();
-        ["youtube", "x", "instagram", "tiktok"]
-            .into_iter()
-            .find(|&x| x == name)
-            .unwrap()
+        static NAMES: [std::sync::OnceLock<String>; 4] = [const { std::sync::OnceLock::new() }; 4];
+        let slot = &NAMES[self as usize];
+        let pinned = slot.get_or_init(|| name.clone());
+        assert_eq!(*pinned, name);
+        pinned.as_str()
     }
 }
 pub fn video(s: &str) -> bool {
@@ -468,8 +473,7 @@ pub fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
         let indent = f32::from_bits(d.n());
         let hang = d.n() != 0;
         let href = d.text();
-        let r = d.range();
-        let source = (r != Range::default()).then_some(r);
+        let source = (!d.eat("-")).then(|| d.range());
         let atom = if d.eat(";") {
             None
         } else {

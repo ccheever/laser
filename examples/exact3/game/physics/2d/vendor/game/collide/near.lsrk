@@ -1,0 +1,310 @@
+fn co_of(a,b: CoW) -> CoNear:
+	return CoNear(a:,b:,d: co_len(co_sub(a:,b:)))
+
+fn co_flip(v: CoNear) -> CoNear:
+	return CoNear(a: v.b,b: v.a,d: v.d)
+
+fn co_best(a,b: CoNear) -> CoNear:
+	if b.d<a.d: return b
+	return a
+
+fn co_on_segment(p,s,e: CoW) -> CoW:
+	let d=co_sub(a: e,b: s)
+	let dd=co_dot(a: d,b: d)
+	if dd==0.0: return s
+	let u=co_clamp(x: co_dot(a: co_sub(a: p,b: s),b: d)/dd,lo: 0.0,hi: 1.0)
+	return co_step(a: s,b: d,k: u)
+
+// The unconstrained witnesses are admissible on the closed segments.
+fn co_on_both(u,v: f64) -> bool:
+	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0
+
+fn co_segments(p,q,s,e: CoW,det: bool) -> CoNear:
+	let d1=co_sub(a: q,b: p)
+	let d2=co_sub(a: e,b: s)
+	var best=co_of(a: p,b: co_on_segment(p:,s:,e:))
+	best=co_best(a: best,b: co_of(a: q,b: co_on_segment(p: q,s:,e:)))
+	best=co_best(a: best,b: co_of(a: co_on_segment(p: s,s: p,e: q),b: s))
+	best=co_best(a: best,b: co_of(a: co_on_segment(p: e,s: p,e: q),b: e))
+	if det:
+		let r=co_sub(a: p,b: s)
+		let a=co_dot(a: d1,b: d1)
+		let b=co_dot(a: d1,b: d2)
+		let c=co_dot(a: d1,b: r)
+		let ee=co_dot(a: d2,b: d2)
+		let f=co_dot(a: d2,b: r)
+		let denom=a*ee-b*b
+		if a>0.0 and ee>0.0 and denom>0.0:
+			let u=co_clamp(x: (b*f-c*ee)/denom,lo: 0.0,hi: 1.0)
+			let v=co_clamp(x: (b*u+f)/ee,lo: 0.0,hi: 1.0)
+			let w=co_clamp(x: (b*v-c)/a,lo: 0.0,hi: 1.0)
+			return co_best(a: best,b: co_of(a: co_step(a: p,b: d1,k: w),b: co_step(a: s,b: d2,k: v)))
+		return best
+	let n=co_cross(a: d1,b: d2)
+	let nn=co_dot(a: n,b: n)
+	if nn>0.0:
+		let r=co_sub(a: s,b: p)
+		let u=co_dot(a: co_cross(a: r,b: d2),b: n)/nn
+		let v=co_dot(a: co_cross(a: r,b: d1),b: n)/nn
+		if co_on_both(u:,v:):
+			return co_best(a: best,b: co_of(a: co_step(a: p,b: d1,k: u),b: co_step(a: s,b: d2,k: v)))
+	return best
+
+fn co_axis(c: CoCore,i: u32) -> CoW:
+	if i==0: return c.x
+	if i==1: return c.y
+	return c.z
+
+fn co_local(c: CoCore,v: CoW) -> CoW:
+	return CoW(x: co_dot(a: v,b: c.x),y: co_dot(a: v,b: c.y),z: co_dot(a: v,b: c.z))
+
+fn co_on_box(p: CoW,c: CoCore) -> CoW:
+	let u=co_local(c:,v: co_sub(a: p,b: c.p))
+	let h=c.half
+	if co_abs(u.x)<=h.x and co_abs(u.y)<=h.y and co_abs(u.z)<=h.z: return p
+	let x=co_step(a: c.p,b: c.x,k: co_clamp(x: u.x,lo: -h.x,hi: h.x))
+	let y=co_step(a: x,b: c.y,k: co_clamp(x: u.y,lo: -h.y,hi: h.y))
+	return co_step(a: y,b: c.z,k: co_clamp(x: u.z,lo: -h.z,hi: h.z))
+
+fn co_box_at(p,d: CoW,c: CoCore,t: f64) -> CoNear:
+	let x=co_step(a: p,b: d,k: t)
+	return co_of(a: x,b: co_on_box(p: x,c:))
+
+// The interval list already owns its endpoints. A parallel dimension
+// has no cut, including when the whole segment lies on a face.
+fn co_cut(bound,x,d: f64) -> f64:
+	if d==0.0: return -1.0
+	let t=(bound-x)/d
+	if t>0.0 and t<1.0: return t
+	return -1.0
+
+fn co_exterior(m,h: f64) -> bool:
+	return m>h or m< -h
+
+fn co_segment_box(p,q: CoW,c: CoCore) -> CoNear:
+	facets no_gc, fuel
+	let delta=co_sub(a: q,b: p)
+	let lp=co_local(c:,v: co_sub(a: p,b: c.p))
+	let ld=co_local(c:,v: delta)
+	var ts: FixedArray[f64,8]=fixed_new()
+	ts[0]=0.0
+	ts[1]=1.0
+	var count: u32=2
+	for i in 0..<3:
+		let d=co_at(v: ld,i:)
+		let x=co_at(v: lp,i:)
+		let h=co_at(v: c.half,i:)
+		for j in 0..<2:
+			var bound= -h
+			if j==1: bound=h
+			let t=co_cut(bound:,x:,d:)
+			if t<0.0: continue
+			var k=count
+			while k>0 and ts[k-1]>t:
+				ts[k]=ts[k-1]
+				k=k-1
+			ts[k]=t
+			count+=1
+	var best=co_box_at(p:,d: delta,c:,t: 0.0)
+	for j in 1..<count:
+		let lo=ts[j-1]
+		let hi=ts[j]
+		let mid=(lo+hi)*0.5
+		var qa: f64=0.0
+		var qb: f64=0.0
+		for i in 0..<3:
+			let d=co_at(v: ld,i:)
+			let x=co_at(v: lp,i:)
+			let h=co_at(v: c.half,i:)
+			let m=x+d*mid
+			if co_exterior(m:,h:):
+				var k=x-h
+				if m< -h: k=x+h
+				qa=qa+d*d
+				qb=qb+2.0*k*d
+		var star=mid
+		if qa>0.0: star=co_clamp(x: -qb/(2.0*qa),lo:,hi:)
+		best=co_best(a: best,b: co_box_at(p:,d: delta,c:,t: star))
+		best=co_best(a: best,b: co_box_at(p:,d: delta,c:,t: hi))
+	return best
+
+fn co_box_edge(c: CoCore,n: u32) -> CoPair:
+	let i=n/4
+	let j=(i+1)%3
+	let k=(i+2)%3
+	let along=co_mul(v: co_axis(c:,i:),k: co_at(v: c.half,i:))
+	var hj=co_at(v: c.half,i: j)
+	var hk=co_at(v: c.half,i: k)
+	if (n&2)==0: hj= -hj
+	if (n&1)==0: hk= -hk
+	let m=co_step(a: co_step(a: c.p,b: co_axis(c:,i: j),k: hj),b: co_axis(c:,i: k),k: hk)
+	return CoPair(a: co_sub(a: m,b: along),b: co_add(a: m,b: along))
+
+fn co_vertex(t: CoCore,i: u32) -> CoW:
+	if i==0: return t.p
+	if i==1: return t.q
+	return t.r
+
+fn co_triangle(p: CoW,t: CoCore) -> CoW:
+	let ab=co_sub(a: t.q,b: t.p)
+	let ac=co_sub(a: t.r,b: t.p)
+	let pa=co_sub(a: p,b: t.p)
+	let pb=co_sub(a: p,b: t.q)
+	let pc=co_sub(a: p,b: t.r)
+	let d1=co_dot(a: ab,b: pa)
+	let d2=co_dot(a: ac,b: pa)
+	let d3=co_dot(a: ab,b: pb)
+	let d4=co_dot(a: ac,b: pb)
+	let d5=co_dot(a: ab,b: pc)
+	let d6=co_dot(a: ac,b: pc)
+	if d1<=0.0 and d2<=0.0: return t.p
+	if d3>=0.0 and d4<=d3: return t.q
+	if d6>=0.0 and d5<=d6: return t.r
+	let va=d3*d6-d5*d4
+	let vb=d5*d2-d1*d6
+	let vc=d1*d4-d3*d2
+	if vc<=0.0 and d1>=0.0 and d3<=0.0: return co_step(a: t.p,b: ab,k: d1/(d1-d3))
+	if vb<=0.0 and d2>=0.0 and d6<=0.0: return co_step(a: t.p,b: ac,k: d2/(d2-d6))
+	if va<=0.0 and d4>=d3 and d5>=d6: return co_step(a: t.q,b: co_sub(a: t.r,b: t.q),k: (d4-d3)/((d4-d3)+(d5-d6)))
+	let s=1.0/(va+vb+vc)
+	return co_step(a: co_step(a: t.p,b: ab,k: vb*s),b: ac,k: vc*s)
+
+fn co_tri_normal(t: CoCore) -> CoW:
+	return co_cross(a: co_sub(a: t.q,b: t.p),b: co_sub(a: t.r,b: t.p))
+
+fn co_outside_edge(a,b,x,n: CoW) -> bool:
+	return co_dot(a: co_cross(a: co_sub(a: b,b: a),b: co_sub(a: x,b: a)),b: n)<0.0
+
+fn co_seg_tri(p,q: CoW,t: CoCore) -> CoNear:
+	let n=co_tri_normal(t)
+	let dp=co_dot(a: co_sub(a: p,b: t.p),b: n)
+	let dq=co_dot(a: co_sub(a: q,b: t.p),b: n)
+	if dp*dq<=0.0 and dp!=dq:
+		let x=co_step(a: p,b: co_sub(a: q,b: p),k: dp/(dp-dq))
+		var inside=true
+		for i in 0..<3:
+			let a=co_vertex(t:,i:)
+			let b=co_vertex(t:,i: (i+1)%3)
+			if co_outside_edge(a:,b:,x:,n:): inside=false
+		if inside: return co_of(a: x,b: x)
+	var best=co_of(a: p,b: co_triangle(p:,t:))
+	best=co_best(a: best,b: co_of(a: q,b: co_triangle(p: q,t:)))
+	for i in 0..<3:
+		let side=co_segments(p:,q:,s: co_vertex(t:,i:),e: co_vertex(t:,i: (i+1)%3),det: false)
+		best=co_best(a: best,b: side)
+	return best
+
+fn co_ordered(a,b: CoCore,seeds: u32) -> CoNear:
+	if a.kind==0:
+		if b.kind==0: return co_of(a: a.p,b: b.p)
+		if b.kind==1: return co_of(a: a.p,b: co_on_segment(p: a.p,s: b.p,e: b.q))
+		if b.kind==2: return co_of(a: a.p,b: co_on_box(p: a.p,c: b))
+		return co_of(a: a.p,b: co_triangle(p: a.p,t: b))
+	if a.kind==1:
+		if b.kind==1: return co_segments(p: a.p,q: a.q,s: b.p,e: b.q,det: (seeds&512)!=0)
+		if b.kind==2: return co_segment_box(p: a.p,q: a.q,c: b)
+		return co_seg_tri(p: a.p,q: a.q,t: b)
+	var best=CoNear(a: a.p,b: b.p,d: 1.7976931348623157e308)
+	for i in 0..<12:
+		let edge=co_box_edge(c: a,n: i)
+		if b.kind==2:
+			best=co_best(a: best,b: co_segment_box(p: edge.a,q: edge.b,c: b))
+		else:
+			best=co_best(a: best,b: co_seg_tri(p: edge.a,q: edge.b,t: b))
+	if b.kind==2:
+		for i in 0..<12:
+			let edge=co_box_edge(c: b,n: i)
+			best=co_best(a: best,b: co_flip(co_segment_box(p: edge.a,q: edge.b,c: a)))
+	else:
+		for i in 0..<3:
+			let x=co_vertex(t: b,i:)
+			let y=co_vertex(t: b,i: (i+1)%3)
+			best=co_best(a: best,b: co_flip(co_segment_box(p: x,q: y,c: a)))
+	return best
+
+fn co_near(a,b: CoCore,seeds: u32) -> CoNear:
+	if a.kind>b.kind: return co_flip(co_ordered(a: b,b: a,seeds:))
+	return co_ordered(a:,b:,seeds:)
+
+fn co_reach(c: CoCore) -> CoDepth:
+	if c.kind==0: return CoDepth(d: 0.0,n: c.p)
+	if c.kind==1: return CoDepth(d: co_len(co_sub(a: c.q,b: c.p))*0.5,n: co_mul(v: co_add(a: c.p,b: c.q),k: 0.5))
+	if c.kind==2: return CoDepth(d: co_len(c.half),n: c.p)
+	let m=co_mul(v: co_add(a: co_add(a: c.p,b: c.q),b: c.r),k: 1.0/3.0)
+	var r: f64=0.0
+	for i in 0..<3: r=co_max(a: r,b: co_len(co_sub(a: co_vertex(t: c,i:),b: m)))
+	return CoDepth(d: r,n: m)
+
+fn co_span(c: CoCore,n: CoW) -> CoSpan:
+	let x=co_dot(a: c.p,b: n)
+	if c.kind==0: return CoSpan(lo: x,hi: x)
+	if c.kind==2:
+		let u=co_local(c:,v: n)
+		let r=c.half.x*co_abs(u.x)+c.half.y*co_abs(u.y)+c.half.z*co_abs(u.z)
+		return CoSpan(lo: x-r,hi: x+r)
+	let y=co_dot(a: c.q,b: n)
+	var lo=co_min(a: x,b: y)
+	var hi=co_max(a: x,b: y)
+	if c.kind==3:
+		let z=co_dot(a: c.r,b: n)
+		lo=co_min(a: lo,b: z)
+		hi=co_max(a: hi,b: z)
+	return CoSpan(lo:,hi:)
+
+fn co_edge(c: CoCore,i: u32) -> CoW:
+	if c.kind==0: return co_zero()
+	if c.kind==2: return co_axis(c:,i:)
+	if c.kind==1 and i>0: return co_zero()
+	return co_unit(co_sub(a: co_vertex(t: c,i: (i+1)%3),b: co_vertex(t: c,i:)))
+
+fn co_depth(a,b: CoCore,seeds: u32) -> CoDepth:
+	let ca=co_reach(a)
+	let cb=co_reach(b)
+	let delta=co_sub(a: ca.n,b: cb.n)
+	var best=CoDepth(d: 1.7976931348623157e308,n: co_zero())
+	var any=false
+	// Face axes precede cross products. The final slot is the parallel fallback.
+	for i in 0..<16:
+		var axis=co_zero()
+		if i<6:
+			var c=a
+			if i>=3: c=b
+			if c.kind==2: axis=co_axis(c:,i: i%3)
+			if c.kind==3 and i%3==0: axis=co_unit(co_tri_normal(c))
+		else:
+			if i<15:
+				if (seeds&4096)==0:
+					let x=co_edge(c: a,i: (i-6)/3)
+					let y=co_edge(c: b,i: i%3)
+					axis=co_unit(co_cross(a: x,b: y))
+			else:
+				if not any:
+					var d=co_edge(c: a,i: 0)
+					if co_most(d)==0.0: d=co_edge(c: b,i: 0)
+					axis=co_across(d)
+		if co_most(axis)>0.0:
+			let u=co_span(c: a,n: axis)
+			let v=co_span(c: b,n: axis)
+			let up=v.hi-u.lo
+			let down=u.hi-v.lo
+			var depth=up
+			let same=f64_to_bits(up)==f64_to_bits(down)
+			if up>down or (up==down and ((same and co_dot(a: delta,b: axis)<0.0) or (not same and f64_to_bits(up)==0))):
+				axis=co_neg(axis)
+				depth=down
+			if not any or depth<best.d: best=CoDepth(d: depth,n: axis)
+			any=true
+	return best
+
+// Facets has one implementation. Its identity never participates in triangle
+// equality. Keep the marker separate from corner comparison.
+@export_abi
+pub fn co_facet_equal(a,b: u32) -> bool:
+	return a==3 and b==3
+
+@export_abi
+pub fn co_facet_name(edit dst: MutSlice[u8]) -> u32:
+	let name=b"Facet"
+	if dst.len<name.len: return 0
+	for i in 0..<name.len: dst[i]=name[i]
+	return name.len

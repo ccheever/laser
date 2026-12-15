@@ -1,0 +1,104 @@
+// Canonical paths are host bytes. Compare a whole component at the root
+// boundary. The canonical package root itself may be the filesystem root.
+fn cl_assets_under(real,root: Slice[u8], package: bool) -> bool:
+  if root.len==0 or not cl_assets_prefix(s: real,p: root): return false
+  var i=root.len
+  if root[i-1]!=47:
+    if real.len==i: return not package
+    if real[i]!=47: return false
+    i+=1
+  if not package: return true
+  let suffix=real.tail(i)
+  if suffix.len<6 or not suffix.eq_at(0,b"assets"): return false
+  return suffix.len==6 or suffix[6]==47
+
+// Private synchronous projection of ClRequest and ClCompletion, one pending
+// serial per job. Cells: generation, serial, phase, handle, identity pair,
+// committed bytes, first outcome, remaining request length, cancel bit.
+// Metadata flags 1/2/3 are lstat, open descriptor, resolved file respectively.
+@export_abi
+pub fn cl_assets_file_begin(generation: u64, edit job: Slice[u64]) -> u32:
+  if job.len<10 or generation==0: return 5
+  for i in 0..<10: job[i]=0
+  job[0]=generation
+  job[1]=1
+  job[2]=1
+  return 3
+
+@export_abi
+pub fn cl_assets_request(job: Slice[u64], edit request: Slice[u64]) -> u32:
+  if job.len<10 or request.len<8: return 5
+  let phase=job[2]
+  if phase==0 or phase>8: return 5
+  var op: u64=2
+  var flags: u64=1
+  var path: u64=0
+  if phase==2: op=1
+  if phase==3: flags=2
+  if phase==4 or phase==5: op=5
+  if phase==5: path=1
+  if phase==6:
+    flags=3
+    path=2
+  if phase==7: op=3
+  if phase==8: op=6
+  request[0]=job[0]
+  request[1]=job[1]
+  request[2]=op
+  request[3]=job[3]
+  request[4]=path
+  request[5]=flags
+  request[6]=job[6]
+  request[7]=job[8]
+  return 3
+
+// reason 1 missing, 2 leaves, 3 failed, 4 cancelled. Closing never
+// replaces a preceding failure. Rust File drop ignores close errors.
+fn cl_assets_finish(edit job: Slice[u64], reason: u64) -> u32:
+  if job[7]==0: job[7]=reason
+  if job[3]!=0:
+    job[2]=8
+    return 3
+  job[2]=0
+  if job[7]==0: return 0
+  job[6]=0
+  if job[7]==4: return 4
+  return 1
+
+// error is the host's projection of ErrorKind: 1 NotFound, 2 Interrupted,
+// 3 other. The host retains the original error for the winning completion.
+@export_abi
+pub fn cl_icons_read_confined(edit job: Slice[u64], generation,serial,handle,error,count,first,second: u64, real,root: Slice[u8], cancel: bool) -> u32:
+  facets no_gc, fuel
+  if job.len<10 or generation!=job[0] or serial!=job[1]: return 5
+  let phase=job[2]
+  if phase==0 or phase>8 or error>3: return 5
+  if phase==2 and error==0:
+    if handle==0 or handle>4294967295: return 5
+  else if handle!=job[3]:
+    return 5
+  if phase==7 and count>job[8]: return 5
+  job[1]+=1
+  if cancel: job[9]=1
+  if phase==8: job[3]=0
+  if phase==2 and error==0: job[3]=handle
+  if job[9]!=0: return cl_assets_finish(edit job:,reason: 4)
+  if phase==8: return cl_assets_finish(edit job:,reason: 0)
+  if error!=0:
+    if phase==7 and error==2: return 3
+    if phase==1 and error==1: return cl_assets_finish(edit job:,reason: 1)
+    if (phase==2 and error==1) or (phase>=4 and phase<=6): return cl_assets_finish(edit job:,reason: 2)
+    return cl_assets_finish(edit job:,reason: 3)
+  if phase==3:
+    job[4]=first
+    job[5]=second
+  if phase==5 and not cl_assets_under(real:,root:,package: true): return cl_assets_finish(edit job:,reason: 2)
+  if phase==6:
+    if job[4]!=first or job[5]!=second: return cl_assets_finish(edit job:,reason: 2)
+    job[8]=8192
+  if phase==7:
+    if count==0: return cl_assets_finish(edit job:,reason: 0)
+    job[6]+=count
+    return 3
+  job[2]=phase+1
+  return 3

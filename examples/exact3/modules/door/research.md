@@ -200,3 +200,14 @@ epoch table before admission. This preserves manual changes to a token's
 keys, stale status and the order of checks. The adapter only transports
 the ordered key/value pairs and the coordinator registry. Both suites
 passed and 1,924 lines matched at this checkpoint.
+
+## Stream loans on the pinned compiler
+
+A push with no supplied token now gets a slot from the K ring. The host
+keeps only opaque payloads by slot. K issues an ordered batch and consumes
+a delivery completion, returning the exact slots to release. Suspension
+leaves them live. The host still invokes arbitrary Rust Clone, Drop and
+delivery code and projects derived equality from K rows. A private test
+covers boundaries in the indexed loan and release protocols. The two
+rung 3 packages passed with 1,925 matching output lines. The default
+40 stream mutations left only the equal-to-MAX saturation edit.

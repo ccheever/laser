@@ -179,7 +179,17 @@ pub fn all() {
     w.blob(&actions.0);
     w.0.extend(pack::plan(p, &[]));
     emit("edits", &w.0, 0, &results.0);
-    for css in ["bad", "from {opacity:0} to {opacity:1}"] {
+    for css in [
+        "bad",
+        "from {opacity:0} to {opacity:1}",
+        "to {opacity:.75} from {opacity:.1; animation-timing-function: ease-in}",
+        "50% { color:red } 70% { scale:2 }",
+        "40%{ opacity: .5; animation-timing-function:steps(2,end) }",
+        "wrong {opacity:1}",
+        "to {???}",
+        "from {opacity:0",
+        "to {height:0}",
+    ] {
         let mut b = new();
         b.keyframes("bounce", css);
         let table = keyframes(b.plan());
@@ -188,6 +198,22 @@ pub fn all() {
             let mut animations = exact_motion::Animations::parse("1s bounce, 2s absent").unwrap();
             let lines = table.resolve(&mut animations);
             expected.words(&[word(animations.0.len())]);
+            for a in &animations.0 {
+                let rule = exact_motion::Keyframes::parse(css).unwrap();
+                assert_eq!(a.keyframes, rule);
+                expected.words(&[word(rule.0.len())]);
+                for f in rule.0.iter() {
+                    expected.0.extend(f.offset.to_bits().to_le_bytes());
+                    expected.words(&[word(f.values.len()), word(f.dark.len())]);
+                    for (property, v) in f.values.iter().chain(&f.dark) {
+                        expected.words(&[*property as u32]);
+                        for n in [v.x, v.y, v.z, v.w] {
+                            expected.0.extend(n.to_bits().to_le_bytes());
+                        }
+                        expected.words(&[v.oklab.into()]);
+                    }
+                }
+            }
             for line in lines {
                 expected.blob(line.as_bytes());
             }

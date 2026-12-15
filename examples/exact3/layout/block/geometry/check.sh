@@ -15,7 +15,7 @@ if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
     export CARGO_TARGET_DIR
 fi
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
-export TMPDIR="$CARGO_TARGET_DIR/layout-block-geometry" CARGO_NET_OFFLINE=true
+export TMPDIR="${BLOCK_TARGET_DIR:-$CARGO_TARGET_DIR}/layout-block-geometry" CARGO_NET_OFFLINE=true
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
 mkdir -p "$TMPDIR/bin"
 if command -v llvm-ar >/dev/null; then

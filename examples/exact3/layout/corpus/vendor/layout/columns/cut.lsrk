@@ -1,0 +1,119 @@
+fn lc_new_cut(at: LcResume,limit: i32,left,right,purpose,begin: u32) -> LcCut:
+	facets no_gc
+	let end=lu_add(a: at.start,b: limit)
+	let stop=LcCandidate(at: lc_default().after,pos: LU_MAX,fit: 0,appeal: 0)
+	let first=not at.after.valid and at.length==0 and at.start==0
+	return LcCut(at:,end:,left:,right:,purpose:,done: false,started: not at.after.valid,nested: false,tallest: 0,stop:,shortage: 0,violates: false,reach: end,first:,begin:)
+
+fn lc_tallest(boxes: Arena[LcBox],lines: Arena[LcLine],left,right: u32,edit tallest: i32) -> u32:
+	facets no_gc, fuel
+	var cut=lc_new_cut(at: lc_default(),limit: LU_MAX,left:,right:,purpose: 0,begin: 0)
+	var candidates: Arena[LcCandidate]=arena_new(0)
+	let err=lc_scan(boxes:,lines:,edit cut:,edit candidates:)
+	if err!=0: return err
+	if cut.nested: return 116
+	tallest=cut.tallest
+	return 0
+
+fn lc_choose(boxes: Arena[LcBox],lines: Arena[LcLine],edit cut: LcCut,candidates: Arena[LcCandidate]) -> void:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	var content: i32=0
+	let left=cut.left
+	let right=cut.right
+	for i in left..<right:
+		let c=boxes.at(root.first+i)
+		if c.position<2: content=lc_max(x: content,y: lu_add(a: c.y,b: c.h))
+	if root.length>0:
+		let l=lines.at(root.line+root.length-1)
+		content=lc_max(x: content,y: lu_add(a: l.y,b: l.h))
+	var best=LC_NONE
+	var pick=cut.stop
+	let n=candidates.len
+	for i in 0..<n:
+		let c=candidates.at(i)
+		cut.reach=lc_max(x: cut.reach,y: lc_max(x: c.pos,y: c.fit))
+		if pick.at.forced or c.fit>cut.end: continue
+		if c.at.forced or best==LC_NONE or c.appeal>pick.appeal or (c.appeal==pick.appeal and c.pos>=pick.pos):
+			best=i
+			pick=c
+	if not pick.at.forced and content<=cut.end: return
+	if best==LC_NONE:
+		if n==0: return
+		best=0
+		pick=candidates.at(0)
+		pick.appeal=0
+	cut.stop=pick
+	if pick.at.forced: return
+	cut.violates=pick.appeal==1
+	var rank=pick.appeal
+	if cut.violates: rank=3
+	let next=best+1
+	for j in next..<n:
+		let c=candidates.at(j)
+		if c.appeal>=rank and c.fit>cut.end:
+			content=c.fit
+			break
+	cut.shortage=lc_max(x: lu_sub(a: content,b: cut.end),y: 1)
+
+fn lc_borrow(f: LcBox,id: u32,x,y: i32) -> LcPiece:
+	facets no_gc
+	return LcPiece(source: id,id: f.id,kind: 0,index: f.index,x:,y:,h: f.h,overflow: f.overflow,bases: f.bases,first: LC_NONE,last: LC_NONE,next: LC_NONE,from_y: 0,to_y: LU_MAX,dy: 0,continues: false,temporary: true,hold: false,base_piece: LC_NONE)
+
+fn lc_link(edit pieces: Arena[LcPiece],edit parent: LcPiece,child: LcPiece) -> bool:
+	facets no_gc
+	let i=pieces.len
+	if not pieces.push(child): return false
+	if parent.first==LC_NONE:
+		parent.first=i
+	else:
+		var prev=pieces.at(parent.last)
+		prev.next=i
+		pieces[parent.last]=prev
+	parent.last=i
+	return true
+
+fn lc_resize(piece: LcPiece,h: i32,ordinal: u32) -> LcPiece:
+	facets no_gc
+	var p=piece
+	p.h=h
+	p.index+=ordinal
+	p.kind=3
+	var rect=p.overflow
+	rect.height=h
+	p.overflow=rect
+	return p
+
+fn lc_split(boxes: Arena[LcBox], edit pieces: Arena[LcPiece],edit opened: Arena[LcOpen],edit cut: LcCut,edit parent: LcPiece,limit: i32) -> u32:
+	facets no_gc
+	let at=cut.at
+	if at.column>1 or limit==LU_MAX or limit==0 or not lc_leaf(boxes): return 0
+	let root=boxes.at(0)
+	let f=boxes.at(root.first)
+	if f.y<limit or (f.y==limit and f.h==0): return 0
+	var node=root.node
+	var ordinal: u32=0
+	if at.column==1 and lc_here(at: at.after,node:) and at.after.ordinal==0 and not at.after.forced and f.h>0:
+		let piece=lc_borrow(f:,id: root.first,x: f.x,y: 0)
+		if not lc_link(edit pieces:,edit parent:,child: lc_resize(piece:,h: 0,ordinal: 0)): return LC_FULL
+		node=f.node
+		ordinal=LC_NONE
+		if not opened.push(LcOpen(node:,index: 1)): return LC_FULL
+	else:
+		if at.column!=0 or at.after.valid: return 0
+	cut.stop=LcCandidate(at: lc_break(node:,ordinal:,forced: false),pos: f.y,fit: 0,appeal: 0)
+	cut.shortage=lc_max(x: 1,y: lu_sub(a: f.y,b: limit))
+	cut.reach=f.y
+	return 1
+
+fn lc_column_in(boxes: Arena[LcBox],lines: Arena[LcLine],edit pieces: Arena[LcPiece],edit opened: Arena[LcOpen],edit cut: LcCut,edit parent: LcPiece,limit: i32) -> u32:
+	facets no_gc, fuel
+	if cut.left==0 and cut.right==1:
+		let split=lc_split(boxes:,edit pieces:,edit opened:,edit cut:,edit parent:,limit:)
+		if split==1: return 0
+		if split!=0: return split
+	var candidates: Arena[LcCandidate]=arena_new(0)
+	let err=lc_scan(boxes:,lines:,edit cut:,edit candidates:)
+	if err!=0: return err
+	let _=lc_choose(boxes:,lines:,edit cut:,candidates:)
+	return lc_pieces(boxes:,lines:,edit pieces:,edit opened:,cut:,edit parent:)

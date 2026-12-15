@@ -20,7 +20,7 @@ pub fn ch_turn(edit state: Slice[u64], edit q: Slice[u64], edit nodes: Slice[u32
 		v=0
 		charge=0
 		if cmd<=7:
-			let closed=ch_stage(edit state:, receipt: false, status: 8, address: 0, length: 0, delta: 0)
+			let closed=ch_stage(edit state:, receipt: false, status: 8, address: 0, length: 0, delta: as_u64(cmd))
 	return 14
 
 pub fn ch_submit(projected: bool, edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], ticket: u32, data: Slice[u8]) -> u32:
@@ -52,3 +52,27 @@ pub fn ch_finish(edit state: Slice[u64], projected: bool, op, action, error, ser
 	if committed: v=3
 	if poll: return 256+v
 	return v
+
+// A locally generated closed-store error has no borrowed payload.
+// Its last word identifies the command which produced the refusal.
+// The host supplies the address corresponding to the text loan.
+// For an external error it keeps the original provider's details.
+pub fn ch_report(state: Slice[u64], rejected: bool, address: u64, edit text: Slice[u8], edit fields: Slice[u64]) -> u32:
+	if state.len!=24 or fields.len<3: return 14
+	var command: u64=0
+	if not rejected and state[12]!=0:
+		if state[12]!=8 or state[13]!=0 or state[14]!=0 or state[15]==0:
+			return ch_result(state:, edit fields:)
+		command=state[15]
+	var n: u32=0
+	if command==0:
+		n=ch_template(edit dst: text, text: b"invalid byte store request")
+	if command==4:
+		n=ch_template(edit dst: text, text: b"open the collection store first")
+	if command!=0 and command!=4:
+		n=ch_template(edit dst: text, text: b"open the byte store first")
+	if n==0: return 14
+	fields[0]=address
+	fields[1]=as_u64(n)
+	fields[2]=0
+	return 7

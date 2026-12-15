@@ -139,3 +139,37 @@ The new decoder imports GsCursor, the eleventh fixed-width declaration the libra
 [observed] The first independent audit of holds/stack.lsrk recorded three 90-second timeouts. Two changed the returned presence request to one already answered. New replay guards refuse both mutations at the first repeated request. A changed condition internal to the scan still prevents the call returning. Three separate changes in save/column_codec.lsrk also prevent progress. They are open timeouts, excluded from the base audit. See [the requests to the writers](LEAD-NOTES.md). The original programs passed. The extended portable replay passed 32 entries on three arms and on Node. The bounded hold suite passed nine entries on each arm and on Node. These tests preserve the group sources.
 
 [observed] The paged cursor replay now exercises a partial final word without padding ones, an invalid mask width and the empty cursor at a nonzero row offset. The repeat refused 39 of 40 faults. The other one assigns the length already held at equality. Explicit height six, rejected height seven and a zero-level directory now catch all four surviving directory faults in isolated replays, including both positions of the changed disjunction.
+
+## Data dependencies at the sixth merge
+
+The shared silent-findings list flagged a dormant variable-needle `eq_at` call in the initial game/data copy. The store build had always enumerated only text, digest, codec and refusal. I removed the unused about, fixed and index sources and the upstream module list that referenced them. This keeps the unsafe call out of future joins. All four remaining files compare byte for byte with examples/exact3/game/data at 75f76676. Both transition builds and the isolated mutation harness still join those same four files, in that order.
+
+[observed] The fifth combined check passed 5,144 portable inputs in 32 replay entries and matched all 32 isolated controls. All 169 targeted changes compiled and failed a test. The unmodified Rust suites passed 370 store and 887 core cases with five and 19 ignored, respectively. The adapter target directory was isolated through the last doctest. GsCursor is the eleventh imported flat record used in the native transition library. The sixth merge built the same 407 declarations and verified the same 394 of 551 sites.
+
+## Query replay selection
+
+[observed] The first isolated audit selected only the direct dense vectors. They never passed a mixed source to gs_dense_piece. Of 40 changes, 15 were refused, one timed out and 24 survived. The audit now includes the Rust fallback walk. Direct probes cover primary and fallback runs crossing word boundaries, a clipped run, maximum count, the last row and the maximum ten-term mask using only fallback words. Consecutive pairs sampled from the same ordered walk also test both directions of a cross-page comparison. The full 32 portable replay entries passed under optimized native, sanitizers, Pilot and Node.
+
+[observed] The second audit refused 35 of 40 dense changes and 39 of 40 mask changes. Four preserve behavior on valid input. Two mutations made the internal dense scans stop advancing. See mutation-survivors.tsv and LEAD-NOTES.md. Across all twelve inherited files there were 421 samples. Combining repeat file runs and individual follow-ups on previously surviving changes gives 403 refusals, twelve equivalent cases on valid input and six timeouts. This is a mixture of full runs and targeted retests, separate from the fifteen-file base audit.
+
+## Atomic reference acquisition
+
+[observed] The old adapter took one K reference per live page before cloning a Rust table. A failure could leave earlier increments behind. GsSlab now takes one loan of page ids and skips GS_NONE holes. A failed retain undoes every earlier increment, including duplicates, while no destructor is eligible to run. The host packs up to 64 ids on its stack and uses a temporary vector for larger tables. Typed pages and aligned blocks stay in Rust.
+
+[observed] Four original Rust traces comprising 360 operations now issue table retains on capture and restore. A separate K test covers a short prefix that reaches u32::MAX, two ids followed by an invalid id, duplicate ids, empty input and a hole between valid ids. The actual owner binding checked rollback at the 1,025-slot boundary. Ten native and eleven bounded tests passed all arms, with eleven Node exports. All twelve manual slab changes failed, including three new rollback and hole changes. The rerun of owner, slab and bounded rejected all 6, 40 and 23 seeded changes. The joined build approved 398 of 557 sites across 408 declarations.
+
+[observed] With that slab linked to the already verified portable, holds and ties libraries, nine unmodified store test binaries passed 101 cases with one ignored. This included alloc, hash, lifecycle, limits, poison, sound, staged, store and tools. The new result is a subset of the store tests. The preceding whole workspace run remains distinct.
+
+## Release configuration
+
+[observed] On the retained-table build, an offline locked Cargo release check of store and core succeeded with an unused mutable binding in Work::counters. Only debug builds fill that binding. The adapter now declares it inside the debug branch. A second release check passed without the warning. Both release-enabled cases of tests/hash.rs passed. The fault-injection case is debug-only. The combined driver checks both crates in release configuration before testing the debug workspace. This compile check has no additional coverage claim.
+
+## Ledger handoff rehearsal
+
+[observed] A private fixture split the 61 rows into all eight directories. It reproduced the same status counts and physical input totals by rung after removal of the root inventory. Keeping both copies produced the expected duplicate coverage error. A deliberately failing dummy holds check returned exit 7. The driver captured its failure and ran all seven other dummy checks in their own working directories. This tested the driver only. No group result or coverage was claimed from fixtures.
+
+The combined report now lists by-rung input totals, status counts and contributing ledgers for the crate and each group. Physical line counts are input sizes. Partial rows still claim only the work named in coverage.csv.
+
+## Clean run through the dependent
+
+[observed] I copied the crate at d59b79bac into a scratch tree with no prior Cargo output. I unset LANE_ROOT, LANE, CARGO_TARGET_DIR and LASER_CACHE_DIR for the wrapper and used the pinned Rust copy through EXACT3_BASE. From 02:44:55 to 03:05:33 Pacific on the same macOS host, ./check.sh reproduced the fifth evidence.json byte for byte. The 5,144 inputs, 32 controls, 55 main and 29 bounded three-arm tests, 61 Wasm exports, 169 manual refusals and 370 store and 887 core passes all agreed. The seventh merge brought no group files. Its native join included table retention and built 408 declarations. The repository checks passed including 22 cap tests, issue format and all reference checks.

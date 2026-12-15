@@ -1,0 +1,92 @@
+// MIT. CORE-MATH binary64 cbrt, copyright (c) 2021-2022 Alexei Sibidanov.
+// From libm 0.2.16 cbrt.rs, nearest-even path. See libm-LICENSE.txt.
+fn base_m_abs(x: f64) -> f64:
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn base_m_error(a,b,c: f64) -> f64:
+	return f64_from_bits(base_fma(x: f64_to_bits(a),y: f64_to_bits(b),z: f64_to_bits(-c)))
+
+fn base_m_correct(y,zz,rr: f64) -> f64:
+	let y2=y*y
+	let y2l=base_m_error(a: y,b: y,c: y2)
+	let y3=y2*y
+	let y3l=base_m_error(a: y,b: y2,c: y3)+y*y2l
+	let h=((y3-zz)+y3l)*rr
+	return h*(y*f64_from_bits(0x3fd5555555555555))
+
+fn base_m_close(dy,t: f64) -> bool:
+	let a=base_m_abs(dy)
+	return base_m_abs(a-f64_from_bits(0x3ca0000000000000))<t or base_m_abs(a-f64_from_bits(0x3cb8000000000000))<t
+
+@export_abi
+pub fn base_cbrt(x: u64) -> u64:
+	let sign=x&0x8000000000000000
+	let ix=x&0x7fffffffffffffff
+	if ix==0: return x
+	if ix>=0x7ff0000000000000:
+		if ix==0x7ff0000000000000: return x
+		return x|0x8000000000000
+	var mant=ix&0xfffffffffffff
+	var e=as_u32(ix>>52)
+	if e==0:
+		let nz=clz64(ix)-%11
+		mant=(mant<<nz)&0xfffffffffffff
+		e=1-%nz
+	e=e+%3072
+	let et=e/3
+	let it=e%3
+	let raw=mant|0x3ff0000000000000
+	let reduced=(raw+%(as_u64(it)<<52))|sign
+	let zz=f64_from_bits(reduced)
+	var scale: u64=0x3ff0000000000000
+	if it==1: scale=0x3ff428a2f98d728b
+	if it==2: scale=0x3ff965fea53d6e3d
+	let z=f64_from_bits(raw)
+	let r=1.0/z
+	let rr=r*f64_from_bits((as_u64(1023-%it)<<52)|sign)
+	let c0=f64_from_bits(0x3fe1b0babccfef9c)+z*f64_from_bits(0x3fe2c9a3e94d1da5)
+	let c2=f64_from_bits(0xbfc4dc30b1a1ddba)+z*f64_from_bits(0x3f97a8d3e4ec9b07)
+	var y=c0+(z*z)*c2
+	let h=(y*y)*(y*r)-1.0
+	y=y-(h*y)*(f64_from_bits(0x3fd5555555555555)-f64_from_bits(0x3fcc71c71c71c71c)*h)
+	y=y*f64_from_bits(scale|sign)
+	var dy=base_m_correct(y:,zz:,rr:)
+	var y1=y-dy
+	dy=(y-y1)-dy
+	if base_m_close(dy:,t: f64_from_bits(0x3b40000000000000)):
+		dy=base_m_correct(y: y1,zz:,rr:)
+		y=y1-dy
+		dy=(y1-y)-dy
+		y1=y
+		if base_m_close(dy:,t: f64_from_bits(0x39d0000000000000)):
+			let az=reduced&0x7fffffffffffffff
+			if az==0x4009b78223aa307c: y1=f64_from_bits(sign|0x3ff79d15d0e8d59c)
+			if az==0x401a202bfc89ddff: y1=f64_from_bits(sign|0x3ffde87aa837820f)
+	var bits=f64_to_bits(y1)+%(as_u64(et-%1365)<<52)
+	let m=bits<<30
+	if (m^(m>>63))<=1073741824:
+		let near=(f64_to_bits(y1)+%5373952)&0xffffffffffff0000
+		if base_m_abs((f64_from_bits(near)-y1)-dy)<f64_from_bits(0x3c30000000000000) or base_m_abs(zz)==1.0:
+			bits=(bits+%32768)&0xffffffffffff0000
+	return bits
+
+// From FreeBSD msun s_cbrtf.c. Copyright (C) 1993 by Sun Microsystems,
+// Inc. All rights reserved. Developed at SunPro, a Sun Microsystems,
+// Inc. business. Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice is preserved.
+@export_abi
+pub fn base_cbrtf(x: u32) -> u32:
+	let a=x&0x7fffffff
+	if a==0 or a==0x7f800000: return x
+	if a>0x7f800000: return x|0x400000
+	let v=f32_from_bits(x)
+	var h=a/3+%709958130
+	if a<0x800000:
+		h=(f32_to_bits(v*f32_from_bits(0x4b800000))&0x7fffffff)/3+%642849266
+	var t=f32_to_f64(f32_from_bits(h|(x&0x80000000)))
+	let u=f32_to_f64(v)
+	var r=t*t*t
+	t=t*(u+u+r)/(u+r+r)
+	r=t*t*t
+	t=t*(u+u+r)/(u+r+r)
+	return f32_to_bits(f64_to_f32(t))

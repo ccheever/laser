@@ -1,0 +1,69 @@
+// Local game/store specialization. Dense keyed rows share the index
+// allocator. Internal entries point to successive ranges of 32^height
+// slots. Leaves hold (u64 key, u32 value) pairs in physical order.
+fn gc_pages_digit(slot, height: u32) -> u32:
+	return (slot>>(5*height))&31
+
+fn gc_pages_row(p: Slice[u64], rows: u64, slot: u32) -> GcPagesRead:
+	facets fuel
+	let a=gc_pages_root(p:, h: rows)
+	if a==0 or as_u64(slot)>=p[a+2]: return GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	var node=as_u32(p[a+3])
+	for i in 0..<7:
+		let height=as_u32(p[node+1])
+		let at=gc_pages_digit(slot:, height:)
+		if height==0: return gc_pages_read(p:, node:, at:, visits: i+1)
+		node=as_u32(p[node+7+2*at])
+	return GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+
+// The map reserves both paths before mutation. A tail removal discards
+// each now-empty non-root page, then resets the last root to a leaf.
+fn gc_pages_store(edit p: Slice[u64], rows: u64, slot: u32, key: u64, value: u32, pop: bool) -> u32:
+	facets fuel
+	let a=as_u32(rows)
+	let root=as_u32(p[a+3])
+	var node=gc_pages_own(edit p:, node: root)
+	let h=as_u32(p[node+1])
+	if as_u64(slot)==(as_u64(32)<<(h*5)):
+		let up=gc_pages_alloc(edit p:, height: h+1)
+		p[up+2]=1
+		p[up+6]=0
+		p[up+7]=as_u64(node)
+		node=up
+	p[a+3]=as_u64(node)
+	var path: FixedArray[u32, 7]=fixed_new()
+	var d: u32=0
+	for i in 0..<7:
+		let height=as_u32(p[node+1])
+		if height==0: break
+		path[d]=node
+		d=d+1
+		let at=gc_pages_digit(slot:, height:)
+		let link=node+7+2*at
+		var child: u32=0
+		if as_u64(at)==p[node+2]:
+			child=gc_pages_alloc(edit p:, height: height-1)
+			p[link-1]=as_u64(slot)
+			p[node+2]=p[node+2]+1
+		else:
+			let old=as_u32(p[link])
+			child=gc_pages_own(edit p:, node: old)
+		p[link]=as_u64(child)
+		node=child
+	if pop:
+		p[a+2]=p[a+2]-1
+		p[node+2]=p[node+2]-1
+		while d>0 and p[node+2]==0:
+			let _=gc_pages_free(edit p:, a: node)
+			d=d-1
+			node=path[d]
+			p[node+2]=p[node+2]-1
+		if p[a+2]==0: p[node+1]=0
+	else:
+		let i=node+6+2*(slot&31)
+		p[i]=key
+		p[i+1]=as_u64(value)
+		if as_u64(slot)==p[a+2]:
+			p[a+2]=p[a+2]+1
+			p[node+2]=p[node+2]+1
+	return node

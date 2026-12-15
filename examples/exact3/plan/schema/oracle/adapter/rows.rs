@@ -3,9 +3,7 @@
 pub mod schema {
     include!(env!("SCHEMA_BINDINGS"));
 }
-mod k {
-    include!(env!("ROW_BINDINGS"));
-}
+use schema as k;
 
 pub trait Row: Copy {
     const LAYOUT: &'static [u8];

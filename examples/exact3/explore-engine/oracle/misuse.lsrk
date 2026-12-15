@@ -291,3 +291,28 @@ pub fn test_ee_report_retry() -> bool:
 	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice(), step: 7, channel: 0, expected: b"Idle", actual: b"Yes")!=2: return false
 	if not d.as_slice().eq_at(23,b"verdict/Idle/Yesoracle Idle, engine Yes"): return false
 	return r[0]==2 and r[6]==7 and r[7]==23 and r[8]==39 and r[9]==62
+
+fn ee_session_case(app, press: u32, commands, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u64, 8192]=fixed_new()
+	var tmp: FixedArray[u64, 8192]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let open_status=model_session(edit live: live.as_mut_slice(), edit m: tmp.as_mut_slice(), data: b"", edit dst: dst.as_mut_slice(), mode: 1, app:, press:, session: 100, generation: 0, owner: 0, kind: 0)
+	if open_status!=0: return false
+	var start: u32=0
+	for i in 0..<commands.len:
+		if commands[i]!=10: continue
+		let reply=model_session(edit live: live.as_mut_slice(), edit m: tmp.as_mut_slice(), data: commands.tail(start).take(i-start), edit dst: dst.as_mut_slice(), mode: 2, app: 0, press: 0, session: 100, generation: 0, owner: 0, kind: 0)
+		if (reply>>32)!=0 or reply==0: return false
+		start=i+1
+	let trace=model_session(edit live: live.as_mut_slice(), edit m: tmp.as_mut_slice(), data: b"", edit dst: dst.as_mut_slice(), mode: 0, app: 0, press: 0, session: 100, generation: 0, owner: 0, kind: 0)
+	return trace==as_u64(expected.len) and base_compare(a: dst.as_slice().take(as_u32(trace)), b: expected)==0
+
+pub fn test_ee_measure_bits() -> bool:
+	let x=f32_from_bits(0x3f800001)
+	let minus_zero=f32_from_bits(0x80000000)
+	let nan=f32_from_bits(0x7fc00042)
+	let result=ee_measure(text: b"abc", size: nan)
+	if result==result: return false
+	if f32_to_bits(ee_measure(text: b"x", size: minus_zero))!=0x80000000: return false
+	return f32_to_bits(ee_measure(text: b"abc", size: x))==0x40400002

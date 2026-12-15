@@ -19,7 +19,15 @@ pub(super) fn pairs(w: &mut Writer, pairs: &[(String, String)]) {
 }
 pub(super) fn finish(w: Writer) -> Result<Vec<u8>, String> {
     let data = w.into_vec();
-    if k::labi_export(2, 0, 0, data.len() as u32).unwrap() == 0 {
+    if k::labi_export(
+        2,
+        0,
+        0,
+        u32::try_from(data.len()).map_err(|_| projection::message(20))?,
+    )
+    .unwrap()
+        == 0
+    {
         return Err(projection::message(20));
     }
     Ok(data)
@@ -30,7 +38,7 @@ pub(super) fn reader(b: &[u8]) -> Result<Reader<'_>, String> {
     Ok(r)
 }
 pub(super) fn end(r: &Reader<'_>) -> Result<(), String> {
-    if k::labi_end(r.remaining() as u32).unwrap() {
+    if k::labi_end(u32::try_from(r.remaining()).map_err(|_| projection::message(55))?).unwrap() {
         Ok(())
     } else {
         Err(projection::message(55))

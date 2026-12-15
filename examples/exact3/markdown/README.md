@@ -55,7 +55,8 @@ The [checked-in copy](evidence.json) is a snapshot of a successful run.
 Require exit code zero and the final complete flag. Build products, logs,
 the integration overlay and generated fixtures live under
 CARGO_TARGET_DIR/markdown-check.
-The gate reads compiler-pin and exact3-pin when supplied via KPORT.
+The gate reads K_PIN or LASER_PIN and the Exact3 pin from the environment.
+It also understands the compiler-pin and exact3-pin files under KPORT.
 Otherwise set COMPILER_PIN and EXACT3_PIN to the full commit IDs if the
 compiler and reference are outside their Git checkouts. Select Rust 1.100.1
 with RUSTUP_TOOLCHAIN. The gate records rustc --version and hashes LASER.
@@ -110,13 +111,16 @@ Read one byte per word starting at the index stored at byte offset 8
 and ending before the index stored at byte offset 0. On 1, discard all work and retry with more storage.
 2 signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
 Discard all work on an ABI trap, with unknown progress. The adapter starts
-with 8192 + 128 times source bytes + 64 times the combined other input bytes
-in **words** and doubles on capacity refusal. The overlong reply path needs only 12 bytes.
+with 4096 + 96 times source bytes + 64 times the combined other input bytes
+in **words** and doubles on capacity refusal up to the last aligned u32 byte count. The overlong reply path needs only 12 bytes.
 The adapter checks every incoming slice and segment limit against u32
 and rejects an unrepresentable workspace before allocating. Out-of-order
 replacements return status 3, which the Edit adapter maps to a panic.
 The allocation must fit the 32-bit slice ABI. Supplied storage can be reused
 immediately after consuming the result. The K region owns no heap resources.
+For empty auxiliary inputs the workspace fits at most 11,184,767 source
+bytes. Output expansion can still exhaust the region. The oversized reply
+fast path requires no proportional storage.
 
 The non-JSON values use decimal fields terminated by a colon. Strings
 carry a byte count followed by exactly those bytes. A semicolon ends a
@@ -124,7 +128,9 @@ variable group where needed. Piece scales and indents use f32 bits.
 Segment borrows are byte offset and length pairs, with empty slices
 normalized to zero. A source offset of 4294967295 introduces a decoded
 owned destination string. [forward.rs](oracle/adapter/forward.rs) gives
-the complete field order for conversion in both directions.
+the complete field order for conversion in both directions. Optional source
+and definition ranges use a single minus sign for absence. Any pair,
+including two zeros, indicates presence.
 
 ## Evidence boundaries
 
@@ -143,8 +149,24 @@ operation, including provider name selection and face lookup. The adapter
 maps a K-returned index to the corresponding borrowed Rust face. No
 reference parser is linked into the integration overlay.
 
-Scaffolding excluded from port totals is 1,620 lines in oracle/*.*,
-766 lines under oracle/adapter and 21 lines of check.sh. The two top-level
-K test files add 64 lines. Unicode classification data is checked in.
-Regenerate it with rustc on oracle/unicode.rs to compare the stdout to
-unicode.lsrk.
+The committed [fault corpus](oracle/vectors.bin.gz) is regenerated and
+compared after decompression. To reproduce the broader fault search use
+the same environment, a scratch TMPDIR and the following command per
+implementation module.
+
+```sh
+kmutate inline.lsrk --root . --run 'python3 oracle/fault.py'
+```
+
+The runner joins the source in the working copy, calls the Lean-checked
+Wasm build and compares the stored vectors and private guard tests.
+[Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
+[Regression edits](oracle/mutation-tests.tsv) record the previously accepted
+non-equivalent sites and the reviewer's additional faults. Positions are
+one-based. The [equivalence ledger](mutation-survivors.tsv) explains
+every remaining survivor.
+
+Rust generates the expected Unicode alphanumeric transitions across the
+entire scalar range at check time. The standalone K build consumes the
+checked-in table without Rust. No platform math functions or NaN-producing
+operations are needed for the finite scale and indentation calculations.
