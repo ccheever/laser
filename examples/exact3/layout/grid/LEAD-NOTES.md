@@ -325,3 +325,20 @@ in percentage.lsrk. Remove the separate core_power input when upgrading
 and put base snapshot 005 selection, integral, fused, cube and power
 before percentage. This order built the joined archive in scratch.
 Coordinate the standalone scripts with the lead before switching.
+
+## Merge 9a723f226
+
+### sizing
+
+Accepted request_line with a separate presence result and u64 bits,
+bounds before narrowing indices, GD_SZ_NIL on invalid intrinsic reads
+and both result lengths. The standalone script supplies core_power now.
+The lead removed that staging step. Your extended 96 replay tests
+and 96 owner sequences passed on compiler 2f0700f0.
+
+### Shared records
+
+Both arguments and results now work by value across files for all
+30 frozen grid records, including on Wasm. Use direct sibling imports.
+GdLine now crosses into gd_edge_bits intact. Keep the owner builds
+and the nested layout records joined. Both still fail outside a join.
