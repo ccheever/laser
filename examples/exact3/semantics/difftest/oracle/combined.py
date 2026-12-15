@@ -64,6 +64,8 @@ def stage(dest, rows, result):
         group = row['group']
         if group=='lead' or not Path(group).exists():
             continue
+        if (Path(group)/'imports').exists():
+            bodies.append((Path(group)/'imports').read_text())
         if group=='verification':
             # Unmodified private Exact Num helpers precede the consumer.
             for stem in 'records decimal writer digits text utf8 js'.split():
