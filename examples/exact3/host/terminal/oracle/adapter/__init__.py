@@ -502,6 +502,41 @@ fn ibex_message(init:bool,error:&str)->String {
             Path("oracle/adapter/fields.rs").read_text())
     section("paint","let width = rect.w.max(1) as usize;\n    let FieldLayout", "\n}\n\n#[cfg(test)]",
             Path("oracle/adapter/field_draw.inc").read_text())
+    body("term/unix","pub fn query() -> Self", """
+        let ws=rustix::termios::tcgetwinsize(io::stdout().as_fd()).ok();
+        let [w,h,x,y]=ws.map_or([0;4], |s|[s.ws_col,s.ws_row,s.ws_xpixel,s.ws_ypixel]);
+        let mut dims=[0;4];
+        assert!(crate::k::term_unix_size(ws.is_some(),w.into(),h.into(),x.into(),y.into(),&mut dims).unwrap());
+        Self{cols:dims[0] as usize,rows:dims[1] as usize,cell_px_w:dims[2] as u16,cell_px_h:dims[3] as u16}""")
+    section("term/unix","if alt_screen {","let tty_fd = tty_file","""
+        let mut step=[0];
+        let mut bytes=[0;64];
+        loop {
+            match crate::k::term_unix_guard(&mut step,alt_screen,true,&mut bytes).unwrap() {
+                0=>break,
+                65=>out.flush()?,
+                n @ 1..=64=>out.write_all(&bytes[..n as usize])?,
+                _=>unreachable!()
+            }
+        }
+        """)
+    section("term/unix","let _ = out.write_all(", "let stdin = io::stdin();","""
+        let mut step=[4];
+        let mut bytes=[0;64];
+        let mut ok=true;
+        loop {
+            ok=match crate::k::term_unix_guard(&mut step,self.alt_screen,ok,&mut bytes).unwrap() {
+                66=>break,
+                65=>out.flush().is_ok(),
+                n @ 1..=64=>out.write_all(&bytes[..n as usize]).is_ok(),
+                _=>unreachable!()
+            };
+        }
+        """)
+    body("term/unix","fn parse_osc11_dark(", """
+    let mut span=[0;2];
+    let code=crate::k::term_unix_osc11(buf,&mut span).unwrap();
+    (code!=0).then_some((code==1,span[0] as usize,span[1] as usize))""",0)
     swap("term/unix","    let readable = PollFlags::IN | PollFlags::HUP | PollFlags::ERR;","")
     section("term/unix","let stdin_ready = fds[0]", "\n        }\n        Ok(_) => Ok(Some", """
             let flags=|i:usize|fds[i].revents().bits() as u32;
