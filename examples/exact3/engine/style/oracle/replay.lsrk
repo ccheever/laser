@@ -1,0 +1,52 @@
+fn es_name(s: Slice[u8], id,a,b,c: u32) -> bool:
+	var near: FixedArray[u32, 3]=fixed_new()
+	if es_property(s:, edit near: near.as_mut_slice())!=id: return false
+	return near[0]==a and near[1]==b and near[2]==c
+
+fn es_record(s: Slice[u8], key: u64, expect: u32, visits: u64) -> bool:
+	var buf: FixedArray[u8, 700]=fixed_new()
+	var t: FixedArray[u32, 400]=fixed_new()
+	var index: FixedArray[u64, 8]=fixed_new()
+	var cost: FixedArray[u64, 1]=fixed_new()
+	if es_parse(s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice())
+	if as_u32(r)!=0: return expect==10+as_u32(r)
+	let v=es_omitted(index: index.as_slice(), key:, scan: 0, edit visits: cost.as_mut_slice())
+	if visits!=cost[0]: return false
+	if v==0: return expect==6
+	if as_u32(v)>3: return expect==4
+	return expect==as_u32(v)
+
+// Private evaluator continuation and cursor boundaries.
+pub fn test_es_guards() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: state.as_mut_slice(), count: 2, guards: 2, inputs: 1, result: 1, number: 1.0)!=1: return false
+	if state[2]!=1: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 2, guards: 2, inputs: 1, result: 3, number: 0.0)!=2: return false
+	return es_resolve(edit state: state.as_mut_slice(), count: 2, guards: 2, inputs: 1, result: 2, number: 0.0)==0
+
+pub fn test_es_guard_errors() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 1, number: 0.5)!=3: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 1, inputs: 0, result: 0, number: 0.0)!=4: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 0, number: 0.0)!=1: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 1, number: 0.0)!=5: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 2, number: 0.0)!=1: return false
+	return es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 3, number: 0.0)==6
+
+pub fn test_es_reads() -> bool:
+	var seen: FixedArray[u8, 3]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<3:
+		if es_reads(op: 7, arg: 1, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if stack[0]!=1: return false
+	if es_reads(op: 256, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=4: return false
+	if es_reads(op: 6, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if es_reads(op: 60, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=2: return false
+	if es_reads(op: 52, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=3: return false
+	var ends: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		ends[i]=i
+	var order: FixedArray[u32, 3]=fixed_new()
+	let n=es_order(names: b"bab", ends: ends.as_slice(), edit order: order.as_mut_slice())
+	return n==2 and order[0]==1 and order[1]==0
