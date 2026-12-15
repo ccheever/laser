@@ -2,19 +2,34 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility and models. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters and effects have evidence on every row. Six open
-groups have no landed work in this checkout. All geometry implementations
-have development evidence. The joined run now includes visibility. Model looks have differential evidence.
+Values, sun, clusters, effects, geometry and visibility have evidence on
+every row. Six open groups have no landed work here. Model looks have
+differential evidence and catalogue integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 92 | 25,585 | 21 sources, 64 tests and seven examples |
+| Awaiting evidence | 84 | 23,460 | 21 sources, 56 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 8 | 1,982 | Architecture, visibility, cluster slack and model looks |
-| 3, integrated | 42 | 9,806 | Thirteen sources (3,928), 28 test files (5,839) and one example (39) |
+| 2 only | 2 | 454 | Cluster slack (218) and model looks (236) |
+| 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
-## Verification
+## Joined run through visibility
+
+The 08:19 run accepted the pinned six-group build. Both targets
+reported 2,539 approvals and 1,307 residual checks. Root, geometry,
+clusters, effects, sun and visibility passed 30, 45, 52, 40, 43 and
+five batches respectively on native optimized, sanitizer, Pilot and
+Wasm. Their directed suites refused 21, 158, 75, 101, 21 and 37 edits.
+The joined adapter refused 210 early returns. The unmodified 3D and sky
+release run passed 237 tests and ignored 31, with no failures. All 21
+geometry and 40 visibility debug cases entered K. Each visibility test
+used a pane, shape order or spatial culling entry. Producer and renderer
+internals remain separate. The native archive SHA-256 is
+6ee9519de07c252f582d5c423d753df046687f1477fd785099274125e11654a9.
+This receipt predates model integration.
+
+## Earlier verification
 
 The compiler and Exact3 pins, toolchain, host and command exits are in
 evidence.json. All build output is in scratch. No reference source,
