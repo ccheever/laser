@@ -43,6 +43,8 @@ def capture():
     old=fresh()
     if log.exists(): shutil.rmtree(log)
     log.mkdir()
+    os.environ['PS_DEFAULTS']=str(work)
+    with (crate/'src/tier.rs').open('a') as f: f.write((root/'defaults.rs').read_text())
     for tier in ['2d','3d']:
         src=game/'physics'/tier/'src'
         for f in ['wire.rs','harvest.rs']: shutil.copyfile(root/f,src/f)

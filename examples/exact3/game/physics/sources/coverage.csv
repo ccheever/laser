@@ -10,7 +10,7 @@ game/physics/sources/src/saved.rs,236,src,partial,2,transaction.lsrk,Ordered dec
 game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk,scratch and tile topology and selection decisions. Rust callback traversal
 game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk,Rust PagedMap storage and edit application
 game/physics/sources/src/slots_tests.rs,102,test,replayed,1,slots.lsrk transaction.lsrk,Original unit via K name edits and saved validation. Native full case.
-game/physics/sources/src/tier.rs,101,src,partial,1,transaction.lsrk,Rust registration and capability
+game/physics/sources/src/tier.rs,101,src,complete,2,tier.lsrk,Typed registration and capability schedule with revision solve and publication requests
 game/physics/sources/src/windows.rs,143,src,complete,2,windows.lsrk types.lsrk,ordered motion windows and planar projection
 game/physics/sources/tests/terrain/continuation.rs,236,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
 game/physics/sources/tests/terrain/corners.rs,121,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.

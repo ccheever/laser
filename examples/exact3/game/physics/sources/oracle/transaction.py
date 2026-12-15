@@ -28,11 +28,22 @@ def install():
     span(f,'self.entries()\n                        .binary_search_by_key','\n                }','''let keys:Vec<_>=self.entries().iter().map(|s|entity(s.binding.collider)).collect();
                     self.entries().get(k::ps_lookup(&keys,entity(owner)).unwrap() as usize).map(|s|&s.receipt)''')
     f='tier.rs'
-    replace(f,'if super::SOURCE_PLANAR {','if k::ps_register(super::SOURCE_PLANAR).unwrap()==1 {')
-    span(f,'let result = super::source_geometry::run','    attempt.commit','''let result=super::source_geometry::run(w,&mut terrain);
-    let result=match k::ps_step(result.is_ok(),terrain.error.is_some()).unwrap(){
-        0=>result.unwrap(),
-        1=>return Err(terrain.error.unwrap()),
-        _=>return Err(Refusal::Physics(result.unwrap_err())),
-    };
-''')
+    body(f,'pub fn register(','''match k::ps_register(super::SOURCE_PLANAR).unwrap(){
+        1=>register_kind::<rigid::TileReceipt>(r), 3=>install::<Receipt>(r), _=>unreachable!()
+    }''')
+    body(f,'fn install<','''let mut r=r;
+        let mut done=0;
+        loop {
+            done=k::ps_install(done).unwrap();
+            r=match done {
+                1=>super::register(r),2=>R::Store::register(r),
+                3=>r.capability(None,|_|Box::new(Kernel{step:step_kind::<R>,#[cfg(test)] fault:None})),
+                0=>return r,_=>unreachable!()
+            };
+        }''')
+    body(f,'fn step_kind<',(root/'adapter/tier.rs').read_text())
+    body(f,'fn name(','''match k::ps_kernel(0).unwrap(){1=>"rigid sources",_=>unreachable!()}''')
+    body(f,'fn checkpoint_cost(','''exact_game_core::Cost::Bytes(k::ps_kernel(1).unwrap().into())''')
+    body(f,'fn checkpoint(','''match k::ps_kernel(2).unwrap(){1=>Box::new(()),_=>unreachable!()}''')
+    for i,name in enumerate(['restore','save','load'],3):
+        body(f,'fn '+name+'(',f'assert_eq!(k::ps_kernel({i}).unwrap(),0);'+('Ok(())' if name=='load' else ''))
