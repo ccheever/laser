@@ -71,3 +71,11 @@ plan failure or claim rung 3. Other baseline probes failed as follows.
   `error[E0063]: missing field `clipboard` in initializer of `Links``
   in core-link tests/fixtures including products/source.expr, flex.expr,
   unread.expr and body.expr. The --lib --tests probe failed too.
+
+## Coordinator sync at a4758abd
+
+Refreshed direct dependency sources including core-data and core-regions
+and upgraded the base snapshot from 002 to 003. These are unchanged
+production K files without nested vendor trees, harnesses or the separate
+plan/observe crate. The index consumes base_scalar and base_validate
+directly from the new snapshot. No missing Exact3 helper stand-in.
