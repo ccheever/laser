@@ -1460,3 +1460,13 @@ pub(super) fn forward(data: &[u8], msg: &mut [u64; 6]) -> u32 {
     }
     status
 }
+
+include!("written.rs");
+
+pub(super) fn journal_write<'a>(slot: usize, slots: usize, old: impl FnOnce() -> &'a super::Value, next: &super::Value) -> Option<bool> {
+    let result = written(slot,slots,old,next);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K written {slot} {slots} {}", result.map_or(4, u8::from));
+    }
+    result
+}

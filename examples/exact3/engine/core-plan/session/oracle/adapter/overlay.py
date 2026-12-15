@@ -17,6 +17,7 @@ def install(root):
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
+    shutil.copyfile(Path(__file__).with_name("written.rs"), directory / "written.rs")
     shutil.copyfile(Path(__file__).with_name("window.rs"), directory / "window.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
     install_forward(state, directory)
@@ -699,6 +700,15 @@ def install_value_checks(path):
 
 
 def install_fold(state, settle):
+    replace(settle, "            let written: Vec<_> = candidate", "            let timer_updates", """            let mut written = Vec::new();
+            for (&slot, next) in &candidate.changes {
+                match port::journal_write(slot, self.plan.slots.len(), || &state.graph.slots[slot].value, next) {
+                    None => break,
+                    Some(true) => written.push(SlotsId(slot as u32)),
+                    Some(false) => (),
+                }
+            }
+""")
     replace(state, "fn admits(state: &State, plan: &Plan, writes:", "        return true;", """fn admits(state: &State, plan: &Plan, router_value: Option<&Value>) -> bool {
     let Some(value) = router_value else {
 """)

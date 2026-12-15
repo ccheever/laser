@@ -250,3 +250,23 @@ fn cp_session_overrides(roots: Arena[CpSessionNumber], edit msg: Slice[u64]) -> 
 	if at==roots.len: msg[0]=0xffffffffffffffff
 	msg[1]=as_u64(n)
 	return 0
+
+// Candidate keys are sorted. Stop before the graph's private cells.
+// A count of u64::MAX denotes a non-list. Unequal lengths decide a
+// write without borrowing list contents. Equal lengths request a
+// sequence of bounded comparisons. Non-numeric cells use ce_equal.
+pub fn cp_session_authored(slot, slots: u64) -> bool:
+	return slot<slots
+
+pub fn cp_session_written(prior, next: u64) -> u32:
+	if prior!=next: return 1
+	if prior==0xffffffffffffffff: return 2
+	if prior==0: return 0
+	return 3
+
+pub fn cp_session_delta(before, after: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if before.len!=after.len or before.len>256: return 8
+	for i in 0..<before.len:
+		if f64_from_bits(before[i])!=f64_from_bits(after[i]): return 1
+	return 0

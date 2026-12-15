@@ -747,3 +747,10 @@ action, 1 for a caller request, 2 to walk out another level and
 3 for a binding with a target and range of curried arguments.
 An error status of 3 denotes the depth limit and 9 an unknown
 action. The caller evaluates the range in the enclosing scope.
+
+Op 96 replays journal selection. cp_session_authored stops the
+ordered walk at the first private graph cell. cp_session_written
+takes two list lengths or u64::MAX for non-lists. Unequal lengths
+or shapes count as changed. A request for cell comparison uses
+cp_session_delta for one to 256 number pairs and cp_session_other
+for each remaining pair. Zero signs compare equal in this view.

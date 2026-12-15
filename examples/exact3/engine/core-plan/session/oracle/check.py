@@ -68,8 +68,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (*forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if same + different + private_cells != 1_000_000 or min(same, different, private_cells, long_lists) <= 0:
+        raise ValueError("incomplete written slot comparison")
+    evidence["rungs"]["2"][-1].update(unchanged=same, changed=different, private_cells=private_cells, long_lists=long_lists, written_seed="da7a55c014f9")
     if len(forward) != 6 or min(forward) == 0 or sum(forward) != 1_000_000:
         raise ValueError("incomplete frame comparison")
     evidence["rungs"]["2"][-1].update(frame_outcomes=forward, frame_seed="da7a55c014f8")

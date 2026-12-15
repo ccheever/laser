@@ -618,3 +618,13 @@ EDITS.update({
     'forward_target': ('msg[2]=as_u64(target.target)','msg[2]=as_u64(target.curried.start)'),
     'forward_prefix': ('msg[4]=as_u64(target.curried.len)','msg[4]=as_u64(target.curried.start)'),
 })
+
+EDITS.update({
+    'diff_slots': ('return slot<slots','return slot<=slots'),
+    'diff_length': ('if prior!=next: return 1','if prior==next: return 1'),
+    'diff_atom': ('if prior==0xffffffffffffffff: return 2','if prior==0xffffffffffffffff: return 3'),
+    'diff_empty': ('if prior==0: return 0','if prior==0: return 1'),
+    'diff_numbers': ('f64_from_bits(before[i])!=f64_from_bits(after[i])','before[i]!=after[i]'),
+    'diff_page': ('before.len>256: return 8','before.len>=256: return 8'),
+    'diff_short': ('before.len!=after.len or before.len>256','before.len>after.len or before.len>256'),
+})

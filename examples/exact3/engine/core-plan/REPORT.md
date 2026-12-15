@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,443 production K lines respectively. All twenty
+and session, 1,741 and 2,463 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 294/294 native and wasm32 | 6,319 operations in 240 traces plus 54 private tests |
+| Session owner | 296/296 native and wasm32 | 6,338 operations in 241 traces plus 55 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
 | Native session adapter | 6,275/6,275 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 95 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 3,115/4,526 on the
+Lean certified 662/1,323 sites on the index trace, 3,153/4,566 on the
 session trace and 6,070/11,849 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -562,3 +562,9 @@ overlapping AppKit build a scratch-only URL probe using saved direct
 rustc flags hit E0460 for exact_core and contract_syntax. It passed
 after Cargo restored the portable dependency set. The normal check
 asks Cargo for dependencies separately before each rustc invocation.
+
+The op 96 retry passed 296/296 on both targets with the unchanged
+stock rows. All million generated comparisons matched. In 568,736
+cases the graph cell was private and the test asserted that the old
+value was never read. K reported 207,508 changes and 223,756 equal
+pairs. The full set included 15,625 lists with 255 to 519 entries.

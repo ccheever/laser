@@ -163,6 +163,18 @@ def adapted_session(work, dest, env, records):
     if len(bindings) != 2 or bindings != resolved:
         raise RuntimeError(f"framed action targets {resolved} differ from {bindings}")
     item.update(frame_targets=resolved)
+    turns = re.findall(r"^journal start\n(.*?)^journal finish$", log, re.M | re.S)
+    pending = [row.split("\t") for row in expected.splitlines() if row.startswith("journal_changes\t96\t")]
+    rows = [re.findall(r"^K written (\d+) 3 ([014])$", turn, re.M) for turn in turns]
+    if len(turns) != 6 or len(pending) != 3 * len(turns):
+        raise RuntimeError("missing journal change probes")
+    for i, calls in enumerate(rows):
+        wanted_slots = [row[4].split(",")[0] for row in pending[i*3:i*3+3] if row[6] == "1"]
+        if [slot for slot, code in calls if code == "1"] != wanted_slots:
+            raise RuntimeError(f"journal changes in turn {i} differ from stock")
+    if ("0", "0") not in rows[0] or ("1","0") not in rows[0] or not any(("3","4") in calls for calls in rows):
+        raise RuntimeError(f"missing zero-sign change or private cell {rows}")
+    item.update(journal_choices=rows)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()

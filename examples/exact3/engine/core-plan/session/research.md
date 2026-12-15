@@ -1143,3 +1143,27 @@ key expression because the plan wire reader has the same shift.
 
 Native and wasm32 passed all 294 tests, 240 traces with 6,319
 operations and 54 private tests. Lean certified 3,115 of 4,526 sites.
+
+## Written root projection
+
+The mounted adapter walks the sorted changes from the graph.
+K decides the authored cutoff before the adapter fetches the old
+value. List lengths can settle the comparison without borrowing
+contents. Equal-sized lists lend runs of up to 256 number pairs
+on the stack and use the canonical reader for other items.
+An inner aggregate can still need a variable-size byte buffer.
+The projection uses f64 equality. A change to the sign of zero
+propagates through graph readers without a journal entry.
+
+The write_slots probe starts with three authored roots and a
+private double. It submits six batches in reverse order and checks
+the order returned by the stock session. The first replay failed
+with "pinned session vectors changed" because diagnostic boundaries
+went to the combined stdout and stderr stream. Only the mounted
+trace now prints these boundaries. The original TSV is unchanged.
+
+The native and wasm32 retry passed all 296 cases over 6,338
+operations and 55 private tests. Lean certified 3,153 of 4,566 sites.
+The generator on seed da7a55c014f9 found 207,508 changed slots,
+223,756 equal values and 568,736 private cells. The old-value
+closure asserts that the index is authored on every call.

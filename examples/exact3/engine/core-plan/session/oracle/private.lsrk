@@ -1244,3 +1244,22 @@ pub fn test_cp_forward_bounds() -> bool:
 	msg[0]=20
 	msg[4]=0x100000001
 	return cp_session_forward(data:, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_journal_changes() -> bool:
+	facets no_gc, fuel
+	if cp_session_authored(slot: 0, slots: 0): return false
+	if cp_session_authored(slot: 3, slots: 2): return false
+	if not cp_session_authored(slot: 2, slots: 3): return false
+	if cp_session_written(prior: 0xffffffffffffffff, next: 0)!=1: return false
+	if cp_session_written(prior: 0, next: 0)!=0: return false
+	if cp_session_written(prior: 3, next: 3)!=3: return false
+	if cp_session_written(prior: 0xffffffffffffffff, next: 0xffffffffffffffff)!=2: return false
+	var a: FixedArray[u64,257]=fixed_new()
+	var b: FixedArray[u64,257]=fixed_new()
+	if cp_session_delta(before: a.as_slice(), after: b.as_slice())!=8: return false
+	if cp_session_delta(before: a.as_slice().take(2), after: b.as_slice().take(3))!=8: return false
+	a[0]=0x8000000000000000
+	if cp_session_delta(before: a.as_slice().take(256), after: b.as_slice().take(256))!=0: return false
+	a[255]=0x7ff8000000000000
+	b[255]=a[255]
+	return cp_session_delta(before: a.as_slice().take(256), after: b.as_slice().take(256))==1

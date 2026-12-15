@@ -20,8 +20,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 3115,
-        "lean_residual": 1411
+        "lean_approved": 3153,
+        "lean_residual": 1413
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -34,8 +34,8 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 3115,
-        "lean_residual": 1411
+        "lean_approved": 3153,
+        "lean_residual": 1413
       }
     ],
     "2": [
@@ -84,6 +84,11 @@
         "command": "./generate",
         "cwd": "$BUILD",
         "exit": 0,
+        "unchanged": 223756,
+        "changed": 207508,
+        "private_cells": 568736,
+        "long_lists": 15625,
+        "written_seed": "da7a55c014f9",
         "frame_outcomes": [
           799319,
           17125,
@@ -142,28 +147,28 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 240,
-        "operations": 6319,
-        "private": 54,
-        "passed": 294,
-        "tests": 294
+        "traces": 241,
+        "operations": 6338,
+        "private": 55,
+        "passed": 296,
+        "tests": 296
       },
       {
-        "command": "node wasm.js trace.wasm --suite trace.lsrk 294",
+        "command": "node wasm.js trace.wasm --suite trace.lsrk 296",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 6319,
-        "traces": 240,
-        "private": 54,
-        "passed": 294,
-        "tests": 294
+        "operations": 6338,
+        "traces": 241,
+        "private": 55,
+        "passed": 296,
+        "tests": 296
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 227
+        "vectors": 228
       }
     ],
     "3": []

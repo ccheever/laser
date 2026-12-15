@@ -1379,3 +1379,8 @@ cases. First-revision storage was 153,880 bytes at one row and
 measured 149,600 and 81,677,684 bytes. The reused debug target had
 debug symbols enabled and the isolated stock profile omitted them.
 Both had debug assertions enabled.
+
+The settlement journal now distinguishes the graph's bit-sensitive
+change flag from the public written root list. Signed zero, NaN and
+cross-page comparisons are exercised through the checks described
+in session/research.md. The million generated cases matched.

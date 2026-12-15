@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_writes();
     differential_forward();
     differential_parent();
     differential_other();
@@ -736,6 +737,34 @@ fn differential_forward() {
         if got == 0 { assert_eq!(msg[0], kind as u64); }
         if kind == 2 || kind == 3 { assert_eq!(msg[1], depth+1); }
         counts[kind] += 1;
+    }
+    for n in counts { print!("{n} "); }
+}
+
+include!("written.rs");
+
+fn differential_writes() {
+    let mut rng = Seed(0xda7a55c014f9);
+    let mut counts = [0; 4];
+    for trial in 0..1_000_000 {
+        let size = (rng.next()%20) as usize;
+        let slot = (rng.next()%22) as usize;
+        let (a,b) = if trial%64 == 0 {
+            let mut rows = vec![Value::Number(-0.); 255 + (rng.next()%265) as usize];
+            if trial%128 == 0 { rows[14]=Value::some(Value::str("prefix")); }
+            let a = Value::list(rows.clone());
+            *rows.last_mut().unwrap() = if trial%192 == 0 { rng.number() } else { Value::Number(0.) };
+            counts[3] += 1;
+            (a,Value::list(rows))
+        } else {
+            let a = rng.value(5);
+            let b = if rng.next()%2 == 0 { a.clone() } else { rng.value(5) };
+            (a,b)
+        };
+        let observed = written(slot,size,|| { assert!(slot<size); &a },&b);
+        let expected = (slot<size).then(|| a != b);
+        assert_eq!(observed, expected, "written {trial} {a:?} {b:?}");
+        counts[observed.map_or(2,usize::from)] += 1;
     }
     for n in counts { print!("{n} "); }
 }

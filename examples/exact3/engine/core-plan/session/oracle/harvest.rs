@@ -158,6 +158,7 @@ include!("boot_order.rs");
 include!("parent.rs");
 include!("marked.rs");
 include!("forward_cases.rs");
+include!("changes.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -166,6 +167,7 @@ fn main() {
     direct_turns();
     marked_turns();
     forward_cases();
+    changed_slots();
     named_root_turns();
     timer_views();
     inherited_timers();
