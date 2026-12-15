@@ -1,0 +1,21 @@
+@export_abi
+pub fn test_fetch_link_tokens() -> bool:
+	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
+	var buf: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if not fetch_rel(s: b"next prev"): return false
+	if fetch_reference(s: b"x>", edit h:): return false
+	if h.at!=0: return false
+	let bad=b" \x7f<\"\\^`{|}"
+	for i in 0..<bad.len:
+		h.at=0
+		var token: FixedArray[u8,3]=fixed_new()
+		token[0]=60
+		token[1]=bad[i]
+		token[2]=62
+		if fetch_reference(s: token.as_slice(), edit h:): return false
+	h.at=0
+	if fetch_param(s: b"\"\x7f\"", edit h:, edit buf: buf.as_mut_slice())!=FETCH_NONE: return false
+	h.at=0
+	return fetch_header(s: b"<a>,<b>", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==0
