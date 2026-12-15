@@ -1,0 +1,162 @@
+fn co_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn co_xyz(a: Slice[u32],i: u32) -> CoW:
+	return CoW(x: f32_to_f64(f32_from_bits(a[i])),y: f32_to_f64(f32_from_bits(a[i+1])),z: f32_to_f64(f32_from_bits(a[i+2])))
+
+// Descriptor: shape tag and three dimensions, offset, translation, quaternion,
+// scale. Output is the same packed row the pair entry consumes.
+@export_abi
+pub fn co_place(a: Slice[u32],seeds: u32,edit dst: MutSlice[u64]) -> u32:
+	if a.len!=17 or dst.len!=17 or a[0]>2: return 5
+	let zero: f32=0.0
+	let tag=a[0]
+	let end=tag+2
+	for i in 1..<end:
+		let d=f32_from_bits(a[i])
+		if not co_finite(d) or d<zero: return 1
+	for i in 7..<17:
+		if not co_finite(f32_from_bits(a[i])): return 2
+	let qx=f32_from_bits(a[10])
+	let qy=f32_from_bits(a[11])
+	let qz=f32_from_bits(a[12])
+	let qw=f32_from_bits(a[13])
+	if co_rotation_square(x: qx,y: qy,z: qz,w: qw)<=zero: return 2
+	let s=co_xyz(a:,i: 14)
+	if s.x<=0.0 or s.y<=0.0 or s.z<=0.0: return 2
+	for i in 4..<7:
+		if not co_finite(f32_from_bits(a[i])): return 3
+	if tag!=2 and (s.x!=s.y or s.y!=s.z): return 4
+	let q=co_xyz(a:,i: 10)
+	let scalar=f32_to_f64(qw)
+	let n=f64_sqrt(co_dot(a: q,b: q)+scalar*scalar)
+	let x=q.x/n
+	let y=q.y/n
+	let z=q.z/n
+	let w=scalar/n
+	let u=CoW(x: 1.0-2.0*(y*y+z*z),y: 2.0*(x*y+z*w),z: 2.0*(x*z-y*w))
+	let v=CoW(x: 2.0*(x*y-z*w),y: 1.0-2.0*(x*x+z*z),z: 2.0*(y*z+x*w))
+	let axis=CoW(x: 2.0*(x*z+y*w),y: 2.0*(y*z-x*w),z: 1.0-2.0*(x*x+y*y))
+	let o=co_xyz(a:,i: 4)
+	let t=co_xyz(a:,i: 7)
+	let cx=co_step(a: t,b: u,k: o.x*s.x)
+	let cy=co_step(a: cx,b: v,k: o.y*s.y)
+	let c=co_step(a: cy,b: axis,k: o.z*s.z)
+	let d=co_xyz(a:,i: 1)
+	for i in 0..<17: dst[i]=0
+	dst[0]=as_u64(tag)
+	dst[1]=f64_to_bits(d.x*s.x)
+	let first=co_write(edit dst:,at: 2,v: c)
+	if tag==1:
+		if (seeds&1)!=0:
+			dst[0]=0
+			dst[1]=f64_to_bits((d.x+d.y)*s.x)
+		else:
+			let up=co_mul(v:,k: d.y*s.x)
+			let lo=co_write(edit dst:,at: 2,v: co_sub(a: c,b: up))
+			let hi=co_write(edit dst:,at: 5,v: co_add(a: c,b: up))
+	if tag==2:
+		dst[1]=0
+		let ax=co_write(edit dst:,at: 5,v: u)
+		let ay=co_write(edit dst:,at: 8,v:)
+		let az=co_write(edit dst:,at: 11,v: axis)
+		let half=co_write(edit dst:,at: 14,v: CoW(x: d.x*s.x,y: d.y*s.y,z: d.z*s.z))
+	return 0
+
+fn co_abs3(v: CoW) -> CoW:
+	return CoW(x: co_abs(v.x),y: co_abs(v.y),z: co_abs(v.z))
+
+fn co_low(a,b: CoW) -> CoW:
+	return CoW(x: co_min(a: a.x,b: b.x),y: co_min(a: a.y,b: b.y),z: co_min(a: a.z,b: b.z))
+
+fn co_high(a,b: CoW) -> CoW:
+	return CoW(x: co_max(a: a.x,b: b.x),y: co_max(a: a.y,b: b.y),z: co_max(a: a.z,b: b.z))
+
+fn co_bounds(s: CoPlaced) -> CoPair:
+	let c=s.core
+	var lo=c.p
+	var hi=c.p
+	if c.kind==1 or c.kind==3:
+		lo=co_low(a: lo,b: c.q)
+		hi=co_high(a: hi,b: c.q)
+		if c.kind==3:
+			lo=co_low(a: lo,b: c.r)
+			hi=co_high(a: hi,b: c.r)
+	if c.kind==2:
+		let xy=co_step(a: co_mul(v: co_abs3(c.x),k: c.half.x),b: co_abs3(c.y),k: c.half.y)
+		let r=co_step(a: xy,b: co_abs3(c.z),k: c.half.z)
+		lo=co_sub(a: c.p,b: r)
+		hi=co_add(a: c.p,b: r)
+	let radius=CoW(x: s.radius,y: s.radius,z: s.radius)
+	return CoPair(a: co_sub(a: lo,b: radius),b: co_add(a: hi,b: radius))
+
+@export_abi
+pub fn co_limits(row: Slice[u64],edit dst: MutSlice[u64]) -> bool:
+	if row.len!=17 or dst.len!=6: return false
+	let b=co_bounds(co_unpack(row))
+	let first=co_write(edit dst:,at: 0,v: b.a)
+	return co_write(edit dst:,at: 3,v: b.b)
+
+fn co_rotated(q: CoW,w: f64,i: u32,k: f64) -> CoW:
+	let e=co_basis(i)
+	let t=co_mul(v: co_cross(a: q,b: e),k: 2.0)
+	return co_mul(v: co_add(a: co_step(a: e,b: t,k: w),b: co_cross(a: q,b: t)),k:)
+
+@export_abi
+pub fn co_extent(row: Slice[u64],pose: Slice[u32],seeds: u32,edit dst: MutSlice[u32]) -> bool:
+	if row.len!=17 or pose.len!=10 or dst.len!=3: return false
+	let t=co_xyz(a: pose,i: 0)
+	let q=co_xyz(a: pose,i: 3)
+	let w=f32_to_f64(f32_from_bits(pose[6]))
+	let s=co_xyz(a: pose,i: 7)
+	let shape=co_unpack(row)
+	var c=shape.core
+	if (seeds&2)!=0:
+		if c.kind==2:
+			c.x=co_basis(0)
+			c.y=co_basis(1)
+			c.z=co_basis(2)
+		if c.kind==1:
+			let r=co_reach(c)
+			let up=co_mul(v: co_basis(1),k: r.d)
+			c.p=co_sub(a: r.n,b: up)
+			c.q=co_add(a: r.n,b: up)
+	let bounds=co_bounds(CoPlaced(core: c,radius: shape.radius))
+	let b=co_high(a: co_sub(a: bounds.b,b: t),b: co_sub(a: t,b: bounds.a))
+	let x=co_rotated(q:,w:,i: 0,k: s.x)
+	let y=co_rotated(q:,w:,i: 1,k: s.y)
+	let z=co_rotated(q:,w:,i: 2,k: s.z)
+	var h=co_zero()
+	for i in 0..<3:
+		let u=CoW(x: co_at(v: x,i:),y: co_at(v: y,i:),z: co_at(v: z,i:))
+		let d=co_dot(a: u,b: u)
+		let numer=co_mul(v: co_abs3(u),k: co_at(v: b,i:))
+		h=co_high(a: h,b: CoW(x: numer.x/d,y: numer.y/d,z: numer.z/d))
+	let least=co_min(a: co_min(a: s.x,b: s.y),b: s.z)
+	let raw=f64_to_bits(co_most(t)+co_most(b))
+	let far=f64_from_bits(((raw>>52)+1)<<52)*(1.0/4194304.0)/least
+	let pad=co_most(h)*(1.0/8192.0)+far
+	for i in 0..<3:
+		let padded=co_at(v: h,i:)*(1.0+1.0/8192.0)+pad
+		dst[i]=co_outward(bits: f64_to_bits(padded),up: true)
+	return true
+
+fn co_rotation_square(x,y,z,w: f32) -> f32:
+	return x*x+y*y+z*z+w*w
+
+// The host supplies Debug tokens for public Rust values. Compose the exact
+// display message from the placement tag, including both stretched fields.
+@export_abi
+pub fn co_unplaced(tag: u32,value,scale: Slice[u8],edit dst: MutSlice[u8]) -> u32:
+	var end: u32=0
+	if tag==1 or tag==4: end=gd_copy(edit dst:,at: 0,src: b"the shape ")
+	if tag==2: end=gd_copy(edit dst:,at: 0,src: b"the pose ")
+	if tag==3: end=gd_copy(edit dst:,at: 0,src: b"the offset ")
+	if end==0: return GD_NONE
+	end=gd_copy(edit dst:,at: end,src: value)
+	if tag==1: return gd_copy(edit dst:,at: end,src: b" has a length below zero or not finite; give every radius, half height and half extent a finite length of at least zero")
+	if tag==2: return gd_copy(edit dst:,at: end,src: b" cannot place a shape; give it a finite translation, a rotation of nonzero length and a scale above zero on every axis")
+	if tag==3: return gd_copy(edit dst:,at: end,src: b" is not finite; give a finite offset")
+	end=gd_copy(edit dst:,at: end,src: b" is a sphere or a capsule under the scale ")
+	end=gd_copy(edit dst:,at: end,src: scale)
+	return gd_copy(edit dst:,at: end,src: b", which differs by axis; scale it the same on every axis, or use a box")

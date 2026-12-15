@@ -1,0 +1,6 @@
+pub fn test_gp_handles() -> bool:
+	facets no_gc
+	if gp_HANDLE_STRIDE!=69 or gp_MIB!=1048576: return false
+	if gp_handle(base: 4294967294,offset: 1)!=4294967295: return false
+	if gp_handle(base: 4294967294,offset: 2)!=4294967296: return false
+	return gp_handle(base: 3,offset: 5)==8

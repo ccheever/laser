@@ -7,8 +7,15 @@ def joined():
         if path=="vendor/gpu/schema.lsrk":
             src=src[src.index('const gd_Command:'):src.index('const gd_Frame:')]
         if path=="vendor/base/text.lsrk":
-            src=src[:src.index("// Case data")]+src[src.index("@export_abi\npub fn base_whitespace"):]
-        if path.startswith('vendor/data/'):
+            # Snapshot 005. The two character predicates use the shared
+            # Unicode 18 page and property tables, not case mappings.
+            src=(src[:src.index("// Case data")]+
+                 src[src.index("const BASE_PAGES"):src.index("fn base_word24")]+
+                 src[src.index("fn base_flags"):src.index("@export_abi\npub fn base_alphabetic")]+
+                 src[src.index("@export_abi\npub fn base_whitespace"):src.index("@export_abi\npub fn base_uppercase")])
+        if path=='vendor/data/view.lsrk':
+            src=src[src.index('fn gd_escapes'):src.index('fn gd_escape_scalar')]
+        if path=='vendor/data/text.lsrk':
             src=src[:src.index('fn gd_digits')]+src[src.index('fn gd_copy'):src.index('@export_abi\npub fn gd_text')]
         if path.startswith('vendor/core/wire'):
             src=src[:src.index('record GcEventsReader')]

@@ -27,11 +27,11 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 3,303 lines of oracle code include the Rust observers, K replay driver,
+Its 5,199 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
-vectors and test dependencies are excluded from that count. No Rust
-adapter claims these staging methods. See [the receipt](evidence.json).
+vectors and test dependencies are excluded from that count. Only the registered
+column selector participates in the runtime staging bridge. See [the receipt](evidence.json).
 
 ## Scratch ownership
 
@@ -55,9 +55,20 @@ specializes CostGame and Panics. It advances epochs, applies the fault
 flag for repeated clears and checks retry after both kinds of failure.
 The proof comparison receives the three hash words from history and
 returns all type keys used at the first mismatch. A short key output
-reports the full count for retry. The simulation caller creates and
-steps the histories. The group check also records the real Rust scratch
-tests. Rust still executes arbitrary user callbacks in those traces.
+reports the full count for retry.
+
+The [proof driver](proof.lsrk) owns the tick budget, action order,
+three hashes and first divergent tick. Start with gc_proof_begin on six
+exclusive u64 words. Follow each returned request once, then pass its
+number to gc_proof_finish with the returned tick or hash. At the third
+hash, lend all current scratch metadata and one output key per registered
+type. A refused completion returns 16 and leaves the request pending.
+The mismatch action 12 reports state[2] and the first state[5] minus
+one keys. Complete both release requests before returning a mismatch
+(15) or success (0). The Rust adapter supplies the histories and runs
+the individual operations. During unwinding its scoped variables
+release the histories in reverse order. Scratch callbacks and typed
+destructors remain Rust.
 
 ## Resources and capability boundaries
 
@@ -202,3 +213,103 @@ Only that action supplies a byte count to gc_resource_hash_finish.
 Honor the returned validity, byte charge and publication bit. Rust
 supplies the registered serializer or paged callback and the storage
 for the memo, and posts charges to the original work counters.
+
+## Resource checkpoint metadata
+
+Use [gc_resource_capture_digest](restore.lsrk) on each slot when
+retaining a reference. It drops ordinary cached digests and preserves
+both the presence bit and value of a sealed digest. Keep the captured
+reference and current reference live during gc_resource_restore_list.
+For each slot supply five u64 words in this order.
+
+1. Current identity, with zero for an empty slot.
+2. Captured identity, in the same namespace.
+3. Content bit.
+4. Captured digest presence.
+5. Captured digest, or zero when absent.
+
+The function compacts the loan in place. A partial input row returns
+u32 max and leaves the loan untouched. Otherwise the result counts
+ordered four-word writes. Each names a slot, its revision and the new
+digest presence and value. Install that slot's captured reference and
+retain the displaced one, even for an empty slot. Do not drop these
+references until all parts of the history have been installed. The
+debug skip flag suppresses content restoration only. The planner never
+dereferences a token or owns the typed resource.
+
+## Test dependency on Pages
+
+The [map replay](oracle/maps) uses the group at [pages/join](../pages/join)
+with the shared text and digest functions. Only the map test driver needs
+these sources. They are not repeated in the World production manifest.
+The observer in the miri.rs map fixture records each original operation
+as it happens. The K test holds forks in the same pool and compares every
+returned option, count and iterated pair as well as hashes at clone and
+release. A final count checks that all issued pages were freed.
+
+## Registered staged writes
+
+Call [gc_staging_column](columns.lsrk) with a directory of saved
+column ids in strictly increasing order. Each record holds three u64
+words, the id, the physical slot and the writer. The writer is 1 for
+a game and 0 for the engine. An accepted row returns its physical u32
+slot. The sentinel u32 max covers a missing id, an engine column and a
+malformed row. Resolve the slot before checking the entity ordinal.
+The runtime adapter caches this directory once per immutable schema.
+The typed Rust store still validates and decodes registered rows. The
+separate Transform specialization above owns all of those steps in K.
+
+## First writes and replacement
+
+Each registered slot holds one [stamp](writes.lsrk). Publish its
+revision and optional digest together. gc_resource_touch takes the
+guard's written bit and the strong and weak reference counts. Status
+zero reuses a unique value. One requests the next Store revision.
+Two also requests a clone after publication. Three refuses a missing
+owner or an uncompleted copy on a repeated access. Retain the guard
+bit across an unwind so a failed copy cannot grant mutable access to
+an aliased object.
+
+After swapping a payload, call gc_resource_exchange. A pending stamp
+requests early release for the fault control. Resume with the old
+slot empty only if the release returns. Publish a ready stamp before
+releasing any held old payload. Rust still performs RefCell borrows,
+dynamic type checks, registered callbacks, Rc retention and unwinding.
+The K replay checks mark comparisons, copy decisions and the digest
+and revision visible at release in the Rust trace.
+
+## Binding a registered resource
+
+Supply the validated physical slot and stable resource id to
+[gc_resource_binding](directory.lsrk). The content loan holds sealed
+slot numbers. The paged loan holds ids in registration order. Keep
+the sealed flag and the first matching operation ordinal with
+the typed slot. The u32 maximum means there is no paged callback.
+Both loans end after construction.
+
+For each resource list, keep the original list id followed by its
+widened base in a single u64 loan for the world's lifetime. The
+[Store lookup](vendor/game/store/base/listed_slot.lsrk) checks the
+u32 addition. Results 4294967296 and 4294967297 distinguish a missing
+list from overflow or a malformed loan. Rust still supplies the type
+constants, registered names, payload operations and diagnostic text.
+
+## Owning rows in the fork test
+
+The [test specialization](owned.lsrk) owns up to three live snapshots
+of two 64-row string columns. Give gc_owned_new nine u32 words and
+one or more 1,024-byte pages. Keep both loans stable and exclusive.
+The replay gives four pages. Each row holds at most 15 bytes of UTF-8
+plus a presence and length tag. The fixture has no empty allocation
+identity check. Detaching a column clones every occupied row. Before
+dropping the last reference to a Loose page, the caller must take
+its rows. The last release of a Fragile page drops its remaining rows.
+
+The recorder observes the original owning-component law in miri.rs
+and a seed that appends one- and two-byte characters. The alias test
+compares pointer equality while both values live. No address enters
+the vectors. The K replay checks manual and automatic release counts
+against all initial, cloned and inserted rows. These counters are a
+private invariant. The Rust cases check actual values and sharing.
+The harness runs with ordinary rustc. It does not invoke Miri or
+implement the rest of the simulation, its allocator or its hash.

@@ -3,16 +3,38 @@
   "scope": "core, group checks and joined build",
   "combined": {
     "checks": {
-      "flow": "passed"
+      "flow": {
+        "result": "passed",
+        "vectors": {
+          "normal": 185,
+          "modes": 6,
+          "items": 69,
+          "cells": 52,
+          "pushes": 6,
+          "indices": 7,
+          "paragraph": 406,
+          "publication": 6,
+          "views": 25
+        },
+        "passed_per_arm": 223,
+        "mutants": 65,
+        "wasm": 33
+      }
     },
     "joined": {
       "paths": [
-        "flow/whitespace.lsrk"
+        "flow/whitespace.lsrk",
+        "flow/items.lsrk",
+        "flow/index.lsrk",
+        "flow/paragraph.lsrk",
+        "flow/store.lsrk",
+        "flow/publish.lsrk",
+        "flow/views.lsrk"
       ],
-      "symbols": 959,
-      "sha256": "d423c73c20f23d6e4f9d24b2d64c2771403d47c1c32a0cd39562c5018c76f2aa",
-      "approved": 368,
-      "residual": 213
+      "symbols": 1049,
+      "sha256": "ecd8d23c46781acf978a45a25e9809356c8dad7746b9fa0ecf7a50537af3bf8c",
+      "approved": 606,
+      "residual": 344
     },
     "schema": {
       "records": 78,
@@ -65,25 +87,29 @@
     "tiny_arena": {
       "ok": true,
       "output": [
-        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 714.90 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 566.87 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 268,
-        "residual": 176
+        "approved": 305,
+        "residual": 196
       },
       "wasm32": {
-        "approved": 268,
-        "residual": 176
+        "approved": 305,
+        "residual": 196
       },
       "wasm_tests": {
         "replay": 4,
         "lines": 5,
         "tables_replay": 4,
         "release_cases": 2
+      },
+      "paragraph_owner": {
+        "approved": 249,
+        "residual": 138
       },
       "retirement": {
         "native64": {
@@ -120,6 +146,7 @@
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER build release_cases.lsrk --lean --target=wasm32 --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
         "$LASER verify retire.lsrk --lean --target=native64 --json",
         "$LASER build retire.lsrk --release --lean --target=native64 --emit-abi retire",
         "$LASER verify retire.lsrk --lean --target=wasm32 --json",
@@ -218,11 +245,11 @@
         "rustc --edition=2021 -O -L native=. -l static=parts $ENGINE/oracle/owner.rs -o owner",
         "./owner"
       ],
-      "passed_per_arm": 45,
+      "passed_per_arm": 48,
       "vectors": {
         "grapheme": 397,
         "corpus": 271,
-        "line": 598,
+        "line": 607,
         "line_corpus": 271,
         "ascii": 128,
         "tokens": 35,
@@ -242,7 +269,7 @@
         "scan_mode": 1,
         "scan_seed": 1,
         "scan_flags": 1,
-        "scan_invalid": 2,
+        "scan_invalid": 3,
         "scan_carry": 1,
         "scan_commit": 2,
         "scan_capacity": 2,
@@ -305,7 +332,7 @@
         "cancellations": 8,
         "grapheme": 397,
         "corpus": 271,
-        "line": 598,
+        "line": 607,
         "line_corpus": 271,
         "schedule": 30,
         "tokens": 35
@@ -313,7 +340,7 @@
       "sha256": {
         "grapheme": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768",
         "corpus": "601d281a21df6ef1364b0236e2bc417e9d2425a67a8f6ac50b230a7f8773f9e8",
-        "line": "31d938196d5bdc4d0ce17304b8d619ef32b5d0875b730314745054e295c06fe3",
+        "line": "7b34a911ed4756a2e4e7235dc12a67e50c34d850d249188b23d7ea185469c6c7",
         "line_corpus": "df4fc11b0f8ce125beb573b3fecb8fb2a0c6f227cfbeee0e8cfc896633c9b4cc",
         "ascii": "978b7da7826f09bfc4c4a27a28e4151de588fa4ccb884ab352bae1986ba3eb6b",
         "tokens": "f36f5a48e2b2390339a440b538e726d45046d59dc7de40b326f11f0945cb8eea",
@@ -332,14 +359,15 @@
         "llvm-ar rcsD libengine.a engine.o",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
         "rustc --crate-type=rlib --crate-name scan_k --edition=2021 -O -L native=. -l static=scan scan/scan.rs -o libscan_k.rlib",
+        "rustc --crate-type=rlib --crate-name paragraph_k --edition=2021 -O -L native=. -l static=paragraph paragraph/paragraph.rs -o libparagraph_k.rlib",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-typeset)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
       ],
       "tests": {
         "exact-text": {
@@ -365,7 +393,10 @@
         "linebreak (excluding css)",
         "Work::due",
         "Work::due_chunk",
-        "whitespace mode policies, phase_two and collapse_normal",
+        "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+        "plain and projected cells, side-table selection, shape indices and style queries",
+        "byte index construction and lookup",
+        "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
         "page accounting and addressing",
         "table chunk sizes and charges",
         "inline or queued page retirement"

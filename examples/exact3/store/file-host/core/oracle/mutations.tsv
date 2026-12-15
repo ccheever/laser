@@ -80,3 +80,70 @@ write_end	or request.a>FH_MAX-request.b:	or request.a>=FH_MAX-request.b:
 stage_exact	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
 stage_guard	if add!=0:	if true:
 fault_range	call>9 or state.calls==4294967295	false
+account_rename	io.renames+%1	io.renames+%2
+account_unlink	io.unlinks+%1	io.unlinks+%2
+account_dir	io.directory_syncs+%1	io.directory_syncs+%2
+account_sync	io.sync_calls+%1	io.sync_calls+%2
+account_write	io.write_calls+%1	io.write_calls+%2
+account_bytes	io.write_bytes+%amount	io.write_bytes+%1
+account_fill	io.fill_log_bytes+%amount	io.fill_log_bytes+%1
+account_reserve	io.run_allocations+%1	io.run_allocations+%2
+account_alloc	amount-%start	amount+%start
+made_root	if at==0: return 0	if at==0: return 1
+made_dot	at==0 or path[at]!=46	at==0 or path[at]!=47
+made_parent	path[at+1]!=47	path[at+1]!=46
+made_equal	if not right.eq_at	if right.eq_at
+made_replace	order[used]=n+1	order[used]=n
+made_retain	op==FH_OPEN or not fh_same_path	op==FH_OPEN or fh_same_path
+made_publish	state.made=used	state.made=n
+made_loan	order.len<room	order.len<=room
+made_offsets	offsets[i]>offsets[i+1]	offsets[i]<offsets[i+1]
+made_append	if op==FH_OPEN: room=n+1	if op==FH_OPEN: room=n
+made_component_end	if first==0 and path[0]==47	if first==0 and path[0]!=47
+optional_stop	if op==4 or op==5:	if op==5:
+model_prefix	let count=calls.len/6	let count=calls.len/6-1
+model_id	let id=calls[k+1]	let id=calls[k+1]+%1
+model_at	let at=calls[k+2]	let at=calls[k+2]+%1
+model_input	if tag==3 or tag==9:	if tag==9:
+model_shape	tag<1 or tag>10	tag<1 or tag>9
+model_reserved	calls[k+5]!=0	calls[k+5]==0
+model_space	reply.len<need	reply.len>need
+model_code	reply[0]=as_u8(code)	reply[0]=0
+model_data	reply[1+i]=dst.at(i)	reply[1+i]=0
+model_file_end	id>4294967295 or length	id>=4294967295 or length
+model_read_end	or length>4294967295	or length>=4294967295
+model_empty_insert	pos>as_u64(data.len)	pos>=as_u64(data.len)
+model_capacity	if code==SF_CAP: return SF_NONE	if false: return SF_NONE
+model_overflow	if length>=4294967294	if false
+model_exact	or reply.len<need	or reply.len<=need
+parent_empty	var parent: u32=4294967295	var parent: u32=0
+parent_root	if at!=0 or path[0]!=47: parent=end	if at!=0 or path[0]==47: parent=end
+parent_trailing	if at==path.len: break	if at==path.len: return end
+parent_spelling	parent=end	parent=at
+parent_advance	end=fh_component_end(path:, first: at)	end=at
+read_short	if n>room: return fh_core_terminal	if n>=room: return fh_core_terminal
+read_identity	if random and done==16	if random and done!=16
+read_eof	if random: return 2	if random: return 0
+read_full	if done==FH_LOAN: return 8	if done==FH_LOAN: return 0
+read_ceiling	if done>=FH_LOAN	if done>FH_LOAN+1
+read_remaining	return 16-done	return 16
+read_window	const FH_WINDOW: u64=4096	const FH_WINDOW: u64=4095
+read_open	if errno==2: return 1	if errno==2: return 4
+read_cursor	done=done+n	done=done+1
+read_status	code=outcome	code=0
+read_limit	if done+room>as_u64(bytes.len): return fh_core_next	if done+room>=as_u64(bytes.len): return fh_core_next
+read_cancel	request.index==completed	request.index!=completed
+read_dispatch	let random=request.op==FH_RANDOM	let random=request.op==FH_WHOLE
+read_validation	request.op!=FH_WHOLE	request.op==FH_WHOLE
+read_exact_history	if done+room>as_u64(bytes.len): return fh_core_terminal	if done+room>=as_u64(bytes.len): return fh_core_terminal
+lookup_disabled	if read: op=0	if not read: op=0
+lookup_hook	if (request.flags&2)!=0: op=FH_OBSERVER	if (request.flags&2)==0: op=FH_OBSERVER
+lookup_advance	if not read: op=FH_STAT	if read: op=FH_STAT
+lookup_error	code=fh_read_error(err)	code=fh_core_error(err)
+lookup_stops	if (request.flags&4)!=0: state.armed=1	if (request.flags&4)==0: state.armed=1
+lookup_payload	answer=as_u64(changed)	answer=0
+lookup_absence	if err!=0 and err!=2	if err!=0 and err==2
+lookup_exists	if err==0: answer=1	if err!=0: answer=1
+lookup_end	request.index==steps	request.index!=steps
+lookup_tag	if op==FH_OBSERVER: arg=as_u64(request.op)	if op==FH_OBSERVER: arg=0
+lookup_fail_op	let read=request.op==FH_READ_EVENT	let read=request.op==FH_LOOKUP

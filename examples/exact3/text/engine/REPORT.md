@@ -1,72 +1,77 @@
 # exact-text lead
 
-The first group is implemented and integrated. Shipping Rust remains.
-PLAN.md and all 78 public records were frozen in c1cabae9. Commit
-65336acd maps the public surface. The local integration branch was
-merged through a4758abd. No other engine group was present at that
-revision. No file from another group's assignment was taken over.
+The lead took the unstaffed groups in dependency order. Rungs describe
+the implementations named in each coverage row. Partial files still
+require Rust. The line counts measure the size of the assigned files.
+Shipping Rust stays in place.
 
-## Scope
-
-| Highest rung | Source files | Source lines | Test files | Test lines |
+| Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 21 | 12028 | 12 | 4050 |
+| 0 | 12 | 6131 | 8 | 3180 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 3 | 659 | 0 | 0 |
+| 3 | 12 | 6556 | 4 | 870 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
-The lines are the original files' sizes. Only grapheme and linebreak
-are complete (457 lines). Work is partial. K owns the charge logic,
-page arithmetic, table operations, an ID-list owner and the decision
-to release a list inline or queue it. Rust still holds arbitrary typed
-payloads, iterators, futures and the live queue for Rust destructors.
-The Unicode test file has partial differential coverage. Its bidi
-inputs need the bidi group and the four full-data tests need the
-external pinned Unicode 18 files. The host shaper fixture has no
-independent tests. lib.rs remains the Rust module root until the
-other groups join.
+## Evidence by group
 
-## Verification
+| Group | Rust vectors | Tests per native arm | Wasm tests | Seeded changes refused |
+|---|---:|---:|---:|---:|
+| [core](evidence.json) | 1927 | 48 | 15 | 64 |
+| [flow](flow/evidence.json) | 762 | 223 | 33 | 65 |
+| [bidi](bidi/evidence.json) | 3524 | 47 | 47 | 35 |
+| [itemize](itemize/evidence.json) | 401 | 14 | 14 | 16 |
+| [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
 
-The check recorded 1,918 inputs. All ten vector digests matched the
-clean run. All 45 tests passed in each of native O3, native ASan/UBSan
-and Pilot. All 64 seeded mutations were refused. Node ran 15 Wasm
-tests. The native harness checked 120 list traces and ten cancellations
-plus 1,602 scan recordings and eight cancellations. These recordings
-are already included in the 1,918. The unmodified Rust suites passed
-on both sides by name and status, with 81 default engine, three
-additional release, three balance and twelve typeset cases. Four
-full-data Unicode tests remain unavailable.
+Next groups in order are paint, selection, walk, edit.
 
-Lean approved 249 sites with 171 residual in the main unit and 43 with
-19 residual in retirement on both targets. Native scan, paged work and
-sibling units approved 299, 41 and 2 with 180, 27 and 2 residual.
-The repository check passed 22 budget tests and checked issue format
-and LLP references. All 32 K vendor files matched the integration tree.
+Each group runs in isolation. The combined check links their K bodies
+together. The [research log](research.md) keeps the earlier comparisons
+and limitations. [Blockers](BLOCKERS.md) includes the ownership and
+compiler reproducers. The lane forbids reviewers. Astra 6.3, Fable and
+Neon were unavailable under that rule. No adoption decision is supported.
 
-## Findings and limits
+## Files
 
-The tiny arena probe failed on both native arms. Pilot refused the fifth
-u32 in 16 bytes. Native code accepted it. Explicit capacity checks and
-a separate 1,024-byte spill test cover the production paths. The paged
-backend rejected a ROM slice call, so the Unicode session uses an
-ordinary native arena. Imports of record-valued functions require
-joining sources. The broader layout build reported four counterexamples
-with or without the engine. The required FIFO functions verified without
-counterexamples. See [blockers and reproductions](BLOCKERS.md).
+Each group has a disjoint coverage table. Paths omit text/engine/.
 
-[Benchmarks](bench.json) cover 16 workloads with 21 pairs each.
-The final 271-paragraph run produced the same 2,194 lines, with
-median paired time 19.92 percent higher and peak live requested heap
-317,644 bytes against Rust's 292,348. The 5th and 17th ordered changes
-were +4.64 and +39.63 percent. The earlier run had +28.40 percent at
-the median. There is no adoption recommendation. See [research](research.md)
-for host costs, all earlier evidence and the limitations of timing on
-this shared machine. The brief left Astra 6.3, Fable and Neon unavailable.
-
-The remaining join depends on the flow, bidi, CSS, itemization, shaping,
-preparation, pieces, paint, selection, walk and edit writers. Keep
-the per-file coverage in [coverage.csv](coverage.csv) and integrate
-in the order in [PLAN.md](PLAN.md). No stand-in dependencies remain.
+| Path | Group | Kind | Lines | Status | Rung |
+|---|---|---|---:|---|---:|
+| `src/bidi.rs` | bidi | src | 1015 | partial | 3 |
+| `src/bidi/sequence.rs` | bidi | src | 172 | partial | 3 |
+| `src/edit.rs` | edit | src | 602 | untouched | 0 |
+| `src/edit/source.rs` | edit | src | 180 | untouched | 0 |
+| `src/grapheme.rs` | core | src | 119 | complete | 3 |
+| `src/itemize.rs` | itemize | src | 811 | partial | 3 |
+| `src/itemize/fallback_tests.rs` | itemize | test | 410 | replayed | 3 |
+| `src/items.rs` | flow | src | 788 | partial | 3 |
+| `src/lib.rs` | core | src | 31 | untouched | 0 |
+| `src/linebreak.rs` | core | src | 338 | complete | 3 |
+| `src/linebreak/css.rs` | bidi | src | 698 | partial | 3 |
+| `src/lines.rs` | selection | src | 1211 | untouched | 0 |
+| `src/lines/balance.rs` | selection | src | 215 | untouched | 0 |
+| `src/lines/hyphen.rs` | selection | src | 157 | untouched | 0 |
+| `src/lines/paint.rs` | paint | src | 1277 | untouched | 0 |
+| `src/lines/paint/alignment.rs` | paint | src | 382 | untouched | 0 |
+| `src/lines/paint/ends.rs` | paint | src | 337 | untouched | 0 |
+| `src/lines/paint/fast.rs` | paint | src | 620 | untouched | 0 |
+| `src/lines/paint/tests.rs` | paint | test | 317 | untouched | 0 |
+| `src/lines/pieces.rs` | paint | src | 367 | untouched | 0 |
+| `src/lines/prepare.rs` | prepare | src | 907 | partial | 3 |
+| `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
+| `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |
+| `src/lines/tests.rs` | selection | test | 267 | untouched | 0 |
+| `src/lines/walk.rs` | walk | src | 752 | untouched | 0 |
+| `src/shaping.rs` | itemize | src | 668 | partial | 3 |
+| `src/whitespace.rs` | flow | src | 344 | partial | 3 |
+| `src/work.rs` | core | src | 202 | partial | 3 |
+| `tests/collapse_normal.rs` | flow | test | 66 | replayed | 3 |
+| `tests/css_text_and_shaping.rs` | selection | test | 866 | untouched | 0 |
+| `tests/inline_edits.rs` | edit | test | 338 | untouched | 0 |
+| `tests/place_rule.rs` | selection | test | 212 | untouched | 0 |
+| `tests/prepared_footprint.rs` | prepare | test | 226 | replayed | 3 |
+| `tests/streaming_edits.rs` | edit | test | 445 | untouched | 0 |
+| `tests/support/mod.rs` | core | test | 90 | untouched | 0 |
+| `tests/unicode_conformance.rs` | core | test | 230 | partial | 2 |
+| `tests/walk_and_tight.rs` | walk | test | 645 | untouched | 0 |

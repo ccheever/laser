@@ -1,0 +1,224 @@
+// A graph has a little-endian node count, 17 bytes per node and a
+// payload pool. Fields are kind, child A, child B, payload offset, size.
+// Template payloads begin with B child indices followed by the parts.
+// Only calls may point backwards. Each definition has its own root.
+fn cl_styles_graph_valid(nodes, pool: Slice[u8], count: u32) -> bool:
+  facets no_gc, fuel
+  for id in 0..<count:
+    let p=id*17
+    let kind=nodes[p]
+    let a=nodes.read_u32_le(p+1)
+    let b=nodes.read_u32_le(p+5)
+    let start=nodes.read_u32_le(p+9)
+    let len=nodes.read_u32_le(p+13)
+    if kind>7 or start>pool.len or len>pool.len-start: return false
+    if kind>=3 and kind<=5:
+      if a<=id or b<=id or a>=count or b>=count: return false
+    if kind==7 and a!=CL_NONE and a>=count: return false
+    let data=pool.take(start+len).tail(start)
+    if kind==2:
+      if b>len/4: return false
+      var offset=4*b
+      for i in 0..<b:
+        let child=data.read_u32_le(4*i)
+        if child<=id or child>=count: return false
+        if len-offset<5: return false
+        let tag=data[offset]
+        let size=data.read_u32_le(offset+1)
+        offset+=5
+        if size>len-offset or tag>3 or (tag>=2 and size!=0): return false
+        if not cl_text(data.take(offset+size).tail(offset)): return false
+        offset+=size
+      if offset!=len: return false
+    else if kind==1 or kind==5 or kind==6:
+      if not cl_text(data): return false
+    else if len!=0:
+      return false
+  return true
+
+// A concatenation can open a parenthesis in one operand and close it
+// in the next. Keep the exact CSS word count without allocating strings.
+// State is parenthesis depth, word count and whether a word is open.
+fn cl_styles_feed(text: Slice[u8], edit state: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  var depth=state[0]
+  var count=state[1]
+  var active=state[2]
+  for i in 0..<text.len:
+    let c=text[i]
+    if c==40: depth+=1
+    if c==41 and depth!=0: depth-=1
+    if depth==0 and (c==9 or c==10 or c==12 or c==13 or c==32):
+      active=0
+    else if active==0:
+      count+=1
+      active=1
+  state[0]=depth
+  state[1]=count
+  state[2]=active
+  return count
+
+// Active let bindings are stack markers. A function boundary hides
+// all caller bindings. An unresolved identifier spells one opaque x.
+fn cl_styles_binding(nodes, pool, key: Slice[u8], stack: Slice[u64], pos: u32) -> u32:
+  facets no_gc, fuel
+  var top=pos
+  while top>0:
+    top-=1
+    let item=stack[top]
+    let marker=item>>32
+    if marker==2: break
+    if marker==1:
+      let p=as_u32(item)*17
+      let start=nodes.read_u32_le(p+9)
+      if nodes.read_u32_le(p+13)==key.len and pool.eq_at(start,key):
+        return as_u32(item)
+  return CL_NONE
+
+// Enumerate alternatives left to right. Since every branch contributes
+// at least one result, a path with 64 choices already exceeds MOST.
+// On a complete pass advance the last unvisited right branch. No branch
+// decisions in unrelated siblings can survive this prefix change.
+fn cl_styles_more(nodes, pool: Slice[u8], root, base, most: u32, edit stack: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  var path: u64=0
+  for attempt in 0..<64:
+    if base>=stack.len: return CL_NONE
+    stack[base]=as_u64(root)
+    var top=base+1
+    var calls: u32=0
+    var choices: u32=0
+    var advance: u64=0
+    var state: FixedArray[u64,3]=fixed_new()
+    while top>base:
+      top-=1
+      let item=stack[top]
+      let marker=item>>32
+      if marker!=0:
+        if marker==2: calls-=1
+        continue
+      let id=as_u32(item)
+      let p=id*17
+      let kind=nodes[p]
+      let a=nodes.read_u32_le(p+1)
+      let b=nodes.read_u32_le(p+5)
+      let start=nodes.read_u32_le(p+9)
+      let size=nodes.read_u32_le(p+13)
+      let data=pool.take(start+size).tail(start)
+      if kind==1:
+        if cl_styles_feed(text: data, edit state: state.as_mut_slice())>as_u64(most): return 1
+      else if kind==2:
+        if b>stack.len-top: return CL_NONE
+        for j in 0..<b:
+          stack[top+j]=as_u64(data.read_u32_le((b-1-j)*4))
+        top+=b
+      else if kind==3 or kind==5:
+        if stack.len-top<2: return CL_NONE
+        if kind==3:
+          stack[top]=as_u64(b)
+          stack[top+1]=as_u64(a)
+        else:
+          stack[top]=(as_u64(1)<<32)|item
+          stack[top+1]=as_u64(b)
+        top+=2
+      else if kind==4:
+        if choices>=63: return 1
+        let bit=as_u64(1)<<choices
+        if (path&bit)==0:
+          advance=(path&(bit-1))|bit
+          stack[top]=as_u64(a)
+        else:
+          stack[top]=as_u64(b)
+        choices+=1
+        top+=1
+      else if kind==7 and a!=CL_NONE:
+        if calls>=8: return 1
+        if stack.len-top<2: return CL_NONE
+        calls+=1
+        stack[top]=as_u64(2)<<32
+        stack[top+1]=as_u64(a)
+        top+=2
+      else:
+        var binding=CL_NONE
+        if kind==6: binding=cl_styles_binding(nodes:, pool:, key: data, stack:, pos: top)
+        if binding==CL_NONE:
+          if cl_styles_feed(text: b"x", edit state: state.as_mut_slice())>as_u64(most): return 1
+        else:
+          if stack.len-top<2: return CL_NONE
+          let resolving=(as_u64(3)<<32)|as_u64(binding)
+          var k=top
+          while k>0:
+            k-=1
+            if stack[k]==resolving: return CL_NONE
+            if (stack[k]>>32)==2: break
+          stack[top]=resolving
+          stack[top+1]=as_u64(nodes.read_u32_le(binding*17+1))
+          top+=2
+    if advance==0: return 0
+    path=advance
+  return 1
+
+fn cl_styles_computed_refusal(name: Slice[u8], index: u32, edit temp: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let len=cl_styles_longhands(name:, edit dst: temp)
+  if len==CL_NONE: return CL_TAGS_BAD
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is computed here as a list of values, which no host splits at run time; write `")
+  var start: u32=0
+  for i in 0..<len:
+    if temp[i]==0:
+      n=cl_put(edit dst:, pos: n, part: temp.take(i).tail(start))
+      n=cl_put(edit dst:, pos: n, part: b"`/`")
+      start=i+1
+  n=cl_put(edit dst:, pos: n, part: temp.take(len).tail(start))
+  n=cl_put(edit dst:, pos: n, part: b"` (each may be computed), or a literal `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`")
+  return cl_tags_failure(p: index+1, size: n)
+
+// Split literal arms at compile time. Check only the interpolation's
+// contribution to a template and the complete spellings of other leaves.
+@export_abi
+pub fn cl_styles_computed_list(name, graph: Slice[u8], edit stack: Slice[u64], edit flat: Slice[u8], edit words: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if graph.len<4 or stack.len==0 or not cl_text(name): return CL_TAGS_BAD
+  let count=graph.read_u32_le(0)
+  if count==0 or count>(graph.len-4)/17: return CL_TAGS_BAD
+  let nodes=graph.take(4+count*17).tail(4)
+  let pool=graph.tail(4+count*17)
+  if not cl_styles_graph_valid(nodes:, pool:, count:): return CL_TAGS_BAD
+  stack[0]=0
+  var top: u32=1
+  while top!=0:
+    top-=1
+    let item=stack[top]
+    if (item>>32)!=0: continue
+    let id=as_u32(item)
+    let p=id*17
+    let kind=nodes[p]
+    if kind==1: continue
+    if kind==4 or kind==5:
+      if stack.len-top<2: return CL_TAGS_BAD
+      let b=nodes.read_u32_le(p+5)
+      if kind==4:
+        stack[top]=as_u64(b)
+        stack[top+1]=as_u64(nodes.read_u32_le(p+1))
+      else:
+        stack[top]=(as_u64(1)<<32)|item
+        stack[top+1]=as_u64(b)
+      top+=2
+      continue
+    var most: u32=1
+    if kind==2:
+      let start=nodes.read_u32_le(p+9)
+      let len=nodes.read_u32_le(p+13)
+      let b=nodes.read_u32_le(p+5)
+      let parts=pool.take(start+len).tail(start+b*4)
+      let code=cl_styles_template_words(parts:, edit flat:, edit dst: words)
+      if code==CL_TAGS_BAD: return CL_TAGS_BAD
+      if code!=0: most=as_u32(code>>32)-1
+    let more=cl_styles_more(nodes:, pool:, root: id, base: top, most:, edit stack:)
+    if more==CL_NONE: return CL_TAGS_BAD
+    if more!=0: return cl_styles_computed_refusal(name:, index: id, edit temp: flat, edit dst:)
+  return 0

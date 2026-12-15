@@ -60,6 +60,9 @@ wire!([[usize;2];2],v=>[v[0][0] as u32,v[0][1] as u32,v[1][0] as u32,v[1][1] as 
       a=>[[a[0] as usize,a[1] as usize],[a[2] as usize,a[3] as usize]]);
 impl Wire for ConstraintSpace {
     fn encode(self)->Answer {
+        assert_eq!(self,Self{available:self.available,percent_basis:self.percent_basis,
+            new_formatting_context:self.new_formatting_context,writing:self.writing,
+            env:self.env,..Default::default()});
         let [[a,b],[c,d]]=self.available.map(avail);
         let [[e,f],[g,h]]=self.percent_basis.map(basis);
         [a,b,c,d,e,f,g,h,self.new_formatting_context as u32,
@@ -67,6 +70,7 @@ impl Wire for ConstraintSpace {
          self.env.0 as u32,(self.env.0>>32) as u32]
     }
     fn decode(a:Answer)->Self {
+        assert!(a[8]<2,"non-default child constraint fields");
         let available=|tag,word|[Available::Definite(unit(word)),Available::MinContent,Available::MaxContent][tag as usize];
         let mode=[WritingMode::HorizontalTb,WritingMode::VerticalRl,WritingMode::VerticalLr,
                   WritingMode::SidewaysRl,WritingMode::SidewaysLr][(a[9]&255) as usize];

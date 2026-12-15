@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc. The 28 directories in [GROUPS.tsv](GROUPS.tsv) partition
 186 files and 76,949 lines including tests and build code. The count follows
 the assignment's newline split. Each directory has one writer. The lead
-writes foundation, tags, types.lsrk and the aggregate files at this level. Put
+writes foundation, tags, styles, types.lsrk and the aggregate files at this level. Put
 each other group's source, join order, oracle, check, evidence, coverage
 rows and research in its own directory. Integrate by Rust path. Preserve the
 unmodified Rust tests. A group can start with constructed input rows when
@@ -175,7 +175,7 @@ function names. No ABI pointer survives a call.
 The root check reads GROUPS.tsv in dependency order. A group runs its
 own check.sh with the Rust tree, compiler and scratch locations inherited.
 List ordered production files in group-relative sources.txt. A base.txt
-can name additional modules from base snapshot 004. Names are relative
+can name additional modules from base snapshot 005. Names are relative
 to vendor/base. The shared prefix already supplies fields, text, checksum,
 radix and cursor. Keep tests under oracle. Record declaration imports
 work unchanged for scalar and slice exports. The aggregate target joins
@@ -183,3 +183,22 @@ the sources exactly once, omitting resolved imports. A cross-module
 record parameter or result raises LSR0203. The portable backend refuses
 all imports. Minimal probes and exact diagnostics are in the lane's
 BLOCKERS.md.
+
+### Landed group order at d45a2a5d3
+
+After the common base modules, supply plan/types, plan/reader,
+plan/code/layout and plan/code/decode for term, plan/semantics/paths for
+assets, and contract/types/shared and contract/types/lead/url for
+sources. The dependency list is relative to vendor. Include number,
+digest and table from base only once. Then use the frozen records
+and manifest order. Group sources.txt takes precedence over the
+initial orders recorded in oracle/groups.py. A new top-level module
+without a manifest follows the initial order. Tests belong in oracle
+or a file matching the test exclusions. Include all landed production
+files even before an individual module has earned a rung.
+
+A group can list a vendored dependency under its own vendor directory
+in sources.txt. The joined build uses one copy of each vendor-relative
+path. Plan paths in assets correspond to plan/semantics/paths in the
+lead snapshot. Subsequent copies must match after import removal and
+final newline normalization. Any other difference stops the join.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+game.lsrk	25	1	value>bound	true	refused	4	if value>bound: return bound
+game.lsrk	26	1	value< -bound	false	refused	3	if value< -bound: return -bound
+game.lsrk	26	1	value< -bound	true	refused	3	if value< -bound: return -bound
+game.lsrk	33	1	dst.len<3	false	refused	3	if dst.len<3: return 8
+game.lsrk	33	1	dst.len<3	true	refused	7	if dst.len<3: return 8
+game.lsrk	36	1	lh or lp	false	refused	2	if lh or lp: dir=dir-1
+game.lsrk	36	1	lh or lp	true	refused	3	if lh or lp: dir=dir-1
+game.lsrk	36	1	or	and	refused	3	if lh or lp: dir=dir-1
+game.lsrk	41	1	requested<low or requested>high	false	refused	3	if requested<low or requested>high: return 16
+game.lsrk	41	1	<	<=	refused	3	if requested<low or requested>high: return 16
+game.lsrk	44	1	<	<=	refused	2	if delta<low or delta>high: return 32
+game.lsrk	44	1	>	>=	refused	3	if delta<low or delta>high: return 32
+game.lsrk	50	1	step==0	true	refused	2	if step==0: return 1
+game.lsrk	53	1	pos==goal	false	refused	3	if pos==goal: return 7
+game.lsrk	57	1	==	!=	refused	3	if n==0: return 1.0
+game.lsrk	66	1	height<min_h	false	refused	3	if height<min_h: return min_h
+game.lsrk	66	1	height<min_h	true	refused	4	if height<min_h: return min_h
+game.lsrk	73	1	or	and	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	73	1	>=	>	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	73	1	false	true	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	73	1	slot>=12 or row.len<12	true	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	74	1	<	<=	refused	1	for i in 0..<12: row[i]=0
+game.lsrk	88	1	==	!=	refused	5	if slot==0:
+game.lsrk	103	1	<	<=	refused	5	else if slot<5:
+game.lsrk	106	1	slot==3	true	refused	3	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	115	1	slot<11	true	refused	3	else if slot<11:
+game.lsrk	115	1	<	<=	refused	3	else if slot<11:
+game.lsrk	117	1	slot<8	true	refused	3	if slot<8: side=-1
+game.lsrk	124	1	==	!=	refused	3	if part==0:
+game.lsrk	124	1	part==0	true	refused	3	if part==0:
+game.lsrk	131	1	==	!=	refused	3	if part==1: arm=-1
+game.lsrk	147	1	true	false	refused	3	return true
+game.lsrk	151	1	i==0	true	refused	3	if i==0: return 0x101
+game.lsrk	152	1	i==1	false	refused	3	if i==1: return 0x102
+game.lsrk	154	1	i==3	false	refused	3	if i==3: return 0x204
+game.lsrk	154	1	i==3	true	refused	6	if i==3: return 0x204
+game.lsrk	163	1	axis==0	false	refused	4	if axis==0: return 640
+game.lsrk	176	1	index<3	false	refused	3	if index<3: return index+1
+game.lsrk	176	1	index<3	true	refused	3	if index<3: return index+1
+game.lsrk	181	1	false	true	refused	3	return false

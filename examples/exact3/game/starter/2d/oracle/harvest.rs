@@ -46,7 +46,7 @@ fn trace(v: &mut String, i: usize, stride: u8, sequence: &[u8]) {
         let messages = sim.deliver(&mut delivery, Policy::Live).unwrap();
         let flags = u8::from(after != before)
             + 2 * u8::from(after.at != before.at)
-            + 4 * messages.len() as u8;
+            + 4 * u8::try_from(messages.len()).unwrap();
         bytes.extend([input, flags]);
         bytes.extend(after.at.to_le_bytes());
         bytes.extend(after.target.to_le_bytes());

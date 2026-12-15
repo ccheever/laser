@@ -1,6 +1,7 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
 from .ties import queue
+from .stats import counters, snapshots
 from .holds import holds
 from .life import life
 from .query import queries
@@ -24,16 +25,18 @@ def body(text, method, code):
 
 
 def stats(s):
+    s = counters(s, replace)
     s = body(s, 'occupancy', '''
-        f32::from_bits(crate::k::gs_column_stats_occupancy(
-            self.live_rows.try_into().unwrap(), self.allocated_pages.try_into().unwrap(),
-            self.page_rows.try_into().unwrap()).unwrap())''')
+        let bits = crate::k::gs_stats_occupancy(self.live_rows as u64, self.allocated_pages as u64,
+            self.page_rows as u64, usize::MAX as u64).unwrap();
+        assert!(bits != u32::MAX, "attempt to multiply with overflow");
+        f32::from_bits(bits)''')
     s = body(s, 'copy_amplification', '''
         f32::from_bits(crate::k::gs_column_stats_copy_amplification(
             self.rows_written, self.row_bytes as u64, self.bytes_copied).unwrap())''')
     return body(s, 'projected_64_row_bytes', '''
-        let r = crate::k::gs_column_stats_projected_64_row_bytes(
-            self.page_rows.try_into().unwrap(), self.pages_copied,
+        let r = crate::k::gs_stats_projected(
+            self.page_rows as u64, self.pages_copied,
             self.copied_subpages_64, self.row_bytes as u64).unwrap();
         (r.present != 0).then_some(r.value)''')
 
@@ -152,10 +155,14 @@ def work(s):
         assert!(self.inner.ties.borrow_mut().owner().gs_count(
             0, _count as u32, _n).unwrap(), "attempt to add with overflow");''')
     s = body(s, 'counters', '''
-        let mut result = Counters::default();
         #[cfg(debug_assertions)]
-        assert!(self.inner.ties.borrow_mut().owner().gs_snapshot(0, &mut result.values).unwrap());
-        result''')
+        {
+            let mut result = Counters::default();
+            assert!(self.inner.ties.borrow_mut().owner().gs_snapshot(0, &mut result.values).unwrap());
+            result
+        }
+        #[cfg(not(debug_assertions))]
+        Counters::default()''')
     s = body(s, 'reset', '''
         #[cfg(debug_assertions)]
         assert!(self.inner.ties.borrow_mut().owner().gs_reset(0).unwrap());''')
@@ -254,6 +261,7 @@ fn main() {
 ''')
     queries(src, stock, replace, body)
     paged(src, stock, replace, body)
+    snapshots(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):

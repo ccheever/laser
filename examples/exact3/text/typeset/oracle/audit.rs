@@ -62,6 +62,19 @@ pub fn cases(mut compare: impl FnMut(&[Line], &Flow, &[TextStyle])) {
     );
     compare(&v, &f, &pre);
 
+    // Preserve valid bytes, source and final-cell flag while moving a
+    // hard break inside a line. Only the interior scan can detect it.
+    let i = Items::plain("a\nb");
+    let f = whitespace::phase_one(&i, &pre);
+    let mut v = make(&i, &pre);
+    v.truncate(1);
+    v[0].bytes.end = 3;
+    v[0].source.end = 3;
+    v[0].forced = false;
+    let error = stock::law(&v, &f, &pre, Direction::Ltr).unwrap_err();
+    assert!(error.contains("hard breaks"), "{error}");
+    compare(&v, &f, &pre);
+
     let i = Items::plain("ab");
     compare(&make(&i, &normal), &whitespace::phase_one(&i, &normal), &[]);
     for text in ["\u{9f}", "\u{2060}", "\u{fb1d}a", "ab", "a\tb", "a\t\tb"] {
@@ -141,4 +154,49 @@ pub fn cases(mut compare: impl FnMut(&[Line], &Flow, &[TextStyle])) {
         stock::law(&v, &f, &normal, Direction::Ltr).unwrap();
         compare(&v, &f, &normal);
     }
+}
+
+// The missing-style outcome is a panic only when Rust reaches a mode
+// lookup. Keep it distinct from both ordinary law errors and success.
+pub fn missing_styles(mut observe: impl FnMut(&[Line], &Flow, Option<&str>)) {
+    let mut engine = stock::EngineTypesetter::new(DeterministicShaper::default());
+    for (text, space, width, panics) in [
+        (" ab", WhiteSpace::Normal, 640000, true),
+        ("ab ", WhiteSpace::Normal, 640000, true),
+        ("ab\n", WhiteSpace::Normal, 640000, true),
+        (" a", WhiteSpace::Pre, 64, true),
+        ("a b", WhiteSpace::Normal, 640000, false),
+    ] {
+        let i = Items::plain(text);
+        let t = [TextStyle {
+            white_space: space,
+            ..Default::default()
+        }];
+        let settings = Settings {
+            width: LayoutUnit::from_raw(width),
+            ..Default::default()
+        };
+        let v = stock::lines(&mut engine, &i, &t, &settings, None).unwrap();
+        let f = whitespace::phase_one(&i, &t);
+        let result = capture(|| stock::law(&v, &f, &[], Direction::Ltr));
+        assert_eq!(result.is_err(), panics, "{text:?}");
+        if let Ok(r) = &result {
+            assert!(r.is_ok());
+        }
+        observe(&v, &f, result.as_ref().err().map(String::as_str));
+    }
+}
+
+pub fn capture(f: impl FnOnce() -> Result<(), String>) -> Result<Result<(), String>, String> {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    std::panic::set_hook(hook);
+    result.map_err(|p| {
+        let message = p
+            .downcast_ref::<String>()
+            .expect("expected Rust bounds panic");
+        assert!(message.starts_with("index out of bounds:"), "{message}");
+        message.clone()
+    })
 }

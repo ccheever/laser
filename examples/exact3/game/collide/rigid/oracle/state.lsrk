@@ -8,7 +8,8 @@ fn rg_test_height(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	grid[5]=rg_pair(x: 3,y: 3)
 	var write: FixedArray[u64,2]=fixed_new()
 	let action=rg_height(p: a[0],old: a[1],value: a[2],tally: a[3],flags: 0,init: false,edit dst: write.as_mut_slice())
-	let version=rg_version(since: a[4],pending: rg_bit(action==3))
+	if not rg_version(since: a[4],pending: rg_bit(action==3),edit dst: b.tail_mut(1)): return 0
+	let version=b[1]
 	b[0]=rg_bit(action!=0)
 	b[1]=version
 	b[2]=a[3]
@@ -63,7 +64,7 @@ fn rg_test_tile(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	var result: FixedArray[u64,3]=fixed_new()
 	if rg_observe(op: 3,flags: 0,a: watch.as_slice(),edit dst: result.as_mut_slice())!=6: return 0
 	b[0]=result[2]
-	b[1]=rg_version(since: a[3],pending: as_u64(n))
+	if not rg_version(since: a[3],pending: as_u64(n),edit dst: b.tail_mut(1)): return 0
 	var header: FixedArray[u64,17]=fixed_new()
 	header[2]=1
 	header[4]=a[3]

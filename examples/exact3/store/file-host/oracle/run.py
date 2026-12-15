@@ -2,6 +2,7 @@
 import capture
 import core
 import integrate
+import lookups
 from replay import tests
 import csv
 import gzip
@@ -137,8 +138,9 @@ def build(raw):
 def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
     providers = ["vendor/web/types.lsrk", "vendor/api/store.lsrk"]
-    files = ["core/"+f for f in Path("core/join.txt").read_text().splitlines()]
-    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo\n'
+    files = [f if f.startswith("vendor/") else "core/"+f
+             for f in Path("core/join.txt").read_text().splitlines()]
+    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo, FhCounters\n'
     for f in providers:
         raw += "\n".join(line for line in Path(f).read_text().splitlines() if line.startswith("const "))+"\n"
     for f in files:
@@ -194,6 +196,7 @@ def check():
     integrate.suite(work, root, True, run, info)
     integrate.suite(work, root, False, run, info, hourly=True)
     integrate.hourly_errors(work, root, run, info)
+    lookups.check(work, root, run, info)
 
 
 def bench():

@@ -1,3 +1,63 @@
+ticket 32 1 1 0 0 1 0 0 true true
+ticket 32 1 1 0 0 1 0 1 false false
+ticket 32 1 1 0 0 1 0 2 false false
+ticket 32 1 1 0 0 1 0 3 false false
+ticket 32 1 1 0 0 1 0 4 false false
+ticket 32 1 1 0 0 1 0 5 false false
+ticket 32 1 1 0 0 1 0 6 false false
+ticket 32 1 1 0 0 1 0 7 false false
+ticket 32 1 1 0 0 1 0 8 false true
+glyph true 0 0 0 1098907648 true
+glyph true 0 0 1 1098907648 true
+glyph true 0 2 0 1098907648 false
+glyph true 0 1 3 1098907648 false
+glyph true 0 2 2 1098907648 true
+glyph false 0 0 0 1098907648 true
+glyph false 0 0 1 1098907648 true
+glyph false 0 2 0 1098907648 false
+glyph false 0 1 3 1098907648 false
+glyph false 0 2 2 1098907648 true
+glyph false 1 0 0 1098907648 false
+glyph false 1 0 1 1098907648 false
+glyph false 1 2 0 1098907648 false
+glyph false 1 1 3 1098907648 false
+glyph false 1 2 2 1098907648 true
+glyph false 2 0 0 1098907648 false
+glyph false 2 0 1 1098907648 false
+glyph false 2 2 0 1098907648 false
+glyph false 2 1 3 1098907648 false
+glyph false 2 2 2 1098907648 true
+glyph true 0 0 1 1094713344 false
+pair x 0 0 0 0 0 true true 1 2 0 x 2 0 0
+pair x 0 0 0 1 0 true true 0 0 1 x 4 0 0
+pair x 0 0 0 0 2147483648 true true 0 0 1 x 6 0 2
+pair x 0 0 0 1 2147483648 true true 0 0 2 x 8 0 2
+pairdrop true true false
+pair x21 0 0 0 0 0 true true 1 2 0 x 2 0 0
+pair x21 0 0 0 1 0 true true 0 0 1 x21 4 0 0
+pair x21 0 0 0 0 2147483648 true true 0 0 1 x 6 0 2
+pair x21 0 0 0 1 2147483648 true true 0 0 2 x21 8 0 2
+pairdrop true true false
+pair x73686f7274 0 0 0 0 0 true true 1 2 0 x 2 0 0
+pair x73686f7274 0 0 0 1 0 true true 0 0 1 x73686f7274 4 0 0
+pair x73686f7274 0 0 0 0 2147483648 true true 0 0 1 x 6 0 2
+pair x73686f7274 0 0 0 1 2147483648 true true 0 0 2 x73686f7274 8 0 2
+pairdrop true true false
+pair x73686f727421 0 0 0 0 0 true true 1 2 0 x 2 0 0
+pair x73686f727421 0 0 0 1 0 true true 0 0 1 x73686f727421 4 0 0
+pair x73686f727421 0 0 0 0 2147483648 true true 0 0 1 x 6 0 2
+pair x73686f727421 0 0 0 1 2147483648 true true 0 0 2 x73686f727421 8 0 2
+pairdrop true true false
+pair x61206c6f6e67657220706172616772617068 0 0 0 0 0 true true 1 2 0 x 2 0 0
+pair x61206c6f6e67657220706172616772617068 0 0 0 1 0 true true 0 0 1 x61206c6f6e67657220706172616772617068 4 0 0
+pair x61206c6f6e67657220706172616772617068 0 0 0 0 2147483648 true true 0 0 1 x 6 0 2
+pair x61206c6f6e67657220706172616772617068 0 0 0 1 2147483648 true true 0 0 2 x61206c6f6e67657220706172616772617068 8 0 2
+pairdrop true true false
+pair x61206c6f6e6765722070617261677261706821 0 0 0 0 0 true true 1 2 0 x 2 0 0
+pair x61206c6f6e6765722070617261677261706821 0 0 0 1 0 true true 0 0 1 x61206c6f6e6765722070617261677261706821 4 0 0
+pair x61206c6f6e6765722070617261677261706821 0 0 0 0 2147483648 true true 0 0 1 x 6 0 2
+pair x61206c6f6e6765722070617261677261706821 0 0 0 1 2147483648 true true 0 0 2 x61206c6f6e6765722070617261677261706821 8 0 2
+pairdrop true true false
 name 0 block
 name 1 flex
 name 2 grid
@@ -6,6 +66,24 @@ name 4 sticky
 name 5 columns
 name 6 shapes
 name 7 balance
+finish 0 0 0 0
+finish 1 0 1 0
+finish 5 0 5 0
+finish 1 1 0 1
+finish 2 1 1 1
+finish 6 1 5 1
+finish 2 2 0 2
+finish 3 2 1 2
+finish 7 2 5 2
+finish 7 7 0 7
+finish 8 7 1 7
+finish 12 7 5 7
+finish 64 64 0 64
+finish 65 64 1 64
+finish 69 64 5 64
+finish 65 65 0 65
+finish 66 65 1 65
+finish 70 65 5 65
 poll 0 0 2 false 0 0
 poll 1 0 0 true 1 0
 poll 2 0 1 true 1 1

@@ -6,6 +6,8 @@ import sys
 
 mutations = {
     "write_vectors": [
+        ("end", "if not plan_writer_fits(mark:, width:, limit:):", "if false:", "writer_limits"),
+        ("cursor", "if plan_sticky_failed(r): return empty", "if false: return empty", "writer_limits"),
         ("width", "if v>65535", "if v>65536", "writer_refusal"),
         ("word", "v>>(i*8)", "v>>(i*7)", "write_vectors_0"),
         ("signed", "edit dst:, v: as_u32(v)", "edit dst:, v: 0", "write_vectors_0"),
@@ -30,6 +32,9 @@ mutations = {
         ("replace", "if i==id: text.len=s.len", "if i==id: text.len=0", "pool_vectors_0"),
         ("identity", "pool.epoch+=1", "pool.epoch+=0", "pool_vectors_0"),
         ("debug", "if code==10: short=110", "if code==10: short=114", "pool_vectors_0"),
+        ("quote_size", "if first>=224: size=2", "if first>224: size=2", "pool_short_quote"),
+        ("quote_full", "if not dst.push(plan_text_byte(text:, owned:, data:, i: j)): return false",
+         "if not dst.push(plan_text_byte(text:, owned:, data:, i: j)): return true", "pool_short_quote"),
         ("unicode", "hex[(code>>shift)&15]", "hex[0]", "pool_vectors_0"),
         ("retry", "r.pos=start\n\t\t\tr.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(size)", "r.pos=0\n\t\t\tr.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(size)", "pool_publication"),
     ],

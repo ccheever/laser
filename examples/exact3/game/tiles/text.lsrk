@@ -38,18 +38,19 @@ pub fn gt_parse(x,y: i32,text: Slice[u8],book: Slice[u32],edit writes: Slice[i32
 	if base_validate(text)!=as_u64(text.len): return -5
 	var height: u32=0
 	var width: u32=0
-	var start: u32=0
-	while start<text.len:
-		let line=gt_line(text:,start:)
-		if start==0: width=line.width
-		start=line.after
-		height+=1
+	if text.len>0:
+		let first=gt_line(text:,start: 0)
+		width=first.width
+		height=1
+		let last=text.len-1
+		for i in 0..<last:
+			if text[i]==10: height+=1
 	if not gt_extent(height:,width:): return -4
 	if x>2147483647-as_i32(width) or y>2147483647-as_i32(height): return -4
-	start=0
+	var start: u32=0
 	var k: u32=0
 	var row=y+as_i32(height)
-	while start<text.len:
+	for row_index in 0..<height:
 		let line=gt_line(text:,start:)
 		if line.width!=width: return -2
 		row=row-1

@@ -1,0 +1,161 @@
+file	line	class	was	became	result	source
+journal.lsrk	7	1	<	<=	refused	for i in 0..<owned.len:
+journal.lsrk	8	1	>	>=	refused	if owned[i]>1: return CE_BAD
+journal.lsrk	8	1	owned[i]>1	false	refused	if owned[i]>1: return CE_BAD
+journal.lsrk	9	1	owned[i]==0	false	refused	if owned[i]==0: count+=1
+journal.lsrk	9	1	owned[i]==0	true	refused	if owned[i]==0: count+=1
+journal.lsrk	9	1	==	!=	refused	if owned[i]==0: count+=1
+journal.lsrk	10	1	count>slots.len	true	refused	if count>slots.len: return CE_SPACE
+journal.lsrk	12	1	<	<=	refused	for i in 0..<owned.len:
+journal.lsrk	13	1	owned[i]==0	false	refused	if owned[i]==0:
+journal.lsrk	13	1	owned[i]==0	true	refused	if owned[i]==0:
+journal.lsrk	32	1	or	and	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+journal.lsrk	32	1	verdict>EA_REPLY_REFUSED or not ce_state_utf8(url)	true	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+journal.lsrk	32	1	verdict>EA_REPLY_REFUSED or not ce_state_utf8(url)	false	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+journal.lsrk	32	1	>	>=	refused	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+journal.lsrk	33	1	!=	==	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	33	1	and	or	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	33	1	not	(removed)	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	33	1	ingress!=0 and not ea_reading(~ingress)	false	refused	if ingress!=0 and not ea_reading(~ingress): return 2
+journal.lsrk	34	1	and	or	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+journal.lsrk	34	1	==	!=	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+journal.lsrk	34	1	observed!=0 and (ingress==0 or not ea_reading(~observed))	true	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+journal.lsrk	34	1	observed!=0 and (ingress==0 or not ea_reading(~observed))	false	refused	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+journal.lsrk	35	1	or	and	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
+journal.lsrk	35	1	n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len	true	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
+journal.lsrk	35	1	<	<=	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
+journal.lsrk	35	1	n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len	false	refused	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
+journal.lsrk	37	1	<	<=	refused	for i in 0..<url.len: saved[i]=url[i]
+journal.lsrk	59	1	!=	==	refused	if ends.len%2!=0: return CE_BAD
+journal.lsrk	59	1	ends.len%2!=0	true	refused	if ends.len%2!=0: return CE_BAD
+journal.lsrk	61	1	>	>=	refused	if count>rows.len/4: return CE_SPACE
+journal.lsrk	61	1	count>rows.len/4	true	refused	if count>rows.len/4: return CE_SPACE
+journal.lsrk	61	1	count>rows.len/4	false	refused	if count>rows.len/4: return CE_SPACE
+journal.lsrk	67	1	>	>=	SURVIVED	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	67	1	or	and	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	67	1	>	>=	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	67	1	<	<=	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	67	1	or	and	refused	if split<start or split>end or end>input.len: return CE_BAD
+journal.lsrk	71	1	n>=CE_UNCHANGED	true	refused	if n>=CE_UNCHANGED: return n
+journal.lsrk	79	1	start!=input.len	false	refused	if start!=input.len: return CE_BAD
+journal.lsrk	79	1	start!=input.len	true	refused	if start!=input.len: return CE_BAD
+refusal.lsrk	27	1	==	!=	refused	if core==0 or core==1: return (as_u64(2)<<32)|as_u64(EA_DELAYED)
+refusal.lsrk	52	1	outer==3	false	refused	"if outer==3: return ce_state_text(s: b""resource.trap"", edit dst:)"
+refusal.lsrk	60	1	kind==CE_STATE_ARITY or kind==CE_STATE_ARGUMENT	false	refused	"if kind==CE_STATE_ARITY or kind==CE_STATE_ARGUMENT: return ce_state_text(s: b""action.arguments"", edit dst:)"
+refusal.lsrk	62	1	==	!=	refused	if kind==CE_STATE_CORE and layout: return ce_state_text(s: text, edit dst:)
+refusal.lsrk	67	1	kind==CE_STATE_SLOT	true	refused	if kind==CE_STATE_SLOT:
+refusal.lsrk	68	1	not	(removed)	refused	"if not ce_put(edit dst:, edit w:, s: b""the write to \x60""): return false"
+refusal.lsrk	75	1	==	!=	refused	if kind==CE_STATE_LONG:
+refusal.lsrk	79	1	not ce_state_debug(s: field, edit dst:, edit w:)	false	refused	if not ce_state_debug(s: field, edit dst:, edit w:): return false
+refusal.lsrk	82	1	"not ce_put(edit dst:, edit w:, s: b""Arity { action: "")"	true	refused	"if not ce_put(edit dst:, edit w:, s: b""Arity { action: ""): return false"
+refusal.lsrk	82	1	false	true	refused	"if not ce_put(edit dst:, edit w:, s: b""Arity { action: ""): return false"
+refusal.lsrk	87	1	not ce_uint(edit dst:, edit w:, value: y, width: 1)	false	refused	if not ce_uint(edit dst:, edit w:, value: y, width: 1): return false
+refusal.lsrk	101	1	kind>CE_STATE_ROUTER or not ce_state_utf8(action) or not ce_state_utf8(field)	true	refused	if kind>CE_STATE_ROUTER or not ce_state_utf8(action) or not ce_state_utf8(field): return CE_BAD
+refusal.lsrk	105	1	"not ce_put(edit dst:, edit w:, s: b""Continuation \x60"")"	true	refused	"if not ce_put(edit dst:, edit w:, s: b""Continuation \x60""): return w.err"
+refusal.lsrk	111	1	kind==CE_STATE_TRAP and trap.len>=8 and trap[4]<=4	false	refused	if kind==CE_STATE_TRAP and trap.len>=8 and trap[4]<=4: prefix=false
+refusal.lsrk	118	1	n>=CE_UNCHANGED	true	refused	if n>=CE_UNCHANGED: return n
+refusal.lsrk	120	1	==	!=	refused	if kind==CE_STATE_EVENT or kind==CE_STATE_CORE:
+refusal.lsrk	138	1	!=	==	refused	return r.detail!=0
+refusal.lsrk	173	1	==	!=	refused	if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+refusal.lsrk	173	1	or	and	refused	if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+refusal.lsrk	176	1	==	!=	refused	if c==0: b=48
+refusal.lsrk	178	1	c==10	true	refused	if c==10: b=110
+refusal.lsrk	178	1	c==10	false	refused	if c==10: b=110
+refusal.lsrk	188	1	false	true	refused	if visible and not ce_byte(edit dst:, edit w:, b: ce_hex(digit)): return false
+refusal.lsrk	198	1	x>3 or y>0xffff	true	refused	if x>3 or y>0xffff: return false
+refusal.lsrk	202	1	false	true	refused	"if not ce_put(edit dst:, edit w:, s: b""Core(Door(""): return false"
+refusal.lsrk	203	1	not	(removed)	refused	if not ce_named(edit dst:, edit w:, names: CE_STATE_DOORS, id: as_u32(y)): return false
+refusal.lsrk	206	1	false	true	refused	"if not ce_put(edit dst:, edit w:, s: b""Core(Refused(Fault(""): return false"
+refusal.lsrk	209	1	(y&255)==20	true	refused	if (y&255)==20:
+refusal.lsrk	212	1	not	(removed)	refused	"if not ce_put(edit dst:, edit w:, s: b""LayoutRefused(""): return false"
+refusal.lsrk	216	1	y>=20	false	refused	if y>=20: return false
+refusal.lsrk	217	1	false	true	refused	if not ce_named(edit dst:, edit w:, names: CE_STATE_FAULTS, id: as_u32(y)): return false
+refusal.lsrk	225	1	==	!=	refused	if x==0:
+refusal.lsrk	225	1	x==0	false	refused	if x==0:
+refusal.lsrk	226	1	false	true	refused	"if not ce_put(edit dst:, edit w:, s: b""Event(UnknownTarget(SlotId { slot: ""): return false"
+refusal.lsrk	227	1	false	true	refused	if not ce_uint(edit dst:, edit w:, value: y&4294967295, width: 1): return false
+refusal.lsrk	229	1	not	(removed)	refused	if not ce_uint(edit dst:, edit w:, value: y>>32, width: 1): return false
+refusal.lsrk	232	1	>=	>	refused	if y>=92: return false
+refusal.lsrk	239	1	>	>=	refused	if chain.len<4 or chain.len%4!=0 or chain[0]==0 or chain[0]>24: return false
+refusal.lsrk	239	1	==	!=	refused	if chain.len<4 or chain.len%4!=0 or chain[0]==0 or chain[0]>24: return false
+refusal.lsrk	242	1	false	true	refused	if chain[4*i]==0 or chain[4*i]>10: return false
+clock_arm.lsrk	32	1	serial==0xffffffffffffffff	true	refused	if serial==0xffffffffffffffff: return 0
+clock_arm.lsrk	44	1	ingress==0	true	refused	if ingress==0: return old
+clock_arm.lsrk	100	1	and	or	refused	return mode==CE_STATE_DISABLED or (selected and live)
+clock_arm.lsrk	104	1	and	or	refused	if (captured and shown) or (submit_active and submit): return EA_WRONG_SESSION
+clock_arm.lsrk	115	1	q.len<CE_STATE_BATCH or q[0]>16	true	refused	if q.len<CE_STATE_BATCH or q[0]>16: return 4294967295
+clock_arm.lsrk	137	1	!=	==	refused	if tracked and saved!=current: return EA_DROPPED
+clock_arm.lsrk	143	1	>	>=	refused	if src[0]>16 or src[1]>16: return EA_APP_REFUSED
+clock_arm.lsrk	179	1	q.len<CE_STATE_BATCH or batch.len<CE_STATE_BATCH	true	refused	if q.len<CE_STATE_BATCH or batch.len<CE_STATE_BATCH: return EA_APP_REFUSED
+clock_arm.lsrk	180	1	!=	==	refused	let status=ce_state_restore_status(tracked:, saved: batch[2], current:, occupied: q[0]!=0)
+clock_arm.lsrk	209	1	completion.count!=1	true	refused	if completion.count!=1: return 2
+clock_arm.lsrk	232	1	!=	==	refused	if owner==0 or owner!=expected: return EA_OWNER_GONE
+clock_arm.lsrk	233	1	not opened	true	refused	if not opened: return EA_ENDED
+clock_arm.lsrk	234	1	not (end>=now and end>=due and end<=CE_STATE_MAX_CLOCK)	true	refused	if not (end>=now and end>=due and end<=CE_STATE_MAX_CLOCK): return EA_APP_REFUSED
+clock_arm.lsrk	234	1	not	(removed)	refused	if not (end>=now and end>=due and end<=CE_STATE_MAX_CLOCK): return EA_APP_REFUSED
+clock_arm.lsrk	243	1	and	or	refused	if not ce_state_armed_mode(mode) or not (at_ms>=0.0 and at_ms<=CE_STATE_MAX_CLOCK and at_ms>=floor): return EA_APP_REFUSED
+clock_arm.lsrk	252	1	count>=CE_STATE_QUEUE	true	refused	if count>=CE_STATE_QUEUE: return EA_QUEUE_FULL
+clock_arm.lsrk	257	1	count!=0	true	refused	if count!=0: return EA_OUT_OF_ORDER
+clock_arm.lsrk	264	1	live	false	refused	if live: return EA_APP_REFUSED
+clock_arm.lsrk	265	1	session!=recorded	false	refused	if session!=recorded: return EA_WRONG_SESSION
+clock_arm.lsrk	265	1	!=	==	refused	if session!=recorded: return EA_WRONG_SESSION
+clock_arm.lsrk	277	1	plan.len<5	false	refused	if plan.len<5: return EA_APP_REFUSED
+clock_arm.lsrk	278	1	and	or	refused	if stamp!=0 and (not ea_reading(~stamp) or f64_from_bits(~stamp)>CE_STATE_MAX_CLOCK): return EA_APP_REFUSED
+clock_arm.lsrk	284	1	stamp==0	false	refused	if stamp==0:
+clock_arm.lsrk	298	1	count>=CE_STATE_QUEUE	false	refused	if count>=CE_STATE_QUEUE: return 4
+clock_arm.lsrk	357	1	plan.len<5 or order>3	true	refused	if plan.len<5 or order>3: return EA_APP_REFUSED
+clock_arm.lsrk	359	1	ingress==0	true	refused	if ingress==0: return EA_ACCEPTED
+clock_arm.lsrk	365	1	!=	==	refused	if observed!=0: target=f64_from_bits(~observed)
+clock_arm.lsrk	374	1	==	!=	refused	if order==1: cutoff=worker
+clock_arm.lsrk	381	1	<=	<	refused	return cutoff!=0 and issued and deadline<=f64_from_bits(~cutoff)
+clock_arm.lsrk	395	1	slots.len<4	true	refused	if slots.len<4: return 1
+clock_arm.lsrk	400	1	active	false	refused	if active: arm.active=1
+clock_arm.lsrk	423	1	==	!=	refused	if source==0 or (purpose==CE_STATE_SAMPLE_SETTLE and (not stamped or order==3)): return 0
+clock_arm.lsrk	435	1	or	and	refused	if serial==0 or row[1]!=serial or row[2]!=epoch or row[3]!=as_u64(source): return 2
+clock_arm.lsrk	457	1	>	>=	refused	if operation>5 or row[1]>1 or row[2]>3 or row[3]>1 or row[4]>1: return 2
+clock_arm.lsrk	457	1	>	>=	refused	if operation>5 or row[1]>1 or row[2]>3 or row[3]>1 or row[4]>1: return 2
+clock_arm.lsrk	468	1	==	!=	refused	if operation==2:
+clock_arm.lsrk	473	1	==	!=	refused	if operation==4:
+clock_arm.lsrk	477	1	ce_state_armed_mode(arm.mode)	true	refused	if ce_state_armed_mode(arm.mode):
+clock_arm.lsrk	477	1	ce_state_armed_mode(arm.mode)	false	refused	if ce_state_armed_mode(arm.mode):
+clock_arm.lsrk	493	1	n>=CE_STATE_QUEUE	true	refused	if n>=CE_STATE_QUEUE: return EA_QUEUE_FULL
+state.lsrk	36	1	!=	==	refused	if boxed.len!=result.len: return 2
+state.lsrk	39	1	!=	==	refused	if dimensions.len!=6 or (points.len!=0 and points.len!=2): return 2
+state.lsrk	47	1	w.env==0	true	refused	if w.env==0: return 0
+state.lsrk	55	1	w.env==0	true	refused	if w.env==0: return 0
+state.lsrk	60	1	and	or	refused	if not (x>0.0 and x<1.0e39): return 0
+state.lsrk	75	1	cols<2	true	refused	if cols<2: return result
+state.lsrk	80	1	and	or	refused	var valid=left>0.0 and right<f32_from_bits(ce_state_points(width))
+state.lsrk	84	1	>=	>	refused	if l>0.0 and f32_from_bits(split[5])>0.0 and r>=f32_from_bits(split[2])+l:
+state.lsrk	85	1	true	false	refused	valid=true
+state.lsrk	168	1	==	!=	refused	if count==0: return forgotten
+state.lsrk	206	1	p==0 or p>keys.len	true	refused	if p==0 or p>keys.len: return 0
+state.lsrk	213	1	or	and	refused	if count>ids.len or drop>count or drop>released.len: return 4294967295
+state.lsrk	213	1	>	>=	refused	if count>ids.len or drop>count or drop>released.len: return 4294967295
+state.lsrk	225	1	not	(removed)	refused	return allowed and not full_projection and not snap and not reorder and not recovering
+state.lsrk	233	1	!=	==	refused	if rows[p]==id and (rows[p+1]!=0 or rows[p+2]==sheet): return true
+state.lsrk	246	1	or	and	refused	if b<48 or b>57: return false
+state.lsrk	261	1	(flags[id]&2)!=0	false	refused	if (flags[id]&2)!=0: return true
+state.lsrk	262	1	(flags[id]&4)!=0 or id>=parents.len	false	refused	if (flags[id]&4)!=0 or id>=parents.len: return false
+state.lsrk	264	1	false	true	refused	return false
+state.lsrk	268	1	and	or	refused	return (selection&1)!=0 and slot<flags.len and (flags[slot]&9)==9
+state.lsrk	277	1	or	and	refused	var structural=created or removed or parents or routed
+state.lsrk	283	1	not	(removed)	refused	if not structural: return 1
+state.lsrk	293	1	header.len<3	false	refused	if header.len<3: return 2
+state.lsrk	295	1	>	>=	refused	if header[1]>0xffffffffffffffff-header[0]: return 2
+state.lsrk	295	1	header[1]>0xffffffffffffffff-header[0]	true	refused	if header[1]>0xffffffffffffffff-header[0]: return 2
+state.lsrk	320	1	<	<=	refused	if row.len<17: return 1
+state.lsrk	347	1	row.len<10	true	refused	if row.len<10: return 1
+state.lsrk	364	1	<	<=	refused	if host.len<10 or window.len<17: return 1
+state.lsrk	394	1	or	and	refused	if row[1]!=0 or op==0 or op>2: return 2
+state.lsrk	411	1	count!=1	true	refused	if count!=1: return 2
+state.lsrk	412	1	==	!=	refused	if op==1: answer=handle
+state.lsrk	447	1	payload>255	false	refused	if payload>255: return 2
+state.lsrk	454	1	==	!=	refused	if tag==8:
+state.lsrk	455	1	>	>=	refused	if args.len<1 or args[0]>1: return 2
+state.lsrk	455	1	args.len<1 or args[0]>1	true	refused	if args.len<1 or args[0]>1: return 2
+state.lsrk	457	1	!=	==	refused	if tag==9 and payload!=0: n=6
+state.lsrk	461	1	args.len<2	true	refused	if args.len<2: return 2
+state.lsrk	491	1	not	(removed)	refused	if not present:
+state.lsrk	528	1	edits	true	refused	if edits: return 2
+state.lsrk	533	1	action	true	refused	if action: return ce_log_action_refusal(CeReason(tag:, payload: handle))

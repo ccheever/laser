@@ -1,3 +1,5 @@
+// One arena holds [geometry | journal | modals | commands]. Insertion reserves
+// before shifting the suffix. Drain touches only the last partition.
 // A frame contains a header, packed UTF-8 bytes and argument words.
 // A logical queue owns its bytes. Erasing a frame immediately reuses
 // its space. The drained queue lasts until the next successful drain.
@@ -28,30 +30,41 @@ fn cp_session_match(rows: Arena[u64], start: u32, key: Slice[u8]) -> bool:
 		if rows.at(start+1+i)!=cp_session_pack(key:, i:): return false
 	return true
 
-fn cp_session_insert(edit rows: Arena[u64], key: Slice[u8], args: Slice[u64], front: bool) -> bool:
+fn cp_session_gap(edit rows: Arena[u64], at, width: u32) -> bool:
 	facets no_gc, fuel
-	let n=cp_session_words(key.len)
+	if width==0: return true
 	let size=rows.len
-	if as_u64(size)+as_u64(n)+1+as_u64(args.len)>0xffffffff: return false
-	let width=1+n+args.len
 	for i in 0..<width:
 		if not rows.push(0):
 			while rows.len>size: rows.pop()
 			return false
-	var start=size
-	if front:
-		start=0
+	if at<size:
 		var j=size
-		while j>0:
+		while j>at:
 			j-=1
 			let old=rows.at(j)
 			rows[j+width]=old
+	return true
+
+fn cp_session_put(edit rows: Arena[u64], key: Slice[u8], args: Slice[u64], start: u32) -> u32:
+	facets no_gc, fuel
+	let n=cp_session_words(key.len)
 	rows[start]=(as_u64(key.len)<<32)|as_u64(args.len)
 	for i in 0..<n:
 		let word=cp_session_pack(key:, i:)
 		rows[start+1+i]=word
 	for i in 0..<args.len:
 		rows[start+1+n+i]=args[i]
+	return 1+n+args.len
+
+fn cp_session_insert(edit rows: Arena[u64], key: Slice[u8], args: Slice[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	let n=cp_session_words(key.len)
+	let size=rows.len
+	if as_u64(size)+as_u64(n)+1+as_u64(args.len)>0xffffffff: return false
+	let width=1+n+args.len
+	if not cp_session_gap(edit rows:, at:, width:): return false
+	let written=cp_session_put(edit rows:, key:, args:, start: at)
 	return true
 
 fn cp_session_erase(edit rows: Arena[u64], at: u32) -> bool:
@@ -64,19 +77,21 @@ fn cp_session_erase(edit rows: Arena[u64], at: u32) -> bool:
 	while rows.len>n: rows.pop()
 	return true
 
-fn cp_session_modal(edit rows: Arena[u64], key: Slice[u8], show: bool, edit msg: Slice[u64]) -> u32:
+fn cp_session_modal(edit s: CpSessionMeta, edit rows: Arena[u64], key: Slice[u8], show: bool, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	let n=rows.len
-	var i: u32=0
+	let n=s.modal_end
+	let commands=rows.len-n
+	var i=s.journal_end
 	while i<n:
 		if cp_session_match(rows:, start: i, key:): break
 		i+=cp_session_width(rows.at(i))
 	if show:
-		if not cp_session_insert(edit rows:, key:, args: msg.take(0), front: false): return 6
+		if not cp_session_insert(edit rows:, key:, args: msg.take(0), at: n): return 6
 	msg[0]=0
 	if i<n:
 		let erased=cp_session_erase(edit rows:, at: i)
 		msg[0]=1
+	s.modal_end=rows.len-commands
 	return 0
 
 fn cp_session_selected(rows: Arena[u64], start: u32, key: Slice[u8], mode, arity: u32) -> bool:
@@ -85,12 +100,12 @@ fn cp_session_selected(rows: Arena[u64], start: u32, key: Slice[u8], mode, arity
 	if mode==2 and as_u32(rows.at(start))!=arity: return false
 	return cp_session_match(rows:, start:, key:)
 
-fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], key: Slice[u8], mode, arity: u32, edit msg: Slice[u64]) -> u32:
+fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, key: Slice[u8], mode, arity: u32, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if mode>2: return 8
 	let mark=drained.len
 	let size=rows.len
-	var pos: u32=0
+	var pos=first
 	var count: u64=0
 	// Save a complete result first. A refusal preserves both queues.
 	while pos<size:
@@ -108,8 +123,8 @@ fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], key: Slice[
 		let word=drained.at(mark+i)
 		drained[i]=word
 	while drained.len>result: drained.pop()
-	pos=0
-	var dst: u32=0
+	pos=first
+	var dst=first
 	while pos<size:
 		let width=cp_session_width(rows.at(pos))
 		if not cp_session_selected(rows:, start: pos, key:, mode:, arity:):
@@ -125,14 +140,14 @@ fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], key: Slice[
 // Return the number of rows, the requested row's complete width and up
 // to eight words starting at the requested offset, including its header.
 // An absent row has width zero, distinct from an empty name and payload.
-fn cp_session_read(rows: Arena[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_read(rows: Arena[u64], first, end: u32, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let wanted=msg[0]
 	let offset=msg[1]
 	msg[1]=0
-	var pos: u32=0
+	var pos=first
 	var index: u64=0
-	while pos<rows.len:
+	while pos<end:
 		let width=cp_session_width(rows.at(pos))
 		if index==wanted:
 			msg[1]=as_u64(width)

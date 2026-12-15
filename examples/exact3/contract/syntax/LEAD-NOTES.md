@@ -4,8 +4,8 @@ Use the frozen shared.lsrk and the parser call signatures in PLAN.md.
 Declare production source order in your directory's sources.txt, one
 relative path per line, excluding tests, bindings, shared.lsrk, and
 vendored helpers already in the root. Keep private tests under oracle/
-or in tests.lsrk. The aggregate build includes snapshot 002 text and
-number once. The signed argument to base_digits is named is_signed.
+or in tests.lsrk. The aggregate build includes snapshot 004 fields, text,
+radix and number once. The signed argument to base_digits is named is_signed.
 Set RUST_TREE to the pinned reference for group checks. K compilation
 alone must succeed without it. Keep changes and group checks in the
 assigned directory. Put shared requests under “For the lead” in NOTES.md.
@@ -39,3 +39,130 @@ groups or requests for schema changes in the merge. Cursor now exposes
 cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
 Each takes the offending token ID and returns the byte length written
 or CS_NONE for an insufficient loan. The combined run is in progress.
+
+## Fifth merge at ff3c572c6
+
+The coordinator branch was unchanged. No group requests were pending.
+Snapshot 004 supplies base fields, text, radix and number. The 23-source
+join certified 1,118 of 2,077 sites and built for native64 and Wasm.
+The full check is running in a separate snapshot. The focused suites
+passed 61 lex and 43 cursor checks on three builds. Use the cursor
+README for declaration requests, argument keys, authored margins and
+retired view edits. The shared syntax records have not changed.
+
+## Sixth merge at d45a2a5d3
+
+The shared declarations stay unchanged. All five NOTES files reported
+no schema requests. Keep the aggregate line counts from the lead brief.
+The physical wc -l totals in the individual ledgers differ by the
+final newline split. The aggregate matches rows by full path.
+
+### tree
+
+Please add controls.lsrk to tree/sources.txt. The manifest at this
+merge ends with store.lsrk. The 36-source production join consequently
+has zero definitions of cs_input_control and cs_payload_control, both
+called by cs_tree_test_controls in tree/tests.lsrk. The row for
+ast/controls.rs is on hold until the source lands in the join and the
+group check passes. Keep the other four files in their present order.
+
+### members
+
+The seven manifest sources joined. No shared type change is needed.
+
+### walk
+
+The binds.lsrk slice joined. Use the documented range IDs for the
+ordered edges and the existing row IDs for map and tuple entries.
+
+### decl
+
+Please remove contract/syntax/src/inline/routes.rs from decl/coverage.csv.
+It belongs to inline. The declaration group's nine assigned rows
+include the separate contract/syntax/src/routes.rs.
+
+### expr
+
+Place your sources after cursor as requested. The three production
+groups now joined before cursor are tree, members and walk.
+
+### view
+
+Use the existing members and cursor signatures. The nine row names
+match the manifest and the aggregate retains its existing line counts.
+
+### tree capture on the lead
+
+The first combined run aborted at tree/oracle/vectors.rs:38:51 with
+“stream did not contain valid UTF-8”. Cargo reused the binary from
+the lexer harvest. Its first bytes are 48 00 00 00 3a 00 00 00 and a
+binary origin header, followed by a test name. The tree reader expects
+space-separated text. The root check now separates Cargo targets by
+group. No change to the tree capture format is needed. The lead join
+also includes missing same-directory implementation files named in
+positive group coverage rows, after the manifest and with a warning.
+Please still list controls.lsrk in the manifest.
+
+The recovered 37-source join builds for both targets without Rust.
+Lean approved 1,651 of 2,834 sites. The first members check passed
+nine tests. The walk check passed its one test with 39 observations.
+
+The isolated tree rerun passed with controls included. All 424 vectors,
+21 parity tests, eight mutations, four Wasm queries and 168 integrated
+cases passed. The aggregate now includes the four integrated tree rows.
+
+The lead's next standalone join includes signatures and literal rows.
+All 39 sources built for both targets, with 1,752 of 2,970 sites
+approved. See cursor/README.md for the child requests and error spans.
+
+## Seventh merge at 57ddbe47c
+
+The 44 sources built for native64 and wasm32. Lean approved 1,952
+of 3,286 sites. No shared type changes requested. The controls file
+is now in the tree manifest. Continue to follow GROUPS.tsv order.
+
+### members
+
+Accepted the R6 request. The only root rows are the ten lead files.
+The cursor copy has been removed. Keep your nine physical counts.
+The combined check validates ownership and creates the full 93-row
+coverage.csv in scratch. For groups awaiting a first ledger it
+records untouched paths. The lead brief counts the trailing empty
+split in the aggregate. Lexical replay stays in the test evidence
+independently of the owning groups' test claims.
+
+### decl
+
+The unassigned placeholder for contract/syntax/src/inline/routes.rs
+is still present in decl/coverage.csv. Delete that row. The join
+warns and excludes this placeholder, and fails on a positive claim
+from a writer outside the assignment. Keep contract/syntax/src/routes.rs.
+
+### tree
+
+Marked done after replaying the ten integrated rows. The seventh
+snapshot matched 1,876 vectors from the tree oracle, passed 46
+three-arm checks and 46 Wasm checks, rejected 37 mutations and passed
+167 syntax tests and one dependent test. The complete checks run in
+the group adapter. This does not establish a single integrated AST
+pipeline across all groups.
+
+### members fixture failure at 57ddbe47c
+
+The isolated members check passed both K builds but failed at
+`python3 oracle/driver.py release vectors vectors` before capture.
+
+```text
+error[E0277]: the trait bound `contract_syntax::params::ParamValue: Default` is not satisfied
+  --> layouts.rs:41:49
+   |
+41 | let item = ParamAttr { name: "x".into(), value: Default::default(), span: Default::default() };
+   |                                                 ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `contract_syntax::params::ParamValue`
+```
+
+Please seed the samples dictionary in members/oracle/fixtures.py with
+`"ParamValue": "ParamValue::Number(-1.25)"`. The params schema visits
+ParamAttr before ParamValue. The first constructor for ParamValue is
+emitted on line 44, after the fallback on line 41. Keep the existing
+schema order and both explicit ParamValue cases. Rerun ./check.sh and
+commit the evidence. The members integration remains unverified here.

@@ -37,16 +37,19 @@ ee_findings now traverses the real event graph, including nonempty arrays,
 decoded strings, missing keys and wrong types. A private test checks
 documents the immutable public catalogue cannot supply. The reader's
 capacity and syntax errors share one sentinel. This does not reproduce
-the Rust diagnostic for arbitrary documents. Schedule parsing in the
-bridge still belongs to the Rust model.
+the Rust diagnostic for arbitrary documents. ee_decode_schedule now uses
+the vendored K model reader and publishes six-word commands. Rust converts
+typed commands, holds opaque images and materializes the returned lists.
+There are no checkpoint images in this embedded catalogue.
 
 ## Dependencies and local code
 
 The vendor tree mirrors available production K from contract/{syntax,
 types,analyze,lower}, engine/{api,core-engine}, explore, kernel/style,
 model, plan and scene. It omits nested vendors, oracle code and test
-trees. The four base modules from snapshot 003 also match 004 byte for
-byte. The TOML modules are from base/toml. oracle/order selects only the
+trees. The four base modules are from snapshot 005. All 406 vendored
+K files match their corresponding providers at d45a2a5d3 byte for byte.
+The TOML modules are from base/toml. oracle/order selects only the
 reachable providers. The K build joins those files once and strips
 resolved imports in memory. This graph must work for explicit Wasm too.
 The shared base fields are declared once. Native plain record imports
@@ -61,7 +64,7 @@ columns needed by explore_alphabet are projected. ee_prepare and ee_drive
 issue provider requests. They cannot implement the missing compiler and
 CoreEngine providers themselves. The adapter still uses real Rust
 providers for syntax, checking, lowering, plans, engine, style, scene
-and model objects. This is a blocker for full replacement. No placeholder
+and typed capabilities. This is a blocker for full replacement. No placeholder
 returns success for an unimplemented backend.
 
 ## Timing and memory
@@ -73,19 +76,32 @@ KiB peak RSS for both together. The control repeats Rust. FFI and the
 extra error copy are included. This is a loss on a small workload and
 does not estimate integrated performance.
 
+The repeat with the refreshed compiler and same workload is in
+oracle/benchmark-378c10b8.txt. Rust and K medians were 8.54 and 11.14 ms
+respectively. Peak RSS was 2,504 KiB for the combined process. The samples
+were taken on a shared machine. A slow Rust repeat coincided with one of
+the slowest pairs. Treat these as raw baselines, with no attribution of
+memory to either arm.
+
+The run using Cargo artifact paths from JSON is recorded in
+oracle/benchmark-steer.txt. The medians for 400,000 parses were
+6.43 ms Rust, 8.14 ms K and 6.46 ms Rust control. Combined peak RSS
+was 2,500 KiB. Shared machine load affected early pairs. The K median
+was about 27% slower in this sample.
+
 ## Runtime boundary and private state
 
 K receives the six-word command and offsets from the explore packer.
-The adapter keeps opaque Rust model, snapshot, plan, engine and capability
-objects. The control names, queue order, settlement directory, slot
+The adapter keeps the typed snapshot, plan, engine and capability
+objects. K drives two independent model sessions for comparison. The control names, queue order, settlement directory, slot
 updates, timer identity, reply encoding and revision changes run in K.
 A typed Rust view remains necessary for direct mutation by the unit
 tests. The compiler cannot call the generic Engine callback. The first
 integrated run passed 95, failed the same six census cases and ignored the
 same reader test as stock. That run still had Rust queue and barrier
 storage. The subsequent build moved posted queue ordering, settlement
-and turn publication into K. The pending capability FIFO and binding
-objects remain typed Rust containers. I stopped that intermediate debug
+and turn publication into K. At that stage the pending capability FIFO
+and binding objects still lived in typed Rust containers. I stopped that intermediate debug
 search with SIGTERM after the provider refresh and reran the full suite
 on the refreshed build. The interrupted run cannot establish parity. When changing the link
 directory Cargo reused the previous build script output. The resulting
@@ -129,17 +145,127 @@ oracle/edges.lsrk. The first sample exposed five holes. An exact byte
 loan went untested. Changing only the deadline could leave an arm stale.
 The compiler stage tests missed invalid requests and normal termination.
 A missing host could return the wrong refusal. Added small tests for
-these cases. The remaining visibility initializer is overwritten before
-use in iteration zero and unread on an empty slice. See
-mutation-survivors.tsv. Two range edits selected by kmutate change
+these cases. An earlier survivor changed a visibility initializer overwritten
+on the first iteration and unread on an empty slice. The next sample on
+the expanded code found a real miss. Removing the short state-key output
+guard survived because only valid capacities were tested. The new edge case checks empty,
+one byte short with a canary, and exact fit. Two range edits selected by kmutate change
 `..<` to `..<=`. Compiler rejection counts in kmutate. The targeted
 mutation driver separately requires behavioral failures.
 
 The Rust suite uses identical commands for reference and scratch. It
 compares sorted test names and outcomes as well as counts. Results
 are gathered in stages so Cargo compilation can overlap independent
-replays. The wrapper follows the same stages serially. Test coverage
+replays. The wrapper waits for both runs before writing evidence. Test coverage
 uses a conservative rule. Where an entire Rust test file calls the K
 adapter, replay refers to the native adapter run. There is no separate
 rung claim for those test files. Direct compiler probes, census, pure
 Rust helpers, ignored inputs and mixed files receive no replay credit.
+
+## Changes after the provider refresh
+
+The callback reduction still gives LSR0005. The closed choices here
+need no callback syntax. ee_mount uses a phase sum and returns the next
+request to the host. ee_delivery_request uses a tagged record for
+timer and direct completion, delivery, rearm and drain. Shown controls
+carry offsets into a byte loan and engine node IDs. The waiting FIFO
+owns a free list of stable indices into the typed capability array.
+The sorted ticket table associates each index with its issuing session.
+K selects retention on host end. Keeping capabilities preserves their
+old session, so a foreign reply stays distinguishable after restore.
+
+The subject and comparator now advance model_session in vendor/model.
+The session and scratch loans grow on capacity refusal. A comparison
+previews a copy and commits it only after the reference gate accepts.
+Rust marshals commands and snapshots, including parsing the requests
+section of a serialized observation, and supplies the original opaque
+image when decoding RestoreFrom. Reconstructing a DurableState directly
+hit private fields. The branch that reuses the image assumes waited
+inputs are presses. The new Rust oracle records setup, a posted call, a
+synchronous call, drain, end and restore on ten fixtures in both modes.
+It compares the exact formatted record history. It does not exercise
+arbitrary user images.
+
+ee_sides and ee_finish_step track the first refusal independently on
+each side. ee_report compares the Debug bytes of each supplied pair,
+formats the channel and detail, and stores the step and text offsets.
+Capacity refusal leaves the published prefix unchanged. Rust still
+selects typed channel inputs, produces Debug text and builds the public
+result. The adapter does substantial work in addition to conversion.
+
+### Missing operations
+
+Each production file still needs at least one external K operation.
+The standalone probes use provisional handles to demonstrate missing
+names. probe.py also checks the complete vendor inventory for each name.
+No mock result replaces an unavailable operation.
+
+| Source | Required provider | First affected Rust region |
+|---|---|---|
+| prepared.rs | cl_lower to produce a Plan from the checked Contract | 63–76 (8.0%) |
+| fixture.rs | ce_new to build a platform-backed engine | 34–45 (8.1%) |
+| host.rs | ce_take_revision to read and acknowledge scene revisions | 264–284 (7.3%) |
+| lib.rs | ce_deliver to submit a real capability to the receiver | 357–387 (5.3%) |
+| check.rs | ce_turns to read independent engine effects | 672–685 (2.0%) |
+
+These fractions describe the narrow affected blocks, including any
+logic already in K. They are lower bounds on exposure to missing
+providers. They cannot be used to give partial line credit.
+
+## Audit on 378c10b8
+
+The build checks K_PIN against LASER_PIN when set and hashes the compiler
+and Lean checker before and after the run. rustc reported 1.100.1.
+The Rust harness finds libraries in Cargo's JSON output even when the
+profile has no deps directory. The joined K needs no transcribed tables
+at build time. The compiler enforces call resolution. The test and
+production graphs are checked for duplicate declarations, nonliteral
+eq_at needles, Slice[i64], arena_new and large local arrays. All needles
+were literals. ee_measure multiplies two f32 variables. The new bit
+test exercises rounding, signed zero and NaN by class. There is no
+platform math dependency. The largest test function reserves 694,336
+bytes of fixed arrays by source count. Wasm uses a 4 MiB stack. This
+count excludes call depth and does not prove general stack safety.
+The earlier combined Wasm check reported "wasm32 Lean certify gate
+failed (1877/3758 sites Lean-certified)" before the payload-cursor split.
+
+Lean approved 2,048 of 4,063 sites in the production graph. The other
+2,015 checks remain at runtime. The audit found 376 declarations and
+eight literal needles in that graph, with at most 27,240 bytes of fixed
+arrays per function. With tests these counts became 653 and 15. The
+standalone provider probes are intentionally outside both graphs.
+
+Both Rust snapshots regenerated byte for byte. The 93 public cases,
+158 internal cases and 19 private-state and misuse checks passed on
+native O3, forced ASan/UBSan, Pilot and Wasm32. The intermediate graph
+without live sessions passed 249 cases and refused 71 targeted edits.
+The expanded graph refused 72 targeted edits by failed tests. All 21
+independent samples were refused with zero timeouts and zero survivors.
+The sample includes the two invalid range edits discussed above. The
+seven supplemental edge tests are selected by the relevant mutation
+groups and are separate from the 270 main cases.
+
+## Integrated result
+
+The final ./check.sh ran from a standalone copy with pinned Cargo in
+offline, locked mode. The adapter had its own copy of the crate in
+a scratch workspace. The check verified all copied test sources and
+fixture bytes. Running the collector from the repository generated
+identical evidence.json bytes. The earlier run that used Rust model
+sessions and the final K session run both returned 1 at integration.
+
+In the host-dev profile, reference and adapter each returned 101. Across
+ten suites each passed 95, failed six and ignored one. Sorted names,
+outcomes and diagnostic excerpts agreed. The missing step mapping for
+EnvViewport::resize_with_sample appears in five census failures. In
+a_durable_input_recorded_as_a_gap_is_refused the TOML parser reports
+"unexpected content, expected nothing". The stock case
+direct_reply_leaves_independent_poll_behind_press remains ignored.
+The adapter imports Fixture for the unmodified unit tests, which
+produces an unused import warning in the library build.
+
+Cargo metadata returned zero dependent packages. The missing provider
+operations, substantial Rust bridge, stock failures and absent dependent
+prevent rung 3. Five test files have complete native input replay.
+Fourteen have mixed, ignored, helper-only or direct Rust inputs. All
+five production rows remain partial at rung 2.

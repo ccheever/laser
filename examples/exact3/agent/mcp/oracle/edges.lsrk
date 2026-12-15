@@ -1,0 +1,245 @@
+// Focused checks for paths outside the captured session traces.
+
+pub fn test_mcp_query_bounds() -> bool:
+	if mcp_page_limit(s: b" {\"max_bytes\":32769}", args: 1)!=32768: return false
+	return mcp_page_limit(s: b" {\"max_bytes\":32768}", args: 1)==32768
+
+fn mcp_action(a: u32, yes, err: bool) -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let result=mcp_process(s: b" [[\"manifest\",\"demo\"],\"demo\"]", action: a, yes:, io_error: err, path: b"demo", error: b"error", edit dst: dst.as_mut_slice())
+	return as_u32(result>>32)
+
+pub fn test_mcp_process() -> bool:
+	if mcp_action(a: 0, yes: false, err: false)!=11: return false
+	if mcp_action(a: 10, yes: false, err: false)!=16: return false
+	if mcp_action(a: 11, yes: false, err: false)!=14: return false
+	if mcp_action(a: 11, yes: true, err: false)!=13: return false
+	if mcp_action(a: 13, yes: false, err: false)!=14: return false
+	if mcp_action(a: 14, yes: true, err: false)!=12: return false
+	if mcp_action(a: 14, yes: false, err: false)!=2: return false
+	if mcp_action(a: 12, yes: false, err: false)!=15: return false
+	if mcp_action(a: 15, yes: false, err: false)!=20: return false
+	for i in 20..<26:
+		if mcp_action(a: i, yes: false, err: false)!=17: return false
+	if mcp_action(a: 17, yes: false, err: false)!=18: return false
+	if mcp_action(a: 16, yes: false, err: false)!=0: return false
+	if mcp_action(a: 18, yes: false, err: false)!=0: return false
+	if mcp_action(a: 16, yes: false, err: true)!=1: return false
+	if mcp_action(a: 18, yes: false, err: true)!=1: return false
+	return mcp_action(a: 12, yes: false, err: true)==2
+
+pub fn test_mcp_receipt_short_loan() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let packet=b" [\"a\",\"abcdeffedcba0000111122223333444455556666777788889999aaaabbbbcccc\"]"
+	let name=mcp_begin(s: packet, p: 1)
+	let receipt=mcp_next(s: packet, p: name)
+	for cap in 0..<80:
+		let n=mcp_record(s: packet, name:, reg: 0, args: 0, edit dst: dst.as_mut_slice().take_mut(cap), at: 0, dry: true, outcome: b"ok", committed: false, receipt:, reads: 0, rows: 0, fields: 0)
+		if n<80: return false
+	return true
+
+pub fn test_mcp_symbols() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if mcp_symbol(code: 0, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"read_only"): return false
+	if mcp_symbol(code: 1, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"mutating"): return false
+	if mcp_symbol(code: 2, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"changed"): return false
+	if mcp_symbol(code: 3, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"unchanged"): return false
+	if mcp_symbol(code: 4, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"refused"): return false
+	if mcp_symbol(code: 5, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"not_held"): return false
+	if mcp_symbol(code: 6, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"arguments"): return false
+	if mcp_symbol(code: 7, edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"stored"): return false
+	if mcp_symbol(code: 8, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"fault"): return false
+	if mcp_symbol(code: 9, edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"receipt_drifted"): return false
+	if mcp_symbol(code: 10, edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"receipt_required"): return false
+	if mcp_symbol(code: 11, edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"write_not_permitted"): return false
+	if mcp_symbol(code: 12, edit dst: buf.as_mut_slice())!=22 or not buf.as_slice().eq_at(0,b"collection_not_allowed"): return false
+	if mcp_symbol(code: 13, edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"row_budget_exceeded"): return false
+	if mcp_symbol(code: 14, edit dst: buf.as_mut_slice())!=21 or not buf.as_slice().eq_at(0,b"field_budget_exceeded"): return false
+	if mcp_symbol(code: 15, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"ready"): return false
+	if mcp_symbol(code: 16, edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"invalid_arguments"): return false
+	if mcp_symbol(code: 17, edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"stored_mismatch"): return false
+	return mcp_symbol(code: 18, edit dst: buf.as_mut_slice())==0
+
+pub fn test_mcp_bad_candidate_key() -> bool:
+	var st: FixedArray[u64, 12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	st[9]=1
+	let s=b" [{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{\"candidates\":[{\"extra\":1}]},\"name\":\"probe\"}},[],{}]"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let result=mcp_step(s:, st: st.as_slice(), edit dst: dst.as_mut_slice())
+	return (result>>32)==38 and dst.as_slice().eq_at(0,b"unknown argument `extra`")
+
+pub fn test_mcp_workspace() -> bool:
+	var limits: FixedArray[u32, 2]=fixed_new()
+	if mcp_workspace(op: 0, request: b"", failed: false, edit limits: limits.as_mut_slice())!=1: return false
+	if limits[0]!=16384 or limits[1]!=262144: return false
+	if mcp_workspace(op: 1, request: b"", failed: true, edit limits: limits.as_mut_slice())!=0: return false
+	if mcp_workspace(op: 1, request: b"", failed: false, edit limits: limits.as_mut_slice())!=2: return false
+	if mcp_workspace(op: 11, request: b" [\"a\",\"\",4]", failed: false, edit limits: limits.as_mut_slice())!=12: return false
+	if mcp_workspace(op: 11, request: b" [\"a\",null,4]", failed: false, edit limits: limits.as_mut_slice())!=13: return false
+	if mcp_workspace(op: 12, request: b"", failed: true, edit limits: limits.as_mut_slice())!=0: return false
+	if mcp_workspace(op: 13, request: b"", failed: false, edit limits: limits.as_mut_slice())!=14: return false
+	return mcp_workspace(op: 13, request: b"", failed: true, edit limits: limits.as_mut_slice())==0
+
+pub fn test_mcp_plain_item() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let item=b" {\"name\":\"notes\",\"path\":\"/notes\"}"
+	let n=mcp_description(s: item, item: 1, edit dst: dst.as_mut_slice(), at: 0)
+	return n==item.len-1 and base_compare(a: dst.as_slice().take(n), b: item.tail(1))==0
+
+pub fn test_mcp_history() -> bool:
+	var q: FixedArray[u32,2]=fixed_new()
+	var plan: FixedArray[u64,2]=fixed_new()
+	for i in 0..<131:
+		let used=q[1]
+		if not mcp_log(seq: 0, index: i, used:, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+		if mcp_enqueue(edit queue: q.as_mut_slice(), commits: false, flags: plan[1])!=i%128+1: return false
+	if q[0]!=3 or q[1]!=128: return false
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)!=4: return false
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 127)!=3: return false
+	return mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 128)==0
+
+pub fn test_mcp_absent_and_short() -> bool:
+	if mcp_is(s: b" \"\"", p: 0, word: b""): return false
+	if mcp_width(s: b" 1", p: 0)!=4: return false
+	if mcp_uint(s: b" true", p: 1)!=0: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if mcp_quote(edit dst: dst.as_mut_slice(), at: 4, text: b"")!=4: return false
+	if mcp_quote(edit dst: dst.as_mut_slice(), at: 0, text: b"ab")!=3: return false
+	return mcp_quote(edit dst: dst.as_mut_slice(), at: 0, text: b"")==2
+
+pub fn test_mcp_detail_recovery() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var st: FixedArray[u64,11]=fixed_new()
+	if mcp_step(s: b" [null,[],{}]", st: st.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	let n=mcp_budget_detail(edit dst: dst.as_mut_slice(), at: 0, dim: 2, used: 1, limit: 2, requested: 3)
+	let expected=b"{\"dimension\":\"max_total_changed_rows\",\"limit\":2,\"recoverable\":true,\"remaining\":1,\"requested\":3,\"used\":1}"
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+fn mcp_bytes(n: u32, buf, expected: Slice[u8]) -> bool:
+	return n==expected.len and base_compare(a: buf.take(n), b: expected)==0
+
+fn mcp_check_action(value: u64, expected: Slice[u8], code: u32, buf: Slice[u8]) -> bool:
+	return as_u32(value>>32)==code and mcp_bytes(n: as_u32(value), buf:, expected:)
+
+pub fn test_mcp_limit_boundaries() -> bool:
+	if mcp_audit(len: 127, commits: true): return false
+	if not mcp_audit(len: 128, commits: true): return false
+	if mcp_audit(len: 129, commits: true): return false
+	if mcp_page_limit(s: b" {}", args: 1)!=8192: return false
+	let c=McpCall(req: 0, events: 0, cfg: 0, args: 1, name: 0, dev: false, epoch: 0)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let r=mcp_probe(s: b" {\x22candidates\x22:[{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}}]}", c:, edit dst: dst.as_mut_slice())
+	return (r>>32)==13
+
+pub fn test_mcp_bad_list_limit() -> bool:
+	var st: FixedArray[u64, 12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: true): return false
+	st[9]=1
+	let s=b" [{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{\"limit\":true},\"name\":\"list_contract_files\"}},[],{}]"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let result=mcp_step(s:, st: st.as_slice(), edit dst: dst.as_mut_slice())
+	return (result>>32)==38 and dst.as_slice().eq_at(0,b"`limit` must be an integer")
+
+pub fn test_mcp_session_publication() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	var short_state: FixedArray[u64,11]=fixed_new()
+	if mcp_init(edit st: short_state.as_mut_slice(), dev: true): return false
+	if not mcp_init(edit st: st.as_mut_slice(), dev: true): return false
+	var limits: FixedArray[u64,5]=fixed_new()
+	if mcp_budget(edit st: st.as_mut_slice(), limits: limits.as_slice()): return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 3, fields: 4, entries: 1)!=1: return false
+	if st[4]!=1 or st[5]!=0 or st[6]!=0 or st[7]!=0 or st[8]!=0 or st[11]!=1: return false
+	return st[10]==1 and st[0]==1024
+
+pub fn test_mcp_frame_boundary() -> bool:
+	if mcp_frame(s: b"", stream: true)!=65537: return false
+	var frame: FixedArray[u8,65538]=fixed_new()
+	if mcp_frame(s: frame.as_slice(), stream: false)!=65539: return false
+	if mcp_frame(s: frame.as_slice(), stream: true)!=65540: return false
+	frame[65537]=10
+	if mcp_frame(s: frame.as_slice(), stream: true)!=65539: return false
+	frame[65536]=13
+	return mcp_frame(s: frame.as_slice(), stream: true)==65536
+
+pub fn test_mcp_valid_parse() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	return mcp_parse_error(s: b"{}", edit dst: dst.as_mut_slice())==0
+
+pub fn test_mcp_invalid_history() -> bool:
+	var q: FixedArray[u32,2]=fixed_new()
+	q[0]=128
+	if mcp_enqueue(edit queue: q.as_mut_slice(), commits: false, flags: 0)!=0: return false
+	q[0]=0
+	q[1]=129
+	return mcp_enqueue(edit queue: q.as_mut_slice(), commits: true, flags: 2)==0
+
+pub fn test_mcp_entry_bytes() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=mcp_entry(s: b" {\"d\":\"a\\\"b\"}", line: b"[1,null]", seq: 0xffffffffffffffff, edit dst: dst.as_mut_slice())
+	return mcp_bytes(n:, buf: dst.as_slice(), expected: b"[18446744073709551615,\"a\\\"b\",[1,null]]")
+
+pub fn test_mcp_unsigned_bounds() -> bool:
+	if mcp_unsigned(s: b" 1", p: 0): return false
+	if mcp_uint(s: b" 1", p: 0)!=0: return false
+	if mcp_unsigned(s: b" 18446744073709551616", p: 1): return false
+	if mcp_uint(s: b" 18446744073709551617", p: 1)!=0: return false
+	if not mcp_unsigned(s: b" 18446744073709551615", p: 1): return false
+	return mcp_uint(s: b" 18446744073709551615", p: 1)==0xffffffffffffffff
+
+pub fn test_mcp_signed_bounds() -> bool:
+	if not mcp_scalar(s: b" -9223372036854775808", p: 1, ty: 2): return false
+	if mcp_scalar(s: b" -9223372036854775809", p: 1, ty: 2): return false
+	if not mcp_scalar(s: b" 9223372036854775807", p: 1, ty: 2): return false
+	return not mcp_scalar(s: b" 9223372036854775808", p: 1, ty: 2)
+
+pub fn test_mcp_token_edges() -> bool:
+	if mcp_tag(s: b" 3", p: 2)!=0: return false
+	if mcp_end(s: b" \"a\" ", p: 1)!=4: return false
+	if mcp_is(s: b" \"a\"", p: 1, word: b"ab"): return false
+	if mcp_equal(s: b" 1", a: 0, b: 0): return false
+	if mcp_equal(s: b" 1", a: 0, b: 1): return false
+	if mcp_decoded(s: b" \"a\\n\\u0000\"", p: 1)!=3: return false
+	var buf: FixedArray[u8,2]=fixed_new()
+	return mcp_quote(edit dst: buf.as_mut_slice(), at: 2, text: b"")==3
+
+pub fn test_mcp_sequence_overflow() -> bool:
+	var plan: FixedArray[u64,2]=fixed_new()
+	if not mcp_log(seq: 0xfffffffffffffffe, index: 0, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=0xffffffffffffffff: return false
+	if mcp_log(seq: 0xfffffffffffffffe, index: 1, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	if mcp_log(seq: 0xffffffffffffffff, index: 0, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	var st: FixedArray[u64,12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	st[11]=0xfffffffffffffffe
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 2)!=0: return false
+	if st[4]!=0 or st[11]!=0xfffffffffffffffe: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 1)!=1: return false
+	return st[4]==1 and st[11]==0xffffffffffffffff
+
+pub fn test_mcp_initialize_then_commit() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 9, committed: false, rows: 0, fields: 0, entries: 0)!=1: return false
+	if st[9]!=1 or st[4]!=0: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 2, fields: 3, entries: 1)!=1: return false
+	if st[4]!=1 or st[5]!=1 or st[6]!=2 or st[7]!=3 or st[8]!=1: return false
+	st[8]=0xffffffffffffffff
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 1, fields: 1, entries: 1)!=1: return false
+	return st[8]==0xffffffffffffffff
+
+fn invalid_id_reply(s: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=mcp_reply(s:, tag: 4, payload: b"bad", edit dst: buf.as_mut_slice())
+	return mcp_bytes(n:, buf: buf.as_slice(), expected: b"{\"error\":{\"code\":-32600,\"message\":\"bad\"},\"id\":null,\"jsonrpc\":\"2.0\"}")
+
+pub fn test_mcp_invalid_ids() -> bool:
+	if not invalid_id_reply(s: b" {\"id\":[]}"): return false
+	if not invalid_id_reply(s: b" {\"id\":{}}"): return false
+	if not invalid_id_reply(s: b" {\"id\":true}"): return false
+	return invalid_id_reply(s: b" {\"id\":false}")
+
+pub fn test_mcp_utf8_frame_error() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let value=mcp_frame_error(status: 65538, edit dst: dst.as_mut_slice())
+	return mcp_check_action(value:, expected: b"invalid UTF-8 in JSON-RPC frame", code: 8, buf: dst.as_slice())

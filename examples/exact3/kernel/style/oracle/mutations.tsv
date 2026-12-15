@@ -120,3 +120,94 @@ storage	scratch	8589934592+(-2-length)	8589934592+(-3-length)
 templates	rareCopy	Arc::new(RareRows::default())	Arc::new(ColdRows::default())
 templates	coldInitial	&INITIAL_COLD	&INITIAL_RARE
 templates	ordinary	&INITIAL_ORDINARY	&INITIAL_RARE
+driver	inherited	phase<4 and (flags&2)==0: continue	phase<4 and (flags&2)!=0: continue
+driver	separate	(flags&8)!=0: n=ks_append(edit dst:, pos: n, word: b"(")	(flags&8)==0: n=ks_append(edit dst:, pos: n, word: b"(")
+driver	finite	if code<=2 or code==11	if code<2 or code==11
+driver	grid	if index==0: return ks_codec_seam	if index==1: return ks_codec_seam
+driver	keyword	schema: u8 rows need keywords	schema: u8 rows need keys
+driver	utf8	if not num_utf8(keywords)	if num_utf8(keywords)
+dynamic	groups	if next==entries.len:	if next!=entries.len:
+dynamic	color	currentcolor	currentColor
+dynamic	ending	if (flags&64)!=0	if (flags&64)==0
+dynamic	u16	if sc_eq(a: field, b: b"scroll_edge_effect")	if sc_eq(a: field, b: b"scroll_edge_effects")
+dynamic	enum	if sc_word_index(list: KS_CSS_ENUMS, s: name)!=SC_NONE	if sc_word_index(list: KS_CSS_ENUMS, s: name)==SC_NONE
+dynamic	getter	if code>=11: return ks_schema_line	if code>11: return ks_schema_line
+sections	header	tables/schema.json	tables/styles.json
+sections	mask	self.mask = before.minus(mask);	self.mask = before.union(mask);
+attempts	noneWidth	text.len-start>=4 and ks_word	text.len-start>=4 or ks_word
+ratio	absent	if (value.flags&2)==0: return 0	if (value.flags&2)==4: return 0
+length	digitNine	c>=49 and c<=57	c>=49 and c<57
+safe_area	shorthand	plan: true	plan: false
+safe_area	trim	let first=sc_skip(s: text, pos: 0)	let first: u32=0
+safe_area	trailing	while end>first and	while end>first+text.len and
+error	prefix	decode: 	decode!
+error	grid	if error.tag==5: tag=54	if error.tag==5: tag=56
+error	track	if error.tag==4:	if error.tag==14:
+error	domain	if error.domain==1:	if error.domain==0:
+error	spring	else if tag==6:	else if tag==9:
+error	prop	KS_NAME_PROPID	KS_NAME_STYLEID
+error	text	if not num_utf8(text)	if num_utf8(text)
+error	code	index<error.tag	index<=error.tag
+input	null	if c==91: return 3	if c==91: return 0
+input	array	at>=nums.len	at>=0
+input	duplicate	if answer!=0: return SC_NONE	if answer==0: return SC_NONE
+input	roles	node: roles, edit dst: colors	node: styles, edit dst: colors
+input	inherit	rare inherited cold separate	inherited rare cold separate
+input	rows	color_len==SC_NONE	color_len!=SC_NONE
+input	auto	admitsAuto refusesPercent	refusesPercent admitsAuto
+input	image	if column==0: return 10*n	if column==0: return 9*n
+input	host	if index==0: n=ks_append	if index==6: n=ks_append
+shape	closed	found*2==ks_input_count	found*2!=ks_input_count
+shape	tuple	kind==12:	kind==15:
+shape	roles	amemberRoles	amemberPeople
+shape	body	width: 4, kind: 16	width: 5, kind: 16
+shape	flags	kind==98 or kind==102	kind==98 and kind==102
+shape	limit	kind==119: return ks_input_u32(image:, node:, limit: 65535)	kind==119: return ks_input_u32(image:, node:, limit: 65534)
+host	register	if previous.key<3:	if previous.key<2:
+host	read	op: 2, key: 2	op: 2, key: 1
+host	cancel	if completion>1:	if completion>2:
+host	failure	as_u64(op)+4	as_u64(op)+3
+host	write	op: 5, key: 5	op: 5, key: 4
+masks	copy	plan[4+i]=take	plan[4+i]=clear
+masks	reset	authored[i]&(~take)	authored[i]|(~take)
+masks	presence	(mask[i]&(~clear))|take	(mask[i]&(~clear))&take
+masks	authorship	written[i]&(~take)	written[i]|(~take)
+masks	unset	authored: false, edit plan:	authored: true, edit plan:
+masks	mark	written[i]|drop	written[i]&drop
+masks	changed	if authored: mismatch	if not authored: mismatch
+masks	width	changed.len!=4	changed.len==4
+driver	truncate	if rows.len-p<18: return -1	if rows.len-p<=18: return -1
+driver	inheritedText	if phase==0 and (not num_utf8(field)	if phase!=0 and (not num_utf8(field)
+transfers	initialRare	dstRare and srcRare	dstRare or srcRare
+transfers	initialCold	dstCold and srcCold	dstCold or srcCold
+transfers	overlap	(rare[i]&cold[i])!=0	(rare[i]&cold[i])==0
+transfers	lastWord	word*64+index	word*63+index
+transfers	short	if n>ids.len:	if n>=ids.len:
+transfers	presence	mask[i]|selection[i]	mask[i]&selection[i]
+blocks	bind	ids[owner]=target	ids[owner]=old
+blocks	acquire	counts[target]+=1	counts[target]+=2
+blocks	shared	if counts[old]==1:	if counts[old]!=1:
+blocks	preserve	words[first+i]=words[old*width+i]	words[first+i]=initial[i]
+blocks	write	words[first+column]=value	words[first+column]=0
+blocks	initial	as_u64(initial[column])	as_u64(column)
+blocks	invalid	counts[target]==0:	counts[target]!=0:
+blocks	stale	if rows.refs==0:	if rows.refs!=0:
+blocks	size	counts.len>words.len/width	counts.len>=words.len/width
+blocks	self	if old==target: return 0	if false: return 0
+diff	written	written[i]^authored[i]	written[i]|authored[i]
+diff	request	patch[i]&(~diff)	patch[i]|(~diff)
+diff	relative	present[i]|different[i]	present[i]&different[i]
+diff	result	changed[i]=diff	changed[i]=0
+diff	payload	if pending.len!=4 or different.len!=4 or changed.len!=4:	if pending.len==4 or different.len!=4 or changed.len!=4:
+equality	domain	left.domain!=right.domain	left.domain==right.domain
+equality	tag	left.tag!=right.tag	left.tag==right.tag
+equality	detail	left.detail!=right.detail	left.detail==right.detail
+equality	shortfall	left.needed!=right.needed	left.needed==right.needed
+equality	available	left.available!=right.available	left.available==right.available
+equality	message	base_compare(a:, b:)==0	base_compare(a:, b:)!=0
+traits	marker	if key==114:	if key==110:
+traits	indent	word: b"    "	word: b"   "
+traits	comma	c==40 or c==123 or c==44	c==40 or c==123 or c==45
+traits	retry	4294967296-count-2	4294967296-count-1
+traits	pretty	if pretty: return ks_error_pretty	if not pretty: return ks_error_pretty
+traits	limit	return n>4294967295	return n>=4294967295

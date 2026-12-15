@@ -21,6 +21,7 @@ fn main() {
         exact_kernel_style::diagnostic(format_args!("{text}"));
         return;
     }
+    safe_area_cases();
     diagnostic_cases();
     viewports();
     ratios();
@@ -60,6 +61,7 @@ fn fallback_cases() {
     let source = include_str!("../src/position_try.rs");
     literals(source.split_once("#[cfg(test)]").unwrap().1, try_list);
     for extra in [
+        "nope",
         "\u{1680}nOnE\u{3000}",
         "\u{85}none\u{a0}",
         "\u{2003}none\u{202f}",
@@ -210,6 +212,8 @@ fn viewport_text(s: &str) {
 
 fn viewports() {
     use exact_kernel_style::{Env, ViewportUnit};
+    viewport_text("9");
+    viewport_text("9e-900");
     for (i, unit) in ViewportUnit::ALL.into_iter().enumerate() {
         let mut name = [0u8; 4];
         name[..unit.name().len()].copy_from_slice(unit.name().as_bytes());
@@ -365,6 +369,74 @@ fn pretty_cases() {
             bytes.extend(text.as_bytes());
             bytes.extend(printed.as_bytes());
             emit("pretty", &bytes);
+        }
+    }
+}
+
+fn safe_area_cases() {
+    use exact_kernel_style::{RowValue, StyleId, StyleProps, StyleValue};
+    let mut style = StyleProps::default();
+    let mut capture = |input: &str| {
+        let id = StyleId::SafeArea;
+        let result = style.set_dynamic(id, &StyleValue::Text(input.into()));
+        let bits = match (result, style.get(id)) {
+            (Ok(()), RowValue::Number(v)) => v as u32,
+            (Err(_), _) => u32::MAX,
+            _ => unreachable!(),
+        };
+        let mut bytes = (input.len() as u32).to_le_bytes().to_vec();
+        bytes.extend(bits.to_le_bytes());
+        bytes.extend(input.as_bytes());
+        emit("safe_area", &bytes);
+    };
+    for input in [
+        "",
+        "  ",
+        "auto",
+        "none",
+        "top bottom",
+        "keyboard bottom",
+        "container keyboard",
+        "container bottom align bottom",
+        "top top",
+        "container keyboard left align bottom",
+        "none bottom",
+        " auto",
+        "none ",
+        "\t\n\r\x0c auto ",
+        "\n\tnone\x0c\r",
+        "\x0bauto",
+        "auto\x0b",
+        "none\u{a0}",
+        "auto\0",
+        "KEYBOARD",
+        "bottom align",
+        "align bottom",
+        "align auto",
+        "bottom align bottom extra",
+        "left align bottom",
+        "keyboard keyboard",
+        "container container",
+        "keyboard bottom align bottom",
+        "bottom\x0balign bottom",
+        "left 界",
+    ] {
+        capture(input);
+    }
+    let words = ["container", "keyboard", "top", "right", "bottom", "left"];
+    for mask in 0..64 {
+        let mut parts: Vec<_> = words
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| mask & (1 << i) != 0)
+            .map(|(_, s)| *s)
+            .collect();
+        capture(&parts.join(" "));
+        capture(&format!("{} align bottom", parts.join("\t")));
+        parts.reverse();
+        capture(&format!("\r{} \n", parts.join("\x0c")));
+        if let Some(first) = parts.first() {
+            capture(&format!("{} {first}", parts.join(" ")));
         }
     }
 }

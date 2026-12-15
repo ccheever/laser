@@ -1,10 +1,9 @@
 """Run the committed cases that exercise a given K file, including transitive callers."""
 from pathlib import Path
 import re, os, subprocess, tempfile, sys, json
-from harvest import replay
+from harvest import replay, limited
 
-def join(paths):
-    return ''.join(Path(p).read_text()+'\n' for p in paths)
+from join import join
 
 def focused(program, targets):
     # Keep complete declarations in their original order, including annotations.
@@ -28,6 +27,7 @@ def focused(program, targets):
             found.update(more)
             todo.extend(more)
         return found
+    targets=targets|{n+"_limited" for n in targets}
     cases=[n for n in units if n.startswith("test_") and closure([n]) & targets]
     assert cases,targets
     keep=closure(cases)
@@ -39,7 +39,7 @@ if __name__=='__main__':
     import resource
     resource.setrlimit(resource.RLIMIT_CPU,(12,16))
     raw=join(join(['order','hosted']).split())
-    vectors=join(['oracle/vectors.lsrk','oracle/schemas.lsrk'])+replay(Path('oracle/state.txt').read_text().splitlines())
+    vectors=limited(raw)+join(['oracle/vectors.lsrk','oracle/schemas.lsrk'])+replay(Path('oracle/state.txt').read_text().splitlines())
     targets=set(re.findall(r'(?m)^(?:pub )?fn (\w+)',join(sys.argv[1:])))
     with tempfile.TemporaryDirectory() as d:
         test=Path(d)/'focus.lsrk'

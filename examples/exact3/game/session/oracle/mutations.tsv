@@ -1,3 +1,10 @@
+colour-sort	rows[i*8+1]^2147483648	rows[i*8+1]^0
+colour-count	nodes[index+1]+=4294967296	nodes[index+1]+=4294967295
+colour-perimeter	f32_to_bits(prior+p)	f32_to_bits(prior-p)
+colour-moves	tree.moves+=1	tree.moves+=2
+debug-exponent	let tiny: f32=0.0001	let tiny: f32=0.001
+report-endian	as_u32(tick>>32)	as_u32(tick>>31)
+binary-header	dst[0]=1\n\t\tpos=gs_emit_word	dst[0]=2\n\t\tpos=gs_emit_word
 cap	>most: added=most	>most: added=0
 backward	now>c.last or c.seed==1	now!=c.last or c.seed==1
 suspend	c.sampled=0	c.sampled=1
@@ -14,7 +21,7 @@ carry	if a<ax and b>=bx: return true	if a<ax and b>=bx: return false
 take-pair	rows[j]==rows[j+2]: return 2	rows[j]==rows[j+2]: return 1
 anchor	anchored!=0 and latest_only==0	anchored==0 and latest_only==0
 latest	latest_only==0	latest_only!=0
-resize	v=v+half_pixel	v=v+0.0
+resize	if not truncate: return gc_views_pixels	if truncate: return gc_views_pixels
 limit	x>GS_MOST	x>=GS_MOST
 level	level>1000: return GS_VOLUME_ERROR	level>=1000: return GS_VOLUME_ERROR
 order	rows[2*mid]<bus	rows[2*mid]<=bus
@@ -86,7 +93,7 @@ early	if early: return 2	if early: return 1
 reopen	shelved and not leave_open	shelved and leave_open
 record	made!=record	made==record
 history	changed or held!=reset	changed and held!=reset
-history-wrap	return epoch+%1	return epoch+%2
+history-wrap	held!=reset: return epoch+%1	held!=reset: return epoch+%2
 dedupe	old_born!=born or	old_born==born or
 bytes	before[i]!=after[i]	before[i]==after[i]
 coalesce	taped or not only_taped	taped and not only_taped
@@ -102,7 +109,7 @@ separator	dst[code.len]=58	dst[code.len]=59
 sentence	dst[start+i]=sentence[i]	dst[start+i]=0
 seed	active==requested	active!=requested
 perimeter	let two: f32=2.0	let two: f32=1.0
-centres	let half: f32=0.5	let half: f32=0.0
+centres	let half: f32=0.5\n\tlet v=x-half	let half: f32=0.0\n\tlet v=x-half
 depth	depth>=f32_from_bits	depth>f32_from_bits
 tint	<<32)|as_u64(tint)	<<32)|as_u64(0)
 walk	if walk: pos=pos+%1	if walk: pos=pos+%2
@@ -117,3 +124,35 @@ next-level	level.phase==2 and tag==5	level.phase==2 and tag==9
 restart	level.phase==0 and tag==6	level.phase==0 and tag==9
 live-rate	hz!=0 and cap!=0	hz==0 and cap!=0
 live-cap	hz!=0 and cap!=0	hz!=0 or cap!=0
+release-order	order[kept+i]=at+i	order[kept+i]=0
+incoming-order	order[at]=n	order[at]=0
+rebind-installed	if installed: return 2\n\t\treturn 1	if installed: return 1\n\t\treturn 1
+restore-atomic	if failed: return 4	if failed: return 3
+commit-keys	if made: return keep+4	if made: return keep+3
+keys-origin	if made: return keep+1	if made: return keep+4
+record-state	record: true): return 258	record: true): return 2
+rebuild-failure	if refused: state.effect=9	if refused: state.effect=4
+rebuild-target	if state.at<state.count: state.effect=6	if state.at<=state.count: state.effect=6
+page-driver	var driver: u32=2	var driver: u32=3
+binding-normalization	if zone==2147483648: zone=0	if zone==2147483647: zone=0
+binding-count	word: count, rounds: 1	word: 0, rounds: 1
+binding-player	word: as_u64(player), rounds: 1	word: 0, rounds: 1
+contact-replay	tag==5 and not as_read	tag==5 and as_read
+axis-identity	pad_a==pad_b and axis_a==axis_b	pad_a==pad_b or axis_a==axis_b
+pad-id	if connection>=3: r.index=as_u32(connection-3)	if connection>=3: r.index=as_u32(connection-2)
+wheel-rescale	(2046-exponent)<<52	(2045-exponent)<<52
+wheel-settle	held!=0.0 and held!=a.unit	held==0.0 and held!=a.unit
+merge-roundoff	value: residual[j]/unit_size	value: 0.0
+source-match	keys[i*2]==x and keys[i*2+1]==y	keys[i*2]==x or keys[i*2+1]==y
+history-replaced	if not quiet: d.replace=1	if quiet: d.replace=1
+delivery-serial	next: number+1	next: number
+early-cue	cue and tick>=simulated	cue and tick>simulated
+publication-drop	if at==count-1: return 3	if at!=count-1: return 3
+publication-overwrite	if changed: return 2	if changed: return 0
+content-length	if n>bytes.len-p.first:	if n>=bytes.len-p.first:
+content-code	p.tag=3	p.tag=2
+tape-restore	if old: return 4	if old: return 5
+tape-clears	if supplying and not keep: return 6	if supplying and keep: return 6
+detach-poison	if not poisoned: plan=plan|8	if poisoned: plan=plan|8
+invalid-phase	phase>=zero and phase<=one	phase>zero and phase<=one
+frame-gate	arriving and not show: return 6	arriving and show: return 6

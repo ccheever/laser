@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
@@ -32,11 +32,12 @@ color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_te
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
-assert bench or not sys.argv[1:]
+resume = sys.argv[1:] == ["resume"]
+assert bench or resume or not sys.argv[1:]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin.read_text().strip(),
-    "host": platform.platform(), "command": "./check.sh" + (" bench" if bench else ""),
+    "host": platform.platform(), "command": "./check.sh" + (" bench" if bench else " resume" if resume else ""),
     "rung1": {}, "rung2": {}, "rung3": {}, "wasm32": {}, "setup": {},
     "crate_rung3": False, "failures": []
 }
@@ -149,6 +150,16 @@ def engine_cases():
 def vectors(entry, lib):
     if entry=="engine_slots":
         raw=internal_cases()
+    elif entry.startswith("gesture_"):
+        import importlib
+        probe=importlib.import_module(entry).probe
+        raw=probe(workspace(entry)/"motion",cargo)
+    elif entry=="engine_hold":
+        from holds import probe
+        raw=probe(workspace("holds")/"motion",cargo)
+    elif entry=="engine_played":
+        from tracks import probe
+        raw=probe(workspace("tracks")/"motion",cargo)
     elif entry=="engine_animate":
         from players import probe
         raw=probe(workspace("players")/"motion",cargo)
@@ -194,7 +205,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline")}}
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path","gesture_mod","gesture_arena_step")}}
 
 
 def verify(src, arch):
@@ -244,11 +255,32 @@ def replay(body):
     stage.update(arms=arms,passed=result["passed"],refused=[])
     with open(oracle/"mutations.tsv") as f:
         mutations = list(csv.reader(f,delimiter="\t"))
-    def refuse(row):
+    # A development restart can resume unchanged, independently compiled
+    # mutants. Default checks always replace the receipts with fresh runs.
+    receipts=d/"refusals"
+    receipts.mkdir(exist_ok=True)
+    def digest(path):
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    context=[report["compiler_pin"],report["host"],report["rustc"],
+             digest(laser),digest(os.environ["LASER_LEAN_CHECK"]),
+             digest(shutil.which("clang")),digest(shutil.which("llvm-ar"))]
+    stage["mutation_context"]=context
+    stage["resumed"]={}
+    def try_refuse(row):
         entry, label, before, after = row
         playback=["engine_first_frame","engine_schedule","engine_clock"]
         playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
         deps = {
+            **{e:["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","engine_clock","gesture_mod","gesture_types","gesture_program","gesture_dsl",other] for e,other in [("gesture_arena_mod","gesture_arena_step"),("gesture_arena_step","gesture_arena_mod")]},
+            "gesture_script": num+color_math+["velocity","gesture_mod","gesture_types","math"],
+            "gesture_dsl": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","gesture_types","gesture_mod","gesture_program"],
+            "gesture_program": num+color+["velocity","word","easing","math","spring","property","gesture_types","gesture_mod"],
+            "gesture_commit": ["vendor/base/text"]+num+["velocity"],
+            "gesture_mod": num+["velocity","gesture_types"],
+            "gesture_types": num+["velocity","gesture_mod"],
+            "engine_hold": playback_deps+["engine_slots","engine_links","engine","engine_first_frame","engine_clock"],
+            "engine_played": playback_deps+["engine_slots","engine_links","engine","engine_path"],
+            "engine_path": playback_deps+["engine_slots","engine_links","engine","engine_played"],
             "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
             "engine_timeline": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_animate"],
             **{e:playback_deps+[f for f in playback if f!=e] for e in playback},
@@ -273,14 +305,29 @@ def replay(body):
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate"}.get(entry,entry)]
+        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate","engine_path":"engine_played","gesture_mod":"gesture_types","gesture_arena_step":"gesture_arena_mod"}.get(entry,entry)]
         mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
-        v = json.loads(call(laser,"test",mutant,"--json",reject=True))
+        key=hashlib.sha256(json.dumps([context,digest(mutant),entry,label,
+                                         "test","--json"]).encode()).hexdigest()
+        receipt=receipts/(key+".json")
+        if resume and receipt.exists():
+            v=json.loads(receipt.read_text())
+            stage["resumed"][entry+"/"+label]=key
+        else:
+            v=json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
+        receipt.write_text(json.dumps(v))
         return entry+"/"+label
 
+    def refuse(row):
+        try:
+            return try_refuse(row)
+        except Exception as error:
+            print("Mutation failed",row[:2],error,flush=True)
+            raise
+
     # Each test may spawn a compiler. Keep at most two tests in flight
-    # and run Cargo separately. Never reuse a previous mutation result.
+    # and run Cargo separately.
     start=len(stage["commands"])
     with ThreadPoolExecutor(max_workers=2) as pool:
         for refused in pool.map(refuse,mutations):
@@ -396,6 +443,18 @@ def integrate():
         impl=(adapt/(entry+".rs")).read_text()
         if entry=="engine_links": impl=link_adapter(original,impl)
         if entry=="engine": impl=engine_adapter(original,impl)
+        if entry.startswith("gesture_"):
+            from gesture import adapter
+            impl=adapter(entry,original,impl)
+        if entry=="engine_hold":
+            decl=original[original.index("use super::"):original.index("impl HoldToken {")]
+            decl+=original[original.index("/// A hold's identity"):original.index("impl TransformHold {")]
+            decl+=original[original.index("/// How ownership"):original.index("impl Engine {")]
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="engine_path":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// One path"):original.index("impl PathTrack {")])
+        if entry=="engine_played":
+            impl=impl.replace("// DECLARATIONS",original[original.index("use super::*;"):original.index("impl Engine {")])
         if entry=="engine_timeline":
             impl=impl.replace("// DECLARATIONS",original[original.index("/// What a consumer"):original.index("/// The timelines, in declaration order")])
         if entry=="engine_animate":

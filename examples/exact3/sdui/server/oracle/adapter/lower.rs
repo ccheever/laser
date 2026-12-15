@@ -1,7 +1,7 @@
 impl ScreenTemplate {
     pub fn compile(&self, version: u32) -> Result<CompiledScreen, TemplateError> {
-        let (pool, rows) = pack_tree(&self.roots);
-        self.compile_rows(version, pool, rows, self.roots.len() as u32)
+        let (pool, rows) = (self.roots.pool.clone(), self.roots.words.clone());
+        self.compile_rows(version, pool, rows, self.roots.cursor[2])
     }
     pub(crate) fn compile_rows(
         &self,
@@ -28,19 +28,22 @@ impl ScreenTemplate {
             &mut skeleton_bytes,
         )
         .unwrap();
-        let failure = |code| TemplateError {
-            code,
-            message: format!("screen '{}' template compilation failed", self.screen_id),
-            fix: None,
-        };
         if r as u32 != 0 {
-            return Err(failure(match r as u32 {
-                1 => "DEPTH_EXCEEDED",
-                2 => "UNKNOWN_STYLE",
-                3 => "BUDGET_EXCEEDED",
-                4 => "DUPLICATE_SLOT",
-                _ => "WIRE_LIMIT",
-            }));
+            let kind = r as u32;
+            let word = tape[1];
+            let name = if matches!(kind, 2 | 4) {
+                let at = word as u32 as usize;
+                std::str::from_utf8(&pool[at..at + (word >> 32) as usize]).unwrap()
+            } else {
+                ""
+            };
+            return Err(template_error(
+                kind,
+                tape[0] as u32,
+                name,
+                &self.screen_id,
+                "",
+            ));
         }
         skeleton_bytes.truncate((r >> 32) as usize);
         let skeleton_id = tape[1];
@@ -54,13 +57,13 @@ impl ScreenTemplate {
         )
         .unwrap();
         if init as u32 != 0 {
-            return Err(failure("WIRE_LIMIT"));
+            return Err(template_error(5, init as u32, "", &self.screen_id, ""));
         }
         init_bytes.truncate((init >> 32) as usize);
         let mut done_bytes = vec![0; 14];
         let done = ffi::ss_screen_done(skeleton_id, false, &mut done_bytes).unwrap();
         if done as u32 != 0 {
-            return Err(failure("WIRE_LIMIT"));
+            return Err(template_error(5, done as u32, "", &self.screen_id, ""));
         }
         done_bytes.truncate((done >> 32) as usize);
         let mut stream_bytes =
@@ -76,7 +79,7 @@ impl ScreenTemplate {
         )
         .unwrap();
         if stream as u32 != 0 {
-            return Err(failure("WIRE_LIMIT"));
+            return Err(template_error(5, stream as u32, "", &self.screen_id, ""));
         }
         stream_bytes.truncate((stream >> 32) as usize);
         let mut slots = NamedSlotMap::new();

@@ -34,7 +34,10 @@ The producer supplies current scene rows and owns publication.
 
 The host lends storage, performs requested lock and entropy operations,
 dispatches typed Rust callbacks and runs the actual receiving engines.
-Rust const constructors and field projections remain at the Rust boundary.
+The overlay calls K at runtime for the viewport constructors and
+projections, drawing identities and acknowledgements. Seven viewport
+methods lose Rust const qualification in this overlay. A downstream
+const expression using one of them still needs the Rust interface.
 Rust keeps the generic serde implementations of lib.rs, including
 downstream Turn payloads. The adapter uses Rust's checked conversion to
 return a borrowed str. K determines whether the byte range is valid.
@@ -124,15 +127,40 @@ checkout. The standalone build needs no Rust source tree.
 ```bash
 ./check.sh k
 ./check.sh
+./check.sh faults
 ./check.sh bench
 ```
 
 The full gate uses Python 3.11 or newer, Node, offline locked Cargo, the
 Exact3 Rust toolchain, Clang with contraction disabled and the toolchain
 Wasm linker. Build products and the scratch Rust overlay stay under
-CARGO_TARGET_DIR. Set COMPILER_PIN and EXACT3_PIN for evidence outside
-the coordinated workspace. The benchmark prints paired raw samples.
+CARGO_TARGET_DIR. Use the pinned RUSTUP_TOOLCHAIN for copies outside
+the reference checkout. The gate records rustc --version and reads the
+compiler commit from the Git checkout containing LASER. For a relocated
+binary set LASER_SOURCE to the matching compiler checkout. For a Rust
+tree exported without Git, EXACT3_PIN identifies the supplied snapshot.
+The gate writes evidence.json to CARGO_TARGET_DIR/engine-api-check.
+Set EA_RUN to append a suffix for a separate scratch run. A check
+never refreshes tracked evidence or vectors. The benchmark prints
+paired raw samples.
 Run npm run check from the Laser root for repository checks.
+
+The standalone k option runs with RUST_TREE unset. It uses the 776
+committed sample calls and 68 committed matrix expectations. The full
+gate regenerates the matrix and checks it against that snapshot, and
+replays the entire fresh call log. It runs 66 API and three matrix
+mutations through laser test. API variants share unchanged functions
+and constants. Each has its own changed function, transitive callers
+and tests. A variant without a separately identified failure on all
+three arms gets an isolated run.
+
+The additional faults option needs kmutate on PATH and the compiler
+source. It builds a checked Pilot runner from that commit offline.
+Each temporary copy joins its own K and tests against committed inputs.
+Pass file names after faults for a subset. With no names the sweep covers
+all files in order and the matrix implementation. The gate compares the
+results with [per-file totals](mutation-results.tsv) and rejects any
+unexplained change to the [survivor list](mutation-survivors.tsv).
 
 The stock matrix test prints the group it selected for each active
 inventory row. K checks those groups, comparison flags and both drawing
@@ -144,13 +172,16 @@ using the fixture's argument bytes. The receiver's result is a host
 completion. A replayed file means each case supplied API inputs to K.
 It gives no independent result for the application handler or scheduler.
 
+The generated bridge package version includes a digest of the archive,
+binding source and scratch path. This keeps the link search directory
+with the overlay that produced it when Cargo reuses a target directory.
 The adapter restores the test and receiver sources and diffs them against
 the reference before testing both API configurations and exact-engine-worker.
 The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 1,716 lines in `oracle/*.*`. The adapter adds 598 lines in
-`oracle/adapter/`. These exclude generated bindings, framed workloads and
+The harness has 1,985 lines in `oracle/*.*`. The adapter adds 666 lines in
+`oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.

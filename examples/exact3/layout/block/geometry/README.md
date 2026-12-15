@@ -14,9 +14,11 @@ The recorder writes input and answer words one row at a time. An external
 collector checks that every pure input has a single answer. Vectors are
 sorted, with sixteen little-endian u32 inputs and twelve outputs per row.
 Only the point constructor uses a denser replay, retaining both coordinates
-of input and output. See [evidence](evidence.json) for counts and seeds.
+of input and output. Child-space answers also check that every
+remaining field is at its default. A reserved error bit prevents silently
+discarding a new constraint, offset, fragmentainer or identifier. See [evidence](evidence.json) for counts and seeds.
 
-Metrics construction also runs in K. The sizing fixture has 10,289 unique
+Metrics construction also runs in K. The sizing fixture has 10,301 unique
 calls. Each row carries the length of the style, space and calc table input,
 the input bytes and 21 u32 result words, starting with the diagnostic.
 The sizing oracle covers fixed and intrinsic dimensions, both automatic
@@ -70,5 +72,31 @@ seeded driver runs 500 placement and 504 overflow cases on stock Rust and
 through the native adapter. Compare the extra trace by its own digest.
 Two Wasm runs check truncation, short capacity and exact capacity as well.
 
-The 2,146 lines of harness code and 340 adapter lines in oracle are excluded
-from the port. The remaining frame methods in geometry.rs are in progress.
+## Intrinsic runs and empty answers
+
+[Intrinsic measurement](intrinsics.lsrk) advances the current float run
+or commits a non-floating child's contribution. The parent supplies a
+borrowed metrics value, writing mode and constraint space. Convert the
+child's LaBoxStyle with lb_sizing. The run contains the two intrinsic
+sizes, two side totals and peak. Diagnostics preserve the previous run.
+
+[Empty layout](empty.lsrk) checks style and space before requesting
+children, then requests text only for a childless node. The native bridge
+uses 0xffffffff for unread fields. Response word 10 requests children
+with 2 and text with 3. A decline (0) preserves the budget. An attempt
+(1) returns the updated budget and either a length error or the complete
+geometry, offset and height proof. The API graph owns the resulting node.
+lb_publish_empty inserts one retained reference in the K graph. The
+private test covers short storage, full storage, refusal and release.
+The native Rust graph remains the caller's store on the integrated path.
+
+The recorder retains the full inputs, all five run fields, the contribution,
+the budget and the active answer fields. A seeded driver adds 800 iterations
+to stock coverage. Six percentage-height children distinguish column
+content from ordinary fragmentainers at both definite and indefinite
+block sizes. A fixed offer with a false definite bit must retain measured
+height proof. Each of 15,120 distinct rows starts with its input byte
+count and ends with 25 reply words. The checks compare every word.
+
+The 2,836 lines of harness code and 439 adapter lines in oracle are
+excluded from ported source.

@@ -1,23 +1,58 @@
 {
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "laser_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "module": "c3c5ef0e9d2b214afcfba997ab2223b1811cec07e260c140d3d715fb6728540a",
-  "vectors": "4380f626e464adafdf463f7d1c7b41c1b3adada4e413b91339d4a304a9bb1869",
+  "module": "163d5caf91502372f58bc0e8db82d1c4a802c7ba56ba69e647b748240dfc91b6",
+  "vectors": "f579567ef35f2fad54896e42a02117fd1ffe76c9f09963066355ccfb1838df00",
   "build": {
+    "rung": 1,
     "command": "./check.sh build",
     "targets": [
       "native64",
       "wasm32"
     ],
-    "lean_approved": 620,
-    "residual": 468
+    "sources": 23,
+    "lean_approved": 955,
+    "residual": 558
   },
   "replay": {
-    "command": "./check.sh (laser test cases.lsrk)",
-    "tests": 9,
-    "vectors": 8
+    "rung": 2,
+    "command": "./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
+    "tests": 567,
+    "wasm32": 567,
+    "vectors": 2017,
+    "rust_test_inputs": 1394,
+    "capture_calls": 137307,
+    "rust_tests": 167,
+    "supplemental_schema_rows": 91
+  },
+  "mutations": {
+    "command": "./check.sh (laser test negative.lsrk)",
+    "targeted_refused": 38,
+    "negative_tests": 65,
+    "sweep_command": "./check.sh sweep (kmutate --max 12 --seed 41)",
+    "sweep_refused": {
+      "tool.lsrk": 12,
+      "idioms.lsrk": 12,
+      "test_steps.lsrk": 12,
+      "params.lsrk": 12,
+      "anatomy.lsrk": 12,
+      "members.lsrk": 12,
+      "payload.lsrk": 12
+    },
+    "survived": 0
+  },
+  "integrated": {
+    "rung": 3,
+    "command": "./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
+    "layouts": 91,
+    "step_kinds": 47,
+    "panic_checks": 3,
+    "contract_syntax": 167,
+    "contract_validate": 1,
+    "adapter_driver": "./adapted > adapted.tsv && cmp answers.tsv adapted.tsv",
+    "answers_sha256": "b85caf09df56be41e7625eb7ad72a5746496d26446da345893edcb4a44689250"
   }
 }

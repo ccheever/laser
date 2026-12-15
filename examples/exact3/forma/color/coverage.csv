@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/color_fn.rs,769,src,untouched,0,,color
+forma/src/fold.rs,440,src,untouched,0,,color
+forma/src/icon.rs,302,src,untouched,0,,color
+forma/src/params.rs,373,src,untouched,0,,color

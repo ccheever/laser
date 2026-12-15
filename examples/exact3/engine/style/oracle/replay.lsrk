@@ -12,7 +12,7 @@ fn es_record(s: Slice[u8], key: u64, expect: u32, visits: u64) -> bool:
 	if es_parse(s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
 	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
 	if as_u32(r)!=0: return expect==10+as_u32(r)
-	let v=es_omitted(index: index.as_slice(), key:, scan: 0, edit visits: cost.as_mut_slice())
+	let v=es_omitted(index: index.as_slice(), key:, scan: 0, checked: true, edit visits: cost.as_mut_slice())
 	if visits!=cost[0]: return false
 	if v==0: return expect==6
 	if as_u32(v)>32: return expect==20
@@ -200,10 +200,10 @@ pub fn test_es_storage_credit() -> bool:
 	if es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice().tail_mut(1))!=5: return false
 	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
 	if r!=0x200000000 or records[5]!=1 or records[12]!=7 or records[24]!=18: return false
-	if es_omitted(index: index.as_slice(), key: 0, scan: 2, edit visits: cost.as_mut_slice())!=0x100000000: return false
+	if es_omitted(index: index.as_slice(), key: 0, scan: 2, checked: true, edit visits: cost.as_mut_slice())!=0x100000000: return false
 	if cost[0]!=5: return false
-	if as_u32(es_omitted(index: index.as_slice(), key: 2, scan: 0, edit visits: cost.as_mut_slice()))!=1: return false
-	if es_omitted(index: index.as_slice(), key: 8, scan: 2, edit visits: cost.as_mut_slice())!=0: return false
+	if as_u32(es_omitted(index: index.as_slice(), key: 2, scan: 0, checked: true, edit visits: cost.as_mut_slice()))!=1: return false
+	if es_omitted(index: index.as_slice(), key: 8, scan: 2, checked: true, edit visits: cost.as_mut_slice())!=0: return false
 	return cost[0]==7
 
 pub fn test_es_deferred_storage() -> bool:
@@ -228,7 +228,7 @@ fn es_record_error(s: Slice[u8], key: u64, expected: Slice[u8]) -> bool:
 	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
 	var v=r
 	if as_u32(r)==0:
-		v=es_counted(index: index.as_slice(), key:, seed: true, count: as_u32(r>>32), edit visits: cost.as_mut_slice())
+		v=es_counted(index: index.as_slice(), key:, seed: true, count: as_u32(r>>32), checked: true, edit visits: cost.as_mut_slice())
 		if cost[0]!=2: return false
 	let n=es_omitted_error(b: buf.as_slice(), t: t.as_slice(), verdict: v, edit dst: message.as_mut_slice())
 	return n==expected.len and base_compare(a: message.as_slice().take(n), b: expected)==0
@@ -369,3 +369,163 @@ pub fn test_es_bad_candidates() -> bool:
 	var dst: FixedArray[u8, 15]=fixed_new()
 	if es_bad_width(n: 10, kind: 2, pos: 0, edit dst: dst.as_mut_slice())!=STYLE_BAD: return false
 	return es_bad_width(n: 1, kind: 3, pos: 1, edit dst: dst.as_mut_slice())==STYLE_BAD
+
+fn es_word_error(s,expected: Slice[u8]) -> bool:
+	var near: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let id=es_property(s:, edit near: near.as_mut_slice())
+	let n=es_trace_error(code: id, node: 0, text: s, near: near.as_slice(), edit dst: dst.as_mut_slice())
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_es_site_requests() -> bool:
+	var mask: FixedArray[u32, 1]=fixed_new()
+	mask[0]=15
+	if es_site(step: 0, found: false, edit mask: mask.as_mut_slice())!=3 or mask[0]!=0: return false
+	if es_site(step: 1, found: false, edit mask: mask.as_mut_slice())!=4 or mask[0]!=0: return false
+	if es_site(step: 2, found: true, edit mask: mask.as_mut_slice())!=7 or mask[0]!=2: return false
+	if es_site(step: 3, found: true, edit mask: mask.as_mut_slice())!=5 or mask[0]!=6: return false
+	if es_site(step: 4, found: true, edit mask: mask.as_mut_slice())!=0 or mask[0]!=14: return false
+	if es_site(step: 5, found: true, edit mask: mask.as_mut_slice())!=STYLE_BAD: return false
+	if es_site(step: 0, found: true, edit mask: mask.as_mut_slice().tail_mut(1))!=STYLE_BAD: return false
+	if es_context(named: true, supplied: false, dark: false, viewport: true)!=3: return false
+	if es_context(named: false, supplied: true, dark: false, viewport: true)!=0: return false
+	if es_context(named: false, supplied: true, dark: true, viewport: false)!=2: return false
+	return es_context(named: true, supplied: false, dark: true, viewport: false)==1
+
+fn es_trace_message(code: u32, expected: Slice[u8]) -> bool:
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	let n=es_trace_error(code:, node: 42, text: b"x", near: ids.as_slice(), edit dst: d.as_mut_slice())
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+pub fn test_es_trace_messages() -> bool:
+	if not es_trace_message(code: 1, expected: b"losing declaration claimed as token winner; rebuild development sites"): return false
+	if not es_trace_message(code: 2, expected: b"missing effective mode"): return false
+	if not es_trace_message(code: 3, expected: b"token `x` has no source range; rebuild development sites"): return false
+	if not es_trace_message(code: 5, expected: b"x"): return false
+	if not es_trace_message(code: 6, expected: b"x; reopen before reading origins"): return false
+	if not es_trace_message(code: 7, expected: b"a shared style has no applying range; rebuild development sites"): return false
+	if not es_trace_message(code: 8, expected: b"style property `x` has no origin; rebuild development sites"): return false
+	if not es_trace_message(code: 9, expected: b"no node 42 is mounted"): return false
+	if not es_trace_message(code: 11, expected: b"missing applying declaration"): return false
+	if not es_trace_message(code: 12, expected: b"invalid selected token"): return false
+	if not es_trace_message(code: 13, expected: b"invalid computed style"): return false
+	if not es_trace_message(code: 14, expected: b"development sites: corrupt table; rebuild the development bundle"): return false
+	if not es_trace_message(code: 15, expected: b"invalid selection program bytes"): return false
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	if es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice().tail(1), edit dst: d.as_mut_slice())!=STYLE_BAD: return false
+	if es_trace_error(code: 9, node: 1, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice().tail_mut(120))!=STYLE_BAD: return false
+	ids[0]=STYLE_BAD
+	if es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())!=STYLE_BAD: return false
+	return es_trace_error(code: 10, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())==STYLE_BAD
+
+pub fn test_es_field_order() -> bool:
+	var name: FixedArray[u8, 16]=fixed_new()
+	if es_coordinate(i: 5, edit dst: name.as_mut_slice())!=8 or base_compare(a: name.as_slice().take(8), b: b"end_line")!=0: return false
+	if es_member_name(i: 3, edit dst: name.as_mut_slice())!=4 or base_compare(a: name.as_slice().take(4), b: b"dial")!=0: return false
+	if es_member_name(i: 6, edit dst: name.as_mut_slice())!=5 or base_compare(a: name.as_slice().take(5), b: b"value")!=0: return false
+	return es_message(s: b"[1.5]", expected: b"invalid type: floating point `1.5`, expected struct StyleRange", a: 4)
+
+pub fn test_es_valid_reader_fields() -> bool:
+	let s=b"[\"t\",[\"a\",0,1,2,3,4,5],[\"b\",0,1,2,3,4,5],\"d\",[\"c\",0,1,2,3,4,5],\"color\",\"inherit\"]"
+	var b: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 128]=fixed_new()
+	var d: FixedArray[u8, 96]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	return es_chain_reason(b: b.as_slice(), t: t.as_slice(), a: 4, pos: 2, edit dst: d.as_mut_slice())==2
+
+pub fn test_es_suggestion_capacity() -> bool:
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=48
+	ids[1]=24
+	ids[2]=108
+	var d: FixedArray[u8, 43]=fixed_new()
+	if es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())!=STYLE_BAD: return false
+	if d[39]!=58 or d[40]!=32: return false
+	return es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice().tail_mut(40))==STYLE_BAD
+
+pub fn test_checked_extents() -> bool:
+	if base_extent(count: 0, stride: 0, prefix: 0)!=0: return false
+	if base_extent(count: 4294967295, stride: 1, prefix: 0)!=4294967295: return false
+	if base_extent(count: 4294967296, stride: 0, prefix: 0)!= -1: return false
+	if base_extent(count: 1073741823, stride: 4, prefix: 3)!=4294967295: return false
+	return base_extent(count: 1073741823, stride: 4, prefix: 4)== -1
+
+pub fn test_es_credit_overflow() -> bool:
+	var v: FixedArray[u64, 1]=fixed_new()
+	var index: FixedArray[u64, 2]=fixed_new()
+	index[1]=0x100000000
+	let limit: u64=0xffffffffffffffff
+	v[0]=limit
+	if es_omitted(index: index.as_slice(), key: 1, scan: 0, checked: true, edit visits: v.as_mut_slice())!=limit: return false
+	if es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: false, edit visits: v.as_mut_slice())!=index[1] or v[0]!=2: return false
+	v[0]=limit-2
+	if es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: true, edit visits: v.as_mut_slice())!=limit or v[0]!=limit-1: return false
+	v[0]=limit-3
+	if es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: true, edit visits: v.as_mut_slice())!=index[1] or v[0]!=limit: return false
+	index[1]=0x100000001
+	v[0]=limit-2
+	if es_counted(index: index.as_slice(), key: 0, seed: true, count: 2, checked: true, edit visits: v.as_mut_slice())!=limit or v[0]!=limit: return false
+	v[0]=limit-3
+	if es_counted(index: index.as_slice(), key: 0, seed: true, count: 2, checked: true, edit visits: v.as_mut_slice())!=index[1] or v[0]!=limit: return false
+	return es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: false, edit visits: v.as_mut_slice().take_mut(0))==limit
+
+pub fn test_es_winner_precedence() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: s.as_mut_slice(), count: 1, guards: 0, inputs: STYLE_BAD, result: 1, number: f64_from_bits(0x7ff8000000000011))!=3: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 1, guards: 0, inputs: STYLE_BAD, result: 1, number: f64_from_bits(0x7ff0000000000000))!=3: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 1, guards: 0, inputs: STYLE_BAD, result: 1, number: f64_from_bits(0x8000000000000000))!=4: return false
+	return es_resolve(edit state: s.as_mut_slice(), count: STYLE_BAD, guards: STYLE_BAD, inputs: STYLE_BAD, result: 1, number: 4294967294.0)==1 and s[1]==4294967294
+
+pub fn test_es_folded_spelling_edges() -> bool:
+	if not es_folded(s: b"AZ", word: b"-a-Z_"): return false
+	if not es_folded(s: b"az", word: b"_A_z-"): return false
+	if not es_folded(s: b"", word: b"_-"): return false
+	if es_folded(s: b"aze", word: b"_a_z-"): return false
+	if es_folded(s: b"az", word: b"a_Z_e"): return false
+	if es_distance(a: b"abc", b: b"abc")!=0: return false
+	return es_distance(a: b"xabc", b: b"abc")==1
+
+pub fn test_es_lookup_collisions() -> bool:
+	var slots: FixedArray[u64, 8]=fixed_new()
+	if es_probe(index: slots.as_slice().take(0), key: 4)!=STYLE_BAD: return false
+	slots[1]=1
+	if es_probe(index: slots.as_slice(), key: 4)!=2: return false
+	slots[2]=4
+	slots[3]=1
+	slots[4]=8
+	slots[5]=1
+	slots[6]=3
+	slots[7]=1
+	if es_probe(index: slots.as_slice(), key: 8)!=4: return false
+	if es_probe(index: slots.as_slice(), key: 12)!=STYLE_BAD: return false
+	slots[1]=0
+	return es_probe(index: slots.as_slice(), key: 7)==0
+
+pub fn test_es_order_sizes() -> bool:
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	if es_order(names: b"", ends: ends.as_slice().take(0), edit order: order.as_mut_slice())!=STYLE_BAD: return false
+	if es_order(names: b"", ends: ends.as_slice().take(1), edit order: order.as_mut_slice().take_mut(0))!=0: return false
+	if es_order(names: b"ba", ends: ends.as_slice(), edit order: order.as_mut_slice().take_mut(1))!=STYLE_BAD: return false
+	if es_order(names: b"ba", ends: ends.as_slice(), edit order: order.as_mut_slice())!=2: return false
+	return order[0]==1 and order[1]==0
+
+fn es_guard_message(code: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let n=es_selection_error(status: code, edit dst: dst.as_mut_slice())
+	if n!=expected.len or base_compare(a: dst.as_slice().take(n), b: expected)!=0: return false
+	return es_selection_error(status: code, edit dst: dst.as_mut_slice().take_mut(n-1))==STYLE_BAD
+
+pub fn test_es_guard_diagnostics() -> bool:
+	if not es_guard_message(code: 3, expected: b"invalid winning declaration; rebuild development sites"): return false
+	if not es_guard_message(code: 4, expected: b"missing declaration guards; rebuild development sites"): return false
+	if not es_guard_message(code: 5, expected: b"declaration guard is not boolean"): return false
+	if not es_guard_message(code: 6, expected: b"losing declaration claimed as winner; rebuild development sites"): return false
+	if not es_guard_message(code: 7, expected: b"missing selection inputs"): return false
+	if not es_guard_message(code: 8, expected: b"selection condition is not boolean"): return false
+	if not es_guard_message(code: 9, expected: b"invalid declaration selection code"): return false
+	return es_guard_message(code: 17, expected: b"missing development selection program")

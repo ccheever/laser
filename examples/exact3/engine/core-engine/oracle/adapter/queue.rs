@@ -36,6 +36,7 @@ impl InputQueue {
         Some(self.payload[self.at(0)?].as_ref().unwrap())
     }
 
+    #[cfg(all(exact_canvas_draw, feature = "canvas-draw", not(exact_core_no_std)))]
     fn front_mut(&mut self) -> Option<&mut QueuedInput> {
         let i = self.at(0)?;
         Some(self.payload[i].as_mut().unwrap())
@@ -64,7 +65,7 @@ impl InputQueue {
         assert!(self.payload[i].replace(item).is_none());
     }
 
-    fn extend(&mut self, items: Vec<QueuedInput>) {
+    fn extend(&mut self, items: impl IntoIterator<Item = QueuedInput>) {
         for item in items {
             self.push_back(item);
         }

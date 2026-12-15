@@ -167,7 +167,7 @@ fn jv_decode_text(spec, s: Slice[u8], envelope, lazy, projection: bool, edit dst
 	if e!=0:
 		if not dst.push(1): return false
 		return jv_error_text(edit buf: dst, s:, c:, code: e)
-	if not jv_types(s: spec, edit types:, edit fields:): return false
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
 	var root: u32=0
 	if envelope:
 		root=jv_remove(edit t:, pool:, root: 0, key: b"value")

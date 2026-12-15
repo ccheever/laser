@@ -61,6 +61,21 @@
   },
   "mutations": [
     {
+      "test": "test_core_storage_word_pool",
+      "before": "if pool.id!=0 or id==0:",
+      "after": "if pool.id!=0:"
+    },
+    {
+      "test": "test_core_storage_word_pool",
+      "before": "if h.slot==CORE_NO_SLOT: return 0",
+      "after": "if false: return 0"
+    },
+    {
+      "test": "test_core_word_pool_misuse",
+      "before": "pool:, edit cells:, h: core_pool_token_handle(token), value:)",
+      "after": "pool:, edit cells:, h: core_pool_token_handle(token), value: 0)"
+    },
+    {
       "test": "test_core_storage_shared",
       "before": "slot>=CORE_SLOT_LIMIT",
       "after": "slot>=128"
@@ -181,6 +196,11 @@
       "after": "false"
     },
     {
+      "test": "test_core_index_collision",
+      "before": "result.entry=id",
+      "after": "result.entry=0"
+    },
+    {
       "test": "test_core_storage_index",
       "before": "entry.refs+=1",
       "after": "entry.refs+=2"
@@ -204,6 +224,36 @@
       "test": "test_core_storage_table",
       "before": "(align&(align-1))!=0",
       "after": "align==0"
+    },
+    {
+      "test": "test_core_pool_invalid_handle",
+      "before": "h.pool!=pool.id or h.slot>=pool.issued",
+      "after": "h.slot>=pool.issued"
+    },
+    {
+      "test": "test_core_table_desc_limits",
+      "before": "desc.row_size>65535",
+      "after": "desc.row_size>=65535"
+    },
+    {
+      "test": "test_core_table_invalid_ops",
+      "before": "if not core_storage_fits(mark:, size: stride):",
+      "after": "if false:"
+    },
+    {
+      "test": "test_core_table_invalid_ops",
+      "before": "if removed.status!=0: return removed.status",
+      "after": "if true: return removed.status"
+    },
+    {
+      "test": "test_core_wire_descriptor_limits",
+      "before": "size>4294967295-f.offset",
+      "after": "false"
+    },
+    {
+      "test": "test_core_wire_count_limit",
+      "before": "desc.version>65535 or n>65535",
+      "after": "desc.version>65535 or n>=65535"
     },
     {
       "test": "test_core_shared_budget",
@@ -266,7 +316,7 @@
       "after": "dst.len>mark+1:"
     }
   ],
-  "production_sha256": "316b70ee14035257426867eef233c43a538680c7eee9e274afe57a635d61da47",
+  "production_sha256": "62324a7ab28f0b94a3cd35aa5465712e4379f31fd5c05d3d1a9e2e0b01b3dcee",
   "command": "bash storage/check.sh",
   "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
   "replay": "$LASER test store.lsrk --target=native64 --json",
@@ -275,6 +325,7 @@
     "pool",
     "retention",
     "short_directory",
+    "directory",
     "short_ordered",
     "cost",
     "wire",
@@ -282,16 +333,31 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1091,
-    "lean_approved_sites": 598
+    "lean_total_sites": 1235,
+    "lean_approved_sites": 721
   },
   "tests": {
-    "passed": 21,
+    "passed": 30,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ]
+  },
+  "paged": {
+    "source_sha256": "4d5bf20c159450ff9f460638698000e782da0ae230fcb7e4fe0995b328f16d20",
+    "verify": "$LASER verify word.lsrk --target=native64 --lean --json",
+    "build": "$LASER build word.lsrk --owner CoreWordPool --paged --release --lean --emit-abi native --static-lib libword.a",
+    "probe": "$RUSTC --edition 2021 -C opt-level=3 -C panic=abort -L native=. -l static=word paged.rs -o inspect && ./inspect",
+    "input": "retention.bin",
+    "observations": [
+      "2730 slots PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 } -> PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 }",
+      "2731 slots PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 } -> PageStats { len: 0, blocks: 0, first_capacity: 0, directory_capacity: 0 }"
+    ],
+    "lean": {
+      "lean_total_sites": 39,
+      "lean_approved_sites": 21
+    }
   }
 }

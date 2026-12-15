@@ -5,16 +5,16 @@ import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 env = os.environ
 tree = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target/'cl_params'
+work = target/('cl_params_'+sys.argv[1] if __name__=='__main__' and sys.argv[1:] else 'cl_params')
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 oracle=root/'oracle'
 cmds=[]
-def run(label, *args, cwd=work, fail=False):
+def run(label, *args, cwd=None, fail=False):
     cmds.append(' '.join(map(str,args)).replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
                 .replace(str(oracle),'oracle').replace(laser,'$LASER'))
-    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    result=subprocess.run(args,cwd=cwd or work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(label+'.log')).write_text(result.stdout)
     if bool(result.returncode)!=fail or (fail and 'FAIL test_cl_' not in result.stdout):
         sys.exit(f'{label} exit {result.returncode}\n'+result.stdout[:3000]+result.stdout[-600:])
@@ -25,22 +25,24 @@ def rust(name,*flags):
     deps=['-L',f'dependency={target}/release/deps']
     for d in sorted(target.glob("release/build/*/*/out")):
         deps.extend(["-L",f"dependency={d}"])
-    for crate in ['contract_lower','contract_syntax','exact_kernel_style']:
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_num','exact_forma']:
         deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
-    run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort',name+'.rs',*deps,*flags,'-o',name)
+    run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','embed-bitcode=yes','-C','codegen-units=1',name+'.rs',*deps,*flags,'-o',name)
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
 
-def replay(raw):
+def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'names':'id p token full'}[tag].split()
+        labels={'columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+                'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
+                'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
-    body=(oracle/'replay.lsrk').read_text()
+    body=template if template is not None else (oracle/'replay.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),8):
             body+=f'\npub fn test_cl_params_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -64,7 +66,9 @@ if __name__=='__main__':
         sys.exit()
     assert mode in [[],['bench'],['harvest']]
     run('cargo','cargo','build','--offline','--locked','--release','-p','contract-lower',
-        '-p','contract-syntax','-p','exact-kernel-style',cwd=tree)
+        '-p','contract-syntax','-p','exact-kernel-style','-p','exact-num','-p','exact-forma',cwd=tree)
+    from private import prepare
+    prepare(tree,work)
     rust('vectors')
     raw=run('vectors','./vectors')
     if mode==['harvest']:
@@ -75,6 +79,7 @@ if __name__=='__main__':
         laser=(Path(env['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in env else run('pin','git','-C',Path(laser).parent,'rev-parse','HEAD').strip(),
         exact3=env.get('EXACT3_PIN') or run('pin','git','-C',tree,'rev-parse','HEAD').strip(),
         source_sha256=digest(source),vectors_sha256=digest(raw))
+    evidence['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     rust_commands=cmds
     cmds=[]
     lean=run('lean',laser,'verify','params.lsrk','--lean')
@@ -83,24 +88,99 @@ if __name__=='__main__':
     print('Lean',approved,total,flush=True)
     if mode==['bench']:
         rust('bench','-L','.', '-l','static=params')
-        print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
+        if sys.platform=='darwin':
+            samples=run('bench','/usr/bin/time','-l','./bench')
+            print(samples.split('\n         ')[0].split(' real')[0].rsplit('\n',1)[0])
+            print('peak_rss_kib='+str(int(re.search(r'(\d+) +maximum resident set size',samples)[1])//1024))
+        else:
+            print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
+    evidence['replay_sha256']=digest((oracle/'replay.lsrk').read_text())
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
     cmds=rust_commands
-    tests,counts=replay(raw)
+    template=(oracle/'replay.lsrk').read_text()
+    tests,counts=replay(raw,template)
     result=parity('parity',source+tests)
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0 and '3-arm parity' in result
+    # The scratch overlay links only the immutable K library. Mutation
+    # and Wasm runs use their own sources and executables.
+    (work/'integration.json').unlink(missing_ok=True)
+    adapter_log=work/'integration.log'
+    with adapter_log.open('w') as log:
+        adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
+    mutations.extend([
+        ('if duplicate: continue','if not duplicate: continue'),
+        ('if n!=0: break\n      tuple=', 'if n==0: break\n      tuple='),
+        ('meta[0]=slots[at+3]', 'meta[0]=slots[at+3]+1'),
+        ('if domain==3: continue', 'if domain==4: continue'),
+        ('if rows[4*j+1]==id:', 'if rows[4*j+1]!=id:'),
+        ("block names no param", "block names one param"),
+        ('if present[i]==1:', 'if present[i]==0:'),
+        ('rows[n+2]=at\n    at=at+token', 'rows[n+2]=at+1\n    at=at+token'),
+        ('if cl_same(a: kind, b: b"duration")', 'if cl_same(a: kind, b: b"delay")'),
+        ('if merged and not params and', 'if merged and params and'),
+        ('let hidden=p.value-p.key>=6', 'let hidden=p.value-p.key>=8'),
+        ('if marks[i]!=1: continue','if marks[i]!=1: return CL_NONE'),
+        ('if k==CL_NONE:\n    pos=cl_params_label','if k!=CL_NONE:\n    pos=cl_params_label'),
+        ('x>0.0 and value[0]', 'x>=0.0 and value[0]'),
+        ('if select!=(options.end!=0):','if select==(options.end!=0):'),
+        ('if first.start==0 or second.start!=0:', 'if first.start==0 and second.start!=0:'),
+        ('key.len-start.len>end:', 'key.len-start.len>=end:'),
+        ('if count==2: return cl_put', 'if count==3: return cl_put'),
+        ('b"min-height"', 'b"min-Height"'),
+
+        ('if cl_same(a: old, b: file): break','if not cl_same(a: old, b: file): break'),
+        ('if size>best.value-best.key:', 'if size<best.value-best.key:'),
+        ('if text[i-1]==35 or','if text[i-1]==36 or'),
+        ('part: names.tail(p.value).take(p.end-p.value))\n      pos=end','part: b"wrong")\n      pos=end'),
+        ('if not dot or','if dot or'),
+        ('b"-timing-function"', 'b"-timed-function"'),
+        ('if hole and next==s.len:', 'if hole and next!=s.len:'),
+        ('if call.kind>1 or call.next!=s.len:', 'if call.kind>0 or call.next!=s.len:'),
+        ('if call.kind<2 and cl_var_tokens_host_property', 'if call.kind>2 and cl_var_tokens_host_property'),
+        ('b"exact-keyboard-inset-bottom"', 'b"exact-keyboard-inset-top"'),
+        ('if row==8: return 99990','if row==8: return 99980'),
+        ('if entry.end!=0: return 0','if entry.end==0: return 0'),
+        ('part: b"px")\n','part: b"pt")\n'),
+        ('pos: formatted.end, part: b"px"', 'pos: formatted.end, part: b"pt"'),
+        ('f64_from_bits(lo.bits)<=','f64_from_bits(lo.bits)<'),
+        ('result[0]=value.bits','result[0]=value.bits^1'),
+    ])
+    # A seed tests one behavior. Keep the original assertions and the
+    # corresponding Rust vectors on all three engines.
+    groups='names names columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    assert len(groups)==len(mutations)
+    failures=[]
     for i,(before,after) in enumerate(mutations):
         assert before in source
-        parity('mut'+str(i),source.replace(before,after)+tests,True)
+        tag=groups[i]
+        subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
+        assert subset
+        try:
+            parity('mut'+str(i),source.replace(before,after,1)+replay(subset,template)[0],True)
+        except SystemExit as err:
+            failures.append(str(err))
+            print(err,flush=True)
+        print('seed',i,tag,'checked',flush=True)
     exports=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
     assert len(exports)==total
     (work/'suite.lsrk').write_text(source+tests.replace('pub fn test_cl_','@export_abi\npub fn test_cl_'))
-    run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32',
+    wasm=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32',
         *[v for fn in exports for v in ['--wasm-export','laser_'+fn]])
     print(run('node','node',oracle/'wasm.js',str(total)))
-    evidence['rung2']=dict(commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations),wasm_tests=total)
+    wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+    evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations)-len(failures),failures=failures,wasm_tests=total)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    code=adapter.wait()
+    log=adapter_log.read_text()
+    print(log,flush=True)
+    integrated=work/'integration.json'
+    if integrated.exists():
+        evidence['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],exit=code,
+                               **json.loads(integrated.read_text()))
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if code or failures:
+        sys.exit('integration exit %d, %d failed mutation checks'%(code,len(failures)))

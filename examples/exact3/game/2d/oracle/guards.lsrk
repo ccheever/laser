@@ -1,0 +1,203 @@
+// FFI misuse cannot be submitted through typed Rust constructors.
+@export_abi
+pub fn test_g2_font_windows() -> bool:
+	var words: FixedArray[u32, 759]=fixed_new()
+	var bytes: FixedArray[u8, 513]=fixed_new()
+	if g2_ascii_set(edit words: words.as_mut_slice())!=0: return false
+	if g2_builtin_glyph(ch: 65, seed: 0, advance: 0, edit glyph: words.as_mut_slice().take_mut(7)): return false
+	if g2_format(raw: 1, digits: 256, decimals: 0, pad: 0, percent: 0, clock: 0, ignore: 0, edit dst: bytes.as_mut_slice())!=0: return false
+	if g2_format(raw: 1, digits: 0, decimals: 256, pad: 0, percent: 0, clock: 0, ignore: 0, edit dst: bytes.as_mut_slice())!=0: return false
+	return g2_font_metric(7)==0 and g2_advance(original: 7, seed: 0, advance: 8)==7
+
+@export_abi
+pub fn test_g2_bad_pending() -> bool:
+	var c: FixedArray[u32, 3]=fixed_new()
+	var buf: FixedArray[u8, 48]=fixed_new()
+	var answer: FixedArray[u8, 48]=fixed_new()
+	if g2_pending_request(total: 2, cursor: c.as_slice().take(2))!=3: return false
+	c[1]=1
+	if g2_pending_request(total: 2, cursor: c.as_slice())!=3: return false
+	c[1]=0
+	c[0]=1
+	if g2_pending_request(total: 2, cursor: c.as_slice())!=3: return false
+	c[2]=1
+	if g2_pending_request(total: 0, cursor: c.as_slice())!=3: return false
+	if g2_pending_step(total: 1, edit cursor: c.as_mut_slice(), result: b"", edit payload: buf.as_mut_slice())!=3: return false
+	if g2_pending_step(total: 2, edit cursor: c.as_mut_slice(), result: b"x", edit payload: buf.as_mut_slice())!=3: return false
+	if g2_pending_step(total: 2, edit cursor: c.as_mut_slice(), result: answer.as_slice(), edit payload: buf.as_mut_slice().take_mut(47))!=3: return false
+	return c[0]==1 and c[1]==0 and c[2]==1
+
+@export_abi
+pub fn test_g2_bad_packet() -> bool:
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if g2_hash_line(edit dst: dst.as_mut_slice()): return false
+	if g2_frame_packet(bytes: b"", edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if g2_frame_packet(bytes: b"x", edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0
+
+@export_abi
+pub fn test_g2_bad_particle() -> bool:
+	var g: FixedArray[u32, 7]=fixed_new()
+	var h: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 191]=fixed_new()
+	if g2_generation(a: h.as_slice(), b: g.as_slice()): return false
+	if g2_generation(a: g.as_slice(), b: h.as_slice()): return false
+	if g2_defaults(edit settings: h.as_mut_slice()): return false
+	if g2_particle_deadline(previous: 29, g: g.as_slice(), longest: 5)!=29: return false
+	if g2_install(kind: 0, cols: 1, rows: 1, regions: false, world: false, edit bytes: dst.as_mut_slice())!=3: return false
+	if not g2_particle_write(fresh: false, prior: dst.as_slice().take(48), bytes: dst.as_slice()): return false
+	if not g2_particle_write(fresh: false, prior: dst.as_slice(), bytes: dst.as_slice().take(48)): return false
+	g[2]=1
+	return not g2_admit(edit credit: g.as_mut_slice(), slots: 0, entries: 0)
+
+@export_abi
+pub fn test_g2_bad_digit() -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	if g2_digit(size: 0x3f800000, advance: 0, glyph: 0, col: 0, count: 1, left: 0, metrics: 0, edit info: a.as_mut_slice().take_mut(6))!=1: return false
+	if g2_digit(size: 0x3f800000, advance: 0, glyph: 14, col: 0, count: 1, left: 0, metrics: 0, edit info: a.as_mut_slice())!=1: return false
+	return g2_digit(size: 0x3f800000, advance: 0, glyph: 0, col: 1, count: 1, left: 0, metrics: 0, edit info: a.as_mut_slice())==1
+
+@export_abi
+pub fn test_g2_bad_arrival() -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	var b: FixedArray[u8, 48]=fixed_new()
+	if g2_arrived(edit bytes: b.as_mut_slice(), placement: a.as_slice().take(6)): return false
+	return not g2_arrived(edit bytes: b.as_mut_slice().take_mut(47), placement: a.as_slice())
+
+@export_abi
+pub fn test_g2_bad_clip() -> bool:
+	var keys: FixedArray[u32, 8]=fixed_new()
+	var table: FixedArray[u32, 10]=fixed_new()
+	if g2_clip_acquire(edit table: table.as_mut_slice(), count: 2, prior: keys.as_slice().take(0), rect: keys.as_slice().take(4))!=G2_REJECT: return false
+	if g2_clip_acquire(edit table: table.as_mut_slice(), count: 0, prior: keys.as_slice().take(1), rect: keys.as_slice().take(4))!=G2_REJECT: return false
+	if g2_clip_acquire(edit table: table.as_mut_slice(), count: 0, prior: keys.as_slice().take(0), rect: keys.as_slice().take(1))!=G2_REJECT: return false
+	table[4]=0xffffffff
+	if g2_clip_acquire(edit table: table.as_mut_slice(), count: 1, prior: keys.as_slice().take(0), rect: keys.as_slice().take(4))!=G2_REJECT: return false
+	keys[0]=1
+	return g2_clip_release(edit table: table.as_mut_slice(), prior: keys.as_slice().take(4))==0xffffffff
+
+@export_abi
+pub fn test_g2_bad_atlas() -> bool:
+	var a: FixedArray[u32, 5]=fixed_new()
+	var b: FixedArray[u8, 4]=fixed_new()
+	if g2_flat_size(cell: 1, columns: 0, count: 1, edit size: a.as_mut_slice())!=200: return false
+	if g2_flat_size(cell: 0, columns: 1, count: 1, edit size: a.as_mut_slice())!=200: return false
+	if g2_flat_size(cell: 1, columns: 1, count: 1, edit size: a.as_mut_slice().take_mut(2))!=200: return false
+	if g2_flat_size(cell: 2, columns: 0xffffffff, count: 1, edit size: a.as_mut_slice())!=200: return false
+	if g2_flat_size(cell: 2, columns: 1, count: 0xffffffff, edit size: a.as_mut_slice())!=200: return false
+	if g2_flat_size(cell: 1, columns: 0x40000000, count: 1, edit size: a.as_mut_slice())!=200: return false
+	if g2_flat_size(cell: 1, columns: 0x3fffffff, count: 1, edit size: a.as_mut_slice())!=0: return false
+	if g2_flat(cell: 1, columns: 1, colours: b"x", edit rgba: b.as_mut_slice()): return false
+	if g2_flat(cell: 1, columns: 1, colours: b"1234", edit rgba: b.as_mut_slice().take_mut(3)): return false
+	if g2_flat(cell: 1, columns: 0, colours: b"1234", edit rgba: b.as_mut_slice()): return false
+	if g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"1234", edit dst: a.as_mut_slice().take_mut(4))!=1: return false
+	return g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"123", edit dst: a.as_mut_slice())==200
+
+@export_abi
+pub fn test_g2_bad_label() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u32, 20]=fixed_new()
+	var pairs: FixedArray[u32, 1]=fixed_new()
+	if g2_validate_text(size: 0, gap: 0)!=281: return false
+	if g2_validate_text(size: 1, gap: 0xbf800000)!=282: return false
+	if g2_validate_text(size: 1, gap: 0x7f800000)!=282: return false
+	if g2_validate_set(w: 1, h: 1, bytes: 4, line: 1, base: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice())!=1: return false
+	if g2_layout(text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 1, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=283: return false
+	if g2_layout(text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice())!=283: return false
+	if g2_layout(text: b"\xff", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==0
+
+@export_abi
+pub fn test_g2_blit_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32768]=fixed_new()
+	if g2_blit_set(x: 0, y: 0, width: 1, w: 1, h: 1, image: b"x", edit atlas: dst.as_mut_slice()): return false
+	if g2_blit_set(x: 0, y: 0, width: 1, w: 1, h: 1, image: b"abcd", edit atlas: dst.as_mut_slice().take_mut(3)): return false
+	if not g2_blit_set(x: 8191, y: 0, width: 8192, w: 1, h: 1, image: b"abcd", edit atlas: dst.as_mut_slice()): return false
+	if dst[32767]!=100: return false
+	if not g2_blit_set(x: 0, y: 8191, width: 1, w: 1, h: 1, image: b"efgh", edit atlas: dst.as_mut_slice()): return false
+	if dst[32767]!=104: return false
+	return g2_blit_set(x: 0, y: 0, width: 1, w: 0, h: 8192, image: b"", edit atlas: dst.as_mut_slice())
+
+@export_abi
+pub fn test_g2_report_windows() -> bool:
+	var a: FixedArray[u32, 24]=fixed_new()
+	var b: FixedArray[u32, 3]=fixed_new()
+	if g2_fixture(edit glyphs: a.as_mut_slice().take_mut(23), edit pairs: b.as_mut_slice()): return false
+	if g2_fixture(edit glyphs: a.as_mut_slice(), edit pairs: b.as_mut_slice().take_mut(2)): return false
+	if not g2_describe_text(producer: b"sprites", counts: 0x030201, meta: 10, edit data: b.as_mut_slice()): return false
+	return b[0]==1 and b[1]==2 and b[2]==3
+
+@export_abi
+pub fn test_g2_atlas_byte_limit() -> bool:
+	// (2^31-1)*(2^31+1) is exactly 2^62-1.
+	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc)!=0: return false
+	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0)==200
+
+@export_abi
+pub fn test_g2_geometry_windows() -> bool:
+	var dst: FixedArray[u32, 8]=fixed_new()
+	let one: u32=0x3f800000
+	let two: u32=0x40000000
+	let nan: u32=0x7fc00001
+	if g2_geometry(kind: 0, a: one, b: one, c: one, d: 0, edit words: dst.as_mut_slice())!=1: return false
+	if g2_geometry(kind: 2, a: one, b: one, c: one, d: 0, edit words: dst.as_mut_slice().take_mut(7))!=1: return false
+	if g2_geometry(kind: 3, a: one, b: one, c: nan, d: nan, edit words: dst.as_mut_slice())!=0: return false
+	if dst[6]!=0 or dst[7]!=0: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: one, d: 0, edit words: dst.as_mut_slice())!=0: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: 0x80000000, d: 0, edit words: dst.as_mut_slice())!=0: return false
+	if g2_geometry(kind: 5, a: one, b: two, c: two, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: two, b: one, c: two, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: 0xbf800000, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: nan, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: one, b: 0, c: 0, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: 0, b: one, c: 0, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 6, a: nan, b: one, c: one, d: 0, edit words: dst.as_mut_slice())!=209: return false
+	if g2_geometry(kind: 6, a: one, b: nan, c: one, d: 0, edit words: dst.as_mut_slice())!=209: return false
+	return g2_geometry(kind: 6, a: one, b: one, c: 0, d: 0, edit words: dst.as_mut_slice())==209
+
+@export_abi
+pub fn test_g2_layer_edges() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 5]=fixed_new()
+	var prefix: FixedArray[u8, 1]=fixed_new()
+	if g2_layer_bytes(count: 1, w: 0x7fffffff, h: 0x80000001)!=0xfffffffffffffffc: return false
+	if g2_layer_bytes(count: 1, w: 0x80000000, h: 0x80000001)!=0: return false
+	if g2_layer_bytes(count: 257, w: 1, h: 1)!=0: return false
+	if g2_layer_region(layer: 0, count: 1, aw: 1, ah: 1, x: 0, y: 0, w: 1, h: 1, linear: 0, flip: 0, edit words: words.as_mut_slice())!=1: return false
+	if g2_layer_shader(src: b"ab", hook: false, edit dst: prefix.as_mut_slice())!=2: return false
+	return prefix[0]==97
+
+@export_abi
+pub fn test_g2_zero_advance() -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	if g2_digit(size: 0x41000000, advance: 0, glyph: 0, col: 0, count: 1, left: 0, metrics: 0, edit info: a.as_mut_slice())!=0: return false
+	return a[5]==0 and a[6]==0
+
+@export_abi
+pub fn test_g2_bad_refusal() -> bool:
+	var raw: FixedArray[u64, 7]=fixed_new()
+	var dst: FixedArray[u64, 14]=fixed_new()
+	dst[0]=55
+	if g2_refuse(id: 38, raw: raw.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_refuse(id: 6, raw: raw.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_refuse(id: 6, raw: raw.as_slice().take(5), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_refuse(id: 6, raw: raw.as_slice().take(6), edit dst: dst.as_mut_slice().take_mut(11))!=0: return false
+	if g2_refuse(id: 0, raw: raw.as_slice().take(1), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==55
+
+@export_abi
+pub fn test_g2_shader_windows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if g2_patch_from(op: 1, offset: 0xffffffff, src: b"x", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g2_emit(at: 0xfffffffe, part: b"xy", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g2_emit(at: 1, part: b"xy", edit dst: dst.as_mut_slice())!=3: return false
+	if dst[1]!=0: return false
+	if g2_emit(at: 0, part: b"xy", edit dst: dst.as_mut_slice())!=2: return false
+	if dst[1]!=121: return false
+	if g2_patch(op: 1, src: b"ab@", edit dst: dst.as_mut_slice())!=3: return false
+	if g2_patch(op: 5, src: b"no marker", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if not g2_matches(src: b"xxuv", start: 2, pattern: b"uv"): return false
+	return not g2_matches(src: b"xxu", start: 2, pattern: b"uv")

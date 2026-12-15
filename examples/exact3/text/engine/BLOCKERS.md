@@ -140,8 +140,8 @@ The generated laser_rt.h initializes a 1024-byte inline buffer and checks
 the budget on spill. I want the same refusal as Pilot at row five even
 while inline. K checks the logical capacity before every batch, and the
 paged owner uses an unbounded physical arena. A second test forces a
-real spill after 256 u32 rows and checks rollback. The raw discrepancy
-remains a failing probe, outside the claimed implementation.
+real spill after 256 u32 rows and checks rollback. That raw discrepancy
+was present on dc92ac9b. The same probe passes on 378c10b8.
 
 ### Scoped arenas
 
@@ -255,10 +255,11 @@ graph.
 
 ## Coordination and inputs
 
-The published ledger fixes nine groups. The lead owns core and flow.
-At e1c90be60 the other seven had no implementation in the tree. This blocks linking lib.rs and replacing the remaining typed
-values in work.rs. The list below accounts for every assigned source
-and test outside core. See PLAN.md for the exact paths.
+The lead took the unstaffed groups in dependency order. The initial
+join at 95645d51d had only core and flow. Each row below describes
+the original scope. See REPORT.md for the current coverage. Porting
+lib.rs and the remaining typed work.rs payloads depends on replacing
+the public Rust types used across these modules.
 
 | Group | Source files | Test files | Needed before the crate join |
 |---|---:|---:|---|
@@ -301,3 +302,97 @@ After refreshing layout/graph the join failed with
 la_graph_grow_queue had left its new public export annotation behind.
 Selecting the entire declaration boundary fixed the join without edits
 to the vendor files.
+
+## Flow limitations
+
+The native item store has byte, row, open-box and UTF-16 tables plus
+the real layout drain. The current typed Rust API still returns borrowed
+str, slices, iterators and cloned payloads. The adapter retains those
+Rust projections and the typed open stack. Full replacement needs the
+typed consumers of the other groups. The layout publication experiment
+transfers normalized bytes to the unmodified layout/api/text paragraph
+implementation. The integrated result still uses Rust ShapeParagraph
+and typed payloads. K selects the optional side tables and returns
+their data along with the shape indices. No group requests were open at
+95645d51d.
+
+The first flow test run let the leading-only collapse mutation pass. A
+supplementary-width mutation also survived when the scalar ended the
+paragraph. Both now have distinguishing vectors. The combined suite
+then reported `AssertionError: normal_end` after items added a second
+UTF-8 check. Matching the full original guard restored the mutation.
+The first items staging attempt reported `ValueError: substring not
+found` on the append tail expression. The exact Rust syntax fixed it.
+Additional sampled mutation survivors and their disposition are in
+[research.md](research.md#mutation-sampling).
+
+
+The initial owner sample let `if result<0` become `if false` after
+finish. The check observed the repeated finish error but never queried
+the invalid session. Read, count, project and properties now all have
+to refuse after that call. The repeat sample rejected all five changes.
+
+The first fresh-cache check after adding the seven-word projection
+stopped in the mutation harness with `AssertionError: flow_publish`
+and `RuntimeError: flow/check.sh exited 1`. Both read methods had the
+same publication guard. Selecting by the six-word or seven-word stride
+now checks each independently. The focused run refused the two changes
+with 17 and 5 failing tests respectively. No assertion was relaxed.
+
+## Bidi and CSS
+
+The original paragraph stores parallel vectors of Option levels, class,
+isolate links, ranges and checkpoints. The K adapter uses word buffers
+for the explicit stack, sequences and visual jobs. The first-strong
+scan, isolate and run indexing, compact LTR path and Rust-owned output
+vectors still require replacement. They share borrowed typed data with
+the itemizer, preparation and editor. Flow projection and segmentation
+also keep the host shaper. Reproduce the remaining direct API limits
+with `laser check` on the following files in oracle/limits.
+
+* [columns.lsrk](oracle/limits/columns.lsrk) gives LSR0102, "a record
+  element type needs edit rows: Slice[Row] or a read-only SlabView[Row]".
+  The Rust borrowed slices cannot be exposed directly as a plain shared
+  record slice. Use indices or a validated view with a matching owner.
+* [loan.lsrk](oracle/limits/loan.lsrk) gives LSR1001, "record
+  `TeBorrowed` field `body` stores a second-class view type". A
+  suspended job cannot hold a callback's borrowed UTF-8 or glyph data.
+  The owner must keep the data and re-lend it on each request.
+* [request.lsrk](oracle/limits/request.lsrk) gives LSR0005, "expected
+  type; found `fn`". A call to a Rust shaper or an arbitrary caller
+  predicate needs a request and reply interface.
+* [writable.lsrk](oracle/limits/writable.lsrk) gives LSR0105, "expected
+  `MutSlice[u32]`, found `Slice[u32]`". The sequence cursor accepts
+  the full writable loan and a checked logical row count.
+
+The first adapter build reported an unclosed delimiter from the match
+expression, E0599 on as_mut_flattened, then E0463 for exact_text. The
+stager now uses the closing brace, as_flattened_mut and both search
+paths. The test-name guard subsequently caught three te_record tests
+leaking from Cargo's cache. The probe build now has a separate target.
+
+## Itemization and shaping
+
+Run `"$LASER" check oracle/limits/request.lsrk` for the function value
+error and `"$LASER" check oracle/limits/loan.lsrk` for the borrowed
+field error. These affect fallback_window on dyn Shaper and the
+suspended IsolatedShape request. The Rust host still owns the glyph
+reply and typed ranges across waits. Reproduce the lifetime requirement
+with the unchanged test an_edit_that_cannot_fit_a_scalar_keeps_the_accepted_paragraph
+in itemize/check.sh. Neither partial row covers transferring the
+paragraph's style, box, context and cache owners to K. The scratch
+adapter projects the script and safety arrays and restricts offsets
+to u32. The Rust surface uses usize.
+
+## Preparation
+
+To reproduce, run prepare/check.sh and inspect the synchronous and
+pre-poll cases in lines/scheduling_tests.rs. The latter drops a pinned
+future with 8,192 or 65,536 marks and must observe 33 or 257 deferred
+release steps before any computation starts. Rust retains this drop,
+the shared PreparedCore, visit order, rare columns, style and shaper
+loans. The request and loan reproducers in oracle/limits show why the
+current ABI cannot store those borrowed callbacks on a K task. A
+request queue and shared payload owner must cross every consumer before
+removing the typed Rust future. Rerun the standalone retirement probe
+to distinguish the working K page cursor from the missing drop.

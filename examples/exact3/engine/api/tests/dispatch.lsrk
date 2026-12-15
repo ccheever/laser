@@ -6,6 +6,7 @@ pub fn test_ea_dispatch_release() -> bool:
 	var request=EaEngineRequest(method: 8, row: 0, argument: 0, arrival: ea_absent())
 	let raw=b"input"
 	let payload=ea_range(raw)
+	if ea_begin(edit state:, table: table.as_slice().take(8), request:, payload:, storage: raw)!=EA_APP_REFUSED: return false
 	if ea_begin(edit state:, table: table.as_slice(), request:, payload:, storage: raw)!=EA_QUEUED: return false
 	if state.method!=7 or state.receiver!=41 or state.serial!=1: return false
 	if ea_begin(edit state:, table: table.as_slice(), request:, payload:, storage: raw)!=EA_OUT_OF_ORDER: return false

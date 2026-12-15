@@ -19,7 +19,6 @@ if [[ ${1:-} != build ]]; then
         printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
     fi
 fi
-cp "$src/coverage.csv" .
 python3 "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log
@@ -28,6 +27,7 @@ grep "LEAN " joined.verify.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
+    python3 -B "$src/oracle/evidence.py" --ledger
     failed=0
     while read -r group; do
         if [[ $group == lex ]]; then continue; fi
@@ -38,7 +38,13 @@ if [[ $# == 0 ]]; then
         fi
         echo "Checking $group"
         set +e
-        (set -e; cd "$src/$group"; source ./check.sh) </dev/null > "$here/$group.log" 2>&1
+        # Different scratch workspaces instrument the same Rust package
+        # with different capture formats. Cargo can reuse test executables
+        # across them if they share a target directory.
+        (
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$src/$group" && exec bash ./check.sh
+        ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
         if [[ $status != 0 ]]; then

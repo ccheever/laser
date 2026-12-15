@@ -1,0 +1,115 @@
+// The caller supplies the target width for the original usize overflow.
+@export_abi
+pub fn gw_adopt(src: Slice[u8], narrow: bool, edit parts: Slice[u64]) -> u32:
+	if src.len<12: return 1
+	let n=as_u64(src.read_u32_le(0))
+	if narrow and n>4294967283: return 2
+	if n+12>as_u64(src.len): return 3
+	if parts.len<3: return GW_BAD
+	parts[0]=4+n
+	parts[1]=src.read_u64_le(as_u32(4+n))
+	parts[2]=12+n
+	return 0
+
+@export_abi
+pub fn gw_diagnostic(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return gd_copy(edit dst:, at: 0, src: b"adopt payload shorter than 12-byte header")
+	if code==2: return gd_copy(edit dst:, at: 0, src: b"adopt payload header overflow")
+	if code==3: return gd_copy(edit dst:, at: 0, src: b"adopt payload truncated")
+	return gd_copy(edit dst:, at: 0, src: b"reconcile_actions payload must be UTF-8")
+
+fn gw_quote(edit dst: Slice[u8], start: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(text): return GW_BAD
+	var p=gd_copy(edit dst:, at: start, src: b"\"")
+	for i in 0..<text.len:
+		let c=text[i]
+		if p>=dst.len: return GW_BAD
+		if c==34 or c==92 or c==10 or c==13 or c==9:
+			dst[p]=92
+			p=p+1
+			if p>=dst.len: return GW_BAD
+			var escaped=c
+			if c==10: escaped=110
+			if c==13: escaped=114
+			if c==9: escaped=116
+			dst[p]=escaped
+			p=p+1
+		else:
+			if c<32:
+				p=gd_copy(edit dst:, at: p, src: b"\\u")
+				p=as_u32(base_padded(x: as_u64(c), hex: true, upper: false, width: 4, at: p, edit dst:))
+			else:
+				dst[p]=c
+				p=p+1
+	return gd_copy(edit dst:, at: p, src: b"\"")
+
+@export_abi
+pub fn gw_adopted(edit dst: Slice[u8], outcome: Slice[u8], tick, hash: u64, refused: bool, reason: Slice[u8]) -> u32:
+	facets fuel
+	var p=gd_copy(edit dst:, at: 0, src: b"{\"outcome\":")
+	p=gw_quote(edit dst:, start: p, text: outcome)
+	p=gd_copy(edit dst:, at: p, src: b",\"tick\":")
+	p=gw_num(edit dst:, pos: p, x: tick, hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"hash\":\"")
+	p=gw_num(edit dst:, pos: p, x: hash, hex: true)
+	p=gd_copy(edit dst:, at: p, src: b"\",\"refusal\":")
+	if refused: p=gw_quote(edit dst:, start: p, text: reason)
+	else: p=gd_copy(edit dst:, at: p, src: b"null")
+	return gd_copy(edit dst:, at: p, src: b"}")
+
+@export_abi
+pub fn gw_budget(ticks: bool) -> u64:
+	if ticks: return 4
+	return 8388608
+
+@export_abi
+pub fn gw_probe(edit dst: Slice[u8], paused: bool, ticks, hash: u64) -> u32:
+	facets fuel
+	var p=gd_copy(edit dst:, at: 0, src: b"{\"paused\":")
+	if paused: p=gd_copy(edit dst:, at: p, src: b"true")
+	else: p=gd_copy(edit dst:, at: p, src: b"false")
+	p=gd_copy(edit dst:, at: p, src: b",\"ticks_run\":")
+	p=gw_num(edit dst:, pos: p, x: ticks, hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"hash\":\"")
+	p=gw_num(edit dst:, pos: p, x: hash, hex: true)
+	return gd_copy(edit dst:, at: p, src: b"\"}")
+
+// Return a compact sequence of [player, first, end] triples. Rust str::lines
+// strips CR only in a CRLF. split_once preserves subsequent tabs.
+@export_abi
+pub fn gw_actions(src: Slice[u8], edit triples: Slice[u32]) -> u32:
+	facets fuel
+	if not gd_utf8(src): return GW_BAD
+	var n: u32=0
+	var i: u32=0
+	while i<src.len:
+		if src[i]==43: i=i+1
+		let start=i
+		var idx: u32=0
+		while i<src.len and src[i]>=48 and src[i]<=57 and idx<=255:
+			idx=idx*10+as_u32(src[i])-48
+			i=i+1
+		let valid=i>start and idx<=255 and i<src.len and src[i]==9
+		let tab=i
+		while i<src.len and src[i]!=10: i=i+1
+		if valid:
+			if n>triples.len or triples.len-n<3: return GW_BAD
+			var end=i
+			if i<src.len and end>tab+1 and src[end-1]==13: end=end-1
+			triples[n]=idx
+			triples[n+1]=tab+1
+			triples[n+2]=end
+			n=n+3
+		if i<src.len: i=i+1
+	return n
+
+@export_abi
+pub fn gw_holding(edit dst: Slice[u8], pos: u32, player: u8, name: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(name): return GW_BAD
+	var p=gw_num(edit dst:, pos:, x: as_u64(player), hex: false)
+	p=gd_copy(edit dst:, at: p, src: b"\t")
+	p=gd_copy(edit dst:, at: p, src: name)
+	return gd_copy(edit dst:, at: p, src: b"\n")

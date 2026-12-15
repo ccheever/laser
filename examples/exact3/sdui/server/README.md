@@ -1,44 +1,52 @@
 # Exact SDUI server in Laser K
 
-Experimental port of exact-sdui-server at the lane pin. The table specifies
-the intended interface. See coverage.csv for what actually runs. Until a
-row lands Rust retains every listed responsibility. Re-exports in lib.rs
-refer to the same entry points. Public fields travel under their Rust names
-in their enclosing data, with optional values represented by presence tags.
-Strings are checked UTF-8 slices, indices and lengths u32, total bytes and
-identities u64. Borrowed inputs expire at return. The caller releases output
-storage and publishes only successful prefixes. K owns internal cursors,
-allocation and refusal decisions. A trap invalidates the unpublished call.
+Experimental partial port of exact-sdui-server. The table maps the Rust
+API to K operations and layouts, including methods combined in one
+operation. See coverage.csv for the evidence level per file. Re-exports
+in lib.rs share the underlying mappings. K entry points borrow input
+slices. The caller retains storage across calls, grows it on capacity
+refusal and discards unpublished output on a trap. Indices and lengths
+are u32. Byte counts and identities are u64. The low half of a packed
+string span stores the start and the high half stores the length.
 
 ## Interface and state owners
+
+### lib
+
+The root declares ten modules and 42 re-exports. It defines no bodies or
+storage. The join list in `order` exposes each module. For each re-export
+`oracle/exports.tsv` identifies the public function or constant in one of
+the two joined K units. A type maps to the entry that consumes or produces
+its representation. The check reads the Rust root and verifies both sets
+against those units. Behavioral coverage belongs to each defining module.
 
 ### contract_screen
 
 Lowering context owns parent links and slot deduplication. Bundle holds screen and manifest.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
-| `ContractScreenBundle` | `SsContractScreenBundle` |
-| `ContractScreenBundle::session` | `ss_contract_screen_bundle_session` |
-| `ContractScreenBundle::rust_slot_constants` | `ss_contract_screen_bundle_rust_slot_constants` |
-| `ContractScreenBundle::typescript_sdk` | `ss_contract_screen_bundle_typescript_sdk` |
+| `ContractScreenBundle` | Outputs of ss_compile_plan_to_screen, materialized in Rust |
+| `ContractScreenBundle::session` | Session initialized from compiled rows |
+| `ContractScreenBundle::rust_slot_constants` | ss_compiled_screen_generate_rust_slot_constants |
+| `ContractScreenBundle::typescript_sdk` | ss_envelope_manifest with slots |
 | `compile_plan_to_screen` | `ss_compile_plan_to_screen` |
 
 ### demo
 
 Builder owns each generated payload. Caller retains session.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
 | `ARTIFACT_CSP` | `SS_ARTIFACT_CSP` |
 | `demo_manifest` | `ss_demo_manifest` |
 | `demo_envelope_digest` | `ss_demo_envelope_digest` |
 | `compile_demo_screen` | `ss_compile_demo_screen` |
-| `build_screen_x3rs` | `ss_build_screen_x3rs` |
-| `build_screen_x3rs_stream` | `ss_build_screen_x3rs_stream` |
-| `compile_demo_screen_session` | `ss_compile_demo_screen_session` |
+| `build_screen_x3rs` | ss_compile_demo_screen and ss_screen_template_compile |
+| `build_screen_x3rs_stream` | ss_demo_stream |
+| `compile_demo_screen_session` | ss_compile_demo_screen, Rust initializes the session |
 | `demo_screen_slot_updates` | `ss_demo_screen_slot_updates` |
-| `build_screen_x3rs_push_frames` | `ss_build_screen_x3rs_push_frames` |
+| `build_screen_x3rs_push_frames` | ss_demo_delta with compiled frame buffers |
 | `build_mortgage_x3wd` | `ss_build_mortgage_x3wd` |
 | `build_quiz_x3wd` | `ss_build_quiz_x3wd` |
 | `build_math_diagram_payload` | `ss_build_math_diagram_payload` |
@@ -48,40 +56,40 @@ Builder owns each generated payload. Caller retains session.
 
 Call owns matching and diagnostics. Report owns previews and errors.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
 | `CANONICAL_OPS` | `SS_CANONICAL_OPS` |
-| `CANONICAL_NODE_KINDS` | `SS_CANONICAL_NODE_KINDS` |
-| `CANONICAL_NUM_FMTS` | `SS_CANONICAL_NUM_FMTS` |
-| `CANONICAL_CHART_MARKS` | `SS_CANONICAL_CHART_MARKS` |
+| `CANONICAL_NODE_KINDS` | SW_KINDS |
+| `CANONICAL_NUM_FMTS` | SW_FMTS |
+| `CANONICAL_CHART_MARKS` | SW_MARKS |
 | `CANONICAL_CELL_KINDS` | `SS_CANONICAL_CELL_KINDS` |
 | `FORBIDDEN_NON_TEXT_SINKS` | `SS_FORBIDDEN_NON_TEXT_SINKS` |
 | `allowed_fields_for_op` | `ss_allowed_fields_for_op` |
-| `JsonlDiagnostic` | `SsJsonlDiagnostic` |
-| `JsonlDiagnostic::new` | `ss_jsonl_diagnostic_new` |
+| `JsonlDiagnostic` | ss_diagnostic and ss_describe, Rust owns the public struct |
+| `JsonlDiagnostic::new` | ss_diagnostic and ss_describe, Rust owns the public struct |
 | `is_within_one_edit` | `ss_is_within_one_edit` |
 | `suggest_closest` | `ss_suggest_closest` |
 | `format_did_you_mean` | `ss_format_did_you_mean` |
 | `suggest_field` | `ss_suggest_field` |
 | `widget_schema_card` | `ss_widget_schema_card` |
-| `DryRunReport` | `SsDryRunReport` |
+| `DryRunReport` | Six report words plus preview spans and a Rust error list |
 | `dry_run_widget` | `ss_dry_run_widget` |
 
 ### diagram
 
 Layout call owns ID index, rank queue, positions, ordered labels and vector bytes.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
 | `MAX_DIAGRAM_NODES` | `SS_MAX_DIAGRAM_NODES` |
 | `MAX_DIAGRAM_EDGES` | `SS_MAX_DIAGRAM_EDGES` |
-| `DiagramKind` | `SsDiagramKind` |
+| `DiagramKind` | Tags 0, 1, 2 |
 | `DiagramKind::from_name` | `ss_diagram_kind_from_name` |
-| `DiagramNode` | `SsDiagramNode` |
-| `DiagramEdge` | `SsDiagramEdge` |
-| `DiagramSpec` | `SsDiagramSpec` |
-| `DiagramTextLabel` | `SsDiagramTextLabel` |
-| `DiagramLowering` | `SsDiagramLowering` |
+| `DiagramNode` | Counted UTF-8 node pairs followed by edge triples |
+| `DiagramEdge` | Counted UTF-8 node pairs followed by edge triples |
+| `DiagramSpec` | Counted UTF-8 node pairs followed by edge triples |
+| `DiagramTextLabel` | Geometry bits and text spans from ss_layout_diagram |
+| `DiagramLowering` | Geometry bits and text spans from ss_layout_diagram |
 | `DiagramLowering::encode_labels_wire` | `ss_diagram_lowering_encode_labels_wire` |
 | `layout_diagram` | `ss_layout_diagram` |
 
@@ -89,34 +97,34 @@ Layout call owns ID index, rank queue, positions, ordered labels and vector byte
 
 Parser owns tokens, depth and expression nodes. Context lends symbol tables.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
-| `ParseError` | `SsParseError` |
-| `ParseCtx` | `SsParseCtx` |
+| `ParseError` | Status and optional identifier span, partial message |
+| `ParseCtx` | Borrowed names, offsets and context words |
 | `parse_formula` | `ss_parse_formula` |
-| `parse_interp` | `ss_parse_interp` |
+| `parse_interp` | ss_parse_formula with interp enabled |
 
 ### jsonl
 
 Compiler owns version, line, maps, frames and staged patches. Publish on validation.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
-| `StreamFrame` | `SsStreamFrame` |
-| `JsonlCompiler` | `SsJsonlCompiler` |
-| `JsonlCompiler::new` | `ss_jsonl_compiler_new` |
-| `JsonlCompiler::degraded_calcs` | `ss_jsonl_compiler_degraded_calcs` |
-| `JsonlCompiler::line_no` | `ss_jsonl_compiler_line_no` |
-| `JsonlCompiler::version` | `ss_jsonl_compiler_version` |
-| `JsonlCompiler::feed_line` | `ss_jsonl_compiler_feed_line` |
-| `JsonlCompiler::feed_line_checked` | `ss_jsonl_compiler_feed_line_checked` |
-| `JsonlCompiler::compile_document` | `ss_jsonl_compiler_compile_document` |
+| `StreamFrame` | Frame bytes and cumulative degraded count |
+| `JsonlCompiler` | Zeroed 1825-word directory with byte and word heaps |
+| `JsonlCompiler::new` | Zeroed 1825-word directory with byte and word heaps |
+| `JsonlCompiler::degraded_calcs` | Rust accessor of K directory word 11 |
+| `JsonlCompiler::line_no` | Rust accessor of K directory word 13 |
+| `JsonlCompiler::version` | Rust accessor of K directory word 9 with initial value 1 |
+| `JsonlCompiler::feed_line` | ss_jsonl_feed_line_checked and ss_wire_error |
+| `JsonlCompiler::feed_line_checked` | ss_jsonl_feed_line_checked and ss_wire_error |
+| `JsonlCompiler::compile_document` | ss_jsonl_compile_document |
 
 ### math
 
 Parser owns tokens, stack and tree. Encoder owns temporary path segments.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
 | `MAX_TEX_INPUT_BYTES` | `SS_MAX_TEX_INPUT_BYTES` |
 | `parse_tex_to_math_ast` | `ss_parse_tex_to_math_ast` |
@@ -127,112 +135,162 @@ Parser owns tokens, stack and tree. Encoder owns temporary path segments.
 
 Hub owns channel epochs, history, session and delivery order. Host supplies entropy and executes queue operations.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
 | `MAX_HISTORY` | `SS_MAX_HISTORY` |
 | `MAX_SUBSCRIBER_QUEUE` | `SS_MAX_SUBSCRIBER_QUEUE` |
-| `PushSubscription` | `SsPushSubscription` |
-| `PushHub` | `SsPushHub` |
-| `PushHub::new` | `ss_push_hub_new` |
+| `PushSubscription` | ss_listen and ss_push_replay with a host mpsc receiver |
+| `PushHub` | K channel directory, ring and listener state with Rust handles |
+| `PushHub::new` | ss_push_hub_with_epoch and host entropy and storage |
 | `PushHub::with_epoch` | `ss_push_hub_with_epoch` |
-| `PushHub::epoch` | `ss_push_hub_epoch` |
-| `PushHub::attach_session` | `ss_push_hub_attach_session` |
-| `PushHub::update_session` | `ss_push_hub_update_session` |
-| `PushHub::snapshot_stream_for_channel` | `ss_push_hub_snapshot_stream_for_channel` |
-| `PushHub::channel_epoch` | `ss_push_hub_channel_epoch` |
-| `PushHub::publish_skeleton` | `ss_push_hub_publish_skeleton` |
-| `PushHub::publish_delta` | `ss_push_hub_publish_delta` |
-| `PushHub::send_keepalive` | `ss_push_hub_send_keepalive` |
-| `PushHub::subscribe` | `ss_push_hub_subscribe` |
-| `PushHub::subscriber_count` | `ss_push_hub_subscriber_count` |
+| `PushHub::epoch` | ss_push_hub_with_epoch and host entropy and storage |
+| `PushHub::attach_session` | ss_channel_enter and ss_push_epoch, Rust installs the session |
+| `PushHub::update_session` | ss_screen_session_diff and ss_push_record with host locking |
+| `PushHub::snapshot_stream_for_channel` | ss_push_shortcut and ss_screen_session_checkpoint_deltas |
+| `PushHub::channel_epoch` | ss_channel_find and Rust epoch accessor |
+| `PushHub::publish_skeleton` | ss_channel_enter and ss_push_epoch, Rust installs the session |
+| `PushHub::publish_delta` | ss_push_publish_delta with ss_push_overrides and ss_push_record |
+| `PushHub::send_keepalive` | ss_fanout with wire keepalive bytes |
+| `PushHub::subscribe` | ss_channel_enter, ss_push_replay and ss_listen |
+| `PushHub::subscriber_count` | ss_channel_find and listener state word 0 |
 
 ### sdk
 
 Manifest owns ordered signatures. Builder owns node order and deferred slots. URL checks borrow text.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
-| `ComponentSignature` | `SsComponentSignature` |
-| `EnvelopeManifest` | `SsEnvelopeManifest` |
+| `ComponentSignature` | Ordered manifest words and string pool |
+| `EnvelopeManifest` | Ordered manifest words and string pool |
 | `EnvelopeManifest::from_plan` | `ss_envelope_manifest_from_plan` |
-| `EnvelopeManifest::envelope_digest` | `ss_envelope_manifest_envelope_digest` |
-| `EnvelopeManifest::generate_typescript_sdk` | `ss_envelope_manifest_generate_typescript_sdk` |
-| `EnvelopeManifest::generate_typescript_sdk_with_slots` | `ss_envelope_manifest_generate_typescript_sdk_with_slots` |
+| `EnvelopeManifest::envelope_digest` | ss_envelope_manifest with emit_ts disabled |
+| `EnvelopeManifest::generate_typescript_sdk` | ss_envelope_manifest with emit_ts enabled |
+| `EnvelopeManifest::generate_typescript_sdk_with_slots` | ss_envelope_manifest with emit_ts enabled |
 | `validate_first_party_url` | `ss_validate_first_party_url` |
-| `ScreenBuilder` | `SsScreenBuilder` |
-| `ScreenBuilder::new` | `ss_screen_builder_new` |
-| `ScreenBuilder::column` | `ss_screen_builder_column` |
-| `ScreenBuilder::row` | `ss_screen_builder_row` |
-| `ScreenBuilder::text` | `ss_screen_builder_text` |
-| `ScreenBuilder::button_server_action` | `ss_screen_builder_button_server_action` |
-| `ScreenBuilder::island` | `ss_screen_builder_island` |
-| `ScreenBuilder::deferred_slot` | `ss_screen_builder_deferred_slot` |
+| `ScreenBuilder` | Rust editable collection, K node and frame tapes |
+| `ScreenBuilder::new` | Rust editable collection, K node and frame tapes |
+| `ScreenBuilder::column` | ss_builder_add kind 0 |
+| `ScreenBuilder::row` | ss_builder_add kind 1 |
+| `ScreenBuilder::text` | ss_builder_add kind 4 |
+| `ScreenBuilder::button_server_action` | ss_builder_add kind 6 |
+| `ScreenBuilder::island` | ss_builder_add kind 128 |
+| `ScreenBuilder::deferred_slot` | ss_builder_add kind 129 |
 | `ScreenBuilder::try_encode_init` | `ss_screen_builder_try_encode_init` |
-| `ScreenBuilder::encode_init` | `ss_screen_builder_encode_init` |
+| `ScreenBuilder::encode_init` | ss_screen_builder_try_encode_init with Rust unwrap |
 | `ScreenBuilder::try_encode_skeleton` | `ss_screen_builder_try_encode_skeleton` |
-| `ScreenBuilder::encode_skeleton` | `ss_screen_builder_encode_skeleton` |
+| `ScreenBuilder::encode_skeleton` | ss_screen_builder_try_encode_skeleton with Rust unwrap |
 | `ScreenBuilder::try_encode_slot_delta` | `ss_screen_builder_try_encode_slot_delta` |
-| `ScreenBuilder::encode_slot_delta` | `ss_screen_builder_encode_slot_delta` |
+| `ScreenBuilder::encode_slot_delta` | ss_screen_builder_try_encode_slot_delta with Rust unwrap |
 
 ### template
 
 Template owns tree and styles. Compiled screen retains initial values. Session commits validated changes and sequence together.
 
-| Rust | Proposed K |
+| Rust | Current counterpart or remaining owner |
 |---|---|
-| `NamedSlotMap` | `SsNamedSlotMap` |
-| `TemplateError` | `SsTemplateError` |
-| `StyleSpec` | `SsStyleSpec` |
+| `NamedSlotMap` | Slot name spans and ordinal pairs |
+| `TemplateError` | K status with Rust message conversion |
+| `StyleSpec` | Six optional name spans |
 | `StyleSpec::to_preset` | `ss_style_spec_to_preset` |
-| `ScreenNode` | `SsScreenNode` |
-| `NodeScope` | `SsNodeScope` |
-| `NodeScope::push` | `ss_node_scope_push` |
-| `NodeScope::column` | `ss_node_scope_column` |
-| `NodeScope::row` | `ss_node_scope_row` |
-| `NodeScope::card` | `ss_node_scope_card` |
-| `NodeScope::text` | `ss_node_scope_text` |
-| `NodeScope::slot_text` | `ss_node_scope_slot_text` |
-| `NodeScope::slot_kpi` | `ss_node_scope_slot_kpi` |
-| `NodeScope::button` | `ss_node_scope_button` |
-| `NodeScope::slot_button` | `ss_node_scope_slot_button` |
-| `NodeScope::island` | `ss_node_scope_island` |
-| `NodeScope::deferred_slot` | `ss_node_scope_deferred_slot` |
-| `ScreenTemplate` | `SsScreenTemplate` |
-| `ScreenTemplate::new` | `ss_screen_template_new` |
-| `ScreenTemplate::from_root` | `ss_screen_template_from_root` |
-| `ScreenTemplate::column` | `ss_screen_template_column` |
-| `ScreenTemplate::row` | `ss_screen_template_row` |
-| `ScreenTemplate::card` | `ss_screen_template_card` |
+| `ScreenNode` | Preorder forest of 12-word rows, initially empty |
+| `NodeScope` | Preorder forest of 12-word rows, initially empty |
+| `NodeScope::push` | ss_scope_append operation 10 |
+| `NodeScope::column` | ss_scope_append operation 0 |
+| `NodeScope::row` | ss_scope_append operation 1 |
+| `NodeScope::card` | ss_scope_append operation 2 |
+| `NodeScope::text` | ss_scope_append operation 3 |
+| `NodeScope::slot_text` | ss_scope_append operation 4 |
+| `NodeScope::slot_kpi` | ss_scope_append operation 5 |
+| `NodeScope::button` | ss_scope_append operation 6 |
+| `NodeScope::slot_button` | ss_scope_append operation 7 |
+| `NodeScope::island` | ss_scope_append operation 8 |
+| `NodeScope::deferred_slot` | ss_scope_append operation 9 |
+| `ScreenTemplate` | Preorder forest of 12-word rows, initially empty |
+| `ScreenTemplate::new` | Preorder forest of 12-word rows, initially empty |
+| `ScreenTemplate::from_root` | ss_scope_append operation 10 |
+| `ScreenTemplate::column` | ss_scope_append operation 0 |
+| `ScreenTemplate::row` | ss_scope_append operation 1 |
+| `ScreenTemplate::card` | ss_scope_append operation 2 |
 | `ScreenTemplate::compile` | `ss_screen_template_compile` |
-| `CompiledScreen` | `SsCompiledScreen` |
+| `CompiledScreen` | ss_screen_template_compile output with Rust frame storage |
 | `CompiledScreen::generate_rust_slot_constants` | `ss_compiled_screen_generate_rust_slot_constants` |
 | `CompiledScreen::encode_stream_with_deltas` | `ss_compiled_screen_encode_stream_with_deltas` |
-| `CompiledScreen::encode_stream_with_delta` | `ss_compiled_screen_encode_stream_with_delta` |
-| `CompiledScreen::encode_delta_stream` | `ss_compiled_screen_encode_delta_stream` |
-| `ScreenSession` | `SsScreenSession` |
-| `ScreenSession::new` | `ss_screen_session_new` |
-| `ScreenSession::compiled` | `ss_screen_session_compiled` |
-| `ScreenSession::skeleton_id` | `ss_screen_session_skeleton_id` |
-| `ScreenSession::seq` | `ss_screen_session_seq` |
+| `CompiledScreen::encode_stream_with_delta` | ss_compiled_screen_encode_stream_with_deltas, selected frame flags |
+| `CompiledScreen::encode_delta_stream` | ss_compiled_screen_encode_stream_with_deltas, selected frame flags |
+| `ScreenSession` | Value spans and sequence initialized from compiled rows |
+| `ScreenSession::new` | Value spans and sequence initialized from compiled rows |
+| `ScreenSession::compiled` | Rust accessor of retained session data |
+| `ScreenSession::skeleton_id` | Rust accessor of retained session data |
+| `ScreenSession::seq` | Rust accessor of retained session data |
 | `ScreenSession::diff` | `ss_screen_session_diff` |
 | `ScreenSession::checkpoint_deltas` | `ss_screen_session_checkpoint_deltas` |
 
-## Modules and host
+## Ownership boundaries
 
-Each public module maps to its section. DiagramKind carries Flowchart, Sequence or State. ScreenNode carries Column, Row, Card, Text, Kpi, Button, Island or DeferredSlot. Display and serialization belong to K. The example host owns sockets, files and worker lifetimes. K should decide routing and response contents.
+The implementation builds as two K units. The main library joins the
+modules listed in `order`. The second unit joins the request parser,
+transport, diagnostic and parser messages, scoped template storage and channel
+directory. Its copy of base text uses a local symbol prefix to avoid
+duplicate exports. Both build without reading the Rust tree. The Rust
+oracle reads pinned inputs and builds the test programs separately.
+
+* K decides which rows, nodes, frames and byte spans become visible.
+  Heap growth and release of backing vectors are the ABI caller's job.
+  The compiler stages edits past committed offsets and the scoped
+  builder checks child counts before appending any subtree.
+* The push directory assigns stable one-based handles. The ring retains
+  replay handles and returns evictions. Fanout requests one send at a
+  time, consumes its result and selects the retained handle positions.
+  Rust owns the locks, entropy, queue endpoints, live channel objects and
+  part of transaction setup. Host shutdown closes those handles.
+* K parses request lines, normalizes headers and computes route and
+  response decisions. Rust drives file IO, connections, threads, reads,
+  timeouts and writes. Application setup and parts of response selection
+  and assembly still live in the example.
+* The adapter retains Rust public types, executes Rust closures,
+  materializes public editable vectors, packs Plan fields and translates
+  errors. Some diagnostics lack the original detail. The adapter
+  rehydrates the demo payload into a serde_json Value. User-defined
+  template deserialization still uses Rust.
+* An API accepting a Rust str borrows validated UTF-8. Raw request line
+  input and the URL boundary validate bytes. URL status 0 is success,
+  1 an invalid character, 2 a production scheme error and 3 a malformed
+  authority. Internal tapes require the producer's layout invariants.
 
 ## Running
 
-Source the lane environment and run `./check.sh` here. Use `./check.sh bench` for paired release timings of the first_party.rs URL set. Alternate order and compare results before reporting any times.
+Source the lane environment and run `./check.sh` here. In an independent
+checkout set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
+CARGO_TARGET_DIR, LASER_CACHE_DIR and RUSTUP_TOOLCHAIN. Rust is pinned
+to 1.100.1. The runner needs the offline Cargo cache, Python 3, Node,
+Clang, the Wasm linker and the pinned Lean checker. It writes build
+outputs under CARGO_TARGET_DIR. The oracle records no live HTTP traffic.
 
-The URL entry returns 0 for success, 1 for invalid characters, 2 for
-the production scheme error and 3 for a bad authority. It borrows the
-input and allocates no heap. The first checkpoint has 140 Rust oracle
-lines including timing, 106 runner lines and zero adapter lines.
+* `./check.sh` reharvests reference answers, checks for vector drift,
+  verifies both targets, runs optimized native, ASan/UBSan, Pilot and
+  Wasm, checks seeded mutations and runs the original Cargo tests.
+  `evidence.json` is written only after success. `record` explicitly
+  regenerates the main vector file when adding Rust inputs.
+* `./check.sh seeds` runs the separate kmutate sample. It tries the
+  default seed's first fault in each implementation file, with the
+  positive differential suite for that file as its control. See
+  `oracle/kmutate.tsv` and `mutation-survivors.tsv`. `./check.sh all`
+  runs that sample and the full differential and integration check.
+* `./check.sh bench` records alternating release samples on the 14
+  first-party URL cases, plus a Rust control and process peak RSS.
 
-Diagram inputs pack SsDiagramSpec node pairs followed by edge triples.
-SsDiagramKind uses tags 0 through 2. The SsDiagramLowering label tape
-holds dimension bits and count followed by x, y, width, height bits and
-a text span for each SsDiagramTextLabel. See research.md for limits.
-The scratch adapter compiles generated bindings separately and replaces
-selected functions only. The original source tree remains the oracle.
+The runner copies the pinned workspace to scratch, replaces selected
+bodies there and leaves the tests unchanged. The calls map in the
+evidence counts generated binding invocations on named test threads.
+A passing conditional web or device test does not establish that its
+optional external portion executed. There is no dependent in the pinned
+workspace. No rung 3 or independent review is claimed.
+
+## Size
+
+The top-level K implementation has 4,924 lines. Vendored K contributes
+27,698 separate lines, including unused modules. Excluded scaffolding
+comprises 2,240 lines of Rust oracle and timing code, 706 K replay lines,
+391 Python runner lines, 11 JavaScript lines and 21 shell lines. The
+adapter adds 2,362 Rust lines and 213 Python lines. These counts exclude
+generated bindings, captured data, and the scratch copy of the reference.

@@ -157,14 +157,18 @@ def integration(abi):
     if (abi/'geo.rs').exists():
         info["bypassed"].append("layout/grid/src/style.rs")
         assert 'gd_item_bits' in (abi/'geo.rs').read_text()
-        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords"]}
+        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords","cyclic_baseline","resolve_fit_inline_width","clamp_stretch"]}
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
-        info.setdefault("partial",{})["layout/grid/src/placement.rs"]=["extent_after","placement","positioned_lines","Occupancy","Candidate.advance","Placement.probe","Placement.mark"]
+        assert 'gd_item_range' in (abi/'place.rs').read_text() and (abi/'cells.rs').exists()
+        info['bypassed'].append('layout/grid/src/placement.rs')
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'support.rs').exists():
+        assert (abi/'holds.rs').exists()
+        info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -179,8 +183,13 @@ def integration(abi):
             assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
             assert log.count("test repeated_lines::")==2
             assert log.count("test fractional_tracks::")==2
+            assert log.count("test empty_baseline::")==3
         info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
         print(crate,info[crate],flush=True)
+    if (abi/'support.rs').exists():
+        from runpy import run_path
+        info['support_adapter_rows']=run_path('support/oracle/install.py')['compare_adapter'](run,dst,work)
+        print('Native support adapter rows',info['support_adapter_rows'],flush=True)
     return info
 
 def provider_checks():
@@ -197,11 +206,15 @@ def provider_checks():
     return counts
 
 def main():
+    if sys.argv[1:] == ["audit"]:
+        import audit
+        audit.validate(rust, source())
+        return
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers]")
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers|audit]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
@@ -218,7 +231,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place"):
+        for group in ("geometry","place","support"):
             run("bash",group+"/check.sh","build")
         joined_benchmark(run,root,rust,abi,work)
         return

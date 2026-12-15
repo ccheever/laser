@@ -51,7 +51,9 @@ fn g2_check_pixel(s: Slice[u8]) -> bool:
 	table[2]=65529
 	table[3]=0x3f000000
 	let layer=g2_w(s:, i: 0)
-	let code=g2_parallax_check(layer:, factor: g2_w(s:, i: 1), table: table.as_slice())
+	var pair: FixedArray[u32, 2]=fixed_new()
+	let code=g2_parallax_add(layer:, factor: g2_w(s:, i: 1), table: table.as_slice(), edit pair: pair.as_mut_slice())
+	if code==0 and (pair[0]!=layer or pair[1]!=g2_w(s:, i: 1)): return false
 	if (code!=0)!=(g2_w(s:, i: 2)!=0): return false
 	if g2_parallax(layer:, table: table.as_slice(), ignore: true)!=0x3f800000: return false
 	return g2_parallax(layer:, table: table.as_slice(), ignore: false)==g2_w(s:, i: 3)
@@ -73,3 +75,17 @@ fn g2_check_lib(s: Slice[u8]) -> bool:
 	for i in 0..<12: rgba[i]=255
 	rgba[g2_w(s:, i: 5)]=0
 	return g2_cutout(enabled:, rgba: rgba.as_slice())==(g2_w(s:, i: 4)!=0)
+
+fn g2_check_view(s: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 20]=fixed_new()
+	dst[16]=99
+	if not g2_pixel_view(x: g2_w(s:, i: 0), y: g2_w(s:, i: 1), z: g2_w(s:, i: 2), snap: g2_w(s:, i: 3)!=0, seed: g2_w(s:, i: 4)!=0, edit dst: dst.as_mut_slice().take_mut(16)): return false
+	for i in 0..<16:
+		if dst[i]!=s[20+i]: return false
+	return dst[16]==99
+
+@export_abi
+pub fn test_g2_short_view() -> bool:
+	var dst: FixedArray[u8, 15]=fixed_new()
+	if g2_pixel_view(x: 9, y: 7, z: 8, snap: true, seed: true, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0

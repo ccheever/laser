@@ -1,7 +1,9 @@
 # exact-text in Laser K
 
 This is the interface index for the experimental engine at Exact3 fa6a2bcc.
-[Coverage](coverage.csv) records the implementation status of each file.
+The [aggregate report](REPORT.md#files) covers every Rust file.
+The [core ledger](coverage.csv) and each group’s coverage.csv
+record each assigned path once.
 An entry below reserves a name and assigns ownership. A type declaration
 alone earns no coverage. Shipping Rust stays in place.
 
@@ -14,12 +16,16 @@ Only the owner holds durable references. There are no process globals.
 
 ## Integrated scope
 
-The native adapter uses the full grapheme module and Unicode line
-breaking, plus selected work-list operations. Those three files have
-rung 3 evidence. Work is partial. The remaining eight groups are
-assigned in the plan. The crate still needs their implementations,
-including CSS, and the final module join. See [verification results](evidence.json)
-and [paired timings](bench.json). The raw 16-byte arena probe passed on 378c10b8. The engine checks its own logical capacity before appending.
+K handles both Unicode scans, selected work-list operations and the
+flow group's run splitting, UTF-16 mapping, whitespace transformations,
+cell predicates, style and byte lookup, and cell publication. See [root evidence](evidence.json) and
+[flow evidence](flow/evidence.json). The Rust adapter still maintains
+public typed views and generic payloads. The [group table](GROUPS.tsv)
+records the lead’s additional assignments. Each stage in the group
+oracles lists the Rust functions it replaces. The combined check runs
+each delivered check in a scratch copy and compiles the declared K
+modules together. A group keeps its own coverage and test evidence.
+The unguarded 16-byte regression test now passes on 378c10b8.
 
 ## Public Rust surface
 
@@ -99,13 +105,13 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `ItemKind::glyphless_interval` | `te_item_kind_glyphless_interval` | Item builder and flow |
 | `Item` | `TeItem` | Item builder and flow |
 | `Items` | `TeItems` | Item builder and flow |
-| `Items::plain` | `te_items_plain` | Item builder and flow |
+| `Items::plain` | `TeItemsOwner.append` with source and style zero | Item builder and flow |
 | `Items::text` | `te_items_text` | Item builder and flow |
 | `Items::items` | `te_items_items` | Item builder and flow |
 | `Items::utf16_offset` | `te_items_utf16_offset` | Item builder and flow |
 | `Items::push_text` | `te_items_push_text` | Item builder and flow |
 | `Items::push` | `te_items_push` | Item builder and flow |
-| `Items::push_bidi_edge` | `te_items_push_bidi_edge` | Item builder and flow |
+| `Items::push_bidi_edge` | `TeItemsOwner.append` with virtual_edge and bidi controls | Item builder and flow |
 | `AtomicCell` | `TeAtomicCell` | Item builder and flow |
 | `Cell` | `TeCell` | Item builder and flow |
 | `Cell::byte` | `te_cell_byte` | Item builder and flow |
@@ -254,7 +260,9 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 ## Reproduction
 
 Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
-for paired timings. The Cargo workspace in scratch isolates the pinned
+for paired timings. Set ENGINE_SCRATCH to a new absolute directory
+under the lane scratch root for an isolated test run with fresh caches.
+The Cargo workspace in scratch isolates the pinned
 packages and tests. Generated bindings, compiled outputs and caches belong
 there. See [research.md](research.md) for study limits and local helpers.
 Coverage uses the brief's split-on-newline counts, including the empty final
@@ -276,10 +284,18 @@ still Rust.
 TeFlowOwner processes each item loan with its style mode, byte range,
 node identity and tag. The session owns the charged scratch cells,
 edge queue and in-place compaction. Destruction cancels a pending job.
-After publication the host translates the cells and edges to the Rust
-Flow layout and retrieves typed payloads by item index. Whitespace mode
+K chooses which side tables to publish. The host converts the packed
+cells and edges to the Rust Flow layout and retrieves typed payloads
+by item index. K owns the shape indices and byte index contents. Whitespace mode
 and normal-collapse APIs also build using sibling imports. The normal
 collapse result borrows the input or requests space for an owned string.
+
+The standalone TeItemsOwner holds its UTF-8 bytes, TeItem rows, inline
+stack and UTF-16 offsets. The owner refuses an incorrect release queue,
+reserves before handoff and permits only matching retirement steps.
+A failed in-progress append invalidates the private session. The Rust
+integration still stores its own typed rows and borrowed views. See
+[flow ownership](flow/README.md) for the exact distinction.
 
 The Work adapter uses K charge operations, batch sizes, page transitions,
 addressing and page charges. Rust keeps its generic payloads, vectors,
@@ -295,14 +311,19 @@ revision when running outside the lane environment. Use the pinned compiler
 and the locked offline registry. For a standalone K build run
 `TMPDIR="$scratch" python3 oracle/assemble.py` with an existing absolute
 scratch directory and build engine.lsrk there. No Rust checkout is needed
-for that assembly. The full check records the exact commands, input
+for that assembly. Use `TMPDIR="$scratch" python3 oracle/groups.py` for
+the complete landed native unit. In that scratch directory run
+`"$LASER" verify joined.lsrk --target=native64 --lean --json` followed by
+`"$LASER" build joined.lsrk --target=native64 --lean --release --emit-abi joined`.
+Each stateful owner builds in a separate closed unit. The full check records the exact commands, input
 digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-There are 867 lines of Rust recording and owner tests, 509 of Rust timing
-and allocation measurement and 380 in the Rust adapter. Other harness
-files comprise 774 Python lines, 578 K replay and probe lines, 38 C and
-17 JavaScript lines, plus check.sh. Each run records fresh little-endian
+The two oracle directories have 1,462 lines of Rust recording and owner
+tests, 539 of Rust timing and allocation measurement, and 621 in the
+Rust adapter. There are 1,617 Python lines, 1,106 K replay and probe
+lines, 38 C header lines and 17 JavaScript lines. The two check scripts
+have 38 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
 verifies its listed digests before running the additional four cases.

@@ -8,13 +8,17 @@ types or original Rust tests. The lead merges the rows after exercising the
 connections. The reference is Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 
 [GROUPS.tsv](GROUPS.tsv) gives the same assignments with complete paths
-and local dependencies for the coordinator. Ready means that a writer can
+and local dependencies for the coordinator. [aggregate.csv](aggregate.csv) lists all paths and their
+current status. Each writer keeps a single coverage.csv for its assigned
+paths. The lead's [ledger](coverage.csv) covers geometry only. The joined
+check validates ownership and rebuilds the aggregate. Ready means a writer can
 start with K fixtures. Only integrated evidence can raise a coverage row.
 In each group an optional SOURCES file lists production .lsrk paths relative
 to that group, in order. The [root runner](oracle/groups.py) otherwise
 selects sorted production paths, omitting oracle, fixtures, tests, vendor,
-test sources, bench and wasm files. It runs landed group checks from their
-directories. Omit shared and vendored sources from group lists. Keep the
+test sources, bench and wasm files. It runs sibling group checks from the same
+relative directories in disposable copies so their working files stay
+untouched. It collects check failures and still builds the joined library. Omit shared and vendored sources from group lists. Keep the
 original files unchanged and include them once at the crate join.
 
 ## Frozen exchange schema v1
@@ -54,7 +58,7 @@ refusals. Cross-cutting suites need the full assembly to count as replayed.
 
 | Group | Files | Needs | K supplied |
 |---|---|---|---|
-| geometry (lead) | bands, geometry, logical, tests/ratio_sizing, tests/features/length_math, margin_trim, tests/features/margin_trim | unit, API lengths, style and tree | LbBands.add(side, x, y, width, height) returns success, edges(top, bottom) and free(ox, oy, top, bottom, width, direction) return two packed i32s, next_bottom(y) returns i64. lb_metrics_new(style, space, calc) produces LbMetrics or diagnostic. Supply lb_sides, lb_block_margins, lb_join, lb_margin, lb_sum, predicates, sizing and contributions. lb_axis_side_indices, lb_logical_size, origin and orthogonal space transforms, vertical finalization. lb_block_margin_trim_resolve(tag, row, edit state, edit edges) queries a tree one node at a time and returns an ordered LbTrimEdge span or refusal. See geometry/README.md. |
+| geometry (lead, done) | bands, geometry, logical, tests/ratio_sizing, tests/features/length_math, margin_trim, tests/features/margin_trim | unit, API lengths, style and tree | LbBands.add(side, x, y, width, height) returns success, edges(top, bottom) and free(ox, oy, top, bottom, width, direction) return two packed i32s, next_bottom(y) returns i64. lb_metrics_new(style, space, calc) produces LbMetrics or diagnostic. Supply lb_sides, lb_block_margins, lb_join, lb_margin, lb_sum, predicates, sizing and contributions. lb_axis_side_indices, lb_logical_size, origin and orthogonal space transforms, vertical finalization. lb_clear_float_run, lb_intrinsic_child_contribution, lb_record_intrinsic_float and lb_record_intrinsic_child advance the frame projection. lb_try_answer_empty_block and lb_publish_empty charge and publish the shortcut. lb_block_margin_trim_resolve(tag, row, edit state, edit edges) queries a tree one node at a time and returns an ordered LbTrimEdge span or refusal. See geometry/README.md. |
 | flow | flow, tests/features/block_justify, tests/measured_leaves | geometry, API leaf | lb_requests_alignment, lb_block_justify, lb_positioned_justify, lb_child_new and lb_child_step(edit child, edit frame, ctx) to LaStepResult. Child owns retries and export cursor. |
 | position | positioned, position, tests/static_position_law, tests/flow_and_position | geometry, flow | lb_positioned_box_new and lb_positioned_box_new_with_clearance build checked LbPositionedBox. lb_positioned_box_step returns LbPositionedStep. lb_position_step and lb_publish drain extras into the frame draft. |
 | shaping | shaper, shaper/tests, inline_cache, tests/prepared_cache | API shaping and text/engine preparation | lb_batch_shaper_configure, lb_batch_shaper_batch, lb_batch_shaper_deliver, lb_preparation_reply_receive, lb_cache_get/insert/close and lb_mix_text_node. Input LbPreparedCacheKey, value a retained TePreparedCore. |

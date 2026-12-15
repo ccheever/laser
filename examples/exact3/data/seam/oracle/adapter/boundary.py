@@ -7,16 +7,17 @@ def install(replace):
         let v=seam_k::seam_grants_admitting(spec.as_bytes(),s.as_bytes(),url.as_bytes(),scope.is_some(),crate::listen::SUN_PATH as u32,&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap();
         crate::wire::span(s,v)''')
     replace('listen','grant_prefix','crate::wire::span(line,seam_k::seam_listen_grant_prefix(line.as_bytes()).unwrap())')
-    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||format!("\x60{line}\x60: net.listen admits unix: or unix:<absolute path prefix>"))')
+    replace('listen','default','''let mut f=[0;5];assert!(seam_k::seam_listen_defaults(&mut f).unwrap());
+        Self{takeover:f[0]!=0,first_line_timeout_ms:(f[1]!=0).then_some(f[2]),max_line_bytes:f[3],max_connections:f[4]}''')
+    replace('listen','name','crate::wire::word(self as u32+1,seam_k::seam_listen_end_name,"peer app timeout overflow")','impl EndReason {')
+    replace('listen','name','crate::wire::word(self as u32+1,seam_k::seam_listen_standing_name,"binding waiting listening displaced")','impl Standing {')
+    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||crate::wire::text(line.len()+80,|b|seam_k::seam_listen_error(6,line.as_bytes(),SUN_PATH as u32,b)))')
     replace('listen','under','seam_k::seam_listen_under(path.as_bytes(),prefix.as_bytes()).unwrap()')
-    replace('listen','refusal','''crate::wire::reason(&["","exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],seam_k::seam_listen_refusal(self.first_line_timeout_ms.is_some(),self.first_line_timeout_ms.unwrap_or_default(),self.max_line_bytes,self.max_connections).unwrap())''')
+    replace('listen','refusal','''let code=seam_k::seam_listen_refusal(self.first_line_timeout_ms.is_some(),self.first_line_timeout_ms.unwrap_or_default(),self.max_line_bytes,self.max_connections).unwrap();
+        (code!=0).then(||crate::wire::static_text(&["exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],|b|seam_k::seam_listen_error(code+6,&[],SUN_PATH as u32,b)))''')
     replace('listen','unix_path','''match seam_k::seam_listen_unix_path(address.as_bytes(),SUN_PATH as u32).unwrap(){
         0=>Ok(&address[5..]),
-        1=>Err(format!("exactListen: an address is unix:<absolute path>, not {address}")),
-        2=>Err("exactListen: a unix: path is absolute".into()),
-        3=>Err("exactListen: a unix: path has no NUL byte".into()),
-        4=>Err(format!("exactListen: a unix: path is at most {} bytes here",SUN_PATH-1)),
-        _=>Err("exactListen: a unix: path names a file, with no . or .. segment".into())}''')
+        code=>Err(crate::wire::text(address.len()+96,|b|seam_k::seam_listen_error(code,address.as_bytes(),SUN_PATH as u32,b)))}''')
     replace('listen','admitting','''let s=scope.unwrap_or(spec);
         let mut cursor=[0;5];
         let mut real:Option<String>=None;
@@ -44,3 +45,62 @@ def install(replace):
     replace('launch_env','given','crate::wire::environment(name,environment,&mut Default::default())')
     replace('launch_env','value','''static CACHE:std::sync::Mutex<crate::wire::Cache>=std::sync::Mutex::new((Vec::new(),Vec::new(),[0;4]));
         crate::wire::environment(name,|s|std::env::var(s).ok(),&mut CACHE.lock().unwrap_or_else(|e|e.into_inner()))''')
+    for hook, tag in [('begin_effect',9),('finish',10)]:
+        replace('secrets', hook, f'assert!(seam_k::seam_secrets_default({tag}).unwrap()); Ok(())')
+    for tag,(fn,args) in enumerate([
+        ('get','url,&[],0,None'),('native','"",&body,0,None'),('auth','"",&body,0,None'),
+        ('socket','url,&[],0,None'),('post_json','url,json.as_bytes(),0,None'),
+        ('storage','"",&payload,0,None'),('capture_surface','&name.into(),&[],0,None'),
+        ('restore_surface','&name.into(),&bytes,0,None'),('listen','address,&[],0,Some(options)'),
+        ('continuation','"",&[],token,None')]):
+        replace('request',fn,f'crate::wire::request_new({tag},{args})')
+    replace("encoding","push_to",'''out.push_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''')
+    replace("encoding","fmt",'''f.write_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''','impl std::fmt::Display for Num')
+    replace('grants','validate','''let n=1024+16*line.len();
+        let why=crate::wire::text(n,|b|seam_k::seam_grants_link(line.as_bytes(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],b));
+        if why.is_empty(){Ok(())}else{Err(why)}''')
+    replace('grants','parse_with','''let n=1024+16*spec.len();
+        let mut t=vec![0;n];
+        let mut tmp=vec![0;n];
+        let mut why=vec![0;n];
+        let mut dst=vec![0;n];
+        let mut state=[0;7];
+        let mut lines=vec![];
+        let mut errors=vec![];
+        let mut reply:Result<(),String>=Ok(());
+        loop{
+            let message=reply.as_ref().err().map_or("",String::as_str);
+            dst.resize(n+message.len(),0);
+            let action=seam_k::seam_grants_scan(spec.as_bytes(),link.is_some(),reply.is_ok(),message.as_bytes(),&mut state,&mut t,&mut tmp,&mut why,&mut dst).unwrap();
+            let line=||&spec[state[2] as usize..state[3] as usize];
+            match action{
+                0=>return Ok(Grants{lines}),
+                1=>lines.push(line()),
+                2=>reply=link.unwrap()(line()),
+                3=>errors.push(String::from_utf8(dst[..state[5] as usize].to_vec()).unwrap()),
+                4=>return Err(errors),
+                _=>unreachable!()
+            }
+        }''')
+    replace('grants','secrets','''self.lines.iter().filter_map(|line|crate::wire::span(line,seam_k::seam_grants_word(line.as_bytes(),false).unwrap()))''')
+    replace('grants','launch_names','''spec.lines().filter_map(|line|crate::wire::span(line,seam_k::seam_grants_word(line.as_bytes(),true).unwrap()))''')
+    replace('grants','presence','''self.lines.iter().filter_map(|line|{
+        let id=seam_k::seam_grants_policy(line.as_bytes(),&mut vec![0;line.len()]).unwrap();
+        if id==0{return None}
+        let name=crate::wire::span(line,seam_k::seam_grants_word(line.as_bytes(),false).unwrap())?;
+        let policy=exact_grants::Policy::ALL[(id&7) as usize-1];
+        let words=(1..5).map(|i|(id>>(4*i))&15).take_while(|&id|id!=0).map(|i|exact_grants::PLATFORM_WORDS[i as usize-1].into()).collect();
+        Some((name,exact_grants::Presence{policy,optional:id&8!=0,words}))
+    })''')
+    replace('grants','admitting_request','''let scope=request.grants.as_deref();
+        if !request.is_process(){return admitting(spec,scope,&request.url)}
+        let program=crate::process::summary(&request.body).1?;
+        let s=scope.unwrap_or(spec);
+        crate::wire::span(s,seam_k::seam_grants_spawn(spec.as_bytes(),s.as_bytes(),program.as_bytes(),scope.is_some(),&mut vec![0;s.len()],&mut vec![0;program.len()]).unwrap())''')
+    for name,items,mode,spec in [('refusal','errors.iter().map(String::as_str)',0,'""'),('declared','plan.fetches.iter().map(|row|plan.str(row.origin))',1,'""'),('with_declared','plan.fetches.iter().map(|row|plan.str(row.origin))',2,'grants')]:
+        replace('grants',name,f'''let mut tape=vec![];
+        let mut ends=vec![];
+        for s in {items}{{tape.extend_from_slice(s.as_bytes());ends.push(tape.len() as u32);}}
+        let spec={spec};
+        let n=256+tape.len()+16*ends.len()+spec.len();
+        crate::wire::text(n,|b|seam_k::seam_grants_list(spec.as_bytes(),&tape,&ends,{mode},&mut vec![0;n],b))'''+('.lines().map(str::to_owned).collect()' if mode==1 else ''))

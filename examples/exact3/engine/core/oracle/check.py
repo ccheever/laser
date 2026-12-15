@@ -1,9 +1,9 @@
 """Reproduce the lead rows in one scratch directory. Keep failures visible."""
-import shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
+import fcntl, shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 from collections import Counter
 
-from join import diagnosis, groups, join, production
+from join import diagnosis, groups, ledgers, join, production
 src=Path(__file__).resolve().parent.parent
 out=Path(tempfile.mkdtemp(prefix="core.",dir=os.environ["TMPDIR"]))
 print(out,flush=True)
@@ -21,6 +21,16 @@ compiler=tool("rustup","which","rustc")
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
+def cpu_model():
+    info=Path("/proc/cpuinfo")
+    if info.is_file():
+        for line in info.read_text().splitlines():
+            if line.startswith("model name"): return line.split(":",1)[-1].strip()
+    if platform.system()=="Darwin":
+        model=subprocess.run(["sysctl","-n","machdep.cpu.brand_string"],capture_output=True,text=True)
+        if model.returncode==0: return model.stdout.strip()
+    return platform.processor() or platform.machine()
+
 evidence={
     "crate":"exact-core",
     "scope":"common declarations, lead A, landed group checks and native production join",
@@ -28,7 +38,7 @@ evidence={
     "exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "compiler_pin":pin(),
     "host":dict(system=platform.platform(),machine=platform.machine(),
-                cpu=next(line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")),
+                cpu=cpu_model(),
                 rust=tool(compiler,"--version"),clang=tool("clang","--version").splitlines()[0],
                 node=tool("node","--version")),
     "rungs":{str(i):[] for i in [1,2,3]},
@@ -143,6 +153,7 @@ def landed():
                 detail=json.loads((here/"evidence.json").read_text())
                 info["tests"]=detail["tests"]
                 info["lean"]=detail["lean"]
+                info["paged"]=detail["paged"]
                 info["mutations_rejected"]=len(detail["mutations"])
                 info["abi_vector_bytes"]=sum(v["bytes"] for v in detail["inputs"].values())
                 print(name,info,flush=True)
@@ -161,7 +172,8 @@ def combined():
 
 def builds():
     native=production()+["oracle/base_tests",
-            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests","lead/window2d_tests"]
+            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests"]
+    native.insert(native.index("lead/window_storage")+1, "lead/window2d_tests")
     portable=["types","lead/table_work","lead/action_bits","lead/window2d","oracle/window_trace","oracle/wasm"]
     for target,unit,files in [("native64","engine",native),("wasm32","portable",portable)]:
         source=join(files)
@@ -210,16 +222,27 @@ def integration():
     entry["clone_probe"]={"snapshots":4,"steps":16,"cell_lookups":256,"exhaustion_snapshots":2,"exhaustion_steps":3}
     entry["required_suites"]=["exact-core","exact-sdui-host"]
     entry["supplementary_suites"]=["exact-core-eval","exact-core-data","exact-core-http","exact-core-layout","exact-core-plan"]
-    entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
+    entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, clang -r -nostdlib -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
     entry["bypassed"]=["src/window2d.rs","src/table_work.rs","src/vm/action.rs"]
-    entry["bypassed_items"]={"src/codec.rs":["BinaryCodec","RecordView","FieldValue width and write","wire validation and field reads"]}
+    entry["bypassed_items"]={"src/codec.rs":["BinaryCodec","RecordView","FieldValue width and write","wire validation and field reads","KeyedIndex"]}
     entry["mode"]="debug assertions, profiled optimized K, unmodified Rust tests"
     entry.update(verify_counts((folder/"bridge.json").read_text()))
     entry["build"]="$LASER build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge"
+    loan=json.loads((folder/"index_tests.json").read_text())
+    assert loan["ok"] and loan["passed"]==1 and loan["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    entry["index"]={
+        "build":"$LASER build index.lsrk --release --lean --owner CoreIndexBridge --emit-abi index",
+        "verify":"$LASER verify index.lsrk --target=native64 --lean --json",
+        "test":"$LASER test index_tests.lsrk --target=native64 --json",
+        "probe":"LLVM_PROFILE_FILE=$BRIDGE/index_probe.profraw ./index_probe",
+        "probe_result":(folder/"index_probe.log").read_text().strip(),
+        "tests":{k:loan[k] for k in ["arms","passed","failed"]},
+        **verify_counts((folder/"index.json").read_text()),
+    }
     for package in entry["required_suites"]+entry["supplementary_suites"]:
         counts=(folder/(package+".counts")).read_text()
         hits={k:int(n) for k,n in re.findall(r"^  ([^ \n]+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M)
-              if k.startswith("laser_core_wire_") or k in ["laser_core_held_bits","laser_core_table_read","laser_core_table_publish","laser_core_action_export"] or "CoreWindow2D_call_scroll_step" in k}
+              if "CoreIndexBridge_call_" in k or k.startswith("laser_core_wire_") or k in ["laser_core_held_bits","laser_core_table_read","laser_core_table_publish","laser_core_action_export"] or "CoreWindow2D_call_scroll_step" in k}
         status=int((folder/(package+".exit")).read_text())
         if status:
             evidence["failures"].append("adapter-"+package)
@@ -231,29 +254,52 @@ def integration():
     assert entry["exact-core-plan"]["generated_C_calls"]["laser_core_action_export"]>0
     assert entry["exact-core-plan"]["generated_C_calls"]["laser_core_held_bits"]>0
     assert entry["exact-core"]["generated_C_calls"]["laser_core_table_publish"]>0
+    index_hits={k.split("CoreIndexBridge_call_",1)[1]:n
+                for k,n in entry["exact-core"]["generated_C_calls"].items()
+                if "CoreIndexBridge_call_" in k}
+    for op in ["open","lookup","insert","edit_key","publish","snapshot","release","force","first","hash_key"]:
+        assert index_hits.get(op,0)>0,op
+    assert index_hits["open"]+index_hits["snapshot"]==index_hits["release"]
     for op in ["encode","decode","validate","field","count"]:
         assert entry["exact-core"]["generated_C_calls"]["laser_core_wire_"+op]>0,op
     assert any("CoreWindow2D_call_scroll_step" in k and n for k,n in entry["exact-core"]["generated_C_calls"].items())
 
 def inventory():
-    rows=list(csv.DictReader((src/"coverage.csv").open()))
+    rows=[]
+    hashes={}
+    for ledger in ledgers():
+        hashes[str(ledger.relative_to(src))]=sha(ledger)
+        with ledger.open() as f:
+            part=list(csv.DictReader(f))
+        for row in part:
+            for path in row["k_paths"].split():
+                unit=(ledger.parent/path).resolve()
+                assert unit.is_file() and src in unit.parents,unit
+        rows.extend(part)
     files={p.relative_to(rust).as_posix():len(p.read_bytes().split(b"\n")) for p in (rust/"engine/core").rglob("*.rs")}
     assert len(files)==len(rows)==94 and sum(files.values())==39628
     assert files=={r["rust_path"]:int(r["rust_lines"]) for r in rows}
     assert all(r["kind"] in {"build","src","test","example"} and 0<=int(r["rung"])<=3 for r in rows)
-    assert all((src/p).is_file() for r in rows for p in r["k_paths"].split())
-    evidence["coverage"]={"sha256":sha(src/"coverage.csv"),"rows":len(rows),
+    evidence["coverage"]={"ledgers":hashes,"rows":len(rows),
         "status":dict(Counter(r["status"] for r in rows)),"rung":dict(Counter(r["rung"] for r in rows))}
     print(evidence["coverage"])
     assert evidence["compiler_pin"]==pin(),"compiler changed during this run"
 
-for phase in [combined,harvest,schema,landed,builds,contracts,parity,integration,baseline,inventory]:
-    try:
-        phase()
-    except Exception as e:
-        print(phase.__name__,repr(e),flush=True)
-        evidence["failures"].append(phase.__name__+": "+clean(str(e)))
-    record()
-record(final=True)
+def phases(*checks):
+    for phase in checks:
+        try:
+            phase()
+        except Exception as e:
+            print(phase.__name__,repr(e),flush=True)
+            evidence["failures"].append(phase.__name__+": "+clean(str(e)))
+        record()
+
+phases(combined,harvest,schema,landed,builds,contracts,parity)
+# A later merge may finish K replay while this run is still using the
+# same Cargo target. Keep adapter builds and their stock controls together.
+with (out.parent/"adapter.lock").open("a") as lock:
+    fcntl.flock(lock,fcntl.LOCK_EX)
+    phases(integration,baseline,inventory)
+    record(final=True)
 print("Failures",evidence["failures"],flush=True)
 sys.exit(int(bool(evidence["failures"])))

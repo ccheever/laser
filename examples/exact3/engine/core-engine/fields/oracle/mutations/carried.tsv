@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+carried.lsrk	4	1	>=	>	SURVIVED	8	return (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57)
+carried.lsrk	15	1	src.len==0	false	refused	6	if src.len==0: return false
+carried.lsrk	16	1	<	<=	refused	1	for i in 0..<src.len:
+carried.lsrk	19	1	!=	==	refused	6	if not ce_fields_alnum(b) and b!=43 and b!=45 and b!=46: return true
+carried.lsrk	19	1	and	or	refused	5	if not ce_fields_alnum(b) and b!=43 and b!=45 and b!=46: return true
+carried.lsrk	19	1	!=	==	refused	7	if not ce_fields_alnum(b) and b!=43 and b!=45 and b!=46: return true
+carried.lsrk	19	1	not ce_fields_alnum(b) and b!=43 and b!=45 and b!=46	true	refused	5	if not ce_fields_alnum(b) and b!=43 and b!=45 and b!=46: return true
+carried.lsrk	35	1	and	or	refused	4	let use_props=specified and sc_utf8(props)
+carried.lsrk	38	1	<	<=	refused	1	for i in 0..<tag.len: dst[i]=tag[i]
+carried.lsrk	40	1	use_props	true	refused	5	if use_props:
+carried.lsrk	41	1	<	<=	refused	1	for j in 0..<props.len: dst[first+j]=props[j]
+carried.lsrk	52	1	result.len<5	false	SURVIVED	6	if result.len<5: return 1
+carried.lsrk	52	1	result.len<5	true	refused	4	if result.len<5: return 1
+carried.lsrk	59	1	<	<=	SURVIVED	4	while pos<end:
+carried.lsrk	61	1	>=	>	refused	3	if plus>=end-1: break
+carried.lsrk	65	1	sc_eq(a:name,b:b"Alt")	true	refused	3	else if sc_eq(a:name,b:b"Alt"): flags=flags|4
+carried.lsrk	65	1	sc_eq(a:name,b:b"Alt")	false	refused	6	else if sc_eq(a:name,b:b"Alt"): flags=flags|4
+carried.lsrk	66	1	sc_eq(a:name,b:b"Meta")	true	refused	5	else if sc_eq(a:name,b:b"Meta"): flags=flags|8
+carried.lsrk	74	1	stop==payload.len	true	refused	4	if stop==payload.len: return 2
+carried.lsrk	76	1	not	(removed)	refused	4	if not ce_fields_alnum(payload[j]): return 2
+carried.lsrk	81	1	not sc_eq(a:rep,b:b"false")	false	refused	4	else if not sc_eq(a:rep,b:b"false"): return 2
+carried.lsrk	82	1	<	<=	refused	5	if next<payload.len:
+carried.lsrk	103	1	readable	false	refused	4	if readable: return 1
+carried.lsrk	111	1	rtl	true	refused	5	if rtl: dir=1
+carried.lsrk	130	1	or	and	SURVIVED	4	return sc_eq(a:word,b:b"style.cursor") or sc_eq(a:word,b:b"handlers.event.pointerdown") or sc_eq(a:word,b:b"handlers.event.pointermove") or sc_eq(a:word,b:b"handlers.event.pointerup")
+carried.lsrk	136	1	retain	false	refused	5	if retain: flags=flags|2
+carried.lsrk	137	1	sc_eq(a:policy,b:b"descendants")	true	refused	4	if sc_eq(a:policy,b:b"descendants"): flags=flags|8
+carried.lsrk	151	1	events[i]==up	true	SURVIVED	5	if events[i]==up: mask=mask|4
+carried.lsrk	154	1	cursors[j]!=0	false	refused	4	if cursors[j]!=0:
+carried.lsrk	157	1	mask==0 and cursor<=1	true	refused	5	if mask==0 and cursor<=1: return 5
+carried.lsrk	166	1	or	and	SURVIVED	5	if not enabled or not scroll: return -1
+carried.lsrk	170	1	==	!=	SURVIVED	5	if events[i]==refresh: flags=2
+carried.lsrk	171	1	==	!=	refused	4	if flags==0 and not present: return -1
+carried.lsrk	172	1	present and active	true	SURVIVED	5	if present and active: flags+=1
+carried.lsrk	172	1	and	or	SURVIVED	5	if present and active: flags+=1
+carried.lsrk	177	1	not live	true	refused	6	if not live: return 0
+carried.lsrk	188	1	==	!=	refused	4	if target==0: return 0
+carried.lsrk	188	1	target==0	true	refused	6	if target==0: return 0
+carried.lsrk	188	1	target==0	false	SURVIVED	5	if target==0: return 0
+carried.lsrk	207	1	or	and	refused	4	if at>pool.len or n>pool.len-at: return 0

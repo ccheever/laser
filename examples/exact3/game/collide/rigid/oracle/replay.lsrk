@@ -24,7 +24,7 @@ fn rg_test_math(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 		b[2]=rg_below(x)
 		return 3
 	if op==5:
-		let _=rg_patch(p: a[0],piece: as_u32(a[1]),a: a.tail(2),edit dst: b)
+		if rg_patch(p: a[0],piece: as_u32(a[1]),a: a.tail(2),edit dst: b)!=1: return 0
 		return 2
 	if op==6: b[0]=rg_digest()
 	if op==7: b[0]=rg_bit(rg_meets(a: as_u32(a[0]),b: as_u32(a[1]),c: as_u32(a[2]),d: as_u32(a[3])))
@@ -127,9 +127,14 @@ fn rg_replay(data: Slice[u8]) -> bool:
 	facets fuel
 	var pos: u32=0
 	while pos<data.len:
+		if data.len-pos<24: return false
 		let op=data.read_u64_le(pos)
-		let n=as_u32(data.read_u64_le(pos+8))
-		let m=as_u32(data.read_u64_le(pos+16))
+		let inputs=data.read_u64_le(pos+8)
+		let outputs=data.read_u64_le(pos+16)
+		if inputs>96 or outputs>96: return false
+		let n=as_u32(inputs)
+		let m=as_u32(outputs)
+		if (data.len-pos-24)/8<n+m: return false
 		pos=pos+24
 		var a: FixedArray[u64,96]=fixed_new()
 		var b: FixedArray[u64,96]=fixed_new()

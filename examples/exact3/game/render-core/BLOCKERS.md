@@ -71,18 +71,39 @@ multiply and the original `n<4` bound suffice. The first joined build
 approved 56/75 sites. Local upper bounds raised this to 75/75. With
 the composed builder the current result is 81/81.
 
+
+### Provider node bounds
+
+On 378c10b8 the game-data gd_height helper expects its caller to
+supply a valid six-word node or GD_NONE. The smallest version of
+this in the render-core pose directory is below.
+
+```text
+pub fn rc_height(nodes: Slice[u64], p: u32) -> u64:
+	if p==0xffffffff: return 0
+	return nodes[p+4]
+```
+
+The Lean run approved zero of two sites. It could not prove
+`-nodes.len + p <= -5` or `p <= 4294967291`. A checked loan of
+a six-word node could carry its extent to the field access. The
+unchanged provider in the production join retains runtime checks
+at all 77 residual sites, including the non-linear pack and casts.
+Do not remove them. The render-core side guards the returned node
+before reading a payload id.
+
 ## Integration dependencies
 
-Eleven other groups own the remaining 115 files. At e1c90be60
-their directories and requests were absent. The outstanding groups
-are values (8), keys (10), spatial (10), assets (6), records (10),
-producer (12), device (13), arrival (7), sync (12), passes (9)
-and frame (18). Do not duplicate their implementations. The
-temporary RC_SCREEN_DEPTH mirrors view.rs until values lands.
-The order adapter still stores Rust owner vectors and supplies
-adjacent entries. The pose adapter retains map indexing and the
-callback protocol. The live provider subset for pose math is
-now joined. The maximum backing loan remains u32::MAX bytes.
+The steering now assigns unstaffed work to the lead in dependency order.
+Pending groups are work in progress. The values build shares the
+schedule projection depth constant.
+The order fixture directly constructs Rust chunks and mutates
+entries in tests/unit/span_bounds.rs. Observer callbacks accept
+borrowed slices of the real owner values. K selects their locations,
+while the adapter retains and moves the Rust payloads. The pose
+adapter retains physical owner values and encoder callbacks. The K tree from
+game-data owns all three map indexes. The records group owns Users.
+The live provider subsets for pose math and indexes are joined. The maximum backing loan remains u32::MAX bytes.
 
 ## Compile-time Rust builders
 
@@ -233,3 +254,139 @@ In the guarded doubling loop the exact failed obligation included
 operation preserves the source and destination bounds in the lowering.
 The implemented loop checks each index and copies one stride behind.
 The hole shift likewise uses bounded loops.
+
+## Friction on 378c10b8
+
+### Native record loans and the order observer
+
+All 98 layouts can enter an exported operation through a read-only
+SlabView and an editable Slice. Importing that operation in another
+native K file still fails. With fields.lsrk declaring the unchanged
+RcOrderEntry from types.lsrk, the reproducer is below.
+
+```text
+// helper.lsrk
+from "fields.lsrk" import RcOrderEntry
+@export_abi
+pub fn rc_touch(rows: SlabView[RcOrderEntry]) -> u32:
+	facets no_gc
+	if rows.len==0: return 0
+	return rows[0].slot
+
+// use.lsrk
+from "fields.lsrk" import RcOrderEntry
+from "helper.lsrk" import rc_touch
+
+pub fn rc_read(rows: SlabView[RcOrderEntry]) -> u32:
+	return rc_touch(rows:)
+```
+
+The command `laser build use.lsrk --lean --release --emit-abi bridge`
+gave both messages below. A control with Slice[u32] and the two
+unused type imports removed built and approved 1/1 site.
+
+```text
+use.lsrk: K line 5: [LSR0102] unknown K function `rc_touch`
+use.lsrk: K line 2: [LSR0203] public symbol helper.rc_touch cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+Inside one module, replacing SlabView with a read-only Slice produced
+`[LSR0102] a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]`.
+Use SlabView at the exported boundary and join the helper and caller.
+It would be useful to import a checked SlabView signature directly.
+
+The Rust observer in order.rs takes &[Entry]. Each Entry includes a
+live game-core Owner, whose instance variant retains reference-counted
+key bytes. A frozen RcOrderEntry has a numeric handle. The records and
+spatial writers still need to supply the live handle owners and consume
+the changes. In the meantime Rust retains the full payloads for callbacks
+and the unmodified fixture which mutates the chunk vectors directly.
+A local K chunk following the declaration of RcOrderEntry also fails.
+
+```text
+pub fn rc_chunk() -> u32:
+	facets no_gc
+	var entries: FixedArray[RcOrderEntry,512]=fixed_new()
+	return entries[0].slot
+```
+
+The Wasm build reports `[LSR0102] FixedArray requires a scalar element type and a length`.
+K uses scalar loans for the published ids. A fixed array of records
+would help when the complete owning handle directory is available.
+
+### Scoped keys and encoder callbacks
+
+The Rust Instances::taken operation returns retained owner values.
+A private record storing their borrowed bytes fails as follows.
+
+```text
+record RcTaken:
+	scope: u64
+	key: Slice[u8]
+
+pub fn rc_key_size(t: RcTaken) -> u32:
+	facets no_gc
+	return t.key.len
+```
+
+``[LSR1001] record `RcTaken` field `key` stores a second-class view type (violates Law 1/2)``.
+Preserve that restriction. Store stable handles to the owner table
+when the producer and records groups can transfer those values. The
+current adapter retains the actual Rust key for the output vector.
+
+The original Generations::write_entity_run lends bytes to a Rust
+FnOnce. The smallest attempted K callback fails in the parser.
+
+```text
+pub fn rc_writing(edit row: Slice[u8], encode: fn(Slice[u8]) -> u32) -> u32:
+	return encode(row)
+```
+
+```text
+setter.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+Use a K write plan followed by an exact loan and a K commit. The host
+calls the encoder between them. No publication follows a failed writer.
+A synchronous callback with a nonescaping edit loan would remove this
+piece of adapter code.
+
+### Derived page bounds
+
+```text
+pub fn rc_tail(data: Slice[u64], base: u32) -> u64:
+	facets no_gc
+	if base>=data.len or data.len-base<65: return 0
+	let loan=data.tail(base).take(64)
+	return loan[0]
+```
+
+This verified at 3/4 with `cannot prove __t0.len >= 64`. Binding
+`let page=data.tail(base)` and checking `if page.len<64: return 0`
+before taking 64 words verified at 4/4. For an editable page, write
+the population through that same loan. A separate access to the
+parent triggers LSR1003. See [the proposal](tail-length.rfc.md).
+
+## Values boundaries
+
+* Compile the disposable overlay with the literal construction
+  `Camera { pose, lens }` in the camera adapter. Rust gives E0639,
+  `cannot create non-exhaustive struct using struct expression`.
+  Copying the input and assigning both fields fixes that compile failure.
+  The public camera and the listed Place witness remain host types.
+  An independent `impl Component for Place` must supply `const LISTED:
+  Listed`. The witness is defined by the Rust components macro. Compare
+  `game/store/src/component.rs` and the single-list invocation in looks.rs.
+* The refusal sidecar still discovers format strings from the declarations
+  in src/refusal.rs. The minimal consumer in tests/refusal_wire.rs also
+  calls Refusal::write with a closure that returns its own error type.
+  K writes the chunks and boundaries. The host executes that fallible
+  closure, traverses the public Rust enum and renders development panics.
+  To reproduce the boundary, run the refusal_wire case with a one-byte
+  short sink as in the unmodified test. The wire writer must propagate
+  its exact error and stop. This does not establish a K panic runtime.
+* The first overlay still applied the mirrored development view in Rust.
+  rc_mirrored now owns that operation. The native replay of view.rs needs cfg(test) fault
+  dispatch and a non-exhaustive host camera. The original zero-shift
+  cases call new::<2> and new::<3> and distinguish the signs of zero.
+  Preserve the explicit f32 zero in rc_view_build.

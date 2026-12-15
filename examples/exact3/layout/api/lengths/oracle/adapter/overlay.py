@@ -1,5 +1,5 @@
 """Only the scratch package is modified. Tests stay byte-identical."""
-import os, sys, shutil, subprocess
+import json, os, sys, shutil, subprocess
 from pathlib import Path
 here=Path(__file__).resolve().parent
 group=here.parents[1]
@@ -10,10 +10,11 @@ ws.OUT.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(ws.OUT)
 out=ws.OUT
 
-def prepare(observe):
-    cached=out/'capture'
-    reuse=observe and (cached/'layout/api/src/lengths_bridge.rs').exists()
-    work=ws.mirror(('capture-stage' if reuse else 'capture') if observe else 'adapter')
+def prepare(observe, same_libraries=False):
+    name='capture' if observe else 'adapter'
+    cached=out/name
+    reuse=(observe or same_libraries) and (cached/'layout/api/src/lengths_bridge.rs').exists()
+    work=ws.mirror(name+'-stage' if reuse else name)
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:f.write('\nmod lengths_bridge;\n')
     bridge=(here/'bridge.rs').read_text()+(here/('observe.rs' if observe else 'call.rs')).read_text()
@@ -120,7 +121,7 @@ def prepare(observe):
         for f in (ws.RUST/'layout/api'/folder).rglob('*'):
             if f.is_file():assert f.read_bytes()==(work/f.relative_to(ws.RUST)).read_bytes()
     if reuse:
-        # Keep identical trace sources untouched so Cargo can reuse their build.
+        # Let Cargo reuse unchanged sources while still executing every suite.
         files=['Cargo.lock',*(x.relative_to(work) for x in (work/'layout/api').rglob('*') if x.is_file())]
         for f in files:
             dest=cached/f
@@ -161,6 +162,16 @@ def bindings():
             'CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS':binding(wasm,'--target',target)}
 
 def integrated():
-    work=prepare(False)
+    # Cargo cannot see a change behind a --extern path. Rewrite the adapter
+    # unless both newly linked Rust archives (including K) match the last
+    # successful run byte for byte. Invalidate reuse across interruptions.
+    previous=out/'evidence.json'
+    libs=[out/'liblengths_k.rlib',out/'wasm/liblengths_k.rlib']
+    old=[]
+    if previous.is_file():
+        if json.loads(previous.read_text()).get('passed') and all(p.is_file() for p in libs):
+            old=[p.read_bytes() for p in libs]
+        previous.unlink()
     env=bindings()
+    work=prepare(False, same_libraries=old==[p.read_bytes() for p in libs])
     return [ws.suite(work,p,'--','--include-ignored',env=env) for p in ['exact-layout','exact-layout-flex']]

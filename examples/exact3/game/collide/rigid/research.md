@@ -137,27 +137,27 @@ times per pair. It alternates Rust-first and K-first, checks the same
 checksum and uses black_box on the input and output. Release Rust and
 clang -O3 with contraction off ran in one process. In the
 [12 raw pairs](oracle/bench.txt), the median elapsed times per
-1,048,576 calls were 1,100,125 ns for Rust and 1,844,063 ns for K.
-The median paired K/Rust ratio was 1.73. A descriptive 95% bootstrap
-interval was 1.48 to 1.84, using 10,000 resamples of 12 paired ratios
-with replacement, Python Random(1), sorted median indices 249 and 9749.
-The order split gave 1.56 Rust-first and 1.78 K-first. The machine
+1,048,576 calls were 964,458 ns for Rust and 1,616,562.5 ns for K.
+The median paired K/Rust ratio was 1.68. A descriptive 95% bootstrap
+interval was 1.65 to 1.71, using 10,000 resamples of 12 paired ratios
+with replacement, Python Random(1).choices, sorted median indices 249 and 9749.
+The order split gave 1.68 Rust-first and 1.68 K-first. The machine
 was shared. Neither kernel allocates, the input is 65,536 bytes and
-the joint maximum RSS was 2,048,000 bytes. That is a process figure,
+the joint maximum RSS was 2,064,384 bytes. That is a process figure,
 with no attribution to either section. The K call crosses the ABI for
 each range and Rust can inline. This baseline shows a regression on
 this workload and does not isolate its cause.
 
-## Final audit
+## First pinned audit
 
-[observed] The [recorded run](evidence.json) used compiler
+[observed] The first pinned run used compiler
 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1.
 For each of native64 and wasm32 the production join had 1,647 of
 2,501 CheckIr sites Lean-approved and 854 residual sites. The normal
 Lean build gate passed with runtime checks. These numbers do not
 constitute a proof of termination or behavioral equivalence.
 
-[observed] All 41 changes in [mutations.tsv](oracle/mutations.tsv)
+[observed] The first 41 changes in [mutations.tsv](oracle/mutations.tsv)
 caused failing three-arm test results. The 41 exit codes of one in
 the command log are these intentional negative runs. The separate
 kmutate sample ran on every local implementation file with up to
@@ -171,8 +171,100 @@ The unchanged program completed. The audit reports this timeout
 separately. The automated sample includes compile-time refusals and
 is not exhaustive.
 
-[observed] The final integrated runs passed 116 rigid checks in
+[observed] The initial integrated runs passed 116 rigid checks in
 development and 59 in release plus the two dependent checks per profile.
 [Coverage](coverage.csv) counts 10 sources and two examples complete
 and seven Rust tests and fixtures replayed, all at rung 3. The test
 files are oracle material and do not count as K implementation lines.
+
+## Independent audit preparation
+
+[observed] The initial full rerun passed on the rollout compiler at
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1. The silent
+findings list had no entry for this crate. Local floating arithmetic
+uses binary64 operands and explicit binary32 conversions. The vendored
+binary32 literals are typed. Motion takes square roots of sums of
+squares with the same scalar operation as the nonnegative branch of
+[base_sqrt](../../../base/libm/roots.lsrk). The [base platform results](../../../base/libm/volume.json)
+report zero sqrt differences on macOS arm64. This is supporting evidence
+from the base port. Our motion checks compare against the game vectors.
+The tile span uses integer binary searches over representable grid lines
+for the Rust floor and ceiling choices. It makes no C math call.
+
+[observed] The portable runner reads the compiler pin, executable hash
+and Rust version during the run. Vectors and trace indices are regenerated
+in scratch and compared with the committed bytes. I extracted a git archive
+with no repository metadata and ran the full check and benchmark with
+private output and cache directories. The crate diff stayed empty.
+I also built with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. Node
+instantiated the resulting wasm with no imports and obtained
+`0x40daebf9e7dd8a75`. Testing was on macOS arm64. Linux x86-64 remains
+unverified here. The benchmark uses wait4 with OS-specific RSS units.
+
+[observed] With the adapter absent, the original Rust library demonstrated
+that the first north fold can skip a missing corner in a decoded height
+receipt. The K refusal check now follows the order of the diagonal, each
+edge and the conditional corner reads. A missing sample and a non-finite
+line have distinct statuses. A bad window takes precedence over a broken
+line. The guards also cover exact and excessive sizes, page counters,
+overdrawn budgets, journal overflow and the order of competing charges.
+Six [additional tests](oracle/refusals.rs) exercise public behavior on
+both builds, including the corresponding panic messages.
+
+[observed] Two probe setup attempts failed. A direct rustc invocation
+without Cargo's build dependency paths gave `E0463: can't find crate`.
+Using the same search paths as capture.py resolved it. The initial
+short-circuit fixture overwrote the wrong length field. Decoding reported
+`Invalid { at: 68, what: "the end of the value" }`. The fixture now
+checks the little-endian four-byte count at offset 64 before dropping
+the first key. The unmodified library and the adapter both pass.
+
+[observed] Other Rust expectations are internal invariants. The merge
+opens a range before finding its end. Each valid motion has an end frame.
+Tile outlines construct edge indices 8 through 11, and integer tile
+coordinates fit the finite binary32 range. The K versions iterate the
+active cursors, construct an end frame, select a valid corner and convert
+bounded coordinates directly. They expose no additional user refusal.
+
+[observed] For the wider search I ran kmutate with seed 1 and the default
+40-site cap on each local file, using `--root . --run 'bash oracle/mutant.sh'`.
+I repeated the two affected files after changing the height checks.
+The 15 files with 40 sites apiece and tally's 16 sites gave 616 trials.
+The record declarations had zero sites. There were 555 initial refusals
+and 61 survivors. The separate [retest log](oracle/wide-retest.tsv)
+records one-based positions for those survivors. I applied the same
+changes individually in scratch copies after adding assertions. Clean
+baselines passed. Of the 61, 54 were then refused and seven had
+[equivalence arguments](mutation-survivors.tsv). The retests include both
+operands when the text is ambiguous. For example the upper-case formatting
+flag is immaterial in decimal mode, while changing the radix is detected.
+These are incremental results. The command `./check.sh wide` runs the full
+wider sample again on the current source. The regular evidence uses the
+12-site cap. Counts include compiler refusals. Neither sample exhausts
+possible changes.
+
+## Clean checkout results
+
+[observed] I extracted commit 528d0e7bb with git archive. The full
+[run](evidence.json) recorded rustc 1.100.1 (20ddd0171 2026-11-25),
+the rollout commit and the hashes of the executable and joined source.
+Both targets approved 1,675 of 2,566 sites with Lean, leaving 891 runtime
+checks. All 134 local functions were entered in the supplementary
+native replay. Entry marks establish execution, not branch coverage.
+The original three-arm and wasm suites passed 62 vector groups plus
+the private guards. The native and wasm digests agreed. The 107 traces
+matched all 65,841 events. The original tests passed 116 in development
+and 59 in release plus two dependent checks per profile.
+
+[observed] All 46 hand-seeded changes caused at least one test failure.
+These account for every nonzero exit in the command record. The regular
+automatic run refused 189 of 192 changes. Equal range heads, equal
+settlement counts and the face-2 tangent case survived. No trial timed
+out in this run. The wider search and this sample overlap.
+
+[observed] After the runner wrote its evidence, my outer zsh logging
+command reported `read-only variable: status`. The variable was in
+the interactive wrapper, outside check.sh. I inspected the completed
+command log, compared the source hash, reran the directory comparison
+and reran the benchmark from the archive. Both directory comparisons
+were empty. The committed records were copied out of scratch separately.

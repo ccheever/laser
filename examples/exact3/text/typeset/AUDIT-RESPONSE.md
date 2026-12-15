@@ -54,7 +54,9 @@ The Core Text targets run only for an Apple target. I exercised the
 dispatch using rustc's x86_64-unknown-linux-gnu configuration and the
 macOS boundary binary. The evidence parser counted the 12 boundary
 passes and listed two Apple targets as not run. This checks selection
-and accounting. A full Linux execution still needs a Linux host.
+and accounting. The second reviewer subsequently ran the first-round
+check unedited on Linux with rustc 1.100.1 and confirmed both skips.
+The final round here ran on Apple arm64.
 
 ## T5. Ownership
 
@@ -94,3 +96,45 @@ They reuse the third scratch word for cluster coverage. The native
 comparison checks 20,000 and 60,000 reversed Hebrew glyphs and 20,000
 Latin glyphs. The 60,000-glyph release sample took 9,452 microseconds
 through the K adapter and 1,153 in Rust on this Apple arm64 host.
+
+## Round 2
+
+**N1 and N2.** Before the repair, the new native comparison saw
+Err("invalid flow or storage") for “ ab” where Rust panicked. K replay
+also failed against the newly recorded panic outcome. Rust now records
+a distinct panic marker. K returns that marker and the index of the cell
+whose style was needed. The adapter performs that indexed lookup so
+the panic payload agrees with Rust. The comparator catches and compares
+the two payloads. The inputs include a leading space, trailing space,
+trailing newline, a narrow Pre line starting with space and an internal
+space that requires no style. The final four retained mutations remove
+the guard, drop either half or change the failure class.
+
+**N4.** The evidence uses K_PIN with LASER_PIN as fallback. The paragraph
+counter advances on each seeded trial, including refusals. The current
+run observed 512 paragraphs.
+
+**Additional mutations.** I ran kmutate on flow, law, diagnostic,
+paragraph, types, printable and the vendored text file. Each trial joins
+the copy and runs the committed vectors and K tests in Wasm. For example,
+
+```bash
+kmutate "$PWD/law.lsrk" --root "$PWD" --run 'bash oracle/probe.sh'
+```
+
+The default samples seeded 200 faults. The two data and record files
+had no eligible edits. Of 51 initial survivors, 21 prompted tests for
+Unicode bounds, escape codes, ordering, scratch status, empty-source
+marks, packet length, leading spaces and an interior hard break. Each
+failed when reapplied. One separate diagnostic mutation made binary
+search loop forever. I stopped its replay and confirmed that the probe's
+ten-second execution timeout rejects it.
+
+[mutation-survivors.tsv](mutation-survivors.tsv) explains all 30 equivalent
+edits. One compares distinct keys with an inclusive bound. The other 29
+modify functions excluded from the joined module. I compared the joined
+decoder and encoder for each of those edits and found identical source.
+
+Simultaneous initial checks shared a Cargo artifact directory. Rustdoc
+lost the exact_layout library during that run. Both scripts now isolate
+Cargo output by crate below CARGO_TARGET_DIR.

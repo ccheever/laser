@@ -16,13 +16,15 @@ from integration import install, suite
 from replay import tests
 from seeds import SEEDS
 
-s = Path(os.environ['TMPDIR']).resolve()
+s = Path(os.environ.get('TMPDIR', os.environ['CARGO_TARGET_DIR'])).resolve()
 laser = os.environ['LASER']
 rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
 e = dict(host=platform.platform(), rung1={}, rung2={}, rung3={})
 portable = ['vendor/layout/api/shared', 'vendor/layout/unit/lib',
             'vendor/layout/api/core/budget', 'vendor/layout/api/core/types',
             'vendor/layout/api/graph/lifetime', 'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
+            'vendor/base/libm/integral', 'vendor/layout/block/shared',
+            'vendor/layout/block/geometry/geometry', 'vendor/layout/block/geometry/metrics',
             'tracks', 'types', 'lib', 'intrinsic']
 modules = ['vendor/base/fields', 'vendor/base/cursor'] + portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
                       'cut', 'balance', 'positioned_flow', 'frame']
@@ -42,7 +44,19 @@ def run(r, *args, cwd=s, fail=False, **kw):
 
 
 def joined(files):
-    text = '\n'.join(Path(x+'.lsrk').read_text() for x in files)
+    # Select whole declarations from the frozen producer sources. The
+    # remainder uses unrelated style, table and sizing services.
+    def source(name):
+        text = Path(name+'.lsrk').read_text()
+        if name == 'vendor/layout/block/shared':
+            return text[text.index('pub record LbMetrics:'):].split('\n\n', 1)[0]
+        if name == 'vendor/layout/block/geometry/geometry':
+            return text[:text.index('fn lb_join(')]
+        if name == 'vendor/layout/block/geometry/metrics':
+            return (text[text.index('fn lb_flag('):text.index('fn lb_column_content(')] +
+                    text[text.index('fn lb_clamp_size('):text.index('fn lb_metrics_inner(')])
+        return text
+    text = '\n'.join(source(x) for x in files)
     if 'vendor/base/fields' in files:
         text = text.replace('from "fields.lsrk" import BaseCursor', '')
     return text
@@ -78,22 +92,16 @@ def build():
 def bench():
     opts = libraries(run, rust, True)
     os.environ['COLUMNS_BINDINGS'] = str(s/'columns.rs')
-    run(2, 'rustc', *opts, '-Lnative='+str(s), '-lstatic=columns',
+    run(2, os.environ.get('CC', 'clang'), '-c', Path('oracle/peak.c').resolve(), '-o', 'peak.o')
+    run(2, 'rustc', *opts, '-Lnative='+str(s), '-lstatic=columns', '-Clink-arg='+str(s/'peak.o'),
         Path('oracle/bench.rs').resolve(), '-o', s/'bench', cwd=rust)
-    records = dict(host=e['host'], workload='64-child intrinsic admission',
+    records = dict(host=e['host'], compiler_pin=e['compiler_pin'], rustc=e['rustc'], workload='64-child intrinsic admission',
                    frames=40000, samples=[])
     print(records['workload'])
     for i in range(7):
         sample = {}
         for lang in (['k', 'rust'] if i%2 else ['rust', 'k']):
-            # wait4 reports bytes on macOS and KiB on Linux.
-            with subprocess.Popen([s/'bench', lang], cwd=s, stdout=subprocess.PIPE,
-                                  text=True) as proc:
-                _, status, usage = os.wait4(proc.pid, 0)
-                proc.returncode = os.waitstatus_to_exitcode(status)
-                assert proc.returncode == 0
-                ns, steps = map(int, proc.stdout.read().split())
-                rss = usage.ru_maxrss // (1024 if sys.platform == 'darwin' else 1)
+            ns, rss, steps = map(int, run(2, s/'bench', lang).split())
             assert steps == 2560000
             sample[lang] = dict(ns=ns, peak_rss_kib=rss)
         print(sample)
@@ -101,7 +109,20 @@ def bench():
     (s/'bench.json').write_text(json.dumps(records, indent=2)+'\n')
 
 
+def floors():
+    os.environ['COLUMNS_BINDINGS'] = str(s/'columns.rs')
+    run(2, 'cargo', 'rustc', '--offline', '--locked', '--release',
+        '--manifest-path', Path('oracle/Cargo.toml').resolve(), '--',
+        '-Lnative='+str(s), '-lstatic=columns')
+    exe = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'release/columns-floor'
+    samples, different, ulp = map(int, run(2, exe).split())
+    assert samples == 20472
+    return dict(libm_exact=samples, platform_different=different, max_ulp=ulp)
+
+
 def differential(body):
+    e['rung2']['floor'] = floors()
+    print('floor', e['rung2']['floor'])
     opts = libraries(run, rust, True)
     run(2, 'rustc', *opts, Path('oracle/trace.rs').resolve(), '-o', s/'trace', cwd=rust)
     rows = run(2, s/'trace')
@@ -124,7 +145,9 @@ def differential(body):
     e['rung2']['stock'] = observed
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)
-    private = joined(['oracle/replay', 'oracle/private'])
+    e['rung2']['wide_gap_examples'] = 5
+    private = joined(['oracle/replay', 'oracle/private', 'oracle/transitions'])
+    e['rung2']['private_tests'] = private.count('fn test_lc_')
     source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
     (s/'test.lsrk').write_text(source)
     result = json.loads(run(2, laser, 'test', 'test.lsrk', '--json'))

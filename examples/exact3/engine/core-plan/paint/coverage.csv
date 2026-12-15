@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/baked.rs,382,src,partial,0,baked.lsrk,typed and clear table from binding facts; linked parsing external
+engine/core-plan/src/motion.rs,105,src,complete,2,motion.lsrk,press predicates and retained animation lists
+engine/core-plan/src/paint.rs,1341,src,partial,0,paint.lsrk;rows.lsrk,constructors and table projection from supplied plan facts
+engine/core-plan/src/paint_field.rs,142,src,complete,2,paint_field.lsrk,40 names plus open scalar classification
+engine/core-plan/src/shadows.rs,44,src,complete,2,shadows.lsrk,retained ordered layers and reader slots

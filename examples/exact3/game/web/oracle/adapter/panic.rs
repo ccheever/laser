@@ -1,92 +1,140 @@
-//! One bounded panic receipt for the one session admitted to a wasm instance.
+//! Typed payload, synchronization and pointer boundary for K's receipt.
 #![allow(unexpected_cfgs)]
 #![cfg_attr(panic = "immediate-abort", allow(dead_code, unused_imports))]
+use crate::k;
+use exact_game_core::data::refusal::Refusal;
 use std::fmt::Write;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Mutex,
 };
 
-const CAPACITY: usize = 1024;
-use crate::k;
 struct Receipt {
-    bytes: [u8; CAPACITY],
+    bytes: [u8; 1024],
     len: usize,
     cut: bool,
 }
-
-#[rustfmt::skip]
 impl Receipt {
-    const fn new() -> Self { Self { bytes: [0; CAPACITY], len: 0, cut: false } }
-    fn reset(&mut self) { self.len = 0; self.cut = false; }
-    fn write_refusal(&mut self, refused: &exact_game_core::data::refusal::Refusal) {
-        self.reset();
-        let encoded=refused.write(|bytes| {
-            let n=k::gw_receipt(&mut self.bytes,self.len as u32,1,bytes).unwrap();
-            if n==u32::MAX {return Err(())}
-            self.len=n as usize;
+    const fn new() -> Self {
+        Self {
+            bytes: [0; 1024],
+            len: 0,
+            cut: false,
+        }
+    }
+    fn send(&mut self, op: u32, chunk: &[u8]) -> Result<(), ()> {
+        let state = u32::try_from(self.len).expect("bounded receipt") | ((self.cut as u32) << 16);
+        // An oversized typed chunk necessarily overflows the receipt.
+        // Present a representable prefix so K chooses the refusal code.
+        let chunk = if op == 2 && u32::try_from(chunk.len()).is_err() {
+            &chunk[..u32::MAX as usize]
+        } else {
+            chunk
+        };
+        let result = k::gw_sink(&mut self.bytes, state, op, chunk).map_err(|_| ())?;
+        assert_ne!(result, u32::MAX);
+        self.len = (result & 65535) as usize;
+        self.cut = result & 65536 != 0;
+        if result & 131072 == 0 {
             Ok(())
-        });
-        if encoded.is_err() {self.len=k::gw_receipt(&mut self.bytes,0,2,&[]).unwrap() as usize;}
+        } else {
+            Err(())
+        }
+    }
+    fn reset(&mut self) {
+        self.send(0, &[]).unwrap()
+    }
+    fn write_refusal(&mut self, r: &Refusal) {
+        self.reset();
+        let _ = r.write(|chunk| self.send(2, chunk));
     }
 }
-
 impl Write for Receipt {
     fn write_str(&mut self, text: &str) -> std::fmt::Result {
-        let state = self.len as u32 | ((self.cut as u32) << 16);
-        let n = k::gw_receipt(&mut self.bytes, state, 0, text.as_bytes()).unwrap();
-        self.cut = n >> 16 != 0;
-        self.len = (n & 65535) as usize;
-        Ok(())
+        // Keep the UTF-8 loan representable. Any longer string fills
+        // the receipt and K marks it cut during this first loan.
+        let end = text.floor_char_boundary(u32::MAX as usize);
+        self.send(1, &text.as_bytes()[..end])
+            .map_err(|_| std::fmt::Error)
     }
 }
-
 static TAKEN: AtomicBool = AtomicBool::new(false);
 static RECEIPT: Mutex<Receipt> = Mutex::new(Receipt::new());
+fn request(step: u32, taken: bool, typed: bool, text: bool) -> u32 {
+    k::gw_hook(
+        step,
+        taken,
+        cfg!(web_seed_sessions),
+        cfg!(panic = "immediate-abort"),
+        typed,
+        cfg!(web_seed_drop_payload),
+        cfg!(all(target_arch = "wasm32", not(debug_assertions))),
+        text,
+    )
+    .unwrap()
+}
 
-/// Admits one session for this instance's lifetime; a second needs a new instance.
-#[rustfmt::skip]
 pub fn claim() -> bool {
-    if !k::gw_claim(TAKEN.swap(true, Ordering::Relaxed),cfg!(web_seed_sessions)).unwrap() { return false; }
-    // A wasm instance admits exactly one session. Its global hook and fixed
-    // receipt therefore belong to that session; no other session can replace it.
-    // A panic that aborts at once never reaches a hook, so none is installed.
-    #[cfg(not(panic = "immediate-abort"))]
-    std::panic::set_hook(Box::new(|info| {
-        let mut receipt = RECEIPT.lock().unwrap();
-        receipt.reset();
-        #[cfg(not(web_seed_drop_payload))]
-        if let Some(refused) = info.payload().downcast_ref::<exact_game_core::data::refusal::Refusal>() {
-            receipt.write_refusal(refused);
-            return;
+    let mut step = 0;
+    let mut taken = false;
+    loop {
+        step = request(step, taken, false, false);
+        match step {
+            0 => return false,
+            1 => taken = TAKEN.swap(true, Ordering::Relaxed),
+            #[cfg(not(panic = "immediate-abort"))]
+            2 => std::panic::set_hook(Box::new(|info| {
+                assert_eq!(request(10, false, false, false), 4);
+                let mut receipt = RECEIPT.lock().unwrap();
+                let typed = info.payload().downcast_ref::<Refusal>();
+                #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+                let text = info
+                    .payload()
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| info.payload().downcast_ref::<&str>().copied());
+                #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+                let text = None::<&str>;
+                receipt.reset();
+                match request(11, false, typed.is_some(), text.is_some()) {
+                    5 => receipt.write_refusal(typed.unwrap()),
+                    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+                    6 => {
+                        let _ = receipt.write_str(text.unwrap());
+                    }
+                    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+                    7 => {
+                        let _ = write!(receipt, "{info}");
+                    }
+                    8 => receipt.send(8, &[]).unwrap(),
+                    _ => unreachable!(),
+                }
+            })),
+            3 => return true,
+            _ => unreachable!(),
         }
-        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        if let Some(text) = info.payload().downcast_ref::<String>().map(String::as_str).or_else(|| info.payload().downcast_ref::<&str>().copied()) {
-            let _ = receipt.write_str(text);
-        } else { let _ = write!(receipt, "{info}"); }
-        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-        let _ = receipt.write_str("E0001");
-    }));
-    true
+    }
 }
-
-/// The abort leaves this fixed buffer alive and immutable for diagnostic reads. Where
-/// panics abort at once, it is the refusal raised before the trap.
+fn read() -> (*const u8, usize) {
+    match request(20, false, false, false) {
+        4 => {
+            let r = RECEIPT.lock().unwrap();
+            (r.bytes.as_ptr(), r.len)
+        }
+        #[cfg(panic = "immediate-abort")]
+        9 => exact_game_core::data::refusal::raised(),
+        _ => unreachable!(),
+    }
+}
 #[no_mangle]
-#[allow(unsafe_code)] // Exported by name to the host; `no_mangle` is an unsafe attribute.
+#[allow(unsafe_code)]
 pub extern "C" fn panic_message() -> *const u8 {
-    #[cfg(panic = "immediate-abort")]
-    return exact_game_core::data::refusal::raised().0;
-    #[cfg(not(panic = "immediate-abort"))]
-    RECEIPT.lock().unwrap().bytes.as_ptr()
+    read().0
 }
 #[no_mangle]
-#[allow(unsafe_code)] // Exported by name to the host.
+#[allow(unsafe_code)]
 pub extern "C" fn panic_len() -> u32 {
-    #[cfg(panic = "immediate-abort")]
-    return exact_game_core::data::refusal::raised().1 as u32;
-    #[cfg(not(panic = "immediate-abort"))]
-    (RECEIPT.lock().unwrap().len as u32)
+    u32::try_from(read().1).unwrap_or(0)
 }
 
 #[cfg(test)]

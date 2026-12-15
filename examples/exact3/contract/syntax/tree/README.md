@@ -1,7 +1,7 @@
 # Contract syntax tree
 
 This group owns the ten files below. The public index follows the lead's
-names. See [coverage.csv](coverage.csv) for the subset implemented so far.
+names. See [coverage.csv](coverage.csv) for paths and evidence levels.
 Each field and case maps by declaration order to [shared.lsrk](../shared.lsrk).
 The parser owns the inputs. The document owns row and cell allocation,
 ordered edges, UTF-8 bytes, spans and occurrence indexes. The caller loans
@@ -25,9 +25,38 @@ invalidates the entire attempt and its accounting.
   maps keep the later value, lists concatenate and the first app wins.
   Iterator results and caller-owned message buffers last through the loan.
 
+The handoff in [NOTES.md](NOTES.md) describes row encodings, capacity
+and publication. The storage and algorithms build from the frozen K
+schema. The integration copy borrows existing Rust AST fields, serializes
+the input requested by each query and reconstructs public Rust values
+from K-selected indices, bytes and rows. Caller allocations, references,
+the rename callback and the public map and vector containers remain Rust.
+Walk and VisitSpans supply traversal order in this copy. Other groups own
+the parser and those traversal implementations. There are no test rows
+assigned to tree.
+
 ## Checks
 
 Run `./check.sh` with the environment in PORTING.md, including RUST_TREE.
+Set K_PIN (or LASER_PIN) and EXACT3_PIN to the build revisions. The default check rebuilds both targets, captures a fresh
+Rust test run, compares the generated vectors byte for byte, replays
+them on three builds and Wasm, requires the seeded faults to fail, and
+runs contract-syntax and contract-validate through the adapter. Each run writes a new
+evidence.json in the scratch directory it prints. The checked-in
+[evidence.json](evidence.json) is a snapshot of a successful run.
+The generated Rust bindings record successful returns once per process.
+The original test counts exclude supplemental adapter probes. The
+check fails if any tree export remains uncalled after both passes.
+
+Use `./check.sh mutate --max 40`
+for a separate kmutate sample. Set TREE_FILES to a space-separated subset
+of sources.txt to choose implementation files. Equivalent survivors also
+cause kmutate to exit nonzero. See [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The codec treats f64 cells as opaque bits. This preserves signed zeros
+and NaN payloads during transfer. No tree operation computes a floating
+result. There are no Unicode tables or platform math calls in this group.
+
 Use `./check.sh build` without Rust and `./check.sh bench` for the
 paired optimized baseline. The primary workload is splitting state
 attributes, with alternating order, matching checksums and raw elapsed
@@ -116,6 +145,7 @@ times per batch. A shared-host sample does not establish parity.
 | `SourceProfile { Shape, RemoteX3rs }` | `CsSourceProfile` | document |
 | `SourceWord { Bare(arg0), Quoted(arg0), Number(arg0) }` | `CsSourceWord` | document |
 | `SourceForm { Paged }` | `CsSourceForm` | document |
+| `SourceWord::visit_spans` | `cs_source_word_visit_spans` | document |
 | `SourceForm::word(self)` | `cs_source_form_word` | document |
 | `SourceForm::example(self)` | `cs_source_form_example` | document |
 | `ServedFrom(source, span, arguments)` | `CsServedFrom` | document |
@@ -247,3 +277,23 @@ times per batch. A shared-host sample does not establish parity.
 | `state_attr(state, property)` | `cs_state_attr` | document |
 | `state_of(attr)` | `cs_state_of` | document |
 
+
+## Scaffolding
+
+The harness has 1,619 lines of Rust, Python, JS and shell under oracle/
+plus 52 lines of check.sh. The adapter under oracle/adapter/ adds 1,166
+lines including its generators. Separate from these counts are 785 lines
+of frozen K vectors, 958 lines of K tests, generated bindings and scratch
+code. None count toward coverage.
+
+The adapter requires finite loans within u32 bounds. It consumes a
+candidate iterator eagerly and resolves returned references by position.
+It replaces the six Rust const methods for vocabulary with runtime K
+queries. The parser's TUPLE constant and Rust static tables come from K
+ROM. Additional Rust callers in const contexts would need a constant
+projection too. The overlay changes only the scratch workspace and uses
+the original test bodies. Record-only modules keep the Rust public type
+declarations for callers. At parser publication the adapter loans routes,
+profiles, theme, design sources and modules to the K builder and decodes
+the resulting K storage. The fixtures also exercise fields that the
+syntax tests leave empty. See [research.md](research.md) for limitations.

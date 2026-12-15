@@ -161,6 +161,7 @@ def integrated():
     for name in ['time','state']:
         output = run(3,f'cargo run --offline --locked --quiet --bin adapter_{name}',integrate.I)
         assert output==(O/(name+'.txt')).read_text(),(name,output[:300])
+    run(3,'cargo run --offline --locked --quiet --bin adapter_notebook',integrate.I)
     evidence['adapter_vectors'] = ['time','state']
     os.environ['ORIGIN_MODEL_SEED']='7'
     more = run(3,'cargo test --offline --locked --test origin_model -- --ignored',integrate.I)
@@ -201,9 +202,9 @@ def main():
     build('state','--owner OsState')
     verify('portable',join.wasm_state())
     time_tests = join.time_src()+locales.time_tests()
-    parity('time_tests',time_tests,69)
+    parity('time_tests',time_tests,70)
     parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
-    parity('limits_tests',traces.boundaries(False),3)
+    parity('limits_tests',traces.boundaries(False),21)
     # Cargo runs outside the parallel section, with the supplied job count.
     with ThreadPoolExecutor(max_workers=1) as pool:
         job = pool.submit(mutations,data)
@@ -213,11 +214,13 @@ def main():
         wasm('portable_tests',traces.portable_tests(data))
         wasm('boundary_tests',traces.boundaries(True))
         log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
-        for name,count in [('time_tests',69),('portable_tests',67),('boundary_tests',3)]:
+        for name,count in [('time_tests',70),('portable_tests',67),('boundary_tests',21)]:
             assert f'{name}.wasm {count} passed' in log,log
             evidence['wasm'][name]['passed']=count
         job.result()
     integrated()
+    coverage=run(3,'python3 oracle/km.py prepare')
+    evidence['native_k_functions_executed']=int(re.search(r'runtime (\d+) missing \[\]',coverage)[1])
     evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))
     temp = S/'evidence.json.tmp'
     temp.write_text(json.dumps(evidence,indent=2)+'\n')

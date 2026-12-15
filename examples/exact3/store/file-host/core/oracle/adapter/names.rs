@@ -63,6 +63,9 @@ impl Names {
             _ => 4,
         };
         let flags = fh_k::fh_names_state(&mut n, op, kind, super::handles::exhausted(e)).unwrap();
+        self.fh_latch_payload(&n, flags, e);
+    }
+    fn fh_latch_payload(&mut self, n: &fh_k::FhNames, flags: u32, e: &io::Error) {
         if flags & 2 != 0 {
             let text = format!(
                 "the native writer stopped after a failed file operation ({e}); reopen the store"
@@ -174,7 +177,8 @@ impl Names {
                 match step.op {
                     5 => {
                         if !self.exists(from)? {
-                            return Err(io::ErrorKind::NotFound.into());
+                            // Only an actual negative lookup means the stage is absent.
+                            return Err(io::Error::from_raw_os_error(2));
                         }
                     }
                     9 => self.unlink(&from.to_owned())?,
@@ -194,7 +198,7 @@ impl Names {
                     }
                     17 => self.barrier(borrowed.or(owned.as_ref()).unwrap())?,
                     11 => self.rename(&from.to_owned(), &to.to_owned())?,
-                    22 => self.directory(to.parent().ok_or(io::ErrorKind::InvalidInput)?)?,
+                    22 => self.directory(fh_parent(to)?)?,
                     other => panic!("invalid publication effect {other}"),
                 }
                 Ok(0)
@@ -203,7 +207,7 @@ impl Names {
                 Ok(n) => (n, 0),
                 Err(e) => {
                     let code = e.raw_os_error().unwrap_or(match e.kind() {
-                        io::ErrorKind::NotFound => 2,
+                        io::ErrorKind::NotFound if step.op != 5 => 2,
                         io::ErrorKind::StorageFull => 28,
                         io::ErrorKind::PermissionDenied => 13,
                         _ => 5,
@@ -268,5 +272,101 @@ fn fh_positioned(file: &File, at: u64, bytes: &[u8]) -> io::Result<()> {
             }
             _ => unreachable!("bad positioned-write command"),
         }
+    }
+}
+
+impl Names {
+    // The surrounding Volume holds PathBuf values. K chooses the complete
+    // new order on a successful create, unlink or rename.
+    fn fh_changed(&mut self, op: u32, operands: &[&Path]) {
+        use std::os::unix::ffi::OsStrExt;
+        let slots: Vec<&Path> = self
+            .made
+            .iter()
+            .map(PathBuf::as_path)
+            .chain(operands.iter().copied())
+            .collect();
+        let mut bytes = Vec::new();
+        let mut offsets = vec![0];
+        for path in &slots {
+            bytes.extend_from_slice(path.as_os_str().as_bytes());
+            offsets.push(bytes.len().try_into().unwrap());
+        }
+        let mut order = vec![0; slots.len()];
+        let mut state = self.as_names();
+        assert!(fh_k::fh_made(&mut state, op, &bytes, &offsets, &mut order).unwrap());
+        self.made = order[..state.made as usize]
+            .iter()
+            .map(|i| slots[*i as usize].to_owned())
+            .collect();
+    }
+}
+
+#[cfg(any(test, feature = "observe"))]
+impl Names {
+    fn fh_work(&mut self, op: u32, start: u64, amount: u64) {
+        let mut io = fh_k::FhCounters {
+            write_calls: self.io.write_calls,
+            write_bytes: self.io.write_bytes,
+            fill_log_bytes: self.io.fill_log_bytes,
+            run_allocations: self.io.run_allocations,
+            run_allocated_bytes: self.io.run_allocated_bytes,
+            sync_calls: self.io.sync_calls,
+            renames: self.io.renames,
+            directory_syncs: self.io.directory_syncs,
+            unlinks: self.io.unlinks,
+            ..Default::default()
+        };
+        assert!(fh_k::fh_name_account(&mut io, op, start, amount).unwrap());
+        self.io.write_calls = io.write_calls;
+        self.io.write_bytes = io.write_bytes;
+        self.io.fill_log_bytes = io.fill_log_bytes;
+        self.io.run_allocations = io.run_allocations;
+        self.io.run_allocated_bytes = io.run_allocated_bytes;
+        self.io.sync_calls = io.sync_calls;
+        self.io.renames = io.renames;
+        self.io.directory_syncs = io.directory_syncs;
+        self.io.unlinks = io.unlinks;
+    }
+}
+
+impl Names {
+    fn fh_check(&self, op: u32) -> io::Result<()> {
+        let mut state = self.as_names();
+        match fh_k::fh_names_state(&mut state, op, 0, false).unwrap() {
+            0 => Ok(()),
+            4 => Err(match self.stopped.as_ref().unwrap() {
+                FileError::AccessDenied(text) => {
+                    io::Error::new(io::ErrorKind::PermissionDenied, text.clone())
+                }
+                FileError::Host(text) => io::Error::other(text.clone()),
+                FileError::NotFound => io::ErrorKind::NotFound.into(),
+                FileError::ShortRead => io::ErrorKind::UnexpectedEof.into(),
+                FileError::NoSpace => io::ErrorKind::StorageFull.into(),
+            }),
+            _ => unreachable!(),
+        }
+    }
+
+    pub fn check(&self) -> io::Result<()> {
+        self.fh_check(5)
+    }
+
+    pub(super) fn optionally<T>(
+        &mut self,
+        op: impl FnOnce(&mut Self) -> io::Result<T>,
+    ) -> io::Result<T> {
+        self.fh_check(4)?;
+        op(self)
+    }
+}
+
+fn fh_parent(path: &Path) -> io::Result<&Path> {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    match fh_k::fh_parent_len(raw).unwrap() {
+        u32::MAX => Err(io::ErrorKind::InvalidInput.into()),
+        n => Ok(Path::new(OsStr::from_bytes(&raw[..n as usize]))),
     }
 }

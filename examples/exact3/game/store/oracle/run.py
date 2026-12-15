@@ -20,12 +20,12 @@ from adapter.integrate import integrated
 
 lane = Path(os.environ['LANE_ROOT'])
 scratch = lane / 'scratch'
-work = scratch / ('store-benchmark' if sys.argv[1:] == ['bench'] else 'store-check')
+work = scratch / ('store-benchmark' if sys.argv[1:] == ['bench'] else 'store-joined-check')
 laser = os.environ['LASER']
 cargo = ['--manifest-path', 'oracle/Cargo.toml', '--locked', '--offline']
 oracle = Path('oracle/base')
-report = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin=(Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip(),
+report = dict(rust_pin=os.environ['EXACT3_PIN'],
+              compiler_pin=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
               host=platform.platform(), command='./check.sh', failures=[])
 steps = {}
 phase = 'setup'
@@ -90,8 +90,14 @@ def benchmark():
     pairs = [list(map(int, row.split(','))) for row in rows.splitlines()]
     rss = {}
     for mode in ('rust', 'k'):
-        raw = run('/usr/bin/time', '-l', exe, mode)
-        rss[mode] = int(re.search(r'(\d+)\s+maximum resident set size', raw)[1])
+        # Both systems run the same benchmark. Their time programs expose
+        # peak memory in different units.
+        if sys.platform == 'darwin':
+            raw = run('/usr/bin/time', '-l', exe, mode)
+            rss[mode] = int(re.search(r'(\d+)\s+maximum resident set size', raw)[1])
+        else:
+            raw = run('/usr/bin/time', '-f', 'peak_kib=%M', exe, mode)
+            rss[mode] = int(re.search(r'peak_kib=(\d+)', raw)[1]) * 1024
     med = statistics.median
     result = dict(workload='one million finite rounded keys compared to zero',
                   order='K first on even pairs, after two warmups',
@@ -114,7 +120,7 @@ def check(bench):
     work.mkdir()
     src = work / 'store.lsrk'
     report['rustc'] = run('rustc', '--version').strip()
-    writers = manifest()
+    writers = manifest(report)
     if not bench:
         report['groups'] = writers
         phase = 'imports'
@@ -145,7 +151,7 @@ def check(bench):
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
     tests, counts = generate(raw)
     replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk', 'oracle/holds/advice.lsrk',
-                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk'])
+                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk', 'oracle/page/decode.lsrk'])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
     phase = 'rung2'
@@ -206,7 +212,11 @@ def check(bench):
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
                             wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
                             rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
-    active = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    active = os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    if 'KPORT' in os.environ:
+        current = Path(os.environ['KPORT'])/'compiler-pin'
+        if current.is_file():
+            active = current.read_text().strip()
     if active != report['compiler_pin']:
         raise RuntimeError('Compiler changed during check to ' + active)
     print(report['totals'])

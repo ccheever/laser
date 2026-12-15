@@ -18,8 +18,31 @@ pub fn install(s: &mut Session, bindings: Bindings) -> u32 {
 }
 
 pub fn install_with_wheel<const WHEEL: bool>(s: &mut Session, bindings: Bindings) -> u32 {
-    let done = available::<WHEEL>(bindings).and_then(|b| s.shared().devices_with_wheel::<WHEEL>(b));
-    s.done(done)
+    binding_effects::<WHEEL>(s, Some(bindings), &[])
+}
+
+fn binding_effects<const WHEEL: bool>(
+    s: &mut Session,
+    mut bindings: Option<Bindings>,
+    text: &[u8],
+) -> u32 {
+    let rebind = bindings.is_none();
+    let mut step = 0;
+    let mut done = Ok(());
+    loop {
+        step = k::gw_bindings(rebind, step, done.is_err()).unwrap();
+        done = match step {
+            0 | 6 => return s.done(done),
+            1 => s.flush_queued(),
+            2 => rows_with(text, s.shared().device_bindings()).map(|b| bindings = Some(b)),
+            3 => available::<WHEEL>(bindings.take().unwrap()).map(|b| bindings = Some(b)),
+            4 => s
+                .shared()
+                .devices_with_wheel::<WHEEL>(bindings.take().unwrap()),
+            5 => s.shared().rebind(bindings.take().unwrap()),
+            _ => unreachable!(),
+        };
+    }
 }
 
 #[inline(always)]
@@ -27,26 +50,41 @@ fn admit<F>(s: &mut Session, apply: F) -> Result<(), Refusal>
 where
     F: FnOnce(&mut exact_game_session::Session<()>) -> Result<(), Refusal> + 'static,
 {
-    s.shared().healthy()?;
-    if let Some(at_ms) = s
-        .take_stamp()
-        .filter(|t| k::gw_admit(t.to_bits(), s.world().is_some()).unwrap())
-    {
-        s.defer(at_ms, Box::new(apply));
-        Ok(())
-    } else {
-        apply(s.shared())
+    let mut step = 0;
+    let mut stamp: Option<f64> = None;
+    let mut done = Ok(());
+    let mut action = Some(apply);
+    loop {
+        step = k::gw_device(
+            step,
+            true,
+            done.is_err(),
+            stamp.is_some(),
+            s.world().is_some(),
+            stamp.unwrap_or_default().to_bits(),
+        )
+        .unwrap();
+        match step {
+            0 | 6 => return done,
+            1 => done = s.shared().healthy(),
+            2 => stamp = s.take_stamp(),
+            3 => s.defer(stamp.unwrap(), Box::new(action.take().unwrap())),
+            4 => done = action.take().unwrap()(s.shared()),
+            _ => unreachable!(),
+        }
     }
 }
 
 fn invalid_control(s: &mut Session, what: &'static str) -> Refusal {
-    s.take_stamp();
+    if k::gw_device(0, false, false, false, false, 0).unwrap() == 5 {
+        s.take_stamp();
+    }
     refusal::decode_error(invalid(0, what))
 }
 
 fn text(s: &mut Session, what: &'static str) -> Result<String, Refusal> {
     let bytes = std::mem::take(&mut s.bytes);
-    if !k::gd_utf8(&bytes).unwrap() {
+    if !k::gd_utf8(&bytes).map_err(|_| refusal::alloc_failed())? {
         return Err(invalid_control(s, what));
     }
     Ok(String::from_utf8(bytes).unwrap())
@@ -117,12 +155,7 @@ fn available<const WHEEL: bool>(bindings: Bindings) -> Result<Bindings, Refusal>
 
 pub fn rebind_with_wheel<const WHEEL: bool>(s: &mut Session) -> u32 {
     let text = std::mem::take(&mut s.bytes);
-    let done = s
-        .flush_queued()
-        .and_then(|()| rows_with(&text, s.shared().device_bindings()))
-        .and_then(available::<WHEEL>)
-        .and_then(|b| s.shared().rebind(b));
-    s.done(done)
+    binding_effects::<WHEEL>(s, None, &text)
 }
 
 pub fn rows(text: &[u8]) -> Result<Bindings, Refusal> {
@@ -135,7 +168,7 @@ fn rows_with(text: &[u8], previous: Option<&Bindings>) -> Result<Bindings, Refus
     let mut spans = [0; 11];
     let mut row = 1;
     while (at as usize) < text.len() {
-        let kind = k::gw_binding(text, at, &mut spans).unwrap();
+        let kind = k::gw_binding(text, at, &mut spans).map_err(|_| refusal::alloc_failed())?;
         let word = |i: usize| {
             std::str::from_utf8(&text[spans[2 * i] as usize..spans[2 * i + 1] as usize]).unwrap()
         };
@@ -277,21 +310,35 @@ pub fn pad_resume(s: &mut Session) -> u32 {
     let sample = data::decode::<Physical>(&s.bytes).map_err(refusal::decode_error);
     let done = sample.and_then(|sample| {
         let mut held = Vec::new();
-        for key in sample.keys {
-            held.push(Held::Key(key));
-        }
-        for action in sample.actions {
-            held.push(Held::Action(action));
-        }
-        for button in sample.buttons {
-            held.push(Held::Button(pointer_button(s, button)?));
-        }
-        for [index, bits] in sample.pads {
-            held.push(Held::Pad(index, Player(0)));
-            let mut buttons = [0; 17];
-            let n = k::gw_buttons(bits, &mut buttons).unwrap();
-            for &i in &buttons[..n as usize] {
-                held.push(Held::PadButton(index, GamepadButton::ALL[i as usize]));
+        let mut keys: Vec<_> = sample.keys.into_iter().map(Some).collect();
+        let mut actions: Vec<_> = sample.actions.into_iter().map(Some).collect();
+        let count = |n: usize| {
+            u32::try_from(k::gw_extent(n as u64, 0).unwrap()).map_err(|_| refusal::alloc_failed())
+        };
+        let sizes = [
+            count(keys.len())?,
+            count(actions.len())?,
+            count(sample.buttons.len())?,
+            count(sample.pads.len())?,
+        ];
+        for cursor in 0.. {
+            let req = k::gw_physical(cursor, sizes[0], sizes[1], sizes[2], sizes[3]).unwrap();
+            let i = (req >> 32) as usize;
+            match req as u32 {
+                1 => held.push(Held::Key(keys[i].take().unwrap())),
+                2 => held.push(Held::Action(actions[i].take().unwrap())),
+                3 => held.push(Held::Button(pointer_button(s, sample.buttons[i])?)),
+                4 => {
+                    let [index, bits] = sample.pads[i];
+                    held.push(Held::Pad(index, Player(0)));
+                    let mut buttons = [0; 17];
+                    let n = k::gw_buttons(bits, &mut buttons).unwrap();
+                    for &which in &buttons[..n as usize] {
+                        held.push(Held::PadButton(index, GamepadButton::ALL[which as usize]));
+                    }
+                }
+                5 => break,
+                _ => unreachable!(),
             }
         }
         s.shared().resume_physical(held)

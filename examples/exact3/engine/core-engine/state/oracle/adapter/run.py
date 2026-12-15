@@ -1,13 +1,14 @@
 import os,re,subprocess,shutil
 from pathlib import Path
 from adapter.patch import install
+from reference import workspace
 
 def integrated(rust,tmp):
     os.environ['CE_STATE_ABI']=str(tmp)
-    root=install(rust,tmp)
+    root=workspace(rust,tmp/'reference')
     result={'passed':False,'packages':{},'commands':[]}
 
-    def cargo(name,cmd,cwd=root,blocked=False):
+    def cargo(name,cmd,cwd=root,blocked=False,targets=None):
         path=tmp/(name+'.log')
         print(name,cmd,flush=True)
         result['commands'].append(name+' '+cmd)
@@ -21,23 +22,39 @@ def integrated(rust,tmp):
                 result[name]=dict(exit=p.returncode,output=msg)
                 print(msg,flush=True)
                 return False
+        matches=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+        if targets is not None:
+            assert len(matches)==len(targets), text[-1200:]
+        failures=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',text,re.M))
+        summary=dict(passed=sum(int(a) for a,b,c in matches),failed=sum(int(b) for a,b,c in matches),
+                     ignored=sum(int(c) for a,b,c in matches))
+        assert matches and summary['failed']==len(failures), text[-1200:]
+        result['packages'][name]=summary
+        print(summary,flush=True)
         if p.returncode:
-            print(text[-3000:])
+            print(text[-1200:])
+            marker='lake build: No such file or directory (os error 2)'
+            if targets and failures and all(x.startswith('oracle::') for x in failures) and marker in text:
+                summary.update(exit=p.returncode,cases=failures,
+                    output=next(line for line in text.splitlines() if marker in line))
+                return False
             p.check_returncode()
-        matches=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',text)
-        assert matches
-        result['packages'][name]=dict(passed=sum(int(a) for a,b in matches),ignored=sum(int(b) for a,b in matches))
-        print(result['packages'][name],flush=True)
         return True
 
     cmd='cargo test --offline --locked -p exact-core-engine'
+    stock=cargo('stock',cmd+' --test contract',blocked=True)
+    assert root==install(rust,tmp)
     cargo('worker','cargo test --offline --locked -p exact-engine-worker')
     cargo('unit',cmd+' --lib')
     if cargo('integrated',cmd,blocked=True):
         result['passed']=True
         return result
-    # Establish the same failure in a tree with no injected adapter.
-    assert not cargo('stock',cmd+' --test contract',rust,True)
+    assert not stock
+    # Exercise every integration target that does not depend on the stale fixture.
+    tests=sorted((root/'engine/core-engine/tests').glob('*.rs'))
+    names=[p.stem for p in tests if p.stem!='contract']
+    assert len(names)==19
+    cargo('original_fixtures',cmd+' --no-fail-fast'+''.join(' --test '+n for n in names),targets=names)
     examples=root/'engine/core-engine/examples'
     examples.mkdir(exist_ok=True)
     regen=examples/'ce_regen.rs'
@@ -51,7 +68,7 @@ def integrated(rust,tmp):
     original=fixture.read_bytes()
     try:
         fixture.write_bytes(data)
-        cargo('regenerated',cmd)
+        cargo('regenerated_contract',cmd+' --test contract')
     finally:
         fixture.write_bytes(original)
     return result

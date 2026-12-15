@@ -7,13 +7,14 @@ import struct
 from pathlib import Path
 from build import compile_geo, geo, tmp, units, join, laser, run
 from replay import execute
+from run import length_math
 from measure import collect
 
 sources=["vendor/layout/api/shared.lsrk",*units,
          "vendor/layout/api/core/types.lsrk","vendor/layout/api/core/ratio.lsrk",
-         "vendor/layout/api/core/host.lsrk","vendor/layout/api/lengths/core_power.lsrk",
+         "vendor/layout/api/core/host.lsrk",*length_math,
          "vendor/layout/api/lengths/percentage.lsrk","vendor/layout/api/lengths/calculation.lsrk",
-         "vendor/layout/api/lengths/resolve.lsrk","shared.lsrk",
+         "vendor/layout/api/lengths/resolve.lsrk","vendor/layout/api/views/scroll.lsrk","shared.lsrk",
          "geometry/logical.lsrk","geometry/geometry.lsrk","geometry/resolution.lsrk",
          "geometry/metrics.lsrk","geometry/style_input.lsrk","geometry/oracle/sizing.lsrk"]
 fixture=Path("geometry/oracle/sizing.bin.xz")

@@ -139,7 +139,7 @@ fn col_case_trim(b: Slice[u8]) -> bool:
 	let r=as_u32(b[1])
 	let rows=sizes.as_slice()
 	var dst: FixedArray[u64,4]=fixed_new()
-	let status=col_trim(left: rows.take(l+3), right: rows.take(r+2), before: l, after: r, center: as_u64(col_u32(src: b, at: 3)), forward: b[2]!=0, edit result: dst.as_mut_slice())
+	let status=col_trim(left: rows.take(l+as_u32(b[23])), right: rows.take(r+as_u32(b[24])), before: l, after: r, center: as_u64(col_u32(src: b, at: 3)), forward: b[2]!=0, edit result: dst.as_mut_slice())
 	let limit=col_u32(src: b, at: 19)
 	if status==0 or (status==2)!=(limit!=0): return false
 	if dst[0]!=as_u64(col_u32(src: b, at: 7)) or dst[1]!=as_u64(col_u32(src: b, at: 11)): return false
@@ -272,12 +272,12 @@ fn col_case_page_rules(b: Slice[u8]) -> bool:
 
 fn col_case_diff(b: Slice[u8]) -> bool:
 	var dst: FixedArray[u32,3072]=fixed_new()
-	let n=col_u32(src: b,at: 2)
-	let used=col_diff(data: b.tail(6).take(n),old: as_u32(b[0]),next: as_u32(b[1]),edit dst: dst.as_mut_slice())
-	if used==0 or b.len!=6+n+(used-1)*4: return false
+	let n=col_u32(src: b,at: 8)
+	let used=col_diff(data: b.tail(12).take(n),old: col_u32(src: b,at: 0),next: col_u32(src: b,at: 4),edit dst: dst.as_mut_slice())
+	if used==0 or b.len!=12+n+(used-1)*4: return false
 	let size=used-1
 	for i in 0..<size:
-		if dst[i]!=col_u32(src: b,at: 6+n+4*i): return false
+		if dst[i]!=col_u32(src: b,at: 12+n+4*i): return false
 	return true
 
 fn col_ticket_step(step: Slice[u8], edit live: Slice[u8], edit edits: Slice[u8], edit index: Slice[u32], edit data: Slice[u8], edit pending: Slice[u32], edit keys: Slice[u8]) -> bool:
@@ -922,3 +922,107 @@ fn col_case_projection_read(b: Slice[u8]) -> bool:
 		at+=size
 	let cmd=col_project_begin(edit h: h.as_mut_slice(),edge: 2*as_u32(b[1]),reverse: b[1]!=0,linked: b[0]!=0,limit: as_u64(b[2]))
 	return col_check_project(edit h: h.as_mut_slice(),data: data.as_slice(),b: b.tail(at),command: cmd,missing: b[3]==2)
+
+fn col_stage_input(edit h: Slice[u64],b: Slice[u8],edit at: u32) -> bool:
+	var meta: FixedArray[u64,32]=fixed_new()
+	var fields: FixedArray[u32,8]=fixed_new()
+	let tag=as_u32(b[at])
+	let n=as_u32(b[at+1])
+	let m=as_u32(b[at+2])
+	let k=as_u32(b[at+3])
+	at+=4
+	for i in 0..<n: meta[i]=col_u64(src: b,at: at+i*8)
+	at+=n*8
+	let bytes=b.tail(at).take(m)
+	at+=m
+	for i in 0..<k: fields[i]=col_u32(src: b,at: at+4*i)
+	at+=k*4
+	return col_stage_add(edit h:,tag:,meta: meta.as_slice().take(n),bytes:,fields: fields.as_slice().take(k))==0
+
+fn col_stage_reads(edit h: Slice[u64],spec: Slice[u32],b: Slice[u8],edit at: u32) -> u32:
+	if b[at]!=1: return 0
+	let n=as_u32(b[at+1])
+	at+=2
+	let keys=as_u32(h[14])
+	if h[keys]!=as_u64(n): return 0
+	for i in 0..<n:
+		let key=b.tail(at+1).take(as_u32(b[at])-1)
+		if not col_match_blob(h:,p: h[keys+1+i],b:,edit at:): return 0
+		let has=b[at]!=0
+		var size: u32=0
+		if has: size=as_u32(b[at])-1
+		let data=b.tail(at+1).take(size)
+		if col_stage_value(edit h:,spec:,key:,present: has,bytes: data)!=0: return 0
+		at+=1+size
+	return col_stage_advance(edit h:,count: n)
+
+fn col_expected_op(h: Slice[u64],key: u64,put: bool,data,b: Slice[u8]) -> u32:
+	let n=as_u32(b[1])
+	var at: u32=2
+	for i in 0..<n:
+		let len=as_u32(b[at])
+		let k=b.tail(at+1).take(len-1)
+		at+=len
+		let size=as_u32(b[at])
+		if col_blob_same(h:,p: as_u32(key),s: k):
+			if put!=(size!=0): return 0
+			if put and not col_eq(a: data,b: b.tail(at+1).take(size-1)): return 0
+			return 1<<i
+		if size==0:
+			at+=1
+		else:
+			at+=size
+	return 0
+
+fn col_stage_writes(edit h: Slice[u64],b: Slice[u8]) -> bool:
+	if b[0]!=2: return false
+	let n=as_u32(b[1])
+	if h[as_u32(h[20])]!=as_u64(n): return false
+	var seen: u32=0
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<n:
+		let code=col_stage_emit(edit h:,i:,edit dst: dst.as_mut_slice())
+		if code!=1 and code!=2: return false
+		let bit=col_expected_op(h:,key: h[5],put: code==2,data: dst.as_slice().take(as_u32(h[6])),b:)
+		if bit==0 or (seen&bit)!=0: return false
+		seen=seen|bit
+	return true
+
+fn col_case_stage(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,64]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let info=spec.as_slice().take(n)
+	var h: FixedArray[u64,4096]=fixed_new()
+	if col_stage_new(spec: info,linked: body[0]!=0,seq: 2,epoch: 7,counter: 2,edit h: h.as_mut_slice())!=0: return false
+	var at: u32=2
+	let count=as_u32(body[1])
+	for i in 0..<count:
+		if not col_stage_input(edit h: h.as_mut_slice(),b: body,edit at:): return false
+	var cmd=col_stage_reads(edit h: h.as_mut_slice(),spec: info,b: body,edit at:)
+	if cmd==1: cmd=col_stage_reads(edit h: h.as_mut_slice(),spec: info,b: body,edit at:)
+	if cmd==2: return col_stage_writes(edit h: h.as_mut_slice(),b: body.tail(at))
+	if cmd!=300+as_u32(body[at]) or h[17]!=as_u64(body[at+1]): return false
+	return cmd!=313 or h[18]==as_u64(body[at+2])
+
+fn col_case_primary_range(b: Slice[u8]) -> bool:
+	let order=b.tail(3).take(as_u32(b[2])-1)
+	let p=3+order.len
+	let key=b.tail(p+1).take(as_u32(b[p])-1)
+	let bounds=b.tail(p+1+key.len)
+	var a: FixedArray[u8,64]=fixed_new()
+	var z: FixedArray[u8,64]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	let mode=col_origin_range(id: 0x8ce5e37b,tag: as_u32(b[0]),reverse: b[1]!=0,order:,primary: key,edit lo: a.as_mut_slice(),edit hi: z.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if mode==0 or (mode!=2)!=(bounds[0]==1): return false
+	let high=bounds.tail(1+as_u32(bounds[1]))
+	if (mode==3)!=(high[0]==1): return false
+	if not col_eq(a: a.as_slice().take(sizes[0]),b: bounds.tail(2).take(as_u32(bounds[1])-1)): return false
+	return col_eq(a: z.as_slice().take(sizes[1]),b: high.tail(2))
+
+fn col_case_identity(b: Slice[u8]) -> bool:
+	let count=as_u32(b[3])
+	var meta: FixedArray[u64,32]=fixed_new()
+	for i in 0..<count: meta[i]=col_u64(src: b,at: 4+i*8)
+	var h: FixedArray[u64,128]=fixed_new()
+	return col_origin_identity(generation: as_u64(b[0]),stamp: as_u64(b[1]),seq: 2,meta: meta.as_slice().take(count),bytes: b.tail(4+8*count),edit h: h.as_mut_slice())==(b[2]!=0)

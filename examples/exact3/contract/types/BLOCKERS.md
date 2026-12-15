@@ -2,7 +2,7 @@
 
 ## Friction
 
-Compiler dc92ac9b imports integer layouts only. This works for CtTy
+Compiler 378c10b8 imports integer layouts only. This works for CtTy
 projections. Native scalar and slice calls can import individual rows.
 Shared arena calls still need a join. Reproducer and evidence follow.
 
@@ -222,6 +222,90 @@ The desired target builds consume the same graph as native.
 For now the joined build removes import lines and includes each
 provider exactly once.
 
+### Other signatures and layouts
+
+Retested the above record, arena and target cases on 378c10b8.
+The same restrictions apply. An unsupported imported call can also
+yield LSR0102 where the call appears. The next reductions use the
+same pair.lsrk as above.
+
+```
+// key.lsrk
+from "pair.lsrk" import Pair
+pub fn index(key: Handle[Pair]) -> u32:
+	return 0
+// key_use.lsrk
+from "key.lsrk" import index
+pub fn read(n: u32) -> u32:
+	return n
+```
+
+```
+// choice.lsrk
+pub sum Choice:
+	First
+	Second
+pub fn selected(c: Choice) -> u32:
+	return 1
+// choice_use.lsrk
+from "choice.lsrk" import selected
+pub fn read(n: u32) -> u32:
+	return n
+```
+
+Both providers pass `laser check` alone. Checking either consumer
+reports `LSR0203` with `argument 1 is neither a scalar nor a slice`.
+Replacing `selected` with `Choice` in the import reports `this
+declaration is outside the supported import surface`. With just the
+sum in choice.lsrk the parser expects a nonempty function or block.
+Keep handles with the store and use the fixed integer tag projections
+of shared.lsrk across files. Join calls that must take the typed value.
+
+PlanText has a Boolean. A public layout of that kind also fails.
+
+```
+// flag.lsrk
+pub record Flag:
+	ok: bool
+// flag_use.lsrk
+from "flag.lsrk" import Flag
+pub fn valid(ok: bool) -> bool:
+	let f=Flag(ok:)
+	return f.ok
+```
+
+`laser check flag_use.lsrk` reports `public record fields require a
+fixed-width integer`. The localized string provider includes the
+original Plan scanner declarations locally in the build. Do not edit
+the Plan layout to get an import.
+
+### Record constructor loop
+
+A nested scan of argument offsets in the constructor replay produced
+`Lean cutpoint check failed. Function not proved.` on Wasm. A helper
+with its own loop bounds, ct_rc_offset in oracle/rec_cases.lsrk,
+passes. The nested loop would have kept the one-use scan inline.
+The first unchanged audit copy correctly failed before any change
+was seeded.
+
+### Syntax indentation
+
+The upstream syntax provider uses two spaces. Inserting its functions
+after tab-indented lead code gave `K line 25: mixed indentation. Use
+one tab or two spaces per level throughout the file`. This reduction
+illustrates the two otherwise valid units.
+
+```
+fn ct_prior() -> u32:
+	return 1
+fn cs_next() -> u32:
+  return 2
+```
+
+A joined build would ideally respect indentation per module. For now
+the staging helper replaces pairs of leading spaces with tabs only in
+scratch. Both native and Wasm build the selected declarations.
+
 ## Compiler update
 
 At 378c10b8 system ar can build static libraries. The solver still
@@ -230,7 +314,7 @@ strings scan first gave Lean cutpoint failures for functions 17, 20
 and 23. Binding count before each loop fixed all three. The silent
 findings report lists three unchecked invariants in vendored route
 sources. None of those files is in the current production manifest.
-Keep the snapshot unchanged until route supplies its corrections.
+These diagnostics predate the route corrections below.
 
 The route snapshot at ff3c572c6 includes the invariant corrections.
 The placeholder replay initially failed the Wasm Lean cutpoint check
@@ -240,15 +324,36 @@ The production code was unchanged.
 
 ## Group integration
 
-The accepted split is in GROUPS.tsv. The lead now also owns the
-records group. Twelve open groups can start against the frozen
-interface. The previous integration report covered the initial
-three files. Further progress is tracked in LEAD-NOTES.md.
+The lead is working through the following groups in dependency
+order under the updated lane instructions. Group sizes are totals,
+including finished files. See each coverage table for progress.
+
+| Pending group | Files | Rust lines | Needed from the writer |
+|---|---:|---:|---|
+| algebra | 7 | 1,937 | Type operations, bounds, enums and list checks |
+| events | 11 | 1,781 | Payloads, event checks and handler admission |
+| routes | 3 | 1,760 | Route registration, queries, guards and pages |
+| collections | 4 | 2,094 | Collection bindings and both origin suites |
+| data | 1 | 1,446 | Static data checking |
+| checks | 8 | 2,220 | Expression acceptance and specialized checks |
+| calls | 5 | 1,966 | Calls, actions, tasks and sequences |
+| patterns | 6 | 2,072 | Match, pattern and injection checks |
+| components | 4 | 2,926 | Component verification and derives |
+| facts | 3 | 2,077 | Refinement domains, evaluation and proofs |
+| holes | 2 | 2,466 | Hole collection and suggestions |
+| driver | 3 | 2,343 | Check publication, scope and integration tests |
+
+The driver needs syntax expansion and hygiene and the remaining Plan
+value operations. Syntax now supplies the argument renderer and
+spelling comparisons. Plan searches the checked-in standard-name
+roster. The record and frame helpers share a field index.
+No lead source needs a local copy of a shared type.
 
 ## Adoption
 
-The K adapter regressed on all three measured workloads. Relative
-to shipping Rust, the combined benchmark reported +305.77% for URL
-admission, +64.08% for warmed frame lookup and +21.41% for a checker
-invocation. Requested bytes per check rose by 36,824. Keep Rust.
+Nine workloads regressed. Warm field positions and type lookups
+remain unresolved. The integrated checker took 40.46% longer, with
+a paired 95% interval of +35.28% to +41.68%. Requested bytes rose
+from 166,300 to 211,060 per check. See research.md for controls and
+limitations and [the raw samples](oracle/bench-syntax.txt). Keep Rust.
 The lane brief excludes reviewers. The coordinator owns rung 4.

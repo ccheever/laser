@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+copies.lsrk	3	1	<	<=	refused	0	if clustered: return as_u64(i)<(as_u64(entities)*%as_u64(percent))/100
+copies.lsrk	3	1	clustered	false	refused	0	if clustered: return as_u64(i)<(as_u64(entities)*%as_u64(percent))/100
+copies.lsrk	4	1	<	<=	refused	0	return gb_scramble(i)%100<percent
+copies.lsrk	12	1	>=	>	refused	0	if cell>=gb_cells(): return 4294967295
+copies.lsrk	14	1	which==0	false	refused	0	if which==0: return gb_size(cell/30)
+copies.lsrk	14	1	which==0	true	refused	0	if which==0: return gb_size(cell/30)
+copies.lsrk	15	1	which==1	true	refused	0	if which==1:
+copies.lsrk	19	1	which==2	false	refused	0	if which==2: return 1-(group%2)
+copies.lsrk	19	1	which==2	true	refused	0	if which==2: return 1-(group%2)
+copies.lsrk	20	1	==	!=	refused	0	if which==3:
+copies.lsrk	20	1	which==3	false	refused	0	if which==3:
+copies.lsrk	21	1	==	!=	refused	0	if (cell/3)%2==0: return 512
+copies.lsrk	33	1	at<entities	false	refused	0	while at<entities:
+copies.lsrk	35	1	>	>=	SURVIVED	0	if n>rows: n=rows
+copies.lsrk	35	1	n>rows	false	refused	0	if n>rows: n=rows
+copies.lsrk	37	1	gb_moves(i: at+j, entities:, percent:, clustered:)	false	refused	0	if gb_moves(i: at+j, entities:, percent:, clustered:):
+copies.lsrk	50	1	rows==0	false	refused	0	if rows==0: return 3
+copies.lsrk	53	1	page>=count.len or word>=saved.len	false	refused	0	if page>=count.len or word>=saved.len: return 3
+copies.lsrk	53	1	or	and	refused	0	if page>=count.len or word>=saved.len: return 3
+copies.lsrk	58	1	>=	>	refused	0	if as_u64(n)*4>=as_u64(rows):
+copies.lsrk	58	1	as_u64(n)*4>=as_u64(rows)	true	refused	0	if as_u64(n)*4>=as_u64(rows):
+copies.lsrk	69	1	==	!=	refused	0	if cadence==1: return 3
+copies.lsrk	69	1	cadence==1	false	refused	0	if cadence==1: return 3
+copies.lsrk	70	1	==	!=	refused	0	if cadence==2:
+copies.lsrk	70	1	cadence==2	false	refused	0	if cadence==2:
+copies.lsrk	71	1	held>=8	false	refused	0	if held>=8: return 6
+copies.lsrk	82	1	rows!=64 and rows!=512	true	refused	0	if rows!=64 and rows!=512: return r
+copies.lsrk	86	1	or	and	refused	0	if pages>source.len/width or counts.len<pages or saved.len<words: return r
+copies.lsrk	87	1	<	<=	refused	0	for i in 0..<indices.len:
+copies.lsrk	88	1	>=	>	refused	0	if indices[i]>=entities: return r
+copies.lsrk	89	1	<	<=	refused	0	for i in 0..<words: saved[i]=0
+copies.lsrk	92	1	<	<=	refused	0	for i in 0..<indices.len:
+copies.lsrk	95	1	action==0	false	refused	0	if action==0: continue
+copies.lsrk	106	1	>=	>	refused	0	if r.promoted>=whole.len:
+copies.lsrk	106	1	r.promoted>=whole.len	true	refused	0	if r.promoted>=whole.len:
+copies.lsrk	106	1	r.promoted>=whole.len	false	refused	0	if r.promoted>=whole.len:
+copies.lsrk	112	1	<	<=	refused	0	for i in 0..<pending:
+copies.lsrk	113	1	log.len-at<width	false	refused	0	if log.len-at<width:
+copies.lsrk	113	1	<	<=	refused	0	if log.len-at<width:
+copies.lsrk	117	1	<	<=	refused	0	for j in 0..<width:

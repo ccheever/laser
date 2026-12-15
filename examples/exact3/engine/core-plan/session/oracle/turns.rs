@@ -129,32 +129,236 @@ fn scalar_turns() {
         (0, vec![17.]),
         (1, vec![]),
     ] {
-        let params: Vec<_> = values.iter().copied().map(Value::Number).collect();
-        let mut args: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
-        let mut code = &[][..];
-        let mut expected = 0;
-        if let Some(row) = p.actions.get(id as usize) {
-            expected = row.params.len;
-            code = p.code(row.body);
-            args.extend(row.writes.iter().map(|i| p.write(i).slot.0 as u64));
+        invoke_numbers(trace, &p, &mut s, id, &values);
+    }
+}
+
+fn invoke_numbers(trace: &str, p: &Plan, s: &mut Session, id: u32, values: &[f64]) {
+    let params: Vec<_> = values.iter().copied().map(Value::Number).collect();
+    let mut args: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
+    let mut code = &[][..];
+    let mut expected = 0;
+    if let Some(row) = p.actions.get(id as usize) {
+        expected = row.params.len;
+        code = p.code(row.body);
+        args.extend(row.writes.iter().map(|i| p.write(i).slot.0 as u64));
+    }
+    let (status, out) = match s.action(ActionsId(id), &params) {
+        Ok(()) => (0, vec![]),
+        Err(ActionError::UnknownAction(i)) => (9, vec![i.0 as u64]),
+        Err(ActionError::Arity {
+            expected, actual, ..
+        }) => (11, vec![expected as u64, actual as u64]),
+        Err(ActionError::NonFiniteValue { name }) => {
+            let index = if name == "b" || name == "y" { 1 } else { 0 };
+            (10, vec![index])
         }
-        let (status, out) = match s.action(ActionsId(id), &params) {
-            Ok(()) => (0, vec![]),
-            Err(ActionError::UnknownAction(i)) => (9, vec![i.0 as u64]),
-            Err(ActionError::Arity {
-                expected, actual, ..
-            }) => (11, vec![expected as u64, actual as u64]),
-            Err(ActionError::NonFiniteValue { .. }) => (10, vec![0]),
+        Err(e) => panic!("{e:?}"),
+    };
+    let bytes = code.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    println!(
+        "{trace}\t24\t{bytes}\t{}\t{id},{},{expected},{}\t{status}\t{}",
+        words(&args),
+        p.actions.len(),
+        params.len(),
+        words(&out)
+    );
+    slots(trace, s, 2);
+}
+
+fn arithmetic_turns() {
+    let p = contract::compile(
+        r#"component App
+  state a = 7
+  state b = 2
+  action fold(x: number, y: number)
+    let old = a
+    a = (a + x) * (b - y)
+    b = old % b
+  action choose(x: number)
+    let old = a
+    a = x > 0 ? -x : b
+    b = old == x ? 12 : old / 2
+  action divide(x: number)
+    a = x
+    b = b / x
+  action reset
+    a = 7
+    b = 2
+  view
+    text "ok"
+"#,
+    )
+    .unwrap();
+    let trace = "arithmetic";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [7f64.to_bits(), 2f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    slots(trace, &s, initial.len());
+    for (id, values) in [
+        (0, vec![1., 4.]),
+        (1, vec![3.]),
+        (1, vec![-3.]),
+        (2, vec![0.]),
+        (2, vec![4.]),
+        (0, vec![1., f64::NAN]),
+        (0, vec![f64::MAX, 7.]),
+        (3, vec![]),
+        (1, vec![7.]),
+        (2, vec![-0.]),
+        (3, vec![]),
+    ] {
+        invoke_numbers(trace, &p, &mut s, id, &values);
+    }
+}
+
+fn division_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "division";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [7.0f64.to_bits(), 2.0f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    let derive = exact_plan::DerivesId(0);
+    let formula = p.code(p.derive(derive).body);
+    for id in [0, 1, 0, 1] {
+        let row = &p.actions[id as usize];
+        let body = p.code(row.body);
+        let code = body
+            .iter()
+            .chain(formula)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        let slots_written = row
+            .writes
+            .iter()
+            .map(|i| p.write(i).slot.0 as u64)
+            .collect::<Vec<_>>();
+        let (status, answer) = match s.action(ActionsId(id), &[]) {
+            Ok(()) => (0, s.derive(derive).unwrap().as_number().unwrap().to_bits()),
+            Err(ActionError::NonFiniteDerive { name }) => {
+                assert_eq!(name, p.str(p.derive(derive).name));
+                (14, u64::from(derive.0))
+            }
             Err(e) => panic!("{e:?}"),
         };
-        let bytes = code.iter().map(|b| format!("{b:02x}")).collect::<String>();
         println!(
-            "{trace}\t24\t{bytes}\t{}\t{id},{},{expected},{}\t{status}\t{}",
-            words(&args),
+            "{trace}\t25\t{code}\t{}\t{id},{},0,0,{},{}\t{status}\t{answer}",
+            words(&slots_written),
             p.actions.len(),
-            params.len(),
-            words(&out)
+            body.len(),
+            derive.0
         );
         slots(trace, &s, initial.len());
     }
+}
+
+fn geometry_turns() {
+    let source = r#"component App
+  state left = 0
+  state top = 0
+  state wide = 0
+  state high = 0
+  state provisional = false
+  state unavailable = false
+  action snapshot(id: string)
+    let box = frame(id)
+    left = box.x
+    top = box.y
+    wide = box.width
+    high = box.height
+    provisional = box.provisional
+    unavailable = box.unavailable
+  action measureBox
+    let box = measure("box")
+    left = box.x
+    top = box.y
+    wide = box.width
+    high = box.height
+    provisional = box.provisional
+    unavailable = box.unavailable
+  view
+    view id="box" width=30 height=42
+"#;
+    let plan = contract::compile(source).unwrap();
+    let trace = "geometry";
+    let mut s = launch(trace, &plan, 0., true).unwrap();
+    s.push_log("before".into());
+    record(trace, 9, "before", &[], &[], 0, &[]);
+    s.open_modal("dialog");
+    record(trace, 6, "dialog", &[], &[], 0, &[]);
+    s.restore_commands(vec![("run".into(), vec![Value::Number(12.)])]);
+    record(trace, 11, "run", &[12f64.to_bits()], &[], 0, &[]);
+    for entries in [
+        vec![],
+        vec![
+            ("box", [-1.25, 2.5, 3.75, 4.]),
+            ("", [7., 8., 9., 10.]),
+            ("boxx", [11., 12., 13., 14.]),
+            ("longer🙂", [0.125, 1., 123.5, 99.]),
+            ("水", [33., -3., 6., 0.]),
+        ],
+        vec![("box", [1., 2., 3., 4.])],
+        vec![("abc", [5., 6., 7., 8.])],
+        vec![],
+    ] {
+        let map: std::collections::BTreeMap<String, [f64; 4]> =
+            entries.into_iter().map(|(k, v)| (k.into(), v)).collect();
+        let mut keys = String::new();
+        let mut args = Vec::new();
+        for (k, frame) in &map {
+            keys.push_str(k);
+            args.push(keys.len() as u64);
+            args.extend(frame.map(f64::to_bits));
+        }
+        s.set_geometry_frames(map);
+        record(trace, 27, &keys, &args, &[], 0, &[]);
+        for key in [
+            "box",
+            "boxx",
+            "bo",
+            "",
+            "水",
+            "longer🙂",
+            "abc",
+            "absent",
+            "box",
+        ] {
+            s.action(ActionsId(0), &[Value::str(key)]).unwrap();
+            geometry_reply(trace, &s, key, 0);
+        }
+        s.action(ActionsId(1), &[]).unwrap();
+        geometry_reply(trace, &s, "box", 1);
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(
+            trace,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+    }
+}
+
+fn geometry_reply(trace: &str, s: &Session, key: &str, op: u64) {
+    let mut result = Vec::new();
+    for field in ["left", "top", "wide", "high"] {
+        result.push(
+            s.slot_by_name(field)
+                .unwrap()
+                .as_number()
+                .unwrap()
+                .to_bits(),
+        );
+    }
+    for field in ["provisional", "unavailable"] {
+        result.push(s.slot_by_name(field).unwrap().as_bool().unwrap() as u64);
+    }
+    record(trace, 28, key, &[], &[op, 1], 0, &result);
 }

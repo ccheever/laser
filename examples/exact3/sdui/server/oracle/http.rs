@@ -15,7 +15,83 @@ fn bytes(b: &[u8]) -> String {
 fn test(label: &str, i: usize, expr: String) {
     println!("pub fn test_ss_{label}_{i}() -> bool:\n\treturn {expr}")
 }
+include!("messages.rs");
+include!("scope.rs");
+include!("hub.rs");
+include!("request.rs");
+include!("parser_messages.rs");
 fn main() {
+    for (i, (args, local)) in [
+        (vec![], 8787),
+        (vec!["--port", "0"], 43112),
+        (vec!["--bind", "0.0.0.0", "--port", "+12"], 12),
+        (vec!["--bind", "localhost", "--port", "65534"], 65534),
+        (
+            vec!["unused", "--port", "01", "--port", "456", "--bind", "::1"],
+            456,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut data = vec![];
+        for arg in &args {
+            data.push(arg.len() as u8);
+            data.extend(arg.as_bytes())
+        }
+        let (port, bind, second, display) = startup(&args, local);
+        let code = 4;
+        test("boot",i,format!("ss_check_boot(args: {},local: {local},port: {port},bind: {},second: {second},display: {},code: {code})",bytes(&data),bytes(bind.as_bytes()),bytes(display.as_bytes())));
+    }
+    for (i, rel) in [
+        "index.html",
+        "artifacts/index.html",
+        "app.mjs",
+        "x.js",
+        ".css",
+        "a.json",
+        "",
+        ".js",
+        "a.jso",
+        "X.CSS",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let policy = "frame-src 'none'; key; frame-src 'none'";
+        let host = "http://localhost:9191";
+        let (mime, value) = static_fields(rel, &policy.to_string(), host);
+        test(
+            "static",
+            i,
+            format!(
+                "ss_check_site(rel: {},mime: {},source: {},host: {},port: 0,expected: {})",
+                bytes(rel.as_bytes()),
+                bytes(mime.as_bytes()),
+                bytes(policy.as_bytes()),
+                bytes(host.as_bytes()),
+                bytes(value.as_bytes())
+            ),
+        );
+    }
+    for (i, contract) in [
+        "no url",
+        "https://sdui-demo.example/api/screen",
+        "λ https://sdui-demo.example/api/screen ? https://sdui-demo.example/api/screen!",
+        "",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let host = "127.0.0.1";
+        let value = endpoint(contract, host, 65535);
+        test("endpoint",i,format!("ss_check_site(rel: b\"\",mime: b\"\",source: {},host: {},port: 65535,expected: {})",bytes(contract.as_bytes()),bytes(host.as_bytes()),bytes(value.as_bytes())));
+    }
+    messages();
+    scope::cases();
+    hub_cases();
+    requests();
+    parser_messages();
     for (i, (section, accept, epoch, id, seq)) in [
         (
             "finance",

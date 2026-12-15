@@ -7,8 +7,10 @@ pub struct JsonlCompiler {
 }
 impl Default for JsonlCompiler {
     fn default() -> Self {
+        let mut dir = vec![0; 1825];
+        assert!(line_ffi::ss_jsonl_new(&mut dir).unwrap());
         Self {
-            dir: vec![0; 1825],
+            dir,
             pool: Vec::new(),
             arena: Vec::new(),
         }
@@ -19,13 +21,13 @@ impl JsonlCompiler {
         Self::default()
     }
     pub fn degraded_calcs(&self) -> usize {
-        self.dir[11] as usize
+        line_ffi::ss_jsonl_counter(&self.dir, 0).unwrap() as usize
     }
     pub fn line_no(&self) -> usize {
-        self.dir[13] as usize
+        line_ffi::ss_jsonl_counter(&self.dir, 1).unwrap() as usize
     }
     pub fn version(&self) -> u32 {
-        (self.dir[9] as u32).max(1)
+        line_ffi::ss_jsonl_counter(&self.dir, 2).unwrap() as u32
     }
     pub fn feed_line(&mut self, line: &str) -> Result<Vec<StreamFrame>, WireError> {
         self.feed_line_checked(line).map_err(diag_to_wire_error)
@@ -71,46 +73,20 @@ impl JsonlCompiler {
             .collect())
     }
     fn diagnostic(&self, r: u64, _t: &[u64], _dst: &mut [u8]) -> JsonlDiagnostic {
-        let code = match r as u32 {
-            1 | 2 => "JSON_SYNTAX",
-            3 => "MISSING_FIELD",
-            4 => "UNKNOWN_OP",
-            5 => "NON_TEXT_SINK",
-            6 => "UNKNOWN_FIELD",
-            7 => "BUDGET_EXCEEDED",
-            10 => "UNKNOWN_KIND",
-            11 => "UNKNOWN_REF",
-            12 => "KIND_MISMATCH",
-            13 => "CYCLIC_PARENT",
-            14 => "UNKNOWN_STYLE",
-            15 => "UNKNOWN_FMT",
-            16 => "MISSING_INIT",
-            17 => "UNSUPPORTED_NODE_KIND",
-            40 => "CYCLE_DETECTED",
-            _ => "GRAPH_INVALID",
-        };
-        let mut spans = [0; 2];
+        let mut spans = [0; 3];
+        spans[2] = r as u32 as u64;
         let n = line_ffi::ss_diagnostic(r, _t, &self.dir, &self.arena, &self.pool, _dst, &mut spans)
             .unwrap() as usize;
         let text = |x: u64| {
             let i = x as u32 as usize;
             std::str::from_utf8(&self.pool[i..i + (x >> 32) as usize]).unwrap()
         };
-        let field = match r as u32 {
-            10 | 17 => "kind",
-            13 => "parent",
-            14 => "style",
-            15 => "fmt",
-            40 => "calcs",
-            _ => text(spans[1]),
-        };
-        JsonlDiagnostic::new(
+        crate::diagnostics::describe(
             self.line_no(),
+            spans[2] as u32,
             text(spans[0]),
-            field,
-            code,
-            code,
-            (n > 0).then(|| String::from_utf8(_dst[..n].to_vec()).unwrap()),
+            text(spans[1]),
+            &_dst[..n],
         )
     }
     pub fn compile_document(jsonl: &str) -> Result<(Vec<StreamFrame>, usize), WireError> {
@@ -174,23 +150,14 @@ impl JsonlCompiler {
             &mut result,
         )
         .unwrap();
-        let (field, code) = match status {
-            0 | 1 => ("", ""),
-            2 => ("op", "MISSING_DONE"),
-            3 => ("when", "EVAL_ERROR"),
-            4 => ("text", "EVAL_ERROR"),
-            5 => ("", "GRAPH_INVALID"),
-            _ => ("", "BUDGET_EXCEEDED"),
-        };
         if status > 1 {
-            diagnostics.push(JsonlDiagnostic::new(
+            diagnostics.push(crate::diagnostics::describe(
                 self.line_no(),
+                if status == 8 { 8 } else { status + 40 },
                 "done",
-                field,
-                code,
-                code,
-                None,
-            ))
+                "",
+                &[],
+            ));
         }
         let preview_texts = result[6..6 + result[5] as usize]
             .iter()

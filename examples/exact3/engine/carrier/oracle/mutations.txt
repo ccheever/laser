@@ -1,8 +1,8 @@
 if not list: return 2 => if not list: return 1
 if completion==2: return 1 => if completion==2: return 2
 if completion==3: return 2 => if completion==3: return 3
-if count>67108864 or count>s.len-i => if count>67108864 or count>=s.len-i
-if i!=s.len: => if i==s.len:
+count<=67108864 and count<=remaining => count<=67108864 and count<remaining
+if i!=s.len:\n\t\tmeta[2]=s.len-i => if i==s.len:\n\t\tmeta[2]=s.len-i
 if value[0]>255 => if value[0]>256
 if state==3: return 4 => if state==3: return 5
 if stage==4: return 1 => if stage==4: return 0
@@ -92,3 +92,11 @@ if stopped: return STYLE_BAD => if true: return STYLE_BAD
 if stopped: return 4 => if true: return 4
 if x>=4294967295.0: return STYLE_BAD => if false: return STYLE_BAD
 if end<at or end>names.len: return STYLE_BAD => if end<=at or end>names.len: return STYLE_BAD
+if stack.len<3: return STYLE_BAD => if false: return STYLE_BAD
+if e[path]!=14: return STYLE_BAD-1 => if e[path]==14: return STYLE_BAD-1
+if j!=path: => if j==path:
+if path!=0 or j!=e[row+10] => if path!=0 and j!=e[row+10]
+if table==0 or e[table]>4: return pos => if table==0 or e[table]>=4: return pos
+if p==STYLE_BAD: return p\n\t\tdep=e[dep+11] => if p!=STYLE_BAD: return p\n\t\tdep=e[dep+11]
+if targets!=0 and e[targets]<=4: => if targets!=0 or e[targets]<=4:
+if patch!=0 and e[patch]<=4: => if patch!=0 or e[patch]<=4:

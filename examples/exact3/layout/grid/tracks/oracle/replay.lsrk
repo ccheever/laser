@@ -255,3 +255,157 @@ pub fn test_gd_track_retry() -> bool:
 	if not gd_planned_tracks_ensure_len(edit plan:, len: 4096, edit cells:): return false
 	if cells.len!=4096: return false
 	return retry.status==1 and s.cursor==1 and entries.len==1 and plan.dirty_count==0
+
+pub fn test_gd_share_refusals() -> bool:
+	facets fuel
+	let z=gd_track_wide(0)
+	let one=gd_track_wide(1)
+	let minus=gd_track_from_i64(-1)
+	let high=GdWide(lo: 0, hi: 4611686018427387904)
+	let maximum=GdWide(lo: 0xffffffffffffffff, hi: LU_SUM_MAX)
+	if gd_share_refusal(total: 2147483647, weight: gd_track_wide(0x7fffffffffffffff), denominator: z, checked: true)!=0: return false
+	if gd_share_refusal(total: 2147483648, weight: one, denominator: z, checked: true)!=2: return false
+	if gd_share_refusal(total: 1, weight: gd_track_wide(0x8000000000000000), denominator: z, checked: true)!=2: return false
+	if gd_share_refusal(total: 2, weight: high, denominator: minus, checked: true)!=1: return false
+	if gd_share_refusal(total: 2, weight: high, denominator: minus, checked: false)!=3: return false
+	if gd_share_refusal(total: -2, weight: high, denominator: minus, checked: true)!=3: return false
+	if gd_share_refusal(total: -2, weight: high, denominator: one, checked: true)!=0: return false
+	if gd_share_refusal(total: 4, weight: high, denominator: one, checked: true)!=1: return false
+	if gd_share_refusal(total: 4, weight: maximum, denominator: z, checked: true)!=1: return false
+	if gd_share_refusal(total: 4, weight: maximum, denominator: z, checked: false)!=2: return false
+	if gd_share_refusal(total: 1, weight: maximum, denominator: one, checked: true)!=0: return false
+	if gd_share_refusal(total: 3, weight: GdWide(lo: 0x5555555555555556, hi: 0x5555555555555555), denominator: one, checked: true)!=1: return false
+	if gd_share_refusal(total: 2147483648, weight: z, denominator: minus, checked: true)!=0: return false
+	if gd_share_refusal(total: -2, weight: high, denominator: GdWide(lo: 0, hi: -1), checked: true)!=0: return false
+	if gd_share_refusal(total: -2, weight: high, denominator: GdWide(lo: 0xffffffffffffffff, hi: 0), checked: true)!=0: return false
+	if gd_share_refusal(total: -2, weight: GdWide(lo: 1, hi: high.hi), denominator: one, checked: true)!=1: return false
+	return gd_share(total: 4, weight: maximum, denominator: gd_track_wide(3))== -1
+
+pub fn test_gd_track_slots() -> bool:
+	facets fuel
+	var sizes: Arena[LaGridTrackSize]=arena_new(0)
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	let none=GdTrackIndex(present: 0, repeated: 0, index: 0)
+	let bad=GdTrackIndex(present: 1, repeated: 0, index: 1)
+	let good=GdTrackIndex(present: 1, repeated: 0, index: 0)
+	let over=LaSpan(start: 0, count: 4294967295)
+	var data: FixedArray[u32, 7]=fixed_new()
+	let calc=data.as_slice().take(0)
+	var t=gd_track_auto()
+	t.tag=LA_GRID_TRACK_SIZE_MAX_CONTENT
+	if not sizes.push(t): return false
+	let a=gd_track_new(index: 0, count: 1, explicit: good, implicit: over, basis:, calc:, comparisons: false, sizes:)
+	let at=a.track
+	if a.diagnostic!=0 or at.min_tag!=GD_MAX_CONTENT: return false
+	let b=gd_track_new(index: 0, count: 1, explicit: bad, implicit: LaSpan(start: 0, count: 1), basis:, calc:, comparisons: false, sizes:)
+	if b.diagnostic!=5 or b.cyclic!=0: return false
+	let c=gd_track_new(index: 0, count: 1, explicit: none, implicit: over, basis:, calc:, comparisons: false, sizes:)
+	if c.diagnostic!=5: return false
+	let d=gd_track_new(index: 0, count: 1, explicit: none, implicit: LaSpan(start: 2, count: 1), basis:, calc:, comparisons: false, sizes:)
+	if d.diagnostic!=5: return false
+	let e=gd_track_new(index: 0, count: 1, explicit: none, implicit: LaSpan(start: 1, count: 1), basis:, calc:, comparisons: false, sizes:)
+	if e.diagnostic!=5: return false
+	let f=gd_track_new(index: 0, count: 1, explicit: none, implicit: LaSpan(start: 1, count: 0), basis:, calc:, comparisons: false, sizes:)
+	let ft=f.track
+	if f.diagnostic!=0 or ft.min_tag!=GD_AUTO or ft.max_tag!=GD_AUTO: return false
+	t.tag=LA_GRID_TRACK_SIZE_MIN_MAX
+	t.min_max=LaIndexPair(first: 0, second: 1)
+	let g=gd_track_lookup(track: t, basis:, calc:, comparisons: false, sizes:)
+	if g.diagnostic!=5: return false
+	t.min_max=LaIndexPair(first: 1, second: 0)
+	let h=gd_track_lookup(track: t, basis:, calc:, comparisons: false, sizes:)
+	if h.diagnostic!=5: return false
+	var missing=gd_track_auto()
+	missing.tag=LA_GRID_TRACK_SIZE_LENGTH
+	let v=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0)
+	missing.lengths=LaLengthPair(first: v, second: v)
+	var nan=gd_track_auto()
+	nan.tag=LA_GRID_TRACK_SIZE_FR
+	nan.fr=f32_from_bits(0x7fc00000)
+	let left=gd_track_resolve(spec: t, lower: missing, upper: nan, basis:, calc:, comparisons: true)
+	let right=gd_track_resolve(spec: t, lower: nan, upper: missing, basis:, calc:, comparisons: true)
+	return left.diagnostic==5 and right.diagnostic==1
+
+pub fn test_gd_truncated_calc() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	let basis=LaOptionalUnit(present: true, raw: 7)
+	let v=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0)
+	let r=gd_track_length(v:, basis:, calc: row.as_slice(), comparisons: false)
+	if r.diagnostic!=LU_INVALID_BUFFER or r.present or r.reads or r.raw!=0: return false
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let low=gd_track_calc_op(tag: 1, a: 3.0, b: nan)
+	let high=gd_track_calc_op(tag: 2, a: nan, b: 3.0)
+	return low!=low and high!=high
+
+pub fn test_gd_pattern_end() -> bool:
+	facets fuel
+	let last=LaSpan(start: 1, count: 4294967294)
+	if gd_track_select(index: -1, count: 0, present: false, implicit_count: last.count)!=4294967293: return false
+	if not gd_track_pattern_fits(implicit: last, count: 4294967295): return false
+	if gd_track_pattern_fits(implicit: LaSpan(start: 0, count: 4294967295), count: 4294967295): return false
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	let none=GdTrackIndex(present: 0, repeated: 0, index: 0)
+	var data: FixedArray[u32, 1]=fixed_new()
+	let calc=data.as_slice().take(0)
+	var sizes: Arena[LaGridTrackSize]=arena_new(0)
+	var t=gd_track_auto()
+	let empty=gd_track_new(index: 0, count: 0, explicit: none, implicit: LaSpan(start: 0, count: 0), basis:, calc:, comparisons: false, sizes:)
+	let automatic=empty.track
+	// An inactive length slot must never be read by Auto or nested MinMax.
+	let unused=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0)
+	t.lengths=LaLengthPair(first: unused, second: unused)
+	let inert=gd_breadth(track: t, basis:, calc:, comparisons: false)
+	if inert.diagnostic!=0 or inert.reads: return false
+	if empty.diagnostic!=0 or automatic.max_tag!=GD_AUTO: return false
+	if not sizes.push(t): return false
+	t.tag=LA_GRID_TRACK_SIZE_MIN_CONTENT
+	if not sizes.push(t): return false
+	t.tag=LA_GRID_TRACK_SIZE_MAX_CONTENT
+	if not sizes.push(t): return false
+	let result=gd_track_new(index: -1, count: 2, explicit: none, implicit: LaSpan(start: 1, count: 2), basis:, calc:, comparisons: false, sizes:)
+	let chosen=result.track
+	return result.diagnostic==0 and chosen.min_tag==GD_MAX_CONTENT
+
+pub fn test_gd_spread_guards() -> bool:
+	facets fuel
+	var entries: Arena[GdSpreadEntry]=arena_new(0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var plan=gd_planned_tracks_default(9)
+	var s=gd_spread_new(range: GdRange(start: 0, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 0, gap: 0, flexible: false, group: 3, slot: 7)
+	let info=s.info
+	if info.slot!=7 or info.group!=3 or info.stage!=GD_STAGE_MIN_LIMIT: return false
+	if not tracks.push(gd_track_collapsed()): return false
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 0, edit cells:): return false
+	let small=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+	if small.status!=0 or small.visits!=0 or entries.len!=0: return false
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 1, edit cells:): return false
+	plan.generation=0
+	let expired=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+	if expired.status!=0 or expired.visits!=0 or s.cursor!=0: return false
+	plan.generation=1
+	s.first=2
+	let backwards=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+	if backwards.status!=0 or s.cursor!=0: return false
+	let zero_tracks=gd_spread_new(range: GdRange(start: 1, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 7, gap: 13, flexible: false, group: 3, slot: 7)
+	if zero_tracks.space!=7: return false
+	s.first=1
+	let empty=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+	return empty.status==2 and empty.visits==0 and entries.len==0
+
+pub fn test_gd_track_defaults() -> bool:
+	let c=gd_contribution_default()
+	if c.has_baseline!=0 or c.last!=0 or c.baseline_min!=0 or c.baseline_max!=0: return false
+	if c.specified_size!=0 or c.cap_automatic_minimum!=0 or c.authored_minimum!=0: return false
+	if c.minimum!=0 or c.explicit_minimum!=0 or c.min_content!=0 or c.max_content!=0 or c.has_fixed_max!=0 or c.fixed_max!=0: return false
+	var t=gd_track_collapsed()
+	if t.min_raw!=0 or t.max_raw!=0 or t.min_weight_lo!=0 or t.min_weight_hi!=0 or t.max_weight_lo!=0 or t.max_weight_hi!=0: return false
+	t.max_tag=GD_FLEX
+	t.max_weight_lo=72
+	t.max_weight_hi=3
+	let w=gd_track_weight(t)
+	if w.lo!=72 or w.hi!=3: return false
+	t.max_tag=GD_AUTO
+	let none=gd_track_weight(t)
+	return none.lo==0 and none.hi==0

@@ -13,15 +13,15 @@ unless qualified.
 | Adapter<D>, Adapter::answer | args admits lists, answer requests an app query and classifies its completion. failure writes the message. Rust owns D, typed values and unwinding. |
 | serve, serve_on | serve orders read, query, write and flush requests. The host provides complete lines and reports transport errors. |
 | args_json | listing and args walk a plan value with a bounded stack and produce JSON or decoder diagnostics |
-| Heard::{Answered, WriteFailed, Ended} | hear filters lines and signals closure. Rust delivers notifications, formats I/O failures and decodes foreign Reply variants. |
+| Heard::{Answered, WriteFailed, Ended} | hear filters lines and signals closure. stream and io_error select terminal events and diagnostics. Rust executes the notifications and decodes foreign Reply variants. |
 | Carrier, start, ask, interrupt, end, Drop | process tracks writer availability, close, kill and reap order. Rust owns the child, thread, pipe and channel objects. |
-| built, built_drawing, built_drawing_in | module, hash, env, path, entry and follow govern discovery and digest inputs. cache selects lock, recheck, staging, rename and cleanup. main, runner, command, artifact and stderr control Cargo inputs and output. |
-| drawing_module | module requests canonicalization and reads. manifest and source select the package and the unique implementation. |
-| patches | manifest mode 2 selects crates.io patches, preserves attributes and makes relative paths absolute for the supported TOML subset |
+| built, built_drawing, built_drawing_in | module, hash, env, path, entry, walk, follow and frame_path govern discovery, stack transitions and digest inputs. cache selects lock, recheck, staging, rename and cleanup. main, runner, command, artifact and stderr control Cargo inputs and output. |
+| drawing_module | module requests canonicalization and reads. cargo and source select the package and the unique implementation. |
+| patches | cargo mode 2 reads the TOML event tape, patch_rows projects crates.io assignments and manifest rewrites their relative paths |
 | DrawingSource reexport, serve_drawing | surface encodes the app's declarations. The host invokes the trait. |
 | DrawWork<C>::Draw, Retire | queue and worker receive the work discriminant. The channel owns the opaque capability until delivery. |
-| DrawCarrier<C>, start, start_checked, Drop | worker, recorder and roster own stop, recorder slots and surface selection. draw, alpha, pixel and the vendored labi_encode and labi_decode project the frame, request and response. |
-| room, post | queue decides reservation, full, retry, notification and stopped outcomes. The host executes atomic operations and transports work. |
+| DrawCarrier<C>, start, start_checked, Drop | worker, recorder and roster own stop, recorder slots and surface selection. draw, frame, draw_message, alpha, pixel and the vendored labi_encode and labi_decode project the frame, request and response. |
+| room, post | queue and post decide reservation, full, retry, notification and stopped outcomes. The host executes atomic operations and transports work. |
 
 K retains progress in per-operation scalar state and mutable loans. The
 adapter keeps loans distinct, grows them on request and releases them
@@ -32,27 +32,45 @@ platform-only process/input.rs stays Rust.
 
 ## Running
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
-to the pinned tools, writable scratch directories and Exact3 checkout.
-Use offline Cargo dependencies, Python 3, Node, clang and llvm-ar.
+Use the pinned LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), Exact3
+checkout in RUST_TREE, EXACT3_PIN and RUSTUP_TOOLCHAIN. Give each run
+writable scratch in LASER_CACHE_DIR and CARGO_TARGET_DIR. The host needs
+Python 3, Node, clang and llvm-ar or ar. Install Cargo dependencies in
+the offline cache before running the Rust comparison.
 
 ```sh
 ./check.sh
 ./check.sh bench
 ```
 
-The normal command builds the K in [order](order) without Rust input,
-checks regenerated Rust vectors, runs native parity, Wasm and mutation
-tests and links the library into a disposable workspace. It runs Caltrain,
-the ignored cold builds and the drawing configuration. Use fresh scratch
-when changing reference pins. The private tree is port_carrier beside
-the Cargo target directory. Cargo output uses its own carrier subdirectory.
-The bench leaves [evidence](evidence.json) unchanged. After a build-only
-run with `./check.sh build`, rerun the full command to restore all rungs.
+The normal run verifies the joined [K sources](order) with Lean for
+native64 and wasm32, compares freshly recorded Rust output with the
+committed vectors, checks three native arms, runs release Wasm in Node
+and requires a failing test for each directed mutation. MUTATION_JOBS
+defaults to one. A fresh disposable copy of Exact3 links the native K
+library. Each test group records successful returns through generated
+bindings in its own directory. A recorded call proves execution of that
+entry point. It says nothing about unvisited branches. File rungs apply
+only to the exercised portions in [coverage.csv](coverage.csv).
+Unexercised functions have build evidence only.
 
-Excluded scaffolding comprises 1,145 adapter and installer lines, 402
-harness and driver lines under oracle, 4 wrapper lines, 189 K test lines,
-96 generated vector lines and 33 mutation definitions. The 4,839 vendored
-lines are shared dependencies. Original Rust fragments retained by the
-installer receive no K credit. See [research](research.md) and the [raw
-baseline samples](oracle/timing.txt).
+Run `./check.sh build` with RUST_TREE unset for the independent K build.
+The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.
+The [committed evidence](evidence.json) is a reviewed copy. The build,
+integrate and record modes use separate scratch outputs. The bench
+leaves the evidence untouched. Use fresh scratch when changing pins.
+Neither the reference nor this checkout receives generated files.
+
+Integration covers exact-engine-carrier, Caltrain, both ignored cold
+builds and the drawing configuration. It reruns the vector generator
+against K. Cargo uses its own carrier subdirectory under the target.
+
+The 1,083 implementation lines exclude 5,614 vendored K lines, 1,251
+adapter and installer lines, 536 harness and driver lines, 448 K helper
+and test lines, 118 vector lines, 102 directed edits and the four-line
+shell wrapper. Original Rust retained by the installer receives no K credit.
+
+NaN results are compared by class. Other floating results use exact
+bits, including signed zeros. Serialized text is compared byte for byte.
+See [research](research.md) for limits, [discovery reports](oracle/km)
+for seeded edits and [raw samples](oracle/timing.txt) for the baseline.

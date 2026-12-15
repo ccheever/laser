@@ -5,8 +5,10 @@ in the order below. K sibling imports support flat integer records. The shared r
 use nested records and sum tags, so the join is still necessary.
 The lead alone writes the frozen `shared.lsrk`, plus the root README, coverage table and research. Each group
 has one writer under its own named directory, including its own tests,
-oracle cases, evidence and proposed coverage rows. The coordinator can
-merge these rows without parallel edits to the root table. Start groups
+oracle cases, evidence and coverage rows. Per R6 the root coverage.csv
+holds only lex and cursor. The other writers publish their own coverage.csv
+in their group. The root check generates the full inventory in scratch,
+including untouched entries for groups whose ledgers have yet to land. Start groups
 against constructed rows before all producers land. Within the parser
 the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
@@ -80,9 +82,14 @@ against constructed rows, spans, tokens and range loans while waiting
 for other implementations. Do not copy production definitions into
 a second group. Keep private fixtures under oracle/ and out of the join.
 A group supplies a check.sh and a sources.txt with one relative production
-.lsrk file per line in order. The lead joins base text and number, then
+.lsrk file per line in order. The lead joins base fields, text, radix and number, then
 shared.lsrk and each group's production files in GROUPS.tsv order.
-Use a prefix specific to the group for private names. Send shared
+Use the unchanged snapshot 004 files under vendor/base. For a
+standalone target the scratch join makes the base fields private
+and omits the corresponding import in number. The shared declaration
+names and layouts stay fixed. Groups can select lex plus their own
+directory with oracle/join.py. Use a prefix specific to the group
+for private names. Send shared
 schema requests in the group's NOTES.md under “For the lead”.
 
 ## Work in dependency order

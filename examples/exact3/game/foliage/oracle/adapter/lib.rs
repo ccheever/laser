@@ -7,8 +7,6 @@ use exact_game_render_core::{
     Producer, Records, Registrar, Reported, Role, Sampled, VertexFormat, ViewMath,
 };
 use exact_game_terrain::RoadProfile;
-#[cfg(not(exact_baked_shaders))]
-use exact_game_terrain::ROAD_PROFILE_WGSL;
 
 /// Maximum blades in a single [`FoliageField`] record (`21` vertices/blade).
 pub const MAX_BLADE_COUNT: u32 = 160_000;
@@ -226,19 +224,14 @@ impl FoliageFieldProducer {
     #[cfg(not(exact_baked_shaders))]
     pub(crate) fn shader_source(cascades: u32) -> String {
         let shadow = shadow_receiver_wgsl(cascades);
-        let (a, b, c) = (
-            CLOUD_SHADOW_WGSL.as_bytes(),
-            ROAD_PROFILE_WGSL.as_bytes(),
-            shadow.as_bytes(),
-        );
+        let cloud = CLOUD_SHADOW_WGSL.as_bytes();
         let n = k::fl_source_size(
-            a.len() as u32,
-            b.len() as u32,
-            c.len() as u32,
-        )
-        .unwrap();
-        let mut bytes = vec![0; n.try_into().unwrap()];
-        assert!(k::fl_source(a, b, c, &mut bytes).unwrap());
+            u32::try_from(cloud.len()).expect("cloud shader exceeds K input capacity"),
+            u32::try_from(shadow.len()).expect("shadow shader exceeds K input capacity"),
+        ).unwrap();
+        let size = u32::try_from(n).expect("combined shader exceeds K output capacity");
+        let mut bytes = vec![0; usize::try_from(size).unwrap()];
+        assert!(k::fl_source(cloud, shadow.as_bytes(), &mut bytes).unwrap());
         String::from_utf8(bytes).unwrap()
     }
 }

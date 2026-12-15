@@ -476,8 +476,9 @@ fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&
     for path,job in [(lib,"module_schema_from_toml"),(pred,"protocol_schema_from_toml")]:
         body=replace(path.read_text(),"from_toml",f'''    pub fn from_toml(text:&str)->Result<Self,String>{{
         let value=k::call(|s,dst|{{
-            let mut work=vec![0;dst.len()];
-            k::ms_{job}(s,&mut work,dst)
+            let mut work=vec![0;s.len()];
+            let mut tape=vec![0;dst.len()];
+            k::ms_{job}(s,&mut work,&mut tape,dst)
         }},text.as_bytes())?;
         Ok(serde_json::from_str(&value).expect("K TOML result ABI"))
     }}''')

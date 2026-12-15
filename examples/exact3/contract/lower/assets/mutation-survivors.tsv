@@ -1,0 +1,3 @@
+file	line	fault	equivalence
+svg_notes.lsrk	92	n==CL_NONE to false	The next call is cl_decimal at CL_NONE. base_padded rejects at > dst.len or size > dst.len-at. Its positive digit count fails even for a maximum-length slice. This returns the same CL_NONE without writing and cl_put keeps this sentinel.
+roles.lsrk	10	> to >=	Only a 64-byte key changes path. Every spelling is at most 34 bytes and punctuation substitution is length preserving. Both paths return CL_NONE with no external writes.

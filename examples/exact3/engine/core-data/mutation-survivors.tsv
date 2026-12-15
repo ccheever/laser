@@ -1,5 +1,26 @@
-file	line	was	became	reason
-due.lsrk	8	<	<=	Equal ids reach this comparison only after equal time and tag, so both records have identical fields.
-due.lsrk	36	old.at==best.at and old.tag==best.tag and old.id==best.id	false	Recomputing unchanged ancestors up to the root writes each parent's existing minimum. Only the early exit is lost.
-sweeps.lsrk	9	offset<boundary+failures.len+mutations*2	false	Only mutation cells reach this guard. They never alias a derive in a valid plan. A full derive scan returns the same absent producer.
-modules.lsrk	40	p==CD_NONE	false	With a missing key the sentinel offset also fails cd_colon. The next loop condition exits without consuming any value.
+file	line	column	was	became	reason
+charges.lsrk	5	22	2	3	The lower-bound pivot stays in [lo,hi) with either divisor. Both updates strictly shrink the interval and preserve the same lower bound.
+due.lsrk	8	9	<	<=	Time and tag already agree. On equal ids both choices have identical fields.
+due.lsrk	36	6	old.at==best.at and old.tag==best.tag and old.id==best.id	false	Recomputing the ancestors of an unchanged minimum writes the same minima to the root. Only the early exit is lost.
+fields.lsrk	16	6	<=	<	At 2^63 minus one both conversions round to 2^63. The sticky-bit route rounds 2^62 minus one to 2^62 and doubles it.
+fields.lsrk	42	7	>	>=	At the exact end the remaining byte count is zero, so the second disjunct already rejects it.
+host_facts.lsrk	159	9	<	<=	The additional iteration at the end fails the four-byte header check and returns the same missing index.
+image.lsrk	110	70	false	true	This push immediately reuses the slot popped from this same stack. No intervening stack push occurs on the node-zero path. The capacity for one element is already reserved.
+kept.lsrk	202	7	p==CD_NONE	false	On a failed first validator the next read receives CD_NONE. The image is bounded to 524288 bytes so cd_read_text rejects that position. The intervening row store repeats its CD_NONE initializer.
+plan.lsrk	24	22	false	true	The root is checked before its push. Every child is checked before its push. A ready task copies the checked type unchanged.
+plan.lsrk	26	6	known.depth!=0	false	Only a duplicate task can reach the skip with a known depth. Its children are measured, so recomputation pushes no further children and gives the same extent. For a validated plan each field belongs to one range and each type adds at most one element edge, within the expansion allowance.
+plan.lsrk	49	28	false	true	Every child must finish before the parent's ready task. Missing children and failed pushes already returned false. A cycle exhausts expansions before a ready task in that cycle can run.
+plan.lsrk	76	6	elem!=CD_NONE	true	When there is no element the extra child index equals the field count. Both cd_child calls return CD_NONE and the identical pair is skipped.
+polls.lsrk	19	5	not cd_is_finite(next)	false	NaN bypasses the cutoff comparison and fails the final finite check. Positive infinity can only enter with infinite cutoff and nonfinite ratio. Negative overflow or negative infinity cannot become finite by scaling a negative step by at least one.
+polls.lsrk	22	6	not cd_is_finite(ratio)	false	A positive infinite ratio yields a nonfinite beat. A negative infinite ratio here requires a nonpositive step, which cannot advance past origin. A NaN ratio with finite next requires zero step and also stalls.
+polls.lsrk	24	7	<	<=	At exactly one the assignment writes one back to itself.
+polls.lsrk	26	33	>	>=	At multiplier one the previous beat equals origin and fails the strict advancement check.
+polls.lsrk	28	30	>	>=	Landing on the cutoff only adds a forward step to the same beat. Up through 2^53 the unit step inverts exactly. Above that threshold the rounded floor plus one is unchanged by subtracting one, so the predecessor is not smaller.
+polls.lsrk	28	45	>	>=	With a positive period the loop requires limit at least origin and prev strictly above limit. With a negative period the previous beat cannot be smaller than the next.
+polls.lsrk	33	7	bumped<=k	false	A stalled increment recomputes the same deadline. The candidate comparison returns infinity.
+polls.lsrk	33	13	<=	<	At equality the candidate uses the same multiplier and cannot advance. The following guard also returns infinity.
+surface.lsrk	82	6	p==first	false	An empty exponent reaches base_read_decimal which also rejects a missing exponent digit. The JSON error test exercises 1e+.
+sweeps.lsrk	9	5	offset<boundary+failures.len+mutations*2	false	Only mutation cells reach this guard. In a valid plan these never alias a derive. Scanning for a producer still reports absence.
+views.lsrk	48	5	view.item==CD_NONE	false	The no-page record uses PLAN_NONE for resource and field as well as item. Packing those two words yields the same all-ones result. The invalid PC case returns earlier.
+views.lsrk	77	22	or	and	The Plan reader rejects trailing input. cd_flatten rejects non-lists, so processing a non-list still yields zero. Private scratch arenas die on return.
+views.lsrk	77	5	r.pos!=pages.len or plan_value_tag(source)!=6	false	Only lists that consumed the complete wire can survive the Plan reader and cd_flatten. Invalid handles also fail release. Every other input still yields zero without publishing bytes.

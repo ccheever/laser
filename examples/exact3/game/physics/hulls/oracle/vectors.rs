@@ -15,6 +15,8 @@ fn main() {
     }
     println!("\treturn true");
     hulls();
+    #[cfg(hull_libm)]
+    exact_game_physics_hulls::math::report();
 }
 use exact_game_data::{Data, Reader};
 use exact_game_math::Vec3 as V;
@@ -106,7 +108,7 @@ fn answer(got: Result<ConvexHull3D, StepError>, prism: bool) {
                 words.extend([v.x.to_bits(), v.y.to_bits(), v.z.to_bits()]);
             }
             for f in faces {
-                words.push(f.len() as u32);
+                words.push(u32::try_from(f.len()).unwrap());
                 words.extend(f);
             }
             let text = words

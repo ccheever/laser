@@ -8,6 +8,7 @@ export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
 export RUST_TEST_THREADS=3
 if [ "$mode" != k ]; then
     : "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
+    : "${K_PIN:?}" "${EXACT3_PIN:?}"
     RUST_TREE=$(cd "$RUST_TREE" && pwd)
 fi
 S="$CARGO_TARGET_DIR/exact3-$id"
@@ -31,11 +32,14 @@ if [ "$(uname)" = Darwin ] && [ -z "${SDKROOT:-}" ] && command -v pkgutil >/dev/
         done
     fi
 fi
+export S X dir id common mode
+timed() { python3 "$common/limit.py" "$@"; }
+stage() { timed 600 bash -eu -o pipefail "$1"; }
 source "$common/run.sh"
-if [ "$id" = gd ]; then
-    (source "$dir/oracle/names.sh") | tee "$id-names.log"
+if [ "$id" = gdur ]; then
+    stage "$dir/oracle/names.sh" | tee "$id-names.log"
 fi
-(source "$dir/oracle/adapter/run.sh") 2>&1 | tee "$id-integration.log"
-python3 "$common/evidence.py" "$id" "$dir" "$wasm"
+stage "$dir/oracle/adapter/run.sh" 2>&1 | tee "$id-integration.log"
+timed 30 python3 "$common/evidence.py" "$id" "$dir" "$wasm"
 echo "Evidence written to $S/evidence.json"
-if [ "$mode" = bench ]; then python3 "$common/time.py" "$id"; fi
+if [ "$mode" = bench ]; then timed 600 python3 "$common/time.py" "$id"; fi

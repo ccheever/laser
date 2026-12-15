@@ -1,0 +1,3 @@
+// Deliver an issued capability on the active instance.
+pub fn ee_need_receiver(engine, capability: u32, reply: Slice[u8]) -> u32:
+	return ce_deliver(engine:, capability:, reply:)

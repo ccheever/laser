@@ -27,6 +27,7 @@ fn main() {
     else {
         panic!()
     };
+    assert!(engine.style_trace_from(child, "opacity", &[]).is_err());
     for property in ["opacity", "text_color"] {
         let trace = engine.style_trace(child, property).unwrap();
         for (i, row) in trace.iter().enumerate() {
@@ -67,6 +68,9 @@ fn more() {
         words.push(StyleId::ALL[seed as usize % StyleId::ALL.len()].name());
     }
     for (i, word) in words.into_iter().enumerate() {
+        if let Err(reason) = style_property(word) {
+            println!("pub fn test_es_word_error_{i}() -> bool:\n\treturn es_word_error(s: {}, expected: {})",literal(word.as_bytes()),literal(reason.as_bytes()));
+        }
         let mut near = [0; 3];
         let id = match style_property(word) {
             Ok(id) => id as u32,
@@ -91,6 +95,35 @@ fn more() {
     let start = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
     let payload: Value = serde_json::from_slice(&bytes[start..bytes.len() - 32]).unwrap();
     let row = payload["omitted"][key.to_string()].clone();
+    let original = SelectionTable::read(&bytes, &plan).unwrap();
+    for gap in 0..=3 {
+        let mut visits = usize::MAX - gap;
+        let call = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            original.omitted_counted(key, &mut visits).unwrap().unwrap();
+        }));
+        assert_eq!(call.is_err(), cfg!(debug_assertions) && gap < 3);
+        assert_eq!(
+            visits,
+            match (gap, call.is_err()) {
+                (0, true) => usize::MAX,
+                (_, true) => usize::MAX - gap + 1,
+                _ => (usize::MAX - gap).wrapping_add(3),
+            }
+        );
+    }
+    bytes.truncate(start);
+    bytes.extend_from_slice(br#"{"rows":{"7":{"id":1}},"tokens":{"3":{"candidates":[],"tuples":[[{"winner":0,"links":[]},{"winner":1,"links":[]}]]}}}"#);
+    bytes.extend_from_slice(&Sha256::digest(&bytes));
+    let table = SelectionTable::read(&bytes, &plan).unwrap();
+    assert_eq!(table.selection(7), Some(&json!({"id":1})));
+    assert!(table.selection(0).is_none() && table.selection_program().unwrap().is_none());
+    for dark in [false, true] {
+        assert_eq!(
+            table.token_selection(3, 0, dark),
+            Some(json!({"candidates":[],"winner":u8::from(dark),"links":[]}))
+        );
+    }
+    assert!(table.token_selection(3, usize::MAX, false).is_none());
     for (i, change) in [
         "ok",
         "alias",
@@ -240,6 +273,21 @@ fn more() {
             },
         };
         println!("pub fn test_es_omit_{i}() -> bool:\n\treturn es_record(s: {}, key: {key}, expect: {status}, visits: {visits})",literal(&input));
+    }
+    for (i, (a, b)) in [("1", "01"), ("01", "1"), ("+1", "01"), ("1", "1")]
+        .into_iter()
+        .enumerate()
+    {
+        let input =
+            format!(r#"{{"omitted":{{"{a}":{{"refused":"first"}},"{b}":{{"refused":"last"}}}}}}"#);
+        bytes.truncate(start);
+        bytes.extend_from_slice(input.as_bytes());
+        bytes.extend_from_slice(&Sha256::digest(&bytes));
+        let reason = SelectionTable::read(&bytes, &plan)
+            .unwrap()
+            .omitted(1)
+            .unwrap_err();
+        println!("pub fn test_es_alias_{i}() -> bool:\n\treturn es_record_error(s: {}, key: 1, expected: {})",literal(input.as_bytes()),literal(reason.as_bytes()));
     }
     let mut wire = b"XST\x02".to_vec();
     wire.extend_from_slice(&[0; 36]);

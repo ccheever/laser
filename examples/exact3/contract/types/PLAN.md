@@ -18,7 +18,9 @@ records group (1,238). Records had the most direct consumers among the
 open groups. This keeps the existing lead/ paths and gives the 12 other
 groups a single provider for field lookup, sink and frame operations.
 The completed URL and frame slice needs only shared and base text.
-Each group keeps its own coverage.csv and check.sh. Put requests for
+The full list and counts live in inventory.tsv. The lead records only
+its own ten rows in coverage.csv per WORKAROUNDS R6. Each other group
+keeps its own coverage.csv and check.sh. Put requests for
 shared layout changes in the group's NOTES.md under "For the lead".
 Read [LEAD-NOTES.md](LEAD-NOTES.md) for decisions and integration issues.
 
@@ -34,7 +36,7 @@ that establish validity stay inside their owner. The [API map](README.md)
 includes methods across Rust modules and re-exports.
 
 All 40 records and 153 fields passed a two-consumer native test at
-dc92ac9b. The root check generates that test with oracle/schema.py.
+dc92ac9b and 378c10b8. The root check generates that test with oracle/schema.py.
 Use sibling imports for native modules unless their calls need an
 unsupported parameter or result. There is no need to join just to
 share CtTy, CtSpan, CtShapes or any other layout.
@@ -42,7 +44,7 @@ share CtTy, CtSpan, CtShapes or any other layout.
 For native calls taking scalars and slices, stage the unmodified schema
 as a sibling and import each record by name, e.g.
 `from "shared.lsrk" import CtFrame`. No duplicate declarations or
-transitive imports. Compiler dc92ac9b does not carry a record, sum,
+transitive imports. Compiler 378c10b8 does not carry a record, sum,
 arena or handle in an imported function signature. For those calls
 join the sources in scratch, schema once first, dropping its import
 lines. Also join for explicit --target builds including wasm32 and native64. Prefix with
@@ -50,7 +52,14 @@ Ct, ct_, CT_ or test_ct_. Order private helpers before callers and
 tests last. File groups define no shared types outside this schema.
 Use the unchanged syntax and plan schemas from vendor when a joined
 call consumes their rows. Do not join whole vendors with duplicate
-dependencies. Stage their one canonical provider per graph.
+dependencies. Stage their one canonical provider per graph. The lead stages
+PlanText and the message scanner with strings.lsrk. With shadows.lsrk
+it includes plan_schema_span and plan_schema_vocabulary from the
+original runtime. It now selects the syntax declarations for method
+names and argument messages, plus the two spelling comparisons. The
+join normalizes two-space indentation to tabs in scratch. Keep the
+vendored original files unchanged. Reuse these providers when joining
+another group.
 
 ## Assembly
 
@@ -126,7 +135,7 @@ from ownership of Rust files.
 | Writer | Exclusive files | Needs | Provides |
 |---|---|---|---|
 | algebra | ids, enums, bounds, held, tagged_enums, list_maximum, lists | shared, syntax | ct_ty_unify(a,b), ct_ty_matches_roster(ty,spec), ct_ty_from_roster(spec), ct_shapes_resolve_value, ct_shapes_bounded, ct_enums_accepts_expr, ct_lists_infer_call, ct_list_maximum_fits. Own type construction, range and length proofs and ID marks. |
-| lead | url, frame, frames, records, placeholder, sink, surface_arguments, strings, shadows, literals | algebra, plan, base text | ct_admit_url_scheme(raw,sink,custom,ends,edit dst), ct_normalize_http_origin(url,edit dst), policy writers. ct_frame_find by interned name, ct_frame_push_name, ct_scope_push_each_of, ct_scope_push_some_of, ct_scope_push_none, ct_scope_push_let, ct_shapes_member. Frame publication and lookup. ct_records_field(shapes,shape,name), ct_records_infer_fields, ct_placeholder_materialize, ct_sink_push, ct_sink_keep, ct_strings_check_call, ct_shadows_declare, literal checks. Own ordered field indexes and issue deduplication. |
+| lead | url, frame, frames, records, placeholder, sink, surface_arguments, strings, shadows, literals | algebra, plan, base text | ct_admit_url_scheme(raw,sink,custom,ends,edit dst), ct_normalize_http_origin(url,edit dst), policy writers. ct_frame_find by interned name, ct_frame_push_name, ct_scope_push_each_of, ct_scope_push_some_of, ct_scope_push_none, ct_scope_push_let, ct_shapes_member. Frame publication and lookup. ct_records_index, ct_records_field(w,text,name), ct_records_step, ct_records_update, ct_records_nominal, ct_placeholder_materialize, ct_sink_push, ct_sink_keep, ct_strings_step, ct_shadows_declare, literal checks. Own ordered field indexes and issue deduplication. |
 | events | payload, selection, failure, geometry, decorations, frame_commands, media, activities, pages, mutations, account | lead | ct_event_record(attr), ct_handler_accepts, ct_handler_arity_message, ct_selection_declare, ct_scope_status_ref, ct_page_status, ct_shapes_page_cursor, ct_account_partition and module-specific command and shape checks. |
 | routes | routes, routes_guards, routes_pages | algebra, lead, route | ct_routes_table(routes), ct_routes_check_table, ct_routes_declare, ct_routes_expand_path, ct_routes_query_calls, ct_check_route_guards. Own route and query order, guards and external page purity. |
 | collections | collections, collections/bindings, tests/origin_collections, tests/origin_row_fields | lead, events | ct_collection_count_error, ct_collections_declare, ct_collections_status(name,span), ct_collections_check_placements, ct_collections_check_write, ct_collections_check_bindings. Own site maps, write results and all origin suite replay. |

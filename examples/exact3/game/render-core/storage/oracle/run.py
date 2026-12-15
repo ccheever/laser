@@ -63,7 +63,7 @@ impl Dirty {
         results[case].append(data)
     if mode=='check' or mode=='smoke':
         from prepare import order_module, poses_module
-        (work/'poses.rs').write_text(poses_module(poses,endpoints=True))
+        (work/'poses.rs').write_text(poses_module(poses))
         (work/'order.rs').write_text(order_module(body))
         main=(work/'reference.rs').read_text().replace('mod mirror;', 'mod rc_native { include!("abi/storage.rs"); }\nmod mirror;')
         (work/'adapted.rs').write_text(main)
@@ -76,6 +76,10 @@ def build():
     shutil.copy(root.parent/'types.lsrk',work)
     src=(work/'types.lsrk').read_text()
     for path in (root/'sources.order').read_text().split():
+        if path=='index.lsrk':
+            sys.path.insert(0,str(root.parent/'oracle'))
+            from providers import index_data
+            src+='\n'+index_data()
         if path=='endpoints.lsrk':
             sys.path.insert(0,str(root.parent/'oracle'))
             from providers import pose_math
@@ -99,10 +103,16 @@ def check():
     data=harvest()
     for key,value in data.items():
         assert value==(oracle/(key+'.txt')).read_text(),key
-    if mode=='bench':
+    if mode in ('bench','profile'):
+        if mode=='profile':
+            from call_profile import instrument, profile
+            instrument(work)
+        def execute(name):
+            if mode=='profile': profile(work,name)
+            else: print(run('./'+name))
         shutil.copy(oracle/'adapter/mirror.rs',work/'adapted.rs')
         run('rustc',*flags,work/'bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'bench',cwd=game)
-        print(run('./bench'))
+        execute('bench')
         from prepare import order_module
         original=(game/'render-core/src/order.rs').read_text()
         fast=original[:original.index('fn write(')]+(oracle/'batch.inc').read_text()+original[original.index('impl List {'):]
@@ -115,16 +125,18 @@ def check():
                           ('integrated',order_module(original).replace('crate::mirror','crate::adapted'))]:
             (work/(name+'.rs')).write_text(body+trace)
         run('rustc',*flags,work/'order_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'order_bench',cwd=game)
-        print(run('./order_bench'))
+        execute('order_bench')
         from prepare import poses_module
         stock=(game/'render-core/src/poses.rs').read_text()
         compact=(stock[:stock.index('/// The free runs of the second range')]+(oracle/'compact_runs.inc').read_text()+
                  stock[stock.index('/// One slot range, with its pending'):])
-        section=poses_module(stock,endpoints=True)
+        compact=compact.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Buckets')
+        compact+=(oracle/'compact_owners.inc').read_text()
+        section=poses_module(stock)
         for name,body in [('stock',stock),('compact',compact),('pose_k',section),('pose_all',section.replace('crate::mirror','crate::adapted'))]:
             (work/(name+'.rs')).write_text(body+(oracle/'pose_work.inc').read_text())
         run('rustc',*flags,work/'pose_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'pose_bench',cwd=game)
-        print(run('./pose_bench'))
+        execute('pose_bench')
         return
     tests=src+'\n'+(oracle/'replay.lsrk').read_text()+(oracle/'ordered.lsrk').read_text()+(oracle/'pose.lsrk').read_text()
     for k,rows in data.items():
@@ -155,6 +167,8 @@ def check():
         assert 'FAIL test_rc_' in log,label
     assert not missed,missed
     def pin(filename,key):
+        if key=='LASER_PIN' and os.environ.get('K_PIN'): return os.environ['K_PIN']
+        if os.environ.get(key): return os.environ[key]
         if 'KPORT' in os.environ:
             return (Path(os.environ['KPORT'])/filename).read_text().strip()
         return os.environ[key]
@@ -163,8 +177,10 @@ def check():
     evidence=dict(host=platform.platform(),commands=commands,rustc=version,
         exact3=pin('exact3-pin','EXACT3_PIN'), compiler=pin('compiler-pin','LASER_PIN'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
-    print(evidence['rungs'])
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+    print('Storage Lean',verify['lean_approved_sites'],'of',verify['lean_total_sites'],
+          'residuals',len(verify['lean_residuals']))
+    print(evidence['rungs'][2])
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 check()

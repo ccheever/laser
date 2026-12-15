@@ -15,9 +15,12 @@ and exclusive backing storage. No closure or reference survives the call.
 
 The reader owns the result after Ready and releases its storage. A cancelled job
 releases the entire exclusive loan, with no child resources. On a trap discard
-all unpublished state and treat the charge as unknown. The synchronous K helpers balance_poll and balance_select run with
-prefix widths or a row-major table. The supplemental integration test
-calls both. The original crate and layout tests take the callback path.
+all unpublished state and treat the charge as unknown. The original crate and layout
+tests take the callback path. Its rung 3 evidence covers balance_step.
+The synchronous helpers balance_poll and balance_select have **rung 2**
+evidence only. A supplemental test calls them directly with prefix widths
+and a row-major table. The adapter must preserve caller callback order
+and therefore cannot substitute a precomputed table.
 
 ## Reproduce
 
@@ -36,10 +39,10 @@ bash check.sh bench
 
 The full check regenerates and byte-compares the recorded traces, then
 updates [evidence.json](evidence.json). It records executable hashes and
-the actual Rust toolchain. EXACT3_PIN and LASER_PIN, when supplied, are
-declarations. The stock and integration workspaces are separate. The
+the actual Rust toolchain. The declared pins come from EXACT3_PIN and K_PIN
+(with LASER_PIN as a fallback). The stock and integration workspaces are separate. The
 latter substitutes the [adapter](oracle/adapter/lib.rs) and appends the
-original test module. The adapter has 163 Rust lines. Another 603 lines
+original test module. The adapter has 163 Rust lines. Another 617 lines
 of Rust handle recording, comparisons, allocation measurement and the
 supplemental integration tests. All harness code is excluded from coverage.
 
@@ -55,5 +58,5 @@ requires a fresh constructor call. Status 6 refuses active searches whose
 scores or parents cannot fit the ABI. The fallible adapter entry point
 Balance::try_new exposes this limit. The original infallible API asserts
 on such requests. Skipped searches with a count above u32 use balance_wide,
-which validates and copies u64 endpoints without allocating score rows. Supply updated remaining and spent after callback
-charges. Table measurements use row-major square storage.
+which validates and copies u64 endpoints without allocating score rows.
+Supply updated remaining and spent after callback charges. Table measurements use row-major square storage.

@@ -15,7 +15,9 @@ fn time(f: fn(f64, f64) -> f64, inputs: &[(f64, f64)]) -> (u128, u64) {
     let mut check = 0_u64;
     for _ in 0..8192 {
         for &(sample, floor) in inputs {
-            check = check.rotate_left(5).wrapping_add(f(sample, floor).to_bits());
+            check = check
+                .rotate_left(5)
+                .wrapping_add(f(sample, floor).to_bits());
         }
     }
     (start.elapsed().as_nanos(), check)
@@ -34,13 +36,24 @@ fn main() {
         inputs.push((f64::from_bits(seed), (seed % 57) as f64));
     }
     for &(x, y) in &inputs {
-        let result = rust(x, y).to_bits();
-        assert_eq!(result, ce_clamp_clock(x, y).unwrap().to_bits());
+        let bits = |x: f64| {
+            if x.is_nan() {
+                0x7ff8000000000000
+            } else {
+                x.to_bits()
+            }
+        };
+        let result = bits(rust(x, y));
+        assert_eq!(result, bits(ce_clamp_clock(x, y).unwrap()));
         println!("{:x} {:x} {:x}", x.to_bits(), y.to_bits(), result);
     }
     if std::env::args().nth(1).is_some() {
         let k = |x, y| ce_clamp_clock(x, y).unwrap();
-        eprintln!("clamp {} calls, {} input bytes, zero kernel heap bytes", inputs.len()*8192, std::mem::size_of_val(&inputs[..]));
+        eprintln!(
+            "clamp {} calls, {} input bytes, zero kernel heap bytes",
+            inputs.len() * 8192,
+            std::mem::size_of_val(&inputs[..])
+        );
         for i in 0..10 {
             let (r, l) = if i % 2 == 0 {
                 (time(rust, &inputs), time(k, &inputs))

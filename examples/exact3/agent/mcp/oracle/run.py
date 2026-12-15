@@ -1,4 +1,5 @@
 """Rebuild the ports and exercise real Rust sessions and the CLI consumer."""
+import gzip
 import hashlib
 import json
 import os
@@ -8,7 +9,9 @@ import subprocess
 import sys
 
 import vectors
+import boundaries
 import mutate
+from join import join, audit
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -18,13 +21,16 @@ laser = os.environ['LASER']
 os.environ['S'] = str(work)
 os.environ.pop('MCP_TRACE', None)
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
-e = dict(compiler='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
-         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+compiler = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+if mode == 'all' and not compiler:
+    raise SystemExit('supply the Laser compiler revision in K_PIN or LASER_PIN')
+e = dict(compiler=compiler, exact3=os.environ.get('EXACT3_PIN'),
          host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
+evidence=work/'evidence.json'
 
 def save():
     if mode == 'all':
-        Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+        evidence.write_text(json.dumps(e,indent=2)+'\n')
 
 def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     cmd=list(map(str,cmd))
@@ -32,6 +38,7 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     log=p.stdout+p.stderr
     short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
     row=dict(command=short,exit=p.returncode)
+    if cwd==root: row['cwd']='.'
     if cwd==rust: row['cwd']='$RUST_TREE'
     if cwd==work/'overlay': row['cwd']='$WORK/overlay'
     if mutation: row['mutation']=mutation
@@ -55,12 +62,6 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     if not ok: raise SystemExit(log[-3000:] or f'Unexpected exit {p.returncode} for {mutation}')
     return p.stdout
 
-def join():
-    sources=[Path(x+'.lsrk').read_text() for x in Path('order').read_text().split()]
-    # Leave the operation archive as the only exporter of the receipt ABI.
-    return '\n'.join(line.replace('pub fn op_', 'fn op_') for src in sources
-                     for line in src.splitlines() if not line.startswith('from '))+'\n'
-
 def operation():
     vendor=root/'vendor/operation'
     def source(files):
@@ -73,14 +74,24 @@ def operation():
     base=''.join((root/'vendor/base/004'/(name+'.lsrk')).read_text() for name in ['text','codec'])
     joined=constants+base.replace('pub fn base_', 'fn base_').replace('@export_abi\n','')+source('receipt sha256 wire form snapshot evaluate agent bridge')
     (work/'operation.lsrk').write_text(joined.replace('base_', 'op_base_'))
+    e['audit']['operation']=audit((work/'operation.lsrk').read_text())
     run(1,laser,'build','operation.lsrk','--release','--lean','--emit-abi','integration','--static-lib','liboperation.a')
 
+def mcp_executable(artifacts):
+    return next(row['executable'] for row in map(json.loads,artifacts.splitlines())
+                if row.get('executable') and row['target']['name']=='exact-agent-mcp')
+
 def harvest():
+    (work/'empty').mkdir(exist_ok=True)
     artifacts=run(2,'cargo','build','--offline','--locked','-p','exact-agent-mcp','--message-format=json',cwd=rust)
+    executable=mcp_executable(artifacts)
+    os.environ['MCP_EXECUTABLE']=executable
     run(2,'python3',root/'oracle/process.py','capture')
     libs={}
     deps=work/'deps'
     deps.mkdir(exist_ok=True)
+    for link in deps.iterdir():
+        if link.is_symlink(): link.unlink()
     for row in map(json.loads,artifacts.splitlines()):
         for f in row.get('filenames',[]):
             if f.endswith('.rlib'): libs[row['target']['name']]=f
@@ -94,16 +105,20 @@ def harvest():
             '--extern','exact_operation='+libs['exact_operation'],*args,cwd=rust)
     compile_rs(root/'oracle/ref.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'ref')
     empty=work/'empty'
-    empty.mkdir(exist_ok=True)
     raw=run(2,work/'ref',cwd=empty)
     assert raw==Path('oracle/vectors.txt').read_text()
     compile_rs(root/'oracle/errors.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'errors')
     errors=run(2,work/'errors',cwd=empty)
+    assert errors==Path('oracle/errors.jsonl').read_text()
     (work/'errors.jsonl').write_text(errors)
+    compile_rs(root/'oracle/refusals.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'refusals')
+    refusals=run(2,work/'refusals',cwd=empty)
+    assert refusals==Path('oracle/refusals.jsonl').read_text()
+    e['refusal_cases']=len(refusals.splitlines())
     compile_rs(root/'oracle/harvest.rs','--crate-type=rlib','--extern','stock='+libs['exact_agent_mcp'],'-o',work/'libharvest.rlib')
     os.environ['CARGO_MANIFEST_DIR']=str(rust/'agent/mcp')
     binary='CARGO_BIN_EXE_exact-agent-mcp'
-    os.environ[binary]=str(target/'debug/exact-agent-mcp')
+    os.environ[binary]=executable
     os.environ['MCP_REF']=str(work/'ref.jsonl')
     (work/'ref.jsonl').write_text('')
     files=sorted([*(rust/'agent/mcp/tests').glob('*.rs'),root/'oracle/extra.rs'],key=lambda x:x.name)
@@ -136,10 +151,17 @@ def replay(ref,raw):
     e['vectors']=dict(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,stock_calls=672,streams=2,stream_replies=9,
                       supplemental=len(ref)-674,replayed=len(packets))
     (work/'cases.lsrk').write_text(body+support+limits+''.join(tests))
+    edges=Path('oracle/edges.lsrk').read_text()+boundaries.cases()
+    with (work/'cases.lsrk').open('a') as f: f.write(edges)
+    e['audit']['cases']=audit((work/'cases.lsrk').read_text(),1048576)
+    expected=sum(line.startswith('pub fn test_') for line in (work/'cases.lsrk').read_text().splitlines())
     run(2,laser,'test','cases.lsrk')
+    assert any(f'{expected}/{expected} passed' in s for s in e['rungs']['2'][-1]['counts'])
     run(2,laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm',
         '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
     run(2,'node',root/'oracle/wasm.js')
+    assert e['rungs']['2'][-1]['counts']==[f'matched {expected} Wasm tests']
+    run(2,'python3','-B','oracle/fault.py','--coverage',cwd=root)
     e['mutations']=0
     for line in Path('oracle/mutations').read_text().splitlines():
         before,after=line.split('|')
@@ -162,8 +184,12 @@ def integrate(ref):
     os.environ['MCP_TRACE']=str(trace)
     run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-agent-mcp','--','--test-threads=1',cwd=overlay)
     del os.environ['MCP_TRACE']
+    # Resolve the overlay executable separately from the stock build.
+    artifacts=run(3,'cargo','build','--offline','--locked','-p','exact-agent-mcp','--message-format=json',cwd=overlay)
+    os.environ['MCP_EXECUTABLE']=mcp_executable(artifacts)
     run(3,'python3',root/'oracle/process.py','matched')
     records=vectors.load(trace)
+    assert [r[1:] for r in records if r[0]=='step']==json.loads(gzip.decompress(Path('oracle/steps.json.gz').read_bytes()))
     packets=vectors.compare(ref,records)
     assert packets==vectors.frozen(ref)
     e['live']=dict(compared=len(packets),step_calls=sum(v[0]=='step' for v in records))
@@ -172,6 +198,13 @@ def integrate(ref):
     save()
 
 body=join()
+e['audit']=dict(mcp=audit(body))
+if mode=='all':
+    e['rustc']=run(1,'rustc','--version').strip()
+    channel=next(line.split('"')[1] for line in (rust/'rust-toolchain.toml').read_text().splitlines()
+                 if line.strip().startswith('channel'))
+    assert e['exact3'] and e['rustc'].split()[1]==channel, (e['rustc'],channel)
+    e['compiler_binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 e['k_sha256']=hashlib.sha256(body.encode()).hexdigest()
 (work/'mcp.lsrk').write_text(body)
 v=json.loads(run(1,laser,'verify','mcp.lsrk','--lean','--json'))
@@ -188,3 +221,4 @@ if mode!='all':raise SystemExit('expected k, bench, or no argument')
 ref,raw=harvest()
 replay(ref,raw)
 integrate(ref)
+print('evidence', evidence, flush=True)

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/style/src/core_tests.rs,99,test,replayed,3,oracle/adapter/lib.rs,Two fixtures through linked K
-engine/style/src/lib.rs,276,src,partial,3,property.lsrk trace.lsrk,K searches schema and theme and verifies token links. Rust supplies snapshots and typed output.
-engine/style/src/omitted.rs,80,src,partial,3,omitted.lsrk,Installation and indexed lookup in K. Rust projects typed records and diagnostics.
-engine/style/src/omitted_tests.rs,118,test,replayed,3,oracle/adapter/table.rs,All five cases including seeded scan and corruption
-engine/style/src/selection.rs,81,src,partial,3,selection.lsrk,K reads guard and input programs. Rust invokes eval_at and collects the typed output.
-engine/style/src/table.rs,119,src,partial,3,table.lsrk selection.lsrk,K verifies envelope and selects fields. K walks instructions. Rust supplies contract locations and the Plan object.
+engine/style/src/core_tests.rs,98,test,replayed,3,oracle/adapter/lib.rs,Two fixtures through linked K
+engine/style/src/lib.rs,275,src,partial,3,property.lsrk trace.lsrk requests.lsrk,K searches schema ROM and requests sites and ancestor steps. Rust supplies engine snapshots and computed row JSON.
+engine/style/src/omitted.rs,79,src,complete,3,omitted.lsrk diagnostics.lsrk table.lsrk,K validates chains and owns numeric-key insertion order and typed cells and errors and lookup charges. Host lends memory and projects the public type.
+engine/style/src/omitted_tests.rs,117,test,replayed,3,oracle/adapter/table.rs,All five cases including seeded scan and corruption
+engine/style/src/selection.rs,80,src,complete,3,selection.lsrk table.lsrk diagnostics.lsrk,The linked es_select requests code spans and resolves winners and guards and inputs. The host runs eval_at. K replay covers es_selection_error.
+engine/style/src/table.rs,118,src,partial,3,table.lsrk selection.lsrk requests.lsrk,The linked es_install and es_lookup and es_token and es_walk check and index rows and traverse bytecode. Plan and contract and borrowed JSON views remain external. K replay covers es_ranges_error.

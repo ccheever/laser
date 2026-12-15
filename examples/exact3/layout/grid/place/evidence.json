@@ -11,8 +11,21 @@
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "rustc $PLACE/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
+    "rustc --edition=2021 -O $PLACE/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "$WORK/cell-owner",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -44,19 +57,9 @@
   ],
   "rung3": {
     "bypassed": [
-      "layout/grid/src/repeat.rs"
+      "layout/grid/src/repeat.rs",
+      "layout/grid/src/placement.rs"
     ],
-    "partial": {
-      "layout/grid/src/placement.rs": [
-        "extent_after",
-        "placement",
-        "positioned_lines",
-        "Occupancy",
-        "Candidate.advance",
-        "Placement.probe",
-        "Placement.mark"
-      ]
-    },
     "exact-layout-grid": {
       "passed": 65,
       "failed": 0,
@@ -70,18 +73,23 @@
   },
   "rung1": {
     "approved": 16,
-    "residual": 34,
-    "source_sha256": "15f4bc378df9f8082011cca6f33212c451a2703a774b0b41fa3d4f08a72762eb",
+    "residual": 36,
+    "source_sha256": "fd77bfd0aaa77d87182b27026d7624139cbd0531e9aacd96f30ec7d7f27e8418",
     "cells": {
-      "approved": 66,
-      "residual": 58,
-      "source_sha256": "502d49489516332066b064f815213be5655a3fa8317101bb95393442525cb5cd"
+      "approved": 204,
+      "residual": 111,
+      "source_sha256": "033ac9965bd3d624883c3a85d2bb02b6110d4d22769c0d717c0459584dc2b6ae"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner_cycles": 243,
+  "supplemental": {
+    "phase_sequences": 69,
+    "steps": 5492
+  },
   "wasm": 227,
   "rung2": {
-    "tests": 401,
+    "tests": 472,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -199,19 +207,74 @@
         144
       ],
       [
-        "if i.tag==3: return 2",
-        "if i.tag==3: return 1",
+        "\t\t\tif i.tag==3: return 2",
+        "\t\t\tif i.tag==3: return 1",
         41
       ],
       [
-        "if b.tag==3: return 2",
-        "if b.tag==3: return 1",
+        "\t\t\tif b.tag==3: return 2",
+        "\t\t\tif b.tag==3: return 1",
         13
       ],
       [
         "const GD_CELLS_PER_CHARGE: u32=64",
         "const GD_CELLS_PER_CHARGE: u32=63",
         25
+      ],
+      [
+        "a.order==b.order and a.id<b.id",
+        "a.order==b.order and a.id>b.id",
+        34
+      ],
+      [
+        "negative=top.order<0",
+        "negative=top.order>0",
+        25
+      ],
+      [
+        "if data[4]==1 or data[4]==2:",
+        "if data[4]==1 and data[4]==2:",
+        44
+      ],
+      [
+        "if b.last>as_i64(s.maximum): return 2",
+        "if b.last>=as_i64(s.maximum): return 2",
+        2
+      ],
+      [
+        "if s.head1==0 and s.head2==0:",
+        "if s.head1==0 or s.head2==0:",
+        5
+      ],
+      [
+        "if at<minor: major+=1",
+        "if at<=minor: major+=1",
+        2
+      ],
+      [
+        "s.lock_row+=1",
+        "s.lock_row+=2",
+        22
+      ],
+      [
+        "v.minor+=minor",
+        "v.minor-=minor",
+        44
+      ],
+      [
+        "minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)",
+        "minor+=1",
+        2
+      ],
+      [
+        "if s.cursors==0:",
+        "if s.cursors<=1:",
+        1
+      ],
+      [
+        "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false",
+        "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
+        2
       ]
     ]
   }

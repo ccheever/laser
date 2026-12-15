@@ -74,10 +74,14 @@ The adapter retries check and checked publication up to 67,108,864 words.
 On exhaustion, K writes a route-capacity error into a separate 128-byte
 reserve. The adapter returns that CheckError without publishing a table.
 The zero row is a sentinel for exhaustion of the whole workspace.
-The chain in oracle/adapter/capacity.rs succeeds at 218,303 rows and
-refuses at 218,304. The boundary depends on input size and shape.
-The unmodified Rust crate has no equivalent fixed budget. The adapter
-also preserves the input router on a refused transition. Infallible Rust
+
+On the six-digit parent chain in `oracle/adapter/capacity.rs`, K-backed
+`Table::check` succeeds at 218,303 rows and first returns `route-capacity`
+at **218,304 rows**. Rust would accept this table under its validation
+rules and has no fixed workspace limit. The probe measures only K at these
+sizes, so Rust acceptance is inferred. The boundary varies with input shape.
+
+The adapter also preserves the input router on a refused transition. Infallible Rust
 signatures still require enough host storage and a representable ABI loan.
 A trap or malformed ABI response is a harness error.
 
@@ -85,9 +89,10 @@ A trap or malformed ABI response is a harness error.
 
 Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
 For the differential run also set RUST_TREE to the pinned Exact3 root
-and RUSTUP_TOOLCHAIN to its rust-toolchain.toml channel. Set COMPILER_PIN_FILE
-to the compiler commit file, or set KPORT to its parent. The Laser git tree
-must contain that commit. LASER_TREE may point to a separate checkout.
+and RUSTUP_TOOLCHAIN to its rust-toolchain.toml channel. Set K_PIN or
+LASER_PIN to the compiler commit. If neither is set, the check reads
+COMPILER_PIN_FILE or $KPORT/compiler-pin. The Laser git tree must contain
+that commit. LASER_TREE may point to a separate checkout.
 The Pilot driver builds an archive of the pinned compiler in scratch.
 Cargo runs offline and locked. The harness uses Bash, Python 3, Node,
 Clang and llvm-ar. CC, AR, LASER_WASM_CC and SDKROOT override discovery.
@@ -100,11 +105,16 @@ bash oracle/km-all.sh
 ```
 
 Only the first command is needed to build K. It does not read Rust source.
-The second runs the differential, mutation and integration checks and
-writes evidence.json under CARGO_TARGET_DIR/route-check. Compare that file
-with the checked-in run record. ROUTE_WORK selects a separate output directory.
-The third prints the corpus-navigation samples. The last command independently
-seeds 40 faults per implementation file and records its logs under km/.
+The second runs the differential checks, 62 named mutations and integration
+tests. It writes evidence.json under CARGO_TARGET_DIR/route-check. Compare
+that file with the checked-in run record. ROUTE_WORK selects a separate
+output directory. The third prints the corpus-navigation samples.
+
+**The 560-edit sweep runs outside `check.sh`.** With `kmutate` on PATH,
+run `bash oracle/km-all.sh` to seed 40 edits in each of 14 files. The
+script records logs under km/ in the output directory and compares
+surviving edits with [the ledger](mutation-survivors.tsv).
+
 The compiler-generated bindings and the integration copy stay in scratch.
 The harness checks the compressed input and answer stream in
 oracle/vectors.jsonl.gz against a fresh run of the unmodified Rust library.
@@ -112,9 +122,9 @@ oracle/vectors.jsonl.gz against a fresh run of the unmodified Rust library.
 ## Differential coverage
 
 The word-based K library runs every original input under optimized native,
-forced ASan/UBSan and Wasm32. The CLI runs 61 distinct vectors covering
+forced ASan/UBSan and Wasm32. The CLI runs 62 distinct vectors covering
 all 33 operations plus 16 K tests under laser test. The two batches repeat
-the K tests. Only the 61 vectors count toward three_arm_vectors.
+the K tests. Only the 62 vectors count toward three_arm_vectors.
 The separate packed replay uses a Rust driver that lends slices to the
 unmodified pinned Pilot interpreter. It checks every response byte.
 PILOT_THREADS can reduce the default four workers.
@@ -153,7 +163,7 @@ Rust integration test. The adapter leaves those tests and the dependent
 unchanged. It installs the original inline test tails beside forwarding
 functions in a scratch copy and removes the original router body.
 
-Scaffolding excluded from coverage totals 1,743 lines directly in oracle/
+Scaffolding excluded from coverage totals 1,749 lines directly in oracle/
 (500 Rust) and 623 in oracle/adapter/ (569 Rust), using wc -l. The two
 generated packed K files add 2,685 lines. The copied original types and
 tests are excluded.

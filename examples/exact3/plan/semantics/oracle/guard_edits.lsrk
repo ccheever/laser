@@ -1,0 +1,70 @@
+pub fn test_plan_repack_limits() -> bool:
+	var ranges: FixedArray[u64,3]=fixed_new()
+	var dst: Arena[u8]=arena_new(1)
+	var changed: Arena[u64]=arena_new(0)
+	if plan_semantics_repack(bytes: b"", ranges: ranges.as_slice(), sources: b"", n: 2, all: false, edit dst:, edit changed:)!=PLAN_INVALID: return false
+	if plan_semantics_repack(bytes: b"", ranges: ranges.as_slice(), sources: b"ab", n: 1, all: false, edit dst:, edit changed:)!=PLAN_INVALID: return false
+	if plan_semantics_repack(bytes: b"", ranges: ranges.as_slice(), sources: b"", n: 1, all: false, edit dst:, edit changed:)!=1: return false
+	if plan_semantics_repack(bytes: b"", ranges: ranges.as_slice(), sources: b"\x02", n: 1, all: false, edit dst:, edit changed:)!=1: return false
+	ranges[2]=as_u64(2)<<32
+	if plan_semantics_repack(bytes: b"x", ranges: ranges.as_slice(), sources: b"", n: 1, all: true, edit dst:, edit changed:)!=PLAN_INVALID: return false
+	var other: Arena[u64]=arena_new(0)
+	return plan_semantics_repack(bytes: b"xy", ranges: ranges.as_slice(), sources: b"", n: 1, all: true, edit dst:, edit changed: other)==PLAN_CAPACITY
+
+pub fn test_plan_edit_buffers() -> bool:
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var pool=PlanStrings(id: 1, epoch: 0, pooled: 0, count: 0)
+	var t=plan_rows_new(PLAN_LAYOUT_HATCHES)
+	if plan_add_hatch(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: b"", word: b"a", platforms: 65536): return false
+	if not plan_add_hatch(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: b"", word: b"a", platforms: 65535): return false
+	if plan_semantics_intern(edit pool:, edit spans:, edit owned:, data: b"", s: b"a")!=0: return false
+	if plan_semantics_intern(edit pool:, edit spans:, edit owned:, data: b"", s: b"b")!=1: return false
+	var v=plan_rows_new(PLAN_LAYOUT_VIEWS)
+	var scratch: FixedArray[u8,3]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if plan_add_view(edit t: v, edit cells:, edit pool:, edit spans:, edit owned:, data: b"", tag: b"a", extension: b"b", package: b"a", displayed: true, binds: b"ab", ends: ends.as_slice(), agent: b"x", edit scratch: scratch.as_mut_slice().take_mut(1)): return false
+	if plan_add_view(edit t: v, edit cells:, edit pool:, edit spans:, edit owned:, data: b"", tag: b"a", extension: b"b", package: b"a", displayed: true, binds: b"ab", ends: ends.as_slice(), agent: b"x", edit scratch: scratch.as_mut_slice().take_mut(2)): return false
+	if not plan_add_view(edit t: v, edit cells:, edit pool:, edit spans:, edit owned:, data: b"", tag: b"a", extension: b"b", package: b"a", displayed: true, binds: b"ab", ends: ends.as_slice(), agent: b"x", edit scratch: scratch.as_mut_slice().take_mut(3)): return false
+	if v.rows!=1 or spans.len!=4 or not scratch.as_slice().eq_at(0, b"a b"): return false
+	var small: Arena[u8]=arena_new(1)
+	var local: Arena[PlanText]=arena_new(0)
+	var tiny=PlanStrings(id: 1, epoch: 0, pooled: 0, count: 0)
+	return not plan_add_view(edit t: v, edit cells:, edit pool: tiny, edit spans: local, edit owned: small, data: b"", tag: b"xx", extension: b"b", package: b"a", displayed: true, binds: b"ab", ends: ends.as_slice(), agent: b"x", edit scratch: scratch.as_mut_slice())
+
+pub fn test_plan_edit_indices() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var scratch: FixedArray[u8,4]=fixed_new()
+	var output: FixedArray[u8,4]=fixed_new()
+	var r3i0: FixedArray[u32,12]=fixed_new()
+	if plan_semantics_edit(data: b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", text: b"", name: b"a", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 3, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice(), edit result: r3i0.as_mut_slice())!=1: return false
+	if r3i0[1]!=0 or r3i0[7]!=1 or output[0]!=97: return false
+	var r3i1: FixedArray[u32,12]=fixed_new()
+	if plan_semantics_edit(data: b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", text: b"", name: b"a", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 3, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice(), edit result: r3i1.as_mut_slice())!=1: return false
+	if r3i1[1]!=1 or r3i1[7]!=1 or output[0]!=97: return false
+	var r3i4294967296: FixedArray[u32,12]=fixed_new()
+	if plan_semantics_edit(data: b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", text: b"", name: b"a", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 3, i: 4294967296, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice(), edit result: r3i4294967296.as_mut_slice())!=1: return false
+	if r3i4294967296[1]!=1 or r3i4294967296[7]!=1 or output[0]!=97: return false
+	var r4i0: FixedArray[u32,12]=fixed_new()
+	if plan_semantics_edit(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00", text: b"", name: b"a", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice(), edit result: r4i0.as_mut_slice())!=1: return false
+	if r4i0[1]!=0 or r4i0[7]!=1 or output[0]!=97: return false
+	var r4i1: FixedArray[u32,12]=fixed_new()
+	if plan_semantics_edit(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00", text: b"", name: b"a", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice(), edit result: r4i1.as_mut_slice())!=1: return false
+	if r4i1[1]!=1 or r4i1[7]!=1 or output[0]!=97: return false
+	var r4i4294967296: FixedArray[u32,12]=fixed_new()
+	if plan_semantics_edit(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00", text: b"", name: b"a", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 4294967296, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice(), edit result: r4i4294967296.as_mut_slice())!=1: return false
+	if r4i4294967296[1]!=1 or r4i4294967296[7]!=1 or output[0]!=97: return false
+	return true
+
+pub fn test_plan_dirty_repack() -> bool:
+	var v: FixedArray[u64,3]=fixed_new()
+	var dst: Arena[u8]=arena_new(0)
+	var changes: Arena[u64]=arena_new(0)
+	if not changes.push(1): return false
+	if plan_semantics_repack(bytes: b"", ranges: v.as_slice(), sources: b"", n: 1, all: false, edit dst:, edit changed: changes)!=PLAN_INVALID: return false
+	changes.pop()
+	if not dst.push(1): return false
+	return plan_semantics_repack(bytes: b"", ranges: v.as_slice(), sources: b"", n: 1, all: false, edit dst:, edit changed: changes)==PLAN_INVALID

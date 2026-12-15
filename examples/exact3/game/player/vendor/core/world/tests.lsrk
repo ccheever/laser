@@ -113,3 +113,9 @@ pub fn test_gc_scratch_exhaustion() -> bool:
 	slots[3]=GC_SCRATCH_MAX
 	let b=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
 	return b.status==3 and slots[1]==0
+
+pub fn test_gc_scratch_sizes() -> bool:
+	facets no_gc
+	if gc_scratch_words(0)!=4 or gc_scratch_words(1)!=10: return false
+	if gc_scratch_words(715827881)!=4294967290: return false
+	return gc_scratch_words(715827882)==0 and gc_scratch_words(4294967295)==0

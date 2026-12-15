@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/examples/canvas2d/game.rs,65,example,partial,3,canvas.lsrk,Sprite tick and game constants in K. Registration resources publication and callbacks in Rust
-game/web/examples/canvas2d/schema.rs,52,example,partial,3,canvas.lsrk schema.lsrk,Replay JSON and export tokens in K. Sim playback and CLI in Rust
+game/web/examples/canvas2d/game.rs,65,example,complete,3,canvas.lsrk,K declares metadata and decides list order setup input mutation presentation and identity. Host projects typed Game resources
+game/web/examples/canvas2d/schema.rs,52,example,complete,3,demo.lsrk canvas.lsrk schema.lsrk,K selects CLI branch and replay steps and writes JSON. Host loans Sim and handles stdio
 game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,Platform macro invocation. Stock and linked release modules exercised under Node
-game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,Credit map omissions packets epoch and retry policy. Rust retains readers pending rows deferred strings and message enumeration
-game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk,Binding scanner pad bits wheel and control admission. Rust constructs typed events and calls Bindings and Session
-game/web/src/exports.rs,142,src,partial,3,session.lsrk panic.lsrk,Poison visibility release and claim policy. Macro expansion and pointer lifetimes in Rust
-game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,Stamp queue timing reset stage status and byte writers. Rust owns typed session callbacks allocations and dependency effects
-game/web/src/panic.rs,114,src,partial,3,panic.lsrk,Admission and bounded typed or text receipt in K. Rust hook lock atomic globals downcast and Refusal visitor
-game/web/src/reload.rs,187,src,partial,3,reload.lsrk session.lsrk,Header refusal JSON budgets actions reset. Staged game content and fork calls in Rust
-game/web/src/schema.rs,151,src,partial,3,schema.lsrk names.lsrk diagnostics.lsrk,Validation table slots payloads and diagnostics in K. Typed builder and assembly in Rust
-game/web/src/schema/names.rs,100,src,partial,3,names.lsrk diagnostics.lsrk,Scoped paths index and collision policy in K. Registration walk shape storage and equality in Rust
-game/web/src/schema/page.rs,104,src,partial,3,schema.lsrk names.lsrk,Shape tokens export lines and compact inclusion in K. Rust reflection traversal Debug labels and joins
+game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,K orders reader effects and pending drains and controls retries credit omissions messages and packets. Rust projects readers and rows and expands macros
+game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk bytes.lsrk,K selects device admission and stamp consumption and physical ordering and rebind requests. Rust projects typed controls and expands macros
+game/web/src/exports.rs,142,src,partial,3,exports.lsrk session.lsrk panic.lsrk,K chooses claim warmup visibility and release. Rust expands downstream declarations and retains pointers
+game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk exports.lsrk,K controls placement and live clock requests storage and frame sequencing reset stage status and byte writers. Host retains open game and payload callbacks and typed loans. Poisoned release Wasm message codes have separate rung 2 tests only
+game/web/src/panic.rs,114,src,complete,3,panic.lsrk,K requests atomic claim hook lock downcast formatting or raised reads and owns receipt and overflow. Host performs effects
+game/web/src/reload.rs,187,src,complete,3,reload.lsrk session.lsrk,K selects effects and failures for adoption fork save and reconcile. Host lends staged bytes and typed Session
+game/web/src/schema.rs,151,src,complete,3,tables.lsrk schema.lsrk page.lsrk names.lsrk diagnostics.lsrk bytes.lsrk,K validates names and payloads and orders table and module assembly. Host holds borrowed actions typed shape vectors and stdout
+game/web/src/schema/names.rs,100,src,complete,3,names.lsrk diagnostics.lsrk bytes.lsrk,K orders registration and child visits and owns scoped keys sorted handles collision actions and diagnostics. Host lends Shape and its dependency equality
+game/web/src/schema/page.rs,104,src,complete,3,page.lsrk schema.lsrk names.lsrk bytes.lsrk,K selects tree events caps Unicode labels commands sidecar entries and page order. Host lends authoring and shape nodes
 game/web/tests/capabilities.rs,129,test,replayed,3,session.lsrk,Default and overridden renderer creation. GPU capability forwarding remains a dependency
 game/web/tests/deferred/mod.rs,216,test,replayed,3,bridge.lsrk,Unchanged internal tests including storage and stale payload seeds
 game/web/tests/embed_packets.rs,108,test,replayed,3,bridge.lsrk,Snapshot draining and aggregate credit

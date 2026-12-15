@@ -1,0 +1,168 @@
+file	line	byte_1_based	was	became	result	test
+api.lsrk	5	5	c>=GI_BUTTON	false	false	test_gi_class_edges
+api.lsrk	5	5	c>=GI_BUTTON	true	false	test_gi_class_edges
+api.lsrk	5	6	>=	>	false	test_gi_class_edges
+api.lsrk	11	5	not gi_digital(c)	false	false	test_gi_class_edges
+api.lsrk	16	5	gi_init(edit h:)!=0	true	false	test_gi_config_loans
+api.lsrk	25	20	or	and	false	test_gi_config_loans
+api.lsrk	25	5	not gi_utf8(s) or not gi_digital(c)	true	false	test_gi_config_loans
+api.lsrk	25	5	not	(removed)	false	test_gi_config_loans
+api.lsrk	25	23	not	(removed)	false	test_gi_config_loans
+api.lsrk	37	32	false	true	false	test_gi_config_loans
+api.lsrk	37	5	count!=gi_count(b)	false	false	test_gi_config_loans
+api.lsrk	37	10	!=	==	false	test_gi_config_loans
+api.lsrk	39	6	not gi_same_row(h:,r: gi_row(i),b:,t: gi_row(i))	true	false	test_gi_config_loans
+api.lsrk	39	6	not gi_same_row(h:,r: gi_row(i),b:,t: gi_row(i))	false	false	test_gi_config_loans
+api.lsrk	40	9	true	false	false	test_gi_config_loans
+api.lsrk	47	20	or	and	false	test_gi_constructed_refusals
+api.lsrk	47	38	or	and	false	test_gi_constructed_refusals
+api.lsrk	47	56	or	and	false	test_gi_constructed_refusals
+api.lsrk	47	5	not gi_utf8(a) or not gi_utf8(b) or not gi_utf8(c) or not gi_utf8(d)	false	false	test_gi_constructed_refusals
+api.lsrk	48	5	as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+12>as_u64(gi_space(h))	false	false	test_gi_constructed_refusals
+api.lsrk	49	5	code==402 or code==406	true	false	test_gi_constructed_refusals
+api.lsrk	50	9	==	!=	false	test_gi_constructed_refusals
+api.lsrk	50	22	==	!=	false	test_gi_constructed_refusals
+api.lsrk	50	5	code==403 or code==404	true	false	test_gi_constructed_refusals
+api.lsrk	50	15	or	and	false	test_gi_constructed_refusals
+api.lsrk	51	9	==	!=	false	test_gi_constructed_refusals
+api.lsrk	51	5	code==407	false	false	test_gi_constructed_refusals
+api.lsrk	52	5	code==405	true	false	test_gi_constructed_refusals
+api.lsrk	52	9	==	!=	false	test_gi_constructed_refusals
+axis.lsrk	8	5	(bits&0x7fffffff)>=0x7f800000	false	false	test_gi_axis_edges
+axis.lsrk	8	22	>=	>	false	test_gi_axis_edges
+axis.lsrk	10	19	<	<=	false	test_gi_axis_edges
+axis.lsrk	11	6	<	<=	equivalent	-
+axis.lsrk	29	6	>	>=	equivalent	-
+axis.lsrk	39	6	q==0.0	false	false	test_gi_axis_edges
+axis.lsrk	75	9	gi_sq(v)>gi_sq(best)	true	false	test_gi_axis_edges
+axis.lsrk	75	17	>	>=	false	test_gi_axis_edges
+axis.lsrk	83	6	h[r]==p	true	false	test_gi_axis_edges
+axis.lsrk	95	13	<=	<	false	test_gi_axis_edges
+axis.lsrk	125	17	>	>=	equivalent	-
+bindings.lsrk	28	6	i!=0 and h[a+1]!=2	false	equivalent	-
+bindings.lsrk	42	12	!=	==	false	test_gi_insertion_edges
+bindings.lsrk	78	33	>	>=	false	test_gi_insertion_edges
+bindings.lsrk	78	5	as_u64(s.len)+as_u64(GI_ROW)>as_u64(gi_space(h))	false	trap 1	test_gi_insertion_edges
+bindings.lsrk	112	21	<	<=	false	test_gi_insertion_edges
+bindings.lsrk	119	5	p>255 or tag>2 or not gi_utf8(s) or not gi_utf8(a)	false	false	test_gi_insertion_edges
+bindings.lsrk	119	11	or	and	false	test_gi_insertion_edges
+bindings.lsrk	119	20	or	and	false	test_gi_insertion_edges
+bindings.lsrk	119	38	or	and	false	test_gi_insertion_edges
+bindings.lsrk	132	5	tag==0	false	false	test_gi_insertion_edges
+bindings.lsrk	132	5	tag==0	true	false	test_gi_insertion_edges
+bindings.lsrk	167	7	controls.len==1 and controls[0]==h[r+2]	true	false	test_gi_config_lookup
+bindings.lsrk	167	23	and	or	false	test_gi_config_lookup
+bindings.lsrk	168	16	and	or	trap 1	test_gi_config_lookup
+bindings.lsrk	168	6	h[r+1]==2 and controls.len==4	false	false	test_gi_config_lookup
+control.lsrk	57	5	group==1 and ordinal<5	false	false	test_gi_class_edges
+control.lsrk	57	10	==	!=	false	test_gi_class_edges
+control.lsrk	58	5	group==2 and ordinal<6	true	false	test_gi_class_edges
+control.lsrk	59	25	<	<=	false	test_gi_class_edges
+control.lsrk	61	5	group==4 and ordinal<4	false	false	test_gi_class_edges
+control.lsrk	61	10	==	!=	false	test_gi_class_edges
+control.lsrk	61	25	<	<=	false	test_gi_class_edges
+control.lsrk	62	10	==	!=	false	test_gi_class_edges
+control.lsrk	82	16	<=	<	false	test_gi_class_edges
+control.lsrk	86	5	a.len!=b.len	false	false	test_gi_class_edges
+control.lsrk	112	5	s.len==0 or s.len>128	false	false	test_gi_class_edges
+control.lsrk	112	14	or	and	false	test_gi_class_edges
+devices.lsrk	21	5	x==GI_NONE or axis>=6	false	false	test_gi_join_edges
+devices.lsrk	37	5	kind>2 or p>256 or not gi_utf8(s)	false	false	test_gi_join_edges
+devices.lsrk	37	9	>	>=	false	test_gi_atomic_pulse
+devices.lsrk	37	16	>	>=	false	test_gi_join_edges
+devices.lsrk	48	5	p<256	false	false	test_gi_join_edges
+devices.lsrk	76	6	c==GI_NONE	true	false	test_gi_join_edges
+devices.lsrk	113	6	(mask&(as_u32(1)<<k))!=0	true	false	test_gi_join_edges
+devices.lsrk	127	7	h[r+1]!=2	true	false	test_gi_join_edges
+errors.lsrk	32	5	code==0	false	false	test_gi_error_room
+errors.lsrk	99	5	code==412	true	false	test_gi_error_room
+events.lsrk	51	24	==	!=	false	test_gi_contact_views
+events.lsrk	90	6	silent	true	false	test_gi_contact_views
+events.lsrk	92	7	not silent and h[x+3]!=0	true	false	test_gi_contact_views
+events.lsrk	130	9	<	<=	equivalent	-
+hub.lsrk	24	29	or	and	false	test_gi_contact_views
+hub.lsrk	24	41	or	and	false	test_gi_contact_views
+hub.lsrk	95	6	gi_load(h:,at: k)==id	true	false	test_gi_connection_isolation
+hub.lsrk	158	39	true	false	false	test_gi_connection_isolation
+hub.lsrk	199	6	n>gi_space(h)	true	false	test_gi_rebind_error_room
+hub.lsrk	199	6	n>gi_space(h)	false	trap 1	test_gi_rebind_error_room
+index.lsrk	9	5	p>255	false	trap 2	test_gi_index_edges
+index.lsrk	9	6	>	>=	false	test_gi_index_edges
+index.lsrk	34	6	h[x]!=h[pair]	false	false	test_gi_index_edges
+index.lsrk	35	6	gi_matches(h:,r: h[x+1],p:,s:)	true	false	test_gi_index_edges
+index.lsrk	46	9	<	<=	equivalent	-
+index.lsrk	55	5	as_u64(n)*18>as_u64(gi_space(h))	false	false	test_gi_index_edges
+index.lsrk	55	17	>	>=	false	test_gi_index_edges
+index.lsrk	81	45	<=	<	false	test_gi_many_presses
+index.lsrk	119	10	>	>=	false	test_gi_index_edges
+vendor/base/number.lsrk	73	6	a[i]!=b[i]	true	false	test_gi_exact_ties
+vendor/base/number.lsrk	132	11	!=	==	false	test_gi_decimal_paths
+vendor/base/number.lsrk	132	25	!=	==	false	test_gi_exact_ties
+vendor/base/number.lsrk	132	41	!=	==	false	test_gi_exact_ties
+vendor/base/number.lsrk	132	52	!=	==	false	test_gi_exact_ties
+vendor/base/number.lsrk	136	6	n!=1 or a[0]!=0	true	equivalent	-
+vendor/base/number.lsrk	139	10	>	>=	false	test_gi_exact_ties
+vendor/base/number.lsrk	180	5	j==6	true	false	test_gi_decimal_paths
+vendor/base/number.lsrk	183	5	j==9	true	false	test_gi_decimal_paths
+vendor/base/number.lsrk	192	5	j==18	true	false	test_gi_decimal_paths
+vendor/base/number.lsrk	196	5	j==22	false	false	test_gi_decimal_paths
+vendor/base/number.lsrk	198	5	j==24	false	false	test_gi_decimal_paths
+vendor/base/number.lsrk	198	5	j==24	true	false	test_gi_decimal_paths
+vendor/base/number.lsrk	246	27	<=	<	false	test_gi_decimal_paths
+vendor/base/number.lsrk	247	6	rest>half	false	false	test_gi_decimal_paths
+vendor/base/number.lsrk	249	6	rest>half or (rest==half and ((q&1)!=0 or (a*%factor)!=0))	false	false	test_gi_decimal_paths
+vendor/base/number.lsrk	267	5	scale<0	true	false	test_gi_decimal_paths
+vendor/base/number.lsrk	313	18	!=	==	false	test_gi_decimal_paths
+vendor/base/number.lsrk	320	6	digits-lead<=19	true	trap 2	test_gi_decimal_paths
+vendor/base/number.lsrk	331	7	==	!=	false	test_gi_decimal_paths
+vendor/base/number.lsrk	331	16	==	!=	false	test_gi_decimal_paths
+vendor/base/number.lsrk	339	19	<=	<	equivalent	-
+vendor/base/number.lsrk	342	11	<=	<	equivalent	-
+vendor/base/number.lsrk	342	25	<=	<	equivalent	-
+vendor/base/number.lsrk	342	65	<=	<	equivalent	-
+vendor/base/number.lsrk	352	5	dst.len==0	false	false	test_gi_decimal_paths
+vendor/base/number.lsrk	360	5	s.len==0	false	trap 1	test_gi_decimal_paths
+vendor/base/number.lsrk	429	5	a[1]!=0	true	timeout	-
+vendor/base/number.lsrk	447	21	==	!=	false	test_gi_decimal_paths
+parser.lsrk	102	67	false	true	equivalent	-
+parser.lsrk	102	78	false	true	false	test_gi_join_edges
+quantize.lsrk	7	14	0x7fffffff	0x7ffffffe	equivalent	-
+quantize.lsrk	9	18	>=	>	equivalent	-
+quantize.lsrk	9	20	0x47800000	0x477fffff	equivalent	-
+quantize.lsrk	9	20	0x47800000	0x47800001	equivalent	-
+quantize.lsrk	15	8	>=	>	equivalent	-
+quantize.lsrk	15	10	150	151	equivalent	-
+refusal.lsrk	24	5	as_u64(s.len)+2>as_u64(gi_space(h))	false	trap 1	test_gi_error_room
+refusal.lsrk	24	20	>	>=	false	test_gi_error_room
+refusal.lsrk	29	5	gi_space(h)<3	false	trap 1	test_gi_error_room
+refusal.lsrk	37	16	<	<=	false	test_gi_error_room
+refusal.lsrk	37	5	gi_space(h)<8	false	trap 1	test_gi_error_room
+refusal.lsrk	44	5	as_u64(s.len)+as_u64(prefix.len)+7>as_u64(gi_space(h))	false	trap 1	test_gi_error_room
+refusal.lsrk	44	39	>	>=	false	test_gi_error_room
+refusal.lsrk	64	8	h[r+1]!=2	true	false	test_gi_rebind_error_room
+refusal.lsrk	78	38	>	>=	false	test_gi_rebind_error_room
+storage.lsrk	18	10	<	<=	false	test_gi_writer_room
+storage.lsrk	32	5	n>gi_space(h)	false	false	test_gi_writer_room
+storage.lsrk	35	5	n!=0	true	equivalent	-
+storage.lsrk	82	5	n<m	false	false	test_gi_writer_room
+storage.lsrk	132	39	false	true	false	test_gi_writer_room
+storage.lsrk	133	6	<	<=	equivalent	-
+storage.lsrk	133	5	n<0	false	trap 2	test_gi_writer_room
+storage.lsrk	137	7	>	>=	equivalent	-
+storage.lsrk	139	5	n<0	false	trap 2	test_gi_writer_room
+storage.lsrk	139	6	<	<=	equivalent	-
+vendor/base/text.lsrk	16	10	>	>=	false	test_gi_text_limits
+vendor/base/text.lsrk	16	30	>	>=	false	test_gi_text_limits
+vendor/base/text.lsrk	46	6	upper and x>=97 and x<=122	false	false	test_gi_text_limits
+vendor/base/text.lsrk	56	9	<	<=	false	test_gi_text_limits
+vendor/base/text.lsrk	59	9	>=	>	false	test_gi_text_limits
+vendor/base/text.lsrk	68	23	<	<=	false	test_gi_text_limits
+vendor/base/text.lsrk	76	10	<	<=	equivalent	-
+vendor/base/text.lsrk	110	8	at<s.len	false	false	test_gi_text_limits
+vendor/base/text.lsrk	113	7	!=	==	false	test_gi_text_limits
+vendor/base/text.lsrk	113	6	k!=2	false	false	test_gi_text_limits
+vendor/base/text.lsrk	113	6	k!=2	true	false	test_gi_text_limits
+vendor/base/text.lsrk	123	5	x>=2048	false	false	test_gi_text_limits
+vendor/base/text.lsrk	156	22	==	!=	false	test_gi_text_limits
+vendor/base/text.lsrk	158	7	end==n	false	false	test_gi_text_limits
+vendor/base/text.lsrk	161	6	k!=2	false	false	test_gi_text_limits

@@ -92,3 +92,9 @@ presence	n=gr_put(edit dst:,p: n,s: word)	n=gr_put(edit dst:,p: n,s: b"")	public
 paths	if count>4294967295: return gr_NONE	if count>4294967295: return 0	prefix
 paths	if p>=parts.len: return gr_NONE	if p>=parts.len: return n	prefix
 process	if is_name: return gr_starts	if not is_name: return gr_starts	target
+unicode	(props&2097152)==0 or (k+1==len and (props&524288)==0)	(props&4194304)==0 or (k+1==len and (props&1048576)==0)	origin
+process	if at<end: return at+1	if at<end: return end	process
+subsumes	plain&secure	plain|secure	sub
+local	(v>>20)==0xac1	(v>>21)==0x560	local
+subsumes	if gr_eq(a: name,b: t.tail(g.a).take(g.b-g.a)) and gr_in_ops	if gr_in_ops	permit
+subsumes	if method!=0: n.mask=1<<(method-1)	n.mask=(1<<method)>>1	permit

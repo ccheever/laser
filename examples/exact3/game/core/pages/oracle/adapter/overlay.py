@@ -19,6 +19,9 @@ mod pages_abi {
 ''')
 shutil.copyfile(here/'map.rs',src/'paged.rs')
 shutil.copyfile(here/'stream.rs',src/'paged/stream.rs')
+shutil.copyfile(here/'blocks.rs',src/'paged/blocks.rs')
+from store import install
+install(original,dest)
 for file in (dest/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes()==(original/file.relative_to(dest)).read_bytes()

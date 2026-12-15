@@ -58,28 +58,49 @@ impl Slab {
         let mask = Self::mask(ptr);
         let bits: [u64; 8] = std::array::from_fn(|i| mask[i].get());
         crate::k::gs_page_count(&bits).unwrap() as usize''')
-    s = replace(s, '        !ptr.is_null() && unsafe', '\n    }', '''
-        !ptr.is_null() && crate::k::gs_page_has(
-            unsafe { Kind::mask(ptr)[row / 64].get() }, row as u32).unwrap()''')
+    s = body(s, 'row', '''
+        let at = crate::k::gs_page_address(row.try_into().unwrap(), self.rows as u32,
+            self.offset as u64, self.size as u64, self.layout.size() as u64).unwrap();
+        assert!(at <= self.layout.size() as u64);
+        // SAFETY: the checked page layout covers the row, including zero-sized rows.
+        ptr.add(at as usize)''')
+    s = body(s, 'has', '''
+        let at = crate::k::gs_table_position(index, self.kind.rows as u32).unwrap();
+        let ptr = self.slot(at.page as usize).ptr;
+        if ptr.is_null() { return false; }
+        // SAFETY: this table holds the page across the word read.
+        let word = unsafe { Kind::mask(ptr)[at.word as usize].get() };
+        crate::k::gs_page_has(word, at.row).unwrap()''')
     s = replace(s, '        // Each run header', '        let mut table = Table::new', '''
         if !crate::k::gs_table_headers(run_count as u32, r.rest().len() as u64).unwrap() {
             return invalid(r.position(), "run count exceeds remaining input bytes");
         }
         let mut plan = [0; 5];
-        let mut runs = Vec::with_capacity(run_count);
+        let headers = &r.rest()[..run_count * 8];
         for _ in 0..run_count {
             let at = r.position();
-            let (start, count) = (r.u32()?, r.u32()?);
-            if !crate::k::gs_table_run(&mut plan, kind.rows as u32, len, start, count).unwrap() {
+            let header = r.take(8)?;
+            if !crate::k::gs_table_read(&mut plan, header, kind.rows as u32, len).unwrap() {
                 return invalid(at, "runs of rows in order, within the entities ever made");
             }
-            let end = plan[0];
             if let Some((of, what)) = within {
-                if !(start..end).all(|index| of.has(index)) {
-                    return invalid(at, what);
+                let rows = of.kind.rows as u32;
+                let mut done = 0;
+                loop {
+                    let span = crate::k::gs_table_segment(header, rows, done).unwrap();
+                    if span.count == 0 { break; }
+                    let cur = crate::k::gs_table_position(span.first, rows).unwrap();
+                    let ptr = of.slot(cur.page as usize).ptr;
+                    if ptr.is_null() { return invalid(at, what); }
+                    // SAFETY: the backing table holds this page throughout the validation.
+                    let mask = unsafe { Kind::mask(ptr) };
+                    let words: [u64; 8] = std::array::from_fn(|i| mask[i].get());
+                    if !crate::k::gs_table_covered(&words[..of.kind.rows / 64], cur.row, span.count).unwrap() {
+                        return invalid(at, what);
+                    }
+                    done += span.count;
                 }
             }
-            runs.push((start, end));
         }
         let (slots, rows) = within.map_or((0, 0), |(t, _)| (t.slots.len(), t.kind.rows));
         let code = crate::k::gs_table_budget(&plan, len, each.unwrap_or(0) as u64,
@@ -93,6 +114,29 @@ impl Slab {
             _ => unreachable!(),
         }
         let max_pages = plan[4] as usize;
+''')
+    s = replace(s, '        for index in runs.into_iter()', '        Ok(table)', '''
+        for header in headers.chunks_exact(8) {
+            let mut done = 0;
+            loop {
+                let span = crate::k::gs_table_segment(header, kind.rows as u32, done).unwrap();
+                if span.count == 0 { break; }
+                let cur = crate::k::gs_table_position(span.first, kind.rows as u32).unwrap();
+                let page = cur.page as usize;
+                assert!(page < max_pages);
+                if table.slot(page).ptr.is_null() {
+                    let n = table.slots.len().max(page + 1);
+                    table.slots.resize(n, Cell::new(Slot::NONE));
+                    table.slots[page].set(kind.alloc(work));
+                }
+                let ptr = table.slot(page).ptr;
+                for row in cur.row..cur.row + span.count {
+                    // SAFETY: validated disjoint runs publish each present row exactly once.
+                    unsafe { kind.decode_row(ptr, row as usize, r)? };
+                }
+                done += span.count;
+            }
+        }
 ''')
     s = body(s, 'alloc', '''
         let mut slab = self.slab.borrow_mut();
@@ -113,12 +157,21 @@ impl Slab {
         unsafe { ptr.write_bytes(0, HEAD) };
         Slot { ptr, id }''')
     s = body(s, 'retain', '''
-        let mut slab = self.slab.borrow_mut();
-        for slot in slots.iter().map(Cell::get) {
-            if !slot.ptr.is_null() {
-                assert!(slab.session().gs_retain(0, slot.id).unwrap());
-            }
-        }''')
+        if slots.is_empty() { return; }
+        // Pack only ids for the loan. No row pointer crosses the ABI.
+        let mut small = [u32::MAX; 64];
+        let mut large;
+        let ids = if slots.len() <= small.len() {
+            &mut small[..slots.len()]
+        } else {
+            large = vec![u32::MAX; slots.len()];
+            &mut large[..]
+        };
+        for (id, cell) in ids.iter_mut().zip(slots) {
+            let slot = cell.get();
+            if !slot.ptr.is_null() { *id = slot.id; }
+        }
+        assert!(self.slab.borrow_mut().session().gs_retain_table(0, ids).unwrap());''')
     s = body(s, 'release', '''
         if slot.ptr.is_null() { return; }
         let effect = self.slab.borrow_mut().session().gs_release(0, slot.id).unwrap();

@@ -58,8 +58,13 @@ fn run_legacy() -> GrExample {
 }
 
 fn main() {
+    for n in 0..=0x10ffff {
+        if let Some(ch) = char::from_u32(n) {
+            assert_eq!(grbindings::ffi::base_whitespace(n).unwrap(), ch.is_whitespace(), "U+{n:04X}");
+        }
+    }
     let table = cases::cases();
-    let count = table.len() as u32;
+    let count = u32::try_from(table.len()).unwrap();
     assert_eq!(begin(0, 0, count).value, stock::replay_cases() as u64);
     assert_eq!(begin(1, 0, count).value, stock::replay_names() as u64);
     for i in 0..count {
@@ -117,7 +122,7 @@ fn main() {
         stock::replay_start_limit()
     );
     println!(
-        "example {} cases, legacy, 3 growth limits, starting limit",
+        "example {} cases, legacy, 3 growth limits, starting limit, whitespace on all 1112064 scalars",
         count
     );
 }

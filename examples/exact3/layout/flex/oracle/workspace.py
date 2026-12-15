@@ -1,4 +1,5 @@
 """Read the pinned worktree and instrument only a scratch copy."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,10 +28,42 @@ def run(*args, cwd=OUT, env=None, log=None, success=True):
     return p
 
 
+# Rewriting identical probe and adapter sources used to invalidate the
+# entire block dependency graph on every group check. Preserve timestamps
+# only for byte-identical files under the disposable worktree.
+_prior = {}
+
+
+def snapshot(paths):
+    for root in paths:
+        if not root.exists() or root.is_symlink():
+            continue
+        for p in root.rglob("*"):
+            if p.is_file() and not p.is_symlink():
+                _prior[p]=(hashlib.sha256(p.read_bytes()).digest(),p.stat().st_mtime_ns)
+
+
+def settle():
+    identical = {
+        p for p, (digest, _) in _prior.items()
+        if p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).digest() == digest
+    }
+    # Cargo does not necessarily track the file passed via --extern.
+    # If either ABI changed, leave the freshly copied crate root dirty.
+    abi_changed = any(p.suffix == ".rlib" and p not in identical for p in _prior)
+    for p in identical:
+        if abi_changed and p.parts[-3:] == ("flex", "src", "lib.rs"):
+            continue
+        mtime = _prior[p][1]
+        os.utime(p, ns=(mtime, mtime))
+    _prior.clear()
+
+
 def mirror(name):
     work = OUT / name
     # Symlink read-only project inputs. Only flex sources and the lock are copies.
     excluded = {"flex", "api"} if name.startswith("geo") else {"flex"}
+    snapshot([work/"layout"/folder for folder in excluded])
     for part, skip in [("", {"layout", "target", "Cargo.lock"}), ("layout", excluded)]:
         dst = work / part
         dst.mkdir(exist_ok=True)
@@ -43,7 +76,10 @@ def mirror(name):
 
 
 def suite(work, package="exact-layout-flex", *, release=True, env=None):
+    settle()
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package]
+    if work.name=="geoitemref":
+        cmd += ["--jobs","1"]
     if release:
         cmd += ["--release"]
     if package == "exact-layout-flex":

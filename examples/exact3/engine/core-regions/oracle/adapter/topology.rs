@@ -1,6 +1,6 @@
 pub fn interval(p: &Plan) -> Option<exact_core::keyed::schedule::Interval<NodesId>> {
     let [nodes, arms, carriers, regions, uses] = cr_places(p);
-    let mut work = vec![0; p.nodes.len() * 3];
+    let mut work = vec![0; crate::extent(p.nodes.len(), 3, 0).ok()? as usize];
     let mut span = [0; 3];
     if !regions_k::ffi::cr_interval(
         &nodes, &arms, &carriers, &regions, &uses, &mut work, &mut span,
@@ -18,7 +18,7 @@ pub fn layout_parent(p: &Plan, n: &exact_plan::NodesRow) -> Option<NodesId> {
     let id = regions_k::ffi::cr_layout_parent(
         n.parent.map_or(u32::MAX, |n| n.0),
         n.arm.map_or(u32::MAX, |a| a.0),
-        p.component_defs.len() as u32,
+        crate::count32(p.component_defs.len()).ok()?,
         &arms,
         &carriers,
         &regions,

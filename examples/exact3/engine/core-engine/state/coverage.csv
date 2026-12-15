@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/clock_arm.rs,614,src,partial,1,clock_arm.lsrk,Clock and carrier checks
-engine/core-engine/src/journal.rs,54,src,partial,1,journal.lsrk,Awaiting differential checks
-engine/core-engine/src/refusal.rs,145,src,partial,1,refusal.lsrk,Awaiting differential checks
-engine/core-engine/src/state.rs,621,src,partial,1,state.lsrk,Descriptor and log checks
+engine/core-engine/src/clock_arm.rs,614,src,complete,2,clock_arm.lsrk,K queue and timed plans and retained source requests. Host lends opaque event and clock handles
+engine/core-engine/src/journal.rs,54,src,complete,2,journal.lsrk,K name and value batch and turn rows. Rust projects the session and owns ABI vectors
+engine/core-engine/src/refusal.rs,145,src,complete,2,refusal.lsrk,Tagged core and event errors with pinned Unicode Debug and borrowed plan names
+engine/core-engine/src/state.rs,621,src,complete,2,state.lsrk,K settings and command tables and host requests and log and publication. External owners lend scene and callback handles

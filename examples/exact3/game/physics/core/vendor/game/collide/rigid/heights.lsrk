@@ -1,0 +1,139 @@
+// Grid is origin (x,y,z), spacing, first and last sample. The 4 by 4
+// neighbourhood has Z stride one. Index 5 is this cell's least corner.
+fn rg_grid_line(grid: Slice[u64],axis: u32,i: i64,flags: u64) -> u64:
+	return rg_nearest(v: i64_to_f64(i)*rg_f(grid[3])+rg_f(grid[axis*2]),faults: flags)
+
+fn rg_fold(h,lines: Slice[u64],k,axis: u32) -> bool:
+	facets fuel
+	if axis==2:
+		let one=rg_of(0x3f800000)
+		return rg_less(a: rg_step(a: h[k],b: h[k+4]),b: one,c: rg_step(a: h[k+1],b: h[k+5]),d: one)!=0
+	var d: u32=4
+	var t=k/4
+	if axis==1:
+		d=1
+		t=4+k%4
+	let drop=rg_step(a: h[k+5],b: h[k+5+d])
+	let rise=rg_step(a: h[k],b: h[k+d])
+	return rg_less(a: drop,b: rg_step(a: lines[t],b: lines[t+1]),c: rise,d: rg_step(a: lines[t+1],b: lines[t+2]))!=0
+
+fn rg_ridge(h,lines: Slice[u64],k: u32) -> bool:
+	facets fuel
+	if rg_fold(h:,lines:,k: k-1,axis: 1) or rg_fold(h:,lines:,k: k-5,axis: 1): return true
+	if rg_fold(h:,lines:,k: k-4,axis: 0) or rg_fold(h:,lines:,k: k-5,axis: 0): return true
+	return rg_fold(h:,lines:,k:,axis: 2) or rg_fold(h:,lines:,k: k-5,axis: 2)
+
+fn rg_plane(h,lines: Slice[u64],p,flags: u64,k,piece: u32) -> RgPatch:
+	facets fuel
+	if rg_fault(bits: flags,n: 15): return rg_alone(p:,piece:)
+	let x=k/4
+	let z=4+k%4
+	let u=k+1-piece
+	let v=k+4*piece
+	let dx=rg_step(a: h[u],b: h[u+4])
+	let dz=rg_step(a: h[v],b: h[v+1])
+	return rg_facet(p:,piece:,x: lines[x],y: h[k],z: lines[z],dx:,rx: rg_step(a: lines[x],b: lines[x+1]),dz:,rz: rg_step(a: lines[z],b: lines[z+1]))
+
+fn rg_point(h,lines: Slice[u64],k,at: u32,edit g: Slice[u64]) -> bool:
+	g[at]=lines[k/4]
+	g[at+1]=h[k]
+	g[at+2]=lines[4+k%4]
+	return true
+
+@export_abi
+pub fn rg_inside(grid: Slice[u64],p: u64) -> bool:
+	return rg_x(grid[4])<=rg_x(p) and rg_x(p)<rg_x(grid[5]) and rg_y(grid[4])<=rg_y(p) and rg_y(p)<rg_y(grid[5])
+
+@export_abi
+pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> u32:
+	facets fuel
+	if not rg_inside(grid:,p:): return 0
+	let fault=rg_field_fault(grid:,h:,p:,flags:)
+	if fault!=0: return fault
+	let x=rg_x(p)
+	let z=rg_y(p)
+	let west=x==rg_x(grid[4])
+	let north=z+1==rg_y(grid[5])
+	let east=x+1==rg_x(grid[5])
+	let south=z==rg_y(grid[4])
+	let rim=rg_bit(west)+2*rg_bit(north)+4*rg_bit(east)+8*rg_bit(south)
+	var xy: FixedArray[u64,8]=fixed_new()
+	var run: FixedArray[u64,8]=fixed_new()
+	for i in 0..<8:
+		var k=as_i64(x)
+		if i>=4: k=as_i64(z)
+		k=k+as_i64(i%4)-1
+		xy[i]=rg_grid_line(grid:,axis: i/4,i: k,flags:)
+		run[i]=xy[i]
+		if rg_fault(bits: flags,n: 32): run[i]=rg_bits(i64_to_f64(k))
+	let lines=run.as_slice()
+	var folds=16*rg_bit(rg_fold(h:,lines:,k: 5,axis: 2))
+	var creased: u64=0
+	var outer: u64=0
+	for i in 0..<4:
+		var k: u32=5
+		var on=west or south
+		if i==1:
+			k=9
+			on=east or south
+		if i==2:
+			k=10
+			on=east or north
+		if i==3:
+			k=6
+			on=west or north
+		let _=rg_point(h:,lines: xy.as_slice(),k:,at: 8+3*i,edit g:)
+		if on: outer=outer|(as_u64(1)<<i)
+		if on or rg_ridge(h:,lines:,k:): creased=creased|(as_u64(1)<<i)
+		g[24+2*i]=0x300000000000000
+		g[25+2*i]=rg_pair(x: 0,y: 0)
+		if rg_fault(bits: rim,n: i):
+			folds=folds|(as_u64(1)<<i)
+			continue
+		var ghost: u32=1
+		var cell: u32=1
+		var base: u32=1
+		var piece: u32=1
+		if i==1:
+			ghost=11
+			cell=6
+			base=5
+		if i==2:
+			ghost=14
+			cell=9
+			base=5
+			piece=0
+		if i==3:
+			ghost=4
+			cell=4
+			base=4
+			piece=0
+		if rg_fold(h:,lines:,k: base,axis: i%2): folds=folds|(as_u64(1)<<i)
+		let _=rg_point(h:,lines: xy.as_slice(),k: ghost,at: 32+3*i,edit g:)
+		let neighbour=rg_pair(x: x+(as_i32(cell/4)-1),y: z+(as_i32(cell%4)-1))
+		let patch=rg_plane(h:,lines:,p: neighbour,flags:,k: cell,piece:)
+		g[24+2*i]=patch.kind
+		g[25+2*i]=patch.plane
+	for i in 0..<2:
+		let patch=rg_plane(h:,lines:,p:,flags:,k: 5,piece: i)
+		g[20+2*i]=patch.kind
+		g[21+2*i]=patch.plane
+	if rg_fault(bits: flags,n: 14):
+		g[22]=g[20]
+		g[23]=g[21]
+		folds=folds&15
+	if rg_fault(bits: flags,n: 0):
+		folds=31
+		creased=15
+	if rg_fault(bits: flags,n: 24):
+		folds=rim
+		creased=outer
+	g[0]=2
+	g[1]=p
+	g[2]=flags
+	g[3]=0
+	g[4]=folds
+	g[5]=creased
+	g[6]=rim
+	g[7]=0
+	return 1

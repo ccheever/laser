@@ -100,6 +100,23 @@ fn effects(trace: &str, s: &mut Session) {
         record(trace, 11, name, &payload, &[], 0, &[]);
         commands(s.commands());
     }
+    // Edits to the earlier queues must preserve commands and arguments.
+    s.push_log("while queued".into());
+    record(trace, 9, "while queued", &[], &[], 0, &[]);
+    s.open_modal("dialog");
+    record(trace, 6, "dialog", &[], &[], 0, &[]);
+    let closed = s.close_modal(long);
+    record(trace, 7, long, &[], &[], 0, &[closed as u64]);
+    read_rows(
+        trace,
+        8,
+        s.open_modals()
+            .unwrap_or_default()
+            .iter()
+            .map(|m| (m.as_str(), &[][..])),
+    );
+    read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    commands(s.commands());
     for (mode, key, arity) in [
         (2, "reveal", 1),
         (1, "missing", 0),
@@ -128,5 +145,78 @@ fn effects(trace: &str, s: &mut Session) {
             rows.iter().map(|(n, v)| (n.as_str(), v.as_slice())),
         );
         commands(s.commands());
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap_or_default()
+                .iter()
+                .map(|m| (m.as_str(), &[][..])),
+        );
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    }
+}
+
+// once() keeps the first copy of a line within a single commit. Run
+// against the public turn so credit refusal also exercises publication.
+fn journal_turns(plan: &Plan) {
+    let name = "journal";
+    let mut s = launch(name, plan, 0., true).unwrap();
+    s.open_modal("waiting");
+    record(name, 6, "waiting", &[], &[], 0, &[]);
+    s.restore_commands(vec![("run".into(), vec![Value::Number(3.)])]);
+    record(name, 11, "run", &[3f64.to_bits()], &[], 0, &[]);
+    for (refuse, lines) in [
+        (false, vec![]),
+        (false, vec!["", "", "a", "水", "a", "a\0", "", "水"]),
+        (true, vec!["retry", "retry", "a"]),
+        (false, vec!["retry", "retry", "a"]),
+        (false, vec!["300f3c06c656", "2957ab39b58d", "300f3c06c656"]),
+        (false, vec!["a", "b", "c", "d", "e", "f", "g", "h", "i"]),
+        (false, vec!["a", "a"]),
+        (false, vec![""]),
+    ] {
+        let cap = s.limits().outcome_records;
+        if refuse {
+            s.limits().outcome_records = s.core().outcomes().len();
+        }
+        let before = s.journal().len();
+        let result = s.write_slots(Vec::new(), lines.iter().map(|s| s.to_string()).collect());
+        s.limits().outcome_records = cap;
+        let status = match result {
+            Ok(_) if !refuse => 0,
+            Err(ActionError::Core(exact_core::CoreVerdict::ResourceExhausted)) if refuse => 7,
+            other => panic!("{other:?}"),
+        };
+        let mut text = String::new();
+        let mut ends = Vec::new();
+        for line in lines {
+            text.push_str(line);
+            ends.push(text.len() as u64);
+        }
+        let added = s.journal().len() - before;
+        record(
+            name,
+            26,
+            &text,
+            &ends,
+            &[u64::from(!refuse)],
+            status,
+            &[added as u64],
+        );
+        read_rows(name, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+        read_rows(
+            name,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(
+            name,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
     }
 }

@@ -30,12 +30,13 @@ fn gs_test_pages(data: Slice[u8]) -> bool:
 		let op=data.read_u32_le(offset)
 		var copies: u32=0
 		var fresh: u32=0
+		if op==0 and not gs_page_retain_table(edit slots:, ids: live.as_slice().take(pages)): return false
+		if op==3 and not gs_page_retain_table(edit slots:, ids: held.as_slice().take(pages)): return false
 		for page in 0..<pages:
 			let current=live.at(page)
 			let snapshot=held.at(page)
 			var drop: u32=GS_NONE
 			if op==0:
-				if not gs_page_retain(edit slots:, id: current): return false
 				drop=snapshot
 				held[page]=current
 			if op==1 and gs_page_shared(slots:, id: current):
@@ -49,7 +50,6 @@ fn gs_test_pages(data: Slice[u8]) -> bool:
 				drop=snapshot
 				held[page]=GS_NONE
 			if op==3 and snapshot!=GS_NONE:
-				if not gs_page_retain(edit slots:, id: snapshot): return false
 				drop=old.at(page)
 				old[page]=current
 				live[page]=snapshot
@@ -123,3 +123,61 @@ pub fn test_gs_logical_capacity() -> bool:
 	let second=gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)
 	if second!=GS_DENIED: return false
 	return slots.len==1 and slots.at(0)==1
+
+// This is a private-state probe. A Rust caller has no way to construct
+// stale internal links or drive a count to MAX in a practical trace.
+fn gs_test_slot_value(edit slots: Arena[u64], value: u64) -> bool:
+	let id: u32=0
+	if slots.len!=1: return false
+	slots[id]=value
+	return true
+
+pub fn test_gs_invalid_slot_and_links() -> bool:
+	var slots: Arena[u64]=arena_new(0)
+	var pool: u32=GS_NONE
+	var spare: u32=GS_NONE
+	var pooled: u32=0
+	if gs_page_retain(edit slots:, id: 0): return false
+	if gs_page_shared(slots:, id: 0): return false
+	if gs_page_release(edit slots:, id: 0)!=0: return false
+	if gs_page_finish(edit slots:, edit pool:, edit spare:, edit pooled:, id: 0)!=0: return false
+	if gs_page_drain(edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_NONE: return false
+	if gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_NEW_BYTES: return false
+	// A live count cannot stand in for either kind of free list link.
+	pool=0
+	pooled=1
+	if gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_DENIED: return false
+	if pool!=0 or pooled!=1: return false
+	pool=GS_NONE
+	pooled=0
+	spare=0
+	if gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_DENIED: return false
+	if spare!=0: return false
+	if not gs_test_slot_value(edit slots:, value: 4294967295): return false
+	if gs_page_retain(edit slots:, id: 0): return false
+	if not gs_test_slot_value(edit slots:, value: GS_CACHED): return false
+	if gs_page_shared(slots:, id: 0): return false
+	if gs_page_release(edit slots:, id: 0)!=0: return false
+	return slots.at(0)==GS_CACHED
+
+pub fn test_gs_retain_table() -> bool:
+	var slots: Arena[u64]=arena_new(0)
+	var ids: FixedArray[u32, 4]=fixed_new()
+	var pool: u32=GS_NONE
+	var spare: u32=GS_NONE
+	var pooled: u32=0
+	if not gs_page_retain_table(edit slots:, ids: ids.as_slice().take(0)): return false
+	if gs_page_alloc(limit: 2, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_NEW_BYTES: return false
+	ids[1]=GS_NONE
+	if not gs_test_slot_value(edit slots:, value: 4294967294): return false
+	if gs_page_retain_table(edit slots:, ids: ids.as_slice()): return false
+	if slots.at(0)!=4294967294: return false
+	if not gs_test_slot_value(edit slots:, value: 1): return false
+	if gs_page_alloc(limit: 2, edit slots:, edit pool:, edit spare:, edit pooled:)!=GS_NEW_BYTES+1: return false
+	ids[2]=1
+	ids[3]=2
+	if gs_page_retain_table(edit slots:, ids: ids.as_slice()): return false
+	if slots.at(0)!=1 or slots.at(1)!=1: return false
+	ids[3]=0
+	if not gs_page_retain_table(edit slots:, ids: ids.as_slice()): return false
+	return slots.at(0)==3 and slots.at(1)==2

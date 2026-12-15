@@ -57,16 +57,48 @@ if joined:
     start = s.index('        if content && !rehash {')
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'hash.rs').read_text().rstrip() + s[end:]
+    # The pinned Rust references supply opaque identities. K returns
+    # the ordered writes and the marks and digest options to install.
+    old = '.map(|slot| slot.hash.get().filter(|_| slot.content))'
+    assert s.count(old) == 1
+    s = s.replace(old, """.map(|slot| {
+                    let memo = slot.hash.get();
+                    let saved = crate::gc::gc_resource_capture_digest(
+                        slot.content, memo.is_some(), memo.unwrap_or_default(),
+                    ).unwrap();
+                    saved.known.then_some(saved.digest)
+                })""")
+    start = s.index('        let mut replaced = Vec::new();', s.index('pub fn restore('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'restore.rs').read_text().rstrip() + s[end:]
+    from writes import write_bridge
+    s = write_bridge(s)
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
-    # Preserve the trait, histories, diagnostic formatting and panic text.
-    # K decides admission, epochs, cleanup, comparison and diagnostic keys.
+    # Pack the immutable schema once. K selects the physical slot
+    # and handles column refusals before the typed store sees the row.
+    p = src / 'registry.rs'
+    s = p.read_text()
+    for before, after in [
+        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,'),
+        ('        Ok(Schema {', '            stage_directory: Default::default(),'),
+    ]:
+        assert s.count(before) == 1
+        s = s.replace(before, before + '\n' + after)
+    p.write_text(s)
+    p = src / 'staged.rs'
+    s = p.read_text()
+    start = s.index('        let found = schema')
+    end = s.index('        let store = &self.world.store;', start)
+    p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])
+    # The host runs operations on its real histories. K schedules their
+    # captures, steps, hashes, diagnostic and release, including early exit.
     p = src / 'scratch.rs'
     s = p.read_text()
     start = s.index('struct Slot {')
     end = s.index('#[cfg(debug_assertions)]\nmod proof {')
     s = s[:start] + (here / 'scratch.rs').read_text() + '\n' + s[end:]
-    start = s.index('                if kept != loaded || kept != opened {')
-    end = s.index('\n            }\n            Ok(())', start)
+    start = s.index('            for _ in 0..ticks {')
+    end = s.index('\n        }', start)
     s = s[:start] + (here / 'proof.rs').read_text().rstrip() + s[end:]
     p.write_text(s)
 for file in (root / 'game').rglob('*.rs'):

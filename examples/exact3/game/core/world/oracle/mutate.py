@@ -77,6 +77,130 @@ if sys.argv[1:] == ['callbacks']:
         'retry_order': ('failure=2', 'failure=1'),
         'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
     }
+if sys.argv[1:] == ['restore']:
+    suite = 'restore_test'
+    edits = {
+        'capture_ordinary': ('if content and known:', 'if known:'),
+        'capture_missing': ('if content and known:', 'if content:'),
+        'capture_sealed': ('known: true, digest:)', 'known: true, digest: 0)'),
+        'capture_absent': ('known: false, digest: 0', 'known: false, digest: 1'),
+        'restore_divisor': ('let slots=words.len/5', 'let slots=words.len/4'),
+        'stride': ('words.len%5!=0', 'words.len%4!=0'),
+        'short_refusal': ('return 4294967295', 'return 0'),
+        'content_fault': ('skip_content and content', 'false'),
+        'skip_ordinary': ('skip_content and content', 'skip_content'),
+        'restore_unchanged': ('if words[at]==words[at+1]', 'if false'),
+        'identity': ('words[at]==words[at+1]', 'words[at]!=words[at+1]'),
+        'restore_content': ('let content=words[at+2]!=0', 'let content=false'),
+        'restore_known': ('known: words[at+3]!=0', 'known: true'),
+        'restore_saved': ('digest: words[at+4]', 'digest: words[at+3]'),
+        'deferred_slot': ('words[dst]=as_u64(i)', 'words[dst]=as_u64(writes)'),
+        'deferred_mark': ('words[dst+1]=revision', 'words[dst+1]=0'),
+        'clear_digest': ('words[dst+2]=0', 'words[dst+2]=1'),
+        'install_digest': ('if saved.known:', 'if false:'),
+        'stale_digest': ('words[dst+3]=saved.digest', 'words[dst+3]=0'),
+        'retained_count': ('return writes', 'return slots'),
+    }
+if sys.argv[1:] == ['columns']:
+    suite = 'columns_test'
+    edits = {
+        'partial_directory': ('if saved.len%3!=0:', 'if false:'),
+        'last_row': ('var hi=saved.len/3', 'var hi=saved.len/6'),
+        'lower_advance': ('lo=mid+1', 'lo=mid+2'),
+        'upper_cut': ('hi=mid', 'hi=lo'),
+        'id_bits': ('let current=saved[at]', 'let current=saved[at]&4294967295'),
+        'exact_hit': ('if current<id:', 'if current<=id:'),
+        'owner': ('if saved[at+2]!=1:', 'if false:'),
+        'owner_tag': ('if saved[at+2]!=1:', 'if saved[at+2]==0:'),
+        'slot': ('let slot=saved[at+1]', 'let slot=as_u64(mid)'),
+        'slot_overflow': ('if slot>4294967295:', 'if false:'),
+        'directory_miss': ('return as_u32(slot)\n\treturn 4294967295', 'return as_u32(slot)\n\treturn 0'),
+    }
+if sys.argv[1:] == ['writes']:
+    suite = 'writes_test'
+    edits = {
+        'no_owner': ('if strong==0: return 3', 'if strong==0: return 1'),
+        'weak_owner': ('strong==1 and weak==0', 'strong==1'),
+        'strong_owner': ('strong==1 and weak==0', 'strong<=2 and weak==0'),
+        'first_write': ('if written:', 'if not written:'),
+        'failed_clone': ('if not unique: return 3', 'if not unique: return 0'),
+        'repeat_mark': ('return 0\n\tif unique:', 'return 1\n\tif unique:'),
+        'reclone': ('if unique: return 1', 'if unique: return 2'),
+        'skip_copy': ('return 2\n\n// One', 'return 1\n\n// One'),
+        'digest_option': ('if known: return', 'if not known: return'),
+        'digest_value': ('known:, digest:, pending: false', 'known:, digest: 0, pending: false'),
+        'digest_clear': ('known:, digest: 0, pending: false', 'known:, digest:, pending: false'),
+        'empty_exchange': ('if first and occupied:', 'if first:'),
+        'drop_order': ('if first and occupied:', 'if occupied:'),
+        'resume': ('pending: true)', 'pending: false)'),
+        'exchange_mark': ('revision:, known: false, digest: 0)', 'revision: 0, known: false, digest: 0)'),
+        'changed_since': ('return revision>since', 'return revision>=since'),
+    }
+if sys.argv[1:] == ['directory']:
+    suite = 'directory_test'
+    edits = {
+        'slot_type': ('content[i]==slot', 'content[i]==id'),
+        'unsealed': ('sealed=true', 'sealed=false'),
+        'sealed_all': ('var sealed=false', 'var sealed=true'),
+        'paged_key': ('paged[i]==id', 'paged[i]==slot'),
+        'paged_operation': ('callback: i)', 'callback: 0)'),
+        'paged_absent': ('callback: 4294967295)', 'callback: 0)'),
+        'list_pairs': ('(bases.len&1)!=0', 'false'),
+        'list_half': ('let n=bases.len/2', 'let n=bases.len/3'),
+        'list_id': ('bases[at]==list', 'bases[at]!=list'),
+        'list_overflow': ('base>4294967295-as_u64(index)', 'base>=4294967295-as_u64(index)'),
+        'list_checked': ('if base>4294967295-as_u64(index):', 'if false:'),
+        'list_index': ('return base+as_u64(index)', 'return base'),
+        'list_absent': ('return 4294967296', 'return 4294967297'),
+    }
+if sys.argv[1:] == ['proof']:
+    suite = 'proof_test'
+    edits = {
+        'begin_size': ('state.len!=6: return 16', 'state.len<5: return 16'),
+        'start_empty': ('if ticks==0: return 0', 'if ticks==0: return 1'),
+        'budget': ('state[1]=ticks', 'state[1]=1'),
+        'finish_size': ('state.len!=6 or action', 'state.len<5 or action'),
+        'finish_empty': ('or action==0 or', 'or action==15 or'),
+        'finish_done': ('action>14', 'action>15'),
+        'skip_request': ('state[0]!=as_u64(action)', 'state[0]==as_u64(action)'),
+        'action_order': ('var next=action+1', 'var next=action+2'),
+        'pre_step': ('state[2]=value', 'state[2]=0'),
+        'kept_hash': ('state[3]=value', 'state[3]=0'),
+        'loaded_hash': ('state[4]=value', 'state[4]=0'),
+        'table_size': ('slots.len<4 or slots[1]', 'slots.len<3 or slots[1]'),
+        'table_rows': ('slots[1]>as_u64((slots.len-4)/6)', 'slots[1]>as_u64((slots.len-4)/5)'),
+        'keys_size': ('slots[1]>as_u64(keys.len)', 'slots[1]>=as_u64(keys.len)'),
+        'opened_hash': ('opened: value, edit keys:', 'opened: state[3], edit keys:'),
+        'diagnostic': ('state[5]=as_u64(result.count)+1', 'state[5]=as_u64(result.count)'),
+        'release': ('next=13', 'next=14'),
+        'charge': ('state[1]-=1', 'state[1]-=0'),
+        'first_error': ('state[5]!=0: next=15', 'state[5]!=0: next=0'),
+        'budget_end': ('state[1]==0: next=0', 'state[1]==0: next=1'),
+        'resume': ('else: next=1', 'else: next=2'),
+    }
+if sys.argv[1:] == ['owned']:
+    suite = 'owned_test'
+    edits = {
+        'row_alias': ('if meta[i]==page: refs+=1', 'if meta[i]==page: refs+=0'),
+        'unique_page': ('page: old)==1: return old', 'page: old)!=1: return old'),
+        'owner_table': ('meta.len!=9', 'meta.len<9'),
+        'page_room': ('bytes<1024', 'bytes<=1024'),
+        'tag_loss': ('data[dst+j]=data[src+j]', 'data[dst+j]=0'),
+        'clone_count': ('meta[6]+=1\n\t\tmeta[col]', 'meta[6]+=0\n\t\tmeta[col]'),
+        'row_limit': ('row>=64 or op>2', 'row>=63 or op>2'),
+        'text_room': ('value.len>16-size', 'value.len>=16-size'),
+        'existing_owner': ('if size!=0: return false', 'if false: return false'),
+        'release_tag': ('data[dst]=0\n\t\tmeta[7', 'data[dst]=1\n\t\tmeta[7'),
+        'release_kind': ('meta[7+col%2]+=1', 'meta[8]+=1'),
+        'append_bytes': ('data[dst+size+i]=value[i]', 'data[dst+size+i]=0'),
+        'lose_append': ('as_u8(size+value.len)', 'as_u8(size)'),
+        'owner_count': ('if op==0: meta[6]+=1', 'if op==0: meta[6]+=0'),
+        'manual_leak': ('if gc_owned_size(data:, page: loose)!=0:', 'if false:'),
+        'late_release': ('meta[8]+=gc_owned_size(data:, page: fragile)', 'meta[8]+=0'),
+        'wrong_share': ('next=meta[src*2+j]', 'next=meta[dst*2+j]'),
+        'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
+        'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)
