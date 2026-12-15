@@ -17,6 +17,7 @@ fn harvest_design_rows() {
         cases.push(json!(["rows_font_row",[name],font_row(name)]));
     }
     crate::theme::inherit::harvester::harvest(&mut cases);
+    crate::dr_controls::controls(&mut cases);
     std::fs::write(std::env::var("DESIGN_VECTORS").unwrap(),
         cases.iter().map(|v|format!("{v}\n")).collect::<String>()).unwrap();
 }

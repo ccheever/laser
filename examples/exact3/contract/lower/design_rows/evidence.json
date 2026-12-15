@@ -5,18 +5,22 @@
   },
   "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+  "rung3": {
+    "contract-lower": 205,
+    "exact-core-eval": 25
+  },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 1246,
-    "residual": 605,
-    "sha256": "6fffcdd76cc47e4893631e74cd2c81ec2e3882bf8131eb626bfe2cfa6aab8eda"
+    "approved": 1513,
+    "residual": 752,
+    "sha256": "1e3deffa25c851e756a119362033f4b565b150dc49522af2334d439196ff3b54"
   },
   "rung2": {
-    "vectors": 164,
-    "sha256": "fc89cb8c91780cf606f3db198df0db4d33f4dfad4168bb8106986ba8e298e212",
-    "three_arm": 172,
-    "wasm": 168
+    "vectors": 233,
+    "sha256": "9b8fba9d38d52354cbee844dd13afcc0e9cddf26e18e0f4daaf43a6de7377d3b",
+    "three_arm": 241,
+    "wasm": 237
   },
   "commands": [
     "cargo test --offline --locked -p contract-lower --lib harvest_design_rows",
@@ -24,7 +28,10 @@
     "$LASER build rows.lsrk --release --lean --static-lib librows.a --emit-abi abi",
     "$LASER test suite.lsrk --pilot-fuel 200000000",
     "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "node wasm.js 168",
+    "node wasm.js 237",
+    "rustc --edition=2024 --crate-type=rlib --crate-name dr_ffi abi/rows.rs -O -L . -l static=rows",
+    "cargo test --offline --locked -p contract-lower",
+    "cargo test --offline --locked -p exact-core-eval",
     "rustc --version"
   ]
 }

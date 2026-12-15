@@ -14,6 +14,12 @@ def harvest(target,tree):
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod design_harvest;\n')
     shutil.copyfile(here/'harvest.rs',src/'design_harvest.rs')
+    shutil.copyfile(here/"adapter/view.rs",src/"dr_view.rs")
+    with (src/"lib.rs").open("a") as f:
+        f.write("\n#[cfg(test)] mod dr_view;\n")
+    shutil.copyfile(here/"controls.rs",src/"dr_controls.rs")
+    with (src/"lib.rs").open("a") as f:
+        f.write("\n#[cfg(test)] mod dr_controls;\n")
     theme=src/'theme.rs'
     theme.write_text(theme.read_text().replace('mod inherit;', 'pub(crate) mod inherit;'))
     with (src/'theme/inherit.rs').open('a') as f:

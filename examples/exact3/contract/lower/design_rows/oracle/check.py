@@ -69,7 +69,9 @@ def main():
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
     shutil.copyfile(here/'wasm.js',work/'wasm.js')
     print(run('node','wasm.js',count))
-    report=dict(initial,host=platform.platform(),rustc=run('rustc','--version').strip(),
+    from overlay import integrated
+    counts=integrated(run,work,target,tree)
+    report=dict(initial,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
         rung2=dict(vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
         commands=commands)

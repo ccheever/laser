@@ -23,3 +23,15 @@ from the same snapshot used by styles. The test-only legacy fault
 branches and work counters stay in the overlay. A mutation changed the
 range rejection from or to and. The four independently invalid offsets
 now reject it. The first 164 records include all nine Forma kinds.
+
+## Control checks
+
+The syntax adapter lends a preorder view and the icons service's
+descriptions. K expands class products and keeps first uses per branch.
+The pinned schema gives no unhonoured FieldText or placeholder overrides
+on colour hosts. Only Field and accent-color can produce groups. The
+schema ROM supplies fidelity and exact reasons. Group host/control
+bitsets keep the table's order. The private control fixtures compare
+actual warning strings, source identities and order, including timed
+progress and a class resetting an accent. On this join all 205 lower
+and 25 dependent tests pass. No assertion here about producer coverage.
