@@ -173,14 +173,14 @@ impl<'a> StreamingJsonDecoder<'a> {
         let (start, keys) = (old.order().counters().tree_steps, old.key_operations());
         let desc = descriptors(old);
         let mut seen = vec![0; self.names.len()];
-        let (mut grammar, mut state, mut cost) = ([0; 5], [0; 11], [0; 7]);
+        let (mut grammar, mut state, mut cost) = ([0; 5], [0; 14], [0; 7]);
         cost[0] = self.fallback_budget as u64;
         let schema = old.schema();
         let field = schema.key_field;
         let mut fields = vec![Scalar::Null; self.names.len()];
         let n = old.order().len() as usize;
         let mut cursor = old.iter();
-        let mut slots = Vec::<u64>::new();
+        let mut slots = vec![0u64; n];
         let mut hashes = vec![0; n + 1];
         let mut nodes = vec![0; 4 * (n + 1)];
         let mut storage = Vec::new();
@@ -251,35 +251,41 @@ impl<'a> StreamingJsonDecoder<'a> {
                         )
                         .unwrap();
                         answer = 0;
-                        let mut id = |rank: u32| -> Result<SlotId, CoreFault> {
-                            while slots.len() < rank as usize {
-                                let slot = cursor.next().ok_or(CoreFault::StaleBase)?;
-                                slots.try_reserve(1)?;
-                                slots.push(
-                                    (u64::from(slot.slot) << 32) | u64::from(slot.generation),
-                                );
-                            }
+                        let id = |rank: u32| -> SlotId {
                             let packed = slots[rank as usize - 1];
-                            Ok(SlotId {
+                            SlotId {
                                 slot: (packed >> 32) as u32,
                                 generation: packed as u32,
-                            })
+                            }
                         };
                         match op {
+                            30 => {
+                                let next = cursor.next();
+                                let (slot, generation) =
+                                    next.map_or((0, 0), |v| (v.slot, v.generation));
+                                k::http_slot(
+                                    next.is_some(),
+                                    slot,
+                                    generation,
+                                    &mut state,
+                                    &mut slots,
+                                )
+                                .unwrap();
+                            }
+                            31 => return Err(CoreFault::StaleBase),
                             3 => return Err(CoreFault::BudgetExceeded),
                             20 => answer = index(&fields[field], 0, &mut cost)?,
                             21 => {
-                                let key = &old
-                                    .row(id(state[0] + 1)?)
-                                    .ok_or(CoreFault::StaleBase)?
-                                    .fields()[field];
+                                let key =
+                                    &old.row(id(state[13])).ok_or(CoreFault::StaleBase)?.fields()
+                                        [field];
                                 prior = Some(key);
                                 answer = same(key, &fields[field]) as u32
                             }
                             22 => answer = old.has_key(&fields[field]) as u32,
                             23 => answer = index(prior.unwrap(), state[0] + 1, &mut cost)?,
                             24 => {
-                                let slot = id(state[4])?;
+                                let slot = id(state[13]);
                                 let current = old.row(slot).ok_or(CoreFault::StaleBase)?.fields();
                                 let mut i = 0;
                                 loop {
@@ -326,20 +332,15 @@ impl<'a> StreamingJsonDecoder<'a> {
                                 break;
                             }
                             26 | 27 => {
-                                if state[10] != 0 {
-                                    id(state[10])?;
-                                }
                                 let slot = old.order().select_logical(state[8] - 1)?;
                                 if op == 26 {
                                     sink(KeyedEdit::MoveBefore {
                                         id: slot,
-                                        anchor: (state[10] != 0)
-                                            .then(|| id(state[10]))
-                                            .transpose()?,
+                                        anchor: (state[13] != 0).then(|| id(state[13])),
                                     })?
                                 }
                             }
-                            28 => sink(KeyedEdit::Delete(id(state[9])?))?,
+                            28 => sink(KeyedEdit::Delete(id(state[13])))?,
                             29 => break,
                             _ => unreachable!(),
                         }

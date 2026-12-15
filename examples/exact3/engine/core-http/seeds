@@ -6,3 +6,4 @@ if hashes[id]!=hash: continue@if hashes[id]==hash: continue
 if state[3]<state[4]:@if state[3]>state[4]:
 if phase!=0 and reply!=1:@if phase==0 and reply!=1:
 if stack[1]==0 and base+stack[0]>=64:@if stack[1]==0 and base+stack[0]>=63:
+if not present or i>=ids.len@if i>=ids.len
