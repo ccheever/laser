@@ -8,7 +8,7 @@ def provider(name,file):
     return mod
 
 projections=("convex","mesh")
-faults={"seal":"Ok(Self::project_table(vec![0,0,3]))","shape":"gd::Shape::Bool","encode":"()","decode":"Err(gd::DecodeError::End{at:r.position()})","cluster_patch":"Patch::default()","covers":"false","query_triangles":"()","authored_support":"0.","support_plane":"0.","canonical":"0","front":"self.is_mesh().then_some(V::ZERO)","face_height":"0.",
+faults={"sweep_regions":"false","seal":"Ok(Self::project_table(vec![0,0,3]))","shape":"gd::Shape::Bool","encode":"()","decode":"Err(gd::DecodeError::End{at:r.position()})","cluster_patch":"Patch::default()","covers":"false","query_triangles":"()","authored_support":"0.","support_plane":"0.","canonical":"0","front":"self.is_mesh().then_some(V::ZERO)","face_height":"0.",
         "capsule_travel":"None","arm":"V::ZERO","clamp_normal":"V::ZERO",
         "separating_axis":"V::ZERO","nearest":"None","contact":"Patch::default()",
         "from_shape":'Err(StepError::Invalid("shape reference"))',"attach":"()","place":"()",
@@ -52,6 +52,8 @@ def install(src,skip=False):
         ("pub(crate) fn contact(","pub(crate) fn source_contact(")]:
         a=s.index(first)
         s=s[:a]+s[s.index(after,a):]
+    s=s[:s.index("pub(crate) fn sweep_regions(")]+body("sweep")+s[s.index("#[cfg(physics_sweep_progress)]"):]
+    s=s.replace("    k_poly: Vec<u32>,","    k_axes: Vec<u32>,\n    k_ranks: Vec<f32>,\n    k_poly: Vec<u32>,")
     p.write_text(s+"\n"+body("parts")+body("support")+body("mesh_contact"))
     p=d/"rounded.rs"
     s=p.read_text().replace("fn incoming(p:Patch)->k::P3Patch{",
@@ -111,4 +113,5 @@ suites=[
     ("edge","3d",["--lib","--","--include-ignored","--test-threads=1","edge_tests::","through_tests::"]),
     ("mesh","3d",["--lib","--","--include-ignored","--test-threads=1","seam_tests::","mesh_cost::","geometry_corpus::meshes::"]),
     ("surfaces","3d",["--test","mesh_saves","--test","interior_edges","--","--test-threads=1"]),
+    ("sweep","3d",["--test","mesh_sweeps","--","--test-threads=1"]),
     ("hulls","hulls",["--","--test-threads=1"])]

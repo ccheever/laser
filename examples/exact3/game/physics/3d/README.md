@@ -62,7 +62,7 @@ test inputs and copies of the original test files.
 | Root and rotation | 506 | 160 | 115 | 45 | 1010 |
 | Mesh | 559 | 148 | 252 | 80 | 296 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
-| Geometry | 464 | 361 | 292 | 0 | 127 |
+| Geometry | 512 | 413 | 380 | 0 | 130 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
 

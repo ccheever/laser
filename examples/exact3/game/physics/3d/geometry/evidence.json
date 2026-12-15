@@ -93,6 +93,10 @@
       "exit": 0
     },
     {
+      "command": "env P3_FAULT=sweep_regions ./record",
+      "exit": 0
+    },
+    {
       "command": "env P3_FAULT=seal ./record",
       "exit": 0
     },
@@ -1027,12 +1031,157 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
       "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 1
     }
   ],
   "vectors": {
     "shape": 151,
     "parts": 162,
     "mesh_contact": 202,
+    "sweep": 78,
     "shadow": 101,
     "support": 202,
     "measure": 202,
@@ -1040,29 +1189,30 @@
     "schema": 1,
     "table": 33
   },
-  "sha256": "b48e0332068009f7be59799e88564bdfe85a47413fb8ca1ecaacee6e818e6eef",
-  "vectors_sha256": "72e911d61e97af7a4f25c8dbb983f7858d0f4e60d268544cb4cbb3a6cab8cd23",
-  "wasm_vectors": 1198,
-  "three_arm_tests": 1198,
+  "sha256": "2282caaa92d02ed857890f24096bce8de73641e64acc82a86dc16ccd2a897e5c",
+  "vectors_sha256": "0efd1d894d89b0502f9e921f2de0cf807e7fbc0cdae1e7de34344499ef98c57a",
+  "wasm_vectors": 1276,
+  "three_arm_tests": 1276,
   "native64": {
-    "approved": 2139,
-    "residual": 852
+    "approved": 2286,
+    "residual": 896
   },
   "wasm32": {
-    "approved": 2139,
-    "residual": 852
+    "approved": 2286,
+    "residual": 896
   },
-  "rust_vectors": 1198,
+  "rust_vectors": 1276,
   "native_adapter": {
-    "rows": 1198,
+    "rows": 1276,
     "bypass_differences": {
+      "sweep_regions": 78,
       "seal": 10,
       "shape": 1,
       "encode": 30,
       "decode": 30,
       "cluster_patch": 202,
-      "covers": 153,
-      "query_triangles": 141,
+      "covers": 231,
+      "query_triangles": 207,
       "authored_support": 196,
       "support_plane": 196,
       "canonical": 202,
@@ -1077,7 +1227,7 @@
       "from_shape": 96,
       "attach": 196,
       "place": 196,
-      "bounds": 505,
+      "bounds": 583,
       "sweep_slop": 201,
       "child_reach": 174,
       "lowest": 168,
@@ -1195,6 +1345,24 @@
     "slab_closed",
     "slab_first",
     "slab_second",
-    "slab_end"
+    "slab_end",
+    "dispatch_a",
+    "dispatch_b",
+    "dispatch_meshes",
+    "dispatch_mesh_first",
+    "dispatch_empty",
+    "single",
+    "single_end",
+    "table_header",
+    "scan",
+    "scan_rank",
+    "scan_lateral",
+    "scan_axis",
+    "scan_short",
+    "scan_precise",
+    "scan_point",
+    "scan_side",
+    "scan_span",
+    "scan_clip"
   ]
 }

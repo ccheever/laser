@@ -159,10 +159,29 @@ fn p3_gt_pair(d: Slice[u8], s: Slice[u32], i: u32) -> u32:
 	var hits: FixedArray[u32, 256]=fixed_new()
 	let contact=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: false, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	if contact.status!=0: return 215
+	let limited=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: true, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	var expected=contact.patch.count
+	if ((a.tag==1 and a.half.y>0.0) or (b.tag==1 and b.half.y>0.0)) and expected>1: expected=1
+	if limited.status!=0 or limited.patch.count!=expected: return 216
 	return p3_gt_patch(d:, i: i+16, p: contact.patch)
+
+fn p3_gt_dispatch(a, b: P3ConvexFrame, expected: u32) -> bool:
+	facets fuel
+	var p: FixedArray[u32, 1]=fixed_new()
+	var b1: FixedArray[u32, 1]=fixed_new()
+	var h: FixedArray[u32, 1]=fixed_new()
+	var tmp: FixedArray[u32, 1]=fixed_new()
+	var scratch: FixedArray[u32, 1]=fixed_new()
+	let r=p3_contact(a:, sa: p.as_slice(), b:, sb: b1.as_slice(), last: gm_v3_zero(), cap: 32, handicap: false, single: false, edit poly: h.as_mut_slice(), edit buffer: tmp.as_mut_slice(), edit hits: scratch.as_mut_slice())
+	return r.status==expected and r.patch.count==0
 
 fn p3_gt_mesh_contact(d: Slice[u8], i: u32, a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb: Slice[u32]) -> u32:
 	facets fuel
+	var empty=a
+	empty.tag=0
+	if not p3_gt_dispatch(a:, b:, expected: 1) or not p3_gt_dispatch(a: b, b: a, expected: 2): return 273
+	if not p3_gt_dispatch(a:, b: a, expected: 0): return 274
+	if not p3_gt_dispatch(a:, b: empty, expected: 0) or not p3_gt_dispatch(a: empty, b: a, expected: 0): return 275
 	let enabled=p3_gt_word(d:, i:)!=0
 	let travel=P3GeoTravel(present: enabled, a: p3_gt_vec(d:, i: i+7), b: p3_gt_vec(d:, i: i+10))
 	let request=P3GeoMeshRequest(cluster: p3_gt_word(d:, i: 51), last: p3_gt_vec(d:, i: i+1), slop: 0.01, side: p3_gt_vec(d:, i: i+4), has_side: enabled, travel:, seed: false)
@@ -178,6 +197,70 @@ fn p3_gt_mesh_contact(d: Slice[u8], i: u32, a: P3ConvexFrame, sa: Slice[u32], b:
 			let low=p3_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice().take_mut(0))
 			if low.status!=8 or low.patch.count!=0: return 272
 	return p3_gt_patch(d:, i: i+13, p: result.patch)
+
+fn p3_gt_ranks(d: Slice[u8], i: u32, scan: P3GeoScan, axes: Slice[u32], edit ranks: Slice[f32]) -> bool:
+	facets fuel
+	let n=scan.count
+	for j in 0..<n:
+		let at=i+16*j
+		if not p3_gt_xyz(d:, i: at, v: p3_convex_vec(s: axes, at: 4*j)): return false
+		if not p3_gt_xyz(d:, i: at+3, v: scan.local.a): return false
+		if not p3_gt_xyz(d:, i: at+6, v: scan.local.b): return false
+		if not p3_gt_xyz(d:, i: at+9, v: scan.local.c): return false
+		if not p3_gt_same(d:, i: at+12, x: scan.eps): return false
+		if axes[4*j+3]!=p3_gt_word(d:, i: at+13): return false
+		ranks[2*j]=p3_gt_f(d:, i: at+14)
+		ranks[2*j+1]=p3_gt_f(d:, i: at+15)
+	return true
+
+fn p3_gt_offers(d: Slice[u8], i: u32, best: P3GeoBest, eps: f32, hits: Slice[u32]) -> u32:
+	facets fuel
+	var n=best.count
+	if n==0: n=1
+	for j in 0..<n:
+		let at=i+15*j
+		if not p3_gt_xyz(d:, i: at, v: best.n): return 0
+		if not p3_gt_same(d:, i: at+3, x: best.gap): return 0
+		if not p3_gt_same(d:, i: at+4, x: eps): return 0
+		if not p3_gt_same(d:, i: at+5, x: best.share): return 0
+		if (p3_gt_word(d:, i: at+6)!=0)!=(best.count!=0): return 0
+		if best.count!=0 and not p3_gt_witness(d:, i: at+7, hit: p3_convex_hit(s: hits, i: j)): return 0
+	return i+15*n
+
+fn p3_gt_sweep(d: Slice[u8], i: u32, a, b: P3ConvexFrame, sa, sb: Slice[u32], cluster: u32) -> u32:
+	facets fuel
+	let mode=p3_gt_word(d:, i:)
+	let request=P3GeoSweep(cluster:, travel: p3_gt_f(d:, i: i+1), last: p3_gt_vec(d:, i: i+2), slop: p3_gt_f(d:, i: i+5), side: p3_gt_vec(d:, i: i+6), has_side: (mode&4)!=0, reverse: (mode&1)!=0, seed: false, witness: (mode&2)!=0, near: p3_gt_f(d:, i: i+9), depth: p3_gt_f(d:, i: i+10))
+	if p3_gt_word(d:, i: i+11)!=1: return 300
+	if p3_sweep_pair(a:, b:)!=1 or p3_sweep_pair(a: b, b: a)!=2: return 301
+	if p3_sweep_pair(a:, b: a)!=0 or p3_sweep_pair(a: b, b:)!=0: return 302
+	var rank=i+13
+	let end=rank+16*p3_gt_word(d:, i: i+12)
+	var cursor=end+1
+	if cursor+15*p3_gt_word(d:, i: end)!=d.len/4: return 303
+	var axes: FixedArray[u32, 480]=fixed_new()
+	var ranks: FixedArray[f32, 240]=fixed_new()
+	var poly: FixedArray[u32, 96]=fixed_new()
+	var buffer: FixedArray[u32, 96]=fixed_new()
+	var hits: FixedArray[u32, 256]=fixed_new()
+	var start: u32=0
+	while true:
+		let scan=p3_sweep_scan(frame: a, s: sa, shape: b, points: sb, request:, start:, edit axes: axes.as_mut_slice())
+		if scan.status!=0: return 304
+		if scan.i==0xffffffff: break
+		if scan.next<=start or rank+16*scan.count>end: return 305
+		if not p3_gt_ranks(d:, i: rank, scan:, axes: axes.as_slice(), edit ranks: ranks.as_mut_slice()): return 306
+		rank=rank+16*scan.count
+		let best=p3_sweep_pick(frame: a, s: sa, shape: b, points: sb, scan:, request:, axes: axes.as_slice(), ranks: ranks.as_slice(), edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+		if best.count==0xffffffff: return 307
+		cursor=p3_gt_offers(d:, i: cursor, best:, eps: scan.eps, hits: hits.as_slice())
+		if cursor==0: return 308
+		if scan.count>0:
+			let short=p3_sweep_scan(frame: a, s: sa, shape: b, points: sb, request:, start:, edit axes: axes.as_mut_slice().take_mut(0))
+			if short.status!=8: return 309
+		start=scan.next
+	if rank!=end or cursor!=d.len/4: return 310
+	return 0
 
 fn p3_gt_shadow(d: Slice[u8]) -> u32:
 	facets fuel
@@ -218,6 +301,7 @@ fn p3_gt_shadow(d: Slice[u8]) -> u32:
 			if cursor+6>d.len/4 or not p3_gt_point(d:, i: cursor, v:): return 255
 			cursor=cursor+6
 		start=node+1
+	if p3_gt_word(d:, i: 0)==9: return p3_gt_sweep(d:, i: cursor, a:, b:, sa: sa.as_slice(), sb: sb.as_slice(), cluster: part)
 	if p3_gt_word(d:, i: 0)==6: return p3_gt_mesh_contact(d:, i: cursor, a:, sa: sa.as_slice(), b:, sb: sb.as_slice())
 	if cursor!=d.len/4: return 256
 	return 0
@@ -255,6 +339,9 @@ fn p3_gt_table(d: Slice[u8]) -> u32:
 		if s[2]!=0: return 284
 		return 0
 	let used=s[2]
+	if used==3:
+		let exact=p3_shapes_decode(src:, at: 0, edit packed: packed.as_mut_slice(), edit s: s.as_mut_slice().take_mut(3), edit tmp: scratch.as_mut_slice())
+		if exact.code!=0: return 293
 	let items=s.as_slice().take(used).tail(3)
 	var sealed: FixedArray[u32, 800]=fixed_new()
 	if p3_shapes_seal(items:, hulls: s[0], meshes: s[1], edit s: sealed.as_mut_slice().take_mut(used-1))!=8: return 285
@@ -270,6 +357,7 @@ fn p3_gt_table(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_geometry(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_gt_word(d:, i: 0)==9: return p3_gt_shadow(d)
 	if p3_gt_word(d:, i: 0)>=7: return p3_gt_table(d)
 	if p3_gt_word(d:, i: 0)>=5: return p3_gt_shadow(d)
 	if p3_gt_word(d:, i: 0)==0: return p3_gt_input(d)

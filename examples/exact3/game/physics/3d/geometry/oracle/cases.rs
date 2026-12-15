@@ -297,6 +297,9 @@ fn shadow(g:&Geometry,shape:&Geometry,part:usize,at:Pose){
         write_patch(&mut row,&patch);
         emit("mesh_contact",row);
     }
+    if part==0 && (shape.centre.x==0. || shape.centre.x==0.5 || shape.centre.x==1.05 || shape.centre.x<0.){
+        for mode in [0,2,3,7,10,11]{sweep_observe(g,shape,part,&w,mode);}
+    }
     emit("shadow",w);
 }
 
@@ -345,4 +348,49 @@ fn table_bytes(table:&Shapes3D){
             out("table",vec![8,code,at as _,why,r.position() as _],&bytes);
         }
     }
+}
+
+fn sweep_observe(g:&Geometry,shape:&Geometry,part:usize,base:&[u32],mode:u32){
+    use std::cell::RefCell;
+    let last=if mode&1==0{V::Z}else{-V::Z};
+    let travel=if mode&8==0{0.0}else{0.5};
+    let near=0.06f32;
+    let depth=0.03f32;
+    let side=shape.centre-V::Z;
+    let slop=0.001f32;
+    let mut scratch=GeoScratch::default();
+    if mode&4!=0{scratch.side=Some(side);}
+    let mut row=base.to_vec();
+    row[0]=9;
+    row.extend([mode,f32::to_bits(travel)]);
+    v(&mut row,last); row.push(slop.to_bits()); v(&mut row,side);
+    row.extend([near.to_bits(),depth.to_bits()]);
+    let ranks=RefCell::new(Vec::new());
+    let mut visits=Vec::new();
+    let mut a=g.part(part);
+    let mut b=shape.part(0);
+    if mode&1!=0{std::mem::swap(&mut a,&mut b);}
+    let active=sweep_regions(&a,&b,(travel,last,slop),(mode&2!=0).then_some((near,depth)),&mut scratch,
+        |n,t,eps,share|{
+            let mut r=ranks.borrow_mut();
+            let i=r.len()/16;
+            let gap=if mode&8==0{0.01}else{(i%4) as f32*0.015};
+            let time=if mode&8==0{share}else{(i%5) as f32*0.15};
+            v(&mut r,n);for p in t{v(&mut r,p);}
+            r.extend([eps,share,gap,time].map(f32::to_bits));
+            (gap,time)
+        }, |n,gap,eps,share,hit|{
+            v(&mut visits,n);
+            visits.extend([gap,eps,share].map(f32::to_bits));
+            visits.push(hit.is_some() as u32);
+            let w=hit.unwrap_or_default();
+            v(&mut visits,w.a);v(&mut visits,w.b);visits.extend(w.feature);
+        });
+    row.push(active as u32);
+    let ranks=ranks.into_inner();
+    row.push((ranks.len()/16) as u32);
+    row.extend(ranks);
+    row.push((visits.len()/15) as u32);
+    row.extend(visits);
+    emit("sweep",row);
 }

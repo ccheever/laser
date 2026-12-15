@@ -37,6 +37,13 @@ fn p3_contact(a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb: Slice[u32]
 		result.patch=p3_convex_flip(p3_convex_round_contact(a: b, b: a, store: sa, cap:))
 	else:
 		return p3_convex_contact(a:, sa:, b:, sb:, preference: 0.001, screen: 0.0001, screened: true, handicap:, edit poly:, edit buffer:, edit hits:)
-	if single and (p3_geo_capsule(a) or p3_geo_capsule(b)) and result.patch.count>1:
-		result.patch.count=1
+	result.patch=p3_geo_finish_pair(a:, b:, patch: result.patch, reverse: false, single:)
+	return result
+
+@export_abi
+fn p3_geo_finish_pair(a, b: P3ConvexFrame, patch: P3Patch, reverse, single: bool) -> P3Patch:
+	var result=patch
+	if reverse: result=p3_convex_flip(patch)
+	if single and (p3_geo_capsule(a) or p3_geo_capsule(b)) and result.count>1:
+		result.count=1
 	return result

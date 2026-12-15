@@ -97,3 +97,21 @@ slab_closed@parts	gm_abs(x)>p3_convex_coord	gm_abs(x)>=p3_convex_coord
 slab_first@parts	a.tag==1 and a.half.y==0.0 and b.tag==2	true
 slab_second@parts	b.tag==1 and b.half.y==0.0 and a.tag==2	true
 slab_end@parts	b.tag==1 and b.half.y==0.0 and a.tag==2	b.tag==1 or b.half.y==0.0 and a.tag==2
+dispatch_a@contact	a.tag==0 or b.tag==0	a.tag==0 and b.tag==0
+dispatch_b@contact	b.tag==0 or (a.tag==4	b.tag==0 and (a.tag==4
+dispatch_meshes@contact	a.tag==4 and b.tag==4	a.tag==4 and b.tag!=4
+dispatch_mesh_first@contact	if a.tag==4:	if false:
+dispatch_empty@contact	a.tag==0 or b.tag==0 or (a.tag==4 and b.tag==4)	false
+single@contact	if single and	if false and
+single_end@contact	p3_geo_capsule(a) or p3_geo_capsule(b)	p3_geo_capsule(a) and p3_geo_capsule(b)
+table_header@tables	s.len<3: return p3_hull_short	s.len<=3: return p3_hull_short
+scan@sweep	if not p3_mesh_overlaps(a: query, b: area):	if true:
+scan_rank@sweep	time>best.time	time<best.time
+scan_lateral@sweep	if not lateral: share=	if lateral: share=
+scan_axis@sweep	if reverse: v=	if false: v=
+scan_short@sweep	if size>=axes.len/4:	if size>axes.len/4:
+scan_precise@sweep	1.0e-6*gm_max	1.0e-5*gm_max
+scan_point@sweep	if not request.witness or	if true or
+scan_side@sweep	if request.reverse: hit=	if false: hit=
+scan_span@sweep	if count>=hits.len/8:	if true:
+scan_clip@sweep	if poly.len<9:	if poly.len<99:

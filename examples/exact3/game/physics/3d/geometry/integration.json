@@ -5,9 +5,10 @@
     "geometry/oracle/adapter/frame.rs": "f8aa902584e7914d282a29f93b2bafd1694e5155ff9c788e7d8778cae1495426",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
     "geometry/oracle/adapter/mesh_contact.rs": "58d8f6d9ed220f8f637450f7c6bdf8132859013eb5ec278ed54774ef86ba9c1d",
-    "geometry/oracle/adapter/parts.rs": "b45e4e01e19958a7d453522ff1ee4249768724414b5c887d1d2a11f90cc01cf3",
+    "geometry/oracle/adapter/parts.rs": "91ebbef80b484bdbf55372c992444dfdb5a05fb17e23f9a33ec5e8bac72eb37f",
     "geometry/oracle/adapter/query.rs": "a2307df596dea54cb3dd61096577067ddd30b17f2892011e1597a41e9304da93",
     "geometry/oracle/adapter/support.rs": "1fc4d4c4dc5f8d157e73ad5201794d0d3921edef4f1b23d89a59bf3a40bcd894",
+    "geometry/oracle/adapter/sweep.rs": "02359667a32f322339cd57925facee2e445b9e98a9dbd6250c5e731c8a7a6842",
     "geometry/oracle/adapter/tables.rs": "a9a9f21ee7022cc661fbf2221e9c6ab070ee25e8d72fc8f6ae26beb084395590",
     "geometry/oracle/adapter/triangles.rs": "740770fba830ccd8a1bf695488586aa3c152a3feae37a19852f99dcaaff8982a",
     "convex/oracle/adapter/clip.rs": "18b74417784e26ca828a85b7661dfaf699cead64987856bec3ab471b7f0d6496",
@@ -19,9 +20,9 @@
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1",
     "mesh/oracle/adapter/seal.rs": "8b3aabb099b7a6ce3ae141bb7603e9cf2cf250e136f51a320ce23ab795e3f08e"
   },
-  "bindings": "c78c7cbca95dcda584676453d099a70731e22cb61d87dcb6dc7100720ae3ed17",
-  "source": "b48e0332068009f7be59799e88564bdfe85a47413fb8ca1ecaacee6e818e6eef",
-  "object": "fadefc674a982854fea55adac69cb8e46003871505b4fed0a40f1a06a67b6c60",
+  "bindings": "7db982b3244c59ac97fd87be192bbb2275cb35bdd888997bfaabc3151f6f7c16",
+  "source": "2282caaa92d02ed857890f24096bce8de73641e64acc82a86dc16ccd2a897e5c",
+  "object": "2001bdb4076e98e0e74307b70c6cf96eac2e009f8b31b0944e33390eece8cfec",
   "results": {
     "geometry": {
       "commands": [
@@ -152,6 +153,35 @@
         4
       ],
       "tests_sha256": "0333db76792938c1cf43e8abbb04ced03744e9adfd33906288e822e6f99176d9",
+      "rotation": [],
+      "failures": []
+    },
+    "sweep": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "mesh_sweeps",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        4,
+        0,
+        3
+      ],
+      "tests_sha256": "aa9ad0711d8b41ccc32ba72d81193a011b92b7b1bcb3d6210e1c7c7cddf531be",
       "rotation": [],
       "failures": []
     },

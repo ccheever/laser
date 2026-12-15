@@ -55,3 +55,15 @@ World resource access, authored query validation, spatial indexing,
 terrain source facets and the game/physics/core query consumer still
 have Rust clients. These limit the claim for the module and query files.
 See coverage.csv and the crate report for the exact scope.
+
+## Swept regions
+
+The caller submits the two frames to `p3_sweep_pair`, then lends the
+selected cluster to `p3_sweep_scan`. The scan clips the walk to the
+other part's remaining reach. It emits the triangle, epsilon and ordered
+normal and share pairs. For each pair the motion consumer returns a gap
+and time. `p3_sweep_pick` chooses the later time, breaking ties on gap,
+and clips the triangle against the other part's faces. It returns
+admitted corners or a region with no witness. A short clip loan repeats
+selection with the saved rankings. The observer checks all callback
+arguments in order, both orientations, ties and witness sequences.

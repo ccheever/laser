@@ -10,8 +10,8 @@ The files are under laser/examples/exact3/game/physics/3d.
 | 2, replayed tests | 3 | 555 |
 | 1, partial mesh, geometry and shadow source | 4 | 2,347 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 8 | 1,773 |
-| 0, remaining and unclaimed | 87 | 27,638 |
+| 1, replayed test files | 9 | 2,306 |
+| 0, remaining and unclaimed | 86 | 27,105 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -124,13 +124,13 @@ Physics-hulls passed four and ignored one. The remaining Rust shadow
 dispatch needs body acceleration and held support relaxation from
 bodies and drift. The private word and reach comparisons run in K.
 
-Geometry matched 1,198 fixed observations through Wasm, three-arm tests
-and native projection. Both targets approved 2,139 sites and retained
-852 checks. The suite rejected 99 K edits and detected 32 native
+Geometry matched 1,276 fixed observations through Wasm, three-arm tests
+and native projection. Both targets approved 2,286 sites and retained
+896 checks. The suite rejected 117 K edits and detected 33 native
 bypasses. A million shape-table streams agreed including cursor position,
 refusal reason and the exact re-encoded bytes of the 387,038 valid inputs.
 The projection passed 47 query and authoring cases, seven edge and
-through tests, 32 mesh cases and ten surface cases. Four surface cases
-were ignored. Physics-hulls passed four and ignored one. The full-crate
+through tests, 32 mesh cases, ten surface cases and four sweep cases. Four surface
+cases and three sweeps were ignored. Physics-hulls passed four and ignored one. The full-crate
 check still fails on the pinned save rows. The world and source
 dependencies are recorded in the lane's BLOCKERS.md.
