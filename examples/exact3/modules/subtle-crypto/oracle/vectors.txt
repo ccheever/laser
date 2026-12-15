@@ -1,0 +1,19 @@
+@export_abi
+pub fn test_sc_check0() -> bool:
+  facets no_gc, fuel
+  return sc_check(opening: false, k: 32, iv: 8, n: 1)==3
+
+@export_abi
+pub fn test_sc_check1() -> bool:
+  facets no_gc, fuel
+  return sc_check(opening: false, k: 24, iv: 12, n: 1)==2
+
+@export_abi
+pub fn test_sc_check2() -> bool:
+  facets no_gc, fuel
+  return sc_check(opening: true, k: 0, iv: 0, n: 0)==1
+
+@export_abi
+pub fn test_sc_check3() -> bool:
+  facets no_gc, fuel
+  return sc_check(opening: false, k: 16, iv: 12, n: 0)==0

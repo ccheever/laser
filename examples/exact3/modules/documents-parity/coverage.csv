@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/documents-parity/src/lib.rs,398,src,partial,2,lib.lsrk,SAF validation
+modules/documents-parity/src/tests.rs,149,test,untouched,0,,subset only
