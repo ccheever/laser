@@ -25,9 +25,9 @@
       "status": 1
     }
   ],
-  "native": "built wgpu (-O3, CAS HIT, 41.98 ms, elided=2, emitted=16, cache=22 KiB)\n  obj: /Users/ccheever/k-port/lanes/gpu-wgpu/scratch/laser-cache/blobs/core/db/db64fc7ef442d6a6002f980651120aa4f6fb6f5ba6b86fd7fb749220c6e193a9\n  9/25 CheckIr sites approved by Lean, 16 residual, output writes completed\n  wgpu.wg_canvas  no ensures requested\n  wgpu.wg_format  no ensures requested\n  wgpu.wg_compare  no ensures requested\n  wgpu.wg_topology  no ensures requested\n  wgpu.wg_vertex  no ensures requested\n  wgpu.wg_",
-  "wasm": "built wgpu (wasm32 freestanding, -O3, 2617 bytes, 61.40 ms, elided=2, emitted=16, LEAN 9/25)\n  wasm: /Users/ccheever/k-port/lanes/gpu-wgpu/scratch/target/wgpu-check/wgpu.wasm\n",
-  "vectors": 756,
-  "arms": "3-arm parity test /Users/ccheever/k-port/lanes/gpu-wgpu/scratch/target/wgpu-check/replay.lsrk: 32/32 passed (Native -O3 == ASan/UBSan == Pilot) in 740.90 ms\n",
+  "native": "built wgpu (-O3, CAS HIT, 43.63 ms, elided=2, emitted=16, cache=54 KiB)\n  obj: /Users/ccheever/k-port/lanes/gpu-wgpu/scratch/laser-cache/blobs/core/c2/c275a81cd65f38a5a961faab193fcddf052e79f6ca02d4c1893642b846d0a552\n  11/27 CheckIr sites approved by Lean, 16 residual, output writes completed\n  wgpu.wg_canvas  no ensures requested\n  wgpu.wg_surface_edit  no ensures requested\n  wgpu.wg_format  no ensures requested\n  wgpu.wg_compare  no ensures requested\n  wgpu.wg_topology  no ensures requested\n  w",
+  "wasm": "built wgpu (wasm32 freestanding, -O3, 3272 bytes, 61.15 ms, elided=2, emitted=16, LEAN 11/27)\n  wasm: /Users/ccheever/k-port/lanes/gpu-wgpu/scratch/target/wgpu-check/wgpu.wasm\n",
+  "vectors": 855,
+  "arms": "3-arm parity test /Users/ccheever/k-port/lanes/gpu-wgpu/scratch/target/wgpu-check/replay.lsrk: 38/38 passed (Native -O3 == ASan/UBSan == Pilot) in 705.26 ms\n",
   "mutations": 1
 }

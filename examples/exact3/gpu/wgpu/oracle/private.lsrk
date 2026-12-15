@@ -1,0 +1,17 @@
+// Lost and outdated swapchains cannot be injected into a real window.
+pub fn test_wg_swapchain() -> bool:
+	if wg_acquire(got: 0, lost: true)!=0 or wg_acquire(got: 1, lost: false)!=0: return false
+	if wg_acquire(got: 2, lost: true)!=1 or wg_acquire(got: 3, lost: true)!=2: return false
+	if wg_acquire(got: 4, lost: false)!=2 or wg_acquire(got: 5, lost: true)!=3: return false
+	return wg_acquire(got: 6, lost: true)==4 and wg_acquire(got: 6, lost: false)==5
+
+pub fn test_wg_browser() -> bool:
+	if not wg_canvas_size(width: 1, height: 1, limit: 1): return false
+	if wg_canvas_size(width: 0, height: 1, limit: 1) or wg_canvas_size(width: 1, height: 0, limit: 1): return false
+	if wg_canvas_size(width: 2, height: 1, limit: 1) or wg_canvas_size(width: 1, height: 2, limit: 1): return false
+	if not wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 2, fmt: 0, usage: 3): return false
+	if wg_canvas_copy(present: false, width: 1, height: 2, tw: 1, th: 2, fmt: 0, usage: 1): return false
+	if wg_canvas_copy(present: true, width: 1, height: 2, tw: 2, th: 2, fmt: 0, usage: 1): return false
+	if wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 1, fmt: 0, usage: 1): return false
+	if wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 2, fmt: 1, usage: 1): return false
+	return not wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 2, fmt: 0, usage: 2)

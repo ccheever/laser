@@ -25,7 +25,7 @@ def assemble():
     return '\n'.join(Path(f).read_text() for f in Path('order').read_text().split())
 
 def replay(impl, lines):
-    tests=[]
+    tests=[block for block in Path('oracle/private.lsrk').read_text().split('\n\n') if all(('fn '+n+'(') in impl for n in re.findall(r'(?<!test_)\b(wg_\w+)\(',block))]
     for i in range(0,len(lines),24):
         tests.append(f'pub fn test_wg_{i}() -> bool:')
         tests.extend(f'\tif not ({line}): return false' for line in lines[i:i+24])
@@ -43,7 +43,6 @@ if mode=='replay':
         impl=Path(env['WG_FILE']).read_text()
         names=set(re.findall(r'pub fn (wg_\w+)',impl))
         lines=[v for v in lines if v.split('(')[0] in names]
-        assert lines
     import tempfile
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         scratch=Path(tmp)
@@ -68,6 +67,7 @@ if mode=='bench':
     print(csv)
     Path('oracle/bench.csv').write_text(csv)
     sys.exit()
+with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
 for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
 with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
@@ -84,3 +84,9 @@ assert 'test_wg_' in failure
 data=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
           commands=log,native=build[:500],wasm=wasm[:500],vectors=len(lines),arms=out[-250:],mutations=1)
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+if mode in ('integration','check'):
+    from adapter.install import install
+    shutil.copytree(tree/'gpu/wgpu/src',src,dirs_exist_ok=True)
+    link(src,scratch)
+    install(src)
+    run(*cargo,'-p','exact-gpu-bake','--all-targets','--no-fail-fast',cwd=gpu)

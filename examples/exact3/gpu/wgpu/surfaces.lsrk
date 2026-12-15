@@ -5,3 +5,10 @@ pub fn wg_canvas(got: u32) -> u32:
 	if got<2: return 0
 	if got==2: return 1
 	return 2
+
+@export_abi
+pub fn wg_surface_edit(staged, waiting, present, attached: bool) -> u32:
+	if staged or waiting: return 1
+	if present==attached: return 0
+	if attached: return 2
+	return 3

@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/wgpu/examples/matched_wgpu.rs,10,example,untouched,0,,Pending
-gpu/wgpu/src/browser.rs,107,src,untouched,0,,Pending
+gpu/wgpu/src/browser.rs,107,src,partial,1,browser.lsrk,Canvas dimensions and copy checks. WebGPU platform unavailable.
 gpu/wgpu/src/checks.rs,636,src,untouched,0,,Pending
-gpu/wgpu/src/convert.rs,259,src,partial,1,convert.lsrk,All converters. Host constructs typed descriptors and formats errors. Mutation audit pending.
+gpu/wgpu/src/convert.rs,259,src,partial,2,convert.lsrk,All converters. Host constructs typed descriptors and formats errors. 40 mutations refused.
 gpu/wgpu/src/execute.rs,1000,src,untouched,0,,Pending
 gpu/wgpu/src/lib.rs,604,src,untouched,0,,Pending
 gpu/wgpu/src/submit.rs,591,src,untouched,0,,Pending
-gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk,Canvas action only. Host retains attachments and diagnostics.
-gpu/wgpu/src/surfaces_tests.rs,95,test,untouched,0,,Pending
+gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk,Canvas actions and attachment edit gate. Host retains attachments and diagnostics.
+gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
 gpu/wgpu/src/upload.rs,190,src,untouched,0,,Pending
-gpu/wgpu/src/window.rs,1160,src,untouched,0,,Pending
+gpu/wgpu/src/window.rs,1160,src,partial,1,window.lsrk,Format latency readback acquisition and release. Host owns window map setup report and blit.
 gpu/wgpu/tests/arrays.rs,151,test,untouched,0,,Pending
 gpu/wgpu/tests/batching.rs,871,test,untouched,0,,Pending
 gpu/wgpu/tests/blend_constant.rs,42,test,untouched,0,,Pending

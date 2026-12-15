@@ -4,6 +4,7 @@ use std::cell::Cell;
 
 #[test]
 fn vectors() {
+    window::collect(); edits();
     crate::conversions::collect(); crate::conversions::descriptors(); masks();
     use surfaces::{CanvasGot, CanvasStep, canvas_step};
     use wgpu::CurrentSurfaceTexture as Got;
@@ -52,4 +53,26 @@ fn masks() {
             }
         }
     }
+}
+
+fn edits(){
+    let mut device=pollster::block_on(WgpuDevice::new(Capabilities::default())).unwrap();
+    let id=SurfaceId(7);
+    for present in [false,true]{
+        if present{device.attach(id,Handle::new(1,1),Size{width:1,height:1}).unwrap()}
+        for waiting in [false,true]{
+            if waiting {device.waiting.push_back((SubmissionId(1),Frame{commands:vec![],bytes:vec![]}));}
+            for attached in [false,true]{
+                let result=match device.surface_edit(id,attached){
+                    Ok(())=>0,Err(e) if e.contains("busy")=>1,Err(e) if e.contains("not attached")=>2,Err(e) if e.contains("already attached")=>3,other=>panic!("{other:?}")
+                };
+                println!("VECTOR wg_surface_edit(staged: false, waiting: {waiting}, present: {present}, attached: {attached})=={result}");
+            }
+            device.waiting.clear();
+        }
+    }
+    device.defer_scopes=true;
+    device.submit(SubmissionId(2),&Frame{commands:vec![],bytes:vec![]});
+    assert!(device.surface_edit(id,true).unwrap_err().contains("busy"));
+    println!("VECTOR wg_surface_edit(staged: true, waiting: false, present: true, attached: true)==1");
 }

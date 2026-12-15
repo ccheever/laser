@@ -29,3 +29,12 @@ Both kernels are allocation free with a single 32-bit mask as input and
 output. The first run's median was 0.929 ms in Rust and 1.630 ms in K.
 The Rust compiler can inline across the loop. K pays the C ABI call on
 every iteration. These numbers cannot predict frame time.
+
+## Surfaces
+
+The window oracle observes configuration requests, drop order, failure,
+unchanged setup and retry. A request bit set separates release from
+publication. Acquisition errors on a live swapchain and WebGPU size checks
+have private K tests only. The host still owns the native window map,
+context, pipeline, blit and platform calls. The first integrated run
+through the generated library reproduced the reference timestamp failure.

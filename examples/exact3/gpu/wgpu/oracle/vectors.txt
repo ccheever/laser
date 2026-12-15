@@ -1,3 +1,102 @@
+wg_color(bgra: false, rgba: false, extended: false, hdr: false)==0
+wg_color(bgra: false, rgba: false, extended: false, hdr: true)==0
+wg_color(bgra: false, rgba: false, extended: true, hdr: false)==0
+wg_color(bgra: false, rgba: false, extended: true, hdr: true)==3
+wg_color(bgra: false, rgba: true, extended: false, hdr: false)==2
+wg_color(bgra: false, rgba: true, extended: false, hdr: true)==2
+wg_color(bgra: false, rgba: true, extended: true, hdr: false)==2
+wg_color(bgra: false, rgba: true, extended: true, hdr: true)==3
+wg_color(bgra: true, rgba: false, extended: false, hdr: false)==1
+wg_color(bgra: true, rgba: false, extended: false, hdr: true)==1
+wg_color(bgra: true, rgba: false, extended: true, hdr: false)==1
+wg_color(bgra: true, rgba: false, extended: true, hdr: true)==3
+wg_color(bgra: true, rgba: true, extended: false, hdr: false)==1
+wg_color(bgra: true, rgba: true, extended: false, hdr: true)==1
+wg_color(bgra: true, rgba: true, extended: true, hdr: false)==1
+wg_color(bgra: true, rgba: true, extended: true, hdr: true)==3
+wg_mode(mailbox: true)==1
+wg_mode(mailbox: false)==0
+wg_mode(mailbox: false)==0
+wg_mode(mailbox: false)==0
+wg_readback(bgra: true, fp16: false)==2
+wg_hdr(fp16: false, extended: true)==false
+wg_hdr(fp16: false, extended: false)==false
+wg_readback(bgra: false, fp16: false)==0
+wg_hdr(fp16: false, extended: true)==false
+wg_hdr(fp16: false, extended: false)==false
+wg_readback(bgra: false, fp16: true)==6
+wg_hdr(fp16: true, extended: true)==true
+wg_hdr(fp16: true, extended: false)==false
+wg_readback(bgra: false, fp16: false)==0
+wg_hdr(fp16: false, extended: true)==false
+wg_hdr(fp16: false, extended: false)==false
+wg_give_back(held: true, reclaims: true)==true
+wg_give_back(held: true, reclaims: false)==false
+wg_give_back(held: false, reclaims: true)==false
+wg_give_back(held: false, reclaims: false)==false
+wg_latency(current: 1, latency: 0, completion: 0)==8
+wg_latency(current: 1, latency: 0, completion: 0)==8
+wg_latency(current: 1, latency: 1, completion: 0)==0
+wg_latency(current: 1, latency: 1, completion: 0)==0
+wg_latency(current: 1, latency: 2, completion: 0)==3
+wg_latency(current: 1, latency: 2, completion: 2)==8
+wg_latency(current: 1, latency: 2, completion: 0)==3
+wg_latency(current: 1, latency: 2, completion: 1)==4
+wg_latency(current: 1, latency: 3, completion: 0)==3
+wg_latency(current: 1, latency: 3, completion: 2)==8
+wg_latency(current: 1, latency: 3, completion: 0)==3
+wg_latency(current: 1, latency: 3, completion: 1)==4
+wg_latency(current: 1, latency: 4, completion: 0)==8
+wg_latency(current: 1, latency: 4, completion: 0)==8
+wg_latency(current: 1, latency: 4294967295, completion: 0)==8
+wg_latency(current: 1, latency: 4294967295, completion: 0)==8
+wg_latency(current: 2, latency: 0, completion: 0)==8
+wg_latency(current: 2, latency: 0, completion: 0)==8
+wg_latency(current: 2, latency: 1, completion: 0)==3
+wg_latency(current: 2, latency: 1, completion: 2)==8
+wg_latency(current: 2, latency: 1, completion: 0)==3
+wg_latency(current: 2, latency: 1, completion: 1)==4
+wg_latency(current: 2, latency: 2, completion: 0)==0
+wg_latency(current: 2, latency: 2, completion: 0)==0
+wg_latency(current: 2, latency: 3, completion: 0)==3
+wg_latency(current: 2, latency: 3, completion: 2)==8
+wg_latency(current: 2, latency: 3, completion: 0)==3
+wg_latency(current: 2, latency: 3, completion: 1)==4
+wg_latency(current: 2, latency: 4, completion: 0)==8
+wg_latency(current: 2, latency: 4, completion: 0)==8
+wg_latency(current: 2, latency: 4294967295, completion: 0)==8
+wg_latency(current: 2, latency: 4294967295, completion: 0)==8
+wg_latency(current: 3, latency: 0, completion: 0)==8
+wg_latency(current: 3, latency: 0, completion: 0)==8
+wg_latency(current: 3, latency: 1, completion: 0)==3
+wg_latency(current: 3, latency: 1, completion: 2)==8
+wg_latency(current: 3, latency: 1, completion: 0)==3
+wg_latency(current: 3, latency: 1, completion: 1)==4
+wg_latency(current: 3, latency: 2, completion: 0)==3
+wg_latency(current: 3, latency: 2, completion: 2)==8
+wg_latency(current: 3, latency: 2, completion: 0)==3
+wg_latency(current: 3, latency: 2, completion: 1)==4
+wg_latency(current: 3, latency: 3, completion: 0)==0
+wg_latency(current: 3, latency: 3, completion: 0)==0
+wg_latency(current: 3, latency: 4, completion: 0)==8
+wg_latency(current: 3, latency: 4, completion: 0)==8
+wg_latency(current: 3, latency: 4294967295, completion: 0)==8
+wg_latency(current: 3, latency: 4294967295, completion: 0)==8
+wg_arm(copy: false, completion: 0)==3
+wg_arm(copy: false, completion: 2)==8
+wg_arm(copy: false, completion: 0)==3
+wg_arm(copy: false, completion: 1)==4
+wg_arm(copy: true, completion: 0)==4
+wg_arm(copy: true, completion: 0)==4
+wg_surface_edit(staged: false, waiting: false, present: false, attached: false)==0
+wg_surface_edit(staged: false, waiting: false, present: false, attached: true)==2
+wg_surface_edit(staged: false, waiting: true, present: false, attached: false)==1
+wg_surface_edit(staged: false, waiting: true, present: false, attached: true)==1
+wg_surface_edit(staged: false, waiting: false, present: true, attached: false)==3
+wg_surface_edit(staged: false, waiting: false, present: true, attached: true)==0
+wg_surface_edit(staged: false, waiting: true, present: true, attached: false)==1
+wg_surface_edit(staged: false, waiting: true, present: true, attached: true)==1
+wg_surface_edit(staged: true, waiting: false, present: true, attached: true)==1
 wg_format(tag: 0)==14
 wg_format(tag: 1)==15
 wg_format(tag: 2)==6
