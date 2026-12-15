@@ -53,6 +53,7 @@ parts = {
 def report(split=False):
     base = json.loads(Path('evidence.json').read_text())
     data = {k: base[k] for k in ['compiler_pin', 'rust_pin', 'rustc', 'host']}
+    data['base_snapshot'] = '005' if split else next(Path('vendor/base').iterdir()).name
     data['suites'] = suites = {}
     jobs = commands.copy()
     if split:
@@ -100,6 +101,25 @@ def report(split=False):
                 if name not in ('reference','compare') for k in ('passed','failed') for test in group[k]]
     assert sorted(observed)==sorted(listed), (listed-set(observed),set(observed)-listed)
     data['declared_ignored_run'] = len(observed)
+    if split:
+        # The source merge arrived while the long file-host series was running.
+        # Compare the completed reruns, retaining the original series' provenance.
+        repeat = {}
+        for name, filename in [('more-core','core006'),('more-reading','reading006'),('compare','compare006')]:
+            text = (s/(filename+'.log')).read_text()
+            record = suites[name]
+            assert re.findall(r'^test (\S+) (?:- should panic )?\.\.\. ok$',text,re.M)==record['passed']
+            assert re.findall(r'^test (\S+) (?:- should panic )?\.\.\. FAILED$',text,re.M)==record['failed']
+            if name=='more-core':
+                assert anchors(text)==record['assertions']
+                assert re.findall(r'window schedule seed .*',text)==record['schedules']
+            if name=='compare':
+                for backend,seq in record['phases'].items():
+                    assert re.findall(r'^ROW,'+backend+r',collections,0,([^,]+),',text,re.M)==seq
+            repeat[name] = record['command']
+        assert 'test mark_maintenance::hole_mark_after_page ... ok' in (s/'marks006.log').read_text()
+        repeat['native-marks'] = host + ' --test native_collection -- mark_maintenance:: --ignored --test-threads=1'
+        data['matching_reruns_base_006'] = repeat
     Path('oracle/extended.json').write_text(json.dumps(data, indent=2)+'\n')
     return any(test['failed'] for test in suites.values())
 

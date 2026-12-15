@@ -226,5 +226,19 @@ seed. The pinned stock implementation and adapter both fail the two
 ignored window regressions. The command retains a failing exit status.
 
 The current base files are unchanged copies of snapshot 006. The
-supplemental release logs record the earlier snapshot 005 runs.
-The standard gate is rerun after dependency refreshes.
+enabled gate and isolated hourly comparison use 006. The supplemental
+release evidence records all 40 ignored cases at 005, plus matching
+006 reruns of acceptance, costs, reading, native marks and comparison.
+The 21 ignored file-host sync cases ran on 005.
+
+## Results
+
+All 24 source rows have native rung 3 evidence. All 78 test and
+fixture rows ran through the adapter. Replayed indicates execution.
+The 668 enabled instances passed. Of the 40 distinct ignored
+collection cases, 38 passed. Two fail on both the reference and
+adapter at window_schedules.rs line 641. The individual seed audit
+found the same two failures and 190 matching successes. See
+[release evidence](oracle/extended.json) and [seed results](oracle/hourly.json).
+The file inventory follows the supplied line counts, which include
+the final empty field after a trailing newline.

@@ -3,6 +3,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
+  "base_snapshot": "005",
   "suites": {
     "more-core": {
       "command": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test acceptance --test container_cost -- --ignored --test-threads=1",
@@ -54,6 +55,25 @@
         "hourly"
       ],
       "failed": []
+    },
+    "more": {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --features profile-reads --test native_collection --test collection -- mark_maintenance:: sync_parts:: sync_reading:: --ignored --test-threads=1",
+      "workspace": "adapter",
+      "passed": [
+        "sync_parts::an_aged_store_at_512_000_rows_past_a_slot_of_eight_files_rests_within_its_bound",
+        "sync_parts::an_aged_store_at_512_000_rows_rests_within_its_bound",
+        "sync_parts::an_aged_store_at_64_000_rows_rests_within_its_bound",
+        "sync_parts::first_syncs_at_512_000_rows",
+        "sync_parts::format1_first_syncs",
+        "sync_parts::page_replace_readings",
+        "sync_parts::page_replaces_at_512_000_rows",
+        "sync_parts::page_replaces_at_64_000_rows",
+        "sync_parts::parts_first_sync_reading",
+        "sync_parts::parts_first_sync_reading_once",
+        "mark_maintenance::hole_mark_after_page"
+      ],
+      "failed": [],
+      "split": "Stopped the first binary with SIGTERM after ten successes as it entered parts_first_sync_readings, already running separately. Native marks completed under Cargo. The other three invocations use the same unmodified release collection test binary ($COLLECTION_TEST)."
     },
     "compare": {
       "command": "cargo test --offline --locked --release -p exact-store-file-host --features profile-reads --test comparison -- compare 1 collections",
@@ -134,24 +154,13 @@
         "store/collection/tests/model/window_schedules.rs:641:5:"
       ]
     },
-    "more": {
-      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --features profile-reads --test native_collection --test collection -- mark_maintenance:: sync_parts:: sync_reading:: --ignored --test-threads=1",
+    "release-series": {
+      "command": "$COLLECTION_TEST --ignored --test-threads=1 sync_reading::first_sync_readings",
       "workspace": "adapter",
       "passed": [
-        "sync_parts::an_aged_store_at_512_000_rows_past_a_slot_of_eight_files_rests_within_its_bound",
-        "sync_parts::an_aged_store_at_512_000_rows_rests_within_its_bound",
-        "sync_parts::an_aged_store_at_64_000_rows_rests_within_its_bound",
-        "sync_parts::first_syncs_at_512_000_rows",
-        "sync_parts::format1_first_syncs",
-        "sync_parts::page_replace_readings",
-        "sync_parts::page_replaces_at_512_000_rows",
-        "sync_parts::page_replaces_at_64_000_rows",
-        "sync_parts::parts_first_sync_reading",
-        "sync_parts::parts_first_sync_reading_once",
-        "mark_maintenance::hole_mark_after_page"
+        "sync_reading::first_sync_readings"
       ],
-      "failed": [],
-      "split": "Stopped collection after ten completed successes for the duplicate parts_first_sync_readings. Native marks finished under Cargo. Remaining cases use the same binary with filters."
+      "failed": []
     },
     "hour-series": {
       "command": "$COLLECTION_TEST --ignored --test-threads=1 sync_parts::parts_first_sync_readings sync_reading::first_sync_hourly",
@@ -179,5 +188,11 @@
     }
   },
   "matching_anchor_failures": true,
-  "pending": "sync_reading::first_sync_readings"
+  "declared_ignored_run": 40,
+  "matching_reruns_base_006": {
+    "more-core": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test acceptance --test container_cost -- --ignored --test-threads=1",
+    "more-reading": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test reading -- --ignored --test-threads=1",
+    "compare": "cargo test --offline --locked --release -p exact-store-file-host --features profile-reads --test comparison -- compare 1 collections",
+    "native-marks": "cargo test --offline --locked --release -p exact-store-file-host --features profile-reads --test native_collection -- mark_maintenance:: --ignored --test-threads=1"
+  }
 }

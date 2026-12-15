@@ -672,3 +672,35 @@ products are the engine, spans and pending-write static archives.
 Node instantiated both freestanding modules with zero imports.
 col.wasm had 623 function exports and buffers.wasm 47. These include
 compiler helpers. The ABI tests use the separate replay builds.
+
+## Final accounting and limits
+
+All 102 inventory rows match the assignment, including the line count
+convention of splitting at newline and counting the final empty field.
+My first reconciliation used splitlines and undercounted each by one.
+The 78 test and helper files compared byte for byte to the pin in
+the oracle, integrated and release workspaces. No fixture is counted
+as a separate test case. All 351 enabled declarations passed. Of 40
+distinct ignored declarations 38 passed, including the three-pass
+first-sync reading. The other two failed against both implementations.
+The file-host comparison adds one harness-free case with three backends.
+The default run leaves duplicate imports and a dependent's isolated
+browser admission fixture ignored.
+
+The 006 release reruns matched the earlier acceptance, cost, reading,
+comparison and native mark results. The 21 supplemental large file-host
+sync cases use the original 005 run. The independent seed replay and
+default gate use 006. Coverage records the native owner integration
+at rung 3 and the alternate freestanding storage at rung 2. The K
+files total 5,765 lines, excluding vendors, drivers and adapter code.
+The adapter is substantial. It preserves typed Rust values, references,
+Store operations and callbacks and translates them to scalar and
+slice commands. The crate has no claim to binary portability of Rust
+handles or to a fully native K host stack.
+
+The 5,676 vectors exercise reusable boundaries and state traces. The
+full Rust scenarios, especially the filesystem workloads, are replayed
+through the integrated adapter. They are not all serialized in the
+portable vector file. The deterministic changes and sampled faults
+cannot establish that every possible injected fault would be detected.
+There is no independent rung 4 review.
