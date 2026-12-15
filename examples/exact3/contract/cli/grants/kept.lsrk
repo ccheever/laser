@@ -1,0 +1,45 @@
+from "grant_deps.lsrk" import seam_grants_scan, seam_grants_link, seam_grants_word
+from "escape.lsrk" import cli_decode_grant
+
+// Only one static grant initializer may contribute a spec. The scan
+// commits names in declaration order only after all lines are accepted.
+@export_abi
+pub fn cli_kept_names(text: Slice[u8], lits: Slice[u32], ts: bool, edit spec: Slice[u8], edit names: Slice[u32], edit link: Slice[u32], edit t: Slice[u8], edit tmp: Slice[u8], edit why: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if lits.len%4!=0: return -2
+	var selected=lits.len
+	let count=lits.len/4
+	for j in 0..<count:
+		let row=j*4
+		if lits[row+2]!=0 or lits[row+3]==0: continue
+		if selected!=lits.len: return 0
+		selected=row
+	if selected==lits.len: return 0
+	let start=lits[selected]
+	let end=lits[selected+1]
+	if end<start or end>text.len: return -2
+	let decoded=cli_decode_grant(text: text.tail(start).take(end-start), ts:, edit dst: spec)
+	if decoded==-2: return 0
+	if decoded<0: return -1
+	let s=spec.take(as_u32(decoded))
+	var state: FixedArray[u32, 7]=fixed_new()
+	var n: u32=0
+	while true:
+		let action=seam_grants_scan(spec: s, linked: true, accepted: true, reply: b"", edit state: state.as_mut_slice(), edit t:, edit tmp:, edit why:, edit dst:)
+		if action==0: return as_i64(n)
+		if action==3 or action==4: return 0
+		if action!=1 and action!=2: return -1
+		let line=s.take(state[3]).tail(state[2])
+		if action==2:
+			let error=seam_grants_link(spec: line, edit rows: link, edit t:, edit tmp:, edit dst:)
+			if error==4294967295: return -1
+			if error!=0: return 0
+			continue
+		let word=seam_grants_word(line:, launch: false)
+		if word!=0:
+			if names.len-n<2: return -1
+			let at=state[2]+as_u32(word>>32)
+			names[n]=at
+			names[n+1]=at+as_u32(word)
+			n+=2
+	return -1

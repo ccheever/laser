@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
+      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -323,9 +323,9 @@
           "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
         ],
         "notification_cost": [
+          "key_ordered_movers_receive_no_notifications",
           "seeded_owner_subscription_is_refused",
           "seeded_unchanged_order_lookup_is_refused",
-          "key_ordered_movers_receive_no_notifications",
           "x_only_moves_do_no_record_lookup_or_order_upload",
           "y_moves_reorder_only_subscribed_records"
         ],

@@ -10,5 +10,6 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="${CARGO_TARGET_DIR}/forma-tmp" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR"
+python3 ../base/refresh.py vendor/base
 if [[ "${1:-}" == audit ]]; then exec python3 oracle/audit.py; fi
 exec python3 oracle/snapshot.py "$@"

@@ -1,0 +1,121 @@
+from join import joined
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+work = Path(os.environ["TMPDIR"]).resolve()
+tree = work / "exact3"
+laser = os.environ["LASER"]
+mode = sys.argv[1:]
+native = os.environ.copy()
+if sys.platform == "darwin":
+    sdk = Path(subprocess.check_output(["xcrun","--show-sdk-path"],text=True).strip())
+    choices = sorted(sdk.parent.glob("MacOSX26*.sdk"))
+    if not choices:
+        choices = sorted(Path("/Library/Developer/CommandLineTools/SDKs").glob("MacOSX26*.sdk"))
+    if choices:
+        native["SDKROOT"] = str(choices[-1])
+
+def run(args, cwd=work, env=None):
+    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
+    if result.returncode:
+        print(result.stdout[-2500:], result.stderr[-2500:])
+        raise SystemExit(result.returncode)
+    return result.stdout + (result.stderr if args[0] == laser else "")
+
+def workspace():
+    root = Path(os.environ["RUST_TREE"]).resolve()
+    if not tree.exists():
+        shutil.copytree(root, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
+        run(["git", "init", "-q"], tree)
+    src = tree / "apple/tool/src"
+    (src.parent/"build.rs").unlink(missing_ok=True)
+    for name in ("failure.rs", "main.rs", "lib.rs"):
+        shutil.copyfile(root / "apple/tool/src" / name, src/name)
+    examples = src.parent / "examples"
+    examples.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
+
+def literal(s):
+    return 'b"' + ''.join(f'\\x{c:02x}' for c in s.encode()) + '"'
+
+def replay(rows):
+    tests = []
+    for i, row in enumerate(rows):
+        name = row[0]
+        body = f"pub fn test_at_{i}() -> bool:\n\tfacets fuel\n"
+        if name == "class":
+            _,tag,rank = row
+            body += f"\treturn at_failure_class({tag})=={rank}\n"
+        elif name == "io":
+            _,kind,arg,expected = row
+            n = len(expected.encode())
+            size = len(arg.encode())+1
+            body += f"""\tvar buf: FixedArray[u8,{size}]=fixed_new()
+\tvar t: FixedArray[u32,{4*size}]=fixed_new()
+\tvar dst: FixedArray[u8,{n}]=fixed_new()
+\tlet count=at_diagnostics(mode: {kind}, s: {literal(arg)}, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
+\treturn count=={n} and dst.as_slice().eq_at(0,{literal(expected)})
+"""
+        else:
+            raise ValueError(name)
+        tests.append(body)
+    return "\n".join(tests)
+
+def main():
+    source = joined()
+    (work/"diagnostics.lsrk").write_text(source)
+    build = ["build","diagnostics.lsrk","--lean","--release","--static-lib","libdiag.a","--emit-abi","abi"]
+    log = run([laser]+build, env=native)
+    print(log[:550], flush=True)
+    ok, total = (0,0) if "Lean CheckIr (no sites)" in log else map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",log).groups())
+    if mode == ["build"]:
+        return
+    workspace()
+    command = ["cargo","run","--offline","--locked","-p","exact-apple-tool","--example","diagnostic_reference"]
+    if mode == ["bench"]:
+        shutil.copyfile("oracle/bench.rs", tree/"apple/tool/examples/diagnostic_bench.rs")
+        os.environ["DIAG_BINDINGS"] = str(work/"abi/diagnostics.rs")
+        log = run(["cargo","rustc","--offline","--locked","-p","exact-apple-tool",
+                   "--example","diagnostic_bench","--message-format=json","--","-C","opt-level=3",
+                   "-C","debug-assertions=no","-C","overflow-checks=no","-L",str(work),"-lstatic=diag"],tree)
+        binary, = [v["executable"] for v in map(json.loads,log.splitlines()) if v.get("executable")]
+        import resource
+        proc = subprocess.Popen([binary],stdout=subprocess.PIPE,text=True)
+        output = proc.stdout.read()
+        _, status, usage = os.wait4(proc.pid,0)
+        proc.returncode = os.waitstatus_to_exitcode(status)
+        assert proc.returncode == 0
+        print(output,end="")
+        print("peak RSS bytes",usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024))
+        return
+    raw = run(command,tree)
+    path = Path("oracle/vectors.jsonl")
+    if mode == ["harvest"]:
+        path.write_text(raw)
+    if path.read_text() != raw:
+        raise ValueError("Rust oracle changed")
+    rows = [json.loads(line) for line in raw.splitlines()]
+    tests = replay(rows)
+    (work/"assertions.txt").write_text(tests)
+    (work/"tests.lsrk").write_text(source+"\n"+tests)
+    result = run([laser,"test","tests.lsrk"],env=native)
+    print(result[-350:])
+    passed, count = map(int,re.search(r"(\d+)/(\d+) passed",result).groups())
+    assert passed == count == len(rows) and "3-arm parity" in result
+    (work/"bad.lsrk").write_text(source.replace("if tag==1: return 3","if tag==0: return 3",1)+"\n"+tests)
+    bad = subprocess.run([laser,"test","bad.lsrk"],cwd=work,capture_output=True,text=True,env=native)
+    assert bad.returncode and "FAIL test_at_" in bad.stdout+bad.stderr
+    evidence = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+                    host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
+                    rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
+                    rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
+                               vectors=len(rows),passed=passed,mutations=1))
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+main()

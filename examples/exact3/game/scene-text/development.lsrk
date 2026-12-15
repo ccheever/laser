@@ -1,0 +1,25 @@
+// A command path splits at the last slash even if its tool name has slashes.
+@export_abi
+pub fn st_command_split(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return 0
+	return st_last_step(path)
+
+@export_abi
+pub fn st_command_reply(name: Slice[u8], tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"{\"ok\":true,\"topic\":"): return -1
+	let quoted=st_quote(s: name, edit dst: dst.tail_mut(n))
+	if quoted<0: return quoted
+	n+=as_u32(quoted)
+	if not st_emit(edit dst:, edit n:, s: b",\"payload\":\""): return -1
+	var header: FixedArray[u8,4]=fixed_new()
+	st_put32(edit dst: header.as_mut_slice(), at: 0, v: tag)
+	if base_hex(s: header.as_slice(), edit dst: dst.tail_mut(n))<0: return -1
+	n+=8
+	let count=base_hex(s: bytes, edit dst: dst.tail_mut(n))
+	if count<0: return -1
+	n+=as_u32(count)
+	if not st_emit(edit dst:, edit n:, s: b"\"}"): return -1
+	return as_i64(n)

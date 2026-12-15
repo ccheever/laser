@@ -1,0 +1,311 @@
+fn cp_index_lo(a, b: f64) -> f64:
+	facets no_gc
+	if a<b: return a
+	return b
+
+fn cp_index_hi(a, b: f64) -> f64:
+	facets no_gc
+	if a>b: return a
+	return b
+
+fn cp_index_total(edit s: CpIndexState, nodes: Arena[CpIndexNode]) -> f64:
+	facets no_gc
+	let root=cp_index_read(edit s:, nodes:, at: 1)
+	return f64_from_bits(root.bits)
+
+fn cp_size_index_total_height(edit s: CpIndexState, nodes: Arena[CpIndexNode]) -> f64:
+	facets no_gc
+	let total=cp_index_total(edit s:, nodes:)
+	if s.length==0: return total
+	return cp_index_hi(a: total-f64_from_bits(s.gap), b: 0.0)
+
+fn cp_index_middle(edit s: CpIndexState, nodes: Arena[CpIndexNode], p: u32, before, after: f64) -> f64:
+	facets no_gc
+	let left=cp_index_read(edit s:, nodes:, at: p*2)
+	if f64_from_bits(left.bits)==0.0: return before
+	let right=cp_index_read(edit s:, nodes:, at: p*2+1)
+	return cp_index_split(before:, after:, left: f64_from_bits(left.bits), right: f64_from_bits(right.bits))
+
+fn cp_size_index_prefix(edit s: CpIndexState, nodes: Arena[CpIndexNode], end: u32) -> f64:
+	facets no_gc, fuel
+	var after=cp_index_total(edit s:, nodes:)
+	if end==s.length: return after
+	var before: f64=0.0
+	var p: u32=1
+	var span=s.base
+	var remaining=s.head+end
+	while p<s.base:
+		s.visits+=1
+		s.tree_visits+=1
+		span=span/2
+		let mid=cp_index_middle(edit s:, nodes:, p:, before:, after:)
+		p=p*2
+		if remaining>=span:
+			before=mid
+			p+=1
+			remaining-=span
+		else:
+			after=mid
+	return before
+
+fn cp_index_find(edit s: CpIndexState, nodes: Arena[CpIndexNode], offset: f64, inclusive: bool) -> u32:
+	facets no_gc, fuel
+	if s.length==0: return CP_MISS
+	var after=cp_index_total(edit s:, nodes:)
+	if after==0.0: return CP_MISS
+	// Rust observes the root separately for nonzero, containment and descent.
+	s.entries+=1
+	if after<offset: return CP_MISS
+	if not inclusive and after==offset: return CP_MISS
+	s.entries+=1
+	var before: f64=0.0
+	var p: u32=1
+	while p<s.base:
+		s.visits+=1
+		s.tree_visits+=1
+		let mid=cp_index_middle(edit s:, nodes:, p:, before:, after:)
+		p=p*2
+		if mid>offset or (inclusive and mid==offset):
+			after=mid
+		else:
+			before=mid
+			p+=1
+	let start=s.base+s.head
+	if p<start or p>=start+s.length: return CP_MISS
+	return p-start
+
+fn cp_index_min_epoch(edit s: CpIndexState, nodes: Arena[CpIndexNode], start, end: u32) -> u64:
+	facets no_gc, fuel
+	var l=start+s.base+s.head
+	var r=end+s.base+s.head
+	var answer: u64=0xffffffffffffffff
+	while l<r:
+		s.visits+=1
+		s.tree_visits+=1
+		if (l&1)!=0:
+			let a=cp_index_read(edit s:, nodes:, at: l)
+			answer=cp_index_min(a: answer, b: a.measured)
+			l+=1
+		if (r&1)!=0:
+			r-=1
+			let b=cp_index_read(edit s:, nodes:, at: r)
+			answer=cp_index_min(a: answer, b: b.measured)
+		l=l/2
+		r=r/2
+	return answer
+
+fn cp_index_range(lo, hi: u32) -> u64:
+	facets no_gc
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+fn cp_index_band(edit s: CpIndexState, nodes: Arena[CpIndexNode], start, end: f64) -> u64:
+	facets no_gc, fuel
+	var lo=cp_index_find(edit s:, nodes:, offset: start, inclusive: false)
+	if lo==CP_MISS: lo=s.length
+	if start>=end: return cp_index_range(lo:, hi: lo)
+	let last=cp_index_find(edit s:, nodes:, offset: end, inclusive: true)
+	var hi=s.length
+	if last!=CP_MISS: hi=last+1
+	return cp_index_range(lo:, hi:)
+
+// Positive leaves arrive in order. Only the two pins need insertion.
+fn cp_index_add(edit ranges: Arena[u64], start, end: u32) -> bool:
+	facets no_gc, fuel
+	var pos=ranges.len
+	var lo=start
+	var hi=end
+	while pos>0:
+		let item=ranges.at(pos-1)
+		if as_u32(item)<lo: break
+		pos-=1
+	let n=ranges.len
+	var stop=pos
+	while stop<n:
+		let item=ranges.at(stop)
+		let first=as_u32(item>>32)
+		if first>hi: break
+		if first<lo: lo=first
+		if as_u32(item)>hi: hi=as_u32(item)
+		stop+=1
+	if pos==stop:
+		if not ranges.push(0): return false
+		var j=n
+		while j>pos:
+			let old=ranges.at(j-1)
+			ranges[j]=old
+			j-=1
+	else:
+		var j=pos+1
+		for i in stop..<n:
+			let old=ranges.at(i)
+			ranges[j]=old
+			j+=1
+		while ranges.len>j: ranges.pop()
+	ranges[pos]=cp_index_range(lo:, hi:)
+	return true
+
+// Iterative depth-first traversal. Skip a whole zero subtree even when
+// the band spans a million rows. The low bit identifies a right child.
+fn cp_index_positive(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit ranges: Arena[u64], band: u64) -> bool:
+	facets no_gc, fuel
+	while ranges.len>0: ranges.pop()
+	let lo=as_u32(band>>32)
+	let hi=as_u32(band)
+	if lo>=hi: return true
+	if s.zeros==0: return ranges.push(band)
+	var p: u32=1
+	var first: u32=0
+	var width=s.base
+	while p>0:
+		s.visits+=1
+		s.tree_visits+=1
+		let node=cp_index_read(edit s:, nodes:, at: p)
+		if f64_from_bits(node.bits)!=0.0 and first+width>s.head+lo and first<s.head+hi:
+			if p<s.base:
+				p=p*2
+				width=width/2
+				continue
+			let i=first-s.head
+			if not cp_index_add(edit ranges:, start: i, end: i+1): return false
+		first+=width
+		while (p&1)==1:
+			if p==1: return true
+			p=p/2
+			width=width*2
+		p+=1
+	return true
+
+fn cp_index_max(total, trailing, leading, viewport: f64) -> f64:
+	facets no_gc
+	return cp_index_hi(a: total+trailing-viewport, b: 0.0-leading)
+
+fn cp_index_clamp(raw, maximum: f64) -> f64:
+	facets no_gc
+	return cp_index_hi(a: cp_index_lo(a: raw, b: maximum), b: 0.0)
+
+fn cp_size_index_window_led(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit ranges: Arena[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let raw=f64_from_bits(msg[0])
+	let viewport=f64_from_bits(msg[1])
+	if not cp_index_finite(raw) or cp_index_port_status(viewport)!=0: return 2
+	let total=cp_size_index_total_height(edit s:, nodes:)
+	// The clamp, visible end and overscan end each read total_height.
+	s.entries+=2
+	let maximum=cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading: f64_from_bits(s.leading), viewport:)
+	let offset=cp_index_clamp(raw:, maximum:)
+	let end=cp_index_lo(a: offset+viewport, b: total)
+	let visible=cp_index_band(edit s:, nodes:, start: offset, end:)
+	let start=cp_index_hi(a: offset-f64_from_bits(msg[2]), b: 0.0)
+	let stop=cp_index_lo(a: end+f64_from_bits(msg[3]), b: total)
+	let overscan=cp_index_band(edit s:, nodes:, start:, end: stop)
+	if not cp_index_positive(edit s:, nodes:, edit ranges:, band: overscan): return 6
+	for i in 4..<6:
+		let at=as_u32(msg[i])
+		if at<s.length:
+			if not cp_index_add(edit ranges:, start: at, end: at+1): return 6
+	msg[0]=f64_to_bits(offset)
+	msg[1]=visible
+	msg[2]=overscan
+	msg[3]=as_u64(ranges.len)
+	return 0
+
+// Only borrow a resolver when the operation will consume its result.
+pub fn cp_index_resolve_row(old: u64, follows: bool, viewport: f64) -> bool:
+	facets no_gc
+	return old!=as_u64(CP_MISS) and not follows and cp_index_port_status(viewport)==0
+
+// Anchor messages use the shared field order, followed by viewport and
+// the optional index supplied by the survivor resolver.
+fn cp_size_index_capture_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let raw=f64_from_bits(msg[0])
+	let viewport=f64_from_bits(msg[1])
+	if not cp_index_finite(raw) or cp_index_port_status(viewport)!=0: return 2
+	let total=cp_size_index_total_height(edit s:, nodes:)
+	let leading=f64_from_bits(s.leading)
+	let maximum=cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading:, viewport:)
+	let offset=cp_index_clamp(raw:, maximum:)
+	let at=cp_index_hi(a: cp_index_lo(a: raw, b: maximum), b: 0.0-leading)
+	// clamp_offset and the end-follow check each read the maximum.
+	s.entries+=1
+	let follows=msg[2]!=0 and viewport>0.0 and maximum-at<1.0
+	var row: u32=0xffffffff
+	if offset>0.0 or follows: row=cp_index_find(edit s:, nodes:, offset:, inclusive: false)
+	var prefix: f64=0.0
+	if row!=CP_MISS: prefix=cp_size_index_prefix(edit s:, nodes:, end: row)
+	msg[0]=as_u64(row)
+	msg[1]=f64_to_bits(prefix)
+	msg[2]=f64_to_bits(cp_index_hi(a: offset-prefix, b: 0.0))
+	msg[3]=0
+	if follows: msg[3]=1
+	msg[4]=f64_to_bits(cp_index_hi(a: raw-maximum, b: 0.0))
+	msg[5]=f64_to_bits(raw)
+	return 0
+
+fn cp_index_retarget(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit msg: Slice[u64], next: u32) -> u32:
+	facets no_gc, fuel
+	let old=as_u32(msg[0])
+	if old==CP_MISS or msg[3]!=0 or next==CP_MISS or next==old: return 0
+	if next>=s.length: return 2
+	let prefix=cp_size_index_prefix(edit s:, nodes:, end: next)
+	let within=f64_from_bits(msg[2])+(f64_from_bits(msg[1])-prefix)
+	msg[0]=as_u64(next)
+	msg[1]=f64_to_bits(prefix)
+	msg[2]=f64_to_bits(within)
+	return 0
+
+fn cp_size_index_restore_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let viewport=f64_from_bits(msg[6])
+	if cp_index_port_status(viewport)!=0: return 2
+	let total=cp_size_index_total_height(edit s:, nodes:)
+	let leading=f64_from_bits(s.leading)
+	let maximum=cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading:, viewport:)
+	let beyond=f64_from_bits(msg[4])
+	let raw=f64_from_bits(msg[5])
+	var offset=cp_index_clamp(raw:, maximum:)
+	var shift: f64=0.0
+	if msg[3]!=0:
+		offset=maximum+beyond
+	else:
+		if msg[0]==as_u64(CP_MISS):
+			if beyond>0.0: offset=raw
+			else: s.entries+=1
+		else:
+			let row=as_u32(msg[7])
+			// A missing survivor reclamps the original offset.
+			if row==CP_MISS: s.entries+=1
+			else:
+				if row>=s.length: return 2
+				let prefix=cp_size_index_prefix(edit s:, nodes:, end: row)
+				let pos=cp_index_hi(a: prefix+f64_from_bits(msg[2]), b: 0.0-leading)
+				offset=cp_index_lo(a: pos, b: maximum)+beyond
+				shift=prefix-f64_from_bits(msg[1])
+	msg[0]=f64_to_bits(offset)
+	msg[1]=f64_to_bits(shift)
+	return 0
+
+// Both pins are borrowed only during this call. Presence is separate
+// from byte length because the empty string can name a row.
+fn cp_index_window_pin(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], name: Slice[u8], present: u64) -> u64:
+	facets no_gc, fuel
+	if present==0: return as_u64(CP_MISS)
+	s.entries+=1
+	return as_u64(cp_index_lookup(s:, nodes:, bytes:, key: name, hash: cp_index_hash(key: name)))
+
+fn cp_index_window_pins(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit ranges: Arena[u64], first, second: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10 or s.base==0: return 8
+	msg[8]=0
+	msg[9]=0
+	s.entries=0
+	s.visits=0
+	if not cp_index_finite(f64_from_bits(msg[0])) or cp_index_port_status(f64_from_bits(msg[1]))!=0: return 2
+	if msg[4]>1 or msg[5]>1: return 8
+	if base_validate(first)!=as_u64(first.len) or base_validate(second)!=as_u64(second.len): return 8
+	msg[4]=cp_index_window_pin(edit s:, nodes:, bytes:, name: first, present: msg[4])
+	msg[5]=cp_index_window_pin(edit s:, nodes:, bytes:, name: second, present: msg[5])
+	let status=cp_size_index_window_led(edit s:, nodes:, edit ranges:, edit msg:)
+	msg[8]=s.visits
+	msg[9]=s.entries
+	return status

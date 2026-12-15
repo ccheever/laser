@@ -429,3 +429,23 @@ pub fn cl_col_nesting(nodes, attrs: Slice[u32], inner: bool) -> u64:
     prev=depth
   if start!=attrs.len: return 0xffffffffffffffff
   return 0
+
+// Ternary leaves all have to pass. Syntax supplies the numeric bits or
+// inferred kind of each leaf. The low flags mean positive and nonnegative.
+@export_abi
+pub fn cl_col_point_flags(kinds: Slice[u32], bits: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if kinds.len==0 or kinds.len!=bits.len: return CL_NONE
+  var flags: u32=6
+  for i in 0..<kinds.len:
+    flags=flags&cl_col_points(kind: kinds[i], bits: bits[i])
+  return flags
+
+// The two bytes select one-based shorthand sides in diagnostic order.
+// Zero requests the original expression for an unexpanded value or longhand.
+@export_abi
+pub fn cl_col_inset_order(mask: u32, expanded: bool) -> u32:
+  if not expanded: return 0
+  if mask==10: return 0x0204
+  if mask==5: return 0x0301
+  return 0

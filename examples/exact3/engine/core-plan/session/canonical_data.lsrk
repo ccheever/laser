@@ -1,0 +1,56 @@
+// Canonical graph cells. A resource lends its page flag and four byte
+// ends (value, pending, failed, current). Mutations lend two byte ends
+// (pending and optional failure). Empty facts denote an absent book.
+fn cp_session_canonical_data(bytes: Slice[u8], facts: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<3 or msg[1]>1: return 8
+	let skip=msg[0]
+	let omit=msg[1]!=0
+	if facts.len==0:
+		if bytes.len!=0: return 8
+		for i in 1..<msg.len: msg[i]=0
+		msg[0]=1
+		return 0
+	if facts.len<2 or facts[0]>0xffffffff or facts[1]>0xffffffff: return 8
+	if 2+5*facts[0]+2*facts[1]!=as_u64(facts.len): return 8
+	let resources=as_u32(facts[0])
+	let mutations=as_u32(facts[1])
+	var end: u64=0
+	for i in 2..<facts.len:
+		if i<2+resources*5 and (i-2)%5==0:
+			if facts[i]>1: return 8
+		else:
+			if facts[i]<=end or facts[i]>as_u64(bytes.len): return 8
+			end=facts[i]
+	if end!=as_u64(bytes.len): return 8
+	for i in 2..<msg.len: msg[i]=0
+	var cursor=cp_session_emit(edit dst: msg, skip:, cursor: 0, bits: 1, width: 1)
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[0], width: 8)
+	var at: u32=2
+	var pos: u32=0
+	for i in 0..<resources:
+		let stop=as_u32(facts[at+1])
+		if not omit and facts[at]==0:
+			cursor=cp_session_fragment(text: bytes, pos:, width: stop-pos, skip:, cursor:, edit msg:)
+		pos=stop
+		at+=2
+		for part in 0..<3:
+			var flag: u64=0
+			if as_u32(facts[at])-pos==2 and bytes[pos]==1 and bytes[pos+1]==1: flag=1
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: flag, width: 1)
+			pos=as_u32(facts[at])
+			at+=1
+	cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[1], width: 8)
+	for i in 0..<mutations:
+		let stop=as_u32(facts[at])
+		var pending: u64=0
+		if stop-pos==2 and bytes[pos]==1 and bytes[pos+1]==1: pending=1
+		var failed: u64=0
+		if bytes[stop]==5: failed=1
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: pending, width: 1)
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: failed, width: 1)
+		pos=as_u32(facts[at+1])
+		at+=2
+	msg[0]=cursor
+	msg[1]=facts[0]+facts[1]
+	return 0

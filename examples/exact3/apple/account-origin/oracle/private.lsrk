@@ -1,0 +1,152 @@
+pub fn test_ao_gate() -> bool:
+	var early: FixedArray[u32,1]=fixed_new()
+	var late: FixedArray[u32,1]=fixed_new()
+	if ao_gate(edit state: early.as_mut_slice(),cancel: true): return false
+	if ao_gate(edit state: early.as_mut_slice(),cancel: false): return false
+	if not ao_gate(edit state: late.as_mut_slice(),cancel: false): return false
+	return ao_gate(edit state: late.as_mut_slice(),cancel: true)
+
+pub fn test_ao_queue() -> bool:
+	var q: FixedArray[u64,2]=fixed_new()
+	if ao_inbox(edit state: q.as_mut_slice(),op: 1)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 1)!=2: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 2)!=2: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 0)!=2: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 3)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 0)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 2)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 3)!=1: return false
+	return ao_inbox(edit state: q.as_mut_slice(),op: 3)==0
+
+pub fn test_ao_full() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	var slots: FixedArray[u64,1]=fixed_new()
+	if ao_encode(s: b"a",edit dst: dst.as_mut_slice())!= -2: return false
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice().take_mut(3))!= -2: return false
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice())!=4: return false
+	if ao_encode(s: b"\xff",edit dst: dst.as_mut_slice())!= -1: return false
+	return ao_decode(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",edit spans: slots.as_mut_slice())== -2
+
+pub fn test_ao_http() -> bool:
+	var buf: FixedArray[u8,33]=fixed_new()
+	if ao_token(field: 0,edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"POST"): return false
+	if ao_token(field: 1,edit dst: buf.as_mut_slice())!=12: return false
+	if not buf.as_slice().eq_at(0,b"Content-Type"): return false
+	if ao_token(field: 2,edit dst: buf.as_mut_slice())!=33: return false
+	if not buf.as_slice().eq_at(0,b"application/x-www-form-urlencoded"): return false
+	if ao_token(field: 3,edit dst: buf.as_mut_slice())!=6: return false
+	if not buf.as_slice().eq_at(0,b"Accept"): return false
+	if ao_token(field: 4,edit dst: buf.as_mut_slice())!=16: return false
+	if not buf.as_slice().eq_at(0,b"application/json"): return false
+	if ao_token_result(response: false,status: 200)!=0: return false
+	if ao_token_result(response: true,status: 200)!=1: return false
+	if ao_token_result(response: true,status: 401)!=2: return false
+	return ao_timeout()==60
+
+pub fn test_ao_ffi() -> bool:
+	if ao_sheet(0)!=0 or ao_sheet(1)!=1 or ao_sheet(-1)!=2 or ao_sheet(2)!=2: return false
+	if ao_response(status: 0,valid: true)!=0 or ao_response(status: 65535,valid: true)!=0: return false
+	if ao_response(status: 307,valid: true)!=0 or ao_response(status: 200,valid: false)!=1: return false
+	if ao_response(status: -2,valid: false)!=2 or ao_response(status: -3,valid: true)!=3: return false
+	return ao_response(status: -1,valid: true)==4 and ao_response(status: 65536,valid: true)==4
+
+fn ao_same(s: Slice[u8],span: u64,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(span)
+	return gr_eq(a: s.tail(start).take(as_u32(span>>32)-start),b: expected)
+
+fn ao_check_config(s: Slice[u8],fields: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var a: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var c: FixedArray[u8,2048]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	var e: FixedArray[u8,4096]=fixed_new()
+	return ao_validate(s:,fields:,edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+
+pub fn test_ao_record_room() -> bool:
+	var slots: FixedArray[u64,8]=fixed_new()
+	let blank=b"a\nb\nc\nd\ne\nf\n"
+	if ao_record(s: b"\xff",edit fields: slots.as_mut_slice())!= -9: return false
+	if ao_record(s: blank,edit fields: slots.as_mut_slice().take_mut(6))!= -10: return false
+	if ao_record(s: blank,edit fields: slots.as_mut_slice().take_mut(7))!=7: return false
+	if ao_record(s: b"a\nb\nc\nd\ne\nf\nx",edit fields: slots.as_mut_slice().take_mut(7))!= -10: return false
+	if ao_record(s: b"a\nb\nc\nd\ne\nf\nx",edit fields: slots.as_mut_slice())!=8: return false
+	if ao_grants(s: blank,secret: ao_span(start: 10,end: 11),scopes: ao_span(start: 12,end: 12),edit grants: slots.as_mut_slice().take_mut(0))!= -10: return false
+	return ao_grants(s: b"a\n!",secret: ao_span(start: 0,end: 1),scopes: ao_span(start: 1,end: 1),edit grants: slots.as_mut_slice().take_mut(0))== -10
+
+pub fn test_ao_write_room() -> bool:
+	var ends: FixedArray[u32,6]=fixed_new()
+	var buf: FixedArray[u8,7]=fixed_new()
+	if ao_write(data: b"",ends: ends.as_slice().take(5),scopes: 0,edit dst: buf.as_mut_slice())!= -1: return false
+	if ao_write(data: b"",ends: ends.as_slice(),scopes: 1,edit dst: buf.as_mut_slice())!= -1: return false
+	if ao_write(data: b"",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice().take_mut(4))!= -2: return false
+	if ao_write(data: b"",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice().take_mut(5))!= -2: return false
+	if ao_write(data: b"",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice().take_mut(6))!=6: return false
+	if ao_write(data: b"x",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice())!= -1: return false
+	ends[5]=1
+	if ao_write(data: b"",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice())!= -1: return false
+	if ao_write(data: b"\xff",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice())!= -1: return false
+	if ao_write(data: b"z",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice().take_mut(5))!= -2: return false
+	ends[2]=1
+	return ao_write(data: b"z",ends: ends.as_slice(),scopes: 0,edit dst: buf.as_mut_slice())== -1
+
+pub fn test_ao_launch() -> bool:
+	var policy: FixedArray[u64,2]=fixed_new()
+	if ao_launch(has_list: false,edit product: policy.as_mut_slice()): return false
+	if not ao_launch(has_list: true,edit product: policy.as_mut_slice()): return false
+	return policy[0]==1 and policy[1]==2
+
+pub fn test_ao_scope_room() -> bool:
+	let s=b"a\nb\nc\nd\ne\nf\ng"
+	var fields: FixedArray[u64,8]=fixed_new()
+	if ao_record(s:,edit fields: fields.as_mut_slice())!=8: return false
+	var a: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var c: FixedArray[u8,256]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	var e: FixedArray[u8,256]=fixed_new()
+	return ao_validate(s:,fields: fields.as_slice(),edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())==10
+
+pub fn test_ao_opening() -> bool:
+	if ao_opening(previous: 0,success: true,android: false)!=1: return false
+	if ao_opening(previous: 1,success: true,android: false)!=2: return false
+	if ao_opening(previous: 1,success: false,android: false)!=0: return false
+	if ao_opening(previous: 2,success: false,android: true)!=0: return false
+	if ao_opening(previous: 2,success: true,android: false)!=3: return false
+	if ao_opening(previous: 2,success: true,android: true)!=4: return false
+	return ao_opening(previous: 3,success: true,android: false)==4
+
+pub fn test_ao_short_reason() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ao_explain(code: 1,bad: b"",edit dst: dst.as_mut_slice().take_mut(15))!=gr_NONE: return false
+	if ao_explain(code: 1,bad: b"",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	return ao_explain(code: -12,bad: b"x",edit dst: dst.as_mut_slice())==gr_NONE
+
+pub fn test_ao_land() -> bool:
+	var q: FixedArray[u64,2]=fixed_new()
+	var table: FixedArray[u64,10]=fixed_new()
+	for i in 0..<6:
+		let _=ao_inbox(edit state: q.as_mut_slice(),op: 1)
+	for i in 0..<5:
+		if ao_land(edit state: q.as_mut_slice(),edit rows: table.as_mut_slice(),kind: i+1,id: as_u64(i))!=as_u64(i+1): return false
+		if table[2*i+1]!=as_u64(i): return false
+	if ao_land(edit state: q.as_mut_slice(),edit rows: table.as_mut_slice(),kind: 3,id: 7)!=0: return false
+	if q[0]!=1 or q[1]!=5: return false
+	if table[0]!=513 or table[2]!=770 or table[4]!=771 or table[6]!=772 or table[8]!=261: return false
+	return ao_inbox(edit state: q.as_mut_slice(),op: 3)==5
+
+pub fn test_ao_prepare() -> bool:
+	var buf: FixedArray[u8,96]=fixed_new()
+	for i in 0..<4:
+		if ao_prepare(previous: i,ok: true,edit suffix: buf.as_mut_slice())!=as_u64(i+1): return false
+	if ao_prepare(previous: 1,ok: false,edit suffix: buf.as_mut_slice())!=0: return false
+	if ao_prepare(previous: 2,ok: false,edit suffix: buf.as_mut_slice())!=(as_u64(31)<<32): return false
+	if not buf.as_slice().eq_at(0,b"; embed origin.plan and rebuild"): return false
+	if ao_prepare(previous: 3,ok: false,edit suffix: buf.as_mut_slice())!=(as_u64(19)<<32): return false
+	if not buf.as_slice().eq_at(0,b"; reinstall the app"): return false
+	let expected=b"the carrier's headers do not decode; answer them as encode_headers writes them"
+	if ao_header_error(edit dst: buf.as_mut_slice())!=expected.len: return false
+	if not buf.as_slice().eq_at(0,expected): return false
+	return ao_lossy(s: b"\xff",edit dst: buf.as_mut_slice().take_mut(2))==gr_NONE

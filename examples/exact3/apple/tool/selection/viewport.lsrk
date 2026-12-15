@@ -42,17 +42,19 @@ pub fn at_selection_viewport_preferences(resources, fields: Slice[u32], spans, t
 pub fn at_selection_style_reads(bindings, pool: Slice[u8], edit cursor: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if cursor.len<3: return false
-	var i=cursor[0]
+	let start=cursor[0]
 	var pc=cursor[1]
-	while i<bindings.len/12:
+	for i in 0..<bindings.len/12:
+		if i<start: continue
 		let at=i*12
 		if bindings[at]==1:
 			let rest=pool.tail(bindings.read_u32_le(at+3))
 			let body=rest.take(bindings.read_u32_le(at+7))
-			while pc<body.len:
-				let base=as_u32(body[pc])*14
+			for offset in 0..<body.len:
+				if offset<pc: continue
+				let base=as_u32(body[offset])*14
 				if base>=PLAN_CODE_LAYOUT.len: break
-				pc+=1
+				pc=offset+1
 				var id=PLAN_NONE
 				for k in 0..<as_u32(PLAN_CODE_LAYOUT[base]):
 					let kind=PLAN_CODE_LAYOUT[base+2+k*4]
@@ -67,7 +69,6 @@ pub fn at_selection_style_reads(bindings, pool: Slice[u8], edit cursor: Slice[u3
 					cursor[1]=pc
 					cursor[2]=id
 					return true
-		i+=1
 		pc=0
 	return false
 

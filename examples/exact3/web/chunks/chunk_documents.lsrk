@@ -1,0 +1,241 @@
+// The document scanner works on a lowercase copy with byte offsets into
+// the original. Non-ASCII whitespace follows Rust str::split_whitespace.
+fn web_chunks_space(s: Slice[u8], i: u32) -> u32:
+	let scalar=base_scalar(s:, at: i)
+	if base_whitespace(as_u32(scalar)): return as_u32(scalar>>32)-i
+	return 0
+
+fn web_chunks_word(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		if base_whitespace(as_u32(scalar)): break
+		i=as_u32(scalar>>32)
+	return i
+
+fn web_chunks_quote(c: u8) -> bool:
+	return c==34 or c==39
+
+fn web_chunks_script(attrs: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var typed=false
+	while i<attrs.len:
+		let width=web_chunks_space(s: attrs, i:)
+		if width>0:
+			i+=width
+			continue
+		let end=web_chunks_word(s: attrs, start: i)
+		let item=attrs.take(end).tail(i)
+		i=end
+		var eq: u32=0
+		while eq<item.len and item[eq]!=61: eq+=1
+		let key=item.take(eq)
+		if web_chunks_equal(a: key, b: b"src"): return false
+		if typed or not web_chunks_equal(a: key, b: b"type"): continue
+		typed=true
+		if eq==item.len: return false
+		var a=eq+1
+		var b=item.len
+		while a<b and web_chunks_quote(item[a]): a+=1
+		while b>a and web_chunks_quote(item[b-1]): b-=1
+		let value=item.take(b).tail(a)
+		if web_chunks_equal(a: value, b: b"module"): continue
+		if web_chunks_equal(a: value, b: b"importmap"): continue
+		if not web_chunks_equal(a: value, b: b"text/javascript"): return false
+	return true
+
+fn web_chunks_raw(name: Slice[u8]) -> bool:
+	if web_chunks_equal(a: name, b: b"script"): return true
+	if web_chunks_equal(a: name, b: b"style"): return true
+	if web_chunks_equal(a: name, b: b"textarea"): return true
+	if web_chunks_equal(a: name, b: b"title"): return true
+	if web_chunks_equal(a: name, b: b"noscript"): return true
+	if web_chunks_equal(a: name, b: b"iframe"): return true
+	if web_chunks_equal(a: name, b: b"xmp"): return true
+	return web_chunks_equal(a: name, b: b"noembed")
+
+fn web_chunks_tag(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var quote: u8=0
+	for i in start..<s.len:
+		let c=s[i]
+		if quote!=0:
+			if c==quote: quote=0
+			continue
+		if web_chunks_quote(c): quote=c
+		if c==62: return i
+	return s.len
+
+fn web_chunks_scan(s: Slice[u8], offset: u32, edit scripts: Arena[WebSpan]) -> i64:
+	facets fuel
+	var at: u32=0
+	while at<s.len:
+		let mark=base_find(s:, needle: b"<", start: at)
+		if mark<0: break
+		at=as_u32(mark)+1
+		if at==s.len: break
+		if web_chunks_prefix(s: s.tail(at), prefix: b"!--"):
+			let end=base_find(s:, needle: b"-->", start: at)
+			if end<0: return -6
+			at=as_u32(end)+3
+			continue
+		let c=s[at]
+		if not web_chunks_letter(c) and c!=47 and c!=33: continue
+		let end=web_chunks_tag(s:, start: at)
+		if end==s.len: return -7
+		let tag=s.take(end).tail(at)
+		let name=tag.take(web_chunks_word(s: tag, start: 0))
+		at=end+1
+		if not web_chunks_raw(name): continue
+		var close=at
+		while true:
+			let pos=base_find(s:, needle: b"</", start: close)
+			if pos<0: return -8
+			close=as_u32(pos)
+			if web_chunks_prefix(s: s.tail(close+2), prefix: name): break
+			close+=2
+		if web_chunks_equal(a: name, b: b"script") and web_chunks_script(tag.tail(name.len)):
+			if not scripts.push(WebSpan(start: offset+at, count: close-at)): return -1
+		at=close
+	return 0
+
+fn web_chunks_read(html: Slice[u8], offset: u32, edit scripts: Arena[WebSpan], edit info: Slice[u32]) -> i64:
+	facets fuel
+	let valid=base_validate(html)
+	if valid!=as_u64(html.len):
+		info[1]=as_u32(valid)
+		info[2]=as_u32(valid>>32)
+		return -2
+	var lower: Arena[u8]=arena_new(0)
+	for i in 0..<html.len:
+		if not lower.push(html[i]): return -1
+	let n=base_ascii(edit s: lower.as_mut_slice(), upper: false)
+	return web_chunks_scan(s: lower.as_slice(), offset:, edit scripts:)
+
+@export_abi
+pub fn web_inline_scripts(html: Slice[u8], edit spans: Slice[u32]) -> i64:
+	facets fuel
+	var scripts: Arena[WebSpan]=arena_new(0)
+	var info: FixedArray[u32,3]=fixed_new()
+	let rc=web_chunks_read(html:, offset: 0, edit scripts:, edit info: info.as_mut_slice())
+	if rc!=0: return rc
+	if scripts.len>spans.len/2: return -1
+	for i in 0..<scripts.len:
+		let item=scripts.at(i)
+		spans[i*2]=item.start
+		spans[i*2+1]=item.count
+	return as_i64(scripts.len)
+
+fn web_chunks_document(html, digest: Slice[u8], mapped, start, end: u32, verified, wasm: u8, edit dst: Slice[u8], edit pos: u32, edit info: Slice[u32]) -> i64:
+	facets fuel
+	var scripts: Arena[WebSpan]=arena_new(0)
+	var split=html.len
+	if mapped==1:
+		if start>end or end>html.len: return -3
+		split=start
+	let first=web_chunks_read(html: html.take(split), offset: 0, edit scripts:, edit info:)
+	if first!=0: return first
+	let before=scripts.len
+	if mapped==1:
+		let last=web_chunks_read(html: html.tail(end), offset: end, edit scripts:, edit info:)
+		if last!=0: return last
+		if not web_chunks_sha(digest): return -4
+	else:
+		if scripts.len==0: return -4
+	if not web_chunks_put(edit dst:, edit pos:, text: b"script-src 'self'"): return -1
+	var buf: FixedArray[u8,44]=fixed_new()
+	for i in 0..<scripts.len+1:
+		if mapped==1 and i==before:
+			if not web_chunks_hash_token(edit dst:, edit pos:, digest:): return -1
+		if i==scripts.len: break
+		let script=scripts.at(i)
+		let n=web_inline_digest(bytes: html.tail(script.start).take(script.count), edit dst: buf.as_mut_slice())
+		if not web_chunks_hash_token(edit dst:, edit pos:, digest: buf.as_slice()): return -1
+	if verified==1:
+		if not web_chunks_put(edit dst:, edit pos:, text: b" blob:"): return -1
+	if wasm==1:
+		if not web_chunks_put(edit dst:, edit pos:, text: b" 'wasm-unsafe-eval'"): return -1
+	if not web_chunks_finish(edit dst:, edit pos:, caps: WebChunkCapabilities(links_wasm: wasm, links_verified_workers: 0)): return -1
+	return 0
+
+// Each row contains file span, HTML span, map flag, relative start and
+// exclusive end, digest span. All byte counts refer to the original store.
+// Input order governs failure. Output keys are sorted as in serde_json.
+@export_abi
+pub fn web_policies(store: Slice[u8], rows: Slice[u32], verified, wasm: u8, edit dst: Slice[u8], edit index: Slice[u32], edit info: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%9!=0 or verified>1 or wasm>1: return -3
+	if info.len<3 or index.len/3<rows.len/9: return -1
+	var pos: u32=0
+	var count: u32=0
+	for i in 0..<rows.len/9:
+		let r=rows.tail(i*9)
+		info[0]=i
+		if not web_chunks_span(store:, start: r[0], count: r[1]): return -3
+		if not web_chunks_span(store:, start: r[2], count: r[3]): return -3
+		if r[4]>1 or not web_chunks_span(store:, start: r[7], count: r[8]): return -3
+		let file=store.tail(r[0]).take(r[1])
+		let digest=store.tail(r[7]).take(r[8])
+		if base_validate(file)!=as_u64(file.len) or base_validate(digest)!=as_u64(digest.len): return -3
+		let begin=pos
+		let rc=web_chunks_document(html: store.tail(r[2]).take(r[3]), digest:, mapped: r[4], start: r[5], end: r[6], verified:, wasm:, edit dst:, edit pos:, edit info:)
+		if rc!=0: return rc
+		var j: u32=0
+		var duplicate=false
+		while j<count:
+			let other=rows.tail(index[j*3]*9)
+			let cmp=base_compare(a: file, b: store.tail(other[0]).take(other[1]))
+			if cmp==0: duplicate=true
+			if cmp<=0: break
+			j+=1
+		if not duplicate:
+			var k=count
+			while k>j:
+				for h in 0..<3:
+					index[k*3+h]=index[(k-1)*3+h]
+				k-=1
+			count+=1
+		index[j*3]=i
+		index[j*3+1]=begin
+		index[j*3+2]=pos-begin
+	return as_i64(count)
+
+fn web_chunks_number(value: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	var n=value
+	var digits: FixedArray[u8,10]=fixed_new()
+	var i: u32=10
+	while true:
+		i-=1
+		digits[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return web_chunks_put(edit dst:, edit pos:, text: digits.as_slice().tail(i))
+
+@export_abi
+pub fn web_chunks_message(code: i64, file: Slice[u8], valid, length: u32, edit dst: Slice[u8]) -> i64:
+	var pos: u32=0
+	if code==-4:
+		if base_validate(file)!=as_u64(file.len): return -2
+		if not web_chunks_put(edit dst:, edit pos:, text: b"The policy of "): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: file): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: b": InvalidDigest"): return -1
+	else if code==-2:
+		if length==0:
+			if not web_chunks_put(edit dst:, edit pos:, text: b"incomplete utf-8 byte sequence from index "): return -1
+		else:
+			if not web_chunks_put(edit dst:, edit pos:, text: b"invalid utf-8 sequence of "): return -1
+			if not web_chunks_number(value: length, edit dst:, edit pos:): return -1
+			if not web_chunks_put(edit dst:, edit pos:, text: b" bytes from index "): return -1
+		if not web_chunks_number(value: valid, edit dst:, edit pos:): return -1
+	else if code==-6:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"A comment is not closed"): return -1
+	else if code==-7:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"A tag is not closed"): return -1
+	else if code==-8:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"An element is not closed"): return -1
+	else:
+		return -3
+	return as_i64(pos)

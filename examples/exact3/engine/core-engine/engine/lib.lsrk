@@ -50,6 +50,11 @@ fn ce_post_step(prior: u32, clock, captured, shown, native_submit, submit, neste
 		return 3
 	return 0
 
+// Only borrow the current visit after any pending dialog check.
+@export_abi
+fn ce_back_read(blocked, routed, has_visit: bool) -> bool:
+	return not blocked and routed and has_visit
+
 @export_abi
 fn ce_back_dropped(blocked, routed, has_visit: bool, want, top: u64, has_top: bool) -> bool:
-	return blocked or (routed and has_visit and (not has_top or want!=top))
+	return blocked or (ce_back_read(blocked:,routed:,has_visit:) and (not has_top or want!=top))

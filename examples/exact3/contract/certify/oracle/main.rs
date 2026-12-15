@@ -238,6 +238,9 @@ fn path_cases() {
 }
 fn main() {
     boundary_cases();
+    for param in ["capture_p", "p"] {
+        case(&format!("component A\n  state x = 0\n  action go({param}: number)\n    x = 0\n  after \"go\" \"reflexive\"\n    expect {param} == {param}\n  view\n    text \"a\"\n"), 50000, false);
+    }
     extra();
     path_cases();
     for s in [
@@ -396,6 +399,19 @@ fn extra() {
         ]);
         linear(rows, 500);
     }
+    // C-F1. The contradiction wins before the fourth row could overflow.
+    let rows = vec![
+        iq(&[], -3442777278012568522),
+        iq(&[("b",7162592347070781278),("c",-104793604654334220884991967252180993004)],-55),
+        iq(&[("a",-1)],1),
+        iq(&[("c",0),("b",i128::MAX),("b",i128::MAX)],-1),
+        iq(&[("b",1),("x",4)],-1),
+        iq(&[],10),
+    ];
+    linear(rows.clone(),51);
+    linear(rows,0);
+    linear(vec![iq(&[],0),iq(&[("x",1),("x",-1)],-1),iq(&[("b",i128::MAX),("b",1)],3),iq(&[("x",1)],5)],2);
+    linear(vec![iq(&[], -1)],1usize<<32);
     for op in [
         "x + 1",
         "x - 1",

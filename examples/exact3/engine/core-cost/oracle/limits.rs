@@ -1,6 +1,31 @@
 include!(concat!(env!("CC_WORK"), "/abi/library.rs"));
 fn main() {
     history();
+    let values = [
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        0.0,
+        -0.0,
+        1.0,
+        -2.0,
+    ];
+    let mut compared = 0;
+    for x in values {
+        for y in values {
+            let ratio = cc_ratio(x, y).unwrap();
+            let diff = cc_calibration_value(0, 0., 0., x, y, 0).unwrap();
+            for (got, want) in [(ratio, y / x), (diff, x - y)] {
+                if want.is_nan() {
+                    assert!(got.is_nan(), "expected NaN for {x:?}, {y:?}, got {got:?}");
+                } else {
+                    assert_eq!(got.to_bits(), want.to_bits(), "operands {x:?}, {y:?}");
+                }
+                compared += 1;
+            }
+        }
+    }
+    println!("floating result comparisons {compared}");
     let mut errors = 0;
     for s in [
         "{\u{a0}a: 1, b:\u{a0}2}",
@@ -41,6 +66,22 @@ fn main() {
             errors += 1;
         }
     }
+    let max = std::hint::black_box(u64::MAX);
+    let width = std::hint::black_box(i32::MAX);
+    let captured = cc_capture(1, true, max, 1);
+    let widened = cc_dirty(true, true, true, width);
+    if captured.as_ref().ok() != Some(&(max + 1)) || widened.as_ref().ok() != Some(&(width + 64)) {
+        eprintln!("layout capture {captured:?}, dirty width {widened:?}");
+        errors += 1;
+    }
+    assert!(matches!(
+        cc_capture_mode(true, 1, true, max, 1),
+        Err(LaserError::OverflowTrap)
+    ));
+    assert!(matches!(
+        cc_dirty_mode(true, true, true, true, width),
+        Err(LaserError::OverflowTrap)
+    ));
     assert_eq!(errors, 0);
     let mut count = 0;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {

@@ -1,0 +1,9 @@
+
+component CleanBtn
+  state n = 0
+  action tap
+    n = n + 1
+  view
+    column width=300 height=200 overflow-y="auto" testId="scroller"
+      button press=tap width=120 height=48 testId="target"
+        text "Go"

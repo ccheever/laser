@@ -1,6 +1,6 @@
 include!("flags.rs");
 #[allow(unused_imports)]
-mod k {
+pub(crate) mod k {
     include!("abi/mac.rs");
 }
 

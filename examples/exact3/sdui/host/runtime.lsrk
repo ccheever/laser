@@ -1,0 +1,79 @@
+// The caller lends storage. A short read, lost file or malformed image
+// supplies an empty ledger, never a partially recovered prefix.
+pub fn sh_ledger_read(b: Slice[u8], edit t: Slice[u64]) -> u32:
+	if b.len<9 or b.len>18441 or not b.eq_at(0,b"X3QP") or b[4]!=1: return 0
+	let count=b.read_u32_le(5)
+	if count>1024 or b.len!=9+count*18 or t.len<count*4: return 0
+	for i in 0..<count:
+		let p=9+i*18
+		t[4*i]=b.read_u64_le(p)
+		t[4*i+1]=b.read_u64_le(p+8)
+		t[4*i+2]=as_u64(b[p+16])
+		t[4*i+3]=0
+		if b[p+17]!=0: t[4*i+3]=1
+	return count
+
+pub fn sh_ledger_write(t: Slice[u64], edit b: Slice[u8]) -> u64:
+	var n=t.len/4
+	if n>1024: n=1024
+	let count=n
+	var c=sw_io()
+	let _=sw_text(edit b:, edit c:, t: b"X3QP\x01")
+	sh_word(edit b:, edit c:, v: count, n: 4)
+	for i in 0..<count:
+		let _=sw_put(edit b:,edit c:,x: t[i*4],n: 8)
+		let _=sw_put(edit b:,edit c:,x: t[i*4+1],n: 8)
+		let _=sw_byte(edit b:,edit c:,v: as_u32(t[i*4+2]))
+		let _=sw_byte(edit b:,edit c:,v: as_u32(t[i*4+3]))
+	return sh_result(c)
+
+// Request/completion protocol. Terminal 0 committed, 9 allocation refused.
+// Only a successful mkdir charges the sequence. After rename, directory
+// sync is best effort and never rolls back the committed ledger.
+pub fn sh_ledger_step(done: u32, ok: bool, edit state: Slice[u64]) -> u32:
+	if done==0: return 1
+	if done==1:
+		if not ok: return 9
+		state[0]=state[0]+%1
+		return 2
+	if done==2:
+		if not ok: return 9
+		return 3
+	if done==3 or done==4 or done==5:
+		if not ok: return 8
+		return done+1
+	if done==6:
+		if ok: return 7
+		return 0
+	if done==7: return 0
+	return 9
+
+pub fn sh_revision(previous: u32) -> u32:
+	let n=previous+%1
+	if n==0: return 1
+	return n
+
+// Commands: take, acknowledge, advance, bless, prune, publish or stop.
+// A quiet healthy remount must bless despite having no pending revision.
+pub fn sh_ack(done: u32, ok, bless, pending: bool) -> u32:
+	if done==0: return 1
+	if done==1:
+		if pending: return 2
+		if bless: return 4
+		return 0
+	if done==2:
+		if ok: return 3
+		return 0
+	if done==3:
+		if bless: return 4
+		return 5
+	if done==4: return 5
+	if done==5 and pending: return 6
+	return 0
+
+pub fn sh_edit_guard(size: u64, exists, emit, gesture, graph: bool) -> u32:
+	if size>1024: return 5
+	if not exists: return 4
+	if emit and not gesture: return 1
+	if not graph: return 4
+	return 0
