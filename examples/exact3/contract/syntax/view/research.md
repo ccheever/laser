@@ -2,8 +2,8 @@
 
 ## Results
 
-The current join verified 3,138 of 5,117 check sites with Lean. Runtime
-checks remain at 1,979 sites. The 21,326 returning raw inputs matched,
+Lean approved 3,355 of 5,370 check sites on both the single-file join
+and the two-module graph. Runtime checks remain at 2,015 sites. The 21,326 returning raw inputs matched,
 including a CST comparison on 447. Three-arm parity passed 3,906 tests.
 Wasm passed 224 suffixes and 3,886 parser calls. The nine modules were
 bypassed for all 167 syntax tests and the dependent validate test. Eighteen
@@ -96,6 +96,52 @@ also tests invalid UTF-8, insufficient capacity, retry, the depth boundary,
 lookahead and missing progress. `oracle/focus.py` retains reachable
 definitions from the production join for the parity builds.
 
+## Audit method
+
+The group has 1,985 physical lines in the 19 production sources listed in
+`sources.txt`. The adapter has 1,642 lines including tracing, installation
+and audit controls. Other harness code and private tests total 1,543 lines.
+These are `wc -l` counts excluding raw data, shared code and generated
+outputs. Each of the nine coverage rows corresponds to a source file.
+The parse_cases group owns the Rust tests.
+
+Cargo supplies the current rlib paths through the JSON artifact stream.
+The stock parser, observer and adapter have separate crate names. The
+first supplies public results. The observer adds access to three private
+operations and records exits. The adapter replaces the nine source
+bodies, retains sibling calls and converts child handles back to Rust
+types. It contains no serde parser. Only the differential build enables
+a thread-local operation mask and fault selector.
+
+The generator uses seed 1139. One document per ordinal combines all
+thirty productions. A second varies grammar, punctuation, nesting,
+Unicode, control characters and line endings, including invalid forms.
+A separate token stream checks both lookaheads and the extent at a
+varying cursor. The byte stream reaches the UTF-8 guard with a valid
+EOF row and an invalid opcode. Malformed strings must fail before
+opcode dispatch. Valid strings must reach dispatch. Rust's public
+parser takes `&str`, so the byte reference is `std::str::from_utf8`.
+A failing comparison prints the input and ordinal. Sources from the
+fixed corpus also exercise the fault selector. Each suppression must
+eliminate the relevant runtime call and change an answer.
+
+The replay checks 145 output buffers, 39 event buffers and 19 row
+reservations at exact capacity and one unit short. The first run exposed
+inconsistent treatment of event exhaustion in preview and match. All
+event writers now propagate the shared cursor's `CS_STACK_FULL`.
+Byte writes return `CS_TEXT_FULL`. These errors cancel the frame.
+The focused cases exercise 27 diagnostic codes and the separate depth
+test checks status 421. Status 428 is reserved. The only Rust branch
+that could emit it requires `parse_one_style_row(owner, false)`, and both
+call sites pass true.
+
+The first archive check exhausted the unchanged 2 MiB stack at 254
+nested matches in `tests/extents.rs`. The checked adapter had retained
+large expression, arm and node temporaries across recursive calls. Those
+child results now live in a boxed accumulator. Separate helper frames
+read the subject and publish the finished node. The same four extent
+tests passed with the original limit.
+
 ## Findings and limits
 
 Of the 7,755 additional cases, 7,737 have Rust answers. On the other 18,
@@ -148,6 +194,11 @@ was 4.68 ms for K and 1.01 ms for Rust. The paired process reported
 the progress guard gave medians of 1.75 ms K and 1.09 ms Rust, with
 2,552 KiB peak RSS. This measurement cannot separate language RSS
 or establish whole-parser throughput. K was slower on this workload.
+The [archive run](oracle/bench-audit.txt) without the Rust tree had
+medians of 1.87 ms K and 1.36 ms Rust. Python's portable child resource
+measurement reported 10,752 KiB peak RSS. The pre-exec process may
+contribute to this high-water mark, so it cannot be compared directly
+with the earlier Linux process measurements.
 The adapter also reserves fresh scratch per outstanding production and
 rechecks text on resume. Reusing these buffers and validating immutable
 text once under the future document owner would merit measurement.

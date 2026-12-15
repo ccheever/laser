@@ -202,46 +202,73 @@ impl Parser<'_> {
     #[inline(never)]
     pub(super) fn node_match(&mut self, span: Span, out: &mut Vec<Node>) -> R<()> {
         let mut l = Loan::new(self)?;
-        let mut subject = None;
-        let mut some = vec![];
-        let mut none = vec![];
-        let mut arms = vec![];
-        let variant = loop {
+        let mut children = Box::<MatchChildren>::default();
+        loop {
             let (s, k) = l.step(self, 24)?;
             match (s, k) {
-                (101, _) => {
-                    subject = Some(self.expr()?);
-                    l.f[5] = self.is_enum_match_ahead() as u32;
+                (101, _) => children.subject(self, &mut l)?,
+                (110, 0) => children.some = self.view_block()?,
+                (110, 1) => children.none = self.view_block()?,
+                (123, _) => children.arm(self, &mut l, k)?,
+                (0, _) => {
+                    self.put_extent(span, l.f[13]);
+                    children.publish(&l, k, span, out);
+                    return Ok(());
                 }
-                (110, 0) => some = self.view_block()?,
-                (110, 1) => none = self.view_block()?,
-                (123, _) => {
-                    let disabled = l.f[20] == 2;
-                    let mut child = |p: &mut Self| {
-                        let at = l.span(p, k);
-                        let pattern = p.parse_match_pattern(at)?;
-                        let (s, k) = l.step(p, 24)?;
-                        if s != 110 {
-                            return Err(l.error(p, s, k, &[], None));
-                        }
-                        let body = p.view_block()?;
-                        Ok(ViewMatchArm {
-                            pattern,
-                            body,
-                            span: at,
-                        })
-                    };
-                    if disabled {
-                        self.discarding(child)?;
-                    } else {
-                        arms.push(child(self)?);
-                    }
-                }
-                (0, _) => break k,
                 _ => return Err(l.error(self, s, k, &[], None)),
             }
+        }
+    }
+}
+
+// Keep expression, arm and Node temporaries out of the recursive view
+// frame. The reference suite parses 254 nested matches on a 2 MiB stack.
+#[derive(Default)]
+struct MatchChildren {
+    subject: Option<Expr>,
+    some: Vec<Node>,
+    none: Vec<Node>,
+    arms: Vec<ViewMatchArm>,
+}
+impl MatchChildren {
+    #[inline(never)]
+    fn subject(&mut self, p: &mut Parser<'_>, l: &mut Loan) -> R<()> {
+        self.subject = Some(p.expr()?);
+        l.f[5] = u32::from(p.is_enum_match_ahead());
+        Ok(())
+    }
+    #[inline(never)]
+    fn arm(&mut self, parser: &mut Parser<'_>, l: &mut Loan, k: u32) -> R<()> {
+        let disabled = l.f[20] == 2;
+        let mut child = |p: &mut Parser<'_>| {
+            let at = l.span(p, k);
+            let pattern = p.parse_match_pattern(at)?;
+            let (s, k) = l.step(p, 24)?;
+            if s != 110 {
+                return Err(l.error(p, s, k, &[], None));
+            }
+            let body = p.view_block()?;
+            Ok(ViewMatchArm {
+                pattern,
+                body,
+                span: at,
+            })
         };
-        self.put_extent(span, l.f[13]);
+        if disabled {
+            parser.discarding(child)?;
+        } else {
+            self.arms.push(child(parser)?);
+        }
+        Ok(())
+    }
+    #[inline(never)]
+    fn publish(self: Box<Self>, l: &Loan, variant: u32, span: Span, out: &mut Vec<Node>) {
+        let Self {
+            subject,
+            some,
+            none,
+            arms,
+        } = *self;
         let subject = subject.unwrap();
         out.push(match variant {
             5 => Node::Match {
@@ -260,7 +287,6 @@ impl Parser<'_> {
             },
             _ => unreachable!(),
         });
-        Ok(())
     }
 }
 pub(super) fn heading_tag(word: String, span: Span, attrs: &mut Vec<Attr>) -> R<String> {
