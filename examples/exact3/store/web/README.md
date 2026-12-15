@@ -145,3 +145,5 @@ u64`, `cleanings: u64`, `emptied: u64`, `left_publications: u64`, `streams: [u64
 `spans: [u64; 4]`, `begun: [u64; 4]`, `built: [u64; 3]`, `memory: u64`, `builds:
 u64`, `building: bool`, `returned: u64`
 
+
+The differential Rust harness has 49 lines, benchmark 32, adapter 0.

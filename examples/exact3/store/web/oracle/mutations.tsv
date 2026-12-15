@@ -1,0 +1,3 @@
+crc	IEEE	table: SW_IEEE)	table: SW_CAST)
+crc	Castagnoli	table: SW_CAST)	table: SW_IEEE)
+crc	reset	var c=~prior	var c: u32=4294967295
