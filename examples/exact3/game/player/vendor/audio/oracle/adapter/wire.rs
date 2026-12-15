@@ -16,16 +16,19 @@ fn decode_error(r: k::GDReader) -> DecodeError {
         },
         2 => DecodeError::Invalid {
             at,
-            what: STATIC_REASONS[r.why as usize],
+            what: static_reason(r.why),
         },
         _ => panic!("wire buffer rejected {r:?}"),
     }
 }
 pub fn encode(b: &Batch) -> Vec<u8> {
-    let mut w: Vec<_> = b.commands.iter().flat_map(rows::row).collect();
     let mut h = [b.history, b.rate as _, b.hz as _, b.first, 0];
-    let mut dst =
-        vec![0; k::ga_wire_room(b.commands.len().try_into().unwrap(), true).unwrap() as usize];
+    let mut dst = vec![
+        0;
+        u32::try_from(k::ga_wire_room(b.commands.len().try_into().unwrap(), true).unwrap())
+            .expect("audio wire exceeds K slice") as usize
+    ];
+    let mut w: Vec<_> = b.commands.iter().flat_map(rows::row).collect();
     let r = k::ga_wire(&[], &mut dst, &mut w, &mut h, 1, 0, 0).unwrap();
     assert_eq!(r.code, 0);
     dst.truncate(r.pos as usize);
@@ -51,14 +54,21 @@ fn read(bytes: &[u8], b: &mut Batch, seed: u32) -> Result<(), DecodeError> {
         b.rate as _,
         b.hz as _,
         b.first,
-        b.commands.len() as _,
+        b.commands.len().try_into().unwrap(),
     ];
-    let mut w = vec![0; k::ga_wire_room(bytes.len().try_into().unwrap(), false).unwrap() as usize];
+    let mut w = vec![
+        0;
+        u32::try_from(k::ga_wire_room(bytes.len().try_into().unwrap(), false).unwrap())
+            .expect("audio wire exceeds K slice") as usize
+    ];
     let r = k::ga_wire(bytes, &mut [], &mut w, &mut h, 0, seed, 0).unwrap();
     b.commands.clear();
     (b.history, b.rate, b.hz, b.first) = (h[0], h[1] as _, h[2] as _, h[3]);
-    b.commands
-        .extend(w.chunks_exact(32).take(h[4] as _).map(rows::command));
+    b.commands.extend(
+        w.chunks_exact(32)
+            .take(h[4].try_into().unwrap())
+            .map(rows::command),
+    );
     if r.code != 0 {
         return Err(decode_error(r));
     }
@@ -96,4 +106,12 @@ fn read_track(reader: &mut Reader, seed: Option<Fault>) -> Result<Track<f32>, De
         return Err(decode_error(r));
     }
     Ok(rows::as_track(&w))
+}
+
+fn static_reason(code: u32) -> &'static str {
+    let mut bytes = [0; 128];
+    let n = k::ga_wire_reason(code, &mut bytes).unwrap();
+    let text = STATIC_REASONS[code as usize];
+    assert_eq!(text.as_bytes(), &bytes[..n as usize]);
+    text
 }

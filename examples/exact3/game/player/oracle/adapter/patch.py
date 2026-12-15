@@ -140,11 +140,14 @@ wire_path=game/'audio/src/wire.rs'
 wire=wire_path.read_text()
 read=wire[wire.index('fn read(bytes:'):wire.index('#[cfg(test)]\nfn track')]
 borrow=read.replace('fn read(bytes:', 'pub fn decode_buffered(bytes:').replace('seed: u32)', 'scratch: &mut Vec<u64>)')
-borrow=borrow.replace('let mut w = vec![0; k::ga_wire_room(bytes.len().try_into().unwrap(), false).unwrap() as usize];','''let seed=0;
+allocation=borrow[borrow.index('let mut w = vec!['):borrow.index('    let r = k::ga_wire(')]
+assert 'ga_wire_room' in allocation and allocation.count(';')==2
+borrow=borrow.replace(allocation,'''let seed=0;
     let words=k::ply_decode_words(bytes).unwrap() as usize;
     scratch.clear();
     scratch.resize(words,0);
-    let mut w=scratch.as_mut_slice();''')
+    let mut w=scratch.as_mut_slice();
+''')
 assert 'scratch.resize(words,0)' in borrow
 wire_path.write_text(wire+'\n'+borrow)
 path=game/'audio/src/lib.rs'
