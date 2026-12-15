@@ -79,3 +79,7 @@ The separate audit of twelve original group files sampled 421 changes. Including
 ## Table retain follow-up
 
 A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The full checkpoint above predates this change.
+
+## Clean checkout
+
+The same-host clean run of d59b79bac via EXACT3_BASE, with fresh targets and no lane identity, reproduced the fifth evidence.json byte for byte. It finished at 03:05 Pacific. The seventh sync at 03:00 brought no group checks, ledgers or requests. The updated snapshot owner compiled in the 408-declaration combined library. Store and core passed a separate release compile check and both release-enabled hash tests passed.

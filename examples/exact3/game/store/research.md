@@ -169,3 +169,7 @@ The shared silent-findings list flagged a dormant variable-needle `eq_at` call i
 [observed] A private fixture split the 61 rows into all eight directories. It reproduced the same status counts and physical input totals by rung after removal of the root inventory. Keeping both copies produced the expected duplicate coverage error. A deliberately failing dummy holds check returned exit 7. The driver captured its failure and ran all seven other dummy checks in their own working directories. This tested the driver only. No group result or coverage was claimed from fixtures.
 
 The combined report now lists by-rung input totals, status counts and contributing ledgers for the crate and each group. Physical line counts are input sizes. Partial rows still claim only the work named in coverage.csv.
+
+## Clean run through the dependent
+
+[observed] I copied the crate at d59b79bac into a scratch tree with no prior Cargo output. I unset LANE_ROOT, LANE, CARGO_TARGET_DIR and LASER_CACHE_DIR for the wrapper and used the pinned Rust copy through EXACT3_BASE. From 02:44:55 to 03:05:33 Pacific on the same macOS host, ./check.sh reproduced the fifth evidence.json byte for byte. The 5,144 inputs, 32 controls, 55 main and 29 bounded three-arm tests, 61 Wasm exports, 169 manual refusals and 370 store and 887 core passes all agreed. The seventh merge brought no group files. Its native join included table retention and built 408 declarations. The repository checks passed including 22 cap tests, issue format and all reference checks.
