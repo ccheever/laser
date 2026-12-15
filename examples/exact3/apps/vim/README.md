@@ -11,7 +11,7 @@ Target interface at the Exact3 pin. See coverage.csv for what is implemented and
 | APP_IBC_BYTES, APP_TS_SOURCE, precompiled_app_module | build artifacts and original TypeScript remain host inputs |
 | ModalState (mode, row, col, count, pending, anchor_row, anchor_col, cmd, last_search, help), Default | host mirrors the reducer result. vim_cursor and vim_frame project it |
 | VimHost (buffer, modal, message, top_row, view_cols, view_rows, quit_requested, last_seq, js_faults), new, with_module, open_file, replace_module, template_resets | K owns buffer, camera calculations, key acceptance and vim_message. Host supplies session object, Ibex instance, module replacement and reset counts |
-| VimHost::process_key, build_frame, CallHandler::call, cursor_override, should_quit, on_resize | vim_reducer, vim_intent, vim_reducer, vim_intent, vim_reducer, vim_intent, vim_step and vim_ex select actions. vim_fault formats errors. vim_fault formats errors. vim_fault formats errors. vim_frame, vim_size and vim_cursor project the view. Host invokes actions |
+| VimHost::process_key, build_frame, CallHandler::call, cursor_override, should_quit, on_resize | vim_reducer, vim_intent, vim_step and vim_ex select actions. vim_fault formats errors. vim_frame, vim_size and vim_cursor project the view. Host invokes actions |
 | terminal_contract_path, terminal_links | host path and generated module. Cargo build and interactive main are host boundaries |
 
 Calls borrow inputs synchronously. A caller lends storage, publishes only successful
@@ -31,7 +31,7 @@ Public Rust fields mirror the K buffer. The host owns path handles, modal
 state between reducer calls, fault text and orchestration of the requests.
 
 The Rust reference and benchmark total 343 lines. The adapter totals 859 Rust
-lines. The shell, Python, Node and K test helpers total 473 lines. All of
+lines. The shell, Python, Node and K test helpers total 548 lines. All of
 these counts exclude generated vectors and bindings.
 
 ## Mutation replay
@@ -51,3 +51,6 @@ survivors and timeouts with the expanded tests, run
 same kmutate seed and tool. A Node time limit bounds a nonterminating
 mutant separately from compilation. Read mutation-survivors.tsv where
 present for equivalent changes.
+
+For the partial library files lib, wire, the samples use
+`--max 6`. The complete source files use the default limit of 40.
