@@ -1,4 +1,6 @@
-use contract_certify_validator::Certificate;
+use contract_certify_validator::{
+    ArithOp, CertNode, Certificate, LinearIneq, SafeArithCheck, VarDomain,
+};
 use contract_syntax::File;
 #[allow(dead_code)]
 mod bindings;
@@ -27,11 +29,18 @@ fn run(data: &[u8], cache: &mut Vec<u8>) -> Vec<u8> {
             &mut output,
         )
         .unwrap();
-        if n != u32::MAX {
-            output.truncate(n as usize);
-            return output;
+        match n {
+            // The session cache is full; K rebuilds its index for the new length.
+            0xFFFF_FFFD => {
+                let grown = cache.len().checked_mul(2).unwrap();
+                cache.resize(grown, 0);
+            }
+            u32::MAX => cap = cap.checked_mul(2).unwrap(),
+            _ => {
+                output.truncate(n as usize);
+                return output;
+            }
         }
-        cap = cap.checked_mul(2).unwrap();
     }
 }
 fn word(data: &mut &[u8]) -> u32 {
@@ -44,6 +53,75 @@ fn blob<'a>(data: &mut &'a [u8]) -> &'a [u8] {
     let (a, b) = data.split_at(n);
     *data = b;
     a
+}
+// K publishes each certificate as words in field order; this only assembles
+// the public Rust value. CaseSplit (tag 4) is never published.
+fn wide(s: &mut &[u8]) -> u128 {
+    let (a, b) = s.split_at(16);
+    *s = b;
+    u128::from_le_bytes(a.try_into().unwrap())
+}
+fn long(s: &mut &[u8]) -> u64 {
+    word(s) as u64 | (word(s) as u64) << 32
+}
+fn string(s: &mut &[u8]) -> String {
+    String::from_utf8(blob(s).to_vec()).unwrap()
+}
+fn many<T>(s: &mut &[u8], f: impl Fn(&mut &[u8]) -> T) -> Vec<T> {
+    (0..word(s)).map(|_| f(s)).collect()
+}
+fn pair(s: &mut &[u8]) -> (i128, i128) {
+    (wide(s) as i128, wide(s) as i128)
+}
+fn node(s: &mut &[u8]) -> CertNode {
+    match word(s) {
+        0 => CertNode::Farkas(many(s, |s| (long(s) as usize, wide(s)))),
+        1 => CertNode::Equality(string(s), string(s)),
+        2 => CertNode::BoolContradiction(string(s)),
+        3 => {
+            let checks = many(s, |s| SafeArithCheck {
+                op: match word(s) {
+                    0 => ArithOp::Add,
+                    1 => ArithOp::Sub,
+                    _ => ArithOp::MulConst(wide(s) as i128),
+                },
+                lhs_var: string(s),
+                rhs_var: (word(s) != 0).then(|| string(s)),
+                lhs: pair(s),
+                rhs: pair(s),
+                out: pair(s),
+            });
+            CertNode::SafeArith(checks, Box::new(node(s)))
+        }
+        5 => CertNode::FrameOnlyWrites {
+            allowed: many(s, string),
+            writes: many(s, string),
+        },
+        t => unreachable!("certificate node tag {t}"),
+    }
+}
+fn certificate(s: &mut &[u8]) -> Certificate {
+    Certificate {
+        obligation: string(s),
+        ir_digest: string(s),
+        claim_digest: string(s),
+        step_limit: long(s) as usize,
+        checker_version: word(s),
+        domains: many(s, |s| VarDomain {
+            name: string(s),
+            proven_finite: word(s) != 0,
+            proven_integral: word(s) != 0,
+            bounds: (word(s) != 0).then(|| pair(s)),
+        }),
+        base_ineqs: many(s, |s| LinearIneq {
+            terms: many(s, |s| (string(s), wide(s) as i128)),
+            rhs: wide(s) as i128,
+        }),
+        base_bools: many(s, |s| (string(s), word(s) != 0)),
+        base_eqs: many(s, |s| (string(s), string(s))),
+        base_neqs: many(s, |s| (string(s), string(s))),
+        root: node(s),
+    }
 }
 impl CertifySession {
     pub fn new() -> Self {
@@ -77,7 +155,9 @@ impl CertifySession {
         }
         let mut certificates = vec![];
         while !s.is_empty() {
-            certificates.push(serde_json::from_slice(blob(&mut s)).unwrap());
+            let mut c = blob(&mut s);
+            certificates.push(certificate(&mut c));
+            assert!(c.is_empty());
         }
         CertVerdict::Checked {
             certificates,

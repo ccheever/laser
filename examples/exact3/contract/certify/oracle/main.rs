@@ -20,6 +20,115 @@ fn record(t: Vec<u8>, d: Vec<u8>) {
     }
     println!();
 }
+// Rust's Certificate in the word order K publishes.
+fn put_str(d: &mut Vec<u8>, s: &str) {
+    blob(d, s.as_bytes());
+}
+fn put_pair(d: &mut Vec<u8>, (a, b): (i128, i128)) {
+    d.extend(a.to_le_bytes());
+    d.extend(b.to_le_bytes());
+}
+fn put_node(d: &mut Vec<u8>, n: &CertNode) {
+    match n {
+        CertNode::Farkas(w) => {
+            word(d, 0);
+            word(d, w.len());
+            for (i, x) in w {
+                d.extend((*i as u64).to_le_bytes());
+                d.extend(x.to_le_bytes());
+            }
+        }
+        CertNode::Equality(a, b) => {
+            word(d, 1);
+            put_str(d, a);
+            put_str(d, b);
+        }
+        CertNode::BoolContradiction(a) => {
+            word(d, 2);
+            put_str(d, a);
+        }
+        CertNode::SafeArith(cs, inner) => {
+            word(d, 3);
+            word(d, cs.len());
+            for c in cs {
+                match c.op {
+                    ArithOp::Add => word(d, 0),
+                    ArithOp::Sub => word(d, 1),
+                    ArithOp::MulConst(k) => {
+                        word(d, 2);
+                        d.extend(k.to_le_bytes());
+                    }
+                }
+                put_str(d, &c.lhs_var);
+                match &c.rhs_var {
+                    Some(v) => {
+                        word(d, 1);
+                        put_str(d, v);
+                    }
+                    None => word(d, 0),
+                }
+                put_pair(d, c.lhs);
+                put_pair(d, c.rhs);
+                put_pair(d, c.out);
+            }
+            put_node(d, inner);
+        }
+        CertNode::CaseSplit(..) => unreachable!("certify emits no case split"),
+        CertNode::FrameOnlyWrites { allowed, writes } => {
+            word(d, 5);
+            for xs in [allowed, writes] {
+                word(d, xs.len());
+                for x in xs {
+                    put_str(d, x);
+                }
+            }
+        }
+    }
+}
+fn encode(c: &Certificate) -> Vec<u8> {
+    let mut d = vec![];
+    put_str(&mut d, &c.obligation);
+    put_str(&mut d, &c.ir_digest);
+    put_str(&mut d, &c.claim_digest);
+    d.extend((c.step_limit as u64).to_le_bytes());
+    word(&mut d, c.checker_version as usize);
+    word(&mut d, c.domains.len());
+    for v in &c.domains {
+        put_str(&mut d, &v.name);
+        word(&mut d, v.proven_finite as usize);
+        word(&mut d, v.proven_integral as usize);
+        match v.bounds {
+            Some(b) => {
+                word(&mut d, 1);
+                put_pair(&mut d, b);
+            }
+            None => word(&mut d, 0),
+        }
+    }
+    word(&mut d, c.base_ineqs.len());
+    for iq in &c.base_ineqs {
+        word(&mut d, iq.terms.len());
+        for (v, k) in &iq.terms {
+            put_str(&mut d, v);
+            d.extend(k.to_le_bytes());
+        }
+        d.extend(iq.rhs.to_le_bytes());
+    }
+    word(&mut d, c.base_bools.len());
+    for (v, b) in &c.base_bools {
+        put_str(&mut d, v);
+        word(&mut d, *b as usize);
+    }
+    for xs in [&c.base_eqs, &c.base_neqs] {
+        word(&mut d, xs.len());
+        for (a, b) in xs {
+            put_str(&mut d, a);
+            put_str(&mut d, b);
+        }
+    }
+    put_node(&mut d, &c.root);
+    d
+}
 fn answer(v: CertVerdict) -> Vec<u8> {
     let mut d = vec![];
     match v {
@@ -33,7 +142,7 @@ fn answer(v: CertVerdict) -> Vec<u8> {
             word(&mut d, vc_nodes_visited);
             d.extend((steps_used as u64).to_le_bytes());
             for c in certificates {
-                blob(&mut d, &serde_json::to_vec(&c).unwrap());
+                blob(&mut d, &encode(&c));
             }
         }
         CertVerdict::Unknown {
@@ -242,6 +351,7 @@ fn main() {
         case(&format!("component A\n  state x = 0\n  action go({param}: number)\n    x = 0\n  after \"go\" \"reflexive\"\n    expect {param} == {param}\n  view\n    text \"a\"\n"), 50000, false);
     }
     extra();
+    nan_capture();
     path_cases();
     for s in [
         include_str!("fixture0.txt"),
@@ -253,9 +363,8 @@ fn main() {
     // Two distinct symbolic columns make the two equality directions observable.
     case("component A\n  state x = 0\n  state y = 0\n  action go\n    x = x\n  always \"equal\"\n    expect x == y\n  view\n    text \"a\"\n",50000,false);
     let bogus: Certificate = include!("bogus.inc");
-    let mut t = Tape::new(2);
-    t.raw = serde_json::to_vec(&bogus).unwrap();
-    record(t.finish(), validate(&bogus).unwrap_err().0.into_bytes());
+    json(&serde_json::to_vec(&bogus).unwrap());
+    json_cases();
     for limit in [0, 1, 2, 3, 4, 5, 6, 9, 10, usize::MAX] {
         case(include_str!("fixture2.txt"), limit, false);
     }
@@ -316,6 +425,60 @@ fn main() {
     }
 }
 
+fn nan_capture() {
+    // C-F2. A captured number parameter may be NaN. When its name is also a
+    // state's pre-value symbol, `s != s` over it proves nothing.
+    let src = "component A\n  state s = \"hey\"\n  state t = \"you\"\n  action go(pre_s: number)\n    s = s\n  after \"go\" \"nan\"\n    expect s == s\n  after \"go\" \"other\"\n    expect s == t\n  view\n    text \"a\"\n";
+    let f = contract_syntax::parse(src).unwrap();
+    let e = contract_syntax::inline::expand(&f).unwrap();
+    let c = &f.components[0];
+    for caps in [std::collections::BTreeSet::new(), std::collections::BTreeSet::from(["pre_s".to_string()])] {
+        for p in &c.properties {
+            record(request(&e, c, p, &caps, 50000, 0), answer(certify_property(&f, &e, c, p, &caps)));
+        }
+    }
+}
+// Op 2 is serde_json::from_slice::<Certificate> followed by validate.
+// A document serde refuses is the result word 0xFFFF_FFFE.
+fn json(raw: &[u8]) {
+    let mut t = Tape::new(2);
+    t.raw = raw.to_vec();
+    let d = match serde_json::from_slice::<Certificate>(raw) {
+        Ok(c) => match validate(&c) {
+            Ok(v) => [
+                vec![0; 4],
+                serde_json::to_vec(&(v.obligation, v.steps_checked)).unwrap(),
+            ]
+            .concat(),
+            Err(e) => [vec![1, 0, 0, 0], e.0.into_bytes()].concat(),
+        },
+        Err(_) => u32::MAX.wrapping_sub(1).to_le_bytes().to_vec(),
+    };
+    record(t.finish(), d);
+}
+fn json_cases() {
+    let src = "component A\n  state x = 0\n  action go\n    x = 1\n  always \"pos\"\n    expect x >= 0\n  view\n    text \"a\"\n";
+    let f = contract_syntax::parse(src).unwrap();
+    let e = contract_syntax::inline::expand(&f).unwrap();
+    let c = &f.components[0];
+    let CertVerdict::Checked { certificates, .. } =
+        certify_property(&f, &e, c, &c.properties[0], &Default::default())
+    else {
+        unreachable!()
+    };
+    let good = serde_json::to_string(&certificates[0]).unwrap();
+    json(good.as_bytes());
+    json(format!(" {good}\n").as_bytes());
+    json(format!("{good} x").as_bytes());
+    json(good.replacen("\"root\"", "\"wire\":\"Certificate\",\"value\":0,\"rot\"", 1).as_bytes());
+    json(good.replacen("{", "{\"extra\":[1,{\"a\":null}],", 1).as_bytes());
+    json(good.replacen("\"checker_version\":1", "\"checker_version\":2", 1).as_bytes());
+    json(good.replacen("\"checker_version\":1", "\"checker_version\":-1", 1).as_bytes());
+    json(good.replacen("\"obligation\"", "\"obligation\":7,\"x\"", 1).as_bytes());
+    for s in ["", "{", "[]", "null", "{}", "\"\\ud800\"", &"[".repeat(200), &good[..good.len() / 2]] {
+        json(s.as_bytes());
+    }
+}
 #[path = "../src/farkas.rs"]
 mod reference;
 use contract_certify_validator::LinearIneq;
