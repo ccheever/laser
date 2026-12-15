@@ -169,3 +169,11 @@ passed all 16 tests and the same 253 answers. The check serializes
 Cargo operations across the three crates again. It uses the caller's
 short socket directory or a path relative to the disposable crate.
 The nested proof directory still holds K artifacts.
+
+[observed] Full audit on compiler 378c10b8 and Rust 1.100.1 passed
+253 Rust answers and 15 private checks on all four builds, rejected
+97 mutations and passed the 2 and 14 original package tests. The
+overlay produced all 253 answers. A detached native and Wasm build
+with the Rust tree absent had the same source hash. The compiler
+team's updated findings list no real silent defect here. Its nested
+host-engine entry covers a separate crate.
