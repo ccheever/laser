@@ -401,3 +401,30 @@ order. Native Lean verification passed with 5,458 of 7,574 sites approved.
 This proves the proposed join verifies. The lead still needs to update
 its source selector and rerun the aggregate checks. The lane's edit
 scope excludes that file. The lane handoff records the exact recipe.
+
+### Clean archive at a9bb2e132
+
+[observed] On macOS arm64 with compiler 2f0700f0 and rustc 1.100.1,
+the 80 recorded commands passed their expected outcomes. The normal
+suite ran 134 distinct tests and 42 short repeats on each of optimized
+native, sanitizer and Pilot. The 75 original build comparisons gave
+seven accepts and 68 refusals. There were 99 additional native probes,
+240 Wasm reader cases and 10,800 direct digest comparisons. Both stock
+and overlay passed 164 plan tests with three existing ignores and all
+three observe tests. All five native adapter boundary checks passed.
+
+[observed] All 12 generated comparisons reached one million each. The
+receipt separates successes and refusals for every entry. The 22
+explicit K changes failed, including s4b in one short test and n4 and
+n4b in test_plan_limit_72 and test_plan_limit_71 respectively. The
+16-file sweep refused 557 of 569 edits. The three joins reading the
+digest fixture were rerun after adding the short table, missing ordinal
+and prose-only probes. The other thirteen files retained their current
+results. Each of the twelve survivors has an equivalence explanation.
+
+[observed] Lean approved 1,305 of 2,118 generator sites (813 residual)
+and 24 of 35 wire sites (11 residual) on both targets. The hosted
+native module approved 2,327 of 3,222 sites (895 residual). The
+freestanding arena probe still reports "unknown type name 'LaserArena'".
+The separate emit with RUST_TREE unset regenerated all three outputs.
+Both runs left the schema archive unchanged. The repository gate passed.
